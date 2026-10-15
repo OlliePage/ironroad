@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "store_id": "reward-potions-v1",
+  "approval_id": "AD-041",
+  "approval_status": "approved_artwork",
+  "runtime_export": {
+    "base_points": 256,
+    "scales": [
+      1,
+      2,
+      3
+    ],
+    "visible_content_fraction": 0.76,
+    "bounds_alpha_threshold": 8,
+    "colour_space": "sRGB",
+    "resampling": "high_quality",
+    "script": "tools/design/export_reward_art.swift"
+  },
+  "assets": [
+    {
+      "asset_id": "bonus_xp_potion",
+      "name": "Bonus XP Potion",
+      "game_item_id": "bonus_xp_potion",
+      "selected_candidate": "bonus-xp-c",
+      "shape": "Octagonal amber bottle",
+      "source": "images/bonus_xp_potion.png",
+      "prompt": "images/bonus_xp_potion.prompt.txt",
+      "source_sha256": "626f89fab306f1446467314a02dfc918ce246a88e8e87fbfaa65567ea8060e38",
+      "source_bytes": 1176714,
+      "prompt_sha256": "d7fb15bc0f2cad6c70bfb5247fa0722c7a8d8754dff34168c1179d79c59c86f2",
+      "asset_name": "Item_bonus_xp_potion",
+      "origin": "design/items/approved/reward-potions-v1/images/bonus_xp_potion.png on origin/codex/asset-inspiration (draft PR #153, commit e32669fe3; candidate design/concepts/items/2026-09-24-reward-potions-v2/bonus-xp-c.png)"
+    },
+    {
+      "asset_id": "preservation_potion",
+      "name": "Preservation Potion",
+      "game_item_id": "preservation_potion",
+      "selected_candidate": "preservation-a",
+      "shape": "Round green flask",
+      "source": "images/preservation_potion.png",
+      "prompt": "images/preservation_potion.prompt.txt",
+      "source_sha256": "4595cb0eb0027515b2eacf810319032f620baedf7578b5af8baf1e17c90ed2a3",
+      "source_bytes": 1228105,
+      "prompt_sha256": "2f9d6f1df01d346c1866b3f8f8c180a6ed1986fdff7bf52f36678f6ddd5f5496",
+      "asset_name": "Item_preservation_potion",
+      "origin": "design/items/approved/reward-potions-v1/images/preservation_potion.png on origin/codex/asset-inspiration (draft PR #153, commit e32669fe3; candidate design/concepts/items/2026-09-24-reward-potions-v2/preservation-a.png)"
+    }
+  ]
+}

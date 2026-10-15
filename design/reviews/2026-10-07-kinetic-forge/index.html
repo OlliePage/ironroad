@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Kinetic Forge · Native review</title>
+  <style>
+    :root { color-scheme: dark; --stone:#211c18; --deep:#171410; --bronze:#8f6744; --edge:#554333; --cream:#f0e6d3; --muted:#c0af99; --gold:#e2bd7a; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--stone); color:var(--cream); font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+    main { width:min(100% - 36px,760px); margin:0 auto; padding:30px 0 36px; }
+    header { margin-bottom:21px; }
+    h1 { font:normal clamp(30px,7vw,42px)/1.1 Georgia,"Times New Roman",serif; margin:0 0 10px; }
+    p { margin:0; }
+    .intro { max-width:54ch; color:var(--muted); }
+    .selectors { display:flex; flex-wrap:wrap; gap:7px; margin-bottom:13px; }
+    button { color:var(--cream); font:inherit; cursor:pointer; }
+    .selectors button { padding:8px 13px; border:1px solid var(--edge); background:var(--deep); border-radius:4px; }
+    .selectors button.selected { background:var(--bronze); border-color:#b18a5f; }
+    .selectors button:hover { border-color:var(--gold); }
+    button:focus-visible,input:focus-visible,a:focus-visible { outline:2px solid var(--gold); outline-offset:4px; }
+    .view-options { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin:0 0 16px; color:var(--muted); font-size:13px; }
+    .compact-option { display:inline-flex; align-items:center; gap:7px; }
+    input { accent-color:var(--bronze); margin:0; }
+    .compact-option.unavailable { opacity:.45; }
+    .capture-wrap { display:flex; justify-content:center; background:var(--deep); padding:18px 10px; border-block:1px solid var(--edge); }
+    .capture-button { display:block; width:min(100%,402px); border:0; padding:0; background:transparent; line-height:0; }
+    .capture-button img { width:100%; height:auto; display:block; }
+    .capture-button[hidden],video[hidden],.capture-status[hidden] { display:none; }
+    video { display:block; width:min(100%,402px); max-height:80vh; background:#000; }
+    .capture-status { width:min(100%,402px); padding:70px 18px; text-align:center; color:var(--muted); line-height:1.5; }
+    .caption { margin-top:13px; max-width:57ch; }
+    .caption strong { display:block; font-family:Georgia,"Times New Roman",serif; font-size:22px; font-weight:normal; margin-bottom:3px; }
+    .caption p { color:var(--muted); }
+    .fixture { margin-top:20px; padding-top:15px; border-top:1px solid var(--edge); color:var(--muted); font-size:13px; }
+    .fixture p + p { margin-top:6px; }
+    .fixture b { color:var(--cream); font-weight:500; }
+    #qualification { margin-top:15px; color:var(--muted); font-size:12px; }
+    dialog { background:var(--deep); color:var(--cream); border:1px solid var(--edge); width:min(96vw,900px); max-height:96vh; padding:12px; }
+    dialog::backdrop { background:rgba(0,0,0,.88); }
+    .enlarged-tools { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:10px; }
+    .enlarged-tools button { background:var(--bronze); border:1px solid #b18a5f; border-radius:4px; padding:5px 13px; }
+    .enlarged-tools a { color:var(--gold); }
+    dialog img { display:block; width:100%; height:auto; }
+    @media (max-width:380px) { main { width:calc(100% - 24px); padding-top:22px; } .selectors { gap:6px; } .selectors button { padding:7px 10px; } .capture-wrap { padding:10px 0; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>The Kinetic Forge</h1>
+      <p style="margin-bottom:12px"><a style="color:var(--gold)" href="prototype.html">Play the interactive XP → mould → coin prototype</a></p><p class="intro">Actual native Simulator captures of the approved forge redesign. Choose a moment or watch the complete sequence.</p>
+    </header>
+    <nav class="selectors">
+      <button type="button" data-stage="ready">Ready</button>
+      <button type="button" data-stage="gathering">Gathering</button>
+      <button type="button" data-stage="strike">Strike</button>
+      <button type="button" data-stage="blank">Smooth blank</button>
+      <button type="button" data-stage="turning">Turning</button>
+      <button type="button" data-stage="result" class="selected">Result</button>
+      <button type="button" data-stage="carry">Carry</button>
+      <button type="button" data-stage="sequence">Play sequence</button>
+    </nav>
+    <div class="view-options">
+      <label class="compact-option"><input id="compact" type="checkbox">Compact phone</label>
+      <span id="view-hint">Click the capture to enlarge</span>
+    </div>
+    <div class="capture-wrap">
+      <button class="capture-button" id="enlarge" type="button" title="Enlarge native capture" hidden><img id="capture" alt=""></button>
+      <video id="sequence" controls playsinline preload="metadata" poster="result.png" hidden><source src="forge-sequence.mp4" type="video/mp4"></video>
+      <p class="capture-status" id="capture-status">The native capture will appear here when the review package is complete.</p>
+    </div>
+    <div class="caption">
+      <strong id="stage-title">The recorded result</strong>
+      <p id="stage-copy">The forged count, pouch balance and remaining progress come from the immutable workout receipt. View rewards waits for the player.</p>
+    </div>
+    <div class="fixture">
+      <p id="fixture-main"><b>Isolated fixture:</b> 46,208 workout XP forges 12 Kinetics. The pouch goes from 19 to 31, with 1,083 XP towards the next Kinetic.</p>
+      <p id="fixture-note">The fixture includes 2,875 XP carried from earlier effort. Skill XP stays credited to the skills.</p>
+    </div>
+    <p id="qualification">Native build, eight focused tests and four forge UI tests pass. Four server-backed acceptance tests require the separate disposable QA runner and were skipped. These captures use an isolated fixture. Physical haptics still need device review.</p>
+  </main>
+  <dialog id="enlarged">
+    <div class="enlarged-tools"><a id="original" target="_blank" rel="noopener">Open original</a><button id="close" type="button">Close</button></div>
+    <img id="large-capture" alt="">
+  </dialog>
+  <script>
+    const stages = {
+      ready: { title:'Your effort, ready to forge', copy:'The native screen holds until Forge your effort is tapped. Skip remains available.' },
+      gathering: { title:'Gathering your effort', copy:'Workout XP flows into the metal at the anvil. The action stays disabled while the finite sequence runs.' },
+      strike: { title:'A weighty strike', copy:'Three hammer contacts shape the metal before the coin reveal. The scene uses the app’s actual forge, hammer and metal assets.' },
+      blank: {title:'The same smooth blank',copy:'The coin lies in the mould. The underside is pressed against the K die while its upper face remains smooth.'},
+      turning: {title:'The stamped underside turns into view',copy:'The same coin lifts and rotates after the final contact. Its diameter, rim and material stay continuous.'},
+      result: { title:'The recorded result', copy:'The forged count, pouch balance and remaining progress come from the immutable workout receipt. View rewards waits for the player.' },
+      carry: { title:'Every spark counts', copy:'Effort below one Kinetic carries forward. This result preserves progress without showing a minted coin.' },
+      sequence: { title:'The complete native sequence', copy:'One tap starts 5.8 seconds of gathering and forging, followed by a held result. Use the video controls to replay or inspect the contacts.' }
+    };
+    let current = 'result';
+    const capture = document.getElementById('capture');
+    const enlarge = document.getElementById('enlarge');
+    const compact = document.getElementById('compact');
+    const sequence = document.getElementById('sequence');
+    const status = document.getElementById('capture-status');
+    const dialog = document.getElementById('enlarged');
+    capture.addEventListener('load', () => { if(current !== 'sequence') { enlarge.hidden=false; status.hidden=true; } });
+    capture.addEventListener('error', () => { if(current !== 'sequence') { enlarge.hidden=true; status.hidden=false; } });
+    function show(stage, play = false) {
+      current = stage;
+      const isSequence = stage === 'sequence';
+      const supportsCompact = stage === 'ready' || stage === 'result';
+      if(!supportsCompact) compact.checked=false;
+      compact.disabled=!supportsCompact;
+      compact.parentElement.classList.toggle('unavailable',!supportsCompact);
+      document.querySelectorAll('[data-stage]').forEach(button => button.classList.toggle('selected',button.dataset.stage === stage));
+      document.getElementById('stage-title').textContent=stages[stage].title;
+      document.getElementById('stage-copy').textContent=stages[stage].copy;
+      document.getElementById('view-hint').textContent=isSequence ? 'Actual native Simulator recording' : 'Click the capture to enlarge';
+      document.getElementById('fixture-main').innerHTML=stage === 'carry'
+        ? '<b>Isolated carry fixture:</b> 600 workout XP plus 100 XP carried forward leaves 700 XP towards the next Kinetic. The pouch stays at 19.'
+        : '<b>Isolated fixture:</b> 46,208 workout XP forges 12 Kinetics. The pouch goes from 19 to 31, with 1,083 XP towards the next Kinetic.';
+      document.getElementById('fixture-note').textContent=stage === 'carry'
+        ? 'No Kinetics are minted. Skill XP stays credited to the skills.'
+        : 'The fixture includes 2,875 XP carried from earlier effort. Skill XP stays credited to the skills.';
+      sequence.hidden=!isSequence;
+      enlarge.hidden=true;
+      status.hidden=isSequence;
+      if(isSequence) { if(play) sequence.play().catch(() => {}); }
+      else {
+        sequence.pause();
+        capture.alt=(compact.checked ? 'Compact phone: ' : '')+stages[stage].title+' — actual native Simulator capture';
+        capture.src=(compact.checked ? 'compact-' : '')+stage+'.png';
+        if(capture.complete && capture.naturalWidth) { enlarge.hidden=false; status.hidden=true; }
+      }
+    }
+    document.querySelectorAll('[data-stage]').forEach(button => button.addEventListener('click',() => show(button.dataset.stage,button.dataset.stage === 'sequence')));
+    compact.addEventListener('change',() => show(current));
+    enlarge.addEventListener('click',() => {
+      document.getElementById('large-capture').src=capture.src;
+      document.getElementById('large-capture').alt=capture.alt;
+      document.getElementById('original').href=capture.src;
+      dialog.showModal();
+    });
+    document.getElementById('close').addEventListener('click',() => dialog.close());
+    dialog.addEventListener('click',event => { if(event.target===dialog) { const bounds=dialog.getBoundingClientRect(); if(event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.close(); } });
+    show(current);
+  </script>
+</body>
+</html>

@@ -110,6 +110,27 @@ struct RecoveryEnergyDeviceSnapshotTests {
         }
     }
 
+    @Test("A standard night keeps its name on the replica, since it holds no measured sleep")
+    func standardNightKeepsItsName() throws {
+        let night = RecoveryEnergyLedgerEntry(
+            event: RecoveryEnergyEvent(
+                id: "sleep:assumed:2026-10-15", kind: .sleep, effectiveAt: now, requestedDelta: 24,
+                title: "Standard night", detail: nil, sleepDurationSeconds: nil
+            ),
+            balanceBefore: 76, appliedDelta: 24, balanceAfter: 100
+        )
+        let payload = RecoveryEnergyDeviceSnapshot(
+            storeInstanceID: "phone-a", revision: 6, balance: 100, band: .energized,
+            entries: [night], sleepState: .notEnabled, refreshedAt: now
+        )
+        #expect(payload.entries.map(\.title) == ["Standard night"])
+        #expect(payload.entries.first?.isAssumedNight == true)
+        #expect(try payload.validated() == payload)
+        let decoded = try JSONDecoder().decode(
+            RecoveryEnergyDeviceSnapshot.self, from: JSONEncoder().encode(payload))
+        #expect(decoded.entries.map(\.title) == ["Standard night"])
+    }
+
     @Test("Decoding cannot reintroduce private sleep detail")
     func decodingSanitizesHealthDerivedEntryDetail() throws {
         let privateEntry = RecoveryEnergyLedgerEntry(

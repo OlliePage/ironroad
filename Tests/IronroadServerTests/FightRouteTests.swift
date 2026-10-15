@@ -22,6 +22,8 @@ struct FightRouteTests {
         private(set) var opened: [(SpeciesID, UInt64, Date)] = []
         private(set) var openedRules: [Int] = []
         private(set) var previewedRules: [Int] = []
+        private(set) var openedBodyMass: [Double?] = []
+        private(set) var previewedBodyMass: [Double?] = []
         private(set) var submitted: [(Int64, [FightPlay], String)] = []
         var submission: FightSubmission = .rejected(.notFound)
         var openState: Bool?
@@ -46,22 +48,24 @@ struct FightRouteTests {
             return FightTicket(fightID: fightID, input: input, species: SpeciesRegistry.species(speciesID)!)
         }
 
-        func open(speciesID: SpeciesID, levelsBySkill: [Skill: Int], rules: CombatRules, seed: UInt64,
+        func open(speciesID: SpeciesID, levelsBySkill: [Skill: Int], bodyMassKilograms: Double?, rules: CombatRules, seed: UInt64,
                   at date: Date, for user: UserID) async throws -> FightOpening {
             guard SpeciesRegistry.species(speciesID) != nil else { return .unknownSpecies }
             if let stillOpen { return .encounterOpen(stillOpen) }
             if unplayable { throw FightOpenError.unplayable(.missingMaxHitByAttack) }
             opened.append((speciesID, seed, date))
+            openedBodyMass.append(bodyMassKilograms)
             openedRules.append(rules.schemaVersion)
             return .opened(Self.ticket(species: speciesID, seed: seed, levelsBySkill: levelsBySkill, rules: rules))
         }
 
         func openEncounter(for user: UserID) async throws -> FightTicket? { stillOpen }
 
-        func preview(speciesID: SpeciesID, levelsBySkill: [Skill: Int], rules: CombatRules,
+        func preview(speciesID: SpeciesID, levelsBySkill: [Skill: Int], bodyMassKilograms: Double?, rules: CombatRules,
                      for user: UserID) async throws -> FightPreviewPayload? {
             guard let species = SpeciesRegistry.species(speciesID) else { return nil }
             previewedRules.append(rules.schemaVersion)
+            previewedBodyMass.append(bodyMassKilograms)
             return FightPreviewPayload(species: species,
                                        character: CombatStatistics.project(levelsBySkill: levelsBySkill, weapon: nil, rules: rules),
                                        weapon: nil, rulesVersion: rules.schemaVersion)
@@ -83,7 +87,19 @@ struct FightRouteTests {
         }
     }
 
-    private func makeApplication(fights: (any FightStore)?) -> some ApplicationProtocol {
+    /// Every player weighs `kilograms`, as the seven-day average reports it.
+    private struct FixedBodyMass: BodyMassStore {
+        let kilograms: Double
+        func state(at date: Date, for user: UserID) -> BodyMassStatePayload {
+            .init(asOf: date, averageKilograms: kilograms, latest: nil, source: .configured)
+        }
+        func record(_ request: BodyMassReadingRequest, receivedAt: Date, for user: UserID) -> BodyMassRecordResult {
+            Issue.record("no fight route records a weigh-in")
+            return .conflict
+        }
+    }
+
+    private func makeApplication(fights: (any FightStore)?, bodyMass: (any BodyMassStore)? = nil) -> some ApplicationProtocol {
         let ingest = WebhookIngestService(
             authenticator: WebhookAuthenticator(expectedHeader: Self.webhookSecret),
             ledger: InMemoryIngestLedger(),
@@ -97,6 +113,7 @@ struct FightRouteTests {
             xpStore: InMemorySkillXPStore(),
             readAPIKey: Self.readKey,
             appWriteAPIKey: Self.writeKey,
+            bodyMass: bodyMass,
             fights: fights,
             seedGenerator: { 0xDEAD_BEEF },
             now: { Self.instant }
@@ -140,6 +157,32 @@ struct FightRouteTests {
                 }
             }
         }
+    }
+
+    @Test("Hit points read the player's body-mass average: the resource bar's maximum, fight open and preview (decision 19)")
+    func hitPointsReadBodyMass() async throws {
+        let store = RecordingFightStore()
+        await store.setOpenState(false)
+        try await makeApplication(fights: store, bodyMass: FixedBodyMass(kilograms: 160)).test(.router) { client in
+            try await client.execute(uri: "/watch/character", method: .get,
+                headers: [.authorization: Self.readKey]) { response in
+                #expect(response.status == .ok)
+                let value = try Self.decode(response.body, as: WatchCharacterPayload.self)
+                // Every skill at level 1: 20 + floor(4 × 1 × √(160 / 80)) = 25, one more than at 80 kg.
+                #expect(value.maximumHitPoints == 25)
+                #expect(value.currentHitPoints == 25)
+            }
+            try await client.execute(
+                uri: "/fights", method: .post, headers: Self.encounterAware,
+                body: ByteBuffer(string: #"{"speciesID":"anvil"}"#)
+            ) { response in
+                #expect(response.status == .created)
+            }
+            try await client.execute(uri: "/fights/preview/anvil", method: .get,
+                headers: [.authorization: Self.readKey]) { _ in }
+        }
+        #expect(await store.openedBodyMass == [160])
+        #expect(await store.previewedBodyMass == [160])
     }
 
     @Test("Opening needs the write key, issues the seed and snapshots the inputs")
@@ -400,12 +443,12 @@ struct FightRouteTests {
         }
     }
 
-    @Test("A fight opens under the newest rules the phone names, v2 for a phone that names none, v3 for one that names only v3, and v4 for this branch's own build")
+    @Test("A fight opens under the newest rules the phone names, v2 for a phone that names none, v3 for one that names only v3, v4 for one that names v4, and v5 for this branch's own build")
     func rulesNegotiation() async throws {
         let store = RecordingFightStore()
         try await makeApplication(fights: store).test(.router) { client in
             let cases: [(header: String?, expected: Int)] = [
-                (nil, 2), ("2", 2), ("3", 3), ("4", 4), ("9", 4), ("three", 2)
+                (nil, 2), ("2", 2), ("3", 3), ("4", 4), ("5", 5), ("9", 5), ("three", 2)
             ]
             for (header, expected) in cases {
                 var headers: HTTPFields = [.authorization: Self.writeKey, .contentType: "application/json"]
@@ -439,7 +482,7 @@ struct FightRouteTests {
                 }
             }
         }
-        #expect(await store.openedRules == [2, 2, 3, 4, 4, 2])
+        #expect(await store.openedRules == [2, 2, 3, 4, 5, 5, 2])
         #expect(await store.previewedRules == [2, 3, 4])
     }
 

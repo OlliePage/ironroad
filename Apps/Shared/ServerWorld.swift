@@ -41,7 +41,7 @@ public struct ServerWorld: Identifiable, Equatable, Sendable, Codable {
         id: "dev",
         name: "Dev",
         defaultURLString: "https://ironroad-dev.fly.dev",
-        summary: "A copy you can break. Wipe it, wind its clock, start again."
+        summary: "A test copy that can be reset at any time."
     )
 
     public static let all: [ServerWorld] = [.production, .dev]

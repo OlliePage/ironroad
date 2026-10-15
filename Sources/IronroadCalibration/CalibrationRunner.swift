@@ -289,7 +289,7 @@ public struct CalibrationRunner {
         if let unitDraw { value = unitDraw(seed, sourceOrdinal, itemID) }
         else {
             var stream = SeededStream(seed: UInt64(seed), name: "\(manifest.simulationVersion):workout-loot:\(itemID)", ordinals: [Int64(sourceOrdinal)])
-            value = Double(stream.next() >> 11) / 9_007_199_254_740_992
+            value = stream.nextUnit()
         }
         guard value.isFinite, (0..<1).contains(value) else { throw CalibrationError.invalid("Unit draw must be finite in [0,1)") }
         return value

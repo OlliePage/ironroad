@@ -126,13 +126,22 @@ public struct XPForecastNotEstimatedPayload: Codable, Sendable, Equatable {
     public let reason: String
     public let exerciseIndex: Int?
     public let setIndex: Int?
+    /// A `XPForecast.NotEstimated.Kind` raw value; absent from older servers.
+    public let kind: String?
+    /// Every set this entry covers; absent from older servers.
+    public let setIndices: [Int]?
 
-    public init(exerciseTitle: String, reason: String, exerciseIndex: Int?, setIndex: Int?) {
+    public init(exerciseTitle: String, reason: String, exerciseIndex: Int?, setIndex: Int?,
+                kind: String? = nil, setIndices: [Int]? = nil) {
         self.exerciseTitle = exerciseTitle
         self.reason = reason
         self.exerciseIndex = exerciseIndex
         self.setIndex = setIndex
+        self.kind = kind
+        self.setIndices = setIndices
     }
+
+    public var notEstimatedKind: XPForecast.NotEstimated.Kind? { kind.flatMap(XPForecast.NotEstimated.Kind.init(rawValue:)) }
 }
 
 public struct XPForecastCoveragePayload: Codable, Sendable, Equatable {
@@ -153,7 +162,8 @@ public struct XPForecastCoveragePayload: Codable, Sendable, Equatable {
                   isComplete: coverage.isComplete,
                   notEstimated: coverage.notEstimated.map {
                       .init(exerciseTitle: $0.exerciseTitle, reason: $0.reason,
-                            exerciseIndex: $0.sourceExerciseIndex, setIndex: $0.sourceSetIndex)
+                            exerciseIndex: $0.sourceExerciseIndex, setIndex: $0.sourceSetIndex,
+                            kind: $0.kind?.rawValue, setIndices: $0.setIndices)
                   })
     }
 
@@ -266,7 +276,7 @@ public struct XPForecastScoringContextPayload: Codable, Sendable, Equatable {
             return Totals(skill: skill.rawValue, earned: row.earned, granted: row.granted,
                           decayed: row.decayed, muscleMemory: row.muscleMemory)
         }
-        let ids = Set(session.exercises.map(\.id))
+        let ids = Set(session.editableExerciseIDs)
         self.rollingBests = rollingBests.keys.sorted().filter(ids.contains).map { id in
             let best = rollingBests[id]!
             return Best(exerciseID: id, peak: best.peak, referenceValue: best.referenceValue,
@@ -277,12 +287,16 @@ public struct XPForecastScoringContextPayload: Codable, Sendable, Equatable {
                 session.modifiersByExerciseID[id]?[skill].map { Modifier(exerciseID: id, skill: skill.rawValue, multiplier: $0) }
             }
         }
-        exercises = session.exercises.map { exercise in
-            Exercise(id: exercise.id,
-                     attribution: exercise.attribution.map { Share(skill: $0.skill.rawValue, share: $0.share) },
-                     sets: exercise.sets.map { SetInput(weightKilograms: $0.weightKilograms, repetitions: $0.repetitions,
-                                                        kind: Self.kindName($0.kind)) })
+        let editable = session.editableExerciseIDs.map { id -> Exercise in
+            let attribution = session.exercises.first { $0.id == id }?.attribution
+                ?? session.unweightedExercises.first { $0.id == id }?.attribution ?? []
+            return Exercise(
+                id: id, attribution: attribution.map { Share(skill: $0.skill.rawValue, share: $0.share) },
+                sets: session.editableSets(exerciseID: id).map {
+                    SetInput(weightKilograms: $0.weightKilograms, repetitions: $0.repetitions, kind: Self.kindName($0.kind))
+                })
         }
+        exercises = editable
     }
 
     public static func kindName(_ kind: LiftingXP.SetKind) -> String {
@@ -327,11 +341,17 @@ public struct XPForecastScoringContextPayload: Codable, Sendable, Equatable {
             guard let skill = Skill(rawValue: row.skill) else { continue }
             modifiersByExerciseID[row.exerciseID, default: [:]][skill] = row.multiplier
         }
-        let lifting = (replacement ?? exercises).filter { !$0.sets.isEmpty }.map { exercise in
-            LiftingXP.Exercise(
+        // A set with no weight yet (zero) is not scored: the engine refuses a
+        // working set without a positive load, and a plan never guesses one.
+        // Its row is put back as zero XP so rows still match the editor.
+        let source = replacement ?? exercises
+        let lifting = source.compactMap { exercise -> LiftingXP.Exercise? in
+            let weighted = exercise.sets.filter { $0.weightKilograms > 0 }
+            guard !weighted.isEmpty else { return nil }
+            return LiftingXP.Exercise(
                 id: exercise.id,
-                sets: exercise.sets.map { .init(weightKilograms: $0.weightKilograms, repetitions: $0.repetitions,
-                                                kind: Self.kind(named: $0.kind)) },
+                sets: weighted.map { .init(weightKilograms: $0.weightKilograms, repetitions: $0.repetitions,
+                                           kind: Self.kind(named: $0.kind)) },
                 attribution: exercise.attribution.compactMap { share in
                     Skill(rawValue: share.skill).map { LiftingXP.Attribution(skill: $0, share: share.share) }
                 },
@@ -340,9 +360,16 @@ public struct XPForecastScoringContextPayload: Codable, Sendable, Equatable {
         let result = try WorkoutScoring.calculate(
             exercises: lifting, at: occurredAt, version: version, totalsBefore: totals,
             bodyMassKilograms: bodyMassKilograms, modifiersByExerciseID: modifiersByExerciseID)
-        var bySet: [String: [Double]] = [:]
+        var scoredRows: [String: [Double]] = [:]
         for row in result.progressionBeforeEnergy.setResults {
-            bySet[row.exerciseID, default: []].append(row.xpBySkill.values.reduce(0, +) * energyMultiplier)
+            scoredRows[row.exerciseID, default: []].append(row.xpBySkill.values.reduce(0, +) * energyMultiplier)
+        }
+        var bySet: [String: [Double]] = [:]
+        for exercise in source {
+            var scored = (scoredRows[exercise.id] ?? [])[...]
+            bySet[exercise.id] = exercise.sets.map { set in
+                set.weightKilograms > 0 ? (scored.popFirst() ?? 0) : 0
+            }
         }
         let progression = result.progressionBeforeEnergy.xpBySkill.values.reduce(0, +)
         let memory = result.rawMuscleMemoryBonus.values.reduce(0, +)
@@ -422,10 +449,15 @@ public struct XPForecastExercisePayload: Codable, Sendable, Equatable {
     /// assisted or timed work): the set weights are then effective loads,
     /// not barbell weights, so the phone does not offer them for editing.
     public let usesBodyMass: Bool
+    /// How many of `sets` have no weight yet (they score nothing until the
+    /// player gives them one); absent from older servers.
+    public let unweightedSetCount: Int?
 
     public init(exerciseID: String, title: String, xp: Double, skills: [XPForecastSkillAmountPayload],
-                sets: [XPForecastPlannedSetPayload], previous: XPForecastPreviousPayload?, usesBodyMass: Bool = false) {
+                sets: [XPForecastPlannedSetPayload], previous: XPForecastPreviousPayload?, usesBodyMass: Bool = false,
+                unweightedSetCount: Int? = nil) {
         self.usesBodyMass = usesBodyMass
+        self.unweightedSetCount = unweightedSetCount
         self.exerciseID = exerciseID
         self.title = title
         self.xp = xp
@@ -649,8 +681,17 @@ public enum XPForecastPlanSource: String, Codable, Sendable, Equatable {
     case deleted
 }
 
+/// What a saved plan repeats: a routine from the library, or a session
+/// already done (a past workout or activity), planned again as it was.
+public enum XPForecastPlanKind: String, Codable, Sendable, Equatable {
+    case routine
+    case pastSession
+}
+
 public struct XPForecastPlanPayload: Codable, Sendable, Equatable, Identifiable {
     public let id: String
+    /// The routine's id; for a past-session plan, the past session's id, so
+    /// clients that predate past sessions still decode every plan.
     public let routineID: String
     public let routineTitle: String
     public let folderTitle: String?
@@ -662,10 +703,15 @@ public struct XPForecastPlanPayload: Codable, Sendable, Equatable, Identifiable 
     public let source: XPForecastPlanSource
     public let createdAt: Date
     public let updatedAt: Date
+    /// Absent from servers that predate past sessions: a routine plan.
+    public let kind: XPForecastPlanKind
+    /// When the repeated session was done; nil for a routine plan.
+    public let sourceDate: Date?
 
     public init(id: String, routineID: String, routineTitle: String, folderTitle: String?, sourceRevision: String?,
                 plannedAt: Date, timeZone: String, day: String, overrides: [XPForecastOverridePayload],
-                source: XPForecastPlanSource, createdAt: Date, updatedAt: Date) {
+                source: XPForecastPlanSource, createdAt: Date, updatedAt: Date,
+                kind: XPForecastPlanKind = .routine, sourceDate: Date? = nil) {
         self.id = id
         self.routineID = routineID
         self.routineTitle = routineTitle
@@ -678,6 +724,31 @@ public struct XPForecastPlanPayload: Codable, Sendable, Equatable, Identifiable 
         self.source = source
         self.createdAt = createdAt
         self.updatedAt = updatedAt
+        self.kind = kind
+        self.sourceDate = sourceDate
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, routineID, routineTitle, folderTitle, sourceRevision, plannedAt, timeZone, day, overrides, source,
+             createdAt, updatedAt, kind, sourceDate
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        routineID = try container.decode(String.self, forKey: .routineID)
+        routineTitle = try container.decode(String.self, forKey: .routineTitle)
+        folderTitle = try container.decodeIfPresent(String.self, forKey: .folderTitle)
+        sourceRevision = try container.decodeIfPresent(String.self, forKey: .sourceRevision)
+        plannedAt = try container.decode(Date.self, forKey: .plannedAt)
+        timeZone = try container.decode(String.self, forKey: .timeZone)
+        day = try container.decode(String.self, forKey: .day)
+        overrides = try container.decode([XPForecastOverridePayload].self, forKey: .overrides)
+        source = try container.decode(XPForecastPlanSource.self, forKey: .source)
+        createdAt = try container.decode(Date.self, forKey: .createdAt)
+        updatedAt = try container.decode(Date.self, forKey: .updatedAt)
+        kind = try container.decodeIfPresent(XPForecastPlanKind.self, forKey: .kind) ?? .routine
+        sourceDate = try container.decodeIfPresent(Date.self, forKey: .sourceDate)
     }
 }
 
@@ -689,13 +760,25 @@ public struct XPForecastPlanListPayload: Codable, Sendable, Equatable {
     }
 }
 
+/// Exactly one of `routineID` and `pastSessionID`. The routine-only shape
+/// older clients send decodes unchanged; a past session is sent without a
+/// `routineID` key, which servers that predate past sessions refuse.
 public struct XPForecastPlanCreateRequest: Codable, Sendable, Equatable {
-    public let routineID: String
+    public let routineID: String?
+    public let pastSessionID: String?
     public let plannedAt: Date
     public let timeZone: String
 
     public init(routineID: String, plannedAt: Date, timeZone: String) {
         self.routineID = routineID
+        self.pastSessionID = nil
+        self.plannedAt = plannedAt
+        self.timeZone = timeZone
+    }
+
+    public init(pastSessionID: String, plannedAt: Date, timeZone: String) {
+        self.routineID = nil
+        self.pastSessionID = pastSessionID
         self.plannedAt = plannedAt
         self.timeZone = timeZone
     }
@@ -792,6 +875,59 @@ public struct XPForecastRoutineLibraryPayload: Codable, Sendable, Equatable {
     }
 
     public var isEmpty: Bool { folders.allSatisfy { $0.routines.isEmpty } }
+}
+
+// MARK: - Past sessions
+
+public enum XPForecastPastSessionSource: String, Codable, Sendable, Equatable {
+    /// A workout from the workout app, with its exercises and sets.
+    case workout
+    /// An activity recorded only by Health (one with a workout-app record is
+    /// listed as that workout instead).
+    case activity
+}
+
+/// One session already done that can be planned again: the latest of its
+/// kind (a workout by title, an activity by type) from the last 90 days.
+public struct XPForecastPastSessionPayload: Codable, Sendable, Equatable, Identifiable {
+    /// `workout:<id>` or `activity:<id>`; what a plan is created from.
+    public let id: String
+    public let source: XPForecastPastSessionSource
+    /// The workout's title, or the activity's name ("Swimming").
+    public let title: String
+    public let occurredAt: Date
+    /// Workouts only.
+    public let exerciseCount: Int?
+    /// Activities only.
+    public let activeSeconds: Double?
+    public let distanceMetres: Double?
+    /// What repeating it would add on the requested day; nil when no day
+    /// was asked for.
+    public let estimate: XPForecastRoutineEstimatePayload?
+
+    public init(id: String, source: XPForecastPastSessionSource, title: String, occurredAt: Date, exerciseCount: Int?,
+                activeSeconds: Double?, distanceMetres: Double?, estimate: XPForecastRoutineEstimatePayload?) {
+        self.id = id
+        self.source = source
+        self.title = title
+        self.occurredAt = occurredAt
+        self.exerciseCount = exerciseCount
+        self.activeSeconds = activeSeconds
+        self.distanceMetres = distanceMetres
+        self.estimate = estimate
+    }
+}
+
+/// `GET /forecast/past-sessions`: read-only, newest first.
+public struct XPForecastPastSessionListPayload: Codable, Sendable, Equatable {
+    public let sessions: [XPForecastPastSessionPayload]
+    /// How far back the list reaches.
+    public let days: Int
+
+    public init(sessions: [XPForecastPastSessionPayload], days: Int) {
+        self.sessions = sessions
+        self.days = days
+    }
 }
 
 public struct XPForecastRoutineSetPayload: Codable, Sendable, Equatable {

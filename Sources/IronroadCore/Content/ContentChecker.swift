@@ -8,8 +8,10 @@ public struct HevyLibraryTemplate: Sendable, Equatable {
     public let type: String?
     public let primaryMuscleGroup: String?
     public let isCustom: Bool
+    public let id: String?
 
-    public init(title: String, type: String?, primaryMuscleGroup: String?, isCustom: Bool) {
+    public init(title: String, type: String?, primaryMuscleGroup: String?, isCustom: Bool, id: String? = nil) {
+        self.id = id
         self.title = title
         self.type = type
         self.primaryMuscleGroup = primaryMuscleGroup
@@ -21,8 +23,9 @@ public struct HevyLibraryTemplate: Sendable, Equatable {
 /// shared by the tool, the server and the tests, so a row Ollie edits either
 /// builds cleanly everywhere or is refused everywhere, with the same words.
 /// `problems(in:)` never stops at the first: every table is walked in full,
-/// in a fixed order (document, diaries, movements, tasks, rewards, then the
-/// cross-table checks), so the result is deterministic and complete.
+/// in a fixed order (document, diaries, movements, tasks, rewards, items,
+/// item moves, gear drops, then the cross-table checks), so the result is
+/// deterministic and complete.
 public enum ContentChecker {
 
     /// HevyKit's `HevyExerciseType` raw values. Spelled out here, not
@@ -51,8 +54,15 @@ public enum ContentChecker {
         problems += diaryProblems(document)
         problems += movementProblems(document)
         problems += taskProblems(document, declaredDiaryIDs: declaredDiaryIDs, declaredMovementIDs: declaredMovementIDs)
-        problems += rewardProblems(document, declaredDiaryIDs: declaredDiaryIDs, knownItemIDs: knownItemIDs)
+        // A document that carries its own items is the catalogue; the diary-only
+        // body the server publishes has none, so it falls back to the built-in ids.
+        let rewardableItemIDs = document.items.isEmpty ? knownItemIDs : Set(document.items.map(\.id))
+        problems += rewardProblems(document, declaredDiaryIDs: declaredDiaryIDs, knownItemIDs: rewardableItemIDs)
+        problems += itemProblems(document)
+        problems += itemMoveProblems(document)
+        problems += gearDropProblems(document)
         problems += emptyDiaryProblems(document)
+        problems += attributionProblems(document)
         return problems
     }
 
@@ -82,7 +92,25 @@ public enum ContentChecker {
                 : nil
         }
         problems += document.movements.flatMap { tickWordingProblems(of: $0, in: library) }
+        problems += attributionCoverageProblems(in: document, library: library)
         return problems
+    }
+
+    /// Every template that scores lifting XP needs a row (an empty one for
+    /// "scores nothing"), otherwise it silently falls back to Hevy's tags and
+    /// the decision was never made. Cardio and timed-distance templates are
+    /// HealthKit's, so they are exempt. Templates without an id (older
+    /// fixtures) cannot be matched and are skipped.
+    public static func attributionCoverageProblems(in document: ContentDocument, library: [HevyLibraryTemplate]) -> [ContentProblem] {
+        let covered = Set(document.attribution.map(\.templateID))
+        let nonLiftingTypes: Set<String> = ["distance_duration", "floors_duration", "steps_duration"]
+        return library
+            .filter { !$0.isCustom && $0.primaryMuscleGroup != "cardio" && !nonLiftingTypes.contains($0.type ?? "") }
+            .compactMap { template -> ContentProblem? in
+                guard let id = template.id, !covered.contains(id) else { return nil }
+                return problem("exercise_attribution", id,
+                    "\"\(template.title)\" is a lifting exercise in the Hevy library but has no row, so it would fall back to Hevy's muscle tags")
+            }
     }
 
     public static func matchingTitles(of movement: MovementRow, in library: [HevyLibraryTemplate]) -> [String] {
@@ -344,6 +372,9 @@ public enum ContentChecker {
             }
             return nil
         case .repetitions:
+            if kind == .estimatedMaxWithRepLimit, let repetitions = row.repetitions, repetitions < 2 {
+                return problem("diary_task", id, "estimated_max_with_rep_limit needs a repetitions limit of at least 2")
+            }
             guard let repetitions = row.repetitions, repetitions > 0 else {
                 return problem("diary_task", id, "\(column.rawValue) must be a positive number")
             }
@@ -405,6 +436,151 @@ public enum ContentChecker {
         return problems
     }
 
+    // MARK: - Items
+
+    private static func itemProblems(_ document: ContentDocument) -> [ContentProblem] {
+        var problems: [ContentProblem] = []
+        var seenIDs: Set<String> = []
+        var seenPositions: Set<Int> = []
+        for row in document.items {
+            let id = row.id
+            if !hasItemIDShape(id) {
+                problems.append(problem("item", id,
+                    "the id must be lowercase letters, digits and underscores, starting with a letter"))
+            }
+            if seenIDs.contains(id) {
+                problems.append(problem("item", id, "the id is used more than once"))
+            }
+            seenIDs.insert(id)
+            if seenPositions.contains(row.position) {
+                problems.append(problem("item", id, "position \(row.position) is used more than once"))
+            }
+            seenPositions.insert(row.position)
+
+            let kind = ItemKind(rawValue: row.kind)
+            if kind == nil {
+                let kinds = ItemKind.allCases.map(\.rawValue).joined(separator: ", ")
+                problems.append(problem("item", id, "kind \"\(row.kind)\" must be one of \(kinds)"))
+            }
+
+            if let slot = row.slot {
+                if WornSlot(rawValue: slot) == nil {
+                    let slots = WornSlot.allCases.map(\.rawValue).joined(separator: ", ")
+                    problems.append(problem("item", id, "slot \"\(slot)\" must be one of \(slots), or blank"))
+                }
+            } else if kind == .weapon || kind == .armour {
+                problems.append(problem("item", id, "slot is blank; weapons and armour must have one"))
+            }
+
+            let skill = row.requirementSkill.flatMap { isBlank($0) ? nil : $0 }
+            switch (skill, row.requirementLevel) {
+            case (nil, nil):
+                break
+            case let (skill?, level?):
+                if Skill(rawValue: skill) == nil {
+                    problems.append(problem("item", id, "requirement_skill \"\(skill)\" is not a skill"))
+                }
+                if !(1...99).contains(level) {
+                    problems.append(problem("item", id, "requirement_level must be between 1 and 99"))
+                }
+            case (nil, _?):
+                problems.append(problem("item", id, "requirement_level is filled but requirement_skill is blank; fill both or neither"))
+            case (_?, nil):
+                problems.append(problem("item", id, "requirement_skill is filled but requirement_level is blank; fill both or neither"))
+            }
+
+            for (column, value) in [("defence", row.defence), ("heals", row.heals),
+                                    ("potion_percent", row.potionPercent), ("sell_price", row.sellPrice)] where value < 0 {
+                problems.append(problem("item", id, "\(column) must be 0 or more"))
+            }
+            if let potion = row.potion, PotionEffect(rawValue: potion) == nil {
+                problems.append(problem("item", id, "potion \"\(potion)\" must be strength, accuracy or defence, or blank"))
+            }
+            if isBlank(row.assetName) {
+                problems.append(problem("item", id, "asset_name is empty"))
+            }
+        }
+        return problems
+    }
+
+    // MARK: - Item moves
+
+    /// Rows are walked in file order; the per-weapon "exactly positions 1 and 2"
+    /// check then follows in item-row order.
+    private static func itemMoveProblems(_ document: ContentDocument) -> [ContentProblem] {
+        var problems: [ContentProblem] = []
+        let kindByItem = Dictionary(document.items.map { ($0.id, $0.kind) }, uniquingKeysWith: { first, _ in first })
+        var positionsByItem: [String: [Int]] = [:]
+        var weaponsWithBadPosition: Set<String> = []
+        for row in document.itemMoves {
+            let key = "\(row.itemID).\(row.position)"
+            if let kind = kindByItem[row.itemID] {
+                if kind != ItemKind.weapon.rawValue {
+                    problems.append(problem("item_move", key, "item_id \"\(row.itemID)\" has kind \(kind), and only weapons have moves"))
+                }
+            } else {
+                problems.append(problem("item_move", key, "item_id \"\(row.itemID)\" is not an item"))
+            }
+            if (1...2).contains(row.position) {
+                positionsByItem[row.itemID, default: []].append(row.position)
+            } else {
+                weaponsWithBadPosition.insert(row.itemID)
+                problems.append(problem("item_move", key, "position must be 1 or 2"))
+            }
+            if DamageType(rawValue: row.damageType) == nil {
+                let types = DamageType.allCases.map(\.rawValue).joined(separator: ", ")
+                problems.append(problem("item_move", key, "damage_type \"\(row.damageType)\" must be one of \(types)"))
+            }
+            if !(1...99).contains(row.power) {
+                problems.append(problem("item_move", key, "power must be between 1 and 99"))
+            }
+            if !(1...2).contains(row.staminaCost) {
+                problems.append(problem("item_move", key, "stamina_cost must be 1 or 2"))
+            }
+            if !(0...100).contains(row.staggerPercent) {
+                problems.append(problem("item_move", key, "stagger_percent must be between 0 and 100"))
+            }
+        }
+
+        for item in document.items where item.kind == ItemKind.weapon.rawValue {
+            // A move at a nonsense position is already reported above; saying
+            // the weapon is also short of one would only repeat it.
+            if weaponsWithBadPosition.contains(item.id) { continue }
+            let positions = positionsByItem[item.id, default: []]
+            for position in 1...2 {
+                switch positions.filter({ $0 == position }).count {
+                case 1: break
+                case 0: problems.append(problem("item", item.id, "the weapon has no move at position \(position); it needs exactly positions 1 and 2"))
+                default: problems.append(problem("item", item.id, "the weapon has more than one move at position \(position); it needs exactly positions 1 and 2"))
+                }
+            }
+        }
+        return problems
+    }
+
+    // MARK: - Gear drops
+
+    private static func gearDropProblems(_ document: ContentDocument) -> [ContentProblem] {
+        var problems: [ContentProblem] = []
+        let itemsByID = Dictionary(document.items.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        for row in document.gearDrops {
+            let id = row.itemID
+            if let item = itemsByID[id] {
+                if item.kind != ItemKind.weapon.rawValue && item.kind != ItemKind.armour.rawValue {
+                    problems.append(problem("gear_drop", id, "item_id \"\(id)\" has kind \(item.kind), and only weapons and armour drop as gear"))
+                } else if item.ledgerSide {
+                    problems.append(problem("gear_drop", id, "item_id \"\(id)\" is ledger-side, so it cannot drop into the bag"))
+                }
+            } else {
+                problems.append(problem("gear_drop", id, "item_id \"\(id)\" is not an item"))
+            }
+            if !row.oneIn.isFinite || row.oneIn < 1 {
+                problems.append(problem("gear_drop", id, "one_in must be a number of 1 or more"))
+            }
+        }
+        return problems
+    }
+
     // MARK: - Cross-table
 
     private static func emptyDiaryProblems(_ document: ContentDocument) -> [ContentProblem] {
@@ -413,6 +589,123 @@ public enum ContentChecker {
                 ? nil
                 : problem("diary", diary.id, "the diary has no tasks")
         }
+    }
+
+    // MARK: - Exercise attribution
+
+    public static let attributionRoles: Set<String> = ["main", "supporting"]
+    public static let attributionBases: Set<String> = ["direct", "analogy", "anatomy"]
+    public static let attributionConfidences: Set<String> = ["high", "medium", "low"]
+    public static let maximumMainMuscles = 3
+
+    private static func attributionProblems(_ document: ContentDocument) -> [ContentProblem] {
+        var problems: [ContentProblem] = []
+        let skillNames = Skill.lifting.map(\.rawValue).joined(separator: ", ")
+        let citationIDs = Set(document.citations.map(\.id))
+
+        var seenTemplates: Set<String> = []
+        for row in document.attribution {
+            let id = row.templateID
+            if id.isEmpty {
+                problems.append(problem("exercise_attribution", row.title, "template_id is empty"))
+            }
+            if !seenTemplates.insert(id).inserted {
+                problems.append(problem("exercise_attribution", id, "the template_id is used more than once"))
+            }
+            if !attributionBases.contains(row.basis) {
+                problems.append(problem("exercise_attribution", id,
+                    "basis \"\(row.basis)\" must be direct, analogy or anatomy"))
+            }
+            if !attributionConfidences.contains(row.confidence) {
+                problems.append(problem("exercise_attribution", id,
+                    "confidence \"\(row.confidence)\" must be high, medium or low"))
+            }
+        }
+
+        var seenSkills: Set<String> = []
+        var mainByTemplate: [String: Set<String>] = [:]
+        var supportingByTemplate: [String: Set<String>] = [:]
+        for row in document.attributionSkills {
+            let key = "\(row.templateID).\(row.skill)"
+            if !seenTemplates.contains(row.templateID) {
+                problems.append(problem("exercise_attribution_skill", key,
+                    "template_id \"\(row.templateID)\" is not in exercise_attribution"))
+            }
+            let skillKnown = Skill(rawValue: row.skill)?.isLifting == true
+            if !skillKnown {
+                problems.append(problem("exercise_attribution_skill", key,
+                    "skill \"\(row.skill)\" must be one of \(skillNames)"))
+            }
+            let roleKnown = attributionRoles.contains(row.role)
+            if !roleKnown {
+                problems.append(problem("exercise_attribution_skill", key,
+                    "role \"\(row.role)\" must be main or supporting"))
+            }
+            if !seenSkills.insert(key).inserted {
+                problems.append(problem("exercise_attribution_skill", key,
+                    "the skill is listed more than once for this exercise"))
+            }
+            if skillKnown, roleKnown {
+                if row.role == "main" {
+                    mainByTemplate[row.templateID, default: []].insert(row.skill)
+                } else {
+                    supportingByTemplate[row.templateID, default: []].insert(row.skill)
+                }
+            }
+        }
+        for row in document.attribution {
+            let mains = mainByTemplate[row.templateID]?.count ?? 0
+            if mains > maximumMainMuscles {
+                problems.append(problem("exercise_attribution", row.templateID,
+                    "has \(mains) main muscles in exercise_attribution_skill; at most \(maximumMainMuscles) are allowed"))
+            }
+            if mains == 0, !(supportingByTemplate[row.templateID] ?? []).isEmpty {
+                problems.append(problem("exercise_attribution", row.templateID,
+                    "has supporting muscles but no main muscle in exercise_attribution_skill"))
+            }
+        }
+
+        var seenCitationIDs: Set<String> = []
+        for row in document.citations {
+            if !hasSlugShapeStartingWithLetter(row.id) {
+                problems.append(problem("citation", row.id, "the id must be lowercase letters, digits and hyphens, starting with a letter"))
+            }
+            if !seenCitationIDs.insert(row.id).inserted {
+                problems.append(problem("citation", row.id, "the id is used more than once"))
+            }
+            if row.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                problems.append(problem("citation", row.id, "title is empty"))
+            }
+            if !row.url.hasPrefix("https://") {
+                problems.append(problem("citation", row.id, "url must start with https://"))
+            }
+        }
+
+        var seenLinks: Set<String> = []
+        var citedTemplates: Set<String> = []
+        for row in document.attributionCitations {
+            let key = "\(row.templateID).\(row.citationID)"
+            if !seenTemplates.contains(row.templateID) {
+                problems.append(problem("exercise_attribution_citation", key,
+                    "template_id \"\(row.templateID)\" is not in exercise_attribution"))
+            }
+            if !citationIDs.contains(row.citationID) {
+                problems.append(problem("exercise_attribution_citation", key,
+                    "citation_id \"\(row.citationID)\" is not in citation"))
+            } else {
+                citedTemplates.insert(row.templateID)
+            }
+            if !seenLinks.insert(key).inserted {
+                problems.append(problem("exercise_attribution_citation", key, "the citation is listed more than once for this exercise"))
+            }
+        }
+        for row in document.attribution where row.basis == "direct" || row.basis == "analogy" {
+            if !citedTemplates.contains(row.templateID) {
+                problems.append(problem("exercise_attribution", row.templateID,
+                    "basis is \(row.basis) but no citation is listed for it in exercise_attribution_citation"))
+            }
+        }
+        return problems
     }
 
     // MARK: - Wording
@@ -436,6 +729,17 @@ public enum ContentChecker {
     /// leading-letter requirement.
     private static func hasSlugShape(_ value: String) -> Bool {
         SlugShape.isValid(value, requireLeadingLetter: false)
+    }
+
+    /// Item ids use underscores (`plate_flail`), which `SlugShape` refuses.
+    /// Scalars are checked directly so a trailing line break cannot slip past.
+    private static func hasItemIDShape(_ value: String) -> Bool {
+        guard let first = value.unicodeScalars.first, ("a"..."z").contains(first) else { return false }
+        return value.unicodeScalars.allSatisfy { ("a"..."z").contains($0) || ("0"..."9").contains($0) || $0 == "_" }
+    }
+
+    private static func isBlank(_ value: String) -> Bool {
+        value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     private static func problem(_ table: String, _ row: String, _ message: String) -> ContentProblem {

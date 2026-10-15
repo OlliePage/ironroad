@@ -41,6 +41,17 @@ is presentation only, and individual rounded rows need not sum to the rounded
 workout total. Zero-level, correction, legacy and maximum-level receipts remain
 readable. Preserve Close, Skip, Continue and View levels actions.
 
+**Revised 10 October 2026 (Ollie, TestFlight feedback).** The result
+now opens on the level-up cards with nothing above them: the Kinetics line,
+the WORKOUT XP, TOTAL LEVEL and POWER LEVEL tiles and the lift counts box are
+gone (Ollie had never approved the counts box, so it also left the Adventure
+Log workout detail). Workout XP by skill stays, inside a fold that starts
+closed, and Workout details uses the same fold. Both folds share the look of
+Home's XP Forecast dropdown. Power's change is still announced by its own
+banner and notification row. A muscle-memory boost will be marked on its
+level-up card with a green edge once that marker lands. Plan:
+`docs/superpowers/plans/2026-10-10-tf-workout-detail-trim.md`.
+
 Qualification and native captures are recorded in
 `design/reviews/2026-09-19-power-forge-feedback/README.md`.
 

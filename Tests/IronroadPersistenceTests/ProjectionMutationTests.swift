@@ -64,7 +64,7 @@ struct ProjectionMutationTests {
                 "workout_set", "workout_set_xp", "workout_base_award", "xp_event", "muscle_memory_event", "rolling_best", "skill_decay_event",
                 "projection_run", "scoring_rescore_operation", "workout_revision_application", "correction_event", "correction_push_delivery",
                 "game_event", "game_event_skill_award", "game_event_progression", "game_event_presentation", "event_receipt", "push_delivery",
-                "recovery_energy_xp_outcome", "session_drop", "session_drop_roll", "bag_item", "skill_pet", "clue_scroll", "journey_spend"].map {
+                "recovery_energy_xp_outcome", "session_drop", "session_drop_roll", "gear_drop_roll", "bag_item", "skill_pet", "clue_scroll", "journey_spend"].map {
                     ($0, try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM \($0) ORDER BY rowid"))
                 })
         }

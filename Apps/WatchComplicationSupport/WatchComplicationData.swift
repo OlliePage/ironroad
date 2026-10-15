@@ -50,12 +50,13 @@ struct WatchComplicationReading: Codable, Equatable, Sendable {
     let updatedAt: Date
 
     func isValid(for metric: WatchComplicationMetric) -> Bool {
-        guard value >= 0, updatedAt.timeIntervalSince1970.isFinite,
+        guard updatedAt.timeIntervalSince1970.isFinite,
               progress.map({ $0.isFinite && (0...1).contains($0) }) ?? true else { return false }
         switch metric {
         case .fitness: return (1...99).contains(value)
-        case .energy: return value <= 100
-        case .kinetics: return true
+        // Rules v2 allows Energy debt down to -25.
+        case .energy: return (-25...100).contains(value)
+        case .kinetics: return value >= 0
         }
     }
 

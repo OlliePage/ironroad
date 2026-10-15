@@ -197,8 +197,7 @@ struct PhoneLiftRowContent: View {
             Spacer(minLength: 6)
 
             VStack(alignment: .trailing, spacing: -2) {
-                Text(row.countText)
-                    .font(IronroadStyle.gameFont(size: 20))
+                IronroadStyle.numberText(row.countText, size: 20)
                     .foregroundStyle(IronroadStyle.figure)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)

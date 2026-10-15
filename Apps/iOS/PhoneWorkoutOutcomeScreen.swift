@@ -31,12 +31,13 @@ struct PhoneWorkoutOutcomeScreen: View {
     private let renderIdentity: PhoneOutcomePresentationIdentity
     private let revealImmediately: Bool
     /// Nil in previews/tests that construct the screen without a live
-    /// connection; the counts panel (Task 14) simply has nothing to load.
+    /// connection; the sealed reward then simply opens nothing.
     private let settings: ConnectionSettings?
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.celebrationFeedback) private var feedback
     @State private var detailsExpanded: Bool
+    @State private var xpBySkillExpanded: Bool
     @State private var forgeFinishedID: String?
     @State private var revealPhase = 0
     @State private var revealIdentity: PhoneOutcomeRenderTaskIdentity?
@@ -54,6 +55,7 @@ struct PhoneWorkoutOutcomeScreen: View {
         historyActionLabel: String = "Adventure Log",
         revealImmediately: Bool = false,
         detailsExpandedInitially: Bool = false,
+        xpBySkillExpandedInitially: Bool? = nil,
         settings: ConnectionSettings? = nil
     ) {
         self.detail = detail
@@ -68,6 +70,15 @@ struct PhoneWorkoutOutcomeScreen: View {
         renderIdentity = inbox.presentationIdentity
         self.revealImmediately = revealImmediately
         _detailsExpanded = State(initialValue: detailsExpandedInitially)
+        // Ollie, 10 Oct 2026: with level-ups the cards lead and the XP list
+        // starts folded; with none, the list is the result, so it starts open.
+        let raisedLevels: Bool
+        if case .canonical(let outcome) = detail {
+            raisedLevels = !Self.levelIncreases(in: outcome).isEmpty
+        } else {
+            raisedLevels = false
+        }
+        _xpBySkillExpanded = State(initialValue: xpBySkillExpandedInitially ?? !raisedLevels)
         self.settings = settings
     }
 
@@ -249,33 +260,17 @@ struct PhoneWorkoutOutcomeScreen: View {
                 if outcome.presentation.category != .levelUp {
                     presentationHeader(.outcome(outcome))
                 }
-                if let receipt = outcome.kinetics {
-                    HStack(spacing: 12) {
-                        KineticCoin().frame(width: 48, height: 48)
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(receipt.forged > 0 ? "+\(receipt.forged.formatted()) Kinetics forged" : "Forge progress saved")
-                                .font(IronroadStyle.gameFont(size: 23)).foregroundStyle(IronroadStyle.figure)
-                            Text("\(receipt.balanceAfter.formatted()) Kinetics in your pouch")
-                                .font(IronroadStyle.gameFont(size: 16)).foregroundStyle(IronroadStyle.cream)
-                        }
-                        Spacer(minLength: 0)
-                    }.padding(.vertical, 6)
-                }
-
+                // Ollie, 10 Oct 2026: nothing above the level-up cards. The
+                // Kinetics line, the WORKOUT XP / TOTAL LEVEL / POWER LEVEL
+                // tiles and the lift counts box are gone; the forge already
+                // shows the Kinetics, and Workout details keeps the wallet.
                 if displayedPhase >= 1 {
-                    outcomeTotals(outcome)
-                        .transition(.scale.combined(with: .opacity))
-
-                    if let settings, outcome.source == .hevy, let workoutID = outcome.workoutID {
-                        PhoneLiftCountsPanel(workoutID: workoutID, settings: settings)
-                            .transition(.opacity)
-                    }
+                    levelRewards(outcome)
+                        .transition(.opacity)
                 }
 
                 if displayedPhase >= 2 {
-                    levelRewards(outcome)
-                        .transition(.opacity)
-                    skillAwards(outcome.skillAwards, hasProgression: outcome.progression != nil)
+                    xpBySkillFold(outcome)
                         .transition(.opacity)
                 }
 
@@ -456,35 +451,16 @@ struct PhoneWorkoutOutcomeScreen: View {
         )
     }
 
-    private func outcomeTotals(_ outcome: WorkoutOutcomePayload) -> some View {
-        let layout = AnyLayout(HStackLayout(spacing: 8))
-        return layout {
-            factTile(label: "WORKOUT XP", value: "+\(XPFormat.whole(outcome.totalXP))")
-            factTile(
-                label: "TOTAL LEVEL",
-                value: outcome.totalLevelAfter == outcome.totalLevelBefore
-                    ? "\(outcome.totalLevelAfter)"
-                    : "\(outcome.totalLevelBefore) → \(outcome.totalLevelAfter)"
-            )
-            // Power uses recorded snapshot levels, never today's live grid.
-            if let fitness = outcome.progression?.fitnessLevelChange {
-                factTile(
-                    label: "POWER LEVEL",
-                    value: fitness.after == fitness.before
-                        ? "\(fitness.after)"
-                        : "\(fitness.before) → \(fitness.after)"
-                )
-                .accessibilityIdentifier("phone.outcome.fitness-level")
-            }
+    private func xpBySkillFold(_ outcome: WorkoutOutcomePayload) -> some View {
+        PhoneFoldSection(title: outcome.progression != nil ? "WORKOUT XP BY SKILL" : "SKILL XP",
+                         isExpanded: $xpBySkillExpanded, seed: 9_300,
+                         toggleIdentifier: "phone.outcome.xp-by-skill") {
+            skillAwards(outcome.skillAwards)
         }
     }
 
-    private func skillAwards(_ awards: [WorkoutOutcomeSkillAward], hasProgression: Bool) -> some View {
+    private func skillAwards(_ awards: [WorkoutOutcomeSkillAward]) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(hasProgression ? "WORKOUT XP BY SKILL" : "SKILL XP")
-                .font(.system(size: 10, weight: .bold))
-                .tracking(1.2)
-                .foregroundStyle(IronroadStyle.header)
             if awards.isEmpty {
                 Text("No skill XP was awarded.")
                     .foregroundStyle(IronroadStyle.muted)
@@ -498,13 +474,9 @@ struct PhoneWorkoutOutcomeScreen: View {
                             Text(award.skill.displayName)
                                 .font(IronroadStyle.gameFont(size: 18))
                                 .foregroundStyle(IronroadStyle.cream)
-                            if award.muscleMemoryBonusXP > 0 {
-                                PhoneMuscleMemoryTag()
-                            }
                         }
                         Spacer()
-                        Text("+\(XPFormat.whole(award.xpAwarded)) XP")
-                            .font(IronroadStyle.gameFont(size: 19))
+                        IronroadStyle.numberText("+\(XPFormat.whole(award.xpAwarded)) XP", size: 19)
                             .foregroundStyle(IronroadStyle.figure)
                     }
                     .padding(10)
@@ -514,18 +486,26 @@ struct PhoneWorkoutOutcomeScreen: View {
                         cornerRadius: 4,
                         seed: UInt64(9_200 + (Skill.allCases.firstIndex(of: award.skill) ?? 0))
                     )
+                    .muscleMemoryEdge(award.muscleMemoryBonusXP > 0, cornerCut: 4)
                     .accessibilityIdentifier("phone.outcome.skill-award.\(award.skill.rawValue)")
                 }
             }
         }
     }
 
-    private func levelRewards(_ outcome: WorkoutOutcomePayload) -> some View {
-        let rows = outcome.progression?.levelIncreases ?? outcome.skillAwards.compactMap { award in
+    private static func levelIncreases(in outcome: WorkoutOutcomePayload) -> [WorkoutOutcomeSkillProgression] {
+        outcome.progression?.levelIncreases ?? outcome.skillAwards.compactMap { award in
             award.levelAfter > award.levelBefore ? WorkoutOutcomeSkillProgression(skill: award.skill,
                 totalXPBefore: award.totalXPBefore, totalXPAfter: award.totalXPAfter,
                 levelBefore: award.levelBefore, levelAfter: award.levelAfter) : nil
         }
+    }
+
+    private func levelRewards(_ outcome: WorkoutOutcomePayload) -> some View {
+        let rows = Self.levelIncreases(in: outcome)
+        // Ollie, 10 Oct 2026: a muscle-memory boost is marked on the card of
+        // the skill it applied to, with the same green edge as the Log tiles.
+        let boosted = Set(outcome.skillAwards.filter { $0.muscleMemoryBonusXP > 0 }.map(\.skill))
         return VStack(alignment: .leading, spacing: 10) {
             if !rows.isEmpty {
                 Text("SKILLS GROWN")
@@ -551,6 +531,7 @@ struct PhoneWorkoutOutcomeScreen: View {
                         .frame(maxWidth: .infinity, alignment: .leading).padding(12)
                         .stoneSurface(IronroadStyle.well, border: IronroadStyle.phoneBronze,
                                       cornerRadius: 5, seed: 9_500 + UInt64(Skill.allCases.firstIndex(of: row.skill) ?? 0))
+                        .muscleMemoryEdge(boosted.contains(row.skill), cornerCut: 5)
                         .accessibilityIdentifier("phone.outcome.level-reward.\(row.skill.rawValue)")
                     }
                 }
@@ -561,18 +542,15 @@ struct PhoneWorkoutOutcomeScreen: View {
     private func finalFacts(_ outcome: WorkoutOutcomePayload) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             if outcome.progression != nil || outcome.kinetics != nil {
-                DisclosureGroup("Workout details", isExpanded: $detailsExpanded) {
+                PhoneFoldSection(title: "WORKOUT DETAILS", isExpanded: $detailsExpanded, seed: 9_310,
+                                 toggleIdentifier: "phone.outcome.details") {
                     if let progression = outcome.progression {
                         progressionFacts(progression.skills, awardedSkills: Set(outcome.skillAwards.map(\.skill)))
-                            .padding(.top, 10)
                     }
                     if let receipt = outcome.kinetics {
-                        KineticsWalletView(wallet: receipt.walletAfter).padding(.top, 10)
+                        KineticsWalletView(wallet: receipt.walletAfter)
                     }
                 }
-                .font(IronroadStyle.gameFont(size: 19))
-                .tint(IronroadStyle.header)
-                .accessibilityIdentifier("phone.outcome.details")
             }
             Text(outcome.workoutTitle)
                 .font(.system(size: 13, weight: .semibold)).foregroundStyle(IronroadStyle.header)
@@ -634,27 +612,6 @@ struct PhoneWorkoutOutcomeScreen: View {
         (value > 0 ? "+" : value < 0 ? "−" : "") + XPFormat.whole(abs(value))
     }
 
-    private func factTile(label: String, value: String) -> some View {
-        VStack(spacing: 5) {
-            Text(label)
-                .font(.system(size: 9, weight: .bold))
-                .tracking(1)
-                .foregroundStyle(IronroadStyle.header)
-            Text(value)
-                .font(IronroadStyle.gameFont(size: 25))
-                .foregroundStyle(IronroadStyle.figure)
-                .minimumScaleFactor(0.65)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 14)
-        .stoneSurface(
-            IronroadStyle.well,
-            border: IronroadStyle.phoneBronze.opacity(0.72),
-            cornerRadius: 4,
-            seed: UInt64(value.utf8.reduce(9_400) { ($0 &* 31) &+ UInt64($1) })
-        )
-    }
-
     private func fallback(
         envelope: CachedNotificationEnvelope?,
         heading: String,
@@ -694,37 +651,5 @@ struct PhoneWorkoutOutcomeScreen: View {
         .padding(24)
         .frame(maxWidth: 560)
         .frame(maxWidth: .infinity)
-    }
-}
-
-/// A skill's own row in `skillAwards(_:hasProgression:)` carries this when
-/// that skill's XP this session was priced above 1× under `MuscleMemory`
-/// (`WorkoutOutcomeSkillAward.muscleMemoryBonusXP > 0`) — the level once held
-/// and lost is being regained faster than it was first earned. The
-/// multiplier shown reads `MuscleMemory.Rules.default`, which every current
-/// `ScoringVersion` uses as its own `muscleMemory` rate — the payload itself
-/// does not carry the rate, so a future per-version change would need to put
-/// it on the wire for this to keep matching what actually scored.
-private struct PhoneMuscleMemoryTag: View {
-    var body: some View {
-        Text("MUSCLE MEMORY ×\(Self.multiplierText)")
-            .font(.system(size: 8, weight: .heavy))
-            .tracking(0.6)
-            .foregroundStyle(IronroadStyle.progress)
-            .padding(.horizontal, 6)
-            .padding(.vertical, 3)
-            .background(IronroadStyle.inset)
-            .clipShape(Capsule())
-            .overlay {
-                Capsule().stroke(IronroadStyle.progress.opacity(0.55), lineWidth: 1)
-            }
-    }
-
-    static var multiplierText: String {
-        let multiplier = MuscleMemory.Rules.default.multiplier
-        guard multiplier.truncatingRemainder(dividingBy: 1) != 0 else {
-            return String(Int(multiplier))
-        }
-        return multiplier.formatted(.number.precision(.fractionLength(1)))
     }
 }

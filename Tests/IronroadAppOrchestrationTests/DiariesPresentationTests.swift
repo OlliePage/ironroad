@@ -140,18 +140,18 @@ struct DiariesPresentationTests {
         #expect(openRow.struckNote == nil)
     }
 
-    @Test("A struck task shows as not done, with a note naming the ignored evidence and the standing hint")
+    @Test("An unticked task shows one concise restore hint without repeating task detail")
     func struckTaskShowsNote() {
         let row = DiariesPresentation.taskRow(Self.task(
-            id: "t3",
+            id: "t3", detail: "Against your body mass on the day of the set.",
             strike: DiaryStrikePayload(evidence: "Bench Press (Barbell), 80 kg × 5",
                                       struckAt: Date(timeIntervalSince1970: 1_756_857_600))
         ))
         #expect(!row.isDone)
         #expect(row.evidenceLine == nil)
         #expect(row.swipeAction == .restore)
-        #expect(row.struckNote == "Ignored: 3 Sep 2025 · Bench Press (Barbell), 80 kg × 5. " +
-                "This won't count for this task. Swipe back to restore.")
+        #expect(row.struckNote == "Unticked · Swipe right to restore")
+        #expect(row.detail == nil)
     }
 
     // MARK: - Claimable vs claimed

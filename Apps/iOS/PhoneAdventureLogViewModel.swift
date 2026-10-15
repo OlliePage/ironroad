@@ -59,14 +59,15 @@ final class PhoneAdventureLogViewModel: ObservableObject {
         }
     }
 
-    func refresh() async {
+    @discardableResult
+    func refresh() async -> Bool {
         guard !Task.isCancelled, !isRefreshSuspended, permitsRefresh(), removingIDs.isEmpty,
-              openingDropIDs.isEmpty else { return }
+              openingDropIDs.isEmpty else { return false }
         configurationDidChange()
         guard let configuration = settings.configuration else {
             errorMessage = SkillsAPIError.notConfigured.errorDescription
             isLoading = false
-            return
+            return false
         }
         refreshGeneration &+= 1
         let generation = refreshGeneration
@@ -81,11 +82,13 @@ final class PhoneAdventureLogViewModel: ObservableObject {
         let dropsRequest = dropsRequest
         let (url, key) = configuration
         async let dropListing = try? dropsRequest(url, key)
+        var succeeded = false
         do {
             let payload = try await request(configuration.url, configuration.key)
-            guard accepts(generation, identity: identity) else { return }
+            guard accepts(generation, identity: identity) else { return false }
             try ReadPayloadValidation.workouts(payload)
             apply(payload)
+            succeeded = true
             let date = now()
             lastSuccessfulUpdate = date
             errorMessage = nil
@@ -96,7 +99,7 @@ final class PhoneAdventureLogViewModel: ObservableObject {
                 cacheErrorMessage = ReadSnapshotCacheError.cannotSave.localizedDescription
             }
         } catch {
-            guard accepts(generation, identity: identity) else { return }
+            guard accepts(generation, identity: identity) else { return false }
             errorMessage = (error as? SkillsAPIError)?.errorDescription
                 ?? SkillsAPIError.transport.errorDescription
         }
@@ -104,6 +107,7 @@ final class PhoneAdventureLogViewModel: ObservableObject {
            let current = try? WorkoutLogDrops(listing) {
             drops = current
         }
+        return succeeded && accepts(generation, identity: identity)
     }
 
     @discardableResult
@@ -226,7 +230,7 @@ final class PhoneAdventureLogViewModel: ObservableObject {
 }
 
 enum WorkoutLogDropCopy {
-    static let writeKeyMissing = "Add the app write key in Settings to open drops."
+    static let writeKeyMissing = ConnectionCopy.needsFullAccess(to: "open drops")
     static let pending = "This workout's Energy result isn't final yet. Try again in a moment."
     static let missing = "This workout is no longer on the server, so its drop can't be opened."
     static let unavailable = "Couldn't open this drop. Please try again."

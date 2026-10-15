@@ -1,0 +1,2165 @@
+{
+  "exports" : [
+    {
+      "asset_id" : "abbey_cowl",
+      "bytes" : 55423,
+      "file" : "Item_abbey_cowl.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "430f36bc332e39dff4e9c255d7b15cebba1901d51119edbed9547b7b188db60a",
+      "visible_bounds" : [
+        34,
+        30,
+        188,
+        196
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "abbey_cowl",
+      "bytes" : 198411,
+      "file" : "Item_abbey_cowl@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "77c8c642a0c04210266c095703868d2b2435423b3f646ddf4b7478a4f56c9f7a",
+      "visible_bounds" : [
+        68,
+        61,
+        376,
+        390
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "abbey_cowl",
+      "bytes" : 414966,
+      "file" : "Item_abbey_cowl@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "ec7657281a8c9e5574e3fa25f302fb2f67ba4c3c62db3d33a99d7064733ceabe",
+      "visible_bounds" : [
+        102,
+        92,
+        563,
+        584
+      ],
+      "width" : 768
+    },
+    {
+      "asset_id" : "abbey_handwraps",
+      "bytes" : 54580,
+      "file" : "Item_abbey_handwraps.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "af8e6108bc71ebe8917543d2bbab13f9cb7d46309a4d74b6b71a45eb2e50743a",
+      "visible_bounds" : [
+        30,
+        44,
+        196,
+        167
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "abbey_handwraps",
+      "bytes" : 189851,
+      "file" : "Item_abbey_handwraps@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "b77b7263f6732c59020f15a25f7dca59767236607863b87b6be51c0f432790d2",
+      "visible_bounds" : [
+        61,
+        89,
+        390,
+        334
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "abbey_handwraps",
+      "bytes" : 403721,
+      "file" : "Item_abbey_handwraps@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "a8fc56c29d5a76237d345538038f823452d15eb64fd6388492f3fa3e30355bea",
+      "visible_bounds" : [
+        92,
+        134,
+        584,
+        500
+      ],
+      "width" : 768
+    },
+    {
+      "asset_id" : "abbey_robe",
+      "bytes" : 58674,
+      "file" : "Item_abbey_robe.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "9b482db6ae856d5616eed93508f9066133ee9d5fc4049e845f8673d4a7d1d508",
+      "visible_bounds" : [
+        40,
+        30,
+        176,
+        196
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "abbey_robe",
+      "bytes" : 203462,
+      "file" : "Item_abbey_robe@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "958dbb7ad30ec67b8e88e472f5d8e193a114bf0d10fcd0d05d66222d8e2d3198",
+      "visible_bounds" : [
+        81,
+        61,
+        350,
+        390
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "abbey_robe",
+      "bytes" : 420779,
+      "file" : "Item_abbey_robe@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "714258f906a5940c51f984a87f9a76720537aa00813c9256c45287c55f835ce3",
+      "visible_bounds" : [
+        122,
+        92,
+        524,
+        584
+      ],
+      "width" : 768
+    },
+    {
+      "asset_id" : "abbey_robe_skirt",
+      "bytes" : 52302,
+      "file" : "Item_abbey_robe_skirt.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "f9adadecfb2d68ebc709990402740c03f83535c0f0d3a6a248ccdc0bc88185cb",
+      "visible_bounds" : [
+        41,
+        31,
+        175,
+        195
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "abbey_robe_skirt",
+      "bytes" : 186739,
+      "file" : "Item_abbey_robe_skirt@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "c347c35b319b5c6b5862fa3726ca46e4ab72d38b03c4ce191fad513b6e8e6216",
+      "visible_bounds" : [
+        81,
+        62,
+        350,
+        389
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "abbey_robe_skirt",
+      "bytes" : 393634,
+      "file" : "Item_abbey_robe_skirt@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "e3981515d38be179adc368f7a0c7c9c25a3fee8f6f98cf1850440c5a10cab91c",
+      "visible_bounds" : [
+        123,
+        93,
+        522,
+        584
+      ],
+      "width" : 768
+    },
+    {
+      "asset_id" : "blackiron_cuirass",
+      "bytes" : 65927,
+      "file" : "Item_blackiron_cuirass.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "dc899eff668c694bb99219d8c2248f937d3b056cac391a8688b079a7c84cdd7c",
+      "visible_bounds" : [
+        31,
+        33,
+        195,
+        190
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "blackiron_cuirass",
+      "bytes" : 235568,
+      "file" : "Item_blackiron_cuirass@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "c032e88a3cb66bf0583105ea124ca454f7d8148c649b3d457dd78fbdb81141f9",
+      "visible_bounds" : [
+        61,
+        67,
+        390,
+        378
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "blackiron_cuirass",
+      "bytes" : 502474,
+      "file" : "Item_blackiron_cuirass@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "ffdb1ee7432b844d7ea76813fd680e5f83adb63c6558ddd72e57124e3094a80e",
+      "visible_bounds" : [
+        92,
+        101,
+        584,
+        566
+      ],
+      "width" : 768
+    },
+    {
+      "asset_id" : "blackiron_gauntlets",
+      "bytes" : 70590,
+      "file" : "Item_blackiron_gauntlets.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "24099308d458875a4c1e1b05d890c3e1908b7d12442dd97fd87d620d2d66c6f3",
+      "visible_bounds" : [
+        31,
+        38,
+        195,
+        180
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "blackiron_gauntlets",
+      "bytes" : 251157,
+      "file" : "Item_blackiron_gauntlets@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "e7917ffaeba589b8651638468e829771c0d38b48342669c7940c8ca940ed2caa",
+      "visible_bounds" : [
+        61,
+        78,
+        390,
+        357
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "blackiron_gauntlets",
+      "bytes" : 523257,
+      "file" : "Item_blackiron_gauntlets@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "9113d9fb6d43c49c6823922fc3497cd82f9b85a7c3dc9110dd15488617976673",
+      "visible_bounds" : [
+        92,
+        116,
+        584,
+        536
+      ],
+      "width" : 768
+    },
+    {
+      "asset_id" : "blackiron_greaves",
+      "bytes" : 54167,
+      "file" : "Item_blackiron_greaves.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "47587b0e091b44c4b8d531540ad29e6c82f4272a9a057b2de7e26b6eda06fc75",
+      "visible_bounds" : [
+        64,
+        30,
+        128,
+        196
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "blackiron_greaves",
+      "bytes" : 188272,
+      "file" : "Item_blackiron_greaves@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "d0f3036587b482484364b1a13f9aec38b6d93436e1c6ee9a6433611550bff549",
+      "visible_bounds" : [
+        128,
+        61,
+        256,
+        390
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "blackiron_greaves",
+      "bytes" : 400119,
+      "file" : "Item_blackiron_greaves@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "798906ee55a884ff87a548905f3770b9bb122506412bd86526b63ebc0e38ba1f",
+      "visible_bounds" : [
+        192,
+        92,
+        384,
+        584
+      ],
+      "width" : 768
+    },
+    {
+      "asset_id" : "blackiron_helm",
+      "bytes" : 57640,
+      "file" : "Item_blackiron_helm.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "34c6e288bc2942e15f841baa47e3b9a11d7ed822424af090b7abdb641772204c",
+      "visible_bounds" : [
+        48,
+        30,
+        160,
+        196
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "blackiron_helm",
+      "bytes" : 206331,
+      "file" : "Item_blackiron_helm@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "b47c14fd566d4f78da92d5269403022f681898b0bd763a573f14b6883253249d",
+      "visible_bounds" : [
+        96,
+        61,
+        319,
+        390
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "blackiron_helm",
+      "bytes" : 446777,
+      "file" : "Item_blackiron_helm@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "bf0c745b573f235d13da69288d6dae94add985fe1dfbae6d248151d5b3c55b29",
+      "visible_bounds" : [
+        145,
+        92,
+        478,
+        584
+      ],
+      "width" : 768
+    },
+    {
+      "asset_id" : "blackiron_sabatons",
+      "bytes" : 62911,
+      "file" : "Item_blackiron_sabatons.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "82848952bda8f7e0036f8d1976e6776f1dbf8b6d1113a024bfd96852390d2a43",
+      "visible_bounds" : [
+        30,
+        40,
+        196,
+        176
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "blackiron_sabatons",
+      "bytes" : 217919,
+      "file" : "Item_blackiron_sabatons@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "b2560707a3e92b852f9d7dabc09fc1a55f2d874edeb42f2c440f0f6afe5a5f4d",
+      "visible_bounds" : [
+        61,
+        80,
+        390,
+        352
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "blackiron_sabatons",
+      "bytes" : 463626,
+      "file" : "Item_blackiron_sabatons@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "693acf4d8a5b0ef4846fee06827483293df8b5079a6dbf5b887d23a70bd4ce38",
+      "visible_bounds" : [
+        92,
+        120,
+        584,
+        528
+      ],
+      "width" : 768
+    },
+    {
+      "asset_id" : "blued_steel_barbell",
+      "bytes" : 28442,
+      "file" : "Item_blued_steel_barbell.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "75598220b7baa10d719daaebec405ed09d2bcb2473af27845b4eaa34b3d37144",
+      "visible_bounds" : [
+        31,
+        34,
+        194,
+        188
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "blued_steel_barbell",
+      "bytes" : 93627,
+      "file" : "Item_blued_steel_barbell@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "72bb9de373e09e617dc2585adbe6febd3425fc33e1cdad798c3213fdc54deaba",
+      "visible_bounds" : [
+        62,
+        68,
+        388,
+        376
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "blued_steel_barbell",
+      "bytes" : 180539,
+      "file" : "Item_blued_steel_barbell@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "86c57e5d8c78440c8c814304478d6a6ae9343d4a94295443460984d70c284856",
+      "visible_bounds" : [
+        92,
+        102,
+        583,
+        564
+      ],
+      "width" : 768
+    },
+    {
+      "asset_id" : "book_of_the_dead",
+      "bytes" : 69769,
+      "file" : "Item_book_of_the_dead.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "07388fc9f2026376fadb4f25211efd2754605a8557e66161f0a1ed2fee633e90",
+      "visible_bounds" : [
+        31,
+        30,
+        194,
+        196
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "book_of_the_dead",
+      "bytes" : 249083,
+      "file" : "Item_book_of_the_dead@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "70bd3f86e2a1f82fe520d6d18a4b8cb8f69096a23d146b7bf4b5f1f4333e2a58",
+      "visible_bounds" : [
+        63,
+        61,
+        387,
+        390
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "book_of_the_dead",
+      "bytes" : 520901,
+      "file" : "Item_book_of_the_dead@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "f544762c5baa0365f188f596818508fe6208b39c99971c9751a9321a988a92fe",
+      "visible_bounds" : [
+        94,
+        92,
+        580,
+        584
+      ],
+      "width" : 768
+    },
+    {
+      "asset_id" : "braemar_hammer",
+      "bytes" : 19648,
+      "file" : "Item_braemar_hammer.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "83c53cbed1f66cd01ce9cdc2e65254f535fb0973cf6d7b5b8590531901d991dc",
+      "visible_bounds" : [
+        30,
+        34,
+        196,
+        188
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "braemar_hammer",
+      "bytes" : 62531,
+      "file" : "Item_braemar_hammer@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "14fb45870714560cc39ca5dc77cf799acc4a4e6df6970e49834afc2a96bc546e",
+      "visible_bounds" : [
+        61,
+        68,
+        389,
+        376
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "braemar_hammer",
+      "bytes" : 124512,
+      "file" : "Item_braemar_hammer@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "9ed59c4438d69b2bae68d882e6ef4a5be8a4b13a0efe0daf81f623ab598b924e",
+      "visible_bounds" : [
+        92,
+        102,
+        584,
+        564
+      ],
+      "width" : 768
+    },
+    {
+      "asset_id" : "cape_of_the_iron_bar",
+      "bytes" : 50274,
+      "file" : "Item_cape_of_the_iron_bar.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "77e252f214c19a51e37861d130bc639cb1a3418ce4fe30ae34a30c2ef06330b5",
+      "visible_bounds" : [
+        50,
+        30,
+        157,
+        195
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "cape_of_the_iron_bar",
+      "bytes" : 169386,
+      "file" : "Item_cape_of_the_iron_bar@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "02a5033fc0de66de8b03ddfb7c8155b95541248d65005a1583c7cff90008ea63",
+      "visible_bounds" : [
+        100,
+        61,
+        313,
+        389
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "cape_of_the_iron_bar",
+      "bytes" : 340117,
+      "file" : "Item_cape_of_the_iron_bar@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "b3ac95857ac8a6fa965e64bcbf2f243edffd3c83979c06e29898fcdbece7aa5c",
+      "visible_bounds" : [
+        149,
+        92,
+        470,
+        583
+      ],
+      "width" : 768
+    },
+    {
+      "asset_id" : "cape_of_the_long_road",
+      "bytes" : 52023,
+      "file" : "Item_cape_of_the_long_road.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "1a25713f40c4c58af4133e25c92d90d9c1b66452001d64f35b3b2c97e581e244",
+      "visible_bounds" : [
+        46,
+        30,
+        164,
+        195
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "cape_of_the_long_road",
+      "bytes" : 169331,
+      "file" : "Item_cape_of_the_long_road@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "4d642966fa6b687557b5bb86d43342d1dc189b28e2a3770b13b13f980475098d",
+      "visible_bounds" : [
+        93,
+        61,
+        326,
+        390
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "cape_of_the_long_road",
+      "bytes" : 343021,
+      "file" : "Item_cape_of_the_long_road@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "4ccbfd8771a584dfeb1b35734fea837051c80ecc25863f2a7bc23847026720c3",
+      "visible_bounds" : [
+        139,
+        92,
+        490,
+        584
+      ],
+      "width" : 768
+    },
+    {
+      "asset_id" : "cape_of_the_still_hour",
+      "bytes" : 57187,
+      "file" : "Item_cape_of_the_still_hour.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "426f32d1747c4a0c7900d1d18e8ded98c0042857bc07f46f6b353e1185020252",
+      "visible_bounds" : [
+        42,
+        30,
+        172,
+        195
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "cape_of_the_still_hour",
+      "bytes" : 190448,
+      "file" : "Item_cape_of_the_still_hour@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "909633505f1cc46a3a1bd7e8daa1e31f5191aed4af1c9f2df272dda91bb59d22",
+      "visible_bounds" : [
+        85,
+        61,
+        342,
+        389
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "cape_of_the_still_hour",
+      "bytes" : 385367,
+      "file" : "Item_cape_of_the_still_hour@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "c5a2b953cea2caa179237825018cc6fc68d9840e5e283633f3ba67e83d64f0ce",
+      "visible_bounds" : [
+        128,
+        93,
+        512,
+        582
+      ],
+      "width" : 768
+    },
+    {
+      "asset_id" : "chalk_block",
+      "bytes" : 54652,
+      "file" : "Item_chalk_block.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "29209c7b1bfaeafeee1e09178dcbda29074da552100cde70d49f5972e905c365",
+      "visible_bounds" : [
+        30,
+        40,
+        195,
+        177
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "chalk_block",
+      "bytes" : 164860,
+      "file" : "Item_chalk_block@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "bf9952c2eb2d5ec33193dc4042691a660ee8876e273a284c62fd774bd7049016",
+      "visible_bounds" : [
+        61,
+        80,
+        389,
+        352
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "chalk_block",
+      "bytes" : 330942,
+      "file" : "Item_chalk_block@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "8a8539c035c0d1399a08404c125a450a9401c12e1ff72af2502bfcc74639b5cc",
+      "visible_bounds" : [
+        92,
+        120,
+        583,
+        528
+      ],
+      "width" : 768
+    },
+    {
+      "asset_id" : "creatine_salts",
+      "bytes" : 68999,
+      "file" : "Item_creatine_salts.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "b024d1e1e9ea8d76492dd67b3dbe0060020387b524bfb8d2ac811726cc1d7287",
+      "visible_bounds" : [
+        34,
+        31,
+        187,
+        195
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "creatine_salts",
+      "bytes" : 213597,
+      "file" : "Item_creatine_salts@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "f3f03dc70c36c2f2e5a54a58105b8b59eb1f302bb95a53fed6e9c1bddd2e0726",
+      "visible_bounds" : [
+        69,
+        61,
+        374,
+        390
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "creatine_salts",
+      "bytes" : 418168,
+      "file" : "Item_creatine_salts@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "a948e86bddf90c95049a10e66c0df9128658bcfa02057905db6804136a2b6164",
+      "visible_bounds" : [
+        104,
+        92,
+        560,
+        584
+      ],
+      "width" : 768
+    },
+    {
+      "asset_id" : "creatine_shake",
+      "bytes" : 56620,
+      "file" : "Item_creatine_shake.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "8c6c18bf86b57edd95980b815f0975e4aefc7726500336603a64e317de18ed8d",
+      "visible_bounds" : [
+        53,
+        30,
+        150,
+        196
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "creatine_shake",
+      "bytes" : 186157,
+      "file" : "Item_creatine_shake@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "d8a5d85b476fd2a6c27c41690c00a92353c2283f73f3be44e04717f4b934cdd2",
+      "visible_bounds" : [
+        107,
+        61,
+        298,
+        390
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "creatine_shake",
+      "bytes" : 367920,
+      "file" : "Item_creatine_shake@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "3df87e67b6531f94fa99b2978e8f52b2fd27ab3d5449907f9455d1824272d194",
+      "visible_bounds" : [
+        161,
+        92,
+        446,
+        584
+      ],
+      "width" : 768
+    },
+    {
+      "asset_id" : "fellrunners_breeches",
+      "bytes" : 64552,
+      "file" : "Item_fellrunners_breeches.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "4dc5a44009c60e41ded73839050418cfcad4e283c6c87d578c4c01c7175367ec",
+      "visible_bounds" : [
+        40,
+        30,
+        175,
+        195
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "fellrunners_breeches",
+      "bytes" : 234100,
+      "file" : "Item_fellrunners_breeches@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "cad9088e00690b5bdab2ee60897933d9daec44950d134e4e1565998e85b76136",
+      "visible_bounds" : [
+        82,
+        61,
+        348,
+        390
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "fellrunners_breeches",
+      "bytes" : 493592,
+      "file" : "Item_fellrunners_breeches@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "14925568316476e3137dc30e69c78cb658be5e6b69f41c12ed3863a86d6dac64",
+      "visible_bounds" : [
+        122,
+        92,
+        522,
+        584
+      ],
+      "width" : 768
+    },
+    {
+      "asset_id" : "fellrunners_cap",
+      "bytes" : 56577,
+      "file" : "Item_fellrunners_cap.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "343cf1af9363c51bab5904496f197bbb84b30dd04fc495d832dfb306f945d46e",
+      "visible_bounds" : [
+        31,
+        48,
+        195,
+        160
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "fellrunners_cap",
+      "bytes" : 200031,
+      "file" : "Item_fellrunners_cap@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "3e3260379336a48b3468b96e4e241d978aaebb7d4bc9a307778320eb2942602b",
+      "visible_bounds" : [
+        61,
+        96,
+        390,
+        320
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "fellrunners_cap",
+      "bytes" : 430060,
+      "file" : "Item_fellrunners_cap@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "c7384c0d072b8082739ffb7d73d4834a208fd5d14279822ae5121f98d58f2c69",
+      "visible_bounds" : [
+        92,
+        144,
+        584,
+        480
+      ],
+      "width" : 768
+    },
+    {
+      "asset_id" : "fellrunners_gloves",
+      "bytes" : 56668,
+      "file" : "Item_fellrunners_gloves.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "fc5f54c9d6625c692c462add0f789567041e51d33dcbe97b38e7bb30e612e14e",
+      "visible_bounds" : [
+        31,
+        49,
+        195,
+        159
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "fellrunners_gloves",
+      "bytes" : 202427,
+      "file" : "Item_fellrunners_gloves@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "fd490196f1a2d7aaa1ecfe1bee32c0a6c1bf8f5e1a5448c9c5bfc48cfae4d675",
+      "visible_bounds" : [
+        61,
+        97,
+        390,
+        318
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "fellrunners_gloves",
+      "bytes" : 424705,
+      "file" : "Item_fellrunners_gloves@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "938e18a4c19b92183b03b8e808bcbe567aab70649cfdc80e0fcf43401fd51e36",
+      "visible_bounds" : [
+        92,
+        146,
+        584,
+        476
+      ],
+      "width" : 768
+    },
+    {
+      "asset_id" : "fellrunners_spear",
+      "bytes" : 20941,
+      "file" : "Item_fellrunners_spear.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "b7b6931fd7c2fb131e9b05dd87b7a1a3998689441cb51c0d1b8ced5dc0e376a3",
+      "visible_bounds" : [
+        31,
+        31,
+        194,
+        195
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "fellrunners_spear",
+      "bytes" : 64571,
+      "file" : "Item_fellrunners_spear@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "9a5f73ee4a9e6fb85d16cd3d4676ad65444a6b759fbfd57e56378483aaa84822",
+      "visible_bounds" : [
+        64,
+        61,
+        384,
+        389
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "fellrunners_spear",
+      "bytes" : 125783,
+      "file" : "Item_fellrunners_spear@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "927a12c4b76ac54043e2c761aa70e4de518004a70115f5b1fd3b23ed76aed5e3",
+      "visible_bounds" : [
+        95,
+        93,
+        578,
+        582
+      ],
+      "width" : 768
+    },
+    {
+      "asset_id" : "fellrunners_studs",
+      "bytes" : 50992,
+      "file" : "Item_fellrunners_studs.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "c9c731df558c0d52391028f88ebd8d712129e0c8a76acc257a46a4f328e398fd",
+      "visible_bounds" : [
+        31,
+        57,
+        194,
+        142
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "fellrunners_studs",
+      "bytes" : 182217,
+      "file" : "Item_fellrunners_studs@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "37d69c7349116abf4f4306d151d3c8d2915d94979f2c84d7df0585d36ab3b520",
+      "visible_bounds" : [
+        61,
+        113,
+        390,
+        286
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "fellrunners_studs",
+      "bytes" : 382495,
+      "file" : "Item_fellrunners_studs@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "8f11da20872e0bd771b40dc3f6207446af1c0c73559362c604ee4c2fd05bd128",
+      "visible_bounds" : [
+        92,
+        170,
+        584,
+        428
+      ],
+      "width" : 768
+    },
+    {
+      "asset_id" : "fellrunners_vest",
+      "bytes" : 60539,
+      "file" : "Item_fellrunners_vest.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "b900f62711e8f800c9598ff7ae63e9a93ba9c24cb15a6f2db023e9452d199851",
+      "visible_bounds" : [
+        47,
+        30,
+        162,
+        196
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "fellrunners_vest",
+      "bytes" : 222801,
+      "file" : "Item_fellrunners_vest@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "7afb10fb4055b08939aca1f7facdafccc4a8ef302876e4211da21422a8462438",
+      "visible_bounds" : [
+        96,
+        61,
+        320,
+        390
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "fellrunners_vest",
+      "bytes" : 477646,
+      "file" : "Item_fellrunners_vest@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "292654d3b2f4d25b54a1115764e11909390520a5e3e0da49d35275979eb8d70c",
+      "visible_bounds" : [
+        144,
+        92,
+        480,
+        584
+      ],
+      "width" : 768
+    },
+    {
+      "asset_id" : "ironbound_headguard",
+      "bytes" : 61928,
+      "file" : "Item_ironbound_headguard.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "3b94d50b7a8edae9345c869f049b9a177305543699d58a50ea2e571627778462",
+      "visible_bounds" : [
+        40,
+        30,
+        176,
+        196
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "ironbound_headguard",
+      "bytes" : 227739,
+      "file" : "Item_ironbound_headguard@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "fec93d0227ab44f8879219d07b319240e6c46e63010295fd02dfd08f3508f107",
+      "visible_bounds" : [
+        81,
+        61,
+        351,
+        390
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "ironbound_headguard",
+      "bytes" : 490869,
+      "file" : "Item_ironbound_headguard@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "4776740d3fde11c604ca8fc9614e505299602bff3e82c03d650dc1584c7f97e1",
+      "visible_bounds" : [
+        122,
+        92,
+        525,
+        584
+      ],
+      "width" : 768
+    },
+    {
+      "asset_id" : "knurled_gauntlets",
+      "bytes" : 70328,
+      "file" : "Item_knurled_gauntlets.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "eaf6b50c85e82e9e8ac3831540fdebf8d231481a86081cc5dedadfe819aa74db",
+      "visible_bounds" : [
+        32,
+        31,
+        192,
+        195
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "knurled_gauntlets",
+      "bytes" : 245935,
+      "file" : "Item_knurled_gauntlets@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "086c95bba95876a70203d8f0e566e8b1b54ac438c9c79acf3549076aa8574fbf",
+      "visible_bounds" : [
+        64,
+        61,
+        384,
+        390
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "knurled_gauntlets",
+      "bytes" : 520877,
+      "file" : "Item_knurled_gauntlets@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "500040d90965052d2f60c2dc79ebe6c80d475d66429ac6dacb0359cabfbaadcc",
+      "visible_bounds" : [
+        96,
+        92,
+        575,
+        584
+      ],
+      "width" : 768
+    },
+    {
+      "asset_id" : "leather_palm_guards",
+      "bytes" : 56187,
+      "file" : "Item_leather_palm_guards.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "f66c093b594fadf896504e2917930d2ede089fc5606380ef6f068a2d2cc6d2ff",
+      "visible_bounds" : [
+        30,
+        44,
+        196,
+        168
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "leather_palm_guards",
+      "bytes" : 195421,
+      "file" : "Item_leather_palm_guards@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "a38bba4dbbf25a6646dc115cdea874d4e8b5669b8747b8234cfc791be9d1507d",
+      "visible_bounds" : [
+        61,
+        89,
+        390,
+        335
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "leather_palm_guards",
+      "bytes" : 392804,
+      "file" : "Item_leather_palm_guards@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "65cea6b5e15126e033b9b669e8f5f2c0e0719463ea58972f8de18cade656ac0f",
+      "visible_bounds" : [
+        93,
+        133,
+        584,
+        503
+      ],
+      "width" : 768
+    },
+    {
+      "asset_id" : "night_divers_goggles",
+      "bytes" : 43904,
+      "file" : "Item_night_divers_goggles.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "c153a5bb7677ae7bf3d507c5de6a80cf2ce544dfba2c32f75719ce075aba33fc",
+      "visible_bounds" : [
+        31,
+        69,
+        194,
+        118
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "night_divers_goggles",
+      "bytes" : 139444,
+      "file" : "Item_night_divers_goggles@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "20d4b59d6d2497a818cb0843510919e89050858cf088cece56938a8291e8aa89",
+      "visible_bounds" : [
+        61,
+        140,
+        389,
+        232
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "night_divers_goggles",
+      "bytes" : 274428,
+      "file" : "Item_night_divers_goggles@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "de3126ce58576e98ab9106bfe8f53a088d726d3b30c7bb5b9a8be4ac1c29cfe8",
+      "visible_bounds" : [
+        92,
+        210,
+        583,
+        348
+      ],
+      "width" : 768
+    },
+    {
+      "asset_id" : "plate_flail",
+      "bytes" : 35242,
+      "file" : "Item_plate_flail.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "f0e167a04f214c350ef4473d01ceaea0fbdc2434c32f4c5f215c93e2e21acf95",
+      "visible_bounds" : [
+        31,
+        41,
+        194,
+        174
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "plate_flail",
+      "bytes" : 113124,
+      "file" : "Item_plate_flail@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "14d62e819d591fcac8bb14470bce8322019e62a9cbab8b5783e0c7cc5bc99ab0",
+      "visible_bounds" : [
+        62,
+        82,
+        389,
+        348
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "plate_flail",
+      "bytes" : 221141,
+      "file" : "Item_plate_flail@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "76f0cc26cf588de1a447eacc8e32230168030007f17afb3d8510c04ade4cbeee",
+      "visible_bounds" : [
+        93,
+        124,
+        582,
+        520
+      ],
+      "width" : 768
+    },
+    {
+      "asset_id" : "quilted_knee_wraps",
+      "bytes" : 59213,
+      "file" : "Item_quilted_knee_wraps.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "bd31d505fd3290c7d07bc867b96cf115f62bf8d1c0d12c695bae46494637e1f3",
+      "visible_bounds" : [
+        57,
+        31,
+        142,
+        195
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "quilted_knee_wraps",
+      "bytes" : 210844,
+      "file" : "Item_quilted_knee_wraps@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "381c121f0ecb2cf62a13b8bc3c12fbfce72211300d784b1ade86e51e6441148c",
+      "visible_bounds" : [
+        115,
+        61,
+        283,
+        390
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "quilted_knee_wraps",
+      "bytes" : 441348,
+      "file" : "Item_quilted_knee_wraps@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "f6c116bf2f42ed1eef3502f10377261de40069a66e173b1c68afb783c8bfddeb",
+      "visible_bounds" : [
+        172,
+        92,
+        424,
+        584
+      ],
+      "width" : 768
+    },
+    {
+      "asset_id" : "red_mist_draught",
+      "bytes" : 50545,
+      "file" : "Item_red_mist_draught.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "833b2fce5181259b2d947f9b99f05837c99c075f3f0751666cc35d44add5ee17",
+      "visible_bounds" : [
+        48,
+        30,
+        160,
+        195
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "red_mist_draught",
+      "bytes" : 169390,
+      "file" : "Item_red_mist_draught@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "e18aadb764c7e86b842b440bf81c4d7652d49752731bcb0aec94dcb919e335eb",
+      "visible_bounds" : [
+        96,
+        61,
+        321,
+        390
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "red_mist_draught",
+      "bytes" : 341608,
+      "file" : "Item_red_mist_draught@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "002b0e775157bb2b5cf368a91b6a1df4d7483a58a62354b4bd3c4af23865e70f",
+      "visible_bounds" : [
+        144,
+        92,
+        481,
+        584
+      ],
+      "width" : 768
+    },
+    {
+      "asset_id" : "rope_sandals",
+      "bytes" : 64802,
+      "file" : "Item_rope_sandals.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "8ea34df31e051d566a267a2acd0007b13a128e4b29f07e168aa2c1c9cdc7c452",
+      "visible_bounds" : [
+        30,
+        37,
+        195,
+        181
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "rope_sandals",
+      "bytes" : 223703,
+      "file" : "Item_rope_sandals@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "7754a29c48e731125c73db995465cdfcfe0eb82dac296ab5bb0a6c0dc219e89d",
+      "visible_bounds" : [
+        61,
+        75,
+        390,
+        361
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "rope_sandals",
+      "bytes" : 482858,
+      "file" : "Item_rope_sandals@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "c6be7e5a12738a027b8c75dc3e45ece682f4041a23011b99b0c0c21d5be99e08",
+      "visible_bounds" : [
+        92,
+        114,
+        583,
+        540
+      ],
+      "width" : 768
+    },
+    {
+      "asset_id" : "stack_pin_dirk",
+      "bytes" : 24719,
+      "file" : "Item_stack_pin_dirk.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "6c29c7cc18966b0131d7cf1cdf6563497b2710a9be03e1751b9fbf9111ddf850",
+      "visible_bounds" : [
+        30,
+        32,
+        196,
+        192
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "stack_pin_dirk",
+      "bytes" : 76867,
+      "file" : "Item_stack_pin_dirk@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "09144ffe5f4daeaef187c98ba733ac6436b593dad3eb95513aa84b74fffbec70",
+      "visible_bounds" : [
+        61,
+        65,
+        390,
+        382
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "stack_pin_dirk",
+      "bytes" : 147373,
+      "file" : "Item_stack_pin_dirk@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "6bc0cb4dbebee0ff08c31784c9199de201519087f94bf3f68109ebafb287e026",
+      "visible_bounds" : [
+        92,
+        98,
+        584,
+        572
+      ],
+      "width" : 768
+    },
+    {
+      "asset_id" : "still_hour_cowl",
+      "bytes" : 58672,
+      "file" : "Item_still_hour_cowl.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "fd41a6d984b2a2f7e2a0fdf4e11790e69bba7b559a4643853ca4280f9bd95d08",
+      "visible_bounds" : [
+        38,
+        31,
+        180,
+        194
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "still_hour_cowl",
+      "bytes" : 200741,
+      "file" : "Item_still_hour_cowl@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "20df3167cab3a98ff26b279ac8fdb60ce9adc6026e4355be6c4cb81c2ce14052",
+      "visible_bounds" : [
+        76,
+        61,
+        360,
+        390
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "still_hour_cowl",
+      "bytes" : 423210,
+      "file" : "Item_still_hour_cowl@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "0668be9b980d7bfba8afffb7e6bfba8046a008222bb59571fb3886c6179e33a1",
+      "visible_bounds" : [
+        113,
+        92,
+        541,
+        584
+      ],
+      "width" : 768
+    },
+    {
+      "asset_id" : "still_hour_handwraps",
+      "bytes" : 67988,
+      "file" : "Item_still_hour_handwraps.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "946fd5f22e52c6b689758bffa963f89b4f230fcb98431937890df7fb9110f71a",
+      "visible_bounds" : [
+        30,
+        32,
+        196,
+        192
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "still_hour_handwraps",
+      "bytes" : 237435,
+      "file" : "Item_still_hour_handwraps@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "3f2d9d05094046047d312c99a3778510eab3a0e4f8ee808cf9fe1af8078aeec0",
+      "visible_bounds" : [
+        61,
+        65,
+        390,
+        382
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "still_hour_handwraps",
+      "bytes" : 505022,
+      "file" : "Item_still_hour_handwraps@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "fc60370e782ad7328a95a48fa5bcf03fb2f59c94ce3346d4d94a8cb28589746b",
+      "visible_bounds" : [
+        92,
+        98,
+        584,
+        572
+      ],
+      "width" : 768
+    },
+    {
+      "asset_id" : "still_hour_robe",
+      "bytes" : 63051,
+      "file" : "Item_still_hour_robe.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "73f58930d4aaf02ac90cb8ce6b7557785c66ce5e85107ee7ec7b446c1ae8e504",
+      "visible_bounds" : [
+        38,
+        30,
+        180,
+        195
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "still_hour_robe",
+      "bytes" : 215648,
+      "file" : "Item_still_hour_robe@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "af40ea7372380ffd9aa805e793c3a9555fcf139b788af9ceabb4cd86b27a7d8c",
+      "visible_bounds" : [
+        77,
+        61,
+        358,
+        390
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "still_hour_robe",
+      "bytes" : 446988,
+      "file" : "Item_still_hour_robe@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "375f3a6c8ef70d78126f9135023336d60cac48cbb7d7ee4add17e8e731a37e56",
+      "visible_bounds" : [
+        115,
+        92,
+        538,
+        584
+      ],
+      "width" : 768
+    },
+    {
+      "asset_id" : "still_hour_skirt",
+      "bytes" : 55541,
+      "file" : "Item_still_hour_skirt.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "9fa27ab3437e084c2aaab07596266692b1ad28f29e604ecdd02a07ee4487a803",
+      "visible_bounds" : [
+        38,
+        30,
+        180,
+        196
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "still_hour_skirt",
+      "bytes" : 188812,
+      "file" : "Item_still_hour_skirt@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "071e65be4d552cd86405171a41d4f4a2247203f40027d2a97adcc5e124b097b6",
+      "visible_bounds" : [
+        77,
+        61,
+        358,
+        390
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "still_hour_skirt",
+      "bytes" : 397304,
+      "file" : "Item_still_hour_skirt@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "cba76dc42da19beacfc66ecb52bdc37daf743ff9277655dc0648e29e9970f282",
+      "visible_bounds" : [
+        116,
+        92,
+        536,
+        584
+      ],
+      "width" : 768
+    },
+    {
+      "asset_id" : "still_hour_slippers",
+      "bytes" : 50782,
+      "file" : "Item_still_hour_slippers.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "59d721cc0b4bc912a92dbbc916ce04de15d5be1c205b4ee8785db645433850a9",
+      "visible_bounds" : [
+        31,
+        53,
+        195,
+        150
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "still_hour_slippers",
+      "bytes" : 174794,
+      "file" : "Item_still_hour_slippers@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "056b353d348806e72e59e2a967890fe84b0206faab0fa5f6622b6af74cee9dfa",
+      "visible_bounds" : [
+        61,
+        106,
+        390,
+        300
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "still_hour_slippers",
+      "bytes" : 364777,
+      "file" : "Item_still_hour_slippers@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "810b998914a7d86c4c32af4d4a02fec421b45599cad3b0bd3cf91347c6f89397",
+      "visible_bounds" : [
+        92,
+        159,
+        584,
+        450
+      ],
+      "width" : 768
+    },
+    {
+      "asset_id" : "strongmans_harness",
+      "bytes" : 66320,
+      "file" : "Item_strongmans_harness.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "b647fd1cb94458b220800aeb2bd260eadfdb35501abc283aed005a87aeb00190",
+      "visible_bounds" : [
+        41,
+        30,
+        174,
+        195
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "strongmans_harness",
+      "bytes" : 234400,
+      "file" : "Item_strongmans_harness@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "f30330fb1673b8fbc4dbed07cb75e78575f7e42e0341970ea5304af0ab4f30a2",
+      "visible_bounds" : [
+        82,
+        61,
+        348,
+        390
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "strongmans_harness",
+      "bytes" : 501035,
+      "file" : "Item_strongmans_harness@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "c3105baf59ef2caf7c37ded4d9e11070ab7b5e3062a6cf411a11d15d5bdd5ccd",
+      "visible_bounds" : [
+        123,
+        92,
+        522,
+        584
+      ],
+      "width" : 768
+    },
+    {
+      "asset_id" : "tidewalker_boots",
+      "bytes" : 64156,
+      "file" : "Item_tidewalker_boots.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "7c7338b15d5e4604389bb21fab8a5a2c9dbb107d7eb715ba4d218bfb3eee9316",
+      "visible_bounds" : [
+        31,
+        36,
+        195,
+        185
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "tidewalker_boots",
+      "bytes" : 227587,
+      "file" : "Item_tidewalker_boots@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "cb7ed4a7908da195760a657f34c2dcedf6ff55e3ea2247818dc52f4838232639",
+      "visible_bounds" : [
+        61,
+        71,
+        390,
+        370
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "tidewalker_boots",
+      "bytes" : 482690,
+      "file" : "Item_tidewalker_boots@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "819acdbb981e0989349efad78074d3dd9a906571c8372a664ab3f63081095200",
+      "visible_bounds" : [
+        92,
+        107,
+        584,
+        554
+      ],
+      "width" : 768
+    },
+    {
+      "asset_id" : "tidewalker_breeches",
+      "bytes" : 51797,
+      "file" : "Item_tidewalker_breeches.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "6171d8a1fe3f1c7750f6648cfe4806df280021884286b2d8152c5ec3eec014ce",
+      "visible_bounds" : [
+        60,
+        30,
+        136,
+        195
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "tidewalker_breeches",
+      "bytes" : 181402,
+      "file" : "Item_tidewalker_breeches@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "383d93f55b8cfd8ad687842e8153f2d286ffec4a67bb88154776e4a27608acc2",
+      "visible_bounds" : [
+        120,
+        61,
+        272,
+        390
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "tidewalker_breeches",
+      "bytes" : 385749,
+      "file" : "Item_tidewalker_breeches@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "b4b98e9a274779c97eb68c033d5f8b0669c0824d380b812772ed7c371ac5811d",
+      "visible_bounds" : [
+        180,
+        92,
+        408,
+        584
+      ],
+      "width" : 768
+    },
+    {
+      "asset_id" : "tidewalker_coat",
+      "bytes" : 65408,
+      "file" : "Item_tidewalker_coat.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "bb5b719ca36b5f15a9ef88b88f854adea26c74c08ae1697f732e1679e66bfe69",
+      "visible_bounds" : [
+        30,
+        35,
+        196,
+        186
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "tidewalker_coat",
+      "bytes" : 228232,
+      "file" : "Item_tidewalker_coat@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "9a1de230624075b9ffb0192ab57b0e7096acfb447183657d629d389a1acc6dde",
+      "visible_bounds" : [
+        61,
+        70,
+        390,
+        372
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "tidewalker_coat",
+      "bytes" : 482640,
+      "file" : "Item_tidewalker_coat@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "3d8d0fe37473ae96928116edc746ab93ad3e6b3877dacf0b53d6de5657c72aee",
+      "visible_bounds" : [
+        92,
+        106,
+        584,
+        556
+      ],
+      "width" : 768
+    },
+    {
+      "asset_id" : "tidewalker_gloves",
+      "bytes" : 65293,
+      "file" : "Item_tidewalker_gloves.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "1caf115134d1c88a293dd8d972b609a6e006623a8be213f125afd6911873eac3",
+      "visible_bounds" : [
+        30,
+        39,
+        196,
+        178
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "tidewalker_gloves",
+      "bytes" : 230644,
+      "file" : "Item_tidewalker_gloves@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "48d86c3489419842de97bcc667069c0528452e802af45a9399341b6912e60ddc",
+      "visible_bounds" : [
+        61,
+        79,
+        390,
+        354
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "tidewalker_gloves",
+      "bytes" : 488863,
+      "file" : "Item_tidewalker_gloves@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "6cc52ca7e68eefe1fac82e6a4c1e59ce87639c2e6d181a8d682d115f01851fe8",
+      "visible_bounds" : [
+        92,
+        120,
+        584,
+        529
+      ],
+      "width" : 768
+    },
+    {
+      "asset_id" : "tidewalker_hood",
+      "bytes" : 58531,
+      "file" : "Item_tidewalker_hood.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "3dbcd8135ec5cd632e281b6d0dab25be9310853d45ae0a2bbe333011bf1359dc",
+      "visible_bounds" : [
+        47,
+        31,
+        162,
+        195
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "tidewalker_hood",
+      "bytes" : 205911,
+      "file" : "Item_tidewalker_hood@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "e717f9d9809f1dd2bae0f584fa56b015def7c7dd1fd264d59d955f22cd68ac35",
+      "visible_bounds" : [
+        95,
+        61,
+        323,
+        390
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "tidewalker_hood",
+      "bytes" : 442175,
+      "file" : "Item_tidewalker_hood@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "b62b7aa205c701b74a13a95cd053a737f0827e5e21d27692ef5ab4624df4b417",
+      "visible_bounds" : [
+        142,
+        92,
+        484,
+        584
+      ],
+      "width" : 768
+    },
+    {
+      "asset_id" : "tidewrack_greatsword",
+      "bytes" : 30064,
+      "file" : "Item_tidewrack_greatsword.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "e73968ab7e3f693b2dcd4f69e1fef36d0c9d760e5c497c3de3b4348700fc3617",
+      "visible_bounds" : [
+        30,
+        32,
+        195,
+        192
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "tidewrack_greatsword",
+      "bytes" : 101489,
+      "file" : "Item_tidewrack_greatsword@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "0ca2c64f9cb396c9ea4169b06cb1f716d515ec15b5cb14f1a3d9f41d439945d8",
+      "visible_bounds" : [
+        61,
+        64,
+        389,
+        384
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "tidewrack_greatsword",
+      "bytes" : 203461,
+      "file" : "Item_tidewrack_greatsword@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "fa7325ba7b65677efb950706e75736c7649888fd243e8787eb94355228602409",
+      "visible_bounds" : [
+        92,
+        96,
+        584,
+        576
+      ],
+      "width" : 768
+    },
+    {
+      "asset_id" : "whey_lump",
+      "bytes" : 48421,
+      "file" : "Item_whey_lump.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "364b5d740b1381db0687c0ca4ce9c59208518cc343b32815139704e3b710db3e",
+      "visible_bounds" : [
+        31,
+        49,
+        195,
+        158
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "whey_lump",
+      "bytes" : 149322,
+      "file" : "Item_whey_lump@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "5d3d56dbac0eefc97074e430c46dd2dccd6924597086f7779e5ff2d22ebec069",
+      "visible_bounds" : [
+        62,
+        99,
+        389,
+        314
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "whey_lump",
+      "bytes" : 290994,
+      "file" : "Item_whey_lump@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "76745b7e20b7914197becb291a2fb3b1d63b9cf2e4b6c9e417f5e6b91107c071",
+      "visible_bounds" : [
+        92,
+        148,
+        585,
+        470
+      ],
+      "width" : 768
+    },
+    {
+      "asset_id" : "whey_shake",
+      "bytes" : 50874,
+      "file" : "Item_whey_shake.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "c87dfbfb9af17b378c638847ffab01315cdf921de5685284c48afa119ff74cd6",
+      "visible_bounds" : [
+        61,
+        31,
+        134,
+        194
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "whey_shake",
+      "bytes" : 164600,
+      "file" : "Item_whey_shake@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "ad75ffad5bcfe2015c0735556223bef00f92b004fd690c7518addb63d9c0e0d5",
+      "visible_bounds" : [
+        123,
+        61,
+        265,
+        390
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "whey_shake",
+      "bytes" : 323900,
+      "file" : "Item_whey_shake@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "ef02bf1a9aa5fdea95aef2543a467cd2cab91399ce7d739bdc4c722ad93a20e6",
+      "visible_bounds" : [
+        185,
+        92,
+        398,
+        584
+      ],
+      "width" : 768
+    },
+    {
+      "asset_id" : "wooden_heeled_boots",
+      "bytes" : 65754,
+      "file" : "Item_wooden_heeled_boots.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "a95795dadee9738d7352ddd099a1a0217c1e712db96d696df7509ab3c02941f4",
+      "visible_bounds" : [
+        34,
+        30,
+        188,
+        196
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "wooden_heeled_boots",
+      "bytes" : 236398,
+      "file" : "Item_wooden_heeled_boots@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "bb43f13658c8eef593fb9a56278d0e5747687744d0c09ba578be82795caf73b5",
+      "visible_bounds" : [
+        69,
+        61,
+        375,
+        390
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "wooden_heeled_boots",
+      "bytes" : 491067,
+      "file" : "Item_wooden_heeled_boots@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "ac4791b64730d721f66fc133b400eb701bce53862aa5116e6866f3f6caf9d511",
+      "visible_bounds" : [
+        103,
+        92,
+        562,
+        584
+      ],
+      "width" : 768
+    }
+  ],
+  "schema_version" : 1
+}

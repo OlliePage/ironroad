@@ -65,7 +65,8 @@ public struct SQLiteRecoveryEnergyWorkoutDebitStore: WorkoutEnergyDebitStore {
         }
 
         let readLimit = limit + 1
-        let fetched = try await database.writer.read { db in
+        let (fetched, schedule) = try await database.writer.read { db in
+            let schedule = try readRecoveryEnergyRulesSchedule(from: db)
             let rows = try Row.fetchAll(
                 db,
                 sql: """
@@ -78,7 +79,7 @@ public struct SQLiteRecoveryEnergyWorkoutDebitStore: WorkoutEnergyDebitStore {
                 """,
                 arguments: [sequence, user.rawValue, readLimit]
             )
-            return try rows.map { row in
+            let debits = try rows.map { row in
                 let storedSequence: Int64 = row["sequence"]
                 let workoutID: String = row["workout_id"]
                 let startedAt: Double? = row["started_at"]
@@ -93,7 +94,7 @@ public struct SQLiteRecoveryEnergyWorkoutDebitStore: WorkoutEnergyDebitStore {
                       startedAt?.isFinite != false,
                       occurredAt.isFinite,
                       !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-                      (0...RecoveryEnergyRules.default.maximumBalance)
+                      (0...recoveryEnergyMaximumCost(formulaVersion: formulaVersion))
                         .contains(cost),
                       formulaVersion > 0
                 else {
@@ -111,6 +112,7 @@ public struct SQLiteRecoveryEnergyWorkoutDebitStore: WorkoutEnergyDebitStore {
                     formulaVersion: formulaVersion
                 )
             }
+            return (debits, schedule)
         }
         let hasMore = fetched.count > limit
         let debits = Array(fetched.prefix(limit))
@@ -118,7 +120,8 @@ public struct SQLiteRecoveryEnergyWorkoutDebitStore: WorkoutEnergyDebitStore {
         return RecoveryEnergyWorkoutDebitPagePayload(
             debits: debits,
             nextCursor: debits.last?.sequence ?? sequence,
-            hasMore: hasMore
+            hasMore: hasMore,
+            energyRulesEpochs: schedule.epochs
         )
     }
 }
@@ -152,8 +155,9 @@ func validateRecoveryEnergyWorkoutDebit(
     else {
         throw SQLiteRecoveryEnergyWorkoutDebitError.invalidTitle
     }
-    guard (0...RecoveryEnergyRules.default.maximumBalance)
-        .contains(debit.cost)
+    guard (0...recoveryEnergyMaximumCost(formulaVersion: debit.formulaVersion))
+        .contains(debit.cost),
+          RecoveryEnergyRules.supported(workoutFormulaVersion: debit.formulaVersion) != nil
     else {
         throw SQLiteRecoveryEnergyWorkoutDebitError.invalidCost(debit.cost)
     }
@@ -174,22 +178,36 @@ func writeRecoveryEnergyWorkoutDebit(
     guard pendingXPDeadlineAt.timeIntervalSince1970.isFinite else {
         throw SQLiteStoreValidationError.invalidEnergyXPCommitDate
     }
+    var arguments: StatementArguments = [
+        user.rawValue,
+        debit.workoutID,
+        debit.startedAt?.timeIntervalSince1970,
+        debit.occurredAt.timeIntervalSince1970,
+        debit.title,
+        debit.cost,
+        debit.formulaVersion
+    ]
+    // The effort columns arrived with v73. Naming them only when a v2 debit
+    // has values keeps a v1 debit writable on every earlier schema, which the
+    // migration suites rely on.
+    let hasEffort = debit.effortXP != nil || debit.effortReferenceXP != nil
+    if hasEffort { arguments += [debit.effortXP, debit.effortReferenceXP] }
     try db.execute(
         sql: """
             INSERT INTO recovery_energy_workout_debit
-                (user_id, workout_id, started_at, occurred_at, title, cost, formula_version)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+                (user_id, workout_id, started_at, occurred_at, title, cost, formula_version\(hasEffort ? ", effort_xp, effort_reference_xp" : ""))
+            VALUES (?, ?, ?, ?, ?, ?, ?\(hasEffort ? ", ?, ?" : ""))
             """,
-        arguments: [
-            user.rawValue,
-            debit.workoutID,
-            debit.startedAt?.timeIntervalSince1970,
-            debit.occurredAt.timeIntervalSince1970,
-            debit.title,
-            debit.cost,
-            debit.formulaVersion
-        ]
+        arguments: arguments
     )
+    // The challenge names the rules in force at the workout's start: the same
+    // schedule lookup that priced it (`readRecoveryEnergyCostContext`), and
+    // the era the phone replays to that start under. The formula version
+    // cannot stand in for it, because rules v3 reuses formula 1. Schemas
+    // before the epoch table (migration suites) have only ever had v1.
+    let issuedRules = try db.tableExists("recovery_energy_rules_epoch")
+        ? readRecoveryEnergyRulesSchedule(from: db).rules(at: debit.startedAt ?? debit.occurredAt)
+        : RecoveryEnergyRules.v1
     try db.execute(
         sql: """
             INSERT INTO recovery_energy_xp_outcome (
@@ -206,8 +224,16 @@ func writeRecoveryEnergyWorkoutDebit(
             pendingXPDeadlineAt.timeIntervalSince1970,
             RecoveryEnergyXPRules.default.formulaVersion,
             RecoveryEnergyXPRules.default.evidenceVersion,
-            RecoveryEnergyRules.default.schemaVersion,
+            issuedRules.schemaVersion,
             finalizationPolicy.rawValue
         ]
     )
+}
+
+/// v1 debits were always bounded by the 0...100 balance; later formulas may
+/// request more than the range (a v2 hard session costs up to 150).
+func recoveryEnergyMaximumCost(formulaVersion: Int) -> Int {
+    formulaVersion <= RecoveryEnergyRules.v1.workoutFormulaVersion
+        ? RecoveryEnergyRules.v1.maximumBalance
+        : RecoveryEnergyRules.supportedMaximumWorkoutCost
 }
