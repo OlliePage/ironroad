@@ -989,8 +989,15 @@ final class PhoneWorkoutDetailViewModel: ObservableObject {
         self.answerRequest = answerRequest
         self.onAnswered = onAnswered
         configurationDidChange()
-        configurationObservation = settings.$configurationVersion.dropFirst().sink { [weak self] version in
-            self?.configurationDidChange(version: version)
+        configurationObservation = Publishers.CombineLatest3(
+            settings.$serverURLString, settings.$readKey, settings.$configurationVersion
+        ).dropFirst().sink { [weak self] urlString, key, version in
+            // @Published sends before storage changes. Use the incoming pair,
+            // and only retire data here: saving still owns refresh triggers.
+            let scope = RecoveryEnergyScopeIdentity.make(
+                baseURL: ConnectionSettings.validatedHTTPSURL(from: urlString), readKey: key
+            )
+            self?.configurationDidChange(identity: .init(scope: scope, configurationVersion: version))
         }
     }
 
@@ -1064,8 +1071,8 @@ final class PhoneWorkoutDetailViewModel: ObservableObject {
         }
     }
 
-    private func configurationDidChange(version: Int? = nil) {
-        let identity = ReadRequestIdentity.current(settings, version: version)
+    private func configurationDidChange(identity: ReadRequestIdentity? = nil) {
+        let identity = identity ?? ReadRequestIdentity.current(settings)
         guard identity != activeIdentity else { return }
         let changedScope = identity.scope != activeIdentity?.scope
         activeIdentity = identity
