@@ -26,11 +26,19 @@ final class IronroadSkillHistoryAcceptanceTests: XCTestCase {
         app.launch()
         defer { app.terminate() }
         try connect(code)
+        // Setup uses the isolated launch. The normal lifecycle must own real
+        // server refreshes for the actual standing states; the saved account
+        // is this test's disposable loopback fixture only.
+        app.terminate()
+        app.launchArguments = ["--ironroad-demo-skills"]
+        app.launch()
+        location = "skills"
         openSkill("chest")
         let graph = element("phone.skill.training-history")
         XCTAssertTrue(graph.waitForExistence(timeout: 15))
         let total = element("phone.skill.training-week-total")
         let label = element("phone.skill.training-week-label")
+        XCTAssertTrue(total.waitForExistence(timeout: 20), "Expected authoritative twelve-week server history")
         reveal(total)
         waitForDigits("1320", in: total)
         let initialWeek = label.label
