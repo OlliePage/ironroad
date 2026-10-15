@@ -1,0 +1,31 @@
+{
+  "baseline": "b43ab578f834b75e69c03f1bdabaef19b256dd81",
+  "media_files": 714,
+  "media_bytes": 485983567,
+  "unique_media_hashes": 658,
+  "extensions": {
+    ".ttf": 1,
+    ".png": 589,
+    ".glb": 19,
+    ".svg": 101,
+    ".gif": 1,
+    ".mov": 1,
+    ".mp4": 2
+  },
+  "native_catalog_entries": 67,
+  "native_unique_names": 63,
+  "native_counts_by_catalogue": {
+    "KineticsAssets.xcassets": 9,
+    "SkillAssets.xcassets": 27,
+    "SkillIcons.xcassets": 16,
+    "ComplicationAssets.xcassets": 4,
+    "RoadwardenAssets.xcassets": 7,
+    "WorldMapAssets.xcassets": 2,
+    "WatchArt.xcassets": 2
+  },
+  "asset_files_scope": "Tracked baseline media only; file variants, concepts, screenshots and review evidence are not all production assets.",
+  "native_names_without_literal_reference": [
+    "AppIcon",
+    "WatchAppIcon"
+  ]
+}

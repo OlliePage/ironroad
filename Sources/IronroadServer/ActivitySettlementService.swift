@@ -3,13 +3,12 @@ import IronroadCore
 import Logging
 import ServiceLifecycle
 
-/// Periodically sweeps every activity that has become due for settlement: a
-/// single-source activity at its own six-hour deadline
-/// (`ActivitySettlement.windowSeconds`), or a Health workout that reaches the
-/// server more than that window late. A link or a "Same activity?" answer
-/// that completes an activity already settles it inline, in the same write
-/// transaction (`resolveActivity`/`linkRecord`/`answerActivityQuestion`);
-/// this sweep exists only for the activities nothing else ever revisits.
+/// Periodically sweeps every activity not yet settled. Since owner question
+/// 10 was answered (15 October 2026: no settlement window) an activity
+/// settles inline as it is founded or linked, in the same write transaction
+/// (`resolveActivity`/`linkRecord`/`answerActivityQuestion`); this sweep
+/// exists only for the activities nothing else ever revisits, chiefly one
+/// held until its Hevy workout's Energy outcome turns terminal.
 ///
 /// `SkillDecayService`'s and `FailedWorkoutRetryService`'s style: injected
 /// `now`/`sleep`, one pass immediately at process start — an activity's
