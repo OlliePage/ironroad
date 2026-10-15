@@ -9731,13 +9731,13 @@
       "status": "active",
       "size": "M",
       "summary": "The iPhone checks its notification registration with the server on launch and re-registers when the server has switched it off, and the server records why it switched one off.",
-      "session": "claude/push-registration-recovery — Draft fix plan from TestFlight feedback: iPhone stops getting workout notifications",
+      "session": "claude/push-registration-recovery — Repair explicit Retry probing when a server registration disappears during the same launch; preserve automatic probe limits and connection scoping",
       "depends": [
         "nt-apns",
         "nt-outbox"
       ],
       "evidence": [],
-      "updated": "2026-10-04"
+      "updated": "2026-10-15"
     },
     {
       "id": "pr-xp-forecast",
