@@ -10566,7 +10566,7 @@
       "id": "ch-asset-census-refresh",
       "area": "character",
       "title": "Current asset census and factual production-plan refresh",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Reproducible current Git/native/catalogue/approval census and retired historical baseline; source selection, exports, QA HOLD and runtime qualification stay distinct. No new art commission or production database access.",
       "depends": [
@@ -10574,11 +10574,11 @@
       ],
       "evidence": [
         "docs/art/2026-10-15-asset-census/verification.md",
-        "teardown 2026-10-15: freed 0.0 GB; worktree removed",
-        "teardown 2026-10-15: freed 0.0 GB; worktree kept (no worktree at that path)"
+        "https://github.com/OlliePage/ironroad/commit/14229188b4e5ccc0e3dc80e0a7c9347fe12309e1",
+        "teardown 2026-10-15: freed 0.0 GB; worktree kept (no worktree at that path)",
+        "teardown 2026-10-15: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2026-10-15",
-      "branch": "codex/asset-census-refresh-20261015"
+      "updated": "2026-10-15"
     },
     {
       "id": "ch-clean-front-rack-correction",
