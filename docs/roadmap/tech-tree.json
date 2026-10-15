@@ -820,7 +820,7 @@
       ],
       "updated": "2026-10-15",
       "branch": "claude/sh-energy-truth",
-      "pauseReason": "Owner approval of deadline receipt wording remains pending and the sentence is unimplemented; full-shell live-account and physical release acceptance remain follow-ups. Completed server policy, saved receipt presentation, short title, resolved boost rows and strict diary exclusions are a separate child. No provable legacy repair predicate exists; awards and immutable receipts stay untouched."
+      "pauseReason": "Concise deadline receipt copy selected by owner and implemented in sh-energy-deadline-copy. Full-shell live-account and physical release acceptance remain follow-ups; original awards and immutable receipts remain untouched."
     },
     {
       "id": "en-multiplier-on",
@@ -11225,15 +11225,17 @@
       "id": "sh-energy-deadline-copy",
       "area": "shell",
       "title": "Concise proven Energy-deadline receipt copy",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Use Energy timed out. Full XP. only for the existing server-proven readingDeadlinePassed classification; cached/missing/phone-unavailable/neutral-policy/pending outcomes keep their own existing copy. No data repair or XP changes.",
-      "session": "codex/energy-deadline-copy-20261015 — Implement owner-requested concise receipt wording only for proven deadline settlement; preserve historical XP and all other Energy outcomes",
       "depends": [
         "sh-energy-truth-core"
       ],
-      "evidence": [],
-      "updated": "2026-10-15"
+      "evidence": [
+        "QA-NOTES.md"
+      ],
+      "updated": "2026-10-15",
+      "branch": "codex/energy-deadline-copy-20261015"
     }
   ],
   "branches": [
