@@ -10492,7 +10492,7 @@
       "id": "ch-rounded-v4-source-preservation",
       "area": "character",
       "title": "Accepted rounded-v4 source preservation",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Preserve the accepted rounded-v4 shape, approval hashes and historical author dependency closure without claiming production channels, garment, pose or runtime acceptance.",
       "depends": [
@@ -10502,11 +10502,11 @@
       "evidence": [
         "design/authoring/2026-09-09-rounded-muscles-v4-provenance/preservation.json",
         "docs/operations/2026-10-15-rounded-v4-source-preservation.md",
+        "https://github.com/OlliePage/ironroad/commit/4f259e6827a5fb4b2081d998205a43339f4130e1",
         "https://github.com/OlliePage/ironroad/pull/401",
         "teardown 2026-10-15: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2026-10-15",
-      "branch": "codex/rounded-v4-preservation-20261015"
+      "updated": "2026-10-15"
     },
     {
       "id": "tf-health-allow",
