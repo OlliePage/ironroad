@@ -49,6 +49,7 @@ struct PhoneSkillTrainingHistory: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text("LAST 12 WEEKS").font(IronroadStyle.font(.label, size: 13)).tracking(1)
+                    .accessibilityIdentifier("phone.skill.training-history")
                 Spacer()
                 Text("TRAINING XP").font(IronroadStyle.font(.label, size: 12))
             }.foregroundStyle(IronroadStyle.header)
@@ -80,7 +81,6 @@ struct PhoneSkillTrainingHistory: View {
         .padding(14)
         .stoneSurface(IronroadStyle.phoneRail, border: IronroadStyle.phoneBronze,
             cornerRadius: 4, seed: 18_327)
-        .accessibilityIdentifier("phone.skill.training-history")
         .onChange(of: weeklyXP) { _, weeks in
             if !((weeks ?? []).contains { $0.weekStart == selectedWeek }) { selectedWeek = nil }
         }

@@ -39,6 +39,9 @@ final class IronroadSkillHistoryAcceptanceTests: XCTestCase {
         let total = element("phone.skill.training-week-total")
         let label = element("phone.skill.training-week-label")
         XCTAssertTrue(total.waitForExistence(timeout: 20), "Expected authoritative twelve-week server history")
+        XCTAssertTrue(app.staticTexts["Safe"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["At peak"].exists)
+        XCTAssertTrue(app.staticTexts["None"].exists)
         reveal(total)
         waitForDigits("1320", in: total)
         let initialWeek = label.label
