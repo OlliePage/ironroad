@@ -1,0 +1,85 @@
+{
+  "files": [
+    {
+      "bytes": 16963,
+      "git_blob": "e57103924047c70f05a29a1c217ae90b4ad49f7b",
+      "original_path": "docs/art/2026-09-23-asset-inventory/README.md",
+      "preserved_path": "baseline/README.md.historical.txt",
+      "sha256": "a3eb069dffb107ff6bc5c2389235a6f05862c613478d3fccced87a9d85ff9121",
+      "status": "inactive_dated_baseline"
+    },
+    {
+      "bytes": 13056,
+      "git_blob": "a389cf58d22808df5c82fa0f668b67480e6222c8",
+      "original_path": "docs/art/2026-09-23-asset-inventory/approved-armoury.csv",
+      "preserved_path": "baseline/approved-armoury.csv",
+      "sha256": "21fe6883934e669f8e5aa4268a3833ecd8460805c8f4ded4f55b42adf79a91e2",
+      "status": "inactive_dated_baseline"
+    },
+    {
+      "bytes": 126310,
+      "git_blob": "7745664bf8438510e0cd5808ff899d14d9a9485d",
+      "original_path": "docs/art/2026-09-23-asset-inventory/asset-files.csv",
+      "preserved_path": "baseline/asset-files.csv",
+      "sha256": "2b3baea11c4a402daeb5bca0232d2d941ed4615022645adb9732634c8122cd83",
+      "status": "inactive_dated_baseline"
+    },
+    {
+      "bytes": 833,
+      "git_blob": "d6290d49439b9ea9a3a438931d370a41dcb21686",
+      "original_path": "docs/art/2026-09-23-asset-inventory/census.json",
+      "preserved_path": "baseline/census.json",
+      "sha256": "dba8b58a836a7c7ac126eb8309020f867e46f849c108dd140ac1760f9edae265",
+      "status": "inactive_dated_baseline"
+    },
+    {
+      "bytes": 1232,
+      "git_blob": "a57d6b0db6fb9e31b2108216fea979218bca45ea",
+      "original_path": "docs/art/2026-09-23-asset-inventory/creatures.csv",
+      "preserved_path": "baseline/creatures.csv",
+      "sha256": "07659f467aa9c259524595a28b304d16c4c9973ec29264ad0a9b6feb76826da2",
+      "status": "inactive_dated_baseline"
+    },
+    {
+      "bytes": 26955,
+      "git_blob": "eb8c6cc81f6afde19c6cccc787fb052a9a389cc9",
+      "original_path": "docs/art/2026-09-23-asset-inventory/native-assets.csv",
+      "preserved_path": "baseline/native-assets.csv",
+      "sha256": "3a67147dee62835fd0c8b355d99ca5611ec4b4159aa4054debfd0ec15466a38e",
+      "status": "inactive_dated_baseline"
+    },
+    {
+      "bytes": 2434,
+      "git_blob": "e57f765f8236f74b9bb6df5a98f975cd0b644d69",
+      "original_path": "docs/art/2026-09-23-asset-inventory/production-backlog.csv",
+      "preserved_path": "baseline/production-backlog.csv",
+      "sha256": "23a390e015f464ce289ec66e514da17d656fc9e62284b7df3db43ddcc8e20aee",
+      "status": "inactive_dated_baseline"
+    },
+    {
+      "bytes": 4442,
+      "git_blob": "4009ffc169920ff5b591ae88dd3ab802b8626fa6",
+      "original_path": "docs/art/2026-09-23-asset-inventory/registered-items.csv",
+      "preserved_path": "baseline/registered-items.csv",
+      "sha256": "7715794d69d8866df420231037538d999b08aaf3b813292195079fe7be73fc4f",
+      "status": "inactive_dated_baseline"
+    },
+    {
+      "bytes": 2678,
+      "git_blob": "e29980951b3297759cfc2ed5a83c8ec03648a64b",
+      "original_path": "docs/art/2026-09-23-asset-inventory/verification.md",
+      "preserved_path": "baseline/verification.md.historical.txt",
+      "sha256": "bc03880fcb9aedf9eac354005f97ea8485f3ad0775e77367cdb16d4acbdb7284",
+      "status": "inactive_dated_baseline"
+    },
+    {
+      "bytes": 26031,
+      "git_blob": "fcf159428abef3c813b0542683b05790cfd715a0",
+      "original_path": "docs/superpowers/plans/2026-09-23-game-asset-production.md",
+      "preserved_path": "baseline/2026-09-23-game-asset-production.md.historical.txt",
+      "sha256": "840cca1177ad667a4f9400f95497ffa7a516de8b977b11f90635107b94b6ffd8",
+      "status": "inactive_dated_baseline"
+    }
+  ],
+  "source_commit": "244250e0eb31e10862acdc63a2d83de0f6aec8d6"
+}

@@ -1,0 +1,139 @@
+{
+  "baseline_counts": {
+    "asset_files_scope": "Tracked baseline media only; file variants, concepts, screenshots and review evidence are not all production assets.",
+    "baseline": "b43ab578f834b75e69c03f1bdabaef19b256dd81",
+    "extensions": {
+      ".gif": 1,
+      ".glb": 19,
+      ".mov": 1,
+      ".mp4": 2,
+      ".png": 589,
+      ".svg": 101,
+      ".ttf": 1
+    },
+    "media_bytes": 485983567,
+    "media_files": 714,
+    "native_catalog_entries": 67,
+    "native_counts_by_catalogue": {
+      "ComplicationAssets.xcassets": 4,
+      "KineticsAssets.xcassets": 9,
+      "RoadwardenAssets.xcassets": 7,
+      "SkillAssets.xcassets": 27,
+      "SkillIcons.xcassets": 16,
+      "WatchArt.xcassets": 2,
+      "WorldMapAssets.xcassets": 2
+    },
+    "native_names_without_literal_reference": [
+      "AppIcon",
+      "WatchAppIcon"
+    ],
+    "native_unique_names": 63,
+    "unique_media_hashes": 658
+  },
+  "baseline_pr_head": "244250e0eb31e10862acdc63a2d83de0f6aec8d6",
+  "bundled_catalogue": {
+    "bytes": 1081344,
+    "git_blob": "cba5312a32c61f7f3205fc737f70a1553bf37d55",
+    "mode": "exact Git blob deserialised in memory; query_only ON; trusted_schema OFF; SELECT static item table only; bytes unchanged",
+    "path": "content/ironroad-content.sqlite",
+    "sha256": "0b12deaf27749e11439f90c2f578412bbc8855fc1f05074c2b8a8651d453e443"
+  },
+  "counts": {
+    "AD036_lift_rows": 198,
+    "exercise_id_mappings": 317,
+    "exercise_unique_assets": 279,
+    "items_with_native_name": 27,
+    "items_without_native_name": 38,
+    "media_bytes": 1308231895,
+    "media_paths": 2430,
+    "native_entries": 392,
+    "native_unique_names": 382,
+    "registered_items": 65,
+    "registered_species_source": 18,
+    "unique_media_sha256": 2043,
+    "verified_pin_rows": 487
+  },
+  "date": "2026-10-15",
+  "items_by_kind": {
+    "armour": 12,
+    "coin": 1,
+    "cosmetic": 14,
+    "food": 3,
+    "fragment": 3,
+    "ingredient": 2,
+    "lamp": 4,
+    "potion": 9,
+    "weapon": 17
+  },
+  "limits": [
+    "Tracked bundled catalogue is source content, not a deployed/account database.",
+    "Native names/files and project source scopes do not prove compilation, Release exposure or physical presentation.",
+    "QA HOLD preservation does not approve art; AD-036 remains provisional appearance acceptance with known flaws.",
+    "Unjoined approval/provenance is unknown, not a new art commission or rejection.",
+    "Original dirty historical worktree is untouched; active plan supersedes retired proposal only."
+  ],
+  "media_scope": {
+    "current_extensions": [
+      ".aac",
+      ".fbx",
+      ".flac",
+      ".gif",
+      ".glb",
+      ".gltf",
+      ".heic",
+      ".jpeg",
+      ".jpg",
+      ".m4a",
+      ".mov",
+      ".mp3",
+      ".mp4",
+      ".obj",
+      ".ogg",
+      ".pdf",
+      ".png",
+      ".svg",
+      ".ttf",
+      ".usdz",
+      ".wav",
+      ".webp"
+    ],
+    "current_legacy_scope_bytes": 1263099560,
+    "current_legacy_scope_paths": 2281,
+    "current_legacy_scope_unique_sha256": 1894,
+    "dimension_scope": "PNG IHDR only; blank for other formats",
+    "extensions_present": {
+      ".gif": 1,
+      ".glb": 23,
+      ".jpg": 145,
+      ".mov": 1,
+      ".mp4": 3,
+      ".pdf": 1,
+      ".png": 2150,
+      ".svg": 101,
+      ".ttf": 2,
+      ".usdz": 3
+    },
+    "legacy_extensions": [
+      ".gif",
+      ".glb",
+      ".mov",
+      ".mp4",
+      ".png",
+      ".svg",
+      ".ttf"
+    ]
+  },
+  "native_by_catalogue": {
+    "ComplicationAssets.xcassets": 4,
+    "ExercisePictures.xcassets": 279,
+    "KineticsAssets.xcassets": 10,
+    "LampRitualWatch.xcassets": 2,
+    "RoadwardenAssets.xcassets": 25,
+    "SkillAssets.xcassets": 51,
+    "SkillIcons.xcassets": 16,
+    "WatchArt.xcassets": 2,
+    "WorldMapAssets.xcassets": 3
+  },
+  "source_commit": "2fbe8f64422e879305f386a1af7fb49f4554fc67",
+  "version": 1
+}
