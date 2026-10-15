@@ -10140,7 +10140,7 @@
       "id": "nt-level-up-banner-decoration",
       "area": "outcomes",
       "title": "Approved phone level-up banner ring and pixel rays",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "AD-043 selects02b: same parchment banner with thin filled gold ring around actual skill icon, short stepped rays and sparks. Native code decoration only, no bitmap replacement or character scenes, no acknowledgement award queue sound or release changes beyond visible note.",
       "depends": [
@@ -10148,10 +10148,11 @@
         "nt-phone-level-up-surfaces"
       ],
       "evidence": [
-        "docs/qa/2026-10-15-level-up-banner-decoration.md"
+        "docs/qa/2026-10-15-level-up-banner-decoration.md",
+        "https://github.com/OlliePage/ironroad/commit/ef9bb9a684098131beeadbd4f390fb7568810af6",
+        "teardown 2026-10-15: kept resources — Owner root/pr-final-three-20261015 retains node Scratch/nt-level-up-banner-decoration and Worktrees/nt-level-up-banner-decoration: unique native raw bundle, failed compile evidence and fresh-host receipts retained for review2026-10-29; five selected captures/hash provenance committed. Small reports retained at least90days. All own native/runtime/compiler processes stopped; shared synthetic simulator scheduled for supported cleanup. Inventory regenerable outputs separately rather than bulk teardown unique evidence."
       ],
-      "updated": "2026-10-15",
-      "branch": "codex/level-up-banner-decoration-20261015"
+      "updated": "2026-10-15"
     },
     {
       "id": "pl-testflight-workout-push",
