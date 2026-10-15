@@ -1,0 +1,1 @@
+../pr218/lift-art-batch-27-sheet.prompt.txt

@@ -1,0 +1,185 @@
+{
+  "status": "QA HOLD",
+  "date": "2026-09-28",
+  "owner": "lift_art_even",
+  "scratch": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/lift-art-batch-26-20260927",
+  "exact_prompts": "Adjacent .prompt.txt files; final-prompts.json in scratch. Unsubmitted prompts are separate and were not used.",
+  "assets": [
+    {
+      "id": "seated-wrist-curl",
+      "title": "Seated Wrist Curl",
+      "templates": "95F2E076 Seated Wrist Curl (Barbell)",
+      "original_sha256": "1eaf75dddfe86e1ba930520f2caa88cd7e30aa540ffc80f21021f151b9722382",
+      "original_dimensions": [
+        1254,
+        1254
+      ],
+      "icon_sha256": "a982535fc5171ae525626d94e957bc32008c7636596ed3e2d76838bbd2bf8384",
+      "source_receipts": [
+        {
+          "source": "/Users/olliepage/.codex/generated_images/01a0e485-244b-7d83-b28f-36846c1a128c/exec-2bc045fc-90bb-4e8b-b0ca-e39d468ab43e.png",
+          "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/lift-art-26/design/concepts/records/exercises/seated-wrist-curl.png",
+          "sha256": "1eaf75dddfe86e1ba930520f2caa88cd7e30aa540ffc80f21021f151b9722382",
+          "bytes": 808899,
+          "at": "2026-09-27T22:36:57.629710+00:00",
+          "source_removed": true
+        }
+      ],
+      "visual_verdict": "QA HOLD \u2014 unfinished"
+    },
+    {
+      "id": "seated-wrist-extension",
+      "title": "Seated Wrist Extension",
+      "templates": "9202CC23 Seated Wrist Extension (Barbell)",
+      "original_sha256": "bf12e9d486d1a136a252c091913c7137258e8f63feb60d3b7bea9f24968e2308",
+      "original_dimensions": [
+        1254,
+        1254
+      ],
+      "icon_sha256": "e06bd8d7b7198ec8afaf0b43edd48352cb309f0915fb60e2ac8a3c4a84faae40",
+      "source_receipts": [
+        {
+          "source": "/Users/olliepage/.codex/generated_images/01a0e485-244b-7d83-b28f-36846c1a128c/exec-9a908059-41e9-4b32-84da-510fb3256abe.png",
+          "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/lift-art-26/design/concepts/records/exercises/seated-wrist-extension.png",
+          "sha256": "bf12e9d486d1a136a252c091913c7137258e8f63feb60d3b7bea9f24968e2308",
+          "bytes": 854819,
+          "at": "2026-09-27T22:36:57.633136+00:00",
+          "source_removed": true
+        }
+      ],
+      "visual_verdict": "QA HOLD \u2014 unfinished"
+    },
+    {
+      "id": "wrist-roller",
+      "title": "Wrist Roller",
+      "templates": "0E4523F4 Wrist Roller",
+      "original_sha256": "9295269d4e8621882fb1369c5a1c0616a12613889989f1e3c2335c38e8e9b5ea",
+      "original_dimensions": [
+        1254,
+        1254
+      ],
+      "icon_sha256": "5f40868b7eac491b1b7f47cae119309d350ec087d206b4b3fe78b68eb7795110",
+      "source_receipts": [
+        {
+          "source": "/Users/olliepage/.codex/generated_images/01a0e485-244b-7d83-b28f-36846c1a128c/exec-0a93c12b-43cd-442a-bf20-6285b4c0f518.png",
+          "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/lift-art-26/design/concepts/records/exercises/wrist-roller.png",
+          "sha256": "9295269d4e8621882fb1369c5a1c0616a12613889989f1e3c2335c38e8e9b5ea",
+          "bytes": 761082,
+          "at": "2026-09-27T22:36:57.633037+00:00",
+          "source_removed": true
+        }
+      ],
+      "visual_verdict": "QA HOLD \u2014 unfinished"
+    },
+    {
+      "id": "calf-extension",
+      "title": "Calf Extension",
+      "templates": "47B9DF13 Calf Extension (Machine)",
+      "original_sha256": "461f853d14bd875a1e02308b20749aeecefb3b6f69378c903f4f9ae2a3024170",
+      "original_dimensions": [
+        1254,
+        1254
+      ],
+      "icon_sha256": "ff2e61ce8a6d8c94c270df0d450d5ef47fe0bc2d4557e148429249e2f273df5b",
+      "source_receipts": [
+        {
+          "source": "/Users/olliepage/.codex/generated_images/01a0e485-244b-7d83-b28f-36846c1a128c/exec-87e7070b-ac68-4ed6-8ccf-cab59b778720.png",
+          "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/lift-art-26/design/concepts/records/exercises/calf-extension.png",
+          "sha256": "461f853d14bd875a1e02308b20749aeecefb3b6f69378c903f4f9ae2a3024170",
+          "bytes": 807876,
+          "at": "2026-09-27T22:40:06.293468+00:00",
+          "source_removed": true
+        }
+      ],
+      "visual_verdict": "QA HOLD \u2014 unfinished"
+    },
+    {
+      "id": "calf-press",
+      "title": "Calf Press",
+      "templates": "91237BDD Calf Press (Machine)",
+      "original_sha256": "c3da8f0bf25dc5a8580961c61416e00de7a52fdc570c68cf5af241717be1d595",
+      "original_dimensions": [
+        1254,
+        1254
+      ],
+      "icon_sha256": "33c271128b615c8525c0915634cca679b715f527c68fbaf7957ff1d7789bd765",
+      "source_receipts": [
+        {
+          "source": "/Users/olliepage/.codex/generated_images/01a0e485-244b-7d83-b28f-36846c1a128c/exec-344f837a-fcd6-4fa1-ba6e-5f8e48c71c21.png",
+          "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/lift-art-26/design/concepts/records/exercises/calf-press.png",
+          "sha256": "c3da8f0bf25dc5a8580961c61416e00de7a52fdc570c68cf5af241717be1d595",
+          "bytes": 864918,
+          "at": "2026-09-27T22:40:06.266041+00:00",
+          "source_removed": true
+        }
+      ],
+      "visual_verdict": "QA HOLD \u2014 unfinished"
+    },
+    {
+      "id": "seated-calf-raise",
+      "title": "Seated Calf Raise",
+      "templates": "062AB91A Seated Calf Raise",
+      "original_sha256": "c67f2873de61480b0e9240d20697f186756be136421e2e69eaf11c0b4f2f744f",
+      "original_dimensions": [
+        1254,
+        1254
+      ],
+      "icon_sha256": "41bc9ca61bc44414fa20b44a3110c1d9d3b6485c008b10f66a910d65f3902917",
+      "source_receipts": [
+        {
+          "source": "/Users/olliepage/.codex/generated_images/01a0e485-244b-7d83-b28f-36846c1a128c/exec-abf64404-e790-4f53-ba65-24a3adc34736.png",
+          "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/lift-art-26/design/concepts/records/exercises/seated-calf-raise.png",
+          "sha256": "c67f2873de61480b0e9240d20697f186756be136421e2e69eaf11c0b4f2f744f",
+          "bytes": 890385,
+          "at": "2026-09-27T22:40:06.281390+00:00",
+          "source_removed": true
+        }
+      ],
+      "visual_verdict": "QA HOLD \u2014 unfinished"
+    },
+    {
+      "id": "ball-slams",
+      "title": "Ball Slams",
+      "templates": "F51D9080 Ball Slams",
+      "original_sha256": "791c235c52cb38eddb3f9a0f2058aa7fa6c40f27970e216f64b2552ac82395bd",
+      "original_dimensions": [
+        1254,
+        1254
+      ],
+      "icon_sha256": "7614dfcbfa62efc6315ecf4ef89ea32577f6eb7b3ab43f8a6a13ee59da9fa4bf",
+      "source_receipts": [
+        {
+          "source": "/Users/olliepage/.codex/generated_images/01a0e485-244b-7d83-b28f-36846c1a128c/exec-c02d762b-1c5c-4a30-89ef-33b63ad9649e.png",
+          "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/lift-art-26/design/concepts/records/exercises/ball-slams.png",
+          "sha256": "791c235c52cb38eddb3f9a0f2058aa7fa6c40f27970e216f64b2552ac82395bd",
+          "bytes": 725804,
+          "at": "2026-09-27T22:36:28.214870+00:00",
+          "source_removed": true
+        }
+      ],
+      "visual_verdict": "QA HOLD \u2014 unfinished"
+    },
+    {
+      "id": "bear-crawl",
+      "title": "Bear Crawl",
+      "templates": "B3B1D947 Bear Crawl",
+      "original_sha256": "f702c9bd80818b8e88de7422ad38f5033e871a0cff7f484bd4a56492635ab3f8",
+      "original_dimensions": [
+        1254,
+        1254
+      ],
+      "icon_sha256": "1d6c137cdae8bc15f3a1e537257dda1c02b88e0c2841dfa37f89005c6f0d6901",
+      "source_receipts": [
+        {
+          "source": "/Users/olliepage/.codex/generated_images/01a0e485-244b-7d83-b28f-36846c1a128c/exec-3f1ed530-c4c4-4d6e-9bbd-c676364b5862.png",
+          "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/lift-art-26/design/concepts/records/exercises/bear-crawl.png",
+          "sha256": "f702c9bd80818b8e88de7422ad38f5033e871a0cff7f484bd4a56492635ab3f8",
+          "bytes": 674902,
+          "at": "2026-09-27T22:36:57.629725+00:00",
+          "source_removed": true
+        }
+      ],
+      "visual_verdict": "QA HOLD \u2014 unfinished"
+    }
+  ]
+}
