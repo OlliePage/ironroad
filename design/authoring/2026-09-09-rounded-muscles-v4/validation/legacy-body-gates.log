@@ -1,0 +1,14 @@
+...................ss................sssss..............ss....ssss...    [100%]
+=========================== short test summary info ============================
+SKIPPED [1] tools/character/tests/test_body_build.py:316: shoulders has no mirrored side
+SKIPPED [1] tools/character/tests/test_body_build.py:316: chest has no mirrored side
+SKIPPED [1] tools/character/tests/test_body_build.py:402: neck has no mirrored side
+SKIPPED [1] tools/character/tests/test_body_build.py:402: shoulders has no mirrored side
+SKIPPED [1] tools/character/tests/test_body_build.py:402: chest has no mirrored side
+SKIPPED [1] tools/character/tests/test_body_build.py:402: waist has no mirrored side
+SKIPPED [1] tools/character/tests/test_body_build.py:402: hips has no mirrored side
+SKIPPED [1] tools/character/tests/test_body_build.py:434: shoulders has no mirrored side
+SKIPPED [1] tools/character/tests/test_body_build.py:434: chest has no mirrored side
+SKIPPED [2] tools/character/tests/test_body_build.py:434: hips has no mirrored side
+SKIPPED [2] tools/character/tests/test_body_build.py:434: waist has no mirrored side
+56 passed, 13 skipped, 30 deselected in 20.81s
