@@ -21,6 +21,20 @@ enum PhoneShellOverlayLayout {
     }
 }
 
+/// A short pixel-stepped edge lets a partially scrolled heading disappear
+/// into the panel, rather than being sawn off by its final pixel row.
+struct PhonePanelViewportFade: View {
+    var body: some View {
+        VStack(spacing: 0) {
+            Color.black
+            ForEach(ShellChrome.fadeBandOpacities.indices, id: \.self) { index in
+                Color.black.opacity(ShellChrome.fadeBandOpacities[index])
+                    .frame(height: ShellChrome.fadeBandHeight)
+            }
+        }
+    }
+}
+
 struct PhoneShellTabFrames: PreferenceKey {
     static let defaultValue: [ShellDestination: CGRect] = [:]
     static func reduce(
@@ -195,6 +209,17 @@ struct PhoneShellOverlay<Content: View>: View {
                     content(displayed)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .environment(\.isPhoneShellOverlay, true)
+                        .contentMargins(.bottom, displayed == .bag ? 0 : ShellChrome.fadeHeight + 52,
+                                        for: .scrollContent)
+                        .mask {
+                            if displayed == .bag { Rectangle() }
+                            else { PhonePanelViewportFade() }
+                        }
+                        .overlay(alignment: .bottom) {
+                            Color.clear.frame(height: ShellChrome.fadeHeight)
+                                .allowsHitTesting(false)
+                                .accessibilityIdentifier("phone.shell.viewport-fade")
+                        }
                 }
                 .padding(12)
                 .frame(width: max(0, panelFrame.width), height: max(0, panelFrame.height))

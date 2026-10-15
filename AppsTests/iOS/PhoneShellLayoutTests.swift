@@ -5,6 +5,35 @@ import Testing
 @Suite("Connected phone panel")
 @MainActor
 struct PhoneShellLayoutTests {
+    @Test("A real house-font heading crossing the viewport edge fades instead of ending at full opacity")
+    func clippedHeadingFades() throws {
+        func heading() -> some View {
+            Text("LIFTING HISTORY").font(IronroadStyle.gameFont(size: 23))
+                .foregroundStyle(.white).offset(y: 22)
+                .frame(width: 260, height: 44, alignment: .topLeading).clipped()
+        }
+        let clipped = ImageRenderer(content: heading())
+        let faded = ImageRenderer(content: heading().mask { PhonePanelViewportFade() })
+        clipped.scale = 1
+        faded.scale = 1
+        let clippedInk = try alphaInk(#require(clipped.uiImage))
+        let fadedInk = try alphaInk(#require(faded.uiImage))
+        #expect(clippedInk > 0)
+        #expect(fadedInk > 0)
+        #expect(fadedInk < clippedInk * 0.9)
+    }
+
+    private func alphaInk(_ image: UIImage) throws -> Double {
+        let pixels = try #require(image.cgImage)
+        let width = pixels.width, height = pixels.height
+        var bytes = [UInt8](repeating: 0, count: width * height * 4)
+        let context = try #require(CGContext(data: &bytes, width: width, height: height,
+            bitsPerComponent: 8, bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.draw(pixels, in: CGRect(x: 0, y: 0, width: width, height: height))
+        return stride(from: 3, to: bytes.count, by: 4).reduce(0) { $0 + Double(bytes[$1]) }
+    }
+
     @Test("The outline contains the tab, connecting neck and panel on either rail", arguments: [true, false])
     func joinedOutline(_ top: Bool) {
         let size = CGSize(width: 390, height: 740)

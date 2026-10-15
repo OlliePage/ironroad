@@ -308,6 +308,9 @@ struct SettingsScreen: View {
                             .foregroundStyle(IronroadStyle.cream)
                             .accessibilityIdentifier("phone.settings.setup-code")
                             .focused($isSetupCodeFocused)
+                            .id("phone.settings.setup-code")
+                            .preference(key: PhoneSettingsFocusedField.self,
+                                        value: isSetupCodeFocused ? "phone.settings.setup-code" : nil)
                             .onChange(of: setupCode) { _, _ in pendingReplacement = nil }
                             .submitLabel(.go)
                             // Return connects. One less control to find, and
@@ -390,7 +393,7 @@ struct SettingsScreen: View {
                         HStack {
                             Text("Developer settings")
                             Spacer()
-                            Image(systemName: showsDeveloperSettings ? "chevron.up" : "chevron.down")
+                            PhoneLinkChevron().rotationEffect(.degrees(showsDeveloperSettings ? -90 : 90))
                         }
                     }
                     .accessibilityIdentifier("phone.settings.developer-disclosure")
@@ -434,6 +437,7 @@ struct SettingsScreen: View {
                             .textInputAutocapitalization(.never)
                             .foregroundStyle(IronroadStyle.cream)
                             .accessibilityIdentifier("phone.settings.server-url")
+                            .phoneKeyboardField("phone.settings.server-url")
 
                         if let error = settings.persistenceErrorMessage {
                             Label(error, systemImage: "exclamationmark.triangle.fill")
@@ -473,6 +477,7 @@ struct SettingsScreen: View {
                                 .textInputAutocapitalization(.never)
                                 .foregroundStyle(IronroadStyle.cream)
                                 .accessibilityIdentifier("phone.settings.read-key")
+                                .phoneKeyboardField("phone.settings.read-key")
 
                             TextField("App write key", text: $appWriteKey)
                                 .textContentType(.none)
@@ -481,6 +486,7 @@ struct SettingsScreen: View {
                                 .textInputAutocapitalization(.never)
                                 .foregroundStyle(IronroadStyle.cream)
                                 .accessibilityIdentifier("phone.settings.app-write-key")
+                                .phoneKeyboardField("phone.settings.app-write-key")
 
                             TextField("Notification write key", text: $notificationWriteKey)
                                 .textContentType(.none)
@@ -489,6 +495,7 @@ struct SettingsScreen: View {
                                 .textInputAutocapitalization(.never)
                                 .foregroundStyle(IronroadStyle.cream)
                                 .accessibilityIdentifier("phone.settings.notification-write-key")
+                                .phoneKeyboardField("phone.settings.notification-write-key")
                         }
                     }
                 } footer: {
@@ -863,6 +870,7 @@ struct SettingsCardioSection: View {
                         .keyboardType(.numberPad)
                         .foregroundStyle(IronroadStyle.cream)
                         .accessibilityIdentifier("phone.settings.cardio.maximum-entry")
+                        .phoneKeyboardField("phone.settings.cardio.maximum-entry")
                     Button("Use") {
                         Task { await store.setMaximumHeartRateOverride(Double(maximumEntry)) }
                     }
@@ -888,6 +896,7 @@ struct SettingsCardioSection: View {
                         .keyboardType(.numberPad)
                         .foregroundStyle(IronroadStyle.cream)
                         .accessibilityIdentifier("phone.settings.cardio.resting-entry")
+                        .phoneKeyboardField("phone.settings.cardio.resting-entry")
                     Button("Use") {
                         Task { await store.setRestingHeartRateOverride(Double(restingEntry)) }
                     }
@@ -1013,6 +1022,14 @@ struct PhoneSettingsPage<Content: View>: View {
     let identifier: String
     @ViewBuilder let content: () -> Content
     @Environment(\.dismiss) private var dismiss
+    @State private var keyboardFrame = CGRect.null
+    @State private var viewportFrame = CGRect.zero
+    @State private var focusedField: String?
+
+    private var keyboardOverlap: CGFloat {
+        guard !keyboardFrame.isNull, keyboardFrame.intersects(viewportFrame) else { return 0 }
+        return max(0, viewportFrame.maxY - keyboardFrame.minY)
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -1029,21 +1046,68 @@ struct PhoneSettingsPage<Content: View>: View {
             }
             .foregroundStyle(IronroadStyle.figure)
             .padding(.horizontal, 14)
-            Form { content() }
-                .font(IronroadStyle.font(.body, size: 17))
-                .foregroundStyle(IronroadStyle.cream)
-                .listSectionSpacing(14)
-                .scrollContentBackground(.hidden)
+            ScrollViewReader { scroll in
+                Form { content() }
+                    .font(IronroadStyle.font(.body, size: 17))
+                    .foregroundStyle(IronroadStyle.cream)
+                    .listSectionSpacing(14)
+                    .scrollContentBackground(.hidden)
+                    .safeAreaInset(edge: .bottom, spacing: 0) {
+                        Color.clear.frame(height: keyboardOverlap).allowsHitTesting(false)
+                    }
+                    .background {
+                        GeometryReader { proxy in
+                            Color.clear.preference(key: PhoneSettingsViewportFrame.self,
+                                                   value: proxy.frame(in: .global))
+                        }
+                    }
+                    .onPreferenceChange(PhoneSettingsViewportFrame.self) { viewportFrame = $0 }
+                    .onPreferenceChange(PhoneSettingsFocusedField.self) { focusedField = $0 }
+                    .onChange(of: focusedField) { _, field in
+                        if let field { scroll.scrollTo(field, anchor: .top) }
+                    }
+                    .onChange(of: keyboardOverlap) { _, overlap in
+                        if overlap > 0, let focusedField {
+                            scroll.scrollTo(focusedField, anchor: .top)
+                        }
+                    }
+            }
         }
         .background { PhoneDestinationBackground() }
         .tint(IronroadStyle.figure)
         .toolbar(.hidden, for: .navigationBar)
         .preference(key: PhoneShellNavigationDepthPreferenceKey.self, value: PhoneShellNavigationDepth.firstPush)
         .containerIdentifier(identifier)
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
+            keyboardFrame = (note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect) ?? .null
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+            keyboardFrame = .null
+        }
+    }
+}
+
+private struct PhoneSettingsViewportFrame: PreferenceKey {
+    static let defaultValue = CGRect.zero
+    static func reduce(value: inout CGRect, nextValue: () -> CGRect) { value = nextValue() }
+}
+
+private struct PhoneSettingsFocusedField: PreferenceKey {
+    static let defaultValue: String? = nil
+    static func reduce(value: inout String?, nextValue: () -> String?) { value = nextValue() ?? value }
+}
+
+private struct PhoneKeyboardField: ViewModifier {
+    let id: String
+    @FocusState private var focused: Bool
+    func body(content: Content) -> some View {
+        content.focused($focused).id(id)
+            .preference(key: PhoneSettingsFocusedField.self, value: focused ? id : nil)
     }
 }
 
 private extension View {
+    func phoneKeyboardField(_ id: String) -> some View { modifier(PhoneKeyboardField(id: id)) }
     func settingsSurface() -> some View {
         background(IronroadStyle.inset.opacity(0.88))
             .overlay { RoundedRectangle(cornerRadius: 3).stroke(IronroadStyle.phoneBronze.opacity(0.5), lineWidth: 1) }

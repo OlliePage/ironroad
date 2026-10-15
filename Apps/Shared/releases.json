@@ -4,6 +4,7 @@
     {
       "date": "2026-10-15",
       "notes": [
+        "Your four numbers now float on every screen, and you can drag them out of the way.",
         "Connection now starts with your setup code and asks before replacing a working connection."
       ]
     },
