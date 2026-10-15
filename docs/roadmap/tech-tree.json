@@ -10944,7 +10944,7 @@
       "id": "pr-personal-best-presentation",
       "area": "progression",
       "title": "Approved personal-best rosette in workout Log",
-      "status": "paused",
+      "status": "active",
       "size": "M",
       "summary": "Owner approved exact 454cb85f artwork at native 24 and 32 points. Preserve source prompt approval hashes, integrate asset and qualify Log row detail and once-only account-scoped sheen; no awards or deployment changes.",
       "depends": [
@@ -10953,7 +10953,7 @@
       "evidence": [],
       "updated": "2026-10-15",
       "branch": "codex/personal-best-presentation-20261015",
-      "pauseReason": "Owner-approved exact rosette454cb85f integrated with source/prompt/provenance and native catalogue;40hosttests pass. Native8tests are uncompiled/unrun, flag staysOFF. Known existing detail-account clearing and cachedfalse-to-true sheen task identity await native RED then fixes; actual Log/sheens/account/cold-entry proof pending. Internal29GiB below unchanged30GiB runtime guard; no physical or deployment."
+      "session": "codex/personal-best-presentation-20261015 — Prepare bounded normal-loopback HTTPS Log acceptance test source and cleanup-safe native tests without running a server compiler simulator or altering OFF presentation"
     },
     {
       "id": "tf-energy-receipt-multiplier",
