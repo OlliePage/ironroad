@@ -71,7 +71,7 @@ final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
                 userInfo, categoryIdentifier: categoryIdentifier
             )
             return handled ? .newData : .noData
-        case .planNudge:
+        case .bonusWeekend, .planNudge:
             return .noData
         case .outcome:
             let isForeground = WKApplication.shared().applicationState == .active
@@ -91,6 +91,7 @@ final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
         guard !WatchNotificationRetryProof.isRequested && !EquipmentArtProof.isRequested && !EquipmentDiscoveryProof.isRequested else { completionHandler([]); return }
         #endif
         if notification.request.content.categoryIdentifier == AppBuildInfo.updateNotificationCategory
+            || notification.request.content.categoryIdentifier == WorkoutOutcomeCategoryIdentifier.bonusWeekend.rawValue
             || notification.request.content.categoryIdentifier == WorkoutOutcomeCategoryIdentifier.planNudge.rawValue {
             completionHandler([.banner, .list])
             return
@@ -124,7 +125,8 @@ final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
             completionHandler()
             return
         }
-        if response.notification.request.content.categoryIdentifier == AppBuildInfo.updateNotificationCategory {
+        if response.notification.request.content.categoryIdentifier == AppBuildInfo.updateNotificationCategory
+            || response.notification.request.content.categoryIdentifier == WorkoutOutcomeCategoryIdentifier.bonusWeekend.rawValue {
             completionHandler()
             return
         }

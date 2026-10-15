@@ -231,6 +231,8 @@ public enum XPForecast {
         public let activities: [PlannedActivity]
         /// The terminal multiplier this plan assumes, applied as the fold
         /// applies a real one.
+        public let bonusWeekend: BonusWeekend?
+        public var trainingMultiplier: Double { bonusWeekend?.contains(plannedAt) == true ? BonusWeekend.multiplier : 1 }
         public let energyMultiplier: Double
         public let coverage: Coverage
         public let assumptions: [Assumption]
@@ -253,7 +255,8 @@ public enum XPForecast {
             coverage: Coverage, assumptions: [Assumption] = [], exerciseTitles: [String: String] = [:],
             sourceCoordinatesByExerciseID: [String: [WorkoutSetCoordinate]] = [:],
             bodyMassExerciseIDs: Set<String> = [],
-            unweightedExercises: [UnweightedExercise] = []
+            unweightedExercises: [UnweightedExercise] = [],
+            bonusWeekend: BonusWeekend? = nil
         ) {
             self.id = id
             self.title = title
@@ -263,6 +266,7 @@ public enum XPForecast {
             self.bodyMassKilograms = bodyMassKilograms
             self.modifiersByExerciseID = modifiersByExerciseID
             self.activities = activities
+            self.bonusWeekend = bonusWeekend
             self.energyMultiplier = energyMultiplier
             self.coverage = coverage
             self.assumptions = assumptions
@@ -319,7 +323,7 @@ public enum XPForecast {
                 modifiersByExerciseID: modifiersByExerciseID, activities: activities,
                 energyMultiplier: energyMultiplier, coverage: coverage, assumptions: assumptions,
                 exerciseTitles: exerciseTitles, sourceCoordinatesByExerciseID: sourceCoordinatesByExerciseID,
-                bodyMassExerciseIDs: bodyMassExerciseIDs, unweightedExercises: unweightedExercises
+                bodyMassExerciseIDs: bodyMassExerciseIDs, unweightedExercises: unweightedExercises, bonusWeekend: bonusWeekend
             )
         }
     }
@@ -670,12 +674,12 @@ public enum XPForecast {
                     id: w.id, occurredAt: w.occurredAt, scoringVersion: w.scoringVersion, exercises: w.exercises,
                     energyMultiplier: multiplier, bodyMassKilograms: w.bodyMassKilograms, deleted: w.deleted,
                     frozen: w.frozen, modifiersByExerciseID: w.modifiersByExerciseID,
-                    sourceCoordinatesByExerciseID: w.sourceCoordinatesByExerciseID))
+                    sourceCoordinatesByExerciseID: w.sourceCoordinatesByExerciseID, trainingMultiplier: w.trainingMultiplier))
             case .derivedAward(let a) where a.energyMultiplier == nil:
                 assumed = true
                 return .derivedAward(DerivedAwardEntry(
                     id: a.id, occurredAt: a.occurredAt, scoringVersion: a.scoringVersion,
-                    xpBySkill: a.xpBySkill, source: a.source, energyMultiplier: multiplier))
+                    xpBySkill: a.xpBySkill, source: a.source, energyMultiplier: multiplier, trainingMultiplier: a.trainingMultiplier))
             default:
                 return entry
             }
@@ -759,7 +763,7 @@ public enum XPForecast {
                 id: entryID(session.id), occurredAt: session.plannedAt,
                 scoringVersion: session.scoringVersion, exercises: session.exercises,
                 energyMultiplier: session.energyMultiplier, bodyMassKilograms: session.bodyMassKilograms,
-                deleted: false, modifiersByExerciseID: session.modifiersByExerciseID
+                deleted: false, modifiersByExerciseID: session.modifiersByExerciseID, trainingMultiplier: session.trainingMultiplier
             )))
         }
         for activity in session.activities where !activity.baseXPBySkill.isEmpty {
@@ -767,7 +771,7 @@ public enum XPForecast {
             entries.append(.derivedAward(DerivedAwardEntry(
                 id: entryID(session.id, activity: activity.key), occurredAt: session.plannedAt,
                 scoringVersion: session.scoringVersion, xpBySkill: activity.baseXPBySkill,
-                source: "plan", energyMultiplier: session.energyMultiplier
+                source: "plan", energyMultiplier: session.energyMultiplier, trainingMultiplier: session.trainingMultiplier
             )))
         }
         return entries.sorted { $0.precedes($1) }
@@ -799,7 +803,7 @@ public enum XPForecast {
             let sets = (rows[exercise.id] ?? []).map { row in
                 LiftingXP.SetResult(
                     exerciseID: row.exerciseID, setIndex: row.setIndex,
-                    xpBySkill: row.xpBySkill.mapValues { $0 * session.energyMultiplier },
+                    xpBySkill: row.xpBySkill.mapValues { $0 * session.trainingMultiplier * session.energyMultiplier },
                     isScored: row.isScored, message: row.message
                 )
             }

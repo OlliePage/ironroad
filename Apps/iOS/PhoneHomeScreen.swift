@@ -64,6 +64,9 @@ struct PhoneHomeScreen: View {
                     if settings.configuration == nil {
                         PhoneConnectPrompt()
                     }
+                    if let weekend = viewModel.bonusWeekend {
+                        PhoneBonusWeekendBanner(weekend: weekend)
+                    }
                     headlinePanel
                     if let forecast {
                         XPForecastHomeBlock(store: forecast)

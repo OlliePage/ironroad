@@ -216,6 +216,7 @@ public struct ServerConfiguration: Sendable, Equatable {
     /// `IRONROAD_XP_FORECAST_NUDGES` (`pr-xp-forecast-nudges`). Off by
     /// default; only acts when the forecast itself is on. Nudges are queued
     /// as pushes only when `PUSH_ENABLED` is also on.
+    public let bonusWeekendsEnabled: Bool
     public let xpForecastNudgesEnabled: Bool
     /// Roadwarden arrivals and proof completion require explicit server opt-in.
     /// The phone capability gate still applies independently.
@@ -301,6 +302,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         liftHistoryImportEnabled: Bool = true,
         xpForecastEnabled: Bool = false,
         mixingEnabled: Bool = false,
+        bonusWeekendsEnabled: Bool = false,
         xpForecastNudgesEnabled: Bool = false,
         roadwardenEnabled: Bool = false,
         activityScoringEnabled: Bool = false,
@@ -345,6 +347,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         self.liftHistoryImportEnabled = liftHistoryImportEnabled
         self.mixingEnabled = mixingEnabled
         self.xpForecastEnabled = xpForecastEnabled
+        self.bonusWeekendsEnabled = bonusWeekendsEnabled
         self.xpForecastNudgesEnabled = xpForecastNudgesEnabled
         self.roadwardenEnabled = roadwardenEnabled
         self.activityScoringEnabled = activityScoringEnabled
@@ -584,6 +587,12 @@ public struct ServerConfiguration: Sendable, Equatable {
         case "false", "0": xpForecastEnabled = false
         default:
             throw ConfigurationError.invalid(variable: "IRONROAD_XP_FORECAST", reason: "Use true, false, 1 or 0.")
+        }
+        let bonusWeekendsEnabled: Bool
+        switch environment["IRONROAD_BONUS_WEEKENDS"]?.lowercased() ?? "false" {
+        case "true", "1": bonusWeekendsEnabled = true
+        case "false", "0": bonusWeekendsEnabled = false
+        default: throw ConfigurationError.invalid(variable: "IRONROAD_BONUS_WEEKENDS", reason: "Use true, false, 1 or 0.")
         }
         let xpForecastNudgesEnabled: Bool
         switch environment["IRONROAD_XP_FORECAST_NUDGES"]?.lowercased() ?? "false" {
@@ -873,6 +882,7 @@ public struct ServerConfiguration: Sendable, Equatable {
             liftHistoryImportEnabled: liftHistoryImportEnabled,
             xpForecastEnabled: xpForecastEnabled,
             mixingEnabled: mixingEnabled,
+            bonusWeekendsEnabled: bonusWeekendsEnabled,
             xpForecastNudgesEnabled: xpForecastNudgesEnabled,
             roadwardenEnabled: roadwardenEnabled,
             activityScoringEnabled: activityScoringEnabled,

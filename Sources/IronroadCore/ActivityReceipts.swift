@@ -122,6 +122,7 @@ public struct ActivityReceiptPayload: Codable, Sendable, Equatable {
     /// Hevy shape, even once a Hevy record links to or waits on it, so a
     /// client that tried to parse the index out of `activityID` silently
     /// dropped this activity's receipt from its exercise row.
+    public let bonusWeekend: BonusWeekend?
     public let hevyExerciseIndex: Int?
 
     public init(
@@ -130,7 +131,7 @@ public struct ActivityReceiptPayload: Codable, Sendable, Equatable {
         speedFactor: Double?, credited: [WorkoutXPAttributionPayload],
         sources: [ActivitySourcePayload], sourcesLine: String,
         revisions: [ActivityRevisionPayload], question: ActivityQuestionPayload?,
-        settled: Bool, finds: [SessionDropItemPayload], hevyExerciseIndex: Int? = nil
+        settled: Bool, finds: [SessionDropItemPayload], hevyExerciseIndex: Int? = nil, bonusWeekend: BonusWeekend? = nil
     ) {
         self.activityID = activityID
         self.activity = activity
@@ -143,6 +144,7 @@ public struct ActivityReceiptPayload: Codable, Sendable, Equatable {
         self.sources = sources
         self.sourcesLine = sourcesLine
         self.revisions = revisions
+        self.bonusWeekend = bonusWeekend
         self.hevyExerciseIndex = hevyExerciseIndex
         self.question = question
         self.settled = settled

@@ -366,7 +366,8 @@ func readProjectionStream(from db: Database, for user: UserID,
         context.derivedAwardIDs.insert(id)
         let date = Date(timeIntervalSince1970: row["occurred_at"])
         entries.append(.derivedAward(.init(id: id, occurredAt: date, scoringVersion: row["scoring_version"],
-                                          xpBySkill: [try storedSkill(row["skill"]): row["xp"]], source: row["source"])))
+                                          xpBySkill: [try storedSkill(row["skill"]): row["xp"]], source: row["source"],
+                                          trainingMultiplier: try readBonusWeekendFactor(workoutID: id, in: db, for: user))))
         context.occurredAtByWorkoutID[id] = date
     }
     for entry in try readActivityEntries(in: db, for: user) {
@@ -433,7 +434,8 @@ func readProjectionStream(from db: Database, for user: UserID,
         } else { record = nil }
         entries.append(.workout(.init(id: id, occurredAt: date, scoringVersion: versionID, exercises: reconstructed.exercises,
                                       energyMultiplier: energy, bodyMassKilograms: mass, deleted: false, frozen: record,
-                                      modifiersByExerciseID: reconstructed.modifiers, sourceCoordinatesByExerciseID: reconstructed.coordinates)))
+                                      modifiersByExerciseID: reconstructed.modifiers, sourceCoordinatesByExerciseID: reconstructed.coordinates,
+                                      trainingMultiplier: try readBonusWeekendFactor(workoutID: id, in: db, for: user))))
     }
     return (entries, context)
 }
