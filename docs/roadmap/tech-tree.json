@@ -11227,7 +11227,7 @@
       "id": "sh-energy-deadline-copy",
       "area": "shell",
       "title": "Concise proven Energy-deadline receipt copy",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Use Energy timed out. Full XP. only for the existing server-proven readingDeadlinePassed classification; cached/missing/phone-unavailable/neutral-policy/pending outcomes keep their own existing copy. No data repair or XP changes.",
       "depends": [
@@ -11235,10 +11235,10 @@
       ],
       "evidence": [
         "QA-NOTES.md",
+        "https://github.com/OlliePage/ironroad/commit/8dfcfc6a1d9589a889ed762fd88c1b8a2c438823",
         "teardown 2026-10-15: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2026-10-15",
-      "branch": "codex/energy-deadline-copy-20261015"
+      "updated": "2026-10-15"
     }
   ],
   "branches": [
