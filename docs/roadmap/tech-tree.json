@@ -7484,7 +7484,7 @@
       "id": "it-mixing",
       "area": "items",
       "title": "Mixing: use one bag item on another",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Ollie's idea, confirmed 24 Sep to come BEFORE the equipment ladder: use one bag item on another to make a third (Creatine Salts into a Whey Shake makes a Creatine Shake); recipes are data rows, so new ones need no code; any mix that affects XP uses only ingredients that drop from workouts. The Armoury draft assumes four shake recipes.",
       "depends": [
@@ -7494,7 +7494,8 @@
         "docs/product/2026-09-23-item-concepts-and-drop-table.md",
         "https://github.com/OlliePage/ironroad/pull/325 (brief only; no code yet)"
       ],
-      "updated": "2026-10-14"
+      "updated": "2026-10-15",
+      "session": "claude/it-mixing — Implement approved atomic inventory mixing recipes and item-on-item interaction; preserve ownership/idempotency and activation gates"
     },
     {
       "id": "it-visitor-rework",
@@ -7803,7 +7804,7 @@
       "id": "qa-audit-closeout",
       "area": "quality",
       "title": "Close the 3 October audit: re-capture every screen and prove every finding fixed",
-      "status": "active",
+      "status": "paused",
       "size": "M",
       "summary": "The audit plan's closing step: keep the findings register current as each card lands (today it still says every finding is open), then re-run all 29 captures on a TestFlight build, put each after beside its before on the audit canvas, and make AppAuditRegisterTests require no open or unproven finding.",
       "depends": [
@@ -7814,13 +7815,15 @@
         "it-catalogue-drops-and-art",
         "it-wear-armour",
         "sh-house-face",
-        "sh-first-run-truth-core"
+        "sh-first-run-truth-core",
+        "qa-audit-register-part-a"
       ],
       "evidence": [
         "https://github.com/OlliePage/ironroad/pull/335 (brief only; no code yet)"
       ],
       "updated": "2026-10-15",
-      "session": "claude/qa-audit-closeout — Part A: nine supported closures and eleven guard tests passed; matching-capture gaps stay open; see docs/product/2026-10-15-app-audit-reconciliation.md; final recapture pending"
+      "branch": "claude/qa-audit-closeout",
+      "pauseReason": "Remaining findings, sibling reconciliation and final same-commit recapture remain in parent; nine supported closures are separate child."
     },
     {
       "id": "qa-activity-receipt-demo-placement",
@@ -9917,17 +9920,19 @@
       "id": "ch-exercise-picture-coverage",
       "area": "character",
       "title": "Every exercise has a picture, starting with Bench Press (Dumbbell)",
-      "status": "active",
+      "status": "paused",
       "size": "M",
       "summary": "Ollie, 4 Oct: all exercises should have artwork. A server-side coverage check lists every exercise in players' history with no picture, and the missing art (first Bench Press (Dumbbell)) is drawn through the art quality gate.",
       "depends": [
-        "sh-audit-punchcards"
+        "sh-audit-punchcards",
+        "ch-exercise-art-coverage-tooling"
       ],
       "evidence": [
         "https://github.com/OlliePage/ironroad/pull/324 (brief only; no code yet)"
       ],
       "updated": "2026-10-15",
-      "session": "claude/ch-exercise-picture-coverage — Tooling slice 86bb5533 verified: read-only gap CLI, 4052 Swift tests passed; docs/reviews/2026-10-15-exercise-art-coverage-tooling.md; artwork, production list and captures still pending"
+      "branch": "claude/ch-exercise-picture-coverage",
+      "pauseReason": "Missing artwork, authorised production census and app acceptance remain in parent; completed operator tooling is separate child."
     },
     {
       "id": "sh-settled-xp-card",
@@ -10386,6 +10391,23 @@
       "updated": "2026-10-12"
     },
     {
+      "id": "ch-exercise-art-coverage-tooling",
+      "area": "character",
+      "title": "Read-only exercise artwork coverage tooling",
+      "status": "merged",
+      "size": "S",
+      "summary": "Read-only exercise artwork coverage tooling",
+      "depends": [
+        "sh-audit-punchcards"
+      ],
+      "evidence": [
+        "docs/reviews/2026-10-15-exercise-art-coverage-tooling.md",
+        "https://github.com/OlliePage/ironroad/commit/bef5b5725ebf2cc8af80c89fcf1a1737c75e3d43",
+        "teardown 2026-10-15: freed 0.0 GB; worktree kept (no worktree at that path)"
+      ],
+      "updated": "2026-10-15"
+    },
+    {
       "id": "tf-health-allow",
       "area": "ingest",
       "title": "Health permission text names mindful minutes",
@@ -10784,6 +10806,24 @@
         "teardown 2026-10-14: freed 5.2 GB; worktree kept (no worktree at that path)"
       ],
       "updated": "2026-10-14"
+    },
+    {
+      "id": "qa-audit-register-part-a",
+      "area": "quality",
+      "title": "Nine evidenced audit-register closures",
+      "status": "merged",
+      "size": "S",
+      "summary": "Nine evidenced audit-register closures",
+      "depends": [
+        "sh-audit-punchcards"
+      ],
+      "evidence": [
+        "docs/product/2026-10-15-app-audit-reconciliation.md",
+        "https://github.com/OlliePage/ironroad/commit/8003389641fb7c4bb9b24395a44aca5044f22889",
+        "https://github.com/OlliePage/ironroad/commit/bef5b5725ebf2cc8af80c89fcf1a1737c75e3d43",
+        "teardown 2026-10-15: freed 0.0 GB; worktree kept (no worktree at that path)"
+      ],
+      "updated": "2026-10-15"
     },
     {
       "id": "tf-coin-pouch-size",

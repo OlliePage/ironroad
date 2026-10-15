@@ -313,6 +313,36 @@ this server deploy.
 
 ## Operator item grants (developer testing)
 
+### Read-only exercise artwork coverage
+
+After a server containing the coverage command is deployed, an authorised
+operator can run `python3 scripts/list_exercises_without_art.py` from the
+repository root. This wrapper prints the SSH command and its output/errors,
+runs the server as its service user, and passes through failure status. It
+does not deploy, grant items or change the database. No production invocation
+has been performed as part of this tooling change.
+
+The underlying `ironroad-server list-exercises-without-art` reads the existing
+`DATABASE_PATH` file with a read-only SQLite connection, without migrations or
+changing its journal mode. It needs neither Hevy/APNs secrets nor the HTTP
+listener. Missing files or incompatible schemas fail with exit 74; an older
+binary rejects the unknown command with exit 64. Neither failure means the
+coverage is complete.
+
+The report aggregates all accounts without printing account IDs. It counts
+exercise occurrences, not sets: repeated exercises in one workout count
+separately, while a live/imported duplicate of the same account, workout and
+exercise index counts once using live metadata. Rows group by template ID
+with an alphabetically first stored title, most-used first and stable ties.
+Null IDs have a separate section, grouped by title. Stored control characters
+are escaped for TSV/terminal output. Deliberate owner exclusions are omitted;
+held or unapproved artwork is still missing. Save any future authorised
+production result in the owning coverage review folder before commissioning
+the next reviewed art batch. This tooling alone does not clear the artwork,
+native capture or TestFlight gates.
+
+### Granting test items
+
 **PRODUCTION MUTATION**, for testing only (lamps, caskets, stacking, newly
 drawn item art). Run `python3 scripts/grant_item.py` from the repository
 root. It asks for every value, prints each `fly ssh console` command before it
