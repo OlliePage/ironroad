@@ -114,3 +114,10 @@ Below the hero card, in this order: a row of three boxes, then (above or below t
 - [ ] Add the release-log line to `Apps/Shared/releases.json`.
 - [ ] Ship in its own TestFlight build (`make update`).
 - [ ] Update the audit canvas artboard "Checking a skill" and release roadmap node `sh-skill-page-history` (`claim.py --release`).
+
+## Review-build caption decision — 15 October 2026
+
+Ollie approved **“At peak”** and **“N levels below”** (with the actual gap),
+in direct response to the native trained/decaying captures: “Approve these captions”.
+This supersedes the illustrative “today” / “you are 3 below” wording above and
+clears the requested wording review. It does not clear final UI/runtime or release gates.

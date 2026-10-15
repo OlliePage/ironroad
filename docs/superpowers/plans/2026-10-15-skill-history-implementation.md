@@ -14,7 +14,7 @@
 
 - Training XP only; exclude granted XP, decay and the separate muscle-memory bonus. Preserve canonical Energy treatment of earned XP; never change awards or frozen receipts.
 - Exactly twelve zero-filled calendar weeks from the server, regardless of ledger pagination. Follow the diaries' ISO Monday weeks in Europe/London, including DST.
-- Peak is the canonical level of earned plus granted XP without decay/memory; it has no achievement date. Proposed factual captions remain a native review-build wording gate.
+- Peak is the canonical level of earned plus granted XP without decay/memory; it has no achievement date. Owner approved `At peak` / `N levels below` on the native review captures on 15 October 2026.
 - Only existing Settings pause affects the Decay box. Reuse capped effective pause intervals and `SkillDecay.graceEndInstant`; no second grace formula.
 - Optional/backward-compatible fields. Missing old-server history, peak, decay or date metadata must not become invented known values after cache round trips.
 - No new schema, chart library, training recommendations, art, accessibility features, physical device, deployment or TestFlight.
@@ -56,7 +56,7 @@
 
 - [ ] Run full host and native checks on the root-integrated source; retain exact receipts and failures.
 - [ ] Request runtime; capture trained, decaying, paused and new skill components/screens with explicit fixture limits and approved real assets.
-- [ ] Review Peak captions on native images; retain that wording gate until reviewed.
+- [x] Owner approved `At peak` / `N levels below` on actual native images on 15 October 2026 (“Approve these captions”).
 - [ ] Obtain independent review through root, resolve findings, release runtime and hand back a clean checkpoint.
 
 ## Decisions and execution ledger
