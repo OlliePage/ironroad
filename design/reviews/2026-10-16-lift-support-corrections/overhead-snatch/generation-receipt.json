@@ -1,0 +1,35 @@
+{
+  "owner": "/root/overnight_capacity",
+  "node": "ch-lift-art-batch-28",
+  "recordedUTC": "2026-10-15T22:32:04Z",
+  "rootGeometryGO": "Root viewed exact support render; authorised one fresh HangSnatch call; no retries",
+  "tool": "built-in image_gen.imagegen",
+  "prompt": "hang-snatch.prompt.txt",
+  "promptSHA256": "8212b611cb5b579a5c761e90c711fb7fe5b4666f5a5bd403c83cce47994c7403",
+  "sourceInternal": "/Users/olliepage/.codex/generated_images/01a14198-850f-7313-994b-a70ee60c30ac/exec-57b1f95d-f2ac-47df-9417-4568cd6cbe0a.png",
+  "external": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-28/design/reviews/2026-10-16-lift-support-corrections/overhead-snatch/hang-snatch-candidate.png",
+  "outputBytes": 775636,
+  "maxOutputBytes": 16777216,
+  "sha256": "c4600814ebe4b7de6a93baed6636377e15073c5ff7b2a0581f63b4506c2e878b",
+  "copyVerified": true,
+  "generationCalls": 1,
+  "technicalState": "TECHNICAL CANDIDATE; fullsize and64pixel reviewed; root independent review pending; owner selection pending",
+  "ownerApproval": false,
+  "sourceAdoption": false,
+  "internalUse": "Tool-required supported ImageGen staging; exactoriginal retained; root owns cleanup",
+  "internalFreeAfter": 15188815872,
+  "externalFreeAfter": 877710163968,
+  "noNativeBuildGitGraph": true,
+  "review64": {
+    "path": "hang-snatch-review64.png",
+    "bytes": 3883,
+    "sha256": "dc31ca0dfff410fa1e454f1511fdffb47f520886a2293dab73fc03ca0ca048db",
+    "tool": "sips -z64 64; inspection only"
+  },
+  "preservedGeometryInput": {
+    "path": "hang-snatch-support-reference.png",
+    "sha256": "dcb3cca89e8fd8f992f5966acdf29b40489e298cdef957f5cc6672afbc68477a",
+    "verifiedAgainstActualToolInput": true
+  },
+  "sourceFrozen": true
+}

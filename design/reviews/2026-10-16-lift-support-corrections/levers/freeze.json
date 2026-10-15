@@ -1,0 +1,59 @@
+{
+  "owner": "/root/overnight_capacity",
+  "frozenUTC": "2026-10-15T22:28:45Z",
+  "state": "FROZEN; both HOLD; root independently agrees",
+  "generationCalls": 2,
+  "noFurtherGenerations": true,
+  "ownerApproval": false,
+  "sourceAdoption": false,
+  "controllerDelivery": "Root will aggregate review-only package on node26 branch; no agent Git/graph changes",
+  "files": [
+    {
+      "path": "front-lever-hold-candidate.png",
+      "bytes": 698210,
+      "sha256": "81f7b0a1312327c14c0bcba9fbb8b1e461ccf609be5644583ef58b522f1aeb04"
+    },
+    {
+      "path": "front-lever-hold-support.svg",
+      "bytes": 3446,
+      "sha256": "34992f6a7f3e27740c918460f94262fce7ae922aad3d8ee5b40d5de3f347a9ba"
+    },
+    {
+      "path": "front-lever-hold.prompt.txt",
+      "bytes": 3155,
+      "sha256": "802fdfa1e7f430d9d4fdb8e666880af3cd1039f7e54d6a94b56f1678190711ac"
+    },
+    {
+      "path": "front-lever-raise-candidate.png",
+      "bytes": 696762,
+      "sha256": "28a44f10f674e21dcc68b473bb46cfcb81cadff529ba0a87b71d3c4494ff1a2b"
+    },
+    {
+      "path": "front-lever-raise-support.svg",
+      "bytes": 3502,
+      "sha256": "f7c48c875935877fbc04a25eda287df18a79f84ffe617af2502852ed210ebc32"
+    },
+    {
+      "path": "front-lever-raise.prompt.txt",
+      "bytes": 3272,
+      "sha256": "a596bab2a72fecf7fbedc460d60409b78d38cc22cc7f29ba8373e3ee826aea30"
+    },
+    {
+      "path": "generation-receipt.json",
+      "bytes": 3595,
+      "sha256": "5c6ffd60c738a73503269befd1b047ad744e55af58c2b3f741828ad7f7cafb70"
+    },
+    {
+      "path": "geometry-and-inputs.json",
+      "bytes": 5595,
+      "sha256": "a633cb49562c26e15f271d9a2200e919cf5fb7b2d89732f8c2dfc27ee58d07c2"
+    },
+    {
+      "path": "technical-review.md",
+      "bytes": 5498,
+      "sha256": "55c0fb074e98719c77d7b1a5dec60b6a0b08b4fe16aaa7403f5d955989c0a044"
+    }
+  ],
+  "sourceBytes": 1423035,
+  "scratchReceipt": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-lift-art-batch-28/overnight-levers/artifact-receipt.json"
+}

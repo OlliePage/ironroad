@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 1200 1200"><rect width="1200" height="1200" fill="#111820"/><style>text{font-family:Arial,sans-serif;fill:#eaf1f6;font-size:16px}.title{font-size:23px;font-weight:bold}.small{font-size:13px}.joint{fill:#79e4e1;stroke:#101820;stroke-width:2}.support{stroke:#63d4a5;stroke-width:5}</style><text x="28" y="32" class="title">WRIST SUPPORT STUDY — geometry reference only</text><text x="28" y="57">Same fixed support; rotate forearms and bend wrists. Final art must retain the approved pixel man.</text>
+<g transform="translate(0,55)"><text x="28" y="38" class="title">CURL / TOP FLEXION</text><text x="28" y="62">PALMS UP / SUPINATED</text>
+<path d="M120 395H310M145 395V540M295 395V540" stroke="#7b8794" stroke-width="15" fill="none"/>
+<!-- Torso is a contextual pose guide, not a new character style. -->
+<path d="M218 370L252 166Q280 148 321 170L294 370Z" fill="#8b7157" stroke="#2a211c" stroke-width="5"/>
+<circle cx="297" cy="116" r="35" fill="#b3946b" stroke="#2a211c" stroke-width="4"/>
+<!-- Far leg and arm are offset in depth, each supported on its own thigh. -->
+<path d="M264 345H444V500L484 515" stroke="#806f5c" stroke-width="38" stroke-linejoin="round" fill="none"/>
+<path d="M314 180V310H464L502 272" stroke="#b6a58b" stroke-width="32" stroke-linejoin="round" fill="none"/>
+<path d="M314 326H444" class="support" fill="none"/>
+<!-- Near thigh upper boundary y346 exactly touches forearm lower boundary y346. -->
+<path d="M220 365H400V520L446 538" stroke="#a38a6a" stroke-width="38" stroke-linejoin="round" fill="none"/>
+<path d="M270 180V330H420L458 292" stroke="#dec09b" stroke-width="32" stroke-linejoin="round" fill="none"/>
+<path d="M270 346H400" class="support" fill="none"/>
+<!-- Only the forearm region is shown red; arms and thighs remain distinct. -->
+<path d="M289 324H387" stroke="#e5504c" stroke-width="11"/>
+<path d="M334 304H432" stroke="#b94546" stroke-width="10"/>
+<!-- Shaft lies across two separate closed grips, plates outside both hands. -->
+<path d="M430 305L530 259" stroke="#aab7c4" stroke-width="8"/>
+<path d="M423 291L437 319M523 245L537 273" stroke="#768695" stroke-width="10"/>
+<path d="M448 298L465 288M492 278L509 268" stroke="#dec09b" stroke-width="15"/>
+<circle cx="270" cy="180" r="6" class="joint"/><circle cx="270" cy="330" r="6" class="joint"/><circle cx="420" cy="330" r="6" class="joint"/>
+<circle cx="314" cy="180" r="5" class="joint"/><circle cx="314" cy="310" r="5" class="joint"/><circle cx="464" cy="310" r="5" class="joint"/>
+<path d="M400 346V365M420 343V365M400 360H420" stroke="#eaf1f6" stroke-width="1" fill="none"/>
+<text x="395" y="384" class="small">wrist beyond knee</text>
+<path d="M270 346L240 435H74" stroke="#63d4a5" stroke-width="2" fill="none"/><text x="35" y="458" class="small">Elbow + long forearm contact on thigh</text>
+<path d="M435 313L535 352" stroke="#79e4e1" stroke-width="2"/><text x="428" y="405" class="small">Visible wrist bend</text>
+<text x="28" y="570" class="small">Support edges green; shoulder/elbow/wrist pivots cyan.</text>
+<text x="28" y="594" class="small">RED MASK: INNER / VOLAR FOREARMS ONLY</text><text x="28" y="112" class="small">GRIP DETAIL: UNDERHAND</text><g transform="translate(52,140)"><path d="M0 0H105" stroke="#aab7c4" stroke-width="9"/>
+<path d="M24 -4V17Q53 40 82 17V-4" stroke="#dec09b" stroke-width="12" fill="none"/><text x="-10" y="64" class="small">Fingers cup beneath shaft</text>
+</g></g>
+<g transform="translate(590,55)"><text x="28" y="38" class="title">EXTENSION / TOP</text><text x="28" y="62">PALMS DOWN / PRONATED</text>
+<path d="M120 395H310M145 395V540M295 395V540" stroke="#7b8794" stroke-width="15" fill="none"/>
+<!-- Torso is a contextual pose guide, not a new character style. -->
+<path d="M218 370L252 166Q280 148 321 170L294 370Z" fill="#8b7157" stroke="#2a211c" stroke-width="5"/>
+<circle cx="297" cy="116" r="35" fill="#b3946b" stroke="#2a211c" stroke-width="4"/>
+<!-- Far leg and arm are offset in depth, each supported on its own thigh. -->
+<path d="M264 345H444V500L484 515" stroke="#806f5c" stroke-width="38" stroke-linejoin="round" fill="none"/>
+<path d="M314 180V310H464L502 272" stroke="#b6a58b" stroke-width="32" stroke-linejoin="round" fill="none"/>
+<path d="M314 326H444" class="support" fill="none"/>
+<!-- Near thigh upper boundary y346 exactly touches forearm lower boundary y346. -->
+<path d="M220 365H400V520L446 538" stroke="#a38a6a" stroke-width="38" stroke-linejoin="round" fill="none"/>
+<path d="M270 180V330H420L458 292" stroke="#dec09b" stroke-width="32" stroke-linejoin="round" fill="none"/>
+<path d="M270 346H400" class="support" fill="none"/>
+<!-- Only the forearm region is shown red; arms and thighs remain distinct. -->
+<path d="M289 324H387" stroke="#e5504c" stroke-width="11"/>
+<path d="M334 304H432" stroke="#b94546" stroke-width="10"/>
+<!-- Shaft lies across two separate closed grips, plates outside both hands. -->
+<path d="M430 305L530 259" stroke="#aab7c4" stroke-width="8"/>
+<path d="M423 291L437 319M523 245L537 273" stroke="#768695" stroke-width="10"/>
+<path d="M448 298L465 288M492 278L509 268" stroke="#dec09b" stroke-width="15"/>
+<circle cx="270" cy="180" r="6" class="joint"/><circle cx="270" cy="330" r="6" class="joint"/><circle cx="420" cy="330" r="6" class="joint"/>
+<circle cx="314" cy="180" r="5" class="joint"/><circle cx="314" cy="310" r="5" class="joint"/><circle cx="464" cy="310" r="5" class="joint"/>
+<path d="M400 346V365M420 343V365M400 360H420" stroke="#eaf1f6" stroke-width="1" fill="none"/>
+<text x="395" y="384" class="small">wrist beyond knee</text>
+<path d="M270 346L240 435H74" stroke="#63d4a5" stroke-width="2" fill="none"/><text x="35" y="458" class="small">Elbow + long forearm contact on thigh</text>
+<path d="M435 313L535 352" stroke="#79e4e1" stroke-width="2"/><text x="428" y="405" class="small">Visible wrist bend</text>
+<text x="28" y="570" class="small">Support edges green; shoulder/elbow/wrist pivots cyan.</text>
+<text x="28" y="594" class="small">RED MASK: OUTER / DORSAL FOREARMS ONLY</text><text x="28" y="112" class="small">GRIP DETAIL: OVERHAND</text><g transform="translate(52,140)"><path d="M0 0H105" stroke="#aab7c4" stroke-width="9"/>
+<path d="M24 5V-15Q53 -38 82 -15V5" stroke="#dec09b" stroke-width="12" fill="none"/><text x="-10" y="64" class="small">Knuckles above shaft</text>
+</g></g>
+</svg>

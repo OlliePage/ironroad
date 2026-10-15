@@ -1,0 +1,142 @@
+{
+  "owner": "/root/overnight_capacity",
+  "node": "ch-lift-art-batch-26",
+  "branch": "codex/lift-support-corrections-20261015",
+  "status": "ROOT GEOMETRY REVIEW REQUIRED BEFORE IMAGEGEN",
+  "scope": "Only calves/; no adoption/integration; owner approval morning",
+  "inputRoles": {
+    "bench-press-barbell.png": "character and rendering style only; ignore pose and chest/triceps red",
+    "archived calf-extension.png/calf-press.png": "defect inspection only; NOT generation pose anchors",
+    "fresh support SVGs": "pose/contact geometry only; labels/colours are diagnostic and omitted from raster"
+  },
+  "maxCombinedRasterBytes": 33554432,
+  "plannedCalls": {
+    "calf-extension": 1,
+    "calf-press": 1
+  },
+  "retry": "none without new evidence and controller direction",
+  "sourceCopiesBytes": 0,
+  "geometry": {
+    "calf-extension": {
+      "hip": [
+        270,
+        430
+      ],
+      "knee": [
+        485,
+        420
+      ],
+      "ankle": [
+        700,
+        440
+      ],
+      "heel": [
+        690,
+        483
+      ],
+      "ball": [
+        790,
+        375
+      ],
+      "toe": [
+        790,
+        345
+      ],
+      "plateEnd": [
+        790,
+        325
+      ],
+      "head": [
+        237,
+        190
+      ],
+      "shoulder": [
+        240,
+        265
+      ],
+      "machine": "horizontal selectorized calf-extension lever",
+      "farLegOffset": [
+        -24,
+        -32
+      ],
+      "interpretation": "Neutral is approximately90 degrees. Tibia-forward to ankle-ball axis is33\u201341 degrees here (roughly49\u201357 degrees of plantarflexion); diagnostic coordinates are not range-of-motion advice. Toes articulate against the support; no midsole/heel contact.",
+      "plateContactSegment": [
+        [
+          790,
+          375
+        ],
+        [
+          790,
+          325
+        ]
+      ],
+      "heelToContactEdgeDistance": 147.18695594379278,
+      "svg": "design/reviews/2026-10-16-lift-support-corrections/calves/calf-extension-support.svg",
+      "sha256": "2a87bfb4c76346c0bc45026d6f7fc7240307bd11b1d4166d5fd449a8c98c6e77",
+      "tibiaForwardToForefootAxisAngleDegrees": 41.15219862422304
+    },
+    "calf-press": {
+      "hip": [
+        300,
+        665
+      ],
+      "knee": [
+        465,
+        500
+      ],
+      "ankle": [
+        620,
+        355
+      ],
+      "heel": [
+        636,
+        398
+      ],
+      "ball": [
+        640,
+        270
+      ],
+      "toe": [
+        618,
+        248
+      ],
+      "plateEnd": [
+        600,
+        230
+      ],
+      "head": [
+        150,
+        440
+      ],
+      "shoulder": [
+        203,
+        505
+      ],
+      "machine": "45-degree inclined leg-press sled used for calf press",
+      "farLegOffset": [
+        -24,
+        -32
+      ],
+      "interpretation": "Neutral is approximately90 degrees. Tibia-forward to ankle-ball axis is33\u201341 degrees here (roughly49\u201357 degrees of plantarflexion); diagnostic coordinates are not range-of-motion advice. Toes articulate against the support; no midsole/heel contact.",
+      "plateContactSegment": [
+        [
+          640,
+          270
+        ],
+        [
+          600,
+          230
+        ]
+      ],
+      "heelToContactEdgeDistance": 128.06248474865697,
+      "svg": "design/reviews/2026-10-16-lift-support-corrections/calves/calf-press-support.svg",
+      "sha256": "47b2bdc34ebb498ddee2d4143894f089c2c06735b906eccad9fdd56a7a826501",
+      "tibiaForwardToForefootAxisAngleDegrees": 33.66863251780918
+    }
+  },
+  "primaryMechanics": [
+    "https://www.lifefitness.com.au/wp-content/uploads/2015/02/GS4-Wall-chart.pdf",
+    "https://www.lifefitness.com/de-de/produkte/strength-training/steckgewichten/insignia-series-calf-extension"
+  ],
+  "referencesFinding": "Life Fitness calf-raise chart: forefeet on bottom edge, legs extended without knee lock, press using balls of feet; product description confirms pivoting calf-extension footplate. Raster must preserve these support relationships."
+}
