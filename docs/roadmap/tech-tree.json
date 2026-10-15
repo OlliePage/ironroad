@@ -6131,7 +6131,8 @@
       "depends": [
         "pr-xp-pacing-calibration",
         "it-progression-contracts",
-        "pr-personal-best-evidence"
+        "pr-personal-best-evidence",
+        "pr-personal-best-presentation"
       ],
       "evidence": [
         "docs/product/2026-09-10-personal-record-xp-bonus.md",
@@ -10912,6 +10913,20 @@
         "https://github.com/OlliePage/ironroad/commit/f1e80f83d273fae9eadad5e474e3f8638facdf31",
         "teardown 2026-10-15: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
+      "updated": "2026-10-15"
+    },
+    {
+      "id": "pr-personal-best-presentation",
+      "area": "progression",
+      "title": "Approved personal-best rosette in workout Log",
+      "status": "active",
+      "size": "M",
+      "summary": "Owner approved exact 454cb85f artwork at native 24 and 32 points. Preserve source prompt approval hashes, integrate asset and qualify Log row detail and once-only account-scoped sheen; no awards or deployment changes.",
+      "session": "codex/personal-best-presentation-20261015 — Integrate exact owner-approved blue and gold rosette and qualify account-scoped Log presentation with no extra XP",
+      "depends": [
+        "pr-personal-best-evidence"
+      ],
+      "evidence": [],
       "updated": "2026-10-15"
     },
     {
