@@ -7816,7 +7816,8 @@
         "it-wear-armour",
         "sh-house-face",
         "sh-first-run-truth-core",
-        "qa-audit-register-part-a"
+        "qa-audit-register-part-a",
+        "qa-accessibility-exception-removal"
       ],
       "evidence": [
         "https://github.com/OlliePage/ironroad/pull/335 (brief only; no code yet)"
@@ -10843,6 +10844,20 @@
         "https://github.com/OlliePage/ironroad/commit/bef5b5725ebf2cc8af80c89fcf1a1737c75e3d43",
         "teardown 2026-10-15: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
+      "updated": "2026-10-15"
+    },
+    {
+      "id": "qa-accessibility-exception-removal",
+      "area": "quality",
+      "title": "Reconcile accessibility removal and strict scan",
+      "status": "active",
+      "size": "S",
+      "summary": "Remove obsolete scan exceptions and remaining fixed-size API hooks under current owner policy",
+      "session": "codex/pr-finish-merge-20261015 — Reconcile no-accessibility policy and stale scan exceptions after setup removal",
+      "depends": [
+        "sh-first-run-truth-core"
+      ],
+      "evidence": [],
       "updated": "2026-10-15"
     },
     {
