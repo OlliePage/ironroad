@@ -10994,7 +10994,7 @@
       "id": "it-visitors-board-progress",
       "area": "items",
       "title": "Permanent phone Visitors board and authoritative progress",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Permanent phone Visitors board and authoritative progress",
       "depends": [
@@ -11004,10 +11004,10 @@
       "evidence": [
         "docs/qa/2026-10-15-visitors-board.md",
         "docs/qa/2026-10-15-visitors-integration.json",
+        "https://github.com/OlliePage/ironroad/commit/36cb25e490b3b7975d2991fa20b0039de9cd0cde",
         "teardown 2026-10-15: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
-      "updated": "2026-10-15",
-      "branch": "claude/it-visitor-notice-board"
+      "updated": "2026-10-15"
     }
   ],
   "branches": [
