@@ -8867,7 +8867,8 @@
       "depends": [
         "ch-exercise-pictures-routines",
         "ch-held-lift-source-preservation",
-        "ch-clean-front-rack-correction"
+        "ch-clean-front-rack-correction",
+        "ch-held-lift-technical-review"
       ],
       "evidence": [],
       "updated": "2026-10-15",
@@ -8883,7 +8884,8 @@
       "summary": "Eight forearm calf and conditioning lift art candidates in the approved style",
       "depends": [
         "ch-exercise-pictures",
-        "ch-held-lift-source-preservation"
+        "ch-held-lift-source-preservation",
+        "ch-held-lift-technical-review"
       ],
       "evidence": [],
       "updated": "2026-10-15",
@@ -8899,7 +8901,8 @@
       "summary": "Eight full-body exercise candidates with original and 64px review assets.",
       "depends": [
         "ch-exercise-pictures-routines",
-        "ch-held-lift-source-preservation"
+        "ch-held-lift-source-preservation",
+        "ch-held-lift-technical-review"
       ],
       "evidence": [],
       "updated": "2026-10-15",
@@ -10656,20 +10659,6 @@
       "updated": "2026-10-15"
     },
     {
-      "id": "ch-traveller-neutral-material",
-      "area": "character",
-      "title": "Traveller v5 neutral material comparison candidate",
-      "status": "active",
-      "size": "M",
-      "summary": "Reopen exact retained v5 safely and compare original neutral-skin and clay without geometry mutation",
-      "session": "codex/traveller-neutral-material-20261015 — Reopen exact retained v5 safely and compare original neutral-skin and clay without geometry mutation",
-      "depends": [
-        "ch-traveller-source-preflight"
-      ],
-      "evidence": [],
-      "updated": "2026-10-15"
-    },
-    {
       "id": "tf-health-allow",
       "area": "ingest",
       "title": "Health permission text names mindful minutes",
@@ -11299,6 +11288,34 @@
         "https://github.com/OlliePage/ironroad/commit/8dfcfc6a1d9589a889ed762fd88c1b8a2c438823",
         "teardown 2026-10-15: freed 0.0 GB; worktree removed"
       ],
+      "updated": "2026-10-15"
+    },
+    {
+      "id": "ch-traveller-neutral-material",
+      "area": "character",
+      "title": "Traveller v5 neutral material comparison candidate",
+      "status": "active",
+      "size": "M",
+      "summary": "Reopen exact retained v5 safely and compare original neutral-skin and clay without geometry mutation",
+      "session": "codex/traveller-neutral-material-20261015 — Reopen exact retained v5 safely and compare original neutral-skin and clay without geometry mutation",
+      "depends": [
+        "ch-traveller-source-preflight"
+      ],
+      "evidence": [],
+      "updated": "2026-10-15"
+    },
+    {
+      "id": "ch-held-lift-technical-review",
+      "area": "character",
+      "title": "Review held lift candidates and correct supported poses",
+      "status": "active",
+      "size": "M",
+      "summary": "Independently qualify24 preserved candidates and produce geometry-first corrections for actual defects",
+      "session": "codex/held-lift-technical-review-20261015 — Independently qualify24 preserved candidates and produce geometry-first corrections for actual defects",
+      "depends": [
+        "ch-held-lift-source-preservation"
+      ],
+      "evidence": [],
       "updated": "2026-10-15"
     }
   ],
