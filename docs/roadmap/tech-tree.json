@@ -10270,7 +10270,7 @@
       "id": "sh-shell-floating-bar",
       "area": "shell",
       "title": "A floating resource bar on every screen, and a shell that never clips or squashes",
-      "status": "branch",
+      "status": "merged",
       "size": "L",
       "summary": "Audit card PC5: the four-number bar floats on every tab, fixed while content scrolls beneath, draggable between the two tab rows; headings no longer clipped by the panel; keyboard no longer squashes the panel; no dashes before connecting.",
       "depends": [
@@ -10279,10 +10279,11 @@
       "evidence": [
         "design/reviews/2026-10-03-app-audit/after/PC5/provenance.json",
         "docs/qa/2026-10-15-floating-shell-qualification.md",
-        "https://github.com/OlliePage/ironroad/pull/331 (brief only; no code yet)"
+        "https://github.com/OlliePage/ironroad/commit/c8fca052b3b06eec4dc27372afe8437514f81699",
+        "https://github.com/OlliePage/ironroad/pull/331 (brief only; no code yet)",
+        "teardown 2026-10-15: kept resources — Controller retains accepted shell worktree and unique original native results/captures under external node Scratch; archive and verify active users before scoped cleanup. Expected negative-control failures are resolved with byte-restoration proof and retained for14 days; existing frame warning and F49 remain tracked, with no physical/TestFlight claim."
       ],
-      "updated": "2026-10-15",
-      "branch": "claude/sh-shell-floating-bar"
+      "updated": "2026-10-15"
     },
     {
       "id": "sh-detail-screens",
@@ -10610,7 +10611,7 @@
       "status": "active",
       "size": "S",
       "summary": "Preserve and test connection-first launch decisions, read-only Health choices and one-union permission request without activating rejected welcome UI.",
-      "session": "codex/first-run-policy-20261015 — Extract approved launch and permission policies independently of deferred welcome artwork",
+      "session": "codex/first-run-policy-20261015 — Source checkpoint: twelve policy tests and integrated native compile pass; four isolated authorization guards and independent final review queued while welcome UI stays deferred",
       "depends": [
         "sh-first-run-truth-core"
       ],

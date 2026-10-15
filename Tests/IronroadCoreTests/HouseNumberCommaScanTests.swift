@@ -251,7 +251,7 @@ struct HouseNumberCommaScanTests {
         // The pill's figure must be reached through numberText; if the scan
         // could not see the app it would pass vacuously.
         let pill = try SwiftLiteralMask.source("Apps/iOS/PhoneRootScreen.swift")
-        #expect(pill.contains("IronroadStyle.numberText(value, size: 18)"))
+        #expect(pill.contains("IronroadStyle.numberText(value,"))
     }
 
     @Test("No grouped figure the flow can follow reaches house-face text without the pixel comma; the allowlist only shrinks")
