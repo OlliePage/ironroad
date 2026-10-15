@@ -8893,10 +8893,11 @@
       "summary": "Eight full-body exercise candidates with original and 64px review assets.",
       "session": "codex/lift-art-batch-28 — QA HOLD after owner anatomy rejection: eight raw candidates preserved; barbell and limb geometry audit required. No integration or approval qualification.",
       "depends": [
-        "ch-exercise-pictures-routines"
+        "ch-exercise-pictures-routines",
+        "ch-held-lift-source-preservation"
       ],
       "evidence": [],
-      "updated": "2026-09-28"
+      "updated": "2026-10-15"
     },
     {
       "id": "ch-lift-art-approved-integration",
