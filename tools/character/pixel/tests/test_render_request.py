@@ -3,11 +3,13 @@ from __future__ import annotations
 
 import hashlib
 import importlib
+import io
 import json
 import os
 from pathlib import Path
 import tempfile
 import unittest
+import zipfile
 
 import numpy as np
 
@@ -48,6 +50,21 @@ def arrays():
     for pose in ('standing','seated'):
         out['pose:'+pose]=np.tile(np.eye(4),(b,1,1))
     return out
+
+
+def declared_npy(shape, descr, payload=b'', version=(1,0), declared_header_size=None):
+    """Tiny header only; never allocate its declared array."""
+    header=(repr(dict(descr=descr,fortran_order=False,shape=shape))+'\n').encode('latin1')
+    length=len(header) if declared_header_size is None else declared_header_size
+    return b'\x93NUMPY'+bytes(version)+length.to_bytes(2 if version==(1,0) else 4,'little')+header+payload
+
+
+def replace_member(path, name, replacement):
+    result=io.BytesIO()
+    with zipfile.ZipFile(path) as source, zipfile.ZipFile(result,'w',compression=zipfile.ZIP_DEFLATED) as target:
+        for member in source.namelist():
+            target.writestr(member,replacement if member==name else source.read(member))
+    return result.getvalue()
 
 
 class ContractTests(unittest.TestCase):
@@ -267,6 +284,76 @@ class ContractTests(unittest.TestCase):
             self.assertIsNot(mb.derived('old',object),marker)
             self.assertFalse(np.array_equal(field,mb.fit_field(mb.load(),'chest')))
         self.assertNotEqual(api.cache_identity(self.request(),one),api.cache_identity(self.request(),two))
+
+    def test_body_huge_declared_shape_rejected_before_materialisation(self):
+        from unittest.mock import patch
+        data=replace_member(self.body,'base.npy',declared_npy((10**100,3),'<f8'))
+        self.assertLess(len(data),65536)
+        with patch.object(api.np,'load',side_effect=AssertionError('NumPy allocation boundary crossed')) as load:
+            with self.assertRaises(api.InvalidInput): api._arrays(data)
+            load.assert_not_called()
+
+    def test_body_truncated_trailing_object_payloads_rejected_before_load(self):
+        from unittest.mock import patch
+        for malformed in (declared_npy((6,3),'<f8',b'\0'),
+                          declared_npy((1,),'|O',b'\0'*8),
+                          declared_npy((1,),'<f8',b'\0'*9)):
+            data=replace_member(self.body,'base.npy',malformed)
+            with self.subTest(bytes=len(malformed)),patch.object(api.np,'load',side_effect=AssertionError('load must not run')) as load:
+                with self.assertRaises(api.InvalidInput): api._arrays(data)
+                load.assert_not_called()
+
+    def test_header_versions_and_lengths_refused_before_load(self):
+        from unittest.mock import patch
+        cases=(declared_npy((1,),'|u1',b'\0',version=(3,0)),
+               declared_npy((1,),'|u1',b'\0',version=(1,1)),
+               declared_npy((1,),'|u1',b'\0',version=(2,0),declared_header_size=2**32-1),
+               declared_npy((1,),'|u1',b'\0',declared_header_size=65535),
+               b'\x93NUMPY\x01\x00\x01')
+        for malformed in cases:
+            data=replace_member(self.body,'base.npy',malformed)
+            with self.subTest(header=malformed[:12]),patch.object(api.np,'load',side_effect=AssertionError('load must not run')) as load:
+                with self.assertRaises(api.InvalidInput): api._arrays(data)
+                load.assert_not_called()
+
+    def test_cache_shape_dtype_and_payload_preflight_before_load(self):
+        from unittest.mock import patch
+        request=self.request(height_px=48,width_px=48); shape=api._expected_shape(request)
+        directory=self.root/'cache'; directory.mkdir(); key='c'*64
+        expected={'cache_key':key,'schema':api.SCHEMA}
+        (directory/(key+'.json')).write_text(json.dumps({**expected,'shape':list(shape),'dtype':'uint8'}))
+        for malformed in (declared_npy((10**100,1,4),'|u1'),
+                          declared_npy((1,1,4),'|u1',b'\0'*4),
+                          declared_npy(shape,'<f8',b'\0'*(int(np.prod(shape))*8)),
+                          declared_npy(shape,'|u1',b'\0'),
+                          declared_npy(shape,'|u1',version=(3,0))):
+            (directory/(key+'.npy')).write_bytes(malformed)
+            with self.subTest(bytes=len(malformed)),patch.object(api.np,'load',side_effect=AssertionError('load must not run')) as load:
+                self.assertIsNone(api._cache_read(directory,key,expected,request))
+                load.assert_not_called()
+
+    def test_body_npy_versions_one_and_two_remain_supported(self):
+        for version in ((1,0),(2,0)):
+            out=io.BytesIO()
+            with zipfile.ZipFile(out,'w',compression=zipfile.ZIP_DEFLATED) as archive:
+                for name,array in arrays().items():
+                    member=io.BytesIO();np.lib.format.write_array(member,array,version=version,allow_pickle=False)
+                    archive.writestr(name+'.npy',member.getvalue())
+            result=api._arrays(out.getvalue())
+            np.testing.assert_array_equal(result['base'],arrays()['base'])
+
+    def test_cache_npy_versions_one_and_two_remain_supported(self):
+        request=self.request(height_px=48,width_px=48);shape=api._expected_shape(request)
+        array=np.zeros(shape,dtype=np.uint8);directory=self.root/'cache';key='d'*64
+        expected={'cache_key':key,'schema':api.SCHEMA}
+        receipt={**expected,'shape':list(shape),'dtype':'uint8','rgba_sha256':hashlib.sha256(array.tobytes()).hexdigest()}
+        api._cache_write(directory,key,array,receipt)
+        for version in ((1,0),(2,0)):
+            with (directory/(key+'.npy')).open('wb') as handle:
+                np.lib.format.write_array(handle,array,version=version,allow_pickle=False)
+            cached=api._cache_read(directory,key,expected,request)
+            self.assertIsNotNone(cached)
+            np.testing.assert_array_equal(cached[0],array)
 
     def test_archive_refuses_duplicate_members(self):
         import zipfile

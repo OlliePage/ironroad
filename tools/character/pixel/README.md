@@ -99,6 +99,16 @@ pose matrices. Required body/eye/lip landmarks are nonempty. The retained empty
 hashed and validated on **every invocation, including cache hits**. Arrays are
 loaded from those exact verified bytes with `allow_pickle=False`.
 
+Before materialising an array, every NPZ member and cached NPY receives a header
+preflight. Only **NPY 1.0 and 2.0** are supported, with a maximum 4 KiB header;
+3.0 and other versions fail explicitly. The encoded header length is bounded
+before even NumPy's header parser reads it. Plain non-object dtype, positive
+one-to-three-dimensional shape and declared payload product must agree exactly
+with actual bounded member bytes; truncated and trailing payloads fail. Total
+NPZ expansion is limited to 128 MiB. Cached headers must additionally declare
+the exact expected RGBA shape and uint8 dtype before `np.load` runs. Small files
+with enormous declared shapes therefore fail without allocating those arrays.
+
 Cache identity includes schema, all raw levels/stages, equipment/fixed linen,
 pose, finish, camera yaw, requested dimensions, body hash, fit hash, every pipeline
 source hash and Python/NumPy/platform identity. `render(..., cache_dir=...)` writes

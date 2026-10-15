@@ -134,5 +134,16 @@
     "tests": "stdlib unittest",
     "noBlenderProcess": true,
     "newEnvironment": false
+  },
+  "reviewFollowup": {
+    "scope": "Pre-materialisation NPY declared-header/shape/dtype/payload bounds; no geometry or body change",
+    "supportedNPYVersions": [
+      "1.0",
+      "2.0"
+    ],
+    "maxHeaderBytes": 4096,
+    "unsupportedVersionsRejected": true,
+    "testMethod": "tiny synthetic fixtures plus patched np.load sentinel; no huge allocation",
+    "newTestDefinitions": 6
   }
 }

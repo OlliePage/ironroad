@@ -34,6 +34,8 @@ FINISH = 'pixel-v1'
 MAX_DIMENSION = 1024
 MAX_ARCHIVE_BYTES = 64 * 1024 * 1024
 MAX_UNPACKED_BYTES = 128 * 1024 * 1024
+MAX_NPY_HEADER_BYTES = 4096
+SUPPORTED_NPY_VERSIONS = ((1, 0), (2, 0))
 MAX_CACHE_BYTES = 128 * 1024 * 1024  # explicit failure at capacity, never deletes other runs
 PIPELINE_FILES = ('levels.py', 'mpfb_body.py', 'anatomy.py', 'raster.py', 'relief.py',
                   'subdiv.py', 'mpfb_render.py', 'render_request.py')
@@ -154,14 +156,66 @@ def _unique_object(pairs):
     return result
 
 
+def _preflight_npy(stream, member_bytes, *, expected_shape=None, expected_dtype=None):
+    """Bound the NPY declaration before NumPy can materialise an array.
+
+    Support only NPY 1.0/2.0 (Latin-1 header dictionaries). The length prefix
+    is checked before reading/parsing its header, including 2.0's uint32.
+    No allocation is based on an unchecked shape or dtype. NPZ members must
+    contain exactly one plain, non-object NPY payload with no trailing bytes.
+    """
+    magic = stream.read(8)
+    if len(magic) != 8 or magic[:6] != b'\x93NUMPY':
+        raise InvalidInput('invalid or truncated NPY magic')
+    version = tuple(magic[6:])
+    if version not in SUPPORTED_NPY_VERSIONS:
+        raise InvalidInput('only NPY versions 1.0 and 2.0 are supported')
+    length_bytes = 2 if version == (1, 0) else 4
+    length = stream.read(length_bytes)
+    if len(length) != length_bytes:
+        raise InvalidInput('truncated NPY header length')
+    header_bytes = int.from_bytes(length, 'little')
+    prefix_bytes = 8 + length_bytes
+    if not 1 <= header_bytes <= MAX_NPY_HEADER_BYTES or prefix_bytes + header_bytes > member_bytes:
+        raise InvalidInput('NPY header exceeds bounded member/header length')
+    header = stream.read(header_bytes)
+    if len(header) != header_bytes:
+        raise InvalidInput('truncated NPY header')
+    # Public parsers see at most 4100 bytes here. In particular, never pass
+    # an unchecked uint32 length to a NumPy header reader or np.load.
+    reader = (np.lib.format.read_array_header_1_0 if version == (1, 0)
+              else np.lib.format.read_array_header_2_0)
+    try:
+        shape, fortran, dtype = reader(io.BytesIO(length + header), max_header_size=MAX_NPY_HEADER_BYTES)
+    except (ValueError, TypeError, EOFError) as error:
+        raise InvalidInput('invalid NPY header dictionary/dtype') from error
+    if (not 1 <= len(shape) <= 3 or any(type(n) is not int or n <= 0 for n in shape)
+            or type(fortran) is not bool or dtype.hasobject or dtype.fields is not None
+            or dtype.subdtype is not None or dtype.kind not in 'biufU' or dtype.itemsize <= 0):
+        raise InvalidInput('NPY requires a positive 1D...3D plain non-object array')
+    # Python integer arithmetic does not overflow on adversarial shape sizes.
+    payload_bytes = math.prod(shape) * dtype.itemsize
+    if (payload_bytes > MAX_UNPACKED_BYTES
+            or payload_bytes != member_bytes - prefix_bytes - header_bytes):
+        raise InvalidInput('NPY declared payload does not match bounded member bytes')
+    if expected_shape is not None and shape != expected_shape:
+        raise InvalidInput('cached NPY declared shape differs from requested RGBA shape')
+    if expected_dtype is not None and dtype != np.dtype(expected_dtype):
+        raise InvalidInput('cached NPY declared dtype differs from uint8 RGBA')
+
+
 def _arrays(data):
     try:
         with zipfile.ZipFile(io.BytesIO(data)) as archive:
             names = archive.namelist()
             if len(names) != len(set(names)) or any(not n.endswith('.npy') or '/' in n or '\\' in n for n in names):
                 raise InvalidInput('NPZ must have unique flat NPY members only')
-            if sum(info.file_size for info in archive.infolist()) > MAX_UNPACKED_BYTES:
+            members = archive.infolist()
+            if sum(info.file_size for info in members) > MAX_UNPACKED_BYTES:
                 raise InvalidInput('NPZ expands beyond declared schema limit')
+            for member in members:
+                with archive.open(member) as stream:
+                    _preflight_npy(stream, member.file_size)
         with np.load(io.BytesIO(data), allow_pickle=False) as archive:
             out = {key: archive[key] for key in archive.files}
         _validate_arrays(out)
@@ -309,6 +363,8 @@ def _cache_read(directory, key, expected, request):
             raw_array = handle.read(limit+1)
         if len(raw_array) > limit:
             return None
+        _preflight_npy(io.BytesIO(raw_array), len(raw_array),
+                       expected_shape=_expected_shape(request), expected_dtype=np.uint8)
         array = np.load(io.BytesIO(raw_array), allow_pickle=False)
         if not isinstance(array, np.ndarray):
             array.close()
