@@ -17,9 +17,11 @@ public protocol DecayDigestStore: Sendable {
 public struct DecaySkillSnapshot: Sendable {
     public let totals: [SkillTotals]
     public let forecast: SkillDecayForecastPayload
-    public init(totals: [SkillTotals], forecast: SkillDecayForecastPayload) {
+    public let decayStartsAt: [Skill: Date]?
+    public init(totals: [SkillTotals], forecast: SkillDecayForecastPayload, decayStartsAt: [Skill: Date]? = nil) {
         self.totals = totals
         self.forecast = forecast
+        self.decayStartsAt = decayStartsAt
     }
 }
 

@@ -129,6 +129,9 @@ public struct SkillLedgerPayload: Codable, Sendable, Equatable {
     /// More logical groups remain. Resume with nextCursor when supplied.
     public let hasMore: Bool
     public let nextCursor: String?
+    /// Full twelve-week training history, independent of this ledger page.
+    /// nil means an older server did not supply the history.
+    public let weeklyXP: [WeeklyXPPayload]?
 
     public init(
         skill: String,
@@ -136,7 +139,8 @@ public struct SkillLedgerPayload: Codable, Sendable, Equatable {
         activeEffects: [SkillActiveEffectPayload],
         entries: [SkillLedgerEntryPayload],
         hasMore: Bool,
-        nextCursor: String? = nil
+        nextCursor: String? = nil,
+        weeklyXP: [WeeklyXPPayload]? = nil
     ) {
         self.skill = skill
         self.displayName = displayName
@@ -144,5 +148,6 @@ public struct SkillLedgerPayload: Codable, Sendable, Equatable {
         self.entries = entries
         self.hasMore = hasMore
         self.nextCursor = nextCursor
+        self.weeklyXP = weeklyXP
     }
 }

@@ -23,11 +23,14 @@ struct SkillDecayForecastRouteTests {
                     let payload = try JSONDecoder().decode(SkillsPayload.self, from: Data(buffer: response.body))
                     if capability == "1" {
                         #expect(payload.skills.first?.totalXP == 100)
+                        #expect(payload.skills.first?.decayClockIsKnown == true)
+                        #expect(payload.skills.first?.decayStartsAt == Self.instant.addingTimeInterval(86_400))
                         #expect(payload.decayForecast?.generatedAt == Self.instant)
                         #expect(payload.decayForecast?.skills.first?.totalXPBefore == 100)
                         try payload.validateDecayForecast()
                     } else {
                         #expect(payload.decayForecast == nil)
+                        #expect(payload.skills.allSatisfy { !$0.decayClockIsKnown })
                         #expect(payload.skills.allSatisfy { $0.totalXP == 0 })
                     }
                 }
@@ -94,7 +97,7 @@ private actor LiveForecastProbe: DecayDigestStore {
         let rows = [WorkoutOutcomeSkillProgression(skill: .chest, totalXPBefore: 100,
             totalXPAfter: 80, levelBefore: 2, levelAfter: 1)]
         return .init(totals: [.init(skill: .chest, earned: mode == .mismatch ? 200 : 100, granted: 0)],
-            forecast: .init(generatedAt: at, skills: rows))
+            forecast: .init(generatedAt: at, skills: rows), decayStartsAt: [.chest: at.addingTimeInterval(86_400)])
     }
 }
 private struct LiveForecastNoProcessor: WorkoutProcessor { func process(workoutID: String) async throws {} }

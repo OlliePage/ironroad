@@ -262,7 +262,7 @@ public enum WebhookRouter {
                 if let snapshot { totals = snapshot.totals }
                 else { totals = try await xpStore.totals(for: user) }
                 let wallet = try await kinetics?.wallet(for: user)
-                payload = SkillsPayload(totals: totals, kinetics: wallet, decayForecast: snapshot?.forecast, bonusWeekend: try await bonusWeekends?.live(at: now()))
+                payload = SkillsPayload(totals: totals, kinetics: wallet, decayForecast: snapshot?.forecast, bonusWeekend: try await bonusWeekends?.live(at: now()), decayStartsAt: snapshot?.decayStartsAt)
                 try payload.validateDecayForecast()
             } catch {
                 logger.error("Could not read skill totals", metadata: [
@@ -332,7 +332,7 @@ public enum WebhookRouter {
                     displayName: skill.displayName,
                     activeEffects: activeEffects,
                     entries: page.entries,
-                    hasMore: page.hasMore, nextCursor: page.nextCursor
+                    hasMore: page.hasMore, nextCursor: page.nextCursor, weeklyXP: page.weeklyXP
                 )
                 var buffer = ByteBuffer()
                 try buffer.writeJSONEncodable(payload)

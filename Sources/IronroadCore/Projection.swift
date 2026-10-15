@@ -496,6 +496,9 @@ public struct ProjectionState: Sendable, Equatable {
     public let setStates: [ProjectedSetState]
     /// Every skill's effective totals, including the immutable dated grants.
     public let totals: [Skill: SkillTotals]
+    /// Observed grace ends from this fold's last-fed version and effective pauses.
+    /// This does not change the fold or emit any ledger rows.
+    public let decayStartsAt: [Skill: Date]
 
     public init(
         xpEvents: [ProjectedXPEvent],
@@ -507,7 +510,8 @@ public struct ProjectionState: Sendable, Equatable {
         totals: [Skill: SkillTotals],
         baseAwards: [ProjectedBaseAward] = [],
         setStates: [ProjectedSetState] = [],
-        workoutCalculation: WorkoutCalculationTrace? = nil
+        workoutCalculation: WorkoutCalculationTrace? = nil,
+        decayStartsAt: [Skill: Date] = [:]
     ) {
         self.xpEvents = xpEvents
         self.muscleMemoryEvents = muscleMemoryEvents
@@ -519,6 +523,7 @@ public struct ProjectionState: Sendable, Equatable {
         self.baseAwards = baseAwards
         self.setStates = setStates
         self.workoutCalculation = workoutCalculation
+        self.decayStartsAt = decayStartsAt
     }
 }
 
@@ -832,7 +837,12 @@ private struct Fold {
             totals: totals,
             baseAwards: baseAwards,
             setStates: setStates,
-            workoutCalculation: workoutCalculation
+            workoutCalculation: workoutCalculation,
+            decayStartsAt: lastFedAt.reduce(into: [:]) { dates, row in
+                guard let versionID = lastFedVersion[row.key], let version = versions[versionID] else { return }
+                dates[row.key] = SkillDecay.graceEndInstant(lastFedAt: row.value,
+                    graceDays: version.decay.group(for: row.key).graceDays, pausedIntervals: decayPauses)
+            }
         )
     }
 }
