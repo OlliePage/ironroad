@@ -23,10 +23,10 @@ struct PhoneSkillStandingRow: View {
         VStack(spacing: 5) {
             Text(title).font(IronroadStyle.font(.label, size: 12)).tracking(1)
                 .foregroundStyle(IronroadStyle.header)
-            Text(item.value).font(IronroadStyle.gameFont(size: 20))
+            IronroadStyle.numberText(item.value, size: 20)
                 .foregroundStyle(IronroadStyle.figure)
                 .lineLimit(1).minimumScaleFactor(0.65)
-            Text(item.caption).font(IronroadStyle.font(.label, size: 12))
+            IronroadStyle.numberText(item.caption, size: 12)
                 .foregroundStyle(IronroadStyle.muted)
                 .multilineTextAlignment(.center).frame(minHeight: 30, alignment: .top)
         }
@@ -58,8 +58,8 @@ struct PhoneSkillTrainingHistory: View {
                         .font(IronroadStyle.font(.label, size: 12)).foregroundStyle(IronroadStyle.muted)
                     Spacer()
                     if let selected {
-                        Text("\(XPFormat.whole(selected.xp)) XP")
-                            .font(IronroadStyle.gameFont(size: 18)).foregroundStyle(IronroadStyle.figure)
+                        IronroadStyle.numberText("\(XPFormat.whole(selected.xp)) XP", size: 18)
+                            .foregroundStyle(IronroadStyle.figure)
                     }
                 }
                 chart(weeklyXP)
