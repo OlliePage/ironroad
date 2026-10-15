@@ -22,6 +22,7 @@ public enum ServerCommand: Sendable, Equatable {
     case grantItem(userID: String, itemID: String, quantity: Int, operationID: String)
     case listUsers
     case listItems(filter: String?)
+    case listExercisesWithoutArt
     case help
 }
 
@@ -38,6 +39,7 @@ public enum ServerCommandLine {
       ironroad-server grant-item --user <user-id> --item <item-id> --quantity <1-1000> --operation <stable-name>
       ironroad-server list-users
       ironroad-server list-items [filter]
+      ironroad-server list-exercises-without-art
       ironroad-server --help
     """
 
@@ -53,6 +55,7 @@ public enum ServerCommandLine {
             return try parseActivityCorrection(Array(arguments.dropFirst()))
         }
         if arguments == ["list-users"] { return .listUsers }
+        if arguments == ["list-exercises-without-art"] { return .listExercisesWithoutArt }
         if arguments.first == "list-items", arguments.count <= 2 {
             guard let filter = arguments.dropFirst().first else { return .listItems(filter: nil) }
             guard !filter.isEmpty, !filter.hasPrefix("-") else { throw ParseError.invalidArguments }

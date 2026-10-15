@@ -4,7 +4,8 @@
     {
       "date": "2026-10-15",
       "notes": [
-        "Put any stat on your Watch face, including Hitpoints and Total level."
+        "Put any stat on your Watch face, including Hitpoints and Total level.",
+        "Connection now starts with your setup code and asks before replacing a working connection."
       ]
     },
     {

@@ -3,16 +3,21 @@ import IronroadCore
 
 enum SetupCodeConnectOutcome: Equatable {
     case connected(summary: String, canWrite: Bool)
+    case confirmationRequired(summary: String, canWrite: Bool)
     case failed(message: String)
 }
 
-/// One paste connects. It decodes with `SetupCode.decode` and saves through
+/// One paste connects a fresh install. Replacing an existing connection
+/// needs confirmation tied to its current configuration version, so a held
+/// confirmation cannot overwrite a connection saved in the meantime.
+/// It decodes with `SetupCode.decode` and saves through
 /// the same `ConnectionSettings.save` and `remember` calls as Settings'
 /// "Save connection", only without that separate step; the credential
 /// format, its checks and the Keychain are untouched.
 @MainActor
 enum SetupCodeConnector {
-    static func connect(_ pasted: String, settings: ConnectionSettings) -> SetupCodeConnectOutcome {
+    static func connect(_ pasted: String, settings: ConnectionSettings,
+                        replacingConfigurationVersion: Int? = nil) -> SetupCodeConnectOutcome {
         let credentials: ServerWorldCredentials
         do {
             credentials = try SetupCode.decode(pasted)
@@ -21,18 +26,23 @@ enum SetupCodeConnector {
         } catch {
             return .failed(message: "That setup code could not be read.")
         }
+        let world = ServerWorld.world(matching: credentials.urlString)
+        let summary = ConnectionPageLayout.statusLine(connectedURLString: credentials.urlString)
+        let canWrite = !credentials.appWriteKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let replacesConnection = settings.configuration != nil
+            && (settings.serverURLString != credentials.urlString
+                || settings.readKey != credentials.readKey
+                || settings.appWriteKey != credentials.appWriteKey
+                || settings.notificationWriteKey != credentials.notificationWriteKey)
+        if replacesConnection && replacingConfigurationVersion != settings.configurationVersion {
+            return .confirmationRequired(summary: summary, canWrite: canWrite)
+        }
         guard settings.save(serverURLString: credentials.urlString, readKey: credentials.readKey,
                             appWriteKey: credentials.appWriteKey,
                             notificationWriteKey: credentials.notificationWriteKey) else {
             return .failed(message: settings.persistenceErrorMessage ?? "That setup code could not be saved.")
         }
-        let world = ServerWorld.world(matching: credentials.urlString)
         if let world { settings.remember(credentials, for: world) }
-        let summary: String = switch world?.id {
-        case ServerWorld.production.id: ConnectionCopy.connectedProduction
-        case ServerWorld.dev.id: ConnectionCopy.connectedTest
-        default: ConnectionCopy.connectedOther
-        }
-        return .connected(summary: summary, canWrite: !credentials.appWriteKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        return .connected(summary: summary, canWrite: canWrite)
     }
 }

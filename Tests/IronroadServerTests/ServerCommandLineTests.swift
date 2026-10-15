@@ -3,6 +3,16 @@ import Testing
 
 @Suite("Server command-line grammar")
 struct ServerCommandLineTests {
+    @Test("The read-only exercise artwork report is an exact operator command")
+    func exerciseArtworkReportParses() {
+        #expect(throws: Never.self) {
+            _ = try ServerCommandLine.parse(["list-exercises-without-art"])
+        }
+        #expect(throws: ServerCommandLine.ParseError.self) {
+            _ = try ServerCommandLine.parse(["list-exercises-without-art", "unexpected"])
+        }
+    }
+
     @Test("Named rescore accepts either option order and no implicit operation")
     func validCommands() throws {
         #expect(try ServerCommandLine.parse([]) == .serve)

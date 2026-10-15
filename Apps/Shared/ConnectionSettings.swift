@@ -1036,16 +1036,16 @@ final class ConnectionSettings: NSObject, ObservableObject {
     }
 
     static func preview(
-        snapshot: RecoveryEnergyDeviceSnapshot = .initial()
+        snapshot: RecoveryEnergyDeviceSnapshot = .initial(),
+        bundledCredentials: @escaping @Sendable (ServerWorld) -> ServerWorldCredentials? = { _ in nil }
     ) -> ConnectionSettings {
         let settings = ConnectionSettings(
             defaults: .standard,
             activatesConnectivity: false,
             loadsStoredValues: false,
-            // No stored keys, deliberately. A UI test must meet a phone that
-            // has never been configured, and it must meet the same one on a
-            // machine that happens to hold this owner's real keys.
-            bundledCredentials: { _ in nil }
+            // No real keys. The default remains a keyless profile; explicit
+            // preview fixtures may inject their own fictional provider.
+            bundledCredentials: bundledCredentials
         )
         settings.recoveryEnergySnapshot = snapshot
         return settings
@@ -2076,6 +2076,12 @@ extension ConnectionSettings {
             appWriteKey: "",
             notificationWriteKey: ""
         )
+    }
+
+    /// Matches the same credential provider that fills a selected world's
+    /// fields, including isolated preview profiles that carry no real keys.
+    var availableBundledWorlds: [ServerWorld] {
+        ServerWorld.all.filter { bundledCredentials($0) != nil }
     }
 
     /// Connects a phone that has never been configured to the real server,
