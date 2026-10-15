@@ -76,6 +76,60 @@ struct PhoneLevelUpBannerDecorationTests {
 
 @MainActor
 final class PhoneLevelUpBannerDecorationCaptureTests: XCTestCase {
+    /// Catches decoration that clips in the actual root overlay, consumes its
+    /// receipt when the effect finishes, or obscures a replacement banner.
+    /// The API double replaces only the external receipt transport; the inbox,
+    /// canonical render acknowledgement, root and banner are production code.
+    func testForegroundDecorationSettlesOverTheRealHomeAndKeepsQueuedReceipts() async throws {
+        let first = try phoneLevelUpFixture(chestLevel: 30)
+        let next = try phoneLevelUpFixture(id: phoneEventID(412), chestLevel: 60)
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0),
+                                     outcomes: [first.id: first, next.id: next])
+        let inbox = PhoneOutcomeInbox(clientProvider: { api })
+        let reads = WorkoutReadFixture()
+        defer { reads.removeCache() }
+        let settings = reads.settings
+        let notifications = PhoneNotificationCoordinator(center: PhoneNotificationCenterFake(state: .denied),
+            application: PhoneRemoteApplicationFake(),
+            installation: NotificationInstallation(platform: .ios, storage: CoordinatorMemoryInstallationStorage()),
+            environmentProvider: { nil }, appVersion: "banner-decoration-test", inbox: inbox)
+        let host = try WorkoutViewHost(PhoneRootScreen(viewModel: .preview(), settings: settings,
+            energyStore: RecoveryEnergyStore(settings: settings,
+                persistence: RecoveryEnergyPersistence(rootOverride: reads.directory.appendingPathComponent("energy")),
+                permitsRefresh: { false }),
+            notifications: notifications, lampSpends: PhoneLampSpendBook(settings: settings),
+            runsLiveRefreshes: false, initialDestination: .home)
+            .preferredColorScheme(.dark))
+        defer { host.close() }
+        try await Task.sleep(for: .milliseconds(600))
+        await inbox.handle(userInfo: phonePushPayload(eventID: first.id), origin: .foreground)
+        // Capture the actual running effect, rather than supplying its frame.
+        try await Task.sleep(for: .milliseconds(350))
+        let peak = try host.renderedText(test: self, name: "phone-banner-02b-real-home-running")
+        XCTAssertTrue(peak.contains("your chest level is now 30"), peak)
+        await inbox.handle(userInfo: phonePushPayload(eventID: next.id), origin: .foreground)
+        try await Task.sleep(for: .milliseconds(1200))
+        let rest = try host.renderedText(test: self, name: "phone-banner-02b-real-home-rest")
+        XCTAssertTrue(rest.contains("your chest level is now 30"), rest)
+        XCTAssertEqual(inbox.banner?.id, first.id, "Finishing the effect cannot consume the notice.")
+        let firstMarks = await api.markedEventIDs()
+        XCTAssertEqual(firstMarks, [first.id], "Only a mounted canonical receipt is acknowledged.")
+
+        // Use the real callbacks' entry points. Existing banner/sequence tests
+        // separately exercise the per-skill dismissal and stale-page boundary.
+        inbox.dismissBanner(eventID: first.id)
+        let replacement = try await host.renderedText(test: self, name: "phone-banner-02b-real-home-next-workout",
+            until: { $0.contains("your chest level is now 60") })
+        XCTAssertTrue(replacement.contains("your chest level is now 60"), replacement)
+        XCTAssertEqual(inbox.banner?.id, next.id)
+        inbox.dismissBanner(eventID: first.id)
+        XCTAssertEqual(inbox.banner?.id, next.id, "The prior callback cannot dismiss the queued workout.")
+        inbox.selectBanner()
+        XCTAssertEqual(inbox.presentedDetail?.id, next.id)
+        XCTAssertNil(inbox.banner)
+        inbox.presentedDetail = nil
+    }
+
     func testApprovedDecorationKeepsCanonicalSkillCopyAndParchmentAtPeakAndRest() async throws {
         let outcome = try phoneLevelUpFixture(multiple: true)
         let sequence = PhoneLevelUpSequence()

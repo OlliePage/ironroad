@@ -68,6 +68,21 @@ blocked actions. Capture the actual sequenced banner and retain account/row
 replacement and acknowledgement regression evidence separately from visual
 acceptance. Physical devices remain deferred.
 
+The resumed qualification also includes
+`testForegroundDecorationSettlesOverTheRealHomeAndKeepsQueuedReceipts`.
+It hosts the actual `PhoneRootScreen` with its production inbox, receives a
+canonical foreground outcome after the Home reveal, captures the live effect
+and its resting state, and checks that completion leaves the receipt visible.
+A queued workout must appear only after explicit dismissal; a stale prior
+dismissal cannot consume it, and the normal inbox selection opens its canonical
+detail. Only the external receipt transport is faked. This is hosted integration
+coverage; it does not claim an actual screen tap. The existing banner and
+sequence tests cover per-skill dismissal and stale page/account boundaries.
+The root-overlay captures must specifically check rays drawn above the banner
+against the real top safe area; standalone component captures cannot prove that.
+This new definition has passed Swift parsing but has not yet been compiled or
+executed. No source behaviour change was needed during read-only review.
+
 Storage preflight verified writable SSD UUID
 `74D12A56-7E2E-3D69-8DC7-16D8FA0AA851`; measured free space was
 931,145,875,456 bytes externally and 33,923,944,448 bytes internally.
