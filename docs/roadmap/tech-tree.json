@@ -10672,15 +10672,17 @@
       "id": "sh-energy-truth-core",
       "area": "shell",
       "title": "Server policy and readable Energy equipment and diary surfaces",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Server policy and readable Energy equipment and diary surfaces",
-      "session": "claude/sh-energy-truth — Completed independently reviewed slice; parent remains unfinished",
       "depends": [
         "sh-first-run-truth-core"
       ],
-      "evidence": [],
-      "updated": "2026-10-15"
+      "evidence": [
+        "docs/qa/2026-10-15-energy-truth-qualification.md"
+      ],
+      "updated": "2026-10-15",
+      "branch": "claude/sh-energy-truth"
     },
     {
       "id": "tf-diary-plain-wording",
