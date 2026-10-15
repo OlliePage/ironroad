@@ -6,11 +6,17 @@ import Foundation
 /// rolls is a pure function of its settled record set, so two arrival orders
 /// that reach the same set before settlement produce identical loot.
 public enum ActivitySettlement {
-    /// Owner question 10 (27 September 2026): the settlement "due" window is
-    /// not yet confirmed. This is the plan's default — one named constant,
-    /// so the eventual answer is a one-line change here.
-    /// [ASSUMPTION: six hours, per the stage 4 plan's default]
-    public static let windowSeconds: Double = 6 * 3600
+    /// Owner question 10, answered 15 October 2026: no window. Ollie's first
+    /// Watch ride under the six-hour default kept its push, Kinetics and
+    /// drops back until the evening; the player checks for them the moment
+    /// a workout ends. An activity now settles as soon as it is recorded
+    /// (only an Energy hold on its Hevy workout still delays it), and a
+    /// matching record from the other app that arrives later still links,
+    /// re-pricing XP while the loot already rolled stands (D5). A real
+    /// duplicate is put right by deleting it from the Adventure Log.
+    /// `settle_after` is still written from this, so the sweep's ordering
+    /// is unchanged.
+    public static let windowSeconds: Double = 0
 
     /// Depends only on the settled record set (sorted, so arrival order
     /// never matters) and the user, so two databases that reach the same

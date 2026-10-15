@@ -1,5 +1,20 @@
 # Ironroad — handover
 
+**NO SETTLEMENT WINDOW, 2026-10-15 (`in-activity-instant-settle`).** Ollie
+answered owner question 10: an activity settles the moment it is recorded,
+not six hours later. His first Watch ride under the old default logged its XP
+at 13:55 but held its push, Kinetics forge and drops until about 20:00, which
+he called a very bad experience: the player checks for rewards straight after
+a workout. `ActivitySettlement.windowSeconds` is now 0 and `settleActivity`
+no longer reads `settle_after`; only a Hevy workout's pending Energy outcome
+still holds settlement, and the five-minute sweep releases those. Owner
+decision 2 (identical loot whichever app reports first) is dropped. Ollie
+does not record the same session in both apps; a matching record that does
+arrive later still links and re-prices XP while the loot stands (D5), and a
+real duplicate is deleted from the Adventure Log. A Hevy-first activity
+therefore never brings the Roadwarden, who needs a Health record at
+settlement.
+
 **ROUNDED-V4 SOURCE PRESERVATION, 2026-10-15 (`ch-rounded-v4-source-preservation`).**
 The accepted lower-muscle source from PR #52 is now stored with its exact
 33-file evidence package and archival author dependencies. This preserves
