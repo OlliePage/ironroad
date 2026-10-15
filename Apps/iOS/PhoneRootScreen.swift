@@ -33,6 +33,7 @@ struct PhoneRootScreen: View {
     private let activityAnswerRequest: (@Sendable (URL, String, String, String, ActivityAnswer) async throws -> ActivityAnswerReceiptPayload)?
     @StateObject private var diaryCelebration: PhoneDiaryCelebrationQueue
     @ObservedObject private var diaryPushRouter = PhoneDiaryPushRouter.shared
+    @ObservedObject private var bonusWeekendRouter = PhoneBonusWeekendRouter.shared
     @ObservedObject private var forecastNudgeRouter = PhoneForecastNudgeRouter.shared
     /// Set by `handlePushTap`'s `.openDiary` outcome (the tapped tier is
     /// already acknowledged): switches the Notice Board tab to Achievements
@@ -75,7 +76,14 @@ struct PhoneRootScreen: View {
     @State private var fitnessGuideSource: String?
     @State private var fitnessAnchors: [String: CGRect] = [:]
     @State private var wikiTopic: PhoneWikiTopic?
-    private var showsResourceIsland: Bool { !fight.isInFight && shell.openDestination != .skills }
+    @AppStorage("ironroad.shell.resource.horizontal") private var resourceHorizontal = 0.5
+    @AppStorage("ironroad.shell.resource.vertical") private var resourceVertical = 1.0
+    @State private var resourceDrag: CGSize = .zero
+    @State private var fitnessGuideSize = CGSize(width: 264, height: 280)
+    private var chrome: ShellChrome {
+        ShellChrome(destination: shell.openDestination, inFight: fight.isInFight,
+                    isConnected: settings.configuration != nil)
+    }
     private var fitnessGuide: FitnessLevelGuide {
         FitnessLevelGuide(
             levelsBySkill: Dictionary(uniqueKeysWithValues: viewModel.snapshots.map { ($0.skill, $0.level) }),
@@ -333,8 +341,7 @@ struct PhoneRootScreen: View {
                     PhoneShellOverlay(
                         destination: shell.openDestination,
                         tabFrames: tabFrames,
-                        wellFrame: CGRect(x: well.minX, y: well.minY, width: well.width,
-                            height: max(0, well.height - (showsResourceIsland ? 52 : 0))),
+                        wellFrame: well,
                         onDismiss: { shell.dismiss() },
                         didDismiss: {
                             shellOverlayVisible = false
@@ -351,6 +358,15 @@ struct PhoneRootScreen: View {
                         }
                     }
 
+                    Color.clear
+                        .frame(width: well.width, height: well.height)
+                        .position(x: well.midX, y: well.midY)
+                        .allowsHitTesting(false)
+                        .accessibilityIdentifier("phone.shell.resource-boundary")
+                    if chrome.capsule != .hidden {
+                        floatingResources(in: well)
+                    }
+
                     VStack(spacing: 0) {
                         if !fight.isInFight {
                             PhoneFrameNavigationBar(
@@ -365,15 +381,6 @@ struct PhoneRootScreen: View {
                             )
                         }
                         Spacer(minLength: 0)
-                        if showsResourceIsland {
-                            PhoneResourceIsland(settings: settings, skills: viewModel,
-                                character: workoutCoordinator.character,
-                                showsFitness: shell.openDestination != .wornEquipment,
-                                showFitnessGuide: { fitnessGuideSource = "island" },
-                                openHome: { openDestination(.home) },
-                                openInventory: { openDestination(.inventory) })
-                                .padding(.horizontal, 26).frame(height: 52)
-                        }
                         PhoneFrameNavigationBar(
                             items: ShellDestination.bottomRow(inFight: fight.isInFight),
                             selected: shell.selectedButton,
@@ -392,17 +399,27 @@ struct PhoneRootScreen: View {
                             .position(x: well.midX, y: well.midY)
                             .accessibilityIdentifier("phone.fitness.dismiss")
                         let anchor = fitnessAnchors[source] ?? CGRect(x: 0, y: well.minY + 60, width: 0, height: 0)
-                        PhoneFitnessGuide(guide: fitnessGuide) {
-                            fitnessGuideSource = nil
-                            wikiTopic = .fitness
-                            openDestination(.wiki)
+                        let guideFrame = FloatingResourcePosition.guideFrame(
+                            anchor: anchor, size: fitnessGuideSize, in: well)
+                        ScrollView {
+                            PhoneFitnessGuide(guide: fitnessGuide) {
+                                fitnessGuideSource = nil
+                                wikiTopic = .fitness
+                                openDestination(.wiki)
+                            }
+                            .background {
+                                GeometryReader { guideProxy in
+                                    Color.clear.preference(key: PhoneFitnessGuideSize.self, value: guideProxy.size)
+                                }
+                            }
                         }
-                        .fixedSize(horizontal: false, vertical: true)
-                        .position(x: proxy.size.width / 2,
-                            y: source == "island" ? well.maxY - 52 - 145 : min(well.maxY - 145, anchor.maxY + 140))
+                        .scrollIndicators(.hidden)
+                        .frame(width: guideFrame.width, height: guideFrame.height)
+                        .position(x: guideFrame.midX, y: guideFrame.midY)
                     }
                 }
                 .onPreferenceChange(PhoneFitnessAnchors.self) { fitnessAnchors = $0 }
+                .onPreferenceChange(PhoneFitnessGuideSize.self) { if $0.height > 0 { fitnessGuideSize = $0 } }
                 .overlay(alignment: .topTrailing) {
                     PhoneNotificationOverlay(inbox: outcomeInbox,
                         showsBell: !fight.isInFight && (shell.openDestination == .home || shell.openDestination == .adventureLog),
@@ -420,6 +437,7 @@ struct PhoneRootScreen: View {
             .padding(.horizontal, 7)
             .padding(.bottom, 3)
         }
+        .ignoresSafeArea(.keyboard, edges: .bottom)
         // Foreground notifications float over the app's top navigation, using
         // the root safe area without taking space from any destination.
         .overlay(alignment: .top) {
@@ -578,6 +596,11 @@ struct PhoneRootScreen: View {
         .task {
             if let nudge = XPForecastDemo.tappedNudge() { forecastNudgeRouter.pending = nudge }
         }
+        .task(id: bonusWeekendRouter.pending) {
+            guard bonusWeekendRouter.pending else { return }
+            openDestination(.home)
+            bonusWeekendRouter.pending = false
+        }
         .task(id: forecastNudgeRouter.pending) {
             guard let nudge = forecastNudgeRouter.pending else { return }
             if XPForecastFeature.isEnabled() || XPForecastDemo.isEnabled {
@@ -625,6 +648,35 @@ struct PhoneRootScreen: View {
             guard runsLiveRefreshes else { return }
             Task { await randomEvents.refresh() }
         }
+    }
+
+    private func floatingResources(in well: CGRect) -> some View {
+        let size = CGSize(width: min(370, max(0, well.width - 44)), height: 44)
+        let saved = FloatingResourcePosition(horizontal: resourceHorizontal, vertical: resourceVertical)
+        let origin = saved.frame(in: well, size: size)
+        let moved = FloatingResourcePosition(
+            center: CGPoint(x: origin.midX + resourceDrag.width, y: origin.midY + resourceDrag.height),
+            in: well, size: size).frame(in: well, size: size)
+        return PhoneResourceIsland(settings: settings, skills: viewModel,
+            character: workoutCoordinator.character, chrome: chrome,
+            showFitnessGuide: { fitnessGuideSource = "island" },
+            openHome: { openDestination(.home) },
+            openInventory: { openDestination(.inventory) },
+            openConnection: { openConnection() })
+            .frame(width: moved.width, height: moved.height)
+            .contentShape(Capsule())
+            .fitnessAnchor("island")
+            .position(x: moved.midX, y: moved.midY)
+            .simultaneousGesture(DragGesture(minimumDistance: 12)
+                .onChanged { resourceDrag = $0.translation }
+                .onEnded { value in
+                    let dropped = FloatingResourcePosition(
+                        center: CGPoint(x: origin.midX + value.translation.width,
+                                        y: origin.midY + value.translation.height), in: well, size: size)
+                    resourceHorizontal = dropped.horizontal
+                    resourceVertical = dropped.vertical
+                    resourceDrag = .zero
+                })
     }
 
     // Keep layout and lifecycle as separate expressions so the complete shell
@@ -977,7 +1029,7 @@ struct PhoneRootScreen: View {
         case .viewDiary:
             // Achievement diaries live on the Challenges tab (nt-diary-notices).
             destination = .quests
-        case .viewPlan:
+        case .viewBonusWeekend, .viewPlan:
             // Planner nudges never enter the inbox; Home holds the forecast.
             destination = .home
         }
@@ -1691,21 +1743,53 @@ private struct PhoneResourceIsland: View {
     @ObservedObject var settings: ConnectionSettings
     @ObservedObject var skills: SkillGridViewModel
     let character: WatchCharacterPayload?
-    var showsFitness = true
+    let chrome: ShellChrome
     let showFitnessGuide: () -> Void
     let openHome: () -> Void
     let openInventory: () -> Void
+    let openConnection: () -> Void
+    var body: some View {
+        PhoneResourceCapsule(chrome: chrome, hitPoints: character?.currentHitPoints,
+            powerLevel: skills.fitnessLevel,
+            energyBalance: settings.recoveryEnergySnapshot.storeInstanceID == "uninitialised"
+                ? nil : settings.recoveryEnergySnapshot.balance,
+            kinetics: skills.kinetics?.balance,
+            energyColour: RecoveryEnergyBalanceDisplay.colour(settings.recoveryEnergySnapshot.balance,
+                                                              otherwise: IronroadStyle.figure),
+            showFitnessGuide: showFitnessGuide,
+            openHome: openHome, openInventory: openInventory, openConnection: openConnection)
+    }
+}
+
+/// The shell's production capsule, independent of asynchronous resource reads.
+struct PhoneResourceCapsule: View {
+    let chrome: ShellChrome
+    let hitPoints: Int?
+    let powerLevel: Int
+    let energyBalance: Int?
+    let kinetics: Int64?
+    let energyColour: Color
+    let showFitnessGuide: () -> Void
+    let openHome: () -> Void
+    let openInventory: () -> Void
+    let openConnection: () -> Void
+
     var body: some View {
         HStack(spacing: 0) {
-            fact("Hitpoints", icon: "WatchHitPoints", value: character?.currentHitPoints.map(CountFormat.whole) ?? "—", action: openHome)
-            if showsFitness {
-                fact("Power level", icon: "EquipmentWeapon", value: CountFormat.whole(skills.fitnessLevel), action: showFitnessGuide)
-                    .fitnessAnchor("island")
+            if chrome.capsule == .notConnected {
+                Button(action: openConnection) {
+                    Text(ConnectionCopy.promptTitle)
+                        .font(IronroadStyle.gameFont(size: 17))
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain).foregroundStyle(IronroadStyle.figure)
+                .accessibilityIdentifier("phone.resources.connect")
+            } else {
+                ForEach(ShellChrome.Fact.allCases, id: \.self) { resource in
+                    resourceFact(resource)
+                }
             }
-            fact("Energy", icon: "RecoveryEnergyBoot", value: settings.recoveryEnergySnapshot.storeInstanceID == "uninitialised" ? "—" : RecoveryEnergyBalanceDisplay.text(settings.recoveryEnergySnapshot.balance),
-                 colour: RecoveryEnergyBalanceDisplay.colour(settings.recoveryEnergySnapshot.balance, otherwise: IronroadStyle.figure),
-                 action: openHome)
-            fact("Kinetics", icon: "KineticCoin", value: skills.kinetics.map { CountFormat.whole($0.balance) } ?? "—", action: openInventory)
         }
         .padding(.horizontal, 8)
         .background {
@@ -1716,7 +1800,20 @@ private struct PhoneResourceIsland: View {
         .containerIdentifier("phone.resources.island")
     }
 
+    private func resourceFact(_ resource: ShellChrome.Fact) -> some View {
+        let value = ShellChrome.reading(resource, hitPoints: hitPoints, powerLevel: powerLevel,
+            energyBalance: energyBalance, kinetics: kinetics)
+        return switch resource {
+        case .hitpoints: fact("Hitpoints", icon: "WatchHitPoints", value: value, action: openHome)
+        case .powerLevel: fact("Power level", icon: "EquipmentWeapon", value: value, action: showFitnessGuide)
+        case .energy: fact("Energy", icon: "RecoveryEnergyBoot", value: value,
+            colour: energyColour, action: openHome)
+        case .kinetics: fact("Kinetics", icon: "KineticCoin", value: value, numberSize: 17, action: openInventory)
+        }
+    }
+
     private func fact(_ title: String, icon: String, value: String, colour: Color = IronroadStyle.figure,
+                      numberSize: CGFloat = 18,
                       action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 4) {
@@ -1724,7 +1821,7 @@ private struct PhoneResourceIsland: View {
                     .blendMode(icon == "WatchHitPoints" ? .screen : .normal)
                 // Grouping commas drawn as the house pixel comma, so "2,547"
                 // never reads as "2.547" (owner review, 4 Oct 2026).
-                IronroadStyle.numberText(value, size: 18)
+                IronroadStyle.numberText(value, size: numberSize)
                     .lineLimit(1).minimumScaleFactor(0.65)
             }.frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
         }

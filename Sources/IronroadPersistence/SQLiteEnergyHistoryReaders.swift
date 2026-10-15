@@ -149,6 +149,7 @@ func readFrozenWorkout(id: String, in db: Database, for user: UserID) throws -> 
         detailsAvailable: !source.display.exercises.isEmpty,
         detailMessage: source.removed ? "This entry was removed. Its original result is preserved here." : nil,
         recoveryEnergyDebit: debit, recoveryEnergyXP: try readHistoricalRecoveryEnergyXPOutcome(workoutID: id, for: user, from: db),
+        bonusWeekend: try readBonusWeekend(workoutID: id, in: db, for: user),
         activity: activity, activities: children.isEmpty ? nil : children,
         bonusAttributions: source.attributions(component: "muscleMemory"),
         historyAdjustments: try readHistoricalWorkoutAdjustments(id: id, in: db, for: user), frozenOriginal: true, sourceRemoved: source.removed)

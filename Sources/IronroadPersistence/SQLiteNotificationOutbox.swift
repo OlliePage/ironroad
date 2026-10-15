@@ -4,7 +4,7 @@ import IronroadCore
 import IronroadServer
 
 enum SQLiteNotificationEventKind: Sendable {
-    case workout, correction, levelUp, decayDigest, visitorArrival, equipmentFound, diaryTier, planNudge
+    case workout, correction, levelUp, decayDigest, visitorArrival, equipmentFound, diaryTier, planNudge, bonusWeekend
     var deliveryTable: String {
         switch self {
         case .workout: "push_delivery"
@@ -15,6 +15,7 @@ enum SQLiteNotificationEventKind: Sendable {
         case .equipmentFound: "equipment_discovery_push_delivery"
         case .diaryTier: "diary_tier_push_delivery"
         case .planNudge: "xp_forecast_nudge_push_delivery"
+        case .bonusWeekend: "bonus_weekend_push_delivery"
         }
     }
     var eventTable: String {
@@ -26,6 +27,7 @@ enum SQLiteNotificationEventKind: Sendable {
         case .workout, .levelUp: "game_event"
         case .diaryTier: "diary_tier_notice"
         case .planNudge: "xp_forecast_nudge"
+        case .bonusWeekend: "bonus_weekend_notice"
         }
     }
     /// The switch whose opt-out cancels this kind's queued deliveries before
@@ -33,7 +35,7 @@ enum SQLiteNotificationEventKind: Sendable {
     var optOutPreferenceColumn: String? {
         switch self {
         case .decayDigest: "decay_warnings"
-        case .visitorArrival: "bonus_events"
+        case .visitorArrival, .bonusWeekend: "bonus_events"
         case .equipmentFound: "loot_ready"
         // `nt-diary-notices` review (PR #240): no diary-specific switch
         // exists, and the phone is being edited in parallel, so a finished
@@ -632,6 +634,7 @@ private func readNotificationPresentation(kind: SQLiteNotificationEventKind, eve
     case .correction: return try readStoredCorrection(eventID: eventID, for: user, from: db)?.presentation
     case .levelUp: throw PushContractError.unavailable
     case .decayDigest: return try readStoredDecayDigest(eventID: eventID, for: user, from: db)?.presentation
+    case .bonusWeekend: return try readStoredBonusWeekendNotice(eventID: eventID, for: user, from: db)
     case .visitorArrival: return try readStoredVisitorArrival(eventID: eventID, for: user, from: db)
     case .equipmentFound: return try readStoredEquipmentDiscoveryPresentation(eventID: eventID, for: user, from: db)
     // Handled specially in `loadClaim`, which also needs the `"ironroad"`

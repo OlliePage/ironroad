@@ -87,10 +87,8 @@ final class HealthKitWorkoutClient: CardioHealthReading {
         await startObserving()
     }
 
-    func requestReadAuthorization() async throws {
-        guard isHealthDataAvailable else {
-            throw HealthKitWorkoutClientError.healthDataUnavailable
-        }
+    /// Shared with the first-run union so later client requests ask for the same types.
+    static var readAuthorizationTypes: Set<HKObjectType> {
         var types: Set<HKObjectType> = [
             HKObjectType.workoutType(),
             HKQuantityType(.heartRate),
@@ -111,7 +109,14 @@ final class HealthKitWorkoutClient: CardioHealthReading {
         // for it here means a phone with no heart-rate history can still
         // score its first workout.
         types.insert(HKCharacteristicType(.dateOfBirth))
-        try await healthStore.requestAuthorization(toShare: [], read: types)
+        return types
+    }
+
+    func requestReadAuthorization() async throws {
+        guard isHealthDataAvailable else {
+            throw HealthKitWorkoutClientError.healthDataUnavailable
+        }
+        try await healthStore.requestAuthorization(toShare: [], read: Self.readAuthorizationTypes)
     }
 
     func startObserving() async {

@@ -134,7 +134,13 @@ func writeWorkoutCalculationReceipt(workout: WorkoutDetailPayload, scoringInput:
     let encoder = JSONEncoder()
     encoder.outputFormatting = [.sortedKeys]
     encoder.dateEncodingStrategy = .secondsSince1970
-    let source = String(decoding: try encoder.encode(workout), as: UTF8.self)
+    var sourceData = try encoder.encode(workout)
+    if let weekend = try readBonusWeekend(workoutID: id, in: db, for: user) {
+        var object = try JSONSerialization.jsonObject(with: sourceData) as! [String: Any]
+        object["bonusWeekend"] = try JSONSerialization.jsonObject(with: encoder.encode(weekend))
+        sourceData = try JSONSerialization.data(withJSONObject: object, options: [.sortedKeys])
+    }
+    let source = String(decoding: sourceData, as: UTF8.self)
     let input = try scoringInput.map { String(decoding: try encoder.encode($0), as: UTF8.self) }
     let outcomeFields = ["status", "finalization_policy", "pre_workout_balance", "tier", "multiplier_numerator", "multiplier_denominator",
         "formula_version", "evidence_version", "energy_rules_version", "evidence_source", "finalized_at"]
@@ -204,6 +210,7 @@ private func calculationContext(_ trace: WorkoutCalculationTrace) -> [String: An
             "sets": exercise.sets.map { ["effective_load_kilograms": $0.weightKilograms,"repetitions": $0.repetitions,"kind": String(describing: $0.kind)] as [String: Any] }]
     }
     return ["schema_version": 1,"scoring_version": trace.workout.scoringVersion,
+        "training_multiplier": trace.workout.trainingMultiplier,
         "body_mass_kilograms": trace.workout.bodyMassKilograms as Any? ?? NSNull(),
         "totals_before": totals,"adapted_exercises": exercises,
         "source_coordinates": trace.workout.sourceCoordinatesByExerciseID.mapValues { $0.map { ["exercise_index": $0.exerciseIndex,"set_index": $0.setIndex] } },

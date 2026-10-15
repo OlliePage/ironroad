@@ -1,0 +1,59 @@
+{
+  "sourceCommit": "26c286237ec991cb4587bd20f24cb1bbf6fb1c36",
+  "simulatorUDID": "3C54457A-7493-47B1-9DBC-B53EAE5E0F7C",
+  "bundleID": "uk.co.ollie.ironroad",
+  "fixture": "isolated DEBUG; actual Home and receipt components",
+  "activation": "production OFF; no server calls",
+  "captures": [
+    {
+      "path": "live.png",
+      "bytes": 1251072,
+      "sha256": "14a46be637b5e686d05e4241d97d26a8968597773e4b3705ee4e7d9902cb6145"
+    },
+    {
+      "path": "live-mid-shine.png",
+      "bytes": 1264750,
+      "sha256": "e609509b488c9c15e7fa4b9921eaefa119336bb1f0b5446d195918046253fa0b"
+    },
+    {
+      "path": "off.png",
+      "bytes": 611496,
+      "sha256": "1da49ee60f253ec3263928475789e8e77146da3d82e60df9882ab84b1f13beb1"
+    },
+    {
+      "path": "receipt.png",
+      "bytes": 112969,
+      "sha256": "0cbbf49415a940daebeca154d2b056cc481ed2bd911586943159cbe705ae93bf"
+    }
+  ],
+  "internalStaging": {
+    "reason": "CoreSimulator external-volume write denied",
+    "directory": "/tmp/ironroad-bonus-capture-cv44f_gk",
+    "files": [
+      {
+        "path": "/tmp/ironroad-bonus-capture-cv44f_gk/live.png",
+        "bytes": 1251072,
+        "sha256": "14a46be637b5e686d05e4241d97d26a8968597773e4b3705ee4e7d9902cb6145",
+        "removedAfterVerifiedTransfer": true
+      },
+      {
+        "path": "/tmp/ironroad-bonus-capture-cv44f_gk/live-mid-shine.png",
+        "bytes": 1264750,
+        "sha256": "e609509b488c9c15e7fa4b9921eaefa119336bb1f0b5446d195918046253fa0b",
+        "removedAfterVerifiedTransfer": true
+      },
+      {
+        "path": "/tmp/ironroad-bonus-capture-cv44f_gk/off.png",
+        "bytes": 611496,
+        "sha256": "1da49ee60f253ec3263928475789e8e77146da3d82e60df9882ab84b1f13beb1",
+        "removedAfterVerifiedTransfer": true
+      },
+      {
+        "path": "/tmp/ironroad-bonus-capture-cv44f_gk/receipt.png",
+        "bytes": 112969,
+        "sha256": "0cbbf49415a940daebeca154d2b056cc481ed2bd911586943159cbe705ae93bf",
+        "removedAfterVerifiedTransfer": true
+      }
+    ]
+  }
+}

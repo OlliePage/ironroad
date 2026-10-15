@@ -101,6 +101,7 @@ public enum WebhookRouter {
         // without it serves the route as 503.
         workoutEnergyCostRevisions: (any WorkoutEnergyCostRevisionStore)? = nil,
         workoutEnergyXP: (any WorkoutEnergyXPStore)? = nil,
+        bonusWeekends: (any BonusWeekendStore)? = nil,
         energySnapshots: (any RecoveryEnergySnapshotStore)? = nil,
         workoutEnergyXPConstants: WorkoutEnergyXPConstants = .default,
         workoutOutcomes: (any WorkoutOutcomeStore)? = nil,
@@ -261,7 +262,7 @@ public enum WebhookRouter {
                 if let snapshot { totals = snapshot.totals }
                 else { totals = try await xpStore.totals(for: user) }
                 let wallet = try await kinetics?.wallet(for: user)
-                payload = SkillsPayload(totals: totals, kinetics: wallet, decayForecast: snapshot?.forecast)
+                payload = SkillsPayload(totals: totals, kinetics: wallet, decayForecast: snapshot?.forecast, bonusWeekend: try await bonusWeekends?.live(at: now()))
                 try payload.validateDecayForecast()
             } catch {
                 logger.error("Could not read skill totals", metadata: [
