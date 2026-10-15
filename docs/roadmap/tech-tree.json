@@ -10103,17 +10103,20 @@
       "id": "nt-celebration-foundations",
       "area": "outcomes",
       "title": "Shared Sound and celebration event foundations",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Preserve Sound choice and companion propagation, classify accepted reward events and conservatively model a seven-day return without activating art or the game gate.",
-      "session": "codex/celebration-foundations-20261015 — Build approved Sound preference, dormant return/event models and accepted terminal pet evidence; preserve all artwork and game gates",
       "depends": [
         "nt-diary-celebration",
         "nt-phone-level-up-surfaces",
         "nt-reward-reveal"
       ],
-      "evidence": [],
-      "updated": "2026-10-15"
+      "evidence": [
+        "docs/operations/2026-10-15-celebration-foundations-source.json",
+        "docs/operations/2026-10-15-celebration-foundations.md"
+      ],
+      "updated": "2026-10-15",
+      "branch": "codex/celebration-foundations-20261015"
     },
     {
       "id": "pl-testflight-workout-push",
