@@ -10526,15 +10526,17 @@
       "id": "ch-held-lift-source-preservation",
       "area": "character",
       "title": "Held lift candidates and correction source preservation",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Preserve exact sources from PR218 PR219 PR220 and separate unapproved correction lineage, with integrity checks and current QA HOLD displays; anatomy and owner acceptance stay open.",
-      "session": "codex/held-lift-sources-20261015 — Preserve held original lift candidates and correction lineage with explicit QA HOLD and no runtime adoption",
       "depends": [
         "ch-visual-standard"
       ],
-      "evidence": [],
-      "updated": "2026-10-15"
+      "evidence": [
+        "docs/operations/2026-10-15-held-lift-source-preservation.md"
+      ],
+      "updated": "2026-10-15",
+      "branch": "codex/held-lift-sources-20261015"
     },
     {
       "id": "tf-health-allow",
