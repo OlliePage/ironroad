@@ -79,6 +79,37 @@ final class IronroadSkillHistoryAcceptanceTests: XCTestCase {
         capture("paused")
     }
 
+    /// Supplements the already captured weekly/trained/decaying/new proof
+    /// without repeating those interactions when pause scrolling changes.
+    func testPauseStateThroughSettingsAndRealSkillPage() throws {
+        let env = ProcessInfo.processInfo.environment
+        guard let raw = env["IRONROAD_HISTORY_ACCEPTANCE_URL"],
+              let code = env["IRONROAD_HISTORY_ACCEPTANCE_SETUP_CODE"] else {
+            throw XCTSkip("Requires the task-owned loopback skill-history fixture.")
+        }
+        let url = try XCTUnwrap(URL(string: raw))
+        XCTAssertEqual(url.scheme, "https")
+        XCTAssertTrue(["localhost", "127.0.0.1", "::1"].contains(url.host ?? ""))
+        continueAfterFailure = false
+        app = XCUIApplication()
+        app.launchArguments = ["--ironroad-ui-smoke", "--ironroad-demo-skills"]
+        app.launch()
+        defer { app.terminate() }
+        try connect(code)
+        app.terminate()
+        app.launchArguments = ["--ironroad-demo-skills"]
+        app.launch()
+        location = "skills"
+        setPause(true)
+        defer { setPause(false) }
+        openSkill("chest")
+        XCTAssertTrue(app.staticTexts["Paused"].waitForExistence(timeout: 15))
+        let total = element("phone.skill.training-week-total")
+        XCTAssertTrue(total.waitForExistence(timeout: 20))
+        waitForDigits("1320", in: total)
+        capture("paused")
+    }
+
     private func connect(_ code: String) throws {
         let settings = app.buttons["phone.navigation.settings"]
         XCTAssertTrue(settings.waitForExistence(timeout: 10))
