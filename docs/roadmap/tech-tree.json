@@ -11294,14 +11294,17 @@
       "id": "ch-traveller-neutral-material",
       "area": "character",
       "title": "Traveller v5 neutral material comparison candidate",
-      "status": "active",
+      "status": "merged",
       "size": "M",
       "summary": "Reopen exact retained v5 safely and compare original neutral-skin and clay without geometry mutation",
-      "session": "codex/traveller-neutral-material-20261015 — Reopen exact retained v5 safely and compare original neutral-skin and clay without geometry mutation",
       "depends": [
         "ch-traveller-source-preflight"
       ],
-      "evidence": [],
+      "evidence": [
+        "docs/operations/2026-10-15-traveller-neutral-material-study.md",
+        "https://github.com/OlliePage/ironroad/pull/413",
+        "teardown 2026-10-15: kept resources — Root retains ch-traveller-neutral-material Scratch and clean merged worktree for unaccepted candidate/source parity review due 29 October; durable derived candidate is hash-verified in Libraries/3D/Ironroad/2026-10-15-traveller-neutral-material; reports retained at least90days. No cleanup authority from age."
+      ],
       "updated": "2026-10-15"
     },
     {
