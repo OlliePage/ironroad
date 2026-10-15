@@ -37,14 +37,14 @@ final class IronroadSkillHistoryAcceptanceTests: XCTestCase {
 
         let first = app.buttons["phone.skill.training-week.\(weeks[0])"]
         reveal(first)
-        first.tap()
+        tapVisible(first)
         waitForDigits("110", in: total)
         XCTAssertNotEqual(label.label, initialWeek)
         capture("week-tap-first")
-        app.buttons["phone.skill.training-week.\(weeks[5])"].tap()
+        tapVisible(app.buttons["phone.skill.training-week.\(weeks[5])"])
         waitForDigits("0", in: total)
         capture("week-tap-zero")
-        app.buttons["phone.skill.training-week.\(weeks[11])"].tap()
+        tapVisible(app.buttons["phone.skill.training-week.\(weeks[11])"])
         waitForDigits("1320", in: total)
         XCTAssertEqual(label.label, initialWeek)
 
@@ -73,10 +73,10 @@ final class IronroadSkillHistoryAcceptanceTests: XCTestCase {
         settings.tap()
         let connection = app.buttons["phone.settings.connection"]
         reveal(connection)
-        connection.tap()
+        tapVisible(connection)
         let field = app.textFields["phone.settings.setup-code"]
         XCTAssertTrue(field.waitForExistence(timeout: 10))
-        field.tap()
+        tapVisible(field)
         field.typeText(code + "\n")
         XCTAssertTrue(element("phone.home.screen").waitForExistence(timeout: 15))
     }
@@ -91,8 +91,8 @@ final class IronroadSkillHistoryAcceptanceTests: XCTestCase {
             tab.tap()
         }
         XCTAssertTrue(tile.waitForExistence(timeout: 10))
-        XCTAssertTrue(tile.isHittable)
-        tile.tap()
+        reveal(tile)
+        tapVisible(tile)
         XCTAssertTrue(element("phone.skill.\(name).detail").waitForExistence(timeout: 10))
     }
 
@@ -119,14 +119,29 @@ final class IronroadSkillHistoryAcceptanceTests: XCTestCase {
     }
 
     private func reveal(_ value: XCUIElement) {
+        // Hidden destination scroll views remain in the shell hierarchy.
+        // Scope scrolling to the control's ancestor; isHittable has known
+        // false negatives here, so actual navigation/value changes prove taps.
+        let scroll = app.scrollViews.containing(.any, identifier: value.identifier).firstMatch
         for _ in 0..<8 {
-            if value.exists && value.isHittable && app.frame.insetBy(dx: 8, dy: 55).contains(value.frame) { return }
-            let scroll = app.scrollViews.firstMatch
+            let viewport = (scroll.exists ? scroll.frame : app.frame).intersection(app.frame).insetBy(dx: 8, dy: 24)
+            let frame = value.frame
+            if value.exists && frame.width > 0 && frame.height > 0
+                && viewport.contains(CGPoint(x: frame.midX, y: frame.midY)) { return }
             if !scroll.exists { break }
-            scroll.swipeUp()
+            if frame.maxY < viewport.minY { scroll.swipeDown() } else { scroll.swipeUp() }
         }
         XCTAssertTrue(value.exists)
-        XCTAssertTrue(value.isHittable)
+        XCTAssertGreaterThan(value.frame.width, 0)
+        XCTAssertTrue(app.frame.contains(CGPoint(x: value.frame.midX, y: value.frame.midY)))
+    }
+
+    private func tapVisible(_ control: XCUIElement) {
+        XCTAssertTrue(control.exists)
+        XCTAssertGreaterThan(control.frame.width, 0)
+        XCTAssertGreaterThan(control.frame.height, 0)
+        XCTAssertTrue(app.frame.contains(CGPoint(x: control.frame.midX, y: control.frame.midY)))
+        control.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
     }
 
     private func element(_ identifier: String) -> XCUIElement {
