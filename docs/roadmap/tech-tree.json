@@ -10163,16 +10163,18 @@
       "id": "nt-celebration-presenters",
       "area": "outcomes",
       "title": "Approved toast casket and Watch celebration presenters",
-      "status": "active",
+      "status": "blocked",
       "size": "M",
       "summary": "Implement approved01/03/08 presenters using canonical actual rewards and existing assets",
-      "session": "codex/celebration-presenters-20261015 — Implement approved01/03/08 presenters using canonical actual rewards and existing assets",
       "depends": [
         "nt-celebration-foundations",
         "nt-level-up-banner-decoration"
       ],
-      "evidence": [],
-      "updated": "2026-10-15"
+      "evidence": [
+        "docs/qa/2026-10-15-celebration-presenters.md"
+      ],
+      "updated": "2026-10-15",
+      "blocker": "Storage / root: internal free29.23GiB below30GiB native floor; need floor plus measured simulator peak. Latest Phone corrections and dedicated Watch/runtime/host captures remain unverified. Owned phone deleted after hashed preservation; foreign data held."
     },
     {
       "id": "pl-testflight-workout-push",
