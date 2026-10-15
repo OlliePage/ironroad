@@ -10553,15 +10553,17 @@
       "id": "ch-pixel-authoring-request",
       "area": "character",
       "title": "Pixel traveller authoring requests and source identity",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Main-based authoring utility only: explicit verified input body, ten independent levels, equipped kit, two supported poses and four honest unsupported states; preserve all existing geometry and original art/runtime holds.",
-      "session": "codex/pixel-authoring-request-20261015 — Extract the minimum authoring source closure and implement complete ten-muscle request, kit/capability and source-bound cache identity without art/runtime adoption",
       "depends": [
         "ch-visual-standard"
       ],
-      "evidence": [],
-      "updated": "2026-10-15"
+      "evidence": [
+        "tools/character/pixel/QA-NOTES.md"
+      ],
+      "updated": "2026-10-15",
+      "branch": "codex/pixel-authoring-request-20261015"
     },
     {
       "id": "ch-asset-census-refresh",
