@@ -10110,7 +10110,7 @@
       "id": "nt-celebration-foundations",
       "area": "outcomes",
       "title": "Shared Sound and celebration event foundations",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Preserve Sound choice and companion propagation, classify accepted reward events and conservatively model a seven-day return without activating art or the game gate.",
       "depends": [
@@ -10120,10 +10120,11 @@
       ],
       "evidence": [
         "docs/operations/2026-10-15-celebration-foundations-source.json",
-        "docs/operations/2026-10-15-celebration-foundations.md"
+        "docs/operations/2026-10-15-celebration-foundations.md",
+        "https://github.com/OlliePage/ironroad/commit/d57e140be3c699ee75e62cafa13b0f4c2c5b9753",
+        "teardown 2026-10-15: kept resources — Root retains exact external source/native results, failed qualification attempts and ownership receipts for parent celebration visual/game follow-up; simulator pairs are removed. Preserve raw failures through resolution plus14days and small receipts90days; root reviews rebuildable cache/worktree cleanup by17October2026 and retained failure evidence by29October2026. No other session resources may be removed."
       ],
-      "updated": "2026-10-15",
-      "branch": "codex/celebration-foundations-20261015"
+      "updated": "2026-10-15"
     },
     {
       "id": "pl-testflight-workout-push",
