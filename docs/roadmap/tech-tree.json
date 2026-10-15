@@ -10533,7 +10533,8 @@
         "ch-visual-standard"
       ],
       "evidence": [
-        "docs/operations/2026-10-15-held-lift-source-preservation.md"
+        "docs/operations/2026-10-15-held-lift-source-preservation.md",
+        "teardown 2026-10-15: freed 0.0 GB; worktree removed"
       ],
       "updated": "2026-10-15",
       "branch": "codex/held-lift-sources-20261015"
