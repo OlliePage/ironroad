@@ -807,7 +807,7 @@
       "id": "sh-energy-truth",
       "area": "energy",
       "title": "Energy that tells one story on every screen",
-      "status": "active",
+      "status": "paused",
       "size": "M",
       "summary": "Audit card PC7 after the #283 split: Home card and workout receipt agree, no raw Hevy routine title, skill boosts not hard-coded to the barbell, readable receipt note, strength standards explain why dumbbell sets don't count.",
       "depends": [
@@ -817,7 +817,8 @@
         "https://github.com/OlliePage/ironroad/pull/333 (brief only; no code yet)"
       ],
       "updated": "2026-10-15",
-      "session": "claude/sh-energy-truth — Finish approved Energy wording and detail consistency after shell geometry; preserve live policy and scoring semantics"
+      "branch": "claude/sh-energy-truth",
+      "pauseReason": "Owner approval of deadline receipt wording remains pending and the sentence is unimplemented; full-shell live-account and physical release acceptance remain follow-ups. Completed server policy, saved receipt presentation, short title, resolved boost rows and strict diary exclusions are a separate child. No provable legacy repair predicate exists; awards and immutable receipts stay untouched."
     },
     {
       "id": "en-multiplier-on",
@@ -5436,7 +5437,7 @@
       ],
       "updated": "2026-10-15",
       "branch": "codex/avatar-body-source",
-      "pauseReason": "Ollie accepted source sculpt 8b7c7c08, preserved in draft PR #52. Production channels/identity/import/runtime, mixed poses, garments and real map/fight evidence remain. Resume from that accepted source, not a new sculpt."
+      "pauseReason": "Accepted rounded-v4 source and author inputs are preserved in merged PR401. Production channels/identity, mixed growth and poses, garments/materials, motion and live game-camera qualification remain open; original historical runtime PR52 is retired, not implemented."
     },
     {
       "id": "ch-watch-portrait",
@@ -10492,7 +10493,7 @@
       "id": "ch-rounded-v4-source-preservation",
       "area": "character",
       "title": "Accepted rounded-v4 source preservation",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Preserve the accepted rounded-v4 shape, approval hashes and historical author dependency closure without claiming production channels, garment, pose or runtime acceptance.",
       "depends": [
@@ -10501,10 +10502,12 @@
       ],
       "evidence": [
         "design/authoring/2026-09-09-rounded-muscles-v4-provenance/preservation.json",
-        "docs/operations/2026-10-15-rounded-v4-source-preservation.md"
+        "docs/operations/2026-10-15-rounded-v4-source-preservation.md",
+        "https://github.com/OlliePage/ironroad/commit/4f259e6827a5fb4b2081d998205a43339f4130e1",
+        "https://github.com/OlliePage/ironroad/pull/401",
+        "teardown 2026-10-15: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2026-10-15",
-      "branch": "codex/rounded-v4-preservation-20261015"
+      "updated": "2026-10-15"
     },
     {
       "id": "tf-health-allow",
