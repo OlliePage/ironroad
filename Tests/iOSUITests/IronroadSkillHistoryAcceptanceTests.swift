@@ -156,14 +156,16 @@ final class IronroadSkillHistoryAcceptanceTests: XCTestCase {
                 viewport.size.height = max(0, min(viewport.maxY, capsule.frame.minY - 12) - viewport.minY)
             }
             let frame = value.frame
-            if value.exists && frame.width > 0 && frame.height > 0 && viewport.contains(frame) { return }
+            if value.exists && frame.width > 0 && frame.height > 0
+                && frame.minY >= viewport.minY && frame.maxY <= viewport.maxY
+                && frame.midX >= viewport.minX && frame.midX <= viewport.maxX { return }
             if !scroll.exists { break }
             // Move only far enough to clear an edge. Full swipes overshoot
             // the pause row and can leave it underneath the floating rail.
             let movement = frame.maxY > viewport.maxY
                 ? frame.maxY - viewport.maxY + 12 : frame.minY - viewport.minY - 12
             let limit = viewport.height * 0.45
-            let delta = max(-limit, min(limit, movement))
+            let delta = max(-limit, min(limit, movement > 0 ? max(20, movement) : min(-20, movement)))
             let start = app.coordinate(withNormalizedOffset: .zero)
                 .withOffset(CGVector(dx: viewport.midX, dy: viewport.midY))
             start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -delta)))
