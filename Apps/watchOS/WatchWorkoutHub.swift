@@ -277,7 +277,7 @@ final class WatchWorkoutHub: ObservableObject {
             self?.canonicalDidChange(accepted)
         }.store(in: &observations)
         if publishesComplications {
-            complicationPublisher = WatchComplicationPublisher(settings: settings, skills: self.skills)
+            complicationPublisher = WatchComplicationPublisher(settings: settings, skills: self.skills, character: self.character)
         }
     }
 

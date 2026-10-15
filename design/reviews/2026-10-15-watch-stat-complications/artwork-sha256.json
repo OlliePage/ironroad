@@ -1,0 +1,10 @@
+{
+  "source": "Apps/Shared/SkillAssets.xcassets/WatchHitPoints.imageset",
+  "destination": "Apps/WatchComplications/ComplicationAssets.xcassets/WatchHitPoints.imageset",
+  "sha256": {
+    "Contents.json": "e790b3e54eeda9bcee5df07b5e598b1d1b6ed6b226ff1e7f6fdc537515b72cba",
+    "WatchHitPoints.png": "554330ab9d279b4ebb99ee2d203a8d369e6182b5ce283443a0e4df2d309876a1",
+    "WatchHitPoints@2x.png": "6a5229c0d8969eab8df6c352a7cbd7bb4c669ae44941ead1d01eb03cba6c723c",
+    "WatchHitPoints@3x.png": "0395bd741166fd67379435a9cb6d9155158d6b939d7a8a147b91d90aabf99da6"
+  }
+}

@@ -2,6 +2,12 @@
   "version": 1,
   "releases": [
     {
+      "date": "2026-10-15",
+      "notes": [
+        "Put any stat on your Watch face, including Hitpoints and Total level."
+      ]
+    },
+    {
       "date": "2026-10-14",
       "label": "Server v36",
       "notes": [
