@@ -10619,14 +10619,17 @@
       "id": "ch-traveller-source-preflight",
       "area": "character",
       "title": "Traveller historical source input preflight",
-      "status": "active",
+      "status": "merged",
       "size": "S",
       "summary": "Verify all69 pinned historical inputs by declared role from explicit source/reference/durable paths. Check-only utility, no asset adoption or reproducible environment/runtime claim; legacy build stays gated on separate environment qualification.",
-      "session": "codex/traveller-source-preflight-20261015 — Add a small main-based read-only verifier for the exact historical traveller source and retained model input closure; no model copy, redraw or Blender launch",
       "depends": [
         "ch-visual-standard"
       ],
-      "evidence": [],
+      "evidence": [
+        "docs/operations/2026-10-15-traveller-source-preflight.md",
+        "https://github.com/OlliePage/ironroad/commit/65674ef1619253432a9690c899414ab2682e8623",
+        "teardown 2026-10-15: freed 0.0 GB; worktree removed"
+      ],
       "updated": "2026-10-15"
     },
     {
