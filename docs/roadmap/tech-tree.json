@@ -10994,16 +10994,18 @@
       "id": "it-visitors-board-progress",
       "area": "items",
       "title": "Permanent phone Visitors board and authoritative progress",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Permanent phone Visitors board and authoritative progress",
-      "session": "claude/it-visitor-notice-board — Completed independently reviewed slice; parent remains unfinished",
       "depends": [
         "it-random-events-server",
         "it-random-events-guard"
       ],
-      "evidence": [],
-      "updated": "2026-10-15"
+      "evidence": [
+        "docs/qa/2026-10-15-visitors-board.md"
+      ],
+      "updated": "2026-10-15",
+      "branch": "claude/it-visitor-notice-board"
     }
   ],
   "branches": [
