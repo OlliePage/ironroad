@@ -7815,7 +7815,8 @@
         "it-catalogue-drops-and-art",
         "it-wear-armour",
         "sh-house-face",
-        "sh-first-run-truth-core"
+        "sh-first-run-truth-core",
+        "qa-audit-register-part-a"
       ],
       "evidence": [
         "https://github.com/OlliePage/ironroad/pull/335 (brief only; no code yet)"
@@ -10804,6 +10805,20 @@
         "teardown 2026-10-14: freed 5.2 GB; worktree kept (no worktree at that path)"
       ],
       "updated": "2026-10-14"
+    },
+    {
+      "id": "qa-audit-register-part-a",
+      "area": "quality",
+      "title": "Nine evidenced audit-register closures",
+      "status": "active",
+      "size": "S",
+      "summary": "Nine evidenced audit-register closures",
+      "session": "claude/qa-audit-closeout — Completed independently reviewed slice; parent remains unfinished",
+      "depends": [
+        "sh-audit-punchcards"
+      ],
+      "evidence": [],
+      "updated": "2026-10-15"
     },
     {
       "id": "tf-coin-pouch-size",
