@@ -7816,7 +7816,8 @@
         "it-wear-armour",
         "sh-house-face",
         "sh-first-run-truth-core",
-        "qa-audit-register-part-a"
+        "qa-audit-register-part-a",
+        "qa-accessibility-exception-removal"
       ],
       "evidence": [
         "https://github.com/OlliePage/ironroad/pull/335 (brief only; no code yet)"
@@ -10009,7 +10010,7 @@
       "id": "nt-watch-stat-complications",
       "area": "outcomes",
       "title": "Watch complications for whichever stat the player wants",
-      "status": "branch",
+      "status": "active",
       "size": "M",
       "summary": "Ollie, 4 Oct: keep headlines consistent (Power leads), but let the player choose a Watch complication showing Total level or any other stat, so there can be many complications.",
       "depends": [
@@ -10020,7 +10021,8 @@
         "https://github.com/OlliePage/ironroad/pull/326 (brief only; no code yet)"
       ],
       "updated": "2026-10-15",
-      "branch": "claude/nt-watch-stat-complications"
+      "branch": "claude/nt-watch-stat-complications",
+      "session": "claude/nt-watch-stat-complications — Qualify the completed configurable stat complications on the connected physical iPhone and Watch"
     },
     {
       "id": "nt-inbox-skill-tiles",
@@ -10842,6 +10844,24 @@
         "https://github.com/OlliePage/ironroad/commit/8003389641fb7c4bb9b24395a44aca5044f22889",
         "https://github.com/OlliePage/ironroad/commit/bef5b5725ebf2cc8af80c89fcf1a1737c75e3d43",
         "teardown 2026-10-15: freed 0.0 GB; worktree kept (no worktree at that path)"
+      ],
+      "updated": "2026-10-15"
+    },
+    {
+      "id": "qa-accessibility-exception-removal",
+      "area": "quality",
+      "title": "Reconcile setup source guards",
+      "status": "merged",
+      "size": "S",
+      "summary": "Remove obsolete iOS scan rows, redundant fixed-font widget cap and raw disclosure chevron; three legacy fixed-size guards await semantic-font migration",
+      "depends": [
+        "sh-first-run-truth-core"
+      ],
+      "evidence": [
+        "docs/qa/2026-10-15-source-guard-reconciliation.md",
+        "https://github.com/OlliePage/ironroad/commit/d12a218a72f87ad919f73081893f4181032eb8e2",
+        "https://github.com/OlliePage/ironroad/commit/fc7edd2a8614899d6a36fc557a1f5263b7fcb360",
+        "teardown 2026-10-15: kept resources — Active backlog controller worktree and accepted host evidence retained during sibling PR integration; root owns cleanup after the coherent batch"
       ],
       "updated": "2026-10-15"
     },
