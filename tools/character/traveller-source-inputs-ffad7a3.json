@@ -1,0 +1,626 @@
+{
+  "schema_version": 1,
+  "source_commit": "ffad7a3739e00bc26df1da646849833d5be79f6c",
+  "scope": "Input integrity only: static legacy rebuild closure, complete recorded reference lineage, retained v5; no execution or acceptance.",
+  "historical_roots": {
+    "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-traveller-model-polish",
+    "references": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/GeneratedArt/2026-10-04/traveller-reference-pack-01a10792",
+    "blend": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/3D/Ironroad/2026-10-04-traveller-reference-study/traveller-reference-growth-v5.blend"
+  },
+  "role_meanings": {
+    "legacy-code": "Verified text only, never imported or executed.",
+    "rebuild-data": "Static data consumed by the historical default rebuild.",
+    "provenance-record": "Historical source/provenance records, not current approval.",
+    "projection-reference": "R01-R04 historically consumed for projection/review, not new approval.",
+    "retained-reference": "Recorded lineage/design reference, not default rebuild input or new approval.",
+    "rejected-reference": "Rejected historical lineage: preservation only, never approval.",
+    "retained-checkpoint": "Retained v5 integrity only: the legacy rebuild does not consume this file."
+  },
+  "entries": [
+    {
+      "root": "source",
+      "path": "tools/character/pixel/anatomy.py",
+      "role": "legacy-code",
+      "bytes": 14678,
+      "sha256": "8a98888056ad860d44204a1f43abacc6d0eed8e9cf43891f66795d0e434b8d5b",
+      "git_blob": "a6cfea6295f7d62dfe88afce58ea1ff36fb8bfdb",
+      "pin_origin": "immutable Git blob; newly completed static closure pin"
+    },
+    {
+      "root": "source",
+      "path": "tools/character/pixel/levels.py",
+      "role": "legacy-code",
+      "bytes": 472,
+      "sha256": "f968312b14ced638c57e307b0dd5df61acaddf913784441c995e795ad594687f",
+      "git_blob": "38df3b145d17753bce32f94582b66bd50438f568",
+      "pin_origin": "immutable Git blob; newly completed static closure pin"
+    },
+    {
+      "root": "source",
+      "path": "tools/character/pixel/mpfb_body.py",
+      "role": "legacy-code",
+      "bytes": 33526,
+      "sha256": "7ea6cf681e5cc2d7070d1e9eb9b1e0245f9a708d78bed1f6a216da204ae051bc",
+      "git_blob": "c73757eda3c4980971d6afcb2ba607d0c7f5dd6d",
+      "pin_origin": "immutable Git blob; newly completed static closure pin"
+    },
+    {
+      "root": "source",
+      "path": "tools/character/pixel/mpfb_render.py",
+      "role": "legacy-code",
+      "bytes": 40895,
+      "sha256": "3157946e681239fdcc32ba024be7182d63e5371b9f6df94333438cba50625ca6",
+      "git_blob": "a5cdaf3958f3fbe116858fa514537e4d6bab2e5c",
+      "pin_origin": "immutable Git blob; newly completed static closure pin"
+    },
+    {
+      "root": "source",
+      "path": "tools/character/pixel/quantise.py",
+      "role": "legacy-code",
+      "bytes": 3342,
+      "sha256": "246d3d532ceaeb61ca091cd27642505ac63cff89d0d0e2fb85183634674c0292",
+      "git_blob": "5cefb0de0202d4d2264347c1bdecabb69f188f59",
+      "pin_origin": "immutable Git blob; newly completed static closure pin"
+    },
+    {
+      "root": "source",
+      "path": "tools/character/pixel/raster.py",
+      "role": "legacy-code",
+      "bytes": 3607,
+      "sha256": "af6baf20f7113b663f83b061c606c3e3371ecdd096faca00bcd339c2963714e4",
+      "git_blob": "90dacb5bea8fcb91da1bb55c0c6921e4bc02b767",
+      "pin_origin": "immutable Git blob; newly completed static closure pin"
+    },
+    {
+      "root": "source",
+      "path": "tools/character/pixel/relief.py",
+      "role": "legacy-code",
+      "bytes": 6569,
+      "sha256": "2163231d639a284df5b16853f14f7d998a182f83b26aa71dffc05bf3dcfbbb27",
+      "git_blob": "687d66bfb6bf9de9953e210d6bf1d52fd63dcf69",
+      "pin_origin": "immutable Git blob; newly completed static closure pin"
+    },
+    {
+      "root": "source",
+      "path": "tools/character/pixel/subdiv.py",
+      "role": "legacy-code",
+      "bytes": 3563,
+      "sha256": "f5aa9d1dca23f55bbe01561c28ca6219d5f788aa82523f6274e85a49e0f66b8a",
+      "git_blob": "435b2afd0f5b9d63f116d71306d477546f0640bc",
+      "pin_origin": "immutable Git blob; newly completed static closure pin"
+    },
+    {
+      "root": "source",
+      "path": "tools/character/studio/build.py",
+      "role": "legacy-code",
+      "bytes": 15692,
+      "sha256": "7c818986aefa236dec7ef3d491ec5de1296d31acaddf00f5b00cde0d59b17fe2",
+      "git_blob": "4a3b3ff4e9f6d719945d2c10b92e8dcd1afd11fa",
+      "pin_origin": "immutable Git blob; newly completed static closure pin"
+    },
+    {
+      "root": "source",
+      "path": "tools/character/studio/face.py",
+      "role": "legacy-code",
+      "bytes": 5328,
+      "sha256": "b5363a0aa308987e3c4aa7a79f4ad28d8a5ea6fc78a0c537c92d95948e58d38a",
+      "git_blob": "9550b0bdfe99a5a08db52f07b6dd7f46790e9604",
+      "pin_origin": "immutable Git blob; newly completed static closure pin"
+    },
+    {
+      "root": "source",
+      "path": "tools/character/studio/geometry.py",
+      "role": "legacy-code",
+      "bytes": 5628,
+      "sha256": "53f71a5e365373d404f7c1d23ce1fe7c656199396810ef17711b5edaa16ac1f3",
+      "git_blob": "f34dac66ff4bd979ff071f4f6776e8c83d22a37f",
+      "pin_origin": "immutable Git blob; newly completed static closure pin"
+    },
+    {
+      "root": "source",
+      "path": "tools/character/studio/kit.py",
+      "role": "legacy-code",
+      "bytes": 15512,
+      "sha256": "7f8a389f213551519e4be5c335682339ac6cd227a15c70a7212ff63968d67691",
+      "git_blob": "ba290cdf0ba73659f9ebf136dd9db49d24e89ac2",
+      "pin_origin": "immutable Git blob; newly completed static closure pin"
+    },
+    {
+      "root": "source",
+      "path": "tools/character/studio/material_ids.py",
+      "role": "legacy-code",
+      "bytes": 1510,
+      "sha256": "338d069aa9e038967b74b14f7d3ff8e9e7be1ed1946295a1bb22256ce4231cd0",
+      "git_blob": "4c9b755e7d0b7cfc89c99026746d2fc8c1052fdb",
+      "pin_origin": "immutable Git blob; newly completed static closure pin"
+    },
+    {
+      "root": "source",
+      "path": "tools/character/studio/materials.py",
+      "role": "legacy-code",
+      "bytes": 2551,
+      "sha256": "f2adaf9a526bdc017d573d02d3744549d3d8fe3a3c7f0b24e11f43e945954686",
+      "git_blob": "591746487fc04567f94650ef8930cdd56ca4fdc9",
+      "pin_origin": "immutable Git blob; newly completed static closure pin"
+    },
+    {
+      "root": "source",
+      "path": "tools/character/studio/reference_beard.py",
+      "role": "legacy-code",
+      "bytes": 3779,
+      "sha256": "6b514a6840613bfe2c431920d4e305346eba344dcd7f77ef8f877128771bee43",
+      "git_blob": "6dcfebdad0d740efa52eb552dd2607f4e339f9aa",
+      "pin_origin": "immutable Git blob; newly completed static closure pin"
+    },
+    {
+      "root": "source",
+      "path": "tools/character/studio/reference_body_hair.py",
+      "role": "legacy-code",
+      "bytes": 13925,
+      "sha256": "ffcc38a658070fd3ff4bb193345183c3d1d9a6a58c5512f02ab63b5bef5e57ea",
+      "git_blob": "82533e0f0dd8c60ffbb3d11f518b4d28b0647bf5",
+      "pin_origin": "historical-build-source-hashes and immutable Git blob"
+    },
+    {
+      "root": "source",
+      "path": "tools/character/studio/reference_body_hair_verify.py",
+      "role": "legacy-code",
+      "bytes": 10387,
+      "sha256": "50535ac6f0ab87219857e0954c573fb7bfdc00b46b2c839aab0d69e21f7d1cc2",
+      "git_blob": "b490bcb7362e3b41e695576825db8913ffa966bd",
+      "pin_origin": "historical-build-source-hashes and immutable Git blob"
+    },
+    {
+      "root": "source",
+      "path": "tools/character/studio/reference_body_sculpt.py",
+      "role": "legacy-code",
+      "bytes": 1479,
+      "sha256": "faf2459f206ca90876589705387104ef98df9e0338965cbd09b4e6de53a098fe",
+      "git_blob": "4b49b589cd9afcedff26214fce978da26def3df6",
+      "pin_origin": "historical-build-source-hashes and immutable Git blob"
+    },
+    {
+      "root": "source",
+      "path": "tools/character/studio/reference_body_skin.py",
+      "role": "legacy-code",
+      "bytes": 11924,
+      "sha256": "e25bf317e615fd6bbd8f71a81ea27f0ecce1b6494d3f2284e35b739a27e5b37b",
+      "git_blob": "9dcdc4641d1cb1fca29c1c5762f3976891b79400",
+      "pin_origin": "historical-build-source-hashes and immutable Git blob"
+    },
+    {
+      "root": "source",
+      "path": "tools/character/studio/reference_controls.py",
+      "role": "legacy-code",
+      "bytes": 2035,
+      "sha256": "e4a7cd439172e1ef9c5e65865ba4cd7f29ab1048717de5deb59876deccffab8e",
+      "git_blob": "374cc0b364f190d0714a8e1c1320a9dd116df939",
+      "pin_origin": "immutable Git blob; newly completed static closure pin"
+    },
+    {
+      "root": "source",
+      "path": "tools/character/studio/reference_eyes.py",
+      "role": "legacy-code",
+      "bytes": 8133,
+      "sha256": "99b138c97d9124ba5908f59846014807dfb0be99065c050e4525b55876ffab2c",
+      "git_blob": "00d2c32e4b8b09ced9bd4b563cfa1606f02fd170",
+      "pin_origin": "immutable Git blob; newly completed static closure pin"
+    },
+    {
+      "root": "source",
+      "path": "tools/character/studio/reference_garment_growth.py",
+      "role": "legacy-code",
+      "bytes": 4427,
+      "sha256": "19f1d73d50465990f7c807f89f00d5e49809906dfb056f906abeb8dc9ebb045f",
+      "git_blob": "d6f61433bae2540e1c553a19d2b970b0e3b33a2b",
+      "pin_origin": "immutable Git blob; newly completed static closure pin"
+    },
+    {
+      "root": "source",
+      "path": "tools/character/studio/reference_geometry.py",
+      "role": "legacy-code",
+      "bytes": 8284,
+      "sha256": "13815ff8c7014e13a82a86b2feb18f73b4d0e019f1ce5b95cb70d886d9949e5a",
+      "git_blob": "7220e97aea9f5f4e9133bdf86181e6fa0f6eb2f5",
+      "pin_origin": "historical-build-source-hashes and immutable Git blob"
+    },
+    {
+      "root": "source",
+      "path": "tools/character/studio/reference_growth.py",
+      "role": "legacy-code",
+      "bytes": 9375,
+      "sha256": "4fb651c811cbd02dde34dc94fd71f3ba13fa80a3e254c963de320c7127de7ae2",
+      "git_blob": "f0bf57c0222d35674c68390ba9859c743137136f",
+      "pin_origin": "historical-build-source-hashes and immutable Git blob"
+    },
+    {
+      "root": "source",
+      "path": "tools/character/studio/reference_growth_preview.py",
+      "role": "legacy-code",
+      "bytes": 2694,
+      "sha256": "8000ca2cc9c282b6a6de0ef21fed637455609b4a2925b7ce8f677c2c53cbbfa7",
+      "git_blob": "5674fe7cba8eae2c1a6ec9d8f1eaae5e8e9e88db",
+      "pin_origin": "immutable Git blob; newly completed static closure pin"
+    },
+    {
+      "root": "source",
+      "path": "tools/character/studio/reference_growth_verify.py",
+      "role": "legacy-code",
+      "bytes": 8086,
+      "sha256": "2271d0d14ef368b4de3e7fd8f92a3b668fa0e2fdde91735a38eb53aad39c338a",
+      "git_blob": "7676eb89e8b6e2aead1577471be7c33d63398d17",
+      "pin_origin": "historical-build-source-hashes and immutable Git blob"
+    },
+    {
+      "root": "source",
+      "path": "tools/character/studio/reference_leg_growth.py",
+      "role": "legacy-code",
+      "bytes": 5005,
+      "sha256": "90af2937125d82ef71f6453ca52238bb52e9a3ea89a02edf6b0eda201b961f5b",
+      "git_blob": "b5971d77465a6a0d1ddadc810bce421bbea53baf",
+      "pin_origin": "immutable Git blob; newly completed static closure pin"
+    },
+    {
+      "root": "source",
+      "path": "tools/character/studio/reference_linen.py",
+      "role": "legacy-code",
+      "bytes": 25076,
+      "sha256": "844d9a1471124270f57591eedc8644f6f27147acc66c6a299ec85cbbec01dd62",
+      "git_blob": "f2bd4a05020db2661841bb750969805325ae01dd",
+      "pin_origin": "immutable Git blob; newly completed static closure pin"
+    },
+    {
+      "root": "source",
+      "path": "tools/character/studio/reference_pose.py",
+      "role": "legacy-code",
+      "bytes": 7704,
+      "sha256": "369a5ab2fdf7d468b1cee1d5972339555c81c9f3f19333914db3d5cd92d2e971",
+      "git_blob": "bfd7594b9fb436d4d4896cffac278e3af3c75a4f",
+      "pin_origin": "immutable Git blob; newly completed static closure pin"
+    },
+    {
+      "root": "source",
+      "path": "tools/character/studio/reference_rebuild.py",
+      "role": "legacy-code",
+      "bytes": 5136,
+      "sha256": "4fa0c24b8031a9317494f60dfa18d1ecec576a3f421086622978a20d67f927e7",
+      "git_blob": "bfe6a8dd548a58f333b0995d388325859f8c7ad6",
+      "pin_origin": "immutable Git blob; newly completed static closure pin"
+    },
+    {
+      "root": "source",
+      "path": "tools/character/studio/reference_review.py",
+      "role": "legacy-code",
+      "bytes": 9846,
+      "sha256": "9b414c4619a8ed4c93e0ff87494b732ba49603cc2d18beb5d846430ae1946441",
+      "git_blob": "9831a9fd465c2d2542bf9d7f78494d6a268b22a1",
+      "pin_origin": "immutable Git blob; newly completed static closure pin"
+    },
+    {
+      "root": "source",
+      "path": "tools/character/studio/reference_study.py",
+      "role": "legacy-code",
+      "bytes": 21801,
+      "sha256": "64f7e046ecbd7f78c0386cff6a8d706b43b807f1626cc2f6fe2017e01e479942",
+      "git_blob": "e91f337ebc8256ad4d53f32ee3ca20c9c7923818",
+      "pin_origin": "historical-build-source-hashes and immutable Git blob"
+    },
+    {
+      "root": "source",
+      "path": "tools/character/studio/reference_surface.py",
+      "role": "legacy-code",
+      "bytes": 4162,
+      "sha256": "8402178f68c7c31bb907b8c677b0fea31b6f4778c023c5daed712c74f56a26e4",
+      "git_blob": "fad3813c8252e82970fb6501d879216b2b755b33",
+      "pin_origin": "immutable Git blob; newly completed static closure pin"
+    },
+    {
+      "root": "source",
+      "path": "tools/character/studio/reference_surface_verify.py",
+      "role": "legacy-code",
+      "bytes": 3024,
+      "sha256": "61f37d3103e5f16bcbee7e42d4a183288b317a3972b4583e2755d5dc03439187",
+      "git_blob": "c7b2538cbdcb0e9e35e01eb0153bc985f896a043",
+      "pin_origin": "historical-build-source-hashes and immutable Git blob"
+    },
+    {
+      "root": "source",
+      "path": "tools/character/studio/reference_verify.py",
+      "role": "legacy-code",
+      "bytes": 6048,
+      "sha256": "86b77171c4d2b1c48f2163863bec8e28a94ba2fa977f31b3f16796b3f63f0576",
+      "git_blob": "9ee36ace4c73fa8548e9107c895f66811e30561e",
+      "pin_origin": "historical-build-source-hashes and immutable Git blob"
+    },
+    {
+      "root": "source",
+      "path": "tools/character/studio/review.py",
+      "role": "legacy-code",
+      "bytes": 9936,
+      "sha256": "5fc60e8cda1cf36cbaed1f5eb55d3a1a06fa79d1149a793844417aeead7975dd",
+      "git_blob": "c864451f8975a357128091455f20f10262d828c5",
+      "pin_origin": "immutable Git blob; newly completed static closure pin"
+    },
+    {
+      "root": "source",
+      "path": "tools/character/pixel/fit99.json",
+      "role": "rebuild-data",
+      "bytes": 269,
+      "sha256": "c701f0ee3773c2b82a7aecc0cd984281a208e64674045f63fb6d74062c36a446",
+      "git_blob": "2ee54c95fc35055beb73c129f51a0816e83c97c7",
+      "pin_origin": "immutable Git blob; newly completed static closure pin"
+    },
+    {
+      "root": "source",
+      "path": "design/concepts/character/2026-10-04-pixel-traveller/51-ladder-v3.png",
+      "role": "rebuild-data",
+      "bytes": 1621494,
+      "sha256": "b8aff5bdb7cb3451d42579e2a504e9566bfc0506a178a2efd12a13724bad74f6",
+      "git_blob": "2074626a7c2a8fc1aa98c3733266fbcf221862d8",
+      "pin_origin": "immutable Git blob; newly completed static closure pin"
+    },
+    {
+      "root": "source",
+      "path": "design/reviews/2026-10-04-traveller-studio/renders/level-01-standing-front.png",
+      "role": "rebuild-data",
+      "bytes": 328763,
+      "sha256": "c472f91cf7fa25435284ca7a98635431dd8bf3ae28a6667939c750d69f20b5f4",
+      "git_blob": "adcdc8d590ae84e628e6b6e083099bd5cf0312e1",
+      "pin_origin": "immutable Git blob; newly completed static closure pin"
+    },
+    {
+      "root": "source",
+      "path": "design/authoring/2026-10-04-traveller-studio/source_body.npz",
+      "role": "rebuild-data",
+      "bytes": 1398239,
+      "sha256": "0edf6c046f559d73ab74539bd24771e1c1c7b292f896b6554cd0352b7b2df491",
+      "git_blob": "286e4d6b3a9db83ed89a95d35614069d435d2471",
+      "pin_origin": "immutable Git blob; newly completed static closure pin"
+    },
+    {
+      "root": "source",
+      "path": "design/authoring/2026-10-04-traveller-reference-study/reference-base.npz",
+      "role": "rebuild-data",
+      "bytes": 2783445,
+      "sha256": "390ef016a11d563efd49ef269c3e366f208d914aa56c4ee234200df550aec1e0",
+      "git_blob": "3ee5be4c6473b2338f449cc6c38467ea86d03989",
+      "pin_origin": "immutable Git blob; newly completed static closure pin"
+    },
+    {
+      "root": "source",
+      "path": "design/authoring/2026-10-04-traveller-reference-study/body-frame-sculpt.npz",
+      "role": "rebuild-data",
+      "bytes": 31061,
+      "sha256": "717f9c3cdfd30ad978883788aea1d52e5b7c315c067cfeb40817cf7c57580ac9",
+      "git_blob": "bce880c4cce680fdec4e0f2f49c5926b1d63c4a2",
+      "pin_origin": "immutable Git blob; newly completed static closure pin"
+    },
+    {
+      "root": "source",
+      "path": "design/authoring/2026-10-04-traveller-reference-study/assets/makehuman-skin/middleage_lightskinned_male_diffuse.png",
+      "role": "rebuild-data",
+      "bytes": 3668589,
+      "sha256": "3f94f3f6a5cab92dedf5cce392a87332312fc435f1cb44c6e7b897daef9a5fbb",
+      "git_blob": "bef90f68fce2677793c4ba58ab1131300af56625",
+      "pin_origin": "immutable Git blob; newly completed static closure pin"
+    },
+    {
+      "root": "source",
+      "path": "design/authoring/2026-10-04-traveller-reference-study/README.md",
+      "role": "provenance-record",
+      "bytes": 6195,
+      "sha256": "618b2e57d52e159cc12c55522bbb17ed94ef4feeac468a48224bbf0ae7b64113",
+      "git_blob": "213bb2b88d78bafb8dcf2abf4f2d0e51991825b0",
+      "pin_origin": "immutable Git blob; newly completed static closure pin"
+    },
+    {
+      "root": "source",
+      "path": "design/authoring/2026-10-04-traveller-reference-study/assets/makehuman-skin/LICENSE.txt",
+      "role": "provenance-record",
+      "bytes": 967,
+      "sha256": "77744bf66ab244700ced79004b352534b6fa30f0530ccbc41abdd55aec177f04",
+      "git_blob": "fb34a114bc93950264c0b82737f5bbb603b08d48",
+      "pin_origin": "immutable Git blob; newly completed static closure pin"
+    },
+    {
+      "root": "source",
+      "path": "design/authoring/2026-10-04-traveller-reference-study/assets/makehuman-skin/middleage_caucasian_male.mhmat",
+      "role": "provenance-record",
+      "bytes": 1469,
+      "sha256": "113326b7670cb273610314b91e2597b228711adf5f0666660b16fef269bfbe72",
+      "git_blob": "745b74e0c8b3a3ec6cbfb2cebdbbf1bdb9be1977",
+      "pin_origin": "immutable Git blob; newly completed static closure pin"
+    },
+    {
+      "root": "source",
+      "path": "design/authoring/2026-10-04-traveller-reference-study/assets/makehuman-skin/receipt.json",
+      "role": "provenance-record",
+      "bytes": 711,
+      "sha256": "6419a48af23998278d233ed56955f61b9a1224790c177fb2f71b93c8e2a77198",
+      "git_blob": "ebb4d0a1730cccbe6cca170c1533f545d55a58c3",
+      "pin_origin": "immutable Git blob; newly completed static closure pin"
+    },
+    {
+      "root": "source",
+      "path": "design/authoring/2026-10-04-traveller-reference-study/base-provenance.json",
+      "role": "provenance-record",
+      "bytes": 2972,
+      "sha256": "08575a14150154e5f9a089187245c1b252be6cd8f4311b48c6bb1d5d35058456",
+      "git_blob": "68072d6feaf31834ac949f29cae78593081fd294",
+      "pin_origin": "immutable Git blob; newly completed static closure pin"
+    },
+    {
+      "root": "source",
+      "path": "design/authoring/2026-10-04-traveller-reference-study/body-frame-sculpt.json",
+      "role": "provenance-record",
+      "bytes": 1093,
+      "sha256": "80f2161583c6591f81fe0773b867d1ba259ae998353795d189742e0a96161bf7",
+      "git_blob": "2680c070e8075b5d40c2176a60fd296095b54c2a",
+      "pin_origin": "immutable Git blob; newly completed static closure pin"
+    },
+    {
+      "root": "source",
+      "path": "design/authoring/2026-10-04-traveller-reference-study/design-contract.json",
+      "role": "provenance-record",
+      "bytes": 3333,
+      "sha256": "fb3c2e9eb45bd24a61ef89cb074c630d3a2e1c3c2d3f7387a896f4d4f7352ae2",
+      "git_blob": "4c9bdfe63ebe3fb7dc3defb3709ce798c42bf546",
+      "pin_origin": "immutable Git blob; newly completed static closure pin"
+    },
+    {
+      "root": "source",
+      "path": "design/authoring/2026-10-04-traveller-reference-study/source-location.json",
+      "role": "provenance-record",
+      "bytes": 1895,
+      "sha256": "f359f3fa81ef5dfefd37c8b4499932d197a4f3f8675d4364f4c1221bee68d58a",
+      "git_blob": "c095dc1f597132ce4e043ab7d8e67de14e487448",
+      "pin_origin": "immutable Git blob; newly completed static closure pin"
+    },
+    {
+      "root": "source",
+      "path": "design/reviews/2026-10-04-traveller-reference-study/build-source-hashes.json",
+      "role": "provenance-record",
+      "bytes": 1564,
+      "sha256": "ab889f122966d93d4783e986ad06fc8e7f5d8b3ee31eea8c45e30185ac99e771",
+      "git_blob": "2296350dcfc236ffeb680e3072293f5396db993d",
+      "pin_origin": "immutable Git blob; newly completed static closure pin"
+    },
+    {
+      "root": "source",
+      "path": "design/authoring/2026-10-04-traveller-studio/source-location.json",
+      "role": "provenance-record",
+      "bytes": 447,
+      "sha256": "f42eec0786cb561fc630fb91a18e79e8d12493b6f6556fa88633642d6bc5e4f4",
+      "git_blob": "815eec175871ebd3ebfa5762292a293b7b454deb",
+      "pin_origin": "immutable Git blob; newly completed static closure pin"
+    },
+    {
+      "root": "references",
+      "path": "R01.png",
+      "role": "projection-reference",
+      "bytes": 1812351,
+      "sha256": "9e6d6f882d7c13d274d7f33945b4d4ea47bc6c577ba0f6bdd812b2eeddf1b184",
+      "pin_origin": "design/authoring/2026-10-04-traveller-reference-study/design-contract.json at ffad7a3739e00bc26df1da646849833d5be79f6c"
+    },
+    {
+      "root": "references",
+      "path": "R02.png",
+      "role": "projection-reference",
+      "bytes": 1718861,
+      "sha256": "e05a29ab81c93c08c17c8d704a4ee0583f4e5a98d88beb90d880fa856b0b5951",
+      "pin_origin": "design/authoring/2026-10-04-traveller-reference-study/design-contract.json at ffad7a3739e00bc26df1da646849833d5be79f6c"
+    },
+    {
+      "root": "references",
+      "path": "R03.png",
+      "role": "projection-reference",
+      "bytes": 1782845,
+      "sha256": "5843a4f2fa719f09be5c4d49e9c267481abb2a31482705be95f16cc52ef1d134",
+      "pin_origin": "design/authoring/2026-10-04-traveller-reference-study/design-contract.json at ffad7a3739e00bc26df1da646849833d5be79f6c"
+    },
+    {
+      "root": "references",
+      "path": "R04.png",
+      "role": "projection-reference",
+      "bytes": 2063922,
+      "sha256": "1b8f6e6aa7460776046d6bef624ddb1b770bc45c9fbd6c261aa75a9115ccd695",
+      "pin_origin": "design/authoring/2026-10-04-traveller-reference-study/design-contract.json at ffad7a3739e00bc26df1da646849833d5be79f6c"
+    },
+    {
+      "root": "references",
+      "path": "R05-rejected-handedness.png",
+      "role": "rejected-reference",
+      "bytes": 2024970,
+      "sha256": "6904b1805616927f7f4625e9e02f23a1bb078b9ff4da0db4a9b91a2875a71f50",
+      "pin_origin": "design/authoring/2026-10-04-traveller-reference-study/design-contract.json at ffad7a3739e00bc26df1da646849833d5be79f6c"
+    },
+    {
+      "root": "references",
+      "path": "R05.png",
+      "role": "retained-reference",
+      "bytes": 1882601,
+      "sha256": "23e773d863b846a548057920fd9db6615dcc77afa9fbe0a2f1eb7b07a530a90f",
+      "pin_origin": "design/authoring/2026-10-04-traveller-reference-study/design-contract.json at ffad7a3739e00bc26df1da646849833d5be79f6c"
+    },
+    {
+      "root": "references",
+      "path": "R06.png",
+      "role": "retained-reference",
+      "bytes": 2595469,
+      "sha256": "e7985f067ada141f2013a622bc94e31f6d6018a4c7277b9c14aa633a3071de6c",
+      "pin_origin": "design/authoring/2026-10-04-traveller-reference-study/design-contract.json at ffad7a3739e00bc26df1da646849833d5be79f6c"
+    },
+    {
+      "root": "references",
+      "path": "R07-rejected-surface-detail.png",
+      "role": "rejected-reference",
+      "bytes": 1627516,
+      "sha256": "bd983f34d5dfac4f6ec6a6e1fa8311ee5e164d1810bb552006f9bbd1b565da3b",
+      "pin_origin": "design/authoring/2026-10-04-traveller-reference-study/design-contract.json at ffad7a3739e00bc26df1da646849833d5be79f6c"
+    },
+    {
+      "root": "references",
+      "path": "R07.png",
+      "role": "retained-reference",
+      "bytes": 1437916,
+      "sha256": "5f7b30535ae50776dac33fc496bc06485fbe80b3c74017e0b94f99c119d52917",
+      "pin_origin": "design/authoring/2026-10-04-traveller-reference-study/design-contract.json at ffad7a3739e00bc26df1da646849833d5be79f6c"
+    },
+    {
+      "root": "references",
+      "path": "R08-rejected-leverage.png",
+      "role": "rejected-reference",
+      "bytes": 1817303,
+      "sha256": "06c71ef2c4ffbbaa36efb19d78f965306f161e98efbfb2903fd9ea7c32d2cfe6",
+      "pin_origin": "design/authoring/2026-10-04-traveller-reference-study/design-contract.json at ffad7a3739e00bc26df1da646849833d5be79f6c"
+    },
+    {
+      "root": "references",
+      "path": "R08-rejected-prop-position.png",
+      "role": "rejected-reference",
+      "bytes": 1826278,
+      "sha256": "4be543dd849bfa5db45e92018e1e2c5735d6b378cb2c8d682336499300e4f8a9",
+      "pin_origin": "design/authoring/2026-10-04-traveller-reference-study/design-contract.json at ffad7a3739e00bc26df1da646849833d5be79f6c"
+    },
+    {
+      "root": "references",
+      "path": "R08-rejected-user-weight.png",
+      "role": "rejected-reference",
+      "bytes": 1782624,
+      "sha256": "9fde738e06e66b43833d83d90b8db36055217dbc26d2b1da59ca3497d998fdfe",
+      "pin_origin": "design/authoring/2026-10-04-traveller-reference-study/design-contract.json at ffad7a3739e00bc26df1da646849833d5be79f6c"
+    },
+    {
+      "root": "references",
+      "path": "R08.png",
+      "role": "retained-reference",
+      "bytes": 1811312,
+      "sha256": "bd0a5cefe0d5a95b7429060c22ca3bd1272a52a546ff46968fcb170dc0aa5931",
+      "pin_origin": "design/authoring/2026-10-04-traveller-reference-study/design-contract.json at ffad7a3739e00bc26df1da646849833d5be79f6c"
+    },
+    {
+      "root": "references",
+      "path": "R09-rejected-too-subtle.png",
+      "role": "rejected-reference",
+      "bytes": 1816444,
+      "sha256": "f9e8dc3e7a5c4e97952a390ce2a3ef177e6c343fc0ff9f883bbd5568781e0ed9",
+      "pin_origin": "design/authoring/2026-10-04-traveller-reference-study/design-contract.json at ffad7a3739e00bc26df1da646849833d5be79f6c"
+    },
+    {
+      "root": "references",
+      "path": "R09.png",
+      "role": "retained-reference",
+      "bytes": 1805833,
+      "sha256": "f07909a9ccb6b44f3a9aa4d398e6b2c6e88be367eeeb669ea371ae70ad5c68cc",
+      "pin_origin": "design/authoring/2026-10-04-traveller-reference-study/design-contract.json at ffad7a3739e00bc26df1da646849833d5be79f6c"
+    },
+    {
+      "root": "blend",
+      "path": ".",
+      "role": "retained-checkpoint",
+      "bytes": 28678121,
+      "sha256": "c2de3739b6924a07c1dcbc1068ac094a2fa309df6ddb0f095c9d761ca34e5589",
+      "pin_origin": "design/authoring/2026-10-04-traveller-reference-study/source-location.json at ffad7a3739e00bc26df1da646849833d5be79f6c"
+    }
+  ]
+}
