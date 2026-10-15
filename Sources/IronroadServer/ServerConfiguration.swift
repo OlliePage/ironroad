@@ -34,8 +34,8 @@ public struct ServerConfiguration: Sendable, Equatable {
         public var minimumWorkoutReconciliationIntervalSeconds: Int
         public var maximumWorkoutReconciliationIntervalSeconds: Int
         /// Cadence for `ActivitySettlementService`'s periodic sweep (stage 4,
-        /// Task 5). Five minutes, so a single-source activity's six-hour
-        /// deadline is caught promptly without polling the database hard.
+        /// Task 5). Five minutes, so an activity released from an Energy
+        /// hold is caught promptly without polling the database hard.
         /// `0` disables the service outright.
         public var defaultActivitySettlementIntervalSeconds: Int
         public var minimumActivitySettlementIntervalSeconds: Int
