@@ -109,10 +109,18 @@ The first Watch selection did not execute the two new Sound/stale-reply methods
 because Swift Testing's method filter requires a `()` suffix. Result-tree inspection
 caught the omission. The corrected two-method run was stopped before tests started
 by the 40.75 GiB proactive capacity guard; its receipt records termination and no
-result bundle was created. **Those two targeted Watch methods remain unexecuted.**
-Their source compiles, but the four passing Watch contract tests do not stand in
-for them. Independent review and that outstanding execution are controller gates;
-this checkpoint does not claim the whole native acceptance plan complete.
+result bundle was created. After capacity recovered, a separately recorded fresh
+owned pair ran **both targeted Watch methods successfully**, with zero failures or
+skips. The result tree confirms `WatchIndependentReadTests/soundAuthorityAndStaleReply()`
+and `WatchIndependentReadTests/backgroundReplyIsScopedAndStaleCompletionCannotReplaceIt()`
+individually. Xcode booted only the Watch; the paired Phone remained shut down.
+Together the two Watch executions cover six distinct tests. The earlier four
+contract tests were never substituted for the two Sound/current-request cases.
+
+The controller reports independent source review approved at tested source
+`826c3b964dd82c9f5ec78c7f748fda2e5fabd03b`. Subsequent changes are qualification
+notes only; source hashes remain unchanged. Publication, merge and any release
+remain controller actions, separate from these passing local gates.
 
 The owned simulated 26.5 Phone/Watch pair used explicit names and a recorded pair
 identity. Both real raw `.xcresult` bundles were copied externally, every file was
@@ -131,12 +139,22 @@ volume UUID matched the authorised SSD. Boot began with 45.5 GiB internally free
 Phone boot left 44.6 GiB, Watch boot 42.8 GiB. The final test was capacity-stopped
 at 40.7 GiB and the devices shut down. Free space subsequently measured 39.97 GiB
 after pair deletion while other work was running, so no further native/runtime
-operation was started. Only external receipt work continued. Exact measurements,
-owned-device cleanup proof, commands, runtime IDs and native result manifests are
-in `owned-simulators.json` and the execution receipts below the node Scratch path.
+operation was started. Only external receipt work continued until measured capacity recovered. The final
+retry used a new manifest, started above 45 GiB, kept the 40.75 GiB proactive guard,
+and booted only its owned Watch. Its sampled minimum free space was 44.23 GiB.
+The new pair was also removed after raw-evidence
+verification; the prior ownership receipt remains preserved. Exact measurements,
+owned-device cleanup proofs, commands, runtime IDs and native result manifests are
+in `owned-simulators.json`, `owned-simulators-retry.json` and the execution receipts
+below the node Scratch path.
 
 Phone result: `native-results/ironroad-celebration-phone-20261015T131158Z.xcresult`
 (91 files, 49,714 bytes, all verified). Watch result:
 `native-results/ironroad-celebration-watch-20261015T131330Z.xcresult` (see its receipt
 for file/byte counts). Cancelled targeted attempt: `watch-execution-20261015T131442Z-receipt.json`.
 Source hashes and the compact status receipt are recorded beside this note.
+
+Resolved targeted Watch result: `native-results/ironroad-celebration-watch-20261015T132108Z.xcresult`
+(31 files, 20,297 bytes, all verified). The two requested methods passed on watchOS
+26.5 using the already-tested binaries; no Phone tests or generic builds were
+repeated and no physical devices were used.

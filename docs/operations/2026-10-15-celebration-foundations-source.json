@@ -72,11 +72,32 @@
       "source_commit": "826c3b964dd82c9f5ec78c7f748fda2e5fabd03b",
       "exit_code": -15,
       "capacity_stop": true
+    },
+    {
+      "receipt": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-celebration-foundations/watch-execution-20261015T132108Z-receipt.json",
+      "source_commit": "ceae50085e289b4454e5a1c81de46b42775a0a2a",
+      "exit_code": 0,
+      "capacity_stop": false,
+      "totalTestCount": 2,
+      "passedTests": 2,
+      "failedTests": 0,
+      "skippedTests": 0,
+      "result": "Passed",
+      "archive": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-celebration-foundations/native-results/ironroad-celebration-watch-20261015T132108Z.xcresult",
+      "verified_files": 31,
+      "verified_bytes": 20297,
+      "internal_staging_removed_after_verification": true,
+      "verified_test_identifiers": [
+        "WatchIndependentReadTests/soundAuthorityAndStaleReply()",
+        "WatchIndependentReadTests/backgroundReplyIsScopedAndStaleCompletionCannotReplaceIt()"
+      ]
     }
   ],
-  "pending": [
-    "Execute WatchIndependentReadTests/soundAuthorityAndStaleReply() and backgroundReplyIsScopedAndStaleCompletionCannotReplaceIt() when storage capacity safely permits.",
-    "Fresh independent review."
-  ],
-  "owned_simulator_cleanup": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-celebration-foundations/owned-simulators.json"
+  "pending": [],
+  "owned_simulator_cleanup": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-celebration-foundations/owned-simulators.json",
+  "owned_simulator_retry_cleanup": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-celebration-foundations/owned-simulators-retry.json",
+  "independent_review": {
+    "status": "approved as reported by controller",
+    "source_commit": "826c3b964dd82c9f5ec78c7f748fda2e5fabd03b"
+  }
 }
