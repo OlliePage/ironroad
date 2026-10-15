@@ -240,9 +240,10 @@ struct PhoneSkillDetailScreen: View {
 /// Tests and previews hand the skill page a fixed first page of history
 /// instead of a network read.
 typealias PhoneSkillLedgerRequest = @Sendable (Skill) async throws -> SkillLedgerPayload
+typealias PhoneSkillLedgerPageRequest = @Sendable (Skill, String) async throws -> SkillLedgerPayload
 
 @MainActor
-private final class PhoneSkillLedgerViewModel: ObservableObject {
+final class PhoneSkillLedgerViewModel: ObservableObject {
     @Published private(set) var payload: SkillLedgerPayload?
     @Published private(set) var payloadConfigurationVersion: Int?
     @Published private(set) var isLoading = false
@@ -251,13 +252,16 @@ private final class PhoneSkillLedgerViewModel: ObservableObject {
     private let skill: Skill
     private let settings: ConnectionSettings
     private let request: PhoneSkillLedgerRequest?
+    private let pageRequest: PhoneSkillLedgerPageRequest?
     private var refreshGeneration = 0
     private var activeConfigurationVersion: Int?
 
-    init(skill: Skill, settings: ConnectionSettings, request: PhoneSkillLedgerRequest? = nil) {
+    init(skill: Skill, settings: ConnectionSettings, request: PhoneSkillLedgerRequest? = nil,
+         pageRequest: PhoneSkillLedgerPageRequest? = nil) {
         self.skill = skill
         self.settings = settings
         self.request = request
+        self.pageRequest = pageRequest
     }
 
     func refresh() async {
@@ -323,8 +327,12 @@ private final class PhoneSkillLedgerViewModel: ObservableObject {
         isLoading = true
         defer { if generation == refreshGeneration { isLoading = false } }
         do {
-            let response = try await SkillsAPIClient(baseURL: configuration.url, readKey: configuration.key)
-                .ledger(for: skill, after: cursor)
+            let response: SkillLedgerPayload
+            if let pageRequest { response = try await pageRequest(skill, cursor) }
+            else {
+                response = try await SkillsAPIClient(baseURL: configuration.url, readKey: configuration.key)
+                    .ledger(for: skill, after: cursor)
+            }
             guard generation == refreshGeneration, version == settings.configurationVersion else { return }
             guard response.skill == skill.rawValue, response.nextCursor != cursor else { throw SkillsAPIError.malformedResponse }
             let known = Set(current.entries.map(\.id))
