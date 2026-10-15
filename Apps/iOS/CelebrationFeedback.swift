@@ -25,7 +25,7 @@ final class CelebrationFeedback: CelebrationFeedbackPlaying {
 
     func celebrate(_ size: CelebrationSize) {
         haptics.play(CelebrationHaptics.beats(for: size))
-        guard defaults.bool(forKey: "diaryCelebrationSoundsEnabled"),
+        guard defaults.bool(forKey: AppSoundPreferenceStore.enabledKey),
               let id = CelebrationHaptics.systemSoundID(for: size) else { return }
         sounds.play(id)
     }

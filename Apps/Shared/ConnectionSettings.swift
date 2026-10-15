@@ -64,6 +64,7 @@ struct WatchConnectionTransfer: Sendable, Equatable {
     let configuration: WatchCompanionConnectionConfiguration
     let snapshot: RecoveryEnergyDeviceSnapshot
     var inventory: InventoryArrangementTransfer? = nil
+    var sound: AppSoundPreferenceTransfer? = nil
 
     static func parse(_ context: [String: Any]) -> Self? {
         let generation: Int64
@@ -89,7 +90,10 @@ struct WatchConnectionTransfer: Sendable, Equatable {
             connectivityGeneration: generation), snapshot: snapshot,
             inventory: (context["inventoryArrangement"] as? Data).flatMap {
                 try? JSONDecoder().decode(InventoryArrangementTransfer.self, from: $0)
-            }.flatMap { $0.isValid ? $0 : nil })
+            }.flatMap { $0.isValid ? $0 : nil },
+            sound: (context["appSoundPreference"] as? Data).flatMap {
+                try? JSONDecoder().decode(AppSoundPreferenceTransfer.self, from: $0)
+            })
     }
 }
 
@@ -480,6 +484,8 @@ final class ConnectionSettings: NSObject, ObservableObject {
     @Published private(set) var isRequestingPhoneConnection = false
     @Published private(set) var isPhoneReachable: Bool?
     @Published private(set) var phoneSyncRevision = 0
+    @Published private(set) var soundsEnabled: Bool
+    private let soundPreferences: AppSoundPreferenceStore
 
     /// This timestamp belongs to the currently committed read scope. A cached
     /// application context replay is not a new successful companion exchange.
@@ -868,6 +874,13 @@ final class ConnectionSettings: NSObject, ObservableObject {
         #endif
 
         self.defaults = defaults
+        #if os(watchOS)
+            let soundPreferences = AppSoundPreferenceStore(defaults: defaults, role: .watch)
+        #else
+            let soundPreferences = AppSoundPreferenceStore(defaults: defaults, role: .phone)
+        #endif
+        self.soundPreferences = soundPreferences
+        soundsEnabled = soundPreferences.isEnabled
         self.serverURLString = storedServerURLString
         self.readKey = storedReadKey
         appWriteKey = storedAppWriteKey
@@ -1299,6 +1312,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
         /// The same complete transfer seam is used by both WC delivery paths.
         @discardableResult
         func applyTransferredContext(_ transfer: WatchConnectionTransfer, freshDelivery: Bool = false) -> Bool {
+            applySoundPreference(transfer.sound, confirmedCurrentPhone: false)
             let saved = changeWatchConnection { $0.receive(transfer) }
             let accepted = saved || watchConnectionOwnership?.canApplyInventory(from: transfer) == true
             if accepted {
@@ -1409,6 +1423,10 @@ final class ConnectionSettings: NSObject, ObservableObject {
                 return
             }
             phoneConnectivityNeedsRetry = false
+            // A response for this still-current request proves which paired
+            // installation owns global Sound, even if its account profile
+            // cannot yet replace the Watch's stored credentials.
+            applySoundPreference(transfer.sound, confirmedCurrentPhone: true)
             if recoverWatchStorage(allowFreshRepair: true) {
                 _ = applyTransferredContext(transfer, freshDelivery: true)
             } else if watchStorageCanBeRepaired {
@@ -1516,6 +1534,22 @@ final class ConnectionSettings: NSObject, ObservableObject {
         }
     #endif
 
+    /// The paired phone owns this app-wide choice. No account configuration,
+    /// notification registration or Energy revision changes for a sound toggle.
+    func setSoundsEnabled(_ enabled: Bool) {
+        guard soundPreferences.setEnabled(enabled) else { return }
+        soundsEnabled = soundPreferences.isEnabled
+        sendConfigurationToWatch()
+    }
+
+    #if os(watchOS)
+        private func applySoundPreference(_ preference: AppSoundPreferenceTransfer?, confirmedCurrentPhone: Bool) {
+            guard let preference,
+                  soundPreferences.receive(preference, confirmedCurrentPhone: confirmedCurrentPhone) else { return }
+            soundsEnabled = soundPreferences.isEnabled
+        }
+    #endif
+
     private func sendConfigurationToWatch() {
         #if os(iOS)
             guard let session = connectivitySession, let context = savedWatchApplicationContext else { return }
@@ -1546,6 +1580,9 @@ final class ConnectionSettings: NSObject, ObservableObject {
         let inventory = inventoryTransfer(forKey: "ironroad.inventoryArrangement." + scope)
         if let data = try? JSONEncoder().encode(inventory) {
             context["inventoryArrangement"] = data
+        }
+        if let sound = soundPreferences.transfer, let data = try? JSONEncoder().encode(sound) {
+            context["appSoundPreference"] = data
         }
         return context
     }

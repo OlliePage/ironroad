@@ -758,7 +758,8 @@ func readStoredWorkoutOutcome(
         seenAt: seenAt.map(Date.init(timeIntervalSince1970:)),
         progression: progression,
         kinetics: try readKineticsReceipt(workoutID: row["source_workout_id"], in: db, for: user),
-        bonusWeekend: try readBonusWeekend(workoutID: row["source_workout_id"], in: db, for: user)
+        bonusWeekend: try readBonusWeekend(workoutID: row["source_workout_id"], in: db, for: user),
+        petWins: try readAcceptedWorkoutPetWins(workoutID: row["source_workout_id"], for: user, from: db)
     )
     do {
         return try outcome.validated()
@@ -767,4 +768,26 @@ func readStoredWorkoutOutcome(
             workoutID: outcome.sourceWorkoutID
         )
     }
+}
+
+/// v16 makes each pet permanent with a restricted source-workout FK. Both
+/// Hevy and Health commit accepted wins before finishing this outcome. Reads
+/// therefore expose the same causal evidence after retries and soft deletion,
+/// without re-rolling or inferring a win from current collection differences.
+/// Called only by the terminal outcome reader, never for pending shells.
+private func readAcceptedWorkoutPetWins(workoutID: String, for user: UserID, from db: Database) throws -> [Skill] {
+    let values = try String.fetchAll(db, sql: """
+        SELECT skill FROM skill_pet WHERE user_id = ? AND source_workout_id = ?
+        """, arguments: [user.rawValue, workoutID])
+    let skills = try values.map { raw -> Skill in
+        guard let skill = Skill(rawValue: raw) else {
+            throw SQLiteWorkoutOutcomeFinalizerError.invalidEvent(workoutID: workoutID)
+        }
+        return skill
+    }
+    let set = Set(skills)
+    guard set.count == skills.count else {
+        throw SQLiteWorkoutOutcomeFinalizerError.invalidEvent(workoutID: workoutID)
+    }
+    return Skill.allCases.filter(set.contains)
 }
