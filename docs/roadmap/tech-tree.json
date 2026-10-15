@@ -9918,7 +9918,7 @@
       "id": "ch-exercise-picture-coverage",
       "area": "character",
       "title": "Every exercise has a picture, starting with Bench Press (Dumbbell)",
-      "status": "active",
+      "status": "paused",
       "size": "M",
       "summary": "Ollie, 4 Oct: all exercises should have artwork. A server-side coverage check lists every exercise in players' history with no picture, and the missing art (first Bench Press (Dumbbell)) is drawn through the art quality gate.",
       "depends": [
@@ -9928,7 +9928,8 @@
         "https://github.com/OlliePage/ironroad/pull/324 (brief only; no code yet)"
       ],
       "updated": "2026-10-15",
-      "session": "claude/ch-exercise-picture-coverage — Tooling slice 86bb5533 verified: read-only gap CLI, 4052 Swift tests passed; docs/reviews/2026-10-15-exercise-art-coverage-tooling.md; artwork, production list and captures still pending"
+      "branch": "claude/ch-exercise-picture-coverage",
+      "pauseReason": "Missing artwork, authorised production census and app acceptance remain in parent; completed operator tooling is separate child."
     },
     {
       "id": "sh-settled-xp-card",
