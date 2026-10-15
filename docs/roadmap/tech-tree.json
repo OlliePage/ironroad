@@ -7804,7 +7804,7 @@
       "id": "qa-audit-closeout",
       "area": "quality",
       "title": "Close the 3 October audit: re-capture every screen and prove every finding fixed",
-      "status": "active",
+      "status": "paused",
       "size": "M",
       "summary": "The audit plan's closing step: keep the findings register current as each card lands (today it still says every finding is open), then re-run all 29 captures on a TestFlight build, put each after beside its before on the audit canvas, and make AppAuditRegisterTests require no open or unproven finding.",
       "depends": [
@@ -7821,7 +7821,8 @@
         "https://github.com/OlliePage/ironroad/pull/335 (brief only; no code yet)"
       ],
       "updated": "2026-10-15",
-      "session": "claude/qa-audit-closeout — Part A: nine supported closures and eleven guard tests passed; matching-capture gaps stay open; see docs/product/2026-10-15-app-audit-reconciliation.md; final recapture pending"
+      "branch": "claude/qa-audit-closeout",
+      "pauseReason": "Remaining findings, sibling reconciliation and final same-commit recapture remain in parent; nine supported closures are separate child."
     },
     {
       "id": "qa-activity-receipt-demo-placement",
