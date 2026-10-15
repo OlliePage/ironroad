@@ -1,0 +1,66 @@
+{
+  "owner": "finish_banner PR410",
+  "created_at": "2026-10-15T17:42:55.337772+00:00",
+  "source_commit": "3085d59055f7d468b4f97334eb688a4fb542a2f2",
+  "origin": "Unmodified native XCTest attachments from actual app views; no generated artwork or image edits.",
+  "device": {
+    "uuid": "5B73210B-302B-461D-BF20-9272971D4B76",
+    "model": "iPhone17 Pro simulator",
+    "runtime": "iOS26.5",
+    "pixels": [
+      1206,
+      2622
+    ],
+    "final_state": "Shutdown"
+  },
+  "qualification": {
+    "signed_build": "passed",
+    "xctest_passed": 7,
+    "swift_testing_passed": 17,
+    "failures": 0,
+    "raw_bundle": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-level-up-banner-decoration/native-results/integrated-preview-type-native-focused.xcresult",
+    "raw_files": 97,
+    "raw_bytes": 13115286,
+    "raw_manifest_receipt": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-level-up-banner-decoration/verification/integrated-preview-type-native-focused.json",
+    "build_receipt": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-level-up-banner-decoration/verification/integrated-preview-type-native-signed.json",
+    "build_peak_measured_bytes": 42335334400,
+    "build_peak_budget_bytes": 51539607552,
+    "source_hashes_unchanged": true,
+    "visual_review": "Builder and controller independently viewed the five original PNGs; actual Home overlay has visible finite decoration and no observed clipping."
+  },
+  "copy_budget_bytes": 12582912,
+  "copied_bytes": 9915808,
+  "files": [
+    {
+      "file": "component-peak.png",
+      "bytes": 549974,
+      "sha256": "014a1d8c88ea15833a4c51ef0002fd79e5ceaa3d02c45e783352896ab3a94f50",
+      "exported_original": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-level-up-banner-decoration/captures/integrated-preview-type-native-focused/04AE0FE5-6EBA-4804-89F0-39AF749E03C8.png"
+    },
+    {
+      "file": "component-rest.png",
+      "bytes": 548596,
+      "sha256": "1086602fefbc16ffa4c8dcea856f542ed4bee91c0b2a4d9a8efda90858bfbcc0",
+      "exported_original": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-level-up-banner-decoration/captures/integrated-preview-type-native-focused/B9B02B19-5D3B-4805-B456-62CD23C28F35.png"
+    },
+    {
+      "file": "home-running.png",
+      "bytes": 3000561,
+      "sha256": "ba84dd0904f78f245e9754432c33a407922465a24e7204eb422f95690bd17899",
+      "exported_original": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-level-up-banner-decoration/captures/integrated-preview-type-native-focused/2B172FF0-DCD3-424F-9542-5A5FCA300177.png"
+    },
+    {
+      "file": "home-rest.png",
+      "bytes": 2908399,
+      "sha256": "1925d90c834f8764209956ef52d4148afcf6088661b71f9458214351a8ae8b0f",
+      "exported_original": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-level-up-banner-decoration/captures/integrated-preview-type-native-focused/2962A2E2-9E6F-4E4B-896C-4C5D0BEDA181.png"
+    },
+    {
+      "file": "home-next-workout.png",
+      "bytes": 2908278,
+      "sha256": "95c4e71ecac330e499a5d85d840e362e1127dd772ce01e7bd9c5f53f009d766d",
+      "exported_original": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-level-up-banner-decoration/captures/integrated-preview-type-native-focused/69F49ACF-7CED-4944-A5B4-7411DFE03BDC.png"
+    }
+  ],
+  "retention": "Committed originals are durable evidence. External raw results and failed-build evidence remain retained through controller acceptance; small receipts at least90days. Welcome art and physical device/APNs qualification remain deferred."
+}

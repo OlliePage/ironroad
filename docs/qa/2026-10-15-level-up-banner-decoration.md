@@ -1,93 +1,88 @@
 # Phone level-up banner decoration — 15 October 2026
 
-Status: **source checkpoint, before native qualification**. Swift syntax,
-art, brand and whitespace checks pass. Native type checking/build-for-testing,
-focused test execution and component captures are pending the controller's
-reserved build/simulator leases. No BFT, test or runtime pass is claimed.
+Signed native build and **24 focused native tests pass** on source
+`3085d59055f7d468b4f97334eb688a4fb542a2f2`: seven XCTest cases and seventeen
+Swift Testing cases, with zero failures. Builder and controller independently
+reviewed the five original captures below. Fresh full host-suite qualification
+is running separately; no full-suite pass is claimed in this receipt yet.
 
-## Approved appearance and source boundary
+## Player-visible change and boundary
 
-Current AD-043 and the [owner-approved specification](../superpowers/specs/2026-10-03-celebrations-design.md)
-select the existing [02b banner](../../design/concepts/celebrations/2026-10-03/02b-medium-level-up-banner.png)
-and its [exact prompt](../../design/concepts/celebrations/2026-10-03/02b-medium-level-up-banner.prompt.txt).
-The implementation uses the same parchment strip, current skill/Power icon
-and canonical title/final-level copy. A thin gold ring fills around the icon,
-short stepped pixel rays appear above the strip and three small sparks sit
-at the right. No bitmap is generated, copied or added.
+[AD-043's approved 02b banner](../../design/concepts/celebrations/2026-10-03/02b-medium-level-up-banner.png)
+and the [owner-approved specification](../superpowers/specs/2026-10-03-celebrations-design.md)
+select the existing parchment strip, current skill/Power icon and canonical
+final-level copy. A thin gold ring fills around that icon; short stepped rays
+and three small sparks fade within 1.1 seconds, leaving a filled ring.
 
-Only [PhoneOutcomeBanner](../../Apps/iOS/PhoneOutcomeBanner.swift) opts into the
-decoration. The shared `LevelUpNotice`, Notification/Watch notices, outcome
-queue and `PhoneLevelUpSequence` remain unchanged. The open/dismiss callbacks,
-canonical render acknowledgement, XP, haptics and sound are unchanged. The
-15 October visible release note describes only this decoration.
+Only [PhoneOutcomeBanner](../../Apps/iOS/PhoneOutcomeBanner.swift) opts in.
+Shared notification/Watch art, outcome sequencing, acknowledgement, XP,
+sound and haptics retain their existing behaviour. The decorative layers do
+not receive touches. The canonical Page and account/render identity key the
+finite effect; per-run tokens reject an old finisher or cancellation.
+The 15 October release note describes the visible decoration.
+Welcome artwork, physical devices, APNs delivery and release/deployment remain
+outside this qualification.
 
-The timeline runs for 1.1 seconds and then pauses with a filled ring; the
-rays and sparks disappear. It is keyed by the actual canonical Page, whose
-equality includes recorded facts and presentation/account identity. Per-run
-tokens reject stale completion/cancellation after a page change. Disappearance
-invalidates the run immediately. Decorative layers do not receive touches or
-change the parchment's layout. No continuous effect or accessibility variant
-is added. Character/pet scenes, return/welcome art and game activation are
-outside this slice.
+## Native evidence
 
-## Verification at the source checkpoint
+- Signed simulator build-for-testing passed in 89.5 seconds. Source fingerprints
+  stayed unchanged and the worktree was clean throughout build and test.
+- All three decoration state cases passed: finite geometry, real sequence
+  advance with stale completion/cancellation, and canonical/account replacement.
+- Both capture cases passed: deterministic component peak/rest and the actual
+  foreground banner over `PhoneRootScreen` Home, with live animation.
+- All fourteen `PhoneLevelUpSequenceTests` passed. Five existing banner cases
+  passed for canonical copy/acknowledgement, a large level jump, the Power page,
+  seen/stale-page behaviour, and dismissal into the next queued workout.
+- Actual Home assertions retain Chest 30 after the effect settles; explicit
+  dismissal exposes queued Chest 60. A stale prior dismissal cannot consume
+  that workout, and normal inbox selection opens its canonical detail.
+- The real inbox/root/banner are used; only external receipt transport is
+  replaced with controlled synthetic outcomes. The hosted root explicitly has
+  an active scene phase. This proves hosted callback entry points and sequence
+  behaviour; it does not claim an actual screen tap or physical delivery.
+- The first build exposed two wrapper properties incorrectly typed as the
+  `LevelUpNotificationContent` factory enum. They now take the factory's actual
+  `LevelUpNotificationPreview` payload. That failed build's log and receipt are
+  retained; the subsequent native build and tests passed without weaker checks.
 
-- Clean claimed worktree: `nt-level-up-banner-decoration`, branch
-  `codex/level-up-banner-decoration-20261015`, base
-  `cc89847f38a59900a34a6bee3e8b0462ebb89515`.
-- Reviewed the actual 02b image and original prompt alongside AD-043 and the
-  current visual standard. Prompt metadata is retained as historical text;
-  the later owner choice in the specification controls selection.
-- Swift 6 parser passed the modified production view and new test file.
-  Parsing is syntax evidence, not native compilation or type checking.
-- Art validator passed; brand checker passed; local receipt links and
-  `git diff --check` passed. Project regenerated using the supported pinned
-  `scripts/regenerate-project.sh`, not hand edited.
-- [Focused tests](../../AppsTests/iOS/PhoneLevelUpBannerDecorationTests.swift)
-  were authored before the production change. Three narrow cases cover the
-  finite effect and stale/cancelled runs using actual sequence Pages, including
-  same-event canonical upgrades and account/render identity changes. One
-  component test prepares peak/rest captures of the real parchment with exact
-  canonical copy. Execution remains pending the native lease.
-- Reuse `PhoneLevelUpSequenceTests` and the actual banner tests in
-  `PhoneLevelUpNotificationPresentationTests` for sequencing, real dynamic
-  copy/icons, dismissals, acknowledgement and queued-event boundaries. No
-  full-suite or broad drawing-constant harness is required for this reversible
-  decoration.
+## Original native captures
 
-## Native/runtime next checks and resources
+| Capture | Observed result |
+|---|---|
+| [Component peak](captures/2026-10-15-level-up-banner/component-peak.png) | Partial filling ring, stepped rays and three sparks; canonical Chest 4 copy. |
+| [Component rest](captures/2026-10-15-level-up-banner/component-rest.png) | Filled ring; rays and sparks gone. |
+| [Actual Home running](captures/2026-10-15-level-up-banner/home-running.png) | Live decoration above the real Home shell; canonical Chest 30. |
+| [Actual Home rest](captures/2026-10-15-level-up-banner/home-rest.png) | Same receipt remains visible with a filled ring after the effect finishes. |
+| [Queued workout](captures/2026-10-15-level-up-banner/home-next-workout.png) | Explicit dismissal reveals canonical Chest 60. |
 
-The controller schedules native compilation after history's final BFT and
-the existing shared simulator after history and rosette. Do not start another
-simulator or Watch. Generic iOS BFT must use external DerivedData and package
-paths, jobs 2, driver batch count 2 and compilation cache disabled. Focused
-native tests/captures need the explicit simulator lease before execution.
-Visually compare the peak/rest images against 02b: same parchment/icon/copy,
-visible thin ring, short stepped top rays, few right sparks, no clipping or
-blocked actions. Capture the actual sequenced banner and retain account/row
-replacement and acknowledgement regression evidence separately from visual
-acceptance. Physical devices remain deferred.
+The ring is thin, rays remain clear of the real safe-area boundary, and no
+clipping or obstruction of the canonical copy/icon/dismiss geometry was
+observed. These images show the app's actual current shell, font and assets.
+[Provenance](captures/2026-10-15-level-up-banner/provenance.json) records the
+source commit, simulator, exact PNG hashes, original attachment paths and
+retained raw result receipts. The five PNGs are copied byte-for-byte without
+resizing or edits: 9,915,808 bytes within the declared 12 MiB copy budget.
 
-The resumed qualification also includes
-`testForegroundDecorationSettlesOverTheRealHomeAndKeepsQueuedReceipts`.
-It hosts the actual `PhoneRootScreen` with its production inbox, receives a
-canonical foreground outcome after the Home reveal, captures the live effect
-and its resting state, and checks that completion leaves the receipt visible.
-A queued workout must appear only after explicit dismissal; a stale prior
-dismissal cannot consume it, and the normal inbox selection opens its canonical
-detail. Only the external receipt transport is faked. This is hosted integration
-coverage; it does not claim an actual screen tap. The existing banner and
-sequence tests cover per-skill dismissal and stale page/account boundaries.
-The root-overlay captures must specifically check rays drawn above the banner
-against the real top safe area; standalone component captures cannot prove that.
-This new definition has passed Swift parsing but has not yet been compiled or
-executed. No source behaviour change was needed during read-only review.
+## Resources and retained evidence
 
-Storage preflight verified writable SSD UUID
-`74D12A56-7E2E-3D69-8DC7-16D8FA0AA851`; measured free space was
-931,145,875,456 bytes externally and 33,923,944,448 bytes internally.
-Task scratch is
-`/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-level-up-banner-decoration`;
-the syntax check names its external ModuleCache path and writes no build
-products. No new dependency environment, native build or media output exists
-at this checkpoint. Root owns leases, final review, graph, push, PR and merge.
+The writable SSD UUID was verified as
+`74D12A56-7E2E-3D69-8DC7-16D8FA0AA851`. Own DerivedData, packages, module caches,
+temporary files and raw results use
+`/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-level-up-banner-decoration`.
+The fresh build measured a 39.43 GiB transient peak under the 48 GiB cap;
+Xcode pruned its temporary CAS allocation. The internal stop stayed at 30 GiB,
+with a 1.5 GiB simulator-growth cap. No default internal build cache or new
+simulator was created. Existing OS-managed simulator data remains internal.
+
+Runtime used only the controller-transferred iPhone 17 Pro/iOS 26.5 simulator
+`5B73210B-302B-461D-BF20-9272971D4B76`, and it is verified Shutdown after testing.
+No QA server, physical Watch or additional simulator was started. Measured
+free space after qualification was 79.90 GiB internal and 846.55 GiB external.
+
+The original external xcresult has 97 files / 13,115,286 bytes, each retained
+with size and streaming SHA-256. Attachments were exported from a bounded,
+recorded mutable inspection copy; every original raw hash was rechecked
+unchanged afterwards. Preserve raw and failed-build evidence through controller
+acceptance; retain the small receipts for at least 90 days. Root controls the
+final full-host result, roadmap release, publication, review, push and merge.
