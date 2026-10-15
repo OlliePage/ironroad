@@ -10237,7 +10237,7 @@
       "id": "sh-shell-floating-bar",
       "area": "shell",
       "title": "A floating resource bar on every screen, and a shell that never clips or squashes",
-      "status": "designed",
+      "status": "active",
       "size": "L",
       "summary": "Audit card PC5: the four-number bar floats on every tab, fixed while content scrolls beneath, draggable between the two tab rows; headings no longer clipped by the panel; keyboard no longer squashes the panel; no dashes before connecting.",
       "depends": [
@@ -10246,7 +10246,8 @@
       "evidence": [
         "https://github.com/OlliePage/ironroad/pull/331 (brief only; no code yet)"
       ],
-      "updated": "2026-10-14"
+      "updated": "2026-10-15",
+      "session": "claude/sh-shell-floating-bar — Implement floating four-fact resource pill, safe shell geometry/keyboard, bottom fade and specified tab/scroll regressions on merged setup base"
     },
     {
       "id": "sh-detail-screens",
@@ -10543,7 +10544,8 @@
         "sh-first-run-truth-core"
       ],
       "evidence": [
-        "docs/qa/2026-10-15-connection-setup-paste-status.md"
+        "docs/qa/2026-10-15-connection-setup-paste-status.md",
+        "teardown 2026-10-15: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
       "updated": "2026-10-15",
       "branch": "claude/sh-connection-setup"
