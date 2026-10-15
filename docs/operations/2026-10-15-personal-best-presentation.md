@@ -1,5 +1,54 @@
 # Owner-approved rosette presentation — 15 October 2026
 
+## Final verified outcome
+
+The exact owner-approved rosette is enabled in the actual Log, with a finite,
+persisted once-per-account/workout sheen and no extra XP. Independent review
+cleared the final source and root visually accepted the real list, detail,
+cold re-entry and hosted sweep captures. This is ready for root's integration
+and merge; no deployment, physical-device or welcome-art acceptance is implied.
+
+| Gate | Verified evidence |
+| --- | --- |
+| Final production source | `87470f32`; final UI-test-only source checkpoint `2eed0ff4` |
+| Full host | 4,169 tests / 492 suites, exit 0 (`final-host002`) |
+| Native regressions | 28 passed / 0 failed or skipped on `c448e8eb` (`green-visible001`) |
+| Complete native reuse closure | All 1,676 tracked Apps/AppsTests/Core/project blobs identical; 566 actual source SHA256 pins in external `native28-complete-source-closure.json` |
+| Final signed native build | `2eed0ff4`, generic simulator BFT exit 0 (`fullshell-bft002`) |
+| Normal HTTPS full shell | 1 passed / 0 failed or skipped, 46.882 s (`fullshell002`) |
+| Canonical readback | Before/after XP **436.40997035402467**; exactly one 80 → 90 kg best; explicit original remains frozen/no best with identical exercises, XP and Energy |
+
+[Five exact runtime captures and their manifest](captures/2026-10-15-personal-best/manifest.json)
+separate actual normal-shell list/detail/cold entry from the hosted actual-row
+sheen midpoint/settled frames. They total 4,551,886 bytes under the declared
+5 MiB capture budget. [Canonical readback](captures/2026-10-15-personal-best/canonical-readback.json)
+contains no connection secrets. Raw inputs, failed attempts and receipts remain
+in the owning external Scratch, including `best-canonical-before-ui.json`,
+`best-canonical-after-ui.json`, `fullshell002-summary.json` and the complete
+source-closure proof. All final host-source files match `87470f32`; the only
+code delta for final UI qualification is the tested UI runner's normal
+Settings navigation and bounded visible-control gestures.
+
+The normal UI run entered its own HTTPS setup code through Settings → Connection,
+then used a saved Keychain profile on two cold launches. It asserted the actual
+row badge/XP and exact source-derived detail sentence. No app payload override,
+direct database edit, hidden-control force tap or fake production route was used.
+The first setup attempt stopped on a masked-panel XCTest `isHittable` false
+negative before typing a code. Its real Home capture/hierarchy is preserved;
+the replacement harness uses the previously proven history-test viewport checks
+and verifies actual navigation after each visible-centre gesture.
+
+Runtime was handed to root with the exact own server stopped (exit 0), all own
+build/test/guard wrappers complete, and the leased phone verified Shutdown.
+`final-phone-handoff.json` records 80.1 GiB internal free and the preserved device
+path; no device wipe/delete occurred. Native outputs peaked around 39.5 GiB
+under the revised 48 GiB budget. Xcode preallocated its own CAS despite effective
+`COMPILATION_CACHE_ENABLE_CACHING=NO`; owned inactive cache was reused, and no
+shared cache was deleted. The 30 GiB internal stop guard remained clear.
+
+The following checkpoint sections are historical: their OFF, unrun and pending
+statements describe those earlier boundaries, not the final verified state.
+
 Owner decision: “Approve the rosette artwork”. AD-044 records the exact 721,283-byte RGBA 1254×1254 PNG, SHA256 `454cb85fdae5d802fb29c3cb365016a1aa324541f52e88a8ac66ad71225df904`, already shown at 24 and 32 points. The approved package and native asset preserve identical pixels, original prompt and historical candidate provenance. A separate approval record supersedes the original pending label. No image was generated or edited.
 
 ## Initial source checkpoint
@@ -10,7 +59,7 @@ Focused host RED after correcting one invalid test enum spelling failed on the m
 
 The branch presentation flag remains OFF at this intermediate checkpoint. Native test source covers actual Log view types, strict source evidence, persisted per-account sheen claims, cached-row evidence arrival and detail account changes. It has not yet compiled or run. The current source deliberately retains the existing modifier task ID and detail account behavior until their focused native RED is observed; these are pending qualification work, not accepted behavior. No release note is appropriate while OFF.
 
-## Runtime acceptance still open
+## Historical initial runtime hold
 
 Native compilation is queued through root's single compilation lane. Simulator ownership is root-controlled; this worker has not compiled natively, booted, installed, launched or tested on a simulator or physical device. Required remaining proof includes actual Log list/detail rendering through normal model lifecycle, cached-to-best sheen playback, completion and no repeat after re-entry/cold store restart, and synchronous account clearing plus rejection of late old-account responses. Injected actual-view tests are labelled as hosted view proof, not full-shell acceptance. Root requested an isolated local HTTPS production-router fixture for normal read-path screenshots; only the small existing helper sources were read, no private fixture state, keys, database or build outputs were copied.
 

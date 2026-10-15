@@ -1,0 +1,31 @@
+{
+  "sourceCheckpoint": "2eed0ff4191b6dc60ffad91a30565306cb6fd27f",
+  "qaServerSHA256": "ff3b22fd6178dc69ade0a43e069c04d2dd2966a10251bf08133d8f00ba15de58",
+  "xpBefore": 436.40997035402467,
+  "xpAfter": 436.40997035402467,
+  "currentFrozenOriginal": false,
+  "canonicalBest": [
+    {
+      "exerciseIndex": 0,
+      "setIndex": 0,
+      "weightKilograms": 90,
+      "repetitions": 1,
+      "previousEstimatedOneRepMaxKilograms": 80,
+      "templateID": "79D0BB3A",
+      "estimatedOneRepMaxKilograms": 90,
+      "key": "bench-press",
+      "ruleVersion": 1,
+      "name": "Bench Press",
+      "skill": "chest",
+      "provenance": "computedFromCompleteHistory"
+    }
+  ],
+  "explicitOriginalFrozen": true,
+  "explicitOriginalNewBests": null,
+  "originalExercisesAndXPIdentical": true,
+  "originalEnergyIdentical": true,
+  "receiptSHA256": {
+    "best-canonical-before-ui.json": "f625f91ac48e380ac31b12d840a91dc1fc1a60aafbfbd8d5e2c0d046cabc09a0",
+    "best-canonical-after-ui.json": "727f43c9c5b6bb527c2b2ae333811c54e8dbfff0b10689111f2ebd3cbb314cd4"
+  }
+}

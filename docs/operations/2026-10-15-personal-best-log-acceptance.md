@@ -1,6 +1,19 @@
 # Normal HTTPS Log acceptance fixture — 15 October 2026
 
-This is source preparation for `IronroadPersonalBestAcceptanceTests.testNormalLogShowsCanonicalBestAndSurvivesColdReentry`, not an executed acceptance receipt. It drives the real app's Connection, normal Keychain-backed relaunch, Log list, workout navigation and detail model. It supplies no app payload override or fake production route. The production artwork flag is still OFF; its positive rosette assertions must remain intact and will fail until the authorised activation sequence. Known account/task fixes still await their queued native RED.
+**Executed and passed.** `fullshell002` on signed source `2eed0ff4` passed one test,
+zero failures/skips. The real app connected through Settings → Connection using
+its own loopback HTTPS setup code, saved Keychain credentials, then read the
+actual Log list/detail and cold re-entry through normal models. The exact
+approved rosette and source-derived 80 → 90 kg estimate are visible in the
+[committed runtime package](captures/2026-10-15-personal-best/manifest.json).
+Canonical before/after XP remained 436.40997035402467; explicit original history
+remained frozen with no best evidence. Native regressions passed 28 tests and
+final host verification passed 4,169 tests in 492 suites. See the
+[final qualification receipt](2026-10-15-personal-best-presentation.md).
+
+The recipe below retains the historical source-preparation boundary and its
+private-input constraints. Earlier OFF/unrun/hold statements are historical;
+the approved flag is ON, qualified locally, with root owning merge and shipping.
 
 ## Private runner inputs
 
@@ -8,7 +21,7 @@ The future isolated runner supplies `IRONROAD_BEST_ACCEPTANCE_URL`, `IRONROAD_BE
 
 The app build must omit bundled `Secrets/worlds.json` / `BundledWorlds.json`, verified from its actual built bundle before normal relaunch. This prevents an unconfigured normal launch from contacting a bundled world if the save failed. Use only the controller-assigned disposable simulator. Sign the simulator build with supported ad-hoc signing (`CODE_SIGNING_ALLOWED=YES`, `CODE_SIGN_IDENTITY=-`); an unsigned simulator build cannot reliably save this normal Keychain profile. Trust only this run's own localhost certificate on that simulator using the supported simctl keychain command. Neither signing, certificate trust nor simulator runtime is performed by this source checkpoint.
 
-## Minimum future seed recipe
+## Reproducible seed recipe
 
 Use the existing `ironroad-qa-server` executable and production `ServerComposition`, with a fresh task-owned `QA_DATA_DIR`, random local keys/port, scoped TLS certificate and explicit external scratch/cache/tmp paths. Read-only recipe sources inspected in place were `Scratch/ironroad/sh-skill-page-history/run_local_qa.py` and `prepare_local_ui_configuration.py`; no private configuration, keys, database or build outputs were copied. Our own scoped `run_local_qa.py` follows that launch pattern, but it is stopped under the capacity hold. Generate this run's certificate with repository `scripts/make-qa-certificate.sh`; do not reuse another task's private key or trust bypass.
 
