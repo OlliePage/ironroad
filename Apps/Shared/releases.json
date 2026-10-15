@@ -3,6 +3,7 @@
   "releases": [
     {
       "date": "2026-10-15",
+      "label": "Server v37",
       "notes": [
         "Level-up banners now celebrate with a gold ring, pixel rays and a few sparks.",
         "Workout receipts now explain when Energy timed out and full XP was kept.",

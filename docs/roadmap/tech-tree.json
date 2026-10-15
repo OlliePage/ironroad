@@ -6141,7 +6141,7 @@
       ],
       "updated": "2026-10-15",
       "branch": "claude/pr-new-best-rosette",
-      "pauseReason": "Rosette artwork approval, full Log/sheens runtime proof, presentation activation and release acceptance remain parent follow-ups; completed account-scoped strict lifetime estimated-1RM evidence, immutable-original guards and dormant UI are a separate child. No extra XP is included."
+      "pauseReason": "Lifetime estimated1RM evidence merged328; owner now approved exact rosette in AD-044, so appearance approval is no longer pending. Separate pr-personal-best-presentation child integrates asset with flagOFF and pending native RED/account/sheen fixes plus full Log/cold-entry qualification, held on29GiB internal capacity. No extraXP, physical release or deployment."
     },
     {
       "id": "pr-kinetics-conversion-contract",
@@ -10397,7 +10397,8 @@
         "https://github.com/OlliePage/ironroad/pull/327 (brief only; no code yet)"
       ],
       "updated": "2026-10-15",
-      "session": "claude/sh-skill-page-history — Build approved twelve-week training XP line with weekly totals on tap, peak decay and memory standing; preserve awards and release gates"
+      "branch": "claude/sh-skill-page-history",
+      "session": "claude/sh-skill-page-history — Finish two corrected full-shell skill-history checks after safely recovering space; owner captions approved, reuse exact scoped qualified code and retain30GiB guard"
     },
     {
       "id": "ui-testflight-small-fixes",
@@ -10946,12 +10947,13 @@
       "status": "active",
       "size": "M",
       "summary": "Owner approved exact 454cb85f artwork at native 24 and 32 points. Preserve source prompt approval hashes, integrate asset and qualify Log row detail and once-only account-scoped sheen; no awards or deployment changes.",
-      "session": "codex/personal-best-presentation-20261015 — Integrate exact owner-approved blue and gold rosette and qualify account-scoped Log presentation with no extra XP",
       "depends": [
         "pr-personal-best-evidence"
       ],
       "evidence": [],
-      "updated": "2026-10-15"
+      "updated": "2026-10-15",
+      "branch": "codex/personal-best-presentation-20261015",
+      "session": "codex/personal-best-presentation-20261015 — Finish approved rosette runtime acceptance and account-safe presentation under authorised storage recovery"
     },
     {
       "id": "tf-energy-receipt-multiplier",
@@ -11230,13 +11232,14 @@
       "id": "in-activity-instant-settle",
       "area": "ingest",
       "title": "Workout rewards arrive the moment a workout lands",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "A single-source activity settles as soon as it is recorded instead of six hours later, so the push, Kinetics forge and drops follow the workout immediately; a later matching record still merges and re-prices XP while the loot stands.",
       "depends": [
         "in-activity-identity"
       ],
       "evidence": [
+        "Fly release v37 deployed 2026-10-15 16:16 BST (image deployment-01M501RRQD3J8JXEH0VN4H302R); boot settled 1 due activity and pushed its notification; rollback snapshot vs_ZkvP6a0G9jjkFzY5K6B6k",
         "PR #405 merged as c58f89f",
         "Tests/IronroadPersistenceTests/ActivitySettlementTests.swift",
         "teardown 2026-10-15: kept resources — Built in a cloud session with no SSD; no MacOffload Scratch or worktree was ever created for this node"
