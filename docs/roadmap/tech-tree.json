@@ -10387,18 +10387,19 @@
       "id": "sh-skill-page-history",
       "area": "shell",
       "title": "A skill page that tells you where you stand: peak, decay, memory and twelve weeks",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Concept 'Checking a skill', the half not yet built: peak, decay and muscle-memory boxes and a twelve-week XP line graph on each skill's page, from data the server already holds.",
       "depends": [
         "sh-audit-punchcards"
       ],
       "evidence": [
+        "docs/qa/2026-10-15-skill-history-source-checkpoint.md",
+        "https://github.com/OlliePage/ironroad/pull/327",
         "https://github.com/OlliePage/ironroad/pull/327 (brief only; no code yet)"
       ],
       "updated": "2026-10-15",
-      "branch": "claude/sh-skill-page-history",
-      "session": "claude/sh-skill-page-history — Finish two corrected full-shell skill-history checks after safely recovering space; owner captions approved, reuse exact scoped qualified code and retain30GiB guard"
+      "branch": "claude/sh-skill-page-history"
     },
     {
       "id": "ui-testflight-small-fixes",
