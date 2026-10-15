@@ -47,3 +47,9 @@ Final focused verification: **73 tests / 10 suites passed in 0.325 seconds** (`i
 Source is ready for root's independent review. Production presentation remains OFF, candidate original/provenance remain external and unapproved, and 24/32 pt runtime review remains queued for a later explicit resume/transfer. This checkpoint deliberately returns the worker slot before that transfer. No further source changes, remote actions, release notes or graph release are performed by this worker.
 
 Final node size measurement: Swift build 3.2 GiB, DerivedData 2.7 GiB, SourcePackages 755 MiB. The earlier 39 GiB DerivedData measurement was during compilation; native logs include Xcode explicit-module pruning. This worker performed no bulk build-output deletion.
+
+## Root review and candidate preview
+
+Independent review approved backend/read-time source `32f062ad`, with no blocking source findings. Root normally integrated first-run policy main at `2cce912c` without conflicts; personal-best production sources are unchanged, and the combined phone/Watch native build passed again. The actual `PhoneNewBestRosette` rendered the unchanged, external blue-and-gold candidate at 24 and 32 pt with its estimated-1RM line in the isolated DEBUG route. Root viewed the native capture; temporary injected bytes were hash-verified and removed, the app terminated and simulator shut down. This proves the candidate component sizes, not the full Log flow or sheen playback.
+
+The candidate is still NOT APPROVED and production presentation remains OFF. Owner artwork approval has been requested with the native preview. No app asset, approved manifest or production flag was changed; welcome artwork remains deferred. Raw build/preview hashes are in external node Scratch (`post400-native-receipt.json` and `art-candidate/native-preview-20261015T1243/capture-manifest.json`).
