@@ -95,3 +95,36 @@ or disconnect. Refresh, retry, finalisation and activity-answer entry points
 check that origin; the result action rechecks it at tap time before the inbox's
 existing generation guard. Ordinary same-scope fallback remains unchanged.
 Native GREEN and final full-shell qualification remain pending at this checkpoint.
+
+
+## Normal protected detail source classification
+
+The actual production-composition HTTPS fixture exposed a separate acceptance
+conflict: the list's canonical best flag was true, but every normal protected
+detail was marked original and therefore omitted evidence. The original XP
+reader is intentional and remains in use. The narrow fix only classifies a
+normal protected detail as current when its complete ordered displayed source
+facts exactly match its scoped live workout: title/end, available debit start
+anchor, exercise count/order/indices/title/template and every set's index/type,
+weight/repetitions/distance/duration/RPE/scored status/message. Missing or
+non-finite facts fail closed. There is no independent archived start in the
+stored display; the start comparison uses the available debit anchor only.
+
+The returned XP, attributions, exercises, original Energy tier and separate
+checks/adjustments are unchanged. Source classification skips live XP SQL; an
+unknown live skill cannot make a readable protected receipt fail. Explicit
+`history=original`, ledger/list defaults, edited/removed/mismatched traces and
+account isolation retain their existing protection. Router and phone frozen
+guards are unchanged. No historical database rows, XP rules or schema change.
+
+RED `red-current-source001.log` contains 17 expected classification assertion
+failures plus two separately identified fixture FK errors. Dependent fixture
+edits were corrected. `red-source-xp001.log` then conclusively reproduced an
+unknown-live-skill read failure. Final focused GREEN `green-current-source002.log`
+passed 26 tests in three suites, including 17 source-edit variants, exact
+original receipt preservation and unchanged scored XP after an Energy check.
+The canonical detailed-round-trip test's numeric literals are unchanged; its
+sole normal-read marker expectation now follows this classification (prior
+marker-only RED is retained). Final full-host and actual HTTPS UI requalification
+remain pending at this source checkpoint. Independent review found no source
+issue in the final classifier diff.

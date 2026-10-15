@@ -126,7 +126,8 @@ func readHistoricalWorkoutAdjustments(id: String, in db: Database, for user: Use
     }.filter { $0.xpChange != 0 }.sorted { ($0.occurredAt, $0.id) > ($1.occurredAt, $1.id) }
 }
 
-func readFrozenWorkout(id: String, in db: Database, for user: UserID) throws -> WorkoutDetailPayload? {
+func readFrozenWorkout(id: String, in db: Database, for user: UserID,
+                       classifyCurrentSource: Bool = false) throws -> WorkoutDetailPayload? {
     let sources = try readHistoricalEnergySources(in: db, for: user)
     guard let source = sources.first(where: { $0.kind == "award" && $0.id == id }) else { return nil }
     // The cost as priced now: a re-priced workout shows its revised cost
@@ -142,6 +143,29 @@ func readFrozenWorkout(id: String, in db: Database, for user: UserID) throws -> 
         RecoveryEnergyWorkoutDebit(workoutID: id, startedAt: (row["started_at"] as Double?).map(Date.init(timeIntervalSince1970:)),
             occurredAt: Date(timeIntervalSince1970: row["occurred_at"]), title: row["title"], cost: row["cost"], formulaVersion: row["formula_version"])
     }
+    // Preserve all original XP/receipt facts. Only normal detail reads may call
+    // the displayed source current, after comparing its complete physical trace.
+    // Explicit original, ledger and list reads retain their historical marker.
+    var frozenOriginal = true
+    if classifyCurrentSource, !source.removed, source.display.version == 1,
+       !source.display.exercises.isEmpty,
+       let current = try Row.fetchOne(db, sql: """
+            SELECT title, started_at, ended_at FROM workout_log
+            WHERE user_id = ? AND workout_id = ? AND deleted_at IS NULL
+            """, arguments: [user.rawValue, id]) {
+        let title: String? = current["title"]
+        let startedAt: Double? = current["started_at"]
+        let endedAt: Double? = current["ended_at"]
+        // The stored display has no independent archived start. Compare only
+        // the available receipt/debit anchor; never describe it as an archive.
+        if let title, let endedAt, !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+           title == source.display.title, endedAt.isFinite, startedAt?.isFinite != false,
+           startedAt == debit?.startedAt?.timeIntervalSince1970,
+           endedAt == source.occurredAt.timeIntervalSince1970 {
+            let live = try readEnergyHistoryExercises(workoutID: id, for: user, from: db, includeAttributions: false)
+            frozenOriginal = !sameWorkoutSourceTrace(source.display.exercises, live)
+        }
+    }
     let activity = source.display.activity != nil ? try readActivityReceipt(activityID: id, in: db, for: user, historical: true) : nil
     let children = try readHistoricalActivityReceiptsForWorkout(id: id, in: db, for: user)
     return WorkoutDetailPayload(id: id, title: source.display.title, startedAt: debit?.startedAt, endedAt: source.occurredAt,
@@ -152,7 +176,7 @@ func readFrozenWorkout(id: String, in db: Database, for user: UserID) throws -> 
         bonusWeekend: try readBonusWeekend(workoutID: id, in: db, for: user),
         activity: activity, activities: children.isEmpty ? nil : children,
         bonusAttributions: source.attributions(component: "muscleMemory"),
-        historyAdjustments: try readHistoricalWorkoutAdjustments(id: id, in: db, for: user), frozenOriginal: true, sourceRemoved: source.removed)
+        historyAdjustments: try readHistoricalWorkoutAdjustments(id: id, in: db, for: user), frozenOriginal: frozenOriginal, sourceRemoved: source.removed)
 }
 
 func readHistoricalActivityReceiptsForWorkout(id: String, in db: Database, for user: UserID) throws -> [ActivityReceiptPayload] {
@@ -174,5 +198,26 @@ func readHistoricalBonus(id: String, in db: Database, for user: UserID) throws -
     let vector = try readEnergyHistoryContributions(in: db, for: user)
     return Skill.allCases.compactMap { skill in
         vector[.init(sourceKind: "award", sourceID: id, skill: skill, component: "muscleMemory")].map { .init(skill: skill, xp: $0.amount) }
+    }
+}
+
+/// Exact ordered source equality, excluding repriced XP and aggregate shares.
+/// A source change anywhere in the receipt keeps the whole protected view original.
+private func sameWorkoutSourceTrace(_ original: [WorkoutExercisePayload], _ current: [WorkoutExercisePayload]) -> Bool {
+    guard original.count == current.count,
+          Set(original.map(\.index)).count == original.count else { return false }
+    return zip(original, current).allSatisfy { old, live in
+        old.index >= 0 && old.index == live.index && old.title == live.title
+            && old.templateID == live.templateID && old.primarySkill == live.primarySkill
+            && old.isWeightAndReps == live.isWeightAndReps && old.sets.count == live.sets.count
+            && Set(old.sets.map(\.index)).count == old.sets.count
+            && zip(old.sets, live.sets).allSatisfy { before, after in
+                before.index >= 0 && before.index == after.index && before.type == after.type
+                    && before.weightKilograms == after.weightKilograms && before.repetitions == after.repetitions
+                    && before.distanceMetres == after.distanceMetres && before.durationSeconds == after.durationSeconds
+                    && before.rpe == after.rpe && before.isScored == after.isScored && before.message == after.message
+                    && [before.weightKilograms, before.repetitions, before.distanceMetres,
+                        before.durationSeconds, before.rpe].allSatisfy { $0?.isFinite != false }
+            }
     }
 }

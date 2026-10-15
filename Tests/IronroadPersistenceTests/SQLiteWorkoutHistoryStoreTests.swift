@@ -131,7 +131,7 @@ struct SQLiteWorkoutHistoryStoreTests {
             detailMessage: workout.detailMessage,
             recoveryEnergyDebit: workout.recoveryEnergyDebit,
             recoveryEnergyXP: terminalOutcome, bonusAttributions: [], historyAdjustments: [],
-            frozenOriginal: true, sourceRemoved: false
+            frozenOriginal: false, sourceRemoved: false
         )
         #expect(loaded == expected)
         #expect(loaded.recoveryEnergyDebit == debit)
