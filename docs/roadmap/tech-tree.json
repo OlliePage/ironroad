@@ -10526,7 +10526,7 @@
       "id": "ch-held-lift-source-preservation",
       "area": "character",
       "title": "Held lift candidates and correction source preservation",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Preserve exact sources from PR218 PR219 PR220 and separate unapproved correction lineage, with integrity checks and current QA HOLD displays; anatomy and owner acceptance stay open.",
       "depends": [
@@ -10534,10 +10534,10 @@
       ],
       "evidence": [
         "docs/operations/2026-10-15-held-lift-source-preservation.md",
+        "https://github.com/OlliePage/ironroad/commit/3652e33a69896571bfde8ab561c1f9ace19c0f55",
         "teardown 2026-10-15: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2026-10-15",
-      "branch": "codex/held-lift-sources-20261015"
+      "updated": "2026-10-15"
     },
     {
       "id": "tf-health-allow",
