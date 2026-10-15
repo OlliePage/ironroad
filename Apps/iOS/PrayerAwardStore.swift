@@ -373,7 +373,7 @@ final class PrayerAwardStore: ObservableObject {
               let write = settings.writeConfiguration,
               read.url == write.url
         else {
-            lastError = "Prayer XP needs the app write key in Settings before it can be recorded."
+            lastError = ConnectionCopy.needsFullAccess(to: "record Prayer XP")
             return
         }
 

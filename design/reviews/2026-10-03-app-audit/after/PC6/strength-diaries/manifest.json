@@ -1,0 +1,49 @@
+[
+  {
+    "file": "calisthenics.hard.standard-pull-ups-10.png",
+    "sha256": "170198dbe20b68e7665506e048f649635bd8a9791eb438e91e53eb9deaed8776",
+    "source_attachment": "D94E5F57-99AE-4195-B608-1E150D4FDEA5.png",
+    "test": "IronroadAchievementsTabTests/testAllFiveStrengthStandardsRenderAsOrdinaryDiaryTasks()",
+    "device": "iPhone 17 Pro, iOS 27 simulator",
+    "fixture": "existing diary review shell, real catalogue and judge, sample workout evidence"
+  },
+  {
+    "file": "barbell.elite.standard-overhead-100pc.png",
+    "sha256": "9e84233390bfbfd6558cc0629b7a956c58ba15e5c0a472639ff9afa8bc0811a3",
+    "source_attachment": "84779E0C-6FE0-404E-B1E8-68A01FD4A330.png",
+    "test": "IronroadAchievementsTabTests/testAllFiveStrengthStandardsRenderAsOrdinaryDiaryTasks()",
+    "device": "iPhone 17 Pro, iOS 27 simulator",
+    "fixture": "existing diary review shell, real catalogue and judge, sample workout evidence"
+  },
+  {
+    "file": "barbell.hard.standard-deadlift-200pc.png",
+    "sha256": "baa02a634aca76f25a5cde7978374e8e534283e0d3e7cf8b921d0200ba211fb8",
+    "source_attachment": "2CA22AF0-C56F-4027-9FA4-F11B61493F97.png",
+    "test": "IronroadAchievementsTabTests/testAllFiveStrengthStandardsRenderAsOrdinaryDiaryTasks()",
+    "device": "iPhone 17 Pro, iOS 27 simulator",
+    "fixture": "existing diary review shell, real catalogue and judge, sample workout evidence"
+  },
+  {
+    "file": "barbell.medium.standard-squat-150pc.png",
+    "sha256": "e68ce1f516ecc489ed268fea013bab87983f32e4070dce472bee5ac6e35e9aaf",
+    "source_attachment": "0DF1C307-468A-4B70-BE88-2B43FA19F0BD.png",
+    "test": "IronroadAchievementsTabTests/testAllFiveStrengthStandardsRenderAsOrdinaryDiaryTasks()",
+    "device": "iPhone 17 Pro, iOS 27 simulator",
+    "fixture": "existing diary review shell, real catalogue and judge, sample workout evidence"
+  },
+  {
+    "file": "barbell.medium.standard-bench-100pc.png",
+    "sha256": "4eb4963c0daa17b5a48a6215cc215d4e827a3bbc3e3b116d5b638c32564d0a13",
+    "source_attachment": "45808E36-E222-4CE7-89DD-C76B0628EA78.png",
+    "test": "IronroadAchievementsTabTests/testAllFiveStrengthStandardsRenderAsOrdinaryDiaryTasks()",
+    "device": "iPhone 17 Pro, iOS 27 simulator",
+    "fixture": "existing diary review shell, real catalogue and judge, sample workout evidence"
+  },
+  {
+    "file": "unticked-copy.png",
+    "sha256": "276d630b0ca23647727d53fb610cf19eab1c22ee7ad584a074de964c6bb58317",
+    "source": "simctl live screenshot after copy refinement",
+    "device": "Ironroad Strength Diaries Review, iPhone 17 Pro, iOS 27",
+    "fixture": "existing full-shell diary review; manually unticked sample; visually inspected"
+  }
+]

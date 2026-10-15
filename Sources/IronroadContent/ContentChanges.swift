@@ -21,6 +21,37 @@ public enum ContentChanges {
     public static func report(old: ContentDocument, new: ContentDocument, library: [HevyLibraryTemplate]) -> [String] {
         guard old != new else { return ["No changes since the last check."] }
         return [taskLine(old: old, new: new)] + movementLines(old: old, new: new, library: library)
+            + itemLines(old: old, new: new)
+    }
+
+    /// Printed only when an item, one of its moves or its gear-drop odds
+    /// moved, so a diary-only edit keeps its existing output. The second
+    /// line is the reason it exists: publish sends diaries only, so without
+    /// it an edited weapon power looks as harmless as a reworded task.
+    private static func itemLines(old: ContentDocument, new: ContentDocument) -> [String] {
+        let oldItems = Dictionary(uniqueKeysWithValues: old.items.map { ($0.id, $0) })
+        let newItems = Dictionary(uniqueKeysWithValues: new.items.map { ($0.id, $0) })
+        func moves(_ document: ContentDocument, _ id: String) -> [ItemMoveRow] {
+            document.itemMoves.filter { $0.itemID == id }.sorted { $0.position < $1.position }
+        }
+        func drop(_ document: ContentDocument, _ id: String) -> GearDropRow? {
+            document.gearDrops.first { $0.itemID == id }
+        }
+        let added = newItems.keys.filter { oldItems[$0] == nil }.sorted()
+        let removed = oldItems.keys.filter { newItems[$0] == nil }.sorted()
+        let changed = newItems.keys.filter { id in
+            guard let oldRow = oldItems[id] else { return false }
+            return oldRow != newItems[id] || moves(old, id) != moves(new, id) || drop(old, id) != drop(new, id)
+        }.sorted()
+        guard !(added.isEmpty && removed.isEmpty && changed.isEmpty) else { return [] }
+        func segment(_ ids: [String], _ label: String) -> String {
+            ids.isEmpty ? "0 \(label)" : "\(ids.count) \(label) (\(ids.joined(separator: ", ")))"
+        }
+        return [
+            "Items since the last check: \(segment(added, "added")), \(segment(changed, "changed")), "
+                + "\(segment(removed, "removed")).",
+            "Item changes reach players with the next app release and server deploy; publish sends diaries only."
+        ]
     }
 
     private static func taskLine(old: ContentDocument, new: ContentDocument) -> String {

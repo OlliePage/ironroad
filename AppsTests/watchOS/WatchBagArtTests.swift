@@ -88,6 +88,17 @@ struct WatchBagArtTests {
         #expect(Set(entries.compactMap { $0?.assetName }).count == LampGrade.allCases.count)
     }
 
+    /// TestFlight, 14 October 2026: "Artwork needed for potion". The potions
+    /// used to draw the shippingbox SF Symbol here as well as on the phone.
+    @Test("Both session-drop potions draw their approved pictures, not the shippingbox symbol",
+          arguments: ["bonus_xp_potion", "preservation_potion"])
+    func potionDrawsApprovedArt(id: String) throws {
+        let itemID = ItemID(rawValue: id)
+        let entry = try #require(WatchBagArt.entry(forUnownedBagID: BagInventoryProjection.Row.id(for: itemID)))
+        #expect(entry == WatchBagArt.Entry(assetName: "Item_\(id)", label: try #require(ItemCatalog.item(itemID)).name))
+        #expect(UIImage(named: entry.assetName) != nil, "\(entry.assetName)")
+    }
+
     @Test("A ledger-side item with its own worn slot (the Ironbound Barbell) is never treated as a bag stack, even under the bag: prefix")
     func wornLedgerSideItemIsExcludedFromStackArt() {
         #expect(WatchBagArt.entry(forUnownedBagID: BagInventoryProjection.Row.id(for: "ironbound_barbell")) == nil)

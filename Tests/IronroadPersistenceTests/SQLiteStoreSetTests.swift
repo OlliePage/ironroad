@@ -85,14 +85,13 @@ struct SQLiteStoreSetTests {
         try await database.writer.read { db in
             let row = try #require(try Row.fetchOne(db, sql: "SELECT finalization_policy, deadline_at FROM recovery_energy_xp_outcome"))
             #expect(row["finalization_policy"] as String == policy.rawValue)
-            let deadline = policy == .immediateNeutral ? Self.instant
-                : Self.instant.addingTimeInterval(WorkoutEnergyXPDeadlinePolicy.default.gracePeriodSeconds)
+            let deadline = Self.instant
             #expect(row["deadline_at"] as Double == deadline.timeIntervalSince1970)
         }
         if policy == .energyEvidence {
             let timeout = try await set.workoutEnergyXP.finalizeExpired(
                 at: Self.instant.addingTimeInterval(86_400), limit: 50)
-            #expect(timeout.finalizedCount == 1)
+            #expect(timeout.finalizedCount == 0)
         }
         let result = try #require(try await set.workoutOutcomes.unseen(limit: 50, for: .owner).outcomes.first)
         #expect(result.presentation.contentVersion == 2)
@@ -130,7 +129,6 @@ struct SQLiteStoreSetTests {
             fetchWorkout: { _ in Self.benchWorkout }, currentUser: SingleOwnerUserResolver(), now: { Self.instant },
             logger: .init(label: "test.workout-policy-composition"))
         let runner = composition.runner
-        let immediate = policy == .immediateNeutral
         try await Application(router: composition.router).test(.router) { client in
             for _ in 0..<2 {
                 try await client.execute(uri: configuration.webhookPath, method: .post,
@@ -153,28 +151,23 @@ struct SQLiteStoreSetTests {
                     headers: [.authorization: configuration.readAPIKey]) { response in
                     #expect(response.status == .ok)
                     let challenges = try JSONDecoder().decode(RecoveryEnergyXPChallengeListPayload.self, from: Data(buffer: response.body))
-                    #expect(challenges.challenges.count == (immediate ? 0 : 1))
+                    #expect(challenges.challenges.count == 0)
                 }
-                #expect(outcomes.outcomes.count == (immediate ? 1 : 0))
-                #expect(outcomes.unseenCount == (immediate ? 1 : 0))
-                if immediate {
-                    let outcome = try #require(outcomes.outcomes.first)
-                    #expect(outcome.totalXP > 0)
-                    #expect(outcome.totalLevelAfter == skills.totalLevel)
-                    for award in outcome.skillAwards {
-                        let skill = try #require(skills.skills.first { $0.skill == award.skill.rawValue })
-                        #expect(abs(skill.totalXP - award.totalXPAfter) < 1e-8)
-                        #expect(skill.level == award.levelAfter)
-                    }
-                } else {
-                    #expect(skills.totalLevel == Skill.allCases.count)
-                    #expect(skills.skills.allSatisfy { $0.totalXP == 0 })
+                #expect(outcomes.outcomes.count == 1)
+                #expect(outcomes.unseenCount == 1)
+                let outcome = try #require(outcomes.outcomes.first)
+                #expect(outcome.totalXP > 0)
+                #expect(outcome.totalLevelAfter == skills.totalLevel)
+                for award in outcome.skillAwards {
+                    let skill = try #require(skills.skills.first { $0.skill == award.skill.rawValue })
+                    #expect(abs(skill.totalXP - award.totalXPAfter) < 1e-8)
+                    #expect(skill.level == award.levelAfter)
                 }
             }
         }
         let reopened = try IronroadDatabase(path: configuration.databasePath)
         let page = try await SQLiteGameEventStore(database: reopened).unseen(limit: 50, for: .owner)
-        #expect(page.outcomes.count == (immediate ? 1 : 0))
+        #expect(page.outcomes.count == 1)
         let count = try await reopened.writer.read { db in
             try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM xp_award")
         }
@@ -220,11 +213,10 @@ struct SQLiteStoreSetTests {
         )
         try await processor.process(workoutID: "realistic-bench-workout")
 
-        let challenge = try #require(
-            try await set.workoutEnergyXP
-                .pendingChallenges(limit: 50, for: .owner).challenges.first
-        )
-        #expect(challenge.deadlineAt == instant.addingTimeInterval(3_600))
+        #expect(try await set.workoutEnergyXP.pendingChallenges(limit: 50, for: .owner).challenges.isEmpty)
+        #expect(try await database.writer.read { db in
+            try Double.fetchOne(db, sql: "SELECT deadline_at FROM recovery_energy_xp_outcome WHERE workout_id = 'realistic-bench-workout'")
+        } == instant.timeIntervalSince1970)
 
         let fetchedAt = try await database.writer.read { db in
             try Double.fetchOne(
@@ -277,7 +269,7 @@ struct SQLiteStoreSetTests {
         #expect(try await set.workoutOutcomes.unseen(limit: 50, for: .owner).outcomes.isEmpty)
         #expect(try await set.skillXP.totals(for: .owner).allSatisfy { $0.total == 0 })
         let outcomes = try await set.workoutOutcomes.unseen(limit: 50, for: user).outcomes
-        #expect(outcomes.count == (policy == .immediateNeutral ? 1 : 0))
+        #expect(outcomes.count == 1)
         if let outcome = outcomes.first {
             #expect(outcome.totalLevelBefore == Skill.allCases.count)
             let totals = try await set.skillXP.totals(for: user)

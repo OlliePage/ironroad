@@ -28,14 +28,7 @@ enum ActivityReceiptLookup {
     /// server-side from the Hevy record's own columns instead, so it works
     /// for every founding shape alike.
     static func byExerciseIndex(in detail: WorkoutDetailPayload) -> [Int: ActivityReceiptPayload] {
-        guard let activities = detail.activities else { return [:] }
-        var result: [Int: ActivityReceiptPayload] = [:]
-        for receipt in activities {
-            if let index = receipt.hevyExerciseIndex {
-                result[index] = receipt
-            }
-        }
-        return result
+        ActivityReceiptMerging.byExerciseIndex(in: detail)
     }
 
     /// A settled receipt's total credited XP; an unsettled receipt has
@@ -53,21 +46,7 @@ enum ActivityReceiptLookup {
     static func mergedAttributions(
         _ base: [WorkoutXPAttributionPayload], activities: [ActivityReceiptPayload]?
     ) -> [WorkoutXPAttributionPayload] {
-        guard let activities, !activities.isEmpty else { return base }
-        var totals: [Skill: Double] = [:]
-        for attribution in base {
-            guard let skill = Skill(rawValue: attribution.skill) else { continue }
-            totals[skill, default: 0] += attribution.xp
-        }
-        for receipt in activities {
-            for attribution in receipt.credited {
-                guard let skill = Skill(rawValue: attribution.skill) else { continue }
-                totals[skill, default: 0] += attribution.xp
-            }
-        }
-        return Skill.allCases.compactMap { skill in
-            totals[skill].map { WorkoutXPAttributionPayload(skill: skill, xp: $0) }
-        }
+        ActivityReceiptMerging.mergedAttributions(base, activities: activities)
     }
 
     static func totalXP(_ attributions: [WorkoutXPAttributionPayload]) -> Double {

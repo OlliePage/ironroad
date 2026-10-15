@@ -34,10 +34,13 @@ from Apple's paginated history and retained local runs. Do not supply
   SHA is recorded in the run receipt; the marketing version comes from that
   source. Another master merge before the fetch can therefore enter the release.
 - Keep the approved external SSD connected with at least **60 GiB free**. The
-  script verifies UUID `F4A058E2-EB97-4268-A3B0-E4D8147C3AD2`. Run only one native
-  build across Ironroad, Spending Stone and other projects. Upload mode refuses
-  an existing `xcodebuild` and stops its own run below 15 GiB free. Xcode can
-  reserve about 37 GiB for compilation cache even with cache flags disabled.
+  script verifies UUID `F4A058E2-EB97-4268-A3B0-E4D8147C3AD2`. Builds and tests that
+  other sessions run, for Ironroad or any other project, do not stop or delay a
+  release (owner standard, 12 October 2026): the release uses private build,
+  scratch and module-cache paths. Only another Ironroad *release* is refused, by
+  the release lock (`.upload.lock` in the runs folder). Upload mode stops its own
+  run below 15 GiB free. Xcode can reserve about 37 GiB for compilation cache
+  even with cache flags disabled.
 - Have Xcode and project tooling installed, Apple agreements accepted, and the
   existing Ironroad app (`uk.co.ollie.ironroad`, team `4YXXQUP56L`) configured with
   its private automatic internal group. The uploader validates that group; it
@@ -71,7 +74,16 @@ is mounted: `/Volumes/2TB_SSD_Storage` on the M5 Mac mini, `/Volumes/1TB_SSD_Sto
 on the other Mac. Each is checked against its own volume UUID before anything is written.
 
 The exact clean source runs all script tests and the real Swift suite
-(`scripts/test.sh`) before a generic iOS Release archive. The phone archive embeds
+(`scripts/test.sh`) beside a generic iOS Release archive. The tests and the archive
+are joined before anything is audited or exported: if the tests fail the archive is
+discarded, so nothing is exported or uploaded unless the tests passed on that exact
+commit. The pinned packages (`Package.resolved` stays authoritative) are fetched
+once into a persistent download cache,
+`MacOffload/Development/Cache/ironroad-release-swiftpm`, which only releases use, so
+a release normally clones nothing from GitHub. Clones and DerivedData stay private to
+each run. The archive and the exported app are each audited once, and the archive is
+hashed once; a later process that picks up a prepared or uploaded run re-checks them
+before it goes on. The phone archive embeds
 Watch, complications, SkillsWidget and both notification extensions. Archive and
 IPA audits require exactly six bundles, consistent versions and source stamps,
 expected team/app/Keychain groups and Health purpose strings. They reject test
@@ -84,7 +96,7 @@ version/build numbers. The archive is re-audited before upload and its full dige
 must match the receipt. Xcode may re-sign during upload: the local IPA hash is
 not claimed to be the hash of Apple's uploaded bytes.
 
-Success prints **Available to the existing internal testing group** and exits 0.
+Success prints **TestFlight ready** with the version/build and Apple build ID, confirms that this app-only command leaves the server unchanged, and exits 0.
 `upload-state.json` records `phase: available`, the exact Apple build ID,
 `processingState: VALID` and `internalBuildState: IN_BETA_TESTING`. The API check
 also requires `INTERNAL_ONLY`, cleared exempt-encryption metadata and membership
@@ -104,6 +116,25 @@ A notice failure prints “Notification failed”, is saved as `noticeError` in
 `upload-state.json`, and leaves the release successful. Sending needs `fly` access
 and, the first time the registration helper's source changes, Docker (Colima) to
 compile it; the helper is cached by source digest after that.
+
+## Progress and diagnostic logs
+
+The console shows named checks, tests, archive, verification, export, upload and
+Apple-processing stages. Each finishes with elapsed time; a long stage reports
+activity every 20 seconds. These messages indicate activity, not a percentage or
+an estimated completion time. Full commands and routine tool/signing output stay
+in `upload.log`; failures show at most twelve diagnostic lines, shortened to
+300 characters each, including the first detected error when the tail would
+otherwise hide it.
+
+The command prints the retained log and existing receipt paths on completion,
+failure or interruption. A failure before a run directory exists says that no
+run log was created and shows available tool diagnostics. Later preflight errors
+also create `invocation-error.json`, without replacing the resumable upload
+ledger. Timeout and interruption preserve output already received from tools.
+An upload-command error explicitly proceeds to check whether Apple received the
+same build; it does not submit a second upload. Notification delivery remains a
+separate, non-fatal outcome after confirmed TestFlight availability.
 
 ## Resume a failed or interrupted run
 
@@ -169,8 +200,9 @@ are unchanged. The Health clients request read access with `toShare: []`.
 
 Configurable build/test outputs and caches stay in the external run. Existing
 macOS-managed CoreSimulator state and Xcode signing diagnostics may still write
-to internal storage. Rebuildable external caches are excluded from Time Machine;
-unique source/archive/export/receipts are not.
+to internal storage. Build, test and release scripts never call Time Machine
+(`tmutil`): the external SSD is not backed up by it (owner rule, 12 October 2026).
+Push work to GitHub instead.
 Retain small receipts and logs for at least 90 days. After acceptance, review
 owned caches and audit copies for cleanup only after checking active callers;
 preserve source, archive and IPA needed for recovery. Never delete another

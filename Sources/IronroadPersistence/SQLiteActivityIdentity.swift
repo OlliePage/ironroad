@@ -361,6 +361,7 @@ public struct SQLiteActivityAnswerStore: ActivityAnswerStore {
         recordID: String, _ request: ActivityAnswerRequest, answeredAt: Date, for user: UserID
     ) async throws -> IronroadServer.ActivityAnswerOutcome {
         try await database.writer.write { db in
+            let previouslyVisible = try visibleEnergyHistoryActivityIDs(in: db, for: user)
             let outcome = try answerActivityQuestion(
                 recordID: recordID, answer: request.answer, answeredAt: answeredAt,
                 settlementRules: HealthSessionRewardRules(clueScrollRules: clueScrollRules,
@@ -370,7 +371,9 @@ public struct SQLiteActivityAnswerStore: ActivityAnswerStore {
                 in: db, for: user
             )
             switch outcome {
-            case .answered(let receipt): return .answered(receipt)
+            case .answered(let receipt):
+                try capturePublishedActivityEnergyHistory(excluding: previouslyVisible, at: answeredAt, in: db, for: user)
+                return .answered(receipt)
             case .duplicate(let receipt): return .duplicate(receipt)
             case .conflict: return .conflict
             case .notFound: return .notFound

@@ -1,0 +1,28 @@
+{
+  "created": "2026-10-07T16:16:10.258758+00:00",
+  "sourceRevision": "b3c99e185e3a4aa9333aca9cc6b121abbd7052c7",
+  "sourceSHA256": "e28be2953fb02deebfe474449fb94ef4b6e749ef67c4fb7f46381ee87ae9d477",
+  "device": "E0891BED-E33E-4CB6-9521-ACCDE3290A4D",
+  "kind": "compact-stills",
+  "fixture": {
+    "xp": 46208.02,
+    "forged": 12,
+    "balanceAfter": 31,
+    "remainderXP": 1083.02
+  },
+  "temporaryInternalReason": "Simulator IO service refuses direct external writes on this Mac.",
+  "temporaryInternalPath": "/private/tmp/ironroad-sh-kinetic-forge-cpuw_z6d",
+  "temporaryInternalCleanup": "Verified SSD copies; internal captures removed and temporary directory closed.",
+  "outputs": [
+    {
+      "path": "compact-ready.png",
+      "bytes": 1199727,
+      "sha256": "7c08ffbab19cbd01fef61bc85124140ed62bf1d2ea3ce1fd552b532ba5098fe4"
+    },
+    {
+      "path": "compact-result.png",
+      "bytes": 1238418,
+      "sha256": "b9b04bfd900c88e15f11fe76714c3c5408c7feff437c3047e5b279fceee32b02"
+    }
+  ]
+}

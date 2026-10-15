@@ -165,7 +165,8 @@ struct FightPropertyTests {
             #expect(ItemCatalog.canEquip(ItemCatalog.item(itemID)!, levelsBySkill: Self.uniform(1)))
         }
         let mid = Loadout.best(levelsBySkill: Self.uniform(30), against: anvil)
-        #expect(mid.weapon == "iron_maul")
+        // The Braemar Hammer (triceps 30, crush, Release 19) out-hits the Maul's 16 on a crush-weak Anvil.
+        #expect(mid.weapon == "braemar_hammer")
         #expect(mid.worn[.body] == "chain_hauberk")
         #expect(mid.worn[.feet] == "wayfarer_boots")
         #expect(mid.worn[.shield] == "wayfarer_shield")

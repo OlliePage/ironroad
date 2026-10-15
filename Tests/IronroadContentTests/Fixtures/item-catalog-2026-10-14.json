@@ -1,0 +1,1135 @@
+[
+  {
+    "assetName" : "Item_moor_cudgel",
+    "defence" : 0,
+    "heals" : 0,
+    "id" : "moor_cudgel",
+    "kind" : "weapon",
+    "ledgerSide" : false,
+    "moves" : [
+      {
+        "name" : "Clout",
+        "power" : 8,
+        "staggerPercent" : 0,
+        "staminaCost" : 1,
+        "type" : "crush"
+      },
+      {
+        "name" : "Heavy Clout",
+        "power" : 10,
+        "staggerPercent" : 0,
+        "staminaCost" : 2,
+        "type" : "crush"
+      }
+    ],
+    "name" : "Moor Cudgel",
+    "potionPercent" : 0,
+    "requirement" : {
+      "level" : 1,
+      "skill" : "back"
+    },
+    "sellPrice" : 12,
+    "slot" : "weapon",
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_rusted_dirk",
+    "defence" : 0,
+    "heals" : 0,
+    "id" : "rusted_dirk",
+    "kind" : "weapon",
+    "ledgerSide" : false,
+    "moves" : [
+      {
+        "name" : "Stab",
+        "power" : 7,
+        "staggerPercent" : 0,
+        "staminaCost" : 1,
+        "type" : "pierce"
+      },
+      {
+        "name" : "Lunge",
+        "power" : 9,
+        "staggerPercent" : 0,
+        "staminaCost" : 2,
+        "type" : "pierce"
+      }
+    ],
+    "name" : "Rusted Dirk",
+    "potionPercent" : 0,
+    "requirement" : {
+      "level" : 1,
+      "skill" : "forearms"
+    },
+    "sellPrice" : 10,
+    "slot" : "weapon",
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_wood_axe",
+    "defence" : 0,
+    "heals" : 0,
+    "id" : "wood_axe",
+    "kind" : "weapon",
+    "ledgerSide" : false,
+    "moves" : [
+      {
+        "name" : "Chop",
+        "power" : 9,
+        "staggerPercent" : 0,
+        "staminaCost" : 1,
+        "type" : "slash"
+      },
+      {
+        "name" : "Cleave",
+        "power" : 11,
+        "staggerPercent" : 0,
+        "staminaCost" : 2,
+        "type" : "slash"
+      }
+    ],
+    "name" : "Woodcutter's Axe",
+    "potionPercent" : 0,
+    "requirement" : {
+      "level" : 5,
+      "skill" : "shoulders"
+    },
+    "sellPrice" : 14,
+    "slot" : "weapon",
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_pitch_torch",
+    "defence" : 0,
+    "heals" : 0,
+    "id" : "pitch_torch",
+    "kind" : "weapon",
+    "ledgerSide" : false,
+    "moves" : [
+      {
+        "name" : "Scorch",
+        "power" : 7,
+        "staggerPercent" : 0,
+        "staminaCost" : 1,
+        "type" : "fire"
+      },
+      {
+        "name" : "Flare",
+        "power" : 9,
+        "staggerPercent" : 0,
+        "staminaCost" : 2,
+        "type" : "fire"
+      }
+    ],
+    "name" : "Pitch Torch",
+    "potionPercent" : 0,
+    "requirement" : {
+      "level" : 5,
+      "skill" : "triceps"
+    },
+    "sellPrice" : 10,
+    "slot" : "weapon",
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_iron_maul",
+    "defence" : 0,
+    "heals" : 0,
+    "id" : "iron_maul",
+    "kind" : "weapon",
+    "ledgerSide" : false,
+    "moves" : [
+      {
+        "name" : "Heavy Blow",
+        "power" : 16,
+        "staggerPercent" : 0,
+        "staminaCost" : 1,
+        "type" : "crush"
+      },
+      {
+        "name" : "Stagger",
+        "power" : 12,
+        "staggerPercent" : 25,
+        "staminaCost" : 2,
+        "type" : "crush"
+      }
+    ],
+    "name" : "Iron Maul",
+    "potionPercent" : 0,
+    "requirement" : {
+      "level" : 25,
+      "skill" : "back"
+    },
+    "sellPrice" : 60,
+    "slot" : "weapon",
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_ash_spear",
+    "defence" : 0,
+    "heals" : 0,
+    "id" : "ash_spear",
+    "kind" : "weapon",
+    "ledgerSide" : false,
+    "moves" : [
+      {
+        "name" : "Thrust",
+        "power" : 14,
+        "staggerPercent" : 0,
+        "staminaCost" : 1,
+        "type" : "pierce"
+      },
+      {
+        "name" : "Lunge",
+        "power" : 17,
+        "staggerPercent" : 0,
+        "staminaCost" : 2,
+        "type" : "pierce"
+      }
+    ],
+    "name" : "Ash Spear",
+    "potionPercent" : 0,
+    "requirement" : {
+      "level" : 20,
+      "skill" : "chest"
+    },
+    "sellPrice" : 55,
+    "slot" : "weapon",
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_quarry_blade",
+    "defence" : 0,
+    "heals" : 0,
+    "id" : "quarry_blade",
+    "kind" : "weapon",
+    "ledgerSide" : false,
+    "moves" : [
+      {
+        "name" : "Slash",
+        "power" : 15,
+        "staggerPercent" : 0,
+        "staminaCost" : 1,
+        "type" : "slash"
+      },
+      {
+        "name" : "Riposte",
+        "power" : 13,
+        "staggerPercent" : 0,
+        "staminaCost" : 2,
+        "type" : "slash"
+      }
+    ],
+    "name" : "Quarry Blade",
+    "potionPercent" : 0,
+    "requirement" : {
+      "level" : 25,
+      "skill" : "biceps"
+    },
+    "sellPrice" : 60,
+    "slot" : "weapon",
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_ember_brand",
+    "defence" : 0,
+    "heals" : 0,
+    "id" : "ember_brand",
+    "kind" : "weapon",
+    "ledgerSide" : false,
+    "moves" : [
+      {
+        "name" : "Sear",
+        "power" : 15,
+        "staggerPercent" : 0,
+        "staminaCost" : 1,
+        "type" : "fire"
+      },
+      {
+        "name" : "Blaze",
+        "power" : 18,
+        "staggerPercent" : 0,
+        "staminaCost" : 2,
+        "type" : "fire"
+      }
+    ],
+    "name" : "Ember Brand",
+    "potionPercent" : 0,
+    "requirement" : {
+      "level" : 30,
+      "skill" : "shoulders"
+    },
+    "sellPrice" : 65,
+    "slot" : "weapon",
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_reeve_hammer",
+    "defence" : 0,
+    "heals" : 0,
+    "id" : "reeve_hammer",
+    "kind" : "weapon",
+    "ledgerSide" : false,
+    "moves" : [
+      {
+        "name" : "Crush",
+        "power" : 24,
+        "staggerPercent" : 0,
+        "staminaCost" : 1,
+        "type" : "crush"
+      },
+      {
+        "name" : "Earthshaker",
+        "power" : 28,
+        "staggerPercent" : 25,
+        "staminaCost" : 2,
+        "type" : "crush"
+      }
+    ],
+    "name" : "Reeve's Hammer",
+    "potionPercent" : 0,
+    "requirement" : {
+      "level" : 55,
+      "skill" : "quads"
+    },
+    "sellPrice" : 220,
+    "slot" : "weapon",
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_hart_spear",
+    "defence" : 0,
+    "heals" : 0,
+    "id" : "hart_spear",
+    "kind" : "weapon",
+    "ledgerSide" : false,
+    "moves" : [
+      {
+        "name" : "Pierce",
+        "power" : 22,
+        "staggerPercent" : 0,
+        "staminaCost" : 1,
+        "type" : "pierce"
+      },
+      {
+        "name" : "Impale",
+        "power" : 26,
+        "staggerPercent" : 0,
+        "staminaCost" : 2,
+        "type" : "pierce"
+      }
+    ],
+    "name" : "Hart Spear",
+    "potionPercent" : 0,
+    "requirement" : {
+      "level" : 50,
+      "skill" : "glutes"
+    },
+    "sellPrice" : 210,
+    "slot" : "weapon",
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_abbot_blade",
+    "defence" : 0,
+    "heals" : 0,
+    "id" : "abbot_blade",
+    "kind" : "weapon",
+    "ledgerSide" : false,
+    "moves" : [
+      {
+        "name" : "Rend",
+        "power" : 23,
+        "staggerPercent" : 0,
+        "staminaCost" : 1,
+        "type" : "slash"
+      },
+      {
+        "name" : "Sunder",
+        "power" : 27,
+        "staggerPercent" : 0,
+        "staminaCost" : 2,
+        "type" : "slash"
+      }
+    ],
+    "name" : "Abbot's Blade",
+    "potionPercent" : 0,
+    "requirement" : {
+      "level" : 55,
+      "skill" : "hamstrings"
+    },
+    "sellPrice" : 220,
+    "slot" : "weapon",
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_ash_king_brand",
+    "defence" : 0,
+    "heals" : 0,
+    "id" : "ash_king_brand",
+    "kind" : "weapon",
+    "ledgerSide" : false,
+    "moves" : [
+      {
+        "name" : "Immolate",
+        "power" : 24,
+        "staggerPercent" : 0,
+        "staminaCost" : 1,
+        "type" : "fire"
+      },
+      {
+        "name" : "Conflagration",
+        "power" : 28,
+        "staggerPercent" : 0,
+        "staminaCost" : 2,
+        "type" : "fire"
+      }
+    ],
+    "name" : "Ash King's Brand",
+    "potionPercent" : 0,
+    "requirement" : {
+      "level" : 60,
+      "skill" : "calves"
+    },
+    "sellPrice" : 240,
+    "slot" : "weapon",
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_ironbound_barbell",
+    "defence" : 0,
+    "heals" : 0,
+    "id" : "ironbound_barbell",
+    "kind" : "weapon",
+    "ledgerSide" : true,
+    "moves" : [
+      {
+        "name" : "Press",
+        "power" : 9,
+        "staggerPercent" : 0,
+        "staminaCost" : 1,
+        "type" : "crush"
+      },
+      {
+        "name" : "Slam",
+        "power" : 11,
+        "staggerPercent" : 0,
+        "staminaCost" : 2,
+        "type" : "crush"
+      }
+    ],
+    "name" : "Ironbound Barbell",
+    "potionPercent" : 0,
+    "requirement" : {
+      "level" : 1,
+      "skill" : "chest"
+    },
+    "sellPrice" : 40,
+    "slot" : "weapon",
+    "twoHanded" : true
+  },
+  {
+    "assetName" : "Item_leather_jerkin",
+    "defence" : 6,
+    "heals" : 0,
+    "id" : "leather_jerkin",
+    "kind" : "armour",
+    "ledgerSide" : false,
+    "moves" : [
+
+    ],
+    "name" : "Leather Jerkin",
+    "potionPercent" : 0,
+    "requirement" : {
+      "level" : 1,
+      "skill" : "endurance"
+    },
+    "sellPrice" : 8,
+    "setID" : "leather",
+    "slot" : "body",
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_leather_hood",
+    "defence" : 3,
+    "heals" : 0,
+    "id" : "leather_hood",
+    "kind" : "armour",
+    "ledgerSide" : false,
+    "moves" : [
+
+    ],
+    "name" : "Leather Hood",
+    "potionPercent" : 0,
+    "requirement" : {
+      "level" : 1,
+      "skill" : "flexibility"
+    },
+    "sellPrice" : 5,
+    "setID" : "leather",
+    "slot" : "head",
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_leather_leggings",
+    "defence" : 4,
+    "heals" : 0,
+    "id" : "leather_leggings",
+    "kind" : "armour",
+    "ledgerSide" : false,
+    "moves" : [
+
+    ],
+    "name" : "Leather Leggings",
+    "potionPercent" : 0,
+    "requirement" : {
+      "level" : 5,
+      "skill" : "flexibility"
+    },
+    "sellPrice" : 6,
+    "setID" : "leather",
+    "slot" : "legs",
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_chain_hauberk",
+    "defence" : 14,
+    "heals" : 0,
+    "id" : "chain_hauberk",
+    "kind" : "armour",
+    "ledgerSide" : false,
+    "moves" : [
+
+    ],
+    "name" : "Chain Hauberk",
+    "potionPercent" : 0,
+    "requirement" : {
+      "level" : 25,
+      "skill" : "endurance"
+    },
+    "sellPrice" : 50,
+    "setID" : "chain",
+    "slot" : "body",
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_chain_coif",
+    "defence" : 7,
+    "heals" : 0,
+    "id" : "chain_coif",
+    "kind" : "armour",
+    "ledgerSide" : false,
+    "moves" : [
+
+    ],
+    "name" : "Chain Coif",
+    "potionPercent" : 0,
+    "requirement" : {
+      "level" : 20,
+      "skill" : "flexibility"
+    },
+    "sellPrice" : 30,
+    "setID" : "chain",
+    "slot" : "head",
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_chain_leggings",
+    "defence" : 10,
+    "heals" : 0,
+    "id" : "chain_leggings",
+    "kind" : "armour",
+    "ledgerSide" : false,
+    "moves" : [
+
+    ],
+    "name" : "Chain Leggings",
+    "potionPercent" : 0,
+    "requirement" : {
+      "level" : 30,
+      "skill" : "flexibility"
+    },
+    "sellPrice" : 40,
+    "setID" : "chain",
+    "slot" : "legs",
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_plate_cuirass",
+    "defence" : 24,
+    "heals" : 0,
+    "id" : "plate_cuirass",
+    "kind" : "armour",
+    "ledgerSide" : false,
+    "moves" : [
+
+    ],
+    "name" : "Plate Cuirass",
+    "potionPercent" : 0,
+    "requirement" : {
+      "level" : 55,
+      "skill" : "endurance"
+    },
+    "sellPrice" : 200,
+    "setID" : "plate",
+    "slot" : "body",
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_plate_helm",
+    "defence" : 12,
+    "heals" : 0,
+    "id" : "plate_helm",
+    "kind" : "armour",
+    "ledgerSide" : false,
+    "moves" : [
+
+    ],
+    "name" : "Plate Helm",
+    "potionPercent" : 0,
+    "requirement" : {
+      "level" : 50,
+      "skill" : "flexibility"
+    },
+    "sellPrice" : 120,
+    "setID" : "plate",
+    "slot" : "head",
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_plate_greaves",
+    "defence" : 18,
+    "heals" : 0,
+    "id" : "plate_greaves",
+    "kind" : "armour",
+    "ledgerSide" : false,
+    "moves" : [
+
+    ],
+    "name" : "Plate Greaves",
+    "potionPercent" : 0,
+    "requirement" : {
+      "level" : 60,
+      "skill" : "flexibility"
+    },
+    "sellPrice" : 160,
+    "setID" : "plate",
+    "slot" : "legs",
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_wayfarer_boots",
+    "defence" : 2,
+    "heals" : 0,
+    "id" : "wayfarer_boots",
+    "kind" : "armour",
+    "ledgerSide" : false,
+    "moves" : [
+
+    ],
+    "name" : "Wayfarer's Boots",
+    "potionPercent" : 0,
+    "sellPrice" : 8,
+    "slot" : "feet",
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_wayfarer_shield",
+    "defence" : 5,
+    "heals" : 0,
+    "id" : "wayfarer_shield",
+    "kind" : "armour",
+    "ledgerSide" : false,
+    "moves" : [
+
+    ],
+    "name" : "Wayfarer's Shield",
+    "potionPercent" : 0,
+    "sellPrice" : 16,
+    "slot" : "shield",
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_road_amulet_compact",
+    "defence" : 2,
+    "heals" : 0,
+    "id" : "road_amulet",
+    "kind" : "armour",
+    "ledgerSide" : false,
+    "moves" : [
+
+    ],
+    "name" : "Road Amulet",
+    "potionPercent" : 0,
+    "sellPrice" : 12,
+    "slot" : "neck",
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_bread",
+    "defence" : 0,
+    "heals" : 12,
+    "id" : "bread",
+    "kind" : "food",
+    "ledgerSide" : false,
+    "moves" : [
+
+    ],
+    "name" : "Bread",
+    "potionPercent" : 0,
+    "sellPrice" : 2,
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_stew",
+    "defence" : 0,
+    "heals" : 30,
+    "id" : "stew",
+    "kind" : "food",
+    "ledgerSide" : false,
+    "moves" : [
+
+    ],
+    "name" : "Stew",
+    "potionPercent" : 0,
+    "sellPrice" : 6,
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_pie",
+    "defence" : 0,
+    "heals" : 60,
+    "id" : "pie",
+    "kind" : "food",
+    "ledgerSide" : false,
+    "moves" : [
+
+    ],
+    "name" : "Pie",
+    "potionPercent" : 0,
+    "sellPrice" : 15,
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_strength_draught",
+    "defence" : 0,
+    "heals" : 0,
+    "id" : "strength_draught",
+    "kind" : "potion",
+    "ledgerSide" : false,
+    "moves" : [
+
+    ],
+    "name" : "Strength Draught",
+    "potion" : "strength",
+    "potionPercent" : 20,
+    "sellPrice" : 8,
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_hawkeye_tonic",
+    "defence" : 0,
+    "heals" : 0,
+    "id" : "hawkeye_tonic",
+    "kind" : "potion",
+    "ledgerSide" : false,
+    "moves" : [
+
+    ],
+    "name" : "Hawkeye Tonic",
+    "potion" : "accuracy",
+    "potionPercent" : 15,
+    "sellPrice" : 8,
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_stoneskin_draught",
+    "defence" : 0,
+    "heals" : 0,
+    "id" : "stoneskin_draught",
+    "kind" : "potion",
+    "ledgerSide" : false,
+    "moves" : [
+
+    ],
+    "name" : "Stoneskin Draught",
+    "potion" : "defence",
+    "potionPercent" : 20,
+    "sellPrice" : 8,
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_coins",
+    "defence" : 0,
+    "heals" : 0,
+    "id" : "coins",
+    "kind" : "coin",
+    "ledgerSide" : false,
+    "moves" : [
+
+    ],
+    "name" : "Coins",
+    "potionPercent" : 0,
+    "sellPrice" : 1,
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_tattered_cape",
+    "defence" : 0,
+    "heals" : 0,
+    "id" : "tattered_cape",
+    "kind" : "cosmetic",
+    "ledgerSide" : false,
+    "moves" : [
+
+    ],
+    "name" : "Tattered Cape",
+    "potionPercent" : 0,
+    "sellPrice" : 3,
+    "slot" : "cape",
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_preservation_potion",
+    "defence" : 0,
+    "heals" : 0,
+    "id" : "preservation_potion",
+    "kind" : "potion",
+    "ledgerSide" : true,
+    "moves" : [
+
+    ],
+    "name" : "Preservation Potion",
+    "potionPercent" : 0,
+    "sellPrice" : 0,
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_bonus_xp_potion",
+    "defence" : 0,
+    "heals" : 0,
+    "id" : "bonus_xp_potion",
+    "kind" : "potion",
+    "ledgerSide" : true,
+    "moves" : [
+
+    ],
+    "name" : "Bonus XP Potion",
+    "potionPercent" : 0,
+    "sellPrice" : 0,
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_lamp_lesser",
+    "defence" : 0,
+    "heals" : 0,
+    "id" : "lamp_lesser",
+    "kind" : "lamp",
+    "ledgerSide" : true,
+    "moves" : [
+
+    ],
+    "name" : "Lesser Lamp",
+    "potionPercent" : 0,
+    "sellPrice" : 0,
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_lamp_standard",
+    "defence" : 0,
+    "heals" : 0,
+    "id" : "lamp_standard",
+    "kind" : "lamp",
+    "ledgerSide" : true,
+    "moves" : [
+
+    ],
+    "name" : "Standard Lamp",
+    "potionPercent" : 0,
+    "sellPrice" : 0,
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_lamp_greater",
+    "defence" : 0,
+    "heals" : 0,
+    "id" : "lamp_greater",
+    "kind" : "lamp",
+    "ledgerSide" : true,
+    "moves" : [
+
+    ],
+    "name" : "Greater Lamp",
+    "potionPercent" : 0,
+    "sellPrice" : 0,
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_lamp_radiant",
+    "defence" : 0,
+    "heals" : 0,
+    "id" : "lamp_radiant",
+    "kind" : "lamp",
+    "ledgerSide" : true,
+    "moves" : [
+
+    ],
+    "name" : "Radiant Lamp",
+    "potionPercent" : 0,
+    "sellPrice" : 0,
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_fragment_iron_frame",
+    "defence" : 0,
+    "heals" : 0,
+    "id" : "fragment_iron_frame",
+    "kind" : "fragment",
+    "ledgerSide" : true,
+    "moves" : [
+
+    ],
+    "name" : "Iron Frame Fragment",
+    "potionPercent" : 0,
+    "sellPrice" : 1,
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_fragment_ash_icons",
+    "defence" : 0,
+    "heals" : 0,
+    "id" : "fragment_ash_icons",
+    "kind" : "fragment",
+    "ledgerSide" : true,
+    "moves" : [
+
+    ],
+    "name" : "Ash Icon Fragment",
+    "potionPercent" : 0,
+    "sellPrice" : 1,
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_fragment_moor_palette",
+    "defence" : 0,
+    "heals" : 0,
+    "id" : "fragment_moor_palette",
+    "kind" : "fragment",
+    "ledgerSide" : true,
+    "moves" : [
+
+    ],
+    "name" : "Moor Palette Fragment",
+    "potionPercent" : 0,
+    "sellPrice" : 1,
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_llama_wool_scarf",
+    "defence" : 0,
+    "heals" : 0,
+    "id" : "llama_wool_scarf",
+    "kind" : "cosmetic",
+    "ledgerSide" : false,
+    "moves" : [
+
+    ],
+    "name" : "Llama Wool Scarf",
+    "potionPercent" : 0,
+    "sellPrice" : 3,
+    "slot" : "neck",
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_roadwarden_boots",
+    "defence" : 0,
+    "heals" : 0,
+    "id" : "roadwarden_boots",
+    "kind" : "cosmetic",
+    "ledgerSide" : false,
+    "moves" : [
+
+    ],
+    "name" : "Roadwarden's Boots",
+    "potionPercent" : 0,
+    "sellPrice" : 3,
+    "slot" : "feet",
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_stoker_gauntlets",
+    "defence" : 0,
+    "heals" : 0,
+    "id" : "stoker_gauntlets",
+    "kind" : "cosmetic",
+    "ledgerSide" : false,
+    "moves" : [
+
+    ],
+    "name" : "Stoker's Gauntlets",
+    "potionPercent" : 0,
+    "sellPrice" : 3,
+    "slot" : "hands",
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_quarryman_ring",
+    "defence" : 0,
+    "heals" : 0,
+    "id" : "quarryman_ring",
+    "kind" : "cosmetic",
+    "ledgerSide" : false,
+    "moves" : [
+
+    ],
+    "name" : "Quarryman's Ring",
+    "potionPercent" : 0,
+    "sellPrice" : 3,
+    "slot" : "ring",
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_ironbelly_sash",
+    "defence" : 0,
+    "heals" : 0,
+    "id" : "ironbelly_sash",
+    "kind" : "cosmetic",
+    "ledgerSide" : false,
+    "moves" : [
+
+    ],
+    "name" : "Ironbelly Sash",
+    "potionPercent" : 0,
+    "sellPrice" : 3,
+    "slot" : "cape",
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_willow_wreath",
+    "defence" : 0,
+    "heals" : 0,
+    "id" : "willow_wreath",
+    "kind" : "cosmetic",
+    "ledgerSide" : false,
+    "moves" : [
+
+    ],
+    "name" : "Willow Wreath",
+    "potionPercent" : 0,
+    "sellPrice" : 3,
+    "slot" : "head",
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_knurled_tabard",
+    "defence" : 0,
+    "heals" : 0,
+    "id" : "knurled_tabard",
+    "kind" : "cosmetic",
+    "ledgerSide" : false,
+    "moves" : [
+
+    ],
+    "name" : "Knurled Tabard",
+    "potionPercent" : 0,
+    "sellPrice" : 3,
+    "slot" : "body",
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_twinbell_bracers",
+    "defence" : 0,
+    "heals" : 0,
+    "id" : "twinbell_bracers",
+    "kind" : "cosmetic",
+    "ledgerSide" : false,
+    "moves" : [
+
+    ],
+    "name" : "Twinbell Bracers",
+    "potionPercent" : 0,
+    "sellPrice" : 3,
+    "slot" : "hands",
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_chalked_cape",
+    "defence" : 0,
+    "heals" : 0,
+    "id" : "chalked_cape",
+    "kind" : "cosmetic",
+    "ledgerSide" : false,
+    "moves" : [
+
+    ],
+    "name" : "Chalked Cape",
+    "potionPercent" : 0,
+    "sellPrice" : 3,
+    "slot" : "cape",
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_mile_eaters_leggings",
+    "defence" : 0,
+    "heals" : 0,
+    "id" : "mile_eaters_leggings",
+    "kind" : "cosmetic",
+    "ledgerSide" : false,
+    "moves" : [
+
+    ],
+    "name" : "Mile-Eater's Leggings",
+    "potionPercent" : 0,
+    "sellPrice" : 3,
+    "slot" : "legs",
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_summit_hood",
+    "defence" : 0,
+    "heals" : 0,
+    "id" : "summit_hood",
+    "kind" : "cosmetic",
+    "ledgerSide" : false,
+    "moves" : [
+
+    ],
+    "name" : "Summit Hood",
+    "potionPercent" : 0,
+    "sellPrice" : 3,
+    "slot" : "head",
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_tidewater_amulet",
+    "defence" : 0,
+    "heals" : 0,
+    "id" : "tidewater_amulet",
+    "kind" : "cosmetic",
+    "ledgerSide" : false,
+    "moves" : [
+
+    ],
+    "name" : "Tidewater Amulet",
+    "potionPercent" : 0,
+    "sellPrice" : 3,
+    "slot" : "neck",
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_lotus_band",
+    "defence" : 0,
+    "heals" : 0,
+    "id" : "lotus_band",
+    "kind" : "cosmetic",
+    "ledgerSide" : false,
+    "moves" : [
+
+    ],
+    "name" : "Lotus Band",
+    "potionPercent" : 0,
+    "sellPrice" : 3,
+    "slot" : "ring",
+    "twoHanded" : false
+  }
+]

@@ -162,3 +162,32 @@ public enum SkillSetLedgerResolutionError: Error, Sendable, Equatable, Localized
         }
     }
 }
+
+/// Whole-workout destinations for skill rows without set coordinates.
+public struct SkillLedgerWorkoutDestination: Sendable {
+    public let entry: SkillLedgerEntryPayload
+    public init?(entry: SkillLedgerEntryPayload) {
+        guard !SkillSetLedgerResolver.isEligible(entry),
+              entry.parentWorkoutID != nil || (entry.frozenOriginal == true &&
+                (entry.kind == "earned" || entry.kind == SkillLedgerEntryKind.muscleMemory)) else { return nil }
+        self.entry = entry
+    }
+    public var workoutID: String {
+        entry.parentWorkoutID ?? entry.workoutID
+    }
+    public var title: String { entry.parentWorkoutTitle ?? entry.workoutTitle }
+    public func load(using fetch: (String, Bool) async throws -> WorkoutDetailPayload?) async throws -> WorkoutDetailPayload? {
+        // A protected activity belongs inside its containing workout. Prefer
+        // that workout's original receipt, including its deleted tombstone.
+        // A parent not itself protected can still supply the live context.
+        if let parent = entry.parentWorkoutID {
+            if entry.frozenOriginal == true, let original = try await fetch(parent, true) { return original }
+            if let live = try await fetch(parent, false) { return live }
+            // Only absence permits falling back. Transport/authentication
+            // errors must propagate rather than masquerade as a removed parent.
+            if entry.frozenOriginal == true { return try await fetch(entry.workoutID, true) }
+            return nil
+        }
+        return try await fetch(entry.workoutID, true)
+    }
+}

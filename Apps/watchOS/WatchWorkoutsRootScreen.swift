@@ -154,7 +154,7 @@ private struct WatchDatedWorkouts: View {
                             Text(workout.endedAt.formatted(date: .omitted, time: .shortened))
                                 .foregroundStyle(WatchMasterStyle.muted)
                             Spacer(minLength: 0)
-                            Text("\(XPFormat.whole(workout.totalXP)) XP").foregroundStyle(WatchMasterStyle.gold)
+                            Text("\(XPFormat.whole(workout.totalXPIncludingMuscleMemory)) XP").foregroundStyle(WatchMasterStyle.gold)
                         }
                     }
                 }.buttonStyle(.plain).accessibilityIdentifier("watch.workouts.history.\(workout.id)")
@@ -200,7 +200,7 @@ struct WatchSourceStatusCard: View {
     }
 
     static func summary(_ state: WorkoutSyncPayload) -> String {
-        if !state.configured { return "Hevy import is not configured on this server." }
+        if !state.configured { return "Hevy import is not configured." }
         if let failure = state.failureCode { return failure.message }
         if state.failedCount > 0 { return "\(state.failedCount) imports need a server retry." }
         if state.queuedCount > 0 || state.processingCount > 0 {
@@ -234,7 +234,7 @@ private struct WatchRecentWorkouts: View {
                     onWorkout(workout.id)
                 } label: {
                     WatchWorkoutRecordLabel(title: workout.title, date: workout.endedAt,
-                        detail: "\(XPFormat.whole(workout.totalXP)) workout XP")
+                        detail: "\(XPFormat.whole(workout.totalXPIncludingMuscleMemory)) workout XP")
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("watch.workouts.history.\(workout.id)")

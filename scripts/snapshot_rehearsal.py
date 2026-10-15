@@ -1796,6 +1796,12 @@ def fingerprints(database, tables):
     return values
 
 
+def pending_outcome_count(database):
+    """Read pending rows in the disposable copy without changing its state."""
+    return int(sqlite(database,
+        "SELECT COUNT(*) FROM recovery_energy_xp_outcome WHERE status = 'pending';").strip())
+
+
 def boot_environment(path):
     """Disposable credentials, and every outbound or background path disabled.
 
@@ -1805,7 +1811,8 @@ def boot_environment(path):
     waits its full, maximum interval before a first pass. With `--network
     none` nothing could leave the container regardless. The Energy timeout
     sweep and decay evaluator still run at boot, as they do in production;
-    the protected-table comparison would show any row they changed.
+    the future Energy-check sweep is disabled to keep the copy observational.
+    The protected-table comparison would show any row they changed.
 
     fly.toml's [env] comes first, so the image boots with the feature switches
     it will have on Fly: on 2 Oct 2026 a v6 scoring image refused to boot here
@@ -1818,6 +1825,8 @@ def boot_environment(path):
 
     with open(ROOT / "fly.toml", "rb") as handle:
         deployed = tomllib.load(handle).get("env", {})
+    # Preserve the deployed Workout XP policy, including the server default
+    # when fly.toml omits it; rehearsal must never silently choose another.
     values = {key: str(value) for key, value in deployed.items()}
     values |= {
         "HEVY_API_KEY": token(),
@@ -1834,7 +1843,7 @@ def boot_environment(path):
         # any activity past its deadline at boot and write protected rows.
         "ACTIVITY_SETTLEMENT_INTERVAL_SECONDS": "0",
         "FAILED_INGEST_RETRY_INTERVAL_SECONDS": "86400",
-        "WORKOUT_XP_FINALIZATION_POLICY": "immediateNeutral",
+        "ENERGY_CHECK_INTERVAL_SECONDS": "0",
         "PORT": "8080",
         "DATABASE_PATH": "/data/ironroad.sqlite",
         "WEBHOOK_ARCHIVE_DIR": "/data/webhook-archive",
@@ -2053,6 +2062,9 @@ def bootcheck(state, options):
     )
     environment = directory / "boot.env"
     record["environment_names"] = boot_environment(environment)
+    boot_values = dict(line.split("=", 1) for line in environment.read_text().splitlines())
+    record["workout_xp_finalization_policy"] = boot_values.get("WORKOUT_XP_FINALIZATION_POLICY", "energyEvidence")
+    record["pending_outcome_count"] = pending_outcome_count(data / DATABASE)
     tables = protected_tables(data / DATABASE)
     before = fingerprints(data / DATABASE, tables)
     record.update(protected_tables=tables, fingerprints_before=before)
@@ -2104,6 +2116,7 @@ def bootcheck(state, options):
         foreign = sqlite(data / DATABASE, "PRAGMA foreign_key_check;").strip()
         after_ledger = ledger(data / DATABASE)
         after = fingerprints(data / DATABASE, tables)
+        record["pending_outcome_count_after_boot"] = pending_outcome_count(data / DATABASE)
         changed = {
             table: [before[table], after[table]]
             for table in tables
@@ -2491,6 +2504,9 @@ def report(state, options):
         + f". {boot_line}. Receipt: {state.path}"
     )
     ready = passed and boot.get("status") == "passed" and current
+    print("Workout XP policy: " + str(boot.get("workout_xp_finalization_policy", "not yet measured")))
+    print("Pending workout outcomes: " + str(boot.get("pending_outcome_count", "not yet measured")) + " (before boot)")
+    print("Pending workout outcomes after boot: " + str(boot.get("pending_outcome_count_after_boot", "not yet measured")))
     print("Ready to deploy: " + ("yes, once `predeploy` passes" if ready else "no"))
     if ready:
         print(

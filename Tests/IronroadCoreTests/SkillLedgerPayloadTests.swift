@@ -5,6 +5,12 @@ import Testing
 
 @Suite("Skill ledger payload")
 struct SkillLedgerPayloadTests {
+    @Test func oldPageOmitsContinuationAndHistoryFields() throws {
+        let data = Data(#"{"skill":"chest","displayName":"Chest","activeEffects":[],"entries":[],"hasMore":false}"#.utf8)
+        let page = try JSONDecoder().decode(SkillLedgerPayload.self, from: data)
+        #expect(page.nextCursor == nil && page.entries.isEmpty)
+    }
+
     @Test("The shared ledger contract round-trips forward-compatible vocabulary")
     func roundTrip() throws {
         let expiry = Date(timeIntervalSince1970: 1_788_356_400)

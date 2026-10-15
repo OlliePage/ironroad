@@ -1,0 +1,51 @@
+# Approved armoury-v1 pictures not yet registered as game items
+# (ApprovedArmouryRegisterTests). One line per catalogue.csv row:
+# '<asset_id> <roadmap node that registers it>'; '#' starts a comment.
+# AD-032 approves the pictures; registering one means adding its item row to
+# content/ironroad-content.sqlite, so the line goes the moment its id is an
+# ItemCatalog item, or the test fails. The list may only shrink.
+
+abbey_cowl it-catalogue-drops-and-art
+abbey_handwraps it-catalogue-drops-and-art
+abbey_robe it-catalogue-drops-and-art
+abbey_robe_skirt it-catalogue-drops-and-art
+blackiron_cuirass it-catalogue-drops-and-art
+blackiron_gauntlets it-catalogue-drops-and-art
+blackiron_greaves it-catalogue-drops-and-art
+blackiron_helm it-catalogue-drops-and-art
+blackiron_sabatons it-catalogue-drops-and-art
+blued_steel_barbell it-catalogue-drops-and-art
+book_of_the_dead it-catalogue-drops-and-art
+cape_of_the_iron_bar it-catalogue-drops-and-art
+cape_of_the_long_road it-catalogue-drops-and-art
+cape_of_the_still_hour it-catalogue-drops-and-art
+chalk_block it-catalogue-drops-and-art
+creatine_salts it-catalogue-drops-and-art
+creatine_shake it-catalogue-drops-and-art
+fellrunners_breeches it-catalogue-drops-and-art
+fellrunners_cap it-catalogue-drops-and-art
+fellrunners_gloves it-catalogue-drops-and-art
+fellrunners_studs it-catalogue-drops-and-art
+fellrunners_vest it-catalogue-drops-and-art
+ironbound_headguard it-catalogue-drops-and-art
+knurled_gauntlets it-catalogue-drops-and-art
+leather_palm_guards it-catalogue-drops-and-art
+night_divers_goggles it-catalogue-drops-and-art
+quilted_knee_wraps it-catalogue-drops-and-art
+red_mist_draught it-catalogue-drops-and-art
+rope_sandals it-catalogue-drops-and-art
+still_hour_cowl it-catalogue-drops-and-art
+still_hour_handwraps it-catalogue-drops-and-art
+still_hour_robe it-catalogue-drops-and-art
+still_hour_skirt it-catalogue-drops-and-art
+still_hour_slippers it-catalogue-drops-and-art
+strongmans_harness it-catalogue-drops-and-art
+tidewalker_boots it-catalogue-drops-and-art
+tidewalker_breeches it-catalogue-drops-and-art
+tidewalker_coat it-catalogue-drops-and-art
+tidewalker_gloves it-catalogue-drops-and-art
+tidewalker_hood it-catalogue-drops-and-art
+tidewrack_greatsword it-catalogue-drops-and-art
+whey_lump it-catalogue-drops-and-art
+whey_shake it-catalogue-drops-and-art
+wooden_heeled_boots it-catalogue-drops-and-art
