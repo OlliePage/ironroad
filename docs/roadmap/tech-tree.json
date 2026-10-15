@@ -8856,16 +8856,17 @@
       "id": "ch-lift-art-batch-27",
       "area": "character",
       "title": "Lift art batch 27",
-      "status": "active",
+      "status": "paused",
       "size": "M",
       "summary": "Eight full-body conditioning lift candidates in approved recurring-man pixel style; review before integration",
-      "session": "codex/lift-art-batch-27 — Generate eight batch 27 exercise art candidates and review gallery; owner approval before integration",
       "depends": [
         "ch-exercise-pictures-routines",
         "ch-held-lift-source-preservation"
       ],
       "evidence": [],
-      "updated": "2026-10-15"
+      "updated": "2026-10-15",
+      "branch": "codex/lift-art-batch-27",
+      "pauseReason": "Original candidates remain QA HOLD under AD-036; anatomy grip contact and consolidated owner acceptance are unqualified. Exact source preservation is a separate child and never authorises runtime adoption."
     },
     {
       "id": "ch-lift-art-batch-26",
