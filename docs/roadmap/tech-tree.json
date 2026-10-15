@@ -11294,15 +11294,17 @@
       "id": "ch-traveller-neutral-material",
       "area": "character",
       "title": "Traveller v5 neutral material comparison candidate",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Reopen exact retained v5 safely and compare original neutral-skin and clay without geometry mutation",
-      "session": "codex/traveller-neutral-material-20261015 — Reopen exact retained v5 safely and compare original neutral-skin and clay without geometry mutation",
       "depends": [
         "ch-traveller-source-preflight"
       ],
-      "evidence": [],
-      "updated": "2026-10-15"
+      "evidence": [
+        "docs/operations/2026-10-15-traveller-neutral-material-study.md"
+      ],
+      "updated": "2026-10-15",
+      "branch": "codex/traveller-neutral-material-20261015"
     },
     {
       "id": "ch-held-lift-technical-review",
