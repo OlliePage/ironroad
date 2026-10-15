@@ -5,6 +5,7 @@ import SwiftUI
 /// it never predicts or starts an event.
 struct PhoneBonusWeekendBanner: View {
     let weekend: BonusWeekend
+    @Environment(\.scenePhase) private var scenePhase
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { timeline in
             if weekend.contains(timeline.date) {
@@ -12,13 +13,15 @@ struct PhoneBonusWeekendBanner: View {
                     GeometryReader { proxy in
                         Image("WorldClosedGate")
                             .resizable().scaledToFill()
-                            .frame(width: proxy.size.width, height: proxy.size.height)
+                            .frame(width: proxy.size.width, height: proxy.size.height, alignment: .bottom)
                             .clipped()
                         Color.black.opacity(0.66)
-                        LinearGradient(colors: [.clear, Color.white.opacity(0.12), .clear], startPoint: .leading, endPoint: .trailing)
-                            .frame(width: proxy.size.width * 0.35)
-                            .rotationEffect(.degrees(18))
-                            .offset(x: shineOffset(width: proxy.size.width, at: timeline.date))
+                        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: scenePhase != .active)) { frame in
+                            LinearGradient(colors: [.clear, Color.white.opacity(0.12), .clear], startPoint: .leading, endPoint: .trailing)
+                                .frame(width: proxy.size.width * 0.35)
+                                .rotationEffect(.degrees(18))
+                                .offset(x: shineOffset(width: proxy.size.width, at: frame.date))
+                        }
                     }
                     HStack(spacing: 14) {
                         VStack(alignment: .leading, spacing: 5) {
@@ -76,7 +79,7 @@ struct PhoneBonusWeekendReceiptLine: View {
         }
         .foregroundStyle(IronroadStyle.header)
         .padding(10)
-        .phoneLogSurface(colour: IronroadStyle.well, border: IronroadStyle.phoneBronze, seed: 3_398)
+        .stoneSurface(IronroadStyle.well, border: IronroadStyle.phoneBronze, cornerRadius: 4, seed: 3_398)
         .accessibilityIdentifier("phone.workout.bonus-weekend")
     }
 }

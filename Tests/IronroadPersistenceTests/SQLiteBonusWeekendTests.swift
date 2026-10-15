@@ -113,4 +113,32 @@ import IronroadServer
         #expect(count == 1)
     }
 
+    @Test func optOutAndPushOffNeverQueueABacklog() async throws {
+        for pushEnabled in [true, false] {
+            let database = try IronroadDatabase.inMemory()
+            let store = SQLiteBonusWeekendStore(database: database, pushEnabled: pushEnabled)
+            try await store.configure(enabled: true, at: Date(timeIntervalSince1970: 1_767_225_600), seed: 42)
+            let start = try await database.writer.read { db throws in
+                Date(timeIntervalSince1970: try #require(try Double.fetchOne(db, sql: "SELECT MIN(starts_at) FROM bonus_weekend_schedule WHERE year = 2026")))
+            }
+            _ = try await SQLiteDevicePushRegistrationStore(database: database).register(
+                installationID: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", platform: .ios, environment: .sandbox,
+                token: try PushToken(hexadecimal: "01020304"), expectedRevision: nil, appVersion: "0.1.0 (1)", at: start, for: .owner)
+            try await database.writer.write { db throws in
+                try db.execute(sql: "UPDATE notification_preference SET bonus_events = ? WHERE user_id = 'owner'", arguments: [!pushEnabled])
+            }
+            try await store.recordStart(at: start, for: .owner)
+            try await database.writer.write { db throws in
+                try db.execute(sql: "UPDATE notification_preference SET bonus_events = 1 WHERE user_id = 'owner'")
+            }
+            let restarted = SQLiteBonusWeekendStore(database: database, pushEnabled: true)
+            try await restarted.recordStart(at: start.addingTimeInterval(1), for: .owner)
+            let counts = try await database.writer.read { db throws in
+                (try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM bonus_weekend_notice"),
+                 try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM bonus_weekend_push_delivery"))
+            }
+            #expect(counts.0 == 1 && counts.1 == 0)
+        }
+    }
+
 }

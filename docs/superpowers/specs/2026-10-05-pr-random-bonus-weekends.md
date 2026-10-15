@@ -131,4 +131,4 @@ A once-per-account/window notice uses the existing Bonus events preference and d
 
 `IRONROAD_BONUS_WEEKENDS` defaults false and `fly.toml` explicitly sets false. No deployment, TestFlight upload or activation is part of this implementation. This supersedes the older checklist's TestFlight step. Per the repository's release-log rule, the activation PR adds the player-facing release note when the flag turns on.
 
-Focused verification: twelve tests across Core, persistence and server passed on the implementation branch. Full host and native/runtime qualification remain separate gates, recorded by the controlling task before merge.
+Focused verification: fourteen tests across Core, persistence and server passed. The final host gate passed 4,066 tests across 475 suites; the generic iOS Simulator phone/embedded-Watch build and art validator passed. Native runtime/captures and independent review remain separate gates, recorded by the controlling task before merge.

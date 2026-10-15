@@ -70,4 +70,23 @@ import Testing
         #expect(totals[.chest]!.granted == 100)
     }
 
+    @Test func muscleMemoryAlsoStacksBeforeEnergy() throws {
+        let date = Date(timeIntervalSince1970: 1_800_057_600)
+        let setup = DerivedAwardEntry(id: "peak", occurredAt: date.addingTimeInterval(-200 * 86400),
+            scoringVersion: 1, xpBySkill: [.prayer: Double(LevelCurve.xp(forLevel: 20))], source: "health")
+        func result(_ factor: Double) throws -> ProjectionState {
+            try Projection.replay(stream: [.derivedAward(setup), .derivedAward(.init(id: "return", occurredAt: date,
+                scoringVersion: 1, xpBySkill: [.prayer: 100], source: "health", energyMultiplier: 0.75,
+                trainingMultiplier: factor))], versions: ScoringVersion.registry, evaluateDecayThrough: date)
+        }
+        let normal = try result(1), bonus = try result(1.5)
+        let originalBonus = try #require(normal.muscleMemoryEvents.first { $0.workoutID == "return" })
+        let boostedBonus = try #require(bonus.muscleMemoryEvents.first { $0.workoutID == "return" })
+        #expect(originalBonus.xpBonus > 0)
+        #expect(abs(boostedBonus.xpBonus - originalBonus.xpBonus * 1.5) < 1e-8)
+        let earned = try #require(normal.xpEvents.first { $0.workoutID == "return" })
+        let boostedEarned = try #require(bonus.xpEvents.first { $0.workoutID == "return" })
+        #expect(abs(boostedEarned.xp - earned.xp * 1.5) < 1e-8)
+    }
+
 }
