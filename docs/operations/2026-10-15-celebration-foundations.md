@@ -164,3 +164,9 @@ repeated and no physical devices were used.
 Fresh-context independent source review approved `826c3b96`. All 21 tested-source hashes still match after the two final Watch methods passed. Normal main integration `beed3d4a` adds only the accepted sculpt archive, documentation and roadmap changes; executable, test and project source is unchanged. No repeat full/native suite is needed for these metadata-only changes.
 
 The completed child is `nt-celebration-foundations`. Parent `nt-celebrations` retains approved scene integration, character-dependent artwork, unruled image verdicts, full visual/physical delivery and game activation. App-wide Sound preference propagation is implemented; existing Watch system haptics are retained and no custom Watch audio player or physical end-to-end delivery is claimed.
+
+## Energy and immutable-evidence integration
+
+Normal Energy integration plus the merged historical-report branding fix was qualified at `e2fdc3518fe7cdc5e59265931fe30d7017f1c4fd`:159 affected host tests/20 suites and the combined arm64 native test build passed. All21 owned source hashes still match the independently reviewed and runtime-tested foundation. The first post-Energy attempt stopped at the newly preserved historical XML branding preflight before compilation; that failure is retained and resolved by PR #402, without rewriting the evidence.
+
+The latest main integration adds only held lift source preservation, receipts and roadmap state; no executable, test or project dependency changed. The original full4134/486 host and32 Phone+six distinct Watch execution results remain labelled by their qualified source; they were not repeated or relabelled as new runtime results. The integration guard stayed active and retained at least42.41GiB internal free. No simulator or physical device was used by this integration check.

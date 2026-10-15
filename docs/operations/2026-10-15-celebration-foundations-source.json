@@ -99,5 +99,21 @@
   "independent_review": {
     "status": "approved as reported by controller",
     "source_commit": "826c3b964dd82c9f5ec78c7f748fda2e5fabd03b"
+  },
+  "post_energy_integration": {
+    "qualified_head": "e2fdc3518fe7cdc5e59265931fe30d7017f1c4fd",
+    "affected_host_tests": 159,
+    "affected_host_suites": 20,
+    "generic_native_test_build": "passed",
+    "runtime_repeated": false,
+    "source_hashes_verified": 21,
+    "receipt": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-celebration-foundations/post-brand-integration-receipt.json",
+    "logs": [
+      "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-celebration-foundations/host-post-brand.log",
+      "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-celebration-foundations/native-post-brand.log"
+    ],
+    "minimum_internal_free_bytes": 45540020224,
+    "capacity_stop": false,
+    "later_metadata_only_integration": "98e09f4b77cd7045d3bf468238c2dae2bedd38df"
   }
 }
