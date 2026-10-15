@@ -10810,15 +10810,17 @@
       "id": "qa-audit-register-part-a",
       "area": "quality",
       "title": "Nine evidenced audit-register closures",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Nine evidenced audit-register closures",
-      "session": "claude/qa-audit-closeout — Completed independently reviewed slice; parent remains unfinished",
       "depends": [
         "sh-audit-punchcards"
       ],
-      "evidence": [],
-      "updated": "2026-10-15"
+      "evidence": [
+        "docs/product/2026-10-15-app-audit-reconciliation.md"
+      ],
+      "updated": "2026-10-15",
+      "branch": "claude/qa-audit-closeout"
     },
     {
       "id": "tf-coin-pouch-size",
