@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import prepare_testflight as tf
+import update_apps
 
 SHA = 'a' * 40
 
@@ -16,6 +17,9 @@ class PreparationTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.run = Path(self.temp.name)
+        self.cache = self.run / 'shared-package-cache'
+        patcher = patch.object(tf, 'PACKAGE_CACHE', self.cache)
+        patcher.start(); self.addCleanup(patcher.stop)
 
     def package(self):
         app = self.run / 'Ironroad.app'
@@ -86,13 +90,22 @@ class PreparationTests(unittest.TestCase):
         def execute(args, **kwargs):
             calls.append(list(map(str, args)))
             return SHA if 'rev-parse' in args else ''
-        def failed_tests(source, revision):
+        def failed_tests(source, revision, cancel):
             self.assertEqual(source, self.run / 'source')
             self.assertEqual(revision, SHA)
             raise tf.UpdateError('project test failed')
         with self.assertRaises(tf.UpdateError):
-            tf.prepare(self.run, '3000', execute, before_archive=failed_tests)
-        self.assertFalse(any('archive' in args for args in calls))
+            tf.prepare(self.run, '3000', execute, gate=failed_tests)
+        self.assertFalse(any('-exportArchive' in args for args in calls))
+        self.assertFalse((self.run / 'Ironroad.xcarchive').exists())
+
+    def test_archive_shares_one_persistent_package_cache_but_keeps_its_own_clones(self):
+        cmd = tf.archive_command(self.run, SHA, '3000')
+        self.assertEqual(Path(cmd[cmd.index('-packageCachePath') + 1]), self.cache)
+        self.assertNotIn('-disablePackageRepositoryCache', cmd)
+        # Concurrent builds sharing one clone directory deadlocked on 27 Sep 2026.
+        self.assertTrue(Path(cmd[cmd.index('-clonedSourcePackagesDirPath') + 1]).is_relative_to(self.run))
+        self.assertIn('-onlyUsePackageVersionsFromResolvedFile', cmd)
 
     def test_widget_identifier_has_one_component_below_phone(self):
         self.assertEqual(tf.BUNDLES['PlugIns/IronroadSkillsWidget.appex'],
@@ -182,6 +195,9 @@ class PreparationTests(unittest.TestCase):
         self.assertLess(calls.index(['audit', False]), export)
         self.assertGreater(calls.index(['audit', True]), export)
         self.assertFalse(any('upload' in str(c) or 'devicectl' in str(c) for c in calls))
+        self.assertFalse(any('tmutil' in c[0] for c in calls if isinstance(c[0], str)))
+        self.assertEqual(calls.count(['audit', False]), 1)
+        self.assertEqual(calls.count(['audit', True]), 1)
 
     def test_archive_audit_failure_stops_export_and_records_failure(self):
         calls = []
@@ -286,5 +302,107 @@ class PreparationTests(unittest.TestCase):
                  patch.object(tf.shutil, 'disk_usage', return_value=type('Space', (), {'free': free})()), \
                  patch.object(Path, 'is_mount', return_value=True), \
                  self.assertRaises(tf.UpdateError): tf.check_storage()
+
+class ConcurrentReleaseGateTests(unittest.TestCase):
+    """The release tests run beside the archive; nothing is exported unless they pass."""
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.run = Path(self.temp.name)
+        self.archive = self.run / 'Ironroad.xcarchive'
+        self.calls = []
+        self.cache = self.run / 'shared-package-cache'
+        patcher = patch.object(tf, 'PACKAGE_CACHE', self.cache)
+        patcher.start(); self.addCleanup(patcher.stop)
+
+    def inspect(self, app, revision, number, **kwargs):
+        self.calls.append(['audit', kwargs.get('distribution', False)])
+        return dict(revision=revision, buildNumber=number, version='0.1.0')
+
+    def executor(self, archive=None):
+        def execute(args, **kwargs):
+            words = list(map(str, args)); self.calls.append(words)
+            if 'rev-parse' in words: return SHA
+            if 'archive' in words:
+                if archive is not None: archive(kwargs)
+                self.archive.mkdir(exist_ok=True); (self.archive / 'binary').write_bytes(b'built')
+            if '-exportArchive' in words:
+                (self.run / 'export').mkdir(exist_ok=True); (self.run / 'export/Ironroad.ipa').write_bytes(b'ipa')
+            if words[0] == 'ditto':
+                (self.run / 'export-audit/Payload/Ironroad.app').mkdir(parents=True, exist_ok=True)
+            return ''
+        return execute
+
+    def test_tests_and_archive_overlap_after_one_shared_package_fetch(self):
+        import threading
+        barrier = threading.Barrier(2, timeout=5)
+        def gate(source, revision, cancel):
+            self.calls.append(['tests'])
+            barrier.wait()
+        execute = self.executor(archive=lambda kwargs: barrier.wait())
+        receipt = tf.prepare(self.run, '3000', execute, self.inspect, gate=gate)
+        self.assertEqual(receipt['phase'], 'prepared')
+        resolve = next(i for i, c in enumerate(self.calls) if c[:3] == ['swift', 'package', 'resolve'])
+        archive = next(i for i, c in enumerate(self.calls) if 'archive' in c)
+        tests = self.calls.index(['tests'])
+        self.assertLess(resolve, min(archive, tests))
+        words = self.calls[resolve]
+        self.assertEqual(Path(words[words.index('--cache-path') + 1]), self.cache)
+        self.assertIn('--force-resolved-versions', words)
+
+    def test_tests_that_fail_after_the_archive_finished_discard_it(self):
+        import threading
+        built = threading.Event()
+        def gate(source, revision, cancel):
+            built.wait(5)
+            raise tf.UpdateError('project test failed')
+        execute = self.executor(archive=lambda kwargs: None)
+        original = execute
+        def signalling(args, **kwargs):
+            result = original(args, **kwargs)
+            if 'archive' in list(map(str, args)): built.set()
+            return result
+        with self.assertRaisesRegex(tf.UpdateError, 'project test failed'):
+            tf.prepare(self.run, '3000', signalling, self.inspect, gate=gate)
+        self.assertFalse(self.archive.exists())
+        self.assertNotIn(['audit', False], self.calls)
+        self.assertFalse(any('-exportArchive' in c for c in self.calls))
+
+    def test_failing_tests_stop_an_archive_still_building(self):
+        import threading
+        seen = []
+        def building(kwargs):
+            seen.append(kwargs['cancel'].wait(5))
+            raise update_apps.Cancelled('archive stopped')
+        def gate(source, revision, cancel):
+            raise tf.UpdateError('project test failed')
+        with self.assertRaisesRegex(tf.UpdateError, 'project test failed'):
+            tf.prepare(self.run, '3000', self.executor(archive=building), self.inspect, gate=gate)
+        self.assertEqual(seen, [True])
+        self.assertFalse(self.archive.exists())
+
+    def test_a_failed_archive_stops_the_tests(self):
+        seen = []
+        def building(kwargs):
+            raise tf.UpdateError('archive failed')
+        def gate(source, revision, cancel):
+            seen.append(cancel.wait(5))
+            raise update_apps.Cancelled('tests stopped')
+        with self.assertRaisesRegex(tf.UpdateError, 'archive failed'):
+            tf.prepare(self.run, '3000', self.executor(archive=building), self.inspect, gate=gate)
+        self.assertEqual(seen, [True])
+        self.assertFalse(any('-exportArchive' in c for c in self.calls))
+
+
+class TimeMachineTests(unittest.TestCase):
+    def test_no_build_test_release_or_install_script_calls_time_machine(self):
+        # Owner rule, 12 Oct 2026: builds never touch Time Machine; the external SSD is not backed up.
+        root = Path(tf.__file__).resolve().parents[1]
+        offenders = [str(path.relative_to(root)) for folder in ('scripts', 'tools')
+                     for path in (root / folder).rglob('*')
+                     if path.is_file() and path.suffix in {'.py', '.sh'} and 'tests' not in path.parts
+                     and 'tmutil' in path.read_text(errors='replace')]
+        self.assertEqual(offenders, [])
+
 
 if __name__ == '__main__': unittest.main()

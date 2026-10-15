@@ -96,7 +96,7 @@ struct AttributionTests {
         #expect(abs(total - 1.66) < 1e-9, "Secondaries pay each, not shared")
     }
 
-    @Test("Shares sum when primary and secondary collapse onto the same skill")
+    @Test("Hevy's tags count a skill once, at its largest share, when several collapse onto it")
     func backRow() throws {
         // Lats primary with upper_back and traps secondary all become `back`.
         let result = attribute(primary: .lats, secondaries: [.upperBack, .traps])
@@ -104,7 +104,62 @@ struct AttributionTests {
         #expect(result.shares.count == 1)
         let back = try #require(result.shares.first)
         #expect(back.skill == .back)
-        #expect(abs(back.share - 1.66) < 1e-9, "1.0 + 0.33 + 0.33, not overwritten")
+        #expect(back.share == 1.0, "primary beats secondary; never 1.0 + 0.33 + 0.33")
+    }
+
+    @Test("Two secondaries that collapse onto one skill pay one supporting share")
+    func backSecondariesOnly() throws {
+        let result = attribute(primary: .quadriceps, secondaries: [.lowerBack, .upperBack])
+        #expect(result.shares.first { $0.skill == .back }?.share == 0.33)
+    }
+
+    @Test("The authored table decides when it has a row for the template")
+    func tableWins() {
+        // Deadlift (Barbell): Hevy tags hamstrings primary, but the table says
+        // back, glutes and hamstrings are all main and quads supporting.
+        let deadlift = HevyExerciseTemplate(
+            id: "C6272009", title: "Deadlift (Barbell)", primaryMuscleGroup: .hamstrings,
+            secondaryMuscleGroups: [.glutes, .lowerBack], isCustom: false)
+        let result = MuscleGroupAttribution.attribution(for: deadlift)
+        #expect(result.shares == [
+            .init(skill: .back, share: 1.0), .init(skill: .quads, share: 0.33),
+            .init(skill: .hamstrings, share: 1.0), .init(skill: .glutes, share: 1.0),
+        ])
+        #expect(result.unmapped.isEmpty)
+    }
+
+    @Test("Bench press: chest main, triceps and shoulders supporting")
+    func tableBench() {
+        let bench = HevyExerciseTemplate(
+            id: "79D0BB3A", title: "Bench Press (Barbell)", primaryMuscleGroup: .chest,
+            secondaryMuscleGroups: [.triceps, .shoulders], isCustom: false)
+        let result = MuscleGroupAttribution.attribution(for: bench)
+        #expect(result.shares == [
+            .init(skill: .chest, share: 1.0), .init(skill: .shoulders, share: 0.33), .init(skill: .triceps, share: 0.33),
+        ])
+    }
+
+    @Test("A table row with no skills scores nothing, whatever Hevy tags")
+    func tableScoresNothing() throws {
+        let document = ContentDocument(
+            attribution: [ExerciseAttributionRow(
+                templateID: "STRETCH1", title: "Hamstring Stretch", movementKey: "hamstring-stretch",
+                basis: "anatomy", confidence: "low")])
+        let table = ExerciseAttributionTable(document: document)
+        let stretch = HevyExerciseTemplate(
+            id: "STRETCH1", title: "Hamstring Stretch", primaryMuscleGroup: .hamstrings, isCustom: false)
+        let result = MuscleGroupAttribution.attribution(for: stretch, table: table)
+        #expect(result.isEmpty)
+        #expect(result.unmapped.isEmpty)
+    }
+
+    @Test("A template missing from the table falls back to Hevy's tags")
+    func fallsBackWithoutRow() {
+        let unknown = HevyExerciseTemplate(
+            id: "NOTINTABLE", title: "New Exercise", primaryMuscleGroup: .chest, secondaryMuscleGroups: [.triceps],
+            isCustom: false)
+        let result = MuscleGroupAttribution.attribution(for: unknown)
+        #expect(result.shares == [.init(skill: .chest, share: 1.0), .init(skill: .triceps, share: 0.33)])
     }
 
     @Test("An unmapped primary does not void its mapped secondaries")

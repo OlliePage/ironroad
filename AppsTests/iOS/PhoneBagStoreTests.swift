@@ -3,7 +3,10 @@ import IronroadCore
 import Testing
 @testable import Ironroad
 
+// A regression in the store's guards leaves a gated fake call waiting for ever;
+// the limit makes that a failure, because the release's test run is the only gate.
 @MainActor
+@Suite(.timeLimit(.minutes(1)))
 struct PhoneBagStoreTests {
     @Test func canonicalRewardsRestoreOfflineAndDisappearImmediatelyOnAccountChange() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -53,5 +56,299 @@ struct PhoneBagStoreTests {
         gate.fails = true
         await store.refresh()
         #expect(store.lastSuccessfulReadStartedAt == recorded)
+    }
+
+    /// Lets a test decide when a fake server call returns, so it can change
+    /// the world while the call is in flight.
+    private actor Gate {
+        private var continuation: CheckedContinuation<Void, Never>?
+        private var opened = false
+        private(set) var entered = false
+
+        func pass() async {
+            entered = true
+            if opened { return }
+            await withCheckedContinuation { continuation = $0 }
+        }
+
+        func open() {
+            opened = true
+            continuation?.resume()
+            continuation = nil
+        }
+    }
+
+    private final class Calls: @unchecked Sendable { var count = 0 }
+
+    nonisolated private static let boots = ItemStack(itemID: "wayfarer_boots", quantity: 1)
+
+    private func wearingStore(
+        readKey: String = "account-a", writeKey: String = "write-a",
+        fetchBag: @escaping PhoneBagStore.FetchBag = { _, _ in
+            BagPayload(stacks: [PhoneBagStoreTests.boots], worn: [], coins: 0)
+        },
+        wearItem: @escaping PhoneBagStore.WearItem
+    ) -> (PhoneBagStore, ConnectionSettings, ReadSnapshotCache<BagPayload>, URL) {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let settings = ConnectionSettings.preview()
+        settings.serverURLString = "https://bag.example.test"
+        settings.readKey = readKey
+        settings.appWriteKey = writeKey
+        let cache = ReadSnapshotCache<BagPayload>(kind: "bag-wear-test", rootURL: root) {
+            _ = try BagInventoryProjection.rows($0)
+        }
+        let store = PhoneBagStore(settings: settings, cache: cache, fetchBag: fetchBag, wearItem: wearItem)
+        return (store, settings, cache, root)
+    }
+
+    nonisolated private static func bag(wearing itemID: ItemID?, in slot: WornSlot) -> BagPayload {
+        BagPayload(stacks: [boots],
+                   worn: itemID.map { [WornItemPayload(slot: slot.rawValue, itemID: $0.rawValue)] } ?? [],
+                   coins: 0)
+    }
+
+    private func settle(_ gate: Gate) async {
+        for _ in 0..<10_000 {
+            if await gate.entered { return }
+            await Task.yield()
+        }
+        Issue.record("fake server never called")
+    }
+
+    @Test func wearingAndTakingOffLandTheServersBagAndSaveIt() async throws {
+        let (store, settings, cache, root) = wearingStore(wearItem: { _, readKey, writeKey, itemID, slot in
+            guard readKey == "account-a", writeKey == "write-a" else { throw SkillsAPIError.unauthorised }
+            return Self.bag(wearing: itemID, in: slot)
+        })
+        defer { try? FileManager.default.removeItem(at: root) }
+        await store.refresh()
+        #expect(store.items == [Self.boots] && store.worn.isEmpty)
+
+        let wore = await store.wear("wayfarer_boots", in: .feet)
+        #expect(wore && store.wearErrorMessage == nil && !store.isUpdating)
+        #expect(store.worn == [.feet: "wayfarer_boots"])
+        // The one copy is on the traveller now, not in the bag grid.
+        #expect(store.items.isEmpty)
+        let scope = RecoveryEnergyScopeIdentity.make(baseURL: settings.cacheBaseURL, readKey: settings.readKey)
+        #expect(try cache.load(scope: scope)?.value.worn.count == 1)
+
+        let removed = await store.wear(nil, in: .feet)
+        #expect(removed && store.worn.isEmpty && store.items == [Self.boots])
+        #expect(try cache.load(scope: scope)?.value.worn.isEmpty == true)
+    }
+
+    @Test func aRefusalShowsTheServersSentenceAndKeepsTheOldBag() async throws {
+        let (store, _, _, root) = wearingStore(wearItem: { _, _, _, _, _ in
+            throw WearRefusal(code: "requirement_not_met", message: "Needs Endurance 25.")
+        })
+        defer { try? FileManager.default.removeItem(at: root) }
+        await store.refresh()
+        let before = store.snapshot
+
+        let wore = await store.wear("wayfarer_boots", in: .feet)
+        #expect(!wore && !store.isUpdating)
+        #expect(store.wearErrorMessage == "Needs Endurance 25.")
+        #expect(store.snapshot == before && store.items == [Self.boots] && store.worn.isEmpty)
+    }
+
+    @Test func anOldRefusalIsClearedWhenTheNextWearStarts() async throws {
+        let gate = Gate()
+        let calls = Calls()
+        let (store, _, _, root) = wearingStore(wearItem: { _, _, _, itemID, slot in
+            calls.count += 1
+            if calls.count == 1 { throw WearRefusal(code: "requirement_not_met", message: "Needs Endurance 25.") }
+            await gate.pass()
+            return Self.bag(wearing: itemID, in: slot)
+        })
+        defer { try? FileManager.default.removeItem(at: root) }
+        await store.refresh()
+        _ = await store.wear("wayfarer_boots", in: .feet)
+        #expect(store.wearErrorMessage == "Needs Endurance 25.")
+
+        let second = Task { await store.wear("wayfarer_boots", in: .feet) }
+        await settle(gate)
+        #expect(store.isUpdating && store.wearErrorMessage == nil)
+        await gate.open()
+        #expect(await second.value)
+    }
+
+    @Test func aReadWaitsOutAWearInFlightUntilTheConnectionChanges() async throws {
+        let gate = Gate()
+        let fetches = Calls()
+        let (store, settings, _, root) = wearingStore(
+            fetchBag: { _, _ in
+                fetches.count += 1
+                return BagPayload(stacks: [PhoneBagStoreTests.boots], worn: [], coins: 0)
+            },
+            wearItem: { _, _, _, itemID, slot in
+                await gate.pass()
+                return Self.bag(wearing: itemID, in: slot)
+            })
+        defer { try? FileManager.default.removeItem(at: root) }
+        await store.refresh()
+        #expect(fetches.count == 1)
+
+        let wear = Task { await store.wear("wayfarer_boots", in: .feet) }
+        await settle(gate)
+        await store.refresh()
+        #expect(fetches.count == 1 && store.isUpdating)
+
+        settings.readKey = "account-b"
+        await store.refresh()
+        #expect(fetches.count == 2)
+        await gate.open()
+        #expect(await wear.value == false)
+    }
+
+    @Test func anyOtherFailureGetsOnePlainSentence() async throws {
+        let (store, _, _, root) = wearingStore(wearItem: { _, _, _, _, _ in throw SkillsAPIError.transport })
+        defer { try? FileManager.default.removeItem(at: root) }
+        await store.refresh()
+        let wore = await store.wear("wayfarer_boots", in: .feet)
+        #expect(!wore && store.wearErrorMessage == "Couldn't change your kit. Try again.")
+    }
+
+    @Test func aSuccessfulWearReportsNothingAndReadsNothingMore() async throws {
+        let reads = Calls()
+        let (store, _, _, root) = wearingStore(
+            fetchBag: { _, _ in reads.count += 1; return Self.bag(wearing: nil, in: .feet) },
+            wearItem: { _, _, _, itemID, slot in Self.bag(wearing: itemID, in: slot) })
+        defer { try? FileManager.default.removeItem(at: root) }
+        await store.refresh()
+        let notice = await store.wearAndCatchUp("wayfarer_boots", in: .feet)
+        #expect(notice == nil && reads.count == 1 && store.worn == [.feet: "wayfarer_boots"])
+    }
+
+    /// `wear` can return at an early guard (here, a cancelled task) before it clears the
+    /// last refusal, so the catch-up must clear it itself or the old sentence is shown again.
+    @Test func anEarlyGuardFailureDoesNotReplayAnOldRefusal() async throws {
+        let (store, _, _, root) = wearingStore(wearItem: { _, _, _, _, _ in
+            throw WearRefusal(code: "requirement_not_met", message: "Needs Endurance 25.")
+        })
+        defer { try? FileManager.default.removeItem(at: root) }
+        await store.refresh()
+        let first = await store.wearAndCatchUp("wayfarer_boots", in: .feet)
+        #expect(first == "Needs Endurance 25.")
+
+        let second = Task { () -> String? in
+            while !Task.isCancelled { await Task.yield() }
+            return await store.wearAndCatchUp("wayfarer_boots", in: .feet)
+        }
+        second.cancel()
+        #expect(await second.value == nil)
+    }
+
+    @Test func aRefusalReportsTheServersSentenceWithoutAnotherRead() async throws {
+        let reads = Calls()
+        let (store, _, _, root) = wearingStore(
+            fetchBag: { _, _ in reads.count += 1; return Self.bag(wearing: nil, in: .feet) },
+            wearItem: { _, _, _, _, _ in
+                throw WearRefusal(code: "requirement_not_met", message: "Needs Endurance 25.")
+            })
+        defer { try? FileManager.default.removeItem(at: root) }
+        await store.refresh()
+        let notice = await store.wearAndCatchUp("wayfarer_boots", in: .feet)
+        #expect(notice == "Needs Endurance 25." && reads.count == 1)
+    }
+
+    /// The server may have applied a wear whose answer never arrived, so the
+    /// bag is read again rather than left showing the old kit.
+    @Test func aFailureThatIsNotARefusalReadsTheBagAgain() async throws {
+        let reads = Calls()
+        let (store, _, _, root) = wearingStore(
+            fetchBag: { _, _ in
+                reads.count += 1
+                return reads.count == 1 ? Self.bag(wearing: nil, in: .feet) : Self.bag(wearing: "wayfarer_boots", in: .feet)
+            },
+            wearItem: { _, _, _, _, _ in throw SkillsAPIError.transport })
+        defer { try? FileManager.default.removeItem(at: root) }
+        await store.refresh()
+        #expect(store.worn.isEmpty)
+        let notice = await store.wearAndCatchUp("wayfarer_boots", in: .feet)
+        #expect(notice == "Couldn't change your kit. Try again.")
+        #expect(reads.count == 2 && store.worn == [.feet: "wayfarer_boots"])
+    }
+
+    @Test func wearingWithoutTheWriteKeyRefusesWithoutAskingTheServer() async throws {
+        let calls = Calls()
+        let (store, _, _, root) = wearingStore(writeKey: "", wearItem: { _, _, _, _, _ in
+            calls.count += 1
+            return .empty
+        })
+        defer { try? FileManager.default.removeItem(at: root) }
+        await store.refresh()
+        let wore = await store.wear("wayfarer_boots", in: .feet)
+        #expect(!wore && calls.count == 0)
+        #expect(store.wearErrorMessage == SkillsAPIError.writeNotConfigured.errorDescription)
+    }
+
+    @Test func aWearAnsweredAfterTheAccountChangedIsDiscarded() async throws {
+        let gate = Gate()
+        let (store, settings, cache, root) = wearingStore(wearItem: { _, _, _, itemID, slot in
+            await gate.pass()
+            return Self.bag(wearing: itemID, in: slot)
+        })
+        defer { try? FileManager.default.removeItem(at: root) }
+        await store.refresh()
+        let first = RecoveryEnergyScopeIdentity.make(baseURL: settings.cacheBaseURL, readKey: settings.readKey)
+        let savedBefore = try cache.load(scope: first)?.value
+
+        let wear = Task { await store.wear("wayfarer_boots", in: .feet) }
+        await settle(gate)
+        settings.readKey = "account-b"
+        await gate.open()
+        let wore = await wear.value
+
+        #expect(!wore)
+        #expect(store.snapshot == nil && store.worn.isEmpty && store.items.isEmpty)
+        #expect(store.wearErrorMessage == nil && !store.isUpdating)
+        #expect(try cache.load(scope: first)?.value == savedBefore)
+        let second = RecoveryEnergyScopeIdentity.make(baseURL: settings.cacheBaseURL, readKey: settings.readKey)
+        #expect(try cache.load(scope: second) == nil)
+    }
+
+    @Test func aReadStartedBeforeAWearCannotUndoIt() async throws {
+        let readGate = Gate()
+        let calls = Calls()
+        let (store, _, _, root) = wearingStore(
+            fetchBag: { _, _ in
+                // The first read (priming the store) answers at once; the second is held
+                // and answers with the bag as it was before the wear.
+                calls.count += 1
+                if calls.count == 2 { await readGate.pass() }
+                return BagPayload(stacks: [Self.boots], worn: [], coins: 0)
+            },
+            wearItem: { _, _, _, itemID, slot in Self.bag(wearing: itemID, in: slot) })
+        defer { try? FileManager.default.removeItem(at: root) }
+        await store.refresh()
+
+        let staleRead = Task { await store.refresh() }
+        await settle(readGate)
+        let wore = await store.wear("wayfarer_boots", in: .feet)
+        #expect(wore && store.worn == [.feet: "wayfarer_boots"])
+        await readGate.open()
+        await staleRead.value
+
+        #expect(store.worn == [.feet: "wayfarer_boots"] && store.items.isEmpty)
+        #expect(!store.isLoading)
+    }
+
+    @Test func aCancelledWearDiscardsTheServersAnswer() async throws {
+        let gate = Gate()
+        let (store, _, _, root) = wearingStore(wearItem: { _, _, _, itemID, slot in
+            await gate.pass()
+            return Self.bag(wearing: itemID, in: slot)
+        })
+        defer { try? FileManager.default.removeItem(at: root) }
+        await store.refresh()
+        let before = store.snapshot
+
+        let wear = Task { await store.wear("wayfarer_boots", in: .feet) }
+        await settle(gate)
+        wear.cancel()
+        await gate.open()
+        let wore = await wear.value
+
+        #expect(!wore && store.snapshot == before && store.worn.isEmpty && !store.isUpdating)
     }
 }

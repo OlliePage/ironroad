@@ -420,7 +420,8 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
     /// is over `workout_set_xp`, an immutable append-only trace, joined
     /// live to whatever the workout's outcome currently is.
     func readAwards(_ db: Database, for user: UserID) throws -> [Journey.Award] {
-        try Row.fetchAll(
+        let frozen = try readHistoricalEnergySources(in: db, for: user)
+        return try Row.fetchAll(
             db,
             sql: """
                 WITH bases AS (
@@ -461,9 +462,13 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
                 || status == RecoveryEnergyXPStatus.neutralUnavailable.rawValue
             else { return nil }
             let workoutID: String = row["workout_id"]
-            let baseXP: Double = row["base_xp"]
-            let numerator: Int? = row["multiplier_numerator"]
-            let denominator: Int? = row["multiplier_denominator"]
+            let original = frozen.first { $0.kind == "award" && $0.id == workoutID }?.display
+            if let original, original.journeyBaseXP == nil || original.journeyMultiplierNumerator == nil || original.journeyMultiplierDenominator == nil {
+                return nil
+            }
+            let baseXP: Double = original?.journeyBaseXP ?? row["base_xp"]
+            let numerator: Int? = original?.journeyMultiplierNumerator ?? row["multiplier_numerator"]
+            let denominator: Int? = original?.journeyMultiplierDenominator ?? row["multiplier_denominator"]
             let multiplier: Double
             if let numerator, let denominator, denominator != 0 {
                 multiplier = Double(numerator) / Double(denominator)

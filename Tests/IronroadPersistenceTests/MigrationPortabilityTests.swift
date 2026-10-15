@@ -5,48 +5,80 @@ import Testing
 
 /// Guards the one migration defect this project has shipped twice.
 ///
-/// `ALTER TABLE … ADD COLUMN … CHECK (…)` referencing the column being added
-/// is accepted by the SQLite that ships with macOS and rejected with a bare
-/// `SQL logic error` by the older SQLite in the Ubuntu jammy container the
-/// server deploys onto. v7 shipped it on 2026-09-03 and crash-looped. v10
-/// shipped it again the same day, three migrations later, and crash-looped
-/// again — the machine rebooted every eight seconds and every route returned
-/// no connection.
+/// `ALTER TABLE … ADD COLUMN … CHECK (…)` is accepted by the SQLite that
+/// ships with macOS and rejected with a bare `SQL logic error` by the SQLite
+/// 3.37.2 in the Ubuntu jammy image the server deploys onto. That version
+/// checks the new column with `pragma_quick_check("<table>","<schema>")`, and
+/// GRDB disables the double-quoted string literals those names rely on (see
+/// `EnergyRulesV3Migration.swift`). v7 shipped it on 2026-09-03 and
+/// crash-looped. v10 shipped it again the same day, three migrations later,
+/// and crash-looped again — the machine rebooted every eight seconds and
+/// every route returned no connection. The first v76 reintroduced it on
+/// 2026-10-14 from a file this test did not yet read, and the release
+/// rehearsal's boot caught it.
 ///
-/// No runtime test can catch this. The suite opens whatever SQLite the host
-/// provides, and on a developer's Mac that SQLite accepts the statement: 795
-/// tests passed against both broken migrations. The defect is only visible in
-/// the source, so this reads the source.
+/// The macOS suite cannot catch this at run time: it opens whatever SQLite
+/// the host provides, and that SQLite accepts the statement.
+/// `scripts/linux-migration-gate.sh` runs the migrations on the server's
+/// SQLite; this reads the source, so the Mac suite refuses it too.
 ///
 /// A comment on v7 did not stop v10. This is the version that does.
 @Suite("Migration portability")
 struct MigrationPortabilityTests {
 
-    /// `Database.swift`, located relative to this file so the test does not
-    /// depend on the working directory or on a bundled resource.
-    static var databaseSource: String {
+    /// The persistence target's directory, located relative to this file so
+    /// the test does not depend on the working directory or on a bundled
+    /// resource.
+    static var persistenceDirectory: URL {
+        URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()   // IronroadPersistenceTests
+            .deletingLastPathComponent()   // Tests
+            .deletingLastPathComponent()   // repository root
+            .appendingPathComponent("Sources/IronroadPersistence")
+    }
+
+    /// Every Swift file in the persistence target. Migrations no longer all
+    /// live in `Database.swift`: v73 and v76 have files of their own, and
+    /// reading only `Database.swift` is what let v76 through.
+    static var persistenceSources: [(name: String, text: String)] {
         get throws {
-            let url = URL(fileURLWithPath: #filePath)
-                .deletingLastPathComponent()   // IronroadPersistenceTests
-                .deletingLastPathComponent()   // Tests
-                .deletingLastPathComponent()   // repository root
-                .appendingPathComponent("Sources/IronroadPersistence/Database.swift")
-            return try String(contentsOf: url, encoding: .utf8)
+            try FileManager.default.contentsOfDirectory(atPath: persistenceDirectory.path)
+                .filter { $0.hasSuffix(".swift") }
+                .sorted()
+                .map { name in
+                    (name, try String(contentsOf: persistenceDirectory.appendingPathComponent(name), encoding: .utf8))
+                }
         }
     }
 
-    @Test("The migration source is where this test expects it")
+    @Test("The migration sources are where this test expects them")
     func sourceIsReadable() throws {
         // Without this, a moved file would turn the guard below into a test
         // that silently passes over an empty string.
-        let source = try Self.databaseSource
-        #expect(source.contains("registerMigration"))
+        let sources = try Self.persistenceSources
+        #expect(sources.contains { $0.name == "Database.swift" && $0.text.contains("registerMigration") })
+        #expect(sources.contains { $0.name == "EnergyRulesV3Migration.swift" })
     }
 
     @Test("No ALTER TABLE ADD COLUMN carries a CHECK constraint")
     func noAddColumnCheck() throws {
-        let source = try Self.databaseSource
+        var offences: [String] = []
+        for (name, source) in try Self.persistenceSources {
+            offences += Self.addColumnCheckOffences(in: source).map { "\(name) \($0)" }
+        }
 
+        #expect(
+            offences.isEmpty,
+            """
+            ALTER TABLE ADD COLUMN with a CHECK is rejected by the SQLite in \
+            the deployment container and will crash-loop the server on boot. \
+            Put the constraint in a CREATE TABLE, or enforce it in Swift. \
+            Offending: \(offences.joined(separator: "; "))
+            """
+        )
+    }
+
+    static func addColumnCheckOffences(in source: String) -> [String] {
         // Scan only inside SQL literals. The first version of this test read
         // the whole file and flagged the prose comments that explain the
         // hazard — comments say "ADD COLUMN with a CHECK" precisely because
@@ -75,15 +107,6 @@ struct MigrationPortabilityTests {
             }
             search = close.upperBound
         }
-
-        #expect(
-            offences.isEmpty,
-            """
-            ALTER TABLE ADD COLUMN with a CHECK is rejected by the SQLite in \
-            the deployment container and will crash-loop the server on boot. \
-            Put the constraint in a CREATE TABLE, or enforce it in Swift. \
-            Offending: \(offences.joined(separator: "; "))
-            """
-        )
+        return offences
     }
 }

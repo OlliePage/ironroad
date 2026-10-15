@@ -51,7 +51,7 @@ private func score(_ database: IronroadDatabase, id: String, template: String, w
         scoreStore: SQLiteWorkoutScoreStore(
             database: database, bodyMassResolver: { _, _, _ in 80 }, workoutXPFinalizationPolicy: .immediateNeutral,
             now: { date }, user: .owner, pilotDropRoll: { 0.999 }),
-        configuration: BodyweightConfiguration(bodyMassKilograms: 80), dropRoll: { 0.999 }
+        configuration: BodyweightConfiguration(bodyMassKilograms: 80), dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }
     ).process(workoutID: id)
 }
 

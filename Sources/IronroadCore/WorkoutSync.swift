@@ -32,6 +32,18 @@ public struct WorkoutSyncPayload: Codable, Sendable, Equatable {
     public let failedCount: Int
     public let scanPending: Bool
     public let failureCode: FailureCode?
+    /// Raw so future policies never prevent older clients decoding sync status.
+    public private(set) var workoutXPFinalizationPolicy: String?
+
+    public var liveWorkoutXPFinalizationPolicy: WorkoutXPFinalizationPolicy? {
+        workoutXPFinalizationPolicy.flatMap(WorkoutXPFinalizationPolicy.init(rawValue:))
+    }
+
+    public func withLivePolicy(_ policy: WorkoutXPFinalizationPolicy) -> Self {
+        var payload = self
+        payload.workoutXPFinalizationPolicy = policy.rawValue
+        return payload
+    }
 
     public init(
         configured: Bool,
@@ -45,7 +57,8 @@ public struct WorkoutSyncPayload: Codable, Sendable, Equatable {
         processingCount: Int = 0,
         failedCount: Int = 0,
         scanPending: Bool = false,
-        failureCode: FailureCode? = nil
+        failureCode: FailureCode? = nil,
+        workoutXPFinalizationPolicy: String? = nil
     ) {
         self.schemaVersion = Self.currentSchemaVersion
         self.configured = configured
@@ -60,5 +73,6 @@ public struct WorkoutSyncPayload: Codable, Sendable, Equatable {
         self.failedCount = failedCount
         self.scanPending = scanPending
         self.failureCode = failureCode
+        self.workoutXPFinalizationPolicy = workoutXPFinalizationPolicy
     }
 }
