@@ -485,9 +485,9 @@
       "id": "pr-bonus-events",
       "area": "progression",
       "title": "Bonus XP events",
-      "status": "designed",
+      "status": "active",
       "size": "M",
-      "summary": "Bonus weekends at 1.5× (never above 2×), roughly monthly, announced Friday. Every session multiplier (Fresh legs, comeback, muscle memory, weekend, gear) multiplies, uncapped. Decisions 1 and 2.",
+      "summary": "Six shared surprise bonus weekends per year, at least four weeks apart, with one start notification and 1.5 times workout/cardio training XP; lamps excluded, no advance announcement, replay stamped.",
       "depends": [
         "pr-skills"
       ],
@@ -496,7 +496,8 @@
         "https://github.com/OlliePage/ironroad/pull/330 (brief only; no code yet)",
         "ironroad-app-spec.md#bonus-xp-events"
       ],
-      "updated": "2026-10-14"
+      "updated": "2026-10-15",
+      "session": "claude/pr-random-bonus-weekends — Implement approved global surprise weekends, stamped scoring and receipt evidence; production activation remains off"
     },
     {
       "id": "pr-derived-awards",
@@ -10063,7 +10064,7 @@
       "id": "nt-registration-retry-ui",
       "area": "outcomes",
       "title": "Reachable bounded notification registration Retry",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Reachable bounded notification registration Retry",
       "depends": [
@@ -10071,10 +10072,10 @@
       ],
       "evidence": [
         "docs/operations/2026-10-15-push-registration-retry-ui.md",
+        "https://github.com/OlliePage/ironroad/commit/6aa933e708e5be4bbfaf6a5a427f10ce519e40d1",
         "teardown 2026-10-15: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
-      "updated": "2026-10-15",
-      "branch": "claude/push-registration-recovery"
+      "updated": "2026-10-15"
     },
     {
       "id": "pl-testflight-workout-push",
