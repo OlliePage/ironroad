@@ -1,0 +1,15 @@
+Create ONE corrected pixel-art exercise sprite: BARBELL CLEAN, deep receiving front-squat catch. This is a precise pose correction of input 1, not an anatomy/style brainstorm.
+
+INPUT ROLES
+1. Original held Clean candidate: edit target for the recurring man, palette, complete equipment and deep squat. Its low-elbow, overhand rack is WRONG and must be replaced completely.
+2. Labelled side-view geometry diagram: approved SUPPORT AND JOINT CHAIN reference only. Follow the bar resting on the anterior shoulder shelf, high forward elbows, forearms folding BACK towards the bar, extended wrists and open fingertips UNDER the shaft. Do not copy labels, diagram colours, schematic limb proportions or torso shape.
+3. Bench sprite: CHARACTER AND PIXEL RENDERING ONLY. Do not copy its bench, lying pose, arms or highlights.
+
+REQUIRED RESULT
+One recognisably human athletic man with short brown hair, warm tan skin, bare torso, charcoal shorts and black trainers with white soles. True chunky square pixels, dark-brown outline, restrained 3–4 tone shading, iron-grey bar and plates. Square canvas, solid pure black background, generous margins, entire body and both barbell ends in frame. No lettering, labels, arrows, duplicate limbs, trails, floor, shadow, scenery or extra equipment.
+
+Use a SIDE-BIASED THREE-QUARTER view facing RIGHT so the forward elbow projection is unmistakable. Man is in the bottom of a front squat: hips below knees, both feet planted, torso upright enough to support the bar. A loaded barbell lies across the TOP FRONT OF BOTH SHOULDERS, at the base of the neck, in direct visible contact with the shoulder shelf. The torso/shoulders bear the weight. It must not float out in front supported by the hands.
+
+Completely rebuild BOTH arms, each from its own shoulder. Upper arms project FORWARD almost horizontally, with elbows high and pointing ahead of the chest rather than down beside the ribs. Each forearm folds back from its elbow to its wrist beside the shoulder; palms are turned upward with the bar rolled back to lightly hooked fingertips beneath it. Show a readable near-side shoulder–elbow–wrist chain matching input 2. The far arm must have a plausible shoulder origin even if partly occluded. Hands outside shoulder width, plates outside hands. No forearms hanging vertically down from the shaft, no fists sitting on top of bar, no bar through neck or chest. Do not replace the rack with a press/curl grip.
+
+Highlight ONLY quadriceps, small visible gluteus maximus area and upper trapezius in saturated red. Chest, shoulders/deltoids, arms, wrists and lower legs stay natural tan. Shorts remain charcoal except small local glute overlay. Preserve the exact deep-Clean phase, not Hang Clean quarter squat.

@@ -1,0 +1,12 @@
+Generate ONE new pixel-art pose study for a BARBELL CLEAN at its DEEP SQUAT CATCH, not an edit of a prior Clean sprite.
+
+Reference 1 supplies ONLY the recurring man and chunky pixel rendering: short brown hair, tan skin, bare torso, charcoal shorts, black trainers with white soles, brown outline, three-to-four-tone shading, iron-grey equipment. Ignore its bench, lying pose, arm geometry and red highlights.
+Reference 2 is the reviewed joint/load geometry. Use that front-rack chain as the ACTUAL pose: shaft in direct contact with the top-front shoulder shelf, elbow projecting forward, forearm folding back, extended wrist, fingertips beneath bar. Ignore every label, diagram colour and schematic torso or limb proportion.
+
+Show the man in a STRICT RIGHT-FACING SIDE VIEW so the rack can be inspected without frontal foreshortening. Full body in a deep front squat: hips lower than knees, planted feet, knees tracking forwards, torso upright. Barbell across the tops of the front shoulders at base of neck. The weight must visibly sit on the shoulder shelf, NOT float ahead held by fists.
+
+Near arm: shoulder at upper torso; upper arm extends FORWARD toward the right almost horizontally to a high elbow well in front of the chest. Then forearm folds BACK toward the left to a wrist beside the shoulder and bar. The hand bends back at wrist; relaxed fingertips hook UNDER the bar. This is a folded-back triangular arm, never a hanging vertical forearm. The far arm belongs to its own shoulder and may be naturally occluded, never attached to the chest or waist. Show anatomically plausible arm lengths, two arms/two legs total. The horizontal bar runs across shoulder width INTO THE IMAGE DEPTH in this side view, with realistically foreshortened shaft and iron-grey plates, not forced broadside through the body. Keep head/neck clear.
+
+Chunky square pixel art, square black canvas, complete man and necessary barbell inside generous margins. No labels, arrows, diagrams, trails, floor line, cast shadow, scenery, extra people, bench or rack.
+
+Red highlights ONLY quadriceps, local glute region and upper trapezius. Chest, deltoids, biceps, triceps, hands and lower legs remain tan. Shorts stay charcoal except small local glute overlay. The pose geometry is the priority; do not substitute a press, curl, low-elbow front rack or quarter squat.

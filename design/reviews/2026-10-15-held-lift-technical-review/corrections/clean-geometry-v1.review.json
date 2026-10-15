@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "status": "REJECTED: FRONT-RACK SUPPORT FAILURE",
+  "created_utc": "2026-10-15T21:11:34.029507+00:00",
+  "tool": "built-in image_gen.imagegen",
+  "model_version": "not exposed",
+  "image": "clean-geometry-v1.rejected.png",
+  "sha256": "4a4d7ec26d0bd084cb395e1fcf6af9cb223a6a035540dc31f24d56999d287848",
+  "bytes": 879814,
+  "prompt": "clean-geometry-v1.prompt.txt",
+  "prompt_sha256": "e42634c762dcaa4d46bfb34afdece61ea6daf19a915a4a8bb1c42110026d05eb",
+  "inputs": [
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-held-lift-technical-review/design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr218/clean.png",
+      "sha256": "dcff365ffc10fa8dd76e3935dcfcdcf262d28cd910c58e3148c5e08eed307176",
+      "role": "edit target; low rack explicitly rejected"
+    },
+    {
+      "path": "../clean-front-rack-geometry.reference.png",
+      "sha256": "2090c1a118005364bc09856891560da909149d3d760861eeae2c87b4504af329",
+      "role": "approved code-native support geometry only",
+      "original_input_path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-held-lift-technical-review/geometry-preview.png"
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-held-lift-technical-review/design/concepts/records/exercises/bench-press-barbell.png",
+      "sha256": "f28a3d885e4426f2b1ee7f0eb457714103b90132b3fecb1685fbd59c0ad2a9a6",
+      "role": "character and rendering only"
+    }
+  ],
+  "self_review": {
+    "arms": "Two arms present but upper arms still slope down; elbows visibly far below shaft.",
+    "load": "No clear shoulder shelf supporting shaft; grip changes do not establish support.",
+    "phase": "Deep squat retained; unsupported rack still fails Clean catch.",
+    "mask": "Quad/glute/trap mask broadly retained.",
+    "result": "Reject; no owner review, adoption or repeat generation authorised."
+  },
+  "internal_original": "/Users/olliepage/.codex/generated_images/01a14153-9cd5-74c0-bb45-81b0c5d9aed7/exec-234ccfc8-5943-46b8-8988-965ec54fef1b.png",
+  "preservation": "Original internal output retained; verified external rejected copy. No original/rejected lineage deleted."
+}
