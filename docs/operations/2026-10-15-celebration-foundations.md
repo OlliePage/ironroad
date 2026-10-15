@@ -92,19 +92,51 @@ Each production path was implemented after its relevant failing check.
 
 The focused host gate passes 81 test definitions across ten suites, including
 existing immediate-outcome, pet ownership, pending visibility, transaction rollback,
-account isolation, haptic and pet-selection guards. Native Phone build-for-testing
-with the embedded Watch app passed before the final legacy-writer compatibility
-adjustment. Its initial new-test macro error was corrected; raw failure and passing
-logs are retained. That is compilation evidence, not executed native unit tests.
+account isolation, haptic and pet-selection guards. After normal main integration
+at `826c3b964dd82c9f5ec78c7f748fda2e5fabd03b`, the full host gate passes **4,134 tests
+across 486 suites**. Generic Phone build-for-testing (including the embedded Watch
+app) and the separate Watch unit-test-target build both pass. No source changed
+between those final gates and the checkpoint below.
 
-Final current-main integration, the full host gate, final Phone/Watch test builds,
-executed companion tests and independent review remain controller gates. No
-simulator was booted by this worker and no physical device was used. New source
-hashes are recorded beside this note for the controller's integration comparison.
+Actual isolated simulator execution passes **32 Phone tests**, with zero failures or
+skips: Sound complete-context compatibility, feedback sound/haptic behaviour, Watch
+connection ownership and inventory compatibility. The first Watch execution passes
+**four existing master-contract tests**, including current-request companion sync.
+These execute injected local transports, not a real radio connection or physical
+audibility check.
+
+The first Watch selection did not execute the two new Sound/stale-reply methods
+because Swift Testing's method filter requires a `()` suffix. Result-tree inspection
+caught the omission. The corrected two-method run was stopped before tests started
+by the 40.75 GiB proactive capacity guard; its receipt records termination and no
+result bundle was created. **Those two targeted Watch methods remain unexecuted.**
+Their source compiles, but the four passing Watch contract tests do not stand in
+for them. Independent review and that outstanding execution are controller gates;
+this checkpoint does not claim the whole native acceptance plan complete.
+
+The owned simulated 26.5 Phone/Watch pair used explicit names and a recorded pair
+identity. Both real raw `.xcresult` bundles were copied externally, every file was
+SHA-256 compared, and only then was this run's internal result staging removed.
+The pair was shut down, checked against exact recorded identities and process
+state, unpaired and deleted through `simctl`; both canonical device directories
+are confirmed absent. The shared controller Phone was kept shut down and untouched.
+No physical device, face editor, real permissions sheet or production endpoint was
+used. Watch's raw log retains framework file/surface warnings alongside its passing
+result; they are not silently reclassified as an error-free console.
 
 All relocatable output uses the assigned external node Scratch directory; its
 DerivedData, package checkout, Swift build and lightweight-harness build paths have
 Time Machine exclusions. Unique source, plan and receipts remain included. The
-volume UUID matched the authorised SSD. At the final storage check, internal space
-was 45 GiB and SSD space 934 GiB. No temporary internal result bundle was created;
-small tool-managed preferences/control data remain internal under standing policy.
+volume UUID matched the authorised SSD. Boot began with 45.5 GiB internally free;
+Phone boot left 44.6 GiB, Watch boot 42.8 GiB. The final test was capacity-stopped
+at 40.7 GiB and the devices shut down. Free space subsequently measured 39.97 GiB
+after pair deletion while other work was running, so no further native/runtime
+operation was started. Only external receipt work continued. Exact measurements,
+owned-device cleanup proof, commands, runtime IDs and native result manifests are
+in `owned-simulators.json` and the execution receipts below the node Scratch path.
+
+Phone result: `native-results/ironroad-celebration-phone-20261015T131158Z.xcresult`
+(91 files, 49,714 bytes, all verified). Watch result:
+`native-results/ironroad-celebration-watch-20261015T131330Z.xcresult` (see its receipt
+for file/byte counts). Cancelled targeted attempt: `watch-execution-20261015T131442Z-receipt.json`.
+Source hashes and the compact status receipt are recorded beside this note.
