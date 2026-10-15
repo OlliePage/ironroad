@@ -35,3 +35,16 @@ Private run: `ironroad-20261007-chat-01a11674`. Raw comments, screenshots and te
 No merge, deployment, TestFlight upload or feedback deletion. Physical-device/paired-Watch acceptance is pending. Build scratch and worktree are on verified SSD; dedicated temporary simulator is internal under the standing storage permission. Scratch retains logs and result bundles for review. External scratch measured 5.9 GiB before final capture build. Dedicated simulator data measured 2.6 GiB internally. Temporary xcresult staging under `/tmp/ironroad-tidy-*.xcresult` was necessary for reliable result collection; bundles are copied and SHA-256 checked on SSD before removing temporary originals. Only this run's simulator and temporary files are eligible for cleanup. Internal free space remained above 80 GiB; external above 380 GiB at final verification.
 
 Roadmap claim reached master and public Pages via the supported HTTPS mirror override. The legacy Claude artifact publisher is unavailable in this session; no artifact publication claimed.
+
+## Concise Energy deadline receipt — 15 October 2026
+
+Owner decision: use **“Energy timed out. Full XP.”** for the existing proven
+`readingDeadlinePassed` settlement only. The saved outcome must validate and be
+`neutralUnavailable` with `energyEvidence` policy and no evidence source.
+Pending processing copy, other/unknown metadata and invalid outcomes keep their
+existing presentation. No XP, payload/schema, server or historical-data changes.
+Root recorded the two regression tests' RED (one expected nil explanation).
+Focused package/persistence GREEN passed 11 tests across two suites in 0.100 s.
+Art/branding/diff receipts are retained in external
+`Scratch/ironroad/sh-energy-deadline-copy`. Root owns review/integration/shipping;
+no native/device, production action or feedback deletion is part of this change.

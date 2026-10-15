@@ -59,4 +59,41 @@ struct EnergyCopyTruthTests {
         #expect(!outcome.receiptCopy.multiplier.lowercased().contains("unavailable"))
         #expect(!outcome.receiptCopy.multiplier.lowercased().contains("evidence"))
     }
+
+    @Test func onlyProvenDeadlineReceiptsUseTheConciseExplanation() throws {
+        func outcome(status: RecoveryEnergyXPStatus = .neutralUnavailable,
+                     policy: WorkoutXPFinalizationPolicy? = .energyEvidence,
+                     source: String? = nil, reason: String? = "readingDeadlinePassed",
+                     awarded: Double = 120, version: Int = 1) -> RecoveryEnergyXPOutcomePayload {
+            .init(status: status, preWorkoutBalance: nil, tier: nil,
+                  multiplier: .init(numerator: 1, denominator: 1), formulaVersion: version,
+                  baseXP: 120, awardedXP: awarded, finalizationPolicy: policy,
+                  evidenceSource: source, neutralReason: reason)
+        }
+        let proven = outcome()
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        let before = try encoder.encode(proven)
+        #expect(proven.receiptCopy.explanation == "Energy timed out. Full XP.")
+        #expect(proven.receiptCopy.multiplier == "×1.00")
+        #expect(try encoder.encode(proven) == before)
+        for unproven in [outcome(policy: nil), outcome(policy: .immediateNeutral),
+                         outcome(source: "none"), outcome(source: "cached"),
+                         outcome(source: "phoneUnavailable"), outcome(source: "futureSource"),
+                         outcome(reason: nil), outcome(reason: "futureReason"),
+                         outcome(awarded: 119), outcome(version: 999), outcome(status: .applied)] {
+            #expect(unproven.receiptCopy.explanation == nil)
+        }
+    }
+
+    @Test func deadlineMetadataDoesNotReplacePendingCopy() {
+        for policy in [WorkoutXPFinalizationPolicy.energyEvidence, .immediateNeutral] {
+            let pending = RecoveryEnergyXPOutcomePayload(status: .pending, preWorkoutBalance: nil,
+                tier: nil, multiplier: .init(numerator: 1, denominator: 1), formulaVersion: 1,
+                baseXP: 120, awardedXP: 120, finalizationPolicy: policy,
+                neutralReason: "readingDeadlinePassed")
+            #expect(pending.receiptCopy.explanation == (policy == .immediateNeutral
+                ? "Your workout is being processed." : "Base XP is recorded while Energy is checked."))
+        }
+    }
 }
