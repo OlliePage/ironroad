@@ -11047,15 +11047,17 @@
       "id": "qa-immutable-brand-evidence",
       "area": "quality",
       "title": "Immutable historical report branding classification",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Restore current source qualification after exact-byte source preservation; only one checksum-pinned historical report may retain an old tool path, with tamper and adjacent file rejection tests.",
-      "session": "codex/immutable-brand-evidence-20261015 — Classify one immutable historical report by exact path and hash while retaining branding enforcement on all maintained content",
       "depends": [
         "qa-vocabulary-scan"
       ],
-      "evidence": [],
-      "updated": "2026-10-15"
+      "evidence": [
+        "docs/qa/2026-10-15-immutable-brand-evidence.md"
+      ],
+      "updated": "2026-10-15",
+      "branch": "codex/immutable-brand-evidence-20261015"
     },
     {
       "id": "tf-coin-pouch-size",
