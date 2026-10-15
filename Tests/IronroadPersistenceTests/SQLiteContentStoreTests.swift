@@ -148,6 +148,34 @@ struct SQLiteContentStoreTests {
         #expect(storeSet.contentFallback == nil)
     }
 
+    @Test("Published content remains authoritative until the expanded task list is explicitly published")
+    func expandedContentRequiresPublishAndSurvivesBoot() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let old = document(taskID: "gen.easy.old")
+        let source = DiaryCatalogueSource(version: 0, catalogue: try DiaryCatalogue(document: old))
+        let publisher = SQLiteContentStore(database: database, source: source)
+        _ = try await publisher.publish(old, at: now)
+        var expanded = old
+        for index in 1...5 {
+            expanded.tasks.append(DiaryTaskRow(id: "gen.easy.added-\(index)", diaryID: "gen", tier: "easy",
+                position: index + 1, text: "Press \(index + 5) times in one set.", checkKind: "reps_in_one_set",
+                movement: "press", repetitions: index + 5))
+        }
+        let before = SQLiteStoreSet(database: database, user: .owner, energyXPDeadlinePolicy: .default,
+            refreshExerciseTemplates: { [] })
+        #expect(before.diaryCatalogueSource.current.catalogue.document == old)
+        #expect(before.diaryCatalogueSource.current.catalogue.tasks.count == 1)
+        let receipt = try await publisher.publish(expanded, at: now.addingTimeInterval(10))
+        #expect(receipt.version == 2)
+        let after = SQLiteStoreSet(database: database, user: .owner, energyXPDeadlinePolicy: .default,
+            refreshExerciseTemplates: { [] })
+        #expect(after.diaryCatalogueSource.current.version == 2)
+        #expect(after.diaryCatalogueSource.current.catalogue.document == expanded)
+        #expect(after.contentFallback == nil)
+        #expect(after.diaryCatalogueSource.current.catalogue.rewards(diary: "gen", tier: .easy)
+            == before.diaryCatalogueSource.current.catalogue.rewards(diary: "gen", tier: .easy))
+    }
+
     @Test("Concurrent reads while publishing only ever see one whole catalogue version, ticked consistently with it")
     func readDuringPublishSeesOneWholeList() async throws {
         let database = try IronroadDatabase.inMemory()

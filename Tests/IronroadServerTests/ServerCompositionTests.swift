@@ -177,7 +177,7 @@ private func makeTemporaryDirectory() throws -> URL {
     return url
 }
 
-private func makeSettings(archiveDirectory: URL) -> ServerSettings {
+private func makeSettings(archiveDirectory: URL, energyChecksEnabled: Bool = true, energyCheckIntervalSeconds: Int = 300) -> ServerSettings {
     ServerSettings(
         webhookSecret: webhookSecret,
         webhookPath: webhookPath,
@@ -186,6 +186,8 @@ private func makeSettings(archiveDirectory: URL) -> ServerSettings {
         bodyMassKilograms: 80,
         failedIngestRetryInterval: .seconds(300),
         energyXPDeadlinePolicy: .default,
+        energyChecksEnabled: energyChecksEnabled,
+        energyCheckIntervalSeconds: energyCheckIntervalSeconds,
         archiveDirectory: archiveDirectory,
         // Task 6 (stage 5 plan): ScoringVersion.current now carries activity
         // rules, and ServerComposition.build refuses to boot that mismatched
@@ -197,7 +199,8 @@ private func makeSettings(archiveDirectory: URL) -> ServerSettings {
 
 private func makeStores(
     ingestLedger: any IngestLedger = InMemoryIngestLedger(),
-    workoutScores: any WorkoutScoreStore = RecordingScoreStore()
+    workoutScores: any WorkoutScoreStore = RecordingScoreStore(),
+    energyCheckSweep: (any RecoveryEnergyCheckSweepStore)? = nil
 ) -> ServerStores {
     ServerStores(
         ingestLedger: ingestLedger,
@@ -209,7 +212,8 @@ private func makeStores(
         equipment: EmptyEquipmentStore(),
         workoutEnergyDebits: EmptyWorkoutEnergyDebitStore(),
         workoutEnergyXP: EmptyWorkoutEnergyXPStore(),
-        workoutEnergyXPTimeouts: EmptyWorkoutEnergyXPTimeoutStore()
+        workoutEnergyXPTimeouts: EmptyWorkoutEnergyXPTimeoutStore(),
+        energyCheckSweep: energyCheckSweep
     )
 }
 
@@ -270,6 +274,20 @@ struct ServerCompositionTests {
         await composition.runner.drain()
         if case .completed = await ledger.status(workoutID: "w-old") {} else {
             Issue.record("Expected recovered workout w-old to be marked completed")
+        }
+    }
+
+    @Test(arguments: [0, 47, 300])
+    func energySweepRequiresEnabledFlagAndPositiveCadence(seconds: Int) async throws {
+        let archiveDirectory = try makeTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: archiveDirectory) }
+        for enabled in [false, true] {
+            let composition = try await ServerComposition.build(
+                stores: makeStores(energyCheckSweep: CompositionCheckSweep()),
+                settings: makeSettings(archiveDirectory: archiveDirectory, energyChecksEnabled: enabled, energyCheckIntervalSeconds: seconds),
+                fetchWorkout: { id in benchWorkout(id: id) }, currentUser: SingleOwnerUserResolver(),
+                logger: Logger(label: "test.energy-check-composition"))
+            #expect(composition.services.contains { $0 is RecoveryEnergyCheckService } == (enabled && seconds > 0))
         }
     }
 
@@ -646,5 +664,11 @@ struct ServerCompositionTests {
                 #expect(response.status == .ok)
             }
         }
+    }
+}
+
+private struct CompositionCheckSweep: RecoveryEnergyCheckSweepStore {
+    func reestimateOpen(at now: Date, limit: Int, cursor: RecoveryEnergyCheckCursor?) async throws -> RecoveryEnergyCheckBatch {
+        .init(attemptedCount: 0, changedCount: 0, continuation: nil)
     }
 }

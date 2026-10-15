@@ -428,7 +428,7 @@ struct SQLiteLampStoreTests {
                 pilotDropRoll: { 0.999 }
             ),
             configuration: BodyweightConfiguration(bodyMassKilograms: 80), scoringVersion: .current,
-            dropRoll: { 0.999 }
+            dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }
         ).process(workoutID: workoutID)
     }
 }

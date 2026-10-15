@@ -54,6 +54,8 @@ Hevy API notes: key from `hevy.com/settings?developer`, requires Pro. Endpoints 
 
 Only Hevy's standard exercise templates are used for lifting, so lifting attribution comes entirely from their data. One authored table exists: the cardio modality map (decision 17).
 
+**Ruling, 12 October 2026 (Ollie, TestFlight feedback on build 3584): superseded for lifting.** Lifting attribution moves to an authored, evidence-based exercise table in which every row cites its source. Hevy's tags remain the fallback only for exercises the table does not yet cover, and even then each skill is counted once per exercise, so Hevy's four back areas no longer add up to four secondary shares. Past workouts are rescored under the new table, not only new ones; this is a deliberate exception to grill decision 5 ("tuning never reaches back"). Plan: `docs/superpowers/plans/2026-10-12-tf-exercise-xp-audit.md`.
+
 ## The fifteen skills
 
 **Lifting (11):** chest, back, shoulders, biceps, triceps, forearms,
@@ -61,7 +63,7 @@ quads, hamstrings, glutes, calves, core. Forearms is a first-class skill because
 Hevy exposes it as a standard muscle group; folding it into Back or Biceps would
 make the server silently disagree with the source attribution.
 
-Attribution comes from the Hevy exercise template's muscle group fields. Primary muscle gets 100% of the set's XP; secondary gets 33%. A set can therefore feed two skills.
+Attribution comes from the Hevy exercise template's muscle group fields. Primary muscle gets 100% of the set's XP; secondary gets 33%. A set can therefore feed two skills. (Until the 12 October 2026 ruling above ships. Under these rules a barbell deadlift, which Hevy tags glutes primary with lower back, upper back, lats and traps among its secondaries, pays Back 132% against Hamstrings' 33%.)
 
 **Cardio (2):** endurance (steady state) and conditioning (high intensity). Fed from any recorded activity, Hevy or Health, by measured performance first (distance and time, or power) and heart rate only as a fallback when no performance measure exists; a duration-only session earns half of an activity-specific estimate (v6, stage 5 — see `docs/product/2026-09-22-activity-scoring-amendment.md`, applied 28 September 2026). Split by activity and length: 10 active minutes or less, intervals and stop-start sports credit Conditioning; longer continuous efforts credit Endurance; walks and hikes are always Endurance regardless of length or heart rate. Under the superseded heart-rate-only versions (v1–v4), the split was instead the duration-weighted median heart-rate band (band 3 on percentage of maximum under v1–v3; band 2 on reserve under v4). A cardio session also feeds muscle groups: running feeds endurance at 100 per cent and conditioning, calves, quads and hamstrings at 33; cycling quads and glutes; swimming back, shoulders and core; rowing back, hamstrings and core; walking and hiking endurance and calves, quads and glutes (decision 17; the walking row is an assumption).
 

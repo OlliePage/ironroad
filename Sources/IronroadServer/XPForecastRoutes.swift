@@ -48,6 +48,9 @@ extension WebhookRouter {
                 return apiError(.notFound, code: "plan_not_found", message: "That plan was not found.")
             case XPForecastServiceError.routineNotFound:
                 return apiError(.notFound, code: "routine_not_found", message: "That routine is not in your routines.")
+            case XPForecastServiceError.pastSessionNotFound:
+                return apiError(.notFound, code: "past_session_not_found",
+                                message: "That session is not one of your recent sessions.")
             case XPForecastServiceError.libraryUnavailable(let problem):
                 return apiError(.conflict, code: "library_unavailable",
                                 message: "Your routines have not been read yet.", reason: problem?.rawValue)
@@ -125,6 +128,39 @@ extension WebhookRouter {
             } catch { return failure(error, "routine read") }
         }
 
+        // Past sessions to plan again (`tf-planner-repeat`): read-only, the
+        // latest of each workout and Health-only activity from the last 90
+        // days. Additive: older apps never call it.
+        router.get("/forecast/past-sessions") { request, _ -> Response in
+            let (refusal, service) = gate(request, scope: .read)
+            guard let service else { return refusal! }
+            let query = ForecastQuery(request)
+            guard let energy = query.energy else {
+                return apiError(.badRequest, code: "invalid_request", message: "energy is not a known tier.")
+            }
+            do {
+                let user = try currentUser.user(origin: .apiRequest)
+                return try apiJSONResponse(.ok, try await service.pastSessions(
+                    plannedAt: query.date("plannedAt"), weekStart: query.date("weekStart"), weekEnd: query.date("weekEnd"),
+                    timeZone: query.string("timeZone") ?? "UTC", energy: energy.value, for: user))
+            } catch { return failure(error, "past sessions read") }
+        }
+
+        router.get("/forecast/past-sessions/:pastSessionID") { request, context -> Response in
+            let (refusal, service) = gate(request, scope: .read)
+            guard let service else { return refusal! }
+            let query = ForecastQuery(request)
+            guard let pastSessionID = context.parameters.get("pastSessionID"), let energy = query.energy else {
+                return apiError(.badRequest, code: "invalid_request", message: "The request is not valid.")
+            }
+            do {
+                let user = try currentUser.user(origin: .apiRequest)
+                return try apiJSONResponse(.ok, try await service.routineDetail(
+                    routineID: nil, planID: nil, pastSessionID: pastSessionID, plannedAt: query.date("plannedAt"),
+                    timeZone: query.string("timeZone") ?? "UTC", energy: energy.value, for: user))
+            } catch { return failure(error, "past session read") }
+        }
+
         router.get("/forecast/plans") { request, _ -> Response in
             let (refusal, service) = gate(request, scope: .read)
             guard let service else { return refusal! }
@@ -154,8 +190,15 @@ extension WebhookRouter {
             guard let service else { return refusal! }
             do {
                 let data = try await collectXPForecastBody(request)
-                let body = try decodeExactJSON(XPForecastPlanCreateRequest.self, from: data,
+                // A routine, or (`tf-planner-repeat`) a past session; never both.
+                let body: XPForecastPlanCreateRequest
+                do {
+                    body = try decodeExactJSON(XPForecastPlanCreateRequest.self, from: data,
                                                keys: ["routineID", "plannedAt", "timeZone"])
+                } catch StrictJSONError.invalid {
+                    body = try decodeExactJSON(XPForecastPlanCreateRequest.self, from: data,
+                                               keys: ["pastSessionID", "plannedAt", "timeZone"])
+                }
                 let user = try currentUser.user(origin: .apiRequest)
                 return try apiJSONResponse(.created, try await service.createPlan(body, for: user))
             } catch { return failure(error, "plan create") }

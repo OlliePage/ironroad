@@ -72,7 +72,8 @@ python3 tools/connection/setup_code.py --env <keys.env> --world dev --copy
 ```
 
 `--copy` puts it on the clipboard rather than printing it. In Settings it goes
-under "Enter the keys myself". The format is version 1 of
+in the Setup code field at the top of Settings › Connection, and one paste
+connects. The format is version 1 of
 `Apps/Shared/SetupCode.swift`, and `SetupCodeTests` pins a golden vector from
 that script, so the Mac and the phone cannot drift apart silently.
 

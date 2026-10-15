@@ -6,6 +6,132 @@ import XCTest
 
 @MainActor
 final class PhoneWorkoutPresentationTests: XCTestCase {
+    /// The house pixel face's V reads to OCR as y ("yiew result"), as
+    /// `[vy]iew le[vy]els` below already allows.
+    static let viewResult = "[vy]iew result"
+
+    /// Ollie, 10 Oct 2026 (TestFlight): replay "Progression / Award / Decay
+    /// adjustment" lines never appear on a Log row; they live only inside a
+    /// fold on the workout detail.
+    func testLogRowShowsNoHistoryAdjustmentLines() async throws {
+        let at = Date(timeIntervalSince1970: 1_791_615_480)
+        let adjustments = [("projection", 69.0), ("award", 700), ("decay", -14)].enumerated().map { i, item in
+            WorkoutHistoryAdjustmentPayload(id: "\(item.0):\(i)", occurredAt: at, kind: item.0, xpChange: item.1)
+        }
+        let ended = Date(timeIntervalSince1970: 1_791_612_000)
+        let summary = WorkoutSummaryPayload(id: "pull", title: "Pull day", startedAt: ended.addingTimeInterval(-3_600),
+            endedAt: ended, exerciseCount: 1, attributions: [.init(skill: .back, xp: 3_210)], detailsAvailable: true,
+            historyAdjustments: adjustments)
+        let settings = ConnectionSettings.preview()
+        settings.serverURLString = "https://adjustment-row.invalid"
+        settings.readKey = "adjustment-row"
+        let viewModel = PhoneAdventureLogViewModel(settings: settings, request: { _, _ in WorkoutListPayload(workouts: [summary]) })
+        let host = try WorkoutViewHost(PhoneAdventureLogScreen(settings: settings, unseenOutcomeCount: 0,
+            openOutcomeInbox: {}, viewModel: viewModel))
+        defer { host.close() }
+        await viewModel.refresh()
+        let text = try await host.renderedText(test: self, name: "log-row-without-adjustments", until: { $0.contains("pull day") })
+        XCTAssertTrue(text.contains("pull day") && text.contains("back"), text)
+        // The house face's "j" makes Vision read "ad justment".
+        XCTAssertFalse(text.contains("justment"), "Adjustment lines are folded away from Log rows: \(text)")
+    }
+
+    private static func adjustmentFixtures() -> (WorkoutSummaryPayload, WorkoutDetailPayload) {
+        let at = Date(timeIntervalSince1970: 1_791_615_480)
+        let adjustments = [("projection", 69.0), ("award", 700), ("decay", -14)].enumerated().map { i, item in
+            WorkoutHistoryAdjustmentPayload(id: "\(item.0):\(i)", occurredAt: at, kind: item.0, xpChange: item.1)
+        }
+        let ended = Date(timeIntervalSince1970: 1_791_612_000)
+        let attributions: [WorkoutXPAttributionPayload] = [.init(skill: .back, xp: 3_210)]
+        let summary = WorkoutSummaryPayload(id: "pull", title: "Pull day", startedAt: ended.addingTimeInterval(-3_600),
+            endedAt: ended, exerciseCount: 1, attributions: attributions, detailsAvailable: true,
+            historyAdjustments: adjustments)
+        let detail = WorkoutDetailPayload(id: "pull", title: "Pull day", startedAt: summary.startedAt, endedAt: ended,
+            attributions: attributions, exercises: [
+                .init(index: 0, title: "Bent Over Row (Barbell)", templateID: nil, sets: [
+                    .init(index: 0, type: "normal", weightKilograms: 70, repetitions: 8, distanceMetres: nil,
+                          durationSeconds: nil, rpe: nil, attributions: attributions, isScored: true, message: nil)])],
+            detailsAvailable: true, detailMessage: nil, historyAdjustments: adjustments)
+        return (summary, detail)
+    }
+
+    private static func adjustmentSettings() -> ConnectionSettings {
+        let settings = ConnectionSettings.preview()
+        settings.serverURLString = "https://adjustment-\(UUID().uuidString.lowercased()).invalid"
+        settings.readKey = "adjustment"
+        return settings
+    }
+
+    /// Ollie, 10 Oct 2026: on the workout detail the adjustment lines sit two
+    /// folds deep (WORKOUT DETAILS, then XP ADJUSTMENTS), both closed.
+    func testLogDetailKeepsAdjustmentsInsideClosedFolds() async throws {
+        let (summary, detail) = Self.adjustmentFixtures()
+        let host = try WorkoutViewHost(NavigationStack {
+            PhoneWorkoutDetailScreen(summary: summary, settings: Self.adjustmentSettings(), xpFinalizationRevision: 0,
+                                     detailRequest: { _, _, _ in detail })
+        })
+        defer { host.close() }
+        let text = try await host.renderedText(test: self, name: "log-detail-folds-closed",
+            until: { $0.contains("bent over row") })
+        XCTAssertTrue(text.contains("workout details"), text)
+        // The house face's "j" makes Vision read "ad justment".
+        XCTAssertFalse(text.contains("justment"), "Adjustments stay folded: \(text)")
+    }
+
+    func testOpeningBothFoldsShowsEveryAdjustment() async throws {
+        let (summary, detail) = Self.adjustmentFixtures()
+        let host = try WorkoutViewHost(NavigationStack {
+            PhoneWorkoutDetailScreen(summary: summary, settings: Self.adjustmentSettings(), xpFinalizationRevision: 0,
+                                     detailRequest: { _, _, _ in detail }, foldsExpandedInitially: true)
+        })
+        defer { host.close() }
+        func scrollView(_ view: UIView) -> UIScrollView? {
+            if let scroll = view as? UIScrollView, scroll.contentSize.height > scroll.bounds.height { return scroll }
+            return view.subviews.lazy.compactMap { scrollView($0) }.first
+        }
+        _ = try await host.renderedText(test: self, name: "log-detail-folds-open-top", until: { $0.contains("bent over row") })
+        if let scroll = scrollView(host.window) {
+            scroll.setContentOffset(CGPoint(x: 0, y: max(0, scroll.contentSize.height - scroll.bounds.height)), animated: false)
+        }
+        let text = try await host.renderedText(test: self, name: "log-detail-folds-open", until: { $0.contains("700") })
+        XCTAssertTrue(text.contains("workout details") && text.contains("xp ad"), text)
+        XCTAssertTrue(text.contains("+69") && text.contains("+700") && text.contains("14"), text)
+    }
+
+    /// Ollie, 10 Oct 2026: a skill page's XP history keeps adjustment entries
+    /// out of the list, inside a closed XP ADJUSTMENTS fold.
+    func testSkillHistoryFoldsAdjustmentEntriesAway() async throws {
+        let at = Date(timeIntervalSince1970: 1_791_615_480)
+        let entries: [SkillLedgerEntryPayload] = [
+            .init(id: "w:conditioning", workoutID: "w", workoutTitle: "Morning run", occurredAt: at.addingTimeInterval(-7_200),
+                  exerciseIndex: nil, exerciseTitle: nil, setCount: 0, xp: 410, kind: "earned", detailsAvailable: false),
+            .init(id: "projection:1:conditioning", workoutID: "projection:1", workoutTitle: "Progression adjustment",
+                  occurredAt: at, exerciseIndex: nil, exerciseTitle: nil, setCount: 0, xp: 69,
+                  kind: SkillLedgerEntryKind.projectionAdjustment, detailsAvailable: false),
+            .init(id: "decay:1:conditioning", workoutID: "decay:1", workoutTitle: "Decay adjustment",
+                  occurredAt: at, exerciseIndex: nil, exerciseTitle: nil, setCount: 0, xp: -14,
+                  kind: SkillLedgerEntryKind.decayAdjustment, detailsAvailable: false)
+        ]
+        let ledger = SkillLedgerPayload(skill: Skill.conditioning.rawValue, displayName: "Conditioning",
+                                        activeEffects: [], entries: entries, hasMore: false)
+        let settings = Self.adjustmentSettings()
+        let cacheRoot = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: cacheRoot) }
+        let grid = SkillGridViewModel(settings: settings, cache: .skills(rootURL: cacheRoot),
+            request: { _, _ in SkillsPayload(skills: [], totalLevel: 15) })
+        let snapshot = SkillSnapshot(skill: .conditioning, level: 20, currentLevel: nil, progress: 0.5, earnedXP: 4_470,
+            grantedXP: 0, totalXP: 4_470, xpToNextLevel: 400, decayDaysRemaining: nil, hasPet: false, isLagging: false)
+        let host = try WorkoutViewHost(NavigationStack {
+            PhoneSkillDetailScreen(snapshot: snapshot, skillGridViewModel: grid, settings: settings,
+                                   refreshSkills: {}, ledgerRequest: { _ in ledger })
+        })
+        defer { host.close() }
+        let text = try await host.renderedText(test: self, name: "skill-history-adjustments-folded",
+            until: { $0.contains("morning run") })
+        XCTAssertTrue(text.contains("morning run") && text.contains("xp adjustments"), text)
+        XCTAssertFalse(text.contains("justment ·") || text.contains("progression ad") || text.contains("decay ad"), text)
+    }
+
     func testSharedWorkoutDetailOnlyOffersAnActualScopedResult() async throws {
         let settings = ConnectionSettings.preview()
         settings.serverURLString = "https://workout-result-\(UUID().uuidString.lowercased()).invalid"
@@ -19,14 +145,14 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
         defer { host.close() }
         try await settle()
         let absent = try host.renderedText(test: self, name: "workout-detail-without-canonical-result")
-        XCTAssertFalse(absent.contains("view result"), absent)
+        XCTAssertNil(absent.range(of: Self.viewResult, options: .regularExpression), absent)
 
         // Arrival updates the same mounted detail through its observed inbox.
         await api.setUnseen(try phoneOutcomeList([outcome], unseenCount: 1))
         await inbox.refresh()
         try await settle()
         let matched = try host.renderedText(test: self, name: "workout-detail-known-canonical-result")
-        XCTAssertTrue(matched.contains("view result"), matched)
+        XCTAssertNotNil(matched.range(of: Self.viewResult, options: .regularExpression), matched)
         let marks = await api.markedEventIDs()
         XCTAssertTrue(marks.isEmpty, "Showing the result link is not a canonical render.")
         host.close()
@@ -36,7 +162,7 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
             settings: settings, inbox: inbox))
         try await settle()
         let unmatched = try otherWorkout.renderedText(test: self, name: "workout-detail-unmatched-workout-id")
-        XCTAssertFalse(unmatched.contains("view result"), unmatched)
+        XCTAssertNil(unmatched.range(of: Self.viewResult, options: .regularExpression), unmatched)
         otherWorkout.close()
 
         let otherSettings = ConnectionSettings.preview()
@@ -47,7 +173,7 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
         defer { otherScope.close() }
         try await settle()
         let wrongScope = try otherScope.renderedText(test: self, name: "workout-detail-wrong-account-result")
-        XCTAssertFalse(wrongScope.contains("view result"), wrongScope)
+        XCTAssertNil(wrongScope.range(of: Self.viewResult, options: .regularExpression), wrongScope)
         let exactReads = await api.outcomeRequestCount()
         let lists = await api.listRequestCount()
         XCTAssertEqual(exactReads, 0, "The link must not introduce a separate canonical lookup request.")
@@ -80,7 +206,9 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
         // The paged parchment dialog is gone (14 September): the known
         // canonical result opens straight onto its complete receipt.
         XCTAssertFalse(text.contains("congratulations") || text.contains("tap here to continue"), text)
-        XCTAssertTrue(text.contains("skill xp") && text.contains("total level"), text)
+        // Since 10 Oct 2026 it opens on the level-up cards, with no totals tiles.
+        XCTAssertTrue(text.contains("skills grown") && text.contains("skill xp"), text)
+        XCTAssertFalse(text.contains("total level"), text)
         XCTAssertNotNil(text.range(of: "[vy]iew le[vy]els", options: .regularExpression), text)
         let firstMarks = await api.markedEventIDs()
         XCTAssertEqual(firstMarks, [outcome.id])
@@ -89,7 +217,7 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
         inbox.presentedDetail = nil
         try await settle()
         let returned = try host.renderedText(test: self, name: "workout-detail-seen-result-remains-available")
-        XCTAssertTrue(returned.contains("view result"), returned)
+        XCTAssertNotNil(returned.range(of: Self.viewResult, options: .regularExpression), returned)
         let seen = try XCTUnwrap(inbox.canonicalWorkout(for: workoutID, connection: .current(settings)))
         inbox.open(seen, identity: inbox.presentationIdentity)
         try await settle()
@@ -322,6 +450,39 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
         XCTAssertTrue(navigation.isNavigationBarHidden)
     }
 
+    func testAdventureLogTabsSitAboveTheListAndItsTopEdgeEffectIsHidden() async throws {
+        let fixture = try WorkoutRefreshFixture()
+        defer { fixture.close() }
+        await fixture.historyAPI.succeed(.init(workouts: (0..<12).flatMap {
+            workoutHistoryFixture(id: "log-pinned-\($0)").workouts
+        }))
+        await fixture.coordinator.history.refresh()
+        let host = try WorkoutViewHost(PhoneAdventureLogScreen(settings: fixture.reads.settings,
+            unseenOutcomeCount: 0, openOutcomeInbox: {}, viewModel: fixture.coordinator.history,
+            pets: PhonePetStore(settings: fixture.reads.settings, skills: nil),
+            itemLog: PhoneItemLogStore(settings: fixture.reads.settings))
+            .environment(\.isPhoneShellOverlay, true))
+        defer { host.close() }
+        try await settle()
+
+        func views(_ root: UIView) -> [UIView] { [root] + root.subviews.flatMap(views) }
+        let (_, lines) = try recognizedWindowLines(host.window)
+        let tabs = lines.filter { $0.text.contains("workouts") || $0.text.contains("collections") }
+        XCTAssertFalse(tabs.isEmpty, "Three tabs (with Collections) must be readable: \(lines.map(\.text))")
+        // Vision's boxes are normalised with the origin at the bottom left.
+        let tabsBottom = tabs.map { (1 - $0.box.minY) * host.window.bounds.height }.max() ?? 0
+        let scroll = try XCTUnwrap(views(host.window).compactMap { $0 as? UIScrollView }
+            .filter { !$0.isHidden && $0.isScrollEnabled && $0.bounds.width > 0 && $0.bounds.height > 0 }
+            .max { $0.bounds.width * $0.bounds.height < $1.bounds.width * $1.bounds.height })
+        let listTop = scroll.convert(scroll.bounds, to: nil).minY
+        XCTAssertGreaterThanOrEqual(listTop, tabsBottom - 1,
+            "The tabs are pinned above the List, so its top edge has nothing of theirs under it.")
+        if #available(iOS 26, *) {
+            XCTAssertTrue(scroll.topEdgeEffect.isHidden,
+                          "The List's top scroll-edge blur must be off on the Log root.")
+        }
+    }
+
     func testCachedHistoryAndEmptyHistoryRenderTheirReadState() async throws {
         let fixture = try WorkoutRefreshFixture()
         defer { fixture.close() }
@@ -362,7 +523,7 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
             ("Plank", .init(index: 0, type: "normal", weightKilograms: nil,
                 repetitions: nil, distanceMetres: nil, durationSeconds: 60, rpe: nil,
                 attributions: [], isScored: false, message: "Duration-only sets do not award lifting XP."),
-                "duration-only sets do not award lifting xp")
+                "duration-only sets do not award lif ?ting xp")
         ]
         for (title, set, expected) in fixtures {
             let host = try WorkoutViewHost(NavigationStack {
@@ -370,7 +531,7 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
             })
             try await settle()
             let text = try host.renderedText(test: self, name: "workout-source-" + title)
-            XCTAssertTrue(text.contains(expected), text)
+            XCTAssertNotNil(text.range(of: expected, options: .regularExpression), text)
             if !set.isScored { XCTAssertTrue(text.contains("set not scored"), text) }
             host.close()
         }
@@ -519,6 +680,24 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
         // Vision reads this font's V as Y. Keep the numeric assertion exact;
         // the real UI acceptance also checks the exact accessibility label.
         XCTAssertNotNil(text.range(of: "\\btotal\\s*le[vy]el:\\s*\(expected)\\b", options: .regularExpression), text)
+    }
+
+    func testHeroTotalDoesNotJumpWhenTheDetailArrivesOnABoostedWorkout() {
+        let credit = WorkoutXPAttributionPayload(skill: .conditioning, xp: 701)
+        let receipt = ActivityReceiptPayload(
+            activityID: "a", activity: .rowing, title: "Rowing", method: .performanceDistance, explanation: "",
+            evidenceLabel: "", speedFactor: nil, credited: [credit], sources: [], sourcesLine: "", revisions: [],
+            question: nil, settled: true, finds: [])
+        let earned: [WorkoutXPAttributionPayload] = [.init(skill: .back, xp: 156), .init(skill: .chest, xp: 83), .init(skill: .quads, xp: 96)]
+        let bonus: [WorkoutXPAttributionPayload] = [.init(skill: .back, xp: 29)]
+        let end = Date(timeIntervalSince1970: 0)
+        // The server's list row already folds the activity credit in.
+        let summary = WorkoutSummaryPayload(id: "w", title: "Full body", startedAt: nil, endedAt: end, exerciseCount: 4,
+            attributions: earned + [credit], detailsAvailable: true, bonusAttributions: bonus)
+        let detail = WorkoutDetailPayload(id: "w", title: "Full body", startedAt: nil, endedAt: end, attributions: earned,
+            exercises: [], detailsAvailable: true, detailMessage: nil, activities: [receipt], bonusAttributions: bonus)
+        XCTAssertEqual(PhoneWorkoutHeroTotal.xp(summary: summary, detail: nil), 1_065)
+        XCTAssertEqual(PhoneWorkoutHeroTotal.xp(summary: summary, detail: detail), 1_065)
     }
 }
 

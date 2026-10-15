@@ -9,7 +9,8 @@ import IronroadServer
 /// folds. It reads the projection stream, Atrophy pauses, the Kinetics
 /// wallet, body mass and equipment through the same helpers the scorer and
 /// replay use, and it writes only `xp_forecast_plan` and
-/// `xp_forecast_library`.
+/// `xp_forecast_library`. Past sessions are a plain read of workout history
+/// and recorded activities.
 public struct SQLiteXPForecastStore: XPForecastStore {
     private let database: IronroadDatabase
     private let bodyMassResolver: ProjectionBodyMassResolver
@@ -103,6 +104,80 @@ public struct SQLiteXPForecastStore: XPForecastStore {
                 ON CONFLICT (user_id) DO UPDATE SET connection = excluded.connection,
                     fetched_at = excluded.fetched_at, body_json = excluded.body_json
                 """, arguments: [user.rawValue, library.connection, library.fetchedAt.timeIntervalSince1970, body])
+        }
+    }
+
+    public func pastSessions(from: Date, to: Date, for user: UserID) async throws -> [XPForecastPastSession] {
+        try await database.writer.read { db in
+            var sessions: [XPForecastPastSession] = []
+            // Workouts, not activities' or legacy Health awards' own rows,
+            // which keep no exercises.
+            let workouts = try Row.fetchAll(db, sql: """
+                SELECT workout_id, title, ended_at FROM workout_log w
+                WHERE w.user_id = ? AND w.deleted_at IS NULL AND w.ended_at >= ? AND w.ended_at <= ?
+                  AND w.workout_id NOT LIKE 'activity-%' AND w.workout_id NOT LIKE 'derived-%'
+                  AND EXISTS (SELECT 1 FROM workout_exercise e WHERE e.user_id = w.user_id AND e.workout_id = w.workout_id)
+                ORDER BY w.ended_at DESC, w.workout_id
+                """, arguments: [user.rawValue, from.timeIntervalSince1970, to.timeIntervalSince1970])
+            for row in workouts {
+                let workoutID: String = row["workout_id"]
+                let title: String = row["title"]
+                let exerciseRows = try Row.fetchAll(db, sql: """
+                    SELECT exercise_index, title, template_id FROM workout_exercise
+                    WHERE user_id = ? AND workout_id = ? ORDER BY exercise_index
+                    """, arguments: [user.rawValue, workoutID])
+                let setRows = try Row.fetchAll(db, sql: """
+                    SELECT exercise_index, set_index, set_type, weight_kg, repetitions, distance_metres, duration_seconds, rpe
+                    FROM workout_set WHERE user_id = ? AND workout_id = ? ORDER BY exercise_index, set_index
+                    """, arguments: [user.rawValue, workoutID])
+                let setsByExercise = Dictionary(grouping: setRows, by: { $0["exercise_index"] as Int })
+                let exercises = exerciseRows.map { exercise in
+                    let index: Int = exercise["exercise_index"]
+                    return (title: exercise["title"] as String, templateID: exercise["template_id"] as String?,
+                            sets: (setsByExercise[index] ?? []).map { set in
+                        HevyRoutineSet(index: Double(set["set_index"] as Int),
+                                       type: XPForecastPastSession.setType(stored: set["set_type"]),
+                                       weightKg: set["weight_kg"], reps: set["repetitions"],
+                                       distanceMeters: set["distance_metres"], durationSeconds: set["duration_seconds"],
+                                       rpe: set["rpe"])
+                    })
+                }
+                sessions.append(XPForecastPastSession(
+                    id: XPForecastPastSession.workoutID(workoutID), title: title,
+                    occurredAt: Date(timeIntervalSince1970: row["ended_at"]),
+                    content: .workout(XPForecastPastSession.routine(workoutID: workoutID, title: title, exercises: exercises))))
+            }
+            // Activities only Health recorded, priced by the record that pays
+            // them. One touched by a workout-app record is that workout's
+            // (the same rule the Adventure Log follows); a pending record
+            // pays nothing and is not a session of its own.
+            let activities = try Row.fetchAll(db, sql: """
+                SELECT a.activity_id, a.activity_type, a.occurred_at, a.method,
+                       r.active_seconds, r.elapsed_seconds, r.distance_metres, r.average_watts, r.heart_rate_base_xp
+                FROM activity a
+                JOIN activity_record r ON r.user_id = a.user_id AND r.record_id = a.scored_record_id
+                WHERE a.user_id = ? AND a.occurred_at >= ? AND a.occurred_at <= ?
+                  AND r.source = 'health' AND r.link_state <> 'pending'
+                  AND NOT EXISTS (SELECT 1 FROM activity_record hevy
+                      JOIN workout_log parent ON parent.user_id = hevy.user_id AND parent.workout_id = hevy.source_workout_id
+                      WHERE hevy.user_id = a.user_id AND hevy.activity_id = a.activity_id AND hevy.source = 'hevy'
+                        AND parent.deleted_at IS NULL)
+                  AND NOT EXISTS (SELECT 1 FROM workout_log removed
+                      WHERE removed.user_id = a.user_id AND removed.workout_id = a.activity_id AND removed.deleted_at IS NOT NULL)
+                ORDER BY a.occurred_at DESC, a.activity_id
+                """, arguments: [user.rawValue, from.timeIntervalSince1970, to.timeIntervalSince1970])
+            for row in activities {
+                guard let type = ActivityType(rawValue: row["activity_type"] as String),
+                      let method = ActivityScoreMethod(rawValue: row["method"] as String) else { continue }
+                let activity = XPForecastPastActivity(
+                    activity: type, activeSeconds: row["active_seconds"], elapsedSeconds: row["elapsed_seconds"],
+                    distanceMetres: row["distance_metres"], averageWatts: row["average_watts"],
+                    heartRateBaseXP: row["heart_rate_base_xp"], method: method)
+                sessions.append(XPForecastPastSession(
+                    id: XPForecastPastSession.activityID(row["activity_id"]), title: activity.title,
+                    occurredAt: Date(timeIntervalSince1970: row["occurred_at"]), content: .activity(activity)))
+            }
+            return sessions
         }
     }
 }

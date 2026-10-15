@@ -1,5 +1,42 @@
 # Ironroad — handover
 
+**WORKOUT CALCULATION RECEIPTS AND DATAGRIP AUDIT, 2026-10-06 (`da-workout-audit`).**
+Branch `codex/da-workout-audit` adds v72 immutable original-calculation evidence
+and a private account-scoped SQLite analyst exporter. The audit catalogues all
+98 application tables after v72; the first reporting mart covers workouts,
+activities, Energy and history, with other domains metadata-only. Full native
+gate: 3,798 tests passed; exporter: 12 tests passed. The new ownership index
+exposed a forecast scan-order assumption, repaired with explicit chronology.
+See [analyst guide](docs/analytics/README.md), [audit](docs/analytics/schema-audit.md)
+and [qualification](docs/analytics/qualification.md). No production deployment
+of v72 is claimed. The supplied local analyst extract uses a pre-activation
+snapshot and therefore has no new calculation receipts yet.
+
+**ENERGY ENABLED IN PRODUCTION, 2026-10-06 (`en-multiplier-on`, Task 14).**
+Server v30 runs the exact rehearsed v71 image with `energyEvidence`; runtime
+and `/sync` readbacks confirmed it at 07:42 BST. Levels stayed unchanged,
+pending outcomes/challenges were zero and both Energy health signals pass.
+Existing six unscored-workout and one dead-letter-push alerts remain.
+Ollie's “merged, turn it on” waived the shadow-count and final-phone/day
+waiting gates; backup, exact-image rehearsal and live checks all passed.
+TestFlight 3580 uploaded from merged master; Apple processing is pending. First natural-workout
+receipt/card/log acceptance and physical installation are not yet observed.
+See [activation receipt](docs/operations/2026-10-06-energy-activation-release.md)
+for exact source/image, evidence, rollback and retained resources.
+
+**ENERGY MONITORING AND RUNBOOK, 2026-10-05 (`en-multiplier-on`, Task 13).**
+`/health/report` now includes account-scoped `energySnapshotStale` (recent
+scores within 72 hours; snapshot `asOf` age warns at 72 hours, critical at
+seven days, missing reading critical) and `energyProvisionalScores` (original
+cached-era provisional scores in seven days, warn one/critical five, retained
+after correction). No recent scores leaves snapshot freshness `ok`/null.
+The sweep pass alert is `Could not run Energy checks`, with fixed error
+classes only; row failures also alert. The production runbook covers these
+signals, shadow-line interpretation and the three rollback levers. Task 13
+did not enable or deploy Energy; Task 14 above supersedes its neutral-policy
+status. Full-suite qualification and isolated rehearsal are complete. The
+controller retains phone release and first natural-workout acceptance follow-up.
+
 **TRAVELLER REFERENCE PACK, 2026-10-04 (`ch-traveller-reference-pack`).**
 The [stored design artefact](design/character/reference-pack/2026-10-04/README.md)
 contains R01–R09, a portable gallery, original inputs, exact prompts, hashes

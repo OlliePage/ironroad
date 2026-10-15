@@ -300,10 +300,9 @@ private final class VisitorNoticeVisibility: ObservableObject {
 @MainActor
 private struct VisitorNoticeHost: View {
     let diaries: PhoneDiaryStore
-    let standards: PhoneStrengthStandardsStore
     @ObservedObject var visibility: VisitorNoticeVisibility
     var body: some View {
-        PhoneNoticeBoardScreen(diaries: diaries, strengthStandards: standards,
+        PhoneNoticeBoardScreen(diaries: diaries,
             presentation: $visibility.presentation, isActive: visibility.active) {
                 Text("Visitor test destination")
             }
@@ -342,8 +341,7 @@ extension PhoneVisitorLifecycleTests {
         await diaries.refresh()
         let visibility = VisitorNoticeVisibility()
         visibility.presentation.updateVisitor(42)
-        let host = try WorkoutViewHost(VisitorNoticeHost(diaries: diaries,
-            standards: PhoneStrengthStandardsStore(settings: settings), visibility: visibility))
+        let host = try WorkoutViewHost(VisitorNoticeHost(diaries: diaries, visibility: visibility))
         defer { host.close() }
         let shown = try await host.renderedText(test: self, name: "notice-delay-start", until: { $0.contains("task is complete") })
         XCTAssertTrue(shown.contains("task is complete"), shown)

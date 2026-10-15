@@ -3,14 +3,21 @@ import GRDB
 import IronroadCore
 
 /// Reads and writes `content/ironroad-content.sqlite`: the spec's four
-/// tables (`docs/superpowers/specs/2026-09-23-content-pipeline-and-live-diaries-design.md`,
-/// section 1), verbatim. This is the only place that knows the file's SQL
+/// diary tables (`docs/superpowers/specs/2026-09-23-content-pipeline-and-live-diaries-design.md`,
+/// section 1), the four exercise attribution tables added on 12 Oct 2026, and
+/// the three item tables (`item`, `item_move`, `gear_drop`) added on 14 Oct 2026. This is the only place that knows the file's SQL
 /// shape — everything else in the pipeline works with `ContentDocument`.
 public enum ContentFile {
     public static let defaultPath = "content/ironroad-content.sqlite"
 
-    /// Creates a fresh file at `url` holding the four empty tables and
-    /// `PRAGMA user_version = 1`. Deletes and replaces anything already at
+    /// The file's own `PRAGMA user_version`: 1 had the diary and attribution
+    /// tables, 2 adds the item tables. Separate from
+    /// `ContentDocument.currentSchemaVersion`, which is the shape a publish
+    /// carries and stays 1 until items are published.
+    public static let fileVersion = 2
+
+    /// Creates a fresh file at `url` holding the empty tables and
+    /// `PRAGMA user_version = 2`. Deletes and replaces anything already at
     /// `url`, so a stale or partially-written file never lingers half
     /// upgraded — `write` is the one place that fills the tables in.
     public static func create(at url: URL) throws {
@@ -77,7 +84,105 @@ public enum ContentFile {
                     PRIMARY KEY (diary_id, tier, item_id)
                 )
                 """)
-            try db.execute(sql: "PRAGMA user_version = 1")
+            try db.execute(sql: """
+                CREATE TABLE exercise_attribution (
+                    template_id  TEXT PRIMARY KEY,
+                    title        TEXT NOT NULL,
+                    movement_key TEXT NOT NULL,
+                    basis        TEXT NOT NULL,
+                    confidence   TEXT NOT NULL,
+                    rationale    TEXT,
+                    notes        TEXT,
+                    verification TEXT
+                )
+                """)
+            try db.execute(sql: """
+                CREATE TABLE exercise_attribution_skill (
+                    template_id TEXT NOT NULL REFERENCES exercise_attribution(template_id),
+                    skill       TEXT NOT NULL,
+                    role        TEXT NOT NULL,
+                    PRIMARY KEY (template_id, skill)
+                )
+                """)
+            try db.execute(sql: """
+                CREATE TABLE citation (
+                    id      TEXT PRIMARY KEY,
+                    authors TEXT NOT NULL,
+                    year    INTEGER NOT NULL,
+                    title   TEXT NOT NULL,
+                    source  TEXT,
+                    url     TEXT NOT NULL
+                )
+                """)
+            try db.execute(sql: """
+                CREATE TABLE exercise_attribution_citation (
+                    template_id TEXT NOT NULL REFERENCES exercise_attribution(template_id),
+                    citation_id TEXT NOT NULL REFERENCES citation(id),
+                    PRIMARY KEY (template_id, citation_id)
+                )
+                """)
+            try createItemTables(db)
+            try db.execute(sql: "PRAGMA user_version = \(fileVersion)")
+        }
+    }
+
+    private static func createItemTables(_ db: Database) throws {
+        try db.execute(sql: """
+            CREATE TABLE item (
+                id                TEXT PRIMARY KEY,
+                position          INTEGER NOT NULL,
+                name              TEXT NOT NULL,
+                kind              TEXT NOT NULL,
+                slot              TEXT,
+                requirement_skill TEXT,
+                requirement_level INTEGER,
+                set_id            TEXT,
+                defence           INTEGER NOT NULL DEFAULT 0,
+                heals             INTEGER NOT NULL DEFAULT 0,
+                potion            TEXT,
+                potion_percent    INTEGER NOT NULL DEFAULT 0,
+                sell_price        INTEGER NOT NULL,
+                ledger_side       INTEGER NOT NULL DEFAULT 0,
+                two_handed        INTEGER NOT NULL DEFAULT 0,
+                sold_in_shop      INTEGER NOT NULL DEFAULT 1,
+                asset_name        TEXT NOT NULL
+            )
+            """)
+        try db.execute(sql: """
+            CREATE TABLE item_move (
+                item_id         TEXT NOT NULL REFERENCES item(id),
+                position        INTEGER NOT NULL,
+                name            TEXT NOT NULL,
+                power           INTEGER NOT NULL,
+                damage_type     TEXT NOT NULL,
+                stamina_cost    INTEGER NOT NULL,
+                stagger_percent INTEGER NOT NULL DEFAULT 0,
+                PRIMARY KEY (item_id, position)
+            )
+            """)
+        try db.execute(sql: """
+            CREATE TABLE gear_drop (
+                item_id TEXT PRIMARY KEY REFERENCES item(id),
+                one_in  REAL NOT NULL
+            )
+            """)
+    }
+
+    /// Brings a version 1 file up to version 2 by adding the item tables,
+    /// leaving every existing row alone. A file already at version 2 is
+    /// untouched; any other version is refused rather than guessed at.
+    public static func upgrade(at url: URL) throws {
+        let queue = try DatabaseQueue(path: url.path)
+        try queue.write { db in
+            let version = try Int.fetchOne(db, sql: "PRAGMA user_version") ?? 0
+            switch version {
+            case fileVersion: return
+            case 1:
+                try createItemTables(db)
+                try db.execute(sql: "PRAGMA user_version = \(fileVersion)")
+            default:
+                throw ContentFileError.unsupportedVersion(version)
+            }
         }
     }
 
@@ -87,6 +192,13 @@ public enum ContentFile {
     public static func write(_ document: ContentDocument, to url: URL) throws {
         let queue = try DatabaseQueue(path: url.path)
         try queue.write { db in
+            try db.execute(sql: "DELETE FROM gear_drop")
+            try db.execute(sql: "DELETE FROM item_move")
+            try db.execute(sql: "DELETE FROM item")
+            try db.execute(sql: "DELETE FROM exercise_attribution_citation")
+            try db.execute(sql: "DELETE FROM exercise_attribution_skill")
+            try db.execute(sql: "DELETE FROM exercise_attribution")
+            try db.execute(sql: "DELETE FROM citation")
             try db.execute(sql: "DELETE FROM diary_reward")
             try db.execute(sql: "DELETE FROM diary_task")
             try db.execute(sql: "DELETE FROM movement")
@@ -127,6 +239,60 @@ public enum ContentFile {
                     sql: "INSERT INTO diary_reward (diary_id, tier, item_id, quantity) VALUES (?, ?, ?, ?)",
                     arguments: [row.diaryID, row.tier, row.itemID, row.quantity])
             }
+            for row in document.citations {
+                try db.execute(
+                    sql: "INSERT INTO citation (id, authors, year, title, source, url) VALUES (?, ?, ?, ?, ?, ?)",
+                    arguments: [row.id, row.authors, row.year, row.title, row.source, row.url])
+            }
+            for row in document.attribution {
+                try db.execute(
+                    sql: """
+                        INSERT INTO exercise_attribution
+                            (template_id, title, movement_key, basis, confidence, rationale, notes, verification)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                        """,
+                    arguments: [row.templateID, row.title, row.movementKey, row.basis, row.confidence,
+                                row.rationale, row.notes, row.verification])
+            }
+            for row in document.attributionSkills {
+                try db.execute(
+                    sql: "INSERT INTO exercise_attribution_skill (template_id, skill, role) VALUES (?, ?, ?)",
+                    arguments: [row.templateID, row.skill, row.role])
+            }
+            for row in document.attributionCitations {
+                try db.execute(
+                    sql: "INSERT INTO exercise_attribution_citation (template_id, citation_id) VALUES (?, ?)",
+                    arguments: [row.templateID, row.citationID])
+            }
+            for row in document.items {
+                try db.execute(
+                    sql: """
+                        INSERT INTO item
+                            (id, position, name, kind, slot, requirement_skill, requirement_level, set_id,
+                             defence, heals, potion, potion_percent, sell_price, ledger_side, two_handed,
+                             sold_in_shop, asset_name)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        """,
+                    arguments: [row.id, row.position, row.name, row.kind, row.slot, row.requirementSkill,
+                                row.requirementLevel, row.setID, row.defence, row.heals, row.potion,
+                                row.potionPercent, row.sellPrice, row.ledgerSide, row.twoHanded,
+                                row.soldInShop, row.assetName])
+            }
+            for row in document.itemMoves {
+                try db.execute(
+                    sql: """
+                        INSERT INTO item_move
+                            (item_id, position, name, power, damage_type, stamina_cost, stagger_percent)
+                        VALUES (?, ?, ?, ?, ?, ?, ?)
+                        """,
+                    arguments: [row.itemID, row.position, row.name, row.power, row.damageType,
+                                row.staminaCost, row.staggerPercent])
+            }
+            for row in document.gearDrops {
+                try db.execute(
+                    sql: "INSERT INTO gear_drop (item_id, one_in) VALUES (?, ?)",
+                    arguments: [row.itemID, row.oneIn])
+            }
         }
     }
 
@@ -151,7 +317,11 @@ public enum ContentFile {
                 if let problem { problems.append(problem) }
             }
 
-            let schemaVersion = try Int.fetchOne(db, sql: "PRAGMA user_version") ?? ContentDocument.currentSchemaVersion
+            // A file at the current file version reads as the current
+            // document version; anything else keeps its own number, so the
+            // checker still refuses a file from a future schema.
+            let userVersion = try Int.fetchOne(db, sql: "PRAGMA user_version") ?? ContentDocument.currentSchemaVersion
+            let schemaVersion = userVersion == fileVersion ? ContentDocument.currentSchemaVersion : userVersion
 
             let diaries = try Row.fetchAll(db, sql: "SELECT * FROM diary ORDER BY id").map { row -> DiaryRow in
                 let id = requiredText(row, "id")
@@ -249,8 +419,118 @@ public enum ContentFile {
                     return DiaryRewardRow(diaryID: diaryID, tier: tier, itemID: itemID, quantity: quantity)
                 }
 
+            let attribution = try Row.fetchAll(db, sql: "SELECT * FROM exercise_attribution ORDER BY template_id")
+                .map { row -> ExerciseAttributionRow in
+                    let id = requiredText(row, "template_id")
+                    let (rationale, rationaleProblem) = textCell(row, "rationale", table: "exercise_attribution", id: id)
+                    record(rationaleProblem)
+                    let (notes, notesProblem) = textCell(row, "notes", table: "exercise_attribution", id: id)
+                    record(notesProblem)
+                    let (verification, verificationProblem) = textCell(row, "verification", table: "exercise_attribution", id: id)
+                    record(verificationProblem)
+                    return ExerciseAttributionRow(
+                        templateID: id, title: requiredText(row, "title"), movementKey: requiredText(row, "movement_key"),
+                        basis: requiredText(row, "basis"), confidence: requiredText(row, "confidence"),
+                        rationale: rationale, notes: notes, verification: verification)
+                }
+            let attributionSkills = try Row.fetchAll(
+                db, sql: "SELECT * FROM exercise_attribution_skill ORDER BY template_id, skill"
+            ).map { row in
+                ExerciseAttributionSkillRow(
+                    templateID: requiredText(row, "template_id"), skill: requiredText(row, "skill"),
+                    role: requiredText(row, "role"))
+            }
+            let citations = try Row.fetchAll(db, sql: "SELECT * FROM citation ORDER BY id").map { row -> CitationRow in
+                let id = requiredText(row, "id")
+                let (year, yearProblem) = requiredInt(row, "year", table: "citation", id: id)
+                record(yearProblem)
+                let (source, sourceProblem) = textCell(row, "source", table: "citation", id: id)
+                record(sourceProblem)
+                return CitationRow(id: id, authors: requiredText(row, "authors"), year: year,
+                                   title: requiredText(row, "title"), source: source, url: requiredText(row, "url"))
+            }
+            let attributionCitations = try Row.fetchAll(
+                db, sql: "SELECT * FROM exercise_attribution_citation ORDER BY template_id, citation_id"
+            ).map { row in
+                ExerciseAttributionCitationRow(
+                    templateID: requiredText(row, "template_id"), citationID: requiredText(row, "citation_id"))
+            }
+
+            // Every cell is read into a `let` first, in the SQL table's own
+            // column order, so a row with several bad cells reports them in
+            // one fixed order.
+            let items = try Row.fetchAll(db, sql: "SELECT * FROM item ORDER BY position, id").map { row -> ItemRow in
+                let id = requiredText(row, "id")
+                let (position, positionProblem) = mandatoryInt(row, "position", table: "item", id: id)
+                record(positionProblem)
+                let (slot, slotProblem) = textCell(row, "slot", table: "item", id: id)
+                record(slotProblem)
+                let (requirementSkill, requirementSkillProblem) =
+                    textCell(row, "requirement_skill", table: "item", id: id)
+                record(requirementSkillProblem)
+                let (requirementLevel, requirementLevelProblem) =
+                    intCell(row, "requirement_level", table: "item", id: id)
+                record(requirementLevelProblem)
+                let (setID, setIDProblem) = textCell(row, "set_id", table: "item", id: id)
+                record(setIDProblem)
+                let (defence, defenceProblem) = requiredInt(row, "defence", table: "item", id: id)
+                record(defenceProblem)
+                let (heals, healsProblem) = requiredInt(row, "heals", table: "item", id: id)
+                record(healsProblem)
+                let (potion, potionProblem) = textCell(row, "potion", table: "item", id: id)
+                record(potionProblem)
+                let (potionPercent, potionPercentProblem) = requiredInt(row, "potion_percent", table: "item", id: id)
+                record(potionPercentProblem)
+                let (sellPrice, sellPriceProblem) = mandatoryInt(row, "sell_price", table: "item", id: id)
+                record(sellPriceProblem)
+                let (ledgerSide, ledgerSideProblem) = boolCell(row, "ledger_side", table: "item", id: id)
+                record(ledgerSideProblem)
+                let (twoHanded, twoHandedProblem) = boolCell(row, "two_handed", table: "item", id: id)
+                record(twoHandedProblem)
+                let (soldInShop, soldInShopProblem) = boolCell(row, "sold_in_shop", table: "item", id: id)
+                record(soldInShopProblem)
+                return ItemRow(
+                    id: id, position: position, name: requiredText(row, "name"), kind: requiredText(row, "kind"),
+                    slot: slot, requirementSkill: requirementSkill, requirementLevel: requirementLevel, setID: setID,
+                    defence: defence, heals: heals, potion: potion, potionPercent: potionPercent,
+                    sellPrice: sellPrice, ledgerSide: ledgerSide, twoHanded: twoHanded, soldInShop: soldInShop,
+                    assetName: requiredText(row, "asset_name"))
+            }
+            let itemMoves = try Row.fetchAll(db, sql: "SELECT * FROM item_move ORDER BY item_id, position")
+                .map { row -> ItemMoveRow in
+                    let itemID = requiredText(row, "item_id")
+                    let (position, positionProblem) = mandatoryInt(
+                        row, "position", table: "item_move", id: "\(itemID).?")
+                    record(positionProblem)
+                    let id = "\(itemID).\(position)"
+                    let (power, powerProblem) = mandatoryInt(row, "power", table: "item_move", id: id)
+                    record(powerProblem)
+                    let (staminaCost, staminaCostProblem) = mandatoryInt(row, "stamina_cost", table: "item_move", id: id)
+                    record(staminaCostProblem)
+                    let (staggerPercent, staggerPercentProblem) =
+                        requiredInt(row, "stagger_percent", table: "item_move", id: id)
+                    record(staggerPercentProblem)
+                    return ItemMoveRow(
+                        itemID: itemID, position: position, name: requiredText(row, "name"), power: power,
+                        damageType: requiredText(row, "damage_type"), staminaCost: staminaCost,
+                        staggerPercent: staggerPercent)
+                }
+            let gearDrops = try Row.fetchAll(db, sql: "SELECT * FROM gear_drop ORDER BY item_id")
+                .map { row -> GearDropRow in
+                    let itemID = requiredText(row, "item_id")
+                    let (oneIn, oneInProblem) = doubleCell(row, "one_in", table: "gear_drop", id: itemID)
+                    record(oneInProblem)
+                    if oneIn == nil && oneInProblem == nil {
+                        record(problem("gear_drop", itemID, "one_in must not be blank"))
+                    }
+                    return GearDropRow(itemID: itemID, oneIn: oneIn ?? 0)
+                }
+
             let document = ContentDocument(
-                schemaVersion: schemaVersion, diaries: diaries, movements: movements, tasks: tasks, rewards: rewards)
+                schemaVersion: schemaVersion, diaries: diaries, movements: movements, tasks: tasks, rewards: rewards,
+                attribution: attribution, attributionSkills: attributionSkills, citations: citations,
+                attributionCitations: attributionCitations, items: items, itemMoves: itemMoves,
+                gearDrops: gearDrops)
             return ContentReadResult(document: document, problems: problems)
         }
     }
@@ -310,6 +590,17 @@ public enum ContentFile {
         return (value ?? 0, problem)
     }
 
+    /// A `NOT NULL INTEGER` column with no default, where a blank cell is
+    /// itself the mistake (DataGrip writes `''` or leaves it empty): reported
+    /// as a problem and read as `0`, so the row still decodes.
+    private static func mandatoryInt(_ row: Row, _ column: String, table: String, id: String) -> (Int, ContentProblem?) {
+        let (value, problem) = intCell(row, column, table: table, id: id)
+        guard let value else {
+            return (0, problem ?? Self.problem(table, id, "\(column) must not be blank"))
+        }
+        return (value, problem)
+    }
+
     /// A nullable `INTEGER` column. Blank reads as `nil`; a whole number —
     /// however SQLite actually stored it, `INTEGER` or a whole-valued
     /// `REAL` (DataGrip's `5.0`), or text that parses as one — reads as
@@ -366,6 +657,16 @@ public enum ContentFile {
 
     private static func problem(_ table: String, _ row: String, _ message: String) -> ContentProblem {
         ContentProblem(table: table, row: row, message: message)
+    }
+}
+
+public enum ContentFileError: Error, CustomStringConvertible {
+    case unsupportedVersion(Int)
+
+    public var description: String {
+        switch self {
+        case .unsupportedVersion(let version): return "content file has user_version \(version), which this tool cannot upgrade"
+        }
     }
 }
 

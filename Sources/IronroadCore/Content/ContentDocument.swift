@@ -11,14 +11,221 @@ public struct ContentDocument: Codable, Sendable, Equatable {
     public var movements: [MovementRow]
     public var tasks: [DiaryTaskRow]
     public var rewards: [DiaryRewardRow]
+    /// The exercise attribution tables (12 Oct 2026 ruling). Scoring reads
+    /// these only from the compiled copy, never from a published document, so
+    /// a document published before they existed, or published with them
+    /// stripped, decodes with all four empty.
+    public var attribution: [ExerciseAttributionRow]
+    public var attributionSkills: [ExerciseAttributionSkillRow]
+    public var citations: [CitationRow]
+    public var attributionCitations: [ExerciseAttributionCitationRow]
+    /// The item catalogue (14 Oct 2026). `BuiltInContent` compiles these into
+    /// `ItemCatalog` and `GearDropTable`; a publish leaves them out, so a
+    /// document published before they existed decodes with all three empty.
+    public var items: [ItemRow]
+    public var itemMoves: [ItemMoveRow]
+    public var gearDrops: [GearDropRow]
 
     public init(schemaVersion: Int = ContentDocument.currentSchemaVersion, diaries: [DiaryRow] = [],
-                movements: [MovementRow] = [], tasks: [DiaryTaskRow] = [], rewards: [DiaryRewardRow] = []) {
+                movements: [MovementRow] = [], tasks: [DiaryTaskRow] = [], rewards: [DiaryRewardRow] = [],
+                attribution: [ExerciseAttributionRow] = [], attributionSkills: [ExerciseAttributionSkillRow] = [],
+                citations: [CitationRow] = [], attributionCitations: [ExerciseAttributionCitationRow] = [],
+                items: [ItemRow] = [], itemMoves: [ItemMoveRow] = [], gearDrops: [GearDropRow] = []) {
         self.schemaVersion = schemaVersion
         self.diaries = diaries
         self.movements = movements
         self.tasks = tasks
         self.rewards = rewards
+        self.attribution = attribution
+        self.attributionSkills = attributionSkills
+        self.citations = citations
+        self.attributionCitations = attributionCitations
+        self.items = items
+        self.itemMoves = itemMoves
+        self.gearDrops = gearDrops
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        schemaVersion = try container.decode(Int.self, forKey: .schemaVersion)
+        diaries = try container.decode([DiaryRow].self, forKey: .diaries)
+        movements = try container.decode([MovementRow].self, forKey: .movements)
+        tasks = try container.decode([DiaryTaskRow].self, forKey: .tasks)
+        rewards = try container.decode([DiaryRewardRow].self, forKey: .rewards)
+        attribution = try container.decodeIfPresent([ExerciseAttributionRow].self, forKey: .attribution) ?? []
+        attributionSkills = try container.decodeIfPresent([ExerciseAttributionSkillRow].self, forKey: .attributionSkills) ?? []
+        citations = try container.decodeIfPresent([CitationRow].self, forKey: .citations) ?? []
+        attributionCitations =
+            try container.decodeIfPresent([ExerciseAttributionCitationRow].self, forKey: .attributionCitations) ?? []
+        items = try container.decodeIfPresent([ItemRow].self, forKey: .items) ?? []
+        itemMoves = try container.decodeIfPresent([ItemMoveRow].self, forKey: .itemMoves) ?? []
+        gearDrops = try container.decodeIfPresent([GearDropRow].self, forKey: .gearDrops) ?? []
+    }
+
+    /// The only top-level keys a live publish carries, and the exact set the
+    /// server's `POST /content` accepts. Attribution and items ship in the
+    /// binary only, which also keeps the body under the server's 1 MiB cap.
+    public static let publishKeys = ["schemaVersion", "diaries", "movements", "tasks", "rewards"]
+
+    /// The body `ironroad-content export-json` prints and `POST /content`
+    /// accepts: exactly `publishKeys`, never the attribution or item tables,
+    /// which the synthesized encoder would otherwise write even when empty.
+    public func publishJSON() throws -> Data {
+        try APIJSONCoding.encode(PublishedContent(
+            schemaVersion: schemaVersion, diaries: diaries, movements: movements, tasks: tasks, rewards: rewards))
+    }
+
+    private struct PublishedContent: Encodable {
+        let schemaVersion: Int
+        let diaries: [DiaryRow]
+        let movements: [MovementRow]
+        let tasks: [DiaryTaskRow]
+        let rewards: [DiaryRewardRow]
+    }
+}
+
+/// One catalogue item. Enum-valued columns hold the raw value of `ItemKind`,
+/// `WornSlot`, `Skill` and `PotionEffect`, so the cells Ollie edits read as
+/// plain words.
+public struct ItemRow: Codable, Sendable, Equatable {
+    public var id: String
+    public var position: Int
+    public var name: String
+    public var kind: String
+    public var slot: String?
+    public var requirementSkill: String?
+    public var requirementLevel: Int?
+    public var setID: String?
+    public var defence: Int
+    public var heals: Int
+    public var potion: String?
+    public var potionPercent: Int
+    public var sellPrice: Int
+    public var ledgerSide: Bool
+    public var twoHanded: Bool
+    public var soldInShop: Bool
+    public var assetName: String
+
+    public init(id: String, position: Int, name: String, kind: String, slot: String? = nil,
+                requirementSkill: String? = nil, requirementLevel: Int? = nil, setID: String? = nil,
+                defence: Int = 0, heals: Int = 0, potion: String? = nil, potionPercent: Int = 0,
+                sellPrice: Int, ledgerSide: Bool = false, twoHanded: Bool = false, soldInShop: Bool = true,
+                assetName: String) {
+        self.id = id
+        self.position = position
+        self.name = name
+        self.kind = kind
+        self.slot = slot
+        self.requirementSkill = requirementSkill
+        self.requirementLevel = requirementLevel
+        self.setID = setID
+        self.defence = defence
+        self.heals = heals
+        self.potion = potion
+        self.potionPercent = potionPercent
+        self.sellPrice = sellPrice
+        self.ledgerSide = ledgerSide
+        self.twoHanded = twoHanded
+        self.soldInShop = soldInShop
+        self.assetName = assetName
+    }
+}
+
+public struct ItemMoveRow: Codable, Sendable, Equatable {
+    public var itemID: String
+    /// 1 is the cheap first attack, 2 the dear second.
+    public var position: Int
+    public var name: String
+    public var power: Int
+    public var damageType: String
+    public var staminaCost: Int
+    public var staggerPercent: Int
+
+    public init(itemID: String, position: Int, name: String, power: Int, damageType: String,
+                staminaCost: Int, staggerPercent: Int = 0) {
+        self.itemID = itemID
+        self.position = position
+        self.name = name
+        self.power = power
+        self.damageType = damageType
+        self.staminaCost = staminaCost
+        self.staggerPercent = staggerPercent
+    }
+}
+
+public struct GearDropRow: Codable, Sendable, Equatable {
+    public var itemID: String
+    /// 1 in N per full-size (1,250 base XP) workout.
+    public var oneIn: Double
+
+    public init(itemID: String, oneIn: Double) {
+        self.itemID = itemID
+        self.oneIn = oneIn
+    }
+}
+
+/// One Hevy exercise template and how its split was decided. A template with
+/// no `ExerciseAttributionSkillRow` scores nothing (stretches, warm-ups, yoga).
+public struct ExerciseAttributionRow: Codable, Sendable, Equatable {
+    public var templateID: String
+    public var title: String
+    public var movementKey: String
+    public var basis: String
+    public var confidence: String
+    public var rationale: String?
+    public var notes: String?
+    public var verification: String?
+
+    public init(templateID: String, title: String, movementKey: String, basis: String, confidence: String,
+                rationale: String? = nil, notes: String? = nil, verification: String? = nil) {
+        self.templateID = templateID
+        self.title = title
+        self.movementKey = movementKey
+        self.basis = basis
+        self.confidence = confidence
+        self.rationale = rationale
+        self.notes = notes
+        self.verification = verification
+    }
+}
+
+public struct ExerciseAttributionSkillRow: Codable, Sendable, Equatable {
+    public var templateID: String
+    public var skill: String
+    public var role: String
+
+    public init(templateID: String, skill: String, role: String) {
+        self.templateID = templateID
+        self.skill = skill
+        self.role = role
+    }
+}
+
+public struct CitationRow: Codable, Sendable, Equatable {
+    public var id: String
+    public var authors: String
+    public var year: Int
+    public var title: String
+    public var source: String?
+    public var url: String
+
+    public init(id: String, authors: String, year: Int, title: String, source: String? = nil, url: String) {
+        self.id = id
+        self.authors = authors
+        self.year = year
+        self.title = title
+        self.source = source
+        self.url = url
+    }
+}
+
+public struct ExerciseAttributionCitationRow: Codable, Sendable, Equatable {
+    public var templateID: String
+    public var citationID: String
+
+    public init(templateID: String, citationID: String) {
+        self.templateID = templateID
+        self.citationID = citationID
     }
 }
 
@@ -147,8 +354,16 @@ extension MovementRow {
     /// diverge on how a row becomes a matcher.
     func matcher() -> DiaryLiftMatcher {
         let muscles = ContentList.split(primaryMuscles)
+        // These dedicated movement rows carry the former standards' captured
+        // identities. Existing diary movements deliberately retain their
+        // title-based matching and therefore their historic task semantics.
         return DiaryLiftMatcher(
             id: id,
+            canonicalMovementKey: [
+                "standard-bench-press": "bench-press", "standard-squat": "squat",
+                "standard-deadlift": "deadlift", "standard-overhead-press": "overhead-press",
+                "standard-pull-up": "pull-up"
+            ][id],
             anyOf: ContentList.split(anyOf),
             allOf: ContentList.split(allOf),
             noneOf: ContentList.split(noneOf),

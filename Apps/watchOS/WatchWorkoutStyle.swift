@@ -185,8 +185,7 @@ struct WatchWorkoutDetailHeader: View {
             Text(metadata)
                 .font(.footnote)
                 .foregroundStyle(WatchWorkoutStyle.muted)
-            Text("+\(xpText) XP")
-                .font(IronroadStyle.gameFont(size: 22))
+            IronroadStyle.numberText("+\(xpText) XP", size: 22)
                 .foregroundStyle(WatchWorkoutStyle.gold)
         }
         .fixedSize(horizontal: false, vertical: true)
