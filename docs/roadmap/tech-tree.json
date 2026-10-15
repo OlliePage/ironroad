@@ -9604,10 +9604,9 @@
       "id": "sh-first-run-truth",
       "area": "shell",
       "title": "A first run without a dead end, and screens that tell the truth",
-      "status": "active",
+      "status": "paused",
       "size": "M",
       "summary": "A fresh install greets the player, walks them through connecting and the permissions the game needs, and never leaves them on a wordless gate. Every screen claims only what the shipped build does: Energy multipliers, What's New, the Wiki's Move Points, the Watch's clue copy, Bag titles, developer words and placeholder sentences.",
-      "session": "claude/sh-first-run-truth — Tasks 1-8 built and pushed; welcome to be redone as visual frames, accessibility code to be removed before merge",
       "depends": [
         "sh-iphone",
         "sh-connection",
@@ -9615,7 +9614,9 @@
         "sh-first-run-policy"
       ],
       "evidence": [],
-      "updated": "2026-10-15"
+      "updated": "2026-10-15",
+      "branch": "claude/sh-first-run-truth",
+      "pauseReason": "Reusable policies merged in PR 400; launch presentation, approved welcome artwork, fresh-install and physical Health notifications Keychain acceptance remain deferred or unqualified."
     },
     {
       "id": "sh-in-frame-standards-collections",
