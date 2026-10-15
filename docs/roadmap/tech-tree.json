@@ -7485,7 +7485,7 @@
       "id": "it-mixing",
       "area": "items",
       "title": "Mixing: use one bag item on another",
-      "status": "active",
+      "status": "paused",
       "size": "M",
       "summary": "Ollie's idea, confirmed 24 Sep to come BEFORE the equipment ladder: use one bag item on another to make a third (Creatine Salts into a Whey Shake makes a Creatine Shake); recipes are data rows, so new ones need no code; any mix that affects XP uses only ingredients that drop from workouts. The Armoury draft assumes four shake recipes.",
       "depends": [
@@ -7496,7 +7496,8 @@
         "https://github.com/OlliePage/ironroad/pull/325 (brief only; no code yet)"
       ],
       "updated": "2026-10-15",
-      "session": "claude/it-mixing — Implement approved atomic inventory mixing recipes and item-on-item interaction; preserve ownership/idempotency and activation gates"
+      "branch": "claude/it-mixing",
+      "pauseReason": "Real ingredient workout drops, activation and release/device proof remain parent follow-ups; completed data-driven recipes, atomic route and native interaction are separate child."
     },
     {
       "id": "it-visitor-rework",
