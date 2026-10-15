@@ -231,7 +231,8 @@ public actor InMemoryWorkoutOutcomeStore: WorkoutOutcomeStore {
                 reward: outcome.reward,
                 presentation: outcome.presentation,
                 seenAt: at,
-                progression: outcome.progression, kinetics: outcome.kinetics
+                progression: outcome.progression, kinetics: outcome.kinetics,
+                bonusWeekend: outcome.bonusWeekend, petWins: outcome.petWins
             )
             try outcome.validated()
             outcomes[user, default: [:]][eventID] = outcome

@@ -187,6 +187,7 @@ public enum WorkoutOutcomeValidationError: Error, Sendable, Equatable {
     case invalidLevel
     case inconsistentPresentation
     case invalidReward
+    case invalidPetWins
 }
 
 public enum WorkoutOutcomeIdentifiers {
@@ -219,6 +220,7 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
         case presentation
         case seenAt
         case kinetics
+        case petWins
     }
 
     public let schemaVersion: Int
@@ -241,6 +243,9 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
     public let presentation: WorkoutOutcomePresentationPayload
     public let seenAt: Date?
     public let kinetics: KineticsForgeReceipt?
+    /// Accepted permanent pet rows for this exact source workout, terminal only.
+    /// Empty for legacy payloads; carries evidence, never a fresh reward roll.
+    public let petWins: [Skill]
 
     public init(
         schemaVersion: Int = 1,
@@ -261,7 +266,8 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
         seenAt: Date?,
         progression: WorkoutOutcomeProgressionSnapshot? = nil,
         kinetics: KineticsForgeReceipt? = nil,
-        bonusWeekend: BonusWeekend? = nil
+        bonusWeekend: BonusWeekend? = nil,
+        petWins: [Skill] = []
     ) {
         self.schemaVersion = schemaVersion
         self.id = id
@@ -282,6 +288,7 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
         self.presentation = presentation
         self.seenAt = seenAt
         self.kinetics = kinetics
+        self.petWins = petWins
     }
 
     @discardableResult
@@ -311,6 +318,7 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
         presentation = try container.decode(WorkoutOutcomePresentationPayload.self, forKey: .presentation)
         seenAt = try container.decodeIfPresent(Date.self, forKey: .seenAt)
         kinetics = try container.decodeIfPresent(KineticsForgeReceipt.self, forKey: .kinetics)
+        petWins = try container.decodeIfPresent([Skill].self, forKey: .petWins) ?? []
         try validateWorkoutOutcome(self)
     }
 
@@ -327,6 +335,7 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
         try container.encode(finalizedAt, forKey: .finalizedAt)
         try container.encode(energyXP, forKey: .energyXP)
         try container.encodeIfPresent(bonusWeekend, forKey: .bonusWeekend)
+        if !petWins.isEmpty { try container.encode(petWins, forKey: .petWins) }
         try container.encode(totalXP, forKey: .totalXP)
         try container.encode(totalLevelBefore, forKey: .totalLevelBefore)
         try container.encode(totalLevelAfter, forKey: .totalLevelAfter)
@@ -343,6 +352,9 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
 
 public func validateWorkoutOutcome(_ outcome: WorkoutOutcomePayload) throws {
     try outcome.kinetics?.validate()
+    guard outcome.petWins == Skill.allCases.filter(Set(outcome.petWins).contains) else {
+        throw WorkoutOutcomeValidationError.invalidPetWins
+    }
     guard (1...2).contains(outcome.schemaVersion) else {
         throw WorkoutOutcomeValidationError.unsupportedSchemaVersion(outcome.schemaVersion)
     }

@@ -60,6 +60,11 @@ struct WatchSettingsScreen: View {
             }
             .id("watch.settings.notifications")
             WatchMasterPanel {
+                Text("Sound").foregroundStyle(WatchMasterStyle.gold)
+                Text(settings.soundsEnabled ? "On" : "Off")
+                Text("Set on your iPhone.").foregroundStyle(WatchMasterStyle.muted)
+            }
+            WatchMasterPanel {
                 Text("Watch face").foregroundStyle(WatchMasterStyle.gold)
                 Text("Power, Energy, Kinetics and Skills")
                 Text("Touch and hold your watch face, choose Edit, then Complications. Pick a slot and select Ironroad. Skills offers each skill, Total level or Lowest skill.")
