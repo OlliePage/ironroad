@@ -10677,7 +10677,7 @@
       "id": "sh-energy-truth-core",
       "area": "shell",
       "title": "Server policy and readable Energy equipment and diary surfaces",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Server policy and readable Energy equipment and diary surfaces",
       "depends": [
@@ -10686,10 +10686,10 @@
       "evidence": [
         "docs/qa/2026-10-15-energy-truth-integration.json",
         "docs/qa/2026-10-15-energy-truth-qualification.md",
+        "https://github.com/OlliePage/ironroad/commit/7e36c4a19b048fb9c748be0853bb3212943f006c",
         "teardown 2026-10-15: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
-      "updated": "2026-10-15",
-      "branch": "claude/sh-energy-truth"
+      "updated": "2026-10-15"
     },
     {
       "id": "tf-diary-plain-wording",
