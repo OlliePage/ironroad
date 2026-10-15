@@ -10553,15 +10553,17 @@
       "id": "ch-pixel-authoring-request",
       "area": "character",
       "title": "Pixel traveller authoring requests and source identity",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Main-based authoring utility only: explicit verified input body, ten independent levels, equipped kit, two supported poses and four honest unsupported states; preserve all existing geometry and original art/runtime holds.",
-      "session": "codex/pixel-authoring-request-20261015 — Extract the minimum authoring source closure and implement complete ten-muscle request, kit/capability and source-bound cache identity without art/runtime adoption",
       "depends": [
         "ch-visual-standard"
       ],
-      "evidence": [],
-      "updated": "2026-10-15"
+      "evidence": [
+        "tools/character/pixel/QA-NOTES.md"
+      ],
+      "updated": "2026-10-15",
+      "branch": "codex/pixel-authoring-request-20261015"
     },
     {
       "id": "ch-asset-census-refresh",
@@ -11206,17 +11208,18 @@
       "id": "in-activity-instant-settle",
       "area": "ingest",
       "title": "Workout rewards arrive the moment a workout lands",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "A single-source activity settles as soon as it is recorded instead of six hours later, so the push, Kinetics forge and drops follow the workout immediately; a later matching record still merges and re-prices XP while the loot stands.",
       "depends": [
         "in-activity-identity"
       ],
       "evidence": [
-        "Tests/IronroadPersistenceTests/ActivitySettlementTests.swift"
+        "PR #405 merged as c58f89f",
+        "Tests/IronroadPersistenceTests/ActivitySettlementTests.swift",
+        "teardown 2026-10-15: kept resources — Built in a cloud session with no SSD; no MacOffload Scratch or worktree was ever created for this node"
       ],
-      "updated": "2026-10-15",
-      "branch": "claude/instant-activity-settlement"
+      "updated": "2026-10-15"
     },
     {
       "id": "sh-energy-deadline-copy",
