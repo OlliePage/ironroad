@@ -1,0 +1,66 @@
+item_id,name,kind,catalogue_asset,resolved_asset,resolution,native_present,reuse_count
+abbot_blade,Abbot's Blade,weapon,Item_abbot_blade,Item_abbot_blade,catalogue_asset,False,1
+ash_king_brand,Ash King's Brand,weapon,Item_ash_king_brand,Item_ash_king_brand,catalogue_asset,False,1
+ash_spear,Ash Spear,weapon,Item_ash_spear,Item_ash_spear,catalogue_asset,False,1
+bonus_xp_potion,Bonus XP Potion,potion,Item_bonus_xp_potion,Item_bonus_xp_potion,catalogue_asset,True,1
+braemar_hammer,Braemar Hammer,weapon,Item_braemar_hammer,Item_braemar_hammer,catalogue_asset,True,1
+bread,Bread,food,Item_bread,Item_bread,catalogue_asset,False,1
+chain_coif,Chain Coif,armour,Item_chain_coif,Item_chain_coif,catalogue_asset,False,1
+chain_hauberk,Chain Hauberk,armour,Item_chain_hauberk,Item_chain_hauberk,catalogue_asset,False,1
+chain_leggings,Chain Leggings,armour,Item_chain_leggings,Item_chain_leggings,catalogue_asset,False,1
+chalked_cape,Chalked Cape,cosmetic,Item_chalked_cape,Item_chalked_cape,catalogue_asset,False,1
+coins,Coins,coin,Item_coins,Item_coins,catalogue_asset,False,1
+creatine_salts,Creatine Salts,ingredient,Item_creatine_salts,Item_creatine_salts,catalogue_asset,True,1
+creatine_shake,Creatine Shake,potion,Item_creatine_shake,Item_creatine_shake,catalogue_asset,True,2
+ember_brand,Ember Brand,weapon,Item_ember_brand,Item_ember_brand,catalogue_asset,False,1
+fellrunners_spear,Fellrunner's Spear,weapon,Item_fellrunners_spear,Item_fellrunners_spear,catalogue_asset,True,1
+fortified_creatine_shake,Thick Creatine Shake,potion,Item_creatine_shake,Item_creatine_shake,catalogue_asset,True,2
+fortified_whey_shake,Thick Whey Shake,potion,Item_whey_shake,Item_whey_shake,catalogue_asset,True,2
+fragment_ash_icons,Ash Icon Fragment,fragment,Item_fragment_ash_icons,Item_fragment_ash_icons,catalogue_asset,True,1
+fragment_iron_frame,Iron Frame Fragment,fragment,Item_fragment_iron_frame,Item_fragment_iron_frame,catalogue_asset,True,1
+fragment_moor_palette,Moor Palette Fragment,fragment,Item_fragment_moor_palette,Item_fragment_moor_palette,catalogue_asset,True,1
+hart_spear,Hart Spear,weapon,Item_hart_spear,Item_hart_spear,catalogue_asset,False,1
+hawkeye_tonic,Hawkeye Tonic,potion,Item_hawkeye_tonic,Item_hawkeye_tonic,catalogue_asset,False,1
+iron_maul,Iron Maul,weapon,Item_iron_maul,Item_iron_maul,catalogue_asset,False,1
+ironbelly_sash,Ironbelly Sash,cosmetic,Item_ironbelly_sash,Item_ironbelly_sash,catalogue_asset,False,1
+ironbound_barbell,Ironbound Barbell,weapon,Item_ironbound_barbell,EquipmentIronboundBarbell,explicit_override,True,1
+knurled_tabard,Knurled Tabard,cosmetic,Item_knurled_tabard,Item_knurled_tabard,catalogue_asset,False,1
+lamp_greater,Greater Lamp,lamp,Item_lamp_greater,RoadwardenLampGreater,explicit_override,True,1
+lamp_lesser,Lesser Lamp,lamp,Item_lamp_lesser,RoadwardenLampLesser,explicit_override,True,1
+lamp_radiant,Radiant Lamp,lamp,Item_lamp_radiant,RoadwardenLampRadiant,explicit_override,True,1
+lamp_standard,Standard Lamp,lamp,Item_lamp_standard,RoadwardenLampStandard,explicit_override,True,1
+leather_hood,Leather Hood,armour,Item_leather_hood,Item_leather_hood,catalogue_asset,True,1
+leather_jerkin,Leather Jerkin,armour,Item_leather_jerkin,Item_leather_jerkin,catalogue_asset,False,1
+leather_leggings,Leather Leggings,armour,Item_leather_leggings,Item_leather_leggings,catalogue_asset,False,1
+llama_wool_scarf,Llama Wool Scarf,cosmetic,Item_llama_wool_scarf,Item_llama_wool_scarf,catalogue_asset,False,1
+lotus_band,Lotus Band,cosmetic,Item_lotus_band,Item_lotus_band,catalogue_asset,False,1
+mile_eaters_leggings,Mile-Eater's Leggings,cosmetic,Item_mile_eaters_leggings,Item_mile_eaters_leggings,catalogue_asset,False,1
+moor_cudgel,Moor Cudgel,weapon,Item_moor_cudgel,Item_moor_cudgel,catalogue_asset,False,1
+pie,Pie,food,Item_pie,Item_pie,catalogue_asset,False,1
+pitch_torch,Pitch Torch,weapon,Item_pitch_torch,Item_pitch_torch,catalogue_asset,False,1
+plate_cuirass,Plate Cuirass,armour,Item_plate_cuirass,Item_plate_cuirass,catalogue_asset,True,1
+plate_flail,Plate Flail,weapon,Item_plate_flail,Item_plate_flail,catalogue_asset,True,1
+plate_greaves,Plate Greaves,armour,Item_plate_greaves,Item_plate_greaves,catalogue_asset,False,1
+plate_helm,Plate Helm,armour,Item_plate_helm,Item_plate_helm,catalogue_asset,False,1
+preservation_potion,Preservation Potion,potion,Item_preservation_potion,Item_preservation_potion,catalogue_asset,True,1
+quarry_blade,Quarry Blade,weapon,Item_quarry_blade,Item_quarry_blade,catalogue_asset,False,1
+quarryman_ring,Quarryman's Ring,cosmetic,Item_quarryman_ring,Item_quarryman_ring,catalogue_asset,False,1
+reeve_hammer,Reeve's Hammer,weapon,Item_reeve_hammer,Item_reeve_hammer,catalogue_asset,False,1
+road_amulet,Road Amulet,armour,Item_road_amulet_compact,Item_road_amulet_compact,explicit_override,True,1
+roadwarden_boots,Roadwarden's Boots,cosmetic,Item_roadwarden_boots,RoadwardenBoots,explicit_override,True,1
+rusted_dirk,Rusted Dirk,weapon,Item_rusted_dirk,Item_rusted_dirk,catalogue_asset,False,1
+stack_pin_dirk,Stack-Pin Dirk,weapon,Item_stack_pin_dirk,Item_stack_pin_dirk,catalogue_asset,True,1
+stew,Stew,food,Item_stew,Item_stew,catalogue_asset,False,1
+stoker_gauntlets,Stoker's Gauntlets,cosmetic,Item_stoker_gauntlets,Item_stoker_gauntlets,catalogue_asset,False,1
+stoneskin_draught,Stoneskin Draught,potion,Item_stoneskin_draught,Item_stoneskin_draught,catalogue_asset,False,1
+strength_draught,Strength Draught,potion,Item_strength_draught,Item_strength_draught,catalogue_asset,False,1
+summit_hood,Summit Hood,cosmetic,Item_summit_hood,Item_summit_hood,catalogue_asset,False,1
+tattered_cape,Tattered Cape,cosmetic,Item_tattered_cape,Item_tattered_cape,catalogue_asset,False,1
+tidewater_amulet,Tidewater Amulet,cosmetic,Item_tidewater_amulet,Item_tidewater_amulet,catalogue_asset,False,1
+twinbell_bracers,Twinbell Bracers,cosmetic,Item_twinbell_bracers,Item_twinbell_bracers,catalogue_asset,False,1
+wayfarer_boots,Wayfarer's Boots,armour,Item_wayfarer_boots,Item_wayfarer_boots,catalogue_asset,True,1
+wayfarer_shield,Wayfarer's Shield,armour,Item_wayfarer_shield,Item_wayfarer_shield,catalogue_asset,True,1
+whey_lump,Lump of Whey,ingredient,Item_whey_lump,Item_whey_lump,catalogue_asset,True,1
+whey_shake,Whey Shake,potion,Item_whey_shake,Item_whey_shake,catalogue_asset,True,2
+willow_wreath,Willow Wreath,cosmetic,Item_willow_wreath,Item_willow_wreath,catalogue_asset,False,1
+wood_axe,Woodcutter's Axe,weapon,Item_wood_axe,Item_wood_axe,catalogue_asset,True,1

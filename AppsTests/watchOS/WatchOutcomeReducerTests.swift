@@ -372,6 +372,40 @@ struct WatchIndependentReadTests {
         #expect(fixture.settings.watchConnectionSyncMessage == nil)
     }
 
+    @Test("Sound follows only current companion replies and increasing same-source context revisions")
+    func soundAuthorityAndStaleReply() throws {
+        let storage = WatchSyncProfileStore(current: try JSONEncoder().encode(watchSyncProfile(host: "known", generation: 1)))
+        let fixture = WatchSyncAdapterFixture(storage: storage)
+        defer { fixture.clean() }
+        let firstSource = UUID()
+        var first = try watchSyncTransfer(host: "known", generation: 1)
+        first.sound = .init(sourceID: firstSource, revision: 9, enabled: true)
+        _ = fixture.settings.applyTransferredContext(first)
+        #expect(!fixture.settings.soundsEnabled, "A cached context cannot establish new preference authority.")
+        let request = try #require(fixture.settings.beginPhoneSyncRequest())
+        fixture.settings.finishPhoneSync(request, transfer: first)
+        #expect(fixture.settings.soundsEnabled)
+        var newer = first
+        newer.sound = .init(sourceID: firstSource, revision: 10, enabled: false)
+        _ = fixture.settings.applyTransferredContext(newer)
+        #expect(!fixture.settings.soundsEnabled)
+        _ = fixture.settings.applyTransferredContext(first)
+        #expect(!fixture.settings.soundsEnabled)
+        let retired = try #require(fixture.settings.beginPhoneSyncRequest())
+        fixture.settings.finishPhoneSync(retired, transfer: nil)
+        let current = try #require(fixture.settings.beginPhoneSyncRequest())
+        var replacement = first
+        replacement.sound = .init(sourceID: UUID(), revision: 0, enabled: true)
+        fixture.settings.finishPhoneSync(current, transfer: replacement)
+        #expect(fixture.settings.soundsEnabled)
+        var stale = first
+        stale.sound = .init(sourceID: firstSource, revision: 100, enabled: false)
+        fixture.settings.finishPhoneSync(retired, transfer: stale)
+        _ = fixture.settings.applyTransferredContext(stale)
+        #expect(fixture.settings.soundsEnabled)
+        #expect(storage.writeCount == 0, "Sound must not rewrite credentials or change account generations.")
+    }
+
     @Test("A lost seen response survives Watch relaunch and retires the same scoped ID")
     func receiptRetryIsDurableOnWatch() async throws {
         let fixture = WatchReadFixture()

@@ -1,7 +1,10 @@
 # One celebration for every reward, and a welcome back
 
-**Date:** 2026-10-03. **Status:** proposed. Concept art is ready for Ollie's choice; phase 1
-(haptics on existing moments) needs no art and is being built on this branch.
+**Date:** 2026-10-03. **Status:** choices made by Ollie on 3–4 October (see "Ollie's choices"
+below; current AD-043, historically AD-041); phase 1 (haptics) merged in PR #284.
+The 15 October foundations slice covers the global Sound preference and companion propagation, pure event
+classification and dormant return eligibility, and terminal pet-win evidence. Visual integration, native
+presentation qualification and character-dependent scenes remain open. Welcome artwork stays deferred.
 **Commissioned:** Ollie, 3 October 2026: "Get working on concept art for the one celebration
 system for every reward, with three sizes and a proper welcome back after time off … By all means
 have the big moments fill small fixes and give the haptics and whatnot."
@@ -30,8 +33,7 @@ Rewards reach the player in seven different ways, and only two of them have any 
 | Return after time away | Nothing | none | none |
 
 The diary celebration (live since 28 September) is the model: a pure plan, one timeline driving the
-view, fireworks and haptics, a Core Haptics player with a fallback, and a Reduce Motion rule of one
-success tap and a still frame. Phase 1 generalises its haptic half; phase 2 generalises the rest.
+view, fireworks and haptics, a Core Haptics player with a fallback. Phase 1 generalises its haptic half; phase 2 generalises the rest.
 
 ## Rules Ollie has already set
 
@@ -41,7 +43,6 @@ success tap and a still frame. Phase 1 generalises its haptic half; phase 2 gene
 - The return "costs nothing and says nothing"; the pet is on its feet first; the character is
   "patient, never reproachful" and never looks at camera (journey design, 3 September).
 - Celebration sound is opt-in and off by default.
-- Reduce Motion means a still frame and exactly one success tap.
 - Pacing: slow enough to take in (diary, 28 September: "It's very fast. Everything happens all at
   once").
 
@@ -61,8 +62,10 @@ same pairing the diary already uses for a whole diary).
 
 **When.** The first workout to arrive after seven or more days with none. Seven days is where the
 camp design takes the pack off and where the designed comeback bonus starts, so the moment and the
-bonus agree. The gap is computed on the phone from the stored history: the new workout's start
-against the latest earlier workout's end. No server change is needed.
+bonus agree. A dormant pure model compares the new workout's start
+against an explicitly authoritative latest earlier workout's end. The bounded recent-workout list cannot
+prove that predecessor. No live trigger or presentation is wired until the real game opens and a
+complete-history source and account-scoped once-only presentation ledger are qualified.
 
 **What.** A wordless three-frame sequence in the world well, where the gate is, played once after
 the workout result closes, at the same safe moment the diary celebration waits for:
@@ -76,19 +79,31 @@ the workout result closes, at the same safe moment the diary celebration waits f
 It carries the large haptic and nothing else: no number, no "Welcome back", no bonus figure. The
 versions with words (`06`, `07`) are there for comparison only.
 
-## Decisions for Ollie
+## Ollie's choices (3–4 October 2026, AD-043)
 
-1. **Level-up:** the upgraded banner (`02b`, recommended, keeps your 14 September rule) or the
-   framed plate (`02`)?
-2. **The return:** wordless (`06b`, `07b`, recommended, matches the 3 September design) or with
-   words (`06`, `07`)?
-3. **The pet:** the concepts draw a small bulldog pup. Each skill has its own pet in the design;
-   should the stage show the pet of the skill that hit 99, or one companion throughout?
-4. **The camp as the backdrop:** frame 1 could replace the locked gate whenever no panel is open,
-   changing with how long you have been away (pack on, sitting, fire lit, bedroll out). That gives
-   the empty world a meaning before the map opens. Yes or not yet?
-5. **Sound:** keep celebration sound off by default, and extend the existing "Celebration sounds"
-   switch from diaries to every size?
+1. **Level-up: the upgraded banner (`02b`).** The framed plate (`02`) is out; Ollie also flagged its
+   stray gold ring ("Medium plate alternative has a random golden ring").
+2. **The return: wordless (`05`, `06b`, `07b`).** The worded versions (`06`, `07`) are out. This
+   seven-day camp sequence stays separate from the Settings pause curtain: "i will keep the
+   distinction and keep the art that shows when a workout hasnt happened in seven or more days".
+3. **The pet at level 99 is the pet the player has equipped at that moment.** "There are many pets."
+   The concept's bulldog pup is a placeholder.
+4. **The gate stays for now.** "gate is staying for now, but we build the "while you're away" to
+   show when the real game kicks off." The live Skills widget instead gets away art of the traveller
+   sitting, sleeping and so on during an unannounced gap; the six widget away poses are approved
+   (AD-042).
+5. **Sound: one switch for the whole app.** "Celebration sound is equal to whether the overall sound
+   setting on the app is on or off," confirmed on 4 October: "it should just fold into the "sound
+   on/off" for the app". The only sound switch today is Settings → "Celebration sounds" (stored as
+   `diaryCelebrationSoundsEnabled`, off by default). Phase 2 renames it "Sound", keeps the same
+   stored value so each player's current choice carries over, keeps it off by default, and makes
+   every sound the app plays read it: every celebration size, the diary fireworks, and any later
+   sound. The Watch's sounds follow the same switch.
+6. **One character everywhere (AD-042).** The camp traveller is the approved character. His body
+   follows each lifting skill at the account's real levels, and he wears only equipped kit (today a
+   loincloth and the Ironbound Barbell). The concept frames break this: the level-99 stage (`04`)
+   shows a fully muscled traveller in a cape and boots, and the camp frames (`05`, `06b`, `07b`) show
+   boots and a full pack. Both are redrawn to AD-042 before phase 2 builds them.
 
 ## Phases
 
@@ -97,7 +112,14 @@ built on the diary's beat type and player; the Watch mapping; haptics wired to e
 moment in the table above; the "Celebration sounds" switch extended to cover them. Plan:
 `docs/superpowers/plans/2026-10-03-celebration-haptics.md`.
 
-**Phase 2, after Ollie's choices.** The toast; the upgraded banner; the casket inside the frame;
-the large stage; the welcome-back sequence and its trigger; a "pet won" signal from the server
-(the finaliser already computes it and drops it) so the pet's large moment can exist; level-99
-detection from `levelAfter == 99`. Planned once the art is chosen, because each needs final art.
+**Phase 2 foundations, 15 October.** The single app-wide Sound switch (choice 5), additive companion
+preference transfer, pure reward intensity identities, conservative dormant return eligibility, and
+terminal accepted pet-win evidence can progress without new artwork. The complete receipt and source
+boundaries are recorded in `docs/operations/2026-10-15-celebration-foundations.md`.
+
+**Phase 2 presentation, still open.** The toast; the upgraded banner;
+the casket inside the frame; the large stage with the equipped pet; the wordless welcome-back
+sequence and its trigger (built now, shown when the real game opens, per choice 4); the pet's large moment; and level-99 detection from `levelAfter == 99`. Character scenes wait for
+AD-042-compliant real-level/equipped-kit art; individual 01/03/08 art verdicts remain pending.
+The wordless return remains behind the locked real-game gate. No artwork or game activation is
+approved by merging dormant foundations.

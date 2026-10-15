@@ -1,0 +1,83 @@
+{
+  "python": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/Applications/Blender.app/Contents/Resources/5.2/python/bin/python3.13",
+  "numpy": "2.3.4",
+  "bodySHA256": "0edf6c046f559d73ab74539bd24771e1c1c7b292f896b6554cd0352b7b2df491",
+  "samples": [
+    {
+      "name": "all1-standing",
+      "levels": {
+        "chest": 1,
+        "back": 1,
+        "shoulders": 1,
+        "biceps": 1,
+        "triceps": 1,
+        "forearms": 1,
+        "quads": 1,
+        "hamstrings": 1,
+        "glutes": 1,
+        "calves": 1
+      },
+      "pose": "standing",
+      "height": 64,
+      "width": 48,
+      "sha256": "1289b3dfac59f8d9f379b103bfb4540500346040ef0aad0c435eaedc43d9dc89",
+      "shape": [
+        68,
+        48,
+        4
+      ],
+      "dtype": "uint8"
+    },
+    {
+      "name": "mixed-standing",
+      "levels": {
+        "chest": 99,
+        "back": 1,
+        "shoulders": 65,
+        "biceps": 20,
+        "triceps": 83,
+        "forearms": 41,
+        "quads": 5,
+        "hamstrings": 72,
+        "glutes": 30,
+        "calves": 55
+      },
+      "pose": "standing",
+      "height": 64,
+      "width": 48,
+      "sha256": "a7e4b6943c7c3ba4a4a63de001356d96bad280276dfb59950fa28f4b06300b8d",
+      "shape": [
+        68,
+        48,
+        4
+      ],
+      "dtype": "uint8"
+    },
+    {
+      "name": "mixed-seated",
+      "levels": {
+        "chest": 99,
+        "back": 1,
+        "shoulders": 65,
+        "biceps": 20,
+        "triceps": 83,
+        "forearms": 41,
+        "quads": 5,
+        "hamstrings": 72,
+        "glutes": 30,
+        "calves": 55
+      },
+      "pose": "seated",
+      "height": 64,
+      "width": 48,
+      "sha256": "aa7ac259e6ff217cc31c7a95b0f69dee19dd066435631327687022012ac5b795",
+      "shape": [
+        47,
+        48,
+        4
+      ],
+      "dtype": "uint8"
+    }
+  ],
+  "sourceCommit": "8c8e0a85f0c68e5a6d4ed5d9882f159b68f2049a"
+}

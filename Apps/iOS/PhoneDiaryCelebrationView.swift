@@ -33,7 +33,7 @@ struct PhoneDiaryCelebrationView: View {
     var previewChestOpenedAgoMS: Int? = nil
 
     @Environment(\.scenePhase) private var scenePhase
-    @AppStorage("diaryCelebrationSoundsEnabled") private var soundsEnabled = false
+    @AppStorage(AppSoundPreferenceStore.enabledKey) private var soundsEnabled = false
 
     @State private var began: Date?
     @State private var claimState: ClaimState = .idle

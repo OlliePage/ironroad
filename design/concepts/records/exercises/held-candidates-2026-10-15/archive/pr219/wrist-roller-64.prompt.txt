@@ -1,0 +1,4 @@
+Prompt: Deterministic 64x64 RGBA reduction with tools/art/clean_exercise_picture.py. No new generation.
+Source: wrist-roller.png
+Source SHA-256: 9295269d4e8621882fb1369c5a1c0616a12613889989f1e3c2335c38e8e9b5ea
+QA HOLD; visual review unfinished; no owner approval.

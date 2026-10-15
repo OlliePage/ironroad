@@ -5,11 +5,14 @@
       "date": "2026-10-15",
       "notes": [
         "Each skill page now shows your peak, decay, muscle memory and twelve weeks of XP.",
+        "Workout receipts now explain when Energy timed out and full XP was kept.",
+        "Watch workouts now bring their rewards and notification straight away, not hours later.",
+        "Sound now keeps one app-wide choice and shares it with your Watch.",
+        "Your Energy forecast and your workout receipts now tell the same story.",
         "Challenges keeps a Visitors board, with progress and a farewell when a visitor leaves.",
         "Your four numbers now float on every screen, and you can drag them out of the way.",
         "Retrying alerts can restore missing notifications on your iPhone and Watch.",
-        "Connection now starts with your setup code and asks before replacing a working connection.",
-        "Your Energy forecast and your workout receipts now tell the same story."
+        "Connection now starts with your setup code and asks before replacing a working connection."
       ]
     },
     {

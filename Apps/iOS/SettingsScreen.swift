@@ -201,7 +201,7 @@ struct SettingsScreen: View {
                             notificationPage
                         }
                         settingsDivider
-                        CelebrationSoundsRow()
+                        CelebrationSoundsRow(settings: settings)
                     }
                     .settingsSurface()
 
@@ -801,14 +801,13 @@ private struct SettingsEnergySection: View {
     }
 }
 
-/// The diary celebration's own switch (nt-diary-celebration, DESIGN.md §4):
-/// firework sounds, off by default, never a melody. Purely local — no
-/// server round trip, unlike the notification preferences above it.
+/// One app-wide Sound choice, retaining the existing off-by-default setting.
+/// The paired Watch receives it through the complete companion context.
 struct CelebrationSoundsRow: View {
-    @AppStorage("diaryCelebrationSoundsEnabled") private var soundsEnabled = false
+    @ObservedObject var settings: ConnectionSettings
 
     var body: some View {
-        Toggle(isOn: $soundsEnabled) {
+        Toggle(isOn: Binding(get: { settings.soundsEnabled }, set: settings.setSoundsEnabled)) {
             HStack(spacing: 13) {
                 Image(systemName: "sparkles").font(.system(size: 21, weight: .regular))
                     .foregroundStyle(IronroadStyle.header).frame(width: 29)
