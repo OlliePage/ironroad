@@ -26,7 +26,22 @@
     "build_peak_measured_bytes": 42335334400,
     "build_peak_budget_bytes": 51539607552,
     "source_hashes_unchanged": true,
-    "visual_review": "Builder and controller independently viewed the five original PNGs; actual Home overlay has visible finite decoration and no observed clipping."
+    "visual_review": "Builder and controller independently viewed the five original PNGs; actual Home overlay has visible finite decoration and no observed clipping.",
+    "full_host": {
+      "passed": 4169,
+      "suites": 492,
+      "failures": 0,
+      "source_commit": "3085d59055f7d468b4f97334eb688a4fb542a2f2",
+      "source_file_count": 2385,
+      "all_source_hashes_still_match": true,
+      "fresh_current_source_scan_roots": true,
+      "exit_code": 0,
+      "guard_stopped": false,
+      "overall_seconds": 248.99137420894112,
+      "test_seconds": 30.797,
+      "receipt": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/pr-final-three-20261015/pr410-final-full-host.json",
+      "receipt_sha256": "92afb0c8ecc0020d4fb25ca3e46d8a3fb2e22a94acd427e6430cd4576462ce16"
+    }
   },
   "copy_budget_bytes": 12582912,
   "copied_bytes": 9915808,

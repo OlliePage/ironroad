@@ -3,8 +3,8 @@
 Signed native build and **24 focused native tests pass** on source
 `3085d59055f7d468b4f97334eb688a4fb542a2f2`: seven XCTest cases and seventeen
 Swift Testing cases, with zero failures. Builder and controller independently
-reviewed the five original captures below. Fresh full host-suite qualification
-is running separately; no full-suite pass is claimed in this receipt yet.
+reviewed the five original captures below. The fresh full host suite also
+passes: **4,169 tests in 492 suites**, with zero failures.
 
 ## Player-visible change and boundary
 
@@ -27,6 +27,15 @@ outside this qualification.
 
 - Signed simulator build-for-testing passed in 89.5 seconds. Source fingerprints
   stayed unchanged and the worktree was clean throughout build and test.
+- The full host suite was freshly compiled against this worktree, including its
+  current-source scan roots: 4,169 tests / 492 suites passed in 30.797 seconds
+  (248.991 seconds overall), exit 0, with no capacity stop. All 2,385 source
+  file hashes still match source `3085d59055f7d468b4f97334eb688a4fb542a2f2`.
+  The exact command, hashes and result are retained in
+  `/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/pr-final-three-20261015/pr410-final-full-host.json`
+  (SHA-256 `92afb0c8ecc0020d4fb25ca3e46d8a3fb2e22a94acd427e6430cd4576462ce16`),
+  alongside its `.log`. Subsequent changes are this receipt and capture
+  provenance only; no app, test or package source changed.
 - All three decoration state cases passed: finite geometry, real sequence
   advance with stale completion/cancellation, and canonical/account replacement.
 - Both capture cases passed: deterministic component peak/rest and the actual
