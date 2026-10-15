@@ -6,8 +6,8 @@ final class IronroadFloatingResourceTests: XCTestCase {
 
     override func setUpWithError() throws { continueAfterFailure = false }
     override func tearDownWithError() throws {
-        if testRun?.hasSucceeded == false, let app {
-            let screenshot = XCTAttachment(screenshot: app.screenshot())
+        if (testRun?.failureCount ?? 0) > 0, let app {
+            let screenshot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
             screenshot.name = "Floating shell failure"; screenshot.lifetime = .keepAlways; add(screenshot)
             let tree = XCTAttachment(string: app.debugDescription)
             tree.name = "Floating shell failure hierarchy"; tree.lifetime = .keepAlways; add(tree)
@@ -254,7 +254,7 @@ final class IronroadFloatingResourceTests: XCTestCase {
     }
 
     private func capture(_ name: String) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
