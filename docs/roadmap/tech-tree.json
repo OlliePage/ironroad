@@ -10926,15 +10926,17 @@
       "id": "it-mixing-mechanics",
       "area": "items",
       "title": "Atomic inventory mixing behind activation gates",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Atomic inventory mixing behind activation gates",
-      "session": "claude/it-mixing — Completed independently reviewed slice; parent remains unfinished",
       "depends": [
         "it-catalogue"
       ],
-      "evidence": [],
-      "updated": "2026-10-15"
+      "evidence": [
+        "docs/qa/2026-10-15-it-mixing.md"
+      ],
+      "updated": "2026-10-15",
+      "branch": "claude/it-mixing"
     }
   ],
   "branches": [
