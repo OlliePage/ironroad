@@ -10394,7 +10394,7 @@
       "id": "ch-exercise-art-coverage-tooling",
       "area": "character",
       "title": "Read-only exercise artwork coverage tooling",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Read-only exercise artwork coverage tooling",
       "depends": [
@@ -10402,10 +10402,10 @@
       ],
       "evidence": [
         "docs/reviews/2026-10-15-exercise-art-coverage-tooling.md",
+        "https://github.com/OlliePage/ironroad/commit/bef5b5725ebf2cc8af80c89fcf1a1737c75e3d43",
         "teardown 2026-10-15: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
-      "updated": "2026-10-15",
-      "branch": "claude/ch-exercise-picture-coverage"
+      "updated": "2026-10-15"
     },
     {
       "id": "tf-health-allow",
