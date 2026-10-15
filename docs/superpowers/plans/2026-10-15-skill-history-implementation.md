@@ -54,8 +54,8 @@
 
 ## Task 4: Qualification and handoff
 
-- [ ] Run full host and native checks on the root-integrated source; retain exact receipts and failures.
-- [ ] Request runtime; capture trained, decaying, paused and new skill components/screens with explicit fixture limits and approved real assets.
+- [x] Run full host and native checks on the root-integrated source; retain exact receipts and failures.
+- [x] Request runtime; capture trained, decaying, paused and new skill components/screens with explicit fixture limits and approved real assets.
 - [x] Owner approved `At peak` / `N levels below` on actual native images on 15 October 2026 (“Approve these captions”).
 - [ ] Obtain independent review through root, resolve findings, release runtime and hand back a clean checkpoint.
 
@@ -73,4 +73,4 @@
 
 ### Final qualification handoff — 15 October
 
-See `docs/qa/2026-10-15-skill-history-source-checkpoint.md` for exact baseline, RED/GREEN, partial UI assertions, six captures and source provenance. Runtime is stopped and the Shutdown phone lease transferred to root. The confirmed footer-identifier correction is source-complete and syntax-parsed; both corrected UI selectors and owner caption approval remain explicit root-owned gates. No further worker runtime retry or graph/push/merge action.
+Current qualified source1a46c27d reuses signed4bb binaries after all1,271 source hashes match; the release resource differs only by Serverv37 label. Full host4166tests/492suites passed, affected host99/16 passed, generic native BFT passed, and corrected weekly + focusedpause actual-shell selectors each passed once with no failures/skips. Owner captions are approved. Twelve exact captures combine retained standing-state evidence with new passing full-chart frames; fixture and framing limits are explicit in the QA report/manifest. All raw output is external and verified; the existing phone was handed to root/#411 after Shutdown, serverexit0 and guardrelease. Root owns final independent review, graph/PR/push/merge; no further worker runtime is needed.

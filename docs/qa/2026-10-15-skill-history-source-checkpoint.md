@@ -12,71 +12,55 @@ Node `sh-skill-page-history`, branch `claude/sh-skill-page-history`; initial cle
 - The chart reports **current canonical earned training XP**, including stamped Bonus once and canonical Energy projection. Grants, decay and the separate muscle-memory bonus are excluded. Frozen receipt rows/correction dates are not repurposed as the weekly aggregate, and no receipt is changed.
 - SwiftUI Path draws the line, square markers, faint fill, dashed midline and latest-point highlight. A tap selects that week's formatted XP/date. No chart framework, recommendations, new art or accessibility features.
 
-## Qualification checkpoint
+## Final qualification — passed
+
+Current qualified source/claim: `1a46c27dbd4b0d92b3a1ad602b7d5c054ef24122`.
+Signed app/server build source: `4bb58268e0d856ffc7e6c27bbf0b8bd328f2d827`.
+All 1,271 checked Swift/project/package hashes match. The app bundle's release resource predates the current `Server v37` label; all other release JSON fields match. This is scoped binary reuse, not a claim that the entire bundle equals the latest checkout.
 
 Run root: `/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/sh-skill-page-history`.
-Root integrated current master at `6aff3d42739633e6507c46a0932daa996b18ab3f`.
-Production pagination correction `9b565477eac7491ad7402235c015811dd2b1d825` was independently rereviewed and approved. The next checkpoint adds only the confirmed footer identifier/test query and evidence; root owns further main integration and final qualification.
 
-| Gate | Observed result and source |
+| Gate | Verified result |
 | --- | --- |
-| Standing/date/account/pause contracts | 71 definitions / 11 suites across four runs, exit 0 (`standing-green.log`); caption refinement 6 / 2, exit 0 (`standing-copy-green.log`) |
-| Weekly server | 17 / 3, exit 0 (`weekly-server/green-canonical.log`); final regression 45 / 7, exit 0 (`weekly-server/final-regression.log`) |
-| Full host baseline | 6aff: 4,153 definitions / 490 suites, exit 1, one house-number scan issue. This is not a literal complete-suite pass on final source. |
-| House-number correction | 01e74189: correct pixel-comma `numberText`; affected scan 4 / 1, exit 0. Host source/test/package hashes remain unchanged through later app-only changes (`host-source-stability-6aff-e23.json`). |
-| Generic native build for testing | Initial 01e failed on Int-to-UInt64 seed conversion; 1694 correction and later unsigned builds passed. Signed ad-hoc simulator BFT on 3f714c26 passed, arm64/jobs 2/cache NO. Final footer-ID/test delta has syntax parse + diff check only; integrated native build remains root-owned. |
-| Pagination runtime RED | 1694: 4 definitions, 2 failed definitions / 3 expected missing-weekly assertions. Failure/account-change guards passed; raw receipt `pagination-red.json`. |
-| Pagination/cache runtime GREEN | 9b: all 4 pagination and 2 grid/cache definitions passed. The combined run exited 65 only because its separate render definition had OCR assertions; preserve that distinction. |
-| Actual component rendering | 18645: 1 definition / 8 production-component renders across trained, decaying, paused and new states at 323 / 350 points passed, exit 0 (`component-ocr-green.json`). Injected models, separate from full shell. Numeric digits remain exact; OCR tolerance covers only observed separator/XP glyph variation. |
-| Full-shell history | 9649: real signed app lifecycle and production server against disposable loopback SQLite fixtures. Safe / At peak / None, decaying / Active, new / no training and exact weekly 1,320 → 110 → 0 → 1,320 plus week-label return all passed. Five PNG attachments captured. The selector later failed at its pause gesture; no complete-selector pass claim. |
-| Focused pause | 3f714c26: real Settings pause save, Chest `Paused` and exact `1320` assertions passed. Selector then exited 65 solely at `capture → reveal(This week)`: footer has an empty identifier, so ancestor scrolling cannot be scoped. Its final full video frame shows Paused / In Settings. |
-| Other | Art validation passed; no art assets or XP/schema/rules/receipts changed. |
+| Full host | **4,166 tests / 492 suites, exit 0**. Root ran `scripts/test.sh --build-system native ... --skip-build` against the warm qualified 4bb host binary, after verifying host source/test/package bytes unchanged; fresh brand/isolation/source scans passed. Exact receipts: `/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/pr-final-three-20261015/pr327-final-full-host.{json,log}`. |
+| Affected integrated host | **99 tests / 16 suites, exit 0**, standing/weekly/ledger/decay/payload/house-number (`integrated-4bb58268-affected-host.{json,log}`). |
+| Generic native build for testing | **Signed arm64 BFT exit 0**, `TEST BUILD SUCCEEDED` (`integrated-4bb58268-native-signed.{json,log}`); jobs 2, cache NO. This build includes the final footer-ID correction. |
+| Weekly actual shell selector | **1 test / 0 failures / 0 skips, exit 0**, exactly once. `IronroadUITests/IronroadSkillHistoryAcceptanceTests/testWeeklyTapAndFourStandingStatesThroughTheRealSkillPage`: Safe / At peak / None, Decaying / Active, no training, exact 1,320 → 110 → 0 → 1,320 and week-label return (`final-1a46c27d-weekly.{json,log}`). |
+| Pause actual shell selector | **1 test / 0 failures / 0 skips, exit 0**, exactly once. `IronroadUITests/IronroadSkillHistoryAcceptanceTests/testPauseStateThroughSettingsAndRealSkillPage`: real Settings pause save, Paused state, exact 1,320 and pause restored off (`final-1a46c27d-pause.{json,log}`). |
+| Owner caption review | Direct owner reply **“Approve these captions”** approved actual native `At peak` / changing `N levels below` frames; recorded at 71e77f86. No remaining caption gate. |
+| Art provenance | Final capture additions validated by `tools/art/validate_art.py`, exit 0 (`final-capture-art-validation.log`); no gameplay art assets changed. |
 
-## Latest integrated qualification — capacity stop
+`final-runtime-summary-1a46c27d.json` binds the two successful raw bundles, source reuse, full-host receipt/log hashes and fixture limits. No rebuild or helper retry occurred in the final admitted runtime attempt.
 
-Root normally integrated current master at exact clean `4bb58268e0d856ffc7e6c27bbf0b8bd328f2d827`, preserving owned history/standing/query source and release notes, then regenerated the project through the supported script with namespace retained.
+## Captures and scope
 
-- **Signed arm64 native build for testing passed**, exit 0, `TEST BUILD SUCCEEDED` (`verification/integrated-4bb58268-native-signed.{json,log}`). Generic compilation slot was released after that observed result. This includes the confirmed footer-ID correction; no runtime inference follows from compilation.
-- **Affected host gate passed: 99 tests / 16 suites**, exit 0 (`verification/integrated-4bb58268-affected-host.{json,log}`). Covers standing, weekly XP, ledger, decay, payload and house-number gates on the warm external native SwiftPM backend, jobs 2. It freshly linked the local QA server; binary SHA/source provenance is `current-server-binary.json`. No complete host suite was rerun.
-- **Runtime stopped before boot or UI execution.** The unchanged 30 GiB guard observed 29.8 GiB and entered `capacity_stop`; measured free space after host completion was 29.1 GiB. The existing phone remained Shutdown. Neither corrected UI selector was attempted on 4bb, and no new simulator was allocated. No runtime guard or budget was weakened.
-- Eleven exact owned internal xcresult staging duplicates (329,033,155 bytes) were removed only after every external file was rehashed and matched; all immutable external raw bundles remain retained (`owned-staging-cleanup.json`). Capacity continued falling despite this verified cleanup, so no runtime retry was made. The guard process ended; no new QA server was started for this integrated attempt.
-- `final-integrated-gate-state.json` records the passing compile/host gates, actual capacity stop and unrun UI. Root owns draft PR/push, capacity recovery/fresh admission, the one bounded two-selector run. This docs-only checkpoint changes no qualified Swift/project bytes.
+Twelve exact full-frame images and individual SHA/source provenance are committed under `design/reviews/2026-10-03-app-audit/after/skill-history/manifest.json` (14,753,455 bytes, within the 20 MB copy budget).
 
-## Confirmed harness correction and remaining gates
+- Earlier `trained.png`, `decaying.png`, `new.png` and `paused-video-frame.png` preserve actual standing-state evidence and the owner's approved captions. The paused image is explicitly the full final-second video frame from the earlier failed capture-helper run, not a relabelled passing attachment. Its original video hash remains in the manifest.
+- New `trained-chart.png`, `decaying-chart.png`, `new-chart.png`, `paused-chart.png`, `week-first-110-verified.png` and `week-zero-verified.png` are exact PNG exports from the final passing tests. They show the full chart/footer; scrolling places most standing/hero content above the viewport. They complement, rather than replace, the retained standing-state frames.
+- All six final frames were viewed directly. The selected 110 / zero week and week labels change correctly, twelve points remain, and the empty series is flat. Old image hashes were checked unchanged.
+- These are the actual signed production app shell and production server implementation using a disposable loopback SQLite history fixture. They do not prove live account facts, Watch, physical devices, welcome artwork, deployment or TestFlight.
 
-- The outer graph identifier propagated to every child in the actual UI hierarchy. At 9649 it moved to the existing heading, preserving individual week/date/total identifiers and all geometry.
-- Final correction adds `phone.skill.training-week-current` to the existing `This week` Text; capture queries that ID. No new accessibility features or layout changes. The weekly selector no longer duplicates the pause tail; identical pause assertions remain in the focused selector.
-- Root owns exactly one bounded integrated rerun of `IronroadUITests/IronroadSkillHistoryAcceptanceTests/testWeeklyTapAndFourStandingStatesThroughTheRealSkillPage` and `.../testPauseStateThroughSettingsAndRealSkillPage`. Both must exit green to clear the harness hold. No retry was run after the final footer correction.
-- The owner Peak-caption review gate is satisfied: direct reply “Approve these captions” approved `At peak` and the changing `N levels below` caption on the actual native images. Final corrected UI selectors remain unrun under the capacity hold.
-- Root owns latest-master integration, any shared-source conflict review, readiness/PR/push/merge and graph. No deploy, TestFlight, Watch or physical-device qualification occurred.
+## Focused and historical evidence retained
 
-## Captures and provenance
+| Evidence | Result / correction |
+| --- | --- |
+| Standing/date/pause/account contracts | 71 definitions / 11 suites across four runs passed; post-caption refinement 6 / 2 passed. Seven scoring versions, capped Settings pauses, account/no-write and unknown-cache metadata covered (`standing-green.log`, `standing-copy-green.log`). |
+| Weekly server | Focused 17 / 3 and final 45 / 7 passed (`weekly-server/green-canonical.log`, `weekly-server/final-regression.log`). Thirteen weeks / over 100 exercise rows, zero fill, DST, cursor independence, real Bonus/Energy accounting and unchanged frozen original JSON. |
+| Pagination blocker | Actual runtime RED on 1694: 4 definitions, 2 failed / 3 missing-weekly assertions. Fixed `response.weeklyXP ?? current.weeklyXP` at 9b565477; all 4 pagination and 2 grid/cache native definitions passed and independent rereview approved. |
+| Production component renders | 1 definition / 8 renders passed on 18645 at 323 / 350 points, four states (`component-ocr-green.json`). Injected models, separately labelled. Numeric digits remain exact; tolerance only covers observed OCR separator/XP glyph variation. |
+| Earlier host baseline | 6aff ran 4,153 definitions / 490 suites with one house-number scan issue. 01e pixel-comma correction passed its 4-definition scan; the final literal full-host green above supersedes this partial gate. |
 
-Six full-frame files and SHA/source provenance are committed under `design/reviews/2026-10-03-app-audit/after/skill-history/manifest.json`.
-`trained.png`, `decaying.png`, `new.png`, `week-first-110.png`, and `week-zero.png` are exact native XCTest PNG exports from 9649.
-`paused-video-frame.png` is the unchanged full final-second frame extracted from the failed focused test's video on 3f714c26; it is not relabelled as a passing attachment.
-These show actual shell rendering of an injected local database, not live account facts. The graph footer remains under the floating capsule in these captures; the corrected capture helper still needs the integrated rerun.
+All failed RED/build/OCR/UI logs and raw bundles remain retained; none is reclassified as a pass. `ui-attempt-classification.json` records hidden-scroll/hit-test failures, unsigned Keychain rejection, smoke-mode refresh suppression, outer-identifier propagation, capsule-obscured pause gestures and the empty-footer-ID failure. The latter was corrected with an identifier on the existing `This week` Text; only the two final selectors were then run once.
 
-## Failed attempts retained
+The Keychain guard was preserved: Xcode's supported ad-hoc Simulator signing supplied its normal generated simulated entitlements. No security bypass, private/global simulator preference or production fake-data route was introduced. The initial seed's optional workout headers correctly triggered reconciliation rejection; only those owned fixture headers were corrected to the existing supported legacy aggregate shape, with XP unchanged and its recipe/failure retained.
 
-All RED, compilation, OCR and UI failures remain preserved. `ui-attempt-classification.json` distinguishes the hidden-scroll/hit-test failure, unsigned Keychain rejection, smoke-mode refresh suppression, outer-identifier propagation, capsule-obscured pause tap and the final empty-footer-ID failure. Two tiny host diagnostic mistakes (Bearer prefix and metadata JSON type assumption) were corrected without app changes.
-The Keychain warning was resolved through Xcode's supported local ad-hoc Simulator signing and generated simulated entitlements. No security guard, global/private simulator preference, fake-data production route or real account provisioning was introduced.
-The QA seed's initial optional workout headers lacked an exercise trace and correctly triggered reconciliation rejection; only those owned fixture headers were corrected to the existing supported legacy aggregate shape, with XP unchanged and the failure/recipe retained.
+## Storage and runtime handoff
 
-## Storage, processes and handoff
+- Correct writable SSD UUID verified. Builds, caches, fixture DB, per-process TMPDIR, captures and durable raw results are external. The existing phone's data occupied about 3.2 GiB internally; no new simulator or foreign device was touched.
+- An earlier integrated attempt correctly stopped **before boot/UI** at the unchanged 30 GiB guard (29.8 GiB trigger / 29.1 GiB after host completion). Its failed admission is preserved in `final-integrated-gate-state.json`. Root subsequently recovered capacity and explicitly admitted the final run at over 93 GiB free; the 30 GiB guard and 8 GiB allocation budget were unchanged.
+- Both final raw xcresults were copied externally and every file's SHA matched before removing only their exact owned internal staging duplicates (10,159,303 bytes; `final-raw-preservation-cleanup-1a46c27d.json`). Earlier eleven duplicates were likewise removed with exact proof (`owned-staging-cleanup.json`). All thirteen immutable external raw bundles remain preserved; `xcresulttool` queried only bounded SHA-verified mutable inspection copies.
+- After success, fixture pause was GET-confirmed off, the exact final local QA server exited 0, the capacity guard ended `released`, and phone `5B73210B-302B-461D-BF20-9272971D4B76` was verified Shutdown before its lease transferred to root / #411. Receipt: `final-phone-handoff-1a46c27d.json`. Root accepted the lease; this worker has no runtime ownership or active process and makes no later assertion about root's phone state.
+- Failed/private local diagnostic evidence remains held through at least 29 October 2026 / root acceptance; small reports retain at least 90 days. No external raw, foreign data or phone was deleted. Automatic failed UI diagnostics may contain disposable local setup codes.
 
-- Correct writable SSD UUID verified. Durable builds, dependencies, caches, TMPDIR, fixtures, captures and raw outputs are external. Signed BFT used explicit DerivedData/SourcePackages/PackageCache/module-cache paths, jobs 2, arm64, singlefile, driver batch count 2 and compilation cache NO.
-- Allocated phone `5B73210B-302B-461D-BF20-9272971D4B76` occupied about 3.2 GiB internally. The 30 GiB capacity guard stayed active without tripping. `phone-handoff.json` records verified Shutdown exit 0 and transfer to root for approved rosette QA; no deletion or foreign-device action.
-- Only the disposable loopback fixture's pause was restored through its supported API and GET-confirmed off. Exact owned QA server PID 35061 ended exit 0; the capacity guard ended with state `released`. Saved phone connection is only the disposable loopback profile, with no real account credentials. Root accepted the lease and owns later runtime.
-- Eleven raw xcresult bundles total 329,033,155 bytes. Every file was rehashed externally and matched its held internal staging duplicate (`final-preservation-manifest.json`). Raw bundles were never queried; exports used bounded verified mutable inspection copies. Captures total 7,628,774 bytes, within the explicit 20 MB copy budget.
-- Owned internal staging duplicates were subsequently removed with exact SHA proof in the latest integrated gate; external failed/raw output remains under root acceptance hold, review 29 October 2026. Small reports retain at least 90 days; failed evidence remains held. Private local setup codes may appear in automatic UI diagnostics. No age-based deletion or foreign cleanup occurred.
-
-## Owner caption approval — 15 October 2026
-
-Direct owner answer: **“Approve these captions”**, in reply to the actual native
-`At peak` / `8 levels below` review question (the number changes with the gap).
-Reviewed evidence is preserved in the committed [trained capture](../../design/reviews/2026-10-03-app-audit/after/skill-history/trained.png)
-and [decaying capture](../../design/reviews/2026-10-03-app-audit/after/skill-history/decaying.png).
-This clears the copy-selection gate. No Swift, project, data, XP or asset bytes
-changed. The two corrected full-shell selectors still require fresh capacity
-admission; physical devices, welcome artwork, deployment and TestFlight remain deferred.
+Root owns independent final review, graph release, PR/push/merge and resource teardown. Runtime, caption and full-host acceptance gates are now satisfied; physical devices, welcome, deployment and TestFlight remain deferred.
