@@ -9922,7 +9922,8 @@
       "size": "M",
       "summary": "Ollie, 4 Oct: all exercises should have artwork. A server-side coverage check lists every exercise in players' history with no picture, and the missing art (first Bench Press (Dumbbell)) is drawn through the art quality gate.",
       "depends": [
-        "sh-audit-punchcards"
+        "sh-audit-punchcards",
+        "ch-exercise-art-coverage-tooling"
       ],
       "evidence": [
         "https://github.com/OlliePage/ironroad/pull/324 (brief only; no code yet)"
@@ -10386,6 +10387,20 @@
         "teardown 2026-10-12: freed 3.3 GB; worktree removed"
       ],
       "updated": "2026-10-12"
+    },
+    {
+      "id": "ch-exercise-art-coverage-tooling",
+      "area": "character",
+      "title": "Read-only exercise artwork coverage tooling",
+      "status": "active",
+      "size": "S",
+      "summary": "Read-only exercise artwork coverage tooling",
+      "session": "claude/ch-exercise-picture-coverage — Completed slice independently reviewed and verified; original parent remains unfinished",
+      "depends": [
+        "sh-audit-punchcards"
+      ],
+      "evidence": [],
+      "updated": "2026-10-15"
     },
     {
       "id": "tf-health-allow",
