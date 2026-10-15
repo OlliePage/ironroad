@@ -6141,7 +6141,7 @@
       ],
       "updated": "2026-10-15",
       "branch": "claude/pr-new-best-rosette",
-      "pauseReason": "Rosette artwork approval, full Log/sheens runtime proof, presentation activation and release acceptance remain parent follow-ups; completed account-scoped strict lifetime estimated-1RM evidence, immutable-original guards and dormant UI are a separate child. No extra XP is included."
+      "pauseReason": "Lifetime estimated1RM evidence merged328; owner now approved exact rosette in AD-044, so appearance approval is no longer pending. Separate pr-personal-best-presentation child integrates asset with flagOFF and pending native RED/account/sheen fixes plus full Log/cold-entry qualification, held on29GiB internal capacity. No extraXP, physical release or deployment."
     },
     {
       "id": "pr-kinetics-conversion-contract",
@@ -10140,16 +10140,17 @@
       "id": "nt-level-up-banner-decoration",
       "area": "outcomes",
       "title": "Approved phone level-up banner ring and pixel rays",
-      "status": "active",
+      "status": "paused",
       "size": "S",
       "summary": "AD-043 selects02b: same parchment banner with thin filled gold ring around actual skill icon, short stepped rays and sparks. Native code decoration only, no bitmap replacement or character scenes, no acknowledgement award queue sound or release changes beyond visible note.",
-      "session": "codex/level-up-banner-decoration-20261015 — Implement already owner-selected02b phone in-app banner decoration while preserving canonical per-skill notices and actions",
       "depends": [
         "nt-celebration-foundations",
         "nt-phone-level-up-surfaces"
       ],
       "evidence": [],
-      "updated": "2026-10-15"
+      "updated": "2026-10-15",
+      "branch": "codex/level-up-banner-decoration-20261015",
+      "pauseReason": "Pre-native source ca17046a implements already approved AD-04302b phone-only banner decoration. Syntax art brand regeneration and source review pass, but native BFT timing sequence action tests and actual peak/rest captures are UNRUN. Runtime stopped before boot at29.1GiB internal free below unchanged30GiB guard. Resume after measured capacity recovery; no physical or welcome work."
     },
     {
       "id": "pl-testflight-workout-push",
@@ -10386,7 +10387,7 @@
       "id": "sh-skill-page-history",
       "area": "shell",
       "title": "A skill page that tells you where you stand: peak, decay, memory and twelve weeks",
-      "status": "active",
+      "status": "paused",
       "size": "M",
       "summary": "Concept 'Checking a skill', the half not yet built: peak, decay and muscle-memory boxes and a twelve-week XP line graph on each skill's page, from data the server already holds.",
       "depends": [
@@ -10396,7 +10397,8 @@
         "https://github.com/OlliePage/ironroad/pull/327 (brief only; no code yet)"
       ],
       "updated": "2026-10-15",
-      "session": "claude/sh-skill-page-history — Build approved twelve-week training XP line with weekly totals on tap, peak decay and memory standing; preserve awards and release gates"
+      "branch": "claude/sh-skill-page-history",
+      "pauseReason": "Integrated4bb58268 signed native BFT passed and99affectedhosttests16suites passed; compiled source/project unchanged at checkpoint. Corrected weekly and focusedpause UI selectors remain UNRUN after confirmed footer-ID helper fix because30GiB capacity guard stopped before boot at29.8GiB (29.1GiB handoff). Prior actual trained/decaying/new/weekly taps and pause assertions/captures preserved, not complete-selector passes. Owner approval of At peak and N levels below captions remains pending actual capture question. Resume after measured capacity admission and owner answer; no physical/deploy."
     },
     {
       "id": "ui-testflight-small-fixes",
@@ -10942,15 +10944,16 @@
       "id": "pr-personal-best-presentation",
       "area": "progression",
       "title": "Approved personal-best rosette in workout Log",
-      "status": "active",
+      "status": "paused",
       "size": "M",
       "summary": "Owner approved exact 454cb85f artwork at native 24 and 32 points. Preserve source prompt approval hashes, integrate asset and qualify Log row detail and once-only account-scoped sheen; no awards or deployment changes.",
-      "session": "codex/personal-best-presentation-20261015 — Integrate exact owner-approved blue and gold rosette and qualify account-scoped Log presentation with no extra XP",
       "depends": [
         "pr-personal-best-evidence"
       ],
       "evidence": [],
-      "updated": "2026-10-15"
+      "updated": "2026-10-15",
+      "branch": "codex/personal-best-presentation-20261015",
+      "pauseReason": "Owner-approved exact rosette454cb85f integrated with source/prompt/provenance and native catalogue;40hosttests pass. Native8tests are uncompiled/unrun, flag staysOFF. Known existing detail-account clearing and cachedfalse-to-true sheen task identity await native RED then fixes; actual Log/sheens/account/cold-entry proof pending. Internal29GiB below unchanged30GiB runtime guard; no physical or deployment."
     },
     {
       "id": "tf-energy-receipt-multiplier",
