@@ -40,13 +40,49 @@
     {
       "path": "replacement-confirmation.png",
       "test": "IronroadUISmokeTests/testSetupCodeReplacementCanBeCancelledThenConfirmed()",
+      "appSourceCommit": "b77b184dd0ad94f57305d6e982ba80acf8707fe9",
+      "sha256": "66addfc33131fbbb2e32cc7834272f9f2a8a1fbd21678152da97fc79b9b849b3",
+      "bytes": 561443,
+      "size": [
+        1206,
+        2622
+      ],
+      "originalAttachment": "3F260FBC-3F32-4F41-B8B7-EFCF4C641588.png",
+      "resultBundle": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/sh-connection-setup/finish-replacement-capture.xcresult",
+      "simulator": "32970746-34CA-45CC-B2A4-C934BF99B6E1",
+      "sourceCommit": "915076893b949b3dc735c0e6ecc36733ebff0155"
+    },
+    {
+      "path": "connection-twenty-waiting.png",
+      "test": "IronroadUISmokeTests/testConnectionWithTwentyResultsWaitsForThePlayer()",
+      "sourceCommit": "b77b184dd0ad94f57305d6e982ba80acf8707fe9",
+      "sha256": "6f3c02ba5315f6489d5b71235a7b5a76d53956b4bf8d57d47dae3d587d42bc8f",
+      "bytes": 758441,
+      "size": [
+        1206,
+        2622
+      ],
+      "originalAttachment": "D1529B80-E4CB-495A-86B7-B485B03C11C6.png",
+      "resultBundle": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/sh-connection-setup/finish-qualified.xcresult",
+      "simulator": "32970746-34CA-45CC-B2A4-C934BF99B6E1"
+    }
+  ],
+  "supersededImages": [
+    {
+      "path": "replacement-confirmation.png",
+      "test": "IronroadUISmokeTests/testSetupCodeReplacementCanBeCancelledThenConfirmed()",
       "sha256": "f743053f5022da577ce59e107668ec90399c394139c56d56e5a3257021e1888d",
       "bytes": 563948,
       "size": [
         1206,
         2622
       ],
-      "originalAttachment": "04E93D9A-1520-45C2-85B8-5D10B80C3761.png"
+      "originalAttachment": "04E93D9A-1520-45C2-85B8-5D10B80C3761.png",
+      "sourceCommit": "1e52c14b2bdc69d81a8d68c2b0ee1a41fe1e0938",
+      "resultBundle": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/sh-connection-setup/qualified-ui-retry.xcresult",
+      "simulator": "0432A5A6-8A8D-4FDC-800C-857FFDB2FC9A",
+      "reason": "Superseded for capture hygiene: the original shows a truncated fictional setup code. Original result/attachment remains preserved externally; current PNG shows both consent actions with the code field offscreen."
     }
-  ]
+  ],
+  "sourceAttribution": "Top-level source/build/result metadata applies to images without per-image overrides. Replacement and twenty-result images carry their own exact source/result/simulator metadata."
 }
