@@ -73,4 +73,18 @@ public struct DiaryLiftMatcher: Sendable, Equatable {
         matches(title: set.title, type: set.templateType,
                 primaryMuscleGroup: set.primaryMuscleGroup, isCustom: set.isCustom, templateID: set.templateID)
     }
+
+    /// A known variant of this exact standard movement, excluded solely by
+    /// its equipment. Unknown/custom titles cannot establish a near miss.
+    func excludesStandardEquipment(_ set: DiarySetEvidence) -> Bool {
+        guard let key = canonicalMovementKey, allOf.contains("barbell"),
+              !set.isCustom, let type = set.templateType, types.contains(type),
+              let templateID = set.templateID, let captured = CanonicalLiftMovements.entry(for: templateID),
+              captured.movement.key == key, captured.movement.mark != "BB" else { return false }
+        if let allowed = primaryMuscleGroups {
+            guard let primary = set.primaryMuscleGroup, allowed.contains(primary) else { return false }
+        }
+        if let primary = set.primaryMuscleGroup, excludedPrimaryMuscleGroups.contains(primary) { return false }
+        return true
+    }
 }

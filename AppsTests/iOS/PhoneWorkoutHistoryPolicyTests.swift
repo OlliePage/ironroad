@@ -1,10 +1,143 @@
 import IronroadCore
 import SwiftUI
+import UIKit
 import XCTest
 @testable import Ironroad
 
 @MainActor
 final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
+    /// Production card with injected, locally constructed ledger facts. This is
+    /// component rendering proof, not a live account or server fixture capture.
+    func testEnergyCardRendersShortTitleAndPublishedNeutralForecast() async throws {
+        let now = RecoveryEnergyPreviewFixtures.now
+        let raw = "Reintro - Full Body A (4 to 6 weeks)"
+        let event = RecoveryEnergyEvent(id: "energy-card-render", kind: .workout, effectiveAt: now,
+            requestedDelta: -30, title: raw, detail: nil, sleepDurationSeconds: nil)
+        let snapshot = RecoveryEnergyDeviceSnapshot(storeInstanceID: "energy-card-render", revision: 1,
+            balance: 0, band: .low,
+            entries: [.init(event: event, balanceBefore: 30, appliedDelta: -30, balanceAfter: 0)],
+            sleepState: .notEnabled, refreshedAt: now)
+        let host = try WorkoutViewHost(NavigationStack {
+            PhoneEnergyCard(store: .preview(snapshot: snapshot), latestPolicy: .energyEvidence,
+                publishedPolicy: .published(policy: .immediateNeutral))
+                .padding(18)
+        })
+        defer { host.close() }
+        let text = try await host.renderedText(test: self, name: "PC7-component-Energy-short-title-neutral",
+            until: { $0.contains("full body a") && $0.contains("next workout") })
+            .replacingOccurrences(of: "\u{0440}", with: "p")
+        XCTAssertTrue(text.contains("full body a"), text)
+        XCTAssertTrue(text.contains("next workout") && text.contains("full xp"), text)
+        XCTAssertFalse(text.contains("reintro") || text.contains("4 to 6 weeks") || text.contains("0.25"), text)
+    }
+
+    func testEquippedCatalogueBoostRendersBeforeFigureWithoutScrolling() async throws {
+        let host = try WorkoutViewHost(PhoneEquipmentScreen(viewModel: .preview(equipped: true)))
+        defer { host.close() }
+        let text = try await host.renderedText(test: self, name: "PC7-component-equipped-boost",
+            until: { $0.contains("barbell lifts") })
+        XCTAssertTrue(text.contains("chest") && text.contains("+5%") && text.contains("barbell lifts"), text)
+        let (_, lines) = try recognizedWindowLines(host.window)
+        let boost = try XCTUnwrap(lines.first { $0.text.contains("+5%") })
+        XCTAssertGreaterThan(boost.box.midY, 0.5, "The actual boost row must be visible in the upper half before the figure")
+    }
+
+    func testHomeAndScrolledHomeKeepCurrentForecastAndSavedOutcomeDistinct() async throws {
+        let fixture = WorkoutReadFixture()
+        defer { fixture.removeCache() }
+        let now = RecoveryEnergyPreviewFixtures.now
+        let raw = "Reintro - Full Body A (4 to 6 weeks)"
+        let outcome = try decodedOutcome(source: "cachedSnapshot", status: .applied)
+        let debit = RecoveryEnergyWorkoutDebit(workoutID: "home-energy-truth", occurredAt: now,
+            title: raw, cost: 22, formulaVersion: 1)
+        let summary = WorkoutSummaryPayload(id: debit.workoutID, title: raw,
+            startedAt: now.addingTimeInterval(-3600), endedAt: now, exerciseCount: 1,
+            attributions: [.init(skill: .chest, xp: outcome.awardedXP)], detailsAvailable: true,
+            recoveryEnergyDebit: debit, recoveryEnergyXP: outcome)
+        let history = fixture.history(api: ControlledWorkoutRead(.init(workouts: [summary])))
+        await history.refresh()
+        let sync = PhoneWorkoutSyncStatusViewModel(settings: fixture.settings,
+            cache: .syncStatus(rootURL: fixture.directory),
+            request: { _, _ in WorkoutSyncPayload(configured: true).withLivePolicy(.immediateNeutral) })
+        await sync.refresh()
+        let event = RecoveryEnergyEvent(id: debit.workoutID, kind: .workout, effectiveAt: now,
+            requestedDelta: -22, title: raw, detail: nil, sleepDurationSeconds: nil)
+        let snapshot = RecoveryEnergyDeviceSnapshot(storeInstanceID: "home-energy-truth", revision: 1,
+            balance: 0, band: .low,
+            entries: [.init(event: event, balanceBefore: 22, appliedDelta: -22, balanceAfter: 0)],
+            sleepState: .notEnabled, refreshedAt: now)
+        let host = try WorkoutViewHost(NavigationStack {
+            PhoneHomeScreen(viewModel: .preview(), settings: fixture.settings, energyStore: .preview(snapshot: snapshot),
+                history: history, syncStatus: sync, unseenOutcomeCount: 0, openOutcomeInbox: {}, refreshWorkoutProgress: {})
+                .frame(height: 560)
+        })
+        defer { host.close() }
+        let top = try await host.renderedText(test: self, name: "PC7-component-Home-current-neutral-forecast",
+            until: { $0.contains("next workout") && $0.contains("full body a") })
+            .replacingOccurrences(of: "\u{0440}", with: "p")
+        XCTAssertTrue(top.contains("next workout") && top.contains("full xp"), top)
+        XCTAssertTrue(top.contains("full body a"), top)
+        func scrollViews(_ view: UIView) -> [UIScrollView] {
+            (view as? UIScrollView).map { [$0] } ?? [] + view.subviews.flatMap(scrollViews)
+        }
+        let scroll = try XCTUnwrap(scrollViews(host.window).filter { $0.isScrollEnabled }
+            .max { $0.bounds.width * $0.bounds.height < $1.bounds.width * $1.bounds.height })
+        XCTAssertGreaterThan(scroll.contentSize.height, scroll.bounds.height + 20)
+        let initialOffset = scroll.contentOffset.y
+        try host.scrollMainContentToBottom()
+        XCTAssertGreaterThan(scroll.contentOffset.y, initialOffset + 20, "The capture must exercise actual scrolling")
+        let bottom = try await host.renderedText(test: self, name: "PC7-component-Home-scrolled-saved-outcome",
+            until: { self.containsMultiplier($0, value: "0.75") })
+            .replacingOccurrences(of: "\u{0440}", with: "p")
+        XCTAssertTrue(containsMultiplier(bottom, value: "0.75"), bottom)
+        XCTAssertTrue(bottom.contains("workout xp"), bottom)
+    }
+
+    func testDiaryPageRendersActualDumbbellExclusionProgress() async throws {
+        let catalogue = DiaryCatalogue.builtIn
+        let task = try XCTUnwrap(catalogue.tasks.first { $0.id == "barbell.medium.standard-bench-100pc" })
+        let now = RecoveryEnergyPreviewFixtures.now
+        let set = DiarySetEvidence(workoutID: "diary-render", startedAt: now.addingTimeInterval(-3600), occurredAt: now,
+            exerciseIndex: 0, setIndex: 0, templateID: "3601968B", title: "Bench Press (Dumbbell)",
+            templateType: "weight_reps", primaryMuscleGroup: "chest", isCustom: false, setType: "normal",
+            weightKilograms: 30, repetitions: 8, durationSeconds: nil, distanceMetres: nil)
+        let standing = try XCTUnwrap(DiaryJudge.evaluate(DiaryEvidence(sets: [set], bodyMass: { _ in
+            BodyMassReading(kilograms: 80, measuredAt: nil, source: .configured)
+        }, now: now), tasks: [task]).first)
+        let progress = try XCTUnwrap(standing.progress)
+        let row = DiaryTaskPayload(id: task.id, text: task.text, detail: nil, completedAt: nil, evidence: nil,
+            progress: .init(fraction: progress.fraction, text: progress.text), strike: nil)
+        let diary = DiaryPayload(id: "barbell", name: "Barbell", motto: "Strength standards", icon: "barbell",
+            tiers: [.init(tier: .medium, name: "Medium", tasks: [row], completedCount: 0, taskCount: 1,
+                reward: .init(items: [], claimable: false, claimedAt: nil))])
+        let book = DiariesPayload(catalogueVersion: 1, evidenceSince: now, diaries: [diary], notices: [])
+        let host = try WorkoutViewHost(NavigationStack {
+            PhoneDiaryPageScreen(diary: diary, diaries: PhoneDiaryStore(settings: .preview(), initialBook: book))
+        })
+        defer { host.close() }
+        let text = try await host.renderedText(test: self, name: "PC7-component-diary-dumbbell-exclusion",
+            until: { $0.contains("this standard needs a barbell") })
+        XCTAssertTrue(text.contains("this standard needs a barbell"), text)
+        XCTAssertTrue(text.contains("other equipment"), text)
+        XCTAssertNil(standing.completion)
+    }
+
+    func testCurrentNeutralForecastKeepsSavedReducedWorkoutReceipt() async throws {
+        let forecast = try XCTUnwrap(EnergyExplainer.forecastHeadline(balance: 0,
+            published: .published(policy: .immediateNeutral), fallback: .energyEvidence, canWrite: true))
+        XCTAssertEqual(forecast, "NEXT WORKOUT · FULL XP")
+        let outcome = try decodedOutcome(source: "cachedSnapshot", status: .applied)
+        let host = try WorkoutViewHost(PhoneWorkoutXPContext(debit: nil, outcome: outcome))
+        defer { host.close() }
+        let text = try await host.renderedText(test: self, name: "saved-workout-versus-current-forecast",
+            until: { self.containsMultiplier($0, value: "0.75") })
+            .replacingOccurrences(of: "\u{0440}", with: "p")
+        XCTAssertTrue(text.contains("workout xp"), text)
+        XCTAssertTrue(containsMultiplier(text, value: "0.75"), text)
+        XCTAssertFalse(text.contains("next workout"), text)
+        XCTAssertEqual(outcome.receiptCopy.explanation, nil)
+    }
+
     func testSettledImmediateHistoryShowsNoRestatingNoticeAndNoEnergyCost() async throws {
         let text = try await renderedHistory(policy: .immediateNeutral, status: .neutralUnavailable,
             name: "immediate-history")
@@ -22,6 +155,11 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
                 XCTAssertEqual(text.contains("1.00"), status == .neutralUnavailable, text)
                 XCTAssertFalse(text.contains("verif") || text.contains("recovery details"), text)
                 XCTAssertFalse(text.contains("workout xp recorded"), text)
+                if status == .pending {
+                    let pattern = try NSRegularExpression(pattern: #"base\s*xp\s*is\s*recorded"#)
+                    XCTAssertEqual(pattern.numberOfMatches(in: text, range: NSRange(text.startIndex..., in: text)), 1,
+                        "The empty XP breakdown owns one pending sentence; the Energy context must not repeat it: \(text)")
+                }
             }
         }
     }
@@ -89,9 +227,9 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
             let host = try WorkoutViewHost(PhoneWorkoutXPContext(debit: nil, outcome: outcome))
             defer { host.close() }
             let text = try await host.renderedText(test: self, name: "energy-history-\(source)",
-                until: { $0.contains(shown) })
+                until: { self.containsMultiplier($0, value: shown) })
                 .replacingOccurrences(of: "\u{0440}", with: "p")
-            XCTAssertTrue(text.contains(shown), text)
+            XCTAssertTrue(containsMultiplier(text, value: shown), text)
             XCTAssertFalse(text.contains("started at") || text.contains("original") || text.contains("/100"), text)
             XCTAssertFalse(text.contains("energy cost"), text)
         }
@@ -207,6 +345,17 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
             finalizationPolicy: policy, evidenceSource: source)
         return try JSONDecoder().decode(RecoveryEnergyXPOutcomePayload.self,
             from: JSONEncoder().encode(outcome)).validated()
+    }
+
+    /// Vision reads the visible decimal in the 15pt house face as a space in
+    /// the no-debit receipt. Exact decimal formatting is guarded separately by
+    /// testMultiplierLabelsUseTwoDecimalsAndTierColour; no digits are ignored.
+    private func containsMultiplier(_ text: String, value: String) -> Bool {
+        let parts = value.split(separator: ".").map(String.init)
+        guard parts.count == 2 else { return false }
+        let pattern = #"(?<![0-9])"# + NSRegularExpression.escapedPattern(for: parts[0])
+            + #"(?:\.|\s+)"# + NSRegularExpression.escapedPattern(for: parts[1]) + #"(?![0-9])"#
+        return text.range(of: pattern, options: .regularExpression) != nil
     }
 
     private func renderedHistory(policy: WorkoutXPFinalizationPolicy?, status: RecoveryEnergyXPStatus,
