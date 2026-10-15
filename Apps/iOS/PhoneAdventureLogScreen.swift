@@ -848,14 +848,22 @@ struct PhoneWorkoutXPContext: View {
     let outcome: RecoveryEnergyXPOutcomePayload?
 
     var body: some View {
-        if let outcome, outcome.finalizationPolicy == .immediateNeutral {
-            // An immediate award has no Energy multiplier; the row's own
-            // "being processed" line covers the pending state.
-            EmptyView()
-        } else if let debit {
-            PhoneWorkoutEnergyCost(debit: debit, outcome: outcome)
-        } else if let outcome, outcome.hasEstimatedOrProvisionalEnergyReceipt {
-            outcomeNotice(outcome)
+        VStack(alignment: .leading, spacing: 6) {
+            if let outcome, outcome.finalizationPolicy == .immediateNeutral {
+                // The row's own processing line covers an immediate award.
+                EmptyView()
+            } else if let debit {
+                PhoneWorkoutEnergyCost(debit: debit, outcome: outcome)
+            } else if let outcome, outcome.hasEstimatedOrProvisionalEnergyReceipt {
+                outcomeNotice(outcome)
+            }
+            if outcome?.finalizationPolicy != .immediateNeutral, let note = outcome?.receiptCopy.explanation {
+                Text(note)
+                    .font(IronroadStyle.gameFont(size: 11))
+                    .foregroundStyle(IronroadStyle.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("phone.workout.energy-note")
+            }
         }
     }
 
@@ -877,7 +885,7 @@ private struct PhoneWorkoutMultiplier: View {
 
     var body: some View {
         VStack(alignment: .trailing, spacing: 2) {
-            Text("XP")
+            Text("WORKOUT XP")
                 .font(IronroadStyle.font(.label, size: 12))
                 .tracking(0.8)
                 .foregroundStyle(IronroadStyle.header)

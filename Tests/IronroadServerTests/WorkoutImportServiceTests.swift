@@ -453,6 +453,7 @@ struct WorkoutImportServiceTests {
                     from: Data(response.body.readableBytesView))
                 #expect(payload.configured == configured)
                 #expect(payload.liveWorkoutXPFinalizationPolicy == policy)
+                #expect(payload.liveWorkoutXPPolicy == .published(policy: policy))
             }
         }
     }

@@ -5,6 +5,22 @@ import XCTest
 
 @MainActor
 final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
+    func testCurrentNeutralForecastKeepsSavedReducedWorkoutReceipt() async throws {
+        let forecast = try XCTUnwrap(EnergyExplainer.forecastHeadline(balance: 0,
+            published: .published(policy: .immediateNeutral), fallback: .energyEvidence, canWrite: true))
+        XCTAssertEqual(forecast, "NEXT WORKOUT · FULL XP")
+        let outcome = try decodedOutcome(source: "cachedSnapshot", status: .applied)
+        let host = try WorkoutViewHost(PhoneWorkoutXPContext(debit: nil, outcome: outcome))
+        defer { host.close() }
+        let text = try await host.renderedText(test: self, name: "saved-workout-versus-current-forecast",
+            until: { $0.contains("0.75") })
+            .replacingOccurrences(of: "\u{0440}", with: "p")
+        XCTAssertTrue(text.contains("workout xp"), text)
+        XCTAssertTrue(text.contains("0.75"), text)
+        XCTAssertFalse(text.contains("next workout"), text)
+        XCTAssertEqual(outcome.receiptCopy.explanation, nil)
+    }
+
     func testSettledImmediateHistoryShowsNoRestatingNoticeAndNoEnergyCost() async throws {
         let text = try await renderedHistory(policy: .immediateNeutral, status: .neutralUnavailable,
             name: "immediate-history")
