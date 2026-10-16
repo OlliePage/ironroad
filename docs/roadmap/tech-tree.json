@@ -10170,7 +10170,7 @@
       "id": "nt-celebration-presenters",
       "area": "outcomes",
       "title": "Approved toast casket and Watch celebration presenters",
-      "status": "blocked",
+      "status": "active",
       "size": "M",
       "summary": "Implement approved01/03/08 presenters using canonical actual rewards and existing assets",
       "depends": [
@@ -10180,8 +10180,8 @@
       "evidence": [
         "docs/qa/2026-10-15-celebration-presenters.md"
       ],
-      "updated": "2026-10-15",
-      "blocker": "Storage / root: full4173 host tests pass; finalPhone and Watch native gates unbuilt. Internal21.34GiB below30GiB native floor; need floor plus simulator peak. Owned phone already deleted after preservation; foreign resources held."
+      "updated": "2026-10-16",
+      "session": "codex/celebration-presenters-20261015 — Capacity recovered; complete final Phone and actual Watch host viewport scroll qualification under one admitted lane"
     },
     {
       "id": "pl-testflight-workout-push",
