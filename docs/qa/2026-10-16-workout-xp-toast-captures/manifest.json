@@ -1,0 +1,87 @@
+{
+  "atUTC": "2026-10-16T09:52:48.725696+00:00",
+  "owner": "root",
+  "verdict": "VISUAL_PASS_WITH_SCOPE_NOTES",
+  "sourceHEAD": "5b27c3266c48d308ff2a672a987ce02313bcc436",
+  "runID": "4df55199-e8ad-4614-8cb2-5d62ca581e2c",
+  "items": [
+    {
+      "role": "workout-xp-root-full-receipt",
+      "file": "workout-xp-root-full-receipt.png",
+      "sha256": "c9317236a53fe2df6e9af96f5b8954e8a8aa63ec735fe0864b7daa0afe59bcc3",
+      "bytes": 393885,
+      "deviceId": "52858682-0869-4A30-8551-36977AF4DA03",
+      "testIdentifier": "PhoneWorkoutXPRootAcceptanceTests/testSmallToastTapOpensFullCanonicalReceipt()"
+    },
+    {
+      "role": "workout-xp-root-receipt-scrolled",
+      "file": "workout-xp-root-receipt-scrolled.png",
+      "sha256": "c9317236a53fe2df6e9af96f5b8954e8a8aa63ec735fe0864b7daa0afe59bcc3",
+      "bytes": 393885,
+      "deviceId": "52858682-0869-4A30-8551-36977AF4DA03",
+      "testIdentifier": "PhoneWorkoutXPRootAcceptanceTests/testSmallToastTapOpensFullCanonicalReceipt()"
+    },
+    {
+      "role": "workout-xp-root-expired",
+      "file": "workout-xp-root-expired.png",
+      "sha256": "ff827b02122598d9c67e6bc8a9b2c5ecb71778ac2c4606ca8d6a7e1521ec17c1",
+      "bytes": 2623509,
+      "deviceId": "52858682-0869-4A30-8551-36977AF4DA03",
+      "testIdentifier": "PhoneOutcomePresentationTests/testActualRootWorkoutXPTwoLinePlacementAndExpiry()"
+    },
+    {
+      "role": "workout-xp-root-overflow-narrow",
+      "file": "workout-xp-root-overflow-narrow.png",
+      "sha256": "a266364db4a224667b167c04a0dda652f650deaaf0a7cb4bead4f41b88f99df0",
+      "bytes": 2162976,
+      "deviceId": "52858682-0869-4A30-8551-36977AF4DA03",
+      "testIdentifier": "PhoneOutcomePresentationTests/testActualRootWorkoutXPOverflowDoesNotReplayWhenWidened()"
+    },
+    {
+      "role": "workout-xp-root-overflow-wide",
+      "file": "workout-xp-root-overflow-wide.png",
+      "sha256": "1632ccbf6c17f63374dcc2f235cafdfb86fb25b1625951d9f16aa60f998a2a35",
+      "bytes": 2824358,
+      "deviceId": "52858682-0869-4A30-8551-36977AF4DA03",
+      "testIdentifier": "PhoneOutcomePresentationTests/testActualRootWorkoutXPOverflowDoesNotReplayWhenWidened()"
+    },
+    {
+      "role": "workout-xp-root-queue-first",
+      "file": "workout-xp-root-queue-first.png",
+      "sha256": "93ee526b2cdfd00b579f5698d71a96efe02bdf1eb59dc4996fad3fc9ec286544",
+      "bytes": 2646682,
+      "deviceId": "52858682-0869-4A30-8551-36977AF4DA03",
+      "testIdentifier": "PhoneOutcomePresentationTests/testActualRootWorkoutXPQueueOrder()"
+    },
+    {
+      "role": "workout-xp-root-queue-second",
+      "file": "workout-xp-root-queue-second.png",
+      "sha256": "393ec87b435204eed7eea0c998e9609624dafcad1acf825000e763629fd28591",
+      "bytes": 2651213,
+      "deviceId": "52858682-0869-4A30-8551-36977AF4DA03",
+      "testIdentifier": "PhoneOutcomePresentationTests/testActualRootWorkoutXPQueueOrder()"
+    },
+    {
+      "role": "workout-xp-root-two-lines",
+      "file": "workout-xp-root-two-lines.png",
+      "sha256": "4ef17691571bff2e81aeeec38c9d2a15fd8c69247aaf983035132db46501e4ce",
+      "bytes": 2646504,
+      "deviceId": "52858682-0869-4A30-8551-36977AF4DA03",
+      "testIdentifier": "PhoneOutcomePresentationTests/testActualRootWorkoutXPTwoLinePlacementAndExpiry()"
+    }
+  ],
+  "findings": [
+    "Actual17pt RuneScape-UF two-line body completely readable with book artwork and no ellipsis.",
+    "Expiry capture has no small toast after model expiry and existing exit transition.",
+    "First and second queued notices show correct frozen copy in order.",
+    "220pt constrained root uses ordinary Scored fallback; widening retains ordinary presentation without replaying smalltoast. Deliberately constrained underlying Home/ordinary caption clips; this is not full Home narrow-layout acceptance.",
+    "Actual parent tap opens full canonical receipt with unchanged frozen copy and skill XP; real swipe leaves receipt present. Both full and scrolled images match because fixture fits, so this proves swipe persistence, not overflowing receipt content."
+  ],
+  "captureDisplay": "Root viewed all8 original evidence files using view_image; viewer resized previews only. Original1206x2622 files unmodified.",
+  "warnings": "Three hosted-unit runtime warnings cite PhoneOutcomePresentationTests view-update fixtures; actualUI has none. No zero-warning claim.",
+  "font": {
+    "file": "font-measurement.txt",
+    "sha256": "724ef36ff6863c27fe07606465534b7f599c0b13968cca7476d220b114e3a33a",
+    "text": "font=RuneScape-UF; pointSize=17; toastWidth=256; textWidth=190.0; lines=2; body=1 XP earned from A. Current stats updated."
+  }
+}

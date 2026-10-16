@@ -1,0 +1,1 @@
+font=RuneScape-UF; pointSize=17; toastWidth=256; textWidth=190.0; lines=2; body=1 XP earned from A. Current stats updated.

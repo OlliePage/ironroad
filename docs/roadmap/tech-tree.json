@@ -11357,14 +11357,16 @@
       "id": "nt-workout-xp-toast",
       "area": "outcomes",
       "title": "Confirmed workout XP in the approved small toast",
-      "status": "active",
+      "status": "merged",
       "size": "M",
       "summary": "Route eligible fresh canonical workout XP through the approved small presenter while retaining exact awarded copy and canonical receipt ownership",
-      "session": "codex/workout-xp-toast-20261016 — Implement the approved XP-only route using existing inbox ownership; common drops and deferred character scenes remain held",
       "depends": [
         "nt-phone-toast-casket"
       ],
-      "evidence": [],
+      "evidence": [
+        "docs/qa/2026-10-16-workout-xp-toast.md",
+        "teardown 2026-10-16: kept resources — Root: PR419 merged00fd3b43; clean pushed unlocked worktree retired with xp419-worktree-retirement.json. Retain bounded useful external source/test/capture receipts at least90days until2027-01-14. Original run5da47c5b missing-marker tmp7,360,512B remains separately protected by exact held-recovery receipt; root ownership/partial-cleanup lineage review due2026-10-16T13:00Z, no adoption or deletion. No disposable native build/profile retained."
+      ],
       "updated": "2026-10-16"
     },
     {
