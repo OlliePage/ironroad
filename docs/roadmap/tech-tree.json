@@ -11371,7 +11371,7 @@
       "id": "nt-phone-toast-casket",
       "area": "outcomes",
       "title": "Phone equipment toast and reward casket",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Approved Phone celebrations with separate source, host, native and visual acceptance",
       "depends": [
@@ -11381,8 +11381,7 @@
       "evidence": [
         "docs/qa/2026-10-16-phone-toast-casket.md"
       ],
-      "updated": "2026-10-16",
-      "branch": "codex/phone-toast-casket-20261016"
+      "updated": "2026-10-16"
     }
   ],
   "branches": [
