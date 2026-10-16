@@ -120,6 +120,12 @@ boundaries are recorded in `docs/operations/2026-10-15-celebration-foundations.m
 **Phase 2 presentation, still open.** The toast; the upgraded banner;
 the casket inside the frame; the large stage with the equipped pet; the wordless welcome-back
 sequence and its trigger (built now, shown when the real game opens, per choice 4); the pet's large moment; and level-99 detection from `levelAfter == 99`. Character scenes wait for
-AD-042-compliant real-level/equipped-kit art; individual 01/03/08 art verdicts remain pending.
+AD-042-compliant real-level/equipped-kit art. On 15 October Ollie approved the 01 small-toast direction with current assets and real earned values, the 03 framed-casket layout with the approved casket and actual awarded items, and the 08 Watch plate direction. These approvals do not adopt generated lettering or invented example rewards.
 The wordless return remains behind the locked real-game gate. No artwork or game activation is
 approved by merging dormant foundations.
+
+## Independent Phone presenters, 16 October 2026
+
+The `nt-phone-toast-casket` branch implements the approved 01/03 Phone slice independently of the unqualified Watch plate. Confirmed Barbell/bag equipment changes and exact Lesser/Standard lamp XP after the authoritative ritual result produce ephemeral notices. Predicted, duplicate, stale, unchanged and refused responses produce no new notice. Existing spend, haptic, receipt and acknowledgement owners remain authoritative; broader workout-XP/common-drop routing remains open.
+
+The Phone casket adds native stone/bronze framing and adaptive rows around the approved rig and actual response stacks. Retry, replay and TAKE ALL boundaries remain. Phone native/visual/full-host qualification is pending on this extracted branch; source reuse is not acceptance. The approved 08 Watch outcome/notification plate stays in draft PR #415 with its runtime, viewport and scroll gates. Character-dependent scenes, welcome artwork, physical Watch acceptance and activation/deployment remain deferred.

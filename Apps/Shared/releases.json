@@ -2,6 +2,12 @@
   "version": 1,
   "releases": [
     {
+      "date": "2026-10-16",
+      "notes": [
+        "Equipping gear, rubbing small lamps and opening caskets now have matching celebrations."
+      ]
+    },
+    {
       "date": "2026-10-15",
       "label": "Server v37",
       "notes": [

@@ -30,6 +30,7 @@ final class PhoneBagStore: ObservableObject {
     @Published private(set) var isLastKnown = false
     @Published private(set) var errorMessage: String?
     @Published private(set) var lastSuccessfulReadStartedAt: Date?
+    @Published private(set) var lastSmallCelebration: SmallCelebrationNotice?
 
     private let settings: ConnectionSettings
     private let cache: ReadSnapshotCache<BagPayload>
@@ -42,6 +43,7 @@ final class PhoneBagStore: ObservableObject {
     var mixingAvailable: Bool { snapshot?.mixingAvailable == true && !mixStorageFailed }
     private let fetchBag: FetchBag
     private let wearItem: WearItem
+    private let feedback: CelebrationFeedbackPlaying
     private let isPreview: Bool
     private var previewItems: [ItemStack] = []
     private var scope: String?
@@ -54,7 +56,9 @@ final class PhoneBagStore: ObservableObject {
     private var configurationObservation: AnyCancellable?
 
     init(settings: ConnectionSettings, cache: ReadSnapshotCache<BagPayload>? = nil, fetchBag: FetchBag? = nil,
-         wearItem: WearItem? = nil, mixItems: MixItems? = nil, mixStorage: ItemMixIntentStorage = .init()) {
+         wearItem: WearItem? = nil, mixItems: MixItems? = nil, mixStorage: ItemMixIntentStorage = .init(),
+         feedback: CelebrationFeedbackPlaying = CelebrationFeedback.shared) {
+        self.feedback = feedback
         self.settings = settings
         self.mixStorage = mixStorage
         self.mixItems = mixItems ?? { url, readKey, writeKey, request in
@@ -85,6 +89,7 @@ final class PhoneBagStore: ObservableObject {
     }
 
     private init(previewItems: [ItemStack]) {
+        feedback = CelebrationFeedback.shared
         mixStorage = .init()
         mixItems = { _, _, _, _ in throw SkillsAPIError.notConfigured }
         settings = .preview()
@@ -171,6 +176,7 @@ final class PhoneBagStore: ObservableObject {
         wearErrorMessage = nil
         lastWearWasRefused = false
         updatingConfigurationVersion = configurationVersion
+        let previouslyWorn = worn[slot]
         defer { if generation == owner { endUpdating() } }
         do {
             let payload = try await wearItem(read.url, read.key, write.key, itemID, slot)
@@ -179,6 +185,14 @@ final class PhoneBagStore: ObservableObject {
                   settings.writeConfiguration?.url == write.url, settings.writeConfiguration?.key == write.key
             else { return false }
             try accept(payload, scope: scope, startedAt: requestStartedAt)
+            if accepts(owner, scope: scope, configurationVersion: configurationVersion),
+               settings.configuration?.url == read.url, settings.configuration?.key == read.key,
+               settings.writeConfiguration?.url == write.url, settings.writeConfiguration?.key == write.key,
+               let itemID, previouslyWorn != itemID, worn[slot] == itemID,
+               let notice = SmallCelebrationNotice.worn(itemID: itemID, configurationVersion: configurationVersion) {
+                feedback.celebrate(.small)
+                lastSmallCelebration = notice
+            }
             return true
         } catch {
             guard accepts(owner, scope: scope, configurationVersion: configurationVersion) else { return false }
@@ -297,6 +311,7 @@ final class PhoneBagStore: ObservableObject {
         guard scope != next else { return }
         generation &+= 1
         scope = next
+        lastSmallCelebration = nil
         storedSnapshot = nil
         storedItems = []
         loadedReady = false
