@@ -839,6 +839,9 @@ extension PhoneOutcomePresentationTests {
         let marked = await f.api.markedEventIDs()
         XCTAssertEqual(marked, [outcome.id])
         try await waitForXPRoot(f.inbox, eventID: nil)
+        // Model expiry starts the root's 0.3-second removal transition.
+        try await settle()
+        XCTAssertNil(f.inbox.banner)
         let expired = try f.host.renderedText(test: self, name: "workout-xp-root-expired")
         XCTAssertFalse(expired.contains("xp earned from"))
         XCTAssertEqual(f.feedback.sizes, [.small])
