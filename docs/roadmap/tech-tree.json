@@ -11357,15 +11357,17 @@
       "id": "nt-workout-xp-toast",
       "area": "outcomes",
       "title": "Confirmed workout XP in the approved small toast",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Route eligible fresh canonical workout XP through the approved small presenter while retaining exact awarded copy and canonical receipt ownership",
-      "session": "codex/workout-xp-toast-20261016 — Implement the approved XP-only route using existing inbox ownership; common drops and deferred character scenes remain held",
       "depends": [
         "nt-phone-toast-casket"
       ],
-      "evidence": [],
-      "updated": "2026-10-16"
+      "evidence": [
+        "docs/qa/2026-10-16-workout-xp-toast.md"
+      ],
+      "updated": "2026-10-16",
+      "branch": "codex/workout-xp-toast-20261016"
     },
     {
       "id": "nt-phone-toast-casket",
