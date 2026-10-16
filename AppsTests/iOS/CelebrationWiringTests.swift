@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import IronroadCore
 import Testing
@@ -24,14 +25,16 @@ struct CelebrationWiringTests {
 
     // MARK: Equipping
 
-    private func equipment(status: Int) throws -> (PhoneEquipmentViewModel, CelebrationFeedbackRecorder, String) {
+    private func equipment(status: Int, returnsEquipped: Bool = true) throws -> (PhoneEquipmentViewModel, CelebrationFeedbackRecorder, String) {
         let owned = OwnedEquipmentItemPayload(item: EquipmentCatalog.ironboundBarbell, sourceWorkoutID: "w-1",
             acquiredAt: Date(timeIntervalSince1970: 1_700_000_000), isEquipped: false)
         let body = try JSONEncoder().encode(EquipmentStatePayload(items: [owned]))
+        let equipped = OwnedEquipmentItemPayload(item: owned.item, sourceWorkoutID: owned.sourceWorkoutID, acquiredAt: owned.acquiredAt, isEquipped: returnsEquipped)
+        let writeBody = try JSONEncoder().encode(EquipmentStatePayload(items: [equipped]))
         let recorder = CelebrationFeedbackRecorder()
         let model = PhoneEquipmentViewModel(settings: try settings(), transport: { request in
             // Reads succeed so the item is present; only the equip write varies.
-            Self.http(request, status: request.httpMethod == "GET" ? 200 : status, body: request.httpMethod == "GET" || status == 200 ? body : Data())
+            Self.http(request, status: request.httpMethod == "GET" ? 200 : status, body: request.httpMethod == "GET" ? body : (status == 200 ? writeBody : Data()))
         }, feedback: recorder)
         return (model, recorder, owned.copyID)
     }
@@ -42,6 +45,10 @@ struct CelebrationWiringTests {
         await model.refresh()
         await model.equip(copyID: copyID)
         #expect(recorder.sizes == [.small])
+        #expect(model.lastSmallCelebration?.text == "Equipped: Ironbound Barbell")
+        let notice = model.lastSmallCelebration
+        await model.equip(copyID: copyID)
+        #expect(model.lastSmallCelebration == notice && recorder.sizes == [.small])
     }
 
     @Test("A failed equip celebrates nothing")
@@ -50,7 +57,72 @@ struct CelebrationWiringTests {
         await model.refresh()
         await model.equip(copyID: copyID)
         #expect(model.errorMessage != nil)
+        #expect(model.lastSmallCelebration == nil)
         #expect(recorder.sizes.isEmpty)
+    }
+
+    @Test("An accepted payload that did not equip the requested copy celebrates nothing")
+    func equipUnchanged() async throws {
+        let (model, recorder, copyID) = try equipment(status: 200, returnsEquipped: false)
+        await model.refresh()
+        await model.equip(copyID: copyID)
+        #expect(model.lastSmallCelebration == nil && recorder.sizes.isEmpty)
+    }
+
+    private actor EquipGate {
+        var entered = false
+        var continuation: CheckedContinuation<Void, Never>?
+        func wait() async { entered = true; await withCheckedContinuation { continuation = $0 } }
+        func finish() { continuation?.resume(); continuation = nil }
+    }
+
+    @Test("A retired account's accepted equip cannot announce or tap in the new account")
+    func staleEquipIsSilent() async throws {
+        let settings = try settings()
+        let gate = EquipGate()
+        let initial = OwnedEquipmentItemPayload(item: EquipmentCatalog.ironboundBarbell, sourceWorkoutID: "old-account",
+            acquiredAt: .distantPast, isEquipped: false)
+        let worn = OwnedEquipmentItemPayload(item: initial.item, sourceWorkoutID: initial.sourceWorkoutID,
+            acquiredAt: initial.acquiredAt, isEquipped: true)
+        let body = try JSONEncoder().encode(EquipmentStatePayload(items: [worn]))
+        let feedback = CelebrationFeedbackRecorder()
+        let model = PhoneEquipmentViewModel(settings: settings, request: { _, _ in .init(items: [initial]) },
+            transport: { request in await gate.wait(); return Self.http(request, status: 200, body: body) },
+            feedback: feedback)
+        await model.refresh()
+        let write = Task { await model.equip(copyID: initial.copyID) }
+        for _ in 0..<10_000 { if await gate.entered { break }; await Task.yield() }
+        let entered = await gate.entered
+        #expect(entered)
+        settings.readKey = "different-account"
+        await model.refresh()
+        await gate.finish()
+        await write.value
+        #expect(model.lastSmallCelebration == nil && feedback.sizes.isEmpty)
+    }
+
+    @Test("A configuration replacement during accepted-state publication cannot relabel the old equip", arguments: ["read", "write"])
+    func replacementDuringAcceptedEquipPublicationIsSilent(keyKind: String) async throws {
+        let settings = try settings()
+        let initial = OwnedEquipmentItemPayload(item: EquipmentCatalog.ironboundBarbell, sourceWorkoutID: "old-account",
+            acquiredAt: .distantPast, isEquipped: false)
+        let worn = OwnedEquipmentItemPayload(item: initial.item, sourceWorkoutID: initial.sourceWorkoutID,
+            acquiredAt: initial.acquiredAt, isEquipped: true)
+        let body = try JSONEncoder().encode(EquipmentStatePayload(items: [worn]))
+        let feedback = CelebrationFeedbackRecorder()
+        let model = PhoneEquipmentViewModel(settings: settings, request: { _, _ in .init(items: [initial]) },
+            transport: { request in Self.http(request, status: 200, body: body) }, feedback: feedback)
+        await model.refresh()
+        let replacement = model.$state.dropFirst().sink { payload in
+            if payload.items.contains(where: \.isEquipped) {
+                if keyKind == "read" { settings.readKey = "replacement-account" }
+                else { settings.appWriteKey = "replacement-write-key" }
+            }
+        }
+        defer { replacement.cancel() }
+        await model.equip(copyID: initial.copyID)
+        #expect(keyKind == "read" ? settings.readKey == "replacement-account" : settings.appWriteKey == "replacement-write-key")
+        #expect(model.lastSmallCelebration == nil && feedback.sizes.isEmpty)
     }
 
     // MARK: Lamps

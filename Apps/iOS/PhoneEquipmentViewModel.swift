@@ -16,6 +16,7 @@ final class PhoneEquipmentViewModel: ObservableObject {
     @Published private(set) var errorMessage: String?
     @Published private(set) var lastSuccessfulReadStartedAt: Date?
     @Published private(set) var acceptedRead: PhoneEquipmentAcceptedRead?
+    @Published private(set) var lastSmallCelebration: SmallCelebrationNotice?
 
     private let settings: ConnectionSettings?
     private var generation = 0
@@ -89,6 +90,7 @@ final class PhoneEquipmentViewModel: ObservableObject {
         let currentGeneration = generation
         let requestStartedAt = Date()
         if loadedConfigurationVersion != configurationVersion {
+            lastSmallCelebration = nil
             acceptedRead = nil
             state = .empty
             hasLoadedOnce = false
@@ -135,11 +137,22 @@ final class PhoneEquipmentViewModel: ObservableObject {
     }
 
     func equip(copyID: String) async {
-        guard let item = item(copyID: copyID) else { return }
+        guard let settings, let item = item(copyID: copyID), !item.isEquipped else { return }
+        let identity = ReadRequestIdentity.current(settings)
+        let readConfiguration = settings.configuration
+        let writeConfiguration = settings.writeConfiguration
         let confirmed = await mutate { client in
             try await client.updateEquipment(slot: item.item.slot, itemID: item.item.id, copyID: copyID)
         }
-        if confirmed { feedback.celebrate(.small) }
+        if confirmed, let readConfiguration, let writeConfiguration,
+           identity == .current(settings), acceptedRead?.identity == identity,
+           Self.matches(settings.configuration, url: readConfiguration.url, key: readConfiguration.key),
+           Self.matches(settings.writeConfiguration, url: writeConfiguration.url, key: writeConfiguration.key),
+           acceptedRead?.payload == state,
+           let equipped = state.items.first(where: { $0.copyID == copyID && $0.isEquipped }) {
+            feedback.celebrate(.small)
+            lastSmallCelebration = .equipped(item: equipped.item, configurationVersion: identity.configurationVersion)
+        }
         await onBarbellWriteFinished?()
     }
 

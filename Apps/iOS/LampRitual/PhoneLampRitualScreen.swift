@@ -10,6 +10,8 @@ struct PhoneLampRitualScreen: View {
     let bagReadStartedAt: Date?
     let onSpent: @MainActor () async -> Void
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var smallCelebration = SmallCelebrationPresentation()
     @State private var phase: LampRitualPhase = .choosing
     @State private var quantity = 1
     @State private var showsMore = false
@@ -52,6 +54,13 @@ struct PhoneLampRitualScreen: View {
                 }
                 .animation(.easeOut(duration: 0.4).delay(LampRitualStage.textDelay + 0.25), value: phase.revealOutcome == nil)
             }
+            .overlay(alignment: .top) {
+                if let notice = smallCelebration.current {
+                    PhoneSmallCelebrationToast(notice: notice)
+                        .padding(.horizontal, 25).padding(.top, 52)
+                        .transition(.opacity)
+                }
+            }
         }
         .foregroundStyle(IronroadStyle.cream)
         .identifiedBackdrop("phone.lamp.ritual")
@@ -59,7 +68,22 @@ struct PhoneLampRitualScreen: View {
             quantity = min(quantity, max(1, value))
             if value <= 3 { showsMore = false }
         }
-        .onChange(of: phase) { _, _ in holdProgress = 0 }
+        .onChange(of: phase) { _, phase in
+            holdProgress = 0
+            if case .result = phase {
+                smallCelebration.presentLamp(phase: phase, confirmedOutcome: book.lastOutcome,
+                    configurationVersion: settings.configurationVersion, isActive: scenePhase == .active)
+            } else {
+                smallCelebration.suspend()
+            }
+        }
+        .onChange(of: settings.configurationVersion) { _, _ in smallCelebration.reset() }
+        .onChange(of: scenePhase) { _, phase in if phase != .active { smallCelebration.suspend() } }
+        .task(id: smallCelebration.current?.id) {
+            guard let id = smallCelebration.current?.id else { return }
+            do { try await Task.sleep(for: .seconds(2)) } catch { return }
+            smallCelebration.dismiss(id: id)
+        }
         .onChange(of: quantity) { _, _ in holdProgress = 0 }
         .task {
             book.reload()

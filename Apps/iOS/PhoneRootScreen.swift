@@ -141,7 +141,8 @@ struct PhoneRootScreen: View {
         bodyMassHealthSync: BodyMassHealthSyncStore? = nil,
         diaries: PhoneDiaryStore? = nil,
         randomEvents: PhoneRandomEventStore? = nil,
-        pauseStore: (() -> PhoneDecayPauseStore)? = nil
+        pauseStore: (() -> PhoneDecayPauseStore)? = nil,
+        equipment: PhoneEquipmentViewModel? = nil
     ) {
         self.viewModel = viewModel
         self.settings = settings
@@ -207,9 +208,10 @@ struct PhoneRootScreen: View {
         sharedEquipment = PhoneEquipmentViewModel(settings: settings)
         _bagStore = StateObject(wrappedValue: PhoneBagStore(settings: settings))
         #endif
-        _equipmentModel = StateObject(wrappedValue: sharedEquipment)
+        let chosenEquipment = equipment ?? sharedEquipment
+        _equipmentModel = StateObject(wrappedValue: chosenEquipment)
         _widgetPublisher = StateObject(wrappedValue: PhoneSkillsWidgetPublisher(
-            settings: settings, skills: viewModel, equipment: sharedEquipment, enabled: runsLiveRefreshes))
+            settings: settings, skills: viewModel, equipment: chosenEquipment, enabled: runsLiveRefreshes))
         #if DEBUG
             let demoFight = CommandLine.arguments.contains("--ironroad-demo-fight")
         #else
@@ -426,6 +428,12 @@ struct PhoneRootScreen: View {
                     PhoneNotificationOverlay(inbox: outcomeInbox,
                         showsBell: !fight.isInFight && (shell.openDestination == .home || shell.openDestination == .adventureLog),
                         topInset: well.minY + 16, availableHeight: max(240, well.height - 76))
+                }
+                .overlay(alignment: .top) {
+                    PhoneEquipmentToastOverlay(equipment: equipmentModel, bag: bagStore, settings: settings,
+                        mayPresent: outcomeInbox.banner == nil && !diaryCelebration.isPresenting && !fight.isInFight)
+                        .padding(.horizontal, 25)
+                        .padding(.top, well.minY + 8)
                 }
                 .overlay {
                     PhoneShellBoundary()

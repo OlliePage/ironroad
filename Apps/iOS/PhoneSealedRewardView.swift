@@ -65,9 +65,15 @@ struct PhoneSealedRewardView: View {
     /// show the finished chest rather than replaying the opening.
     @State private var arrivedOpen = false
 
-    private static let itemWidth: CGFloat = 104
-    private static let rowHeight: CGFloat = 128
-    private static let itemsAreaHeight: CGFloat = rowHeight * 2
+    init(reveal: SealedRewardReveal, canOpen: Bool, open: @escaping () -> Void,
+         newItemIDs: Set<String> = [], takeAll: (() -> Void)? = nil) {
+        self.reveal = reveal
+        self.canOpen = canOpen
+        self.open = open
+        self.newItemIDs = newItemIDs
+        self.takeAll = takeAll
+        if case .opened = reveal.state { _arrivedOpen = State(initialValue: true) }
+    }
 
     private var isOpening: Bool { reveal.state == .opening }
 
@@ -125,7 +131,7 @@ struct PhoneSealedRewardView: View {
     var body: some View {
         VStack(spacing: 10) {
             Text(SealedRewardRevealCopy.heading(reveal.casket))
-                .font(.system(size: 11, weight: .heavy))
+                .font(IronroadStyle.gameFont(size: 22))
                 .tracking(0.9)
                 .foregroundStyle(IronroadStyle.header)
 
@@ -171,16 +177,24 @@ struct PhoneSealedRewardView: View {
                     .multilineTextAlignment(.center)
                     .accessibilityIdentifier("phone.outcome.sealed-reward.result")
                 if let takeAll {
-                    Button(SealedRewardRevealCopy.takeAll, action: takeAll)
-                        .buttonStyle(.borderedProminent)
-                        .tint(IronroadStyle.phoneBronze)
-                        .font(IronroadStyle.gameFont(size: 19))
+                    Button(action: takeAll) {
+                        Text(SealedRewardRevealCopy.takeAll)
+                            .font(IronroadStyle.gameFont(size: 20))
+                            .foregroundStyle(IronroadStyle.figure)
+                            .padding(.horizontal, 28).padding(.vertical, 10)
+                            .stoneSurface(IronroadStyle.phoneSelectedTile, border: IronroadStyle.phoneBronze,
+                                          cornerRadius: 3, seed: 9_612, shadow: true)
+                    }
+                        .buttonStyle(.plain)
                         .transition(.opacity)
                         .accessibilityIdentifier("phone.outcome.reward-done")
                 }
             }
         }
+        .padding(18)
         .frame(maxWidth: .infinity)
+        .stoneSurface(IronroadStyle.inset, border: IronroadStyle.phoneBronze, cornerRadius: 2, seed: 9_613)
+        .overlay { CelebrationMetalFrame() }
         .animation(.easeOut(duration: 0.3), value: settled)
         .onAppear { if opened != nil { arrivedOpen = true } }
         .onChange(of: reveal.state) { _, new in
@@ -207,10 +221,12 @@ struct PhoneSealedRewardView: View {
     }
 
     private func stage(_ c: Clock) -> some View {
+        RewardCasketStageLayout(itemCount: opened?.items.count ?? 0) {
         GeometryReader { proxy in
             let width = proxy.size.width
-            let chest = min(width * 0.6, 260)
-            let chestY = Self.itemsAreaHeight
+            let layout = RewardCasketLayout(width: width, itemCount: opened?.items.count ?? 0)
+            let chest = CGFloat(layout.chestSize)
+            let chestY = CGFloat(layout.itemsHeight)
             let waiting = reveal.state != .sealed && !(failedAt != nil && reveal.state != .opening)
             let pressDip = CGFloat(ChestOpeningTimeline.press(at: waiting ? c.tapAge : 0)) * 8
             let lid = waiting ? ChestOpeningTimeline.lid(at: c.tapAge) : 0
@@ -236,31 +252,30 @@ struct PhoneSealedRewardView: View {
                 .accessibilityIdentifier("phone.outcome.sealed-reward")
 
                 if let opened, let age = c.itemsAge {
-                    ForEach(Array(opened.items.enumerated()), id: \.element.itemID) { index, stack in
-                        risingItem(stack, index: index, count: opened.items.count, age: age, from: from, width: width)
+                    ForEach(Array(opened.items.enumerated()), id: \.offset) { index, stack in
+                        risingItem(stack, index: index, age: age, from: from, layout: layout)
                     }
                 }
             }
         }
-        .frame(height: Self.itemsAreaHeight + min(UIScreen.main.bounds.width * 0.6, 260))
+        }
     }
 
     private func glowPulse(_ ms: Double) -> Double { 0.5 + 0.5 * sin(ms / 260) }
 
     @ViewBuilder
-    private func risingItem(_ stack: ItemStack, index: Int, count: Int, age: Double, from: CGPoint,
-                            width: CGFloat) -> some View {
+    private func risingItem(_ stack: ItemStack, index: Int, age: Double, from: CGPoint,
+                            layout: RewardCasketLayout) -> some View {
         let t = ChestOpeningTimeline.rise(item: index, itemsAgeMS: age)
         if t > 0 {
-            let slot = ChestOpeningTimeline.restingSlot(index: index, count: count)
-            let target = CGPoint(x: width / 2 + CGFloat(slot.column) * Self.itemWidth,
-                                 y: Self.itemsAreaHeight - Self.rowHeight / 2 - CGFloat(slot.row) * Self.rowHeight)
+            let centre = layout.itemCentre(index: index)
+            let target = CGPoint(x: centre.x, y: centre.y)
             let x = from.x + (target.x - from.x) * t
             let y = from.y + (target.y - from.y) * t - CGFloat(sin(t * .pi)) * 28
             let name = ItemCatalog.item(stack.itemID)?.name ?? stack.itemID.rawValue
             VStack(spacing: 3) {
                 PhoneBagItemArt(stack: ItemStack(itemID: stack.itemID, quantity: 1))
-                    .frame(width: 70, height: 70)
+                    .frame(width: min(70, layout.itemWidth - 10), height: min(70, layout.itemWidth - 10))
                     .overlay(alignment: .topTrailing) {
                         let pop = ChestOpeningTimeline.badgeScale(item: index, itemsAgeMS: age)
                         if newItemIDs.contains(stack.itemID.rawValue), pop > 0 {
@@ -277,18 +292,34 @@ struct PhoneSealedRewardView: View {
                 Text(name.uppercased())
                     .font(IronroadStyle.gameFont(size: 12))
                     .foregroundStyle(IronroadStyle.figure)
-                    .lineLimit(2).multilineTextAlignment(.center)
+                    .lineLimit(3).multilineTextAlignment(.center)
                     .opacity(t)
                 Text("\u{00D7} \(stack.quantity)")
                     .font(IronroadStyle.gameFont(size: 13))
                     .foregroundStyle(IronroadStyle.cream)
                     .opacity(t)
             }
-            .frame(width: Self.itemWidth)
+            .frame(width: layout.itemWidth)
             .scaleEffect(0.4 + 0.6 * CGFloat(t))
             .opacity(min(1, t * 4))
             .position(x: x, y: y)
             .accessibilityIdentifier("phone.outcome.sealed-reward.item.\(stack.itemID.rawValue)")
+        }
+    }
+}
+
+/// Intrinsic height follows the actual proposed frame width, including in
+/// ImageRenderer and narrow split layouts; no global screen measurement.
+private struct RewardCasketStageLayout: Layout {
+    let itemCount: Int
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let layout = RewardCasketLayout(width: proposal.width ?? 280, itemCount: itemCount)
+        return CGSize(width: layout.width, height: layout.stageHeight)
+    }
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for view in subviews {
+            view.place(at: bounds.origin, anchor: .topLeading,
+                       proposal: ProposedViewSize(width: bounds.width, height: bounds.height))
         }
     }
 }
