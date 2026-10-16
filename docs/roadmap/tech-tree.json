@@ -9979,12 +9979,13 @@
       "summary": "Ollie, 4 Oct: all exercises should have artwork. A server-side coverage check lists every exercise in players' history with no picture, and the missing art (first Bench Press (Dumbbell)) is drawn through the art quality gate.",
       "depends": [
         "sh-audit-punchcards",
-        "ch-exercise-art-coverage-tooling"
+        "ch-exercise-art-coverage-tooling",
+        "ch-approved-lift-art-12"
       ],
       "evidence": [
         "https://github.com/OlliePage/ironroad/pull/324 (brief only; no code yet)"
       ],
-      "updated": "2026-10-15",
+      "updated": "2026-10-16",
       "branch": "claude/ch-exercise-picture-coverage",
       "pauseReason": "Missing artwork, authorised production census and app acceptance remain in parent; completed operator tooling is separate child."
     },
@@ -11334,6 +11335,23 @@
         "teardown 2026-10-15: kept resources — Root retains technical-review Scratch and clean merged worktree for pending12 owner artwork selections and failed correction lineage; source preserved in PR414, reports90days, unresolved candidate review29October, no age-based deletion."
       ],
       "updated": "2026-10-15"
+    },
+    {
+      "id": "ch-approved-lift-art-12",
+      "area": "character",
+      "title": "Adopt twelve approved exercise pictures",
+      "status": "active",
+      "size": "M",
+      "summary": "Twelve explicit approvals; preserve unselected Calf Press and High Pull and all technical holds",
+      "session": "codex/approved-lift-art-12-20261016 — Integrate exactly twelve owner-approved exercise masters with verified source lineage and Phone/Watch acceptance",
+      "depends": [
+        "ch-held-lift-technical-review",
+        "ch-held-lift-source-preservation",
+        "ch-exercise-pictures-routines",
+        "ch-exercise-art-coverage-tooling"
+      ],
+      "evidence": [],
+      "updated": "2026-10-16"
     },
     {
       "id": "nt-workout-xp-toast",
