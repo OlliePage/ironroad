@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-10-15",
+    "asOf": "2026-10-16",
     "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -9747,13 +9747,14 @@
         "nt-reward-reveal",
         "nt-celebration-foundations",
         "nt-level-up-banner-decoration",
-        "nt-celebration-presenters"
+        "nt-celebration-presenters",
+        "nt-workout-xp-toast"
       ],
       "evidence": [
         "docs/art/decision-log.md",
         "docs/superpowers/specs/2026-10-03-celebrations-design.md"
       ],
-      "updated": "2026-10-15",
+      "updated": "2026-10-16",
       "branch": "codex/celebration-foundations-20261015",
       "pauseReason": "Completed Sound and dormant event/return/pet foundations are a separate child; approved character scenes, remaining image verdicts, native visual acceptance, physical delivery and game activation remain open. Welcome artwork stays deferred."
     },
@@ -11332,6 +11333,20 @@
         "teardown 2026-10-15: kept resources — Root retains technical-review Scratch and clean merged worktree for pending12 owner artwork selections and failed correction lineage; source preserved in PR414, reports90days, unresolved candidate review29October, no age-based deletion."
       ],
       "updated": "2026-10-15"
+    },
+    {
+      "id": "nt-workout-xp-toast",
+      "area": "outcomes",
+      "title": "Confirmed workout XP in the approved small toast",
+      "status": "active",
+      "size": "M",
+      "summary": "Route eligible fresh canonical workout XP through the approved small presenter while retaining exact awarded copy and canonical receipt ownership",
+      "session": "codex/workout-xp-toast-20261016 — Implement the approved XP-only route using existing inbox ownership; common drops and deferred character scenes remain held",
+      "depends": [
+        "nt-celebration-presenters"
+      ],
+      "evidence": [],
+      "updated": "2026-10-16"
     }
   ],
   "branches": [
