@@ -27,6 +27,10 @@ class UploadError(UpdateError):
     pass
 
 
+class TemporaryConnectError(UploadError):
+    """Apple's side failed (5xx, rate limit, dropped connection); the same read may succeed shortly."""
+
+
 @dataclass(repr=False)
 class Auth:
     key_id: str
@@ -126,8 +130,11 @@ class Connect:
                 return json.load(response)
         except urllib.error.HTTPError as error:
             # Never expose response bodies/headers or tokens in logs.
-            raise UploadError('App Store Connect API returned HTTP ' + str(error.code)) from None
-        except (urllib.error.URLError, OSError, ValueError):
+            kind = TemporaryConnectError if error.code >= 500 or error.code == 429 else UploadError
+            raise kind('App Store Connect API returned HTTP ' + str(error.code)) from None
+        except (urllib.error.URLError, OSError):
+            raise TemporaryConnectError('App Store Connect API request failed; retry this run safely.') from None
+        except ValueError:
             raise UploadError('App Store Connect API request failed; retry this run safely.') from None
 
     def pages(self, path):
@@ -223,7 +230,12 @@ def submit_once(run, state, send):
 def poll(state, snapshot, *, timeout=1800, clock=time.monotonic, sleep=time.sleep):
     deadline = clock() + timeout
     while clock() < deadline:
-        row, groups = snapshot()
+        try:
+            row, groups = snapshot()
+        except TemporaryConnectError:
+            # Polling only reads, so an Apple hiccup after a good upload waits out the same deadline.
+            sleep(15)
+            continue
         if row:
             attrs = row['attributes']; status = attrs.get('processingState')
             if status in ('FAILED', 'INVALID'):
