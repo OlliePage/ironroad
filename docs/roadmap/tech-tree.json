@@ -4126,10 +4126,11 @@
         "tf-workout-detail-trim",
         "tf-lamp-ritual-pacing",
         "tf-progression-adjustments",
-        "in-activity-instant-settle"
+        "in-activity-instant-settle",
+        "pl-run-lifecycle"
       ],
       "evidence": [],
-      "updated": "2026-10-15"
+      "updated": "2026-10-16"
     },
     {
       "id": "go-update-progress",
@@ -10327,6 +10328,20 @@
         "teardown 2026-10-12: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
       "updated": "2026-10-14"
+    },
+    {
+      "id": "pl-run-lifecycle",
+      "area": "platform",
+      "title": "Shared QA runner lifecycle",
+      "status": "branch",
+      "size": "M",
+      "summary": "Authenticated common lifecycle for QA and captures with bounded evidence and explicit unsupported capability holds",
+      "depends": [],
+      "evidence": [
+        "docs/qa/lifecycle-runners.md"
+      ],
+      "updated": "2026-10-16",
+      "branch": "Codex/parallel-run-cleanup-20261016"
     },
     {
       "id": "sh-welcome-frames",

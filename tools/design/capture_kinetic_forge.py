@@ -2,17 +2,25 @@
 """Capture the native DEBUG forge fixture; never connects to the server.
 
 Run with no arguments for stills, or --video for the native motion proof.
-The simulator IO service cannot write this SSD directly on this Mac, so it
-briefly writes into a task-owned internal temp directory. Each output is
-copied, hashed, and removed from that directory before completion.
+Staging uses the registered owning run directory. If simulator IO refuses
+that destination, the original failure is preserved; no unregistered internal
+staging is allocated. Each successful output transfer is hash-verified.
 """
 from __future__ import annotations
 
 import argparse
+import os
 import datetime as dt
 import hashlib
 import json
 from pathlib import Path
+
+# Public execution always enters the shared owner before any producer or device effect.
+if __name__ == '__main__' and '_IRONROAD_MANAGED_WORKER' not in globals():
+    import runpy as _lifecycle_runpy
+    raise SystemExit(_lifecycle_runpy.run_path(
+        str(Path(__file__).resolve().parents[2] / 'tools/qa/lifecycle_adapter.py')
+    )['entry']('kinetic_forge'))
 import shutil
 import signal
 import subprocess
@@ -20,10 +28,10 @@ import tempfile
 import time
 
 ROOT = Path(__file__).resolve().parents[2]
-SCRATCH = Path('/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/sh-kinetic-forge-redesign')
-OUTPUT = ROOT / 'design/reviews/2026-10-07-kinetic-forge'
-DEVICE = '2E09647E-4178-4A1E-BC69-8C3312D06185'
-COMPACT = 'E0891BED-E33E-4CB6-9521-ACCDE3290A4D'
+SCRATCH = _IRONROAD_MANAGED_WORKER['root'] / 'work' if '_IRONROAD_MANAGED_WORKER' in globals() else None
+OUTPUT = _IRONROAD_MANAGED_WORKER['output'] if '_IRONROAD_MANAGED_WORKER' in globals() else None
+DEVICE = _IRONROAD_MANAGED_WORKER['uuid'] if '_IRONROAD_MANAGED_WORKER' in globals() else None
+COMPACT = DEVICE
 BUNDLE = 'uk.co.ollie.ironroad'
 
 
@@ -67,7 +75,7 @@ def main() -> None:
         raise SystemExit('Internal free space is below the temporary capture floor.')
     OUTPUT.mkdir(parents=True, exist_ok=True)
     records = []
-    with tempfile.TemporaryDirectory(prefix='ironroad-sh-kinetic-forge-', dir='/private/tmp') as folder:
+    with tempfile.TemporaryDirectory(prefix='ironroad-sh-kinetic-forge-', dir=os.environ['TMPDIR']) as folder:
         temporary = Path(folder)
         if args.video:
             launch(DEVICE, '--ironroad-forge-time', '0')
@@ -113,9 +121,9 @@ def main() -> None:
         'device': COMPACT if args.compact else DEVICE,
         'kind': 'video' if args.video else 'compact-stills' if args.compact else 'stills',
         'fixture': {'xp': 46208.02, 'forged': 12, 'balanceAfter': 31, 'remainderXP': 1083.02},
-        'temporaryInternalReason': 'Simulator IO service refuses direct external writes on this Mac.',
-        'temporaryInternalPath': folder,
-        'temporaryInternalCleanup': 'Verified SSD copies; internal captures removed and temporary directory closed.',
+        'stagingReason': 'Owning run temporary directory; unsupported external IO fails without fallback.',
+        'temporaryPath': folder,
+        'temporaryCleanup': 'Verified copies; staged captures removed and directory closed.',
         'outputs': records,
     }
     name = 'video' if args.video else 'compact' if args.compact else 'stills'

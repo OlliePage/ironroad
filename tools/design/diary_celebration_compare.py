@@ -39,6 +39,13 @@ import time
 import urllib.request
 from pathlib import Path
 
+# Public execution always enters the shared owner before any producer or device effect.
+if __name__ == '__main__' and '_IRONROAD_MANAGED_WORKER' not in globals():
+    import runpy as _lifecycle_runpy
+    raise SystemExit(_lifecycle_runpy.run_path(
+        str(Path(__file__).resolve().parents[2] / 'tools/qa/lifecycle_adapter.py')
+    )['entry']('diary'))
+
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 BUNDLE_ID = "uk.co.ollie.ironroad"
 
@@ -239,8 +246,8 @@ def ref(args) -> None:
 def app(args) -> None:
     out = args.out
     out.mkdir(parents=True, exist_ok=True)
-    # simctl cannot write to the external SSD (Operation not permitted), so
-    # each screenshot lands in a private temp file first.
+    # The launcher supplies registered per-run TMPDIR. A refused external
+    # destination fails without allocating unregistered internal staging.
     staging = Path(tempfile.mkdtemp(prefix="diary-celebration-"))
     for name, _, kind, ms in FRAMES:
         if args.only and name not in args.only:

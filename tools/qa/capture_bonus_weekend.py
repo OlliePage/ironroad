@@ -7,9 +7,17 @@ one supplied, already-booted UDID. No live server credentials are used.
 from __future__ import annotations
 
 import argparse
+import os
 import hashlib
 import json
 from pathlib import Path
+
+# Public execution always enters the shared owner before any producer or device effect.
+if __name__ == '__main__' and '_IRONROAD_MANAGED_WORKER' not in globals():
+    import runpy as _lifecycle_runpy
+    raise SystemExit(_lifecycle_runpy.run_path(
+        str(Path(__file__).resolve().parents[2] / 'tools/qa/lifecycle_adapter.py')
+    )['entry']('bonus_weekend'))
 import plistlib
 import shlex
 import shutil
@@ -64,13 +72,12 @@ def main() -> None:
         output.mkdir(parents=True, exist_ok=True)
         run(['xcrun', 'simctl', 'install', udid, str(app)])
     captures: list[dict[str, str | int]] = []
-    # CoreSimulator's screenshot helper cannot write directly to external
-    # volumes on this host. Stage only this run's PNGs in supported /tmp,
-    # verify the external transfer, then remove each owned staged original.
-    stage = Path(tempfile.mkdtemp(prefix='ironroad-bonus-capture-', dir='/tmp')) if not args.dry_run else None
+    # Stage only in the owning run's registered temporary directory. Unsupported
+    # simulator IO destinations fail; internal staging needs core registration.
+    stage = Path(tempfile.mkdtemp(prefix='ironroad-bonus-capture-', dir=os.environ['TMPDIR'])) if not args.dry_run else None
     staging_receipts: list[dict[str, str | int | bool]] = []
     if stage:
-        print(f'Internal screenshot staging: {stage}', flush=True)
+        print(f'Owning-run screenshot staging: {stage}', flush=True)
     scenarios = [('live', []), ('off', ['--bonus-weekend-off']), ('receipt', ['--bonus-weekend-receipt'])]
     for name, flags in scenarios:
         launch = ['xcrun', 'simctl', 'launch', udid, BUNDLE, '--ironroad-bonus-weekend-proof', *flags]

@@ -91,7 +91,8 @@ class WorkoutPhoneRunnerTests(unittest.TestCase):
                  patch('subprocess.Popen', return_value=server) as popen, \
                  patch('ssl.create_default_context'), patch('urllib.request.urlopen', side_effect=urlopen):
                 try:
-                    runpy.run_path(str(SCRIPT), run_name='__main__')
+                    runpy.run_path(str(SCRIPT), run_name='__main__',
+                        init_globals={'_IRONROAD_MANAGED_WORKER': {'fixture': True}})
                 except SystemExit as error:
                     exit_code = error.code
                 except subprocess.TimeoutExpired:

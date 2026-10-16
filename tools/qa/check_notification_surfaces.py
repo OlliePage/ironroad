@@ -15,6 +15,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
+
+# Public execution always enters the shared owner before any producer or device effect.
+if __name__ == '__main__' and '_IRONROAD_MANAGED_WORKER' not in globals():
+    import runpy as _lifecycle_runpy
+    raise SystemExit(_lifecycle_runpy.run_path(
+        str(Path(__file__).resolve().parents[2] / 'tools/qa/lifecycle_adapter.py')
+    )['entry']('notification'))
 import ssl
 import subprocess
 import threading
@@ -47,33 +54,10 @@ def main():
     require(not (root / 'Secrets/worlds.json').exists()
         and not (derived / 'Build/Products/Debug-iphonesimulator/Ironroad.app/BundledWorlds.json').exists(),
         'Build without bundled world credentials.')
-    devices = json.loads(subprocess.check_output(['xcrun', 'simctl', 'list', 'devices', '--json']))
-    entry = next(((runtime, device) for runtime, group in devices['devices'].items() for device in group
-                  if device['udid'] == args.template_simulator), None)
-    require(entry is not None and 'qa' in entry[1]['name'].lower(), 'Select a QA Simulator as the model/runtime reference.')
-    runtime, reference = entry
-    require(reference.get('isAvailable') is True and 'iPhone' in reference['deviceTypeIdentifier'],
-            'The reference must be an available iPhone Simulator.')
-    # App uninstall preserves Keychain. Creating a new device guarantees this
-    # test's unconfigured profile without clearing any existing device's data.
-    simulator = subprocess.check_output(['xcrun', 'simctl', 'create',
-        'Ironroad notification QA ' + uuid.uuid4().hex[:8], reference['deviceTypeIdentifier'], runtime],
-        text=True, timeout=30).strip()
-    require(str(uuid.UUID(simulator)).lower() == simulator.lower(), 'Simulator creation returned no valid UUID.')
-    try:
-        subprocess.run(['xcrun', 'simctl', 'boot', simulator], check=True, timeout=30)
-        subprocess.run(['xcrun', 'simctl', 'bootstatus', simulator, '-b'],
-                       check=True, timeout=60, stdout=subprocess.DEVNULL)
-        subprocess.run(['xcrun', 'simctl', 'keychain', simulator, 'add-root-cert',
-                        str(args.certificate.resolve(strict=True))], check=True, timeout=30)
-        exercise(args, root, derived, log, bundle, receipt, simulator)
-    finally:
-        try:
-            subprocess.run(['xcrun', 'simctl', 'shutdown', simulator], timeout=30,
-                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        finally:
-            subprocess.run(['xcrun', 'simctl', 'delete', simulator], check=True, timeout=30,
-                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    simulator = _IRONROAD_MANAGED_WORKER['uuid']
+    subprocess.run(['xcrun', 'simctl', 'keychain', simulator, 'add-root-cert',
+                    str(args.certificate.resolve(strict=True))], check=True, timeout=30)
+    exercise(args, root, derived, log, bundle, receipt, simulator)
 
 
 def exercise(args, root, derived, log, bundle, receipt, simulator):
@@ -134,7 +118,8 @@ def exercise(args, root, derived, log, bundle, receipt, simulator):
         with os.fdopen(os.open(log, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), 'w') as stream:
             result = subprocess.run(command, cwd=root, env=environment, stdout=stream,
                                     stderr=subprocess.STDOUT, timeout=300)
-        require(result.returncode == 0, 'The actual UI case failed; inspect the private result bundle.')
+        if result.returncode:
+            raise SystemExit(result.returncode)
         require(bundle.is_dir(), 'Xcode did not write a result bundle.')
         summary = json.loads(subprocess.check_output(['xcrun', 'xcresulttool', 'get', 'test-results',
                             'summary', '--path', str(bundle)], timeout=30))

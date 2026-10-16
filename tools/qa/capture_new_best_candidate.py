@@ -6,6 +6,7 @@ This helper never boots, shuts down or deletes a device. Original image bytes
 stay outside the app bundle and are removed from its temporary container after use.
 """
 import argparse
+import os
 import hashlib
 import json
 import plistlib
@@ -14,6 +15,13 @@ import subprocess
 import tempfile
 import time
 from pathlib import Path
+
+# Public execution always enters the shared owner before any producer or device effect.
+if __name__ == '__main__' and '_IRONROAD_MANAGED_WORKER' not in globals():
+    import runpy as _lifecycle_runpy
+    raise SystemExit(_lifecycle_runpy.run_path(
+        str(Path(__file__).resolve().parents[2] / 'tools/qa/lifecycle_adapter.py')
+    )['entry']('new_best'))
 
 
 def run(*args):
@@ -62,8 +70,8 @@ def main():
         run("xcrun", "simctl", "launch", "--terminate-running-process", args.simulator, bundle_id,
             "--ironroad-ui-smoke", "--ironroad-new-best-candidate-proof", "--new-best-candidate-path", injected)
         time.sleep(3)
-        # CoreSimulator's screenshot helper cannot write to the external SSD.
-        with tempfile.TemporaryDirectory(prefix="ironroad-new-best-capture-", dir="/tmp") as stage:
+        # Registered run staging; a refused external destination has no fallback.
+        with tempfile.TemporaryDirectory(prefix="ironroad-new-best-capture-", dir=os.environ['TMPDIR']) as stage:
             staged = Path(stage) / "candidate-24-32pt.png"
             run("xcrun", "simctl", "io", args.simulator, "screenshot", "--type=png", staged)
             destination = output / staged.name
@@ -76,7 +84,7 @@ def main():
                 "approval": "NOT APPROVED; production presentation OFF", "sizesPoints": [24, 32],
                 "screenshot": str(destination), "screenshotSHA256": digest(destination),
                 "temporaryScreenshotBytes": staged.stat().st_size,
-                "temporaryScreenshotReason": "CoreSimulator external screenshot destination denied",
+                "temporaryScreenshotReason": "Registered owning-run staging",
                 "injectedCandidatePath": str(injected), "injectedCandidateRemoved": True}
         if digest(args.candidate) != original_hash:
             raise RuntimeError("Original candidate changed")
