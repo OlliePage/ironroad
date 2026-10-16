@@ -9979,12 +9979,13 @@
       "summary": "Ollie, 4 Oct: all exercises should have artwork. A server-side coverage check lists every exercise in players' history with no picture, and the missing art (first Bench Press (Dumbbell)) is drawn through the art quality gate.",
       "depends": [
         "sh-audit-punchcards",
-        "ch-exercise-art-coverage-tooling"
+        "ch-exercise-art-coverage-tooling",
+        "ch-approved-lift-art-12"
       ],
       "evidence": [
         "https://github.com/OlliePage/ironroad/pull/324 (brief only; no code yet)"
       ],
-      "updated": "2026-10-15",
+      "updated": "2026-10-16",
       "branch": "claude/ch-exercise-picture-coverage",
       "pauseReason": "Missing artwork, authorised production census and app acceptance remain in parent; completed operator tooling is separate child."
     },
@@ -11336,6 +11337,23 @@
       "updated": "2026-10-15"
     },
     {
+      "id": "ch-approved-lift-art-12",
+      "area": "character",
+      "title": "Adopt twelve approved exercise pictures",
+      "status": "active",
+      "size": "M",
+      "summary": "Twelve explicit approvals; preserve unselected Calf Press and High Pull and all technical holds",
+      "session": "codex/approved-lift-art-12-20261016 — Integrate exactly twelve owner-approved exercise masters with verified source lineage and Phone/Watch acceptance",
+      "depends": [
+        "ch-held-lift-technical-review",
+        "ch-held-lift-source-preservation",
+        "ch-exercise-pictures-routines",
+        "ch-exercise-art-coverage-tooling"
+      ],
+      "evidence": [],
+      "updated": "2026-10-16"
+    },
+    {
       "id": "nt-workout-xp-toast",
       "area": "outcomes",
       "title": "Confirmed workout XP in the approved small toast",
@@ -11353,15 +11371,16 @@
       "id": "nt-phone-toast-casket",
       "area": "outcomes",
       "title": "Phone equipment toast and reward casket",
-      "status": "active",
+      "status": "merged",
       "size": "M",
       "summary": "Approved Phone celebrations with separate source, host, native and visual acceptance",
-      "session": "codex/phone-toast-casket-20261016 — Extract and qualify approved Phone equipment/lamp toast and adaptive casket independently of Watch acceptance",
       "depends": [
         "nt-celebration-foundations",
         "nt-level-up-banner-decoration"
       ],
-      "evidence": [],
+      "evidence": [
+        "docs/qa/2026-10-16-phone-toast-casket.md"
+      ],
       "updated": "2026-10-16"
     }
   ],
