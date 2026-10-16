@@ -733,3 +733,75 @@ private func powerRewardReviewFixture() throws -> WorkoutOutcomePayload {
         seenAt: date, progression: .init(asOf: date, skills: rows),
         kinetics: Kinetics.forge(xp: total, bankedUnits: 78_875_000)).validated()
 }
+
+
+@MainActor
+extension PhoneOutcomePresentationTests {
+    func testWorkoutXPFitUsesRegisteredHouseFontAndRejectsOverflow() throws {
+        XCTAssertNotNil(IronroadStyle.runeScapeFontName)
+        XCTAssertTrue(PhoneWorkoutXPToastLayout.fits(text: "+1 XP from A.", availableWidth: 264))
+        XCTAssertTrue(PhoneWorkoutXPToastLayout.fits(text: "+1 XP from A.\nCurrent stats updated.", availableWidth: 264))
+        XCTAssertFalse(PhoneWorkoutXPToastLayout.fits(text: "+1 XP from A.\nCurrent stats updated.\nThird line.", availableWidth: 264))
+        let long = "+1 XP from " + String(repeating: "Long workout name ", count: 20) + "uniqueending."
+        XCTAssertFalse(PhoneWorkoutXPToastLayout.fits(text: long, availableWidth: 264))
+        XCTAssertFalse(PhoneWorkoutXPToastLayout.fits(text: "+1 XP from A.", availableWidth: 50))
+        XCTAssertFalse(PhoneWorkoutXPToastLayout.fits(text: "+1 XP from A.", availableWidth: .nan))
+    }
+
+    func testSmallWorkoutXPActuallyRendersBeforeReceiptAndExpiresOnce() async throws {
+        let outcome = try smallXPOutcomeFixture()
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([outcome], unseenCount: 1),
+            outcomes: [outcome.id: outcome])
+        let inbox = PhoneOutcomeInbox(clientProvider: { api })
+        inbox.setSmallXPActive(true)
+        await inbox.refresh()
+        let beforeMount = await api.markedEventIDs()
+        XCTAssertEqual(beforeMount, [])
+        let feedback = CelebrationFeedbackRecorder()
+        let host = try PhoneOutcomeTestHost(
+            PhoneWorkoutOutcomeBanner(inbox: inbox, inFight: false)
+                .frame(width: 264, height: 250)
+                .environment(\.celebrationFeedback, feedback))
+        defer { host.close() }
+        try await settle()
+        let text = try host.renderedText(test: self, name: "workout-xp-small-frozen-copy")
+        XCTAssertTrue(text.contains("xp from a"), text)
+        let afterMount = await api.markedEventIDs()
+        XCTAssertEqual(afterMount, [outcome.id])
+        XCTAssertEqual(feedback.sizes, [.small])
+        try await Task.sleep(for: .milliseconds(2_100))
+        XCTAssertNil(inbox.banner)
+        let afterExpiry = await api.markedEventIDs()
+        XCTAssertEqual(afterExpiry, [outcome.id])
+        XCTAssertEqual(feedback.sizes, [.small])
+    }
+
+    func testOverflowUsesOrdinaryBannerAndKeepsFullReceiptAvailable() async throws {
+        let title = String(repeating: "Long workout name ", count: 5) + "uniqueending"
+        let outcome = try smallXPOutcomeFixture(title: title)
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([outcome], unseenCount: 1),
+            outcomes: [outcome.id: outcome])
+        let inbox = PhoneOutcomeInbox(clientProvider: { api })
+        inbox.setSmallXPActive(true)
+        await inbox.refresh()
+        let feedback = CelebrationFeedbackRecorder()
+        let host = try PhoneOutcomeTestHost(
+            PhoneWorkoutOutcomeBanner(inbox: inbox, inFight: false)
+                .frame(width: 264, height: 250)
+                .environment(\.celebrationFeedback, feedback))
+        defer { host.close() }
+        try await settle()
+        let text = try host.renderedText(test: self, name: "workout-xp-overflow-ordinary-banner")
+        XCTAssertTrue(text.contains("scored"), text)
+        let ordinaryContent = try XCTUnwrap(inbox.banner)
+        XCTAssertNil(inbox.smallXPNotice(for: ordinaryContent, identity: inbox.presentationIdentity),
+            "After ordinary factual render, widening the viewport cannot announce the old XP as a new small reward.")
+        XCTAssertEqual(feedback.sizes, [])
+        try await Task.sleep(for: .milliseconds(2_100))
+        XCTAssertEqual(inbox.banner, .canonical(outcome), "Overflow fallback keeps the existing native dismissal lifetime.")
+        inbox.selectBanner()
+        XCTAssertEqual(inbox.presentedDetail?.item?.presentation.body, outcome.presentation.body)
+        let afterFallback = await api.markedEventIDs()
+        XCTAssertEqual(afterFallback, [outcome.id])
+    }
+}
