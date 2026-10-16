@@ -10175,7 +10175,8 @@
       "summary": "Implement approved01/03/08 presenters using canonical actual rewards and existing assets",
       "depends": [
         "nt-celebration-foundations",
-        "nt-level-up-banner-decoration"
+        "nt-level-up-banner-decoration",
+        "nt-phone-toast-casket"
       ],
       "evidence": [
         "docs/qa/2026-10-15-celebration-presenters.md"
@@ -11343,7 +11344,22 @@
       "summary": "Route eligible fresh canonical workout XP through the approved small presenter while retaining exact awarded copy and canonical receipt ownership",
       "session": "codex/workout-xp-toast-20261016 — Implement the approved XP-only route using existing inbox ownership; common drops and deferred character scenes remain held",
       "depends": [
-        "nt-celebration-presenters"
+        "nt-phone-toast-casket"
+      ],
+      "evidence": [],
+      "updated": "2026-10-16"
+    },
+    {
+      "id": "nt-phone-toast-casket",
+      "area": "outcomes",
+      "title": "Phone equipment toast and reward casket",
+      "status": "active",
+      "size": "M",
+      "summary": "Approved Phone celebrations with separate source, host, native and visual acceptance",
+      "session": "codex/phone-toast-casket-20261016 — Extract and qualify approved Phone equipment/lamp toast and adaptive casket independently of Watch acceptance",
+      "depends": [
+        "nt-celebration-foundations",
+        "nt-level-up-banner-decoration"
       ],
       "evidence": [],
       "updated": "2026-10-16"
