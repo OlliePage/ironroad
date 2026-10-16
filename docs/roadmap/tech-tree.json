@@ -10333,17 +10333,18 @@
       "id": "pl-testflight-poll-transient",
       "area": "platform",
       "title": "TestFlight release rides out Apple server errors",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "While waiting for Apple to process an uploaded build, a 5xx, 429 or dropped connection is retried until the existing deadline; refused credentials and other client errors still stop at once.",
       "depends": [
         "pl-testflight-group-read"
       ],
       "evidence": [
-        "scripts/tests/test_testflight_upload.py"
+        "scripts/tests/test_testflight_upload.py",
+        "teardown 2026-10-16: freed 0.0 GB; worktree kept (no worktree at that path)",
+        "teardown 2026-10-16: freed 0.0 GB; worktree kept (worktree holds ignored files that are not build output: scripts/.ruff_cache/, scripts/__pycache__/, scripts/tests/.ruff_cache/, tools/roadmap/__pycache__/)"
       ],
-      "updated": "2026-10-16",
-      "branch": "claude/testflight-poll-transient"
+      "updated": "2026-10-16"
     },
     {
       "id": "sh-welcome-frames",
