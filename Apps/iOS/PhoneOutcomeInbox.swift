@@ -143,6 +143,21 @@ struct PhoneOutcomeConnectionIdentity: Sendable, Equatable {
     }
 }
 
+/// Raw, in-memory context only. Unsaved credential drafts can precede the
+/// canonical connection observer; they must never authorize stale decoration.
+struct PhoneOutcomeSmallXPCredentials: Sendable, Equatable {
+    private let serverURLString: String
+    private let readKey: String
+    private let appWriteKey: String
+    private let notificationWriteKey: String
+
+    @MainActor
+    static func current(_ settings: ConnectionSettings) -> Self {
+        .init(serverURLString: settings.serverURLString, readKey: settings.readKey,
+              appWriteKey: settings.appWriteKey, notificationWriteKey: settings.notificationWriteKey)
+    }
+}
+
 struct PhoneOutcomePresentationIdentity: Sendable, Equatable, Hashable {
     let readScope: String
     let configurationVersion: Int
@@ -220,7 +235,10 @@ final class PhoneOutcomeInbox: ObservableObject {
     @Published var isShowingInbox = false {
         didSet {
             guard !isResetting else { return }
-            if isShowingInbox { suspendBanner() } else { advanceBanner() }
+            if isShowingInbox {
+                smallXPAdmissions.removeAll()
+                suspendBanner()
+            } else { advanceBanner() }
         }
     }
 
@@ -229,6 +247,25 @@ final class PhoneOutcomeInbox: ObservableObject {
               configurationVersion: activeIdentity.configurationVersion,
               generation: operationGeneration)
     }
+
+    private struct SmallXPContext: Equatable {
+        let identity: PhoneOutcomePresentationIdentity
+        let credentials: PhoneOutcomeSmallXPCredentials?
+        let credentialsGeneration: Int
+        let sceneGeneration: Int
+    }
+    private struct SmallXPAdmission {
+        let outcome: WorkoutOutcomePayload
+        let notice: SmallCelebrationNotice
+        let context: SmallXPContext
+        var began = false
+    }
+    private var smallXPCredentialsProvider: @MainActor () -> PhoneOutcomeSmallXPCredentials? = { nil }
+    private var smallXPCredentialsSnapshot: PhoneOutcomeSmallXPCredentials?
+    private var smallXPCredentialsGeneration = 0
+    private var smallXPSceneGeneration = 0
+    private var smallXPActive = false
+    @Published private var smallXPAdmissions: [String: SmallXPAdmission] = [:]
 
     private struct Fetch {
         let token: Int
@@ -290,6 +327,83 @@ final class PhoneOutcomeInbox: ObservableObject {
         invalidate(connection: identityProvider())
     }
 
+    func configureSmallXP(credentialsProvider: @escaping @MainActor () -> PhoneOutcomeSmallXPCredentials?) {
+        smallXPCredentialsProvider = credentialsProvider
+        updateSmallXPCredentials()
+    }
+
+    func setSmallXPActive(_ active: Bool) {
+        guard smallXPActive != active else { return }
+        smallXPActive = active
+        smallXPSceneGeneration &+= 1
+        smallXPAdmissions.removeAll()
+    }
+
+    private func updateSmallXPCredentials() {
+        let current = smallXPCredentialsProvider()
+        guard current != smallXPCredentialsSnapshot else { return }
+        smallXPCredentialsSnapshot = current
+        smallXPCredentialsGeneration &+= 1
+        smallXPAdmissions.removeAll()
+    }
+
+    private func captureSmallXPContext() -> SmallXPContext? {
+        updateSmallXPCredentials()
+        guard smallXPActive else { return nil }
+        return .init(identity: presentationIdentity, credentials: smallXPCredentialsSnapshot,
+                     credentialsGeneration: smallXPCredentialsGeneration, sceneGeneration: smallXPSceneGeneration)
+    }
+
+    private func isCurrentSmallXP(_ context: SmallXPContext) -> Bool {
+        smallXPActive && isCurrent(context.identity)
+            && context.sceneGeneration == smallXPSceneGeneration
+            && context.credentialsGeneration == smallXPCredentialsGeneration
+            && context.credentials == smallXPCredentialsProvider()
+    }
+
+    func smallXPNotice(for content: PhoneOutcomeBannerContent,
+                       identity: PhoneOutcomePresentationIdentity) -> SmallCelebrationNotice? {
+        guard isCurrent(identity), banner == content, presentedDetail == nil, !isShowingInbox,
+              case .canonical(let outcome) = content,
+              let admission = smallXPAdmissions[outcome.id], admission.outcome == outcome,
+              admission.context.identity == identity, isCurrentSmallXP(admission.context),
+              admission.began || !renderedEventIDs.contains(outcome.id),
+              let saved = canonicalByID[outcome.id]?.workoutOutcome,
+              Self.sameSmallXPFacts(admission.outcome, saved) else { return nil }
+        // A seen reply updates the cache but retains the mounted frozen banner.
+        return admission.notice
+    }
+
+    func beginSmallXPRender(eventID: String, identity: PhoneOutcomePresentationIdentity) -> Bool {
+        guard let content = banner, content.id == eventID,
+              smallXPNotice(for: content, identity: identity) != nil,
+              var admission = smallXPAdmissions[eventID], !admission.began else { return false }
+        admission.began = true
+        smallXPAdmissions[eventID] = admission
+        return true
+    }
+
+    func expireSmallXP(eventID: String, identity: PhoneOutcomePresentationIdentity) {
+        guard smallXPAdmissions[eventID]?.began == true,
+              let content = banner, content.id == eventID,
+              smallXPNotice(for: content, identity: identity) != nil else { return }
+        dismissBanner(eventID: eventID)
+    }
+
+    /// All frozen facts except acknowledgement time. No changed body, award or
+    /// schema may inherit a previous admission, including an upgraded receipt.
+    private static func sameSmallXPFacts(_ lhs: WorkoutOutcomePayload, _ rhs: WorkoutOutcomePayload) -> Bool {
+        lhs.schemaVersion == rhs.schemaVersion && lhs.id == rhs.id && lhs.source == rhs.source
+            && lhs.sourceWorkoutID == rhs.sourceWorkoutID && lhs.workoutID == rhs.workoutID
+            && lhs.workoutTitle == rhs.workoutTitle && lhs.occurredAt == rhs.occurredAt
+            && lhs.finalizedAt == rhs.finalizedAt && lhs.energyXP == rhs.energyXP
+            && lhs.bonusWeekend == rhs.bonusWeekend && lhs.totalXP == rhs.totalXP
+            && lhs.totalLevelBefore == rhs.totalLevelBefore && lhs.totalLevelAfter == rhs.totalLevelAfter
+            && lhs.skillAwards == rhs.skillAwards && lhs.progression == rhs.progression
+            && lhs.reward == rhs.reward && lhs.presentation == rhs.presentation
+            && lhs.kinetics == rhs.kinetics && lhs.petWins == rhs.petWins
+    }
+
     func connectionDidChange(_ identity: PhoneOutcomeConnectionIdentity) {
         guard identity != activeIdentity else { return }
         invalidate(connection: identity)
@@ -302,6 +416,7 @@ final class PhoneOutcomeInbox: ObservableObject {
         pendingByScope[activeIdentity.readScope] = pendingReceiptIDs
         let scopeChanged = connection.readScope != activeIdentity.readScope
         operationGeneration &+= 1
+        smallXPAdmissions.removeAll()
         activeIdentity = connection
         loadNotificationHistory()
         pendingReceiptIDs = pendingByScope[connection.readScope] ?? []
@@ -371,9 +486,10 @@ final class PhoneOutcomeInbox: ObservableObject {
         }
         let request = requestID()
         let cancellation = PhoneOutcomeRequestCancellation()
+        let smallXPContext = captureSmallXPContext()
         let operation = Task<Void, Never> { @MainActor [weak self] in
             guard let self else { return }
-            await self.performRefresh(identity: identity, request: request)
+            await self.performRefresh(identity: identity, request: request, smallXPContext: smallXPContext)
         }
         activeRefresh = .init(token: request, task: operation, cancellation: cancellation)
         isLoading = true
@@ -384,7 +500,8 @@ final class PhoneOutcomeInbox: ObservableObject {
         }
     }
 
-    private func performRefresh(identity: PhoneOutcomePresentationIdentity, request: Int) async {
+    private func performRefresh(identity: PhoneOutcomePresentationIdentity, request: Int,
+                                smallXPContext: SmallXPContext?) async {
         defer {
             if activeRefresh?.token == request {
                 activeRefresh = nil
@@ -393,8 +510,9 @@ final class PhoneOutcomeInbox: ObservableObject {
         }
         // One requested pass plus one coalesced follow-up. A moving feed or
         // persistently failing receipt cannot hold a foreground refresh forever.
-        for _ in 0..<2 {
+        for pass in 0..<2 {
             guard isCurrent(identity), activeRefresh?.token == request else { return }
+            let arrivalContext = pass == 0 ? smallXPContext : captureSmallXPContext()
             refreshQueued = false
             pendingReceiptIDs.formUnion(notificationHistory.pendingAcknowledgementIDs)
             renderedEventIDs.formUnion(notificationHistory.readIDs)
@@ -411,7 +529,8 @@ final class PhoneOutcomeInbox: ObservableObject {
                 let evaluatesLaunch = launchEvaluationRequested
                 lastPage = page
                 for outcome in page.items {
-                    accept(outcome, automaticallyPresent: !evaluatesLaunch && !launchBacklog)
+                    accept(outcome, automaticallyPresent: !evaluatesLaunch && !launchBacklog,
+                           smallXPContext: arrivalContext)
                 }
                 publishPage()
                 errorMessage = nil
@@ -460,7 +579,8 @@ final class PhoneOutcomeInbox: ObservableObject {
         }
     }
 
-    private func accept(_ outcome: ProgressionInboxItem, automaticallyPresent: Bool) {
+    private func accept(_ outcome: ProgressionInboxItem, automaticallyPresent: Bool,
+                        smallXPContext: SmallXPContext? = nil) {
         let previous = canonicalByID[outcome.id]
         // An earlier request can finish after the server upgrades this stable
         // event ID. Its valid legacy receipt must not replace the newer facts.
@@ -470,6 +590,22 @@ final class PhoneOutcomeInbox: ObservableObject {
                new.schemaVersion < old.schemaVersion { return }
         }
         let isNew = previous == nil
+        let recoversFallback = (banner?.id == outcome.id && banner?.item == nil)
+            || queuedBanners.contains { $0.id == outcome.id && $0.item == nil }
+            || (presentedDetail?.id == outcome.id && presentedDetail?.item == nil)
+        if let admission = smallXPAdmissions[outcome.id] {
+            if let saved = outcome.workoutOutcome, Self.sameSmallXPFacts(admission.outcome, saved) {
+                if saved.seenAt != nil && !admission.began { smallXPAdmissions.removeValue(forKey: outcome.id) }
+            } else { smallXPAdmissions.removeValue(forKey: outcome.id) }
+        }
+        if isNew, automaticallyPresent, !recoversFallback, !renderedEventIDs.contains(outcome.id),
+           !notificationHistory.readIDs.contains(outcome.id), !notificationHistory.clearedIDs.contains(outcome.id),
+           let context = smallXPContext, isCurrentSmallXP(context),
+           let workout = outcome.workoutOutcome,
+           let notice = SmallCelebrationNotice.workoutXP(outcome: workout,
+               configurationVersion: context.identity.configurationVersion) {
+            smallXPAdmissions[outcome.id] = .init(outcome: workout, notice: notice, context: context)
+        }
         let updatesProgression = previous.map { Self.changedFacts($0, outcome) } ?? false
         canonicalByID[outcome.id] = outcome
         retainNotification(outcome)
@@ -558,6 +694,7 @@ final class PhoneOutcomeInbox: ObservableObject {
 
     func open(_ outcome: ProgressionInboxItem) {
         guard canonicalByID[outcome.id] == outcome else { return }
+        smallXPAdmissions.removeValue(forKey: outcome.id)
         launchRule = .none
         queuedBanners.removeAll { $0.id == outcome.id }
         presentedDetail = .init(item: outcome)
@@ -624,6 +761,7 @@ final class PhoneOutcomeInbox: ObservableObject {
 
     private func acknowledgeTrayActions() {
         let ids = notificationHistory.readIDs.union(notificationHistory.clearedIDs)
+        for id in ids { smallXPAdmissions.removeValue(forKey: id) }
         queuedBanners.removeAll { ids.contains($0.id) }
         if let banner, ids.contains(banner.id) { self.banner = nil }
         renderedEventIDs.formUnion(ids)
@@ -676,6 +814,7 @@ final class PhoneOutcomeInbox: ObservableObject {
             openInbox()
             return
         }
+        if origin == .response { smallXPAdmissions.removeValue(forKey: eventID) }
         if var existing = fetches[eventID], !existing.task.isCancelled {
             if origin == .foreground { return }
             if existing.cancellation.join(to: existing.task) {
@@ -691,9 +830,11 @@ final class PhoneOutcomeInbox: ObservableObject {
         }
         let request = requestID()
         let cancellation = PhoneOutcomeRequestCancellation()
+        let smallXPContext = origin == .foreground ? captureSmallXPContext() : nil
         let operation = Task<Void, Never> { @MainActor [weak self] in
             guard let self else { return }
-            await self.performFetch(eventID: eventID, client: client, identity: identity, request: request)
+            await self.performFetch(eventID: eventID, client: client, identity: identity, request: request,
+                                    smallXPContext: smallXPContext)
         }
         fetches[eventID] = .init(token: request, opensDetail: origin == .response,
                                  task: operation, cancellation: cancellation)
@@ -706,7 +847,7 @@ final class PhoneOutcomeInbox: ObservableObject {
 
     private func performFetch(
         eventID: String, client: any PhoneWorkoutOutcomeAPI,
-        identity: PhoneOutcomePresentationIdentity, request: Int
+        identity: PhoneOutcomePresentationIdentity, request: Int, smallXPContext: SmallXPContext?
     ) async {
         defer {
             if fetches[eventID]?.token == request { fetches.removeValue(forKey: eventID) }
@@ -715,7 +856,8 @@ final class PhoneOutcomeInbox: ObservableObject {
             let outcome = try await client.inboxItem(eventID: eventID)
             guard isCurrent(identity), fetches[eventID]?.token == request else { return }
             let opensDetail = fetches[eventID]?.opensDetail == true
-            accept(outcome, automaticallyPresent: !opensDetail)
+            accept(outcome, automaticallyPresent: !opensDetail,
+                   smallXPContext: opensDetail ? nil : smallXPContext)
             if opensDetail, let canonical = canonicalByID[eventID] { open(canonical) }
         } catch {
             guard isCurrent(identity), fetches[eventID]?.token == request else { return }
@@ -731,6 +873,9 @@ final class PhoneOutcomeInbox: ObservableObject {
               canonicalByID[outcome.id] == outcome,
               (banner?.item == outcome || presentedDetail?.item == outcome),
               !renderedEventIDs.contains(outcome.id) else { return }
+        // Ordinary factual rendering wins even when persistence needs a retry.
+        // A begun decoration stays consumed independently of that retry owner.
+        if smallXPAdmissions[outcome.id]?.began != true { smallXPAdmissions.removeValue(forKey: outcome.id) }
         retainNotification(outcome)
         guard notificationHistory.clearedIDs.contains(outcome.id)
                 || notificationHistory.entries.contains(where: { $0.id == outcome.id }) else {
@@ -856,6 +1001,7 @@ final class PhoneOutcomeInbox: ObservableObject {
 
     private func suspendBanner() {
         guard let current = banner else { return }
+        smallXPAdmissions.removeValue(forKey: current.id)
         banner = nil
         if presentedDetail?.id != current.id, !renderedEventIDs.contains(current.id) {
             queuedBanners.insert(current, at: 0)
@@ -880,6 +1026,7 @@ final class PhoneOutcomeInbox: ObservableObject {
 
     func dismissBanner(eventID: String) {
         guard banner?.id == eventID else { return }
+        smallXPAdmissions.removeValue(forKey: eventID)
         banner = nil
         advanceBanner()
     }
