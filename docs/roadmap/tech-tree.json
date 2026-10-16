@@ -3669,10 +3669,11 @@
         "tf-energy-v2-linux-boot",
         "pl-release-1011",
         "pl-release-gate-project-builds",
-        "release-speed"
+        "release-speed",
+        "pl-testflight-poll-transient"
       ],
       "evidence": [],
-      "updated": "2026-10-12"
+      "updated": "2026-10-16"
     },
     {
       "id": "go-devices",
@@ -10327,6 +10328,22 @@
         "teardown 2026-10-12: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
       "updated": "2026-10-14"
+    },
+    {
+      "id": "pl-testflight-poll-transient",
+      "area": "platform",
+      "title": "TestFlight release rides out Apple server errors",
+      "status": "branch",
+      "size": "S",
+      "summary": "While waiting for Apple to process an uploaded build, a 5xx, 429 or dropped connection is retried until the existing deadline; refused credentials and other client errors still stop at once.",
+      "depends": [
+        "pl-testflight-group-read"
+      ],
+      "evidence": [
+        "scripts/tests/test_testflight_upload.py"
+      ],
+      "updated": "2026-10-16",
+      "branch": "claude/testflight-poll-transient"
     },
     {
       "id": "sh-welcome-frames",

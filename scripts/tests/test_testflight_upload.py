@@ -142,6 +142,38 @@ class UploadTests(unittest.TestCase):
         with self.assertRaisesRegex(up.UploadError, 'timed out'):
             up.poll(self.state, lambda: (None, []), timeout=5, clock=lambda: next(times), sleep=lambda seconds: None)
 
+    def test_apple_server_errors_are_temporary_but_refusals_are_not(self):
+        api = up.Connect(lambda: 'token')
+        for code, temporary in ((500, True), (503, True), (429, True), (401, False), (403, False), (404, False)):
+            error = up.urllib.error.HTTPError('https://api.appstoreconnect.apple.com/v1/builds', code, 'x', {}, None)
+            with self.subTest(code=code), patch.object(api.opener, 'open', side_effect=error), \
+                    self.assertRaises(up.UploadError) as raised:
+                api.request('/builds')
+            self.assertEqual(isinstance(raised.exception, up.TemporaryConnectError), temporary)
+        with patch.object(api.opener, 'open', side_effect=up.urllib.error.URLError('reset')), \
+                self.assertRaises(up.TemporaryConnectError):
+            api.request('/builds')
+
+    def test_poll_keeps_checking_through_a_temporary_apple_error(self):
+        # 16 Oct 2026: one HTTP 500 while Apple processed build 3605 failed a release whose upload had succeeded.
+        row, _ = build(); replies = iter([None, (row, ['g1'])])
+        def snapshot():
+            reply = next(replies)
+            if reply is None: raise up.TemporaryConnectError('App Store Connect API returned HTTP 500')
+            return reply
+        times = iter(range(20))
+        result = up.poll(self.state, snapshot, timeout=10, clock=lambda: next(times), sleep=lambda seconds: None)
+        self.assertEqual(result['id'], 'b1')
+
+    def test_poll_stops_on_a_refusal_and_times_out_on_endless_server_errors(self):
+        def refused(): raise up.UploadError('App Store Connect API returned HTTP 401')
+        with self.assertRaisesRegex(up.UploadError, '401'):
+            up.poll(self.state, refused, timeout=5, sleep=lambda seconds: None)
+        def failing(): raise up.TemporaryConnectError('App Store Connect API returned HTTP 500')
+        times = iter([0, 1, 6])
+        with self.assertRaisesRegex(up.UploadError, 'timed out'):
+            up.poll(self.state, failing, timeout=5, clock=lambda: next(times), sleep=lambda seconds: None)
+
     def test_valid_but_missing_encryption_answer_is_not_ready(self):
         row, _ = build(); row['attributes']['usesNonExemptEncryption'] = None
         with self.assertRaisesRegex(up.UploadError, 'encryption'):
