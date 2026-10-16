@@ -1,4 +1,5 @@
 import Combine
+import CoreText
 import IronroadCore
 import SwiftUI
 import XCTest
@@ -732,4 +733,213 @@ private func powerRewardReviewFixture() throws -> WorkoutOutcomePayload {
             actionIdentifier: .viewLevels, actionTitle: "View levels", route: .workoutOutcome),
         seenAt: date, progression: .init(asOf: date, skills: rows),
         kinetics: Kinetics.forge(xp: total, bankedUnits: 78_875_000)).validated()
+}
+
+
+@MainActor
+extension PhoneOutcomePresentationTests {
+    func testWorkoutXPFitUsesRegisteredHouseFontAndRejectsOverflow() throws {
+        XCTAssertNotNil(IronroadStyle.runeScapeFontName)
+        XCTAssertTrue(PhoneWorkoutXPToastLayout.fits(text: "+1 XP from A.", availableWidth: 264))
+        XCTAssertTrue(PhoneWorkoutXPToastLayout.fits(text: "+1 XP from A.\nCurrent stats updated.", availableWidth: 264))
+        XCTAssertFalse(PhoneWorkoutXPToastLayout.fits(text: "+1 XP from A.\nCurrent stats updated.\nThird line.", availableWidth: 264))
+        let long = "+1 XP from " + String(repeating: "Long workout name ", count: 20) + "uniqueending."
+        XCTAssertFalse(PhoneWorkoutXPToastLayout.fits(text: long, availableWidth: 264))
+        XCTAssertFalse(PhoneWorkoutXPToastLayout.fits(text: "+1 XP from A.", availableWidth: 50))
+        XCTAssertFalse(PhoneWorkoutXPToastLayout.fits(text: "+1 XP from A.", availableWidth: .nan))
+    }
+
+    func testSmallWorkoutXPActuallyRendersBeforeReceiptAndExpiresOnce() async throws {
+        let outcome = try smallXPOutcomeFixture()
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([outcome], unseenCount: 1),
+            outcomes: [outcome.id: outcome])
+        let inbox = PhoneOutcomeInbox(clientProvider: { api })
+        inbox.setSmallXPActive(true)
+        await inbox.refresh()
+        let beforeMount = await api.markedEventIDs()
+        XCTAssertEqual(beforeMount, [])
+        let feedback = CelebrationFeedbackRecorder()
+        let host = try PhoneOutcomeTestHost(
+            PhoneWorkoutOutcomeBanner(inbox: inbox, inFight: false)
+                .frame(width: 264, height: 250)
+                .environment(\.celebrationFeedback, feedback))
+        defer { host.close() }
+        try await settle()
+        let text = try host.renderedText(test: self, name: "workout-xp-small-frozen-copy")
+        XCTAssertTrue(text.contains("xp from a"), text)
+        let afterMount = await api.markedEventIDs()
+        XCTAssertEqual(afterMount, [outcome.id])
+        XCTAssertEqual(feedback.sizes, [.small])
+        try await Task.sleep(for: .milliseconds(2_100))
+        XCTAssertNil(inbox.banner)
+        let afterExpiry = await api.markedEventIDs()
+        XCTAssertEqual(afterExpiry, [outcome.id])
+        XCTAssertEqual(feedback.sizes, [.small])
+    }
+
+    func testOverflowUsesOrdinaryBannerAndKeepsFullReceiptAvailable() async throws {
+        let title = String(repeating: "Long workout name ", count: 5) + "uniqueending"
+        let outcome = try smallXPOutcomeFixture(title: title)
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([outcome], unseenCount: 1),
+            outcomes: [outcome.id: outcome])
+        let inbox = PhoneOutcomeInbox(clientProvider: { api })
+        inbox.setSmallXPActive(true)
+        await inbox.refresh()
+        let feedback = CelebrationFeedbackRecorder()
+        let host = try PhoneOutcomeTestHost(
+            PhoneWorkoutOutcomeBanner(inbox: inbox, inFight: false)
+                .frame(width: 264, height: 250)
+                .environment(\.celebrationFeedback, feedback))
+        defer { host.close() }
+        try await settle()
+        let text = try host.renderedText(test: self, name: "workout-xp-overflow-ordinary-banner")
+        XCTAssertTrue(text.contains("scored"), text)
+        let ordinaryContent = try XCTUnwrap(inbox.banner)
+        XCTAssertNil(inbox.smallXPNotice(for: ordinaryContent, identity: inbox.presentationIdentity),
+            "After ordinary factual render, widening the viewport cannot announce the old XP as a new small reward.")
+        XCTAssertEqual(feedback.sizes, [])
+        try await Task.sleep(for: .milliseconds(2_100))
+        XCTAssertEqual(inbox.banner, .canonical(outcome), "Overflow fallback keeps the existing native dismissal lifetime.")
+        inbox.selectBanner()
+        XCTAssertEqual(inbox.presentedDetail?.item?.presentation.body, outcome.presentation.body)
+        let afterFallback = await api.markedEventIDs()
+        XCTAssertEqual(afterFallback, [outcome.id])
+    }
+}
+
+
+@MainActor
+extension PhoneOutcomePresentationTests {
+    func testActualRootWorkoutXPTwoLinePlacementAndExpiry() async throws {
+        let outcome = try smallXPOutcomeFixture(schemaVersion: 2)
+        let f = try XPActualRootFixture(outcomes: [outcome], width: 320)
+        defer { f.close() }
+        try await settle()
+        let font = try XCTUnwrap(IronroadStyle.runeScapeFontName.flatMap { UIFont(name: $0, size: 17) })
+        let textWidth: CGFloat = 320 - 64 - 66
+        let text = NSAttributedString(string: outcome.presentation.body, attributes: [.font: font])
+        let frame = CTFramesetterCreateFrame(CTFramesetterCreateWithAttributedString(text as CFAttributedString), CFRange(location: 0, length: 0),
+            CGPath(rect: CGRect(x: 0, y: 0, width: textWidth, height: 400), transform: nil), nil)
+        let measured = CTFrameGetLines(frame) as! [CTLine]
+        XCTAssertEqual(measured.count, 2)
+        let last = CTLineGetStringRange(try XCTUnwrap(measured.last))
+        XCTAssertEqual(last.location + last.length, text.length)
+        let proof = XCTAttachment(string: "font=\(font.fontName); pointSize=17; toastWidth=256; textWidth=\(textWidth); lines=\(measured.count); body=\(outcome.presentation.body)")
+        proof.name = "workout-xp-root-font-measurement"; proof.lifetime = .keepAlways; add(proof)
+        await f.inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .foreground)
+        try await settle()
+        let lines = try f.host.recognizedLines(test: self, name: "workout-xp-root-two-lines")
+        let first = try XCTUnwrap(lines.first { $0.text.contains("xp") && $0.text.contains("from") })
+        let top = (1 - first.box.maxY) * f.host.window.bounds.height
+        let railBottom = f.host.window.safeAreaInsets.top + PhoneShellOverlayLayout.topRailHeight
+        XCTAssertGreaterThanOrEqual(top, railBottom + 8)
+        XCTAssertLessThan(top, railBottom + 60)
+        XCTAssertTrue(lines.map(\.text).joined(separator: " ").contains("current stats updated"))
+        XCTAssertEqual(f.feedback.sizes, [.small])
+        let marked = await f.api.markedEventIDs()
+        XCTAssertEqual(marked, [outcome.id])
+        try await waitForXPRoot(f.inbox, eventID: nil)
+        // Model expiry starts the root's 0.3-second removal transition.
+        try await settle()
+        XCTAssertNil(f.inbox.banner)
+        let expired = try f.host.renderedText(test: self, name: "workout-xp-root-expired")
+        XCTAssertFalse(expired.contains("xp earned from"))
+        XCTAssertEqual(f.feedback.sizes, [.small])
+    }
+
+    func testActualRootWorkoutXPQueueOrder() async throws {
+        let first = try smallXPOutcomeFixture(id: phoneEventID(80), title: "First session")
+        let second = try smallXPOutcomeFixture(id: phoneEventID(81), workoutID: "second", title: "Second session")
+        let f = try XPActualRootFixture(outcomes: [first, second], width: 320)
+        defer { f.close() }
+        try await settle()
+        await f.inbox.handle(userInfo: phonePushPayload(eventID: first.id), origin: .foreground)
+        await f.inbox.handle(userInfo: phonePushPayload(eventID: second.id), origin: .foreground)
+        try await settle()
+        XCTAssertEqual(f.inbox.banner?.id, first.id)
+        let top = try f.host.renderedText(test: self, name: "workout-xp-root-queue-first")
+        XCTAssertTrue(top.contains("first session")); XCTAssertFalse(top.contains("second session"))
+        try await waitForXPRoot(f.inbox, eventID: second.id)
+        try await Task.sleep(for: .milliseconds(150))
+        let next = try f.host.renderedText(test: self, name: "workout-xp-root-queue-second")
+        XCTAssertTrue(next.contains("second session"))
+        XCTAssertEqual(f.feedback.sizes, [.small, .small])
+        let marked = await f.api.markedEventIDs()
+        XCTAssertEqual(marked, [first.id, second.id])
+        try await waitForXPRoot(f.inbox, eventID: nil)
+        XCTAssertEqual(f.feedback.sizes, [.small, .small])
+    }
+
+    func testActualRootWorkoutXPOverflowDoesNotReplayWhenWidened() async throws {
+        let outcome = try smallXPOutcomeFixture(title: "Evening conditioning session")
+        let f = try XPActualRootFixture(outcomes: [outcome], width: 220)
+        defer { f.close() }
+        try await settle()
+        XCTAssertFalse(PhoneWorkoutXPToastLayout.fits(text: outcome.presentation.body, availableWidth: 156))
+        await f.inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .foreground)
+        try await settle()
+        let narrow = try f.host.renderedText(test: self, name: "workout-xp-root-overflow-narrow")
+        XCTAssertTrue(narrow.contains("scored"))
+        f.width.value = min(390, f.host.window.bounds.width)
+        try await settle()
+        XCTAssertTrue(PhoneWorkoutXPToastLayout.fits(text: outcome.presentation.body, availableWidth: f.width.value - 64))
+        let wide = try f.host.renderedText(test: self, name: "workout-xp-root-overflow-wide")
+        XCTAssertTrue(wide.contains("scored"))
+        XCTAssertEqual(f.feedback.sizes, [])
+        XCTAssertNil(f.inbox.smallXPNotice(for: try XCTUnwrap(f.inbox.banner), identity: f.inbox.presentationIdentity))
+        try await Task.sleep(for: .milliseconds(2100))
+        XCTAssertEqual(f.inbox.banner, .canonical(outcome))
+        let marked = await f.api.markedEventIDs()
+        XCTAssertEqual(marked, [outcome.id])
+    }
+
+    private func waitForXPRoot(_ inbox: PhoneOutcomeInbox, eventID: String?) async throws {
+        let deadline = Date().addingTimeInterval(4)
+        while inbox.banner?.id != eventID && Date() < deadline {
+            try await Task.sleep(for: .milliseconds(25))
+        }
+        XCTAssertEqual(inbox.banner?.id, eventID)
+    }
+}
+
+@MainActor
+private final class XPActualRootWidth: ObservableObject { @Published var value: CGFloat; init(_ value: CGFloat) { self.value = value } }
+
+private struct XPActualRootContainer: View {
+    let root: PhoneRootScreen
+    @ObservedObject var width: XPActualRootWidth
+    var body: some View {
+        root.frame(width: width.value).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .environment(\.scenePhase, .active)
+    }
+}
+
+@MainActor
+private final class XPActualRootFixture {
+    let reads = WorkoutReadFixture()
+    let api: PhoneOutcomeAPIFake
+    let inbox: PhoneOutcomeInbox
+    let host: PhoneOutcomeTestHost
+    let width: XPActualRootWidth
+    let feedback = CelebrationFeedbackRecorder()
+    init(outcomes: [WorkoutOutcomePayload], width: CGFloat) throws {
+        let settings = reads.settings
+        api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0),
+            outcomes: Dictionary(uniqueKeysWithValues: outcomes.map { ($0.id, $0) }))
+        let api = api
+        inbox = PhoneOutcomeInbox(clientProvider: { api }, identityProvider: { .current(settings) })
+        let notifications = PhoneNotificationCoordinator(center: PhoneNotificationCenterFake(state: .denied),
+            application: PhoneRemoteApplicationFake(),
+            installation: NotificationInstallation(platform: .ios, storage: CoordinatorMemoryInstallationStorage()),
+            environmentProvider: { nil }, appVersion: "xp-root-test", inbox: inbox)
+        let root = PhoneRootScreen(viewModel: .preview(), settings: settings,
+            energyStore: RecoveryEnergyStore(settings: settings,
+                persistence: RecoveryEnergyPersistence(rootOverride: reads.directory.appendingPathComponent("energy")),
+                permitsRefresh: { false }), notifications: notifications, lampSpends: PhoneLampSpendBook(settings: settings),
+            runsLiveRefreshes: false, initialDestination: .home)
+        self.width = XPActualRootWidth(width)
+        host = try PhoneOutcomeTestHost(XPActualRootContainer(root: root, width: self.width)
+            .environment(\.celebrationFeedback, feedback).preferredColorScheme(.dark))
+    }
+    func close() { host.close(); reads.removeCache() }
 }

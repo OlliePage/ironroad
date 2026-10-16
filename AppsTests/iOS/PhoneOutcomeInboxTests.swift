@@ -1652,3 +1652,478 @@ extension PhoneOutcomeInbox {
         await didRenderCanonical(.init(outcome: outcome, identity: presentationIdentity))
     }
 }
+
+
+@MainActor
+extension PhoneOutcomeInboxTests {
+    @Test("A new active foreground XP summary preserves frozen award copy and waits for render")
+    func smallXPForegroundRequiresCanonicalRender() async throws {
+        let outcome = try smallXPOutcomeFixture()
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([outcome], unseenCount: 1),
+            outcomes: [outcome.id: outcome])
+        let inbox = PhoneOutcomeInbox(clientProvider: { api })
+        inbox.setSmallXPActive(true)
+        await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id,
+            body: "Untrusted delivered body"), origin: .foreground)
+        let content = try #require(inbox.banner)
+        let identity = inbox.presentationIdentity
+        let notice = try #require(inbox.smallXPNotice(for: content, identity: identity))
+        #expect(notice.id == "workout-xp:\(outcome.id)")
+        #expect(notice.text == "+1 XP from A.")
+        #expect(notice.icon == .asset("NavLog"))
+        #expect(await api.markedEventIDs().isEmpty)
+        #expect(inbox.beginSmallXPRender(eventID: outcome.id, identity: identity))
+        #expect(!inbox.beginSmallXPRender(eventID: outcome.id, identity: identity))
+        // Beginning decoration is not acknowledgement. Only the existing
+        // canonical render owner may create/send a seen receipt.
+        #expect(await api.markedEventIDs().isEmpty)
+        await inbox.didRenderCanonical(.init(outcome: outcome, identity: identity))
+        #expect(await api.markedEventIDs() == [outcome.id])
+        #expect(inbox.smallXPNotice(for: content, identity: identity)?.text == "+1 XP from A.")
+        inbox.expireSmallXP(eventID: outcome.id, identity: identity)
+        #expect(inbox.banner == nil)
+    }
+
+    @Test("Foreground push and poll deduplicate the same XP event in either completion order")
+    func smallXPPushAndPollShareAdmission() async throws {
+        for pollFirst in [true, false] {
+            let outcome = try smallXPOutcomeFixture()
+            let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([outcome], unseenCount: 1),
+                outcomes: [outcome.id: outcome])
+            let inbox = PhoneOutcomeInbox(clientProvider: { api })
+            inbox.setSmallXPActive(true)
+            if pollFirst {
+                await inbox.refresh()
+                await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .foreground)
+            } else {
+                await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .foreground)
+                await inbox.refresh()
+            }
+            let content = try #require(inbox.banner)
+            #expect(inbox.smallXPNotice(for: content, identity: inbox.presentationIdentity) != nil)
+            #expect(inbox.beginSmallXPRender(eventID: outcome.id, identity: inbox.presentationIdentity))
+            await inbox.didRenderCanonical(.init(outcome: outcome, identity: inbox.presentationIdentity))
+            inbox.expireSmallXP(eventID: outcome.id, identity: inbox.presentationIdentity)
+            await inbox.refresh()
+            await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .foreground)
+            #expect(inbox.banner == nil)
+            #expect(await api.markedEventIDs() == [outcome.id])
+        }
+    }
+
+    @Test("Equal XP from distinct workouts keeps both causal identities and stale expiry cannot clear the next")
+    func smallXPQueueAndExpiryUseEventIdentity() async throws {
+        let first = try smallXPOutcomeFixture(id: phoneEventID(50))
+        let second = try smallXPOutcomeFixture(id: phoneEventID(51), workoutID: "workout-second")
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([first, second], unseenCount: 2),
+            outcomes: [first.id: first, second.id: second])
+        let inbox = PhoneOutcomeInbox(clientProvider: { api })
+        inbox.setSmallXPActive(true)
+        await inbox.refresh()
+        let identity = inbox.presentationIdentity
+        #expect(inbox.banner?.id == first.id)
+        #expect(inbox.beginSmallXPRender(eventID: first.id, identity: identity))
+        await inbox.didRenderCanonical(.init(outcome: first, identity: identity))
+        inbox.expireSmallXP(eventID: first.id, identity: identity)
+        let secondContent = try #require(inbox.banner)
+        #expect(secondContent.id == second.id)
+        #expect(inbox.smallXPNotice(for: secondContent, identity: identity)?.id == "workout-xp:\(second.id)")
+        inbox.expireSmallXP(eventID: first.id, identity: identity)
+        #expect(inbox.banner?.id == second.id)
+        #expect(await api.markedEventIDs() == [first.id])
+    }
+
+    @Test("Launch backlog, explicit taps and fallback recovery never become new XP toasts")
+    func smallXPRejectsNonArrivalPresentation() async throws {
+        let outcome = try smallXPOutcomeFixture()
+        // Launch keeps its existing sole-result detail behaviour.
+        do {
+            let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([outcome], unseenCount: 1),
+                outcomes: [outcome.id: outcome])
+            let inbox = PhoneOutcomeInbox(clientProvider: { api })
+            inbox.setSmallXPActive(true)
+            await inbox.refresh(evaluateLaunchRule: true)
+            #expect(inbox.presentedDetail == .canonical(outcome))
+            #expect(!inbox.beginSmallXPRender(eventID: outcome.id, identity: inbox.presentationIdentity))
+            #expect(await api.markedEventIDs().isEmpty)
+        }
+        // An explicit tap opens detail. The existing held-join regression
+        // remains the synchronization authority for response/foreground joins.
+        do {
+            let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0),
+                outcomes: [outcome.id: outcome])
+            let inbox = PhoneOutcomeInbox(clientProvider: { api })
+            inbox.setSmallXPActive(true)
+            await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .response)
+            #expect(inbox.presentedDetail == .canonical(outcome))
+            #expect(!inbox.beginSmallXPRender(eventID: outcome.id, identity: inbox.presentationIdentity))
+            #expect(await api.markedEventIDs().isEmpty)
+        }
+        // A connection-required banner upgrading later is recovery, not a
+        // newly observed accepted award.
+        do {
+            let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0),
+                outcomes: [outcome.id: outcome], outcomeErrors: [outcome.id: .transport])
+            let inbox = PhoneOutcomeInbox(clientProvider: { api })
+            inbox.setSmallXPActive(true)
+            await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .foreground)
+            await api.setOutcomeError(nil, eventID: outcome.id)
+            await api.setUnseen(try phoneOutcomeList([outcome], unseenCount: 1))
+            await inbox.refresh()
+            let content = try #require(inbox.banner)
+            #expect(content == .canonical(outcome))
+            #expect(inbox.smallXPNotice(for: content, identity: inbox.presentationIdentity) == nil)
+            #expect(await api.markedEventIDs().isEmpty)
+        }
+    }
+
+    @Test("Inactive fetches and an active-background-active request cannot announce XP on return")
+    func smallXPRequiresUninterruptedActiveAdmission() async throws {
+        let outcome = try smallXPOutcomeFixture()
+        for beganActive in [false, true] {
+            let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([outcome], unseenCount: 1))
+            let inbox = PhoneOutcomeInbox(clientProvider: { api })
+            inbox.setSmallXPActive(beganActive)
+            await api.holdNextList()
+            let read = Task { await inbox.refresh() }
+            await api.waitForListRequest()
+            inbox.setSmallXPActive(false)
+            inbox.setSmallXPActive(true)
+            await api.releaseList()
+            await read.value
+            let content = try #require(inbox.banner)
+            #expect(inbox.smallXPNotice(for: content, identity: inbox.presentationIdentity) == nil)
+            #expect(!inbox.beginSmallXPRender(eventID: outcome.id, identity: inbox.presentationIdentity))
+            #expect(await api.markedEventIDs().isEmpty)
+        }
+    }
+
+    @Test("Background cancels decoration without acknowledging or rearming the current XP event")
+    func smallXPBackgroundDoesNotConsumeAnUnrenderedAward() async throws {
+        let outcome = try smallXPOutcomeFixture()
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([outcome], unseenCount: 1))
+        let inbox = PhoneOutcomeInbox(clientProvider: { api })
+        inbox.setSmallXPActive(true)
+        await inbox.refresh()
+        let content = try #require(inbox.banner)
+        #expect(inbox.smallXPNotice(for: content, identity: inbox.presentationIdentity) != nil)
+        inbox.setSmallXPActive(false)
+        inbox.setSmallXPActive(true)
+        #expect(inbox.banner == .canonical(outcome), "Cancellation retains the existing unrendered inbox entry.")
+        #expect(inbox.smallXPNotice(for: content, identity: inbox.presentationIdentity) == nil)
+        #expect(await api.markedEventIDs().isEmpty)
+    }
+
+    @Test("Raw URL/read/app-write/receipt-key drafts invalidate small feedback before the saved-version observer")
+    func smallXPRawCredentialRacesAreScoped() async throws {
+        let edits: [(String, (ConnectionSettings) -> Void)] = [
+            ("raw-read-whitespace", { $0.readKey += " " }),
+            ("raw-app-write", { $0.appWriteKey += "-changed" }),
+            ("raw-receipt-write", { $0.notificationWriteKey += "-changed" }),
+            ("raw-url", { $0.serverURLString += "/changed" })
+        ]
+        for (name, edit) in edits {
+            let settings = ConnectionSettings.preview()
+            settings.serverURLString = "https://xp-toast.invalid"
+            settings.readKey = "read-fixture"
+            settings.appWriteKey = "app-write-fixture"
+            settings.notificationWriteKey = "receipt-write-fixture"
+            let version = settings.configurationVersion
+            let outcome = try smallXPOutcomeFixture()
+            let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([outcome], unseenCount: 1))
+            let inbox = PhoneOutcomeInbox(clientProvider: { api })
+            inbox.configureSmallXP(credentialsProvider: { .current(settings) })
+            inbox.setSmallXPActive(true)
+            await inbox.refresh()
+            let identity = inbox.presentationIdentity
+            let content = try #require(inbox.banner)
+            #expect(inbox.smallXPNotice(for: content, identity: identity) != nil)
+            edit(settings)
+            #expect(settings.configurationVersion == version)
+            #expect(inbox.smallXPNotice(for: content, identity: identity) == nil, "\(name)")
+            #expect(!inbox.beginSmallXPRender(eventID: outcome.id, identity: identity), "\(name)")
+            inbox.expireSmallXP(eventID: outcome.id, identity: identity)
+            #expect(inbox.banner == .canonical(outcome), "A retired decoration timer cannot dismiss another configuration's current inbox. \(name)")
+            #expect(await api.markedEventIDs().isEmpty)
+        }
+    }
+
+    @Test("A held accepted read cannot publish a small candidate after raw-key replacement")
+    func smallXPHeldReadRejectsRawReadAndWriteChanges() async throws {
+        for editRead in [true, false] {
+            let settings = ConnectionSettings.preview()
+            settings.serverURLString = "https://xp-toast.invalid"
+            settings.readKey = "read-fixture"
+            settings.appWriteKey = "app-write-fixture"
+            let outcome = try smallXPOutcomeFixture()
+            let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([outcome], unseenCount: 1))
+            let inbox = PhoneOutcomeInbox(clientProvider: { api })
+            inbox.configureSmallXP(credentialsProvider: { .current(settings) })
+            inbox.setSmallXPActive(true)
+            await api.holdNextList()
+            let read = Task { await inbox.refresh() }
+            await api.waitForListRequest()
+            if editRead { settings.readKey += " " } else { settings.appWriteKey += "-changed" }
+            await api.releaseList()
+            await read.value
+            let content = try #require(inbox.banner)
+            #expect(inbox.smallXPNotice(for: content, identity: inbox.presentationIdentity) == nil)
+            #expect(await api.markedEventIDs().isEmpty)
+        }
+    }
+
+    @Test("Retired account expiry cannot close the same event ID admitted under a new account")
+    func smallXPSameEventIDIsScopedByAccountAndGeneration() async throws {
+        let outcome = try smallXPOutcomeFixture()
+        let oldAPI = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([outcome], unseenCount: 1),
+            outcomes: [outcome.id: outcome])
+        let newAPI = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0),
+            outcomes: [outcome.id: outcome])
+        var connection = PhoneOutcomeConnectionIdentity(readScope: "old-account", configurationVersion: 0)
+        let inbox = PhoneOutcomeInbox(clientProvider: { oldAPI }, identityProvider: { connection })
+        inbox.setSmallXPActive(true)
+        await inbox.refresh()
+        let oldIdentity = inbox.presentationIdentity
+        #expect(inbox.beginSmallXPRender(eventID: outcome.id, identity: oldIdentity))
+        connection = .init(readScope: "new-account", configurationVersion: 1)
+        inbox.configure(clientProvider: { newAPI }, identityProvider: { connection })
+        inbox.setSmallXPActive(true)
+        await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .foreground)
+        let current = try #require(inbox.banner)
+        #expect(inbox.smallXPNotice(for: current, identity: inbox.presentationIdentity) != nil)
+        #expect(inbox.smallXPNotice(for: current, identity: oldIdentity) == nil)
+        inbox.expireSmallXP(eventID: outcome.id, identity: oldIdentity)
+        #expect(inbox.banner == .canonical(outcome))
+        #expect(await oldAPI.markedEventIDs().isEmpty)
+        #expect(await newAPI.markedEventIDs().isEmpty)
+    }
+
+    @Test("Failed receipt retries retain intent and never replay the already rendered XP decoration")
+    func smallXPReceiptFailureAndReconstructionDoNotReplay() async throws {
+        let outcome = try smallXPOutcomeFixture()
+        let store = FailingPhoneOutcomeReceiptPersistence()
+        store.failRetirement = true
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([outcome], unseenCount: 1),
+            outcomes: [outcome.id: outcome])
+        await api.loseNextSeenResponse(true)
+        let first = PhoneOutcomeInbox(clientProvider: { api }, receiptPersistence: store)
+        first.setSmallXPActive(true)
+        await first.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .foreground)
+        let identity = first.presentationIdentity
+        #expect(first.beginSmallXPRender(eventID: outcome.id, identity: identity))
+        await first.didRenderCanonical(.init(outcome: outcome, identity: identity))
+        #expect(store.documents["isolated"] == [outcome.id])
+        #expect(!first.beginSmallXPRender(eventID: outcome.id, identity: identity))
+        first.expireSmallXP(eventID: outcome.id, identity: identity)
+        let restored = PhoneOutcomeInbox(clientProvider: { api }, receiptPersistence: store)
+        restored.setSmallXPActive(true)
+        store.failRetirement = false
+        await restored.refresh()
+        #expect(restored.banner == nil)
+        #expect(!restored.beginSmallXPRender(eventID: outcome.id, identity: restored.presentationIdentity))
+        #expect(await api.markedEventIDs() == [outcome.id, outcome.id])
+        #expect(store.documents["isolated"] == [])
+    }
+}
+
+// Actual validated canonical payload; no production preview or mutable Stats
+// source participates. Its fractional award distinguishes frozen floor-copy
+// (1 XP) from XPFormat.whole(Double)'s half-even output (2 XP).
+func smallXPOutcomeFixture(id: String = phoneEventID(40), workoutID: String = "workout-xp",
+    source: WorkoutOutcomeSource = .hevy, schemaVersion: Int = 1,
+    title: String = "A", seenAt: Date? = nil) throws -> WorkoutOutcomePayload {
+    let finalized = Date(timeIntervalSince1970: 109)
+    let award = WorkoutOutcomeSkillAward(skill: .chest, xpAwarded: 1.75,
+        totalXPBefore: schemaVersion == 2 ? 50 : 0,
+        totalXPAfter: schemaVersion == 2 ? 25 : 1.75, levelBefore: 1, levelAfter: 1)
+    let progression: WorkoutOutcomeProgressionSnapshot? = schemaVersion == 2
+        ? .init(asOf: finalized, skills: Skill.allCases.map { skill in
+            .init(skill: skill, totalXPBefore: skill == .chest ? 50 : 0,
+                totalXPAfter: skill == .chest ? 25 : 0, levelBefore: 1, levelAfter: 1)
+        }) : nil
+    let facts = WorkoutOutcomePresentationFacts(workoutTitle: title, totalXP: 1.75,
+        skillAwards: [award], reward: nil, progression: progression)
+    let content: any WorkoutOutcomeContentProviding = schemaVersion == 2
+        ? EnglishWorkoutOutcomeContentV2() : EnglishWorkoutOutcomeContentV1()
+    let presentation = try WorkoutOutcomePresenter.make(facts: facts,
+        preferences: .defaults, content: content).presentation
+    return try WorkoutOutcomePayload(schemaVersion: schemaVersion, id: id,
+        source: source, sourceWorkoutID: workoutID, workoutID: workoutID,
+        workoutTitle: title, occurredAt: Date(timeIntervalSince1970: 100), finalizedAt: finalized,
+        energyXP: .init(status: .neutralUnavailable, tier: nil,
+            multiplierNumerator: 1, multiplierDenominator: 1),
+        totalXP: 1.75, totalLevelBefore: Skill.allCases.count, totalLevelAfter: Skill.allCases.count,
+        skillAwards: [award], reward: nil, presentation: presentation, seenAt: seenAt,
+        progression: progression).validated()
+}
+
+
+@MainActor
+extension PhoneOutcomeInboxTests {
+    @Test("Overlapping foreground push and list completions preserve one small admission in either order")
+    func smallXPOverlappingPushAndPollPreserveOneAdmission() async throws {
+        for pollFinishesFirst in [true, false] {
+            let outcome = try smallXPOutcomeFixture()
+            let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([outcome], unseenCount: 1),
+                outcomes: [outcome.id: outcome])
+            let inbox = PhoneOutcomeInbox(clientProvider: { api })
+            inbox.setSmallXPActive(true)
+            await api.holdNextList()
+            await api.holdNextOutcome()
+            let poll = Task { await inbox.refresh() }
+            await api.waitForListRequest()
+            let push = Task {
+                await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .foreground)
+            }
+            await api.waitForOutcomeRequest()
+            if pollFinishesFirst {
+                await api.releaseList()
+                await poll.value
+                await api.releaseOutcome()
+                await push.value
+            } else {
+                await api.releaseOutcome()
+                await push.value
+                await api.releaseList()
+                await poll.value
+            }
+            let content = try #require(inbox.banner)
+            let identity = inbox.presentationIdentity
+            #expect(content == .canonical(outcome))
+            #expect(inbox.smallXPNotice(for: content, identity: identity)?.text == outcome.presentation.body)
+            #expect(await api.markedEventIDs().isEmpty)
+            #expect(inbox.beginSmallXPRender(eventID: outcome.id, identity: identity))
+            #expect(!inbox.beginSmallXPRender(eventID: outcome.id, identity: identity))
+            await inbox.didRenderCanonical(.init(outcome: outcome, identity: identity))
+            inbox.expireSmallXP(eventID: outcome.id, identity: identity)
+            #expect(inbox.banner == nil)
+            #expect(await api.markedEventIDs() == [outcome.id])
+            #expect(await api.listRequestCount() == 1)
+            #expect(await api.outcomeRequestCount() == 1)
+        }
+    }
+
+    @Test("A response joining a held foreground fetch owns detail and never admits its XP decoration")
+    func smallXPJoinedResponseRetiresForegroundAdmission() async throws {
+        let outcome = try smallXPOutcomeFixture()
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0),
+            outcomes: [outcome.id: outcome])
+        let inbox = PhoneOutcomeInbox(clientProvider: { api })
+        inbox.setSmallXPActive(true)
+        await api.holdNextOutcome()
+        let foreground = Task {
+            await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .foreground)
+        }
+        await api.waitForOutcomeRequest()
+        // Existing handle joins synchronously, marks opensDetail, and returns
+        // without waiting for the held fetch. No scheduling sleep is needed.
+        await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .response)
+        await api.releaseOutcome()
+        await foreground.value
+        #expect(inbox.presentedDetail == .canonical(outcome))
+        #expect(inbox.banner == nil)
+        #expect(inbox.smallXPNotice(for: .canonical(outcome), identity: inbox.presentationIdentity) == nil)
+        #expect(!inbox.beginSmallXPRender(eventID: outcome.id, identity: inbox.presentationIdentity))
+        #expect(await api.outcomeRequestCount() == 1)
+        #expect(await api.markedEventIDs().isEmpty)
+    }
+
+    @Test("A real later foreground poll remains eligible after an empty launch evaluation")
+    func smallXPNewPollAfterLaunchIsAnArrival() async throws {
+        let outcome = try smallXPOutcomeFixture()
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0),
+            outcomes: [outcome.id: outcome])
+        let inbox = PhoneOutcomeInbox(clientProvider: { api })
+        inbox.setSmallXPActive(true)
+        await inbox.refresh(evaluateLaunchRule: true)
+        #expect(inbox.banner == nil && inbox.presentedDetail == nil)
+        await api.setUnseen(try phoneOutcomeList([outcome], unseenCount: 1))
+        await inbox.refresh()
+        let content = try #require(inbox.banner)
+        #expect(inbox.smallXPNotice(for: content, identity: inbox.presentationIdentity)?.text == outcome.presentation.body)
+        #expect(await api.markedEventIDs().isEmpty)
+    }
+
+    @Test("Held exact foreground reads retain canonical delivery but reject changed scene or raw credentials")
+    func smallXPHeldExactFetchRequiresOriginalContext() async throws {
+        for change in ["initially-inactive", "background-cycle", "raw-read", "raw-app-write", "raw-receipt-write", "raw-url"] {
+            let settings = ConnectionSettings.preview()
+            settings.serverURLString = "https://xp-toast.invalid"
+            settings.readKey = "read-fixture"
+            settings.appWriteKey = "app-write-fixture"
+            settings.notificationWriteKey = "receipt-write-fixture"
+            let version = settings.configurationVersion
+            let outcome = try smallXPOutcomeFixture()
+            let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0),
+                outcomes: [outcome.id: outcome])
+            let inbox = PhoneOutcomeInbox(clientProvider: { api })
+            inbox.configureSmallXP(credentialsProvider: { .current(settings) })
+            inbox.setSmallXPActive(change != "initially-inactive")
+            await api.holdNextOutcome()
+            let read = Task {
+                await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .foreground)
+            }
+            await api.waitForOutcomeRequest()
+            switch change {
+            case "initially-inactive": inbox.setSmallXPActive(true)
+            case "background-cycle": inbox.setSmallXPActive(false); inbox.setSmallXPActive(true)
+            case "raw-read": settings.readKey += " "
+            case "raw-app-write": settings.appWriteKey += "-changed"
+            case "raw-receipt-write": settings.notificationWriteKey += "-changed"
+            default: settings.serverURLString += "/changed"
+            }
+            #expect(settings.configurationVersion == version)
+            await api.releaseOutcome()
+            await read.value
+            let content = try #require(inbox.banner)
+            #expect(content == .canonical(outcome), "The small guard cannot change canonical delivery. \(change)")
+            #expect(inbox.smallXPNotice(for: content, identity: inbox.presentationIdentity) == nil, "\(change)")
+            #expect(!inbox.beginSmallXPRender(eventID: outcome.id, identity: inbox.presentationIdentity), "\(change)")
+            inbox.expireSmallXP(eventID: outcome.id, identity: inbox.presentationIdentity)
+            #expect(inbox.banner == .canonical(outcome))
+            #expect(await api.markedEventIDs().isEmpty)
+        }
+    }
+
+    @Test("Archive or intent persistence failure after small begin cannot rearm decoration or send early POST")
+    func smallXPFailedFactualRenderCannotRepeatDecoration() async throws {
+        for blocksArchive in [false, true] {
+            let outcome = try smallXPOutcomeFixture()
+            let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([outcome], unseenCount: 1),
+                outcomes: [outcome.id: outcome])
+            let store = FailingPhoneOutcomeReceiptPersistence()
+            store.saveFails = !blocksArchive
+            // An owned file at the archive-directory path makes persistence
+            // fail before renderedEventIDs insertion, using the real archive.
+            let blocker = FileManager.default.temporaryDirectory
+                .appendingPathComponent("xp-route-archive-" + UUID().uuidString)
+            if blocksArchive { try Data("block directory".utf8).write(to: blocker) }
+            defer { if blocksArchive { try? FileManager.default.removeItem(at: blocker) } }
+            let archive: PhoneNotificationArchive = blocksArchive ? .init(directory: blocker) : .init()
+            let inbox = PhoneOutcomeInbox(clientProvider: { api }, receiptPersistence: store,
+                notificationArchive: archive)
+            inbox.setSmallXPActive(true)
+            await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .foreground)
+            let identity = inbox.presentationIdentity
+            #expect(inbox.beginSmallXPRender(eventID: outcome.id, identity: identity))
+            await inbox.didRenderCanonical(.init(outcome: outcome, identity: identity))
+            #expect(await api.markedEventIDs().isEmpty)
+            #expect(inbox.receiptSyncMessage != nil)
+            #expect(!inbox.beginSmallXPRender(eventID: outcome.id, identity: identity))
+            if blocksArchive {
+                try FileManager.default.removeItem(at: blocker)
+                try FileManager.default.createDirectory(at: blocker, withIntermediateDirectories: true)
+                // A new factual render may recover canonical history; it may
+                // not make already-consumed small feedback new again.
+                await inbox.didRenderCanonical(.init(outcome: outcome, identity: identity))
+            } else {
+                store.saveFails = false
+                await inbox.refresh()
+            }
+            #expect(await api.markedEventIDs() == [outcome.id])
+            #expect(!inbox.beginSmallXPRender(eventID: outcome.id, identity: identity))
+            inbox.expireSmallXP(eventID: outcome.id, identity: identity)
+            #expect(inbox.banner == nil)
+        }
+    }
+}

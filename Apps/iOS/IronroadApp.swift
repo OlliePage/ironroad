@@ -18,6 +18,7 @@ struct IronroadApp: App {
     private let runsLiveRefreshes: Bool
     #if DEBUG
     @State private var activityReceiptFixture = PhoneActivityReceiptDemoFixture()
+    @State private var workoutXPPreviewDelivered = false
     #endif
 
     init() {
@@ -153,6 +154,15 @@ struct IronroadApp: App {
             }, identityProvider: { [weak settings] in
                 settings.map { .current($0) } ?? .isolated
             })
+        }
+        #endif
+        #if DEBUG
+        if isUISmokeTest, ProcessInfo.processInfo.arguments.contains("--ironroad-demo-workout-xp") {
+            settings.serverURLString = "https://xp-root-preview.invalid"
+            settings.readKey = "isolated-xp-read"
+            settings.notificationWriteKey = "isolated-xp-receipt"
+            notifications.inbox.configure(clientProvider: { WorkoutXPRootPreview.client },
+                identityProvider: { [weak settings] in settings.map { .current($0) } ?? .isolated })
         }
         #endif
         _notifications = StateObject(wrappedValue: notifications)
@@ -341,6 +351,17 @@ struct IronroadApp: App {
                 notifications.inbox.connectionDidChange(.current(settings))
                 await notifications.inbox.refresh(evaluateLaunchRule: true)
             }
+            .task {
+                guard !runsLiveRefreshes, !workoutXPPreviewDelivered,
+                      ProcessInfo.processInfo.arguments.contains("--ironroad-demo-workout-xp") else { return }
+                await notifications.inbox.refresh(evaluateLaunchRule: true)
+                do { try await Task.sleep(for: .seconds(3)) } catch { return }
+                guard !Task.isCancelled, UIApplication.shared.applicationState == .active,
+                      !workoutXPPreviewDelivered else { return }
+                workoutXPPreviewDelivered = true
+                await notifications.inbox.handle(userInfo: ["route": "workout_outcome",
+                    "schema_version": 1, "event_id": WorkoutXPRootPreview.eventID], origin: .foreground)
+            }
             #endif
     }
 
@@ -388,6 +409,44 @@ private enum ConnectionBacklogPreview {
             let hasMore = false
         }
         return try APIJSONCoding.encode(Page(outcomes: outcomes, unseenCount: outcomes.count))
+    }
+}
+#endif
+
+#if DEBUG
+/// Isolated input to the real root/inbox; every transport request stays in-process.
+private enum WorkoutXPRootPreview {
+    static let eventID = "evt_00000000000000000000000000000099"
+    static var client: WorkoutOutcomeClient {
+        WorkoutOutcomeClient(baseURL: URL(string: "https://xp-root-preview.invalid")!,
+            readKey: "isolated-xp-read", notificationWriteKey: "isolated-xp-receipt",
+            transport: .init(send: { request in
+                let path = request.url!.path
+                let data: Data
+                if request.httpMethod == "GET", path == "/outcomes" {
+                    data = Data(#"{"schemaVersion":1,"outcomes":[],"unseenCount":0,"hasMore":false}"#.utf8)
+                } else if (request.httpMethod == "GET" && path == "/outcomes/" + eventID)
+                    || (request.httpMethod == "POST" && path == "/outcomes/" + eventID + "/seen") {
+                    data = try APIJSONCoding.encode(outcome(seen: request.httpMethod == "POST"))
+                } else { throw WorkoutOutcomeClientError.notFound }
+                return (data, HTTPURLResponse(url: request.url!, statusCode: 200,
+                    httpVersion: nil, headerFields: nil)!)
+            }))
+    }
+    static func outcome(seen: Bool) throws -> WorkoutOutcomePayload {
+        let award = WorkoutOutcomeSkillAward(skill: .chest, xpAwarded: 1.75,
+            totalXPBefore: 0, totalXPAfter: 1.75, levelBefore: 1, levelAfter: 1)
+        let facts = WorkoutOutcomePresentationFacts(workoutTitle: "Root tap proof", totalXP: 1.75,
+            skillAwards: [award], reward: nil)
+        let presentation = try WorkoutOutcomePresenter.make(facts: facts,
+            preferences: .defaults, content: EnglishWorkoutOutcomeContentV1()).presentation
+        return try WorkoutOutcomePayload(id: eventID, source: .hevy,
+            sourceWorkoutID: "root-tap-proof", workoutID: "root-tap-proof", workoutTitle: "Root tap proof",
+            occurredAt: Date(timeIntervalSince1970: 100), finalizedAt: Date(timeIntervalSince1970: 109),
+            energyXP: .init(status: .neutralUnavailable, tier: nil, multiplierNumerator: 1, multiplierDenominator: 1),
+            totalXP: 1.75, totalLevelBefore: Skill.allCases.count, totalLevelAfter: Skill.allCases.count,
+            skillAwards: [award], reward: nil, presentation: presentation,
+            seenAt: seen ? Date(timeIntervalSince1970: 110) : nil).validated()
     }
 }
 #endif

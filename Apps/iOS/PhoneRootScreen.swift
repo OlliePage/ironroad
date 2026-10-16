@@ -451,16 +451,8 @@ struct PhoneRootScreen: View {
         // Foreground notifications float over the app's top navigation, using
         // the root safe area without taking space from any destination.
         .overlay(alignment: .top) {
-            if let banner = outcomeInbox.banner {
-                PhoneOutcomeBanner(
-                    content: banner,
-                    renderIdentity: outcomeInbox.presentationIdentity,
-                    open: { outcomeInbox.selectBanner() },
-                    dismiss: { outcomeInbox.dismissBanner(eventID: banner.id) },
-                    didRenderCanonical: { outcome in
-                        await outcomeInbox.didRenderCanonical(outcome)
-                    }
-                )
+            if outcomeInbox.banner != nil {
+                PhoneWorkoutOutcomeBanner(inbox: outcomeInbox, inFight: fight.isInFight)
                 .padding(.horizontal, 15)
                 .padding(.top, 8)
                 .transition(.move(edge: .top).combined(with: .opacity))
@@ -766,6 +758,11 @@ struct PhoneRootScreen: View {
             if Self.previewsWorld { await journey.refresh() }
         }
         .onAppear {
+            outcomeInbox.configureSmallXP(credentialsProvider: { [weak settings] in
+                guard let settings else { return nil }
+                return .current(settings)
+            })
+            outcomeInbox.setSmallXPActive(scenePhase == .active)
             equipmentModel.onBarbellWriteFinished = { [weak bagStore] in await bagStore?.refresh() }
             workoutCoordinator.onNewWorkouts = { [weak energyStore] _ in
                 Task { await energyStore?.refresh() }
@@ -779,7 +776,14 @@ struct PhoneRootScreen: View {
             decayPause.setActive(runsPauseRefreshes && scenePhase == .active)
             diaries.setActive(runsLiveRefreshes && scenePhase == .active)
         }
+        .onChange(of: PhoneOutcomeSmallXPCredentials.current(settings)) { _, _ in
+            outcomeInbox.configureSmallXP(credentialsProvider: { [weak settings] in
+                guard let settings else { return nil }
+                return .current(settings)
+            })
+        }
         .onChange(of: scenePhase) { _, phase in
+            outcomeInbox.setSmallXPActive(phase == .active)
             workoutCoordinator.setActive(runsLiveRefreshes && phase == .active)
             randomEvents.setActive(runsLiveRefreshes && phase == .active)
             bagStore.setActive((runsLiveRefreshes || runsMixingReview) && phase == .active)
@@ -815,6 +819,7 @@ struct PhoneRootScreen: View {
             }
         }
         .onDisappear {
+            outcomeInbox.setSmallXPActive(false)
             // A full-screen result belongs to this same active app. Its
             // arrival follow-up remains alive while congratulations are open.
             if outcomeInbox.presentedDetail == nil {

@@ -84,3 +84,142 @@ struct CelebrationPresentationTests {
         #expect(accepted9)
     }
 }
+
+
+extension CelebrationPresentationTests {
+    @Test("Workout notices preserve terminal frozen copy rather than rounded or mutable XP deltas")
+    func workoutXPUsesFrozenAwardEvidence() throws {
+        for source in [WorkoutOutcomeSource.hevy, .healthKit] {
+            for schema in [1, 2] {
+                let outcome = try celebrationXPFixture(source: source, schema: schema)
+                let notice = try #require(SmallCelebrationNotice.workoutXP(outcome: outcome, configurationVersion: 7))
+                #expect(notice.text == "+1 XP from A.")
+                #expect(notice.id == "workout-xp:evt_00000000000000000000000000000028")
+                #expect(notice.configurationVersion == 7)
+                #expect(notice.icon == .asset("NavLog"))
+                // Immutable award = 1.75; schema-2 current Stats delta = -25.
+                // Neither round-to-even 2 nor signed change -25 may replace
+                // the saved provider's one-whole-XP wording.
+                if schema == 2 { #expect(outcome.progression?.skills.first?.xpChange == -25) }
+            }
+        }
+    }
+
+    @Test("Version-two provider copy survives the small route byte for byte")
+    func workoutXPPreservesVersionTwoContent() throws {
+        for source in [WorkoutOutcomeSource.hevy, .healthKit] {
+            let base = try celebrationXPFixture(source: source, schema: 2)
+            let presentation = try WorkoutOutcomePresenter.make(
+                facts: .init(workoutTitle: base.workoutTitle, totalXP: base.totalXP,
+                    skillAwards: base.skillAwards, reward: base.reward, progression: base.progression),
+                preferences: .defaults, content: EnglishWorkoutOutcomeContentV2()).presentation
+            #expect(presentation.contentVersion == 2)
+            #expect(presentation.body == "1 XP earned from A. Current stats updated.")
+            let outcome = try WorkoutOutcomePayload(schemaVersion: base.schemaVersion,
+                id: base.id, source: base.source, sourceWorkoutID: base.sourceWorkoutID,
+                workoutID: base.workoutID, workoutTitle: base.workoutTitle,
+                occurredAt: base.occurredAt, finalizedAt: base.finalizedAt,
+                energyXP: base.energyXP, totalXP: base.totalXP,
+                totalLevelBefore: base.totalLevelBefore, totalLevelAfter: base.totalLevelAfter,
+                skillAwards: base.skillAwards, reward: base.reward, presentation: presentation,
+                seenAt: nil, progression: base.progression).validated()
+            let notice = try #require(SmallCelebrationNotice.workoutXP(outcome: outcome, configurationVersion: 7))
+            #expect(notice.text == presentation.body)
+            #expect(notice.icon == .asset("NavLog"))
+        }
+    }
+
+    @Test("An unawarded skill gain cannot hide behind unchanged total level")
+    func workoutXPRejectsOffsettingSnapshotLevelGain() throws {
+        let base = try celebrationXPFixture(schema: 2)
+        let levelTwoXP = Double(LevelCurve.xp(forLevel: 2))
+        let rows = try #require(base.progression).skills.map { row in
+            switch row.skill {
+            case .endurance:
+                WorkoutOutcomeSkillProgression(skill: .endurance, totalXPBefore: 0,
+                    totalXPAfter: levelTwoXP, levelBefore: 1, levelAfter: 2)
+            case .conditioning:
+                WorkoutOutcomeSkillProgression(skill: .conditioning, totalXPBefore: levelTwoXP,
+                    totalXPAfter: 0, levelBefore: 2, levelAfter: 1)
+            default:
+                row
+            }
+        }
+        let outcome = try WorkoutOutcomePayload(schemaVersion: 2,
+            id: base.id, source: base.source, sourceWorkoutID: base.sourceWorkoutID,
+            workoutID: base.workoutID, workoutTitle: base.workoutTitle,
+            occurredAt: base.occurredAt, finalizedAt: base.finalizedAt,
+            energyXP: base.energyXP, totalXP: base.totalXP,
+            totalLevelBefore: rows.reduce(0) { $0 + $1.levelBefore },
+            totalLevelAfter: rows.reduce(0) { $0 + $1.levelAfter },
+            skillAwards: base.skillAwards, reward: base.reward, presentation: base.presentation,
+            seenAt: nil, progression: .init(asOf: base.finalizedAt, skills: rows)).validated()
+        #expect(outcome.totalLevelBefore == outcome.totalLevelAfter)
+        #expect(outcome.skillAwards.allSatisfy { $0.levelBefore == $0.levelAfter })
+        #expect(SmallCelebrationNotice.workoutXP(outcome: outcome, configurationVersion: 7) == nil)
+    }
+
+    @Test("Seen, pending, sealed, pet, level-up and sub-whole records do not become small XP rewards")
+    func workoutXPRejectsOtherRewardRoutes() throws {
+        let valid = try celebrationXPFixture()
+        func copy(seenAt: Date? = nil, pending: Bool = false,
+            reward: WorkoutOutcomeReward? = nil, petWins: [Skill] = [],
+            totalXP: Double? = nil, presentation: WorkoutOutcomePresentationPayload? = nil) -> WorkoutOutcomePayload {
+            WorkoutOutcomePayload(schemaVersion: valid.schemaVersion, id: valid.id, source: valid.source,
+                sourceWorkoutID: valid.sourceWorkoutID, workoutID: valid.workoutID,
+                workoutTitle: valid.workoutTitle, occurredAt: valid.occurredAt, finalizedAt: valid.finalizedAt,
+                energyXP: pending ? .init(status: .pending, tier: nil, multiplierNumerator: 1, multiplierDenominator: 1) : valid.energyXP,
+                totalXP: totalXP ?? valid.totalXP, totalLevelBefore: valid.totalLevelBefore,
+                totalLevelAfter: valid.totalLevelAfter, skillAwards: valid.skillAwards, reward: reward,
+                presentation: presentation ?? valid.presentation, seenAt: seenAt,
+                progression: valid.progression, petWins: petWins)
+        }
+        let seen = copy(seenAt: Date(timeIntervalSince1970: 110))
+        let sealed = copy(reward: .sealed(dropID: "workout-xp"))
+        let pet = copy(petWins: [.chest])
+        let zero = try celebrationXPFixture(awardXP: 0)
+        let subWhole = try celebrationXPFixture(awardXP: 0.25)
+        let actualLevelGain = try celebrationXPFixture(awardXP: 100)
+        for outcome in [seen, copy(pending: true), sealed, pet, zero, subWhole, actualLevelGain, copy(totalXP: .nan)] {
+            #expect(SmallCelebrationNotice.workoutXP(outcome: outcome, configurationVersion: 7) == nil)
+        }
+        for icon in [WorkoutOutcomeIconToken.fitness, .skill(.chest)] {
+            let summary = WorkoutOutcomePresentationPayload(contentVersion: 1, category: .workoutSummary,
+                categoryIdentifier: .workoutSummary, title: "Scored", body: valid.presentation.body,
+                iconToken: icon, actionIdentifier: .viewWorkout, actionTitle: "View the log", route: .workoutOutcome)
+            let unmapped = try copy(presentation: summary).validated()
+            #expect(SmallCelebrationNotice.workoutXP(outcome: unmapped, configurationVersion: 7) == nil)
+        }
+        let levelNotice = WorkoutOutcomePresentationPayload(contentVersion: 1, category: .levelUp,
+            categoryIdentifier: .levelUp, title: "Level up!", body: "Chest is now level 2.",
+            iconToken: .skill(.chest), actionIdentifier: .viewLevels, actionTitle: "View levels", route: .workoutOutcome)
+        #expect(SmallCelebrationNotice.workoutXP(outcome: copy(presentation: levelNotice), configurationVersion: 7) == nil)
+    }
+}
+
+private func celebrationXPFixture(source: WorkoutOutcomeSource = .hevy, schema: Int = 1, awardXP: Double = 1.75) throws -> WorkoutOutcomePayload {
+    let finalized = Date(timeIntervalSince1970: 109)
+    let afterLevel = awardXP == 100 ? 2 : 1
+    let award = WorkoutOutcomeSkillAward(skill: .chest, xpAwarded: awardXP,
+        totalXPBefore: schema == 2 ? 50 : 0, totalXPAfter: schema == 2 ? 25 : awardXP,
+        levelBefore: 1, levelAfter: afterLevel)
+    let progression: WorkoutOutcomeProgressionSnapshot? = schema == 2 ? .init(asOf: finalized,
+        skills: Skill.allCases.map { skill in
+            .init(skill: skill, totalXPBefore: skill == .chest ? 50 : 0,
+                totalXPAfter: skill == .chest ? 25 : 0, levelBefore: 1, levelAfter: 1)
+        }) : nil
+    // The saved summary provider floored accepted 1.75 XP before freezing this
+    // exact copy. This literal is independent of the notice factory under test.
+    let presentation = WorkoutOutcomePresentationPayload(contentVersion: 1, category: .workoutSummary,
+        categoryIdentifier: .workoutSummary, title: "Scored",
+        body: awardXP == 100 ? "+100 XP from A." : (awardXP < 1 ? "+0 XP from A." : "+1 XP from A."),
+        iconToken: .adventureLog, actionIdentifier: .viewWorkout, actionTitle: "View the log", route: .workoutOutcome)
+    return try WorkoutOutcomePayload(schemaVersion: schema,
+        id: "evt_00000000000000000000000000000028", source: source,
+        sourceWorkoutID: "workout-xp", workoutID: "workout-xp", workoutTitle: "A",
+        occurredAt: Date(timeIntervalSince1970: 100), finalizedAt: finalized,
+        energyXP: .init(status: .neutralUnavailable, tier: nil, multiplierNumerator: 1, multiplierDenominator: 1),
+        totalXP: awardXP, totalLevelBefore: Skill.allCases.count, totalLevelAfter: Skill.allCases.count + afterLevel - 1,
+        skillAwards: awardXP == 0 ? [] : [award], reward: nil, presentation: presentation, seenAt: nil,
+        progression: progression).validated()
+}
