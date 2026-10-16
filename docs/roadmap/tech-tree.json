@@ -11343,7 +11343,7 @@
       "status": "active",
       "size": "M",
       "summary": "Twelve explicit approvals; preserve unselected Calf Press and High Pull and all technical holds",
-      "session": "codex/approved-lift-art-12-20261016 — Integrate exactly twelve owner-approved exercise masters with verified source lineage and Phone/Watch acceptance",
+      "session": "codex/approved-lift-art-12-20261016 — Integrated twelve approved pictures; all 4176 host tests and source/art checks pass. Phone and Watch native/runtime gates remain pending; no merge yet.",
       "depends": [
         "ch-held-lift-technical-review",
         "ch-held-lift-source-preservation",
