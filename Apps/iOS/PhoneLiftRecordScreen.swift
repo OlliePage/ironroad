@@ -76,6 +76,14 @@ struct PhoneLiftRecordScreen: View {
             history = SkillLiftsPresentation.historyRows(reviewHistory)
             return
         }
+        #if DEBUG
+        if let entry = ApprovedLiftArtworkProof.selected,
+           variantTemplateIDs.contains(entry.templateID),
+           let sampleHistory = ApprovedLiftArtworkProof.sessions(entry) {
+            history = SkillLiftsPresentation.historyRows(sampleHistory)
+            return
+        }
+        #endif
         guard let configuration = settings.configuration else {
             historyFailed = true
             return

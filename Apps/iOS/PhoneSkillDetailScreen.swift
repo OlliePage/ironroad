@@ -24,9 +24,11 @@ struct PhoneSkillDetailScreen: View {
         settings: ConnectionSettings,
         xpFinalizationRevision: Int = 0,
         refreshSkills: (@MainActor () async -> Void)? = nil,
-        ledgerRequest: PhoneSkillLedgerRequest? = nil
+        ledgerRequest: PhoneSkillLedgerRequest? = nil,
+        liftsRequest: (@Sendable (URL, String, Skill) async throws -> SkillLiftsPayload)? = nil,
+        decayPauseStore: PhoneDecayPauseStore? = nil
     ) {
-        _decayPause = StateObject(wrappedValue: PhoneDecayPauseStore(settings: settings))
+        _decayPause = StateObject(wrappedValue: decayPauseStore ?? PhoneDecayPauseStore(settings: settings))
         initialSnapshot = snapshot
         self.skillGridViewModel = skillGridViewModel
         self.settings = settings
@@ -42,7 +44,8 @@ struct PhoneSkillDetailScreen: View {
         _liftsModel = StateObject(
             wrappedValue: PhoneSkillLiftsViewModel(
                 skill: snapshot.skill,
-                settings: settings
+                settings: settings,
+                request: liftsRequest
             )
         )
     }
