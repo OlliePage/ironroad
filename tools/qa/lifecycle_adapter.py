@@ -8,7 +8,6 @@ qualification are distinct from the fake-core tests in this repository.
 from contextlib import contextmanager
 from dataclasses import asdict
 import argparse
-import json
 import math
 import os
 from pathlib import Path
@@ -19,6 +18,7 @@ import stat
 import subprocess
 import sys
 import time
+import threading
 import uuid
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -63,6 +63,92 @@ def _authenticated():
         yield release
 
 
+class FinalizedExit(Exception):
+    """An admission/entered-context failure already has a terminal core outcome."""
+    def __init__(self, code):
+        self.code = code
+        super().__init__(f'lifecycle finalized with exit {code}')
+
+
+class AdmissionSignal(BaseException):
+    def __init__(self, signum):
+        self.signum = signum
+        super().__init__(f'admission cancelled by signal {signum}')
+
+
+def _outcome(exc):
+    if isinstance(exc, KeyboardInterrupt):
+        return None, int(signal.SIGINT)
+    if isinstance(getattr(exc, 'signum', None), int):
+        return None, int(exc.signum)
+    if isinstance(exc, subprocess.CalledProcessError):
+        code = exc.returncode
+    elif isinstance(exc, SystemExit) and isinstance(exc.code, int):
+        code = exc.code
+    else:
+        code = 1
+    return (None, -code) if code < 0 else (code, None)
+
+
+@contextmanager
+def _admitted_run(factory):
+    """Bridge begin to core context handlers without a default-signal interval.
+
+    Handlers are process-wide: defer first, then block this main thread. This
+    also covers process-directed signals delivered to an existing unmasked
+    thread. Python dispatches the deferring handler on the main thread without
+    raising through partially completed admission. Once the core enters, its
+    handlers own cancellation; normalize every exception before its first exit.
+    """
+    if threading.current_thread() is not threading.main_thread():
+        raise AdapterHold('Lifecycle admission requires the main Python thread.')
+    signals = (signal.SIGINT, signal.SIGTERM)
+    previous_handlers = {sig: signal.getsignal(sig) for sig in signals}
+    deferred = []
+    previous_mask = None
+    run = None
+    def defer(signum, frame):
+        if not deferred:
+            deferred.append(signum)
+    try:
+        for sig in signals:
+            signal.signal(sig, defer)
+        previous_mask = signal.pthread_sigmask(signal.SIG_BLOCK, signals)
+        run = factory()
+        try:
+            with run:
+                try:
+                    if deferred:
+                        raise AdmissionSignal(deferred[0])
+                    signal.pthread_sigmask(signal.SIG_SETMASK, previous_mask)
+                    yield run
+                except FinalizedExit:
+                    raise
+                except BaseException as exc:
+                    raise FinalizedExit(run.finish(*_outcome(exc)).cli_exit) from exc
+        except FinalizedExit:
+            raise
+        except BaseException as exc:
+            # Includes cancellation during __enter__ while another thread can
+            # receive a process-directed signal. The context already exists.
+            raise FinalizedExit(run.finish(*_outcome(exc)).cli_exit) from exc
+    finally:
+        try:
+            if run is not None:
+                run.finish(0)  # idempotent; preserves the first recorded outcome
+        finally:
+            # Drain pending admission/cleanup signals under our deferrer before
+            # restoring the caller's handlers; no default TERM may skip cleanup.
+            for sig in signals:
+                signal.signal(sig, defer)
+            try:
+                if previous_mask is not None:
+                    signal.pthread_sigmask(signal.SIG_SETMASK, previous_mask)
+            finally:
+                for sig, handler in previous_handlers.items():
+                    signal.signal(sig, handler)
+
+
 @contextmanager
 def _owning_run(assessment):
     with _authenticated():
@@ -81,16 +167,15 @@ def _owning_run(assessment):
         budget = load_budget(view.project, assessment)
         head = subprocess.check_output(['git','-C',str(ROOT),'rev-parse','HEAD'], text=True).strip()
         branch = subprocess.check_output(['git','-C',str(ROOT),'branch','--show-current'], text=True).strip()
-        run = RunContext.begin('ironroad', head, branch, None,
-            view.run_roots[0] / uuid.uuid4().hex, budget, projects=views)
-        yield run
+        with _admitted_run(lambda: RunContext.begin('ironroad', head, branch, None,
+                view.run_roots[0] / uuid.uuid4().hex, budget, projects=views)) as run:
+            yield run
 
 
 def _environment(run):
     root = run.record_path.parent
     for name in ('tmp', 'work', 'cache'):
         run.register_output(name, 'disposable')
-    run.register_output('capture', 'evidence')
     env = dict(os.environ)
     env.update(TMPDIR=str(root / 'tmp'), FOUNDRY_RUN_ROOT=str(root),
         FOUNDRY_RECORD=str(run.record_path), FOUNDRY_WORK_DIR=str(root / 'work'),
@@ -100,35 +185,32 @@ def _environment(run):
 
 
 def _perform(run, operation):
-    rc, signum = 1, None
+    # The owning scope has already entered the core context. Catch here so its
+    # idempotent __exit__/finish cannot cache a generic 1 before normalization.
     try:
-        with run:
-            rc = operation()
-            if rc < 0:
-                signum, rc = -rc, None
-            return run.finish(rc, signum).cli_exit
+        rc = operation()
+        outcome = (None, -rc) if rc < 0 else (rc, None)
     except BaseException as exc:
-        if isinstance(exc, KeyboardInterrupt):
-            rc, signum = None, int(signal.SIGINT)
-        elif hasattr(exc, 'signum'):
-            rc, signum = None, int(exc.signum)
-        elif isinstance(exc, SystemExit) and isinstance(exc.code, int):
-            rc = exc.code
+        outcome = _outcome(exc)
         print(f'Lifecycle hold: {type(exc).__name__}: {str(exc)[:1000]}', file=sys.stderr)
-        return run.finish(rc, signum).cli_exit
+    return run.finish(*outcome).cli_exit
 
 
 def run_private(argv_factory, *, runtime, device_type, budget) -> int:
     """Allocate before callback; finish within the authenticated runtime scope."""
-    with _owning_run(budget) as run:
-        def payload():
-            uid = run.create_device(runtime, device_type)
-            env = _environment(run)
-            argv = argv_factory(uid)
-            if not isinstance(argv, list) or not argv or not all(isinstance(a, str) for a in argv):
-                raise AdapterHold('argv_factory must return a nonempty list of strings.')
-            return run.execute(argv, env, 'command.log')
-        return _perform(run, payload)
+    try:
+        with _owning_run(budget) as run:
+            def payload():
+                uid = run.create_device(runtime, device_type)
+                env = _environment(run)
+                argv = argv_factory(uid)
+                if not isinstance(argv, list) or not argv or not all(isinstance(a, str) for a in argv):
+                    raise AdapterHold('argv_factory must return a nonempty list of strings.')
+                return run.execute(argv, env, 'command.log')
+            return _perform(run, payload)
+
+    except FinalizedExit as exc:
+        return exc.code
 
 
 def _scope(scope, seconds):
@@ -152,21 +234,30 @@ def run_borrowed(argv_factory, *, udid, mutation_scope, lease_seconds, budget) -
     not authorization to bypass those operations through subprocess.
     """
     _scope(mutation_scope, lease_seconds)
-    with _owning_run(budget) as run:
-        def payload():
-            uid = run.borrow_device(udid, mutation_scope, lease_seconds)
-            argv = argv_factory(uid)
-            if (not isinstance(argv,list) or len(argv) not in (4,5) or
-                    argv[:2] != ['xcrun','simctl'] or argv[3] != uid):
-                raise AdapterHold('unsupported borrowed payload; use one exact core mutation')
-            op = argv[2]
-            app = argv[4] if len(argv) == 5 else None
-            if op not in mutation_scope['operations'] or (
-                    op in ('launch','terminate') and app not in mutation_scope['app_ids']):
-                raise AdapterHold('Borrowed payload is outside the exact mutation scope.')
-            run.manager.mutate_device(uid, op, app_id=app)
-            return 0
-        return _perform(run, payload)
+    try:
+        with _owning_run(budget) as run:
+            def payload():
+                uid = run.borrow_device(udid, mutation_scope, lease_seconds)
+                argv = argv_factory(uid)
+                if (not isinstance(argv,list) or len(argv) not in (4,5) or
+                        argv[:2] != ['xcrun','simctl'] or argv[3] != uid):
+                    raise AdapterHold('unsupported borrowed payload; use one exact core mutation')
+                op = argv[2]
+                app = argv[4] if len(argv) == 5 else None
+                if op not in mutation_scope['operations'] or (
+                        op in ('launch','terminate') and app not in mutation_scope['app_ids']):
+                    raise AdapterHold('Borrowed payload is outside the exact mutation scope.')
+                run.manager.mutate_device(uid, op, app_id=app)
+                return 0
+            return _perform(run, payload)
+
+    except FinalizedExit as exc:
+        return exc.code
+
+
+def _capture_export_gate():
+    raise AdapterHold('Capture export prerequisite: optional captures must be selected and bounded '
+                      'after core writer quiescence; no capture or device was allocated by this entry.')
 
 
 def _worker(name, uid, payload):
@@ -198,13 +289,14 @@ def _worker(name, uid, payload):
             raise AdapterHold('Private device registry identity changed.')
         # No source-selected device, internal temporary fallback or durable output
         # destination survives this boundary. Full capture output is disposable;
-        # explicit evidence export is a separate, bounded operation in the core.
+        # optional evidence export needs the reviewed post-stop core prerequisite.
         root_stat = root.lstat()
         expected = life['root_identity']
         if any(expected[key] != (stat.S_IMODE(root_stat.st_mode) if key == 'mode' else getattr(root_stat, attr)) for key,attr in
                [('device','st_dev'),('inode','st_ino'),('uid','st_uid'),('mode','st_mode')]):
             raise AdapterHold('Worker root identity changed.')
-        output = root / 'capture'
+        _capture_export_gate()
+        output = root / 'work' / 'capture'
         private_app = None
         if '--lifecycle-app' in payload:
             index = payload.index('--lifecycle-app')
@@ -224,10 +316,10 @@ def _worker(name, uid, payload):
 
 def _private_arguments(name, uid, output, argv):
     replacements = {
-        'notification': {'--template-simulator':uid,'--derived-data':str(output.parent / 'work/DerivedData'),
-                         '--output-prefix':str(output.parent / 'work/result')},
-        'workout': {'--simulator':uid,'--derived-data':str(output.parent / 'work/DerivedData'),
-                    '--output-prefix':str(output.parent / 'work/result')},
+        'notification': {'--template-simulator':uid,'--derived-data':str(output.parent / 'DerivedData'),
+                         '--output-prefix':str(output.parent / 'result')},
+        'workout': {'--simulator':uid,'--derived-data':str(output.parent / 'DerivedData'),
+                    '--output-prefix':str(output.parent / 'result')},
         'watch_capture': {'--device':uid,'--out':str(output)},
         'bonus_weekend': {'--udid':uid,'--output':str(output)},
         'new_best': {'--simulator':uid,'--output':str(output)},
@@ -246,12 +338,31 @@ def _private_arguments(name, uid, output, argv):
     return result
 
 
+def _validate_diary_payload(payload):
+    # Parse the supported payload before admission, using the same option names
+    # as the worker with abbreviations disabled. Equals spellings normalize here.
+    if not payload or payload[0] not in ('app', 'casket'):
+        raise AdapterHold('diary: ref/compose/overlay producers need separate non-device enrollment.')
+    parser = argparse.ArgumentParser(prog='diary lifecycle payload', allow_abbrev=False)
+    parser.add_argument('command', choices=('app', 'casket'))
+    parser.add_argument('--device')
+    parser.add_argument('--out', type=Path)
+    parser.add_argument('--wait', type=float)
+    parser.add_argument('--only', nargs='*')
+    parser.add_argument('--before-roadwarden', type=Path)
+    parser.add_argument('--before-sealed', type=Path)
+    options = parser.parse_args(payload)
+    if options.before_roadwarden is not None or options.before_sealed is not None:
+        raise AdapterHold('diary comparison requires a qualified Pillow payload interpreter.')
+
+
 def entry(name, argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     if not sys.flags.isolated or not sys.flags.no_site:
-        return subprocess.call([sys.executable,'-I','-S','-B',str(Path(__file__).resolve()),
-                                '--entry',name,*argv])
-    parser = argparse.ArgumentParser(description=__doc__)
+        os.execv(sys.executable, [sys.executable,'-I','-S','-B',str(Path(__file__).resolve()),
+                                 '--entry',name,*argv])
+        raise AdapterHold('Interpreter replacement unexpectedly returned.')
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument('--runtime', required=True)
     parser.add_argument('--device-type', required=True)
     parser.add_argument('--assessment', type=Path, required=True)
@@ -274,20 +385,15 @@ def entry(name, argv=None):
     if name in ('kinetic_forge','diary'):
         if options.private_app is None:
             raise AdapterHold(f'{name}: --private-app must name a signed simulator app input.')
-        if name == 'diary' and any(arg in payload for arg in ('--before-roadwarden','--before-sealed')):
-            raise AdapterHold('diary comparison requires a qualified Pillow payload interpreter.')
-        if name == 'diary' and (not payload or payload[0] not in ('app','casket')):
-            raise AdapterHold('diary: ref/compose/overlay producers need separate non-device enrollment.')
+        if name == 'diary':
+            _validate_diary_payload(payload)
         payload = ['--lifecycle-app',str(options.private_app.resolve(strict=True)),*payload]
     if name not in ENTRIES:
         raise AdapterHold('Unknown entry point.')
     if name in ('watch_capture','bonus_weekend','new_best') and not any(
             arg == '--app' or arg.startswith('--app=') for arg in payload):
         raise AdapterHold('An explicit --app input is required for private capture.')
-    assessment = json.loads(options.assessment.read_text())
-    return run_private(lambda uid: [sys.executable,'-I','-S','-B',str(Path(__file__).resolve()),
-        '--worker',name,uid,*payload], runtime=options.runtime,
-        device_type=options.device_type, budget=assessment)
+    _capture_export_gate()
 
 
 def main(argv=None):

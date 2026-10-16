@@ -70,6 +70,7 @@ class FakeRun:
         self.events = []
         self.failure = failure
         self.cleanup = cleanup
+        self.result = None
         self.record_path = Path('/fixture/run/.teardown.json')
         self.manager = SimpleNamespace(mutate_device=self.mutate)
     def __enter__(self): return self
@@ -90,14 +91,17 @@ class FakeRun:
     def mutate(self, uid, operation, **kwargs): self.events.append(('mutate', uid, operation))
     def finish(self, rc, signal=None):
         self.events.append(('finish', rc, signal))
-        return SimpleNamespace(cli_exit=rc or (1 if self.cleanup == 'HELD' else 0))
+        if self.result is None:
+            self.result = SimpleNamespace(cli_exit=128 + signal if signal else (rc or (1 if self.cleanup == 'HELD' else 0)))
+        return self.result
 
 
 def fake_boundary(module, run):
     @contextmanager
     def scope(budget):
         run.events.append('begin')
-        yield run
+        with module._admitted_run(lambda: run) as admitted:
+            yield admitted
     return patch.object(module, '_owning_run', scope)
 
 
@@ -153,10 +157,11 @@ def test_borrowed_payload_cannot_escape_operation_scope():
 
 def test_isolated_launcher_and_no_environment_release_selection():
     mod = adapter()
+    class Executed(BaseException): pass
     with patch.object(mod.sys, 'flags', SimpleNamespace(isolated=0, no_site=0)), \
-            patch.object(mod.subprocess, 'call', return_value=65) as call:
-        assert mod.entry('watch_capture', ['--app', 'app']) == 65
-    argv = call.call_args.args[0]
+            patch.object(mod.os, 'execv', side_effect=Executed) as call, pytest.raises(Executed):
+        mod.entry('watch_capture', ['--app', 'app'])
+    argv = call.call_args.args[1]
     assert argv[1:4] == ['-I','-S','-B']
     assert argv[4] == str(ADAPTER)
 
@@ -265,9 +270,9 @@ def test_worker_rechecks_owning_receipt_before_native_effect(tmp_path, fault):
             with pytest.raises(mod.AdapterHold): mod._worker('watch_capture',UID,['--app','input'])
             native.assert_not_called(); worker.assert_not_called()
         else:
-            assert mod._worker('watch_capture',UID,['--app','input']) == 0
-            assert native.call_args_list[0].args[0] == ['xcrun','simctl','boot',UID]
-            assert worker.call_args.kwargs['init_globals']['_IRONROAD_MANAGED_WORKER']['uuid'] == UID
+            with pytest.raises(mod.AdapterHold,match='Capture export prerequisite'):
+                mod._worker('watch_capture',UID,['--app','input'])
+            native.assert_not_called(); worker.assert_not_called()
 
 
 def test_private_capture_requires_explicit_app_input(tmp_path):
