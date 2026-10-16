@@ -89,7 +89,10 @@ struct QADevFixtureRouteTests {
     }
 
     private static func makeFixture() async throws -> Fixture {
-        let root = FileManager.default.temporaryDirectory
+        let temporaryDirectory = ProcessInfo.processInfo.environment["TMPDIR"].map {
+            URL(fileURLWithPath: $0, isDirectory: true)
+        } ?? FileManager.default.temporaryDirectory
+        let root = temporaryDirectory
             .appendingPathComponent("QADevFixtureRouteTests-\(UUID().uuidString)", isDirectory: true)
         let stashDirectory = root.appendingPathComponent("stash", isDirectory: true)
         let stash = FixtureStash(directory: stashDirectory)
