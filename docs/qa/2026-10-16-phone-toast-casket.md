@@ -1,51 +1,24 @@
-# Independent Phone toast and casket — qualification plan
+# Phone equipment toast and casket — verified qualification
 
-Status: extracted source only; no build, runtime, visual or full-host pass is
-claimed for this branch. Node `nt-phone-toast-casket` separates approved Phone
-01/03 presenters from the Watch plate remaining in draft PR #415.
+The approved Phone 01/03 slice is implemented independently of the Watch plate in draft #415. Confirmed equipment/wear changes and matching completed Lesser/Standard lamp results show actual item/XP notices. The adaptive framed casket retains actual stacks, quantities, opening/retry/replay and TAKE ALL behaviour. Broader workout XP/common drops and character scenes remain outside this slice.
 
-## Scope and provenance
+## Source and review
 
-The nine production and four test files come unchanged from parent commit
-`cf4fb3b132a3ef84b482ffbbe347b3b188719113`, on current master
-`995fded33dc2d717a9d70371f4520c2b6d0ebb71` plus the child claim. The owning
-external run records the exact extraction patch, SHA-256 source matches,
-generator identity and immutable handoff freeze:
-`/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-phone-toast-casket/`.
+Native-tested source: `d6412ae0432acd180783e4fdc1e0c50443f604a7`. The nine production and four original test files were extracted unchanged from reviewed parent `cf4fb3b132a3ef84b482ffbbe347b3b188719113` onto fresh master. The only later Swift change adds supported `Attachment.record(Data, named:)` to the existing component render test; it changes evidence transport. Baseline Watch sources, project.yml, Package.swift, the Watch scheme and accessibility allowlist remain unchanged. Only the Phone typography exception was removed. Root independently reviewed exact source, target mapping, raw read/write identity guards, publication races, expiry, receipt ownership and all six actual captures; no findings remain.
 
-Confirmed equipment changes use the accepted returned item and current raw
-read/write identity after publication. Lesser/Standard lamp notices require the
-matching authoritative result after reveal. Expiry is ID-scoped; mounting,
-backgrounding, account replacement, unchanged/refused/stale responses and
-duplicate/predicted lamp receipts cannot announce a new reward. The casket uses
-actual returned stacks, the approved opening rig and existing retry/replay/TAKE
-ALL boundaries, with adaptive rows and native framing.
+## Passed gates
 
-Existing RED race evidence and the parent's 4,173-test host GREEN establish
-source history. They do not qualify this extraction's fresh base, baseline
-Watch source/allowlists or generated project. Earlier parent captures include
-truncation and a mid-entrance frame and are not final visual evidence.
+- Fresh full host gate: **4,173 tests / 493 suites**, including the four pure presenter cases and source scans; 36.135 seconds test time, 355.235 seconds end to end. Inputs unchanged. Later attachment-only native test code is outside SwiftPM compilation; relevant native coverage was rebuilt below.
+- Signed Phone build-for-testing, including the baseline embedded Watch: **PASS**. Final focused native run: **28 tests / 32 parameterised runs, zero failures or skips**. Coverage includes bag/equipment/wiring, refusal/no-op/stale/raw-key/publication races, actual 280/342 pt presenters and actual Home/expiry with retained worn item.
+- All six required actual PNGs exported through supported xcresult attachments; exact device/test identifiers, PNG headers, dimensions and hashes verified. Root independently confirmed all seven complete casket names/quantities at both widths, full actions/frame, readable toast and rail separation, then disappearance on Home. [Capture manifest](2026-10-16-phone-toast-casket-captures/manifest.json).
+- Pinned XcodeGen 2.46.0 repeated generation is identical; project lint, art validator, generated roadmap freshness and Git whitespace checks pass.
 
-## Required final checks
+## Resource and evidence receipts
 
-1. Verify extraction/freeze and generated project with pinned XcodeGen 2.46.0.
-   Run the four pure presentation tests and relevant typography,
-   accessibility-removal, release-note, art and roadmap checks. Run one full
-   host gate after the child source is stable; record actual results.
-2. Run signed Phone build-for-testing, including the unchanged embedded Watch,
-   then focused runtime equipment/bag/wiring, component and actual Home tests.
-   Use resource-specific leases and assessed aggregate capacity, the verified
-   SSD, and the existing 30 GiB native floor plus the lane's peak-growth reserve.
-3. Export fresh production components at 280/342 pt and settled Home/expiry
-   captures. Independently inspect all seven casket item names/quantities,
-   narrow clipping, rail separation, two-second disappearance, retained equipped
-   item, canonical actions and receipt/retry boundaries.
-4. Independently review exact source, generated mapping and actual captures.
-   Verify the exact PR head and all gates before merge; attach measured test,
-   capture and resource receipts to this checkpoint.
+Owning evidence: `/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-phone-toast-casket/`. See source-freeze-v2.json, root-source-review.json, root-final-visual-review.json, project-generation-checks.json, phone-child-full-host-20261016.json and phone-final-20261016-04 lifecycle/result receipts.
 
-No Watch plate source/tests or new Watch UI test target is included. Shared
-files still compile in existing Watch/complication consumers; this does not
-qualify Watch runtime behaviour. Draft #415 retains outcome/notification
-viewport and scroll checks at 162/198 pt. Physical Watch checks, welcome
-artwork, links/QR, unselected artwork, deployment and activation remain deferred.
+Final native run `6b89987f-8f74-4267-82f4-e15b8fb34161` used a separately owned iPhone simulator and private external build/cache/results paths. Shared finalisation completed **CLEANED, exit0, zero cleanup/evidence errors**: all 17 owned process groups stopped, eight private paths deleted and exact owned simulator deleted/absent. Stable predelete profile allocation: 1,914,703,872 bytes. Borrowed package cache was preserved and its writer lease released. Fresh capacity/UUID checks and aggregate reservations passed; no foreign process/device/data was modified.
+
+Earlier infrastructure-only attempts are retained as bounded diagnostics: a PS/kernel enumeration race, transient du file churn, and post-test app-container export failure. Each was diagnosed before a distinct correction; none is a product test pass. The final run above passes every applicable Phone gate.
+
+No Watch plate/runtime, physical-device, TestFlight upload, deployment or production activation is claimed. Welcome artwork, physical Watch acceptance and links/QR remain deferred; owner selections remain pending.
