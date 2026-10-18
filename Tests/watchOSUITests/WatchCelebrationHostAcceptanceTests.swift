@@ -174,7 +174,46 @@ final class WatchCelebrationHostAcceptanceTests: XCTestCase {
             && app.staticTexts["CONDITIONING"].firstMatch.exists
             && final.waitForExistence(timeout: 10), "NATIVE_DEFAULT_OPEN_WRONG_CANONICAL_COPY") else { return }
         // The canonical gain uses its own factual copy, rather than the frozen push wording.
-        reveal(final, in: app, viewport: receiptViewport)
+        let beforeFrame = final.frame
+        let beforeHittable = final.isHittable
+        let beforeScreenshot = XCUIScreen.main.screenshot()
+        var beforeHierarchy = Data(app.debugDescription.utf8.prefix(7_000))
+        while !beforeHierarchy.isEmpty && String(data: beforeHierarchy, encoding: .utf8) == nil {
+            beforeHierarchy.removeLast()
+        }
+        let captionSwipes = reveal(final, in: app, viewport: receiptViewport)
+        let afterExists = final.exists
+        let afterFrame = afterExists ? final.frame : .zero
+        let afterHittable = afterExists && final.isHittable
+        if !afterHittable || afterFrame.isEmpty {
+            let beforeAttachment = XCTAttachment(screenshot: beforeScreenshot)
+            beforeAttachment.name = "watch-outcome-viewport-failure"
+            beforeAttachment.lifetime = .keepAlways
+            add(beforeAttachment)
+            capture("watch-native-notification-open-failure")
+            let geometry = "WATCH_NATIVE_CANONICAL_CAPTION_FAILURE swipes=\(captionSwipes) before=\(beforeFrame) beforeHittable=\(beforeHittable) after=\(afterFrame) afterExists=\(afterExists) afterHittable=\(afterHittable) viewport=\(receiptViewport)\n"
+            var hierarchy = Data(geometry.utf8)
+            hierarchy.append(Data("BEFORE\n".utf8))
+            hierarchy.append(beforeHierarchy)
+            hierarchy.append(Data("\nAFTER\n".utf8))
+            var afterHierarchy = Data(app.debugDescription.utf8.prefix(8_000))
+            while !afterHierarchy.isEmpty && String(data: afterHierarchy, encoding: .utf8) == nil {
+                afterHierarchy.removeLast()
+            }
+            hierarchy.append(afterHierarchy)
+            hierarchy = Data(hierarchy.prefix(16_384))
+            while !hierarchy.isEmpty && String(data: hierarchy, encoding: .utf8) == nil {
+                hierarchy.removeLast()
+            }
+            let attachment = XCTAttachment(data: hierarchy, uniformTypeIdentifier: "public.utf8-plain-text")
+            attachment.name = "watch-native-notification-open-failure-hierarchy"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+            print(String(data: hierarchy, encoding: .utf8) ?? "")
+            fflush(nil)
+            XCTFail("Observed canonical caption is not hittable or has an empty frame")
+            return
+        }
         assertVisible(final, in: app, viewport: receiptViewport)
         capture("watch-native-notification-open-destination")
     }
