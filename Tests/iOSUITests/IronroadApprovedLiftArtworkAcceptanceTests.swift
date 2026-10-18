@@ -11,7 +11,9 @@ final class IronroadApprovedLiftArtworkAcceptanceTests: XCTestCase {
         let name: String
         var skill: String? = nil
         var movement: String? = nil
-        var key: String { "canonical|\(skill!)|\(movement!)" }
+        // UI destinations use the payload's public movement key, not the
+        // canonical grouping key kept inside LiftRecords.
+        var key: String { movement! }
     }
     private static let entries: [Entry] = [
         .init(id: "BB792A36", name: "Burpee"),
