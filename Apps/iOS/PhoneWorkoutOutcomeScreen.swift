@@ -36,6 +36,7 @@ struct PhoneWorkoutOutcomeScreen: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.celebrationFeedback) private var feedback
+    @Environment(\.scenePhase) private var scenePhase
     @State private var detailsExpanded: Bool
     @State private var xpBySkillExpanded: Bool
     @State private var forgeFinishedID: String?
@@ -44,6 +45,9 @@ struct PhoneWorkoutOutcomeScreen: View {
     @State private var sealedReward: (eventID: String, reveal: SealedRewardReveal)?
     @State private var newlyObtained: (eventID: String, itemIDs: Set<String>)?
     @State private var rewardScreenEventID: String?
+    @State private var freshRewardEventID: String?
+    @State private var isScreenVisible = false
+    @State private var rewardPresentationGeneration = 0
 
     init(
         detail: PhoneOutcomeDetail,
@@ -179,12 +183,37 @@ struct PhoneWorkoutOutcomeScreen: View {
             }
         }
         .onDisappear { inbox.finishForge(detail.id, identity: renderIdentity) }
+        .onAppear { isScreenVisible = true }
+        .onDisappear {
+            isScreenVisible = false
+            rewardPresentationGeneration &+= 1
+            freshRewardEventID = nil
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase != .active {
+                rewardPresentationGeneration &+= 1
+                freshRewardEventID = nil
+            }
+        }
+        .onChange(of: settings?.configurationVersion) { _, _ in
+            rewardPresentationGeneration &+= 1
+            freshRewardEventID = nil
+            sealedReward = nil
+            newlyObtained = nil
+            dismiss()
+        }
         .accessibilityIdentifier("phone.outcome.detail")
     }
 
     private var rewardScreenPresented: Binding<Bool> {
         Binding(get: { rewardScreenEventID == detail.id },
-                set: { rewardScreenEventID = $0 ? detail.id : nil })
+                set: {
+                    if !$0 {
+                        rewardPresentationGeneration &+= 1
+                        freshRewardEventID = nil
+                    }
+                    rewardScreenEventID = $0 ? detail.id : nil
+                })
     }
 
     /// The workout's drop on a screen of its own, the last step of the flow.
@@ -198,7 +227,10 @@ struct PhoneWorkoutOutcomeScreen: View {
                         reveal: reveal, canOpen: openSealedReward != nil,
                         open: { openReward(of: outcome) },
                         newItemIDs: newlyObtained?.eventID == outcome.id ? (newlyObtained?.itemIDs ?? []) : [],
-                        takeAll: openSealedReward != nil ? { dismiss() } : nil)
+                        takeAll: openSealedReward != nil ? { dismiss() } : nil,
+                        freshOpenID: freshRewardEventID == outcome.id ? reveal.dropID : nil,
+                        configurationVersion: settings?.configurationVersion ?? 0)
+                        .id(outcome.id)
                 }
                 .scrollBounceBehavior(.basedOnSize)
                 .accessibilityIdentifier("phone.outcome.reward-screen")
@@ -216,6 +248,7 @@ struct PhoneWorkoutOutcomeScreen: View {
             .padding(.vertical, 20)
         }
         .navigationBarTitleDisplayMode(.inline)
+        .modifier(PhoneRewardToastRail())
     }
 
     private func finishForge() {
@@ -354,7 +387,9 @@ struct PhoneWorkoutOutcomeScreen: View {
         guard let openSealedReward, var reveal = rewardReveal(for: outcome), reveal.beginOpening() else { return }
         sealedReward = (outcome.id, reveal)
         newlyObtained = nil
+        freshRewardEventID = nil
         let requestIdentity = settings.map { ReadRequestIdentity.current($0) }
+        let presentationGeneration = rewardPresentationGeneration
         Task { @MainActor in
             guard !Task.isCancelled,
                   requestIdentity == settings.map({ ReadRequestIdentity.current($0) }) else { return }
@@ -377,8 +412,13 @@ struct PhoneWorkoutOutcomeScreen: View {
             newlyObtained = (outcome.id, newItemIDs)
             // Only an open the server just performed; an already-opened or
             // empty answer is not a new reward.
-            if case .opened(let drop) = reveal.state, !drop.alreadyOpened, !drop.items.isEmpty {
-                feedback.celebrate(.medium)
+            if isScreenVisible, scenePhase == .active,
+               rewardScreenEventID == outcome.id,
+               presentationGeneration == rewardPresentationGeneration,
+               inbox.presentationIdentity == renderIdentity,
+               let event = OpenedDropCelebration.event(for: reveal) {
+                freshRewardEventID = outcome.id
+                feedback.celebrate(event.size)
             }
             await itemLog?.refresh()
         }

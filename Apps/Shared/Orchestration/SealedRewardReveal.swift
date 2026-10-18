@@ -30,6 +30,14 @@ public struct SealedRewardReveal: Sendable, Equatable {
         casket = clueCasket ? .clue : .loot
     }
 
+    /// Reuses a validated, already credited result from the Adventure Log or
+    /// bag. This does not send another open or manufacture a fresh award.
+    public init(opened: OpenedWorkoutDrop, casket: Casket = .loot) {
+        dropID = opened.workoutID
+        self.casket = casket
+        state = .opened(opened)
+    }
+
     /// True when the caller should send the open request now: one request
     /// at a time, and none once the items are showing.
     public mutating func beginOpening() -> Bool {
@@ -97,6 +105,8 @@ public enum SealedRewardRevealCopy {
     public static let done = "Done"
     public static let takeAll = "TAKE ALL"
     public static let addedToBag = "Added to your inventory."
+    public static let itemsFound = "ITEMS FOUND"
+    public static let commonAdded = "Loot added to your inventory."
     public static let alreadyOpened = "Already opened. These items are in your inventory."
     public static let empty = "Nothing inside."
     public static let unreadable = "Couldn't show what was inside. Check your inventory."
@@ -116,7 +126,7 @@ public enum SealedRewardRevealCopy {
     }
 
     static var all: [String] {
-        let fixed = [sealed, sealedElsewhere, opening, opened, stillSealed, openAction, addedToBag, alreadyOpened,
+        let fixed = [sealed, sealedElsewhere, opening, opened, stillSealed, openAction, addedToBag, itemsFound, commonAdded, alreadyOpened,
                      empty, unreadable, openOnPhone, continueToReward, done, takeAll]
         return fixed + [false, true].compactMap { clueCasket -> String? in
             SealedRewardReveal(reward: .sealed(dropID: "sample", clueCasket: clueCasket)).map { heading($0.casket) }

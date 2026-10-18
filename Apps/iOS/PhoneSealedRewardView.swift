@@ -29,7 +29,7 @@ struct PhoneSealedRewardReviewScreen: View {
         reveal.finish(OpenDropsResponse(
             workoutID: "review-demo",
             items: [SessionDropItemPayload(itemID: "fragment_iron_frame", quantity: 1),
-                   SessionDropItemPayload(itemID: "lamp_lesser", quantity: 1)],
+                   SessionDropItemPayload(itemID: "lamp_standard", quantity: 1)],
             opened: true, duplicate: false))
         return reveal
     }
@@ -52,6 +52,10 @@ struct PhoneSealedRewardView: View {
     /// (`it-collection-log`'s new-entry banner). Empty when no item log is
     /// wired in (previews, tests).
     var newItemIDs: Set<String> = []
+    /// A caller-admitted fresh response. Nil for returned, inactive or obsolete
+    /// openings; mounting an opened receipt alone never earns a celebration.
+    var freshOpenID: String?
+    var configurationVersion = 0
     /// The single button that closes the screen, shown once the items have
     /// landed. Nil when the caller supplies its own exit.
     var takeAll: (() -> Void)?
@@ -64,14 +68,19 @@ struct PhoneSealedRewardView: View {
     /// Seen already opened on arrival (a return to the screen, a replay):
     /// show the finished chest rather than replaying the opening.
     @State private var arrivedOpen = false
+    @State private var attemptedFreshID: String?
+    @State private var smallPresentation = SmallCelebrationPresentation()
 
     init(reveal: SealedRewardReveal, canOpen: Bool, open: @escaping () -> Void,
-         newItemIDs: Set<String> = [], takeAll: (() -> Void)? = nil) {
+         newItemIDs: Set<String> = [], takeAll: (() -> Void)? = nil,
+         freshOpenID: String? = nil, configurationVersion: Int = 0) {
         self.reveal = reveal
         self.canOpen = canOpen
         self.open = open
         self.newItemIDs = newItemIDs
         self.takeAll = takeAll
+        self.freshOpenID = freshOpenID
+        self.configurationVersion = configurationVersion
         if case .opened = reveal.state { _arrivedOpen = State(initialValue: true) }
     }
 
@@ -103,7 +112,8 @@ struct PhoneSealedRewardView: View {
         guard scenePhase == .active, !arrivedOpen, !settled else { return false }
         switch reveal.state {
         case .sealed: return false
-        case .opening, .opened: return true
+        case .opening: return reveal.casket == .clue
+        case .opened: return true
         case .failed: return failedAt.map { Date().timeIntervalSince($0) * 1000 < ChestOpeningTimeline.shakeMS } ?? false
         }
     }
@@ -129,6 +139,76 @@ struct PhoneSealedRewardView: View {
     }
 
     var body: some View {
+        VStack(spacing: 12) {
+            if let opened, OpenedDropCelebration.size(for: opened, casket: reveal.casket) == .small {
+                PhoneCommonDropReceipt(opened: opened, newItemIDs: newItemIDs, takeAll: takeAll)
+            } else {
+                casketContent
+            }
+        }
+        .preference(key: PhoneRewardToastPreference.self, value: smallPresentation.current)
+        .onAppear { admitFreshOpen() }
+        .onChange(of: freshOpenID) { _, _ in admitFreshOpen() }
+        .onChange(of: configurationVersion) { _, _ in
+            smallPresentation.reset()
+            arrivedOpen = true; settled = true
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase != .active {
+                smallPresentation.suspend()
+                if opened != nil { arrivedOpen = true; settled = true }
+            }
+        }
+        .task(id: smallPresentation.current?.id) {
+            guard let id = smallPresentation.current?.id else { return }
+            do { try await Task.sleep(for: .seconds(2)) } catch { return }
+            smallPresentation.dismiss(id: id)
+        }
+        .onChange(of: reveal.state) { _, new in
+            switch new {
+            case .opening:
+                // A clue is already explicitly identified by the sealed
+                // payload. Ordinary loot must await actual classification.
+                tapAt = reveal.casket == .clue ? Date() : nil
+                answeredAt = nil; failedAt = nil; settled = false; arrivedOpen = false
+                smallPresentation.suspend()
+            case .opened:
+                admitFreshOpen()
+            case .failed:
+                failedAt = Date(); tapAt = nil; answeredAt = nil
+            case .sealed: break
+            }
+        }
+    }
+
+    private func admitFreshOpen() {
+        guard opened != nil else { return }
+        guard let freshOpenID, freshOpenID == reveal.dropID,
+              attemptedFreshID != freshOpenID else {
+            if attemptedFreshID == nil { arrivedOpen = true; settled = true }
+            return
+        }
+        // Consume the opportunity before checking activity. An inactive
+        // response must never become a new celebration on foregrounding.
+        attemptedFreshID = freshOpenID
+        guard scenePhase == .active, OpenedDropCelebration.event(for: reveal) != nil else {
+            arrivedOpen = true; settled = true
+            return
+        }
+        if let notice = SmallCelebrationNotice.commonDrop(reveal: reveal, configurationVersion: configurationVersion) {
+            smallPresentation.present(notice, configurationVersion: configurationVersion, isActive: true)
+            arrivedOpen = true; settled = true
+        } else {
+            // Ordinary loot starts its clock at classification. A clue was
+            // explicitly known earlier: keep its already moving/open lid.
+            let now = Date()
+            if reveal.casket != .clue || tapAt == nil { tapAt = now }
+            answeredAt = now; failedAt = nil
+            arrivedOpen = false; settled = false
+        }
+    }
+
+    private var casketContent: some View {
         VStack(spacing: 10) {
             Text(SealedRewardRevealCopy.heading(reveal.casket))
                 .font(IronroadStyle.gameFont(size: 22))
@@ -196,19 +276,6 @@ struct PhoneSealedRewardView: View {
         .stoneSurface(IronroadStyle.inset, border: IronroadStyle.phoneBronze, cornerRadius: 2, seed: 9_613)
         .overlay { CelebrationMetalFrame() }
         .animation(.easeOut(duration: 0.3), value: settled)
-        .onAppear { if opened != nil { arrivedOpen = true } }
-        .onChange(of: reveal.state) { _, new in
-            switch new {
-            case .opening:
-                tapAt = Date(); answeredAt = nil; failedAt = nil; settled = false; arrivedOpen = false
-            case .opened:
-                if tapAt == nil { arrivedOpen = true } else { answeredAt = Date() }
-            case .failed:
-                failedAt = Date(); tapAt = nil; answeredAt = nil
-            case .sealed:
-                break
-            }
-        }
     }
 
     private func itemsLanded(_ c: Clock) -> Bool {
@@ -305,6 +372,84 @@ struct PhoneSealedRewardView: View {
             .position(x: x, y: y)
             .accessibilityIdentifier("phone.outcome.sealed-reward.item.\(stack.itemID.rawValue)")
         }
+    }
+}
+
+private struct PhoneRewardToastPreference: PreferenceKey {
+    static let defaultValue: SmallCelebrationNotice? = nil
+    static func reduce(value: inout SmallCelebrationNotice?, nextValue: () -> SmallCelebrationNotice?) {
+        if let next = nextValue() { value = next }
+    }
+}
+
+/// Attached to the screen outside its ScrollView: a two-second reward notice
+/// cannot expire above the viewport while its permanent receipt is scrolled.
+struct PhoneRewardToastRail: ViewModifier {
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var notice: SmallCelebrationNotice?
+
+    func body(content: Content) -> some View {
+        content
+            .onPreferenceChange(PhoneRewardToastPreference.self) { value in
+                notice = scenePhase == .active ? value : nil
+            }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if let notice {
+                    PhoneSmallCelebrationToast(notice: notice)
+                        .padding(.horizontal, 16).padding(.vertical, 8)
+                        .background(IronroadStyle.background)
+                }
+            }
+            .onChange(of: scenePhase) { _, phase in if phase != .active { notice = nil } }
+    }
+}
+
+/// Ordinary credited-item receipt: visible after its brief notice has gone.
+/// No large casket, hidden quantity, delayed exit or inferred first-find badge.
+struct PhoneCommonDropReceipt: View {
+    let opened: OpenedWorkoutDrop
+    var newItemIDs: Set<String> = []
+    var takeAll: (() -> Void)?
+
+    var body: some View {
+        VStack(spacing: 12) {
+            Text(SealedRewardRevealCopy.itemsFound)
+                .font(IronroadStyle.gameFont(size: 22))
+                .foregroundStyle(IronroadStyle.header)
+            ForEach(Array(opened.items.enumerated()), id: \.offset) { _, stack in
+                PhoneDropItemRow(stack: stack)
+                    .overlay(alignment: .topTrailing) {
+                        if newItemIDs.contains(stack.itemID.rawValue) {
+                            Text("NEW")
+                                .font(IronroadStyle.gameFont(size: 13))
+                                .foregroundStyle(IronroadStyle.levelUp)
+                                .padding(5)
+                        }
+                    }
+                    .accessibilityIdentifier("phone.outcome.sealed-reward.item.\(stack.itemID.rawValue)")
+            }
+            Text(SealedRewardRevealCopy.result(for: opened))
+                .font(IronroadStyle.gameFont(size: 17))
+                .foregroundStyle(IronroadStyle.muted)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("phone.outcome.sealed-reward.result")
+            if let takeAll {
+                Button(action: takeAll) {
+                    Text(SealedRewardRevealCopy.takeAll)
+                        .font(IronroadStyle.gameFont(size: 20))
+                        .foregroundStyle(IronroadStyle.figure)
+                        .padding(.horizontal, 28).padding(.vertical, 10)
+                        .stoneSurface(IronroadStyle.phoneSelectedTile, border: IronroadStyle.phoneBronze,
+                                      cornerRadius: 3, seed: 9_612, shadow: true)
+                }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("phone.outcome.reward-done")
+            }
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity)
+        .accessibilityIdentifier("phone.outcome.common-drop.receipt")
     }
 }
 

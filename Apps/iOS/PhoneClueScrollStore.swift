@@ -16,6 +16,7 @@ final class PhoneClueScrollStore: ObservableObject {
     @Published private(set) var isLoading = false
     @Published private(set) var openingIDs: Set<String> = []
     @Published var openedCasket: OpenedWorkoutDrop?
+    @Published private(set) var openedCasketCelebrationID: String?
     @Published var casketErrorMessage: String?
     var bag: ClueScrollBag { scope == currentScope ? storedBag : .unavailable }
 
@@ -40,6 +41,8 @@ final class PhoneClueScrollStore: ObservableObject {
         }
         loadScopeIfNeeded()
         configurationObservation = settings.$configurationVersion.dropFirst().sink { [weak self] _ in
+            self?.openedCasketCelebrationID = nil
+            self?.openingIDs = []
             self?.loadScopeIfNeeded()
         }
     }
@@ -51,7 +54,7 @@ final class PhoneClueScrollStore: ObservableObject {
 
     func setActive(_ value: Bool) {
         active = value
-        if !value { generation &+= 1; isLoading = false }
+        if !value { generation &+= 1; isLoading = false; openedCasketCelebrationID = nil }
     }
 
     func refresh() async {
@@ -81,7 +84,7 @@ final class PhoneClueScrollStore: ObservableObject {
 
     /// Opens a completed scroll's casket, which is its workout's drop bundle.
     @discardableResult
-    func openCasket(_ id: String) async -> Bool {
+    func openCasket(_ id: String, mayCelebrate: @MainActor () -> Bool = { false }) async -> Bool {
         guard !openingIDs.contains(id), case .casket(let workoutID)? = bag.entry(for: id)?.kind else { return false }
         let writeKey = settings.appWriteKey
         guard let connection = settings.configuration,
@@ -90,23 +93,31 @@ final class PhoneClueScrollStore: ObservableObject {
             return false
         }
         let scope = scope
+        let configurationVersion = settings.configurationVersion
         // A listing already in flight was read before this open and would
         // put the casket back.
         generation &+= 1
+        let owner = generation
         isLoading = false
         openingIDs.insert(id)
         casketErrorMessage = nil
-        defer { if scope == self.scope { openingIDs.remove(id) } }
+        defer {
+            if scope == self.scope, configurationVersion == settings.configurationVersion { openingIDs.remove(id) }
+        }
         do {
             let response = try await openDrop(connection.url, connection.key, writeKey, workoutID)
-            guard scope == self.scope, scope == currentScope else { return false }
+            guard !Task.isCancelled, scope == self.scope, scope == currentScope,
+                  configurationVersion == settings.configurationVersion else { return false }
             let opened = try WorkoutLogDrops.opened(response, requestedWorkoutID: workoutID)
+            openedCasketCelebrationID = active && owner == generation && mayCelebrate() && !opened.alreadyOpened
+                ? opened.workoutID : nil
             generation &+= 1
             storedBag.markOpened(id)
             openedCasket = opened
             return true
         } catch {
-            guard scope == self.scope, scope == currentScope else { return false }
+            guard !Task.isCancelled, scope == self.scope, scope == currentScope,
+                  configurationVersion == settings.configurationVersion else { return false }
             casketErrorMessage = WorkoutLogDropCopy.failure(error)
             return false
         }
@@ -121,6 +132,7 @@ final class PhoneClueScrollStore: ObservableObject {
         isLoading = false
         openingIDs = []
         openedCasket = nil
+        openedCasketCelebrationID = nil
         casketErrorMessage = nil
     }
 
