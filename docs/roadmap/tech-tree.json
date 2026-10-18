@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-10-18",
+    "asOf": "2026-10-19",
     "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -9749,13 +9749,14 @@
         "nt-celebration-foundations",
         "nt-level-up-banner-decoration",
         "nt-celebration-presenters",
-        "nt-workout-xp-toast"
+        "nt-workout-xp-toast",
+        "nt-common-drop-routing"
       ],
       "evidence": [
         "docs/art/decision-log.md",
         "docs/superpowers/specs/2026-10-03-celebrations-design.md"
       ],
-      "updated": "2026-10-16",
+      "updated": "2026-10-18",
       "branch": "codex/celebration-foundations-20261015",
       "pauseReason": "Completed Sound and dormant event/return/pet foundations are a separate child; approved character scenes, remaining image verdicts, native visual acceptance, physical delivery and game activation remain open. Welcome artwork stays deferred."
     },
@@ -11404,6 +11405,23 @@
         "docs/qa/2026-10-16-phone-toast-casket.md"
       ],
       "updated": "2026-10-16"
+    },
+    {
+      "id": "nt-common-drop-routing",
+      "area": "outcomes",
+      "title": "Size opened workout loot by explicit rarity",
+      "status": "branch",
+      "size": "M",
+      "summary": "Known common-only opened bundles use the approved small toast; non-common, clue and unknown bundles retain the casket.",
+      "depends": [
+        "nt-phone-toast-casket",
+        "it-drop-table"
+      ],
+      "evidence": [
+        "docs/qa/2026-10-18-common-drop-routing.md"
+      ],
+      "updated": "2026-10-19",
+      "branch": "codex/common-drop-routing-20261018"
     }
   ],
   "branches": [
