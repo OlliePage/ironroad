@@ -49,6 +49,17 @@ struct PhoneCommonDropProof: View {
     }
 
     private var diagnostics: some View {
+        CommonDropProofDiagnostics(fixture: fixture)
+    }
+}
+
+/// Presented content observes the fixture itself rather than a captured
+/// diagnostic value from the covered home view.
+@MainActor
+private struct CommonDropProofDiagnostics: View {
+    @ObservedObject var fixture: CommonDropProofFixture
+
+    var body: some View {
         VStack(spacing: 4) {
             Text(verbatim: "opens=\(fixture.opens);completed=\(fixture.completed);sizes=\(fixture.sizes.joined(separator: ","));account=\(fixture.accountChanges);finishedAt=\(fixture.completedUptime)")
                 .font(.system(size: 11, design: .monospaced))

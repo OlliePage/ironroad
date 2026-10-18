@@ -35,9 +35,27 @@ grants, probabilities and content schema are unchanged.
   tests and 26 capture-contract tests passed, and art validation passed.
   All 2,260 frozen non-project inputs stayed unchanged; cleanup/evidence errors
   were zero. These are source checks, not native runtime qualification.
-- Signed generic
-  Phone and Watch catalogue builds, 41 selected native unit tests and 11
-  actual Phone interaction tests remain pending at this checkpoint.
+- Both signed Simulator catalogue builds passed on `1809f4c9`. The selected
+  native unit suite passed 41 declarations / 42 runs, including all nine new
+  presentation tests and the four original component renders. The first
+  actual UI run passed five of eleven methods. Five failures queried a row
+  identifier although both original Phone captures visibly contained all
+  five stacks; the receipt marker now belongs to its header rather than the
+  enclosing stack. The remaining retry failure did not retain its actual
+  diagnostic label. Diagnostics now observe the fixture directly and report
+  that label on failure; strict no-feedback and completion checks remain.
+  These corrections still require fresh native and visual acceptance.
+- That UI run also reported a negative frame dimension in the Log casket.
+  A transient one-point layout could subtract ten from its item slot width;
+  the art dimension now has a one-point minimum. Normal 280/342pt geometry
+  is unchanged. Fresh original renders and actual Log UI must confirm it.
+- Earlier native attempts: one DEBUG launch-token isolation error, corrected
+  with a nonisolated immutable constant; then boot-status progress exceeded
+  the fixed capture budget before tests. The narrowly revised readiness
+  helper discards stdout/stderr through the common runner, requires a real
+  zero exit and fresh Booted inventory, and preserves the 90-second and
+  resource guards. Its 24 boundary tests passed; actual readiness then
+  succeeded in 28.433 seconds. Discarded tool text is unavailable.
 - Native contract: four original intrinsic 280/342pt component PNGs plus
   their original provenance, and 15 original full Phone screenshots.
   Components prove rendering only; actual UI tests separately prove touches,
@@ -53,9 +71,10 @@ grants, probabilities and content schema are unchanged.
 
 The owning run is `c8e682a5-529d-445f-8eeb-40257ecefc56`. Its continuation
 receipt lives in `pr-remaining-20261015/overnight/common-drop-continuation-20261018.json`
-under the verified external Scratch root; useful evidence is bounded to 40 MiB
-and retained for at least 90 days. The total was reassessed before native
-allocation: 28 MiB native plus 12 MiB for bounded host/source evidence.
+under the verified external Scratch root; useful evidence is bounded to 64 MiB
+and retained for at least 90 days. The owning allowance was reassessed before
+each native allocation as useful failure diagnostics accumulated; the hard
+per-native cap remains 28 MiB. Build/test binaries and profiles are disposable.
 Every actual run uses the common lifecycle, current aggregate admission,
 private paths/process groups and, for native execution, a newly owned Phone.
 The first complete host run ended CLEANED with zero cleanup/evidence errors.

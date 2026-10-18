@@ -342,7 +342,8 @@ struct PhoneSealedRewardView: View {
             let name = ItemCatalog.item(stack.itemID)?.name ?? stack.itemID.rawValue
             VStack(spacing: 3) {
                 PhoneBagItemArt(stack: ItemStack(itemID: stack.itemID, quantity: 1))
-                    .frame(width: min(70, layout.itemWidth - 10), height: min(70, layout.itemWidth - 10))
+                    .frame(width: max(1, min(70, layout.itemWidth - 10)),
+                           height: max(1, min(70, layout.itemWidth - 10)))
                     .overlay(alignment: .topTrailing) {
                         let pop = ChestOpeningTimeline.badgeScale(item: index, itemsAgeMS: age)
                         if newItemIDs.contains(stack.itemID.rawValue), pop > 0 {
@@ -416,6 +417,7 @@ struct PhoneCommonDropReceipt: View {
             Text(SealedRewardRevealCopy.itemsFound)
                 .font(IronroadStyle.gameFont(size: 22))
                 .foregroundStyle(IronroadStyle.header)
+                .accessibilityIdentifier("phone.outcome.common-drop.receipt")
             ForEach(Array(opened.items.enumerated()), id: \.offset) { _, stack in
                 PhoneDropItemRow(stack: stack)
                     .overlay(alignment: .topTrailing) {
@@ -449,7 +451,6 @@ struct PhoneCommonDropReceipt: View {
         }
         .padding(18)
         .frame(maxWidth: .infinity)
-        .accessibilityIdentifier("phone.outcome.common-drop.receipt")
     }
 }
 

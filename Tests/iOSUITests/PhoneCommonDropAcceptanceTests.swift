@@ -119,9 +119,9 @@ final class PhoneCommonDropAcceptanceTests: XCTestCase {
         XCTAssertTrue(commonReceipt.waitForExistence(timeout: 8))
         XCTAssertFalse(toast.exists)
         XCTAssertTrue(feedbackContains("opens=2"))
+        capture("common-drop-retry-duplicate")
         assertNoFeedback(completed: 2)
         assertCompleteCommonReceipt()
-        capture("common-drop-retry-duplicate")
         exitWithTakeAll()
     }
 
@@ -240,7 +240,8 @@ final class PhoneCommonDropAcceptanceTests: XCTestCase {
 
     private func assertNoFeedback(completed: Int, file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertTrue(feedbackContains("completed=\(completed);sizes=;account="),
-                      "The terminal reply must produce no Small, Medium or Large feedback.", file: file, line: line)
+                      "The terminal reply must produce no Small, Medium or Large feedback. Actual: \(feedback.label)",
+                      file: file, line: line)
     }
 
     private func responseCompletedUptime(file: StaticString = #filePath, line: UInt = #line) -> TimeInterval {

@@ -66,6 +66,9 @@ corrected RED2 stopped on resources before tests. First complete host run passed
 the eight new policy tests but failed one workout-title line-limit scan; fixed.
 Source/generator/art and 26 bounded capture-contract tests passed. The corrected
 full host run passed all4,188tests/495suites on9963aeb9 with unchanged inputs and
-CLEANED0. Native tests and actual UI remain UNRUN. No qualified functional RED
-is claimed; late changes only tighten native test/DEBUG fixture evidence and
-source comments, with all host-target executable inputs unchanged.
+CLEANED0. Native unit41declarations/42runs and both signed catalogue builds
+passed on1809f4c9; actualUI passed5/11. Two original Common receipts show all
+five stacks; five failures share the same row selector. Receipt identifiers, direct fixture diagnostic
+observation and the transient casket art-size guard are corrected for a fresh
+native attempt. No qualified functional RED is claimed. All957 host-target
+executable inputs remain unchanged; native and final visual acceptance stay open.
