@@ -11410,7 +11410,7 @@
       "id": "nt-common-drop-routing",
       "area": "outcomes",
       "title": "Size opened workout loot by explicit rarity",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Known common-only opened bundles use the approved small toast; non-common, clue and unknown bundles retain the casket.",
       "depends": [
@@ -11418,10 +11418,10 @@
         "it-drop-table"
       ],
       "evidence": [
-        "docs/qa/2026-10-18-common-drop-routing.md"
+        "docs/qa/2026-10-18-common-drop-routing.md",
+        "teardown 2026-10-19: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2026-10-19",
-      "branch": "codex/common-drop-routing-20261018"
+      "updated": "2026-10-19"
     }
   ],
   "branches": [
