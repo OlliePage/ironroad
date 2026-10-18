@@ -80,9 +80,12 @@ final class IronroadApprovedLiftArtworkAcceptanceTests: XCTestCase {
             let app = launch(entry, surface: "skill")
             let skill = try XCTUnwrap(entry.skill)
             XCTAssertTrue(element("phone.skill.\(skill).detail", in: app).waitForExistence(timeout: 10))
-            let row = element("phone.skill.\(skill).lift.\(entry.key)", in: app)
-            XCTAssertTrue(row.waitForExistence(timeout: 10), "Injected request must reach the real lifting section")
+            // The real section follows the skill hero and history. Its parent
+            // identifier can also propagate to child buttons, as on the Log list.
+            let rows = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", entry.name + ","))
+            let row = rows.firstMatch
             reveal(row, in: app)
+            XCTAssertEqual(rows.count, 1, "Only the selected skill's actual lift row must match")
             XCTAssertTrue(row.label.localizedCaseInsensitiveContains(entry.name))
             try capture(entry, surface: "skill-row", in: app)
             tapVisible(row, in: app)
@@ -113,6 +116,13 @@ final class IronroadApprovedLiftArtworkAcceptanceTests: XCTestCase {
             if target.exists && target.frame.midY < viewport.minY { scroll.swipeDown() }
             else { scroll.swipeUp() }
         }
+        // Preserve a bounded hierarchy in the existing UI command log when a
+        // lookup fails, so a further attempt never repeats an opaque failure.
+        var hierarchy = Data(app.debugDescription.utf8.prefix(16_384))
+        while !hierarchy.isEmpty && String(data: hierarchy, encoding: .utf8) == nil {
+            hierarchy.removeLast()
+        }
+        print("Selected-art row lookup hierarchy: " + (String(data: hierarchy, encoding: .utf8) ?? ""))
         XCTFail("Expected artwork row did not enter the normal visible viewport")
     }
     private func tapVisible(_ target: XCUIElement, in app: XCUIApplication) {
