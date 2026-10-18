@@ -35,10 +35,15 @@ final class WatchCelebrationHostAcceptanceTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Level Up!"].firstMatch.waitForExistence(timeout: 10))
         capture("watch-outcome-native-top")
         let action = app.buttons["watch.outcome.action"]
-        reveal(action, in: app)
+        XCTAssertFalse(action.isHittable, "The full receipt action starts below the native viewport")
+        let swipes = reveal(action, in: app)
+        XCTAssertGreaterThan(swipes, 0, "Qualify actual native scrolling, not content that already fits")
         assertVisible(action, in: app)
         XCTAssertEqual(action.label, "View levels")
         capture("watch-outcome-native-action")
+        action.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["watch.skills.screen"].waitForExistence(timeout: 10))
+        capture("watch-outcome-native-destination")
     }
 
     /// The external scoped driver sends the real simulated push only after this
@@ -81,11 +86,13 @@ final class WatchCelebrationHostAcceptanceTests: XCTestCase {
         return app
     }
 
-    private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
-        for _ in 0..<12 {
-            if element.exists, element.isHittable, app.frame.insetBy(dx: 4, dy: 24).contains(element.frame) { return }
+    @discardableResult
+    private func reveal(_ element: XCUIElement, in app: XCUIApplication) -> Int {
+        for swipes in 0..<12 {
+            if element.exists, element.isHittable, app.frame.insetBy(dx: 4, dy: 24).contains(element.frame) { return swipes }
             app.swipeUp()
         }
+        return 12
     }
 
     private func assertVisible(_ element: XCUIElement, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
