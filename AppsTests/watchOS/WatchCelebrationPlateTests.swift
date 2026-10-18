@@ -25,6 +25,7 @@ struct WatchCelebrationPlateTests {
                 let destination = try #require(CGImageDestinationCreateWithURL(file as CFURL, "public.png" as CFString, 1, nil))
                 CGImageDestinationAddImage(destination, image, nil)
                 #expect(CGImageDestinationFinalize(destination))
+                Attachment.record(try Data(contentsOf: file), named: file.lastPathComponent)
             }
         }
     }

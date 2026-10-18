@@ -10183,8 +10183,8 @@
       "evidence": [
         "docs/qa/2026-10-15-celebration-presenters.md"
       ],
-      "updated": "2026-10-16",
-      "session": "codex/celebration-presenters-20261015 — Capacity recovered; complete final Phone and actual Watch host viewport scroll qualification under one admitted lane"
+      "updated": "2026-10-18",
+      "session": "codex/celebration-presenters-20261015 — Complete remaining Watch canonical outcome and native notification host qualification at 162/198pt; Phone presenters417/419 and approved artwork418 are merged"
     },
     {
       "id": "pl-testflight-workout-push",
@@ -11358,7 +11358,7 @@
       "id": "ch-approved-lift-art-12",
       "area": "character",
       "title": "Adopt twelve approved exercise pictures",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Twelve explicit approvals; preserve unselected Calf Press and High Pull and all technical holds",
       "depends": [
@@ -11368,10 +11368,10 @@
         "ch-exercise-art-coverage-tooling"
       ],
       "evidence": [
-        "docs/qa/2026-10-16-approved-held-lift-art.md"
+        "docs/qa/2026-10-16-approved-held-lift-art.md",
+        "teardown 2026-10-18: kept resources — Root retirement audit holds only the source worktree because scripts/tests/__pycache__/test_regenerate_project.cpython-314.pyc (6175 bytes, SHA256 80619671b55a91d60aab6e20ca42cf001d58cde7074ce8538359edc8a638229d) lacks original writer identity; review 2026-10-19T12:00Z. Runtime bulk is removed; bounded accepted evidence remains in external Scratch for 90 days. Exact PR418 merged149c7caa."
       ],
-      "updated": "2026-10-18",
-      "branch": "codex/approved-lift-art-12-20261016"
+      "updated": "2026-10-18"
     },
     {
       "id": "nt-workout-xp-toast",
