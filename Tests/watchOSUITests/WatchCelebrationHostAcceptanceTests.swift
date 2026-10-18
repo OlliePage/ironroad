@@ -35,6 +35,12 @@ final class WatchCelebrationHostAcceptanceTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Level Up!"].firstMatch.waitForExistence(timeout: 10))
         capture("watch-outcome-native-top")
         let action = app.buttons["watch.outcome.action"]
+        XCTAssertTrue(action.waitForExistence(timeout: 10))
+        XCTAssertEqual(app.buttons.matching(identifier: "watch.outcome.action").count, 1)
+        XCTAssertFalse(action.frame.isEmpty)
+        XCTAssertGreaterThanOrEqual(action.frame.minY, app.frame.insetBy(dx: 4, dy: 24).maxY,
+            "The existing enabled action starts below the usable native viewport")
+        XCTAssertFalse(app.descendants(matching: .any)["watch.skills.screen"].exists)
         XCTAssertFalse(action.isHittable, "The full receipt action starts below the native viewport")
         let swipes = reveal(action, in: app)
         XCTAssertGreaterThan(swipes, 0, "Qualify actual native scrolling, not content that already fits")
@@ -43,6 +49,9 @@ final class WatchCelebrationHostAcceptanceTests: XCTestCase {
         capture("watch-outcome-native-action")
         action.tap()
         XCTAssertTrue(app.descendants(matching: .any)["watch.skills.screen"].waitForExistence(timeout: 10))
+        let dismissed = expectation(for: NSPredicate(format: "exists == false"),
+            evaluatedWith: app.descendants(matching: .any)["watch.outcome.detail"])
+        XCTAssertEqual(XCTWaiter.wait(for: [dismissed], timeout: 10), .completed)
         capture("watch-outcome-native-destination")
     }
 
