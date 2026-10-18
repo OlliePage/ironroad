@@ -39,10 +39,10 @@ struct PhoneSealedRewardReviewScreen: View {
 /// The workout's drop on its own screen: a sealed chest that, when tapped,
 /// presses down, lifts its lid in a flood of gold light and raises each item
 /// out of the opening to rest in a row above it (celebration concept
-/// `03-medium-casket`). The lid moves at once and holds open, light pulsing,
-/// until the server answers; the items start only after the answer, so
-/// nothing is named early. The medium haptic is fired by the screen when the
-/// answer arrives. Opening goes through the same idempotent open as the log
+/// `03-medium-casket`). Ordinary loot stays closed until actual contents
+/// select its presentation. An explicitly identified clue casket may start
+/// its lid immediately; no items are named before the answer. The screen selects
+/// feedback only after a valid fresh reply. Opening uses the same idempotent route as the log
 /// row. `ChestOpeningTimeline` holds the clock; this view only draws it.
 struct PhoneSealedRewardView: View {
     let reveal: SealedRewardReveal

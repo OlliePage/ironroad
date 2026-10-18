@@ -25,7 +25,8 @@ grants, probabilities and content schema are unchanged.
   notice identity/lifetime. All eight passed in the first complete run.
 - First full host run: 4,188 tests / 495 suites, one title-source-scan issue.
   The Adventure Log sheet's game-font workout title now has two lines. This
-  is a correction awaiting a new full result, not a passing suite claim.
+  was corrected; the second complete run passed all 4,188 tests / 495 suites
+  on committed source `9963aeb9`, with unchanged inputs and CLEANED0.
 - Earlier RED attempts: one combined expected missing-API/test-macro failure
   (macro issue corrected), then a resource hold before tests. Neither is
   represented as a qualified functional RED.
@@ -34,7 +35,7 @@ grants, probabilities and content schema are unchanged.
   tests and 26 capture-contract tests passed, and art validation passed.
   All 2,260 frozen non-project inputs stayed unchanged; cleanup/evidence errors
   were zero. These are source checks, not native runtime qualification.
-- A fresh full host result, signed generic
+- Signed generic
   Phone and Watch catalogue builds, 41 selected native unit tests and 11
   actual Phone interaction tests remain pending at this checkpoint.
 - Native contract: four original intrinsic 280/342pt component PNGs plus
@@ -52,8 +53,9 @@ grants, probabilities and content schema are unchanged.
 
 The owning run is `c8e682a5-529d-445f-8eeb-40257ecefc56`. Its continuation
 receipt lives in `pr-remaining-20261015/overnight/common-drop-continuation-20261018.json`
-under the verified external Scratch root; useful evidence is bounded to 32 MiB
-and retained for at least 90 days. Native evidence has a 28 MiB sub-budget.
+under the verified external Scratch root; useful evidence is bounded to 40 MiB
+and retained for at least 90 days. The total was reassessed before native
+allocation: 28 MiB native plus 12 MiB for bounded host/source evidence.
 Every actual run uses the common lifecycle, current aggregate admission,
 private paths/process groups and, for native execution, a newly owned Phone.
 The first complete host run ended CLEANED with zero cleanup/evidence errors.

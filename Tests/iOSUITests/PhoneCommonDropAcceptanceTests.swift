@@ -28,11 +28,14 @@ final class PhoneCommonDropAcceptanceTests: XCTestCase {
         XCTAssertFalse(item("lamp_lesser").exists, "No item identity before the reply.")
         capture("common-drop-opening")
         XCTAssertTrue(toast.waitForExistence(timeout: 8))
-        capture("common-drop-toast")
-        XCTAssertTrue(commonReceipt.exists)
-        XCTAssertFalse(casket.exists)
-        XCTAssertTrue(feedbackContains("sizes=small"))
         let completedAt = responseCompletedUptime()
+        capture("common-drop-toast")
+        // Observe presence at the minimum deadline, before querying absence.
+        // This is the test runner's clock; sleeping it cannot pause the app.
+        let minimumVisibleDeadline = completedAt + 1.5
+        let remaining = minimumVisibleDeadline - ProcessInfo.processInfo.systemUptime
+        if remaining > 0 { Thread.sleep(forTimeInterval: remaining) }
+        XCTAssertTrue(toast.exists, "The reward toast must remain visible, not flash and vanish early.")
         XCTAssertTrue(toast.waitForNonExistence(timeout: 5))
         let visibleUntil = ProcessInfo.processInfo.systemUptime - completedAt
         // The app records reply completion on the same simulator clock.
@@ -40,6 +43,9 @@ final class PhoneCommonDropAcceptanceTests: XCTestCase {
         // a toast retained well beyond the production two-second deadline.
         XCTAssertGreaterThanOrEqual(visibleUntil, 1.75)
         XCTAssertLessThan(visibleUntil, 4.0)
+        XCTAssertTrue(commonReceipt.exists)
+        XCTAssertFalse(casket.exists)
+        XCTAssertTrue(feedbackContains("sizes=small"))
         assertCompleteCommonReceipt()
         capture("common-drop-expired-receipt")
         exitWithTakeAll()

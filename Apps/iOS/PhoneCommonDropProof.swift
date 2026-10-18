@@ -50,7 +50,7 @@ struct PhoneCommonDropProof: View {
 
     private var diagnostics: some View {
         VStack(spacing: 4) {
-            Text("opens=\(fixture.opens);completed=\(fixture.completed);sizes=\(fixture.sizes.joined(separator: ","));account=\(fixture.accountChanges);finishedAt=\(fixture.completedUptime)")
+            Text(verbatim: "opens=\(fixture.opens);completed=\(fixture.completed);sizes=\(fixture.sizes.joined(separator: ","));account=\(fixture.accountChanges);finishedAt=\(fixture.completedUptime)")
                 .font(.system(size: 11, design: .monospaced))
                 .accessibilityIdentifier("phone.common-drop.proof.feedback")
             if fixture.mode == .account {

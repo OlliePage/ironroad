@@ -26,7 +26,7 @@ actual visual evidence. Owner already authorised continuous execution.
   Only a nonempty valid bundle of the five explicit Common IDs is Small.
 - [x] Add `SmallCelebrationNotice.commonDrop(reveal:configurationVersion:)`;
   it accepts only a fresh validated `.opened` Common bundle, with stable ID.
-- [ ] Prove focused GREEN, including all five individual IDs, mixed pairs,
+- [x] Prove focused GREEN, including all five individual IDs, mixed pairs,
   unknown IDs, empty/invalid quantities, clue override, duplicate and lifetime.
 
 ## 2. Actual Phone flow
@@ -64,5 +64,8 @@ actual visual evidence. Owner already authorised continuous execution.
 Current evidence: initial RED combined missing APIs with corrected test-macro errors;
 corrected RED2 stopped on resources before tests. First complete host run passed
 the eight new policy tests but failed one workout-title line-limit scan; fixed.
-Source/generator/art and 26 bounded capture-contract tests passed. Native tests
-and actual UI remain UNRUN. No qualified functional RED or full GREEN is claimed.
+Source/generator/art and 26 bounded capture-contract tests passed. The corrected
+full host run passed all4,188tests/495suites on9963aeb9 with unchanged inputs and
+CLEANED0. Native tests and actual UI remain UNRUN. No qualified functional RED
+is claimed; late changes only tighten native test/DEBUG fixture evidence and
+source comments, with all host-target executable inputs unchanged.
