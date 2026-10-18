@@ -1,6 +1,6 @@
 # Approved celebration presenters — qualification checkpoint
 
-**State: Watch runtime and visual gates passed; final exact-head review follows.**
+**State: Watch runtime and visual gates passed.**
 This is not a deployment or physical-device receipt.
 
 Ollie approved the small-toast 01 direction with current assets and real earned
@@ -78,7 +78,8 @@ return work retain their authoritative-input and technical holds.
 - Lesser/Standard lamp XP comes only from the matching authoritative ritual
   result after its reveal. Empty-ID predictions, duplicates, zero XP and larger
   grades do not produce the small XP toast. Existing spend/haptic ownership stays
-  in the lamp book. Wider workout-XP/common-drop toast routing remains open.
+  in the lamp book. Workout XP later merged separately in #419; common-drop
+  routing remains held for authoritative rarity and mixed-bundle rules.
 - The casket retains the approved rig, actual response item stacks, timing,
   replay/retry and TAKE ALL boundaries. A native bronze/stone surround and
   adaptive row geometry replace the plain presentation. Three item-name lines
@@ -104,8 +105,8 @@ return work retain their authoritative-input and technical holds.
 | Full host suite | 4,173 tests across nine targets passed, exit 0, after the scan corrections. Exact RED and GREEN logs/receipts are preserved externally. |
 
 The initial raw-key/OCR/name/capture failures above were subsequently qualified
-in the independent Phone delivery. The current Watch gates and still-pending
-notification requirements are recorded in the18October checkpoint above;
+in the independent Phone delivery. The completed Watch gates and notification qualification are recorded in
+the 18 October checkpoint above;
 initial captures are not relabelled as final acceptance.
 
 ## Initial draft-review images (historical)
