@@ -33,6 +33,8 @@ struct PhoneAdventureLogScreen: View {
     private let activityAnswerRequest: (@Sendable (URL, String, String, String, ActivityAnswer) async throws -> ActivityAnswerReceiptPayload)?
     @Environment(\.scenePhase) private var scenePhase
     @State private var isMounted = false
+    @State private var isDropScreenVisible = false
+    @State private var dropPresentationGeneration = 0
     @State private var managedRefreshTask: Task<Void, Never>?
     @State private var logTab: PhoneLogTab = .workouts
     @State private var selectedLift: LiftRecordPayload?
@@ -169,16 +171,21 @@ struct PhoneAdventureLogScreen: View {
         .sheet(item: $viewModel.openedDrop) { opened in
             PhoneWorkoutDropResultSheet(
                 opened: opened,
-                workoutTitle: viewModel.workouts.first { $0.id == opened.workoutID }?.title ?? "Workout"
+                workoutTitle: viewModel.workouts.first { $0.id == opened.workoutID }?.title ?? "Workout",
+                freshOpenID: viewModel.openedDropCelebrationID,
+                configurationVersion: settings.configurationVersion
             )
         }
         .onAppear {
+            isDropScreenVisible = true
             guard managesLifecycle else { return }
             isMounted = true
             viewModel.resumeRefresh()
             _ = beginRefresh()
         }
         .onDisappear {
+            isDropScreenVisible = false
+            dropPresentationGeneration &+= 1
             guard managesLifecycle else { return }
             isMounted = false
             stopManagedRefresh()
@@ -192,6 +199,7 @@ struct PhoneAdventureLogScreen: View {
             }
         }
         .onChange(of: scenePhase) { _, phase in
+            if phase != .active { dropPresentationGeneration &+= 1 }
             guard managesLifecycle, isMounted else { return }
             if phase == .active {
                 viewModel.resumeRefresh()
@@ -351,8 +359,12 @@ struct PhoneAdventureLogScreen: View {
                             workoutID: workout.id,
                             isOpening: viewModel.openingDropIDs.contains(workout.id)
                         ) {
+                            let generation = dropPresentationGeneration
                             Task {
-                                if await viewModel.openDrop(workoutID: workout.id) { await dropDidOpen() }
+                                if await viewModel.openDrop(workoutID: workout.id, mayCelebrate: {
+                                    isDropScreenVisible && scenePhase == .active
+                                        && generation == dropPresentationGeneration
+                                }) { await dropDidOpen() }
                             }
                         }
                     }
@@ -2194,15 +2206,20 @@ struct PhoneDropCasketIcon: View {
     }
 }
 
-/// What a tapped drop held. A plain sheet on purpose: the richer casket
-/// reveal belongs to a later reward-reveal node.
+/// The same confirmed rarity policy as the canonical result, reached through
+/// the Adventure Log or bag. Neither this receipt nor its notice grants loot.
 struct PhoneWorkoutDropResultSheet: View {
     let opened: OpenedWorkoutDrop
     let workoutTitle: String
     /// The bag's clue casket opens the same bundle under its own heading.
     var eyebrow = "SESSION DROP"
+    var casket: SealedRewardReveal.Casket = .loot
+    var freshOpenID: String?
+    var configurationVersion = 0
     @Environment(\.dismiss) private var dismiss
     @Environment(\.celebrationFeedback) private var feedback
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var attemptedFeedback = false
 
     var body: some View {
         NavigationStack {
@@ -2211,7 +2228,13 @@ struct PhoneWorkoutDropResultSheet: View {
 
                 ScrollView {
                     VStack(spacing: 10) {
-                        header
+                        Text(workoutTitle)
+                            .font(IronroadStyle.gameFont(size: 22))
+                            .lineLimit(2)
+                            .foregroundStyle(IronroadStyle.header)
+                        Text(eyebrow)
+                            .font(IronroadStyle.gameFont(size: 15))
+                            .foregroundStyle(IronroadStyle.muted)
 
                         if opened.items.isEmpty {
                             PhoneLogMessagePanel(
@@ -2221,19 +2244,17 @@ struct PhoneWorkoutDropResultSheet: View {
                                 seed: 3_395
                             )
                         } else {
-                            ForEach(opened.items, id: \.itemID) { stack in
-                                PhoneDropItemRow(stack: stack)
-                            }
+                            PhoneSealedRewardView(reveal: .init(opened: opened, casket: casket),
+                                canOpen: false, open: {}, freshOpenID: freshOpenID,
+                                configurationVersion: configurationVersion)
                         }
 
-                        Text(opened.alreadyOpened
-                             ? "Already opened. These items are in your inventory."
-                             : "Added to your inventory.")
-                            .font(IronroadStyle.font(.body, size: 18))
-                            .foregroundStyle(IronroadStyle.muted)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.horizontal, 3)
-                            .padding(.top, 2)
+                        if opened.items.isEmpty {
+                            Text(SealedRewardRevealCopy.result(for: opened))
+                                .font(IronroadStyle.gameFont(size: 18))
+                                .foregroundStyle(IronroadStyle.muted)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
                     }
                     .frame(maxWidth: 700)
                     .padding(.horizontal, 12)
@@ -2243,6 +2264,7 @@ struct PhoneWorkoutDropResultSheet: View {
                 .scrollIndicators(.hidden)
             }
             .navigationTitle("Session drop")
+            .modifier(PhoneRewardToastRail())
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(IronroadStyle.background, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
@@ -2257,44 +2279,16 @@ struct PhoneWorkoutDropResultSheet: View {
         .preferredColorScheme(.dark)
         .accessibilityIdentifier("phone.workout.drop.result")
         .onAppear {
-            // The sheet is shown once per answer; an already-opened or empty
-            // drop is not a new reward.
-            if !opened.alreadyOpened, !opened.items.isEmpty { feedback.celebrate(.medium) }
-        }
-    }
-
-    private var header: some View {
-        HStack(spacing: 13) {
-            PhoneDropCasketIcon(isOpen: true, animatesReveal: false)
-                .frame(width: 54, height: 54)
-
-            VStack(alignment: .leading, spacing: 3) {
-                Text(eyebrow)
-                    .font(IronroadStyle.font(.label, size: 12))
-                    .tracking(0.65)
-                    .foregroundStyle(IronroadStyle.header)
-                Text(workoutTitle)
-                    .font(IronroadStyle.gameFont(size: 22))
-                    .lineLimit(2)
-                    .foregroundStyle(IronroadStyle.figure)
-                    .shadow(color: .black, radius: 0, x: 1, y: 1)
-                    .multilineTextAlignment(.leading)
-                Text(opened.alreadyOpened ? "ALREADY OPENED" : "OPENED")
-                    .font(IronroadStyle.font(.body, size: 14))
-                    .foregroundStyle(IronroadStyle.muted)
+            guard !attemptedFeedback else { return }
+            attemptedFeedback = true
+            if freshOpenID == opened.workoutID, scenePhase == .active,
+               let event = OpenedDropCelebration.event(for: .init(opened: opened, casket: casket)) {
+                feedback.celebrate(event.size)
             }
-
-            Spacer(minLength: 6)
         }
-        .padding(13)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .phoneLogSurface(
-            colour: IronroadStyle.phoneRail,
-            border: IronroadStyle.phoneBronze,
-            seed: 3_394,
-            shadow: true
-        )
     }
+
+
 }
 
 struct PhoneDropItemRow: View {

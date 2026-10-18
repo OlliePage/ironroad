@@ -14,6 +14,7 @@ final class PhoneAdventureLogViewModel: ObservableObject {
     @Published private(set) var drops: WorkoutLogDrops = .none
     @Published private(set) var openingDropIDs: Set<String> = []
     @Published var openedDrop: OpenedWorkoutDrop?
+    @Published private(set) var openedDropCelebrationID: String?
     @Published var dropErrorMessage: String?
 
     private let settings: ConnectionSettings
@@ -147,7 +148,7 @@ final class PhoneAdventureLogViewModel: ObservableObject {
     /// listing already in flight is retired, because it was read before this
     /// open and would put the casket back on the row.
     @discardableResult
-    func openDrop(workoutID: String) async -> Bool {
+    func openDrop(workoutID: String, mayCelebrate: @MainActor () -> Bool = { false }) async -> Bool {
         guard !openingDropIDs.contains(workoutID), drops.unopened(for: workoutID) != nil else { return false }
         let writeKey = settings.appWriteKey
         guard let configuration = settings.configuration,
@@ -166,6 +167,7 @@ final class PhoneAdventureLogViewModel: ObservableObject {
             let opened = try WorkoutLogDrops.opened(response, requestedWorkoutID: workoutID)
             cancelRefresh()
             drops.markOpened(workoutID)
+            openedDropCelebrationID = mayCelebrate() && !opened.alreadyOpened ? opened.workoutID : nil
             openedDrop = opened
             return true
         } catch {
@@ -202,6 +204,10 @@ final class PhoneAdventureLogViewModel: ObservableObject {
         let changedScope = identity.scope != activeIdentity?.scope
         activeIdentity = identity
         cancelRefresh()
+        // A configuration rotation ends the old request's presentation
+        // ownership even when its read scope remains the same account.
+        openedDropCelebrationID = nil
+        openingDropIDs = []
         guard changedScope else { return }
         workouts = []
         removingIDs = []
@@ -209,6 +215,7 @@ final class PhoneAdventureLogViewModel: ObservableObject {
         drops = .none
         openingDropIDs = []
         openedDrop = nil
+        openedDropCelebrationID = nil
         dropErrorMessage = nil
         lastSuccessfulUpdate = nil
         errorMessage = nil

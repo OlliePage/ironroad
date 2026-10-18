@@ -43,6 +43,9 @@ struct PhoneInventoryScreen: View {
     @State private var pendingDrop: OwnedEquipmentItemPayload?
     @State private var readingClueID: String?
     @State private var wearNotice: String?
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var isInventoryVisible = false
+    @State private var cluePresentationGeneration = 0
 
     private var balance: Int64 { skills.kinetics?.balance ?? 0 }
     private var items: [OwnedEquipmentItemPayload] { viewModel.inventoryReady ? viewModel.state.items.filter { !$0.isEquipped } : [] }
@@ -185,7 +188,9 @@ struct PhoneInventoryScreen: View {
             }
             // Kept off the outer view, which already carries two sheets.
             .sheet(item: $clueScrolls.openedCasket) { opened in
-                PhoneWorkoutDropResultSheet(opened: opened, workoutTitle: "Clue scroll", eyebrow: "CLUE CASKET")
+                PhoneWorkoutDropResultSheet(opened: opened, workoutTitle: "Clue scroll", eyebrow: "CLUE CASKET",
+                    casket: .clue, freshOpenID: clueScrolls.openedCasketCelebrationID,
+                    configurationVersion: settings.configurationVersion)
             }
             .alert("Casket not opened", isPresented: Binding(
                 get: { clueScrolls.casketErrorMessage != nil },
@@ -290,8 +295,14 @@ struct PhoneInventoryScreen: View {
         .onChange(of: viewModel.isUpdating) { _, updating in if !updating { reconcile() } }
         .onChange(of: fingerIsDown) { _, down in if !down { cancelDrag() } }
         .onChange(of: isActive) { _, active in
-            if !active { cancelDrag(); menuIndex = nil; pendingDrop = nil; readingClueID = nil; mixingFrom = nil }
+            if !active {
+                cluePresentationGeneration &+= 1
+                cancelDrag(); menuIndex = nil; pendingDrop = nil; readingClueID = nil; mixingFrom = nil
+            }
         }
+        .onAppear { isInventoryVisible = true }
+        .onDisappear { isInventoryVisible = false; cluePresentationGeneration &+= 1 }
+        .onChange(of: scenePhase) { _, phase in if phase != .active { cluePresentationGeneration &+= 1 } }
         .onChange(of: mixingAvailable) { _, available in if !available { mixingFrom = nil } }
         .onChange(of: settings.configurationVersion) { _, _ in
             mixingFrom = nil; mixNotice = nil; mixIsUpdating = false; mixGeneration = UUID()
@@ -434,7 +445,14 @@ struct PhoneInventoryScreen: View {
     private func use(_ clue: ClueScrollBag.Entry) {
         switch clue.kind {
         case .scroll: readingClueID = clue.id
-        case .casket: Task { if await clueScrolls.openCasket(clue.id) { await onBagChanged() } }
+        case .casket:
+            let generation = cluePresentationGeneration
+            Task {
+                if await clueScrolls.openCasket(clue.id, mayCelebrate: {
+                    isInventoryVisible && isActive && scenePhase == .active
+                        && generation == cluePresentationGeneration
+                }) { await onBagChanged() }
+            }
         }
     }
 

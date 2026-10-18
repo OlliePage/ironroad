@@ -43,6 +43,18 @@ public struct SmallCelebrationNotice: Sendable, Equatable, Identifiable {
         return .init(id: "lamp:\(outcome.requestID)", configurationVersion: configurationVersion,
                      text: "\(outcome.skill.displayName) +\(xp) XP", icon: .skill(outcome.skill))
     }
+
+    public static func commonDrop(reveal: SealedRewardReveal, configurationVersion: Int) -> Self? {
+        guard OpenedDropCelebration.event(for: reveal)?.kind == .commonDrop,
+              case .opened(let drop) = reveal.state else { return nil }
+        if drop.items.count == 1, let stack = drop.items.first, stack.quantity == 1,
+           let item = ItemCatalog.item(stack.itemID) {
+            return .init(id: "common-drop:\(drop.workoutID)", configurationVersion: configurationVersion,
+                         text: "Found: \(item.name)", icon: .asset(item.assetName))
+        }
+        return .init(id: "common-drop:\(drop.workoutID)", configurationVersion: configurationVersion,
+                     text: SealedRewardRevealCopy.commonAdded, icon: .asset("NavLog"))
+    }
 }
 
 /// Ephemeral per-screen state, never a durable reward or once-only receipt ledger.
