@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-10-18",
+    "asOf": "2026-10-19",
     "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -11410,16 +11410,18 @@
       "id": "nt-common-drop-routing",
       "area": "outcomes",
       "title": "Size opened workout loot by explicit rarity",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Known common-only opened bundles use the approved small toast; non-common, clue and unknown bundles retain the casket.",
-      "session": "codex/common-drop-routing-20261018 — Implement confirmed common-drop routing after owner proceed; preserve sealed privacy, idempotency and exact receipts",
       "depends": [
         "nt-phone-toast-casket",
         "it-drop-table"
       ],
-      "evidence": [],
-      "updated": "2026-10-18"
+      "evidence": [
+        "docs/qa/2026-10-18-common-drop-routing.md"
+      ],
+      "updated": "2026-10-19",
+      "branch": "codex/common-drop-routing-20261018"
     }
   ],
   "branches": [

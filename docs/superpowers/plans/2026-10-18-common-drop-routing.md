@@ -41,7 +41,7 @@ actual visual evidence. Owner already authorised continuous execution.
   sheet, preserving request-owner checks, actual quantities and exit semantics.
 - [x] Defer ordinary casket animation until the successful classification;
   failures retain retry and never show a Common toast.
-- [ ] Verify actual expiry, background/duplicate/account-change suppression,
+- [x] Verify actual expiry, background/duplicate/account-change suppression,
   complete receipts, actual retry, TAKE ALL and mixed/unknown/clue caskets.
   Fresh Medium clocks start at classification; obsolete/inactive replies never
   replay either haptic or toast when the player returns to the screen.
@@ -49,10 +49,10 @@ actual visual evidence. Owner already authorised continuous execution.
 ## 3. Qualification and delivery
 
 - [x] Regenerate project twice byte-equally; run art/whitespace/source gates.
-- [ ] Pass complete host suite and signed generic Phone/Watch builds.
-- [ ] Pass native tests and original narrow/normal Phone captures; independently
+- [x] Pass complete host suite and signed generic Phone/Watch builds.
+- [x] Pass native tests and original narrow/normal Phone captures; independently
   review all originals and the final source. Add player release note.
-- [ ] Freeze inputs throughout each pipeline. Use existing common lifecycle,
+- [x] Freeze inputs throughout each pipeline. Use existing common lifecycle,
   fresh measured aggregate admission, private UUID/paths/stores/groups and
   bounded useful evidence. Every terminal path cleans owned disposable bulk.
 - [ ] Update QA and roadmap truthfully, push and create a scoped PR linked
@@ -66,9 +66,12 @@ corrected RED2 stopped on resources before tests. First complete host run passed
 the eight new policy tests but failed one workout-title line-limit scan; fixed.
 Source/generator/art and 26 bounded capture-contract tests passed. The corrected
 full host run passed all4,188tests/495suites on9963aeb9 with unchanged inputs and
-CLEANED0. Native unit41declarations/42runs and both signed catalogue builds
-passed on1809f4c9; actualUI passed5/11. Two original Common receipts show all
-five stacks; five failures share the same row selector. Receipt identifiers, direct fixture diagnostic
-observation and the transient casket art-size guard are corrected for a fresh
-native attempt. No qualified functional RED is claimed. All957 host-target
-executable inputs remain unchanged; native and final visual acceptance stay open.
+CLEANED0. Earlier native UI5/11 exposed receipt selectors, fixture observation
+and a transient art-size warning; these were corrected. Final clean6606787d
+passed both signed catalogue builds, unit41declarations/42runs and actualUI11/11,
+with zero runtime warnings. All19 original captures passed root and independent
+visual review with documented scroll-viewport/component-only limitations.
+All2265 frozen inputs and957 host-target inputs remained unchanged; every
+owned disposable native resource was cleaned with zero errors. No qualified
+functional RED is claimed; that unchecked historical step is not a pending
+request to rerun an obsolete failure. Delivery/retirement remain separately gated.

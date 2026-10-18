@@ -44,11 +44,12 @@ grants, probabilities and content schema are unchanged.
   enclosing stack. The remaining retry failure did not retain its actual
   diagnostic label. Diagnostics now observe the fixture directly and report
   that label on failure; strict no-feedback and completion checks remain.
-  These corrections still require fresh native and visual acceptance.
+  These corrections were qualified by the fresh run below.
 - That UI run also reported a negative frame dimension in the Log casket.
   A transient one-point layout could subtract ten from its item slot width;
   the art dimension now has a one-point minimum. Normal 280/342pt geometry
-  is unchanged. Fresh original renders and actual Log UI must confirm it.
+  is unchanged. Fresh original renders and actual Log UI passed without
+  runtime warnings.
 - Earlier native attempts: one DEBUG launch-token isolation error, corrected
   with a nonisolated immutable constant; then boot-status progress exceeded
   the fixed capture budget before tests. The narrowly revised readiness
@@ -60,6 +61,23 @@ grants, probabilities and content schema are unchanged.
   their original provenance, and 15 original full Phone screenshots.
   Components prove rendering only; actual UI tests separately prove touches,
   navigation, expiry, retry and stale-presentation suppression.
+- Final native run `3606e91c-7a01-4738-b678-e5da9edce219` passed on clean
+  `6606787d3ca4fe380cc25f1d0633936afc918a39`: both signed Simulator catalogue
+  builds, 41 unit declarations / 42 runs and all 11 actual UI methods.
+  Failures, skips, expected failures and runtime warnings were zero.
+  All 2,265 frozen inputs and all 957 host executable inputs remained
+  byte-identical, independently rehashed after execution. The host proof
+  above is reused through that explicit equivalence; no second host pass
+  on the native commit is claimed.
+- Root and independent reviewer directly inspected all 19 original PNGs;
+  hashes, geometry and source/device bindings matched. The actual bundled
+  RuneScape-UF font rendered at 17 pt. Both component widths retain the
+  complete five stacks, quantities, explicit NEW badges and TAKE ALL.
+  Full Phone captures prove Common toast/receipt and retained mixed,
+  unknown and explicit clue caskets. Narrow/normal proof is component-only;
+  full UI captures use one 1206×2622 geometry. Some casket exits sit partly
+  below the captured scroll viewport above the separate DEBUG rail; no
+  whole-screen-fit claim is made. Actual touches are separate UI evidence.
 - Source review corrected the toast's scroll placement, preserved clue
   animation timing and guarded delayed replies by screen/configuration
   ownership. Independent review found no further product-source blocker.
@@ -78,6 +96,14 @@ per-native cap remains 28 MiB. Build/test binaries and profiles are disposable.
 Every actual run uses the common lifecycle, current aggregate admission,
 private paths/process groups and, for native execution, a newly owned Phone.
 The first complete host run ended CLEANED with zero cleanup/evidence errors.
+The accepted final native run exported 11,275,312 bytes, below its 28 MiB cap,
+and ended CLEANED with zero cleanup/evidence errors: 29 owned process groups
+stopped, eight private paths and the owned Phone deleted. Borrowed shared
+SourcePackages remained protected. No active native reservation remains.
+Final source checks also passed all five generator tests, 26 capture-contract
+tests, 24 readiness-boundary tests, art validation and repeated byte-equal
+project generation. Useful evidence and both visual-review receipts live in
+the owning `nt-common-drop-routing` Scratch directory.
 
 DEBUG fixtures use fictional keys, in-process responses and feedback, private
 UUID defaults/cache paths and no Keychain writer or live account transport.
