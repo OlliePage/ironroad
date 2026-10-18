@@ -2,6 +2,12 @@
   "version": 1,
   "releases": [
     {
+      "date": "2026-10-18",
+      "notes": [
+        "Watch level-ups now appear on a parchment plate with a bronze frame."
+      ]
+    },
+    {
       "date": "2026-10-16",
       "notes": [
         "Twelve more exercises now have their own pictures.",

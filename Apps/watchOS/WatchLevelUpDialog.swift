@@ -6,8 +6,6 @@ import WatchKit
 /// dismissal. Only the illustration, light and text hierarchy have changed.
 struct WatchLevelUpDialog: View {
     let gain: WatchLevelUpGain
-    private var compact: Bool { WKInterfaceDevice.current().screenBounds.width < 185 }
-
     var body: some View {
         facts
             .padding(.horizontal, 4).padding(.vertical, 5)
@@ -18,20 +16,37 @@ struct WatchLevelUpDialog: View {
     }
 
     var facts: some View {
-        VStack(spacing: 4) {
-            WatchLevelUpIllustration(subject: gain.subject)
-            Text(gain.subject.displayName)
-                .font(IronroadStyle.gameFont(size: compact ? 17 : 19))
-                .foregroundStyle(WatchMasterStyle.cream)
-            Text("Level Up!")
-                .font(IronroadStyle.gameFont(size: compact ? 21 : 23))
-                .foregroundStyle(WatchMasterStyle.gold)
-            Text("You are now level \(gain.after).")
-                .font(IronroadStyle.gameFont(size: compact ? 13 : 15))
-                .foregroundStyle(WatchMasterStyle.muted)
+        WatchCelebrationPlate(subject: gain.subject, title: "Level Up!", message: "You are now level \(gain.after).")
+    }
+}
+
+/// The same medium parchment plate for a canonical outcome and a validated
+/// notification. Callers retain their original native actions and receipts.
+struct WatchCelebrationPlate: View {
+    let subject: LevelUpSubject
+    let title: String
+    let message: String
+
+    var body: some View {
+        VStack(spacing: 5) {
+            WatchLevelUpIllustration(subject: subject)
+            Text(subject.displayName.uppercased())
+                .font(IronroadStyle.gameFont(size: 19))
+                .lineLimit(2)
+                .foregroundStyle(Color(red: 0.22, green: 0.16, blue: 0.08))
+            Text(title)
+                .font(IronroadStyle.gameFont(size: 16))
+                .foregroundStyle(Color(red: 0.32, green: 0.22, blue: 0.08))
+            Text(message)
+                .font(IronroadStyle.gameFont(size: 17))
+                .foregroundStyle(Color(red: 0.12, green: 0.10, blue: 0.08))
                 .fixedSize(horizontal: false, vertical: true)
         }
         .multilineTextAlignment(.center)
+        .padding(.horizontal, 15).padding(.vertical, 14)
+        .frame(maxWidth: .infinity)
+        .background { LevelUpParchment() }
+        .overlay { CelebrationMetalFrame(thickness: 6) }
     }
 }
 
@@ -54,6 +69,8 @@ struct WatchLevelUpIllustration: View {
                 LevelUpSubjectIcon(subject: subject)
                     .frame(width: min(iconSide, compact ? 48 : 60), height: min(iconSide, compact ? 48 : 60))
                     .shadow(color: WatchMasterStyle.gold.opacity(0.3), radius: 8)
+                Circle().stroke(WatchMasterStyle.gold, lineWidth: 2)
+                    .frame(width: compact ? 58 : 70, height: compact ? 58 : 70)
             }
             .frame(height: min(iconSide, compact ? 48 : 60) + (compact ? 15 : 26))
             .onAppear {

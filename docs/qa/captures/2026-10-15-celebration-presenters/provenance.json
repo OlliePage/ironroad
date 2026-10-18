@@ -1,0 +1,67 @@
+{
+  "kind": "original native production-view captures, copied byte-for-byte without editing",
+  "owner": "finish_celebrations",
+  "date": "2026-10-15",
+  "baseClaimCommit": "16453e50c432e90b842ac6467611974326129c7e",
+  "sourceCaveat": "Captured from the uncommitted working tree before later corrections; exact historical capture-source tree hash was not recorded. Current final source manifest describes the unbuilt latest source, not these earlier images.",
+  "rawResult": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-celebration-presenters/native-phone-green.xcresult",
+  "rawHashManifest": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-celebration-presenters/native-phone-first-raw.sha256",
+  "deviceUDID": "0F812D25-683E-4674-990C-0BFDACF74013",
+  "runtime": "iOS 26.5 (23F77)",
+  "runStatus": {
+    "total": 28,
+    "passed": 26,
+    "failed": 2,
+    "skipped": 0,
+    "failures": [
+      "raw write-key replacement during bag publication still emitted a notice; later full-key guard is unrun",
+      "Home OCR read the house face initial I as J; later glyph-tolerant assertion and settled capture are unrun"
+    ]
+  },
+  "visualCaveats": [
+    "Narrow casket truncates Moor Palette Fragment at two lines; source now allows three, unbuilt/unrun.",
+    "Actual Home first image is mid-entrance/fade and overlaps the upper rail; source now uses opacity-only entrance and settled capture timing, unbuilt/unrun.",
+    "Expired Home image demonstrates disappearance and unchanged equipped state, not final visual approval.",
+    "No Watch captures/runtime or physical checks; no final passing native claim."
+  ],
+  "copyBudgetBytes": 8388608,
+  "copiedBytes": 6609682,
+  "files": [
+    {
+      "file": "component-casket-narrow-first.png",
+      "original": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-celebration-presenters/captures/phone/casket-280.png",
+      "bytes": 420048,
+      "sha256": "abc0bfe7052ed5a5e296abb62c3a09fd7fb3987b1f89e041b63fbaec6b85e19b"
+    },
+    {
+      "file": "component-casket-wide-first.png",
+      "original": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-celebration-presenters/captures/phone/casket-342.png",
+      "bytes": 576161,
+      "sha256": "02bc3744786ef2bdbdfea36e5d09268006058e585eb6dc78135c9c115641950f"
+    },
+    {
+      "file": "component-toast-narrow-first.png",
+      "original": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-celebration-presenters/captures/phone/toast-280.png",
+      "bytes": 18731,
+      "sha256": "0526ec69c7084e60b952e8cfbbe98c0bc465d50a754e0dfcbedc19da1b53bf3f"
+    },
+    {
+      "file": "component-toast-wide-first.png",
+      "original": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-celebration-presenters/captures/phone/toast-342.png",
+      "bytes": 20274,
+      "sha256": "efb64015715b51e12c0e5186048b8eee367aafbbe42b8a1f00dab562b71dba4c"
+    },
+    {
+      "file": "home-toast-expired-first.png",
+      "original": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-celebration-presenters/captures/root-first/2C4F0F95-1623-4EDC-9EF2-7120EE3BE1A4.png",
+      "bytes": 2709832,
+      "sha256": "4daf48abea37d7b93b675aa821dee79c85436899f78e52c8a8bbbbcdaed2d90b"
+    },
+    {
+      "file": "home-toast-mid-entrance-first.png",
+      "original": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-celebration-presenters/captures/root-first/4512EDCD-4306-4474-84B2-D43F2DF355B2.png",
+      "bytes": 2864636,
+      "sha256": "a7232fa09de96d1b12f90bad36b01649767ad8d70f89b84739ea6bd66ff48e19"
+    }
+  ]
+}

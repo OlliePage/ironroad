@@ -254,8 +254,6 @@ Apps/watchOS/WatchLampRitualScreen.swift: .font(.system(size: 12.5, weight: .hea
 Apps/watchOS/WatchLampRitualScreen.swift: .font(.system(size: long ? 13 : 16, weight: .bold)).foregroundStyle(LampStyle.cream)
 Apps/watchOS/WatchLampRitualScreen.swift: Text(LampRitualCopy.earlierRubConfirmed).font(.system(size: 9.5, weight: .medium))
 Apps/watchOS/WatchLampRitualScreen.swift: Text(LampSpendPresentation.levelsLoading).font(.system(size: 11, weight: .medium))
-Apps/watchOS/WatchLevelUpNotification.swift: .font(.body)
-Apps/watchOS/WatchLevelUpNotification.swift: .font(.headline)
 Apps/watchOS/WatchMasterStyle.swift: .font(.footnote)
 Apps/watchOS/WatchMasterStyle.swift: Image(systemName: "chevron.right").font(.system(size: 9, weight: .semibold))
 Apps/watchOS/WatchMasterStyle.swift: Text("Appearance unavailable").font(.caption2)

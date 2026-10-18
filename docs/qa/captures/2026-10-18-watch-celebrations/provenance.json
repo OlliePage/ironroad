@@ -1,0 +1,159 @@
+{
+  "schema": 1,
+  "owner": "root",
+  "purpose": "Durable bounded PR415 final acceptance originals; preserve tested source labels and failed historical captures separately",
+  "evidenceScope": "Simulator/actualtouch/defaultresponse/fulloriginalvisual. No APNs/physical/deployment. f904 differs from69 onlynotificationtest; allother2442inputs pluscanonical/control/helpersegments unchanged.",
+  "captures": [
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-celebration-presenters/nt-watch-paired-v1/evidence/d1869ee3-0df9-43ae-98c4-39e49e1583f1/watch-outcome-native-action.png",
+      "bytes": 50710,
+      "sha256": "aaf7c6c5b14868aca8fb1777c445dcd0a00296c35baef68cc6d3b0fd53fdd104",
+      "runID": "d1869ee3-0df9-43ae-98c4-39e49e1583f1",
+      "testedHead": "69c6fe31d05085a732d238e7a552dadce18212c3",
+      "unmodifiedOriginal": true,
+      "file": "canonical-162-watch-outcome-native-action.png"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-celebration-presenters/nt-watch-paired-v1/evidence/d1869ee3-0df9-43ae-98c4-39e49e1583f1/watch-outcome-native-destination.png",
+      "bytes": 79271,
+      "sha256": "7e27f3dceac98e16fc38b4bf0e6e786dd407af8f72d52e9f05bb277f206d2aa3",
+      "runID": "d1869ee3-0df9-43ae-98c4-39e49e1583f1",
+      "testedHead": "69c6fe31d05085a732d238e7a552dadce18212c3",
+      "unmodifiedOriginal": true,
+      "file": "canonical-162-watch-outcome-native-destination.png"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-celebration-presenters/nt-watch-paired-v1/evidence/d1869ee3-0df9-43ae-98c4-39e49e1583f1/watch-outcome-native-top.png",
+      "bytes": 114810,
+      "sha256": "8a1d8b42d62175314fd405cf140c33b7ec2d732e6399152b84a73d809945f0c7",
+      "runID": "d1869ee3-0df9-43ae-98c4-39e49e1583f1",
+      "testedHead": "69c6fe31d05085a732d238e7a552dadce18212c3",
+      "unmodifiedOriginal": true,
+      "file": "canonical-162-watch-outcome-native-top.png"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-celebration-presenters/nt-watch-paired-v1/evidence/7d67f59d-323d-41b5-bb88-ed54500900d2/watch-outcome-native-action.png",
+      "bytes": 63094,
+      "sha256": "144532698aabaa564122baa40cde108431d8aaae87555626f35351b164899c1c",
+      "runID": "7d67f59d-323d-41b5-bb88-ed54500900d2",
+      "testedHead": "69c6fe31d05085a732d238e7a552dadce18212c3",
+      "unmodifiedOriginal": true,
+      "file": "canonical-198-watch-outcome-native-action.png"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-celebration-presenters/nt-watch-paired-v1/evidence/7d67f59d-323d-41b5-bb88-ed54500900d2/watch-outcome-native-destination.png",
+      "bytes": 122009,
+      "sha256": "909ba42f82509265b0f4c1a4ae5d3ec78c7c9257d23f2f98ea16af6c59639ce9",
+      "runID": "7d67f59d-323d-41b5-bb88-ed54500900d2",
+      "testedHead": "69c6fe31d05085a732d238e7a552dadce18212c3",
+      "unmodifiedOriginal": true,
+      "file": "canonical-198-watch-outcome-native-destination.png"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-celebration-presenters/nt-watch-paired-v1/evidence/7d67f59d-323d-41b5-bb88-ed54500900d2/watch-outcome-native-top.png",
+      "bytes": 166190,
+      "sha256": "684dec0255d0c2441c7be00212f19bedf829720efdb7a320139f51e003ac9534",
+      "runID": "7d67f59d-323d-41b5-bb88-ed54500900d2",
+      "testedHead": "69c6fe31d05085a732d238e7a552dadce18212c3",
+      "unmodifiedOriginal": true,
+      "file": "canonical-198-watch-outcome-native-top.png"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-celebration-presenters/nt-watch-paired-v1/evidence/cfac8bf8-7855-4f63-986c-238c145795f9/watch-conditioning-162.png",
+      "bytes": 149047,
+      "sha256": "63bfc92a2c7c06e7b458b1f21fafea8cb3ee8d64c63a161774139f7b9b24539b",
+      "runID": "cfac8bf8-7855-4f63-986c-238c145795f9",
+      "testedHead": "69c6fe31d05085a732d238e7a552dadce18212c3",
+      "unmodifiedOriginal": true,
+      "file": "components-watch-conditioning-162.png"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-celebration-presenters/nt-watch-paired-v1/evidence/cfac8bf8-7855-4f63-986c-238c145795f9/watch-conditioning-198.png",
+      "bytes": 178730,
+      "sha256": "3a4883eda0310ffb22e1228015e53e205e0981d7dd652cfa0a6196e213a36f00",
+      "runID": "cfac8bf8-7855-4f63-986c-238c145795f9",
+      "testedHead": "69c6fe31d05085a732d238e7a552dadce18212c3",
+      "unmodifiedOriginal": true,
+      "file": "components-watch-conditioning-198.png"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-celebration-presenters/nt-watch-paired-v1/evidence/cfac8bf8-7855-4f63-986c-238c145795f9/watch-fitness-162.png",
+      "bytes": 149098,
+      "sha256": "e9ff06704412ad354802852646b1381b4bfae487bdafec7c5f048c855949c210",
+      "runID": "cfac8bf8-7855-4f63-986c-238c145795f9",
+      "testedHead": "69c6fe31d05085a732d238e7a552dadce18212c3",
+      "unmodifiedOriginal": true,
+      "file": "components-watch-fitness-162.png"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-celebration-presenters/nt-watch-paired-v1/evidence/cfac8bf8-7855-4f63-986c-238c145795f9/watch-fitness-198.png",
+      "bytes": 142086,
+      "sha256": "e1fd182f2c7d24eb2d7392efade1856879b3de0d0340d889bdc0ccc5683018aa",
+      "runID": "cfac8bf8-7855-4f63-986c-238c145795f9",
+      "testedHead": "69c6fe31d05085a732d238e7a552dadce18212c3",
+      "unmodifiedOriginal": true,
+      "file": "components-watch-fitness-198.png"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-celebration-presenters/nt-watch-paired-v1/evidence/21a87916-406d-4987-94c8-0362c829b934/watch-native-notification-bottom.png",
+      "bytes": 80124,
+      "sha256": "59da0b9e2789f30960db49b5664c41462b35a5afc0cd2d02e2f2cb747dc3e40d",
+      "runID": "21a87916-406d-4987-94c8-0362c829b934",
+      "testedHead": "f9048e151c13b5f63a34a7e66e88c631536a7934",
+      "unmodifiedOriginal": true,
+      "file": "notification-162-watch-native-notification-bottom.png"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-celebration-presenters/nt-watch-paired-v1/evidence/21a87916-406d-4987-94c8-0362c829b934/watch-native-notification-open-destination.png",
+      "bytes": 125511,
+      "sha256": "b98b4bd2f72e0012853dc9014f0d5aac6b16915a0ce289bc5bcc7501009be0df",
+      "runID": "21a87916-406d-4987-94c8-0362c829b934",
+      "testedHead": "f9048e151c13b5f63a34a7e66e88c631536a7934",
+      "unmodifiedOriginal": true,
+      "file": "notification-162-watch-native-notification-open-destination.png"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-celebration-presenters/nt-watch-paired-v1/evidence/21a87916-406d-4987-94c8-0362c829b934/watch-native-notification-top.png",
+      "bytes": 106706,
+      "sha256": "bbf079238b7dd88522bac01da4c934d758698b3eebcb77cffaff59bb1bd009fd",
+      "runID": "21a87916-406d-4987-94c8-0362c829b934",
+      "testedHead": "f9048e151c13b5f63a34a7e66e88c631536a7934",
+      "unmodifiedOriginal": true,
+      "file": "notification-162-watch-native-notification-top.png"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-celebration-presenters/nt-watch-paired-v1/evidence/33c2d3ea-64dd-4bb7-9454-c5d6a455f6b6/watch-native-notification-bottom.png",
+      "bytes": 135551,
+      "sha256": "25eb95669b293df1bb155754a2581703bf7f00cb293b3dcc55bf1083eef8ef10",
+      "runID": "33c2d3ea-64dd-4bb7-9454-c5d6a455f6b6",
+      "testedHead": "f9048e151c13b5f63a34a7e66e88c631536a7934",
+      "unmodifiedOriginal": true,
+      "file": "notification-198-watch-native-notification-bottom.png"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-celebration-presenters/nt-watch-paired-v1/evidence/33c2d3ea-64dd-4bb7-9454-c5d6a455f6b6/watch-native-notification-open-destination.png",
+      "bytes": 167685,
+      "sha256": "10cf42b49bc24a56f80363f5ed4d0b45ae62e3afeafefebc18d63b6480b4ea9d",
+      "runID": "33c2d3ea-64dd-4bb7-9454-c5d6a455f6b6",
+      "testedHead": "f9048e151c13b5f63a34a7e66e88c631536a7934",
+      "unmodifiedOriginal": true,
+      "file": "notification-198-watch-native-notification-open-destination.png"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-celebration-presenters/nt-watch-paired-v1/evidence/33c2d3ea-64dd-4bb7-9454-c5d6a455f6b6/watch-native-notification-top.png",
+      "bytes": 154827,
+      "sha256": "68243a9e6b9c8f903f63e1b5fc54f520d3a0af672194c7a931e95b38f3496e50",
+      "runID": "33c2d3ea-64dd-4bb7-9454-c5d6a455f6b6",
+      "testedHead": "f9048e151c13b5f63a34a7e66e88c631536a7934",
+      "unmodifiedOriginal": true,
+      "file": "notification-198-watch-native-notification-top.png"
+    }
+  ],
+  "reviews": {
+    "canonical162": "6e3a5a57c2ec921804e33b4eab29f8563d8d260114c15e04369865b4fcd7e179",
+    "canonical198": "adb5986000c11d45024c0066ff9961125226d592161a472499440ffb6cb0b404",
+    "components": "aea1ee258efc88b120d49a34f30691ffc7386bc677f69dc08bfbf1115fcd22cf",
+    "notification162": "5dc8bff660afd984dbf18b91765969439dbf473c657f43af15cd1d098934c97c",
+    "notification198": "9529d9331a7349ab524784c8a9d155dcc2997ce642e9e97cdb55d379091e73d6"
+  }
+}

@@ -13,7 +13,6 @@ enum NoAccessibilityAllowlist {
 
     private static let table = #"""
     Legacy fixed-size guard pending semantic-font migration: the Watch root text-size cap, at the Watch's own default size	1	Apps/watchOS/IronroadWatchApp.swift	.dynamicTypeSize(...DynamicTypeSize.xLarge)
-    Legacy fixed-size guard pending semantic-font migration: the Watch level-up long look's text-size cap (its own scene, outside the Watch root)	1	Apps/watchOS/WatchLevelUpNotification.swift	.dynamicTypeSize(...DynamicTypeSize.xLarge)
     Legacy fixed-size guard pending semantic-font migration: the notification extension text-size cap (separate process)	1	Apps/NotificationSupport/LevelUpNotificationContentController.swift	.dynamicTypeSize(...DynamicTypeSize.large)
     """#
 }

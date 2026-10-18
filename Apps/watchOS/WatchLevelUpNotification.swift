@@ -37,9 +37,6 @@ struct WatchLevelUpNotificationView: View {
 
     var body: some View {
         content
-            // The long look is its own scene, outside the Watch app root's
-            // text cap; the same cap is applied here.
-            .dynamicTypeSize(...DynamicTypeSize.xLarge)
     }
 
     @ViewBuilder private var content: some View {
@@ -48,9 +45,9 @@ struct WatchLevelUpNotificationView: View {
         } else {
             VStack(spacing: 6) {
                 Text(state.envelope.title)
-                    .font(.headline)
+                    .font(IronroadStyle.gameFont(size: 17))
                 Text(state.envelope.body)
-                    .font(.body)
+                    .font(IronroadStyle.gameFont(size: 16))
             }
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
@@ -64,15 +61,7 @@ struct WatchLevelUpNotificationCard: View {
     let preview: LevelUpNotificationPreview
 
     var body: some View {
-        VStack(spacing: 7) {
-            WatchLevelUpIllustration(subject: preview.subject)
-            Text(preview.title)
-                .font(IronroadStyle.gameFont(size: 17))
-                .foregroundStyle(WatchMasterStyle.cream)
-            Text(preview.body)
-                .font(IronroadStyle.gameFont(size: 16))
-                .foregroundStyle(WatchMasterStyle.gold)
-        }
+        WatchCelebrationPlate(subject: preview.subject, title: preview.title, message: preview.body)
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal, 6)

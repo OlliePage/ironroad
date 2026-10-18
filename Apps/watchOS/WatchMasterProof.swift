@@ -140,7 +140,7 @@ enum WatchMasterProof {
         case "skills": [.tab(.skills)]
         case "inventory": [.tab(.inventory)]
         case "equipment", "unarmed": [.tab(.wornEquipment)]
-        case "settings": [.tab(.settings)]
+        case "settings", "celebration-notification": [.tab(.settings)]
         case "quest": [.tab(.quests)]
         case "energy": [.energy]
         case "recovery": [.recovery]
