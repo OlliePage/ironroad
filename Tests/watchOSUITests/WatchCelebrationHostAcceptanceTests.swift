@@ -65,7 +65,27 @@ final class WatchCelebrationHostAcceptanceTests: XCTestCase {
     /// test has put our owned Watch on its Home screen. No live APNs account.
     func testNativeNotificationHostRetainsItsFrozenCopyWhileScrolling() {
         let app = launch("celebration-notification")
-        XCTAssertTrue(app.descendants(matching: .any)["watch.settings.screen"].waitForExistence(timeout: 10))
+        let system = XCUIApplication(bundleIdentifier: "com.apple.Carousel")
+        func requireNative(_ condition: Bool, _ phase: String) -> Bool {
+            if !condition {
+                capture("watch-native-notification-open-failure")
+                let context = "WATCH_NATIVE_NOTIFICATION_FAILURE phase=\(phase)\n" + system.debugDescription
+                var hierarchy = Data(context.utf8.prefix(16_384))
+                while !hierarchy.isEmpty && String(data: hierarchy, encoding: .utf8) == nil {
+                    hierarchy.removeLast()
+                }
+                let attachment = XCTAttachment(data: hierarchy, uniformTypeIdentifier: "public.utf8-plain-text")
+                attachment.name = "watch-native-notification-open-failure-hierarchy"
+                attachment.lifetime = .keepAlways
+                add(attachment)
+                print(String(data: hierarchy, encoding: .utf8) ?? "")
+                fflush(nil)
+            }
+            XCTAssertTrue(condition, phase)
+            return condition
+        }
+        guard requireNative(app.descendants(matching: .any)["watch.settings.screen"].waitForExistence(timeout: 10),
+            "SETTINGS_NOT_PRESENT") else { return }
         let permission = app.buttons["Enable alerts"]
         if permission.exists {
             let monitor = addUIInterruptionMonitor(withDescription: "Owned Watch notification permission") { alert in
@@ -78,65 +98,75 @@ final class WatchCelebrationHostAcceptanceTests: XCTestCase {
             permission.tap()
             app.tap()
         }
-        XCTAssertFalse(app.descendants(matching: .any)["watch.outcome.detail"].exists,
-            "The native notification must open the canonical receipt through its real response")
+        guard requireNative(!app.descendants(matching: .any)["watch.outcome.detail"].exists,
+            "CANONICAL_DESTINATION_ALREADY_PRESENT") else { return }
+        let viewport = app.frame
+        guard requireNative(viewport.origin == .zero
+            && ((viewport.width == 162 && viewport.height == 197)
+                || (viewport.width == 198 && viewport.height == 242)), "UNEXPECTED_WATCH_VIEWPORT") else { return }
         XCUIDevice.shared.press(.home)
         print("WATCH_CELEBRATION_NATIVE_PUSH_READY")
         fflush(nil)
-        let system = XCUIApplication(bundleIdentifier: "com.apple.Carousel")
-        let preview = system.descendants(matching: .any)["watch.notification.level-up.preview"]
-        let previewArrived = preview.waitForExistence(timeout: 45)
-        if !previewArrived {
-            capture("watch-native-notification-open-failure")
-            let context = "WATCH_NATIVE_NOTIFICATION_FAILURE phase=ARRIVAL_PREVIEW_LOOKUP_MISSING\n"
-                + system.debugDescription
-            var hierarchy = Data(context.utf8.prefix(16_384))
-            while !hierarchy.isEmpty && String(data: hierarchy, encoding: .utf8) == nil {
-                hierarchy.removeLast()
-            }
-            let attachment = XCTAttachment(data: hierarchy, uniformTypeIdentifier: "public.utf8-plain-text")
-            attachment.name = "watch-native-notification-open-failure-hierarchy"
-            attachment.lifetime = .keepAlways
-            add(attachment)
-            print(String(data: hierarchy, encoding: .utf8) ?? "")
-            fflush(nil)
-        }
-        XCTAssertTrue(previewArrived, "Requires real native WKNotificationScene long look")
+        let alerts = system.alerts.containing(.image, identifier: "Ironroad")
+        guard requireNative(alerts.firstMatch.waitForExistence(timeout: 45), "NATIVE_IRONROAD_ALERT_MISSING") else { return }
+        guard requireNative(alerts.count == 1, "NATIVE_IRONROAD_ALERT_AMBIGUOUS") else { return }
+        let alert = alerts.firstMatch
+        let icons = alert.images.matching(NSPredicate(format: "label == %@", "Ironroad"))
+        let scrolls = alert.scrollViews
+        guard requireNative(icons.count == 1 && scrolls.count == 1 && alert.frame == viewport,
+            "NATIVE_ALERT_STRUCTURE_OR_GEOMETRY") else { return }
+        let icon = icons.firstMatch
+        let scroll = scrolls.firstMatch
+        guard requireNative(scroll.frame == viewport && !icon.frame.isEmpty
+            && viewport.contains(icon.frame) && icon.isHittable, "NATIVE_SASH_NOT_VISIBLE_AT_TOP") else { return }
         capture("watch-native-notification-top")
-        let message = system.staticTexts["Your Conditioning level is now 61."]
-        reveal(message, in: system)
-        assertVisible(message, in: system)
+
+        let dismissCells = scroll.cells.matching(NSPredicate(format: "label == %@", "Dismiss"))
+        guard requireNative(dismissCells.count == 1, "NATIVE_DISMISS_CELL_AMBIGUOUS_OR_MISSING") else { return }
+        let dismiss = dismissCells.firstMatch
+        let initialDismissFrame = dismiss.frame
+        guard requireNative(!initialDismissFrame.isEmpty && initialDismissFrame.minY >= viewport.maxY,
+            "NATIVE_DISMISS_MUST_START_BELOW_VIEWPORT") else { return }
+        var bottomSwipes = 0
+        for _ in 0..<12 {
+            if dismiss.exists && dismiss.isHittable && viewport.contains(dismiss.frame) { break }
+            scroll.swipeUp()
+            bottomSwipes += 1
+        }
+        guard requireNative(alerts.count == 1 && dismissCells.count == 1 && dismiss.exists,
+            "NATIVE_BOTTOM_STRUCTURE_CHANGED") else { return }
+        let bottomDismissFrame = dismiss.frame
+        guard requireNative(dismissCells.count == 1 && bottomSwipes > 0 && !bottomDismissFrame.isEmpty
+            && viewport.contains(bottomDismissFrame) && dismiss.isHittable
+            && initialDismissFrame.minY - bottomDismissFrame.minY > 1, "NATIVE_BOTTOM_SCROLL_NOT_PROVEN") else { return }
+        print("WATCH_NATIVE_NOTIFICATION_SCROLL swipes=\(bottomSwipes) initial=\(initialDismissFrame) bottom=\(bottomDismissFrame)")
+        print("WATCH_NATIVE_NOTIFICATION_VISUAL_GATE_REQUIRED expected=Your Conditioning level is now 61.")
+        fflush(nil)
+        // Carousel exposes the custom plate as generic Others, not body text.
+        // Root and peer must inspect the original top/bottom copy before acceptance.
         capture("watch-native-notification-bottom")
 
-        let openButtons = system.buttons.matching(NSPredicate(format: "label IN %@", ["Open app", "Open"] as NSArray))
+        var topSwipes = 0
         for _ in 0..<12 {
-            if openButtons.count > 0 { break }
-            system.swipeUp()
+            if topSwipes > 0 && icon.exists && icon.isHittable && viewport.contains(icon.frame)
+                && dismiss.exists && dismiss.frame.minY - bottomDismissFrame.minY > 1 { break }
+            scroll.swipeDown()
+            topSwipes += 1
         }
-        let open = openButtons.firstMatch
-        if openButtons.count == 1 { reveal(open, in: system) }
-        let openCount = openButtons.count
-        if openCount != 1 || !open.isHittable {
-            capture("watch-native-notification-open-failure")
-            var hierarchy = Data(system.debugDescription.utf8.prefix(16_384))
-            while !hierarchy.isEmpty && String(data: hierarchy, encoding: .utf8) == nil {
-                hierarchy.removeLast()
-            }
-            let attachment = XCTAttachment(data: hierarchy, uniformTypeIdentifier: "public.utf8-plain-text")
-            attachment.name = "watch-native-notification-open-failure-hierarchy"
-            attachment.lifetime = .keepAlways
-            add(attachment)
-            print("WATCH_NATIVE_NOTIFICATION_OPEN_FAILURE count=\(openCount) "
-                + (String(data: hierarchy, encoding: .utf8) ?? ""))
-            fflush(nil)
-        }
-        XCTAssertEqual(openCount, 1, "Require one actual native Open app/Open button")
-        XCTAssertTrue(open.isHittable, "The native notification Open button must be tappable")
-        open.tap()
-        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
-        XCTAssertTrue(app.descendants(matching: .any)["watch.outcome.detail"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["Level Up!"].firstMatch.exists)
-        XCTAssertTrue(app.staticTexts["Your Conditioning level is now 61."].firstMatch.exists)
+        guard requireNative(alerts.count == 1 && icons.count == 1 && icon.exists && dismiss.exists
+            && topSwipes > 0 && !icon.frame.isEmpty
+            && viewport.contains(icon.frame) && icon.isHittable
+            && dismiss.frame.minY - bottomDismissFrame.minY > 1, "NATIVE_SASH_RETURN_SCROLL_NOT_PROVEN") else { return }
+        print("WATCH_NATIVE_NOTIFICATION_DEFAULT_OPEN icon=Ironroad returnSwipes=\(topSwipes) frame=\(icon.frame)")
+        fflush(nil)
+        // The native app icon invokes Apple's default notification response.
+        icon.tap()
+        guard requireNative(app.wait(for: .runningForeground, timeout: 10), "NATIVE_DEFAULT_OPEN_NOT_FOREGROUND") else { return }
+        guard requireNative(app.descendants(matching: .any)["watch.outcome.detail"].waitForExistence(timeout: 10),
+            "NATIVE_DEFAULT_OPEN_CANONICAL_RECEIPT_MISSING") else { return }
+        guard requireNative(app.staticTexts["Level Up!"].firstMatch.exists
+            && app.staticTexts["Your Conditioning level is now 61."].firstMatch.exists,
+            "NATIVE_DEFAULT_OPEN_WRONG_CANONICAL_COPY") else { return }
         capture("watch-native-notification-open-destination")
     }
 
