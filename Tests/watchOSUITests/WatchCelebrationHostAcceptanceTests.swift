@@ -165,9 +165,17 @@ final class WatchCelebrationHostAcceptanceTests: XCTestCase {
         guard requireNative(app.wait(for: .runningForeground, timeout: 10), "NATIVE_DEFAULT_OPEN_NOT_FOREGROUND") else { return }
         guard requireNative(app.descendants(matching: .any)["watch.outcome.detail"].waitForExistence(timeout: 10),
             "NATIVE_DEFAULT_OPEN_CANONICAL_RECEIPT_MISSING") else { return }
-        guard requireNative(app.staticTexts["Level Up!"].firstMatch.exists
-            && app.staticTexts["Your Conditioning level is now 61."].firstMatch.exists,
-            "NATIVE_DEFAULT_OPEN_WRONG_CANONICAL_COPY") else { return }
+        let receipts = app.scrollViews.matching(identifier: "watch.outcome.detail")
+        guard requireNative(receipts.count == 1, "NATIVE_DEFAULT_OPEN_CANONICAL_RECEIPT_AMBIGUOUS") else { return }
+        let receiptViewport = receipts.firstMatch.frame.intersection(app.frame)
+        guard requireNative(!receiptViewport.isEmpty, "NATIVE_DEFAULT_OPEN_CANONICAL_VIEWPORT_EMPTY") else { return }
+        let final = app.staticTexts["You are now level 61."].firstMatch
+        guard requireNative(app.staticTexts["Level Up!"].firstMatch.waitForExistence(timeout: 10)
+            && app.staticTexts["CONDITIONING"].firstMatch.exists
+            && final.waitForExistence(timeout: 10), "NATIVE_DEFAULT_OPEN_WRONG_CANONICAL_COPY") else { return }
+        // The canonical gain uses its own factual copy, rather than the frozen push wording.
+        reveal(final, in: app, viewport: receiptViewport)
+        assertVisible(final, in: app, viewport: receiptViewport)
         capture("watch-native-notification-open-destination")
     }
 
