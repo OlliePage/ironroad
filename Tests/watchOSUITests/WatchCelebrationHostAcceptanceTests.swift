@@ -32,19 +32,25 @@ final class WatchCelebrationHostAcceptanceTests: XCTestCase {
     func testFullCanonicalOutcomeScrollsToItsExistingNativeAction() {
         let app = launch("celebration-outcome")
         XCTAssertTrue(app.descendants(matching: .any)["watch.outcome.detail"].waitForExistence(timeout: 10))
+        let receipts = app.scrollViews.matching(identifier: "watch.outcome.detail")
+        XCTAssertEqual(receipts.count, 1)
+        // Measure the presented receipt, rather than the shorter background tab.
+        let viewport = receipts.firstMatch.frame.intersection(app.frame)
+        XCTAssertFalse(viewport.isEmpty)
+        print("WATCH_OUTCOME_NATIVE_VIEWPORT \(viewport)")
         XCTAssertTrue(app.staticTexts["Level Up!"].firstMatch.waitForExistence(timeout: 10))
         capture("watch-outcome-native-top")
         let action = app.buttons["watch.outcome.action"]
         XCTAssertTrue(action.waitForExistence(timeout: 10))
         XCTAssertEqual(app.buttons.matching(identifier: "watch.outcome.action").count, 1)
         XCTAssertFalse(action.frame.isEmpty)
-        XCTAssertGreaterThanOrEqual(action.frame.minY, app.frame.insetBy(dx: 4, dy: 24).maxY,
+        XCTAssertGreaterThanOrEqual(action.frame.minY, viewport.maxY,
             "The existing enabled action starts below the usable native viewport")
         XCTAssertFalse(app.descendants(matching: .any)["watch.skills.screen"].exists)
         XCTAssertFalse(action.isHittable, "The full receipt action starts below the native viewport")
-        let swipes = reveal(action, in: app)
+        let swipes = reveal(action, in: app, viewport: viewport)
         XCTAssertGreaterThan(swipes, 0, "Qualify actual native scrolling, not content that already fits")
-        assertVisible(action, in: app)
+        assertVisible(action, in: app, viewport: viewport)
         XCTAssertEqual(action.label, "View levels")
         capture("watch-outcome-native-action")
         action.tap()
@@ -130,21 +136,22 @@ final class WatchCelebrationHostAcceptanceTests: XCTestCase {
     }
 
     @discardableResult
-    private func reveal(_ element: XCUIElement, in app: XCUIApplication) -> Int {
+    private func reveal(_ element: XCUIElement, in app: XCUIApplication, viewport: CGRect? = nil) -> Int {
+        let usableFrame = viewport ?? app.frame.insetBy(dx: 4, dy: 24)
         for swipes in 0..<12 {
-            if element.exists, element.isHittable, app.frame.insetBy(dx: 4, dy: 24).contains(element.frame) { return swipes }
+            if element.exists, element.isHittable, usableFrame.contains(element.frame) { return swipes }
             app.swipeUp()
         }
         return 12
     }
 
-    private func assertVisible(_ element: XCUIElement, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+    private func assertVisible(_ element: XCUIElement, in app: XCUIApplication, viewport: CGRect? = nil, file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertTrue(element.exists, file: file, line: line)
         XCTAssertTrue(element.isHittable, file: file, line: line)
         XCTAssertFalse(element.frame.isEmpty, file: file, line: line)
         let appFrame = app.frame
         let elementFrame = element.frame
-        let usableFrame = appFrame.insetBy(dx: 4, dy: 24)
+        let usableFrame = viewport ?? appFrame.insetBy(dx: 4, dy: 24)
         let fits = usableFrame.contains(elementFrame)
         let geometry = "element=\(elementFrame) app=\(appFrame) usable=\(usableFrame)"
         if !fits {
