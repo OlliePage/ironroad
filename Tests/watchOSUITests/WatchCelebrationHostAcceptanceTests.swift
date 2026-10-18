@@ -108,20 +108,21 @@ final class WatchCelebrationHostAcceptanceTests: XCTestCase {
         print("WATCH_CELEBRATION_NATIVE_PUSH_READY")
         fflush(nil)
         let alerts = system.alerts.containing(.image, identifier: "Ironroad")
-        guard requireNative(alerts.firstMatch.waitForExistence(timeout: 45), "NATIVE_IRONROAD_ALERT_MISSING") else { return }
-        guard requireNative(alerts.count == 1, "NATIVE_IRONROAD_ALERT_AMBIGUOUS") else { return }
         let alert = alerts.firstMatch
-        let icons = alert.images.matching(NSPredicate(format: "label == %@", "Ironroad"))
         let scrolls = alert.scrollViews
+        let scroll = scrolls.firstMatch
+        let dismissCells = scroll.descendants(matching: .cell).matching(NSPredicate(format: "label == %@", "Dismiss"))
+        // The native sash exists during the short look; its long-look footer must arrive first.
+        guard requireNative(dismissCells.firstMatch.waitForExistence(timeout: 45), "NATIVE_IRONROAD_LONG_LOOK_MISSING") else { return }
+        guard requireNative(alerts.count == 1, "NATIVE_IRONROAD_ALERT_AMBIGUOUS") else { return }
+        let icons = alert.images.matching(NSPredicate(format: "label == %@", "Ironroad"))
         guard requireNative(icons.count == 1 && scrolls.count == 1 && alert.frame == viewport,
             "NATIVE_ALERT_STRUCTURE_OR_GEOMETRY") else { return }
         let icon = icons.firstMatch
-        let scroll = scrolls.firstMatch
         guard requireNative(scroll.frame == viewport && !icon.frame.isEmpty
             && viewport.contains(icon.frame) && icon.isHittable, "NATIVE_SASH_NOT_VISIBLE_AT_TOP") else { return }
         capture("watch-native-notification-top")
 
-        let dismissCells = scroll.cells.matching(NSPredicate(format: "label == %@", "Dismiss"))
         guard requireNative(dismissCells.count == 1, "NATIVE_DISMISS_CELL_AMBIGUOUS_OR_MISSING") else { return }
         let dismiss = dismissCells.firstMatch
         let initialDismissFrame = dismiss.frame
