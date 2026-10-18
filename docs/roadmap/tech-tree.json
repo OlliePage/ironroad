@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-10-16",
+    "asOf": "2026-10-18",
     "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -11358,18 +11358,20 @@
       "id": "ch-approved-lift-art-12",
       "area": "character",
       "title": "Adopt twelve approved exercise pictures",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Twelve explicit approvals; preserve unselected Calf Press and High Pull and all technical holds",
-      "session": "codex/approved-lift-art-12-20261016 — Integrated twelve approved pictures; all 4176 host tests and source/art checks pass. Phone and Watch native/runtime gates remain pending; no merge yet.",
       "depends": [
         "ch-held-lift-technical-review",
         "ch-held-lift-source-preservation",
         "ch-exercise-pictures-routines",
         "ch-exercise-art-coverage-tooling"
       ],
-      "evidence": [],
-      "updated": "2026-10-16"
+      "evidence": [
+        "docs/qa/2026-10-16-approved-held-lift-art.md"
+      ],
+      "updated": "2026-10-18",
+      "branch": "codex/approved-lift-art-12-20261016"
     },
     {
       "id": "nt-workout-xp-toast",
