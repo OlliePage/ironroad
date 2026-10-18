@@ -181,7 +181,34 @@ final class WatchCelebrationHostAcceptanceTests: XCTestCase {
         while !beforeHierarchy.isEmpty && String(data: beforeHierarchy, encoding: .utf8) == nil {
             beforeHierarchy.removeLast()
         }
-        let captionSwipes = reveal(final, in: app, viewport: receiptViewport)
+        var captionSwipes = 0
+        for _ in 0..<12 {
+            guard requireNative(app.state == .runningForeground && receipts.count == 1
+                && receipts.firstMatch.frame.intersection(app.frame) == receiptViewport,
+                "NATIVE_CANONICAL_RECEIPT_CHANGED_BEFORE_DRAG") else { return }
+            guard final.exists else { break }
+            let frame = final.frame
+            if final.isHittable && !frame.isEmpty && receiptViewport.contains(frame) { break }
+            guard !frame.isEmpty && frame.height <= receiptViewport.height else { break }
+            let gapBelow = frame.maxY - receiptViewport.maxY
+            let gapAbove = receiptViewport.minY - frame.minY
+            guard gapBelow > 0 || gapAbove > 0 else { break }
+            let direction: CGFloat = gapBelow > 0 ? -1 : 1
+            let gap = gapBelow > 0 ? gapBelow : gapAbove
+            let distance = min(max(gap + 8, 16), receiptViewport.height * 0.25)
+            let start = receipts.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            let end = start.withOffset(CGVector(dx: 0, dy: direction * distance))
+            let safeDragFrame = receiptViewport.insetBy(dx: 6, dy: 36)
+            guard requireNative(safeDragFrame.contains(start.screenPoint) && safeDragFrame.contains(end.screenPoint),
+                "NATIVE_CANONICAL_DRAG_OUTSIDE_VERIFIED_RECEIPT") else { return }
+            // A short held drag avoids the measured 316pt loop overshoot past this 34pt caption.
+            start.press(forDuration: 0.05, thenDragTo: end,
+                withVelocity: XCUIGestureVelocity(rawValue: 80), thenHoldForDuration: 0.2)
+            captionSwipes += 1
+            let movedFrame = final.exists ? final.frame : .zero
+            print("WATCH_NATIVE_CANONICAL_CAPTION_DRAG index=\(captionSwipes) before=\(frame) requested=\(direction * distance) after=\(movedFrame)")
+            fflush(nil)
+        }
         let afterExists = final.exists
         let afterFrame = afterExists ? final.frame : .zero
         let afterHittable = afterExists && final.isHittable
