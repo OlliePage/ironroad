@@ -7,7 +7,7 @@ import SwiftUI
 /// replies and feedback are private to this fixture, never a server or ledger.
 @MainActor
 struct PhoneCommonDropProof: View {
-    static let launchArgument = "--ironroad-common-drop-proof"
+    nonisolated static let launchArgument = "--ironroad-common-drop-proof"
     static var isRequested: Bool { CommandLine.arguments.contains(launchArgument) }
     @StateObject private var fixture = CommonDropProofFixture()
     @State private var presentsResult = false
