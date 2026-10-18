@@ -56,6 +56,9 @@ public enum ExerciseArtworkCoverage {
         "F5DEF1EB", "F60BDDF8", "F6948F17", "F72FA239", "F8356514", "FAF31231",
         "FBB62888", "FBEE8279", "FBF92739", "FE389074", "FFC106CB", "FFDA283B",
         "a93618dd-a9e7-4157-9f2b-4dc27e02d19f", "a9e2f19f-312e-4c2e-b0eb-455bba1e5602", "c77833f3-22c2-4e45-8c37-4d17dbf04ff5", "e36cea47-97de-4ee6-aaec-f9ba52c9a36e", "f0c2ce1f-b157-433e-950f-83ff35718df2",
+        // Owner-selected held lifts, 16 Oct 2026 (AD-045).
+        "062AB91A", "0E4523F4", "115CC72C", "50C613D0", "7DA843A3", "86B00DDE",
+        "B3B1D947", "BB792A36", "BE3615CF", "D3095577", "F3717B0E", "F51D9080",
     ]
     /// Deliberate owner exclusions, not an allowlist for unreviewed candidates.
     /// Source: docs/art/2026-09-28-approved-lift-art.json (AD-036).

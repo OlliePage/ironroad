@@ -292,7 +292,11 @@ struct IronroadApp: App {
                     // `--ironroad-diaries-review` uses, so a screenshot can
                     // show the diary mark and "Counts towards" with no
                     // simulator interaction (it-diaries-polish task 3).
-                    PhoneLogLiftsReviewScreen()
+                    if let entry = ApprovedLiftArtworkProof.selected {
+                        ApprovedLiftArtworkProofScreen(entry: entry)
+                    } else {
+                        PhoneLogLiftsReviewScreen()
+                    }
                 } else if ProcessInfo.processInfo.arguments.contains("--ironroad-visitor-qualification") {
                     PhoneVisitorQualificationScreen(settings: settings, cardio: cardioStore) { events in
                         let book = DiarySamples.review(now: Date())

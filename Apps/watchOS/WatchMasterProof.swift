@@ -111,7 +111,14 @@ enum WatchMasterProof {
             source: source, results: results, equipment: equipment, bag: bag, character: character, journey: journey, quests: quests)
     }
     static func detail(settings: ConnectionSettings) -> WatchWorkoutDetailViewModel {
-        WatchWorkoutDetailViewModel(workoutID: "proof-push", settings: settings,
+        if let entry = ApprovedLiftArtworkProof.selected {
+            precondition(screen == "receipt" && ApprovedLiftArtworkProof.surface == "workout",
+                "Selected Watch artwork requires the receipt workout route")
+            return WatchWorkoutDetailViewModel(workoutID: ApprovedLiftArtworkProof.workout(entry).id, settings: settings,
+                rootURL: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString),
+                request: { _, _, _ in ApprovedLiftArtworkProof.workout(entry) })
+        }
+        return WatchWorkoutDetailViewModel(workoutID: "proof-push", settings: settings,
             rootURL: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString),
             request: { _, _, _ in
                 .init(id: "proof-push", title: "Push workout", startedAt: date.addingTimeInterval(-2_700), endedAt: date,

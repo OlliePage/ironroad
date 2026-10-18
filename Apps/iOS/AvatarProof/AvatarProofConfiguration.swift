@@ -73,6 +73,7 @@ enum DeveloperLaunchMode {
             || arguments.contains(PhoneNotificationRetryProof.launchArgument)
             || arguments.contains(PhonePauseCurtainProof.launchArgument)
             || arguments.contains(PhonePauseCurtainShellProof.launchArgument)
+            || arguments.contains(ApprovedLiftArtworkProof.launchArgument)
     }
     static var isIsolated: Bool { isIsolated(ProcessInfo.processInfo.arguments) }
 }

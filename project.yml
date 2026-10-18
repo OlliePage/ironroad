@@ -371,3 +371,29 @@ targets:
         CODE_SIGN_STYLE: Automatic
         TEST_HOST: $(BUILT_PRODUCTS_DIR)/Ironroad.app/Ironroad
         BUNDLE_LOADER: $(TEST_HOST)
+
+  IronroadWatchUITests:
+    type: bundle.ui-testing
+    platform: watchOS
+    sources:
+      - path: Tests/watchOSUITests
+    dependencies:
+      - target: IronroadWatch
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: uk.co.ollie.ironroad.watch.uitests
+        PRODUCT_NAME: IronroadWatchUITests
+        GENERATE_INFOPLIST_FILE: true
+        TARGETED_DEVICE_FAMILY: 4
+        SDKROOT: watchos
+        CODE_SIGN_STYLE: Automatic
+
+schemes:
+  IronroadWatchUIAcceptance:
+    build:
+      targets:
+        IronroadWatchUITests: [test]
+    test:
+      gatherCoverageData: false
+      targets:
+        - IronroadWatchUITests

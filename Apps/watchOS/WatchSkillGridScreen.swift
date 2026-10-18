@@ -472,6 +472,7 @@ struct WatchWorkoutDetailScreen: View {
                         )
                     }
                     .buttonStyle(.plain)
+                    .accessibilityIdentifier("watch.workout.exercise.\(exercise.index)")
                 }
                 // A Hevy row's receipt sits after the exercise list, not
                 // under its own exercise (the watch's screen is too small
