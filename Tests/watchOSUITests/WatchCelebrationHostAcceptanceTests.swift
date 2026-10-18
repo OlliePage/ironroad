@@ -85,7 +85,23 @@ final class WatchCelebrationHostAcceptanceTests: XCTestCase {
         fflush(nil)
         let system = XCUIApplication(bundleIdentifier: "com.apple.Carousel")
         let preview = system.descendants(matching: .any)["watch.notification.level-up.preview"]
-        XCTAssertTrue(preview.waitForExistence(timeout: 45), "Requires real native WKNotificationScene long look")
+        let previewArrived = preview.waitForExistence(timeout: 45)
+        if !previewArrived {
+            capture("watch-native-notification-open-failure")
+            let context = "WATCH_NATIVE_NOTIFICATION_FAILURE phase=ARRIVAL_PREVIEW_LOOKUP_MISSING\n"
+                + system.debugDescription
+            var hierarchy = Data(context.utf8.prefix(16_384))
+            while !hierarchy.isEmpty && String(data: hierarchy, encoding: .utf8) == nil {
+                hierarchy.removeLast()
+            }
+            let attachment = XCTAttachment(data: hierarchy, uniformTypeIdentifier: "public.utf8-plain-text")
+            attachment.name = "watch-native-notification-open-failure-hierarchy"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+            print(String(data: hierarchy, encoding: .utf8) ?? "")
+            fflush(nil)
+        }
+        XCTAssertTrue(previewArrived, "Requires real native WKNotificationScene long look")
         capture("watch-native-notification-top")
         let message = system.staticTexts["Your Conditioning level is now 61."]
         reveal(message, in: system)
