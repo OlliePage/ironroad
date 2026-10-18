@@ -24,6 +24,18 @@ public struct SmallCelebrationNotice: Sendable, Equatable, Identifiable {
                      text: "Equipped: \(item.name)", icon: .asset(item.assetName))
     }
 
+    /// Reuses the accepted terminal summary; current Stats deltas never rewrite its copy.
+    public static func workoutXP(outcome: WorkoutOutcomePayload, configurationVersion: Int) -> Self? {
+        guard let outcome = try? outcome.validated(), outcome.seenAt == nil, outcome.totalXP >= 1,
+              outcome.presentation.category == .workoutSummary,
+              outcome.presentation.iconToken == .adventureLog,
+              outcome.reward == nil, outcome.petWins.isEmpty,
+              outcome.skillAwards.allSatisfy({ $0.levelAfter <= $0.levelBefore }),
+              outcome.progression?.levelIncreases.isEmpty ?? true else { return nil }
+        return .init(id: "workout-xp:\(outcome.id)", configurationVersion: configurationVersion,
+                     text: outcome.presentation.body, icon: .asset("NavLog"))
+    }
+
     public static func lamp(outcome: LampRitualOutcome, configurationVersion: Int) -> Self? {
         guard !outcome.requestID.isEmpty, !outcome.duplicate, outcome.xp > 0,
               let grade = outcome.grade, grade <= .standard else { return nil }

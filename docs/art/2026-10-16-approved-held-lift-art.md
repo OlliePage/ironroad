@@ -1,0 +1,9 @@
+# Twelve selected exercise pictures
+
+AD-045 integrates the exact 16 October owner selections: Burpee, Burpee Broad Jumps, Burpee Over the Bar, Clean and Press, Wrist Roller, Ball Slams, Bear Crawl, Seated Calf Raise, Downward Dog, Farmers Walk, Handstand Hold and corrected Dumbbell Snatch mask-v1. The matching JSON pins each original Git blob, master/prompt/runtime SHA256, exact owner reply question IDs and unchanged mechanical export parameters. Its approval record time is the controller recording time; the actual human message timestamp is unavailable.
+
+The original source paths supplied during review remain part of that record even where a duplicate worktree has since retired. The same approved bytes are preserved in merged source commit `b808d09c2f68ba0bc5cd780b42911b9b21ad08d9`. No new image generation or repainting took place. The existing cleaner produced 64×64 RGBA icons with hard alpha, independently inspected at native size and nearest-neighbour enlargement. Native bundle and real app acceptance are separate gates.
+
+The catalogue now maps 329 template IDs to 291 distinct pictures, with 133 checked-in fixture gaps. Calf Press and Deadlift High Pull remain unselected. Seated Wrist Curl, Seated Wrist Extension, Calf Extension, Clean Pull, Front Lever Hold, Front Lever Raise, Clean and Jerk and Hang Snatch retain their technical holds. Historical approval and rejected source records are unchanged.
+
+Ten selections are tagged full_body in the captured exercise library. The actual server lift-list mapper gives that group no lifting skill. Their pictures are therefore qualified through real workout exercise rows, without inventing a skill. Wrist Roller and Seated Calf Raise additionally use the real Log and Forearms/Calves detail flows. See the QA plan for explicit DEBUG fixture arguments and pending native evidence.

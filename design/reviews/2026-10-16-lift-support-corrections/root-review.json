@@ -1,0 +1,25 @@
+{
+  "reviewed_utc": "2026-10-15T22:34:45.147738+00:00",
+  "reviewer": "root, independent full-image/prompt review",
+  "verdicts": {
+    "wrists/seated-wrist-curl.support-v1.candidate.png": "HOLD: longitudinal forearm support and top flexion not established",
+    "wrists/seated-wrist-extension.support-v1.candidate.png": "HOLD: top extension not shown; support insufficient",
+    "calves/calf-extension-candidate.png": "HOLD: lever/plate occludes ankle/heel and forefoot edge",
+    "calves/calf-press-candidate.png": "TECHNICALLY SUFFICIENT FOR OWNER SELECTION: two coherent leg chains, forefoot/lower-edge support, heels clear and plantarflexed, posterior-calf-only mask; full and64px reviewed",
+    "pulls/clean-pull.phase-v1.candidate.png": "HOLD: terminal shrug not unambiguously established despite improved heel rise and straight arms",
+    "pulls/deadlift-high-pull.phase-v1.candidate.png": "TECHNICALLY SUFFICIENT FOR OWNER SELECTION: lower-chest shaft, elbows high/out above wrists, coherent grip and heel rise; full master/exact prompt/64px inspected",
+    "levers/front-lever-hold-candidate.png": "HOLD: feet intersect right post, apparent external support despite improved shoulder roots/mask",
+    "levers/front-lever-raise-candidate.png": "HOLD: feet intersect right post, apparent external support despite improved shoulder roots/mask",
+    "overhead-jerk/clean-and-jerk.lockout-v1.candidate.png": "HOLD: visibly flexed elbows and nearly straight rear knee; later no-calf mask preserved; full/64px independently reviewed",
+    "overhead-snatch/hang-snatch-candidate.png": "HOLD: both180-degree locked elbow chains not unequivocally established; partial squat/mask improved, root and third reviewer full/64px HOLD supersedes generating-reviewer provisional candidate"
+  },
+  "owner_adoption": false,
+  "failed_methods": "No repeated equivalent generation; further wrist/extension work requires new controllable pose evidence, not another wording-only retry.",
+  "owner_pending_total": 14,
+  "new_owner_pending": 2,
+  "caveats": {
+    "pulls/deadlift-high-pull.phase-v1.candidate.png": "Mechanical sufficiency only; camera reads nearly frontal vs retained three-quarter-front wording, owner style selection still pending"
+  },
+  "new_candidates": 10,
+  "new_holds": 8
+}

@@ -1,0 +1,162 @@
+{
+  "owner": "Codex /root/overnight_wrist_art; current task pulls only",
+  "created_at": "2026-10-15T22:23:47.173692+00:00",
+  "node": "ch-lift-art-batch-27",
+  "folder_lease": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-27/design/reviews/2026-10-16-lift-support-corrections/pulls",
+  "scratch": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-lift-art-batch-27/overnight-pulls",
+  "state": "FINAL/FROZEN: CleanPull HOLD; HighPull root-confirmed technical pass; owner selection pending",
+  "input_roles": [
+    {
+      "path": "design/concepts/records/exercises/bench-press-barbell.png",
+      "role": "ImageGen input1 style/recurring man only; pose/equipment/mask excluded",
+      "bytes": 779653,
+      "sha256": "f28a3d885e4426f2b1ee7f0eb457714103b90132b3fecb1685fbd59c0ad2a9a6"
+    },
+    {
+      "path": "design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr218/clean-pull.png",
+      "role": "historical failure reviewed in place; NOT ImageGen input",
+      "bytes": 685205,
+      "sha256": "072b50b26cf0d9549fd9797391ac64c70eb11655fd07988584420a972a4de109"
+    },
+    {
+      "path": "design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr218/clean-pull.prompt.txt",
+      "role": "exact first-line written phase/mask brief, included verbatim in new prompt",
+      "bytes": 1743,
+      "sha256": "3e60be3b4c5ee3128b3a839ae5dda1736772f2d2851101a36f88e03f77a16226"
+    },
+    {
+      "path": "design/reviews/2026-10-16-lift-support-corrections/pulls/clean-pull.geometry.png",
+      "role": "ImageGen input2 for THIS movement only: new complete joint/load/phase geometry; no style/text copying",
+      "bytes": 137724,
+      "sha256": "a06fb4561d4fddf75bc71a8a635360da62d8918c0483f75672e4ca7d9d75f392"
+    },
+    {
+      "path": "design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr218/deadlift-high-pull.png",
+      "role": "historical failure reviewed in place; NOT ImageGen input",
+      "bytes": 735795,
+      "sha256": "f057c040c957419e3ec857f9d0c00638bde364dbb58da5192108686f6205a8ee"
+    },
+    {
+      "path": "design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr218/deadlift-high-pull.prompt.txt",
+      "role": "exact first-line written phase/mask brief, included verbatim in new prompt",
+      "bytes": 1454,
+      "sha256": "3760296e6942a155f986412499ab7c38a30c5d914ad7c8d94fe0f9265c26295e"
+    },
+    {
+      "path": "design/reviews/2026-10-16-lift-support-corrections/pulls/deadlift-high-pull.geometry.png",
+      "role": "ImageGen input2 for THIS movement only: new complete joint/load/phase geometry; no style/text copying",
+      "bytes": 145163,
+      "sha256": "1bd356651fabffd7a4cc97a0a5227ef866c0fb2a60caca1ba89c2fec8e25e319"
+    }
+  ],
+  "limit_bytes": 33554432,
+  "generation_budget": "At most1 fresh built-in call per distinct movement after root geometry review; at most2 generated masters8MiB each; no equivalent retry. Total32MiB; reports<8KiB.",
+  "storage": {
+    "ssd_uuid": "74D12A56-7E2E-3D69-8DC7-16D8FA0AA851",
+    "ssd_writable": true,
+    "ssd_free_gib_approx": 819,
+    "internal_free_gib_approx": 17,
+    "internal_use": "Two tool-required generated PNGs1565615B; copied+SHA256verified externally; originals retained at exact filenames. No builds/installs.",
+    "scratch_copies": [
+      {
+        "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-lift-art-batch-27/overnight-pulls/clean-pull.geometry.svg.png",
+        "bytes": 137724,
+        "sha256": "a06fb4561d4fddf75bc71a8a635360da62d8918c0483f75672e4ca7d9d75f392",
+        "purpose": "vector render preview",
+        "accepted": "Root viewed/accepted geometry; scratch still retained with durable matching source PNG.",
+        "review_deadline": "2026-10-16",
+        "owner_next_action": "root review; durable matching PNG in leased folder; remove only run-owned scratch after acceptance"
+      },
+      {
+        "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-lift-art-batch-27/overnight-pulls/deadlift-high-pull.geometry.svg.png",
+        "bytes": 145163,
+        "sha256": "1bd356651fabffd7a4cc97a0a5227ef866c0fb2a60caca1ba89c2fec8e25e319",
+        "purpose": "vector render preview",
+        "accepted": "Root viewed/accepted geometry; scratch still retained with durable matching source PNG.",
+        "review_deadline": "2026-10-16",
+        "owner_next_action": "root review; durable matching PNG in leased folder; remove only run-owned scratch after acceptance"
+      }
+    ],
+    "ssd_free_gib_after_approx": 818,
+    "internal_free_gib_after_approx": 14
+  },
+  "acceptance": "Technical candidates only; owner selection and app adoption pending. No changes to frozen wrists package.",
+  "updated_at": "2026-10-15T22:28:14.890472+00:00",
+  "worktree": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-27",
+  "tool": "Codex built-in image_gen.imagegen; model/version not exposed",
+  "generation_count": 2,
+  "generation_limit_reached": true,
+  "root_geometry_review": "Root accepted both diagrams before2calls; later independently viewed full masters and agreed both technical verdicts.",
+  "generated_original_root": "/Users/olliepage/.codex/generated_images/01a14198-cfd7-7fc1-9d51-d6564f733892",
+  "outputs": [
+    {
+      "name": "clean-pull",
+      "master": "clean-pull.phase-v1.candidate.png",
+      "bytes": 765712,
+      "sha256": "75369e58b5e9e4b4a2913520553272ce77a80d6ff459af4a9d027ceab31aff65",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "mode": "RGB",
+      "prompt": "clean-pull.generation-prompt.txt",
+      "prompt_sha256": "f3f9f0bdc115dc7ea4cb5acd16eadd23d477406dfb11168ae71db955aa23f16d",
+      "review_export": "clean-pull.phase-v1.review-64.png",
+      "review_sha256": "b415adbd31f7e1b6783176644ebe9957ebc33434a54bc44fcccacfda661d28c4",
+      "review_shape": {
+        "size": [
+          64,
+          64
+        ],
+        "mode": "RGBA",
+        "alpha_values": [
+          0,
+          255
+        ]
+      },
+      "technical_verdict": "HOLD, root agrees: terminal shrug unproven",
+      "internal_file": "exec-136fdd56-9752-4048-8c77-884bdd8b41c9.png",
+      "internal_bytes": 765712,
+      "external_copy_hash_verified": true,
+      "cleanup": "Retain tool original; only exact verified owned duplicate may later be removed."
+    },
+    {
+      "name": "deadlift-high-pull",
+      "master": "deadlift-high-pull.phase-v1.candidate.png",
+      "bytes": 799903,
+      "sha256": "8d628da1d631f3ea9c9d263f4f76bb49bd177af72e6516e1544fd2c8d85ca95b",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "mode": "RGB",
+      "prompt": "deadlift-high-pull.generation-prompt.txt",
+      "prompt_sha256": "9fe080f629535c7dbbc39f49923f24e6a8d047eface1d7f7a041c18c9d66e404",
+      "review_export": "deadlift-high-pull.phase-v1.review-64.png",
+      "review_sha256": "5ee5357c6755e045da58fa26fa07c9dca17ac89ac6481c69ffd2f14965b3d6ad",
+      "review_shape": {
+        "size": [
+          64,
+          64
+        ],
+        "mode": "RGBA",
+        "alpha_values": [
+          0,
+          255
+        ]
+      },
+      "technical_verdict": "TECHNICAL PASS, root independently agrees; owner selection pending",
+      "internal_file": "exec-1c441648-745a-44cb-af71-82293956dc89.png",
+      "internal_bytes": 799903,
+      "external_copy_hash_verified": true,
+      "cleanup": "Retain tool original; only exact verified owned duplicate may later be removed."
+    }
+  ],
+  "exporter": {
+    "path": "tools/art/clean_exercise_picture.py",
+    "sha256": "f003e7ded0888a1345b8d0472de5a031ab23d91ce874b896169ef8e7aa908252",
+    "purpose": "existing unchanged deterministic64px review export; not app adoption"
+  },
+  "retention": "Keep masters, prompts, rejected lineage, reviews and controller gate record. Reports>=90days. Root owns acceptance/follow-up.",
+  "validation": "Art validator: all rows pass. Both64px RGBA exports hard alpha0/255.7input hashes match."
+}

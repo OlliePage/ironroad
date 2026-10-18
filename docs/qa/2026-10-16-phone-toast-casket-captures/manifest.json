@@ -1,0 +1,63 @@
+{
+  "sourceHead": "d6412ae0432acd180783e4fdc1e0c50443f604a7",
+  "nativeRun": "6b89987f-8f74-4267-82f4-e15b8fb34161",
+  "unchangedActualCaptures": true,
+  "totalPNGBytes": 6502429,
+  "rootVisualReview": "PASS nofindings",
+  "captures": [
+    {
+      "role": "casket-280",
+      "sha256": "e342d68357c565c4b212f389215ff5e515c1767fa6105d46f6c487106171510b",
+      "bytes": 420827,
+      "width": 560,
+      "height": 1190,
+      "deviceId": "2107544A-0E9F-4834-9051-59329AEC911B",
+      "testIdentifier": "CelebrationPresenterRenderTests/actualPhonePresentersAtNarrowAndWideWidths()"
+    },
+    {
+      "role": "casket-342",
+      "sha256": "02bc3744786ef2bdbdfea36e5d09268006058e585eb6dc78135c9c115641950f",
+      "bytes": 576161,
+      "width": 684,
+      "height": 1275,
+      "deviceId": "2107544A-0E9F-4834-9051-59329AEC911B",
+      "testIdentifier": "CelebrationPresenterRenderTests/actualPhonePresentersAtNarrowAndWideWidths()"
+    },
+    {
+      "role": "toast-280",
+      "sha256": "0526ec69c7084e60b952e8cfbbe98c0bc465d50a754e0dfcbedc19da1b53bf3f",
+      "bytes": 18731,
+      "width": 560,
+      "height": 86,
+      "deviceId": "2107544A-0E9F-4834-9051-59329AEC911B",
+      "testIdentifier": "CelebrationPresenterRenderTests/actualPhonePresentersAtNarrowAndWideWidths()"
+    },
+    {
+      "role": "toast-342",
+      "sha256": "efb64015715b51e12c0e5186048b8eee367aafbbe42b8a1f00dab562b71dba4c",
+      "bytes": 20274,
+      "width": 684,
+      "height": 86,
+      "deviceId": "2107544A-0E9F-4834-9051-59329AEC911B",
+      "testIdentifier": "CelebrationPresenterRenderTests/actualPhonePresentersAtNarrowAndWideWidths()"
+    },
+    {
+      "role": "celebration-toast-real-home",
+      "sha256": "ffe5af6c21301302d2f8cc23ee3f1951107c20ed8959c282ba5ecab640d46f6d",
+      "bytes": 2756601,
+      "width": 1206,
+      "height": 2622,
+      "deviceId": "2107544A-0E9F-4834-9051-59329AEC911B",
+      "testIdentifier": "CelebrationToastRootCaptureTests/testConfirmedEquipToastSitsOverHomeThenExpiresWithoutChangingTheWornItem()"
+    },
+    {
+      "role": "celebration-toast-real-home-expired",
+      "sha256": "65944a2ecc1ac9571ecb40844f8c6b27e46b0493becf64ad0622189547da0a92",
+      "bytes": 2709835,
+      "width": 1206,
+      "height": 2622,
+      "deviceId": "2107544A-0E9F-4834-9051-59329AEC911B",
+      "testIdentifier": "CelebrationToastRootCaptureTests/testConfirmedEquipToastSitsOverHomeThenExpiresWithoutChangingTheWornItem()"
+    }
+  ]
+}

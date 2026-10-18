@@ -1,0 +1,44 @@
+[
+  {
+    "path": "design/concepts/records/exercises/bench-press-barbell.png",
+    "bytes": 779653,
+    "sha256": "f28a3d885e4426f2b1ee7f0eb457714103b90132b3fecb1685fbd59c0ad2a9a6",
+    "role": "style only"
+  },
+  {
+    "path": "design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr219/calf-extension.png",
+    "bytes": 807876,
+    "sha256": "461f853d14bd875a1e02308b20749aeecefb3b6f69378c903f4f9ae2a3024170",
+    "role": "defect/provenance only; excluded from ImageGen inputs"
+  },
+  {
+    "path": "design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr219/calf-press.png",
+    "bytes": 864918,
+    "sha256": "c3da8f0bf25dc5a8580961c61416e00de7a52fdc570c68cf5af241717be1d595",
+    "role": "defect/provenance only; excluded from ImageGen inputs"
+  },
+  {
+    "path": "design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr219/calf-extension.prompt.txt",
+    "bytes": 1873,
+    "sha256": "f0f37ba094f2123ead184bd65f1fed0f99ed89d0aab4ca7f72b71302595e035f",
+    "role": "defect/provenance only; excluded from ImageGen inputs"
+  },
+  {
+    "path": "design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr219/calf-press.prompt.txt",
+    "bytes": 1787,
+    "sha256": "c6e1ae631bd3da12d9e82818f0e0a696236da57961b7be379a05e420a16ad4ed",
+    "role": "defect/provenance only; excluded from ImageGen inputs"
+  },
+  {
+    "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-lift-art-batch-26/overnight-calves/calf-extension-support.svg.png",
+    "bytes": 112102,
+    "sha256": "fed43fa0245d76de24f1516fe18450be23b06537c618cc3d7878f290d5ecd1da",
+    "role": "fresh geometry, rendered from owned SVG; pending root GO"
+  },
+  {
+    "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-lift-art-batch-26/overnight-calves/calf-press-support.svg.png",
+    "bytes": 140793,
+    "sha256": "dd2d22a98af0beb4a42dcb5b26d54d72c63ec785d2f52a413d87cd8dda2680c0",
+    "role": "fresh geometry, rendered from owned SVG; pending root GO"
+  }
+]

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+<rect width="1024" height="1024" fill="#080b0f"/>
+<text x="28" y="48" font-family="sans-serif" font-size="29" fill="white">FRONT-LEVER-HOLD — TWO SHOULDER SUPPORT</text>
+<text x="28" y="80" font-family="sans-serif" font-size="19" fill="#c5d2df">New support geometry; body axis 0° below horizontal; not finished art</text>
+<polyline points="95,835 95,180 990,180 990,835" fill="none" stroke="#677481" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="305,410 327.5,295.0 350,180" fill="none" stroke="#ad8d62" stroke-width="25" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="318.0,407.0 510.0,413.0 560.0,420.0 565.0,477.0 395.0,487.0 320.0,473.0" fill="#e6b87b"/>
+<polyline points="565.0,434.0 740.0,434.0 910.0,434.0" fill="none" stroke="#a3835d" stroke-width="32" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="565.0,445.0 740.0,445.0 910.0,445.0" fill="none" stroke="#e6b87b" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="570.0,432.0 625.0,432.0" fill="none" stroke="#3e444f" stroke-width="55" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="565.0,445.0 620.0,445.0" fill="none" stroke="#3e444f" stroke-width="55" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="910.0,434.0 950.0,434.0" fill="none" stroke="#d5e4ec" stroke-width="25" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="910.0,445.0 950.0,445.0" fill="none" stroke="#edf2f7" stroke-width="27" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="322.0,445.0 281.0,445.0" fill="none" stroke="#e6b87b" stroke-width="27" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="247.0" cy="445.0" r="39" fill="#e6b87b"/>
+<polygon points="358.0,463.0 434.0,475.0 474.0,467.0 446.0,450.0 375.0,448.0" fill="#ed493e"/>
+<polygon points="458.0,422.0 538.0,422.0 548.0,443.0 457.0,443.0" fill="#ed493e"/>
+<polyline points="330,445 377.5,312.5 425,180" fill="none" stroke="#e6b87b" stroke-width="27" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="305,410 330,445" fill="none" stroke="#e6b87b" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="305" cy="410" r="7" fill="#63c8f0"/>
+<circle cx="327.5" cy="295.0" r="7" fill="#63c8f0"/>
+<circle cx="350" cy="180" r="7" fill="#63c8f0"/>
+<text x="160" y="398" fill="#63c8f0" font-family="sans-serif" font-size="17">FAR SHOULDER</text>
+<text x="222.5" y="295.0" fill="#63c8f0" font-family="sans-serif" font-size="16">FAR ELBOW</text>
+<circle cx="330" cy="445" r="7" fill="#ffe09a"/>
+<circle cx="377.5" cy="312.5" r="7" fill="#ffe09a"/>
+<circle cx="425" cy="180" r="7" fill="#ffe09a"/>
+<text x="350" y="480" fill="#ffe09a" font-family="sans-serif" font-size="17">NEAR SHOULDER</text>
+<text x="397.5" y="312.5" fill="#ffe09a" font-family="sans-serif" font-size="16">NEAR ELBOW</text>
+<path d="M330 445 L910.0 445.0" fill="none" stroke="#7cb7dd" stroke-width="2" stroke-dasharray="8 7"/>
+<g font-family="sans-serif" font-size="20" fill="#e5edf6">
+<text x="28" y="896">Two nearby shoulder roots at HEAD end; neither root at waist/abdomen.</text>
+<text x="28" y="932">Each shoulder→elbow→wrist is one straight, unbroken TAN arm.</text>
+<text x="28" y="968">Red belongs only to torso lats/abs. Shoulder→hip→ankle stays rigid.</text>
+</g></svg>

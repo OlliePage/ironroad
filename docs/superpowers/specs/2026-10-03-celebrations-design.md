@@ -120,15 +120,16 @@ boundaries are recorded in `docs/operations/2026-10-15-celebration-foundations.m
 **Phase 2 presentation, still open.** The toast; the upgraded banner;
 the casket inside the frame; the large stage with the equipped pet; the wordless welcome-back
 sequence and its trigger (built now, shown when the real game opens, per choice 4); the pet's large moment; and level-99 detection from `levelAfter == 99`. Character scenes wait for
-AD-042-compliant real-level/equipped-kit art. On 15 October Ollie approved the 01 small-toast direction with current assets/real earned values, the 03 stone-and-bronze casket layout with the already-approved casket and actual awarded items, and the 08 Watch plate direction. These are native presentation directions, not acceptance of generated lettering or invented example rewards.
+AD-042-compliant real-level/equipped-kit art. On 15 October Ollie approved the 01 small-toast direction with current assets and real earned values, the 03 framed-casket layout with the approved casket and actual awarded items, and the 08 Watch plate direction. These approvals do not adopt generated lettering or invented example rewards.
 The wordless return remains behind the locked real-game gate. No artwork or game activation is
 approved by merging dormant foundations.
 
+## Independent Phone presenters, 16 October 2026
 
-## Approved presenter slice, 15 October 2026
+The `nt-phone-toast-casket` branch implements the approved 01/03 Phone slice independently of the unqualified Watch plate. Confirmed Barbell/bag equipment changes and exact Lesser/Standard lamp XP after the authoritative ritual result produce ephemeral notices. Predicted, duplicate, stale, unchanged and refused responses produce no new notice. Existing spend, haptic, receipt and acknowledgement owners remain authoritative; broader workout-XP/common-drop routing remains open.
 
-The 01/03/08 directions above are approved. This slice implements small notices for server-confirmed Barbell/bag equipment changes and exact Lesser/Standard lamp XP after its confirmed ritual reveal; no total-delta XP inference or speculative preview earns a notice. Failed, stale and unchanged responses, reads, duplicate lamp receipts and background/account transitions do not announce a new reward. Broader workout-XP/common-drop toast routing remains open.
+The Phone casket adds native stone/bronze framing and adaptive rows around the approved rig and actual response stacks. Retry, replay and TAKE ALL boundaries remain. Phone native/visual/full-host qualification is pending on this extracted branch; source reuse is not acceptance. The approved 08 Watch outcome/notification plate stays in draft PR #415 with its runtime, viewport and scroll gates. Character-dependent scenes, welcome artwork, physical Watch acceptance and activation/deployment remain deferred.
 
-The casket uses the existing accepted masters and opening rig, only the returned item stacks, adaptive rows inside a native metal/stone frame, and the existing TAKE ALL/retry/replay boundaries. The Watch medium plate uses current subject art, canonical gain/notification values and supplied frozen notification copy. It retains the existing native dismissal and haptic owners; it adds no custom Watch audio.
+## Remaining Watch plate qualification, 18 October 2026
 
-The upgraded 02b phone banner (#410) and large rosette (#411) are existing merged work. Character-dependent stage/pet scenes and the wordless welcome/return remain deferred. Physical Watch presentation, sound/radio delivery and release/deployment are separate qualification gates.
+The approved 08 Watch plate remains in PR #415. The independent Phone presenters and workout XP notice have merged in #417/#419; their native proofs do not qualify the Watch. The canonical outcome and native notification keep their existing actions, frozen copy, receipt and haptic owners. Actual 162/198-point hosts, scrolling and notification navigation remain required. Welcome art, physical Watch acceptance and activation remain deferred.

@@ -315,7 +315,6 @@ targets:
       gatherCoverageData: false
       testTargets:
         - IronroadWatchTests
-        - IronroadWatchUITests
 
   IronroadComplications:
     type: app-extension
@@ -388,3 +387,13 @@ targets:
         TARGETED_DEVICE_FAMILY: 4
         SDKROOT: watchos
         CODE_SIGN_STYLE: Automatic
+
+schemes:
+  IronroadWatchUIAcceptance:
+    build:
+      targets:
+        IronroadWatchUITests: [test]
+    test:
+      gatherCoverageData: false
+      targets:
+        - IronroadWatchUITests

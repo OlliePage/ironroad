@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="1100" viewBox="0 0 1100 1100"><rect width="1100" height="1100" fill="#111820"/><style>text{font-family:Arial,sans-serif;fill:#eaf1f6;font-size:19px}.title{font-size:30px;font-weight:bold}.small{font-size:16px}.j{fill:#79e4e1;stroke:#101820;stroke-width:3}.guide{stroke:#79e4e1;stroke-width:2;fill:none}</style>
+<text x="28" y="42" class="title">CLEAN PULL / TERMINAL EXTENSION</text><text x="28" y="73">Technical joint / load / phase guide only — final uses approved pixel character.</text>
+<g transform="translate(155,75)">
+<path d="M277 185L226 208L246 452L340 450L396 188L335 173Z" fill="#bda17c" stroke="#32281e" stroke-width="5"/>
+<path d="M310 170L312 143" stroke="#d7b790" stroke-width="35"/>
+<ellipse cx="313" cy="101" rx="45" ry="55" fill="#d7b790" stroke="#32281e" stroke-width="5"/>
+<path d="M274 85L275 60L308 45L346 59L355 85" fill="#61452b"/>
+<path d="M291 155L274 176L232 195M330 155L349 167L386 179" stroke="#e5504c" stroke-width="20" fill="none"/>
+<!-- Distinct hip-knee-ankle chains; knees and hips extended. -->
+<path d="M338 432L366 628L382 817" stroke="#b59a77" stroke-width="53" fill="none"/>
+<path d="M263 450L267 646L281 836" stroke="#d7b790" stroke-width="58" fill="none"/>
+<path d="M255 462L260 584M335 447L353 567" stroke="#e5504c" stroke-width="29"/>
+<!-- Charcoal shorts; no red garment. -->
+<path d="M239 408L351 396L369 480L318 492L299 453L292 500L237 493Z" fill="#3c414b" stroke="#20252b" stroke-width="5"/>
+<!-- Tiny exposed side-glute patch avoids colouring the shorts. -->
+<path d="M237 432L229 447L231 463L237 459" fill="#e5504c"/>
+<!-- Shoes plantarflexed, forefeet touch y900; rear heels remain y858/y840. -->
+<path d="M359 805L401 800L405 840L450 874L453 899L429 900L357 840Z" fill="#333a44" stroke="#11161b" stroke-width="5"/>
+<path d="M254 825L299 820L303 860L345 879L350 899L323 900L252 858Z" fill="#333a44" stroke="#11161b" stroke-width="5"/>
+<path d="M254 856L325 898H349M359 838L431 898H452" stroke="#e1e7ec" stroke-width="6" fill="none"/>
+<!-- Diagram-only reference ground is absent from final sprite. -->
+<path d="M190 901H510" stroke="#80909d" stroke-width="2" stroke-dasharray="8 7"/>
+<path d="M228 860V899M219 860H238M219 899H238" class="guide"/><path d="M481 844V899M472 844H490M472 899H490" class="guide"/>
+<text x="-60" y="886" class="small">Visible raised heel</text><text x="460" y="927" class="small">Forefeet support</text>
+
+<!-- Each elbow is exactly collinear with its shoulder and wrist. -->
+<path d="M226 208L235 354L244 500M396 188L405 334L414 480" stroke="#d7b790" stroke-width="35" fill="none"/>
+<!-- Crossbar in anterior plane at upper thigh, palms over shaft. -->
+<path d="M29 525L588 460" stroke="#aab8c5" stroke-width="12"/>
+<path d="M61 489L70 554M554 431L563 496" stroke="#6d7e8c" stroke-width="35"/>
+<path d="M226 501L259 497M398 482L430 478" stroke="#d7b790" stroke-width="25"/>
+<path d="M243 340L80 330" class="guide"/><text x="-105" y="314" class="small">STRAIGHT elbow chains</text>
+<path d="M275 168L115 130" class="guide"/><text x="-85" y="120" class="small">Shrug UP + BACK</text>
+<path d="M421 481L624 500" class="guide"/><text x="535" y="527" class="small">Bar at UPPER THIGH</text>
+<path d="M286 532L373 522" class="guide"/><text x="300" y="565" class="small">Legs extended</text>
+
+<circle cx="226" cy="208" r="6" class="j"/>
+<circle cx="235" cy="354" r="6" class="j"/>
+<circle cx="244" cy="500" r="6" class="j"/>
+<circle cx="396" cy="188" r="6" class="j"/>
+<circle cx="405" cy="334" r="6" class="j"/>
+<circle cx="414" cy="480" r="6" class="j"/>
+<circle cx="263" cy="450" r="6" class="j"/>
+<circle cx="267" cy="646" r="6" class="j"/>
+<circle cx="281" cy="836" r="6" class="j"/>
+<circle cx="338" cy="432" r="6" class="j"/>
+<circle cx="366" cy="628" r="6" class="j"/>
+<circle cx="382" cy="817" r="6" class="j"/>
+</g>
+<text x="28" y="1042" class="small">Cyan pivots identify BOTH shoulder→elbow→wrist and hip→knee→ankle chains. No motion duplicates.</text>
+<text x="28" y="1074" class="small">RED: traps, quads, small exposed glute. Chest/arms/lower legs tan; shorts charcoal.</text></svg>

@@ -1,5 +1,6 @@
 import IronroadCore
 import SwiftUI
+import UIKit
 
 struct PhoneSmallCelebrationToast: View {
     let notice: SmallCelebrationNotice
@@ -70,5 +71,120 @@ struct PhoneEquipmentToastOverlay: View {
         guard let notice else { return }
         presentation.present(notice, configurationVersion: settings.configurationVersion,
                              isActive: scenePhase == .active && mayPresent)
+    }
+}
+
+
+/// Measure the unchanged toast's complete text using its registered house face.
+/// The proposed width is the whole toast, including padding, icon and spacing.
+@MainActor
+enum PhoneWorkoutXPToastLayout {
+    static func fits(text: String, availableWidth: CGFloat) -> Bool {
+        let textWidth = availableWidth - 28 - 29 - 9
+        guard availableWidth.isFinite, textWidth.isFinite, textWidth > 0, !text.isEmpty,
+              let name = IronroadStyle.runeScapeFontName,
+              let font = UIFont(name: name, size: 17), font.fontName == name else { return false }
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.lineBreakMode = .byWordWrapping
+        let storage = NSTextStorage(attributedString: NSAttributedString(string: text,
+            attributes: [.font: font, .paragraphStyle: paragraph]))
+        let layout = NSLayoutManager()
+        let container = NSTextContainer(size: CGSize(width: textWidth, height: .greatestFiniteMagnitude))
+        container.lineFragmentPadding = 0
+        container.maximumNumberOfLines = 0
+        container.lineBreakMode = .byWordWrapping
+        layout.addTextContainer(container)
+        storage.addLayoutManager(layout)
+        layout.ensureLayout(for: container)
+        let glyphs = layout.glyphRange(for: container)
+        let characters = layout.characterRange(forGlyphRange: glyphs, actualGlyphRange: nil)
+        guard glyphs.location == 0, glyphs.length > 0, glyphs.length == layout.numberOfGlyphs,
+              characters == NSRange(location: 0, length: (text as NSString).length) else { return false }
+        var lines = 0
+        var complete = true
+        layout.enumerateLineFragments(forGlyphRange: glyphs) { _, used, _, range, stop in
+            lines += 1
+            let bounds = layout.boundingRect(forGlyphRange: range, in: container)
+            let truncated = layout.truncatedGlyphRange(inLineFragmentForGlyphAt: range.location)
+            if lines > 2 || truncated.location != NSNotFound
+                || !used.minX.isFinite || !used.maxX.isFinite
+                || !bounds.minX.isFinite || !bounds.maxX.isFinite
+                || used.minX < -0.01 || used.maxX > textWidth + 0.01
+                || bounds.minX < -0.01 || bounds.maxX > textWidth + 0.01 {
+                complete = false
+                stop.pointee = true
+            }
+        }
+        if layout.extraLineFragmentTextContainer === container { lines += 1 }
+        return complete && (1...2).contains(lines)
+    }
+}
+
+/// The existing inbox selects and owns delivery; this only chooses its rendering.
+struct PhoneWorkoutOutcomeBanner: View {
+    @ObservedObject var inbox: PhoneOutcomeInbox
+    let inFight: Bool
+    @Environment(\.celebrationFeedback) private var feedback
+    @State private var smallLifetime: SmallLifetime?
+
+    private struct SmallLifetime: Equatable {
+        let render: PhoneOutcomeRenderTaskIdentity
+        let deadline: Date
+    }
+
+    var body: some View {
+        GeometryReader { geometry in
+            if let content = inbox.banner {
+                let identity = inbox.presentationIdentity
+                if !inFight, let notice = inbox.smallXPNotice(for: content, identity: identity),
+                   PhoneWorkoutXPToastLayout.fits(text: notice.text, availableWidth: geometry.size.width - 34) {
+                    smallBanner(content: content, notice: notice, identity: identity)
+                        .padding(.horizontal, 17)
+                        .padding(.top, PhoneShellOverlayLayout.topRailHeight)
+                } else {
+                    PhoneOutcomeBanner(content: content, renderIdentity: identity,
+                        open: { inbox.selectBanner() },
+                        dismiss: { inbox.dismissBanner(eventID: content.id) },
+                        didRenderCanonical: { await inbox.didRenderCanonical($0) })
+                }
+            }
+        }
+        .task(id: smallLifetime) {
+            guard let lifetime = smallLifetime else { return }
+            let delay = lifetime.deadline.timeIntervalSinceNow
+            if delay > 0 {
+                do { try await Task.sleep(for: .seconds(delay)) } catch { return }
+            }
+            guard !Task.isCancelled, smallLifetime == lifetime else { return }
+            inbox.expireSmallXP(eventID: lifetime.render.eventID, identity: lifetime.render.presentation)
+        }
+    }
+
+    private func smallBanner(content: PhoneOutcomeBannerContent, notice: SmallCelebrationNotice,
+                             identity: PhoneOutcomePresentationIdentity) -> some View {
+        let render = PhoneOutcomeRenderTaskIdentity(eventID: content.id, presentation: identity,
+            isCanonical: true, canonicalContent: content.item)
+        return Button { inbox.selectBanner() } label: {
+            PhoneSmallCelebrationToast(notice: notice)
+                // An independent hit surface surrounds the decoration-only toast.
+                .background(Color.clear.contentShape(Rectangle()))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("phone.outcome.banner.open")
+        .task(id: render) {
+            await Task.yield()
+            guard !Task.isCancelled,
+                  inbox.smallXPNotice(for: content, identity: identity) == notice,
+                  inbox.beginSmallXPRender(eventID: content.id, identity: identity),
+                  inbox.smallXPNotice(for: content, identity: identity) == notice else { return }
+            // The deadline belongs to the mounted presentation, not the POST's
+            // latency or a seen-cache update. The parent keeps it across re-layout.
+            smallLifetime = .init(render: render, deadline: Date().addingTimeInterval(2))
+            feedback.celebrate(.small)
+            if let item = content.item {
+                await inbox.didRenderCanonical(.init(item: item, identity: identity))
+            }
+        }
     }
 }

@@ -1,0 +1,124 @@
+{
+  "owner": "/root/overnight_capacity",
+  "node": "ch-lift-art-batch-28",
+  "branch": "codex/lift-lever-corrections-20261015",
+  "status": "ROOT GEOMETRY REVIEW REQUIRED; NO IMAGEGEN YET",
+  "geometry": {
+    "armChains": {
+      "far": {
+        "shoulder": [
+          480,
+          420
+        ],
+        "elbow": [
+          390,
+          300
+        ],
+        "wrist": [
+          300,
+          180
+        ]
+      },
+      "near": {
+        "shoulder": [
+          610,
+          420
+        ],
+        "elbow": [
+          695,
+          300
+        ],
+        "wrist": [
+          780,
+          180
+        ]
+      }
+    },
+    "elbowDegrees": {
+      "far": 180.0,
+      "near": 180.0
+    },
+    "hips": {
+      "far": [
+        500,
+        630
+      ],
+      "near": [
+        575,
+        630
+      ]
+    },
+    "knees": {
+      "far": [
+        420,
+        760
+      ],
+      "near": [
+        680,
+        760
+      ]
+    },
+    "ankles": {
+      "far": [
+        400,
+        890
+      ],
+      "near": [
+        660,
+        890
+      ]
+    },
+    "kneeDegrees": {
+      "far": 157.13866001630632,
+      "near": 132.32629414465248
+    },
+    "barShaftY": 180,
+    "gripWidth": 480,
+    "shoulderWidth": 130,
+    "barToCrownGapPixels": 103,
+    "stance": "partial/quarter squat; feet flat shoulder-width, hips back, torso upright; hips remain above knees",
+    "redMask": [
+      "quadriceps",
+      "glutes small overlay on otherwise grey shorts",
+      "deltoids",
+      "upper trapezius"
+    ],
+    "allOtherSkin": "natural tan",
+    "svgSHA256": "ce3182d2bfdf3673539a58f7580f92e9afc475fb643f81e719395909f492a9ec"
+  },
+  "inputs": [
+    {
+      "path": "design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr220/hang-snatch.png",
+      "bytes": 763149,
+      "sha256": "443682ad6a5cebfde9eac2ba2789c6622b8d69a157fd807c4201662cc738a0df",
+      "role": "defect/provenance ONLY; excluded from ImageGen inputs"
+    },
+    {
+      "path": "design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr220/hang-snatch.prompt.txt",
+      "bytes": 1583,
+      "sha256": "1159cd317043429696712b1c50bc6a5f03922ab2367827213a9aa3e5412d85fe",
+      "role": "defect/provenance ONLY; excluded from ImageGen inputs"
+    },
+    {
+      "path": "design/concepts/records/exercises/bench-press-barbell.png",
+      "bytes": 779653,
+      "sha256": "f28a3d885e4426f2b1ee7f0eb457714103b90132b3fecb1685fbd59c0ad2a9a6",
+      "role": "style/character ONLY; ignore pose/equipment/mask"
+    }
+  ],
+  "geometryInput": "freshSVG render only for lockout/support/phase; ignore diagnostic labels/shapes",
+  "maxOutputBytes": 16777216,
+  "plannedImageGenCalls": 1,
+  "retries": 0,
+  "ownerApproval": false,
+  "adoption": false,
+  "primaryMechanics": "https://www.crossfit.com/essentials/the-hang-power-snatch",
+  "finding": "CrossFit receiving-position guidance:quarter/half squat,chest up,back engaged,arms locked overhead. Exact original brief calls partial squat catch,so preserve it rather than deep fullsnatch bottom.",
+  "geometryRenderInput": {
+    "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-lift-art-batch-28/overnight-overhead-snatch/hang-snatch-support.svg.png",
+    "bytes": 117427,
+    "sha256": "dcb3cca89e8fd8f992f5966acdf29b40489e298cdef957f5cc6672afbc68477a",
+    "tool": "macOS Quick Look SVG diagnostic rendering",
+    "role": "new pose/lockout/support only"
+  }
+}

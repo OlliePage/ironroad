@@ -64,6 +64,7 @@ enum DeveloperLaunchMode {
     static func isIsolated(_ arguments: [String]) -> Bool {
         arguments.contains("--ironroad-ui-smoke") || arguments.contains("--ironroad-avatar-proof")
             || arguments.contains("--ironroad-mindful-detail-proof")
+            || arguments.contains("--ironroad-demo-workout-xp")
             || arguments.contains("--ironroad-visitor-qualification")
             || arguments.contains(RoadwardenProofConfiguration.launchArgument)
             || arguments.contains(EquipmentArtProof.launchArgument)
@@ -72,6 +73,7 @@ enum DeveloperLaunchMode {
             || arguments.contains(PhoneNotificationRetryProof.launchArgument)
             || arguments.contains(PhonePauseCurtainProof.launchArgument)
             || arguments.contains(PhonePauseCurtainShellProof.launchArgument)
+            || arguments.contains(ApprovedLiftArtworkProof.launchArgument)
     }
     static var isIsolated: Bool { isIsolated(ProcessInfo.processInfo.arguments) }
 }

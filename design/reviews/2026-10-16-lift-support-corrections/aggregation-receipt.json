@@ -1,0 +1,250 @@
+{
+  "owner": "/root",
+  "createdUTC": "2026-10-15T22:33:41.079702+00:00",
+  "purpose": "Consolidate exact frozen review artifacts into one review-only PR; no runtime adoption",
+  "budgetBytes": 8388608,
+  "files": [
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-27/design/reviews/2026-10-16-lift-support-corrections/pulls/artifact-receipt.json",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-26/design/reviews/2026-10-16-lift-support-corrections/pulls/artifact-receipt.json",
+      "bytes": 8045,
+      "sha256": "b2a3b9715b207cec63b1171cb20901e202a8427739f120e0845c7fb8a83d4a22"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-27/design/reviews/2026-10-16-lift-support-corrections/pulls/clean-pull.generation-prompt.txt",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-26/design/reviews/2026-10-16-lift-support-corrections/pulls/clean-pull.generation-prompt.txt",
+      "bytes": 3671,
+      "sha256": "f3f9f0bdc115dc7ea4cb5acd16eadd23d477406dfb11168ae71db955aa23f16d"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-27/design/reviews/2026-10-16-lift-support-corrections/pulls/clean-pull.geometry.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-26/design/reviews/2026-10-16-lift-support-corrections/pulls/clean-pull.geometry.png",
+      "bytes": 137724,
+      "sha256": "a06fb4561d4fddf75bc71a8a635360da62d8918c0483f75672e4ca7d9d75f392"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-27/design/reviews/2026-10-16-lift-support-corrections/pulls/clean-pull.geometry.svg",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-26/design/reviews/2026-10-16-lift-support-corrections/pulls/clean-pull.geometry.svg",
+      "bytes": 4140,
+      "sha256": "e240b133ea06a87f349458193cc5f0b1573b13cf268b0ecb4eb201c3502b0812"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-27/design/reviews/2026-10-16-lift-support-corrections/pulls/clean-pull.phase-v1.candidate.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-26/design/reviews/2026-10-16-lift-support-corrections/pulls/clean-pull.phase-v1.candidate.png",
+      "bytes": 765712,
+      "sha256": "75369e58b5e9e4b4a2913520553272ce77a80d6ff459af4a9d027ceab31aff65"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-27/design/reviews/2026-10-16-lift-support-corrections/pulls/clean-pull.phase-v1.review-64.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-26/design/reviews/2026-10-16-lift-support-corrections/pulls/clean-pull.phase-v1.review-64.png",
+      "bytes": 4377,
+      "sha256": "b415adbd31f7e1b6783176644ebe9957ebc33434a54bc44fcccacfda661d28c4"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-27/design/reviews/2026-10-16-lift-support-corrections/pulls/deadlift-high-pull.generation-prompt.txt",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-26/design/reviews/2026-10-16-lift-support-corrections/pulls/deadlift-high-pull.generation-prompt.txt",
+      "bytes": 3409,
+      "sha256": "9fe080f629535c7dbbc39f49923f24e6a8d047eface1d7f7a041c18c9d66e404"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-27/design/reviews/2026-10-16-lift-support-corrections/pulls/deadlift-high-pull.geometry.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-26/design/reviews/2026-10-16-lift-support-corrections/pulls/deadlift-high-pull.geometry.png",
+      "bytes": 145163,
+      "sha256": "1bd356651fabffd7a4cc97a0a5227ef866c0fb2a60caca1ba89c2fec8e25e319"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-27/design/reviews/2026-10-16-lift-support-corrections/pulls/deadlift-high-pull.geometry.svg",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-26/design/reviews/2026-10-16-lift-support-corrections/pulls/deadlift-high-pull.geometry.svg",
+      "bytes": 4326,
+      "sha256": "e9cca8d42c3abd6e269b1c9979c98540976dcfcec51200d5f2655805354f4f49"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-27/design/reviews/2026-10-16-lift-support-corrections/pulls/deadlift-high-pull.phase-v1.candidate.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-26/design/reviews/2026-10-16-lift-support-corrections/pulls/deadlift-high-pull.phase-v1.candidate.png",
+      "bytes": 799903,
+      "sha256": "8d628da1d631f3ea9c9d263f4f76bb49bd177af72e6516e1544fd2c8d85ca95b"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-27/design/reviews/2026-10-16-lift-support-corrections/pulls/deadlift-high-pull.phase-v1.review-64.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-26/design/reviews/2026-10-16-lift-support-corrections/pulls/deadlift-high-pull.phase-v1.review-64.png",
+      "bytes": 4481,
+      "sha256": "5ee5357c6755e045da58fa26fa07c9dca17ac89ac6481c69ffd2f14965b3d6ad"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-27/design/reviews/2026-10-16-lift-support-corrections/pulls/geometry-review.md",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-26/design/reviews/2026-10-16-lift-support-corrections/pulls/geometry-review.md",
+      "bytes": 3549,
+      "sha256": "77051b9bab09f673e304d647387373ae1195f05391ae8c9ea542e8c731c903a1"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-27/design/reviews/2026-10-16-lift-support-corrections/pulls/technical-review.md",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-26/design/reviews/2026-10-16-lift-support-corrections/pulls/technical-review.md",
+      "bytes": 3243,
+      "sha256": "ceb621ac198e5588e71c23ed54d05d96e18039d8b95fab865549d66fe2d4962a"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-28/design/reviews/2026-10-16-lift-support-corrections/levers/freeze.json",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-26/design/reviews/2026-10-16-lift-support-corrections/levers/freeze.json",
+      "bytes": 2010,
+      "sha256": "2fc0872f67a83c29cb149faae8904c72ad0f06d1866c903c73265d1e7841043e"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-28/design/reviews/2026-10-16-lift-support-corrections/levers/front-lever-hold-candidate.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-26/design/reviews/2026-10-16-lift-support-corrections/levers/front-lever-hold-candidate.png",
+      "bytes": 698210,
+      "sha256": "81f7b0a1312327c14c0bcba9fbb8b1e461ccf609be5644583ef58b522f1aeb04"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-28/design/reviews/2026-10-16-lift-support-corrections/levers/front-lever-hold-support.svg",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-26/design/reviews/2026-10-16-lift-support-corrections/levers/front-lever-hold-support.svg",
+      "bytes": 3446,
+      "sha256": "34992f6a7f3e27740c918460f94262fce7ae922aad3d8ee5b40d5de3f347a9ba"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-28/design/reviews/2026-10-16-lift-support-corrections/levers/front-lever-hold.prompt.txt",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-26/design/reviews/2026-10-16-lift-support-corrections/levers/front-lever-hold.prompt.txt",
+      "bytes": 3155,
+      "sha256": "802fdfa1e7f430d9d4fdb8e666880af3cd1039f7e54d6a94b56f1678190711ac"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-28/design/reviews/2026-10-16-lift-support-corrections/levers/front-lever-raise-candidate.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-26/design/reviews/2026-10-16-lift-support-corrections/levers/front-lever-raise-candidate.png",
+      "bytes": 696762,
+      "sha256": "28a44f10f674e21dcc68b473bb46cfcb81cadff529ba0a87b71d3c4494ff1a2b"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-28/design/reviews/2026-10-16-lift-support-corrections/levers/front-lever-raise-support.svg",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-26/design/reviews/2026-10-16-lift-support-corrections/levers/front-lever-raise-support.svg",
+      "bytes": 3502,
+      "sha256": "f7c48c875935877fbc04a25eda287df18a79f84ffe617af2502852ed210ebc32"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-28/design/reviews/2026-10-16-lift-support-corrections/levers/front-lever-raise.prompt.txt",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-26/design/reviews/2026-10-16-lift-support-corrections/levers/front-lever-raise.prompt.txt",
+      "bytes": 3272,
+      "sha256": "a596bab2a72fecf7fbedc460d60409b78d38cc22cc7f29ba8373e3ee826aea30"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-28/design/reviews/2026-10-16-lift-support-corrections/levers/generation-receipt.json",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-26/design/reviews/2026-10-16-lift-support-corrections/levers/generation-receipt.json",
+      "bytes": 3595,
+      "sha256": "5c6ffd60c738a73503269befd1b047ad744e55af58c2b3f741828ad7f7cafb70"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-28/design/reviews/2026-10-16-lift-support-corrections/levers/geometry-and-inputs.json",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-26/design/reviews/2026-10-16-lift-support-corrections/levers/geometry-and-inputs.json",
+      "bytes": 5595,
+      "sha256": "a633cb49562c26e15f271d9a2200e919cf5fb7b2d89732f8c2dfc27ee58d07c2"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-28/design/reviews/2026-10-16-lift-support-corrections/levers/technical-review.md",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-26/design/reviews/2026-10-16-lift-support-corrections/levers/technical-review.md",
+      "bytes": 5498,
+      "sha256": "55c0fb074e98719c77d7b1a5dec60b6a0b08b4fe16aaa7403f5d955989c0a044"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-27/design/reviews/2026-10-16-lift-support-corrections/overhead-jerk/artifact-receipt.json",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-26/design/reviews/2026-10-16-lift-support-corrections/overhead-jerk/artifact-receipt.json",
+      "bytes": 5666,
+      "sha256": "184c6216541d1056681c5706edbd5eec4856d6578c7bdd3876eb90d25d0ac690"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-27/design/reviews/2026-10-16-lift-support-corrections/overhead-jerk/clean-and-jerk.lockout-geometry.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-26/design/reviews/2026-10-16-lift-support-corrections/overhead-jerk/clean-and-jerk.lockout-geometry.png",
+      "bytes": 176707,
+      "sha256": "c4a6cdeb6ab114eb16ac78f5032f7d8f99a3aa5d7ad115f9ea434118904bb347"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-27/design/reviews/2026-10-16-lift-support-corrections/overhead-jerk/clean-and-jerk.lockout-geometry.svg",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-26/design/reviews/2026-10-16-lift-support-corrections/overhead-jerk/clean-and-jerk.lockout-geometry.svg",
+      "bytes": 4360,
+      "sha256": "c352de8e474952a92c5d7dd063317dba35eedc37e7b220a0e81eb1d66e5299b4"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-27/design/reviews/2026-10-16-lift-support-corrections/overhead-jerk/clean-and-jerk.lockout-v1.candidate.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-26/design/reviews/2026-10-16-lift-support-corrections/overhead-jerk/clean-and-jerk.lockout-v1.candidate.png",
+      "bytes": 764509,
+      "sha256": "ab381adf1dc2cbed0651b11d4f6400e0c541a4e0c55a96095b05612735512cd5"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-27/design/reviews/2026-10-16-lift-support-corrections/overhead-jerk/clean-and-jerk.lockout-v1.generation-prompt.txt",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-26/design/reviews/2026-10-16-lift-support-corrections/overhead-jerk/clean-and-jerk.lockout-v1.generation-prompt.txt",
+      "bytes": 3977,
+      "sha256": "80a98b10506fd65cb3e915a32fce97315414ab517c5d2b100ee9ebd8a14e94fd"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-27/design/reviews/2026-10-16-lift-support-corrections/overhead-jerk/clean-and-jerk.lockout-v1.review-64.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-26/design/reviews/2026-10-16-lift-support-corrections/overhead-jerk/clean-and-jerk.lockout-v1.review-64.png",
+      "bytes": 4696,
+      "sha256": "dde0828d3daad156b19184a11ceeee64021d94a1885278362fb89bb38a6d0683"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-27/design/reviews/2026-10-16-lift-support-corrections/overhead-jerk/geometry-review.md",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-26/design/reviews/2026-10-16-lift-support-corrections/overhead-jerk/geometry-review.md",
+      "bytes": 3369,
+      "sha256": "22c08c5bdffdb172b58967f416a4e9abcc918bc7598987de0aea44d211be02e3"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-27/design/reviews/2026-10-16-lift-support-corrections/overhead-jerk/technical-review.md",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-26/design/reviews/2026-10-16-lift-support-corrections/overhead-jerk/technical-review.md",
+      "bytes": 2763,
+      "sha256": "80ac5e6f5a5c882e27a96508536da3b2b3e72a904c461b60817851f09858e3c0"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-28/design/reviews/2026-10-16-lift-support-corrections/overhead-snatch/freeze.json",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-26/design/reviews/2026-10-16-lift-support-corrections/overhead-snatch/freeze.json",
+      "bytes": 1712,
+      "sha256": "3a6490282eceb1b906b10004f3dc5263386213041959c1e4c7b0b593424fd75e"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-28/design/reviews/2026-10-16-lift-support-corrections/overhead-snatch/generation-receipt.json",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-26/design/reviews/2026-10-16-lift-support-corrections/overhead-snatch/generation-receipt.json",
+      "bytes": 1749,
+      "sha256": "e46e4f3b1a50cf370a8921bed8806adaa8fc786cba2f137e23a9855119bdd221"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-28/design/reviews/2026-10-16-lift-support-corrections/overhead-snatch/geometry-and-inputs.json",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-26/design/reviews/2026-10-16-lift-support-corrections/overhead-snatch/geometry-and-inputs.json",
+      "bytes": 3436,
+      "sha256": "d6a55446e6f74d20622fd8698f2a3bb0d757044d2e4d149bb7369f6b5e22fdef"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-28/design/reviews/2026-10-16-lift-support-corrections/overhead-snatch/hang-snatch-candidate.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-26/design/reviews/2026-10-16-lift-support-corrections/overhead-snatch/hang-snatch-candidate.png",
+      "bytes": 775636,
+      "sha256": "c4600814ebe4b7de6a93baed6636377e15073c5ff7b2a0581f63b4506c2e878b"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-28/design/reviews/2026-10-16-lift-support-corrections/overhead-snatch/hang-snatch-review64.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-26/design/reviews/2026-10-16-lift-support-corrections/overhead-snatch/hang-snatch-review64.png",
+      "bytes": 3883,
+      "sha256": "dc31ca0dfff410fa1e454f1511fdffb47f520886a2293dab73fc03ca0ca048db"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-28/design/reviews/2026-10-16-lift-support-corrections/overhead-snatch/hang-snatch-support-reference.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-26/design/reviews/2026-10-16-lift-support-corrections/overhead-snatch/hang-snatch-support-reference.png",
+      "bytes": 117427,
+      "sha256": "dcb3cca89e8fd8f992f5966acdf29b40489e298cdef957f5cc6672afbc68477a"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-28/design/reviews/2026-10-16-lift-support-corrections/overhead-snatch/hang-snatch-support.svg",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-26/design/reviews/2026-10-16-lift-support-corrections/overhead-snatch/hang-snatch-support.svg",
+      "bytes": 3648,
+      "sha256": "ce3182d2bfdf3673539a58f7580f92e9afc475fb643f81e719395909f492a9ec"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-28/design/reviews/2026-10-16-lift-support-corrections/overhead-snatch/hang-snatch.prompt.txt",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-26/design/reviews/2026-10-16-lift-support-corrections/overhead-snatch/hang-snatch.prompt.txt",
+      "bytes": 3317,
+      "sha256": "8212b611cb5b579a5c761e90c711fb7fe5b4666f5a5bd403c83cce47994c7403"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-28/design/reviews/2026-10-16-lift-support-corrections/overhead-snatch/technical-review.md",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-26/design/reviews/2026-10-16-lift-support-corrections/overhead-snatch/technical-review.md",
+      "bytes": 4266,
+      "sha256": "387732b2bfe87b4be23e418a10852bdc6b03eb61183e50dc4e61104d990a5da3"
+    }
+  ],
+  "retention": "Unique art, prompts and evidence retained; review 2026-10-29 is not deletion authority; reports >=90 days",
+  "copiedBytes": 5193909
+}

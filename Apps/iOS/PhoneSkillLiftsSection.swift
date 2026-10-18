@@ -241,12 +241,15 @@ final class PhoneSkillLiftsViewModel: ObservableObject {
 
     private let skill: Skill
     private let settings: ConnectionSettings
+    private let request: (@Sendable (URL, String, Skill) async throws -> SkillLiftsPayload)?
     private var refreshGeneration = 0
     private var activeConfigurationVersion: Int?
 
-    init(skill: Skill, settings: ConnectionSettings) {
+    init(skill: Skill, settings: ConnectionSettings,
+         request: (@Sendable (URL, String, Skill) async throws -> SkillLiftsPayload)? = nil) {
         self.skill = skill
         self.settings = settings
+        self.request = request
     }
 
     func refresh() async {
@@ -268,10 +271,15 @@ final class PhoneSkillLiftsViewModel: ObservableObject {
 
         isLoading = true
         do {
-            let response = try await SkillsAPIClient(
-                baseURL: configuration.url,
-                readKey: configuration.key
-            ).skillLifts(for: skill)
+            let response: SkillLiftsPayload
+            if let request {
+                response = try await request(configuration.url, configuration.key, skill)
+            } else {
+                response = try await SkillsAPIClient(
+                    baseURL: configuration.url,
+                    readKey: configuration.key
+                ).skillLifts(for: skill)
+            }
             guard generation == refreshGeneration,
                   configurationVersion == settings.configurationVersion
             else { return }

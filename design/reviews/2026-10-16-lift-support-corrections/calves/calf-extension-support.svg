@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+<rect width="1024" height="1024" fill="#080b0f"/>
+<text x="28" y="48" fill="white" font-family="sans-serif" font-size="30">CALF-EXTENSION — TOP / SUPPORT STUDY</text>
+<text x="28" y="82" fill="#bcc8d6" font-family="sans-serif" font-size="19">Fresh geometry; diagnostic only; not owner-approved artwork</text>
+<polyline points="170,260 195,470 350,470" fill="none" stroke="#647381" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="190,470 190,750 885,750 885,680 840,500 790,375" fill="none" stroke="#647381" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="365,620 365,300 430,300 430,620" fill="none" stroke="#647381" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="790" y1="375" x2="790" y2="325" stroke="#ced9e1" stroke-width="16" stroke-linecap="round"/>
+<line x1="766" y1="343" x2="766" y2="293" stroke="#9eafba" stroke-width="12" stroke-linecap="round"/>
+<polyline points="246,398 461,388 676,408" fill="none" stroke="#9b815f" stroke-width="29" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="676,408 666,451 766,343 766,313" fill="none" stroke="#a3b6c4" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="240" y1="265" x2="270" y2="430" stroke="#c29f70" stroke-width="47" stroke-linecap="round"/>
+<polyline points="270,430 485,420 700,440" fill="none" stroke="#e4b77b" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="700,440 690,483 790,375 790,345" fill="none" stroke="#e5eff7" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="240" y1="265" x2="245" y2="415" stroke="#e4b77b" stroke-width="20" stroke-linecap="round"/>
+<line x1="245" y1="415" x2="252" y2="460" stroke="#e4b77b" stroke-width="19" stroke-linecap="round"/>
+<circle cx="237" cy="190" r="42" fill="#e4b77b"/>
+<ellipse cx="592.5" cy="447.0" rx="45" ry="17" fill="#ed493d" transform="rotate(5.31454566994475 592.5 447.0)"/>
+<circle cx="270" cy="430" r="7" fill="#74b3ee"/>
+<text x="230" y="495" fill="#74b3ee" font-family="sans-serif" font-size="15">HIP FIXED</text>
+<circle cx="485" cy="420" r="7" fill="#74b3ee"/>
+<text x="445" y="485" fill="#74b3ee" font-family="sans-serif" font-size="15">KNEE FIXED</text>
+<circle cx="700" cy="440" r="7" fill="#edcca3"/>
+<text x="660" y="505" fill="#edcca3" font-family="sans-serif" font-size="15">ANKLE</text>
+<circle cx="690" cy="483" r="7" fill="#fbce76"/>
+<text x="650" y="548" fill="#fbce76" font-family="sans-serif" font-size="15">HEEL: FREE</text>
+<circle cx="790" cy="375" r="7" fill="#61e2a8"/>
+<text x="750" y="440" fill="#61e2a8" font-family="sans-serif" font-size="15">BALL / LOWER EDGE</text>
+<g font-family="sans-serif" font-size="20" fill="#e6edf4">
+<text x="30" y="910">Only forefoot/toes touch the edge; heel and midsole unsupported.</text>
+<text x="30" y="944">Hip and nearly-straight knee fixed; motion is at the ankle.</text>
+<text x="30" y="978">Two coherent hip→knee→ankle chains. Red: posterior calf only.</text>
+</g></svg>

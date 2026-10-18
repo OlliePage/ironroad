@@ -48,17 +48,6 @@
                ReferencedContainer = "container:Ironroad.xcodeproj">
             </BuildableReference>
          </TestableReference>
-         <TestableReference
-            skipped = "NO"
-            parallelizable = "NO">
-            <BuildableReference
-               BuildableIdentifier = "primary"
-               BlueprintIdentifier = "1D0315E34419E05FB7AD9E20"
-               BuildableName = "IronroadWatchUITests.xctest"
-               BlueprintName = "IronroadWatchUITests"
-               ReferencedContainer = "container:Ironroad.xcodeproj">
-            </BuildableReference>
-         </TestableReference>
       </Testables>
    </TestAction>
    <LaunchAction

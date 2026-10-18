@@ -760,6 +760,7 @@ struct PhoneWorkoutDetailScreen: View {
                         }
                         .buttonStyle(.plain)
                         .phoneLinkIndicatorHidden()
+                        .accessibilityIdentifier("phone.workout.exercise.\(exercise.index)")
 
                         if let receipt = activitiesByExercise[exercise.index] {
                             PhoneActivityReceiptView(receipt: receipt) { answer in

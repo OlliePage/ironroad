@@ -1,0 +1,64 @@
+{
+  "owner": "/root/overnight_capacity",
+  "recordedUTC": "2026-10-15T22:16:16Z",
+  "rootGeometryGO": "Root visually inspected both diagrams and authorised one call per distinct machine",
+  "outputs": [
+    {
+      "name": "calf-extension",
+      "sourceInternal": "/Users/olliepage/.codex/generated_images/01a14198-850f-7313-994b-a70ee60c30ac/exec-84835d03-1540-4496-a8db-bdd34d49d1fd.png",
+      "external": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-26/design/reviews/2026-10-16-lift-support-corrections/calves/calf-extension-candidate.png",
+      "bytes": 875507,
+      "sha256": "80f9fc8d3ae01fba2d3d10d18d83b0c66667a24f51feb3ddcbd749d6fd7142b1",
+      "verifiedCopy": true,
+      "tool": "built-in image_gen.imagegen",
+      "geometryReference": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-lift-art-batch-26/overnight-calves/calf-extension-support.svg.png",
+      "styleOnlyReference": "design/concepts/records/exercises/bench-press-barbell.png",
+      "promptPath": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-26/design/reviews/2026-10-16-lift-support-corrections/calves/calf-extension.prompt.txt",
+      "generationCalls": 1,
+      "ownerApproval": false,
+      "runtimeAdoption": false
+    },
+    {
+      "name": "calf-press",
+      "sourceInternal": "/Users/olliepage/.codex/generated_images/01a14198-850f-7313-994b-a70ee60c30ac/exec-7640b92a-44ff-4613-bf80-ac66b382b1fe.png",
+      "external": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-26/design/reviews/2026-10-16-lift-support-corrections/calves/calf-press-candidate.png",
+      "bytes": 902430,
+      "sha256": "2dba9d64d18d92da735def84824085186f1d567361d68f72eb44591c8f1846be",
+      "verifiedCopy": true,
+      "tool": "built-in image_gen.imagegen",
+      "geometryReference": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-lift-art-batch-26/overnight-calves/calf-press-support.svg.png",
+      "styleOnlyReference": "design/concepts/records/exercises/bench-press-barbell.png",
+      "promptPath": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-lift-art-batch-26/design/reviews/2026-10-16-lift-support-corrections/calves/calf-press.prompt.txt",
+      "generationCalls": 1,
+      "ownerApproval": false,
+      "runtimeAdoption": false
+    }
+  ],
+  "totalOutputBytes": 1777937,
+  "maxOutputBytes": 33554432,
+  "internalStagingReason": "built-in ImageGen supported default; standing temporary internal storage authority",
+  "internalOriginalsState": "Retained, no deletion performed; controller owns cleanup",
+  "adoption": "None; technical review and morning owner approval required",
+  "technicalReview": {
+    "calf-extension": "HOLD: tall plate/lever obscures ankle/heel; no proven forefoot-only support",
+    "calf-press": "TECHNICAL CANDIDATE: pending root independent contact/load-path check and morning owner decision"
+  },
+  "review64": [
+    {
+      "name": "calf-extension",
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-lift-art-batch-26/overnight-calves/calf-extension-candidate-review64.png",
+      "bytes": 4473,
+      "sha256": "533e26d2ee9f913da5e6eff6744fc7b9e71f85d63609e48de8562b80ac8d723e",
+      "role": "inspection only, not runtime asset",
+      "tool": "sips -z64 64"
+    },
+    {
+      "name": "calf-press",
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ch-lift-art-batch-26/overnight-calves/calf-press-candidate-review64.png",
+      "bytes": 4723,
+      "sha256": "594884f86179cb8b7ce52bcbfa7e1f86c619279990e615662ba63dcae09038d0",
+      "role": "inspection only, not runtime asset",
+      "tool": "sips -z64 64"
+    }
+  ]
+}
