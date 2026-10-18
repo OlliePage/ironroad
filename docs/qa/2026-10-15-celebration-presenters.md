@@ -1,7 +1,7 @@
 # Approved celebration presenters — qualification checkpoint
 
-**State: implementation on branch; final native gates pending.** This is not a
-release, deployment, physical-device or completed visual-acceptance receipt.
+**State: Watch runtime and visual gates passed; final exact-head review follows.**
+This is not a deployment or physical-device receipt.
 
 Ollie approved the small-toast 01 direction with current assets and real earned
 values, framed-casket 03 with the canonical casket and actual awarded items, and
@@ -9,7 +9,63 @@ Watch medium plate 08 on 15 October. The existing Sound/event foundations, 02b
 banner and large rosette are retained. Welcome/character scenes and physical
 Watch checks remain deferred.
 
-## Branch behaviour
+## Qualification completed on 18 October 2026
+
+This PR delivers the approved parchment and bronze Watch plate for canonical
+level-ups and native notifications. Phone toast/casket work and workout XP
+were delivered separately in #417/#419. Against merged #418 (`149c7caa`), this
+PR changes no Phone or shared production orchestration.
+
+| Gate | Tested source and result |
+|---|---|
+| Local host suite | `69c6fe31`: 4,180 tests in 494 suites passed; run `c2807e64`. |
+| Canonical outcome, actual 162×197 and 198×242 viewports | `69c6fe31`: runs `d1869ee3` and `7d67f59d`, one UI test each. A real swipe reveals the initially offscreen action; tapping View levels opens Skills and dismisses the outcome. |
+| Source and components | `69c6fe31`: run `cfac8bf8`, five generator tests, art validation, two byte-equal project generations and whitespace checks passed. One native component test exports four original Conditioning/Power plates at 162/198pt widths. Power uses the internal token `fitness`. |
+| Signed Simulator build | `69c6fe31`: the same component pipeline built generic arm64 iOS Simulator Phone with embedded Watch, verified signing and source revision, then removed its products. This is not physical-device signing proof. |
+| Native notification, actual 162×197 viewport | `f9048e15`: run `21a87916`, one UI test passed in 46.884s. One native swipe each way, actual Ironroad app-icon tap and canonical receipt opening passed. Two measured receipt drags revealed the complete caption. |
+| Native notification, actual 198×242 viewport | `f9048e15`: run `33c2d3ea`, one UI test passed in 43.369s. One native swipe each way and the actual app-icon default response opened the canonical receipt. Its caption already fitted; no caption drag is claimed. |
+| Original visual review | Root and independent reviewers passed both canonical flows, all four components and both notification flows. All 16 originals are preserved unchanged with [hashes and tested revisions](captures/2026-10-18-watch-celebrations/provenance.json). |
+| Terminal cleanup | Every accepted pipeline reports `CLEANED`, with no cleanup or evidence errors. Both final notification runs stopped their owned process groups and deleted eight private paths and two owned profiles each. |
+
+Native scrolling retains the frozen notification wording, "Your Conditioning
+level is now 61." The real default response opens the canonical outcome, whose
+own wording is "You are now level 61." Both complete strings are readable in
+both viewport sizes. The test taps the native Ironroad icon; it does not invent
+an Open button, launch the app as a fallback or inject a destination.
+
+Only the notification test method changed between the qualified `69c6fe31`
+inputs and `f9048e151c13b5f63a34a7e66e88c631536a7934`. All 2,442 other frozen
+inputs, canonical/control methods and shared helpers remained byte-identical.
+The older results retain their tested revision; they are not represented as
+reruns at the later commit. Final QA, roadmap and proof-image edits carry no
+runtime change and require a separate exact-source equivalence check.
+
+The final 162pt test corrected a measured test-gesture overshoot. In failed
+run `f553a22f`, the 34pt caption began only 16.5pt below the viewport, then
+ended above it after 12 broad swipes. The final test uses bounded, measured
+receipt drags and keeps the full containment and hittability assertions.
+Earlier failed runs remain failed evidence; a successful simulated push alone
+never qualified the notification UI. Initial Phone failures and their six
+historical images below remain separate from final acceptance.
+
+Current paired-Watch admission/runtime floors are 76/60 GiB internally and
+130/110 GiB externally. Assessed private scratch is 48 GiB, build/runtime RAM
+is 6/4 GiB and Xcode uses two jobs. Ownership, leases and budgets precede
+allocation; shared lifecycle cleanup covers every terminal outcome. Parallel
+admission uses measured aggregate reservations. Historical 30/20 GiB readings
+below do not define the current gate. Borrowed SourcePackages and legacy
+outputs without original ownership proof remain protected.
+
+External receipts and bounded logs are under
+`/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-celebration-presenters/`,
+including `nt-watch-paired-v1/evidence/` and the independent review notes.
+Useful evidence is retained for at least 90 days. No production deployment,
+activation, TestFlight upload, APNs delivery or physical Watch qualification
+is claimed. Welcome #314/#283, physical Watch #326, links/QR and unselected
+Calf Press/Deadlift High Pull remain deferred. Common drops and character/
+return work retain their authoritative-input and technical holds.
+
+## Original implementation scope
 
 - Confirmed Barbell and bag-wear changes produce one ephemeral small notice.
   Unchanged, refused, stale and mismatched returned equipment does not. Captured
@@ -33,7 +89,7 @@ Watch checks remain deferred.
   receipt acknowledgement or replacement native action. The inherited Dynamic
   Type cap was removed from the owned notification file.
 
-## Observed evidence
+## Initial 15 October evidence (historical)
 
 | Gate | Observed result |
 |---|---|
@@ -47,14 +103,12 @@ Watch checks remain deferred.
 | Host scan RED → GREEN | Full host RED found stale typography/accessibility entries and an unbounded Watch subject. Removed only those four obsolete rows and bounded the subject to two lines; 14 focused scan tests then passed. |
 | Full host suite | 4,173 tests across nine targets passed, exit 0, after the scan corrections. Exact RED and GREEN logs/receipts are preserved externally. |
 
-Latest raw-key guards, parameterized equip raw-write-key regression, three-line
-names, opacity-only entrance, settled-capture timing and bounded Watch subject
-are **not yet rebuilt or executed natively**. Final Phone GREEN, dedicated Watch
-target/runtime, full outcome and notification-host viewport/scroll checks at
-162/198 widths and fresh visual review remain required. Host GREEN does not
-clear these native gates.
+The initial raw-key/OCR/name/capture failures above were subsequently qualified
+in the independent Phone delivery. The current Watch gates and still-pending
+notification requirements are recorded in the18October checkpoint above;
+initial captures are not relabelled as final acceptance.
 
-## Concrete draft-review images
+## Initial draft-review images (historical)
 
 These are the **earlier** native run, not renders of the unbuilt corrections.
 [Provenance](captures/2026-10-15-celebration-presenters/provenance.json) records
@@ -70,7 +124,7 @@ The six files total 6,609,682 bytes and were copied without resizing or edits.
 | [Home mid-entrance](captures/2026-10-15-celebration-presenters/home-toast-mid-entrance-first.png) | Mid-animation overlap of upper rail; opacity-only correction and settled capture unrun. |
 | [Home expired](captures/2026-10-15-celebration-presenters/home-toast-expired-first.png) | Pill gone; equipped item unchanged. Overall run still failed. |
 
-## Evidence and resources
+## Initial evidence and resources (historical)
 
 Owning external Scratch:
 `/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-celebration-presenters/`.
@@ -83,8 +137,8 @@ That disposable inspection copy was removed. Four component PNGs total
 
 Relocatable build, package, module and temporary paths are explicitly external;
 the supported Time Machine exclusion control was applied to rebuildable paths.
-The native wrapper enforces a 30 GiB internal free-space floor and 48 GiB owned
-external-output cap. Capacity stopped the final Phone rebuild at 29.86 GiB,
+The initial native wrapper enforced a 30 GiB internal free-space floor and 48 GiB
+owned external-output cap. Capacity stopped that Phone rebuild at 29.86 GiB,
 before its test phase. Only its own process and recorded simulator were stopped.
 
 The sole owned simulator was iPhone 17 Pro/iOS 26.5
@@ -93,7 +147,7 @@ The sole owned simulator was iPhone 17 Pro/iOS 26.5
 active-user checks, it was deleted through `simctl`; its canonical directory is
 absent. APFS free space after deletion was 29.24 GiB, so no material recovery is
 claimed. No Watch was created. Foreign simulators and physical devices were
-untouched. Native work is held until fresh measured capacity permits it.
+untouched. That historical capacity hold is not the current native admission gate.
 
 Host runs used the warmed external `host-build`, Swift cache, module cache and
 node `tmp`, jobs 2, with a 20 GiB host floor; no simulator/native command ran.
@@ -102,5 +156,6 @@ node `tmp`, jobs 2, with a 20 GiB host floor; no simulator/native command ran.
 during each GREEN run. The full rerun took 76.65 seconds; minimum internal free
 was 22.57 GiB, and owned external peak was 43.64 GiB. Root observed 5 GiB swap
 allocated / 4.26 GiB used on the shared machine; growth is unattributed. No OS
-relocation or foreign process action was taken. Native remains below its
-30 GiB capacity floor. `host-green-input-freeze.json` preserves exact run input.
+relocation or foreign process action was taken. Native was below its
+30 GiB capacity floor at that checkpoint. `host-green-input-freeze.json` preserves
+that exact historical input; current qualification uses the floors above.

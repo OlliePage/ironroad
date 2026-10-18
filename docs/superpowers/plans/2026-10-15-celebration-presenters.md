@@ -18,7 +18,7 @@
 - Sound and existing haptics remain under their existing owners; add only the missing small bag-wear tap.
 - No accessibility additions except test identifiers; no new raster artwork.
 - Welcome/character scenes, real-game activation and physical Watch acceptance remain deferred.
-- Controller owns graph, pushes, PRs and merge. Native compiler/simulator lane is serial.
+- Controller owns graph, pushes, PRs and merge. Native work uses the shared lifecycle, measured capacity/reservations and per-run ownership/leases; no blanket serial lane.
 
 ## Review focus
 
@@ -45,13 +45,15 @@ Files: modify `Apps/iOS/{PhoneEquipmentViewModel,PhoneBagStore,PhoneRootScreen,P
 - [x] Emit `lastSmallCelebration` only after existing ownership/configuration/payload guards; reject unchanged equipment. Add the missing one small bag-wear tap with injected feedback.
 - [x] Draw a slim stone pill under the root top rail; observe current notices, expire after two seconds, clear on configuration/scene change. The ritual shows its exact confirmed result after its existing reveal, once per request.
 - [x] Add bronze/stone frame around the existing casket and use tested geometry for every awarded item. Keep its approved rig, actual response items, retry, replay and TAKE ALL behaviour.
-- [ ] Run focused native GREEN and export actual component captures at narrow/wide widths. Inspect images before handing off.
+- [x] The independent Phone slice passed its native/visual gates and merged in #417; workout XP notice merged separately in #419. Their evidence is not Watch acceptance.
 
 ### Task 3: Watch plate and delivery evidence
 
 Files: modify `Apps/watchOS/{WatchLevelUpDialog,WatchLevelUpNotification}.swift`; add focused Watch rendering checks; update current spec, release note and compact qualification receipt.
 
 - [x] Render a shared parchment/bronze medium plate using existing subject icons, house font and supplied canonical copy. Outcome uses its real final level; notifications retain supplied frozen title/body. Preserve native action and haptic boundaries.
-- [ ] Build Phone with embedded Watch and Watch test target; run focused tests and export small/wide real production components under the serial lane. No physical device work.
-- [ ] Run art, release-note, accessibility-removal and graph freshness checks. Complete host gate once source is stable.
-- [ ] Record tested source, logs, actual passing counts, captures and limitations. Controller reviews and handles PR/merge; mark no physical or release proof.
+- [x] At `69c6fe31`, native cfac8bf8 passed the Watch component target with four original 162/198pt plates and a signed generic arm64 Simulator Phone build with embedded Watch. Root+peer reviewed the originals; no physical claim.
+- [x] At `69c6fe31`, generator5/art/two byte-equal generations/diff passed; host c280 passed 4,180 tests/494 suites. Canonical162 d1869ee3 and198 7d67f59d passed real scrolling/action→Skills/dismissal with reviewed originals.
+- [x] At `f9048e15`, native notification runs `21a87916` (162pt) and `33c2d3ea` (198pt) passed actual scrolling, frozen level-61 copy and the native app-icon default response to the canonical receipt. Root and independent reviewers passed all six originals; failed attempts remain failed.
+- [x] The release note and removal of inherited accessibility variants passed the qualified host scan; those inputs are unchanged. The graph is released to branch and rebuilt. Current native floors are 76/60 GiB internally and 130/110 GiB externally; terminal cleanup passed.
+- [x] Record tested revisions, actual passing counts, limitations and 16 original captures with hashes in the qualification note. Final exact-head review, push and merge remain controller operations; no physical or release proof is claimed.

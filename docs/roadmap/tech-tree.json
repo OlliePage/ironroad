@@ -10172,7 +10172,7 @@
       "id": "nt-celebration-presenters",
       "area": "outcomes",
       "title": "Approved toast casket and Watch celebration presenters",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Implement approved01/03/08 presenters using canonical actual rewards and existing assets",
       "depends": [
@@ -10184,7 +10184,7 @@
         "docs/qa/2026-10-15-celebration-presenters.md"
       ],
       "updated": "2026-10-18",
-      "session": "codex/celebration-presenters-20261015 — Complete remaining Watch canonical outcome and native notification host qualification at 162/198pt; Phone presenters417/419 and approved artwork418 are merged"
+      "branch": "codex/celebration-presenters-20261015"
     },
     {
       "id": "pl-testflight-workout-push",
