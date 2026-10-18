@@ -58,7 +58,8 @@ final class WatchCelebrationHostAcceptanceTests: XCTestCase {
     /// The external scoped driver sends the real simulated push only after this
     /// test has put our owned Watch on its Home screen. No live APNs account.
     func testNativeNotificationHostRetainsItsFrozenCopyWhileScrolling() {
-        let app = launch("settings")
+        let app = launch("celebration-notification")
+        XCTAssertTrue(app.descendants(matching: .any)["watch.settings.screen"].waitForExistence(timeout: 10))
         let permission = app.buttons["Enable alerts"]
         if permission.exists {
             let monitor = addUIInterruptionMonitor(withDescription: "Owned Watch notification permission") { alert in
@@ -71,6 +72,8 @@ final class WatchCelebrationHostAcceptanceTests: XCTestCase {
             permission.tap()
             app.tap()
         }
+        XCTAssertFalse(app.descendants(matching: .any)["watch.outcome.detail"].exists,
+            "The native notification must open the canonical receipt through its real response")
         XCUIDevice.shared.press(.home)
         print("WATCH_CELEBRATION_NATIVE_PUSH_READY")
         fflush(nil)
@@ -82,6 +85,37 @@ final class WatchCelebrationHostAcceptanceTests: XCTestCase {
         reveal(message, in: system)
         assertVisible(message, in: system)
         capture("watch-native-notification-bottom")
+
+        let openButtons = system.buttons.matching(NSPredicate(format: "label IN %@", ["Open app", "Open"] as NSArray))
+        for _ in 0..<12 {
+            if openButtons.count > 0 { break }
+            system.swipeUp()
+        }
+        let open = openButtons.firstMatch
+        if openButtons.count == 1 { reveal(open, in: system) }
+        let openCount = openButtons.count
+        if openCount != 1 || !open.isHittable {
+            capture("watch-native-notification-open-failure")
+            var hierarchy = Data(system.debugDescription.utf8.prefix(16_384))
+            while !hierarchy.isEmpty && String(data: hierarchy, encoding: .utf8) == nil {
+                hierarchy.removeLast()
+            }
+            let attachment = XCTAttachment(data: hierarchy, uniformTypeIdentifier: "public.utf8-plain-text")
+            attachment.name = "watch-native-notification-open-failure-hierarchy"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+            print("WATCH_NATIVE_NOTIFICATION_OPEN_FAILURE count=\(openCount) "
+                + (String(data: hierarchy, encoding: .utf8) ?? ""))
+            fflush(nil)
+        }
+        XCTAssertEqual(openCount, 1, "Require one actual native Open app/Open button")
+        XCTAssertTrue(open.isHittable, "The native notification Open button must be tappable")
+        open.tap()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any)["watch.outcome.detail"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Level Up!"].firstMatch.exists)
+        XCTAssertTrue(app.staticTexts["Your Conditioning level is now 61."].firstMatch.exists)
+        capture("watch-native-notification-open-destination")
     }
 
     private func launch(_ screen: String) -> XCUIApplication {
@@ -108,7 +142,33 @@ final class WatchCelebrationHostAcceptanceTests: XCTestCase {
         XCTAssertTrue(element.exists, file: file, line: line)
         XCTAssertTrue(element.isHittable, file: file, line: line)
         XCTAssertFalse(element.frame.isEmpty, file: file, line: line)
-        XCTAssertTrue(app.frame.insetBy(dx: 4, dy: 24).contains(element.frame), "Element must fit the actual Watch viewport", file: file, line: line)
+        let appFrame = app.frame
+        let elementFrame = element.frame
+        let usableFrame = appFrame.insetBy(dx: 4, dy: 24)
+        let fits = usableFrame.contains(elementFrame)
+        let geometry = "element=\(elementFrame) app=\(appFrame) usable=\(usableFrame)"
+        if !fits {
+            print("WATCH_OUTCOME_VIEWPORT_FAILURE \(geometry)")
+            fflush(nil)
+            capture("watch-outcome-viewport-failure")
+            let scrolls = app.scrollViews
+            let scrollCount = scrolls.count
+            print("WATCH_OUTCOME_SCROLL_VIEWS count=\(scrollCount) recorded=\(min(scrollCount, 8))")
+            for index in 0..<min(scrollCount, 8) {
+                print("WATCH_OUTCOME_SCROLL_FRAME \(index)=\(scrolls.element(boundBy: index).frame)")
+            }
+            var hierarchy = Data(app.debugDescription.utf8.prefix(16_384))
+            while !hierarchy.isEmpty && String(data: hierarchy, encoding: .utf8) == nil {
+                hierarchy.removeLast()
+            }
+            let attachment = XCTAttachment(data: hierarchy, uniformTypeIdentifier: "public.utf8-plain-text")
+            attachment.name = "watch-outcome-viewport-failure-hierarchy"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+            print("WATCH_OUTCOME_VIEWPORT_HIERARCHY " + (String(data: hierarchy, encoding: .utf8) ?? ""))
+            fflush(nil)
+        }
+        XCTAssertTrue(fits, "Element must fit the actual Watch viewport; \(geometry)", file: file, line: line)
     }
 
     private func capture(_ name: String) {

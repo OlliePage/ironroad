@@ -53,7 +53,7 @@ enum WatchCelebrationOutcomeProof {
     }
 }
 
-private actor WatchCelebrationOutcomeAPI: WatchWorkoutOutcomeAPI {
+actor WatchCelebrationOutcomeAPI: WatchWorkoutOutcomeAPI {
     let unseen: WorkoutOutcomePayload
     let seen: WorkoutOutcomePayload
 
@@ -102,7 +102,7 @@ private final class WatchCelebrationOutcomeServices: WatchNotificationCenterClie
     func play(_ haptic: WatchOutcomeHaptic) {}
 }
 
-private actor WatchCelebrationInstallationStorage: NotificationInstallationStorage {
+actor WatchCelebrationInstallationStorage: NotificationInstallationStorage {
     private var values: [String: Data] = [:]
     func load(account: String) -> Data? { values[account] }
     func store(_ data: Data, account: String) { values[account] = data }

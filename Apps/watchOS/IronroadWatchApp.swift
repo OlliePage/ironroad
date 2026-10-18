@@ -20,9 +20,15 @@ struct IronroadWatchApp: App {
         #if DEBUG
         if WatchNotificationRetryProof.isRequested || EquipmentArtProof.isRequested || EquipmentDiscoveryProof.isRequested || WatchMasterProof.screen != nil {
             let settings = WatchMasterProof.settings()
-            let notifications = WatchCelebrationOutcomeProof.isRequested
-                ? WatchCelebrationOutcomeProof.coordinator() : WatchNotificationCoordinator.shared
-            if !WatchCelebrationOutcomeProof.isRequested && !WatchNotificationRetryProof.isRequested && !EquipmentArtProof.isRequested && !EquipmentDiscoveryProof.isRequested {
+            let notifications: WatchNotificationCoordinator
+            if WatchCelebrationOutcomeProof.isRequested {
+                notifications = WatchCelebrationOutcomeProof.coordinator()
+            } else if WatchCelebrationNotificationProof.isRequested {
+                notifications = WatchCelebrationNotificationProof.coordinator
+            } else {
+                notifications = WatchNotificationCoordinator.shared
+            }
+            if !WatchCelebrationOutcomeProof.isRequested && !WatchCelebrationNotificationProof.isRequested && !WatchNotificationRetryProof.isRequested && !EquipmentArtProof.isRequested && !EquipmentDiscoveryProof.isRequested {
                 notifications.configure(settings: settings, retryImmediately: false)
             }
             let hub = WatchMasterProof.hub(settings: settings, notifications: notifications)
