@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-10-19",
+    "asOf": "2026-10-25",
     "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -9982,12 +9982,13 @@
       "depends": [
         "sh-audit-punchcards",
         "ch-exercise-art-coverage-tooling",
-        "ch-approved-lift-art-12"
+        "ch-approved-lift-art-12",
+        "ch-approved-lift-art-2"
       ],
       "evidence": [
         "https://github.com/OlliePage/ironroad/pull/324 (brief only; no code yet)"
       ],
-      "updated": "2026-10-16",
+      "updated": "2026-10-19",
       "branch": "claude/ch-exercise-picture-coverage",
       "pauseReason": "Missing artwork, authorised production census and app acceptance remain in parent; completed operator tooling is separate child."
     },
@@ -11373,6 +11374,22 @@
         "teardown 2026-10-18: kept resources — Root retirement audit holds only the source worktree because scripts/tests/__pycache__/test_regenerate_project.cpython-314.pyc (6175 bytes, SHA256 80619671b55a91d60aab6e20ca42cf001d58cde7074ce8538359edc8a638229d) lacks original writer identity; review 2026-10-19T12:00Z. Runtime bulk is removed; bounded accepted evidence remains in external Scratch for 90 days. Exact PR418 merged149c7caa."
       ],
       "updated": "2026-10-18"
+    },
+    {
+      "id": "ch-approved-lift-art-2",
+      "area": "character",
+      "title": "Adopt Calf Press and Deadlift High Pull pictures",
+      "status": "branch",
+      "size": "M",
+      "summary": "Two exact19October approvals; real Phone/Watch proof required, eight mechanical holds unchanged",
+      "depends": [
+        "ch-approved-lift-art-12"
+      ],
+      "evidence": [
+        "QA-NOTES.md"
+      ],
+      "updated": "2026-10-25",
+      "branch": "codex/approved-lift-art-two-20261019"
     },
     {
       "id": "nt-workout-xp-toast",
