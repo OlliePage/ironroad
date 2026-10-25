@@ -354,6 +354,10 @@ enum ExercisePicture {
         "50C613D0": "ExerciseFarmersWalk", // Farmers Walk
         "BE3615CF": "ExerciseHandstandHold", // Handstand Hold
         "F3717B0E": "ExerciseDumbbellSnatch", // Dumbbell Snatch
+
+        // Exact additional owner selections, 19 Oct 2026 (AD-046)
+        "91237BDD": "ExerciseCalfPress", // Calf Press
+        "FA5D0DE1": "ExerciseDeadliftHighPull", // Deadlift High Pull
     ]
 
     static func assetName(templateID: String?) -> String? {

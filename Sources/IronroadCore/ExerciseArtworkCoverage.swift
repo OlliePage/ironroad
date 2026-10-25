@@ -59,6 +59,8 @@ public enum ExerciseArtworkCoverage {
         // Owner-selected held lifts, 16 Oct 2026 (AD-045).
         "062AB91A", "0E4523F4", "115CC72C", "50C613D0", "7DA843A3", "86B00DDE",
         "B3B1D947", "BB792A36", "BE3615CF", "D3095577", "F3717B0E", "F51D9080",
+        // Exact additional owner selections, 19 Oct 2026 (AD-046).
+        "91237BDD", "FA5D0DE1",
     ]
     /// Deliberate owner exclusions, not an allowlist for unreviewed candidates.
     /// Source: docs/art/2026-09-28-approved-lift-art.json (AD-036).

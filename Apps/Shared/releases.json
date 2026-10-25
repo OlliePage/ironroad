@@ -2,6 +2,12 @@
   "version": 1,
   "releases": [
     {
+      "date": "2026-10-19",
+      "notes": [
+        "Calf Press and Deadlift High Pull now have exercise pictures."
+      ]
+    },
+    {
       "date": "2026-10-18",
       "notes": [
         "Common workout finds now use a brief toast, with every item kept on the receipt.",

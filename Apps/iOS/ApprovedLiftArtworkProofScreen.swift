@@ -15,7 +15,7 @@ struct ApprovedLiftArtworkProofScreen: View {
     init(entry: ApprovedLiftArtworkProof.Entry) {
         self.entry = entry
         precondition(ApprovedLiftArtworkProof.surface == "workout" || entry.skill != nil,
-            "Only Wrist Roller and Seated Calf Raise have a lifting-list skill")
+            "Only Wrist Roller, Seated Calf Raise and Calf Press have a lifting-list skill")
         let settings = ConnectionSettings(defaults: UserDefaults(suiteName: "selected-lift-art-proof")!,
             activatesConnectivity: false, loadsStoredValues: false,
             bundledCredentials: { _ in nil }, phoneProfileWriter: { _ in 0 })
