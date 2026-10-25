@@ -8888,12 +8888,13 @@
       "depends": [
         "ch-exercise-pictures",
         "ch-held-lift-source-preservation",
-        "ch-held-lift-technical-review"
+        "ch-held-lift-technical-review",
+        "ch-lift-mechanics-controlled"
       ],
       "evidence": [
         "design/reviews/2026-10-16-lift-support-corrections/README.md"
       ],
-      "updated": "2026-10-15",
+      "updated": "2026-10-25",
       "branch": "codex/lift-support-corrections-20261015",
       "pauseReason": "CalfPress mechanics ready for owner selection; wristpair and calfextension support held; earlier4choices pending; no adoption/native pass"
     },
@@ -11389,6 +11390,21 @@
         "QA-NOTES.md",
         "https://github.com/OlliePage/ironroad/pull/422"
       ],
+      "updated": "2026-10-25"
+    },
+    {
+      "id": "ch-lift-mechanics-controlled",
+      "area": "character",
+      "title": "Correct held lift poses with final controlled geometry",
+      "status": "active",
+      "size": "M",
+      "summary": "Final layered artwork with measurable pose/contact constraints; lever pilot first; all other work parked",
+      "session": "codex/lift-mechanics-controlled-20261025 — Owner reopened lift mechanics only; qualify final controlled geometry",
+      "depends": [
+        "ch-held-lift-technical-review",
+        "ch-held-lift-source-preservation"
+      ],
+      "evidence": [],
       "updated": "2026-10-25"
     },
     {
