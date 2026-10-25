@@ -11379,17 +11379,17 @@
       "id": "ch-approved-lift-art-2",
       "area": "character",
       "title": "Adopt Calf Press and Deadlift High Pull pictures",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Two exact19October approvals; real Phone/Watch proof required, eight mechanical holds unchanged",
       "depends": [
         "ch-approved-lift-art-12"
       ],
       "evidence": [
-        "QA-NOTES.md"
+        "QA-NOTES.md",
+        "https://github.com/OlliePage/ironroad/pull/422"
       ],
-      "updated": "2026-10-25",
-      "branch": "codex/approved-lift-art-two-20261019"
+      "updated": "2026-10-25"
     },
     {
       "id": "nt-workout-xp-toast",
