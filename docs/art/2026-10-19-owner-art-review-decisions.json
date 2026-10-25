@@ -1,0 +1,511 @@
+{
+  "version": 1,
+  "decision": "AD-046",
+  "recordedUTC": "2026-10-19T10:15:59.042334+00:00",
+  "authority": "Direct human owner message in the Ironroad chat; independent exact-ID/source mapping review passed",
+  "sourceReceiptSHA256": "ec45fcb0999c6eabbf5282623eedd4f6290fcfe4b1f4a645272378c5858c9e88",
+  "humanSendTimestamp": "Unavailable; controller record time is not a human message timestamp",
+  "scope": "Appearance selection and rejection only; technical/native/runtime/device gates remain separate",
+  "rawUserMessage": "SO1 approved\nSO2 rejected. we have iron door here for foreseeable future\nSO3 rejected. we have iron door here for foreseeable future\nS04  rejected. we have iron door here for foreseeable future\n\nCO1 - rejected. needs serious work. skip\nCO2 - rejected. needs serious work. skip\nCO3 - rejected. needs serious work. skip\nCO4 - rejected. needs serious work. skip\nCO5 - rejected. needs serious work. skip\nCO6 - rejected. needs serious work. skip\nCO7 - rejected. needs serious work. skip\nCO8 - rejected. needs serious work. skip\n\nLO1 - approved\nLO2 - approved\n\nWO1 - rejected\nHO1 - approved\nHO2 - approved\nHO3 - approved\nHO4 - approved\nHO5 - approved\nHO6 - approved\nHO7 - approved\nHO8 - approved\n\nRO1 - rejected. approved the body and growth, I dont like the face. needs to look like me. I will provide reference photos later",
+  "labelNormalization": "User SO/CO/LO/WO/HO/RO labels unambiguously map to S0/C0/L0/W0/H0/R0 review IDs; no new question needed. Whitespace formatting normalized in raw preservedtext.",
+  "items": [
+    {
+      "id": "S01",
+      "title": "Level 99 / large celebration",
+      "prs": "313",
+      "decision": "APPROVED_VISUAL_DIRECTION",
+      "scope": "Level99largecelebrationconceptapproved; actualskillgrowth/equippedkit/equippedpet and technical/runtimegates persist",
+      "previousReviewStatus": "STORY DIRECTION - REDRAW REQUIRED",
+      "previousTechnicalCaption": "Existing concept. Character build must follow actual skills; only equipped kit and equipped pet. Cape, boots and hammer are not automatic grants.",
+      "sources": [
+        {
+          "path": "/Users/olliepage/Developer/ironroad/design/concepts/celebrations/2026-10-03/04-large-ninety-nine.png",
+          "bytes": 2414087,
+          "sha256": "3a6aa3f111a8ec043b76a3d13ada6002f31e8e967d2b92d121e926edfca1f6d1",
+          "pixelSize": [
+            851,
+            1848
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S02",
+      "title": "Return 1: while away",
+      "prs": "313",
+      "decision": "REJECTED_CURRENT_IRON_DOOR",
+      "scope": "No road/camp returnscene; iron-door gameopening remainsforforeseeablefuture. No replacement commission inferred.",
+      "previousReviewStatus": "STORY DIRECTION - REDRAW REQUIRED",
+      "previousTechnicalCaption": "Chosen wordless beat: traveller asleep, pet curled up, embers. Character identity and equipped kit still need correction.",
+      "sources": [
+        {
+          "path": "/Users/olliepage/Developer/ironroad/design/concepts/celebrations/2026-10-03/05-welcome-back-away.png",
+          "bytes": 1856343,
+          "sha256": "50cd9fe3d9834f9839e061cf142ba061eb9d057b387ec18b6c3e5aabfb83bb2d",
+          "pixelSize": [
+            851,
+            1848
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S03",
+      "title": "Return 2: the pet gets up first",
+      "prs": "313",
+      "decision": "REJECTED_CURRENT_IRON_DOOR",
+      "scope": "No road/camp returnscene; iron-door gameopening remainsforforeseeablefuture. No replacement commission inferred.",
+      "previousReviewStatus": "STORY DIRECTION - REDRAW REQUIRED",
+      "previousTechnicalCaption": "Chosen wordless beat: pet wakes first; traveller reaches for kit. No new approval of the current armour, boots or pack is implied.",
+      "sources": [
+        {
+          "path": "/Users/olliepage/Developer/ironroad/design/concepts/celebrations/2026-10-03/06b-welcome-back-return-wordless.png",
+          "bytes": 1862226,
+          "sha256": "9c34b4a8c5f6980a3b2dadd538443b7d6b1315ddf63fda57d786d71b12be13b2",
+          "pixelSize": [
+            851,
+            1848
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S04",
+      "title": "Return 3: back on the road",
+      "prs": "313",
+      "decision": "REJECTED_CURRENT_IRON_DOOR",
+      "scope": "No road/camp returnscene; iron-door gameopening remainsforforeseeablefuture. No replacement commission inferred.",
+      "previousReviewStatus": "STORY DIRECTION - REDRAW REQUIRED",
+      "previousTechnicalCaption": "Chosen wordless beat: fire out, pet ahead, traveller resumes. Actual character/kit redraw and real-game activation remain separate gates.",
+      "sources": [
+        {
+          "path": "/Users/olliepage/Developer/ironroad/design/concepts/celebrations/2026-10-03/07b-welcome-back-road-wordless.png",
+          "bytes": 1990405,
+          "sha256": "28f5c0014b891c240b460591627e06f309c1faaca16a2dbf1b8481aee0230e70",
+          "pixelSize": [
+            851,
+            1848
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C01",
+      "title": "Traveller face: reference and model progress",
+      "prs": "303 / 288",
+      "decision": "REJECTED_SKIP",
+      "scope": "Needsseriouswork; skip current character/model diagnostic candidates. No further refinement or adoption oftheseimages now.",
+      "previousReviewStatus": "WORK IN PROGRESS - FEEDBACK ONLY",
+      "previousTechnicalCaption": "Current preserved face study. Likeness and anatomical planes remain unfinished; this is not a technically sufficient adoption package.",
+      "sources": [
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-traveller-model-polish/design/reviews/2026-10-04-traveller-reference-study/face-progress.png",
+          "bytes": 929573,
+          "sha256": "2df0d5f3de91fe5b2eefa15f951a8e861adaeab576291ea0be46ce377b5549fb",
+          "pixelSize": [
+            1600,
+            1150
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C02",
+      "title": "Traveller face: profile / clay",
+      "prs": "303 / 288",
+      "decision": "REJECTED_SKIP",
+      "scope": "Needsseriouswork; skip current character/model diagnostic candidates. No further refinement or adoption oftheseimages now.",
+      "previousReviewStatus": "WORK IN PROGRESS - FEEDBACK ONLY",
+      "previousTechnicalCaption": "Profile and clay expose the remaining face geometry differences. Comment on likeness and proportions; technical model gates stay open.",
+      "sources": [
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-traveller-model-polish/design/reviews/2026-10-04-traveller-reference-study/face-profile.png",
+          "bytes": 1125038,
+          "sha256": "a7eeaf209c3c99ea7787dd4de57e5d9f956bf572d1b6778aafb6e02f52e1541a",
+          "pixelSize": [
+            1600,
+            1150
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C03",
+      "title": "Traveller body and linen: progress",
+      "prs": "303 / 288",
+      "decision": "REJECTED_SKIP",
+      "scope": "Needsseriouswork; skip current character/model diagnostic candidates. No further refinement or adoption oftheseimages now.",
+      "previousReviewStatus": "WORK IN PROGRESS - FEEDBACK ONLY",
+      "previousTechnicalCaption": "Preserved body comparison. Linen overlap, knot, drape and arm opening need a corrected candidate before final adoption.",
+      "sources": [
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-traveller-model-polish/design/reviews/2026-10-04-traveller-reference-study/body-progress.png",
+          "bytes": 780286,
+          "sha256": "db9d409b075c6f0e72fdf34e9740d87f7fb3f8d067229b381e7bbb0fcda140ed",
+          "pixelSize": [
+            1600,
+            1150
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C04",
+      "title": "Traveller body and linen: turnaround",
+      "prs": "303 / 288",
+      "decision": "REJECTED_SKIP",
+      "scope": "Needsseriouswork; skip current character/model diagnostic candidates. No further refinement or adoption oftheseimages now.",
+      "previousReviewStatus": "WORK IN PROGRESS - FEEDBACK ONLY",
+      "previousTechnicalCaption": "Existing turnaround, not the live account appearance. Body/linen quality, rig, equipped-kit fit and runtime qualification remain open.",
+      "sources": [
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-traveller-model-polish/design/reviews/2026-10-04-traveller-reference-study/turnaround.png",
+          "bytes": 988747,
+          "sha256": "94aef6f79534d90ec5b833f44f5e39263ab60e006a7572bfba54e9903697d485",
+          "pixelSize": [
+            2120,
+            1150
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C05",
+      "title": "Body growth: levels 50 / 99 clay",
+      "prs": "303 / 288",
+      "decision": "REJECTED_SKIP",
+      "scope": "Needsseriouswork; skip current character/model diagnostic candidates. No further refinement or adoption oftheseimages now.",
+      "previousReviewStatus": "WORK IN PROGRESS - FEEDBACK ONLY",
+      "previousTechnicalCaption": "Unapproved growth endpoints. Anatomy/proportion gaps remain; independent skill growth and mixed extremes need qualification.",
+      "sources": [
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-traveller-model-polish/design/reviews/2026-10-04-traveller-reference-study/growth-clay.png",
+          "bytes": 775029,
+          "sha256": "e16db03e41861b1a59dcbd9102623e4524129de2a5193d6b40cfaf1beef52772",
+          "pixelSize": [
+            1600,
+            1150
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C06",
+      "title": "Pixel character: implemented proof ladder",
+      "prs": "288",
+      "decision": "REJECTED_SKIP",
+      "scope": "Needsseriouswork; skip current character/model diagnostic candidates. No further refinement or adoption oftheseimages now.",
+      "previousReviewStatus": "WORK IN PROGRESS - FEEDBACK ONLY",
+      "previousTechnicalCaption": "A proof of current output, distinct from the already-approved ladder51 direction in R01. Not a complete six-pose native asset set.",
+      "sources": [
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-pixel-traveller-proof/design/reviews/2026-10-04-pixel-traveller-proof-v2/ladder.png",
+          "bytes": 57590,
+          "sha256": "646461d49c5a293f05e8a2ac312a3326e58764778b8335c0eb8741348c35e442",
+          "pixelSize": [
+            1672,
+            941
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C07",
+      "title": "Latest neutral-skin portrait diagnostic",
+      "prs": "303",
+      "decision": "REJECTED_SKIP",
+      "scope": "Needsseriouswork; skip current character/model diagnostic candidates. No further refinement or adoption oftheseimages now.",
+      "previousReviewStatus": "TECHNICAL HOLD - NOT FOR ADOPTION",
+      "previousTechnicalCaption": "Actual retained level-1 model render. Recorded review: smooth/waxlike face and dark eyes. Material substitution alone does not fix likeness.",
+      "sources": [
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-traveller-neutral-material/design/reviews/2026-10-15-traveller-neutral-material/renders/neutral-skin-portrait.png",
+          "bytes": 253004,
+          "sha256": "b5a81a393bd94a6d6e1189dcd6d5f5cf49478361f0d4155e88af9763276551d2",
+          "pixelSize": [
+            384,
+            576
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C08",
+      "title": "Eyes: original cornea / nonrefractive diagnostic",
+      "prs": "303",
+      "decision": "REJECTED_SKIP",
+      "scope": "Needsseriouswork; skip current character/model diagnostic candidates. No further refinement or adoption oftheseimages now.",
+      "previousReviewStatus": "TECHNICAL HOLD - NOT FOR ADOPTION",
+      "previousTechnicalCaption": "Left: original transmissive cornea. Right: nonrefractive shell. Slight visibility improvement; dark eyes and smooth face remain unresolved.",
+      "sources": [
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-traveller-neutral-material/design/reviews/2026-10-15-traveller-neutral-material/eye-diagnostic/eye-original-transmission-portrait.png",
+          "bytes": 253004,
+          "sha256": "18459b1ce93e5c0bfaf4f5121bb7cc35fcbbe66cfb476c4b6bdbd1ebb00d451b",
+          "pixelSize": [
+            384,
+            576
+          ]
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-traveller-neutral-material/design/reviews/2026-10-15-traveller-neutral-material/eye-diagnostic/eye-nonrefractive-coat-portrait.png",
+          "bytes": 252896,
+          "sha256": "5d3c8c978017f5a8486332b8799ab231b0a567beb067edfcc7caad511f9f9edc",
+          "pixelSize": [
+            384,
+            576
+          ]
+        }
+      ]
+    },
+    {
+      "id": "L01",
+      "title": "Calf Press",
+      "prs": "219",
+      "decision": "APPROVED_EXACT_SOURCE_SELECTION",
+      "scope": "Exact reviewed imageapproved; retain mechanical/source/generator/native/device gates; L02frontalcameracaveat included in presentedreview.",
+      "previousReviewStatus": "READY FOR YOUR SELECTION",
+      "previousTechnicalCaption": "Recorded full/64px mechanical review passed: coherent legs, supported forefeet and clear raised heels. Still unselected.",
+      "sources": [
+        {
+          "path": "/Users/olliepage/Developer/ironroad/design/reviews/2026-10-16-lift-support-corrections/calves/calf-press-candidate.png",
+          "bytes": 902430,
+          "sha256": "2dba9d64d18d92da735def84824085186f1d567361d68f72eb44591c8f1846be",
+          "pixelSize": [
+            1254,
+            1254
+          ]
+        }
+      ]
+    },
+    {
+      "id": "L02",
+      "title": "Deadlift High Pull",
+      "prs": "218",
+      "decision": "APPROVED_EXACT_SOURCE_SELECTION",
+      "scope": "Exact reviewed imageapproved; retain mechanical/source/generator/native/device gates; L02frontalcameracaveat included in presentedreview.",
+      "previousReviewStatus": "READY FOR YOUR SELECTION",
+      "previousTechnicalCaption": "Mechanics passed. Style caveat: camera reads nearly frontal, whereas the retained brief asks for three-quarter-front. Still unselected.",
+      "sources": [
+        {
+          "path": "/Users/olliepage/Developer/ironroad/design/reviews/2026-10-16-lift-support-corrections/pulls/deadlift-high-pull.phase-v1.candidate.png",
+          "bytes": 799903,
+          "sha256": "8d628da1d631f3ea9c9d263f4f76bb49bd177af72e6516e1544fd2c8d85ca95b",
+          "pixelSize": [
+            1254,
+            1254
+          ]
+        }
+      ]
+    },
+    {
+      "id": "W01",
+      "title": "Welcome storyboard: latest preserved v4",
+      "prs": "314 / 283",
+      "decision": "REJECTED_PARKED",
+      "scope": "Currentseven-framev4storyboardrejected. Welcome314/283 remains parked; no furthergeneration/integration/reminders.",
+      "previousReviewStatus": "PARKED - OPTIONAL COMMENTS ONLY",
+      "previousTechnicalCaption": "Latest unapproved storyboard after the rejected v3b. Seven panels read left-to-right; refer to W01.1 through W01.7. Reviewing it does not resume integration.",
+      "sources": [
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/welcome-storyboard-review-20261018/storyboard-v4-review.png",
+          "bytes": 2011248,
+          "sha256": "64bd478f0d64caff4a9e07724bd3dbaff55eb355b2a97cf162bd9f239f783d76",
+          "pixelSize": [
+            1254,
+            1254
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H01",
+      "title": "Seated Wrist Curl",
+      "prs": "219",
+      "decision": "APPROVED_VISUAL_SELECTION_TECHNICAL_HOLD",
+      "scope": "Exact shownimagevisuallyselected byowner. Previously demonstrated mechanical failures remain technicalgates; no runtimeadoption/acceptancewaiver inferred.",
+      "previousReviewStatus": "TECHNICAL HOLD - NOT APPROVAL-READY",
+      "previousTechnicalCaption": "Forearm support and top flexion are not established. Your comments are welcome; visual selection cannot waive this mechanical failure.",
+      "sources": [
+        {
+          "path": "/Users/olliepage/Developer/ironroad/design/reviews/2026-10-16-lift-support-corrections/wrists/seated-wrist-curl.support-v1.candidate.png",
+          "bytes": 958553,
+          "sha256": "7aab60e02c243f0353275ea133104b35f08ed69be6ea0232b15c03d419837309",
+          "pixelSize": [
+            1254,
+            1254
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H02",
+      "title": "Seated Wrist Extension",
+      "prs": "219",
+      "decision": "APPROVED_VISUAL_SELECTION_TECHNICAL_HOLD",
+      "scope": "Exact shownimagevisuallyselected byowner. Previously demonstrated mechanical failures remain technicalgates; no runtimeadoption/acceptancewaiver inferred.",
+      "previousReviewStatus": "TECHNICAL HOLD - NOT APPROVAL-READY",
+      "previousTechnicalCaption": "Top extension is absent and forearm support is insufficient. Your comments are welcome; visual selection cannot waive this mechanical failure.",
+      "sources": [
+        {
+          "path": "/Users/olliepage/Developer/ironroad/design/reviews/2026-10-16-lift-support-corrections/wrists/seated-wrist-extension.support-v1.candidate.png",
+          "bytes": 790682,
+          "sha256": "e160158a5f204417ec16874ffc7fefeb216d12a2dc133cb64169e171a7044a60",
+          "pixelSize": [
+            1254,
+            1254
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H03",
+      "title": "Calf Extension",
+      "prs": "219",
+      "decision": "APPROVED_VISUAL_SELECTION_TECHNICAL_HOLD",
+      "scope": "Exact shownimagevisuallyselected byowner. Previously demonstrated mechanical failures remain technicalgates; no runtimeadoption/acceptancewaiver inferred.",
+      "previousReviewStatus": "TECHNICAL HOLD - NOT APPROVAL-READY",
+      "previousTechnicalCaption": "Equipment obscures ankle, heel and forefoot contact. Your comments are welcome; visual selection cannot waive this mechanical failure.",
+      "sources": [
+        {
+          "path": "/Users/olliepage/Developer/ironroad/design/reviews/2026-10-16-lift-support-corrections/calves/calf-extension-candidate.png",
+          "bytes": 875507,
+          "sha256": "80f9fc8d3ae01fba2d3d10d18d83b0c66667a24f51feb3ddcbd749d6fd7142b1",
+          "pixelSize": [
+            1254,
+            1254
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H04",
+      "title": "Clean Pull",
+      "prs": "218",
+      "decision": "APPROVED_VISUAL_SELECTION_TECHNICAL_HOLD",
+      "scope": "Exact shownimagevisuallyselected byowner. Previously demonstrated mechanical failures remain technicalgates; no runtimeadoption/acceptancewaiver inferred.",
+      "previousReviewStatus": "TECHNICAL HOLD - NOT APPROVAL-READY",
+      "previousTechnicalCaption": "Terminal shrug is not unambiguous. Your comments are welcome; visual selection cannot waive this mechanical failure.",
+      "sources": [
+        {
+          "path": "/Users/olliepage/Developer/ironroad/design/reviews/2026-10-16-lift-support-corrections/pulls/clean-pull.phase-v1.candidate.png",
+          "bytes": 765712,
+          "sha256": "75369e58b5e9e4b4a2913520553272ce77a80d6ff459af4a9d027ceab31aff65",
+          "pixelSize": [
+            1254,
+            1254
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H05",
+      "title": "Front Lever Hold",
+      "prs": "220",
+      "decision": "APPROVED_VISUAL_SELECTION_TECHNICAL_HOLD",
+      "scope": "Exact shownimagevisuallyselected byowner. Previously demonstrated mechanical failures remain technicalgates; no runtimeadoption/acceptancewaiver inferred.",
+      "previousReviewStatus": "TECHNICAL HOLD - NOT APPROVAL-READY",
+      "previousTechnicalCaption": "Feet intersect the right post, implying external support. Your comments are welcome; visual selection cannot waive this mechanical failure.",
+      "sources": [
+        {
+          "path": "/Users/olliepage/Developer/ironroad/design/reviews/2026-10-16-lift-support-corrections/levers/front-lever-hold-candidate.png",
+          "bytes": 698210,
+          "sha256": "81f7b0a1312327c14c0bcba9fbb8b1e461ccf609be5644583ef58b522f1aeb04",
+          "pixelSize": [
+            1254,
+            1254
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H06",
+      "title": "Front Lever Raise",
+      "prs": "220",
+      "decision": "APPROVED_VISUAL_SELECTION_TECHNICAL_HOLD",
+      "scope": "Exact shownimagevisuallyselected byowner. Previously demonstrated mechanical failures remain technicalgates; no runtimeadoption/acceptancewaiver inferred.",
+      "previousReviewStatus": "TECHNICAL HOLD - NOT APPROVAL-READY",
+      "previousTechnicalCaption": "Feet intersect the right post, implying external support. Your comments are welcome; visual selection cannot waive this mechanical failure.",
+      "sources": [
+        {
+          "path": "/Users/olliepage/Developer/ironroad/design/reviews/2026-10-16-lift-support-corrections/levers/front-lever-raise-candidate.png",
+          "bytes": 696762,
+          "sha256": "28a44f10f674e21dcc68b473bb46cfcb81cadff529ba0a87b71d3c4494ff1a2b",
+          "pixelSize": [
+            1254,
+            1254
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H07",
+      "title": "Clean and Jerk",
+      "prs": "218",
+      "decision": "APPROVED_VISUAL_SELECTION_TECHNICAL_HOLD",
+      "scope": "Exact shownimagevisuallyselected byowner. Previously demonstrated mechanical failures remain technicalgates; no runtimeadoption/acceptancewaiver inferred.",
+      "previousReviewStatus": "TECHNICAL HOLD - NOT APPROVAL-READY",
+      "previousTechnicalCaption": "Elbows remain flexed and rear knee is nearly straight. Your comments are welcome; visual selection cannot waive this mechanical failure.",
+      "sources": [
+        {
+          "path": "/Users/olliepage/Developer/ironroad/design/reviews/2026-10-16-lift-support-corrections/overhead-jerk/clean-and-jerk.lockout-v1.candidate.png",
+          "bytes": 764509,
+          "sha256": "ab381adf1dc2cbed0651b11d4f6400e0c541a4e0c55a96095b05612735512cd5",
+          "pixelSize": [
+            1254,
+            1254
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H08",
+      "title": "Hang Snatch",
+      "prs": "220",
+      "decision": "APPROVED_VISUAL_SELECTION_TECHNICAL_HOLD",
+      "scope": "Exact shownimagevisuallyselected byowner. Previously demonstrated mechanical failures remain technicalgates; no runtimeadoption/acceptancewaiver inferred.",
+      "previousReviewStatus": "TECHNICAL HOLD - NOT APPROVAL-READY",
+      "previousTechnicalCaption": "Both locked elbow chains are not unequivocally established. Your comments are welcome; visual selection cannot waive this mechanical failure.",
+      "sources": [
+        {
+          "path": "/Users/olliepage/Developer/ironroad/design/reviews/2026-10-16-lift-support-corrections/overhead-snatch/hang-snatch-candidate.png",
+          "bytes": 775636,
+          "sha256": "c4600814ebe4b7de6a93baed6636377e15073c5ff7b2a0581f63b4506c2e878b",
+          "pixelSize": [
+            1254,
+            1254
+          ]
+        }
+      ]
+    },
+    {
+      "id": "R01",
+      "title": "Approved ladder51 direction",
+      "prs": "288",
+      "decision": "BODY_GROWTH_APPROVED_FACE_REJECTED",
+      "scope": "Body/growth directionapproved. Face rejected; must resembleOllie. Ownerwillprovidephotoslater; no reminder/uploadrequestnow. No currentfaceadoption.",
+      "previousReviewStatus": "ALREADY APPROVED - REFERENCE ONLY",
+      "previousTechnicalCaption": "Existing approved direction. Included for comparison, not another approval request. Current output still needs to reach it.",
+      "sources": [
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-pixel-traveller-proof/design/concepts/character/2026-10-04-pixel-traveller/51-ladder-v3.png",
+          "bytes": 1621494,
+          "sha256": "b8aff5bdb7cb3451d42579e2a504e9566bfc0506a178a2efd12a13724bad74f6",
+          "pixelSize": [
+            1672,
+            941
+          ]
+        }
+      ]
+    }
+  ],
+  "uncommented": [
+    "R02",
+    "R03",
+    "R04",
+    "R05"
+  ],
+  "qualifiedBoundaries": "Visual selection is distinct from source/art mechanics/generator/native/runtime/device/merge/release qualification. No deployment/activation/upload.",
+  "priority": "Prioritise approved technically sufficient L01/L02 integration. Park unapproved return-scene/presenter and unusedledger work while iron-door remains; preserveunmergedsource. S01stillrequires compliantcurrentcharacter/kit. C01-C08skip; W01reject. No newfacework pendinglaterphotos.",
+  "historicalSourcePaths": "Original review locations retained for provenance; exact hashes bind the shown pixels. These paths do not select runtime sources or grant cleanup authority."
+}

@@ -27,6 +27,11 @@ enum ApprovedLiftArtworkProof {
         .init(templateID: "F3717B0E", name: "Dumbbell Snatch", type: "weight_reps", skill: nil)
     ]
 
+    static let approved19OctoberEntries: [Entry] = [
+        .init(templateID: "91237BDD", name: "Calf Press", type: "weight_reps", skill: .calves),
+        .init(templateID: "FA5D0DE1", name: "Deadlift High Pull", type: "weight_reps", skill: nil)
+    ]
+
     static let launchArgument = "--ironroad-selected-art"
     static let date = Date(timeIntervalSince1970: 1_792_137_600)
 
@@ -34,8 +39,8 @@ enum ApprovedLiftArtworkProof {
         let args = ProcessInfo.processInfo.arguments
         guard let index = args.firstIndex(of: launchArgument) else { return nil }
         guard args.indices.contains(index + 1),
-              let entry = entries.first(where: { $0.templateID == args[index + 1] }) else {
-            preconditionFailure("Selected-art proof requires one of the twelve approved template IDs")
+              let entry = (entries + approved19OctoberEntries).first(where: { $0.templateID == args[index + 1] }) else {
+            preconditionFailure("Selected-art proof requires an explicitly approved template ID")
         }
         return entry
     }

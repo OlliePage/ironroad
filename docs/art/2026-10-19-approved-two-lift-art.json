@@ -1,0 +1,184 @@
+{
+  "version": 1,
+  "decision": "AD-046",
+  "node": "ch-approved-lift-art-2",
+  "approval": {
+    "authority": "Direct owner decisions on the numbered 19 October artwork review pack",
+    "record": "docs/art/2026-10-19-owner-art-review-decisions.json",
+    "reviewIDs": [
+      "L01",
+      "L02"
+    ],
+    "scope": "Exact Calf Press and Deadlift High Pull source selections only; source, export, native and runtime qualification remain separate",
+    "highPullCameraCaveat": "The presented image reads nearly frontal rather than the retained three-quarter-front brief"
+  },
+  "sourceBaselineCommit": "da5708ffac30a0d57d7084446370938ba48616f5",
+  "sourceReview": "design/reviews/2026-10-16-lift-support-corrections/root-review.json",
+  "historicalTwelveRecord": "docs/art/2026-10-16-approved-held-lift-art.json",
+  "historicalTwelveRecordSHA256": "144bd73ee843dc8f0a0d94f361138b2931f5a4949cd55c12378df0f2afd6723a",
+  "qualification": "EXPORTED_SOURCE_NATIVE_RUNTIME_QUALIFICATION_PENDING",
+  "exportState": "PASS_FIXED_SOURCE_EXPORT_ONLY",
+  "cleaner": {
+    "path": "tools/art/clean_exercise_picture.py",
+    "sha256": "f003e7ded0888a1345b8d0472de5a031ab23d91ce874b896169ef8e7aa908252",
+    "parameters": {
+      "min_area": 400,
+      "size": [
+        64,
+        64
+      ],
+      "resample": "BOX",
+      "alphaThresholdGreaterThan": 110
+    },
+    "requiredPillow": "12.1.1",
+    "expectedInterpreter": "/opt/homebrew/opt/python@3.14/bin/python3.14",
+    "expectedInterpreterSHA256": "2477b47fa3ae65b9574eb18a15edb364e96948eaa1875ad3f1c80d780efc9c12",
+    "actualExportEnvironment": {
+      "interpreter": "/opt/homebrew/opt/python@3.14/bin/python3.14",
+      "interpreterSHA256": "2477b47fa3ae65b9574eb18a15edb364e96948eaa1875ad3f1c80d780efc9c12",
+      "Pillow": "12.1.1",
+      "PillowImageSHA256": "3e5ecdcc3e8800749901e61c8108bd3c49063d3ba444fa0b62b0c18af022007f",
+      "assertionsEnabled": true,
+      "PYTHONDONTWRITEBYTECODE": "1"
+    }
+  },
+  "expectedCountsAfterExport": {
+    "addedIDs": 2,
+    "addedAssets": 2,
+    "mappedIDs": 331,
+    "uniqueAssets": 293,
+    "remainingFixtureGaps": 131
+  },
+  "technicalHoldsUnchanged": [
+    {
+      "name": "Seated Wrist Curl",
+      "templateID": "95F2E076"
+    },
+    {
+      "name": "Seated Wrist Extension",
+      "templateID": "9202CC23"
+    },
+    {
+      "name": "Calf Extension",
+      "templateID": "47B9DF13"
+    },
+    {
+      "name": "Clean Pull",
+      "templateID": "652FEA39"
+    },
+    {
+      "name": "Front Lever Hold",
+      "templateID": "0E608350"
+    },
+    {
+      "name": "Front Lever Raise",
+      "templateID": "30F03BF0"
+    },
+    {
+      "name": "Clean and Jerk",
+      "templateID": "9E09CEC3"
+    },
+    {
+      "name": "Hang Snatch",
+      "templateID": "F4E77594"
+    }
+  ],
+  "holdScope": "H01-H08 have visual owner selection; failed mechanical gates remain and none is adopted by this pair integration",
+  "lifts": [
+    {
+      "reviewID": "L01",
+      "name": "Calf Press",
+      "templateID": "91237BDD",
+      "assetName": "ExerciseCalfPress",
+      "masterPath": "design/reviews/2026-10-16-lift-support-corrections/calves/calf-press-candidate.png",
+      "masterSHA256": "2dba9d64d18d92da735def84824085186f1d567361d68f72eb44591c8f1846be",
+      "masterBytes": 902430,
+      "promptPath": "design/reviews/2026-10-16-lift-support-corrections/calves/calf-press.prompt.txt",
+      "promptSHA256": "1f22653238facd1e47d386bb8f38ac4a26305236a155dac75dfe6c7b76c53ee9",
+      "promptBytes": 2812,
+      "runtimePath": "Apps/Shared/ExercisePictures.xcassets/ExerciseCalfPress.imageset/ExerciseCalfPress.png",
+      "runtimeSHA256": "3c80d804ca606d241f9f0006369dbe7e6c29d26f3ba14afa5955942b5632b6c9",
+      "runtimeBytes": 5450,
+      "size": [
+        64,
+        64
+      ],
+      "mode": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "exportState": "PASS_FIXED_SOURCE_EXPORT_ONLY",
+      "proofSkill": "calves",
+      "publicMovementKey": "calf-press",
+      "runtimePixelSHA256": "961fe1102b8d3580eabd807a595fd762945eeedbbc766ef2b935aadd2873ce15",
+      "deterministicReplaySHA256": "3c80d804ca606d241f9f0006369dbe7e6c29d26f3ba14afa5955942b5632b6c9",
+      "masterGitBlob": "8cd2ac86dc65a6e4699e97be92f0b068016fd629",
+      "promptGitBlob": "734157f685f6206d8614684fa09d133f89e15c8d"
+    },
+    {
+      "reviewID": "L02",
+      "name": "Deadlift High Pull",
+      "templateID": "FA5D0DE1",
+      "assetName": "ExerciseDeadliftHighPull",
+      "masterPath": "design/reviews/2026-10-16-lift-support-corrections/pulls/deadlift-high-pull.phase-v1.candidate.png",
+      "masterSHA256": "8d628da1d631f3ea9c9d263f4f76bb49bd177af72e6516e1544fd2c8d85ca95b",
+      "masterBytes": 799903,
+      "promptPath": "design/reviews/2026-10-16-lift-support-corrections/pulls/deadlift-high-pull.generation-prompt.txt",
+      "promptSHA256": "9fe080f629535c7dbbc39f49923f24e6a8d047eface1d7f7a041c18c9d66e404",
+      "promptBytes": 3409,
+      "runtimePath": "Apps/Shared/ExercisePictures.xcassets/ExerciseDeadliftHighPull.imageset/ExerciseDeadliftHighPull.png",
+      "runtimeSHA256": "5ee5357c6755e045da58fa26fa07c9dca17ac89ac6481c69ffd2f14965b3d6ad",
+      "runtimeBytes": 4481,
+      "size": [
+        64,
+        64
+      ],
+      "mode": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "exportState": "PASS_FIXED_SOURCE_EXPORT_ONLY",
+      "proofSkill": null,
+      "publicMovementKey": null,
+      "runtimePixelSHA256": "361c0880d3c7d03df503ba3c287f006b1f299dda4b0e9bd5190268d42e7727bf",
+      "deterministicReplaySHA256": "5ee5357c6755e045da58fa26fa07c9dca17ac89ac6481c69ffd2f14965b3d6ad",
+      "masterGitBlob": "24d2e82c3de97e8e5b6b41215a5bc0b9b411b707",
+      "promptGitBlob": "1f4dabeae2bdb253c4167972c93a77012d76629a"
+    }
+  ],
+  "expectedRuntimeFormat": {
+    "size": [
+      64,
+      64
+    ],
+    "mode": "RGBA",
+    "alpha": [
+      0,
+      255
+    ]
+  },
+  "nativeEvidence": {
+    "state": "UNRUN",
+    "phoneOriginals": 8,
+    "watchOriginals": 4,
+    "phoneCapturePrefix": "approved2-phone",
+    "watchCapturePrefix": "approved2-watch",
+    "phoneMaximumBytes": 41943040,
+    "watchMaximumBytes": 8388608,
+    "totalMaximumBytes": 50331648,
+    "scope": "Both workout-row/detail pairs on each platform; Calf Press Log/record and skill/record on Phone only; full original PNGs with provenance and real navigation",
+    "physicalDevices": "DEFERRED"
+  },
+  "exportEvidence": {
+    "runID": "20cd320b-8866-41d5-bba4-2a7f40700af5",
+    "resultSHA256": "af1d30c33a5bdd79403ffb7d614382b9832f7c3e302fe9083d9c0198f1f91592",
+    "lifecycleSHA256": "87e4f05e6bb066d120a8c19b3ec8e5dd5b97682cd217375a8edc5c0aa214d540",
+    "deterministicReplay": true,
+    "sourceInputsUnchangedExceptTwoPNGs": true,
+    "terminal": "CLEANED",
+    "cleanupErrors": 0,
+    "evidenceErrors": 0
+  }
+}

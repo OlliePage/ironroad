@@ -29,6 +29,15 @@ final class IronroadApprovedLiftArtworkAcceptanceTests: XCTestCase {
         .init(id: "BE3615CF", name: "Handstand Hold"),
         .init(id: "F3717B0E", name: "Dumbbell Snatch")
     ]
+    private static let approved19OctoberEntries: [Entry] = [
+        .init(id: "91237BDD", name: "Calf Press", skill: "calves", movement: "calf-press"),
+        .init(id: "FA5D0DE1", name: "Deadlift High Pull")
+    ]
+    private static var pairCapturedBytes = 0
+    private static var pairEvidenceBytes = 0
+    private static var pairCapturedNames: Set<String> = []
+    // Separate 19 October evidence: 40MiB Phone + 8MiB Watch, within 48MiB total.
+    private static let pairCaptureLimit = 40 * 1_024 * 1_024
     private static var capturedBytes = 0
     private static var evidenceBytes = 0
     private static var capturedNames: Set<String> = []
@@ -95,6 +104,53 @@ final class IronroadApprovedLiftArtworkAcceptanceTests: XCTestCase {
         }
     }
 
+    func testApproved19OctoberWorkoutRowsAndExerciseNavigation() throws {
+        XCTAssertEqual(Set(Self.approved19OctoberEntries.map(\.id)), ["91237BDD", "FA5D0DE1"])
+        for entry in Self.approved19OctoberEntries {
+            let app = launch(entry, surface: "workout")
+            let row = element("phone.workout.exercise.0", in: app)
+            XCTAssertTrue(row.waitForExistence(timeout: 15), entry.id)
+            reveal(row, in: app)
+            XCTAssertTrue(row.label.localizedCaseInsensitiveContains(entry.name))
+            try capture(entry, surface: "workout-row", in: app, batch: "approved2")
+            tapVisible(row, in: app)
+            XCTAssertTrue(app.staticTexts["EXERCISE 1"].firstMatch.waitForExistence(timeout: 10))
+            XCTAssertTrue(app.staticTexts[entry.name.uppercased()].firstMatch.exists)
+            try capture(entry, surface: "exercise-detail", in: app, batch: "approved2")
+            app.terminate()
+        }
+        XCTAssertEqual(Self.pairCapturedNames.filter {
+            $0.hasSuffix("-workout-row") || $0.hasSuffix("-exercise-detail")
+        }.count, 4)
+    }
+
+    func testApproved19OctoberCalfPressLogAndSkillRecords() throws {
+        let entry = try XCTUnwrap(Self.approved19OctoberEntries.first(where: { $0.id == "91237BDD" }))
+        XCTAssertNil(Self.approved19OctoberEntries.first(where: { $0.id == "FA5D0DE1" })?.skill)
+        for surface in ["log", "skill"] {
+            let app = launch(entry, surface: surface)
+            if surface == "log" {
+                XCTAssertTrue(app.textFields.firstMatch.waitForExistence(timeout: 10))
+            } else {
+                XCTAssertTrue(element("phone.skill.calves.detail", in: app).waitForExistence(timeout: 10))
+            }
+            let rows = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", entry.name + ","))
+            let row = rows.firstMatch
+            reveal(row, in: app)
+            XCTAssertEqual(rows.count, 1, "Only the approved Calf Press row should match")
+            XCTAssertTrue(row.label.localizedCaseInsensitiveContains(entry.name))
+            try capture(entry, surface: surface + "-row", in: app, batch: "approved2")
+            tapVisible(row, in: app)
+            XCTAssertTrue(element("phone.lift.\(entry.key).record", in: app).waitForExistence(timeout: 10))
+            try capture(entry, surface: surface + "-record", in: app, batch: "approved2")
+            app.terminate()
+        }
+        XCTAssertEqual(Self.pairCapturedNames.filter {
+            $0.hasSuffix("-log-row") || $0.hasSuffix("-log-record") ||
+            $0.hasSuffix("-skill-row") || $0.hasSuffix("-skill-record")
+        }.count, 4)
+    }
+
     private func launch(_ entry: Entry, surface: String) -> XCUIApplication {
         app?.terminate()
         let app = XCUIApplication(); self.app = app
@@ -132,30 +188,38 @@ final class IronroadApprovedLiftArtworkAcceptanceTests: XCTestCase {
         if target.isHittable { target.tap() }
         else { target.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
     }
-    private func capture(_ entry: Entry, surface: String, in app: XCUIApplication) throws {
-        let name = "approved12-phone-\(entry.id)-\(surface)"
-        XCTAssertTrue(Self.capturedNames.insert(name).inserted, "No duplicate capture of the same surface")
+    private func capture(_ entry: Entry, surface: String, in app: XCUIApplication, batch: String = "approved12") throws {
+        let pair = batch == "approved2"
+        let name = "\(batch)-phone-\(entry.id)-\(surface)"
+        let inserted = pair ? Self.pairCapturedNames.insert(name).inserted : Self.capturedNames.insert(name).inserted
+        XCTAssertTrue(inserted, "No duplicate capture of the same surface")
+        let captured = pair ? Self.pairCapturedBytes : Self.capturedBytes
+        let limit = pair ? Self.pairCaptureLimit : Self.captureLimit
         let png = XCUIScreen.main.screenshot().pngRepresentation
         XCTAssertEqual(Array(png.prefix(8)), [137, 80, 78, 71, 13, 10, 26, 10])
         XCTAssertGreaterThanOrEqual(png.count, 24)
-        guard png.count >= 24, Self.capturedBytes + png.count <= Self.captureLimit else {
+        guard png.count >= 24, captured + png.count <= limit else {
             throw CaptureFailure.evidenceBudget
         }
-        Self.capturedBytes += png.count
+        if pair { Self.pairCapturedBytes += png.count }
+        else { Self.capturedBytes += png.count }
         func dimension(_ offset: Int) -> Int { png[offset..<(offset + 4)].reduce(0) { ($0 << 8) | Int($1) } }
         let proof: [String: Any] = ["templateID": entry.id, "name": entry.name,
-            "surface": surface, "platform": "iOS", "fixture": "AD-045 exact built-in sample requests",
+            "surface": surface, "platform": "iOS",
+            "fixture": pair ? "AD-046 exact 19 October pair sample requests" : "AD-045 exact built-in sample requests",
             "sourceBinding": "Owning exact source-freeze and native lifecycle receipt",
             "arguments": app.launchArguments, "pixelWidth": dimension(16), "pixelHeight": dimension(20),
             "fullScreenUnmodified": true, "pngBytes": png.count,
             "pngSHA256": SHA256.hash(data: png).map { String(format: "%02x", $0) }.joined(),
-            "cumulativePhonePNGBytes": Self.capturedBytes, "phoneEvidenceCapBytes": Self.captureLimit,
+            "cumulativePhonePNGBytes": captured + png.count, "phoneEvidenceCapBytes": limit,
             "capturedAt": ISO8601DateFormatter().string(from: Date())]
         let encoded = try JSONSerialization.data(withJSONObject: proof, options: [.sortedKeys])
-        guard Self.evidenceBytes + png.count + encoded.count <= Self.captureLimit else {
+        let evidence = pair ? Self.pairEvidenceBytes : Self.evidenceBytes
+        guard evidence + png.count + encoded.count <= limit else {
             throw CaptureFailure.evidenceBudget
         }
-        Self.evidenceBytes += png.count + encoded.count
+        if pair { Self.pairEvidenceBytes += png.count + encoded.count }
+        else { Self.evidenceBytes += png.count + encoded.count }
         let image = XCTAttachment(data: png, uniformTypeIdentifier: "public.png")
         image.name = name; image.lifetime = .keepAlways; add(image)
         let metadata = XCTAttachment(data: encoded, uniformTypeIdentifier: "public.json")
