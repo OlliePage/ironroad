@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-10-25",
+    "asOf": "2026-11-01",
     "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -3670,7 +3670,8 @@
         "pl-release-1011",
         "pl-release-gate-project-builds",
         "release-speed",
-        "pl-testflight-poll-transient"
+        "pl-testflight-poll-transient",
+        "pl-release-trim"
       ],
       "evidence": [],
       "updated": "2026-10-16"
@@ -10348,6 +10349,20 @@
         "teardown 2026-10-16: freed 0.0 GB; worktree kept (worktree holds ignored files that are not build output: scripts/.ruff_cache/, scripts/__pycache__/, scripts/tests/.ruff_cache/, tools/roadmap/__pycache__/)"
       ],
       "updated": "2026-10-16"
+    },
+    {
+      "id": "pl-release-trim",
+      "area": "platform",
+      "title": "TestFlight release tidies its finished output",
+      "status": "active",
+      "size": "S",
+      "summary": "After a build reaches TestFlight the release deletes its rebuildable output, retires its pushed source checkout and keeps archives for the newest three releases; a trim command previews and clears older runs.",
+      "session": "claude/release-trim — TestFlight release tidies its finished output on the SSD; trim clears the backlog",
+      "depends": [
+        "pl-testflight-poll-transient"
+      ],
+      "evidence": [],
+      "updated": "2026-11-01"
     },
     {
       "id": "sh-welcome-frames",
