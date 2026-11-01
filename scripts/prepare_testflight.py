@@ -327,12 +327,20 @@ def prepare(run, number, execute=logged_command, inspect=audit, *, gate=None, re
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('mode', nargs='?', choices=('prepare', 'upload', 'check-auth'), default='prepare')
+    parser.add_argument('mode', nargs='?', choices=('prepare', 'upload', 'check-auth', 'trim'), default='prepare')
+    parser.add_argument('--apply', action='store_true', help='trim: delete, instead of listing what would go')
     parser.add_argument('--resume', type=Path, help='Resume one uploader run; never retry an uncertain upload.')
     parser.add_argument('--processing-timeout', type=int, default=1800)
     parser.add_argument('--build-number', help='New integer checked against App Store Connect; prompts by default.')
     args = parser.parse_args(argv)
     try:
+        if args.apply and args.mode != 'trim':
+            raise UpdateError('--apply is available only with trim.')
+        if args.mode == 'trim':
+            if args.build_number or args.resume:
+                raise UpdateError('trim takes only --apply.')
+            import testflight_upload
+            return testflight_upload.trim(sys.modules[__name__], apply=args.apply)
         if args.mode == 'check-auth':
             if args.build_number or args.resume:
                 raise UpdateError('check-auth does not accept a build number or resume run.')
