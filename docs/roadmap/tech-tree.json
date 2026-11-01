@@ -10354,17 +10354,18 @@
       "id": "pl-release-trim",
       "area": "platform",
       "title": "TestFlight release tidies its finished output",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "After a build reaches TestFlight the release deletes its rebuildable output, retires its pushed source checkout and keeps archives for the newest three releases; a trim command previews and clears older runs.",
       "depends": [
         "pl-testflight-poll-transient"
       ],
       "evidence": [
-        "scripts/tests/test_testflight_upload.py"
+        "PR #423 merged 4c040638; release 3606 tidied itself, 7.3 GiB; backlog trim freed 86.6 GiB",
+        "scripts/tests/test_testflight_upload.py",
+        "teardown 2026-11-01: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
-      "updated": "2026-11-01",
-      "branch": "claude/release-trim"
+      "updated": "2026-11-01"
     },
     {
       "id": "sh-welcome-frames",
