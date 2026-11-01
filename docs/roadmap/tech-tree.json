@@ -10354,15 +10354,17 @@
       "id": "pl-release-trim",
       "area": "platform",
       "title": "TestFlight release tidies its finished output",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "After a build reaches TestFlight the release deletes its rebuildable output, retires its pushed source checkout and keeps archives for the newest three releases; a trim command previews and clears older runs.",
-      "session": "claude/release-trim — TestFlight release tidies its finished output on the SSD; trim clears the backlog",
       "depends": [
         "pl-testflight-poll-transient"
       ],
-      "evidence": [],
-      "updated": "2026-11-01"
+      "evidence": [
+        "scripts/tests/test_testflight_upload.py"
+      ],
+      "updated": "2026-11-01",
+      "branch": "claude/release-trim"
     },
     {
       "id": "sh-welcome-frames",
