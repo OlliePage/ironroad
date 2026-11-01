@@ -1,10 +1,13 @@
 """Upload safety contracts: no Apple calls, credentials or native builds."""
 import base64
+import contextlib
+import io
 import json
 import shutil
 import subprocess
 import sys
 import tempfile
+import types
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -502,3 +505,114 @@ class ReadyNoticeTests(unittest.TestCase):
             with self.assertRaisesRegex(up.update_push.PushError, 'iPhone'):
                 up.announce_available(self.STATE, self.directory, send=self.send)
         self.assertEqual(self.sent, [])
+
+
+class TrimTests(unittest.TestCase):
+    """Real git in a temporary repository: the worktree checks are what keep unpushed work safe."""
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(); self.addCleanup(self.temp.cleanup)
+        base = Path(self.temp.name)
+        self.repo, remote = base / 'repo', base / 'remote.git'
+        def git(*args, cwd=self.repo):
+            return subprocess.run(['git', *map(str, args)], cwd=cwd, check=True, capture_output=True, text=True).stdout.strip()
+        self.git = git
+        git('init', '-q', '--bare', remote, cwd=base)
+        git('init', '-q', '-b', 'master', self.repo, cwd=base)
+        git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--allow-empty', '-m', 'pushed')
+        git('remote', 'add', 'origin', remote)
+        git('push', '-q', 'origin', 'master')
+        git('fetch', '-q', 'origin')
+        self.pushed = git('rev-parse', 'HEAD')
+        git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--allow-empty', '-m', 'local only')
+        self.local = git('rev-parse', 'HEAD')
+        self.runs = base / 'runs'; self.runs.mkdir()
+        (self.runs / '.upload.lock').touch()
+        self.tf = types.SimpleNamespace(ROOT=self.repo, RUNS=self.runs)
+
+    def release(self, name, phase, revision=None):
+        folder = self.runs / name
+        for part in up.REBUILDABLE + ('Ironroad.xcarchive',):
+            (folder / part).mkdir(parents=True)
+            (folder / part / 'file').write_bytes(b'x' * 100)
+        for log in ('upload.log', 'ExportOptions.plist'):
+            (folder / log).write_text('kept')
+        revision = revision or self.pushed
+        self.git('worktree', 'add', '-q', '--detach', folder / 'source', revision)
+        (folder / 'upload-state.json').write_text(json.dumps(dict(phase=phase, buildNumber=name[-2:], revision=revision)))
+        (folder / 'receipt.json').write_text(json.dumps(dict(phase='prepared', revision=revision)))
+        return folder
+
+    def kept(self, folder):
+        return sorted(p.name for p in folder.iterdir())
+
+    def test_shipped_releases_keep_their_records_and_the_newest_three_keep_their_archive(self):
+        for day in range(1, 6):
+            self.release(f'2026102{day}T000000Z-0{day}', 'available')
+        up.trim_releases(self.tf, apply=True)
+        records = ['ExportOptions.plist', 'receipt.json', 'trim.json', 'upload-state.json', 'upload.log']
+        for day in range(1, 6):
+            folder = self.runs / f'2026102{day}T000000Z-0{day}'
+            self.assertEqual(self.kept(folder), sorted(records + (['Ironroad.xcarchive'] if day >= 3 else [])))
+            self.assertGreater(json.loads((folder / 'trim.json').read_text())['freedBytes'], 0)
+        self.assertNotIn('source', self.git('worktree', 'list'))
+
+    def test_an_unshipped_run_that_could_still_resume_is_left_whole(self):
+        self.release('20261020T000000Z-01', 'available')
+        waiting = self.release('20261021T000000Z-02', 'needs-attention')
+        up.trim_releases(self.tf, apply=True)
+        self.assertIn('DerivedData', self.kept(waiting))
+        self.assertTrue((waiting / 'source').exists())
+
+    def test_a_failed_run_followed_by_a_shipped_one_loses_its_archive_and_source(self):
+        failed = self.release('20261020T000000Z-01', 'needs-attention')
+        self.release('20261021T000000Z-02', 'available')
+        up.trim_releases(self.tf, apply=True)
+        self.assertNotIn('Ironroad.xcarchive', self.kept(failed))
+        self.assertFalse((failed / 'source').exists())
+
+    def test_source_whose_commit_is_on_no_remote_is_kept(self):
+        folder = self.release('20261020T000000Z-01', 'available', revision=self.local)
+        plans = up.trim_releases(self.tf, apply=True)
+        self.assertTrue((folder / 'source').exists())
+        self.assertFalse((folder / 'DerivedData').exists())
+        self.assertIn('no remote', plans[0]['held'])
+
+    def test_source_with_uncommitted_changes_is_kept(self):
+        folder = self.release('20261020T000000Z-01', 'available')
+        (folder / 'source' / 'notes.txt').write_text('unsaved work')
+        plans = up.trim_releases(self.tf, apply=True)
+        self.assertTrue((folder / 'source' / 'notes.txt').exists())
+        self.assertIn('uncommitted', plans[0]['held'])
+
+    def test_a_commit_git_cannot_find_keeps_its_source(self):
+        folder = self.release('20261020T000000Z-01', 'available')
+        state = json.loads((folder / 'upload-state.json').read_text())
+        (folder / 'upload-state.json').write_text(json.dumps(dict(state, revision='f' * 40)))
+        up.trim_releases(self.tf, apply=True)
+        self.assertTrue((folder / 'source').exists())
+
+    def test_preview_deletes_nothing_and_trimming_twice_frees_nothing_more(self):
+        folder = self.release('20261020T000000Z-01', 'available')
+        before = self.kept(folder)
+        plans = up.trim_releases(self.tf, apply=False)
+        self.assertGreater(plans[0]['bytes'], 0)
+        self.assertEqual(self.kept(folder), before)
+        up.trim_releases(self.tf, apply=True)
+        self.assertEqual(up.trim_releases(self.tf, apply=False), [])
+
+    def test_trim_waits_for_a_running_release(self):
+        folder = self.release('20261020T000000Z-01', 'available')
+        with up.release_lock(self.runs), self.assertRaisesRegex(up.UploadError, 'Another'):
+            up.trim(self.tf, apply=True)
+        self.assertTrue((folder / 'DerivedData').exists())
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(up.trim(self.tf, apply=True), 0)
+        self.assertIn('Freed', out.getvalue())
+        self.assertFalse((folder / 'DerivedData').exists())
+
+    def test_a_tidy_up_problem_never_fails_a_release_that_has_shipped(self):
+        self.release('20261020T000000Z-01', 'available')
+        with patch.object(up.shutil, 'rmtree', side_effect=PermissionError('locked')), \
+             contextlib.redirect_stderr(io.StringIO()) as err:
+            up.after_release(self.tf)
+        self.assertIn('were not tidied', err.getvalue())

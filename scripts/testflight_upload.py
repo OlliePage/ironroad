@@ -7,6 +7,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import stat
 import subprocess
 import sys
@@ -469,6 +470,107 @@ def release_lock(runs):
         yield
 
 
+SHIPPED = 'available'
+# Everything a release rebuilds from its commit. Receipts, logs and option plists stay with every run;
+# upload-state.json also keeps the build numbers the next release must not reuse.
+REBUILDABLE = ('DerivedData', 'packages', 'module-cache', 'swift-tests', 'swift-config', 'swift-security',
+               'test-modules', 'tmp', 'export', 'export-audit', 'upload')
+# Archives carry the symbols that turn a TestFlight crash report into lines of code, so recent ones stay.
+ARCHIVES_KEPT = 3
+
+
+def _size(path):
+    if path.is_file() or path.is_symlink():
+        return path.lstat().st_size
+    return sum(p.lstat().st_size for p in path.rglob('*') if p.is_file() and not p.is_symlink())
+
+
+def _git(tf, *args):
+    return subprocess.run(['git', *map(str, args)], cwd=tf.ROOT, check=True, capture_output=True, text=True).stdout
+
+
+def trim_releases(tf, apply):
+    """Strip finished release runs back to their receipts and logs. Ollie, 1 Nov 2026: 94 whole runs had filled 92 GB."""
+    runs = []
+    for folder in sorted(p for p in tf.RUNS.iterdir() if p.is_dir() and not p.is_symlink()):
+        records = {}
+        for name in ('upload-state.json', 'receipt.json'):
+            try:
+                records[name] = json.loads((folder / name).read_text())
+            except (OSError, ValueError):
+                pass
+        if records:
+            runs.append((folder, records.get('upload-state.json', {}), records.get('receipt.json', {})))
+    shipped = [folder for folder, state, _ in runs if state.get('phase') == SHIPPED]
+    keep_archive = set(shipped[-ARCHIVES_KEPT:])
+    plans = []
+    for folder, state, receipt in runs:
+        # An unshipped run may still be resumed with --resume, until a later release supersedes it.
+        if state.get('phase') != SHIPPED and not any(later.name > folder.name for later in shipped):
+            continue
+        parts = [folder / name for name in REBUILDABLE if (folder / name).exists()]
+        if folder not in keep_archive and (folder / 'Ironroad.xcarchive').exists():
+            parts.append(folder / 'Ironroad.xcarchive')
+        source, held = folder / 'source', None
+        revision = state.get('revision') or receipt.get('revision', '')
+        if source.exists():
+            # The source is a worktree of this checkout; a commit on no remote is the only copy, so it stays.
+            try:
+                if not revision or not _git(tf, 'branch', '-r', '--contains', revision).strip():
+                    held = 'its commit is on no remote branch'
+                elif _git(tf, '-C', source, 'status', '--porcelain').strip():
+                    held = 'it has uncommitted changes'
+            except (subprocess.CalledProcessError, OSError):
+                held = 'git could not show its commit is on a remote'
+        retire = source.exists() and held is None
+        if not parts and not retire and held is None:
+            continue
+        plan = dict(folder=folder, bytes=sum(map(_size, parts)) + (_size(source) if retire else 0), held=held)
+        plans.append(plan)
+        if not apply or (not parts and not retire):
+            continue
+        for part in parts:
+            shutil.rmtree(part) if part.is_dir() and not part.is_symlink() else part.unlink()
+        if retire:
+            try:
+                _git(tf, 'worktree', 'remove', source)  # never --force: git refuses untracked files
+            except (subprocess.CalledProcessError, OSError) as error:
+                plan['bytes'] -= _size(source)
+                plan['held'] = 'git worktree remove refused: ' + ((getattr(error, 'stderr', '') or str(error)).strip())
+        atomic_json(folder / 'trim.json', dict(at=now(), freedBytes=plan['bytes'], held=plan['held'],
+                                               removed=[p.name for p in parts] + (['source'] if retire and not plan['held'] else [])))
+    return plans
+
+
+def after_release(tf):
+    # The build is already on TestFlight here, so a tidy-up problem is reported, never a failed release.
+    try:
+        plans = trim_releases(tf, apply=True)
+    except Exception as error:
+        print(f'Release folders were not tidied ({error}); retry with: python3 scripts/prepare_testflight.py trim --apply',
+              file=sys.stderr)
+        return
+    freed = sum(plan['bytes'] for plan in plans)
+    if freed:
+        print(f'Tidied finished release folders on the SSD: {freed / 1024**3:.1f} GiB freed')
+    for plan in plans:
+        if plan['held']:
+            print(f"Kept the source in {plan['folder'].name}: {plan['held']}")
+
+
+def trim(tf, *, apply):
+    if not tf.RUNS.is_dir():
+        print('No release folders at', tf.RUNS)
+        return 0
+    with release_lock(tf.RUNS):
+        plans = trim_releases(tf, apply)
+    for plan in plans:
+        note = f"  (source kept: {plan['held']})" if plan['held'] else ''
+        print(f"{plan['bytes'] / 1024**3:6.2f} GiB  {plan['folder'].name}{note}")
+    verb = 'Freed' if apply else 'Would free (rerun with --apply)'
+    print(f"{verb}: {sum(plan['bytes'] for plan in plans) / 1024**3:.1f} GiB across {len(plans)} release folder(s)")
+    return 0
+
 def announce_available(state, directory, *, send=update_push.send):
     """Tell each mapped iPhone the build is ready, once per build, using the same
     ledger and stable APNs identity as direct-install notices."""
@@ -579,6 +681,7 @@ def _main(tf, resume=None, *, timeout=1800, report):
                         result['noticeError'] = str(error)
                         print('Notification failed:', error, file=sys.stderr)
                     atomic_json(run / 'upload-state.json', result)
+                    after_release(tf)
             return 0
         finally:
             stop.set()
