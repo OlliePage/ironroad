@@ -31,6 +31,8 @@ struct SQLitePerSkillNotificationTests {
         #expect(Set(claims.map(\.collapseID)) == [eventID + ".level.chest", eventID + ".level.triceps", eventID + ".level.fitness"])
         for claim in claims {
             let notice = try #require(claim.levelUpNotification)
+            #expect(claim.levelUpNotices.map(\.subject) == [.skill(.chest), .skill(.triceps), .fitness])
+            #expect(claim.levelUpNotices.contains(notice))
             #expect(claim.installationID == ownerInstallation)
             #expect(notice.eventID == eventID)
             #expect(notice.notificationID == claim.collapseID)
@@ -121,6 +123,7 @@ struct SQLitePerSkillNotificationTests {
         #expect(current.collapseID == chest.collapseID)
         #expect(current.presentation == chest.presentation)
         #expect(current.levelUpNotification == chest.levelUpNotification)
+        #expect(current.levelUpNotices == chest.levelUpNotices && current.levelUpNotices.count == 3)
         #expect(current.attempt == 2)
         #expect(try await outbox.complete(chest, result: .accepted, at: at.addingTimeInterval(21), retryAt: nil) == .staleLease)
         #expect(try await reopened.complete(current, result: .accepted, at: at.addingTimeInterval(21), retryAt: nil) == .applied)

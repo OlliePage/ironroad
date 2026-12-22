@@ -496,6 +496,7 @@ private func loadClaim(
           let owner = try? UserID(row["user_id"] as String) else { throw PushContractError.unavailable }
     let presentation: WorkoutOutcomePresentationPayload
     let levelUpNotification: LevelUpNotificationPreview?
+    var levelUpNotices: [LevelUpNotificationPreview] = []
     let diaryTierNotification: DiaryTierPushPayload?
     var planNudge: XPForecastNudgePushPayload?
     if kind == .levelUp {
@@ -503,6 +504,7 @@ private func loadClaim(
               let stored = try readStoredWorkoutLevelUpNotice(eventID: row["event_id"],
                   notificationID: notificationID, for: owner, from: db) else { throw PushContractError.unavailable }
         (levelUpNotification, presentation) = stored
+        levelUpNotices = try readStoredWorkoutLevelUpNotices(eventID: row["event_id"], for: owner, from: db)
         diaryTierNotification = nil
     } else if kind == .diaryTier {
         guard let stored = try readStoredDiaryTierNotice(eventID: row["event_id"], for: owner, from: db)
@@ -545,6 +547,7 @@ private func loadClaim(
         leaseID: leaseID,
         attempt: row["attempts"],
         levelUpNotification: levelUpNotification,
+        levelUpNotices: levelUpNotices,
         diaryTierNotification: diaryTierNotification,
         planNudge: planNudge,
         intent: intent

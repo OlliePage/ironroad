@@ -2,6 +2,12 @@
   "version": 1,
   "releases": [
     {
+      "date": "2026-12-22",
+      "notes": [
+        "Level-up notifications lost on the way to your iPhone are now filled in by one that arrives."
+      ]
+    },
+    {
       "date": "2026-10-19",
       "notes": [
         "Calf Press and Deadlift High Pull now have exercise pictures."

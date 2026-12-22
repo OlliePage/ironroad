@@ -249,6 +249,9 @@ public struct ClaimedPushDelivery: Sendable, Equatable {
     /// A distinct frozen skill notice; its parent event remains the canonical
     /// fetch/seen identity. Nil preserves an existing aggregate delivery.
     public let levelUpNotification: LevelUpNotificationPreview?
+    /// Every notice of the same event, this one included, in the order sent.
+    /// Any single push that reaches an iPhone can then supply the others.
+    public let levelUpNotices: [LevelUpNotificationPreview]
     /// The `"ironroad"` custom payload for a diary tier or whole-diary
     /// completion push (`nt-diary-notices`). Nil for every other kind.
     public let diaryTierNotification: DiaryTierPushPayload?
@@ -278,6 +281,7 @@ public struct ClaimedPushDelivery: Sendable, Equatable {
         leaseID: UUID,
         attempt: Int,
         levelUpNotification: LevelUpNotificationPreview? = nil,
+        levelUpNotices: [LevelUpNotificationPreview] = [],
         diaryTierNotification: DiaryTierPushPayload? = nil,
         planNudge: XPForecastNudgePushPayload? = nil,
         intent: PushDeliveryIntent = .alert
@@ -294,6 +298,7 @@ public struct ClaimedPushDelivery: Sendable, Equatable {
         self.collapseID = collapseID
         self.presentation = presentation
         self.levelUpNotification = levelUpNotification
+        self.levelUpNotices = levelUpNotices
         self.diaryTierNotification = diaryTierNotification
         self.planNudge = planNudge
         self.terminalAt = terminalAt

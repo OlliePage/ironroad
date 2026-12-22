@@ -67,3 +67,17 @@ func readStoredWorkoutLevelUpNotice(eventID: String, notificationID: String, for
         return (notice, presentation)
     } catch { throw PushContractError.unavailable }
 }
+
+/// Every frozen notice of one event in delivery order: the skills in Stats
+/// order, then Power. These only accompany a push, so one that cannot be read
+/// is left out rather than holding back the push itself.
+func readStoredWorkoutLevelUpNotices(eventID: String, for user: UserID,
+                                    from db: Database) throws -> [LevelUpNotificationPreview] {
+    let identifiers = try String.fetchAll(db, sql: """
+        SELECT notification_id FROM workout_level_up_notice WHERE user_id = ? AND event_id = ?
+        """, arguments: [user.rawValue, eventID])
+    let notices = identifiers.compactMap { identifier in
+        try? readStoredWorkoutLevelUpNotice(eventID: eventID, notificationID: identifier, for: user, from: db)?.0
+    }
+    return LevelUpSubject.allCases.compactMap { subject in notices.first { $0.subject == subject } }
+}
