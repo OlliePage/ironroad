@@ -405,7 +405,10 @@ leaves one boost waiting (migration `v84-drop-table-version-and-drinking`). The
 next newly scored workout with any lifting XP spends it and earns 10% more
 lifting XP. A second shake answers `409 boost_already_waiting`, and a drink with
 no effect, such as a Whey Shake, answers `400 drink_has_no_effect`; both stay in
-the bag. The request id makes a retry repeat the first answer. See
+the bag. The request id makes a retry repeat the first answer. While a boost waits, `GET /bag` and
+the bag in the answers to wearing, mixing and drinking carry `waitingDrinks` beside
+`mixingAvailable`. The workout that used it carries `drinks` (`itemID`, `multiplier`) in
+`GET /workouts` and `GET /workouts/{id}`, whether or not the switch is still on. See
 `docs/superpowers/specs/2026-10-05-it-mixing.md`.
 
 ### Move Points and the journey

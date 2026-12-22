@@ -97,21 +97,27 @@ public struct BagPayload: Codable, Sendable, Equatable {
     public let coins: Int
     /// False for older servers and while workout ingredients are unavailable.
     public let mixingAvailable: Bool
+    /// Drinks taken but not used by a workout yet. Sent only beside
+    /// `mixingAvailable`, because one switch holds both.
+    public let waitingDrinks: [ItemID]
 
-    public init(stacks: [ItemStack], worn: [WornItemPayload], coins: Int, mixingAvailable: Bool = false) {
+    public init(stacks: [ItemStack], worn: [WornItemPayload], coins: Int, mixingAvailable: Bool = false,
+                waitingDrinks: [ItemID] = []) {
         self.stacks = stacks
         self.worn = worn
         self.coins = coins
         self.mixingAvailable = mixingAvailable
+        self.waitingDrinks = waitingDrinks
     }
 
-    private enum CodingKeys: String, CodingKey { case stacks, worn, coins, mixingAvailable }
+    private enum CodingKeys: String, CodingKey { case stacks, worn, coins, mixingAvailable, waitingDrinks }
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         stacks = try c.decode([ItemStack].self, forKey: .stacks)
         worn = try c.decode([WornItemPayload].self, forKey: .worn)
         coins = try c.decode(Int.self, forKey: .coins)
         mixingAvailable = try c.decodeIfPresent(Bool.self, forKey: .mixingAvailable) ?? false
+        waitingDrinks = try c.decodeIfPresent([ItemID].self, forKey: .waitingDrinks) ?? []
     }
     public func encode(to encoder: any Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
@@ -119,10 +125,13 @@ public struct BagPayload: Codable, Sendable, Equatable {
         try c.encode(worn, forKey: .worn)
         try c.encode(coins, forKey: .coins)
         // A disabled deployment keeps the exact legacy bag field set.
-        if mixingAvailable { try c.encode(true, forKey: .mixingAvailable) }
+        if mixingAvailable {
+            try c.encode(true, forKey: .mixingAvailable)
+            if !waitingDrinks.isEmpty { try c.encode(waitingDrinks, forKey: .waitingDrinks) }
+        }
     }
     public func withMixingAvailable(_ available: Bool) -> Self {
-        Self(stacks: stacks, worn: worn, coins: coins, mixingAvailable: available)
+        Self(stacks: stacks, worn: worn, coins: coins, mixingAvailable: available, waitingDrinks: waitingDrinks)
     }
 
     public static let empty = BagPayload(stacks: [], worn: [], coins: 0)

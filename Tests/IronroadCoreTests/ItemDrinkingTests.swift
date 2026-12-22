@@ -25,8 +25,36 @@ struct ItemDrinkingTests {
         #expect(Set(scanned) == [
             "You drink the creatine shake. Your next lifting XP is 10% higher.",
             "You drink the thick creatine shake. Your next lifting XP is 10% higher.",
-            "Your next lifting XP is already 10% higher, so this one stays in your bag."
+            "Your next lifting XP is already 10% higher, so this one stays in your bag.",
+            "Drink",
+            "Your next lifting XP is 10% higher.",
+            "Couldn't confirm the drink. Trying again is safe: the same one is never drunk twice.",
+            "Your earlier drink had landed.",
+            "It has been used, and nothing was drunk this time.",
+            "1.1× lifting XP"
         ])
+    }
+
+    @Test("A waiting boost is told in the words of the drink that left it, and nothing is promised for anything else")
+    func waitingLine() {
+        for item in ["creatine_shake", "fortified_creatine_shake"] as [ItemID] {
+            #expect(ItemDrinking.waitingMessage(for: [item]) == "Your next lifting XP is 10% higher.")
+        }
+        #expect(ItemDrinking.waitingMessage(for: []) == nil)
+        // A newer server may let something else wait; this build cannot say what that does.
+        #expect(ItemDrinking.waitingMessage(for: ["whey_shake", "no_such_item"]) == nil)
+        #expect(ItemDrinking.waitingMessage(for: ["no_such_item", "creatine_shake"]) == "Your next lifting XP is 10% higher.")
+    }
+
+    @Test("The Log names the drink and the factor that workout was paid, not today's")
+    func usedLine() throws {
+        for (item, multiplier, name, effect) in [("creatine_shake", 1.1, "Creatine Shake", "1.1× lifting XP"),
+                                                 ("fortified_creatine_shake", 1.25, "Thick Creatine Shake", "1.25× lifting XP"),
+                                                 ("creatine_shake", 2, "Creatine Shake", "2× lifting XP")] as [(ItemID, Double, String, String)] {
+            let line = try #require(ItemDrinking.usedLine(for: WorkoutDrinkPayload(itemID: item, multiplier: multiplier)))
+            #expect(line.name == name && line.effect == effect)
+        }
+        #expect(ItemDrinking.usedLine(for: WorkoutDrinkPayload(itemID: "no_such_item", multiplier: 1.1)) == nil)
     }
 
     @Test("The request and the answer keep the names the app sends and reads")

@@ -20,8 +20,9 @@ struct ItemDrinkRouteTests {
             ledger: InMemoryIngestLedger(), processor: NoProcessor(), archive: InMemoryRawBodyArchive(), runner: ImmediateBackgroundRunner())
         return Application(router: WebhookRouter.build(ingest: ingest, webhookPath: "/webhooks/hevy", xpStore: InMemorySkillXPStore(),
             readAPIKey: Self.readKey, appWriteAPIKey: Self.writeKey, notificationWriteAPIKey: Self.notificationKey,
+            bag: SQLiteFightStore(database: database, equipment: SQLiteEquipmentStore(database: database)),
             mixing: SQLiteItemMixStore(database: database), mixingEnabled: enabled, mixingWorkoutItemIDs: provenance,
-            drinking: drinking ? SQLiteItemDrinkStore(database: database) : nil))
+            drinking: drinking ? SQLiteItemDrinkStore(database: database) : nil, lamps: SQLiteLampStore(database: database)))
     }
 
     private func seed(_ database: IronroadDatabase) async throws {
@@ -34,6 +35,21 @@ struct ItemDrinkRouteTests {
                        key: String = writeKey) async throws -> TestResponse {
         try await client.execute(uri: "/bag/drink", method: .post, headers: [.authorization: key],
                                  body: ByteBuffer(bytes: APIJSONCoding.encode(ItemDrinkRequest(requestID: id, itemID: item)))) { $0 }
+    }
+
+    /// Any other bag route, answered word for word.
+    private func send(_ client: some TestClientProtocol, _ method: HTTPRequest.Method, _ uri: String,
+                      _ body: some Encodable = String?.none) async throws -> String {
+        try await client.execute(uri: uri, method: method, headers: [.authorization: method == .get ? Self.readKey : Self.writeKey],
+                                 body: ByteBuffer(bytes: APIJSONCoding.encode(body))) { response in
+            #expect(response.status == .ok, "\(uri)")
+            return String(buffer: response.body)
+        }
+    }
+
+    private func bag(_ answer: String) throws -> BagPayload {
+        struct Body: Decodable { let bag: BagPayload }
+        return try APIJSONCoding.decode(Body.self, from: Data(answer.utf8)).bag
     }
 
     private func refusal(_ response: TestResponse) throws -> [String] {
@@ -56,6 +72,54 @@ struct ItemDrinkRouteTests {
             #expect(reply.bag.mixingAvailable)
             #expect(Set(reply.bag.stacks) == [ItemStack(itemID: "creatine_shake", quantity: 1), ItemStack(itemID: "whey_shake", quantity: 1)])
             #expect(reply.itemID == "creatine_shake" && !reply.duplicate)
+        }
+    }
+
+    @Test("From the drink on, every bag the app is sent says what waits: the drink's own, a read, a change of kit and a mix")
+    func everyBagSaysWhatWaits() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await seed(database)
+        try await database.writer.write { db in
+            try db.execute(sql: "INSERT INTO bag_item (user_id,item_id,quantity,updated_at) VALUES ('owner','whey_lump',1,0),('owner','rusted_dirk',1,0),('owner','lamp_lesser',1,0)")
+        }
+        try await application(database: database).test(.router) { client in
+            #expect(try APIJSONCoding.decode(BagPayload.self, from: Data(try await send(client, .get, "/bag").utf8)).waitingDrinks.isEmpty)
+
+            let id = UUID().uuidString
+            for duplicate in [false, true] {
+                let response = try await drink(client, id: id)
+                let reply = try APIJSONCoding.decode(ItemDrinkResponse.self, from: Data(response.body.readableBytesView))
+                #expect(reply.duplicate == duplicate && reply.bag.waitingDrinks == ["creatine_shake"])
+            }
+            let worn = try await send(client, .put, "/bag/worn/weapon", WornSlotUpdateRequest(itemID: "rusted_dirk"))
+            for answer in [try await send(client, .get, "/bag"), worn] {
+                #expect(try APIJSONCoding.decode(BagPayload.self, from: Data(answer.utf8)).waitingDrinks == ["creatine_shake"])
+            }
+            let mixed = try await send(client, .post, "/bag/mix", ItemMixRequest(requestID: UUID().uuidString, firstItemID: "whey_lump", secondItemID: "whey_shake"))
+            #expect(try bag(mixed).waitingDrinks == ["creatine_shake"])
+
+            // A lamp's bag never says that mixing is on, so it does not say this either.
+            let rubbed = try await send(client, .post, "/bag/lamps/spend", LampSpendRequest(
+                requestID: "lamp-11111111-1111-4111-8111-111111111111", itemID: "lamp_lesser", skill: .chest, quantity: 1))
+            #expect(!rubbed.contains("waitingDrinks") && !rubbed.contains("mixingAvailable"))
+        }
+    }
+
+    @Test("Before a drink, and on a switched-off server whatever waits, the bag is sent byte for byte as it was")
+    func bagBytesDoNotChange() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await seed(database)
+        let on = #"{"coins":0,"mixingAvailable":true,"stacks":[{"itemID":"creatine_shake","quantity":2},{"itemID":"whey_shake","quantity":1}],"worn":[]}"#
+        try await application(database: database).test(.router) { client in
+            let read = try await send(client, .get, "/bag")
+            #expect(read == on)
+            _ = try await drink(client)
+        }
+        let off = #"{"coins":0,"stacks":[{"itemID":"whey_shake","quantity":1},{"itemID":"creatine_shake","quantity":1}],"worn":[]}"#
+        try await application(database: database, enabled: false).test(.router) { client in
+            let answers = [try await send(client, .get, "/bag"),
+                           try await send(client, .put, "/bag/worn/weapon", WornSlotUpdateRequest(itemID: nil))]
+            #expect(answers == [off, off])
         }
     }
 

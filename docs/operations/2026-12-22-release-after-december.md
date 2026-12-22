@@ -48,7 +48,7 @@ The server half of each is built. The last column is what still keeps it from pl
 | What players get | Switch | Before it goes on |
 |---|---|---|
 | Double XP for the first session after a week or more away | `IRONROAD_COMEBACK_BONUS`, in `fly.toml` | This release on the server, the iPhone and the Watch, which gives the reason for the double; and the economy measured with every bonus on (`qa-economy-balance`). [The steps](comeback-bonus.md) |
-| Whey and creatine drops, mixing them, and drinking a creatine shake | `IRONROAD_ITEM_MIXING` | A Drink button on the phone (`it-potions`), and a place in the item log for the shakes it makes (`it-mixing`) |
+| Whey and creatine drops, mixing them, and drinking a creatine shake | `IRONROAD_ITEM_MIXING` | This release on the server and the iPhone, which gains the Drink button; and the economy measured with every bonus on (`qa-economy-balance`) |
 | An email when the server stops | `HEALTH_HEARTBEAT_URL`, a secret | A free account at a heartbeat service (runbook, section 9) |
 | Extra XP for skills that have fallen behind, and XP for custom exercises | scoring version 8, which has no switch yet | The cap on one set far past your best, which also adds the switch (`pr-hold-jump`) |
 | Two more visitors, the Quarryman and the Ironbelly | `LIFTING_VISITORS_ENABLED` | Their final names and paintings, which Ollie approves (`it-random-events-ui`) |

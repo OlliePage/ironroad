@@ -505,6 +505,8 @@ struct PhoneRootScreen: View {
         }
         .onChange(of: shell.openDestination) { old, destination in
             if destination != .skills { widgetDefersRandomEvent = false }
+            // The strip under the bag drops its last result on leaving; a refused mix's is kept here.
+            if old == .inventory { bagStore.forgetMixRefusal() }
             if destination == .inventory, runsLiveRefreshes {
                 Task {
                     async let bag: Void = bagStore.refresh()
@@ -1288,7 +1290,10 @@ struct PhoneRootScreen: View {
                     mixNeedsRecovery: bagStore.needsMixRecovery,
                     mixErrorMessage: bagStore.mixErrorMessage,
                     onMix: { first, second in await bagStore.mix(first, with: second) },
-                    onRetryMix: { await bagStore.retryMix() })
+                    onRetryMix: { await bagStore.retryMix() },
+                    waitingDrinks: bagStore.waitingDrinks,
+                    bagIsLastKnown: bagStore.isLastKnown,
+                    onDrink: { await bagStore.drink($0) })
                 .toolbar(.hidden, for: .navigationBar)
             }
         case .wiki:

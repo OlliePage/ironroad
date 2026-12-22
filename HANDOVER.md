@@ -2052,10 +2052,19 @@ leaves one boost waiting. The next newly scored workout with lifting XP earns
 10% more lifting XP; the factor is written once in `item_drink_source` and
 every replay repeats it. The player reads "Your next lifting XP is 10%
 higher." Use those words wherever the boost is described: rowing and running
-pay muscles too and never use it. Still to build: a Drink row on the phone, a
-sign that a boost is waiting or was used, places in the item log for the
-shakes that mixing makes, and the waiting boost in the XP forecast. The
-rules are in `docs/superpowers/specs/2026-10-05-it-mixing.md`.
+pay muscles too and never use it. On the phone, `BagDrinkPresentation` decides the Drink
+row, the strip under the bag's grid and what each answer means. `waitingDrinks` in
+the bag, sent only while the switch is on, says a boost waits; `drinks` on the Log's
+row and page says which workout used it and at what factor. Never add it to
+`WorkoutOutcomePayload`: installed apps refuse that whole list over one unknown key.
+The dev server reads the same switch. The phone's files are not compiled yet: run
+`scripts/regenerate-project.sh` first, because `BagDrinkPresentation.swift` is a new
+shared file. Before the switch goes on in production, the build with the Drink row
+must be on players' phones and the economy measured with every bonus on
+(`qa-economy-balance`). To go back to a server older than this, switch mixing off
+first: that server can drink a shake but never says one waits. Still to build: places
+in the item log for the shakes that mixing makes, and the waiting boost in the XP
+forecast. The rules are in `docs/superpowers/specs/2026-10-05-it-mixing.md`.
 
 **A new item takes rows and a picture (`it-self-serve-catalogue`, 2026-12-22).**
 The content file is at version 4. `item` now also holds `damage_skills`,

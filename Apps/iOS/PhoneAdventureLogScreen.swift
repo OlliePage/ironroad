@@ -496,7 +496,8 @@ struct PhoneWorkoutRow: View {
             }
 
             PhoneWorkoutXPContext(debit: workout.recoveryEnergyDebit,
-                                  outcome: workout.recoveryEnergyXP, bonuses: workout.bonuses)
+                                  outcome: workout.recoveryEnergyXP, bonuses: workout.bonuses,
+                                  drinks: workout.drinks)
 
             // Ollie, 10 Oct 2026: replay adjustment lines never show on a
             // row; the workout detail keeps them inside a fold.
@@ -652,7 +653,8 @@ struct PhoneWorkoutDetailScreen: View {
 
             PhoneWorkoutXPContext(debit: detail.recoveryEnergyDebit ?? summary.recoveryEnergyDebit,
                                   outcome: detail.recoveryEnergyXP ?? summary.recoveryEnergyXP,
-                                  bonuses: detail.bonuses)
+                                  bonuses: detail.bonuses,
+                                  drinks: detail.drinks ?? summary.drinks)
 
             if detail.sourceRemoved == true {
                 Text(detail.detailMessage ?? "This entry was removed. Its original result is preserved here.")
@@ -850,9 +852,11 @@ struct PhoneWorkoutXPContext: View {
     let debit: RecoveryEnergyWorkoutDebit?
     let outcome: RecoveryEnergyXPOutcomePayload?
     var bonuses: [SessionBonus] = []
+    var drinks: [WorkoutDrinkPayload]? = nil
 
     var body: some View {
         ForEach(bonuses) { PhoneBonusWeekendReceiptLine(bonus: $0) }
+        ForEach(drinks ?? [], id: \.itemID) { PhoneWorkoutDrinkLine(drink: $0) }
         VStack(alignment: .leading, spacing: 6) {
             if let outcome, outcome.finalizationPolicy == .immediateNeutral {
                 // The row's own processing line covers an immediate award.
@@ -883,6 +887,25 @@ struct PhoneWorkoutXPContext: View {
         .padding(10)
         .phoneLogSurface(colour: IronroadStyle.well,
                          border: IronroadStyle.phoneBronze.opacity(0.62), seed: 3_399)
+    }
+}
+
+/// A drink from the bag this workout used, drawn as the bonus weekend's line is.
+private struct PhoneWorkoutDrinkLine: View {
+    let drink: WorkoutDrinkPayload
+
+    var body: some View {
+        if let line = ItemDrinking.usedLine(for: drink) {
+            HStack {
+                Text(line.name.uppercased()).font(IronroadStyle.font(.label, size: 11)).lineLimit(1)
+                Spacer()
+                Text(line.effect).font(IronroadStyle.gameFont(size: 17))
+            }
+            .foregroundStyle(IronroadStyle.header)
+            .padding(10)
+            .stoneSurface(IronroadStyle.well, border: IronroadStyle.phoneBronze, cornerRadius: 4, seed: 3_398)
+            .accessibilityIdentifier("phone.workout.drink")
+        }
     }
 }
 
