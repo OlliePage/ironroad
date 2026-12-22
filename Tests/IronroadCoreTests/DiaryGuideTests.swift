@@ -144,6 +144,26 @@ struct DiaryGuideTests {
         }
     }
 
+    /// The same evidence under other names, some weeks earlier.
+    private static func earlier(_ proof: (sets: [DiarySetEvidence], outings: [DiaryOutingEvidence]), weeks: Double)
+        -> (sets: [DiarySetEvidence], outings: [DiaryOutingEvidence]) {
+        let shift = -weeks * 7 * day
+        return (proof.sets.map {
+            DiarySetEvidence(
+                workoutID: "earlier-\($0.workoutID)", startedAt: $0.startedAt?.addingTimeInterval(shift),
+                occurredAt: $0.occurredAt.addingTimeInterval(shift), exerciseIndex: $0.exerciseIndex, setIndex: $0.setIndex,
+                templateID: $0.templateID, title: $0.title, templateType: $0.templateType,
+                primaryMuscleGroup: $0.primaryMuscleGroup, isCustom: $0.isCustom, setType: $0.setType,
+                weightKilograms: $0.weightKilograms, repetitions: $0.repetitions, durationSeconds: $0.durationSeconds,
+                distanceMetres: $0.distanceMetres)
+        }, proof.outings.map {
+            DiaryOutingEvidence(
+                id: "earlier-\($0.id)", source: $0.source, kind: $0.kind, startedAt: $0.startedAt.addingTimeInterval(shift),
+                endedAt: $0.endedAt.addingTimeInterval(shift), durationSeconds: $0.durationSeconds,
+                distanceMetres: $0.distanceMetres, ascentMetres: $0.ascentMetres)
+        })
+    }
+
     private static func ticks(_ guide: DiaryGuidePayload, _ task: DiaryTask, bodyMass: Double,
                               library: [DiaryLibraryTemplate]) throws -> Bool {
         let proof = try proof(guide, task.requirement, library: library)
@@ -162,6 +182,28 @@ struct DiaryGuideTests {
         for task in tasks {
             guard let guide = guides[task.id] else { continue }
             #expect(try Self.ticks(guide, task, bodyMass: 82.4, library: library), "\(task.id)")
+        }
+    }
+
+    /// An untick takes the evidence away from that one task, so what its
+    /// sheet shows next has to be enough without the set that was refused.
+    @Test("After an untick, doing what the sheet then shows ticks the task again, for every task")
+    func untickedTasksAskForSomethingNew() throws {
+        let library = try Self.library()
+        for task in DiaryCatalogue.builtIn.tasks {
+            let opening = try #require(Self.guides([task], Self.evidence(), library: library)[task.id])
+            let done = Self.earlier(try Self.proof(opening, task.requirement, library: library), weeks: 8)
+            let refused = Self.evidence(sets: done.sets, outings: done.outings)
+            let completion = try #require(DiaryJudge.evaluate(refused, tasks: [task])[0].completion, "\(task.id)")
+            let strikes = [task.id: completion.linkedRefs]
+
+            let guide = try #require(DiaryGuides.guides(
+                tasks: [task], standings: DiaryJudge.evaluate(refused, tasks: [task], strikes: strikes),
+                evidence: refused, library: library)[task.id], "\(task.id) shows nothing")
+            let again = try Self.proof(guide, task.requirement, library: library)
+            let evidence = Self.evidence(sets: done.sets + again.sets, outings: done.outings + again.outings)
+            #expect(DiaryJudge.evaluate(evidence, tasks: [task], strikes: strikes)[0].completion != nil,
+                    "\(task.id): \(guide.example?.sentence ?? guide.exercises.joined(separator: ", "))")
         }
     }
 
@@ -356,6 +398,26 @@ struct DiaryGuideTests {
         #expect(!guide.exercises.isEmpty)
         #expect(guide.exercises.allSatisfy { LiftMovement.parse(title: $0, templateType: "weight_reps").name != "Squat" })
         #expect(guide.note?.contains("4 more") == true)
+    }
+
+    /// The strength standards are judged on the strict barbell lift only.
+    @Test("A barbell standard lists barbell lifts only, even when the player's latest set was another kind")
+    func standardsListBarbellLiftsOnly() throws {
+        let library = try Self.library()
+        func template(_ title: String) throws -> DiaryLibraryTemplate { try #require(library.first { $0.title == title }) }
+        let evidence = Self.evidence(sets: [
+            Self.set(try template("Bench Press (Dumbbell)"), workout: "a", daysAgo: 1, kilograms: 40, repetitions: 5),
+            Self.set(try template("Bench Press (Barbell)"), workout: "b", daysAgo: 30, kilograms: 60, repetitions: 5)
+        ])
+        for (id, first) in [("barbell.medium.standard-bench-100pc", "Bench Press (Barbell)"),
+                            ("barbell.medium.standard-squat-150pc", "Squat (Barbell)"),
+                            ("barbell.hard.standard-deadlift-200pc", "Deadlift (Barbell)"),
+                            ("barbell.elite.standard-overhead-100pc", "Overhead Press (Barbell)")] {
+            let task = try #require(DiaryCatalogue.builtIn.task(id))
+            let guide = try #require(Self.guides([task], evidence, library: library)[id])
+            #expect(guide.exercises.first == first, "\(id): \(guide.exercises)")
+            #expect(guide.exercises.allSatisfy { $0.contains("Barbell") }, "\(id): \(guide.exercises)")
+        }
     }
 
     @Test("With no body weight on record, a body-weight task says so instead of guessing a weight")
