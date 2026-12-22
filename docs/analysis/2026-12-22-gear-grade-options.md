@@ -1,7 +1,8 @@
 # How far should gear carry the climb?
 
-**Waiting for Ollie to pick A, B or C.** Measured offline on 22 December 2026 for
-`pr-gear-grade-options`. Nothing in the game has changed.
+**Ollie picked B on 22 December 2026.** Nothing in the game has changed yet:
+building it is `it-progression-contracts`. The options were measured offline the
+same day for `pr-gear-grade-options`.
 
 ## The choice
 
@@ -18,16 +19,31 @@ the 260 to 365 workouts asked for (EP11). The difference is what happens without
 | XP that comes from gear | 0% | 45% | 83% | 95% |
 | Level-70 lifter's next workout, no gear yet | 100% | 40% | 14% | 5% |
 
-**Recommended: B.** It is the one that does what decision 40 says. Gear is the
-engine, and it closes the late gaps: the slowest level takes 18 workouts with gear
-and 126 without. Levels still count for something on their own.
+**Why B.** It is the one that does what decision 40 says. Gear is the engine, and
+it closes the late gaps: the slowest level takes 18 workouts with gear and 126
+without. Levels still count for something on their own.
 
 - **A** is the smallest change and keeps the strengths approved on 14 October.
   Gear stays a helper: it saves about two workouts in five.
 - **C** makes one end-grade piece nearly double a lifter's XP, and anyone without
   gear more or less stops.
 
-If luck should matter more, say "rarer" as well: see point 6.
+## What B sets
+
+| | Today | B |
+|---|---:|---:|
+| XP for the same sets | 100% | 25% |
+| Automatic level bonus | 1 + 9 × (level ÷ 99)² | 1 + 4 × (level ÷ 99)² |
+| Full early outfit, levels 1 to 10 | – | ×1.5 |
+| Full mid outfit, levels 20 to 40 | – | ×2.5 |
+| Full late outfit, levels 50 to 60 | – | ×4.5 |
+| Full end outfit, levels 75 to 85 | – | ×7 |
+
+- An outfit is five equally strong pieces. Each asks for the player's best-ever
+  level in any lifting skill.
+- Each workout rolls once for a piece, at the Ironbound Barbell's odds: 15% at
+  20,000 XP, rising to 20% at 40,000. That XP is counted at today's rate with gear
+  included, so the lower rate does not thin the drops. Nothing is guaranteed.
 
 ## What the numbers show
 
@@ -50,12 +66,15 @@ If luck should matter more, say "rarer" as well: see point 6.
    311 workouts and the unluckiest by 336. At a quarter of the odds that widens to
    374 and 479. Rarer, stronger pieces are the way to make luck matter more (EP7).
 
-## Whichever is picked
+## Still to settle before B is switched on
 
-- **People who already have levels will feel the drop.** Under B a level-70 lifter
-  earns 14% of today's XP until they find gear. A full late outfit brings that to
-  61%, so existing players should start with the outfit their level allows.
-- **Lifting needs four outfits.** Only the mid and end ones have been designed.
+- **What existing players start with.** Under B a level-70 lifter earns 14% of
+  today's XP until they find gear. A full late outfit brings that to 61%, so they
+  should start with the outfit their level allows.
+- **The lifting outfits.** There have to be four, and only the mid and end ones have
+  been designed. Those two need to ask for lifting levels: see point 2.
+- **The other four skills.** Only lifting was measured. Endurance, Conditioning,
+  Flexibility and Prayer share the automatic bonus, so they need their own check.
 
 ## September's figures, in workouts
 

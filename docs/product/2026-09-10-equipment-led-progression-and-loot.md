@@ -46,11 +46,13 @@ deployed formula or any historical award.
 | EP12 | Pacing is counted in workouts logged, never in calendar days: every completed workout is a roll. A first wearable, cosmetic or minor, arrives within the first few workouts; strong gear takes many. | Every calibration figure, report table and promise is stated in workouts (rolls), with the schedule that converted it from days made explicit. The E0 report's day counts are to be re-expressed in workouts before E1 selects constants. |
 | EP13 | Wearing gear follows best-ever (peak) level, so atrophy never strips equipment and gear helps the rebuild alongside muscle memory. | `ItemCatalog.canEquip` moves from current to peak level; server checks use the same rule; decay and corrections cannot unequip. |
 | EP14 | No fixed starting-Kinetics target. What a first workout banks depends on the work done, at the unchanged 4,000 eligible XP per Kinetic. | The "five to ten starting Kinetics" comparison in the E0 report is withdrawn as a target; starting-reward rows compare formula variants on identical workouts only. |
+| EP15 | Levels and gear share the climb: option B of the [measured gear options](../analysis/2026-12-22-gear-grade-options.md) (Ollie, 2026-12-22). | The same sets pay a quarter of today's XP, the automatic bonus grows to ×5 at level 99 instead of ×10, and a full outfit gives ×1.5, ×2.5, ×4.5 or ×7 by grade. Each workout rolls once for a piece at the Ironbound Barbell's odds. Measured for lifting only. |
 
 No concrete starting rate, item tier, rarity weight, drop formula or new release
 target was agreed in this conversation. On 15 September Ollie settled EP10 to
 EP14 above; grade magnitudes, the workout cadence behind "twelve months" and the
-loot basis remain for E1. The first calibration card measures
+loot basis remained for E1. On 22 December EP15 settled the magnitudes and the
+drop odds for lifting. The first calibration card measures
 candidate choices. Its experimental inputs must never be presented as approved
 game constants.
 

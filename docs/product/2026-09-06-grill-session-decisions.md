@@ -477,6 +477,13 @@ each grade; how many workouts, on average and in spread, the first minor item
 and the first mid-game item should take; and the loot basis rows the table
 already lists.
 
+**Selected for lifting (Ollie, 2026-12-22).** Option B of the
+[measured gear options](../analysis/2026-12-22-gear-grade-options.md): levels and
+gear share the climb. The same sets pay a quarter of today's XP, the automatic
+bonus grows to ×5 at level 99 instead of ×10, and a full outfit gives ×1.5, ×2.5,
+×4.5 or ×7 by grade. A hard trainee wears a first piece after about 6 workouts and
+a first mid-game piece after about 12. The other skills still need their own check.
+
 ## What round three made false
 
 | Passage | Status |
