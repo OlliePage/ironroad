@@ -308,11 +308,15 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
     /// same totals before and after, so its result claims no change and no
     /// levels. Stored rows are never rewritten: whoever reads such a receipt
     /// restores it here, as before = after − awarded. Any other receipt is
-    /// returned as it stands.
+    /// returned as it stands. Two flat receipts for the same skill each count
+    /// from the same total, so both can name one level: neither knows of the
+    /// other, and the level was reached with both.
     public func restoringProgressionBeforeAward() -> WorkoutOutcomePayload {
         guard schemaVersion == 2, source == .healthKit, ActivityAwards.isActivityAwardID(sourceWorkoutID),
               let progression, !skillAwards.isEmpty else { return self }
-        let isFlat = skillAwards.allSatisfy { reconcilesOutcomeXP($0.totalXPBefore, $0.totalXPAfter) }
+        // Nothing it paid moved up. A skill past its grace period also fades
+        // between the two reads, so it can stand lower than it started.
+        let isFlat = skillAwards.allSatisfy { $0.totalXPAfter - $0.totalXPBefore < 1 }
         // A total floored at zero cannot say what stood before the award.
         let isRecoverable = skillAwards.allSatisfy { $0.totalXPAfter >= $0.xpAwarded }
         guard isFlat, isRecoverable else { return self }
