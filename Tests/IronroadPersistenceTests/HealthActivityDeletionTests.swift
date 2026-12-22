@@ -16,15 +16,17 @@ struct HealthActivityDeletionTests {
     private static let first = "11111111-7e9d-4a65-83ba-1e7c9d05f3a2"
     private static let second = "22222222-7e9d-4a65-83ba-1e7c9d05f3a2"
 
+    @discardableResult
     private func record(_ uuid: String, _ activity: ActivityType, endingAt end: Date, metres: Double? = 5000,
-                        in database: IronroadDatabase, roll: Double = 0.999) async throws -> HealthActivityRecordResult {
+                        minutes: Double = 30, in database: IronroadDatabase) async throws -> HealthActivityRecordResult {
         let submission = HealthActivitySubmission(
             submissionID: "health-\(uuid)", workoutUUID: uuid, sourceRevision: 1, activity: activity,
-            startedAt: end.addingTimeInterval(-1860), endedAt: end, activeSeconds: 1800, distanceMetres: metres,
-            averageWatts: nil, method: metres == nil ? .flexibilityMinutes : .performanceDistance,
+            startedAt: end.addingTimeInterval(-minutes * 60 - 60), endedAt: end, activeSeconds: minutes * 60,
+            distanceMetres: metres, averageWatts: nil,
+            method: metres == nil ? .flexibilityMinutes : .performanceDistance,
             heartRateBaseXP: nil, formulaVersion: 6)
         return try await SQLiteHealthActivityStore(database: database, bodyMassResolver: { _, _, _ in 80 },
-                                                   dropRoll: { roll }, pilotDropRoll: { 0.999 })
+                                                   pilotDropRoll: { 0.999 })
             .record(submission, record: HealthActivities.validate(submission, now: end), receivedAt: end, for: .owner)
     }
 
@@ -34,24 +36,81 @@ struct HealthActivityDeletionTests {
         #expect(try await history.removeWorkout(id: id, for: .owner))
     }
 
+    /// As a server from before December 2026 did it: the row is hidden and the
+    /// XP stays, until this server's five-minute sweep finds it.
+    private func deleteOnAnOlderServer(_ id: String, from database: IronroadDatabase) async throws {
+        try await database.writer.write { db in
+            try db.execute(sql: "UPDATE workout_log SET deleted_at = ? WHERE workout_id = ?",
+                           arguments: [Self.evening.timeIntervalSince1970, id])
+        }
+        _ = try await sweep(database)
+    }
+
+    private func sweep(_ database: IronroadDatabase, after hours: Double = 2) async throws -> Int {
+        try await SQLiteActivitySettlementStore(database: database, deliveryCreationEnabled: true,
+                                                bodyMassResolver: { _, _, _ in 80 })
+            .settleDue(now: Self.evening.addingTimeInterval(hours * 3600), for: .owner)
+    }
+
     private func totals(_ database: IronroadDatabase) async throws -> [Skill: Double] {
         Dictionary(uniqueKeysWithValues: try await SQLiteSkillXPStore(database: database).totals(for: .owner)
             .map { ($0.skill, $0.total) })
     }
 
+    private func expectSameTotals(_ database: IronroadDatabase, as other: IronroadDatabase,
+                                  sourceLocation: SourceLocation = #_sourceLocation) async throws {
+        let left = try await totals(database), expected = try await totals(other)
+        #expect(expected.values.contains { $0 > 0 }, "nothing to compare", sourceLocation: sourceLocation)
+        for skill in Skill.allCases {
+            #expect(abs((left[skill] ?? 0) - (expected[skill] ?? 0)) < 1e-6, "\(skill)", sourceLocation: sourceLocation)
+        }
+    }
+
+    /// The Adventure Log: what is listed, and the XP each entry shows.
+    private func log(_ database: IronroadDatabase) async throws -> [String: Int] {
+        let entries = try await SQLiteWorkoutHistoryStore(database: database).recentWorkouts(limit: 10, for: .owner)
+        return Dictionary(uniqueKeysWithValues: entries.map { ($0.id, Int($0.totalXPIncludingMuscleMemory.rounded())) })
+    }
+
+    private func count(_ table: String, _ database: IronroadDatabase) async throws -> Int {
+        try await database.writer.read { try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM \(table)")! }
+    }
+
+    /// Answers a workout's Energy check. From the first one on, XP history is
+    /// kept as an immutable first amount plus dated adjustments.
+    private func answerEnergyCheck(_ workoutID: String, at date: Date, in database: IronroadDatabase) async throws {
+        let store = SQLiteRecoveryEnergyXPStore(database: database, bodyMassResolver: { _, _, _ in 80 }, now: { date })
+        let challenge = try #require(try await store.pendingChallenges(limit: 1, for: .owner).challenges.first)
+        _ = try await store.apply(.init(formulaVersion: 1, evidenceVersion: 1, workoutID: workoutID,
+            challenge: challenge.challenge, preWorkoutBalance: 90, energyRulesVersion: 1, storeInstanceID: "phone",
+            ledgerRevision: 1, workoutCursor: challenge.requiredDebitCursor, computedAt: date,
+            evidenceStatus: .complete), for: .owner)
+    }
+
+    /// The Hevy workout that `hevyRow()` is a row of, as the Log lists it.
+    private func logHevyWorkout(in database: IronroadDatabase) throws {
+        try database.writer.write { db in
+            let end = t0.addingTimeInterval(5400)
+            try claimAward(workoutID: "w", kind: .earned, occurredAt: end, in: db, for: .owner)
+            try writeWorkoutHistory(
+                WorkoutDetailPayload(id: "w", title: "Full body", startedAt: t0, endedAt: end, attributions: [],
+                                     exercises: [], detailsAvailable: true, detailMessage: nil),
+                scoringVersion: 6, to: db, for: .owner)
+        }
+    }
+
     @Test("Its XP goes, and sending it again does not bring it back")
     func deletingTakesTheXPBack() async throws {
         let database = try IronroadDatabase.inMemory()
-        _ = try await record(Self.first, .running, endingAt: Self.morning, in: database, roll: 0)
+        try await record(Self.first, .running, endingAt: Self.morning, in: database)
         #expect(try await totals(database).values.reduce(0, +) > 0)
+        #expect(try await count("session_drop WHERE opened_at IS NULL", database) > 0, "or there is no reward to take back")
 
         try await delete("activity-health-\(Self.first)", from: database)
 
         #expect(try await SQLiteWorkoutHistoryStore(database: database).recentWorkouts(limit: 5, for: .owner).isEmpty)
         #expect(try await totals(database).values.allSatisfy { $0 == 0 })
-        #expect(try await database.writer.read { db in
-            try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM session_drop WHERE opened_at IS NULL")
-        } == 0, "its unopened reward goes with it")
+        #expect(try await count("session_drop WHERE opened_at IS NULL", database) == 0, "its unopened reward goes with it")
         guard case .duplicate = try await record(Self.first, .running, endingAt: Self.morning, in: database)
         else { Issue.record("a second copy of a deleted activity must not be recorded afresh"); return }
         #expect(try await totals(database).values.allSatisfy { $0 == 0 })
@@ -60,16 +119,68 @@ struct HealthActivityDeletionTests {
     @Test("What is left is exactly what recording the others alone would have paid")
     func theRestIsPricedAsIfItNeverHappened() async throws {
         let both = try IronroadDatabase.inMemory(), alone = try IronroadDatabase.inMemory()
-        _ = try await record(Self.first, .running, endingAt: Self.morning, in: both)
-        _ = try await record(Self.second, .running, endingAt: Self.evening, in: both)
-        _ = try await record(Self.second, .running, endingAt: Self.evening, in: alone)
+        try await record(Self.first, .running, endingAt: Self.morning, in: both)
+        try await record(Self.second, .running, endingAt: Self.evening, in: both)
+        try await record(Self.second, .running, endingAt: Self.evening, in: alone)
 
         try await delete("activity-health-\(Self.first)", from: both)
 
-        let left = try await totals(both), expected = try await totals(alone)
-        for skill in Skill.allCases {
-            #expect(abs((left[skill] ?? 0) - (expected[skill] ?? 0)) < 1e-6, "\(skill)")
+        try await expectSameTotals(both, as: alone)
+    }
+
+    /// One session that both apps recorded, whether they had joined or still
+    /// asked "Same activity?". Deleting its Apple Health entry leaves the Hevy
+    /// workout in the Log, so its cardio row has to count on its own.
+    @Test("Deleting one app's copy leaves the other's to count on its own", arguments: [990.0, 800.0], [false, true])
+    func theHevyCopyCountsOnItsOwn(healthMetres: Double, onAnOlderServer: Bool) async throws {
+        let database = try IronroadDatabase.inMemory(), alone = try IronroadDatabase.inMemory()
+        for server in [database, alone] { try logHevyWorkout(in: server) }
+        try arrive(healthRow(metres: healthMetres), database)
+        try arrive(hevyRow(), database)
+        try arrive(hevyRow(), alone)
+
+        if onAnOlderServer {
+            try await deleteOnAnOlderServer("activity-health-a", from: database)
+        } else {
+            try await delete("activity-health-a", from: database)
         }
+
+        try await expectSameTotals(database, as: alone)
+        #expect(try await log(database) == log(alone))
+        // The session has had its one reward roll, on the entry that went.
+        #expect(try await count("activity_settlement WHERE activity_id = 'activity-hevy-w-4' AND cause = 'waived'", database) == 1)
+        #expect(try await count("session_drop WHERE workout_id = 'activity-hevy-w-4'", database) == 0)
+    }
+
+    /// Once an Energy result has been scored, the two are listed apart: the
+    /// Health entry keeps the original it was shown with before Hevy's came. It
+    /// may be deleted before or after the Hevy workout's own Energy is known.
+    @Test("Under kept Energy history, the Hevy copy counts on its own too", arguments: [false, true])
+    func theHevyCopyCountsOnItsOwnUnderKeptHistory(energyIsKnown: Bool) async throws {
+        let both = try IronroadDatabase.inMemory(), alone = try IronroadDatabase.inMemory()
+        let checks = SQLiteEnergyCheckReplayTests()
+        for server in [both, alone] {
+            try await checks.process(server, id: "lift", at: Self.morning, sets: 3, cached: true)
+            try await answerEnergyCheck("lift", at: Self.morning, in: server)
+        }
+        try await record(Self.first, .rowing, endingAt: Self.evening.addingTimeInterval(-600), metres: 1000, minutes: 5, in: both)
+        for server in [both, alone] {
+            try await checks.process(server, id: "row", at: Self.evening, sets: 3, cardio: true, cached: true)
+            if energyIsKnown { try await answerEnergyCheck("row", at: Self.evening, in: server) }
+        }
+        let id = "activity-health-\(Self.first)"
+        #expect(try await count("activity_record WHERE activity_id = '\(id)' AND link_state = 'linked'", both) == 1)
+        #expect(try await log(both).keys.contains(id), "or there is no entry to delete")
+
+        try await delete(id, from: both)
+
+        if !energyIsKnown {
+            for server in [both, alone] { try await answerEnergyCheck("row", at: Self.evening, in: server) }
+        }
+        #expect(try await count("activity_settlement WHERE activity_id = 'activity-hevy-row-1' AND cause = 'waived'", both) == 1)
+        try await expectSameTotals(both, as: alone)
+        #expect(try await log(both) == log(alone))
+        try await SQLiteEnergyCheckHistoryTests().assertCompleteHistory(both)
     }
 
     /// Someone deletes the Health copy so that the workout app's copy counts.
@@ -90,11 +201,51 @@ struct HealthActivityDeletionTests {
     @Test("A later stretch that day is priced as the first one")
     func aDeletedStretchUsesUpNoneOfTheDay() async throws {
         let database = try IronroadDatabase.inMemory(), alone = try IronroadDatabase.inMemory()
-        _ = try await record(Self.first, .yoga, endingAt: Self.morning, metres: nil, in: database)
+        try await record(Self.first, .yoga, endingAt: Self.morning, metres: nil, minutes: 60, in: database)
         try await delete("activity-health-\(Self.first)", from: database)
-        _ = try await record(Self.second, .yoga, endingAt: Self.evening, metres: nil, in: database)
-        _ = try await record(Self.second, .yoga, endingAt: Self.evening, metres: nil, in: alone)
-        #expect(try await totals(database) == totals(alone))
+        for server in [database, alone] {
+            try await record(Self.second, .yoga, endingAt: Self.evening, metres: nil, minutes: 60, in: server)
+        }
+        try await expectSameTotals(database, as: alone)
+    }
+
+    /// Two apps saving one class is the usual duplicate. Whichever copy goes,
+    /// the one that stays was the first class of its day.
+    @Test("Deleting the first of two recordings of a class gives the second the full price", arguments: [false, true])
+    func theClassThatStaysIsPricedAsTheFirst(onAnOlderServer: Bool) async throws {
+        let both = try IronroadDatabase.inMemory(), alone = try IronroadDatabase.inMemory()
+        try await record(Self.first, .yoga, endingAt: Self.morning, metres: nil, minutes: 60, in: both)
+        for server in [both, alone] {
+            try await record(Self.second, .yoga, endingAt: Self.morning.addingTimeInterval(20), metres: nil, minutes: 60, in: server)
+        }
+
+        let duplicate = "activity-health-\(Self.first)", kept = "activity-health-\(Self.second)"
+        if onAnOlderServer {
+            try await deleteOnAnOlderServer(duplicate, from: both)
+        } else {
+            try await delete(duplicate, from: both)
+        }
+
+        try await expectSameTotals(both, as: alone)
+        let detail = try #require(try await SQLiteWorkoutHistoryStore(database: both).workout(id: kept, for: .owner))
+        #expect(detail.activity?.revisions.map(\.reason) == [nil, "Updated when you deleted an earlier recording that day"])
+    }
+
+    /// The day's curve is read as each class arrives, so one that synced late
+    /// can leave a class after it at the full price. Tidying up must not cost it.
+    @Test("Deleting a recording never lowers another's price")
+    func noOtherClassLosesXP() async throws {
+        let database = try IronroadDatabase.inMemory(), alone = try IronroadDatabase.inMemory()
+        for server in [database, alone] {
+            try await record(Self.second, .yoga, endingAt: Self.evening, metres: nil, minutes: 60, in: server)
+            try await record(Self.first, .yoga, endingAt: Self.morning, metres: nil, minutes: 60, in: server)
+        }
+        let third = "33333333-7e9d-4a65-83ba-1e7c9d05f3a2"
+        try await record(third, .yoga, endingAt: Self.morning.addingTimeInterval(4 * 3600), metres: nil, minutes: 60, in: database)
+
+        try await delete("activity-health-\(third)", from: database)
+
+        try await expectSameTotals(database, as: alone)
     }
 
     /// Older servers hid the row and went on paying it. The five-minute sweep
@@ -102,29 +253,55 @@ struct HealthActivityDeletionTests {
     @Test("An activity an older server deleted is put right by the sweep, once")
     func theSweepPutsOldDeletionsRight() async throws {
         let database = try IronroadDatabase.inMemory(), alone = try IronroadDatabase.inMemory()
-        _ = try await record(Self.first, .running, endingAt: Self.morning, in: database)
-        _ = try await record(Self.second, .running, endingAt: Self.evening, in: database)
-        _ = try await record(Self.second, .running, endingAt: Self.evening, in: alone)
-        try await database.writer.write { db in
-            try db.execute(sql: "UPDATE workout_log SET deleted_at = ? WHERE workout_id = ?",
-                           arguments: [Self.evening.timeIntervalSince1970, "activity-health-\(Self.first)"])
-        }
-        let sweep = SQLiteActivitySettlementStore(database: database, deliveryCreationEnabled: true,
-                                                  bodyMassResolver: { _, _, _ in 80 })
-        _ = try await sweep.settleDue(now: Self.evening.addingTimeInterval(7200), for: .owner)
+        try await record(Self.first, .running, endingAt: Self.morning, in: database)
+        for server in [database, alone] { try await record(Self.second, .running, endingAt: Self.evening, in: server) }
 
-        let left = try await totals(database), expected = try await totals(alone)
-        for skill in Skill.allCases {
-            #expect(abs((left[skill] ?? 0) - (expected[skill] ?? 0)) < 1e-6, "\(skill)")
+        try await deleteOnAnOlderServer("activity-health-\(Self.first)", from: database)
+
+        try await expectSameTotals(database, as: alone)
+        #expect(try await count("correction_event", database) == 1)
+        #expect(try await count("correction_push_delivery", database) == 0)
+        let runs = try await count("projection_run", database)
+        _ = try await sweep(database, after: 2.1)
+        #expect(try await count("projection_run", database) == runs)
+    }
+
+    /// This release changes no table, so its image can be rolled back. The old
+    /// one pays the deleted activity again at its next replay.
+    @Test("An older server that pays a deleted activity again is put right again")
+    func theSweepWorksAgainAfterARollback() async throws {
+        let database = try IronroadDatabase.inMemory(), alone = try IronroadDatabase.inMemory()
+        try await record(Self.first, .running, endingAt: Self.morning, in: database)
+        for server in [database, alone] { try await record(Self.second, .running, endingAt: Self.evening, in: server) }
+        let id = "activity-health-\(Self.first)"
+        let paid = try await database.writer.read { db in
+            try Row.fetchAll(db, sql: "SELECT skill, xp, occurred_at FROM xp_event WHERE workout_id = ?", arguments: [id])
+                .map { (skill: $0["skill"] as String, xp: $0["xp"] as Double, at: $0["occurred_at"] as Double) }
         }
-        func count(_ table: String) async throws -> Int {
-            try await database.writer.read { try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM \(table)")! }
+        try await deleteOnAnOlderServer(id, from: database)
+
+        try await database.writer.write { db in
+            for row in paid {
+                try db.execute(sql: "INSERT INTO xp_event (workout_id, skill, xp, kind, occurred_at, user_id) VALUES (?, ?, ?, 'earned', ?, 'owner')",
+                               arguments: [id, row.skill, row.xp, row.at])
+            }
         }
-        #expect(try await count("correction_event") == 1)
-        #expect(try await count("correction_push_delivery") == 0)
-        let runs = try await count("projection_run")
-        _ = try await sweep.settleDue(now: Self.evening.addingTimeInterval(7500), for: .owner)
-        #expect(try await count("projection_run") == runs)
+        _ = try await sweep(database, after: 48)
+
+        try await expectSameTotals(database, as: alone)
+    }
+
+    /// Before October 2026 an activity waited six hours for its reward roll.
+    @Test("The sweep rolls no reward for an activity deleted while it waited")
+    func aDeletedActivityIsNeverSettled() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await database.writer.write { db in
+            _ = try resolveActivity(healthRow(), causeKey: "test", recordedAt: t0, settleImmediately: false,
+                                    bodyMassResolver: { _, _, _ in 80 }, in: db, for: .owner)
+        }
+        try await deleteOnAnOlderServer("activity-health-a", from: database)
+        #expect(try await count("activity_settlement", database) == 0)
+        #expect(try await count("game_event", database) == 0)
     }
 
     /// Once an Energy result has been scored, XP history is kept as an
@@ -135,15 +312,10 @@ struct HealthActivityDeletionTests {
         let database = try IronroadDatabase.inMemory()
         let checks = SQLiteEnergyCheckReplayTests()
         try await checks.process(database, id: "lift", at: Self.morning, sets: 3, cached: true)
-        let store = SQLiteRecoveryEnergyXPStore(database: database, bodyMassResolver: { _, _, _ in 80 }, now: { Self.morning })
-        let challenge = try #require(try await store.pendingChallenges(limit: 1, for: .owner).challenges.first)
-        _ = try await store.apply(.init(formulaVersion: 1, evidenceVersion: 1, workoutID: "lift",
-            challenge: challenge.challenge, preWorkoutBalance: 90, energyRulesVersion: 1, storeInstanceID: "phone",
-            ledgerRevision: 1, workoutCursor: challenge.requiredDebitCursor, computedAt: Self.morning,
-            evidenceStatus: .complete), for: .owner)
+        try await answerEnergyCheck("lift", at: Self.morning, in: database)
         let before = try await totals(database)
         let id = "activity-health-\(Self.first)"
-        _ = try await record(Self.first, .running, endingAt: Self.evening, in: database)
+        try await record(Self.first, .running, endingAt: Self.evening, in: database)
         #expect(try await database.writer.read { db in
             try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM energy_history_source WHERE source_id = ?", arguments: [id])
         } == 1, "the activity's first amount is kept, or this test proves nothing")

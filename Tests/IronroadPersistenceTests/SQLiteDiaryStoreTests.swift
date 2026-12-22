@@ -225,6 +225,17 @@ private func makeSource() throws -> DiaryCatalogueSource {
     DiaryCatalogueSource(version: 1, catalogue: try testCatalogue())
 }
 
+/// One tier that a single 3 km run completes, with a reward to claim.
+private func runCatalogueSource() throws -> DiaryCatalogueSource {
+    DiaryCatalogueSource(version: 1, catalogue: try DiaryCatalogue(document: ContentDocument(
+        diaries: [DiaryRow(id: "run", position: 1, name: "Run", motto: "Keep moving forward.", icon: "barbell")],
+        movements: [],
+        tasks: [DiaryTaskRow(id: "run.easy.only", diaryID: "run", tier: "easy", position: 1,
+                             text: "Cover 3 km in one run.", checkKind: "activity_distance", activities: "running",
+                             metres: 3_000)],
+        rewards: [DiaryRewardRow(diaryID: "run", tier: "easy", itemID: "lamp_lesser", quantity: claimRewardQuantity)])))
+}
+
 private func makeStore(_ database: IronroadDatabase, source: DiaryCatalogueSource,
                        bodyMass: SQLiteBodyMassProvider? = nil, enabled: Bool = true) -> SQLiteDiaryStore {
     SQLiteDiaryStore(database: database, bodyMass: bodyMass ?? SQLiteBodyMassProvider(database: database),
@@ -440,6 +451,43 @@ struct SQLiteDiaryStoreTests {
         let after = try await store.diaries(at: now, for: .owner)
 
         #expect(task(after, "test.easy.lift-a")?.completedAt == nil)
+    }
+
+    /// The phone sends an Apple Health run twice: once for its XP, which gives
+    /// it a Log entry, and once as an outing for these tasks. Entries from
+    /// before September 2026 are awards the phone had scored itself.
+    @Test("Deleting a run from the Log takes back the tasks it ticked, and the tier with them", arguments: [false, true])
+    func deletedRunUnticks(scoredOnThePhone: Bool) async throws {
+        let database = try IronroadDatabase.inMemory()
+        let store = makeStore(database, source: try runCatalogueSource())
+        let uuid = "8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2"
+        let entryID: String
+        if scoredOnThePhone {
+            entryID = DerivedAwardConstants.awardIDPrefix + uuid
+            let source = try #require(DerivedAwardSources.source(id: "healthkit.workout.conditioning"))
+            _ = try await SQLiteDerivedAwardStore(database: database, pilotDropRoll: { 0.999 }).record(
+                DerivedAwardRequest(awardID: entryID, source: source.id, skill: .conditioning, xp: 500,
+                                    occurredAt: firstDay, formulaVersion: 5),
+                source: source, receivedAt: firstDay, for: .owner)
+        } else {
+            entryID = ActivityAwards.activityID(foundingRecordID: ActivityAwards.healthRecordID(workoutUUID: uuid))
+            let submission = HealthActivitySubmission(
+                submissionID: ActivityAwards.healthRecordID(workoutUUID: uuid), workoutUUID: uuid, sourceRevision: 1,
+                activity: .running, startedAt: firstDay.addingTimeInterval(-1_800), endedAt: firstDay, activeSeconds: 1_800,
+                distanceMetres: 5_000, averageWatts: nil, method: .performanceDistance, heartRateBaseXP: nil, formulaVersion: 6)
+            _ = try await SQLiteHealthActivityStore(database: database, pilotDropRoll: { 0.999 })
+                .record(submission, record: HealthActivities.validate(submission, now: firstDay), receivedAt: firstDay, for: .owner)
+        }
+        let run = outing(id: uuid, kind: .running, endedAt: firstDay, distanceMetres: 5_000)
+        _ = try await store.recordOutings(DiaryOutingSubmission(outings: [run]), at: now, for: .owner)
+        #expect(task(try await store.diaries(at: now, for: .owner), "run.easy.only")?.completedAt == firstDay)
+
+        #expect(try await SQLiteWorkoutHistoryStore(database: database, now: { now }).removeWorkout(id: entryID, for: .owner))
+
+        #expect(task(try await store.diaries(at: now, for: .owner), "run.easy.only")?.completedAt == nil)
+        await #expect(throws: DiaryStoreError.tierIncomplete) {
+            _ = try await store.claimReward(diary: "run", tier: .easy, at: now, for: .owner)
+        }
     }
 
     @Test("A second user's workout never ticks the first user's tasks, and their outings never cross either")
