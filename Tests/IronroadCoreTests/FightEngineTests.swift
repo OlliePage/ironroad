@@ -94,6 +94,49 @@ struct FightEngineTests {
         return state.plays
     }
 
+    /// Rules v6, whose five prayers are cards. One lift far above the rest, so
+    /// that Iron Grip has something to read, and a heavy move every second turn.
+    static func goldenInputV6(seed: UInt64) -> FightInput {
+        var levels = uniform(30)
+        levels[.back] = 80
+        levels[.endurance] = 50
+        levels[.conditioning] = 60
+        levels[.prayer] = 99
+        return FightInput(
+            character: CombatStatistics.project(levelsBySkill: levels, weapon: nil, bodyMassKilograms: 90, rules: .v6),
+            weapon: nil, armourDefence: 0, prayersUnlocked: PrayerRegistry.all(rules: .v6).map(\.id),
+            bag: [ItemStack(itemID: "stew", quantity: 2)], speciesID: "drowned_knight",
+            seed: seed, rulesVersion: CombatRules.v6.schemaVersion
+        )
+    }
+
+    /// Plays every prayer that would do something, first to last one turn and
+    /// last to first the next so that Temper goes both ways, tries once to
+    /// Flee with a Quickening held, and fights on with the whole hand.
+    static func everyPrayer(_ input: FightInput) throws -> [FightPlay] {
+        var state = try FightState(input: input)
+        var fled = false
+        while !state.isOver {
+            let prayers = state.hand.filter { $0.kind == .chi && state.prayerRefusal($0.id) == nil }
+            if !fled, state.litPrayers.contains(PrayerRegistry.quickening), state.stamina >= state.rules.fleeStaminaCost {
+                try state.apply(.run)
+                fled = true
+            } else if let prayer = state.turn % 2 == 0 ? prayers.last : prayers.first {
+                try state.apply(.play(prayer.id))
+            } else if state.block == 0, state.pendingTell != nil, state.stamina >= 2 {
+                try state.apply(.play(.block))
+            } else if state.stamina >= 2 {
+                try state.apply(.play(.attack(1)))
+            } else if state.stamina == 1 {
+                try state.apply(.play(.attack(0)))
+            } else {
+                try state.apply(.endTurn)
+            }
+            try #require(state.turn < 500)
+        }
+        return state.plays
+    }
+
     /// Attacks with the first move while Stamina allows, ends the turn otherwise.
     static func attackOnly(_ input: FightInput) throws -> [FightPlay] {
         var state = try FightState(input: input)
@@ -187,6 +230,29 @@ struct FightEngineTests {
         #expect(log.events.contains { if case .redeemed = $0 { true } else { false } } == redeemed)
         #expect(log.events.contains { if case .ranAway(false, _) = $0 { true } else { false } })
         #expect(log.events.contains(.reeled))
+    }
+
+    /// Recorded on 22 December 2026 with rules v6 themselves; v6 is frozen, so
+    /// this never moves again.
+    @Test("The v6 golden fight plays all five prayers and reproduces its recorded fingerprint")
+    func goldenV6() throws {
+        let input = Self.goldenInputV6(seed: 122)
+        let log = try FightEngine.run(input: input, plays: try Self.everyPrayer(input))
+        let fingerprint = try log.fingerprint()
+        #expect(fingerprint == "54781b18ebf539fa", "recorded \(fingerprint)")
+
+        #expect(input.character.highestLifting == 80)
+        for prayer in ["stone_skin", "iron_grip", "quickening"] as [PrayerID] {
+            #expect(log.events.contains(.prayerLit(prayer)), "\(prayer.rawValue)")
+        }
+        #expect(log.events.contains { if case .negated = $0 { true } else { false } })
+        #expect(log.events.contains { if case .secondWind = $0 { true } else { false } })
+        #expect(log.events.contains(.quickened))
+        #expect(log.events.contains(.prayerSnuffed(PrayerRegistry.quickening)), "lost to the failed Flee")
+        for trade in TemperTrade.allCases {
+            #expect(log.events.contains { if case .tempered(trade, _, _, _) = $0 { true } else { false } }, "\(trade)")
+        }
+        #expect(try APIJSONCoding.decode(FightLog.self, from: APIJSONCoding.encode(log)) == log)
     }
 
     /// The bytes an installed phone and the server hold for one short v5 fight,
