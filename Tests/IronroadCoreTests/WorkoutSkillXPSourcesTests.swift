@@ -333,6 +333,41 @@ struct WorkoutSkillXPSourcesTests {
         }
     }
 
+    /// An Apple Health award from before activities were scored: no exercises
+    /// and no receipt, only what it paid.
+    private func olderHealthAward(bonus: [WorkoutXPAttributionPayload]? = nil) -> WorkoutDetailPayload {
+        WorkoutDetailPayload(
+            id: "derived-8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2", title: "Mindful minutes", startedAt: nil,
+            endedAt: Date(timeIntervalSince1970: 0), attributions: [.init(skill: .prayer, xp: 1_860)],
+            exercises: [], detailsAvailable: false, detailMessage: nil, bonusAttributions: bonus)
+    }
+
+    @Test("An older Apple Health award is a line of its own, and its page adds up to its tile")
+    func olderHealthAwardIsALineOfItsOwn() {
+        let alone = WorkoutSkillXPSources(detail: olderHealthAward(), skill: .prayer)
+        #expect(alone.lines.map(\.title) == ["Mindful minutes"])
+        #expect(alone.lines.map(\.displayXP) == [1_860])
+        #expect(alone.lines.map(\.sharePercent) == [100])
+        #expect(alone.totalXP == tileFigure(olderHealthAward(), .prayer))
+
+        let remembered = olderHealthAward(bonus: [.init(skill: .prayer, xp: 1_360)])
+        let page = WorkoutSkillXPSources(detail: remembered, skill: .prayer)
+        #expect(page.lines.map(\.title) == ["Mindful minutes", "Muscle memory"])
+        #expect(page.lines.map(\.displayXP) == [1_860, 1_360])
+        #expect(page.displayTotalXP == 3_220)
+        #expect(page.totalXP == tileFigure(remembered, .prayer))
+    }
+
+    @Test("Every tile of an older Apple Health award opens its skill page")
+    func everyTileOfAnOlderHealthAwardOpens() {
+        for award in [olderHealthAward(), olderHealthAward(bonus: [.init(skill: .prayer, xp: 1_360)])] {
+            for skill in Skill.allCases {
+                #expect(WorkoutSkillXPSources.hasSources(detail: award, skill: skill)
+                    == (tileFigure(award, skill) != nil), "\(skill)")
+            }
+        }
+    }
+
     @Test("An exercise's own page figures are the whole numbers its cards show")
     func exerciseFiguresMatchCards() {
         let thirds = detail(exercises: [

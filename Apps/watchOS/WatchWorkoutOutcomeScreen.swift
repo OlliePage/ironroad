@@ -244,7 +244,7 @@ struct WatchWorkoutOutcomeScreen: View {
         }
     }
 
-    private func finalSummary(_ outcome: WorkoutOutcomePayload) -> some View {
+    func finalSummary(_ outcome: WorkoutOutcomePayload) -> some View {
         VStack(spacing: 5) {
             WatchOutcomeIcon(token: outcome.presentation.iconToken)
                 .frame(width: 38, height: 38)

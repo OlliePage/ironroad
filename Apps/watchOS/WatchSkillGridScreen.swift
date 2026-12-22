@@ -290,7 +290,7 @@ private struct WatchAdventureLogScreen: View {
     }
 }
 
-private struct WatchWorkoutRow: View {
+struct WatchWorkoutRow: View {
     let workout: WorkoutSummaryPayload
 
     var body: some View {
@@ -304,7 +304,7 @@ private struct WatchWorkoutRow: View {
                     .foregroundStyle(IronroadStyle.figure)
                     .lineLimit(1)
 
-                Text(metadata)
+                Text(WatchWorkoutMetadata.row(workout))
                     .font(.system(size: 7, weight: .bold))
                     .tracking(0.35)
                     .foregroundStyle(IronroadStyle.header)
@@ -330,14 +330,6 @@ private struct WatchWorkoutRow: View {
             cornerRadius: 2,
             seed: WatchStableSeed.value(for: workout.id, base: 1_820)
         )
-    }
-
-    private var metadata: String {
-        let date = workout.endedAt.formatted(
-            .dateTime.day().month(.abbreviated)
-        ).uppercased()
-        let noun = workout.exerciseCount == 1 ? "EXERCISE" : "EXERCISES"
-        return "\(date) | \(workout.exerciseCount) \(noun)"
     }
 }
 
@@ -513,13 +505,7 @@ struct WatchWorkoutDetailScreen: View {
 
     private var workoutMetadata: String {
         guard let endedAt = viewModel.detail?.endedAt ?? summary?.endedAt else { return "" }
-        let startedAt = viewModel.detail?.startedAt ?? summary?.startedAt
-        let date = endedAt.formatted(
-            .dateTime.day().month(.abbreviated).hour().minute()
-        ).uppercased()
-        guard let startedAt else { return date }
-        let minutes = max(0, Int(endedAt.timeIntervalSince(startedAt) / 60))
-        return "\(date) | \(minutes) MIN"
+        return WatchWorkoutMetadata.page(startedAt: viewModel.detail?.startedAt ?? summary?.startedAt, endedAt: endedAt)
     }
 }
 

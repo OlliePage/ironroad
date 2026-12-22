@@ -261,6 +261,17 @@ public enum ActivityReceipts {
         return ActivityReceiptCopy.recordedInHevy.message
     }
 
+    /// Stub: today every such entry is credited to Apple Health.
+    public static func recordingApp(entryID: String) -> ActivitySource? {
+        if DerivedAwards.isDerivedAwardID(entryID) { return .health }
+        return ActivityAwards.isActivityAwardID(entryID) ? .health : nil
+    }
+
+    /// Stub: today's one sentence, whichever app recorded the entry.
+    public static func recordedLine(for app: ActivitySource) -> String {
+        ActivityReceiptCopy.recordedInHealth.message
+    }
+
     /// The revision's reason sentence; `nil` for the founding revision,
     /// which is not a change to explain.
     public static func reason(for cause: ActivityRevisionCause) -> String? {

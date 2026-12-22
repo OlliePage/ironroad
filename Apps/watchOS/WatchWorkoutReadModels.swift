@@ -180,6 +180,26 @@ enum WatchWorkoutDetailCopy {
     }
 }
 
+/// The line under a workout's title, on its row and on its own page.
+enum WatchWorkoutMetadata {
+    static func row(_ workout: WorkoutSummaryPayload) -> String {
+        let date = workout.endedAt.formatted(
+            .dateTime.day().month(.abbreviated)
+        ).uppercased()
+        let noun = workout.exerciseCount == 1 ? "EXERCISE" : "EXERCISES"
+        return "\(date) | \(workout.exerciseCount) \(noun)"
+    }
+
+    static func page(startedAt: Date?, endedAt: Date) -> String {
+        let date = endedAt.formatted(
+            .dateTime.day().month(.abbreviated).hour().minute()
+        ).uppercased()
+        guard let startedAt else { return date }
+        let minutes = max(0, Int(endedAt.timeIntervalSince(startedAt) / 60))
+        return "\(date) | \(minutes) MIN"
+    }
+}
+
 enum WatchWorkoutReadValidation {
     static func detail(_ value: WorkoutDetailPayload) throws {
         let sets = value.exercises.flatMap(\.sets)

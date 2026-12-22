@@ -949,6 +949,38 @@ struct WatchOutcomeFactsTests {
         }
     }
 
+    /// Vision is not on the Watch, so the drawn summary is compared with the
+    /// same one a day later at each of its two times.
+    @Test("A result is dated by its workout, not by when it was scored")
+    @MainActor
+    func resultIsDatedByItsWorkout() throws {
+        let coordinator = WatchNotificationCoordinator(
+            center: WatchNotificationCenterFake(state: .denied), application: WatchRemoteApplicationFake(),
+            haptics: WatchHapticFake(), installation: NotificationInstallation(
+                platform: .watchos, storage: WatchMemoryInstallationStorage()),
+            environmentProvider: { nil }, appVersion: "test"
+        )
+        func picture(_ outcome: WorkoutOutcomePayload) throws -> Data {
+            let screen = WatchWorkoutOutcomeScreen(
+                presentation: .canonical(.init(item: .outcome(outcome), generation: 0, id: UUID())),
+                coordinator: coordinator, onAction: { _ in }
+            )
+            let renderer = ImageRenderer(content: screen.finalSummary(outcome).frame(width: 198)
+                .environment(\.colorScheme, .dark))
+            let image = try #require(renderer.cgImage)
+            return try #require(image.dataProvider?.data) as Data
+        }
+        let outcome = try watchOrdinaryOutcome()
+        let nextDay = outcome.finalizedAt.addingTimeInterval(86_400)
+        let shown = try picture(outcome)
+        // Compared outside #expect, which on failure would work out the
+        // difference between two whole pictures.
+        let followsTheScoring = try picture(watchOutcomeCopy(outcome, seenAt: nil, finalizedAt: nextDay)) != shown
+        let followsTheWorkout = try picture(watchOutcomeCopy(outcome, seenAt: nil, occurredAt: nextDay)) != shown
+        #expect(!followsTheScoring)
+        #expect(followsTheWorkout)
+    }
+
     @Test("Arbitrary valid stored presentation copy passes through unchanged")
     func frozenCopyPassesThrough() throws {
         let presentation = WorkoutOutcomePresentationPayload(
@@ -1349,7 +1381,9 @@ func watchZeroOutcome(id: String = watchEventID(3)) throws -> WorkoutOutcomePayl
 
 func watchOutcomeCopy(
     _ outcome: WorkoutOutcomePayload,
-    seenAt: Date?
+    seenAt: Date?,
+    occurredAt: Date? = nil,
+    finalizedAt: Date? = nil
 ) -> WorkoutOutcomePayload {
     WorkoutOutcomePayload(
         schemaVersion: outcome.schemaVersion,
@@ -1358,8 +1392,8 @@ func watchOutcomeCopy(
         sourceWorkoutID: outcome.sourceWorkoutID,
         workoutID: outcome.workoutID,
         workoutTitle: outcome.workoutTitle,
-        occurredAt: outcome.occurredAt,
-        finalizedAt: outcome.finalizedAt,
+        occurredAt: occurredAt ?? outcome.occurredAt,
+        finalizedAt: finalizedAt ?? outcome.finalizedAt,
         energyXP: outcome.energyXP,
         totalXP: outcome.totalXP,
         totalLevelBefore: outcome.totalLevelBefore,
