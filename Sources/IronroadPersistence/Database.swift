@@ -37,7 +37,15 @@ public struct IronroadDatabase: Sendable {
         var configuration = configuration(enableWAL: false)
         configuration.readonly = readOnly
         configuration.busyMode = .timeout(seconds)
-        return IronroadDatabase(writer: try DatabaseQueue(path: path, configuration: configuration))
+        do {
+            return IronroadDatabase(writer: try DatabaseQueue(path: path, configuration: configuration))
+        } catch let error as DatabaseError where readOnly && error.resultCode == .SQLITE_CANTOPEN {
+            // A stopped server leaves no `-wal` file. SQLite makes one for a read-only
+            // connection, but Apple's build refuses the database until there is one,
+            // which stops a rehearsal on a Mac. An empty file is all it needs.
+            try? Data().write(to: URL(fileURLWithPath: path + "-wal"), options: .withoutOverwriting)
+            return IronroadDatabase(writer: try DatabaseQueue(path: path, configuration: configuration))
+        }
     }
 
     public static func inMemory() throws -> IronroadDatabase {
