@@ -1,5 +1,20 @@
 import XCTest
 
+extension XCUIApplication {
+    /// The pill stays where it was last dropped, for whichever test is next.
+    @MainActor
+    func putThePillAtItsUsualPlace() {
+        let pill = descendants(matching: .any).matching(identifier: "phone.resources.island").firstMatch
+        let edge = descendants(matching: .any).matching(identifier: "phone.shell.resource-boundary").firstMatch
+        XCTAssertTrue(pill.waitForExistence(timeout: 15))
+        if abs(pill.frame.maxY - edge.frame.maxY) > 2 {
+            pill.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.1,
+                thenDragTo: windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.99)))
+        }
+        XCTAssertEqual(pill.frame.maxY, edge.frame.maxY, accuracy: 2)
+    }
+}
+
 @MainActor
 final class IronroadFloatingResourceTests: XCTestCase {
     private var app: XCUIApplication!
@@ -12,6 +27,7 @@ final class IronroadFloatingResourceTests: XCTestCase {
             let tree = XCTAttachment(string: app.debugDescription)
             tree.name = "Floating shell failure hierarchy"; tree.lifetime = .keepAlways; add(tree)
         }
+        if app?.state == .runningForeground { app.putThePillAtItsUsualPlace() }
         app?.terminate()
     }
 
@@ -92,7 +108,8 @@ final class IronroadFloatingResourceTests: XCTestCase {
         launch(connected: false)
         capture("PC5-gate")
         let prompt = app.buttons["phone.resources.connect"]
-        XCTAssertTrue(prompt.isHittable)
+        // `isHittable` is false here even though a tap opens the page, below.
+        assertVisibleFrame(prompt, in: element("phone.shell.resource-boundary").frame.insetBy(dx: -1, dy: -1))
         XCTAssertTrue(prompt.label.contains("NOT CONNECTED"))
         XCTAssertFalse(prompt.label.contains("—"))
         prompt.tap()

@@ -764,7 +764,7 @@ final class IronroadDetailScreenTests: XCTestCase {
 
     func testABagCasketOpensSealedInsideTheInventoryAndAsksOnlyWhenTapped() {
         launch("--ironroad-inventory-review", "--ironroad-review-art-slots", "--ironroad-demo-inventory")
-        putThePillAtItsUsualPlace()
+        app.putThePillAtItsUsualPlace()
         let slot = casketInTheBag
         XCTAssertTrue(slot.waitForExistence(timeout: 10), "The review bag holds a finished scroll's casket.")
         slot.tap()
@@ -794,7 +794,7 @@ final class IronroadDetailScreenTests: XCTestCase {
     func testAnOpenedBagCasketShowsItsItemAndTheWayOutAboveThePill() {
         launch("--ironroad-inventory-review", "--ironroad-review-art-slots", "--ironroad-review-casket-opens",
                "--ironroad-demo-inventory")
-        putThePillAtItsUsualPlace()
+        app.putThePillAtItsUsualPlace()
         let slot = casketInTheBag
         XCTAssertTrue(slot.waitForExistence(timeout: 10))
         slot.tap()
@@ -837,17 +837,6 @@ final class IronroadDetailScreenTests: XCTestCase {
         app.descendants(matching: .any).matching(NSPredicate(
             format: "identifier BEGINSWITH 'phone.inventory.slot.' AND identifier ENDSWITH '.content.clue:review-casket'"
         )).firstMatch
-    }
-
-    /// The pill stays where it was last dropped, by another test too.
-    private func putThePillAtItsUsualPlace() {
-        let pill = element("phone.resources.island"), edge = element("phone.shell.resource-boundary")
-        XCTAssertTrue(pill.waitForExistence(timeout: 15))
-        if abs(pill.frame.maxY - edge.frame.maxY) > 2 {
-            pill.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.1,
-                thenDragTo: app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.99)))
-        }
-        XCTAssertEqual(pill.frame.maxY, edge.frame.maxY, accuracy: 2)
     }
 
     private func assertClearOfThePill(_ control: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
