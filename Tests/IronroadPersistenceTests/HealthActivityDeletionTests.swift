@@ -254,7 +254,7 @@ struct HealthActivityDeletionTests {
         try await delete("activity-health-a", from: database)
         try #require(try await count("activity_record WHERE activity_id = 'activity-health-b' AND link_state = 'pending'", database) == 1)
 
-        let answered = ["activity-health-b"] + (reply == .separate ? ["activity-hevy-w-4"] : [])
+        let answered: [String] = ["activity-health-b"] + (reply == .separate ? ["activity-hevy-w-4"] : [])
         #expect(try await answer(reply, hour: 2, database) == .answered(receipt(reply, answered)))
         #expect(try await count("activity_record WHERE link_state = 'pending'", database) == 0)
 
