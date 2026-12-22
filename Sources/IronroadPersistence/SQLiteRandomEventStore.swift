@@ -160,14 +160,17 @@ public struct SQLiteRandomEventStore: RandomEventStore {
                 // `SQLiteActivitySettlement.swift`) arrives the Roadwarden
                 // for a separated record's own activity too, so completion
                 // must accept it on the same terms.
+                // The record's own start decides whether the outing began
+                // once he had arrived; the claim is only the phone's word.
                 guard let activityProof = try Row.fetchOne(db, sql: """
-                    SELECT r.occurred_at, s.base_xp
+                    SELECT r.window_start, r.occurred_at, s.base_xp
                     FROM activity_record r
                     JOIN activity a ON a.user_id = r.user_id AND a.activity_id = r.activity_id
                     JOIN activity_award_skill s ON s.user_id = a.user_id AND s.activity_id = a.activity_id AND s.skill = ?
                     WHERE r.user_id = ? AND r.record_id = ? AND r.link_state IN ('founding', 'linked', 'separated')
                     """, arguments: [Skill.endurance.rawValue, user.rawValue, recordID]),
                       (activityProof["base_xp"] as Double) > 0,
+                      (activityProof["window_start"] as Double) >= event.arrivedAt.timeIntervalSince1970 - 0.001,
                       abs((activityProof["occurred_at"] as Double) - request.endedAt.timeIntervalSince1970) < 0.001
                 else { throw RandomEventStoreError.invalidEvidence }
             }

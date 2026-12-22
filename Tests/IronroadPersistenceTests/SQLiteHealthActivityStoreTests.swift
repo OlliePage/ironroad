@@ -138,6 +138,36 @@ struct SQLiteHealthActivityStoreTests {
         #expect(try await events.complete(eventID: event.id, request: proof, at: finish, for: .owner).duplicate)
     }
 
+    /// The claim carries the phone's word for when the outing started, and the
+    /// server holds the outing itself.
+    @Test(arguments: [(-1_000.0, false), (-0.002, false), (0.0, true), (60.0, true)])
+    func roadwardenCountsOnlyAnOutingStartedOnceHeHadArrived(secondsAfterArrival: Double, counts: Bool) async throws {
+        let database = try IronroadDatabase.inMemory()
+        let stores = SQLiteStoreSet(
+            database: database, user: .owner, energyXPDeadlinePolicy: .default, now: { now }, randomEventsEnabled: true,
+            randomEventRules: .init(arrivalChancePercent: 100, cosmeticChancePercent: 100), refreshExerciseTemplates: { [] })
+        let events = stores.randomEvents
+        let yesterday = now.addingTimeInterval(-86_400)
+        try await events.setCapability(.init(roadwardenHealth: true), at: yesterday.addingTimeInterval(-86_400), for: .owner)
+        let (first, firstRecord) = run(endedAt: yesterday.addingTimeInterval(-60))
+        _ = try await stores.healthActivities.record(first, record: firstRecord, receivedAt: yesterday, for: .owner)
+        let event = try #require(try await events.events(at: yesterday, for: .owner).active)
+
+        let second = "00000000-0000-4000-8000-000000000002"
+        let start = event.arrivedAt.addingTimeInterval(secondsAfterArrival)
+        let (outing, record) = run(active: 5_400, distance: 16_000, id: second, endedAt: start.addingTimeInterval(5_400))
+        _ = try await stores.healthActivities.record(outing, record: record, receivedAt: now, for: .owner)
+        let claim = RandomEventCompletionRequest(
+            awardID: "derived-\(second)", startedAt: max(start, event.arrivedAt), endedAt: outing.endedAt)
+        if counts {
+            #expect(try await events.complete(eventID: event.id, request: claim, at: now, for: .owner).duplicate == false)
+        } else {
+            await #expect(throws: RandomEventStoreError.invalidEvidence) {
+                try await events.complete(eventID: event.id, request: claim, at: now, for: .owner)
+            }
+        }
+    }
+
     /// Outings the app held back or was refused reach the server together,
     /// weeks after they ended. Every one is paid; none is news.
     @Test func aBacklogOfOldOutingsIsPaidWithoutABurstOfNotices() async throws {
