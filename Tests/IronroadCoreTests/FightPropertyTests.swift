@@ -171,8 +171,9 @@ struct FightPropertyTests {
         #expect(mid.worn[.feet] == "wayfarer_boots")
         #expect(mid.worn[.shield] == "wayfarer_shield")
         #expect(mid.worn[.neck] == "road_amulet")
-        // The three pilot pieces occupy new slots; canonical Loadout counts
-        // their defence alongside the original chain body, head and legs.
-        #expect(mid.armourDefence == 14 + 7 + 10 + 2 + 5 + 2)
+        #expect(mid.worn[.hands] == "knurled_gauntlets")
+        // The three pilot pieces and the gauntlets occupy new slots; canonical
+        // Loadout counts their defence alongside the chain body, head and legs.
+        #expect(mid.armourDefence == 14 + 7 + 10 + 2 + 5 + 2 + 4)
     }
 }

@@ -50,7 +50,7 @@ struct PhoneBagItemDetail: View {
                 Text(ItemExamine.text(for: stack.itemID)).font(.body)
                 if !facts.isEmpty {
                     VStack(spacing: 6) {
-                        ForEach(facts, id: \.self) { Text($0).font(.body) }
+                        ForEach(facts, id: \.self) { Text($0).font(IronroadStyle.font(.body)) }
                     }
                     .accessibilityIdentifier("event.bag-item.facts")
                 }
