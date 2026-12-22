@@ -143,9 +143,11 @@ public enum WebhookRouter {
         diaries: (any DiaryStore)? = nil,
         // Has the diaries judged for an account the moment `POST
         // /awards/derived` records a mindful sitting for it, the same hook
-        // `ScoringWorkoutProcessor` runs after a workout. Nil (every caller
-        // that does not pass one) means the next `GET /diaries` finds it.
-        diaryMaterialise: (@Sendable (Date, UserID) async throws -> Void)? = nil,
+        // `ScoringWorkoutProcessor` runs after a workout. The award's answer
+        // waits for it, so it starts the judging and returns; a failure is
+        // its own to log. Nil (every caller that does not pass one) means the
+        // next `GET /diaries` finds it.
+        diaryMaterialise: (@Sendable (Date, UserID) async -> Void)? = nil,
         // `POST /content` (Task 7). Optional so a router built without it,
         // or with no publishing key configured, serves the route as
         // `content_publishing_unavailable` rather than crashing.
@@ -2803,17 +2805,9 @@ public enum WebhookRouter {
                 ) {
                 case .recorded(let totals):
                     // A mindful sitting is the Prayer diary's evidence. The
-                    // award is committed by now, so a diary failure is only
-                    // logged: a bonus on the award, never a condition of it.
-                    if source.id == "healthkit.mindful-minutes", let diaryMaterialise {
-                        do {
-                            try await diaryMaterialise(receivedAt, user)
-                        } catch {
-                            logger.error("Diary materialisation after a mindful award failed; the award still recorded", metadata: [
-                                "errorType": .string(String(reflecting: type(of: error)))
-                            ])
-                        }
-                    }
+                    // award is committed by now, and nothing the diaries do
+                    // can fail it or hold up its answer.
+                    if source.id == "healthkit.mindful-minutes" { await diaryMaterialise?(receivedAt, user) }
                     return try apiJSONResponse(.ok, receipt(duplicate: false, totals: totals))
                 case .duplicate(let totals):
                     return try apiJSONResponse(.ok, receipt(duplicate: true, totals: totals))

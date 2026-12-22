@@ -270,16 +270,29 @@ public struct ServerComposition {
         //
         // The second closure is the same hook for a mindful award, which
         // arrives through the API rather than the webhook, so its route
-        // hands over the account it recorded the award for.
+        // hands over the account it recorded the award for. A workout is
+        // already scored in the background; an award has a phone waiting for
+        // its answer, so its judging is handed to the runner. One cut short
+        // loses nothing: the next judging finds the same sitting.
         let diaryMaterialise: (@Sendable (Date) async throws -> Void)?
-        let mindfulAwardMaterialise: (@Sendable (Date, UserID) async throws -> Void)?
+        let mindfulAwardMaterialise: (@Sendable (Date, UserID) async -> Void)?
         if diariesEnabled && diaryPushEnabled {
             diaryMaterialise = { date in
                 guard let diaries = stores.diaries else { return }
                 let user = try currentUser.user(origin: .webhookDelivery)
                 _ = try await diaries.diaries(at: date, for: user)
             }
-            mindfulAwardMaterialise = { date, user in _ = try await stores.diaries?.diaries(at: date, for: user) }
+            mindfulAwardMaterialise = { date, user in
+                await runner.run {
+                    do {
+                        _ = try await stores.diaries?.diaries(at: date, for: user)
+                    } catch {
+                        logger.error("Diary materialisation after a mindful award failed; the award still recorded", metadata: [
+                            "errorType": .string(String(reflecting: type(of: error)))
+                        ])
+                    }
+                }
+            }
         } else {
             diaryMaterialise = nil
             mindfulAwardMaterialise = nil

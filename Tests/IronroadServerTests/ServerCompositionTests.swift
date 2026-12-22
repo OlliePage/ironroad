@@ -319,12 +319,16 @@ struct ServerCompositionTests {
         }
     }
 
-    /// Counts reads; nothing in these tests writes a diary.
+    /// Counts reads, each taking as long as `judging` does; nothing in these
+    /// tests writes a diary.
     private actor CountingDiaryStore: DiaryStore {
         private(set) var readers: [UserID] = []
+        private let judging: @Sendable () async throws -> Void
+        init(judging: @escaping @Sendable () async throws -> Void = {}) { self.judging = judging }
 
         func diaries(at date: Date, for user: UserID) async throws -> DiariesPayload {
             readers.append(user)
+            try await judging()
             return DiariesPayload(catalogueVersion: 1, evidenceSince: nil, diaries: [], notices: [])
         }
         func recordOutings(_ submission: DiaryOutingSubmission, at date: Date,
@@ -341,13 +345,12 @@ struct ServerCompositionTests {
         }
     }
 
-    @Test("A mindful award has the diaries judged as it arrives only when diaries and their push are both on",
-          arguments: [(true, true), (true, false), (false, true), (false, false)])
-    func mindfulAwardJudgesDiariesBehindBothFlags(diariesEnabled: Bool, diaryPushEnabled: Bool) async throws {
-        let archiveDirectory = try makeTemporaryDirectory()
-        defer { try? FileManager.default.removeItem(at: archiveDirectory) }
-        let diaries = CountingDiaryStore()
-        let composition = try await ServerComposition.build(
+    private func makeAwardComposition(
+        diaries: CountingDiaryStore, archiveDirectory: URL,
+        diariesEnabled: Bool = true, diaryPushEnabled: Bool = true,
+        logger: Logger = Logger(label: "test.server-composition")
+    ) async throws -> ServerComposition {
+        try await ServerComposition.build(
             stores: ServerStores(
                 ingestLedger: InMemoryIngestLedger(),
                 skillXP: InMemorySkillXPStore(),
@@ -367,8 +370,12 @@ struct ServerCompositionTests {
             currentUser: SingleOwnerUserResolver(),
             diariesEnabled: diariesEnabled,
             diaryPushEnabled: diaryPushEnabled,
-            logger: Logger(label: "test.server-composition")
+            logger: logger
         )
+    }
+
+    /// Posts one mindful award and returns once it is answered.
+    private func postMindfulAward(to composition: ServerComposition) async throws {
         try await Application(router: composition.router).test(.router) { client in
             try await client.execute(
                 uri: "/awards/derived", method: .post,
@@ -379,9 +386,70 @@ struct ServerCompositionTests {
                     """)
             ) { response in
                 #expect(response.status == .ok)
+                let receipt = try APIJSONCoding.decode(
+                    DerivedAwardReceiptPayload.self, from: Data(response.body.readableBytesView))
+                #expect(receipt.duplicate == false)
+                #expect(receipt.skillAfter.earnedXP == 1_360)
             }
         }
+    }
+
+    @Test("A mindful award has the diaries judged as it arrives only when diaries and their push are both on",
+          arguments: [(true, true), (true, false), (false, true), (false, false)])
+    func mindfulAwardJudgesDiariesBehindBothFlags(diariesEnabled: Bool, diaryPushEnabled: Bool) async throws {
+        let archiveDirectory = try makeTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: archiveDirectory) }
+        let diaries = CountingDiaryStore()
+        let composition = try await makeAwardComposition(
+            diaries: diaries, archiveDirectory: archiveDirectory,
+            diariesEnabled: diariesEnabled, diaryPushEnabled: diaryPushEnabled)
+
+        try await postMindfulAward(to: composition)
+        await composition.runner.drain()
         #expect(await diaries.readers == (diariesEnabled && diaryPushEnabled ? [.owner] : []))
+    }
+
+    private actor Steps {
+        private(set) var taken: [String] = []
+        func take(_ step: String) { taken.append(step) }
+    }
+
+    @Test("A mindful award is answered without waiting for the diaries to be judged")
+    func mindfulAwardDoesNotWaitForTheDiaries() async throws {
+        let archiveDirectory = try makeTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: archiveDirectory) }
+        let steps = Steps()
+        let diaries = CountingDiaryStore(judging: {
+            // Lasts until the award is answered. Five seconds at most, so an
+            // answer that waits for this fails the test rather than hang it.
+            for _ in 0..<500 {
+                guard await steps.taken.isEmpty else { break }
+                try await Task.sleep(for: .milliseconds(10))
+            }
+            await steps.take("judged")
+        })
+        let composition = try await makeAwardComposition(diaries: diaries, archiveDirectory: archiveDirectory)
+
+        try await postMindfulAward(to: composition)
+        await steps.take("answered")
+        await composition.runner.drain()
+        let taken = await steps.taken
+        #expect(taken == ["answered", "judged"])
+    }
+
+    @Test("A mindful award still answers as recorded, and the failure is logged, when judging the diaries throws")
+    func diaryFailureNeverFailsTheAward() async throws {
+        let archiveDirectory = try makeTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: archiveDirectory) }
+        let logs = LogCapture()
+        let diaries = CountingDiaryStore(judging: { throw DiaryStoreError.unavailable })
+        let composition = try await makeAwardComposition(
+            diaries: diaries, archiveDirectory: archiveDirectory, logger: logs.logger)
+
+        try await postMindfulAward(to: composition)
+        await composition.runner.drain()
+        #expect(await diaries.readers == [.owner])
+        #expect(logs.lines.count { $0.contains("Diary materialisation after a mindful award failed") } == 1)
     }
 
     @Test("A decay store adds a third background service; without one, still just the two")
