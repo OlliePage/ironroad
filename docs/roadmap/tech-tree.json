@@ -1568,7 +1568,7 @@
       "title": "The equipment ladder",
       "status": "designed",
       "size": "L",
-      "summary": "A full tier ladder on the five heavy slots (torso, legs, head, hands, feet) and a smaller set of distinctive pieces on the six light ones, sixty to seventy items authored one tier per region; per-skill wear requirements stay, judged by best-ever level (EP5 and EP13 replaced that part of decision 32). Reforging is cut. Decision 32. Ollie 24 Sep: first cut is the 38 no-new-rules concept items plus the Blued-Steel, Star-Iron and Lodestone Barbells; mixing (it-mixing) is built first; prayer armour may require Prayer; gear for a Health-tracked skill drops only from its own kind of workout; level-99 capes are awarded at 99; chalk makes heavy weapons hit harder; newcomers accept the wait for a first wearable; the legendary rate stays at 1 in 15,000. Ollie approved the Armoury draft's numbers on 14 October. Four of the 38 are live (Stack-Pin Dirk, Plate Flail, Braemar Hammer, Fellrunner's Spear); thirty have only a concept drawing and proposed numbers. The gear engine (it-progression-contracts) also needs four full lifting outfits from here: head, body, legs, hands and feet in each of four grades, every piece asking for a level in any lifting skill. The content file cannot say that yet, and Next to wear only lists items that name a skill.",
+      "summary": "A full tier ladder on the five heavy slots (torso, legs, head, hands, feet) and a smaller set of distinctive pieces on the six light ones, sixty to seventy items authored one tier per region; per-skill wear requirements stay, judged by best-ever level (EP5 and EP13 replaced that part of decision 32). Reforging is cut. Decision 32. Ollie 24 Sep: first cut is the 38 no-new-rules concept items plus the Blued-Steel, Star-Iron and Lodestone Barbells; mixing (it-mixing) is built first; prayer armour may require Prayer; gear for a Health-tracked skill drops only from its own kind of workout; level-99 capes are awarded at 99; chalk makes heavy weapons hit harder; newcomers accept the wait for a first wearable; the legendary rate stays at 1 in 15,000. Ollie approved the Armoury draft's numbers on 14 October. Four of the 38 are live (Stack-Pin Dirk, Plate Flail, Braemar Hammer, Fellrunner's Spear). The four lifting outfits, Leather, Ironbound, Plate and Blackiron, are built in it-lifting-outfits with 13 new items, and their pieces ask for any lifting level instead of Endurance or Flexibility. Next to wear only lists items that name a skill, so it still needs teaching about them.",
       "depends": [
         "it-catalogue",
         "wd-region-tiers",
@@ -5915,7 +5915,7 @@
       "title": "Versioned equipment XP and workout loot",
       "status": "designed",
       "size": "L",
-      "summary": "E2: what the gear engine does not cover yet. The lifting half (gear counts for the next workout, one saved roll per workout, history kept) is built in it-progression-contracts, switched off. Left here: gear and finds for Endurance, Conditioning, Flexibility and Prayer, the separate Health award path, and the new pet rule (EP2: level 99 never guarantees a pet).",
+      "summary": "E2: what the gear engine does not cover yet. The lifting half (gear counts for the next workout, one saved roll per workout, history kept) is built in it-progression-contracts and on by default since it-lifting-outfits, which also settled what runs, rides and rows pay leg, back and core skills. Left here: gear and finds for Endurance, Conditioning, Flexibility and Prayer, and the new pet rule (EP2: level 99 never guarantees a pet).",
       "depends": [
         "it-progression-contracts",
         "it-lifting-outfits"
@@ -5931,7 +5931,7 @@
       "title": "Shared progression equipment contracts",
       "status": "branch",
       "size": "L",
-      "summary": "E1: the gear engine's rules, built and switched off. Option B (decision 40, EP15): a lifting set pays a quarter of today's XP with a smaller level bonus, a full outfit multiplies lifting XP by 1.5 to 7, and each workout rolls once for an outfit piece. The gear worn and the roll are saved with the workout, so edits, deletions and replays never change them. Switched off, nothing changes. Still to settle before it goes on: what existing players start with, the four lifting outfits (it-equipment-ladder) and the skills option B left out.",
+      "summary": "E1: the gear engine's rules, on by default since it-lifting-outfits. Option B (decision 40, EP15): a lifting set pays a quarter of today's XP with a smaller level bonus, a full outfit multiplies lifting XP by 1.5 to 7, and each workout rolls once for an outfit piece. The gear worn and the roll are saved with the workout, so edits, deletions and replays never change them. Existing players start with nothing on (Ollie, 22 December). Workouts logged before it goes live keep their XP.",
       "depends": [
         "pr-xp-pacing-calibration",
         "pr-gear-grade-options",
@@ -11183,7 +11183,7 @@
       "title": "How far gear carries the climb: measured options",
       "status": "branch",
       "size": "M",
-      "summary": "Three measured options; Ollie picked B on 22 December, in which levels and gear share the climb. The same sets pay a quarter of today's XP, the automatic bonus grows to ×5 at level 99 instead of ×10, and a full outfit gives up to ×7, so a hard trainee with gear reaches their first 99 in about 323 workouts. Still to settle: what existing players start with, lifting outfits that ask for lifting levels, and the skills that are not lifting. Offline only: no scoring, items or player data change.",
+      "summary": "Three measured options; Ollie picked B on 22 December, in which levels and gear share the climb. The same sets pay a quarter of today's XP, the automatic bonus grows to ×5 at level 99 instead of ×10, and a full outfit gives up to ×7, so a hard trainee with gear reaches their first 99 in about 323 workouts. Built in it-progression-contracts and it-lifting-outfits. Only lifting was measured; the other skills are in in-equipment-xp-loot.",
       "depends": [
         "pr-xp-pacing-calibration"
       ],
@@ -11978,16 +11978,25 @@
       "id": "it-lifting-outfits",
       "area": "items",
       "title": "Lifting outfits, and gear counts for XP",
-      "status": "active",
+      "status": "branch",
       "size": "L",
-      "summary": "The gear engine goes on by default (Ollie, 22 December: something built and switched off is forgotten). Four full lifting outfits become real items: Leather, Ironbound, Plate and Blackiron, each piece asking for a level in any lifting skill, with its XP bonus shown in the app. Existing players start with nothing on. Runs, rows and rides pay leg, back and core skills at the same quarter rate as sets, so they keep today's worth beside lifting. A lost fight never takes an outfit piece. Players feel it once this is merged and deployed.",
-      "session": "claude/keen-dirac-1qeos2 — Making the four outfits real items, then switching the gear engine on",
+      "summary": "The gear engine goes on by default (Ollie, 22 December: something built and switched off is forgotten). Four full lifting outfits become real items: Leather, Ironbound, Plate and Blackiron, each piece asking for a level in any lifting skill, with its XP bonus shown in the app and explained in the guide. Existing players start with nothing on (Ollie). Runs, rows and rides pay leg, back and core skills at the same quarter rate as sets, so they keep today's worth beside lifting. A lost fight never takes an outfit piece. Players feel it once this is merged and deployed, which comes after the December release. Before that it needs a build in Xcode, and Ollie's yes to six recoloured pictures.",
       "depends": [
         "it-progression-contracts",
         "it-catalogue"
       ],
-      "evidence": [],
-      "updated": "2026-12-22"
+      "evidence": [
+        "Sources/IronroadCore/OutfitCopy.swift",
+        "Sources/IronroadCore/Outfits.swift",
+        "Tests/IronroadCalibrationTests/GearEngineCareerTests.swift",
+        "Tests/IronroadCoreTests/OutfitCopyTests.swift",
+        "Tests/IronroadCoreTests/OutfitTests.swift",
+        "Tests/IronroadPersistenceTests/GearEngineTests.swift",
+        "design/items/candidates/lifting-outfits-v1/README.md",
+        "docs/superpowers/specs/2026-12-22-gear-engine-design.md"
+      ],
+      "updated": "2026-12-22",
+      "branch": "claude/keen-dirac-1qeos2"
     }
   ],
   "branches": [
