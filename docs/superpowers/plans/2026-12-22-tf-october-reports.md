@@ -39,14 +39,19 @@ Found while tracing the cardio reports (`in-activity-delete-xp`). Deleting an Ap
 
 Cause: a replay rebuilds XP from what is stored. It asks whether a legacy Health award was deleted; the read added for activities, `readActivityEntries`, never asked. The branch that hands back a deleted activity's unopened reward was already written, and could not be reached for the same reason.
 
-Change: one rule, `activityIsDeletedSQL`, in the three reads that treat an activity as something that happened:
+Change: one rule, `activityIsDeletedSQL`, wherever an activity is treated as something that happened:
 - what it earns (`readActivityEntries`);
 - what a later copy of the same session may join (`readMatchCandidates`), so deleting the Health copy leaves the workout app's copy to count on its own;
-- how much of the day's yoga or Pilates allowance is used (`flexibilityMinutesEarlier`).
+- how much of the day's yoga or Pilates allowance is used (`flexibilityMinutesEarlier`);
+- which achievements it ticks (`readStoredOutings`), and whether it can still be settled (`dueActivityIDs`).
 
-Activities deleted on an older server are put right once, by the sweep that already runs every five minutes. A level that changes is noted in the inbox as "Stats updated", without an alert.
+A deletion also puts right what the activity had already changed for others (`settleAroundDeletedActivities`):
+- A Hevy row joined to it, or waiting on "Same activity?", becomes an activity of its own, because its workout is still in the Log. The session already had its one reward roll, so this one is settled as waived and rolls nothing.
+- A yoga or Pilates class later that day had been priced as if the deleted minutes came first. It goes back to the price it would have had, and its receipt says "Updated when you deleted an earlier recording that day". This only ever raises a price: a class that reached the server before an earlier one was paid in full, and keeps that.
 
-What stands: Kinetics an activity has already forged (decision D5), rewards already opened, and an activity whose parent Hevy workout was deleted, which goes back to its own Log row and keeps its XP until that row is deleted too (decision D4).
+Activities deleted on an older server get the same treatment from the sweep that already runs every five minutes. It finds nothing on every later pass. Each repair is named for the moment it ran, so it works again if this release is rolled back (the older server pays a deleted activity again at its next replay) and then put back. A level that changes is noted in the inbox as "Stats updated", without an alert.
+
+What stands: Kinetics an activity has already forged (decision D5), rewards already opened, diary tiers already claimed, and an activity whose parent Hevy workout was deleted, which goes back to its own Log row and keeps its XP until that row is deleted too (decision D4).
 
 ## Which lift set a new best
 
@@ -67,7 +72,7 @@ Cause: a result compares each skill's total before and after the workout. An act
 
 Change:
 - Settling takes the "before" totals without the activity's own XP (`totalsWithoutActivity`), however late it runs. A Separate answer now settles in the same write as the answer, unless the record came from a Hevy workout that still waits for its Energy.
-- Stored results are never rewritten. One stored with nothing raised is put right each time it is read, by the server, the phone's saved tray and the Watch's saved copy (`restoringProgressionBeforeAward`): before is after minus what was paid. The figures shown can therefore differ from the stored row. No old level-up is announced late.
+- Stored results are never rewritten. One stored with nothing raised is put right each time it is read, by the server, the phone's saved tray and the Watch's saved copy (`restoringProgressionBeforeAward`): before is after minus what was paid. The figures shown can therefore differ from the stored row. No old level-up is announced late. A result settled more than a week after its workout stays as it was stored: its skills had begun to fade, and its totals look the same as a right one's.
 - A skill that only faded by under one XP between the readings is no longer listed as changed, and a change of nothing no longer reads "−0".
 - The result is dated by when the workout happened, not when it was settled.
 
@@ -99,6 +104,7 @@ Change:
 - The phone reads the forecast again when the player's progress or Energy moves, on coming back from the background, on a pull to refresh and when the day changes. Nothing asks on a timer, because each forecast replays the whole history on the server. A read that fails is tried again after the next workout check.
 - On the server, today's plan stays ahead until the local day ends. A gym workout finished that day settles every plan for the day except one saved after it, whatever the workout was. A workout that earned nothing still makes its day done, with its title and 0 XP.
 - What only Apple Health recorded settles nothing: a walk to work should not cancel an evening session.
+- A day is done only when something finished on it and nothing is still ahead. A day with both shows what was earned first, then each session ahead, on the week strip, Home, the planning screen and the month.
 - Nudges keep their own reading and still leave out a session whose time has passed.
 - One reading of the clock serves a whole request, so a week that ends while it is being answered no longer fails.
 

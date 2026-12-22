@@ -19,13 +19,17 @@ later change must keep:
   this are put right when read, never in the table, so a figure on screen can
   differ from its row.
 - **A deleted activity did not happen.** `activityIsDeletedSQL` is the one rule,
-  used by scoring, matching and the yoga and Pilates allowance. Kinetics already
-  forged and rewards already opened stand.
+  used by scoring, matching, settling, achievements and the yoga and Pilates
+  allowance. A Hevy row that was joined to it counts on its own from then on,
+  with no second reward roll. Kinetics already forged and rewards already opened
+  stand.
 - **Only qualifying sets are ever shown for an achievement.** `DiaryGuide`
   works each example out from the rules that tick the task, and
   `DiaryGuideTests` asks the judge about all 167 built-in tasks.
-- **A day on the forecast is done once any gym workout finishes on it.** A plan
-  saved after that workout is still ahead. Nudges keep their old rule.
+- **A day on the forecast is done once a gym workout has finished on it and
+  nothing is still ahead on it.** A plan saved after that workout is still ahead,
+  and the day then shows what was earned and what is to come. Nudges keep their
+  old rule.
 
 **NO SETTLEMENT WINDOW, 2026-10-15 (`in-activity-instant-settle`).** Ollie
 answered owner question 10: an activity settles the moment it is recorded,

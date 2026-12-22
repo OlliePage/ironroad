@@ -52,8 +52,9 @@ func activityAwareEnergyOutcomeJoinSQL(eventAlias: String = "event") -> String {
 }
 
 /// SQL: this row's activity was deleted from the Adventure Log, so it never
-/// happened. It earns nothing, uses up none of its day and takes no later
-/// match. `alias` names a row with a `user_id` and an `activity_id`.
+/// happened. It earns nothing, uses up none of its day, takes no later match
+/// and ticks no achievement. `alias` names a row with a `user_id` and an
+/// `activity_id`.
 func activityIsDeletedSQL(_ alias: String) -> String {
     """
     EXISTS (SELECT 1 FROM workout_log removed
