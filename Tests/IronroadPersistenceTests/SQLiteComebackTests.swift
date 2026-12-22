@@ -98,6 +98,12 @@ private func xp(_ id: String, _ database: IronroadDatabase) async throws -> Doub
     return total
 }
 
+private func hasNoXP(_ id: String, _ database: IronroadDatabase) async throws -> Bool {
+    try await database.writer.read { db throws in
+        try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM xp_event WHERE workout_id = ?", arguments: [id]) == 0
+    }
+}
+
 private struct Stamp: Equatable {
     let factor: Double
     let previousEnd: Date?
@@ -375,8 +381,7 @@ private func answer(_ recordID: String, _ answer: ActivityAnswer, _ database: Ir
         // What was scored stays as it was scored.
         #expect(try await stamps(on)["back"]?.factor == 2)
         #expect(try await stamps(on)["next"] == Stamp(factor: 1, previousEnd: day(-10)))
-        let left = try await on.writer.read { db throws in try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM xp_event WHERE workout_id = 'back'") }
-        #expect(left == 0)
+        #expect(try await hasNoXP("back", on))
 
         // Removed before anything followed it, its gap is still waiting.
         let waiting = try await scored { database in
@@ -400,45 +405,62 @@ private func answer(_ recordID: String, _ answer: ActivityAnswer, _ database: Ir
         #expect(try await stamps(kept)["next"] == Stamp(factor: 2, previousEnd: day(-10)))
     }
 
-    @Test func oneGapPaysOnceWhenEachRecordingIsRemovedFromTheLog() async throws {
+    /// A deleted recording did not happen. Its XP goes back, double and all,
+    /// so its gap waits for the next session and is never paid twice.
+    @Test func aRecordingRemovedFromTheLogLeavesItsGapWaiting() async throws {
         let on = try await scored { database in
             try await score(gym("before", ends: day(-30)), database)
             for (number, start) in [(1, -10.0), (2, -9.0), (3, -8.0)] {
                 try await watch(number, from: day(start), database)
-                let paid = try await xp(watchActivity(number), database)
+                _ = try await xp(watchActivity(number), database)
                 try await removeFromLog(watchActivity(number), database, at: day(start + 0.5))
-                // Its XP stays on the account.
-                #expect(try await xp(watchActivity(number), database) == paid)
+                #expect(try await hasNoXP(watchActivity(number), database))
             }
         }
         let stamped = try await stamps(on)
-        #expect([1, 2, 3].map { stamped[watchActivity($0)]?.factor } == [2, 1, 1])
+        for number in 1...3 {
+            #expect(stamped[watchActivity(number)] == Stamp(factor: 2, previousEnd: day(-30)), "recording \(number)")
+        }
     }
 
-    @Test func aDeletedWorkoutsCardioRowRemovedFromTheLogKeepsItsGapPaid() async throws {
+    @Test func aDeletedWorkoutAndItsRemovedCardioRowLeaveTheirGapWaiting() async throws {
         let on = try await scored { database in
             try await score(gym("before", ends: day(-30)), database)
             try await score(gym("back", ends: day(-10), row: true), database)
-            let paid = try await xp("activity-hevy-back-1", database)
             try await remove("back", database, at: day(-9.9))
+            // Its row still stands, doubled, until that is deleted as well.
+            _ = try await xp("activity-hevy-back-1", database)
             try await removeFromLog("activity-hevy-back-1", database, at: day(-9.8))
-            #expect(try await xp("activity-hevy-back-1", database) == paid)
+            #expect(try await hasNoXP("activity-hevy-back-1", database))
             try await score(gym("next", ends: day(-9)), database)
         }
-        #expect(try await stamps(on)["next"]?.factor == 1)
+        #expect(try await stamps(on)["next"] == Stamp(factor: 2, previousEnd: day(-30)))
     }
 
-    @Test func aRemovedRecordingThatKeepsItsXPStillEndsAGap() async throws {
+    @Test func aRecordingRemovedFromTheLogEndsNoGap() async throws {
         let on = try await scored { database in
             try await score(gym("before", ends: day(-20)), database)
             try await watch(1, from: day(-15), database)
-            let paid = try await xp(watchActivity(1), database)
             try await removeFromLog(watchActivity(1), database, at: day(-14.5))
-            #expect(try await xp(watchActivity(1), database) == paid)
             // Five days after the run, ten after the gym workout.
             try await score(gym("next", ends: day(-10)), database)
         }
-        #expect(try await stamps(on)["next"] == Stamp(factor: 1, previousEnd: day(-15).addingTimeInterval(1800)))
+        #expect(try await stamps(on)["next"] == Stamp(factor: 2, previousEnd: day(-20)))
+    }
+
+    /// Deleting a recording leaves the row it was joined to counting on its
+    /// own, still part of the workout that logged it.
+    @Test func aRowLeftBehindByADeletedRecordingKeepsItsWorkoutsFactor() async throws {
+        let (off, on) = try await offAndOn { database in
+            try await score(gym("before", ends: day(-20)), database)
+            #expect(try await watchRow(1, inWorkoutEnding: day(-10), database) == .founding)
+            try await score(gym("back", ends: day(-10), row: true), database)
+            let log = SQLiteWorkoutHistoryStore(database: database, bodyMassResolver: mass, now: { day(-9.9) })
+            #expect(try await log.removeWorkout(id: watchActivity(1), for: .owner))
+            #expect(try await hasNoXP(watchActivity(1), database))
+        }
+        #expect(try await stamps(on)["activity-hevy-back-1"] == Stamp(factor: 2, previousEnd: day(-20)))
+        #expect(try await xp("activity-hevy-back-1", on) == xp("activity-hevy-back-1", off) * 2)
     }
 
     /// A corrected date keeps the double already paid, for the gap already paid.
@@ -606,10 +628,8 @@ private func answer(_ recordID: String, _ answer: ActivityAnswer, _ database: Ir
         }
         #expect(try await xp(awardID, on) == xp(awardID, off))
         if removed {
-            // Unlike a recorded activity, it loses its XP with its place on the log.
             try await removeFromLog(awardID, on, at: day(-11))
-            let left = try await on.writer.read { db throws in try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM xp_event WHERE workout_id = ?", arguments: [awardID]) }
-            #expect(left == 0)
+            #expect(try await hasNoXP(awardID, on))
         }
         // Six days after the recording, fourteen after the gym workout.
         try await score(gym("next", ends: day(-6)), on)

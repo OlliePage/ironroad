@@ -235,15 +235,15 @@ struct WorkoutOutcomeTests {
         }
     }
 
-    @Test("Pet wins and the bonus weekend leave the wire only for a reader that cannot take them")
+    @Test("Pet wins, the bonus weekend and a comeback leave the wire only for a reader that cannot take them")
     func outcomeExtrasCanBeOmitted() throws {
         let full = try activityReceipt()
         let wire = try #require(JSONSerialization.jsonObject(with: APIJSONCoding.encode(full)) as? [String: Any])
         #expect(wire["petWins"] as? [String] == ["quads"])
-        #expect(wire["bonusWeekend"] != nil)
+        #expect(wire["bonusWeekend"] != nil && wire["comeback"] != nil)
         let encoder = APIJSONCoding.makeEncoder()
         encoder.userInfo[WorkoutOutcomePayload.omitExtrasFromEncoding] = true
-        #expect(try encoder.encode(full) == APIJSONCoding.encode(activityReceipt(bonusWeekend: nil, petWins: [])))
+        #expect(try encoder.encode(full) == APIJSONCoding.encode(activityReceipt(bonusWeekend: nil, comeback: nil, petWins: [])))
     }
 
     @Test("A receipt settled after its own XP landed reads back with the levels it raised")
@@ -312,6 +312,7 @@ private func activityReceipt(
     before: [Skill: Double] = [:],
     after: [Skill: Double] = [.quads: 58_014, .glutes: 100_775, .endurance: 21_614],
     bonusWeekend: BonusWeekend? = BonusWeekend(startsAt: Date(timeIntervalSince1970: 0)),
+    comeback: Comeback? = Comeback(gapStartedAt: Date(timeIntervalSince1970: -700_000)),
     petWins: [Skill] = [.quads]
 ) throws -> WorkoutOutcomePayload {
     let finalizedAt = Date(timeIntervalSince1970: 9_000)
@@ -348,6 +349,7 @@ private func activityReceipt(
         progression: .init(asOf: finalizedAt, skills: rows),
         kinetics: Kinetics.forge(xp: totalXP, bankedUnits: 3_990_000),
         bonusWeekend: bonusWeekend,
+        comeback: comeback,
         petWins: petWins
     ).validated()
 }

@@ -28,20 +28,23 @@ struct WorkoutOutcomeProgressionClientTests {
         #expect(old["kinetics"] == nil)
     }
 
-    @Test("Pet wins and the bonus weekend decode through detail, list and seen; requests opt in")
+    @Test("Pet wins, the bonus weekend and a comeback decode through detail, list and seen; requests opt in")
     func outcomeExtrasCapability() async throws {
         let seed = try phoneProgressionOutcomeFixture()
         let weekend = BonusWeekend(startsAt: Date(timeIntervalSince1970: 172_800))
+        let comeback = Comeback(gapStartedAt: Date(timeIntervalSince1970: -700_000))
         var json = try #require(JSONSerialization.jsonObject(with: APIJSONCoding.encode(seed)) as? [String: Any])
         json["petWins"] = ["chest", "triceps"]
         json["bonusWeekend"] = try JSONSerialization.jsonObject(with: APIJSONCoding.encode(weekend))
+        json["comeback"] = try JSONSerialization.jsonObject(with: APIJSONCoding.encode(comeback))
         let read = ProgressionHTTPRecorder(data: try JSONSerialization.data(withJSONObject: json))
         let result = try await progressionClient(read).outcome(eventID: seed.id)
         #expect(result.petWins == [.chest, .triceps])
         #expect(result.bonusWeekend == weekend)
+        #expect(result.comeback == comeback)
         #expect(await read.requests.first?.value(forHTTPHeaderField: "X-Ironroad-Outcome-Extras") == "1")
 
-        // A pet win must not hide the results waiting beside it.
+        // None of these may hide the results waiting beside it.
         let other = try phoneOutcomeFixture()
         let waiting: [Any] = [try JSONSerialization.jsonObject(with: APIJSONCoding.encode(other)), json]
         let items = waiting.map { ["kind": "outcome", "outcome": $0] as [String: Any] }
@@ -56,6 +59,7 @@ struct WorkoutOutcomeProgressionClientTests {
         let seen = try await progressionClient(write).markSeen(eventID: seed.id)
         #expect(seen.petWins == result.petWins)
         #expect(seen.bonusWeekend == weekend)
+        #expect(seen.comeback == comeback)
         #expect(await write.requests.first?.value(forHTTPHeaderField: "X-Ironroad-Outcome-Extras") == "1")
     }
 
@@ -92,9 +96,10 @@ struct WorkoutOutcomeProgressionClientTests {
         ])
     }
 
-    @Test("Every response path rejects malformed pet wins and bonus weekends, and still any unknown key")
+    @Test("Every response path rejects malformed pet wins, bonus weekends and comebacks, and still any unknown key")
     func malformedOutcomeExtrasAreRejectedOnEveryPath() async throws {
         let (starts, ends) = ("1970-01-03T00:00:00Z", "1970-01-05T00:00:00Z")
+        let gap = "1969-12-20T00:00:00Z"
         try await expectRefusedOnEveryPath([
             { $0["petWins"] = NSNull() },
             { $0["petWins"] = [String]() },
@@ -106,6 +111,11 @@ struct WorkoutOutcomeProgressionClientTests {
             { $0["bonusWeekend"] = ["startsAt": starts] },
             { $0["bonusWeekend"] = ["startsAt": starts, "endsAt": ends, "unknownWeekendField": true] },
             { $0["bonusWeekend"] = ["startsAt": ends, "endsAt": starts] },
+            { $0["comeback"] = NSNull() },
+            { $0["comeback"] = ["gapStartedAt": gap] },
+            { $0["comeback"] = ["multiplier": 2] as [String: Any] },
+            { $0["comeback"] = ["multiplier": 1, "gapStartedAt": gap] as [String: Any] },
+            { $0["comeback"] = ["multiplier": 2, "gapStartedAt": gap, "unknownGapField": true] as [String: Any] },
             { $0["petWins"] = ["chest"]; $0["unknownReceiptField"] = true }
         ])
     }

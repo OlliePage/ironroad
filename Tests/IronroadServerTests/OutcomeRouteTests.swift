@@ -124,20 +124,23 @@ struct OutcomeRouteTests {
 
     /// Installed apps refuse an outcome with a key they do not know, and refuse
     /// the whole unseen list with it. Without the header they must get exactly
-    /// the receipt they always got; with it, both fields.
-    @Test("Pet wins and the bonus weekend are opt-in on list, detail and acknowledgement")
+    /// the receipt they always got; with it, every field.
+    @Test("Pet wins, the bonus weekend and a comeback are opt-in on list, detail and acknowledgement")
     func outcomeExtrasWireCompatibility() async throws {
+        let bonus = BonusWeekend(startsAt: Date(timeIntervalSince1970: 0))
+        let gap = Comeback(gapStartedAt: Date(timeIntervalSince1970: -700_000))
         for capability: String? in [nil, "0", "true", "1"] {
-            let weekend = capability == "1" ? BonusWeekend(startsAt: Date(timeIntervalSince1970: 0)) : nil
+            let weekend = capability == "1" ? bonus : nil
+            let comeback = capability == "1" ? gap : nil
             let petWins: [Skill] = capability == "1" ? [.chest, .triceps] : []
-            let expected = Self.outcome(bonusWeekend: weekend, petWins: petWins)
+            let expected = Self.outcome(bonusWeekend: weekend, comeback: comeback, petWins: petWins)
             let list = try APIJSONCoding.encode(WorkoutOutcomeListPayload(
                 page: .init(outcomes: [expected], unseenCount: 1, hasMore: false)))
             let detail = try APIJSONCoding.encode(expected)
-            let seen = try APIJSONCoding.encode(Self.outcome(seenAt: Self.now, bonusWeekend: weekend, petWins: petWins))
+            let seen = try APIJSONCoding.encode(Self.outcome(seenAt: Self.now, bonusWeekend: weekend,
+                                                             comeback: comeback, petWins: petWins))
 
-            let stored = Self.outcome(bonusWeekend: BonusWeekend(startsAt: Date(timeIntervalSince1970: 0)),
-                                      petWins: [.chest, .triceps])
+            let stored = Self.outcome(bonusWeekend: bonus, comeback: gap, petWins: [.chest, .triceps])
             let store = InMemoryWorkoutOutcomeStore(outcomes: [stored])
             try await makeApplication(outcomes: store).test(.router) { client in
                 var headers: HTTPFields = [.authorization: Self.readKey]
@@ -351,7 +354,8 @@ struct OutcomeRouteTests {
     }
 
     private static func outcome(seenAt: Date? = nil, kinetics: KineticsForgeReceipt? = nil,
-                                bonusWeekend: BonusWeekend? = nil, petWins: [Skill] = []) -> WorkoutOutcomePayload {
+                                bonusWeekend: BonusWeekend? = nil, comeback: Comeback? = nil,
+                                petWins: [Skill] = []) -> WorkoutOutcomePayload {
         WorkoutOutcomePayload(
             id: eventID,
             source: .hevy,
@@ -389,7 +393,7 @@ struct OutcomeRouteTests {
                 actionTitle: "View levels",
                 route: .workoutOutcome
             ),
-            seenAt: seenAt, kinetics: kinetics, bonusWeekend: bonusWeekend, petWins: petWins
+            seenAt: seenAt, kinetics: kinetics, bonusWeekend: bonusWeekend, comeback: comeback, petWins: petWins
         )
     }
 }
