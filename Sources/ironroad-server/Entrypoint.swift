@@ -126,6 +126,9 @@ struct Entrypoint {
                     : "did you mean: " + suggestions.map(\.rawValue).joined(separator: ", ")
                 FileHandle.standardError.write(Data("Unknown item \(itemID); nothing granted. \(hint)\n".utf8))
                 exit(65)
+            } catch SQLiteOperatorItemGrantStore.GrantError.unknownUser {
+                FileHandle.standardError.write(Data("No player has the id \(userID); nothing granted. list-users shows every account.\n".utf8))
+                exit(65)
             } catch {
                 FileHandle.standardError.write(Data("grant-item did not complete; nothing was granted: \(error)\n".utf8))
                 exit(74)

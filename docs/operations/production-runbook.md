@@ -372,6 +372,8 @@ ironroad-server grant-item --user <id> --item <item-id> --quantity <1-1000> --op
 ```
 
 An unknown item is refused with close matches and nothing written (exit 65).
+So is a player id that has no account, once the database has any account; use
+`list-users` to see the ids.
 A grant credits the bag through the shared bag writer and records one row in
 `operator_item_grant` (migration `v68-operator-item-grant`) in the same
 transaction. Repeating a grant adds again, by owner direction on 4 October
