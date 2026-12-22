@@ -2945,14 +2945,15 @@
       "title": "Onboarding",
       "status": "designed",
       "size": "M",
-      "summary": "Everyone starts at level 1: capture body mass, connect Hevy, backfill one recent session, run the prologue; a first session lands near level 17 under decision 27. Total level leads Home and the widget; fitness level sits on the character and fight screens as a headline that reads nothing. Decisions 7, 14, 19 and 27.",
+      "summary": "Everyone starts at level 1: sign in with Apple, capture body mass, connect Hevy, backfill one recent session, run the prologue; a first session lands near level 17 under decision 27. Asks once for alerts, once for Apple Health (four switches, one sheet), and says whether Hevy is linked. Total level leads Home and the widget; fitness level sits on the character and fight screens as a headline that reads nothing. Decisions 7, 14, 19 and 27.",
       "depends": [
         "sh-iphone"
       ],
       "evidence": [
-        "HANDOVER.md#still-open"
+        "HANDOVER.md#still-open",
+        "docs/superpowers/specs/2026-10-04-welcome-frames-design.md"
       ],
-      "updated": "2026-09-28"
+      "updated": "2026-12-22"
     },
     {
       "id": "sh-complication",
@@ -3758,6 +3759,7 @@
         "qa-watch-viewplan-build",
         "qa-item-menu-cancel-hittable",
         "qa-native-suites-green-oct",
+        "qa-older-drafts-settled",
         "in-activity-delete-xp"
       ],
       "evidence": [],
@@ -3988,7 +3990,7 @@
       "size": "M",
       "gate": true,
       "tier": 2,
-      "summary": "Onboarding, the Watch complication, the iPhone widget, the morning restoration moment, and the app usable with Reduce Motion and VoiceOver.",
+      "summary": "Onboarding, the Watch complication, the iPhone widget and the morning restoration moment.",
       "depends": [
         "sh-onboarding",
         "sh-complication",
@@ -4032,7 +4034,7 @@
         "ch-row-picture-fix"
       ],
       "evidence": [],
-      "updated": "2026-10-12"
+      "updated": "2026-12-22"
     },
     {
       "id": "go-living-world",
@@ -5886,6 +5888,7 @@
       "summary": "E1: select measured rules, unify workout/generic ownership, version effects and define restricted Watch item authority before runtime fan-out.",
       "depends": [
         "pr-xp-pacing-calibration",
+        "pr-gear-grade-options",
         "it-catalogue",
         "it-repeat-drops"
       ],
@@ -8898,9 +8901,9 @@
       "evidence": [
         "design/reviews/2026-10-16-lift-support-corrections/README.md"
       ],
-      "updated": "2026-10-15",
+      "updated": "2026-12-22",
       "branch": "codex/lift-support-corrections-20261015",
-      "pauseReason": "HighPull mechanics ready for owner selection with camera caveat; CleanPull shrug/Jerk lockout/front-rack still held; earlier4choices pending; no adoption"
+      "pauseReason": "Seven of the eight have a picture in the app: the three burpees and Clean and Press (AD-045), Deadlift High Pull (AD-046), Clean Pull and Clean and Jerk (AD-047). Clean still needs a new drawing: ch-clean-front-rack-correction. Draft PR 218 is closed."
     },
     {
       "id": "ch-lift-art-batch-26",
@@ -8918,9 +8921,9 @@
       "evidence": [
         "design/reviews/2026-10-16-lift-support-corrections/README.md"
       ],
-      "updated": "2026-10-25",
+      "updated": "2026-12-22",
       "branch": "codex/lift-support-corrections-20261015",
-      "pauseReason": "CalfPress mechanics ready for owner selection; wristpair and calfextension support held; earlier4choices pending; no adoption/native pass"
+      "pauseReason": "All eight lifts have a picture in the app: Wrist Roller, Ball Slams, Bear Crawl and Seated Calf Raise (AD-045), Calf Press (AD-046), and Seated Wrist Curl, Seated Wrist Extension and Calf Extension (AD-047). Only better drawings are left, on ch-lift-mechanics-controlled. Draft PR 219 is closed."
     },
     {
       "id": "ch-lift-art-batch-28",
@@ -8937,9 +8940,9 @@
       "evidence": [
         "design/reviews/2026-10-16-lift-support-corrections/README.md"
       ],
-      "updated": "2026-10-15",
+      "updated": "2026-12-22",
       "branch": "codex/lift-support-corrections-20261015",
-      "pauseReason": "Two-shoulder lever and overhead Snatch attempts preserved but support/lockout held;4earlierchoices pending; no adoption/native pass"
+      "pauseReason": "Seven of the eight have a picture in the app: Downward Dog, Farmers Walk, Handstand Hold and Dumbbell Snatch (AD-045), Front Lever Hold, Front Lever Raise and Hang Snatch (AD-047). Hang Clean still needs a new drawing: ch-clean-front-rack-correction. Draft PR 220 is closed."
     },
     {
       "id": "ch-lift-art-approved-integration",
@@ -8970,14 +8973,12 @@
       ],
       "evidence": [
         "design/concepts/character/2026-10-04-pixel-traveller/README.md",
-        "design/reviews/2026-10-04-pixel-traveller-proof-v2/README.md",
-        "design/reviews/2026-10-04-pixel-traveller-proof-v2/demo/growth.gif",
-        "design/reviews/2026-10-04-pixel-traveller-proof-v2/mixed-accounts.png",
-        "docs/retros/2026-10-04-design-review-celebrations-pixel-traveller.md"
+        "docs/art/2026-10-19-owner-art-review-decisions.json",
+        "https://github.com/OlliePage/ironroad/pull/288 (closed; the proof stays on its branch)"
       ],
-      "updated": "2026-10-15",
+      "updated": "2026-12-22",
       "branch": "claude/ch-pixel-traveller-proof",
-      "pauseReason": "Historical standing/seated proof remains preserved. Bounded source utility is a separate child; full six poses, owner likeness/arm clearance, native dynamic muscles and same-body kit consumers remain unqualified. No new art or runtime adoption."
+      "pauseReason": "Ollie approved the body and its growth on 19 October 2026 and rejected the face, which waits for their photos. The growth picture is on master; the proof itself (demo, mixed builds, body program) stays on claude/ch-pixel-traveller-proof, whose draft PR 288 is closed. Keep that branch."
     },
     {
       "id": "ch-flexibility-icon",
@@ -9671,9 +9672,9 @@
         "sh-first-run-policy"
       ],
       "evidence": [],
-      "updated": "2026-10-15",
+      "updated": "2026-12-22",
       "branch": "claude/sh-first-run-truth",
-      "pauseReason": "Reusable policies merged in PR 400; launch presentation, approved welcome artwork, fresh-install and physical Health notifications Keychain acceptance remain deferred or unqualified."
+      "pauseReason": "Everything here that needs no picture has shipped (sh-first-run-truth-core) or moved to sh-onboarding. What is left is the illustrated welcome, paused on sh-welcome-frames. Draft PR 283 is closed; its branch holds the working steps and stays."
     },
     {
       "id": "sh-in-frame-standards-collections",
@@ -9767,7 +9768,7 @@
       "title": "One celebration for every reward, and a welcome back",
       "status": "paused",
       "size": "L",
-      "summary": "Every reward shares one celebration in three sizes: small for XP arriving, common drops and equipping; medium for level-ups, caskets, diary tiers and fight wins; large for level 99, pets, Radiant lamps and the return after a layoff. Each size has its own haptic pattern. The welcome back plays when the first workout arrives after seven or more idle days: the fire is rekindled, the pack shouldered, the pet rises first.",
+      "summary": "Every reward shares one celebration in three sizes: small for XP arriving, common drops and equipping; medium for level-ups, caskets, diary tiers and fight wins; large for level 99, pets and Radiant lamps. Each size has its own haptic pattern.",
       "depends": [
         "nt-diary-celebration",
         "nt-phone-level-up-surfaces",
@@ -9780,11 +9781,12 @@
       ],
       "evidence": [
         "docs/art/decision-log.md",
-        "docs/superpowers/specs/2026-10-03-celebrations-design.md"
+        "docs/superpowers/specs/2026-10-03-celebrations-design.md",
+        "design/concepts/celebrations/2026-10-03/README.md"
       ],
-      "updated": "2026-10-18",
+      "updated": "2026-12-22",
       "branch": "codex/celebration-foundations-20261015",
-      "pauseReason": "Completed Sound and dormant event/return/pet foundations are a separate child; approved character scenes, remaining image verdicts, native visual acceptance, physical delivery and game activation remain open. Welcome artwork stays deferred."
+      "pauseReason": "The toast, the level-up banner, the framed casket and the Watch plate are built and merged (PRs 410, 415, 417, 419). Left: a moment for a won pet, then the level 99 stage, which Ollie approved on 19 October as a direction and which waits for the traveller's face. The wordless return was rejected on 19 October while the iron door stays shut."
     },
     {
       "id": "nt-reward-haptics",
@@ -9966,20 +9968,13 @@
         "ch-traveller-neutral-material"
       ],
       "evidence": [
-        "design/reviews/2026-10-04-traveller-reference-study/README.md",
-        "design/reviews/2026-10-04-traveller-reference-study/artifact-receipt.json",
-        "design/reviews/2026-10-04-traveller-reference-study/build-source-hashes.json",
-        "design/reviews/2026-10-04-traveller-reference-study/growth-form-progress.png",
-        "design/reviews/2026-10-04-traveller-reference-study/growth-verification.json",
-        "design/reviews/2026-10-04-traveller-reference-study/surface-verification.json",
-        "design/reviews/2026-10-04-traveller-studio/README.md",
-        "docs/art/2026-10-04-agentic-character-workflow-research.md",
-        "docs/character/2026-10-04-traveller-model-polish-handover.md",
-        "docs/retros/2026-10-04-traveller-blender-reference-refinement.md"
+        "docs/art/2026-10-19-owner-art-review-decisions.json",
+        "tools/character/pixel/provenance.json",
+        "https://github.com/OlliePage/ironroad/pull/303 (closed; the model stays on its branch)"
       ],
-      "updated": "2026-10-15",
+      "updated": "2026-12-22",
       "branch": "codex/ch-traveller-model-polish",
-      "pauseReason": "Retained model and original source remain preserved. Read-only input integrity is a separate child; exact likeness and endpoint approval, rig/export/dynamic runtime, environment qualification and device acceptance remain open."
+      "pauseReason": "Ollie rejected every picture of this model on 19 October 2026: \"rejected. needs serious work. skip\". The editable model, its study and source_body.npz stay on codex/ch-traveller-model-polish, whose draft PR 303 is closed. Keep that branch."
     },
     {
       "id": "ch-traveller-reference-pack",
@@ -10009,12 +10004,13 @@
         "sh-audit-punchcards",
         "ch-exercise-art-coverage-tooling",
         "ch-approved-lift-art-12",
-        "ch-approved-lift-art-2"
+        "ch-approved-lift-art-2",
+        "ch-approved-lift-art-8"
       ],
       "evidence": [
         "https://github.com/OlliePage/ironroad/pull/324 (brief only; no code yet)"
       ],
-      "updated": "2026-10-19",
+      "updated": "2026-12-22",
       "branch": "claude/ch-exercise-picture-coverage",
       "pauseReason": "Missing artwork, authorised production census and app acceptance remain in parent; completed operator tooling is separate child."
     },
@@ -10093,7 +10089,7 @@
       "id": "nt-watch-stat-complications",
       "area": "outcomes",
       "title": "Watch complications for whichever stat the player wants",
-      "status": "paused",
+      "status": "active",
       "size": "M",
       "summary": "Ollie, 4 Oct: keep headlines consistent (Power leads), but let the player choose a Watch complication showing Total level or any other stat, so there can be many complications.",
       "depends": [
@@ -10101,12 +10097,13 @@
       ],
       "evidence": [
         "design/reviews/2026-10-15-watch-stat-complications/README.md",
+        "docs/superpowers/specs/2026-10-05-nt-watch-stat-complications.md",
         "docs/qa/2026-10-15-watch-draft-integration.json",
-        "https://github.com/OlliePage/ironroad/pull/326 (brief only; no code yet)"
+        "https://github.com/OlliePage/ironroad/pull/326 (first version; contained in #426)"
       ],
-      "updated": "2026-10-15",
-      "branch": "claude/nt-watch-stat-complications",
-      "pauseReason": "Source and current-main generic build/focused tests pass; owner explicitly deferred physical picker, simultaneous-stat, route, account parity and tinted/Always On qualification while other PRs proceed. Keep PR326 draft."
+      "updated": "2026-12-22",
+      "branch": "claude/compassionate-meitner-1sjk5z",
+      "session": "claude/compassionate-meitner-1sjk5z — code finished on PR 426; needs a Mac build, the native Watch tests and a look on Ollie's Watch"
     },
     {
       "id": "nt-inbox-skill-tiles",
@@ -10395,9 +10392,9 @@
       "id": "sh-welcome-frames",
       "area": "shell",
       "title": "A welcome that shows rather than tells",
-      "status": "blocked",
+      "status": "paused",
       "size": "M",
-      "summary": "The first-run welcome as illustrated tap-through frames with few words: a weedy level-1 traveller in a loincloth lifts, levels up, earns loot and rests, then the player connects, allows alerts and Apple Health. Replaces the rejected text plates on the first-run branch.",
+      "summary": "The first-run welcome as illustrated frames the player taps through, with few words: a weedy level 1 traveller lifts, levels up, earns loot and rests, then the player signs in with Apple, allows alerts and Apple Health.",
       "depends": [
         "sh-iphone",
         "ch-pixel-traveller-proof"
@@ -10405,8 +10402,9 @@
       "evidence": [
         "docs/superpowers/specs/2026-10-04-welcome-frames-design.md"
       ],
-      "updated": "2026-10-04",
-      "blocker": "Ollie: what fell short in welcome round 2, before round 3 is drawn"
+      "updated": "2026-12-22",
+      "branch": "claude/ch-pixel-traveller-proof",
+      "pauseReason": "Ollie rejected the fourth set of pictures on 19 October 2026, and that record says no more drawing, integration or reminders. Waits for Ollie to raise it. The traveller's face also waits for photos Ollie said they would provide."
     },
     {
       "id": "sh-first-run-truth-core",
@@ -10414,7 +10412,7 @@
       "title": "First run without a dead end, minus the welcome",
       "status": "live",
       "size": "M",
-      "summary": "The parts of #283 that do not need the new welcome: the app opens on Home, every unconnected screen shows one connect prompt, setup codes paste in one step, the Energy forecast follows the server's real policy, and 24 copy fixes. The illustrated welcome follows in #283/#314.",
+      "summary": "The parts of PR 283 that did not need the new welcome: the app opens on Home, every unconnected screen shows one connect prompt, setup codes paste in one step, the Energy forecast follows the server's real policy, and 24 copy fixes. The illustrated welcome is sh-welcome-frames.",
       "depends": [
         "sh-audit-punchcards"
       ],
@@ -10424,7 +10422,7 @@
         "teardown 2026-10-05: kept resources — teardown retried after the TestFlight upload; build output on SSD scratch",
         "teardown 2026-10-05: kept resources — TestFlight build 3576 carries it; teardown retried later"
       ],
-      "updated": "2026-10-05"
+      "updated": "2026-12-22"
     },
     {
       "id": "sh-shell-floating-bar",
@@ -10449,7 +10447,7 @@
       "id": "sh-detail-screens",
       "area": "shell",
       "title": "Detail screens in the game's own look: the bag casket, Collections, strength standards in the diaries",
-      "status": "designed",
+      "status": "active",
       "size": "L",
       "summary": "Audit card PC6: a casket opened from the bag uses the loot-box screen and reveal, Collections becomes more than two links, strength standards fold into the diaries' tiers.",
       "depends": [
@@ -10459,7 +10457,8 @@
       "evidence": [
         "docs/superpowers/specs/2026-10-05-sh-detail-screens.md"
       ],
-      "updated": "2026-10-07"
+      "updated": "2026-12-22",
+      "session": "claude/sh-detail-screens — Casket reveal in the bag and Log, Collections as one screen of items and pets, item and pet details inside the panel"
     },
     {
       "id": "sh-connection-setup",
@@ -10703,15 +10702,15 @@
     {
       "id": "ch-clean-front-rack-correction",
       "area": "character",
-      "title": "Clean supported front-rack correction candidate",
+      "title": "Clean and Hang Clean: a supported front rack",
       "status": "paused",
       "size": "S",
-      "summary": "Correct low elbows and unsupported hands in the existing exercise illustration without changing its identity or style; candidate only, no runtime/adoption or anatomy acceptance before review.",
+      "summary": "Clean and Hang Clean are the two lifts of the September batches still without a picture. Both need a drawing with high elbows and the bar resting on the shoulders. Candidate only until Ollie has seen it.",
       "depends": [
         "ch-held-lift-source-preservation"
       ],
       "evidence": [],
-      "updated": "2026-10-15",
+      "updated": "2026-12-22",
       "branch": "codex/clean-front-rack-correction-20261015",
       "pauseReason": "Four directed front-rack artwork edits failed independent high-forward elbow and shoulder-support review. Exact five images and prompts4478428bytes hash-preserved in external Scratch/ch-clean-front-rack-correction/attempts, artifact-receipt.json; no adoption. Next reliable pose reference or joint/support blockout, then technical review before owner verdict. Source worktree is clean; welcome artwork and physical devices stay deferred."
     },
@@ -11071,6 +11070,20 @@
       "updated": "2026-12-22"
     },
     {
+      "id": "pr-gear-grade-options",
+      "area": "progression",
+      "title": "How far gear carries the climb: measured options",
+      "status": "active",
+      "size": "M",
+      "summary": "The numbers it-progression-contracts needs before it can start, measured the way decision 40 asks: four grades of gear, everything counted in workouts logged, and several play styles instead of one schedule. Compares lower early XP and weaker automatic level bonuses with today's rules, then offers Ollie a short list to pick from. Offline only: no scoring, items or player data change.",
+      "session": "claude/keen-dirac-1qeos2 — measuring how far gear can carry the climb, in workouts, with options for Ollie to choose from",
+      "depends": [
+        "pr-xp-pacing-calibration"
+      ],
+      "evidence": [],
+      "updated": "2026-12-22"
+    },
+    {
       "id": "tf-energy-receipt-multiplier",
       "area": "energy",
       "title": "Workout Energy shows only its XP multiplier",
@@ -11291,19 +11304,18 @@
       "updated": "2026-10-15"
     },
     {
-      "id": "qa-native-suites-green-oct",
+      "id": "qa-testflight-reports-20261222",
       "area": "quality",
-      "title": "iPhone test suites green again after the October changes",
-      "status": "active",
+      "title": "TestFlight reports written up, 22 December",
+      "status": "branch",
       "size": "S",
-      "summary": "Eight iPhone tests fail on clean master since mid-October: two expect the old fight-rules number, three read banner and skill-history text that iOS 27 text recognition runs together, one diary celebration test asks isHittable of a working button, and two read the Total level line that now sits behind the floating bar. Root-cause each and repair it without weakening what it checks.",
-      "session": "claude/tf-october-reports — repairing the iPhone tests that fail on master since mid-October",
-      "depends": [
-        "qa-xcode27-ocr-tests",
-        "qa-ui-suite-green-sep28"
+      "summary": "The seven open TestFlight reports, all from builds 3604 and 3605, written up for sessions that cannot reach App Store Connect: the tester's words, the screen and source file, where each fix belongs and how to reproduce it. No fixes here.",
+      "depends": [],
+      "evidence": [
+        "docs/qa/2026-12-22-testflight-reports.md"
       ],
-      "evidence": [],
-      "updated": "2026-12-22"
+      "updated": "2026-12-22",
+      "branch": "claude/testflight-reports-2026-12-22"
     },
     {
       "id": "tf-coin-pouch-size",
@@ -11394,20 +11406,6 @@
       "updated": "2026-10-15"
     },
     {
-      "id": "in-activity-delete-xp",
-      "area": "ingest",
-      "title": "Deleting a recorded activity takes its XP back",
-      "status": "active",
-      "size": "S",
-      "summary": "Deleting a Health or Hevy cardio activity from the Adventure Log hides its row but leaves its XP and levels, because the replay reads every activity without checking for deletion. Ollie's rule of 15 Oct is that a real duplicate is deleted from the Log. Its XP goes with it, and a later copy of the session counts on its own.",
-      "session": "claude/tf-october-reports — Taking a deleted Health workout's XP back",
-      "depends": [
-        "in-activity-identity"
-      ],
-      "evidence": [],
-      "updated": "2026-12-22"
-    },
-    {
       "id": "sh-energy-deadline-copy",
       "area": "shell",
       "title": "Concise proven Energy-deadline receipt copy",
@@ -11477,7 +11475,7 @@
       "id": "ch-approved-lift-art-12",
       "area": "character",
       "title": "Adopt twelve approved exercise pictures",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Twelve explicit approvals; preserve unselected Calf Press and High Pull and all technical holds",
       "depends": [
@@ -11487,16 +11485,18 @@
         "ch-exercise-art-coverage-tooling"
       ],
       "evidence": [
+        "TestFlight build 3606, released with PR 423 (4c040638, 1 November 2026)",
         "docs/qa/2026-10-16-approved-held-lift-art.md",
-        "teardown 2026-10-18: kept resources — Root retirement audit holds only the source worktree because scripts/tests/__pycache__/test_regenerate_project.cpython-314.pyc (6175 bytes, SHA256 80619671b55a91d60aab6e20ca42cf001d58cde7074ce8538359edc8a638229d) lacks original writer identity; review 2026-10-19T12:00Z. Runtime bulk is removed; bounded accepted evidence remains in external Scratch for 90 days. Exact PR418 merged149c7caa."
+        "teardown 2026-10-18: kept resources — Root retirement audit holds only the source worktree because scripts/tests/__pycache__/test_regenerate_project.cpython-314.pyc (6175 bytes, SHA256 80619671b55a91d60aab6e20ca42cf001d58cde7074ce8538359edc8a638229d) lacks original writer identity; review 2026-10-19T12:00Z. Runtime bulk is removed; bounded accepted evidence remains in external Scratch for 90 days. Exact PR418 merged149c7caa.",
+        "teardown 2026-12-22: kept resources — status corrected from a cloud session; any build output is on the SSD Mac, which this session cannot see"
       ],
-      "updated": "2026-10-18"
+      "updated": "2026-12-22"
     },
     {
       "id": "ch-approved-lift-art-2",
       "area": "character",
       "title": "Adopt Calf Press and Deadlift High Pull pictures",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Two exact19October approvals; real Phone/Watch proof required, eight mechanical holds unchanged",
       "depends": [
@@ -11504,24 +11504,43 @@
       ],
       "evidence": [
         "QA-NOTES.md",
-        "https://github.com/OlliePage/ironroad/pull/422"
+        "TestFlight build 3606, released with PR 423 (4c040638, 1 November 2026)",
+        "https://github.com/OlliePage/ironroad/pull/422",
+        "teardown 2026-12-22: kept resources — status corrected from a cloud session; any build output is on the SSD Mac, which this session cannot see"
       ],
-      "updated": "2026-10-25"
+      "updated": "2026-12-22"
     },
     {
       "id": "ch-lift-mechanics-controlled",
       "area": "character",
       "title": "Correct held lift poses with final controlled geometry",
-      "status": "active",
+      "status": "paused",
       "size": "M",
-      "summary": "Final layered artwork with measurable pose/contact constraints; lever pilot first; all other work parked",
-      "session": "codex/lift-mechanics-controlled-20261025 — Owner reopened lift mechanics only; qualify final controlled geometry",
+      "summary": "Redraw eight lifts that are already in the app with small faults: Seated Wrist Curl, Seated Wrist Extension, Calf Extension, Clean Pull, Front Lever Hold, Front Lever Raise, Clean and Jerk, and Hang Snatch. The faults are listed in docs/art/2026-12-22-approved-eight-lift-art.json. Measured poses, front levers first.",
       "depends": [
         "ch-held-lift-technical-review",
         "ch-held-lift-source-preservation"
       ],
       "evidence": [],
-      "updated": "2026-10-25"
+      "updated": "2026-12-22",
+      "branch": "codex/lift-mechanics-controlled-20261025",
+      "pauseReason": "No progress since 25 October 2026 and its branch never reached GitHub. The eight pictures went into the app on 22 December (AD-047), so this is now an improvement, not a gap."
+    },
+    {
+      "id": "ch-approved-lift-art-8",
+      "area": "character",
+      "title": "Adopt the eight approved pictures that a drawing check held back",
+      "status": "branch",
+      "size": "S",
+      "summary": "Ollie approved eight more lift pictures on 19 October 2026. An agent's rule kept them out for small drawing faults, so those lifts still show a plain weight. They go in now and can be redrawn later, as Ollie allowed for the first 198 on 28 September.",
+      "depends": [
+        "ch-approved-lift-art-2"
+      ],
+      "evidence": [
+        "docs/art/2026-12-22-approved-eight-lift-art.json"
+      ],
+      "updated": "2026-12-22",
+      "branch": "claude/compassionate-meitner-1sjk5z"
     },
     {
       "id": "nt-workout-xp-toast",
@@ -11622,21 +11641,6 @@
       "updated": "2026-12-22"
     },
     {
-      "id": "nt-outcome-extra-fields",
-      "area": "outcomes",
-      "title": "A pet win or bonus weekend no longer blocks workout results",
-      "status": "active",
-      "size": "S",
-      "summary": "Since 15 October the server adds a pet win (and, when one runs, a bonus weekend) to a workout result. The iPhone and Watch accept only an exact list of fields, so one such result makes the whole unseen list unreadable. New builds accept both fields and say so in a request header; the server leaves them out for builds that do not.",
-      "session": "claude/tf-october-reports — reading pet wins and bonus weekends in workout results, and keeping them from installed apps that cannot",
-      "depends": [
-        "nt-celebration-foundations",
-        "nt-source-neutral-outcomes"
-      ],
-      "evidence": [],
-      "updated": "2026-12-22"
-    },
-    {
       "id": "pl-linux-server-build",
       "area": "platform",
       "title": "The server builds on Linux again",
@@ -11653,6 +11657,66 @@
       ],
       "updated": "2026-12-22",
       "branch": "claude/compassionate-meitner-1sjk5z"
+    },
+    {
+      "id": "nt-outcome-extra-fields",
+      "area": "outcomes",
+      "title": "A pet win or bonus weekend no longer blocks workout results",
+      "status": "active",
+      "size": "S",
+      "summary": "Since 15 October the server adds a pet win (and, when one runs, a bonus weekend) to a workout result. The iPhone and Watch accept only an exact list of fields, so one such result makes the whole unseen list unreadable. New builds accept both fields and say so in a request header; the server leaves them out for builds that do not.",
+      "session": "claude/tf-october-reports — reading pet wins and bonus weekends in workout results, and keeping them from installed apps that cannot",
+      "depends": [
+        "nt-celebration-foundations",
+        "nt-source-neutral-outcomes"
+      ],
+      "evidence": [],
+      "updated": "2026-12-22"
+    },
+    {
+      "id": "qa-native-suites-green-oct",
+      "area": "quality",
+      "title": "iPhone test suites green again after the October changes",
+      "status": "active",
+      "size": "S",
+      "summary": "Eight iPhone tests fail on clean master since mid-October: two expect the old fight-rules number, three read banner and skill-history text that iOS 27 text recognition runs together, one diary celebration test asks isHittable of a working button, and two read the Total level line that now sits behind the floating bar. Root-cause each and repair it without weakening what it checks.",
+      "session": "claude/tf-october-reports — repairing the iPhone tests that fail on master since mid-October",
+      "depends": [
+        "qa-xcode27-ocr-tests",
+        "qa-ui-suite-green-sep28"
+      ],
+      "evidence": [],
+      "updated": "2026-12-22"
+    },
+    {
+      "id": "qa-older-drafts-settled",
+      "area": "quality",
+      "title": "Older drafts settled: saved, closed or finished",
+      "status": "branch",
+      "size": "S",
+      "summary": "Nine draft pull requests from September and October stayed open after most of their work had landed or been overturned. The approved growth picture, Ollie's exact words, the celebration verdicts and one welcome page move to master; eight drafts close with a reason and keep their branches; PR 326 is finished under its own node.",
+      "depends": [
+        "qa-branch-merge"
+      ],
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/426"
+      ],
+      "updated": "2026-12-22",
+      "branch": "claude/compassionate-meitner-1sjk5z"
+    },
+    {
+      "id": "in-activity-delete-xp",
+      "area": "ingest",
+      "title": "Deleting a recorded activity takes its XP back",
+      "status": "active",
+      "size": "S",
+      "summary": "Deleting a Health or Hevy cardio activity from the Adventure Log hides its row but leaves its XP and levels, because the replay reads every activity without checking for deletion. Ollie's rule of 15 Oct is that a real duplicate is deleted from the Log. Its XP goes with it, and a later copy of the session counts on its own.",
+      "session": "claude/tf-october-reports — Taking a deleted Health workout's XP back",
+      "depends": [
+        "in-activity-identity"
+      ],
+      "evidence": [],
+      "updated": "2026-12-22"
     }
   ],
   "branches": [
