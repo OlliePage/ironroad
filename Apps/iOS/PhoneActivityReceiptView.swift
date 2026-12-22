@@ -158,8 +158,8 @@ struct PhoneActivityReceiptView: View {
                 .foregroundStyle(IronroadStyle.cream)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 6)
-            if let xp = line.xp {
-                IronroadStyle.numberText("\(XPFormat.whole(xp)) XP", size: 15)
+            if let amount = line.xp {
+                IronroadStyle.numberText("\(XPFormat.whole(amount)) XP", size: 15)
                     .foregroundStyle(IronroadStyle.figure)
             }
         }
