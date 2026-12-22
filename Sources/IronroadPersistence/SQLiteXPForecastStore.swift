@@ -44,6 +44,7 @@ public struct SQLiteXPForecastStore: XPForecastStore {
                                                remainderUnits: units % Kinetics.unitsPerCoin),
                 bodyMassKilograms: try resolver(db, date, user),
                 equippedItemIDs: Array(try readEquipmentState(from: db, includePending: true, for: user).equippedItemIDs),
+                wornItems: try bagReadWorn(db, for: user),
                 titlesByEntryID: titles,
                 kineticsForgedByEntryID: forged)
         }

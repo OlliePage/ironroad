@@ -618,6 +618,13 @@ func bagReadStacks(_ db: Database, for user: UserID) throws -> [BagStackRow] {
     }
 }
 
+/// What a user has on. The table allows one item a slot.
+func bagReadWorn(_ db: Database, for user: UserID) throws -> [WornSlot: ItemID] {
+    Dictionary(uniqueKeysWithValues: try bagReadStacks(db, for: user).compactMap { stack in
+        stack.wornSlot.map { ($0, stack.itemID) }
+    })
+}
+
 /// The `BagPayload` projection of `bagReadStacks`, shared the same way.
 func bagReadBag(_ db: Database, for user: UserID) throws -> BagPayload {
     let stacks = try bagReadStacks(db, for: user)

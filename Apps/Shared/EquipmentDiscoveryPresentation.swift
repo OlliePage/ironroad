@@ -15,7 +15,7 @@ enum EquipmentDiscoveryPresentation {
         if item.defence > 0 { facts.append("+\(item.defence) defence") }
         for move in item.moves { facts.append("\(move.name): \(move.power) power") }
         if let requirement = item.requirement {
-            facts.append("Requires \(requirement.skill.displayName) level \(requirement.level) to equip")
+            facts.append("Requires \(requirement.skill?.displayName ?? "any lifting skill at") level \(requirement.level) to equip")
         }
         if let slot = item.slot { facts.append("\(slot.rawValue.capitalized) slot") }
         return facts

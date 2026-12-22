@@ -1,5 +1,18 @@
 # Ironroad — handover
 
+**GEAR ENGINE BUILT, SWITCHED OFF, 2026-12-22 (`it-progression-contracts`).**
+Option B's rules (decision 40, EP15) are in the server: lifting sets pay a
+quarter of today's XP with a smaller level bonus, a full outfit multiplies
+lifting XP by 1.5 to 7, and each workout rolls once for an outfit piece.
+`IRONROAD_GEAR_ENGINE` turns it on. Unset means off, and off changes nothing.
+The server refuses to start with it on while `OutfitLadder.live` is nil, which
+it is until the four outfits exist (`it-equipment-ladder`). To switch on:
+settle the three open points in
+[the design](docs/superpowers/specs/2026-12-22-gear-engine-design.md) (what
+existing players start with comes first), deploy with it off, ship an app build
+that knows scoring version 9, then set the variable. It can be switched off
+again safely: workouts keep the version they were scored under.
+
 **NO SETTLEMENT WINDOW, 2026-10-15 (`in-activity-instant-settle`).** Ollie
 answered owner question 10: an activity settles the moment it is recorded,
 not six hours later. His first Watch ride under the old default logged its XP

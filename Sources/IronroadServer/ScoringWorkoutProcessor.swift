@@ -57,6 +57,10 @@ public protocol WorkoutScoreStore: Sendable {
     /// workout calculation, never a workout already in flight.
     func equipmentState() async throws -> EquipmentStatePayload
 
+    /// The worn pieces of `ladder` that count at the player's best-ever
+    /// levels. Read in the same gate, and only while the gear engine is on.
+    func wornOutfit(from ladder: OutfitLadder) async throws -> [WornOutfitPiece]
+
     /// Production persists every winning equipment roll beside the award,
     /// trace, Energy debit and rolling bests. A retry can therefore never
     /// mint any of them twice.
@@ -336,6 +340,8 @@ public extension WorkoutScoreStore {
         .empty
     }
 
+    func wornOutfit(from ladder: OutfitLadder) async throws -> [WornOutfitPiece] { [] }
+
     /// Source-compatible fallback for test and legacy split stores. Production
     /// SQLite provides its own witness and persists all rows atomically.
     func commit(
@@ -593,6 +599,9 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
     /// own chance and `SQLiteClueScrollStore`'s cap/generation can never
     /// diverge by reading two different `ClueScrollRules` values.
     private let clueScrollRules: ClueScrollRules
+    /// The gear engine (`it-progression-contracts`), or nil while it is off.
+    private let outfits: OutfitLadder?
+    private let drawOutfit: @Sendable (OutfitLadder) -> OutfitDraw
     private let logger: Logger
     private let serialization = ScoringSerializationGate()
     /// `nt-diary-notices`: re-runs diary materialisation for this workout's
@@ -618,6 +627,11 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         },
         gearRoll: @escaping @Sendable (ItemID) -> Double = { _ in Double.random(in: 0..<1) },
         clueScrollRules: ClueScrollRules = .default,
+        // With outfits, new workouts score under v9, whatever `scoringVersion` says.
+        outfits: OutfitLadder? = nil,
+        drawOutfit: @escaping @Sendable (OutfitLadder) -> OutfitDraw = {
+            $0.draw(findRoll: .random(in: 0..<1), gradeRoll: .random(in: 0..<1), pickRoll: .random(in: 0..<1))
+        },
         logger: Logger = Logger(label: "ironroad.scoring"),
         diaryMaterialise: (@Sendable (Date) async throws -> Void)? = nil
     ) {
@@ -625,11 +639,13 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         self.templates = templates
         self.scoreStore = scoreStore
         self.configuration = configuration
-        self.scoringVersion = scoringVersion
+        self.scoringVersion = outfits == nil ? scoringVersion : .v9
         self.bodyMassKilogramsAt = bodyMassKilogramsAt
         self.dropRoll = dropRoll
         self.gearRoll = gearRoll
         self.clueScrollRules = clueScrollRules
+        self.outfits = outfits
+        self.drawOutfit = drawOutfit
         self.logger = logger
         self.diaryMaterialise = diaryMaterialise
     }
@@ -847,9 +863,14 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         else { equipmentState = .empty }
         let historicalBoosts = revision?.context.originalInput.equipmentBoostsAtIngest
             ?? equipmentState.equippedItemIDs.sorted(by: { $0.rawValue < $1.rawValue }).flatMap { EquipmentCatalog.item($0).xpBoosts }
-        var modifiers = EquipmentXPModifier.modifiers(
-            boosts: historicalBoosts,
-            taggedExerciseIDs: taggedExerciseIDs(templatesByID: templatesByID)
+        // An edit keeps the outfit and the find the workout first arrived
+        // with, or the lack of them. Only a new workout reads and rolls.
+        var outfit = revision?.context.originalInput.outfit
+        if revision == nil, let outfits {
+            outfit = OutfitAtIngest(worn: try await scoreStore.wornOutfit(from: outfits), draw: drawOutfit(outfits))
+        }
+        var modifiers = EquipmentExerciseTags.modifiers(
+            boosts: historicalBoosts, outfit: outfit?.worn ?? [], templatesByID: templatesByID
         )
         if let revision { modifiers.merge(revision.context.modifiersByTemplateID) { _, recorded in recorded } }
         let scoring = try WorkoutScoring.calculate(
@@ -860,7 +881,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         let result = scoring.progressionBeforeEnergy
         let scoringInput = makeScoringInput(workout: workout, adapted: adapted, templates: templatesByID,
                                            modifiers: modifiers, bodyMassKilograms: mass, equipmentBoosts: historicalBoosts,
-                                           version: stampedScoringVersion)
+                                           outfit: outfit, version: stampedScoringVersion)
         // Preserve eligible template attribution even when today's mass made
         // every assisted set unscorable. A later dated reading can change it.
         for inputExercise in scoringInput.exercises {
@@ -1049,7 +1070,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
     private func makeScoringInput(
         workout: HevyWorkout, adapted: AdaptedWorkout, templates: [String: HevyExerciseTemplate],
         modifiers: [String: [Skill: Double]], bodyMassKilograms: Double, equipmentBoosts: [EquipmentXPBoost],
-        version: ScoringVersion
+        outfit: OutfitAtIngest?, version: ScoringVersion
     ) -> WorkoutScoringInput {
         var loadsBySource: [WorkoutSetCoordinate: Double] = [:]
         for exercise in adapted.exercises {
@@ -1074,16 +1095,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
                                     .init(exerciseIndex: index, setIndex: setIndex)
                                 ])
                              }, modifiersBySkill: modifiers[id] ?? [:])
-            }, equipmentBoostsAtIngest: equipmentBoosts)
-    }
-
-    /// Hevy exposes no equipment field. Its standard template title is the
-    /// narrowest honest signal for "barbell", so the item refuses to guess when
-    /// that word, a Chest primary group, or weighted-repetition type is absent.
-    private func taggedExerciseIDs(
-        templatesByID: [String: HevyExerciseTemplate]
-    ) -> [String: Set<String>] {
-        EquipmentExerciseTags.taggedExerciseIDs(templatesByID: templatesByID)
+            }, equipmentBoostsAtIngest: equipmentBoosts, outfit: outfit)
     }
 
     private func makeWorkoutHistory(

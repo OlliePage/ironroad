@@ -2364,7 +2364,7 @@ public enum WebhookRouter {
                     return apiError(.badRequest, code: "wrong_slot", message: "That item does not fit this slot.")
                 case .requirementNotMet(let requirement):
                     return apiError(.conflict, code: "requirement_not_met",
-                        message: "Needs \(requirement.skill.displayName) \(requirement.level).")
+                        message: requirement.refusal)
                 }
             } catch StrictJSONError.tooLarge {
                 return apiError(.contentTooLarge, code: "payload_too_large",
@@ -2445,7 +2445,7 @@ public enum WebhookRouter {
                 case .notFound: return apiError(.notFound, code: "find_not_found", message: "This find is unavailable.")
                 case .notOwned: return apiError(.conflict, code: "item_not_owned", message: "This item is no longer in your inventory.")
                 case .requirementNotMet(let requirement):
-                    return apiError(.conflict, code: "requirement_not_met", message: "Needs \(requirement.skill.displayName) \(requirement.level).")
+                    return apiError(.conflict, code: "requirement_not_met", message: requirement.refusal)
                 case .staleSlot:
                     return apiError(.conflict, code: "stale_slot", message: "Your equipment changed. Refresh before equipping this item.")
                 case .operationConflict:

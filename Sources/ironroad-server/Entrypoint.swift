@@ -468,9 +468,11 @@ struct Entrypoint {
                     templates: storeSet.stores.exerciseTemplates,
                     fetchLibrary: { try await hevy.routineLibrary(fetchedAt: $0) },
                     connection: XPForecastService.connectionTag(apiKey: configuration.hevyAPIKey),
-                    configuredBodyMassKilograms: configuration.bodyMassKilograms(for: user), bonusWeekends: storeSet.bonusWeekends),
+                    configuredBodyMassKilograms: configuration.bodyMassKilograms(for: user), outfits: configuration.outfits,
+                    bonusWeekends: storeSet.bonusWeekends),
                 xpForecastEnabled: configuration.xpForecastEnabled,
                 mixingEnabled: configuration.mixingEnabled,
+                outfits: configuration.outfits,
                 xpForecastNudges: configuration.xpForecastNudgesEnabled
                     ? SQLiteXPForecastNudgeStore(database: database, pushEnabled: configuration.pushEnabled) : nil,
                 logger: logger

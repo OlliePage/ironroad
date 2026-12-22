@@ -213,6 +213,9 @@ public struct ServerComposition {
         xpForecast: XPForecastService? = nil,
         xpForecastEnabled: Bool = false,
         mixingEnabled: Bool = false,
+        // `it-progression-contracts`: the gear engine's outfits; nil (the
+        // default) scores every workout as before.
+        outfits: OutfitLadder? = nil,
         // `pr-xp-forecast-nudges`: where planner nudges are recorded; nil
         // (the default, and the flag off) runs no nudge service.
         xpForecastNudges: (any XPForecastNudgeStore)? = nil,
@@ -290,6 +293,7 @@ public struct ServerComposition {
                 return reading.kilograms
             },
             clueScrollRules: settings.clueScrollRules,
+            outfits: outfits,
             logger: logger,
             diaryMaterialise: diaryMaterialise
         )

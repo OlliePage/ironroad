@@ -24,7 +24,7 @@ struct ItemCatalogTests {
             #expect(weapon.moves.count == 2, "\(weapon.id.rawValue)")
             #expect(Set(weapon.moves.map(\.type)).count == 1, "\(weapon.id.rawValue)")
             #expect(weapon.slot == .weapon)
-            #expect(weapon.requirement?.skill.isLifting == true, "\(weapon.id.rawValue)")
+            #expect(weapon.requirement?.skill?.isLifting == true, "\(weapon.id.rawValue)")
         }
     }
 
@@ -33,7 +33,7 @@ struct ItemCatalogTests {
         for piece in Self.armour {
             #expect(piece.defence > 0, "\(piece.id.rawValue)")
             if let requirement = piece.requirement {
-                #expect([Skill.endurance, .flexibility].contains(requirement.skill), "\(piece.id.rawValue)")
+                #expect([Skill.endurance, .flexibility].contains { $0 == requirement.skill }, "\(piece.id.rawValue)")
             }
             #expect(piece.slot != nil && piece.slot != .weapon)
         }
@@ -43,7 +43,7 @@ struct ItemCatalogTests {
     func weaponSpread() {
         var counts: [Skill: Int] = [:]
         for weapon in Self.weapons {
-            counts[weapon.requirement!.skill, default: 0] += 1
+            counts[weapon.requirement!.skill!, default: 0] += 1
         }
         let share = ItemCatalog.maximumWeaponRequirementSharePercent
         for (skill, count) in counts {

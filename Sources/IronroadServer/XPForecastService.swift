@@ -13,13 +13,15 @@ public struct XPForecastInputs: Sendable {
     /// The latest dated body mass, when one exists.
     public let bodyMassKilograms: Double?
     public let equippedItemIDs: [EquipmentItemID]
+    public let wornItems: [WornSlot: ItemID]
     /// Titles of real workouts and activities by id, for days already done.
     public let titlesByEntryID: [String: String]
     /// Kinetics each real award forged, by id, read from its receipt.
     public let kineticsForgedByEntryID: [String: Int64]
 
     public init(stream: [ProjectionEntry], rawDecayPauses: [SkillDecay.PauseInterval], kineticsWallet: KineticsWallet,
-                bodyMassKilograms: Double?, equippedItemIDs: [EquipmentItemID], titlesByEntryID: [String: String],
+                bodyMassKilograms: Double?, equippedItemIDs: [EquipmentItemID], wornItems: [WornSlot: ItemID] = [:],
+                titlesByEntryID: [String: String],
                 kineticsForgedByEntryID: [String: Int64] = [:]) {
         self.kineticsForgedByEntryID = kineticsForgedByEntryID
         self.stream = stream
@@ -27,6 +29,7 @@ public struct XPForecastInputs: Sendable {
         self.kineticsWallet = kineticsWallet
         self.bodyMassKilograms = bodyMassKilograms
         self.equippedItemIDs = equippedItemIDs
+        self.wornItems = wornItems
         self.titlesByEntryID = titlesByEntryID
     }
 }
@@ -169,14 +172,17 @@ public struct XPForecastService: Sendable {
     private let configuredBodyMassKilograms: Double
     private let versions: [Int: ScoringVersion]
     private let scoringVersion: ScoringVersion
+    private let outfits: OutfitLadder?
     private let now: @Sendable () -> Date
     private let makeID: @Sendable () -> String
 
     /// `connection` identifies the Hevy connection the library came from;
-    /// a cached library from another connection is never served.
+    /// a cached library from another connection is never served. `outfits` is
+    /// the gear engine, as `ScoringWorkoutProcessor` takes it.
     public init(store: any XPForecastStore, templates: any ExerciseTemplateProviding, fetchLibrary: @escaping FetchLibrary,
                 connection: String, configuredBodyMassKilograms: Double,
                 versions: [Int: ScoringVersion] = ScoringVersion.registry, scoringVersion: ScoringVersion = .current,
+                outfits: OutfitLadder? = nil,
                 now: @escaping @Sendable () -> Date = Date.init,
                 makeID: @escaping @Sendable () -> String = { UUID().uuidString.lowercased() },
                 bonusWeekends: (any BonusWeekendStore)? = nil) {
@@ -187,7 +193,8 @@ public struct XPForecastService: Sendable {
         self.connection = connection
         self.configuredBodyMassKilograms = configuredBodyMassKilograms
         self.versions = versions
-        self.scoringVersion = scoringVersion
+        self.scoringVersion = outfits == nil ? scoringVersion : .v9
+        self.outfits = outfits
         self.now = now
         self.makeID = makeID
     }
@@ -623,6 +630,7 @@ public struct XPForecastService: Sendable {
         let energyMultiplier: Double
         let energyAssumption: XPForecast.Assumption
         let boosts: [EquipmentXPBoost]
+        let outfit: [WornOutfitPiece]
         let version: ScoringVersion
         let assumptions: [String]
         /// The latest real sets per exercise id, for "previous".
@@ -630,7 +638,8 @@ public struct XPForecastService: Sendable {
 
         func adapterContext(sessionID: String, plannedAt: Date) -> RoutinePlanAdapter.Context {
             .init(sessionID: sessionID, plannedAt: plannedAt, version: version, bodyMassKilograms: bodyMass,
-                  energyMultiplier: energyMultiplier, energyAssumption: energyAssumption, equipmentBoosts: boosts, bonusWeekend: bonusWeekend)
+                  energyMultiplier: energyMultiplier, energyAssumption: energyAssumption, equipmentBoosts: boosts, outfit: outfit,
+                  bonusWeekend: bonusWeekend)
         }
     }
 
@@ -669,6 +678,8 @@ public struct XPForecastService: Sendable {
             bonusWeekend: try await bonusWeekends?.live(at: asOf),
             energyMultiplier: multiplier, energyAssumption: energy == nil ? .energyUnknown : .energyAtTodaysTier,
             boosts: inputs.equippedItemIDs.sorted { $0.rawValue < $1.rawValue }.flatMap { EquipmentCatalog.item($0).xpBoosts },
+            outfit: outfits?.wornPieces(
+                inputs.wornItems, levelsBySkill: folded.state.accumulator.currentTotals.mapValues(\.peakLevel)) ?? [],
             version: scoringVersion, assumptions: assumptions, previous: previous)
     }
 

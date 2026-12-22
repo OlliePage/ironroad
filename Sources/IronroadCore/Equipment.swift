@@ -279,10 +279,14 @@ public struct EquipmentDropTable: Sendable, Equatable {
     /// Linear interpolation from `(0, 0)` through each curve point in
     /// order, flat at the last point's chance beyond it.
     static func chance(entry: EquipmentDropEntry, baseWorkoutXP: Double) -> Double {
+        chance(curve: entry.curve, baseWorkoutXP: baseWorkoutXP)
+    }
+
+    static func chance(curve: [EquipmentDropPoint], baseWorkoutXP: Double) -> Double {
         guard baseWorkoutXP.isFinite, baseWorkoutXP > 0 else { return 0 }
         var lowerXP = 0.0
         var lowerChance = 0.0
-        for point in entry.curve {
+        for point in curve {
             if baseWorkoutXP <= point.baseWorkoutXP {
                 guard point.baseWorkoutXP > lowerXP else { return point.chance }
                 let fraction = (baseWorkoutXP - lowerXP) / (point.baseWorkoutXP - lowerXP)

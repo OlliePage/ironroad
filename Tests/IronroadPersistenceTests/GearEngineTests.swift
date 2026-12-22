@@ -1,0 +1,450 @@
+import Foundation
+import GRDB
+import HevyKit
+import IronroadCore
+@testable import IronroadServer
+import Testing
+
+@testable import IronroadPersistence
+
+/// The four real outfits are a later job (`it-equipment-ladder`), so these are
+/// made up. Levels by slot (head, body, legs, hands, feet) are the ones option
+/// B was measured with; ids read `mid_head`.
+private let outfits = try! OutfitLadder(itemsByGrade: [
+    OutfitGrade.early: [5, 10, 10, 5, 1], .mid: [20, 35, 25, 30, 40], .late: [50, 60, 55, 50, 55], .end: [75, 80, 85, 75, 80]
+].reduce(into: [:]) { items, entry in
+    items[entry.key] = zip(OutfitLadder.slots, entry.value).map { slot, level in
+        ItemDefinition(id: ItemID(rawValue: "\(entry.key)_\(slot.rawValue)"), name: "\(entry.key) \(slot.rawValue)", kind: .armour,
+                       slot: slot, requirement: .anyLifting(level: level), defence: 1, sellPrice: 1, assetName: "")
+    }
+})
+
+private struct EngineTemplates: ExerciseTemplateProviding {
+    static let all = [
+        HevyExerciseTemplate(id: "bench", title: "Barbell Bench Press", type: "weight_reps", primaryMuscleGroup: .chest,
+                             secondaryMuscleGroups: [.triceps, .shoulders], isCustom: false),
+        HevyExerciseTemplate(id: "squat", title: "Squat", type: "weight_reps", primaryMuscleGroup: .quadriceps,
+                             secondaryMuscleGroups: [.glutes], isCustom: false),
+        HevyExerciseTemplate(id: "assisted", title: "Assisted Pull Up", type: "bodyweight_assisted", primaryMuscleGroup: .lats,
+                             secondaryMuscleGroups: [.biceps], isCustom: false)
+    ]
+    func templates(forIDs ids: [String]) async throws -> [String: HevyExerciseTemplate] {
+        Dictionary(uniqueKeysWithValues: Self.all.filter { ids.contains($0.id ?? "") }.map { ($0.id!, $0) })
+    }
+}
+
+private let today = Date(timeIntervalSince1970: 1_790_000_000)
+
+private struct Lift {
+    var template = "bench"
+    var sets = 8
+    var weight = 80.0
+}
+
+private func workout(_ id: String, _ lifts: [Lift] = [Lift()], at date: Date = today) -> HevyWorkout {
+    let formatter = ISO8601DateFormatter()
+    return HevyWorkout(id: id, title: id, startTime: formatter.string(from: date.addingTimeInterval(-3600)),
+                       endTime: formatter.string(from: date), exercises: lifts.map { lift in
+        HevyExercise(title: lift.template, exerciseTemplateID: lift.template,
+                     sets: (0..<lift.sets).map { _ in HevySet(type: .normal, weightKg: lift.weight, reps: 8) })
+    })
+}
+
+/// One player on a fresh server.
+private struct Player {
+    let database: IronroadDatabase
+
+    /// The level is granted in Back, which none of these workouts train.
+    init(backLevel: Int = 1) async throws {
+        database = try IronroadDatabase.inMemory()
+        // Live prices a workout's Energy by its XP; a bare database still uses the older rules, which ignore it.
+        try await SQLiteRecoveryEnergyRules.record(
+            version: ServerConfiguration.defaultEnergyRulesVersion, at: Date(timeIntervalSince1970: 1), in: database)
+        guard backLevel > 1 else { return }
+        try await SQLiteSkillXPStore(database: database).append(
+            workoutID: "grant", xpBySkill: [.back: Double(LevelCurve.xp(forLevel: backLevel))], kind: .granted,
+            occurredAt: today.addingTimeInterval(-3600), for: .owner)
+    }
+
+    func wear(_ grade: OutfitGrade, as user: UserID = .owner) async throws {
+        try await database.writer.write { db in
+            for slot in OutfitLadder.slots {
+                try db.execute(sql: "INSERT INTO bag_item (user_id, item_id, quantity, worn_slot, updated_at) VALUES (?, ?, 1, ?, 0)",
+                               arguments: [user.rawValue, "\(grade)_\(slot.rawValue)", slot.rawValue])
+            }
+        }
+    }
+
+    func undress() async throws {
+        try await database.writer.write { try $0.execute(sql: "UPDATE bag_item SET worn_slot = NULL") }
+    }
+
+    /// Nil `ladder` is the engine switched off. A find roll of 0 always wins.
+    private func processor(_ workout: HevyWorkout, ladder: OutfitLadder?, find: Double, pick: Double, dropRoll: Double) -> ScoringWorkoutProcessor {
+        ScoringWorkoutProcessor(
+            fetchWorkout: { _ in workout }, templates: EngineTemplates(),
+            scoreStore: SQLiteWorkoutScoreStore(database: database, bodyMassResolver: { _, _, _ in 80 },
+                                                workoutXPFinalizationPolicy: .immediateNeutral, now: { workout.endDate! },
+                                                user: .owner, pilotDropRoll: { 0.999 }),
+            configuration: BodyweightConfiguration(bodyMassKilograms: 80), dropRoll: { dropRoll }, gearRoll: { _ in 0.999 },
+            outfits: ladder, drawOutfit: { $0.draw(findRoll: find, gradeRoll: 0, pickRoll: pick) })
+    }
+
+    func finish(_ workout: HevyWorkout, ladder: OutfitLadder? = outfits, find: Double = 0.999, dropRoll: Double = 0.999) async throws {
+        try await processor(workout, ladder: ladder, find: find, pick: 0, dropRoll: dropRoll).process(workoutID: workout.id!)
+    }
+
+    func edit(_ workout: HevyWorkout, find: Double = 0.999) async throws {
+        _ = try #require(try await processor(workout, ladder: outfits, find: find, pick: 0.99, dropRoll: 0.999)
+            .reingest(workoutID: workout.id!, causeKey: UUID().uuidString, at: today))
+    }
+
+    func delete(_ workout: HevyWorkout) async throws {
+        _ = try #require(try await processor(workout, ladder: outfits, find: 0.999, pick: 0, dropRoll: 0.999)
+            .markDeleted(workoutID: workout.id!, causeKey: "delete-\(workout.id!)", at: today))
+    }
+
+    func open(_ id: String) async throws {
+        _ = try await SQLiteSessionDropStore(database: database).open(workoutID: id, at: today, for: .owner)
+    }
+
+    func replay() async throws {
+        _ = try await SQLiteProjectionStore(database: database, bodyMassResolver: { _, _, _ in 80 })
+            .replay(fromDate: nil, reason: .devReplay, now: today, for: .owner)
+    }
+
+    func xp(_ id: String) async throws -> [String: Double] {
+        try await database.writer.read { db in
+            try Dictionary(uniqueKeysWithValues: Row.fetchAll(
+                db, sql: "SELECT skill, xp FROM xp_event WHERE workout_id = ? AND kind = 'earned'", arguments: [id]
+            ).map { ($0["skill"] as String, $0["xp"] as Double) })
+        }
+    }
+
+    /// The XP a workout is worth at today's rate before gear.
+    func effort(_ id: String) async throws -> Double {
+        try await database.writer.read { db in
+            try #require(try Double.fetchOne(db, sql: "SELECT unmodified_base_xp FROM workout_base_award WHERE workout_id = ?", arguments: [id]))
+        }
+    }
+
+    func saved(_ id: String) async throws -> (version: Int, json: String, input: WorkoutScoringInput) {
+        try await database.writer.read { db in
+            let row = try #require(try Row.fetchOne(db, sql: """
+                SELECT scoring_version, input_json FROM workout_log JOIN workout_scoring_input USING (user_id, workout_id) WHERE workout_id = ?
+                """, arguments: [id]))
+            let json: String = row["input_json"]
+            return (row["scoring_version"], json, try JSONDecoder().decode(WorkoutScoringInput.self, from: Data(json.utf8)))
+        }
+    }
+
+    func chest(_ id: String) async throws -> [String] {
+        try await rows("SELECT item_id FROM session_drop WHERE workout_id = '\(id)' ORDER BY item_id").map { $0["item_id"] }
+    }
+
+    func rows(_ sql: String) async throws -> [SQLiteTestRowSnapshot] {
+        try await database.writer.read { try SQLiteTestRowSnapshot.fetchAll($0, sql: sql, arguments: []) }
+    }
+}
+
+private func expectRatio(_ ratio: Double, _ amounts: [String: Double], over base: [String: Double],
+                         sourceLocation: SourceLocation = #_sourceLocation) {
+    #expect(!base.isEmpty && amounts.keys.sorted() == base.keys.sorted(), sourceLocation: sourceLocation)
+    for (skill, amount) in base {
+        #expect(abs((amounts[skill] ?? 0) / amount - ratio) < 1e-9, "\(skill)", sourceLocation: sourceLocation)
+    }
+}
+
+/// Option B's gear engine on real workouts (`it-progression-contracts`,
+/// `docs/superpowers/specs/2026-12-22-gear-engine-design.md`).
+@Suite("Gear engine: real workouts")
+struct GearEngineTests {
+
+    // MARK: The switch
+
+    @Test("The switch is off unless asked for, and the server refuses to start with it on and no outfits in the game")
+    func configuration() throws {
+        func read(_ value: String?, live: OutfitLadder?) throws -> OutfitLadder? {
+            let long = "0123456789abcdef0123456789abcdef"
+            var environment = ["HEVY_API_KEY": "hevy", "BODY_MASS_KG": "80", "HEVY_WEBHOOK_SECRET": "hook-\(long)",
+                               "READ_API_KEY": "read-\(long)", "APP_WRITE_API_KEY": "write-\(long)",
+                               "NOTIFICATION_WRITE_API_KEY": "notify-\(long)"]
+            environment["IRONROAD_GEAR_ENGINE"] = value
+            return try ServerConfiguration.fromEnvironment(environment, liveOutfits: live).outfits
+        }
+        for value in [nil, "false", "0"] { #expect(try read(value, live: outfits) == nil) }
+        for value in ["true", "1"] { #expect(try read(value, live: outfits) == outfits) }
+        #expect(throws: ServerConfiguration.ConfigurationError.invalid(
+            variable: "IRONROAD_GEAR_ENGINE", reason: "Use true, false, 1 or 0.")) { try read("yes", live: outfits) }
+        #expect(OutfitLadder.live == nil, "The outfits exist now: check the engine is ready to switch on, then update this test.")
+        #expect(throws: ServerConfiguration.ConfigurationError.invalid(
+            variable: "IRONROAD_GEAR_ENGINE", reason: "It needs the four lifting outfits, and they are not in the game yet.")) {
+            try read("true", live: nil)
+        }
+    }
+
+    @Test("Switched off, a workout keeps today's scoring version and saves no outfit")
+    func switchedOff() async throws {
+        let player = try await Player(backLevel: 50)
+        try await player.wear(.mid)
+        try await player.finish(workout("w"), ladder: nil, find: 0)
+        let saved = try await player.saved("w")
+        #expect(saved.version == ScoringVersion.current.id)
+        #expect(!saved.json.contains("outfit"))
+        #expect(try await player.chest("w").isEmpty)
+    }
+
+    @Test("Switched on, a set pays a quarter of today's XP with the smaller bonus")
+    func quarterRate() async throws {
+        let off = try await Player(), on = try await Player()
+        try await off.finish(workout("w"), ladder: nil)
+        try await on.finish(workout("w"))
+        #expect(try await on.saved("w").version == 9)
+        let bonus = ScoringVersion.v9.setLevelMultiplier(forLevel: 1) / ScoringVersion.v7.levelMultiplier(forLevel: 1)
+        expectRatio(0.25 * bonus, try await on.xp("w"), over: try await off.xp("w"))
+    }
+
+    @Test("Switched on, a workout still costs the same Energy, walks as far and rolls the same ordinary loot", arguments: [
+        "SELECT * FROM recovery_energy_workout_debit", "SELECT * FROM workout_base_award", "SELECT * FROM session_drop_roll",
+        "SELECT * FROM session_drop", "SELECT * FROM gear_drop_roll"
+    ])
+    func restOfTheWorkoutIsTheSame(sql: String) async throws {
+        let off = try await Player(backLevel: 50), on = try await Player(backLevel: 50)
+        try await on.wear(.mid)
+        // Energy is priced against at least three earlier workouts.
+        for day in 1...3 {
+            let earlier = workout("day-\(day)", at: today.addingTimeInterval(Double(day - 4) * 86_400))
+            try await off.finish(earlier, ladder: nil)
+            try await on.finish(earlier, ladder: nil)
+        }
+        // One light set: chest odds stop rising at 1,250 XP, which would hide a difference.
+        let small = workout("w", [Lift(sets: 1, weight: 50)])
+        try await off.finish(small, ladder: nil, dropRoll: 0.04)
+        try await on.finish(small, dropRoll: 0.04)
+        #expect(try await (200...1_000).contains(off.effort("w")))
+        let rows = try await off.rows(sql)
+        #expect(!rows.isEmpty)
+        #expect(try await on.rows(sql) == rows)
+    }
+
+    @Test("Workouts from before the switch keep their XP and never gain a find, edited or replayed")
+    func beforeTheSwitch() async throws {
+        let player = try await Player(backLevel: 50), untouched = try await Player(backLevel: 50)
+        try await player.wear(.mid)
+        try await player.finish(workout("w"), ladder: nil)
+        try await untouched.finish(workout("w"), ladder: nil)
+        try await player.edit(workout("w"), find: 0)
+        try await player.replay()
+        #expect(try await player.saved("w").version == ScoringVersion.current.id)
+        #expect(try await !player.saved("w").json.contains("outfit"))
+        #expect(try await player.chest("w").isEmpty)
+        expectRatio(1, try await player.xp("w"), over: try await untouched.xp("w"))
+    }
+
+    // MARK: Worn outfits
+
+    @Test("A worn outfit multiplies every lifting skill the workout trains")
+    func wornOutfit() async throws {
+        let bare = try await Player(backLevel: 50), dressed = try await Player(backLevel: 50)
+        try await dressed.wear(.mid)
+        try await bare.finish(workout("w"))
+        try await dressed.finish(workout("w"))
+        expectRatio(2.5, try await dressed.xp("w"), over: try await bare.xp("w"))
+    }
+
+    @Test("Pieces above the player's best level stay on but add nothing")
+    func piecesOutOfReach() async throws {
+        let player = try await Player(backLevel: 25)
+        try await player.wear(.mid)
+        try await player.finish(workout("w"))
+        #expect(try await player.saved("w").input.outfit?.worn.map(\.itemID) == ["mid_head", "mid_legs"])
+    }
+
+    @Test("A level faded by a long rest still counts at its best")
+    func restedPlayer() async throws {
+        let player = try await Player()
+        try await player.wear(.mid)
+        try await player.finish(workout("last-spring", [Lift(sets: 60)], at: today.addingTimeInterval(-180 * 86_400)), ladder: nil)
+        _ = try await SQLiteSkillDecayStore(database: player.database, bodyMassResolver: { _, _, _ in 80 }).evaluate(at: today, for: .owner)
+        let chest = try #require(try await SQLiteSkillXPStore(database: player.database).totals(for: .owner).first { $0.skill == .chest })
+        #expect(chest.level < 40 && chest.peakLevel >= 40, "level \(chest.level), best \(chest.peakLevel)")
+        try await player.finish(workout("w"))
+        #expect(try await player.saved("w").input.outfit?.worn.count == 5)
+    }
+
+    @Test("Another player's outfit does not count")
+    func anotherPlayersOutfit() async throws {
+        let player = try await Player(backLevel: 50)
+        try await player.wear(.mid, as: UserID("someone-else"))
+        try await player.finish(workout("w"))
+        #expect(try await player.saved("w").input.outfit?.worn == [])
+    }
+
+    @Test("An exercise too light to score today keeps the outfit, in case a later weigh-in makes it count")
+    func unscoredExerciseKeepsTheOutfit() async throws {
+        let player = try await Player(backLevel: 50)
+        try await player.wear(.mid)
+        try await player.finish(workout("w", [Lift(template: "assisted", weight: 200)]))
+        let exercise = try #require(try await player.saved("w").input.exercises.first)
+        #expect(exercise.sets.allSatisfy { $0.effectiveLoadAtIngest == nil })
+        #expect(exercise.modifiersBySkill.keys.map(\.rawValue).sorted() == ["back", "biceps"])
+        #expect(exercise.modifiersBySkill.values.allSatisfy { abs($0 - 2.5) < 1e-9 })
+    }
+
+    // MARK: Finds
+
+    @Test("A winning roll puts a piece in the workout's own chest, and opening it puts the piece in the bag")
+    func find() async throws {
+        let player = try await Player(backLevel: 50)
+        try await player.finish(workout("w"), find: 0)
+        #expect(try await player.chest("w") == ["late_head"])
+        let chance: Double = try #require(try await player.rows("SELECT chance FROM session_drop").first)["chance"]
+        #expect(abs(chance - OutfitRules.v1.chance(gearedXP: try await player.effort("w"))) < 1e-9)
+        try await player.open("w")
+        let bag = try await player.rows("SELECT quantity FROM bag_item WHERE item_id = 'late_head'")
+        #expect(bag.map { $0["quantity"] as Int } == [1])
+    }
+
+    @Test("Worn gear raises the odds, because it raises the XP they are read from")
+    func wornGearRaisesTheOdds() async throws {
+        let player = try await Player(backLevel: 50)
+        try await player.wear(.mid)
+        try await player.finish(workout("w"), find: 0)
+        let chance: Double = try #require(try await player.rows("SELECT chance FROM session_drop").first)["chance"]
+        #expect(abs(chance - OutfitRules.v1.chance(gearedXP: 2.5 * (try await player.effort("w")))) < 1e-9)
+    }
+
+    @Test("A losing roll finds nothing")
+    func noFind() async throws {
+        let player = try await Player(backLevel: 50)
+        try await player.finish(workout("w"), find: 0.999)
+        #expect(try await player.chest("w").isEmpty)
+    }
+
+    // MARK: Edits, deletions and replays
+
+    @Test("An edit keeps the outfit and the roll the workout arrived with, and dresses an added exercise the same")
+    func editKeepsOutfitAndRoll() async throws {
+        let player = try await Player(backLevel: 50)
+        try await player.wear(.mid)
+        try await player.finish(workout("w"), find: 0)
+        let arrived = try #require(try await player.saved("w").input.outfit)
+        #expect(arrived.worn.count == 5)
+
+        try await player.undress()
+        try await player.edit(workout("w", [Lift(), Lift(template: "squat", weight: 100)]), find: 0.999)
+
+        let edited = try await player.saved("w")
+        #expect(edited.version == 9 && edited.input.outfit == arrived)
+        #expect(try await player.chest("w") == ["late_head"])
+        #expect(edited.input.exercises.map { $0.modifiersBySkill.keys.map(\.rawValue).sorted() }
+            == [["chest", "shoulders", "triceps"], ["glutes", "quads"]])
+        #expect(edited.input.exercises.allSatisfy { $0.modifiersBySkill.values.allSatisfy { abs($0 - 2.5) < 1e-9 } })
+    }
+
+    @Test("Shrinking a workout loses an unopened find, and undoing the edit brings the same one back")
+    func editsRejudgeTheFind() async throws {
+        let full = workout("w", [Lift(sets: 12)]), half = workout("w", [Lift(sets: 6)])
+        let measured = try await Player(backLevel: 25)
+        try await measured.finish(full)
+        let odds = OutfitRules.v1.chance(gearedXP: try await measured.effort("w"))
+
+        let player = try await Player(backLevel: 25)
+        try await player.finish(full, find: odds * 0.75)
+        #expect(try await player.chest("w") == ["mid_head"])
+        try await player.edit(half)
+        #expect(try await player.chest("w").isEmpty)
+        try await player.edit(full)
+        #expect(try await player.chest("w") == ["mid_head"])
+    }
+
+    @Test("Deleting a workout takes back an unopened find and leaves an opened one")
+    func deletion() async throws {
+        let player = try await Player(backLevel: 25)
+        let unopened = workout("unopened"), opened = workout("opened", at: today.addingTimeInterval(-1800))
+        try await player.finish(opened, find: 0)
+        try await player.finish(unopened, find: 0)
+        try await player.open("opened")
+        try await player.delete(unopened)
+        try await player.delete(opened)
+        #expect(try await player.chest("unopened").isEmpty)
+        #expect(try await player.chest("opened") == ["mid_head"])
+        #expect(try await player.rows("SELECT quantity FROM bag_item WHERE item_id = 'mid_head'").map { $0["quantity"] as Int } == [1])
+    }
+
+    @Test("Replaying history changes nothing, whatever is worn by then", arguments: [
+        "SELECT workout_id, skill, xp FROM xp_event ORDER BY workout_id, skill",
+        "SELECT workout_id, exercise_index, set_index, skill, xp FROM workout_set_xp ORDER BY 1, 2, 3, 4",
+        "SELECT * FROM workout_base_award ORDER BY workout_id", "SELECT * FROM session_drop ORDER BY workout_id, item_id",
+        "SELECT * FROM workout_scoring_input ORDER BY workout_id", "SELECT * FROM rolling_best ORDER BY exercise_id"
+    ])
+    func replayIsStable(sql: String) async throws {
+        let player = try await Player(backLevel: 50)
+        try await player.finish(workout("before", at: today.addingTimeInterval(-7200)), ladder: nil)
+        try await player.wear(.mid)
+        try await player.finish(workout("after"), find: 0)
+        try await player.undress()
+        let rows = try await player.rows(sql)
+        #expect(!rows.isEmpty)
+        try await player.replay()
+        #expect(try await player.rows(sql) == rows)
+    }
+
+    @Test("A damaged saved outfit stops the replay instead of being guessed at")
+    func damagedOutfit() async throws {
+        let player = try await Player(backLevel: 50)
+        try await player.finish(workout("w"), find: 0)
+        try await player.database.writer.write { db in
+            try db.execute(sql: "UPDATE workout_scoring_input SET input_json = json_set(input_json, '$.outfit.draw.findRoll', 2.0)")
+        }
+        await #expect(throws: SQLiteProjectionStoreError.invalidScoringInput(workoutID: "w")) { try await player.replay() }
+        #expect(try await player.chest("w") == ["late_head"])
+    }
+
+    // MARK: The forecast and the composed server
+
+    @Test("A planned workout forecasts what the worn outfit then really pays")
+    func forecast() async throws {
+        let player = try await Player(backLevel: 50)
+        try await player.wear(.mid)
+        let later = today.addingTimeInterval(86_400)
+        let routine = HevyRoutine(id: "push", title: "Push", folderID: nil, updatedAt: "2026-09-01T18:00:00Z", exercises: [
+            .init(index: 0, title: "Bench", exerciseTemplateID: "bench", restSeconds: 120, sets: (0..<8).map {
+                .init(index: Double($0), type: .normal, weightKg: 80, reps: 8, repRange: nil)
+            })
+        ])
+        let service = XPForecastService(
+            store: SQLiteXPForecastStore(database: player.database, bodyMassResolver: { _, _, _ in 80 }), templates: EngineTemplates(),
+            fetchLibrary: { HevyRoutineLibrary(routines: [routine], folders: [], fetchedAt: $0) }, connection: "test",
+            configuredBodyMassKilograms: 80, outfits: outfits, now: { today })
+        _ = try await service.refreshLibrary(plannedAt: nil, weekStart: nil, weekEnd: nil, timeZone: "Europe/London",
+                                             energy: .normal, for: .owner)
+        let session = try #require(try await service.routineDetail(
+            routineID: "push", planID: nil, plannedAt: later, timeZone: "Europe/London", energy: .normal, for: .owner).session)
+
+        try await player.finish(workout("w", at: later))
+        #expect(session.scoringContext?.scoringVersion == 9)
+        expectRatio(1, Dictionary(uniqueKeysWithValues: session.skills.map { ($0.skill, $0.xp) }), over: try await player.xp("w"))
+    }
+
+    @Test("The composed server scores with the outfits it is given, and as today without them", arguments: [true, false])
+    func composedServer(engine: Bool) async throws {
+        let player = try await Player()
+        let archive = FileManager.default.temporaryDirectory.appendingPathComponent("gear-engine-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: archive) }
+        let stores = SQLiteStoreSet(
+            database: player.database, user: .owner, energyXPDeadlinePolicy: .default, now: { today },
+            projectionBodyMassResolver: { _, _, _ in 80 }, refreshExerciseTemplates: { EngineTemplates.all })
+        let composition = try await ServerComposition.build(
+            stores: stores.stores,
+            settings: ServerSettings(webhookSecret: "secret", webhookPath: "/hook", readAPIKey: "read", appWriteAPIKey: "write",
+                                     notificationWriteAPIKey: "notify", bodyMassKilograms: 80, failedIngestRetryInterval: .seconds(60),
+                                     energyXPDeadlinePolicy: .default, archiveDirectory: archive, activityScoringEnabled: true),
+            fetchWorkout: { workout($0) }, currentUser: SingleOwnerUserResolver(), now: { today },
+            outfits: engine ? outfits : nil, logger: .init(label: "test.gear-engine"))
+        try await composition.scoringProcessor.process(workoutID: "w")
+        let saved = try await player.saved("w")
+        #expect(saved.version == (engine ? 9 : ScoringVersion.current.id))
+        #expect((saved.input.outfit != nil) == engine)
+    }
+}

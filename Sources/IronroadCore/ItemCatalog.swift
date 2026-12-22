@@ -129,10 +129,10 @@ public enum ItemCatalog {
         ]
     }
 
-    /// True when the item has no requirement or the named skill is at least
-    /// the named level. A missing skill counts as level one.
+    /// True when the item has no requirement or the named skill (any lifting
+    /// skill, for an outfit piece) is at least the named level. A missing
+    /// skill counts as level one.
     public static func canEquip(_ item: ItemDefinition, levelsBySkill: [Skill: Int]) -> Bool {
-        guard let requirement = item.requirement else { return true }
-        return (levelsBySkill[requirement.skill] ?? LevelCurve.minimumLevel) >= requirement.level
+        item.requirement?.isMet(by: levelsBySkill) ?? true
     }
 }

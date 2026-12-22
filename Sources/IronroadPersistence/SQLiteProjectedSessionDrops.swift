@@ -16,7 +16,9 @@ enum SQLiteProjectedSessionDropError: Error, Equatable {
 /// transaction and unmodified pre-P/pre-Energy base. Missing base is unknown
 /// legacy input, not zero. Opened bundles and completed clue rewards are world
 /// state; a clue contribution can share a physical row with an ordinary win.
-func reconcileUnopenedSessionDrops(workoutID: String, baseWorkoutXP: Double?,
+/// `outfitFind` is the piece this replay says the workout found, if any: its
+/// roll is saved with the scoring input and already judged.
+func reconcileUnopenedSessionDrops(workoutID: String, baseWorkoutXP: Double?, outfitFind: SessionDropRoll? = nil,
                                    occurredAt: Date, in db: Database, for user: UserID) throws {
     guard try Bool.fetchOne(db, sql: "SELECT EXISTS(SELECT 1 FROM workout_log WHERE user_id = ? AND workout_id = ?)",
                             arguments: [user.rawValue, workoutID]) == true else {
@@ -105,7 +107,7 @@ func reconcileUnopenedSessionDrops(workoutID: String, baseWorkoutXP: Double?,
     // Gear wins belong in `desired`, or the removal pass below would delete an
     // unopened weapon. Content keeps gear to weapons and armour, which the
     // session table never drops; a shared item would still keep both wins.
-    for gear in gearWins {
+    for gear in gearWins + [outfitFind].compactMap({ $0 }) {
         let ordinary = desired[gear.itemID.rawValue]
         desired[gear.itemID.rawValue] = ordinary.map {
             .init(itemID: $0.itemID, quantity: $0.quantity + 1, roll: $0.roll, chance: $0.chance)

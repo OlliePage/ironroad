@@ -416,7 +416,7 @@ struct ContentCheckerTests {
         let items = ItemCatalog.all.enumerated().map { index, item in
             ItemRow(
                 id: item.id.rawValue, position: (index + 1) * 10, name: item.name, kind: item.kind.rawValue,
-                slot: item.slot?.rawValue, requirementSkill: item.requirement?.skill.rawValue,
+                slot: item.slot?.rawValue, requirementSkill: item.requirement?.skill?.rawValue,
                 requirementLevel: item.requirement?.level, setID: item.setID, defence: item.defence,
                 heals: item.heals, potion: item.potion?.rawValue, potionPercent: item.potionPercent,
                 sellPrice: item.sellPrice, ledgerSide: item.ledgerSide, twoHanded: item.twoHanded,

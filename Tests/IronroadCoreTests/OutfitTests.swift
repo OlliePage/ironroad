@@ -1,0 +1,255 @@
+import Foundation
+import Testing
+
+@testable import IronroadCore
+
+/// A made-up ladder: the four real outfits are a later job. Levels by slot
+/// (head, body, legs, hands, feet) are the ones option B was measured with.
+private let ladderLevels: [OutfitGrade: [Int]] = [
+    .early: [5, 10, 10, 5, 1], .mid: [20, 35, 25, 30, 40], .late: [50, 60, 55, 50, 55], .end: [75, 80, 85, 75, 80]
+]
+
+private func piece(_ grade: OutfitGrade, _ slot: WornSlot, requirement: EquipRequirement?) -> ItemDefinition {
+    ItemDefinition(id: ItemID(rawValue: "\(grade)_\(slot.rawValue)"), name: "\(grade) \(slot.rawValue)", kind: .armour,
+                   slot: slot, requirement: requirement, defence: 1, sellPrice: 1, assetName: "")
+}
+
+private func sampleItems() -> [OutfitGrade: [ItemDefinition]] {
+    ladderLevels.reduce(into: [:]) { items, entry in
+        items[entry.key] = zip(OutfitLadder.slots, entry.value).map { piece(entry.key, $0, requirement: .anyLifting(level: $1)) }
+    }
+}
+
+private func outfit(_ grade: OutfitGrade) -> [WornSlot: ItemID] {
+    Dictionary(uniqueKeysWithValues: OutfitLadder.slots.map { ($0, ItemID(rawValue: "\(grade)_\($0.rawValue)")) })
+}
+
+@Suite("Lifting outfits: grades, strengths and finds")
+struct OutfitTests {
+
+    // MARK: Rules
+
+    @Test("The rules are option B's")
+    func rulesAreOptionB() {
+        let rules = OutfitRules.v1
+        #expect(rules.id == 1 && OutfitRules.registry[1] == rules)
+        #expect(OutfitGrade.allCases.map { rules.grades[$0]?.opensAtLevel } == [1, 20, 50, 75])
+        #expect(OutfitGrade.allCases.map { rules.grades[$0]?.fullOutfitMultiplier } == [1.5, 2.5, 4.5, 7])
+    }
+
+    @Test("A find's odds rise evenly to 15% at 20,000 XP, then 17.5% and 20%", arguments: [
+        (0.0, 0.0), (10_000, 0.075), (20_000, 0.15), (30_000, 0.175), (40_000, 0.2), (250_000, 0.2)
+    ])
+    func odds(xp: Double, chance: Double) {
+        #expect(abs(OutfitRules.v1.chance(gearedXP: xp) - chance) < 1e-12)
+    }
+
+    @Test("Most finds are the best grade the level allows, some the grade below, a few the grade above", arguments: [
+        (1, 0.0, OutfitGrade.early), (19, 0.79, .early), (20, 0.0, .mid), (49, 0.7999, .mid),
+        (49, 0.80, .early), (49, 0.9499, .early), (49, 0.95, .late), (74, 0.999, .end),
+        (50, 0.0, .late), (75, 0.0, .end), (75, 0.80, .late),
+        // Nothing below early or above end, so those rolls stay on the current grade.
+        (1, 0.80, .early), (99, 0.95, .end)
+    ])
+    func gradeOfAFind(level: Int, roll: Double, expected: OutfitGrade) {
+        #expect(OutfitRules.v1.grade(bestLiftingLevel: level, roll: roll) == expected)
+    }
+
+    // MARK: The ladder
+
+    @Test("A complete ladder is accepted")
+    func completeLadder() throws {
+        #expect(try OutfitLadder(itemsByGrade: sampleItems()).rules == .v1)
+    }
+
+    @Test("A grade without one piece for each slot is refused")
+    func incompleteLadder() {
+        #expect(throws: OutfitLadder.Error.needsOnePieceForEachSlot(.late)) {
+            var items = sampleItems(); items[.late] = nil
+            return try OutfitLadder(itemsByGrade: items)
+        }
+        #expect(throws: OutfitLadder.Error.needsOnePieceForEachSlot(.mid)) {
+            var items = sampleItems(); items[.mid]!.removeLast()
+            return try OutfitLadder(itemsByGrade: items)
+        }
+        #expect(throws: OutfitLadder.Error.needsOnePieceForEachSlot(.early)) {
+            var items = sampleItems()
+            items[.early]![4] = piece(.early, .ring, requirement: .anyLifting(level: 1))
+            return try OutfitLadder(itemsByGrade: items)
+        }
+    }
+
+    @Test("Every piece must ask for a level in any lifting skill")
+    func ladderAsksForAnyLift() {
+        for requirement in [nil, EquipRequirement(skill: .endurance, level: 75)] {
+            #expect(throws: OutfitLadder.Error.needsAnyLiftingLevel("end_head")) {
+                var items = sampleItems()
+                items[.end]![0] = piece(.end, .head, requirement: requirement)
+                return try OutfitLadder(itemsByGrade: items)
+            }
+        }
+    }
+
+    @Test("A grade must open at the level the odds expect")
+    func ladderOpensWhereTheOddsSay() {
+        #expect(throws: OutfitLadder.Error.wrongEasiestLevel(.mid)) {
+            var items = sampleItems()
+            items[.mid]![0] = piece(.mid, .head, requirement: .anyLifting(level: 21))
+            return try OutfitLadder(itemsByGrade: items)
+        }
+    }
+
+    @Test("One item cannot be two pieces")
+    func ladderHasNoRepeats() {
+        #expect(throws: OutfitLadder.Error.repeatedItem("early_head")) {
+            var items = sampleItems()
+            let early = items[.early]![0]
+            items[.end]![0] = ItemDefinition(id: early.id, name: early.name, kind: .armour, slot: .head,
+                                             requirement: .anyLifting(level: 75), sellPrice: 1, assetName: "")
+            return try OutfitLadder(itemsByGrade: items)
+        }
+    }
+
+    // MARK: Wearing
+
+    @Test("A full outfit multiplies lifting XP by its grade's figure", arguments: [
+        (OutfitGrade.early, 1.5), (.mid, 2.5), (.late, 4.5), (.end, 7)
+    ])
+    func fullOutfits(grade: OutfitGrade, total: Double) throws {
+        let pieces = try OutfitLadder(itemsByGrade: sampleItems()).wornPieces(outfit(grade), levelsBySkill: [.quads: 99])
+        #expect(pieces.count == 5)
+        #expect(Set(pieces.map(\.multiplier)).count == 1, "every piece is equally strong")
+        #expect(abs(pieces.reduce(1) { $0 * $1.multiplier } - total) < 1e-12)
+    }
+
+    @Test("A piece counts only while the best-ever lifting level allows it")
+    func levelsAreChecked() throws {
+        let ladder = try OutfitLadder(itemsByGrade: sampleItems())
+        #expect(ladder.wornPieces(outfit(.end), levelsBySkill: [.calves: 79]).map(\.itemID) == ["end_head", "end_hands"])
+        #expect(ladder.wornPieces(outfit(.end), levelsBySkill: [.calves: 74]).isEmpty)
+        #expect(ladder.wornPieces(outfit(.end), levelsBySkill: [.endurance: 99, .prayer: 99]).isEmpty)
+        #expect(ladder.wornPieces(outfit(.early), levelsBySkill: [:]).map(\.itemID) == ["early_feet"])
+    }
+
+    @Test("Other gear and pieces in the wrong slot add nothing")
+    func onlyOutfitPiecesCount() throws {
+        let ladder = try OutfitLadder(itemsByGrade: sampleItems())
+        let worn: [WornSlot: ItemID] = [.head: "end_feet", .weapon: "iron_maul", .ring: "early_head", .legs: "early_legs"]
+        #expect(ladder.wornPieces(worn, levelsBySkill: [.back: 99]).map(\.itemID) == ["early_legs"])
+    }
+
+    @Test("Worn pieces multiply every lifting skill an exercise trains, on top of other gear")
+    func modifiers() {
+        let skills: [String: Set<Skill>] = ["press": [.chest, .triceps], "squat": [.quads], "run": [.endurance]]
+        let barbell: [String: [Skill: Double]] = ["press": [.chest: 1.05]]
+        let worn = [WornOutfitPiece(itemID: "a", multiplier: 1.5), .init(itemID: "b", multiplier: 2)]
+        let result = OutfitAtIngest.modifiers(worn: worn, skillsByExerciseID: skills, over: barbell)
+        #expect(result.keys.sorted() == ["press", "squat"])
+        #expect(result["press"]?.count == 2)
+        #expect(abs((result["press"]?[.chest] ?? 0) - 3.15) < 1e-12)
+        #expect(result["press"]?[.triceps] == 3)
+        #expect(result["squat"] == [.quads: 3])
+        #expect(OutfitAtIngest.modifiers(worn: [], skillsByExerciseID: skills, over: barbell) == barbell)
+    }
+
+    // MARK: Finds
+
+    private func draw(find: Double = 0, grade: Double = 0, pick: Double = 0) throws -> OutfitDraw {
+        try OutfitLadder(itemsByGrade: sampleItems()).draw(findRoll: find, gradeRoll: grade, pickRoll: pick)
+    }
+
+    @Test("A workout finds a piece when its roll beats the odds")
+    func findsAgainstTheOdds() throws {
+        let basis = OutfitFindBasis(gearedXP: 20_000, bestLiftingLevel: 30)
+        let find = try draw(find: 0.149).find(on: basis)
+        #expect(find == SessionDropRoll(itemID: "mid_head", quantity: 1, roll: 0.149, chance: 0.15))
+        #expect(try draw(find: 0.15).find(on: basis) == nil)
+        #expect(try draw().find(on: .init(gearedXP: 0, bestLiftingLevel: 30)) == nil, "no lifting, no find")
+    }
+
+    @Test("Any of a grade's five pieces is equally likely")
+    func piecesAreEven() throws {
+        let basis = OutfitFindBasis(gearedXP: 40_000, bestLiftingLevel: 99)
+        let found = try (0..<100).map { try draw(pick: Double($0) / 100).find(on: basis)?.itemID.rawValue }
+        #expect(Dictionary(grouping: found, by: { $0 }).mapValues(\.count) == [
+            "end_head": 20, "end_body": 20, "end_legs": 20, "end_hands": 20, "end_feet": 20
+        ])
+        #expect(try draw(pick: 0.999_999_999).find(on: basis)?.itemID == "end_feet")
+    }
+
+    @Test("The same roll is re-judged when a correction moves the XP or the level")
+    func rejudging() throws {
+        let rolled = try draw(find: 0.16, grade: 0.96, pick: 0.5)
+        #expect(rolled.find(on: .init(gearedXP: 20_000, bestLiftingLevel: 30)) == nil)
+        #expect(rolled.find(on: .init(gearedXP: 40_000, bestLiftingLevel: 30))?.itemID == "late_legs")
+        #expect(rolled.find(on: .init(gearedXP: 40_000, bestLiftingLevel: 10))?.itemID == "mid_legs")
+    }
+
+    // MARK: What a workout saves
+
+    @Test("Without the engine, a workout's saved record has no outfit field")
+    func offLeavesTheRecordAlone() throws {
+        let input = WorkoutScoringInput(bodyMassAtIngestKilograms: 80, exercises: [])
+        let json = String(decoding: try JSONEncoder().encode(input), as: UTF8.self)
+        #expect(!json.contains("outfit"))
+        #expect(try JSONDecoder().decode(WorkoutScoringInput.self, from: Data(json.utf8)).outfit == nil)
+    }
+
+    @Test("With it, the worn pieces and the roll read back exactly")
+    func savedOutfitRoundTrips() throws {
+        let ladder = try OutfitLadder(itemsByGrade: sampleItems())
+        let outfit = OutfitAtIngest(worn: ladder.wornPieces(outfit(.mid), levelsBySkill: [.back: 60]),
+                                    draw: ladder.draw(findRoll: 0.1, gradeRoll: 0.82, pickRoll: 0.41))
+        #expect(outfit.draw.rulesID == 1)
+        #expect(outfit.draw.itemIDs == ["early_legs", "mid_legs", "late_legs", "end_legs"])
+        let input = WorkoutScoringInput(bodyMassAtIngestKilograms: 80, exercises: [], outfit: outfit)
+        let copy = try JSONDecoder().decode(WorkoutScoringInput.self, from: JSONEncoder().encode(input))
+        #expect(copy == input && copy.outfit == outfit && outfit.isValid)
+    }
+
+    @Test("A damaged saved outfit is refused, never guessed at")
+    func damagedOutfits() throws {
+        let good = try draw(find: 0.1)
+        let ids = good.itemIDs
+        func valid(_ worn: [WornOutfitPiece] = [], _ draw: OutfitDraw) -> Bool { OutfitAtIngest(worn: worn, draw: draw).isValid }
+        #expect(valid([], good))
+        #expect(!valid([.init(itemID: "a", multiplier: 0)], good))
+        #expect(!valid([.init(itemID: "a", multiplier: .infinity)], good))
+        #expect(!valid([.init(itemID: "a", multiplier: 1.1), .init(itemID: "a", multiplier: 1.1)], good))
+        #expect(!valid([], .init(rulesID: 99, findRoll: 0.1, gradeRoll: 0.1, itemIDs: ids)))
+        #expect(!valid([], .init(rulesID: 1, findRoll: 1, gradeRoll: 0.1, itemIDs: ids)))
+        #expect(!valid([], .init(rulesID: 1, findRoll: 0.1, gradeRoll: -0.1, itemIDs: ids)))
+        #expect(!valid([], .init(rulesID: 1, findRoll: 0.1, gradeRoll: 0.1, itemIDs: Array(ids.prefix(3)))))
+        #expect(!valid([], .init(rulesID: 1, findRoll: 0.1, gradeRoll: 0.1, itemIDs: ["a", "b", "c", ""])))
+    }
+
+    // MARK: Asking for any lifting skill
+
+    @Test("An outfit piece can be worn on the strength of any one lifting skill")
+    func anyLiftingRequirement() {
+        let helm = piece(.end, .head, requirement: .anyLifting(level: 75))
+        for skill in Skill.lifting {
+            #expect(ItemCatalog.canEquip(helm, levelsBySkill: [skill: 75]), "\(skill.rawValue)")
+            #expect(!ItemCatalog.canEquip(helm, levelsBySkill: [skill: 74]), "\(skill.rawValue)")
+        }
+        #expect(!ItemCatalog.canEquip(helm, levelsBySkill: [.endurance: 99, .conditioning: 99, .flexibility: 99, .prayer: 99]))
+        #expect(!ItemCatalog.canEquip(helm, levelsBySkill: [:]))
+        #expect(ItemCatalog.canEquip(piece(.early, .feet, requirement: .anyLifting(level: 1)), levelsBySkill: [:]))
+    }
+
+    @Test("Each refusal says what is needed")
+    func refusals() {
+        #expect(EquipRequirement(skill: .back, level: 25).refusal == "Needs Back 25.")
+        #expect(EquipRequirement.anyLifting(level: 75).refusal == "Needs level 75 in any lifting skill.")
+    }
+
+    @Test("Requirements that name a skill are sent exactly as before")
+    func requirementWireFormat() throws {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        #expect(String(decoding: try encoder.encode(EquipRequirement(skill: .chest, level: 1)), as: UTF8.self)
+            == #"{"level":1,"skill":"chest"}"#)
+        let any = EquipRequirement.anyLifting(level: 20)
+        #expect(try JSONDecoder().decode(EquipRequirement.self, from: encoder.encode(any)) == any)
+    }
+}

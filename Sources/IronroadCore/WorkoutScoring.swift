@@ -18,13 +18,17 @@ public struct WorkoutScoringInput: Codable, Equatable, Sendable {
     public let bodyMassAtIngestKilograms: Double
     public let exercises: [Exercise]
     public let equipmentBoostsAtIngest: [EquipmentXPBoost]
+    /// The outfit worn, and the find rolled, when the workout first arrived.
+    /// Nil, and absent from the saved record, unless the gear engine was on.
+    public let outfit: OutfitAtIngest?
 
     public init(bodyMassAtIngestKilograms: Double, exercises: [Exercise], schemaVersion: Int = 1,
-                equipmentBoostsAtIngest: [EquipmentXPBoost] = []) {
+                equipmentBoostsAtIngest: [EquipmentXPBoost] = [], outfit: OutfitAtIngest? = nil) {
         self.schemaVersion = schemaVersion
         self.bodyMassAtIngestKilograms = bodyMassAtIngestKilograms
         self.exercises = exercises
         self.equipmentBoostsAtIngest = equipmentBoostsAtIngest
+        self.outfit = outfit
     }
 
     public struct Exercise: Codable, Equatable, Sendable {
@@ -72,6 +76,13 @@ public enum WorkoutScoring {
         public let baseBeforeP: LiftingXP.Result
         public let progressionBeforeEnergy: LiftingXP.Result
         public let rawMuscleMemoryBonus: [Skill: Double]
+        /// Workout XP at today's rate with worn gear, before any gear-led
+        /// share and the level bonus. An outfit find's odds are read from it.
+        public let gearedXP: Double
+        /// What Move Points are paid on. Under a gear-led version it is the
+        /// work alone, so neither the reduced share nor an outfit changes how
+        /// far a workout walks; earlier versions keep counting worn gear.
+        public let journeyBaseXP: Double
     }
 
     public struct GradedAward: Sendable, Equatable {
@@ -113,14 +124,18 @@ public enum WorkoutScoring {
         for modifiers in modifiersByExerciseID.values {
             guard modifiers.values.allSatisfy({ $0.isFinite && $0 > 0 }) else { throw Error.invalidModifier }
         }
-        let base = try map(unmodified) { row, skill in
+        let geared = try map(unmodified) { row, skill in
             modifiersByExerciseID[row.exerciseID]?[skill] ?? 1
         }
-        let graded = try grade(baseXPBySkill: base.xpBySkill, version: version, totalsBefore: totalsBefore)
+        let base = try version.gearLed.map { gearLed in try map(geared) { _, _ in gearLed.setShare } } ?? geared
+        let graded = try grade(baseXPBySkill: base.xpBySkill, version: version, totalsBefore: totalsBefore,
+                               levelMultiplier: version.setLevelMultiplier(forLevel:))
         let progression = try map(base) { _, skill in graded.multiplierBySkill[skill] ?? 1 }
         return Result(
             unmodified: unmodified, baseBeforeP: base, progressionBeforeEnergy: progression,
-            rawMuscleMemoryBonus: graded.rawMuscleMemoryBonus
+            rawMuscleMemoryBonus: graded.rawMuscleMemoryBonus,
+            gearedXP: geared.xpBySkill.values.reduce(0, +),
+            journeyBaseXP: (version.gearLed == nil ? base : unmodified).xpBySkill.values.reduce(0, +)
         )
     }
 
@@ -128,6 +143,14 @@ public enum WorkoutScoring {
     /// under the stamped version, without applying lifting S a second time.
     public static func grade(
         baseXPBySkill: [Skill: Double], version: ScoringVersion, totalsBefore: [Skill: SkillTotals]
+    ) throws -> GradedAward {
+        try grade(baseXPBySkill: baseXPBySkill, version: version, totalsBefore: totalsBefore,
+                  levelMultiplier: version.levelMultiplier(forLevel:))
+    }
+
+    private static func grade(
+        baseXPBySkill: [Skill: Double], version: ScoringVersion, totalsBefore: [Skill: SkillTotals],
+        levelMultiplier: (Int) -> Double
     ) throws -> GradedAward {
         try validate(totals: totalsBefore)
         guard baseXPBySkill.values.allSatisfy({ $0.isFinite && $0 >= 0 }) else { throw Error.invalidProgression }
@@ -138,7 +161,7 @@ public enum WorkoutScoring {
         for skill in baseXPBySkill.keys.sorted(by: { $0.rawValue < $1.rawValue }) {
             let totals = totalsBefore[skill] ?? SkillTotals(skill: skill, earned: 0, granted: 0)
             let multiplier = version.skillsTakingLevelMultiplier.contains(skill)
-                ? version.levelMultiplier(forLevel: totals.level) : 1
+                ? levelMultiplier(totals.level) : 1
             let base = baseXPBySkill[skill]!
             let amount = base * multiplier
             let rawBonus = MuscleMemory.bonus(

@@ -26,12 +26,31 @@ public enum ItemKind: String, Codable, Sendable, CaseIterable {
 /// One skill and a level. Below it the item can be held, sold and admired,
 /// and not worn.
 public struct EquipRequirement: Codable, Sendable, Equatable {
-    public let skill: Skill
+    /// The skill that must reach `level`. Nil means any lifting skill, as
+    /// outfit pieces ask (EP15). An app from before that rule cannot read a
+    /// requirement without a skill, so never send it one.
+    public let skill: Skill?
     public let level: Int
 
     public init(skill: Skill, level: Int) {
         self.skill = skill
         self.level = level
+    }
+
+    private init(anyLiftingLevel level: Int) {
+        skill = nil
+        self.level = level
+    }
+
+    public static func anyLifting(level: Int) -> EquipRequirement { .init(anyLiftingLevel: level) }
+
+    public func isMet(by levelsBySkill: [Skill: Int]) -> Bool {
+        (skill.map { [$0] } ?? Skill.lifting).contains { (levelsBySkill[$0] ?? LevelCurve.minimumLevel) >= level }
+    }
+
+    /// What the server says when a player tries to wear something too soon.
+    public var refusal: String {
+        skill.map { "Needs \($0.displayName) \(level)." } ?? "Needs level \(level) in any lifting skill."
     }
 }
 

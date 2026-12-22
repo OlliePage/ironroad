@@ -308,7 +308,7 @@ public enum GearPacing {
     }
 
     /// A lift with its authored skill shares resolved once.
-    private struct PreparedLift {
+    struct PreparedLift {
         let id: String
         let sets: Int
         let strength: Double

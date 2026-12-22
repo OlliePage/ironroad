@@ -409,4 +409,21 @@ struct RoutinePlanAdapterTests {
             boosts: boosts, taggedExerciseIDs: EquipmentExerciseTags.taggedExerciseIDs(templatesByID: templates)))
         #expect(boosted.modifiersByExerciseID["BENCH"] != nil)
     }
+
+    @Test("A worn outfit multiplies every lifting skill a planned session trains, on top of equipment, and leaves cardio alone")
+    func outfit() throws {
+        let routine = try decode(HevyRoutine.self, routineJSON)
+        func modifiers(_ boosts: [EquipmentXPBoost]) -> [String: [Skill: Double]] {
+            RoutinePlanAdapter.plannedSession(routine: routine, templates: templates, context: .init(
+                sessionID: "plan-1", plannedAt: plannedAt, version: .v9, bodyMassKilograms: 80, energyMultiplier: 1,
+                energyAssumption: .energyAtTodaysTier, equipmentBoosts: boosts,
+                outfit: [.init(itemID: "helm", multiplier: 2), .init(itemID: "boots", multiplier: 1.5)])).modifiersByExerciseID
+        }
+        #expect(modifiers([]) == ["BENCH": [.chest: 3, .triceps: 3, .shoulders: 3], "PULLUP": [.back: 3, .biceps: 3], "CUSTOM": [.chest: 3]])
+
+        let barbell = EquipmentCatalog.ironboundBarbell.xpBoosts
+        let chest = try #require(modifiers(barbell)["BENCH"]?[.chest])
+        #expect(abs(chest - 3 * barbell[0].multiplier) < 1e-12)
+        #expect(modifiers(barbell)["BENCH"]?[.triceps] == 3)
+    }
 }

@@ -180,6 +180,7 @@ struct ScoringVersionTests {
         #expect(ScoringVersion.registry[ScoringVersion.v5.id] == ScoringVersion.v5)
         #expect(ScoringVersion.registry[ScoringVersion.v6.id] == ScoringVersion.v6)
         #expect(ScoringVersion.registry[ScoringVersion.v7.id] == ScoringVersion.v7)
+        #expect(ScoringVersion.registry[ScoringVersion.v9.id] == ScoringVersion.v9)
 
         #expect(ScoringVersion.supported(id: ScoringVersion.v1.id) == ScoringVersion.v1)
         #expect(ScoringVersion.supported(id: ScoringVersion.v2.id) == ScoringVersion.v2)
@@ -188,7 +189,7 @@ struct ScoringVersionTests {
         let unknownID = [
             ScoringVersion.v1.id, ScoringVersion.v2.id, ScoringVersion.v3.id,
             ScoringVersion.v4.id, ScoringVersion.v5.id, ScoringVersion.v6.id,
-            ScoringVersion.v7.id
+            ScoringVersion.v7.id, ScoringVersion.v9.id
         ].max()! + 1
         #expect(ScoringVersion.supported(id: unknownID) == nil)
         #expect(ScoringVersion.registry[unknownID] == nil)

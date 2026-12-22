@@ -209,6 +209,9 @@ public struct ServerConfiguration: Sendable, Equatable {
     /// the counting-only importer runs by default rather than needing to be
     /// opted into like the other flags on this type.
     public let liftHistoryImportEnabled: Bool
+    /// `IRONROAD_GEAR_ENGINE` (`it-progression-contracts`): the outfits it
+    /// runs on, or nil while it is off, which is the default.
+    public let outfits: OutfitLadder?
     /// `IRONROAD_XP_FORECAST` (`pr-xp-forecast-api`). Off by default: the
     /// forecast routes answer 503 until the phone's screens ship.
     public let mixingEnabled: Bool
@@ -300,6 +303,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         diaryPushEnabled: Bool = false,
         liftingVisitorsEnabled: Bool = false,
         liftHistoryImportEnabled: Bool = true,
+        outfits: OutfitLadder? = nil,
         xpForecastEnabled: Bool = false,
         mixingEnabled: Bool = false,
         bonusWeekendsEnabled: Bool = false,
@@ -345,6 +349,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         self.diaryPushEnabled = diaryPushEnabled
         self.liftingVisitorsEnabled = liftingVisitorsEnabled
         self.liftHistoryImportEnabled = liftHistoryImportEnabled
+        self.outfits = outfits
         self.mixingEnabled = mixingEnabled
         self.xpForecastEnabled = xpForecastEnabled
         self.bonusWeekendsEnabled = bonusWeekendsEnabled
@@ -406,7 +411,8 @@ public struct ServerConfiguration: Sendable, Equatable {
     /// surfaces at boot instead of at the first workout.
     public static func fromEnvironment(
         _ environment: [String: String] = ProcessInfo.processInfo.environment,
-        constants: Constants = .default
+        constants: Constants = .default,
+        liveOutfits: OutfitLadder? = .live
     ) throws -> ServerConfiguration {
 
         func required(_ key: String, _ purpose: String) throws -> String {
@@ -580,6 +586,18 @@ public struct ServerConfiguration: Sendable, Equatable {
         case "true", "1": mixingEnabled = true
         case "false", "0": mixingEnabled = false
         default: throw ConfigurationError.invalid(variable: "IRONROAD_ITEM_MIXING", reason: "Use true, false, 1 or 0.")
+        }
+        let outfits: OutfitLadder?
+        switch environment["IRONROAD_GEAR_ENGINE"]?.lowercased() ?? "false" {
+        case "true", "1":
+            // On without outfits, sets would pay a quarter with nothing to win it back.
+            guard let liveOutfits else {
+                throw ConfigurationError.invalid(variable: "IRONROAD_GEAR_ENGINE",
+                    reason: "It needs the four lifting outfits, and they are not in the game yet.")
+            }
+            outfits = liveOutfits
+        case "false", "0": outfits = nil
+        default: throw ConfigurationError.invalid(variable: "IRONROAD_GEAR_ENGINE", reason: "Use true, false, 1 or 0.")
         }
         let xpForecastEnabled: Bool
         switch environment["IRONROAD_XP_FORECAST"]?.lowercased() ?? "false" {
@@ -880,6 +898,7 @@ public struct ServerConfiguration: Sendable, Equatable {
             diaryPushEnabled: diaryPushEnabled,
             liftingVisitorsEnabled: liftingVisitorsEnabled,
             liftHistoryImportEnabled: liftHistoryImportEnabled,
+            outfits: outfits,
             xpForecastEnabled: xpForecastEnabled,
             mixingEnabled: mixingEnabled,
             bonusWeekendsEnabled: bonusWeekendsEnabled,
