@@ -4,6 +4,10 @@
 not an answer. "Suggested" is the working session's pick, offered so a one-word reply is enough. Answer
 by number.
 
+**Questions 1 to 6 were answered the same day:** see
+[Ollie's answers of 22 December](2026-12-22-owner-answers.md). Where the table below suggests more than that
+record quotes, the extra part is still only a suggestion.
+
 Collected by reading all 82 unfinished nodes on the tech tree against the code and the recorded
 decisions. Questions already waiting in
 [the 24 September record](2026-09-24-owner-answers.md#postponed-ask-again-another-day) stay there and
