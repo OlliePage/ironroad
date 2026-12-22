@@ -581,6 +581,7 @@ public struct XPForecastActualDayPayload: Codable, Sendable, Equatable {
     }
 
     public var levelsGained: Int { levelUps.reduce(0) { $0 + ($1.to - $1.from) } }
+    public var raisesPower: Bool { powerAfter > powerBefore }
 }
 
 public struct XPForecastPowerDatePayload: Codable, Sendable, Equatable {

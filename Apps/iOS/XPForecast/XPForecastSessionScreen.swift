@@ -513,8 +513,7 @@ struct XPForecastMonthScreen: View {
 
     private func cellView(_ cell: XPForecastMonthModel.Cell) -> some View {
         let isSelected = selected == cell.day.start
-        let top: Skill? = cell.actual.flatMap { Skill(forecastRaw: $0.topSkill) }
-            ?? cell.sessions.first.flatMap { Skill(forecastRaw: $0.topSkill) }
+        let top = cell.topSkill
         return VStack(spacing: 1) {
             Text("\(cell.day.day)").font(IronroadStyle.gameFont(size: 13))
                 .foregroundStyle(cell.inMonth ? IronroadStyle.cream : IronroadStyle.subdued)
@@ -532,7 +531,7 @@ struct XPForecastMonthScreen: View {
     }
 
     private func tag(_ cell: XPForecastMonthModel.Cell) -> String {
-        if cell.actual != nil { return "done" }
+        if cell.state == .done { return "done" }
         if cell.levels > 0 { return "+\(cell.levels)" }
         return cell.isToday ? "today" : ""
     }
@@ -600,7 +599,9 @@ struct XPForecastMonthScreen: View {
         let title = store.calendar.dayTitle(cell.day)
         if let actual = cell.actual {
             VStack(alignment: .leading, spacing: 6) {
-                Text("DONE").font(IronroadStyle.font(.label, size: 13)).tracking(1.6).foregroundStyle(IronroadStyle.progress)
+                if cell.state == .done {
+                    Text("DONE").font(IronroadStyle.font(.label, size: 13)).tracking(1.6).foregroundStyle(IronroadStyle.progress)
+                }
                 HStack {
                     Text(actual.titles.joined(separator: " · ")).font(IronroadStyle.gameFont(size: 19)).foregroundStyle(IronroadStyle.cream)
                         .lineLimit(1)
@@ -611,7 +612,8 @@ struct XPForecastMonthScreen: View {
             }
             .padding(10)
             .background(IronroadStyle.darkLabel, in: RoundedRectangle(cornerRadius: 8))
-        } else if cell.sessions.isEmpty {
+        }
+        if cell.actual == nil && cell.sessions.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
                 Text("NOTHING PLANNED").font(IronroadStyle.font(.label, size: 13)).tracking(1.6).foregroundStyle(IronroadStyle.muted)
                 Text("Rest day · \(title)").font(IronroadStyle.gameFont(size: 18)).foregroundStyle(IronroadStyle.cream)
