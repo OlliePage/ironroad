@@ -24,7 +24,7 @@ struct FightEnemyPlate: View {
                     .monospacedDigit()
             }
             HStack(spacing: 6) {
-                Text(traitText)
+                Text(FightCopy.traitText(for: session.traitLine))
                     .font(IronroadStyle.gameFont(size: 10))
                     .tracking(0.6)
                     .foregroundStyle(IronroadStyle.header)
@@ -42,13 +42,6 @@ struct FightEnemyPlate: View {
         .padding(.vertical, 8)
         .stoneSurface(IronroadStyle.phoneRail, border: IronroadStyle.phoneBevelDark, cornerRadius: 4, seed: 7_100)
         .accessibilityIdentifier("phone.fight.enemy")
-    }
-
-    private var traitText: String {
-        let line = session.traitLine
-        let weak = line.weakness.map { "WEAK: \($0.uppercased())" } ?? "WEAK: ?"
-        let resists = line.resistances.map { "RESISTS: \($0.map { $0.uppercased() }.joined(separator: ", "))" } ?? "RESISTS: ?"
-        return "\(line.lean.uppercased()) • \(weak) • \(resists)"
     }
 }
 

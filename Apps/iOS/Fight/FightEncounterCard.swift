@@ -15,6 +15,10 @@ struct FightEncounterCard: View {
     private var character: CombatStatistics { encounter.character }
     private var rules: CombatRules { CombatRules.supported(schemaVersion: encounter.rulesVersion) ?? .default }
     private var fleeLocked: Bool { Flee.locked(escape: character.escape, species: species, rules: rules) }
+    /// The rule and the Prayer level the fight itself uses (`FightSession.sight`).
+    private var sight: SpeciesSight {
+        AuraSight.sight(prayerLevel: character.prayer, revealState: revealState)
+    }
 
     var body: some View {
         VStack(spacing: 10) {
@@ -91,29 +95,21 @@ struct FightEncounterCard: View {
     }
 
     /// Your best attack's true ceiling against this creature, the bestiary's
-    /// Max Hit from your side: never the raw scaling stat. An undiscovered
-    /// creature is taken as neutral so the number cannot reveal its weakness.
+    /// Max Hit from your side: never the raw scaling stat. It counts the
+    /// weakness and the resistances only once the trait line shows them, so
+    /// the number cannot give either away.
     private var maxHit: Int {
         MaxHit.playerCeiling(
-            character: character, weapon: encounter.weapon,
-            against: revealState == .undiscovered ? nil : species
+            character: character, weapon: encounter.weapon, against: species, sight: sight
         ).maximum
     }
 
     private var traitLine: String {
-        let lean = FightCopy.lean(species.lean).uppercased()
-        guard revealState != .undiscovered else { return "\(lean) • WEAK: ? • RESISTS: ?" }
-        let resists = species.resistances.map { $0.cardLabel.uppercased() }.joined(separator: ", ")
-        return "\(lean) • WEAK: \(species.weakness.cardLabel.uppercased()) • RESISTS: \(resists)"
+        FightCopy.traitText(for: FightSession.TraitLine(species: species, sight: sight))
     }
 
     private var weaponLine: String {
-        let moves = FightHand.attackMoves(weapon: encounter.weapon)
-        let name = encounter.weapon.flatMap { ItemCatalog.item($0)?.name } ?? "Bare hands"
-        let types = Set(moves.map { $0.type.cardLabel.lowercased() }).sorted().joined(separator: " and ")
-        guard revealState != .undiscovered else { return "\(name): \(types). Its weakness is unknown." }
-        let hitsWeakness = moves.contains { $0.type == species.weakness }
-        return "\(name): \(types). " + (hitsWeakness ? "It hits the weakness." : "It does not hit the weakness.")
+        FightCopy.weaponLine(encounter.weapon, against: species, sight: sight)
     }
 
     private var fleeLine: String {
