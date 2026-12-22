@@ -6,82 +6,114 @@ import SwiftUI
 /// next, Power, and each exercise's XP.
 struct XPForecastSessionScreen: View {
     @Bindable var store: XPForecastPhoneStore
-    let session: XPForecastSessionPayload
+    private let opened: XPForecastSessionPayload
+
+    init(store: XPForecastPhoneStore, session: XPForecastSessionPayload) {
+        self.store = store
+        opened = session
+    }
+
+    /// As last read, so a change to its sets moves these figures.
+    private var session: XPForecastSessionPayload { store.session(planID: opened.planID) ?? opened }
+
+    /// A change to it was saved and no forecast that holds it could be read
+    /// since, so what this page opened with is out of date.
+    private var isUnread: Bool {
+        store.session(planID: opened.planID) == nil
+            && (store.week == nil && store.weekLoad != .idle || store.month == nil && store.monthLoad != .idle)
+    }
 
     var body: some View {
         XPForecastScreen(title: session.title, subtitle: dateLine, identifier: "phone.forecast.session") {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                XPForecastSessionEstimate(session: session, size: 30)
-                if session.coverage.estimatedExerciseCount > 0 {
-                    Text("XP ·").font(IronroadStyle.font(.label, size: 16)).foregroundStyle(IronroadStyle.muted)
-                    XPForecastKinetics(text: "+\(session.kineticsForged)", size: 22)
-                }
-                Spacer(minLength: 0)
-            }
-            let notice = XPForecastGapNotice(coverage: session.coverage, exercises: session.exercises)
-            if !notice.isEmpty {
-                XPForecastGapNoticeView(notice: notice) { exerciseID in
-                    XPForecastSetScreen(store: store, session: session, exerciseID: exerciseID)
-                        .phoneShellNavigationDepth(PhoneShellNavigationDepth.thirdPush)
-                }
-            }
+            if isUnread { unread } else { figures }
+        }
+    }
 
-            XPForecastHeading(title: "LEVEL UPS", detail: session.levelUps.isEmpty ? "NONE THIS TIME" : nil)
-            if session.levelUps.isEmpty {
-                Text("No level-ups this time, but every skill below moves closer.")
-                    .font(IronroadStyle.font(.body, size: 17)).foregroundStyle(IronroadStyle.muted)
-            }
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6),
-                                GridItem(.flexible(), spacing: 6)], spacing: 6) {
-                ForEach(tiles, id: \.skill) { tile in
-                    XPForecastLevelTile(skill: tile.skill, level: tile.level, gained: tile.gained, next: tile.next)
-                }
-            }
+    @ViewBuilder
+    private var unread: some View {
+        let failure = store.week == nil ? store.weekLoad.failureMessage : store.monthLoad.failureMessage
+        if let failure {
+            XPForecastStateView(title: "FORECAST UNAVAILABLE", message: failure, retry: {
+                Task { if store.week == nil { await store.refreshWeek() } else { await store.refreshMonth() } }
+            })
+        } else {
+            XPForecastStateView(title: "WORKING IT OUT...", message: "Reading your plan.", showsProgress: true)
+        }
+    }
 
-            HStack(spacing: 8) {
-                Image("EquipmentWeapon").resizable().interpolation(.none).scaledToFit().frame(width: 22, height: 28)
-                Text("Power \(session.powerAfter)").font(IronroadStyle.gameFont(size: 18)).foregroundStyle(IronroadStyle.figure)
-                Spacer(minLength: 0)
-                if session.powerAfter > session.powerBefore {
-                    Text("\(session.powerBefore) ›").font(IronroadStyle.gameFont(size: 15)).foregroundStyle(IronroadStyle.muted)
-                    Text("\(session.powerAfter)").font(IronroadStyle.gameFont(size: 15)).foregroundStyle(IronroadStyle.progress)
+    @ViewBuilder
+    private var figures: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            XPForecastSessionEstimate(session: session, size: 30)
+            if session.coverage.estimatedExerciseCount > 0 {
+                Text("XP ·").font(IronroadStyle.font(.label, size: 16)).foregroundStyle(IronroadStyle.muted)
+                XPForecastKinetics(text: "+\(session.kineticsForged)", size: 22)
+            }
+            Spacer(minLength: 0)
+        }
+        let notice = XPForecastGapNotice(coverage: session.coverage, exercises: session.exercises)
+        if !notice.isEmpty {
+            XPForecastGapNoticeView(notice: notice) { exerciseID in
+                XPForecastSetScreen(store: store, session: session, exerciseID: exerciseID)
+                    .phoneShellNavigationDepth(PhoneShellNavigationDepth.thirdPush)
+            }
+        }
+
+        XPForecastHeading(title: "LEVEL UPS", detail: session.levelUps.isEmpty ? "NONE THIS TIME" : nil)
+        if session.levelUps.isEmpty {
+            Text("No level-ups this time, but every skill below moves closer.")
+                .font(IronroadStyle.font(.body, size: 17)).foregroundStyle(IronroadStyle.muted)
+        }
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6),
+                            GridItem(.flexible(), spacing: 6)], spacing: 6) {
+            ForEach(tiles, id: \.skill) { tile in
+                XPForecastLevelTile(skill: tile.skill, level: tile.level, gained: tile.gained, next: tile.next)
+            }
+        }
+
+        HStack(spacing: 8) {
+            Image("EquipmentWeapon").resizable().interpolation(.none).scaledToFit().frame(width: 22, height: 28)
+            Text("Power \(session.powerAfter)").font(IronroadStyle.gameFont(size: 18)).foregroundStyle(IronroadStyle.figure)
+            Spacer(minLength: 0)
+            if session.powerAfter > session.powerBefore {
+                Text("\(session.powerBefore) ›").font(IronroadStyle.gameFont(size: 15)).foregroundStyle(IronroadStyle.muted)
+                Text("\(session.powerAfter)").font(IronroadStyle.gameFont(size: 15)).foregroundStyle(IronroadStyle.progress)
+            }
+        }
+        .padding(.horizontal, 12)
+        .frame(minHeight: 48)
+        .background(IronroadStyle.darkLabel, in: RoundedRectangle(cornerRadius: 8))
+        .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Color(hex: 0x4A3D2A), lineWidth: 2) }
+
+        if !session.exercises.isEmpty || !session.activities.isEmpty {
+            XPForecastHeading(title: "EXERCISES", detail: "XP")
+            VStack(spacing: 0) {
+                ForEach(session.exercises, id: \.exerciseID) { exercise in
+                    NavigationLink {
+                        XPForecastSetScreen(store: store, session: session, exerciseID: exercise.exerciseID)
+                            .phoneShellNavigationDepth(PhoneShellNavigationDepth.thirdPush)
+                    } label: {
+                        exerciseRow(title: exercise.title, detail: detail(exercise), xp: exercise.xp, link: true,
+                                    noWeight: exercise.unweightedSetCount == exercise.sets.count && !exercise.sets.isEmpty)
+                    }
+                    .buttonStyle(.plain)
+                    .phoneLinkIndicatorHidden()
+                    .accessibilityIdentifier("phone.forecast.session.exercise.\(exercise.exerciseID)")
+                    Divider().overlay(IronroadStyle.frame)
+                }
+                ForEach(Array(session.activities.enumerated()), id: \.offset) { _, activity in
+                    exerciseRow(title: activity.title, detail: "Cardio", xp: activity.xp, link: false, noWeight: false)
+                    Divider().overlay(IronroadStyle.frame)
                 }
             }
-            .padding(.horizontal, 12)
-            .frame(minHeight: 48)
             .background(IronroadStyle.darkLabel, in: RoundedRectangle(cornerRadius: 8))
             .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Color(hex: 0x4A3D2A), lineWidth: 2) }
+        }
 
-            if !session.exercises.isEmpty || !session.activities.isEmpty {
-                XPForecastHeading(title: "EXERCISES", detail: "XP")
-                VStack(spacing: 0) {
-                    ForEach(session.exercises, id: \.exerciseID) { exercise in
-                        NavigationLink {
-                            XPForecastSetScreen(store: store, session: session, exerciseID: exercise.exerciseID)
-                                .phoneShellNavigationDepth(PhoneShellNavigationDepth.thirdPush)
-                        } label: {
-                            exerciseRow(title: exercise.title, detail: detail(exercise), xp: exercise.xp, link: true,
-                                        noWeight: exercise.unweightedSetCount == exercise.sets.count && !exercise.sets.isEmpty)
-                        }
-                        .buttonStyle(.plain)
-                        .phoneLinkIndicatorHidden()
-                        .accessibilityIdentifier("phone.forecast.session.exercise.\(exercise.exerciseID)")
-                        Divider().overlay(IronroadStyle.frame)
-                    }
-                    ForEach(Array(session.activities.enumerated()), id: \.offset) { _, activity in
-                        exerciseRow(title: activity.title, detail: "Cardio", xp: activity.xp, link: false, noWeight: false)
-                        Divider().overlay(IronroadStyle.frame)
-                    }
-                }
-                .background(IronroadStyle.darkLabel, in: RoundedRectangle(cornerRadius: 8))
-                .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Color(hex: 0x4A3D2A), lineWidth: 2) }
-            }
-
-            if !session.assumptions.isEmpty {
-                VStack(alignment: .leading, spacing: 4) {
-                    ForEach(session.assumptions, id: \.self) { line in
-                        Text(line).font(IronroadStyle.font(.body, size: 15)).foregroundStyle(IronroadStyle.subdued)
-                    }
+        if !session.assumptions.isEmpty {
+            VStack(alignment: .leading, spacing: 4) {
+                ForEach(session.assumptions, id: \.self) { line in
+                    Text(line).font(IronroadStyle.font(.body, size: 15)).foregroundStyle(IronroadStyle.subdued)
                 }
             }
         }

@@ -518,15 +518,14 @@ final class XPForecastPhoneStore {
         isSaving = true
         defer { isSaving = false }
         let client = makeClient(connection)
-        var saved = false, failed = false
+        var saved = false, reason: String?
         for routineID in pickedRoutineIDs.sorted() {
             do {
                 _ = try await client.createXPForecastPlan(.init(
                     routineID: routineID, plannedAt: plannedInstant(for: day), timeZone: timeZone.identifier))
                 saved = true
             } catch {
-                failed = true
-                actionMessage = Self.message(error)
+                reason = Self.message(error)
             }
         }
         for pastSessionID in pickedPastSessionIDs.sorted() {
@@ -535,8 +534,7 @@ final class XPForecastPhoneStore {
                     pastSessionID: pastSessionID, plannedAt: plannedInstant(for: day), timeZone: timeZone.identifier))
                 saved = true
             } catch {
-                failed = true
-                actionMessage = Self.message(error)
+                reason = Self.message(error)
             }
         }
         guard stamp == generation else { return false }
@@ -544,7 +542,11 @@ final class XPForecastPhoneStore {
         pickedPastSessionIDs = []
         selectedDay = day
         await readAfterChange(isSaved: saved)
-        return !failed
+        // Last, so that it is said as the picker closes and not behind it.
+        if let reason, stamp == generation {
+            actionMessage = (saved ? "Not everything was added. " : "Nothing was added. ") + reason
+        }
+        return reason == nil
     }
 
     func remove(planID: String) async {
@@ -605,7 +607,7 @@ final class XPForecastPhoneStore {
                 apply(&plans)
                 return true
             } catch {
-                if stamp == generation { actionMessage = Self.message(error) }
+                if stamp == generation { actionMessage = "That change wasn't saved. " + Self.message(error) }
                 return false
             }
         }
@@ -624,6 +626,8 @@ final class XPForecastPhoneStore {
         guard stamp == generation else { return }
         if isSaved, !weekIsUpToDate, offset == weekOffset, weekLoad.failureMessage != nil {
             week = nil
+            // It would stand empty.
+            if case .session = nudgeDestination { nudgeDestination = nil }
             weekLoad = .failed("Your plan was saved, but the week could not be read again.")
             if offset == 0 {
                 thisWeek = nil
@@ -653,6 +657,12 @@ final class XPForecastPhoneStore {
 
     func plan(id: String) -> XPForecastPlanPayload? { plans.first { $0.id == id } }
 
+    /// A planned session as the forecast last read it.
+    func session(planID: String) -> XPForecastSessionPayload? {
+        [week, thisWeek, month].compactMap { $0 }.sorted { $0.asOf > $1.asOf }
+            .lazy.compactMap { $0.sessions.first { $0.planID == planID } }.first
+    }
+
     // MARK: Copy
 
     static let notConnected = "Connect Ironroad in Settings to plan your week."
@@ -662,6 +672,8 @@ final class XPForecastPhoneStore {
         case is PlanIsGone: "That session is no longer in your plan."
         // Off and in trouble both answer 503.
         case SkillsAPIError.server(503): "The XP forecast isn't available right now. Try again shortly."
+        // A page left open past midnight still asks for yesterday.
+        case SkillsAPIError.invalidRequest: "The server didn't accept it. The day may already be over."
         case SkillsAPIError.writeNotConfigured: ConnectionCopy.needsFullAccess(to: "save plans")
         case SkillsAPIError.conflict: "Your routines have not been read yet. Pull to refresh them."
         case let known as SkillsAPIError: known.errorDescription ?? "Something went wrong."
