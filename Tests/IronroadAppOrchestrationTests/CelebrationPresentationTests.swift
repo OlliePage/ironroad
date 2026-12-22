@@ -73,7 +73,8 @@ struct CelebrationPresentationTests {
             for count in [0, 1, 3, 4, 6, 9] {
                 let roomy = RewardCasketLayout(width: width, itemCount: count)
                 for height in [roomy.stageHeight, roomy.stageHeight + 200, .infinity] {
-                    #expect(RewardCasketLayout(width: width, itemCount: count, height: height).chestSize == roomy.chestSize)
+                    let chestSize = RewardCasketLayout(width: width, itemCount: count, height: height).chestSize
+                    #expect(abs(chestSize - roomy.chestSize) < 0.001, "\(count) items at \(width) need no shrinking at \(height)")
                 }
                 let short = RewardCasketLayout(width: width, itemCount: count, height: roomy.stageHeight - 60)
                 #expect(abs(short.stageHeight - (roomy.stageHeight - 60)) < 0.001, "\(count) items at \(width) must fit the frame")

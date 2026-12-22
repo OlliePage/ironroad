@@ -114,6 +114,50 @@ struct ActivityLootTests {
         }
     }
 
+    /// Runs an hour apart, from the hour after the Hevy workout ends.
+    private func laterRuns(_ count: Int) -> [ActivityAwardRequest] {
+        (0..<count).map {
+            healthRow("health-later-\($0)", activity: .running, start: 7200 + Double($0) * 3600, active: 1800, metres: 5000, duration: 1800)
+        }
+    }
+
+    /// A chest never expires, and the Log is where it is opened.
+    @Test("However old it is, an entry stays in the Log while its chest is shut")
+    func aShutChestKeepsItsEntryInTheLog() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let runs = laterRuns(12)
+        for run in runs { try arrive(run, database) }
+        let won = try runs.map(\.activityID).filter { try !lootWon(by: $0, database).isEmpty }
+        let newest = runs.suffix(3).map(\.activityID)
+        let listed = runs.map(\.activityID).filter { newest.contains($0) || won.contains($0) }
+        try #require(listed.count > 3 && listed.count < 12, "one to keep and one to leave out, or this proves nothing")
+
+        let log = SQLiteWorkoutHistoryStore(database: database, constants: WorkoutHistoryConstants(recentWorkoutLimit: 3))
+        #expect(try await log.recentWorkouts(limit: 3, for: .owner).map(\.id) == listed.reversed())
+        #expect(try await log.recentWorkouts(limit: 3, for: UserID("somebody-else")).isEmpty)
+
+        let oldest = try #require(won.first { !newest.contains($0) })
+        _ = try await SQLiteSessionDropStore(database: database).open(workoutID: oldest, at: t0.addingTimeInterval(86_400), for: .owner)
+        #expect(try await log.recentWorkouts(limit: 3, for: .owner).map(\.id) == listed.filter { $0 != oldest }.reversed())
+    }
+
+    @Test("A workout stays in the Log for the chest of the run inside it")
+    func aHeldRunsChestKeepsItsWorkoutInTheLog() async throws {
+        let row = try recordingThatWins { fullSizeRun($0, source: .hevy) }
+        let database = try IronroadDatabase.inMemory()
+        try logHevyWorkout(database)
+        try arrive(row, database)
+        let later = laterRuns(2)
+        for run in later { try arrive(run, database) }
+        let drops = SQLiteSessionDropStore(database: database)
+        for run in later { _ = try await drops.open(workoutID: run.activityID, at: t0.addingTimeInterval(86_400), for: .owner) }
+
+        let log = SQLiteWorkoutHistoryStore(database: database, constants: WorkoutHistoryConstants(recentWorkoutLimit: 1))
+        #expect(try await log.recentWorkouts(limit: 1, for: .owner).map(\.id) == [later[1].activityID, "w"])
+        _ = try await drops.open(workoutID: row.activityID, at: t0.addingTimeInterval(86_400), for: .owner)
+        #expect(try await log.recentWorkouts(limit: 1, for: .owner).map(\.id) == [later[1].activityID])
+    }
+
     @Test("Opening it puts what it held in the bag, once")
     func openingItFillsTheBag() async throws {
         let row = try recordingThatWins { fullSizeRun($0, source: .hevy) }
