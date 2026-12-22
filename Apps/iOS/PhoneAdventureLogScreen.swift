@@ -544,24 +544,11 @@ struct PhoneWorkoutRow: View {
     }
 
     private var metadata: String {
-        // A derived award — a workout recorded in Apple Health and scored on
-        // this phone — carries no exercise rows and stores its end as its
-        // start, so "0 exercises · 0 min" would read as a defect rather than
-        // what it is.
-        // An activity with no Hevy record (stage 5, Task 3) never had
-        // exercises either — it is always Health-founded once it has no
-        // Hevy record at all (a Hevy record moves it under that workout's
-        // own detail instead, owner decision 6) — but its times are its own.
-        if DerivedAwards.isDerivedAwardID(workout.id) || ActivityAwards.isActivityAwardID(workout.id) {
-            let source = ActivityReceiptCopy.recordedInHealth.message
-            guard ActivityAwards.isActivityAwardID(workout.id), let startedAt = workout.startedAt,
-                  workout.endedAt.timeIntervalSince(startedAt) >= 60,
-                  let duration = PhoneLogFormat.workoutDuration(startedAt: startedAt, endedAt: workout.endedAt)
-            else { return source }
-            return "\(source)  ·  \(duration)"
-        }
+        // An entry with no Hevy workout behind it has no exercises to count, so
+        // it says which app recorded it instead.
+        let recorded = ActivityReceipts.recordingApp(entryID: workout.id).map(ActivityReceipts.recordedLine(for:))
         let exerciseNoun = workout.exerciseCount == 1 ? "exercise" : "exercises"
-        var parts = ["\(workout.exerciseCount) \(exerciseNoun)"]
+        var parts = [recorded ?? "\(workout.exerciseCount) \(exerciseNoun)"]
         if let duration = PhoneLogFormat.workoutDuration(
             startedAt: workout.startedAt,
             endedAt: workout.endedAt
@@ -2079,8 +2066,10 @@ enum PhoneLogFormat {
         ).uppercased()
     }
 
+    /// Nil under a minute: an older Apple Health award stores its end as its
+    /// start, and "0 min" would read as a fault.
     static func workoutDuration(startedAt: Date?, endedAt: Date) -> String? {
-        guard let startedAt else { return nil }
+        guard let startedAt, endedAt.timeIntervalSince(startedAt) >= 60 else { return nil }
         let seconds = max(0, Int(endedAt.timeIntervalSince(startedAt).rounded()))
         let hours = seconds / 3_600
         let minutes = (seconds % 3_600) / 60

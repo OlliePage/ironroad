@@ -694,8 +694,11 @@ private struct PhoneHomeLatestWorkoutCard: View {
         let date = workout.endedAt.formatted(
             .dateTime.weekday(.abbreviated).day().month(.abbreviated).hour().minute()
         )
+        // As on its Log row: an entry with no Hevy workout behind it has no
+        // exercises to count, and none are missing.
+        let recorded = ActivityReceipts.recordingApp(entryID: workout.id).map(ActivityReceipts.recordedLine(for:))
         let exerciseNoun = workout.exerciseCount == 1 ? "exercise" : "exercises"
-        var parts = [date, "\(workout.exerciseCount) \(exerciseNoun)"]
+        var parts = [date, recorded ?? "\(workout.exerciseCount) \(exerciseNoun)"]
 
         if let startedAt = workout.startedAt {
             let seconds = max(0, workout.endedAt.timeIntervalSince(startedAt))
@@ -703,7 +706,7 @@ private struct PhoneHomeLatestWorkoutCard: View {
                 parts.append(PhoneHomeDurationFormat.text(seconds))
             }
         }
-        if !workout.detailsAvailable {
+        if !workout.detailsAvailable, recorded == nil {
             parts.append("summary only")
         }
         return parts.joined(separator: "  |  ")

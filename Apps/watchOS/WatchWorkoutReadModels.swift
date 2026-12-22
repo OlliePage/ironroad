@@ -182,10 +182,18 @@ enum WatchWorkoutDetailCopy {
 
 /// The line under a workout's title, on its row and on its own page.
 enum WatchWorkoutMetadata {
+    /// An entry with no Hevy workout behind it has no exercises to count. The
+    /// row has room for one fact after the date: how long it was, or else the
+    /// app that recorded it.
     static func row(_ workout: WorkoutSummaryPayload) -> String {
         let date = workout.endedAt.formatted(
             .dateTime.day().month(.abbreviated)
         ).uppercased()
+        if let app = ActivityReceipts.recordingApp(entryID: workout.id) {
+            let fact = length(startedAt: workout.startedAt, endedAt: workout.endedAt)
+                ?? ActivityReceipts.appName(for: app).uppercased()
+            return "\(date) | \(fact)"
+        }
         let noun = workout.exerciseCount == 1 ? "EXERCISE" : "EXERCISES"
         return "\(date) | \(workout.exerciseCount) \(noun)"
     }
@@ -194,9 +202,15 @@ enum WatchWorkoutMetadata {
         let date = endedAt.formatted(
             .dateTime.day().month(.abbreviated).hour().minute()
         ).uppercased()
-        guard let startedAt else { return date }
-        let minutes = max(0, Int(endedAt.timeIntervalSince(startedAt) / 60))
-        return "\(date) | \(minutes) MIN"
+        guard let minutes = length(startedAt: startedAt, endedAt: endedAt) else { return date }
+        return "\(date) | \(minutes)"
+    }
+
+    /// Nil under a minute: an older Apple Health award stores its end as its
+    /// start, and "0 MIN" would read as a fault.
+    private static func length(startedAt: Date?, endedAt: Date) -> String? {
+        guard let startedAt, endedAt.timeIntervalSince(startedAt) >= 60 else { return nil }
+        return "\(Int(endedAt.timeIntervalSince(startedAt) / 60)) MIN"
     }
 }
 

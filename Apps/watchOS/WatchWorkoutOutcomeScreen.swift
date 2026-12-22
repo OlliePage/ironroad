@@ -258,7 +258,7 @@ struct WatchWorkoutOutcomeScreen: View {
             Text("Total level \(outcome.totalLevelAfter)")
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(IronroadStyle.cream)
-            Text(outcome.finalizedAt.formatted(date: .abbreviated, time: .shortened))
+            Text(outcome.occurredAt.formatted(date: .abbreviated, time: .shortened))
                 .font(.system(size: 9))
                 .foregroundStyle(IronroadStyle.muted)
             skillSplit(outcome)

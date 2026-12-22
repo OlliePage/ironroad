@@ -310,7 +310,7 @@ struct WatchWorkoutRow: View {
                     .foregroundStyle(IronroadStyle.header)
                     .lineLimit(1)
 
-                if !workout.detailsAvailable {
+                if !workout.detailsAvailable, ActivityReceipts.recordingApp(entryID: workout.id) == nil {
                     Text("SUMMARY ONLY")
                         .font(.system(size: 6, weight: .heavy))
                         .tracking(0.35)

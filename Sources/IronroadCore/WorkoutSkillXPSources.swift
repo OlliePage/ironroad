@@ -6,7 +6,8 @@ public struct WorkoutSkillXPSource: Equatable, Identifiable, Sendable {
     public enum Kind: Equatable, Sendable {
         /// A Hevy exercise, with its matched activity receipt (if any) folded in.
         case exercise(index: Int, templateID: String?, setCount: Int)
-        /// A Health activity that no exercise of this workout owns.
+        /// A Health activity that no exercise of this workout owns, or an
+        /// Apple Health award from before activities were scored.
         case activity(id: String)
         /// The workout's muscle-memory bonus for this skill.
         case muscleMemory
@@ -83,6 +84,16 @@ public struct WorkoutSkillXPSources: Equatable, Sendable {
                 kind: .activity(id: receipt.activityID), title: receipt.title, xp: credited, sharePercent: 0))
         }
 
+        // An older Health award has neither exercises nor a receipt, so what it
+        // paid is its own line.
+        if DerivedAwards.isDerivedAwardID(detail.id) {
+            let awarded = xp(detail.attributions)
+            if awarded > 0 {
+                ranked.append(WorkoutSkillXPSource(
+                    kind: .activity(id: detail.id), title: detail.title, xp: awarded, sharePercent: 0))
+            }
+        }
+
         // Muscle memory counts only on a skill that has a tile, as `figures` does.
         let tiled = ActivityReceiptMerging.mergedAttributions(detail.attributions, activities: detail.activities)
             .contains { $0.skill == skill.rawValue }
@@ -125,12 +136,14 @@ public struct WorkoutSkillXPSources: Equatable, Sendable {
     }
 
     /// Whether a skill's tile has anything to list, without building the page:
-    /// an exercise or activity crediting the skill, or its muscle-memory bonus.
+    /// an exercise, activity or older Health award crediting the skill, or its
+    /// muscle-memory bonus.
     public static func hasSources(detail: WorkoutDetailPayload, skill: Skill) -> Bool {
-        let credits = detail.exercises.flatMap(\.attributions)
-            + (detail.activities ?? []).flatMap(\.credited)
-            + (detail.activity?.credited ?? [])
-            + (detail.bonusAttributions ?? [])
+        var credits = detail.exercises.flatMap(\.attributions)
+        credits += (detail.activities ?? []).flatMap(\.credited)
+        credits += detail.activity?.credited ?? []
+        credits += detail.bonusAttributions ?? []
+        if DerivedAwards.isDerivedAwardID(detail.id) { credits += detail.attributions }
         return credits.contains { $0.skill == skill.rawValue && $0.xp > 0 }
     }
 
