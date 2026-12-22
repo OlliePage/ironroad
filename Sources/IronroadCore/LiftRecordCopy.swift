@@ -116,12 +116,29 @@ public enum LiftRecordCopy {
         case (nil, nil): return "1 set"
         }
     }
-    public static func newBestHeading(_ count: Int) -> String { "" }
-    public static let newBestHint = ""
-    public static let newBestMark = ""
-    public static func newBestGain(kilograms: String) -> String { "" }
-    public static func newBestEstimate(previous: String, new: String) -> String { "" }
-    public static func newBestLine(previous: String, new: String) -> String { "" }
+
+    /// Heads the lifts that set a new best on one Log entry's page.
+    public static func newBestHeading(_ count: Int) -> String {
+        count == 1 ? newBestMark : "\(count) NEW BESTS"
+    }
+
+    public static let newBestHint = "TAP A LIFT"
+    public static let newBestMark = "NEW BEST"
+
+    /// `kilograms` is already formatted by the caller, unit included.
+    public static func newBestGain(kilograms: String) -> String { "+\(kilograms)" }
+
+    /// Both figures are already formatted by the caller, unit included.
+    public static func newBestEstimate(previous: String, new: String) -> String {
+        "Estimated one-rep max \(previous) → \(new)"
+    }
+
+    /// The same fact in one line. Both figures are already formatted by the
+    /// caller, without a unit.
+    public static func newBestLine(previous: String, new: String) -> String {
+        "New best · \(previous) → \(new) kg estimated 1RM"
+    }
+
     public static let xpHistoryRow = "XP HISTORY"
     public static let loading = "Reading your lifts…"
     public static let unavailableTitle = "LIFTS UNAVAILABLE"
@@ -209,6 +226,13 @@ public enum LiftRecordCopy {
             historySet(kilograms: nil, loadKind: .load, reps: "12"),
             historySet(kilograms: "24 kg", loadKind: .load, reps: nil),
             historySet(kilograms: nil, loadKind: .load, reps: nil),
+            newBestHeading(1),
+            newBestHeading(3),
+            newBestHint,
+            newBestMark,
+            newBestGain(kilograms: "6.7 kg"),
+            newBestEstimate(previous: "110 kg", new: "116.7 kg"),
+            newBestLine(previous: "110", new: "116.7"),
             xpHistoryRow,
             loading,
             unavailableTitle,

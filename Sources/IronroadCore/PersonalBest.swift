@@ -56,13 +56,38 @@ public struct PresentableNewBest: Sendable, Equatable, Identifiable {
 
     public var id: String { "\(best.skill.rawValue)|\(best.key)" }
 
-    public var gainKilograms: Double { 0 }
+    /// The difference between the two figures as printed, to one decimal place.
+    public var gainKilograms: Double {
+        let new = (best.estimatedOneRepMaxKilograms * 10).rounded()
+        let previous = (best.previousEstimatedOneRepMaxKilograms * 10).rounded()
+        return (new - previous) / 10
+    }
 }
 
 public extension WorkoutDetailPayload {
-    var presentableNewBests: [PresentableNewBest] { [] }
+    /// The bests this page may show, in the order the exercises were done.
+    /// Whether the set was scored is no part of it: a custom exercise never
+    /// scores, and the best it sets counts like any other.
+    var presentableNewBests: [PresentableNewBest] {
+        guard detailsAvailable, frozenOriginal != true, sourceRemoved != true else { return [] }
+        return (newBests ?? []).compactMap(presentable)
+            .sorted { $0.exercise.index < $1.exercise.index }
+    }
 
-    func presentableNewBest(forExercise index: Int) -> PresentableNewBest? { nil }
+    func presentableNewBest(forExercise index: Int) -> PresentableNewBest? {
+        presentableNewBests.first { $0.exercise.index == index }
+    }
+
+    private func presentable(_ best: WorkoutNewBestPayload) -> PresentableNewBest? {
+        guard best.isPresentationEligible,
+              let exercise = exercises.first(where: { $0.index == best.exerciseIndex }),
+              exercise.templateID == best.templateID,
+              let set = exercise.sets.first(where: { $0.index == best.setIndex }),
+              set.type != "warmup",
+              set.weightKilograms == best.weightKilograms,
+              set.repetitions == best.repetitions else { return nil }
+        return PresentableNewBest(best: best, exercise: exercise, set: set)
+    }
 }
 
 /// Bounded presentation memory. Account scope is an opaque local identity, never a workout ID alone.

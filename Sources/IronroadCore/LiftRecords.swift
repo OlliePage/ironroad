@@ -38,6 +38,8 @@ public enum LiftRecords {
     /// order lifted. Nil when `skill` has no lift keyed `key`. Built from the
     /// same grouping as `skillLifts` for fresh keys. A saved legacy key whose
     /// former group was split retains its original combined session history.
+    /// An entry carries the best it set only when `history` is complete, and
+    /// never under a split key, whose entries belong to several lifts' records.
     public static func liftSessions(
         skill: Skill,
         key: String,
@@ -58,14 +60,14 @@ public enum LiftRecords {
             }
             return LiftAggregation(templates: legacyTemplates, observations: observations,
                 epleyRepetitionDivisor: LiftingXP.Constants.default.epleyRepetitionDivisor,
-                useCanonicalMovements: false).sessionsPayload(skill: skill, key: key)
+                useCanonicalMovements: false).sessionsPayload(skill: skill, key: key, includeNewBests: false)
         }
         let aggregation = LiftAggregation(
             templates: templates,
             observations: observations,
-            epleyRepetitionDivisor: LiftingXP.Constants.default.epleyRepetitionDivisor
+            epleyRepetitionDivisor: epleyRepetitionDivisor
         )
-        return aggregation.sessionsPayload(skill: skill, key: key)
+        return aggregation.sessionsPayload(skill: skill, key: key, includeNewBests: history?.state == .complete)
     }
 
     /// A current, complete observation history is required before claiming a best.
@@ -421,7 +423,7 @@ private struct LiftAggregation {
         lifts.values.filter { $0.skill == skill }.map(payload(for:))
     }
 
-    func sessionsPayload(skill: Skill, key: String) -> LiftSessionsPayload? {
+    func sessionsPayload(skill: Skill, key: String, includeNewBests: Bool) -> LiftSessionsPayload? {
         let candidates = lifts.values.filter { $0.skill == skill }
         let exact = candidates.first { $0.key == key }
         let aliases = candidates.filter { $0.legacyKeys.contains(key) }
@@ -433,7 +435,8 @@ private struct LiftAggregation {
             key: key,
             name: lift.name,
             sessions: lift.sessions.reversed().map { session in
-                LiftSessionPayload(workoutID: session.workoutID, endedAt: session.endedAt, sets: session.sets)
+                LiftSessionPayload(workoutID: session.workoutID, endedAt: session.endedAt, sets: session.sets,
+                                   newBest: includeNewBests ? session.newBest : nil)
             }
         )
     }

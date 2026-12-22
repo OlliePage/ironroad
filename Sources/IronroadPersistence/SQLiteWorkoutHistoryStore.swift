@@ -243,6 +243,10 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
         try await workout(id: id, frozenOriginal: false, for: user)
     }
 
+    public func frozenWorkoutIDs(among ids: [String], for user: UserID) async throws -> Set<String> {
+        try await database.writer.read { db in try readFrozenWorkoutIDs(among: ids, in: db, for: user) }
+    }
+
     public func workout(id: String, frozenOriginal: Bool, for user: UserID) async throws -> WorkoutDetailPayload? {
         try await database.writer.read { db in
             if frozenOriginal { return try readFrozenWorkout(id: id, in: db, for: user) }

@@ -54,12 +54,18 @@ public enum SkillLiftsPresentation {
                         reps: set.repetitions.flatMap { $0 > 0 ? trimmedDecimal($0) : nil }
                     )
                 },
-                newBestText: nil
+                newBestText: session.newBest.flatMap { $0.isPresentationEligible ? newBestLine($0) : nil }
             )
         }
     }
 
-    public static func newBestLine(_ best: WorkoutNewBestPayload) -> String { "" }
+    /// The sentence beside a best on the workout's exercise and on the lift's own page.
+    public static func newBestLine(_ best: WorkoutNewBestPayload) -> String {
+        LiftRecordCopy.newBestLine(
+            previous: trimmedDecimal(best.previousEstimatedOneRepMaxKilograms),
+            new: trimmedDecimal(best.estimatedOneRepMaxKilograms)
+        )
+    }
 
     /// Not `private`: `LogLiftsPresentation` (the Log tab's merged Lifts
     /// view, plan sh-log-lifts) reuses this same row shape from another file
