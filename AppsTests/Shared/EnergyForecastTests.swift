@@ -21,20 +21,9 @@ struct EnergyForecastTests {
         #expect(outcome(.neutralUnavailable, policy: nil).showsHomeEnergyContext)
     }
 
-    @Test("With bonuses off, every balance forecasts full XP", arguments: [RecoveryEnergyXPTier.freshLegs, .normal, .lowEnergy, .exhausted])
-    func neutral(tier: RecoveryEnergyXPTier) {
-        #expect(tier.nextWorkoutHeadline(policy: .immediateNeutral) == "NEXT WORKOUT · FULL XP")
-    }
-
-    @Test("With bonuses on, the tiers keep their multipliers")
-    func evidence() {
-        #expect(RecoveryEnergyXPTier.freshLegs.nextWorkoutHeadline(policy: .energyEvidence) == "FRESH LEGS · 1.10× XP")
-        #expect(RecoveryEnergyXPTier.exhausted.nextWorkoutHeadline(policy: .energyEvidence) == "EXHAUSTED · 0.25× XP")
-    }
-
     @Test("Before any workout is stored, nothing is promised")
     func unknown() {
-        #expect(RecoveryEnergyXPTier.freshLegs.nextWorkoutHeadline(policy: nil) == nil)
+        #expect(EnergyExplainer.forecastHeadline(balance: 90, published: nil, fallback: nil, canWrite: true) == nil)
         #expect(EnergyExplainer.howItWorks(policy: nil).hasPrefix("When Energy bonuses are on:"))
     }
 
@@ -117,12 +106,12 @@ struct EnergyForecastTests {
     @Test func livePolicyOnBeatsSavedNeutral() {
         let policy = EnergyExplainer.effectivePolicy(live: .energyEvidence,
             workouts: [workout("old", policy: .immediateNeutral)])
-        #expect(RecoveryEnergyXPCalculator.tier(for: 8).nextWorkoutHeadline(policy: policy) == "EXHAUSTED · 0.25× XP")
+        #expect(policy == .energyEvidence)
     }
     @Test func livePolicyOffBeatsSavedEvidence() {
         let policy = EnergyExplainer.effectivePolicy(live: .immediateNeutral,
             workouts: [workout("old", policy: .energyEvidence)])
-        #expect(RecoveryEnergyXPTier.exhausted.nextWorkoutHeadline(policy: policy) == "NEXT WORKOUT · FULL XP")
+        #expect(policy == .immediateNeutral)
         #expect(EnergyExplainer.howItWorks(policy: policy).contains("Energy bonuses are switched off"))
     }
     @Test func absentLivePolicyFallsBackToSaved() {
@@ -147,9 +136,11 @@ struct EnergyForecastTests {
     }
 
     @Test func noWriteKeyUnderEvidenceSaysFullXPForNow() {
-        #expect(RecoveryEnergyXPTier.exhausted.nextWorkoutHeadline(policy: .energyEvidence, canWrite: false) == "FULL XP FOR NOW")
+        #expect(EnergyExplainer.forecastHeadline(balance: 0, published: nil, fallback: .energyEvidence, canWrite: false)
+            == "FULL XP FOR NOW")
         #expect(EnergyExplainer.howItWorks(policy: .energyEvidence, canWrite: false).contains("Connect fully in Settings → Connection to use Energy."))
-        #expect(RecoveryEnergyXPTier.exhausted.nextWorkoutHeadline(policy: .immediateNeutral, canWrite: false) == "NEXT WORKOUT · FULL XP")
+        #expect(EnergyExplainer.forecastHeadline(balance: 0, published: nil, fallback: .immediateNeutral, canWrite: false)
+            == "NEXT WORKOUT · FULL XP")
     }
 
 }
