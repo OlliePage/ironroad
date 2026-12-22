@@ -88,6 +88,59 @@ struct FightCopyTests {
         }
     }
 
+    /// The Anvil with nothing it resists. No species in the registry is like
+    /// this, but the type allows it and a blank would read as a fault.
+    static let unresisting = Species(
+        id: anvil.id, name: anvil.name, kind: anvil.kind, tier: anvil.tier, biomes: anvil.biomes,
+        lean: anvil.lean, weakness: anvil.weakness, resistances: [],
+        maxHit: anvil.maxHit, accuracy: anvil.accuracy, defence: anvil.defence, hitPoints: anvil.hitPoints,
+        moves: anvil.moves, pattern: anvil.pattern, escapeThreshold: anvil.escapeThreshold,
+        art: anvil.art, drops: anvil.drops, isBoss: anvil.isBoss
+    )
+
+    @Test("The trait line reads ? for what is not known yet and NONE for a species that resists nothing",
+          arguments: [
+            (prayer: 39, state: RevealState.undiscovered, weakness: "?", anvil: "?", unresisting: "?"),
+            (prayer: 40, state: .undiscovered, weakness: "CRUSH", anvil: "?", unresisting: "?"),
+            (prayer: 60, state: .undiscovered, weakness: "CRUSH", anvil: "SLASH, PIERCE", unresisting: "NONE"),
+            (prayer: 1, state: .encountered, weakness: "CRUSH", anvil: "SLASH, PIERCE", unresisting: "NONE")
+          ])
+    func traitText(prayer: Int, state: RevealState, weakness: String, anvil: String, unresisting: String) {
+        let sight = AuraSight.sight(prayerLevel: prayer, revealState: state)
+        for (species, resistances) in [(Self.anvil, anvil), (Self.unresisting, unresisting)] {
+            #expect(FightCopy.traitText(for: FightSession.TraitLine(species: species, sight: sight))
+                == "HITS HARD • WEAK: \(weakness) • RESISTS: \(resistances)")
+        }
+    }
+
+    @Test("The weapon line speaks of the weakness from the moment the trait line names it")
+    func weaponLine() {
+        let hidden = AuraSight.sight(prayerLevel: 39, revealState: .undiscovered)
+        #expect(FightCopy.weaponLine(nil, against: Self.anvil, sight: hidden)
+            == "Bare hands: crush. Its weakness is unknown.")
+        let seen = AuraSight.sight(prayerLevel: 40, revealState: .undiscovered)
+        #expect(FightCopy.weaponLine(nil, against: Self.anvil, sight: seen)
+            == "Bare hands: crush. It hits the weakness.")
+        #expect(FightCopy.weaponLine("wood_axe", against: Self.anvil, sight: seen)
+            == "Woodcutter's Axe: slash. It does not hit the weakness.")
+    }
+
+    @Test("Nothing shown of a species states a number, whatever the Prayer level and reveal state",
+          arguments: [1, 39, 40, 59, 60, 79, 80, 99])
+    func sightHasNoNumbers(prayer: Int) throws {
+        try FightSessionTests.everyPendingMove(prayerLevel: prayer) { species, state, index, session in
+            let shown = FightCopy.intentText(for: session.intentPanel).visibleText + [
+                FightCopy.traitText(for: session.traitLine),
+                FightCopy.weaponLine(nil, against: species, sight: session.sight)
+            ]
+            for string in shown {
+                let context = "\(species.id.rawValue) \(state) move \(index): \(string)"
+                #expect(string.rangeOfCharacter(from: .decimalDigits) == nil, "\(context)")
+                #expect(FightSurfaceStyle.violations(in: string).isEmpty, "\(context)")
+            }
+        }
+    }
+
     @Test("Max Hit leads with the critical ceiling and states its baseline")
     func maxHitLine() {
         #expect(FightCopy.maxHitLine(MaxHitCeiling(rulesVersion: 2, maximum: 42, withoutCritical: 28))
@@ -164,5 +217,7 @@ struct FightCopyTests {
         #expect(entries.map(\.text).contains("Your Chi runs dry. Every seal goes out."))
         #expect(entries.map(\.text).contains("Hits hard"))
         #expect(entries.map(\.text).contains(FightCopy.maxHitLine(MaxHit.ceiling(of: Self.anvil))))
+        #expect(entries.map(\.text).contains("HITS HARD • WEAK: CRUSH • RESISTS: ?"))
+        #expect(entries.map(\.text).contains("Bare hands: crush. It hits the weakness."))
     }
 }

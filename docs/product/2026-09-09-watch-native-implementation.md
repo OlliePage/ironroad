@@ -43,7 +43,7 @@ correction. This changes layout only, preserving all resource and receipt facts.
 | W6 quests | Current server clue condition, real progress and catalogue reward; completed and empty states | `GET /quests` via the existing scoped read owner; no expiry, streak prescription or invented XP. |
 | W7 recovery | Golden boot balance/history and moon-led restoration receipt | Existing privacy-bounded Energy replica. No raw sleep duration/stages or new sleep XP. |
 | W8 activity | Date-grouped real recent workouts and existing canonical detail/receipt | Grouping uses local Calendar over the bounded recent list. Complete weekly aggregates remain open. |
-| W9 unlock | No new unlock screen | Requires a separately pinned canonical unlock lookup; not invented for this build. |
+| W9 unlock | "Next to wear" on the skill page: every catalogue item at the next level above the best-ever one, or a plain line when nothing is left | `NextWearable.lookup` in Core, using the catalogue built into the app and the server's own `ItemCatalog.canEquip` rule. It names only gear a workout can drop today (`NextWearable.obtainable`). Native Watch build and captures are still open. |
 | W10 inventory | 28 visible spaces, 4/3/2 adaptive columns, owned-item inspection, worn marker and overflow continuation | Projects the existing Watch Inventory's `/equipment` ownership, sorted by stable item ID. It does not turn the separate phone fight Bag into the Watch Inventory. See below. |
 | W11 Settings | Independent Hevy, backend and companion facts, registered Dev/Prod identity, last successful companion sync and supplemental sync button | Cached replay/failed reply/old world do not stamp success. A valid fresh unchanged reply does. Successful sync refreshes the existing hub. No Skills/Energy settings entries. |
 
@@ -115,8 +115,8 @@ the score. The final captures incorporate contrast, value spacing, large-text
 layout, glow and resource-density fixes. The older generic character rubric's
 shaved head was not silently substituted for the selected Watch illustration.
 
-Training-driven body variants, complete Today/week data and next-unlock data
-remain programme work. Physical taps, Crown navigation, VoiceOver, paired
+Training-driven body variants and complete Today/week data remain programme
+work. Physical taps, Crown navigation, VoiceOver, paired
 WatchConnectivity and APNs delivery remain device acceptance. The repository's
 16 pre-existing art-validator breaches are unchanged; new Watch assets add none.
 Those remaining data and device gates are not claimed complete by visual acceptance.

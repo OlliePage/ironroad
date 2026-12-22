@@ -370,4 +370,40 @@ struct ActivityScoringTests {
                                                   attestedHeartRateBaseXP: -1))
         #expect(negative.method == .invalid && negative.explanation == .invalidMeasurement)
     }
+
+    // MARK: Indoor rides (decision D1: 25 km/h outdoors or 150 W indoors)
+
+    @Test("Only an indoor bike's own distance is left out of scoring")
+    func indoorBikeDistanceIsNeverScored() {
+        #expect(ActivityScoring.scoredDistance(15_300, activity: .cycling, isIndoor: true) == nil)
+        #expect(ActivityScoring.scoredDistance(15_300, activity: .cycling, isIndoor: false) == 15_300)
+        #expect(ActivityScoring.scoredDistance(nil, activity: .cycling, isIndoor: false) == nil)
+        // A treadmill, a pool and a rower have one reference pace wherever they are.
+        for activity in ActivityType.allCases where activity != .cycling {
+            #expect(ActivityScoring.scoredDistance(5_000, activity: activity, isIndoor: true) == 5_000, "\(activity)")
+        }
+    }
+
+    @Test("A 15-minute indoor ride earns what its effort earns, whatever distance the bike claims")
+    func indoorRideScoresFromEffort() throws {
+        let seconds = 900.0
+        func ride(indoor: Bool, metres: Double?, watts: Double? = nil, heartRate: Double? = 145) throws -> ActivityScore {
+            try score(ActivityEvidence(
+                activity: .cycling, source: .health, activeSeconds: seconds, elapsedSeconds: seconds,
+                distanceMetres: ActivityScoring.scoredDistance(metres, activity: .cycling, isIndoor: indoor),
+                averageWatts: watts,
+                heartRateSegments: heartRate.map { [.init(beatsPerMinute: $0, duration: seconds)] },
+                heartRateReference: .init(maximumHeartRate: 190, restingHeartRate: 60)))
+        }
+        // The reported ride, 18 October 2026: 61 km/h priced as if on a road.
+        #expect(try ride(indoor: false, metres: 15_300).baseXP > 11_000)
+        let indoor = try ride(indoor: true, metres: 15_300)
+        #expect(indoor.method == .heartRateFallback)
+        #expect(try indoor == ride(indoor: true, metres: nil))
+        #expect(indoor.baseXP < 3_000)
+        // D1's own indoor reference: 150 W pays 140 a minute.
+        let powered = try ride(indoor: true, metres: 15_300, watts: 150)
+        #expect(powered.method == .performancePower && abs(powered.baseXP - 2_100) < 1e-9)
+        #expect(try ride(indoor: true, metres: 15_300, heartRate: nil).method == .durationEstimate)
+    }
 }

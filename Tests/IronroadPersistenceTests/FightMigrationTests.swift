@@ -95,4 +95,33 @@ struct FightMigrationTests {
                 """)
         }
     }
+
+    @Test("v81 gives a fight somewhere to keep its result, and leaves every earlier fight as it was, with none")
+    func submissionResult() throws {
+        let queue = try DatabaseQueue()
+        try IronroadDatabase.migrator.migrate(queue, upTo: "v79-random-event-progress")
+        // One submitted, one abandoned and one still open.
+        try queue.write { db in
+            try db.execute(sql: """
+                INSERT INTO fight (user_id, species_id, seed, rules_version, input_json, opened_at,
+                    submitted_at, choices_json, outcome, fingerprint, abandoned_at, abandoned_reason)
+                VALUES
+                    ('owner', 'reeve', '000000000000002a', 5, '{}', 1788270000,
+                        1788270100, '[]', 'won', '0123456789abcdef', NULL, NULL),
+                    ('owner', 'reeve', '000000000000002b', 5, '{}', 1788270200,
+                        NULL, NULL, NULL, NULL, 1788270300, 'rules_retired'),
+                    ('owner', 'anvil', '000000000000002c', 5, '{}', 1788270400,
+                        NULL, NULL, NULL, NULL, NULL, NULL)
+                """)
+        }
+        let before = try queue.read {
+            try SQLiteTestRowSnapshot.fetchAll($0, sql: "SELECT *, NULL AS result_json FROM fight ORDER BY id")
+        }
+        #expect(before.count == 3)
+
+        try IronroadDatabase.migrator.migrate(queue, upTo: "v81-fight-submission-result")
+
+        let after = try queue.read { try SQLiteTestRowSnapshot.fetchAll($0, sql: "SELECT * FROM fight ORDER BY id") }
+        #expect(after == before)
+    }
 }

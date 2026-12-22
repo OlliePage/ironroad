@@ -1840,6 +1840,53 @@ public enum WebhookRouter {
             }
         }
 
+        // `nt-push-registration-recovery`: the server can switch a device off
+        // without the device hearing of it (Apple rejects its token, or the
+        // token moves to another installation), so an app that believes it is
+        // registered asks here. A read: it never moves `revision`, which
+        // would cancel the device's queued notifications.
+        router.get("/devices/:installationID/push") { request, context -> Response in
+            guard notificationWriteAPIKey != nil, let devicePushRegistrations else {
+                return apiError(.serviceUnavailable, code: "service_unavailable",
+                    message: "Device registration is temporarily unavailable.")
+            }
+            guard appAuthenticator.verify(
+                scope: .notificationWrite,
+                header: request.headers[.authorization]
+            ) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                    message: "The supplied credential is not authorised for this route.")
+            }
+            guard let installationID = context.parameters.get("installationID"),
+                  isCanonicalInstallationID(installationID) else {
+                return apiError(.badRequest, code: "invalid_installation_id",
+                    message: "The installation ID is invalid.")
+            }
+            let query = request.uri.queryParameters
+            guard query.count == 1,
+                  let platform = query["platform"].flatMap({ PushPlatform(rawValue: String($0)) }) else {
+                return apiError(.badRequest, code: "invalid_request",
+                    message: "The request does not match the schema-v1 contract.")
+            }
+            do {
+                guard let status = try await devicePushRegistrations.status(
+                    installationID: installationID,
+                    platform: platform,
+                    for: try currentUser.user(origin: .apiRequest)
+                ) else {
+                    return apiError(.notFound, code: "registration_not_found",
+                        message: "The device registration was not found.")
+                }
+                return try apiJSONResponse(.ok, status)
+            } catch {
+                logger.error("Could not read device push registration", metadata: [
+                    "installationID": .string(installationID)
+                ])
+                return apiError(.serviceUnavailable, code: "service_unavailable",
+                    message: "Device registration is temporarily unavailable.")
+            }
+        }
+
         router.put("/devices/:installationID/push") { request, context -> Response in
             guard notificationWriteAPIKey != nil, let devicePushRegistrations else {
                 return apiError(.serviceUnavailable, code: "service_unavailable",
@@ -2137,6 +2184,11 @@ public enum WebhookRouter {
                     }
                     return apiError(.conflict, code: "encounter_open",
                         message: "Finish the fight that is still open first.")
+                case .bossDefeated:
+                    // 410, not 409: this never clears, and installed phones
+                    // read any 409 here as an encounter to go and resume.
+                    return apiError(.gone, code: "boss_defeated",
+                        message: "You have already beaten this boss.")
                 }
             } catch StrictJSONError.tooLarge {
                 return apiError(.contentTooLarge, code: "payload_too_large",
@@ -2591,18 +2643,20 @@ public enum WebhookRouter {
             do {
                 let data = try await collectAppMutationBody(request)
                 let spend = try decodeExactJSON(
-                    JourneySpendRequest.self, from: data, keys: ["regionID", "toLeg", "ordinal"]
+                    JourneySpendRequest.self, from: data,
+                    keys: ["regionID", "toLeg", "ordinal"], optionalKeys: ["fromLeg"]
                 )
                 let user = try currentUser.user(origin: .apiRequest)
                 switch try await journey.spend(
-                    regionID: spend.regionID, toLeg: spend.toLeg, ordinal: spend.ordinal,
-                    at: now(), for: user
+                    regionID: spend.regionID, fromLeg: spend.fromLeg, toLeg: spend.toLeg,
+                    ordinal: spend.ordinal, at: now(), for: user
                 ) {
                 case .spent(let state):
                     return try apiJSONResponse(.ok, state)
                 case .wrongOrdinal:
                     return apiError(.conflict, code: "wrong_ordinal",
-                        message: "This spend is out of order, or was already recorded.")
+                        message: "This spend is out of order, was already recorded, or was priced from "
+                            + "a leg the traveller has left. Nothing was written.")
                 case .insufficientMovePoints:
                     return apiError(.conflict, code: "insufficient_move_points",
                         message: "Not enough Move Points for this leg.")
@@ -3402,14 +3456,17 @@ private func decodeFightJSON<Value: Decodable>(
     return try APIJSONCoding.decode(type, from: data)
 }
 
+/// `optionalKeys` may be there or not, for a field an older client does not
+/// send. Any other key still refuses.
 func decodeExactJSON<Value: Decodable>(
     _ type: Value.Type,
     from data: Data,
-    keys: Set<String>
+    keys: Set<String>,
+    optionalKeys: Set<String> = []
 ) throws -> Value {
     try validateJSONShape(data)
     guard let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
-          Set(object.keys) == keys else {
+          Set(object.keys).subtracting(optionalKeys) == keys else {
         throw StrictJSONError.invalid
     }
     return try APIJSONCoding.decode(type, from: data)

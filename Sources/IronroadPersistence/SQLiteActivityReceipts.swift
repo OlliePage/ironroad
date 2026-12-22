@@ -174,6 +174,7 @@ func readActivityReceipt(activityID: String, in db: Database, for user: UserID, 
         revisions: revisions, question: question, settled: settled, finds: finds,
         hevyExerciseIndex: original?.hevyExerciseIndex ?? hevyExerciseIndex,
         bonusWeekend: try readBonusWeekend(workoutID: activityID, in: db, for: user),
+        comeback: try readComeback(sourceID: activityID, in: db, for: user),
         measurements: record.map(ActivityMeasurementsPayload.init(record:)), basis: basis
     )
 }

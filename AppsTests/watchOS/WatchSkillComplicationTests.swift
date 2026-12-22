@@ -48,7 +48,7 @@ struct WatchSkillComplicationTests {
     func choicesCoverEverySkill() {
         let skills = WatchSkillComplicationChoice.allCases.compactMap(\.skill)
         #expect(skills == Skill.allCases)
-        #expect(WatchSkillComplicationChoice.allCases.filter { $0.skill == nil } == [.totalLevel, .lowestSkill])
+        #expect(WatchSkillComplicationChoice.allCases.filter { $0.skill == nil } == [.totalLevel, .lowestSkill, .power, .energy, .kinetics, .hitpoints])
         // Raw values are what each watch face stores for its slot.
         #expect(WatchSkillComplicationChoice.totalLevel.rawValue == "totalLevel")
         #expect(WatchSkillComplicationChoice.lowestSkill.rawValue == "lowestSkill")
@@ -74,7 +74,7 @@ struct WatchSkillComplicationTests {
         #expect(WatchSkillComplicationChoice.kind == "uk.co.ollie.ironroad.complication.skills")
         let rawValues = ["totalLevel", "lowestSkill", "chest", "back", "shoulders", "biceps", "triceps",
             "forearms", "quads", "hamstrings", "glutes", "calves", "core", "endurance", "conditioning",
-            "flexibility", "prayer"]
+            "flexibility", "prayer", "power", "energy", "kinetics", "hitpoints"]
         #expect(WatchSkillComplicationChoice.allCases.map(\.rawValue) == rawValues)
 
         // The intent itself is compiled only into the extension, so read the
@@ -98,7 +98,7 @@ struct WatchSkillComplicationTests {
         // tests would pass even if the extension lost its catalogues.
         let bundle = try complicationExtension()
         let assets = Skill.allCases.map(\.assetName) + [WatchSkillComplicationChoice.totalLevelAsset]
-            + WatchComplicationMetric.allCases.map(\.asset)
+            + [WatchSkillComplicationChoice.hitpointsAsset] + WatchComplicationMetric.allCases.map(\.asset)
         for asset in assets {
             #expect(UIImage(named: asset, in: bundle, with: nil) != nil, "\(asset)")
         }
@@ -109,7 +109,7 @@ struct WatchSkillComplicationTests {
         let levels = try WatchSkillLevels(payload: payload(profile), at: date)
         for choice in WatchSkillComplicationChoice.allCases {
             guard let skill = choice.skill else { continue }
-            let reading = levels.reading(for: choice)
+            let reading = try #require(levels.reading(for: choice))
             #expect(reading.skill == skill)
             #expect(reading.value == Int64(profile[skill]!))
             #expect(reading.progress == Double(Skill.allCases.firstIndex(of: skill)!) / 20)
@@ -119,7 +119,7 @@ struct WatchSkillComplicationTests {
 
     @Test("Total level is the shared sum of every skill, not Power")
     func totalLevel() throws {
-        let reading = try WatchSkillLevels(payload: payload(profile), at: date).reading(for: .totalLevel)
+        let reading = try #require(WatchSkillLevels(payload: payload(profile), at: date).reading(for: .totalLevel))
         #expect(reading.value == Int64(HeadlineNumbers.totalLevel(levelsBySkill: profile)))
         #expect(reading.value == 300)
         #expect(reading.value != Int64(HeadlineNumbers.powerLevel(levelsBySkill: profile)))
@@ -129,20 +129,20 @@ struct WatchSkillComplicationTests {
 
     @Test("Lowest skill follows the current decayed level and names the skill it shows")
     func lowestSkill() throws {
-        let lowest = try WatchSkillLevels(payload: payload(profile), at: date).reading(for: .lowestSkill)
+        let lowest = try #require(WatchSkillLevels(payload: payload(profile), at: date).reading(for: .lowestSkill))
         #expect(lowest.skill == .calves)
         #expect(lowest.value == 4)
         var trained = profile
         trained[.calves] = 30
-        let next = try WatchSkillLevels(payload: payload(trained), at: date).reading(for: .lowestSkill)
+        let next = try #require(WatchSkillLevels(payload: payload(trained), at: date).reading(for: .lowestSkill))
         #expect(next.skill == .flexibility)
         #expect(next.value == 5)
         // Prayer's peak is 40 but decay has brought it to 3: the current level counts.
         var decayed = trained
         decayed[.prayer] = 3
         let afterDecay = try WatchSkillLevels(payload: payload(decayed, decayedPeak: [.prayer: 40]), at: date)
-        #expect(afterDecay.reading(for: .lowestSkill).skill == .prayer)
-        #expect(afterDecay.reading(for: .lowestSkill).value == 3)
+        #expect(afterDecay.reading(for: .lowestSkill)?.skill == .prayer)
+        #expect(afterDecay.reading(for: .lowestSkill)?.value == 3)
     }
 
     @Test("A schema 1 snapshot from before the update still decodes and stays valid")
@@ -159,7 +159,7 @@ struct WatchSkillComplicationTests {
         #expect(stored.skillLevels == nil)
         #expect(stored.readings[.kinetics]?.value == 12)
         #expect(context().schemaVersion == WatchComplicationContext.currentSchemaVersion)
-        #expect(WatchComplicationContext.currentSchemaVersion == 2)
+        #expect(WatchComplicationContext.currentSchemaVersion == 3)
         var future = context()
         future.schemaVersion = WatchComplicationContext.currentSchemaVersion + 1
         #expect(!future.isValid)
@@ -201,9 +201,9 @@ struct WatchSkillComplicationTests {
         try cache(root).save(payload(trained), at: date.addingTimeInterval(-60), scope: "fixture-a")
         let cached = await offline.skillLevels(at: date)
         #expect(cached?.updatedAt == date.addingTimeInterval(-60))
-        #expect(cached?.reading(for: .calves).value == 30)
-        #expect(cached?.reading(for: .lowestSkill).skill == .flexibility)
-        #expect(cached?.reading(for: .lowestSkill).isStale(at: date.addingTimeInterval(3_600)) == true)
+        #expect(cached?.reading(for: .calves)?.value == 30)
+        #expect(cached?.reading(for: .lowestSkill)?.skill == .flexibility)
+        #expect(cached?.reading(for: .lowestSkill)?.isStale(at: date.addingTimeInterval(3_600)) == true)
     }
 
     @Test("A schema 1 item offline has no skill levels rather than seed levels")
@@ -230,7 +230,7 @@ struct WatchSkillComplicationTests {
         let response = payload(profile)
         let box = SkillContextBox(context())
         let fresh = WatchComplicationReader(load: { box.load() }, request: { _, _ in response }, cache: cache(root))
-        #expect(await fresh.skillLevels(at: date)?.reading(for: .totalLevel).value == 300)
+        #expect(await fresh.skillLevels(at: date)?.reading(for: .totalLevel)?.value == 300)
         #expect(try cache(root).load(scope: "fixture-a")?.value.skills.count == Skill.allCases.count)
 
         let heldRoot = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -278,8 +278,8 @@ struct WatchSkillComplicationTests {
         publisher.synchronize(now: date)
         let published = try #require(saved?.skillLevels)
         #expect(published.updatedAt == date)
-        #expect(published.reading(for: .lowestSkill).skill == .calves)
-        #expect(published.reading(for: .chest).value == 33)
+        #expect(published.reading(for: .lowestSkill)?.skill == .calves)
+        #expect(published.reading(for: .chest)?.value == 33)
         #expect(reloads.contains(WatchSkillComplicationChoice.kind))
         let bytes = try JSONEncoder().encode(#require(saved))
         #expect(!String(decoding: bytes, as: UTF8.self).contains("private-notification-write"))
@@ -290,7 +290,50 @@ struct WatchSkillComplicationTests {
         reloads = []
         await skills.refresh()
         publisher.synchronize(now: date.addingTimeInterval(60))
-        #expect(saved?.skillLevels?.reading(for: .lowestSkill).skill == .flexibility)
+        #expect(saved?.skillLevels?.reading(for: .lowestSkill)?.skill == .flexibility)
+        #expect(reloads.contains(WatchSkillComplicationChoice.kind))
+        withExtendedLifetime(publisher) {}
+    }
+
+    @Test("Publishing HP reloads the configurable face and unresolved fights clear the number")
+    func publisherHitpointsAndUnknown() async throws {
+        let suite = "complication-hp-" + UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let settings = ConnectionSettings(defaults: defaults, activatesConnectivity: false,
+            loadsStoredValues: false, bundledCredentials: { _ in nil },
+            watchProfileLoader: { _ in .missing }, watchProfileWriter: { _ in 0 })
+        _ = settings.applyTransferredContext(.init(configuration: .init(serverURL: "https://fixture.invalid",
+            readKey: "fixture-read", notificationWriteKey: "private-write", connectivityGeneration: 1),
+            snapshot: .initial()))
+        final class Response: @unchecked Sendable {
+            var value: WatchCharacterPayload
+            init(_ value: WatchCharacterPayload) { self.value = value }
+        }
+        let response = Response(.init(currentHitPoints: 40, maximumHitPoints: 80, combatLevel: 20, sampledAt: date))
+        let character = WatchScopedRead(settings: settings,
+            cache: ReadSnapshotCache<WatchCharacterPayload>(kind: "character", rootURL: root,
+                validate: WatchResourceValidation.character), validate: WatchResourceValidation.character,
+            request: { _, _ in response.value })
+        let skills = SkillGridViewModel(settings: settings, cache: cache(root))
+        var saved: WatchComplicationContext?
+        var reloads: [String] = []
+        let publisher = WatchComplicationPublisher(settings: settings, skills: skills, character: character,
+            save: { saved = $0; return true }, reload: { reloads.append($0) })
+        #expect(saved?.storedStatReading(for: .hitpoints) == nil)
+        reloads = []
+        await character.refresh()
+        publisher.synchronize(now: date)
+        #expect(saved?.storedStatReading(for: .hitpoints)?.value == 40)
+        #expect(reloads.contains(WatchSkillComplicationChoice.kind))
+        response.value = .init(currentHitPoints: nil, maximumHitPoints: 80, combatLevel: 20, sampledAt: date)
+        reloads = []
+        await character.refresh()
+        publisher.synchronize(now: date.addingTimeInterval(1))
+        #expect(saved?.character != nil)
+        #expect(saved?.storedStatReading(for: .hitpoints) == nil)
         #expect(reloads.contains(WatchSkillComplicationChoice.kind))
         withExtendedLifetime(publisher) {}
     }
@@ -311,7 +354,8 @@ struct WatchSkillComplicationTests {
     @Test("Every choice's art is a small, nonempty bitmap and each skill has its own")
     func boundedArt() throws {
         var colour: [String: Data] = [:]
-        let assets = Skill.allCases.map(\.assetName) + [WatchSkillComplicationChoice.totalLevelAsset]
+        let assets = Skill.allCases.map(\.assetName) + [WatchSkillComplicationChoice.totalLevelAsset,
+                                                       WatchSkillComplicationChoice.hitpointsAsset]
         for asset in assets {
             for monochrome in [false, true] {
                 let image = try #require(WatchComplicationArtwork.image(asset: asset, monochrome: monochrome), "\(asset)")
@@ -361,12 +405,44 @@ struct WatchSkillComplicationTests {
         }
     }
 
+    @Test("Power, Energy and Kinetics look the same in Stats as in their own complications")
+    func sharedStatsMatchTheirOwnComplication() throws {
+        for (choice, metric, value) in [(WatchSkillComplicationChoice.power, WatchComplicationMetric.fitness, Int64(24)),
+                                        (.energy, .energy, -10), (.kinetics, .kinetics, 12)] {
+            for mode in [WidgetRenderingMode.fullColor, .accented] {
+                let stats = WatchSkillComplicationView(choice: choice, reading: .init(skill: nil, value: value,
+                    progress: 0.4, updatedAt: date, staleInterval: metric.staleInterval), date: date, family: .accessoryCircular)
+                let own = WatchComplicationView(metric: metric, reading: .init(value: value, progress: 0.4, updatedAt: date),
+                    date: date, family: .accessoryCircular)
+                #expect(try pixels(stats, mode: mode, dimmed: false) == pixels(own, mode: mode, dimmed: false), "\(choice) \(mode)")
+            }
+        }
+    }
+
+    @Test("The heart has no backing square on a tinted face")
+    func heartHasNoBackingSquare() throws {
+        for monochrome in [false, true] {
+            let image = try #require(WatchComplicationArtwork.image(asset: WatchSkillComplicationChoice.hitpointsAsset,
+                                                                    monochrome: monochrome))
+            let data = try #require(image.dataProvider?.data)
+            let bytes = try #require(CFDataGetBytePtr(data))
+            for (x, y) in [(0, 0), (image.width - 1, 0), (0, image.height - 1), (image.width - 1, image.height - 1)] {
+                #expect(bytes[y * image.bytesPerRow + x * 4 + 3] == 0, "corner \(x),\(y), monochrome \(monochrome)")
+            }
+        }
+    }
+
     @Test("Export Skills tokens at face sizes, and every family, for inspection against black")
     func exportTokens() throws {
         let root = try #require(FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first)
             .appendingPathComponent("skill-complication", isDirectory: true)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         let examples: [(String, WatchSkillComplicationChoice, WatchSkillComplicationReading?)] = [
+            ("power", .power, .init(skill: nil, value: 24, progress: 0.24, updatedAt: date)),
+            ("hitpoints", .hitpoints, .init(skill: nil, value: 80, progress: 0.8, updatedAt: date)),
+            ("energy", .energy, .init(skill: nil, value: 83, progress: 0.83, updatedAt: date, staleInterval: 21_600)),
+            ("energy-debt", .energy, .init(skill: nil, value: -10, progress: 0, updatedAt: date, staleInterval: 21_600)),
+            ("kinetics", .kinetics, .init(skill: nil, value: 12, progress: 0.65, updatedAt: date)),
             ("chest", .chest, .init(skill: .chest, value: 33, progress: 0.4, updatedAt: date)),
             ("prayer", .prayer, .init(skill: .prayer, value: 7, progress: 0.8, updatedAt: date)),
             ("total", .totalLevel, .init(skill: nil, value: 1_234, progress: nil, updatedAt: date)),

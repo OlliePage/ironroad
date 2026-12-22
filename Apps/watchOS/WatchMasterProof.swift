@@ -40,7 +40,8 @@ enum WatchMasterProof {
             let xp = floor + Int(Double(ceiling - floor) * (lampRitualReview && skill == .quads ? 0.985 : 0.62))
             return .init(skill: skill.rawValue, displayName: skill.displayName, level: level,
                 earnedXP: Double(xp), grantedXP: 0, totalXP: Double(xp),
-                xpToNextLevel: LevelCurve.xpToNextLevel(fromXP: xp), progress: Double(xp - floor) / Double(ceiling - floor))
+                xpToNextLevel: LevelCurve.xpToNextLevel(fromXP: xp), progress: Double(xp - floor) / Double(ceiling - floor),
+                decayed: 0, peakLevel: level)
         // 2,547 Kinetics, as in the QA rig's sample history, so the island and
         // the bag show a grouped figure and its pixel comma (app audit PC1).
         // `--watch-proof-kinetics <n>` overrides it, e.g. a five-digit balance

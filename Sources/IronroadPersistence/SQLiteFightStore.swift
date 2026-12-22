@@ -56,6 +56,10 @@ public struct SQLiteFightStore: FightStore, Sendable {
             if let open = try fightOpenEncounter(db, for: user) {
                 return .encounterOpen(open)
             }
+            if species.isBoss {
+                let regionID = try fightRegionID(db, at: date.timeIntervalSince1970, for: user)
+                if try fightBossDefeated(db, boss: speciesID, regionID: regionID, for: user) { return .bossDefeated }
+            }
             let input = try snapshotInput(db, speciesID: speciesID, levelsBySkill: levelsBySkill,
                                           bodyMassKilograms: bodyMassKilograms, seed: seed, rules: rules, for: user)
             if let reason = Self.unplayableReason(weapon: input.weapon, character: input.character, rules: rules) {
@@ -192,15 +196,21 @@ public struct SQLiteFightStore: FightStore, Sendable {
             guard let row = try Row.fetchOne(
                 db,
                 sql: """
-                    SELECT input_json, submitted_at, rules_version, abandoned_at
+                    SELECT input_json, submitted_at, rules_version, abandoned_at,
+                        choices_json, fingerprint, result_json
                     FROM fight WHERE id = ? AND user_id = ?
                     """,
                 arguments: [fightID, user.rawValue]
             ) else {
                 return .rejected(.notFound)
             }
+            // Ahead of the rules check: a rules change between a lost answer
+            // and its retry must not cost the player the result.
             if (row["submitted_at"] as Double?) != nil {
-                return .rejected(.alreadySubmitted)
+                guard let result = storedResult(row, plays: plays, fingerprint: fingerprint) else {
+                    return .rejected(.alreadySubmitted)
+                }
+                return .accepted(result)
             }
             let rulesVersion: Int = row["rules_version"]
             guard let storedRules = CombatRules.supported(schemaVersion: rulesVersion) else {
@@ -297,23 +307,32 @@ public struct SQLiteFightStore: FightStore, Sendable {
                 outcomeName = "fled"
             }
 
-            // The column keeps its v11 name; it holds the plays.
+            let result = FightResultPayload(
+                fightID: fightID, outcome: responseOutcome, turns: log.turns, fingerprint: computed,
+                kept: kept, dropped: dropped, bag: try readBag(db, for: user)
+            )
+            // Only time orders a knock-out against a walk, and at the same
+            // instant the knock-out comes last (`Journey.standing`). Never
+            // stamped before the latest walk on record, so a clock that went
+            // back cannot leave the traveller where they fell.
+            let latestWalk = try Double.fetchOne(
+                db, sql: "SELECT MAX(spent_at) FROM journey_spend WHERE user_id = ?", arguments: [user.rawValue]
+            )
+            // `choices_json` keeps its v11 name; it holds the plays.
             try db.execute(
                 sql: """
-                    UPDATE fight SET submitted_at = ?, choices_json = ?, outcome = ?, fingerprint = ?
+                    UPDATE fight SET submitted_at = ?, choices_json = ?, outcome = ?, fingerprint = ?, result_json = ?
                     WHERE id = ? AND user_id = ?
                     """,
                 arguments: [
-                    date.timeIntervalSince1970,
+                    max(date.timeIntervalSince1970, latestWalk ?? -.infinity),
                     String(decoding: try APIJSONCoding.encode(plays), as: UTF8.self),
-                    outcomeName, computed, fightID, user.rawValue
+                    outcomeName, computed,
+                    String(decoding: try APIJSONCoding.encode(result), as: UTF8.self),
+                    fightID, user.rawValue
                 ]
             )
-            let bag = try readBag(db, for: user)
-            return .accepted(FightResultPayload(
-                fightID: fightID, outcome: responseOutcome, turns: log.turns, fingerprint: computed,
-                kept: kept, dropped: dropped, bag: bag
-            ))
+            return .accepted(result)
         }
     }
 
@@ -569,6 +588,34 @@ func fightOpenEncounter(_ db: Database, for user: UserID) throws -> FightTicket?
     try openFightRows(db, for: user).lazy.compactMap(resumableTicket).first
 }
 
+/// Whether the player has beaten `boss` in `regionID` (`fi-bosses`): a win in
+/// the fight log, opened in that region. A knock-out or a Flee is no win, so
+/// it leaves the boss standing. Shared with `SQLiteJourneyStore`, so what the
+/// journey says and what `open` refuses cannot disagree.
+func fightBossDefeated(_ db: Database, boss: SpeciesID, regionID: String, for user: UserID) throws -> Bool {
+    let wins = try Double.fetchAll(
+        db,
+        sql: "SELECT opened_at FROM fight WHERE user_id = ? AND species_id = ? AND outcome = 'won'",
+        arguments: [user.rawValue, boss.rawValue]
+    )
+    return try wins.contains { try fightRegionID(db, at: $0, for: user) == regionID }
+}
+
+/// The region a fight opened at `time` belongs to: the one the player's
+/// latest walk had taken them into by then, or the first region before any
+/// walk. `fight` keeps no region of its own; the walk log already tells it.
+func fightRegionID(_ db: Database, at time: Double, for user: UserID) throws -> String {
+    try String.fetchOne(
+        db,
+        sql: """
+            SELECT region_id FROM journey_spend
+            WHERE user_id = ? AND spent_at <= ?
+            ORDER BY ordinal DESC LIMIT 1
+            """,
+        arguments: [user.rawValue, time]
+    ) ?? SQLiteJourneyStore.currentRegionID
+}
+
 private func openFightRows(_ db: Database, for user: UserID) throws -> [Row] {
     try Row.fetchAll(
         db,
@@ -587,6 +634,18 @@ private func resumableTicket(_ row: Row) -> FightTicket? {
           let input = try? APIJSONCoding.decode(FightInput.self, from: Data((row["input_json"] as String).utf8)),
           let species = SpeciesRegistry.species(input.speciesID) else { return nil }
     return FightTicket(fightID: row["id"], input: input, species: species)
+}
+
+/// What the accepted submission of a finished fight was answered with, when
+/// this is that submission again: the same plays and the same fingerprint.
+/// Nil for any other, and for a fight submitted before v81, which kept no
+/// answer. Never throws: a row that no longer reads is simply already played.
+private func storedResult(_ row: Row, plays: [FightPlay], fingerprint: String) -> FightResultPayload? {
+    guard (row["fingerprint"] as String?) == fingerprint,
+          let playsJSON = row["choices_json"] as String?,
+          (try? APIJSONCoding.decode([FightPlay].self, from: Data(playsJSON.utf8))) == plays,
+          let resultJSON = row["result_json"] as String? else { return nil }
+    return try? APIJSONCoding.decode(FightResultPayload.self, from: Data(resultJSON.utf8))
 }
 
 /// One `bag_item` row: `SQLiteFightStore.readStacks` and `SQLiteShopStore`'s

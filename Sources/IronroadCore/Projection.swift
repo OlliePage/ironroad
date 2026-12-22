@@ -246,6 +246,8 @@ public struct WorkoutEntry: Sendable, Equatable {
     public let energyMultiplier: Double?
     /// Immutable surprise-weekend factor. Legacy entries default to neutral.
     public let trainingMultiplier: Double
+    /// Immutable comeback factor, kept apart so a receipt can name each.
+    public let comebackMultiplier: Double
     /// The dated mass used for both effective bodyweight load and S.
     public let bodyMassKilograms: Double?
     /// A deleted workout emits nothing and updates nothing — not even
@@ -272,7 +274,8 @@ public struct WorkoutEntry: Sendable, Equatable {
         frozen: FrozenWorkoutRecord? = nil,
         modifiersByExerciseID: [String: [Skill: Double]] = [:],
         sourceCoordinatesByExerciseID: [String: [WorkoutSetCoordinate]] = [:],
-        trainingMultiplier: Double = 1
+        trainingMultiplier: Double = 1,
+        comebackMultiplier: Double = 1
     ) {
         self.id = id
         self.occurredAt = occurredAt
@@ -280,6 +283,7 @@ public struct WorkoutEntry: Sendable, Equatable {
         self.exercises = exercises
         self.energyMultiplier = energyMultiplier
         self.trainingMultiplier = trainingMultiplier
+        self.comebackMultiplier = comebackMultiplier
         self.bodyMassKilograms = bodyMassKilograms
         self.deleted = deleted
         self.frozen = frozen
@@ -353,6 +357,8 @@ public struct DerivedAwardEntry: Sendable, Equatable {
     public let energyMultiplier: Double?
     /// Immutable surprise-weekend factor. Legacy entries default to neutral.
     public let trainingMultiplier: Double
+    /// Immutable comeback factor, kept apart so a receipt can name each.
+    public let comebackMultiplier: Double
 
     public init(
         id: String,
@@ -361,7 +367,8 @@ public struct DerivedAwardEntry: Sendable, Equatable {
         xpBySkill: [Skill: Double],
         source: String,
         energyMultiplier: Double? = 1,
-        trainingMultiplier: Double = 1
+        trainingMultiplier: Double = 1,
+        comebackMultiplier: Double = 1
     ) {
         self.id = id
         self.occurredAt = occurredAt
@@ -370,6 +377,7 @@ public struct DerivedAwardEntry: Sendable, Equatable {
         self.source = source
         self.energyMultiplier = energyMultiplier
         self.trainingMultiplier = trainingMultiplier
+        self.comebackMultiplier = comebackMultiplier
     }
 }
 
@@ -579,8 +587,9 @@ private struct Fold {
         if let energy = workout.energyMultiplier {
             guard energy.isFinite, energy >= 0 else { throw Projection.Error.invalidEntry }
         }
-        guard [1.0, BonusWeekend.multiplier].contains(workout.trainingMultiplier) else { throw Projection.Error.invalidEntry }
-        let factor = workout.trainingMultiplier
+        guard [1.0, BonusWeekend.multiplier].contains(workout.trainingMultiplier),
+              [1.0, Comeback.multiplier].contains(workout.comebackMultiplier) else { throw Projection.Error.invalidEntry }
+        let factor = workout.trainingMultiplier * workout.comebackMultiplier
         let energy = workout.energyMultiplier ?? 0
         let touched = Set(workout.exercises.flatMap { $0.attribution.map(\.skill) })
             .union(workout.frozen?.xpBySkill.keys.map { $0 } ?? [])
@@ -666,8 +675,9 @@ private struct Fold {
         if let multiplier = award.energyMultiplier {
             guard multiplier.isFinite, multiplier >= 0 else { throw Projection.Error.invalidEntry }
         }
-        guard [1.0, BonusWeekend.multiplier].contains(award.trainingMultiplier) else { throw Projection.Error.invalidEntry }
-        let factor = award.trainingMultiplier
+        guard [1.0, BonusWeekend.multiplier].contains(award.trainingMultiplier),
+              [1.0, Comeback.multiplier].contains(award.comebackMultiplier) else { throw Projection.Error.invalidEntry }
+        let factor = award.trainingMultiplier * award.comebackMultiplier
         let energy = award.energyMultiplier ?? 0
         for skill in award.xpBySkill.keys.sorted(by: { $0.rawValue < $1.rawValue }) {
             advanceDecay(skill, upTo: award.occurredAt)

@@ -182,6 +182,16 @@ to match, and v1–v5 stay unchanged.
   swimming 2:00 per 100 m, cycling 25 km/h outdoors or 150 W indoors (accepted
   at Phase 1 sign-off). Levels still scale through the level multiplier `P` at
   the receiving skill's level, as decision 39 already does for cardio.
+- *An indoor bike's own distance is not a performance measure* (22 December 2026;
+  decided by Claude from the reference above, Ollie may overrule). The build
+  priced every ride with a distance as an outdoor one, so a tester's gym-bike
+  ride paid like 61 km/h on a road. A ride that Health marks as indoor, and
+  Hevy's Recumbent Bike and Spinning, now score from power, then heart rate,
+  then time (`ActivityScoring.scoredDistance`). Rides already recorded keep
+  their XP. Two limits: Hevy's plain "Cycling" cannot say where it happened, so
+  its distance still counts, even when Health recorded the same ride as indoor;
+  and an indoor ride's distance does not reach the server, so its receipt cannot
+  show one.
 - *A reference minute is priced by the activity's intensity* (amended at Phase 1
   sign-off, 22 September 2026, evening). A single rate of 175 base XP for every
   activity's reference minute was first proposed here; the calibration report

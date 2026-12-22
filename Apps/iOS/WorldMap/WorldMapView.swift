@@ -16,6 +16,8 @@ struct WorldMapView: View {
     let onSelectNode: (WorldMapNode) -> Void
     /// Revealed nodes ahead take a tap to walk there (wd-journey-phone).
     var allowsWalking: Bool = false
+    /// The journey's own field: a beaten boss's stop is ground, not a button.
+    var bossDefeated: Bool? = nil
     /// `nil` until Task 4's director and store are wired up in
     /// `PhoneRootScreen`, or while no bundled bake matches the live
     /// appearance -- either way `WorldMapAvatarMarker` falls back to the
@@ -47,7 +49,7 @@ struct WorldMapView: View {
     }
 
     private func tapAction(for node: WorldMapNode) -> (() -> Void)? {
-        let fightable = node.speciesID != nil && node.legIndex == avatarLegIndex
+        let fightable = node.speciesToFight(bossDefeated: bossDefeated) != nil && node.legIndex == avatarLegIndex
         let walkable = allowsWalking && node.legIndex > avatarLegIndex
         return fightable || walkable ? { onSelectNode(node) } : nil
     }

@@ -115,6 +115,8 @@ odds of gear dropping from a workout. They sit in the same file and you edit the
 - **`gear_drop`** — one row per weapon or armour piece that can drop from a workout. `one_in` is "1 in N
   per full-size workout of 1,250 base XP": 150 means a full-size workout has a 1 in 150 chance, and smaller
   workouts scale the chance down in proportion. It must be at least 1, and the item cannot be ledger-side.
+  A row here also lets the "Next to wear" panel on the Watch skill pages name the item, because that panel
+  names only gear that can drop today.
 
 **Changing an item.** Edit the cells in DataGrip, then run `python3 tools/content/content.py check`. It
 refuses an unknown kind, slot, skill or damage type, a level outside 1 to 99, a negative number where none

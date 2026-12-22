@@ -11,7 +11,7 @@ later change must keep:
   the server.
 - **A field added to a workout outcome needs an opt-in header.** Installed
   builds refuse any key they do not know, and one refused result empties the
-  whole list. Pet wins and bonus weekends now go only to an app that sends
+  whole list. Pet wins, bonus weekends and comebacks now go only to an app that sends
   `X-Ironroad-Outcome-Extras: 1`; add the next field inside the same guard
   (`WorkoutOutcomePayload.omitExtrasFromEncoding`) and to `StrictWorkoutOutcome`.
 - **"Before" never holds the activity's own XP.** `totalsWithoutActivity` gives
@@ -30,6 +30,39 @@ later change must keep:
   nothing is still ahead on it.** A plan saved after that workout is still ahead,
   and the day then shows what was earned and what is to come. Nudges keep their
   old rule.
+
+**COMEBACK BONUS BUILT, OFF BY DEFAULT, 2026-12-22 (`pr-comeback-neglect`).**
+The first session back after seven days or more without one can now pay
+double. Gym sessions and recorded activities count as training; mindful
+minutes don't (Ollie's answer 5,
+`docs/product/2026-12-22-owner-answers.md`). `Comeback` in Core holds the
+rule. Migration `v82-comeback-source` records what each session earned once,
+when it is first scored, with both ends of the gap it was judged on, so
+neither the switch nor a later edit reprices anything or reopens a gap that
+has paid. `IRONROAD_COMEBACK_BONUS` defaults to false and `fly.toml` says so.
+The forecast counts the bonus when it is on, and the QA server reads the same
+switch.
+
+Known behaviour:
+- The first session to reach the server takes the double, however short.
+- A gym workout that scores nothing takes it too.
+- A run uploaded late does not undo a double already paid.
+- Exactly seven days counts as a gap.
+- A workout whose date is corrected keeps its double, and no stretch of rest
+  pays twice: a later gap is measured from the end of the last one that paid.
+- An award that an older app build scored itself ends a gap but is never
+  doubled, because it says when the session ended and not when it began.
+- A deleted session did not happen, whatever recorded it: its XP goes back, so
+  it neither ends a gap nor holds one as paid.
+
+Before switching it on:
+- Everyone needs a build that can read `comeback` in a workout result, the
+  first to send `X-Ironroad-Outcome-Extras`. An older build still gets the
+  result, without a word about the bonus.
+- An activity's receipt keeps its facts but loses its sum when a comeback
+  doubled it: `ActivityXPBasisPayload` has no factor for the bonus yet.
+- The phone and Watch receipts need a line that names the bonus, as they have
+  for a bonus weekend.
 
 **NO SETTLEMENT WINDOW, 2026-10-15 (`in-activity-instant-settle`).** Ollie
 answered owner question 10: an activity settles the moment it is recorded,
@@ -1354,7 +1387,12 @@ and deploy the compatible server under the production runbook before claiming
 the new HP read works (the live route currently returns 404). Finish the remaining
 operator checks without inferring success from unit tests. The next feature is
 the complete dated XP contract that unlocks both Today and weekly summaries;
-body growth, wider inventory stacks and next-unlock lookup remain separate.
+body growth and wider inventory stacks remain separate. The next-unlock lookup
+is built (22 December 2026): `NextWearable` in Core and the "Next to wear"
+panel on the Watch skill page, which still needs a Mac build and a look on the
+Watch. When the shop or the world opens, add its gear to
+`NextWearable.obtainable`: no test fails if that is forgotten, and the panel
+would simply say nothing about it.
 Do not reopen AD-018 or rebuild the existing screens as if they were missing.
 
 **Preserve the slotted Watch launcher:** Ollie's September 9 correction confirms
@@ -1543,6 +1581,50 @@ installing a phone build from this change:** the new phone reads the preview
 route on every den tap, and an older server answers 404 there. The plan's
 assumptions are in `docs/superpowers/plans/2026-09-23-fi-open-encounter.md`.
 
+**A lost answer (`qa-session-recovery`, 2026-12-22).** `fight.result_json`
+(v81) keeps what the server answered when it accepted a fight, written in the
+same transaction as the spoils or the pile. The same plays and fingerprint
+again answer 200 with that answer, byte for byte, and change nothing. The
+check stands before the retired-rules one, so a rules change between the two
+tries does not lose the result. Anything different, and any fight submitted
+before v81, is still `409 fight_already_submitted`. The bag inside a repeated
+answer is the bag as it stood at the first one: read `GET /bag` for the
+current one. Any field added to `FightResultPayload` later must be optional,
+or stored answers stop reading and the retry goes back to 409.
+`LostAnswerRetryTests` sends seven requests (walk, fight, loot, wear, pile,
+lamp, mix) three times each, the last after a restart. It pins three answers
+that say less the second time. A repeated walk answers `409 wrong_ordinal`,
+and what a chest or event on it gave is not named again (the server repeats an
+orchard's finds through `recentGathers`, but no screen shows them yet).
+Repeated loot has no new-item marks, so the phone skips the celebration. A
+repeated pile recovery answers an empty pile. The phone holds a finished,
+unanswered fight only in memory, so closing the app before the retry still
+loses the ending, though never the bag.
+
+**A beaten boss stays dead (`fi-bosses`, 2026-12-22).** One win over a boss
+ends it for that player in that region, and one kill reveals everything about
+it (`Compendium.build`); every other creature still takes five. Nothing new is
+stored. `fightBossDefeated` reads the win from `fight` and its region from the
+walk log: the last walk made by the time the fight was opened.
+`SQLiteFightStore.open` refuses inside its write transaction, and `POST
+/fights` answers `410 boss_defeated`, not 409, because installed phones read
+every 409 there as an open encounter to resume. An encounter already open is
+still handed back first and can be finished. `GET /journey` and a spend's
+answer carry an optional `bossDefeated` from the same function, so the two
+cannot disagree. `Journey.Constants.regionBosses` names each region's boss,
+pinned to the map by `WorldMapRegionTests.journeyMirrorsTheBoss`.
+`WorldMapNode.speciesToFight(bossDefeated:)` is the one place that decides
+whether a node offers a fight, for a walk, a lost answer, a tap and whether the
+stop is a button at all. The opened map says "Boss beaten". The phone reads the
+journey again when a fight ends, when its answer is lost and when its card
+closes, and answers the 410 with "You have already beaten this boss." Those
+phone edits are not yet compiled. Not built: a beaten look for the boss's
+marker. The Lowlands campfire stays two legs from the boss (D14). QA
+affordance: the QA server runs the real routes, so beating the Anvil there
+closes it, and `ironroad-qa reset` stands it up again. Proved by
+`SQLiteBeatenBossTests`, `LostAnswerRetryTests`, `JourneyWalkTests`,
+`ParchmentMapProjectionTests` and `FightPayloadsTests`.
+
 **Fight rules v3: damage from the weapon's lifting skills (decision 18,
 `fi-damage-skills`, 2026-09-23).** Each attack scales by the mean of the
 lifting skills `DamageSkills` names for it: a maul back and shoulders, a blade
@@ -1558,7 +1640,29 @@ log still replays byte for byte (golden `ce361afe81335e0c`; v3 golden
 the newest it supports at or below that, and v2 for a build that sends no
 header, so the installed phone keeps playing until it updates. The encounter
 card's MAX HIT is now the true ceiling of your best attack against the
-creature (`MaxHit.playerCeiling`), neutral while it is undiscovered.
+creature (`MaxHit.playerCeiling`); it counts the creature's weakness and its
+resistances only once the trait line shows them (aura sight, below), so the
+number gives neither away.
+
+**Aura sight (`fi-aura-sight`).** A high enough Prayer level shows what fights
+would otherwise have to teach: a creature's weakness from Prayer 40, its
+resistances from 60 and what a pending move means from 80. `AuraSight` in
+`IronroadCore` holds the three levels and joins them with the compendium's
+`RevealState`; whichever shows more wins, so nothing earned is ever hidden. It
+reads the current Prayer level as snapshotted in the fight's
+`CombatStatistics`, the field Chi, the unlocked prayers and Protect Item
+already use, so decay can take it away but never part-way through a fight. It
+answers yes or no only and cannot carry a damage figure. `FightSession.sight`
+drives the trait line and the intent panel, the encounter card applies the same
+rule, and both write the trait line through `FightCopy.traitText`. The card's
+darkened silhouette and the compendium still follow fights alone. The Book of
+the Dead's twenty extra levels have an input (`bonusLevels`, 0 today) and no
+item yet; when it lands, pass them in both `FightSession` and
+`FightEncounterCard`. QA affordance: the preview in `FightEncounterCard.swift`
+shows an unmet creature at Prayer 39, 40, 60 and 80.
+The rule is proved by `AuraSightTests`, `MaxHitTests`, `FightSessionTests` and
+`FightCopyTests`; `FightEncounterCard` and `FightEnemyPlate` were edited on
+Linux and still need an Xcode build.
 
 **Calibration.** Every number lives in `CombatRules` or a registry, and the
 golden fingerprint in `FightEngineTests` moves whenever one of them does; a
@@ -1787,8 +1891,20 @@ to a lamp when the seam declines (capped, or nothing eligible) is unchanged.
 projection, following `RecoveryEnergy`'s precedent: `movePoints(...)` converts
 a session's base XP (before the level multiplier `P`, after the Energy
 multiplier) into Move Points at `JourneyConstants.xpPerMovePoint` (default
-1,000), and `balance(awards:spends:)`/`position(spends:)` fold every finalised
-award and every append-only spend into a balance and a leg index reached. A
+1,000), and
+`balance(awards:spends:)` folds every finalised award and every append-only
+spend into a balance. The position is `standing(in:spends:rests:knockOuts:)`:
+the world contract's left fold (8.3) over one region's walks, campfire rests
+and knock-outs. A walk puts the traveller on its `to_leg`; a knock-out puts
+them at the last campfire rested at, or at leg 0. A campfire passed on a walk
+counts as reached, even if a fight met earlier on that walk is then lost
+([D15](docs/product/2026-12-22-decisions-made-for-ollie.md)). Knock-outs are
+read from `fight` (`outcome = 'knocked_out'`, `submitted_at`). That table
+records no region, so `SQLiteJourneyStore.readKnockOuts` counts them all for
+the current one: a second region needs a region column on `fight` first.
+Only time orders walks against knock-outs, so each is stamped after the other's
+latest: `spend` at least a millisecond past the last knock-out, and
+`SQLiteFightStore.submit` no earlier than the last walk. A
 workout whose Energy outcome is still `pending` produces no award at all — not
 a zero-valued one — which is how the terminal-only rule is enforced. The only
 new persisted state is `journey_spend` (migration `v13-journey-spend-log`,
@@ -1796,8 +1912,16 @@ new persisted state is `journey_spend` (migration `v13-journey-spend-log`,
 themselves are never stored, only recomputed live from `workout_set_xp` joined
 to each workout's current `recovery_energy_xp_outcome`. Routes: `GET /journey`
 (`{balance, position, regionID, spendable}`) and `POST /journey/spend`
-(`{regionID, toLeg, ordinal}`, answering `409` on an insufficient balance or a
-wrong ordinal, `400` on an unknown region). `JourneyConstants.movePointsPerLeg`
+(`{regionID, toLeg, ordinal}`,
+answering `409` on an insufficient balance or a wrong ordinal, `400` on an
+unknown region). The body may also carry `fromLeg`, the leg the phone priced
+the walk from. A knock-out moves the traveller without using an ordinal, so
+when `fromLeg` is not where they stand the answer is `409 wrong_ordinal`,
+nothing is written, and the phone reads the journey again. A phone that does
+not send it pays from wherever the traveller stands, as before. **Deploy the
+server before installing a phone build that sends it:** an older server answers
+`400` to the extra key, and the phone then says "That walk can't be taken from
+here. Nothing was spent." `JourneyConstants.movePointsPerLeg`
 (default 1) and `regionLegCounts` (one entry, `lowlands`) are both named,
 configurable fields, per the plan's constant rule.
 
@@ -1807,9 +1931,9 @@ the leg `GET /journey` reports, which now also carries `lastSpendOrdinal` and
 legs and Move Points; the spend goes out under one past the server's last
 ordinal, and an unanswered spend's ordinal is kept in `UserDefaults` and
 reused until a read shows it landed, so a lost answer can never pay twice.
-The avatar then steps through every node walked through, in leg order: a den
-or boss opens its encounter card (no seed until Fight), every other outcome
-shows a notice, and the walk carries on after each. Too few Move Points, or a
+The avatar then steps through every node walked through, in leg order: a den,
+or a boss not yet beaten, opens its encounter card (no seed until Fight), every
+other outcome shows a notice, and the walk carries on after each. Too few Move Points, or a
 negative balance, is a refusal with no walk. `IRONROAD_DEMO_LEG` is retired;
 UI tests without a journey server launch with
 `--ironroad-demo-journey-leg=<n>`, a DEBUG-only local journey that records
@@ -1817,6 +1941,26 @@ nothing. The map itself is still reached only in a DEBUG
 `--ironroad-demo-world` launch. The decisions live in
 `Apps/Shared/Orchestration/JourneyWalk.swift` and are tested by
 `JourneyWalkTests`.
+
+**The phone after a knock-out (`wd-region-lifecycle`, 2026-12-22).** Every walk
+goes out with the leg its card was priced from, and the journey is read again
+when a fight ends or its result gets no answer (`PhoneJourneyWalkBridge` in
+`Apps/iOS/PhoneRootScreen.swift`, edited on Linux and not yet built in Xcode).
+Still needed before the world opens:
+
+1. If the fight interrupted a walk, drop the steps still queued
+   (`PhoneJourneyStore.continueWalk`), or the avatar walks on before jumping
+   back. The stops beyond the den still count and their finds are paid out, so
+   keep those notices.
+2. Cut to the campfire instead of sliding backwards along the road
+   (`WorldMapView.swift:115`). The slide still shows when a walk stopped at the
+   den, or when the read comes back late.
+3. Keep ground already reached on the chart (world contract §7, step 5). The
+   reveal is worked out from the avatar's leg, and `GET /journey` does not send
+   the furthest leg reached.
+4. Show where the pile lies, which needs the fight's leg to be recorded.
+5. `FightEndingView.swift:108` says "You wake at the last campfire." even when
+   no campfire has been rested at. It should name the entrance then.
 
 **Deliberately absent.** Cardio sessions contribute nothing until cardio XP
 exists — `workout_set_xp` today holds only lifting sets. Shortcuts (a leg
@@ -1866,11 +2010,10 @@ outcome}]`, where `outcome` is `{rest: true}`, `{item: {itemID, quantity}}`,
 `{clueScroll: ref}`, `{shop: true}` or absent, and a repeated treasure or
 event arrival reports `{alreadyClaimed: true}` instead of rolling again.
 Every new field is optional on the wire, so the phone's decoder — not yet
-wired to either route — is unaffected either way. **Death does not yet use
-the respawn point**: the walk back to it, on a knock-out or a flee, is
-`fi-death`'s deliberately absent piece; this plan exists only to give that
-future work the persisted leg number it will need, and nothing here changes
-where a fight leaves the avatar.
+wired to either route — is unaffected either way. **A knock-out uses the respawn point** (`wd-region-lifecycle`, first piece):
+the next `GET /journey` and `POST /journey/spend` start from `respawnLeg`, or
+from leg 0 before any rest. Winning and fleeing move nobody; a flight leaves
+the character at the node.
 
 **Gathering nodes (`fi-gathering`).** A second new node kind, `gather`,
 following `wd-nodes`'s own shape: `WorldMapNode.Kind` and `JourneyNodeKind`
@@ -2352,9 +2495,10 @@ transient ledger fault never stops `FailedWorkoutRetryService` or
    `workout_id`, so Energy and muscle memory compose multiplicatively — the
    same way the spec composes Energy with the level multiplier `P`.
    `docs/operations/qa-rig.md` ("Regaining it") has the proof recipe.
-   *Deliberately absent, each for a reason:* the **comeback bonus** (spec
-   line 231) is not built because it would stack with muscle memory, and
-   multiplier stacking is open decision #1 below; the **neglect bonus** (spec
+   *Deliberately absent, each for a reason:* the **comeback bonus** was
+   left out here and has since been built, off by default
+   (`IRONROAD_COMEBACK_BONUS`, migration `v82-comeback-source`); decision 2
+   settled that it stacks with muscle memory; the **neglect bonus** (spec
    line 232) is not built because it is defined through the level multiplier
    `P`, which `LiftingXP.calculate` does not implement — levels are not an
    input to it, and `JourneyTests.baseSetXPIsUnscaledByLevel` pins that; the
@@ -2364,9 +2508,10 @@ transient ledger fault never stops `FailedWorkoutRetryService` or
    disagree by the bonus just as they can by decay; the in-memory
    `InMemorySkillXPStore` the route tests use has no muscle memory; and there
    is no phone UI for it.
-3. **Comeback/neglect bonuses, bonus weekends** — the last needs the
-   multiplier-stacking answer; the first two are not built for the reasons
-   given under muscle memory above.
+3. **Comeback/neglect bonuses, bonus weekends** — decision 2 settled the
+   stacking. Bonus weekends and the comeback bonus are built and off by
+   default (`IRONROAD_BONUS_WEEKENDS`, `IRONROAD_COMEBACK_BONUS`). The neglect
+   bonus is the other half of `pr-comeback-neglect`.
 4. **HealthKit reads for XP** — cardio is live (see *Cardio from Apple
    Health* at the top; the maximum-heart-rate follow-up is on
    `claude/vibrant-wright-vjn826`); mindfulness and flexibility remain

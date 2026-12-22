@@ -75,6 +75,12 @@ and readings, and open it whenever an immediate refresh is needed.
 
 ## Skills complication (September 23)
 
+> **Update, 22 December 2026.** This complication is now called **Stats** and also offers Power,
+> Hitpoints, Energy and Kinetics. The claim below that watchOS has no configuration screen is
+> wrong from watchOS 26, where the face editor has its own picker. With one entry per choice, an
+> Apple Watch Ultra on watchOS 26.6 listed only the first fifteen, so Flexibility and Prayer were
+> missing. See `docs/superpowers/specs/2026-10-05-nt-watch-stat-complications.md`.
+
 The spec's original Watch complication is customisable: pick a skill, total level
 or lowest skill, never fixed to lowest. A fourth complication, **Skills**, offers
 exactly those seventeen choices. watchOS has no widget configuration screen, so

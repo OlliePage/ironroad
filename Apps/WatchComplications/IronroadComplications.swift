@@ -1,4 +1,5 @@
 import AppIntents
+import Foundation
 import SwiftUI
 import WidgetKit
 
@@ -73,9 +74,10 @@ private struct IronroadComplicationContent: View {
 // App Intents metadata is extracted at build time, so these names must be
 // literals rather than derived from `title`.
 extension WatchSkillComplicationChoice: AppEnum {
-    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Skill"
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Stat"
     static let caseDisplayRepresentations: [Self: DisplayRepresentation] = [
         .totalLevel: "Total level", .lowestSkill: "Lowest skill",
+        .power: "Power", .energy: "Energy", .kinetics: "Kinetics", .hitpoints: "Hitpoints",
         .chest: "Chest", .back: "Back", .shoulders: "Shoulders", .biceps: "Biceps", .triceps: "Triceps",
         .forearms: "Forearms", .quads: "Quads", .hamstrings: "Hamstrings", .glutes: "Glutes",
         .calves: "Calves", .core: "Core", .endurance: "Endurance", .conditioning: "Conditioning",
@@ -84,11 +86,13 @@ extension WatchSkillComplicationChoice: AppEnum {
 }
 
 struct IronroadSkillComplicationIntent: WidgetConfigurationIntent {
-    static let title: LocalizedStringResource = "Skill"
-    static let description = IntentDescription("Show one skill's level, your total level or your lowest skill.")
+    static let title: LocalizedStringResource = "Stat"
+    static let description = IntentDescription("Choose Power, Hitpoints, Energy, Kinetics, Total level or a skill.")
 
-    // The spec rejects a complication fixed to the lowest skill, so a newly
-    // added one starts on the total. A literal, for the same metadata reason.
+    // Unchanged on purpose. The spec rejects a complication fixed to the lowest
+    // skill, Power already has one of its own, and a slot placed before the
+    // other stats arrived must keep showing what it showed. A literal, for the
+    // same metadata reason.
     @Parameter(title: "Show", default: .totalLevel)
     var choice: WatchSkillComplicationChoice
 
@@ -103,10 +107,11 @@ struct IronroadSkillComplicationEntry: TimelineEntry {
 }
 
 struct IronroadSkillComplicationProvider: AppIntentTimelineProvider {
-    // watchOS has no widget configuration screen: each recommendation is one
-    // entry in the face editor, so every choice must be listed.
+    // From watchOS 26 an empty list turns on the face editor's own picker;
+    // earlier versions need one preset per choice.
     func recommendations() -> [AppIntentRecommendation<IronroadSkillComplicationIntent>] {
-        WatchSkillComplicationChoice.allCases.map {
+        WatchSkillComplicationChoice.galleryRecommendationChoices(
+            watchOSMajorVersion: ProcessInfo.processInfo.operatingSystemVersion.majorVersion).map {
             AppIntentRecommendation(intent: .init(choice: $0), description: $0.title)
         }
     }
@@ -115,17 +120,17 @@ struct IronroadSkillComplicationProvider: AppIntentTimelineProvider {
 
     func snapshot(for configuration: IronroadSkillComplicationIntent, in context: Context) async -> IronroadSkillComplicationEntry {
         if context.isPreview { return sample(configuration.choice) }
-        let levels = WatchComplicationStore().load()?.skillLevels
-        return .init(date: Date(), choice: configuration.choice, reading: levels?.reading(for: configuration.choice))
+        let reading = WatchComplicationStore().load()?.storedStatReading(for: configuration.choice)
+        return .init(date: Date(), choice: configuration.choice, reading: reading)
     }
 
     func timeline(for configuration: IronroadSkillComplicationIntent, in context: Context) async -> Timeline<IronroadSkillComplicationEntry> {
         let now = Date()
         let reader = WatchComplicationReader(load: { WatchComplicationStore().load() })
-        let reading = await reader.skillLevels(at: now)?.reading(for: configuration.choice)
+        let reading = await reader.statReading(for: configuration.choice, at: now)
         var entries = [IronroadSkillComplicationEntry(date: now, choice: configuration.choice, reading: reading)]
         if let reading {
-            let expires = reading.updatedAt.addingTimeInterval(WatchSkillComplicationChoice.staleInterval)
+            let expires = reading.updatedAt.addingTimeInterval(configuration.choice.freshnessInterval)
             if expires > now { entries.append(.init(date: expires, choice: configuration.choice, reading: reading)) }
         }
         // As for the fixed complications: watchOS owns the schedule, and the
@@ -135,8 +140,16 @@ struct IronroadSkillComplicationProvider: AppIntentTimelineProvider {
 
     private func sample(_ choice: WatchSkillComplicationChoice) -> IronroadSkillComplicationEntry {
         let skill = choice.skill ?? (choice == .lowestSkill ? .calves : nil)
-        return .init(date: Date(), choice: choice, reading: .init(skill: skill, value: skill == nil ? 412 : 24,
-            progress: skill == nil ? nil : 0.65, updatedAt: Date()))
+        let value: Int64 = switch choice {
+        case .power: 24
+        case .energy: 83
+        case .kinetics: 12
+        case .hitpoints: 80
+        case .totalLevel: 412
+        default: 24
+        }
+        return .init(date: Date(), choice: choice, reading: .init(skill: skill, value: value,
+            progress: choice == .totalLevel ? nil : 0.65, updatedAt: Date(), staleInterval: choice.freshnessInterval))
     }
 }
 
@@ -146,8 +159,8 @@ struct IronroadSkillComplication: Widget {
                                provider: IronroadSkillComplicationProvider()) { entry in
             IronroadSkillComplicationContent(entry: entry)
         }
-        .configurationDisplayName("Skills")
-        .description("A chosen skill's level, your total level or your lowest skill.")
+        .configurationDisplayName("Stats")
+        .description("Power, Hitpoints, Energy, Kinetics, Total level or any skill.")
         .supportedFamilies([.accessoryCircular, .accessoryRectangular, .accessoryInline, .accessoryCorner])
     }
 }

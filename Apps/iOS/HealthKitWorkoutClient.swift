@@ -393,6 +393,7 @@ final class HealthKitWorkoutClient: CardioHealthReading {
         let activityType: ActivityType?
         let activeSeconds: Double?
         let averageWatts: Double?
+        let isIndoor: Bool
     }
 
     private struct AnchoredWorkoutPage: Sendable {
@@ -439,7 +440,8 @@ final class HealthKitWorkoutClient: CardioHealthReading {
             distanceMetres: workout.totalDistance?.doubleValue(for: .meter()),
             activityType: mappedActivityType,
             activeSeconds: workout.duration,
-            averageWatts: averageWatts
+            averageWatts: averageWatts,
+            isIndoor: workout.metadata?[HKMetadataKeyIndoorWorkout] as? Bool ?? false
         )
     }
 
@@ -455,7 +457,8 @@ final class HealthKitWorkoutClient: CardioHealthReading {
             distanceMetres: stub.distanceMetres,
             activityType: stub.activityType,
             activeSeconds: stub.activeSeconds,
-            averageWatts: stub.averageWatts
+            averageWatts: stub.averageWatts,
+            isIndoor: stub.isIndoor
         )
     }
 

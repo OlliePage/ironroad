@@ -358,6 +358,16 @@ enum ExercisePicture {
         // Exact additional owner selections, 19 Oct 2026 (AD-046)
         "91237BDD": "ExerciseCalfPress", // Calf Press
         "FA5D0DE1": "ExerciseDeadliftHighPull", // Deadlift High Pull
+
+        // Approved 19 Oct 2026, added 22 Dec to be improved later (AD-047)
+        "95F2E076": "ExerciseSeatedWristCurl", // Seated Wrist Curl
+        "9202CC23": "ExerciseSeatedWristExtension", // Seated Wrist Extension
+        "47B9DF13": "ExerciseCalfExtension", // Calf Extension
+        "652FEA39": "ExerciseCleanPull", // Clean Pull
+        "0E608350": "ExerciseFrontLeverHold", // Front Lever Hold
+        "30F03BF0": "ExerciseFrontLeverRaise", // Front Lever Raise
+        "9E09CEC3": "ExerciseCleanAndJerk", // Clean and Jerk
+        "F4E77594": "ExerciseHangSnatch", // Hang Snatch
     ]
 
     static func assetName(templateID: String?) -> String? {

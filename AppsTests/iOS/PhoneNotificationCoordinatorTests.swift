@@ -467,7 +467,9 @@ struct PhoneNotificationCoordinatorTests {
     }
 
 
-    private func registeredRetryFixture() async throws -> (PhoneNotificationCoordinator, PhoneOutcomeAPIFake, NotificationInstallation) {
+    private func registeredRetryFixture(
+        application: PhoneRemoteApplicationFake = PhoneRemoteApplicationFake()
+    ) async throws -> (PhoneNotificationCoordinator, PhoneOutcomeAPIFake, NotificationInstallation) {
         let installation = NotificationInstallation(platform: .ios, storage: CoordinatorMemoryInstallationStorage(), makeUUID: fixedPhoneInstallationUUID)
         _ = try await installation.setNotificationsDesired(true)
         let token = Data([0x11, 0x22])
@@ -476,7 +478,7 @@ struct PhoneNotificationCoordinatorTests {
         _ = try await installation.recordReportedTimeZone(TimeZone.current.identifier)
         let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0))
         let coordinator = PhoneNotificationCoordinator(center: PhoneNotificationCenterFake(state: .authorized),
-            application: PhoneRemoteApplicationFake(), installation: installation,
+            application: application, installation: installation,
             environmentProvider: { .production }, appVersion: "1.0")
         coordinator.configure(clientProvider: { api }, retryImmediately: false)
         return (coordinator, api, installation)
@@ -614,6 +616,287 @@ struct PhoneNotificationCoordinatorTests {
         await coordinator.refreshAuthorizationAndRegistration()
 
         #expect(await api.registrationCalls().count == 1)
+    }
+
+    @Test("A registration the server lost or changed after launch is registered again on the next foreground", arguments: [
+        (.missing, nil),
+        (.disabled(revision: 8, reason: .apnsInvalidToken), 8),
+        (.disabled(revision: 8, reason: .tokenReassigned), 8),
+        (.disabled(revision: 8, reason: .appRequest), 8),
+        (.disabled(revision: 8, reason: nil), 8),
+        (.enabled(revision: 9, environment: .production), 9),
+        (.enabled(revision: 4, environment: .sandbox), 4)
+    ] as [(PushServerRegistration<NotificationPushEnvironment>, Int?)])
+    func serverDisagreementRegistersAgain(
+        server: PushServerRegistration<NotificationPushEnvironment>, expectedRevision: Int?
+    ) async throws {
+        let (coordinator, api, installation) = try await registeredRetryFixture()
+        await api.setServerRegistration(.enabled(revision: 4, environment: .production))
+        await coordinator.refreshAuthorizationAndRegistration()
+        #expect(await api.registrationCalls().isEmpty)
+
+        await api.setServerRegistration(server)
+        coordinator.didEnterBackground()
+        await coordinator.refreshAuthorizationAndRegistration()
+
+        #expect(await api.registrationCalls() == [
+            .init(token: Data([0x11, 0x22]), expectedRevision: expectedRevision, environment: .production)
+        ])
+        #expect(coordinator.registrationState == .registered)
+        #expect(try await installation.snapshot().pendingAction == .none)
+    }
+
+    @Test("Another revision or environment is put right at launch, where the time-zone report sees nothing wrong", arguments: [
+        .enabled(revision: 9, environment: .production), .enabled(revision: 4, environment: .sandbox)
+    ] as [PushServerRegistration<NotificationPushEnvironment>])
+    func serverDisagreementAtLaunch(server: PushServerRegistration<NotificationPushEnvironment>) async throws {
+        let (coordinator, api, _) = try await registeredRetryFixture()
+        await api.setServerRegistration(server)
+        await coordinator.refreshAuthorizationAndRegistration()
+        #expect(await api.registrationCalls().count == 1)
+        #expect(await api.registrationReadCount() == 1)
+        #expect(coordinator.registrationState == .registered)
+    }
+
+    @Test("A healthy device asks once per foreground and never registers again")
+    func healthyDeviceAsksOncePerForeground() async throws {
+        let (coordinator, api, installation) = try await registeredRetryFixture()
+        await api.setServerRegistration(.enabled(revision: 4, environment: .production))
+        for foreground in 1...2 {
+            await coordinator.refreshAuthorizationAndRegistration()
+            await coordinator.refreshAuthorizationAndRegistration()
+            #expect(await api.registrationReadCount() == foreground)
+            coordinator.didEnterBackground()
+        }
+        #expect(await api.registrationCalls().isEmpty)
+        #expect(try await installation.snapshot().registeredRevision == 4)
+    }
+
+    @Test("A server that keeps saying off is recovered once per foreground, not in a loop", arguments: [false, true])
+    func persistentlyOffServerRecoversOncePerForeground(healthyAtLaunch: Bool) async throws {
+        let (coordinator, api, _) = try await registeredRetryFixture()
+        if healthyAtLaunch {
+            await api.setServerRegistration(.enabled(revision: 4, environment: .production))
+            await coordinator.refreshAuthorizationAndRegistration()
+            coordinator.didEnterBackground()
+        }
+        // A server that has switched this device off says so to both requests.
+        await api.setServerRegistration(.disabled(revision: 8, reason: .apnsInvalidToken))
+        await api.setTimeZoneNotFound(100)
+        for foreground in 1...2 {
+            await coordinator.refreshAuthorizationAndRegistration()
+            await coordinator.refreshAuthorizationAndRegistration()
+            #expect(await api.registrationCalls().count == foreground)
+            coordinator.didEnterBackground()
+        }
+    }
+
+    @Test("Retry asks the server again without waiting for the next foreground")
+    func retryForcesTheRegistrationRead() async throws {
+        let (coordinator, api, _) = try await registeredRetryFixture()
+        await api.setServerRegistration(.enabled(revision: 4, environment: .production))
+        await coordinator.refreshAuthorizationAndRegistration()
+        await api.setServerRegistration(.disabled(revision: 5, reason: .tokenReassigned))
+        await coordinator.retryRegistration()
+        #expect(await api.registrationReadCount() == 2)
+        #expect(await api.registrationCalls().map(\.expectedRevision) == [5])
+        #expect(coordinator.registrationState == .registered)
+    }
+
+    @Test("A registration the server has just accepted is not asked about as well")
+    func acceptedRegistrationNeedsNoRead() async throws {
+        let (coordinator, api, _) = try await registeredRetryFixture()
+        await api.setServerRegistration(.disabled(revision: 8, reason: .apnsInvalidToken))
+        await api.setTimeZoneNotFound(1)
+        await coordinator.refreshAuthorizationAndRegistration()
+        // The time-zone report's own recovery, and nothing on top of it.
+        #expect(await api.registrationCalls().map(\.expectedRevision) == [nil])
+        #expect(await api.registrationReadCount() == 0)
+    }
+
+    @Test("A server without the registration route changes nothing")
+    func serverWithoutRegistrationRouteIsIgnored() async throws {
+        let (coordinator, api, installation) = try await registeredRetryFixture()
+        await coordinator.refreshAuthorizationAndRegistration()
+        // It did answer, so unlike a lost reply it is not asked again yet.
+        await coordinator.refreshAuthorizationAndRegistration()
+        #expect(await api.registrationReadCount() == 1)
+        #expect(await api.registrationCalls().isEmpty)
+        #expect(coordinator.registrationState == .registered)
+        #expect(try await installation.snapshot().registeredRevision == 4)
+    }
+
+    @Test("Declined notifications and unsigned builds never ask", arguments: [true, false])
+    func nothingToAskAbout(declined: Bool) async throws {
+        let (_, api, installation) = try await registeredRetryFixture()
+        await api.setServerRegistration(.missing)
+        let coordinator = PhoneNotificationCoordinator(
+            center: PhoneNotificationCenterFake(state: declined ? .denied : .authorized),
+            application: PhoneRemoteApplicationFake(), installation: installation,
+            environmentProvider: { declined ? .production : nil }, appVersion: "1.0")
+        coordinator.configure(clientProvider: { api }, retryImmediately: false)
+        await coordinator.refreshAuthorizationAndRegistration()
+        await coordinator.retryRegistration()
+        #expect(await api.registrationReadCount() == 0)
+        #expect(await api.registrationCalls().isEmpty)
+    }
+
+    @Test("An answer from the old account cannot register the device with the new one")
+    func oldAccountRegistrationAnswerIsDropped() async throws {
+        let (coordinator, oldAPI, installation) = try await registeredRetryFixture()
+        coordinator.configure(clientProvider: { oldAPI }, retryImmediately: false, identityProvider: { .init(readScope: "old-account", configurationVersion: 1) })
+        await oldAPI.setServerRegistration(.missing)
+        await oldAPI.holdNextRegistrationRead()
+        let refresh = Task { await coordinator.refreshAuthorizationAndRegistration() }
+        await oldAPI.waitUntilRegistrationReadHeld()
+        let newAPI = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0))
+        coordinator.configure(clientProvider: { newAPI }, retryImmediately: false, identityProvider: { .init(readScope: "new-account", configurationVersion: 2) })
+        await oldAPI.releaseRegistrationRead()
+        await refresh.value
+        #expect(await oldAPI.registrationCalls().isEmpty)
+        #expect(await newAPI.registrationCalls().isEmpty)
+        #expect(try await installation.snapshot().registeredRevision == 4)
+    }
+
+    @Test("A token that arrives while the server is answering is registered, once")
+    func tokenRotationDuringRegistrationRead() async throws {
+        let (coordinator, api, _) = try await registeredRetryFixture()
+        await api.setServerRegistration(.missing)
+        await api.holdNextRegistrationRead()
+        let refresh = Task { await coordinator.refreshAuthorizationAndRegistration() }
+        await api.waitUntilRegistrationReadHeld()
+        await coordinator.didRegisterForRemoteNotifications(deviceToken: Data([0x33]))
+        await api.releaseRegistrationRead()
+        await refresh.value
+        #expect(await api.registrationCalls().map(\.token) == [Data([0x33])])
+        #expect(coordinator.registrationState == .registered)
+    }
+
+    @Test("The first opening after a background start notices a registration switched off since")
+    func openingAfterABackgroundStart() async throws {
+        let application = PhoneRemoteApplicationFake()
+        application.isInBackground = true
+        let (coordinator, api, _) = try await registeredRetryFixture(application: application)
+        await api.setServerRegistration(.enabled(revision: 4, environment: .production))
+        // Health data starts the app in the background: only the app delegate
+        // refreshes.
+        await coordinator.refreshAuthorizationAndRegistration()
+        #expect(await api.registrationReadCount() == 0)
+
+        await api.setServerRegistration(.disabled(revision: 5, reason: .apnsInvalidToken))
+        // The player opens it. Its scene goes straight to active, so
+        // `didEnterBackground()` has not been called.
+        application.isInBackground = false
+        await coordinator.refreshAuthorizationAndRegistration()
+        #expect(await api.registrationReadCount() == 1)
+        #expect(await api.registrationCalls().map(\.expectedRevision) == [5])
+    }
+
+    @Test("An upload accepted in the background does not answer for the opening that follows")
+    func uploadAcceptedInTheBackground() async throws {
+        let application = PhoneRemoteApplicationFake()
+        application.isInBackground = true
+        let (coordinator, api, _) = try await registeredRetryFixture(application: application)
+        await coordinator.didRegisterForRemoteNotifications(deviceToken: Data([0x33]))
+        #expect(await api.registrationCalls().map(\.expectedRevision) == [4])
+
+        await api.setServerRegistration(.disabled(revision: 6, reason: .apnsInvalidToken))
+        application.isInBackground = false
+        await coordinator.refreshAuthorizationAndRegistration()
+        #expect(await api.registrationCalls().map(\.expectedRevision) == [4, 6])
+    }
+
+    @Test("A change of server after a lost upload still ends registered")
+    func changeOfServerAfterALostUpload() async throws {
+        let (coordinator, first, installation) = try await registeredRetryFixture()
+        await first.setServerRegistration(.disabled(revision: 5, reason: .apnsInvalidToken))
+        await first.setRegisterFailures(1)
+        await coordinator.refreshAuthorizationAndRegistration()
+        #expect(await first.registrationCalls().map(\.expectedRevision) == [5])
+
+        // The second server holds nothing for this phone, so it refuses an
+        // upload that names a revision.
+        let second = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0))
+        await second.setRegisterNotFound(1)
+        coordinator.configure(clientProvider: { second }, retryImmediately: false)
+        await coordinator.refreshAuthorizationAndRegistration()
+        #expect(await second.registrationCalls().map(\.expectedRevision) == [5, nil])
+        #expect(coordinator.registrationState == .registered)
+        #expect(try await installation.snapshot().pendingAction == .none)
+    }
+
+    /// Counted, because a refused upload, a 404 to the time-zone report and
+    /// the question can each start another attempt.
+    @Test("A server that always answers not found is never asked in a loop", arguments: [false, true])
+    func alwaysNotFoundIsBounded(newToken: Bool) async throws {
+        let (coordinator, api, installation) = try await registeredRetryFixture()
+        await api.setServerRegistration(.missing)
+        await api.setTimeZoneNotFound(100)
+        await api.setRegisterNotFound(100)
+        if newToken { _ = try await installation.recordAPNSToken(Data([0x33])) }
+
+        await coordinator.refreshAuthorizationAndRegistration()
+        // A saved revision is refused once, then forgotten.
+        var uploads: [Int?] = newToken ? [4, nil] : [nil]
+        #expect(await api.registrationCalls().map(\.expectedRevision) == uploads)
+        #expect(coordinator.registrationState == .retryRequired)
+        for _ in 1...2 {
+            await coordinator.refreshAuthorizationAndRegistration()
+            await coordinator.retryRegistration()
+            uploads += [nil, nil]
+            #expect(await api.registrationCalls().map(\.expectedRevision) == uploads)
+        }
+        #expect(await api.timeZoneCalls().count == (newToken ? 0 : 1))
+        #expect(await api.registrationReadCount() == 0)
+
+        // Once it answers properly, the next refresh ends it.
+        await api.setRegisterNotFound(0)
+        await api.setTimeZoneNotFound(0)
+        await coordinator.refreshAuthorizationAndRegistration()
+        #expect(coordinator.registrationState == .registered)
+        #expect(await api.registrationCalls().count == uploads.count + 1)
+    }
+
+    @Test("A question whose reply was lost is asked again by the next refresh")
+    func lostRegistrationReply() async throws {
+        let (coordinator, api, _) = try await registeredRetryFixture()
+        await api.setServerRegistration(.disabled(revision: 5, reason: .apnsInvalidToken))
+        await api.setRegistrationReadFailures(1)
+        await coordinator.refreshAuthorizationAndRegistration()
+        #expect(await api.registrationReadCount() == 1)
+        #expect(await api.registrationCalls().isEmpty)
+
+        // The signal is back, in the same foreground.
+        await coordinator.refreshAuthorizationAndRegistration()
+        #expect(await api.registrationReadCount() == 2)
+        #expect(await api.registrationCalls().map(\.expectedRevision) == [5])
+        #expect(coordinator.registrationState == .registered)
+    }
+
+    @Test("A server that never answers is asked once per refresh, never in a loop")
+    func neverAnsweringIsBounded() async throws {
+        let (coordinator, api, _) = try await registeredRetryFixture()
+        await api.setTimeZoneFailures(100)
+        await api.setRegistrationReadFailures(100)
+        await api.setRegisterFailures(100)
+        for refresh in 1...3 {
+            await coordinator.refreshAuthorizationAndRegistration()
+            #expect(await api.registrationReadCount() == refresh)
+            #expect(await api.timeZoneCalls().count == refresh)
+        }
+        // Retry, and Apple handing back the same token, are one attempt each.
+        await coordinator.retryRegistration()
+        await coordinator.didRegisterForRemoteNotifications(deviceToken: Data([0x11, 0x22]))
+        #expect(await api.registrationReadCount() == 5)
+        #expect(await api.timeZoneCalls().count == 5)
+        #expect(await api.registrationCalls().isEmpty)
+
+        // A new token has to be uploaded, and is tried once each time.
+        await coordinator.didRegisterForRemoteNotifications(deviceToken: Data([0x33]))
+        await coordinator.refreshAuthorizationAndRegistration()
+        #expect(await api.registrationCalls().map(\.expectedRevision) == [4, 4])
+        #expect(await api.registrationReadCount() == 5)
+        #expect(coordinator.registrationState == .retryRequired)
     }
 
     @Test("A token that finishes registering while the time-zone report is in flight is not dropped")
@@ -754,6 +1037,7 @@ final class PhoneNotificationCenterFake: PhoneNotificationCenterClient {
 
 @MainActor
 final class PhoneRemoteApplicationFake: PhoneRemoteNotificationApplication {
+    var isInBackground = false
     private(set) var registrationCount = 0
 
     func registerForRemoteNotifications() {

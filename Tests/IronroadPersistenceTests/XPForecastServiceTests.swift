@@ -93,7 +93,11 @@ private func workout(_ id: String, template: String, weight: Double, at date: Da
 }
 
 private func score(_ database: IronroadDatabase, _ workout: HevyWorkout, at date: Date) async throws {
-    try await ScoringWorkoutProcessor(
+    try await processor(database, workout, at: date).process(workoutID: workout.id!)
+}
+
+private func processor(_ database: IronroadDatabase, _ workout: HevyWorkout, at date: Date) -> ScoringWorkoutProcessor {
+    ScoringWorkoutProcessor(
         fetchWorkout: { _ in workout },
         templates: FixedTemplates(),
         scoreStore: SQLiteWorkoutScoreStore(
@@ -101,7 +105,7 @@ private func score(_ database: IronroadDatabase, _ workout: HevyWorkout, at date
             now: { date }, user: .owner, pilotDropRoll: { 0.999 }),
         configuration: BodyweightConfiguration(bodyMassKilograms: 80),
         dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }
-    ).process(workoutID: workout.id!)
+    )
 }
 
 /// Three weeks of push and leg sessions up to Monday 5 October.
@@ -125,6 +129,16 @@ private func service(_ database: IronroadDatabase, source: LibrarySource, connec
         templates: FixedTemplates(),
         fetchLibrary: { try await source.read(at: $0) },
         connection: connection, configuredBodyMassKilograms: 80, now: { clock.read() })
+}
+
+/// What one session was paid, muscle memory included.
+private func creditedXP(_ id: String, _ database: IronroadDatabase) async throws -> Double {
+    try await database.writer.read { db in
+        try Double.fetchOne(db, sql: """
+            SELECT COALESCE((SELECT SUM(xp) FROM xp_event WHERE workout_id = ? AND kind = 'earned'), 0)
+                 + COALESCE((SELECT SUM(xp_bonus) FROM muscle_memory_event WHERE workout_id = ?), 0)
+            """, arguments: [id, id])!
+    }
 }
 
 /// Every table except the forecast's own, row for row.
@@ -214,6 +228,74 @@ struct XPForecastServiceTests {
         // The phone's what-if scorer agrees with the forecast too.
         let context = try #require(session.scoringContext)
         #expect(abs(try context.creditedXP().total - session.xp) < 1e-6)
+    }
+
+    @Test("With the comeback bonus on, the first session back forecasts the double it will pay, and the next does not")
+    func comebackParityWithIngest() async throws {
+        let database = try await seededDatabase()
+        let bonus = SQLiteComebackStore(database: database)
+        let source = LibrarySource(routines: [routine("push", title: "Push A", template: "BENCH", weight: 80)])
+        let forecast = service(database, source: source)
+        _ = try await forecast.refreshLibrary(plannedAt: nil, weekStart: nil, weekEnd: nil, timeZone: london, energy: nil, for: .owner)
+        // The last session ended two days ago.
+        let planned = [days(8), days(10)]
+        for date in planned { _ = try await forecast.createPlan(.init(routineID: "push", plannedAt: date, timeZone: london), for: .owner) }
+        func sessions() async throws -> [XPForecastSessionPayload] {
+            try await forecast.forecast(from: days(-2), to: days(12), timeZone: london, energy: .normal, for: .owner).sessions
+        }
+        let normal = try await sessions()
+        try await bonus.configure(enabled: false, at: days(-1))
+        #expect(try await sessions() == normal)
+        #expect(!String(decoding: try APIJSONCoding.encode(normal), as: UTF8.self).contains("comeback"))
+        try await bonus.configure(enabled: true, at: days(-1))
+        let back = try await sessions()
+        try #require(normal.count == 2 && back.count == 2)
+        #expect(abs(back[0].xp - normal[0].xp * 2) < 1e-6)
+        #expect(back.map(\.scoringContext?.comebackMultiplier) == [2, nil])
+
+        for (index, date) in planned.enumerated() {
+            try await score(database, workout("real-\(index)", template: "BENCH", weight: 80, at: date, reps: 8), at: date)
+            let credited = try await creditedXP("real-\(index)", database)
+            #expect(abs(back[index].xp - credited) < 1e-6, "Session \(index)")
+            #expect(abs(try #require(back[index].scoringContext).creditedXP().total - credited) < 1e-6, "Session \(index)")
+        }
+    }
+
+    @Test("A comeback already paid is not forecast again when its recording is deleted or its workout is moved", arguments: [true, false])
+    func comebackForecastAfterADeletionOrAMove(deleted: Bool) async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await SQLiteComebackStore(database: database).configure(enabled: true, at: days(-60))
+        try await score(database, workout("before", template: "BENCH", weight: 75, at: days(-20)), at: days(-20))
+        if deleted {
+            // A Watch recording takes the double, then leaves the Adventure Log.
+            let uuid = HealthSessionTestSupport.uuid(1).uuidString.lowercased(), end = days(-2)
+            let run = HealthActivitySubmission(submissionID: "health-\(uuid)", workoutUUID: uuid, sourceRevision: 1, activity: .running,
+                startedAt: end.addingTimeInterval(-1800), endedAt: end, activeSeconds: 1800, distanceMetres: 5000, averageWatts: nil,
+                method: .performanceDistance, heartRateBaseXP: nil, formulaVersion: ScoringVersion.current.id)
+            _ = try await SQLiteHealthActivityStore(database: database, bodyMassResolver: { _, _, _ in 80 }, dropRoll: { 0.999 }, pilotDropRoll: { 0.999 })
+                .record(run, record: try HealthActivities.validate(run, now: end), receivedAt: end, for: .owner)
+            #expect(try await SQLiteWorkoutHistoryStore(database: database, bodyMassResolver: { _, _, _ in 80 }, now: { days(-1) })
+                .removeWorkout(id: "activity-health-\(uuid)", for: .owner))
+        } else {
+            // A gym workout takes it, then has its date corrected.
+            try await score(database, workout("back", template: "BENCH", weight: 75, at: days(-2)), at: days(-2))
+            _ = try await processor(database, workout("back", template: "BENCH", weight: 75, at: days(-19)), at: days(-1))
+                .reingest(workoutID: "back", causeKey: "edit", at: days(-1))
+        }
+        let source = LibrarySource(routines: [routine("push", title: "Push A", template: "BENCH", weight: 80)])
+        let forecast = service(database, source: source)
+        _ = try await forecast.refreshLibrary(plannedAt: nil, weekStart: nil, weekEnd: nil, timeZone: london, energy: nil, for: .owner)
+        // Three days on, then nine days after that, which is a gap of its own.
+        let planned = [days(1), days(10)]
+        for date in planned { _ = try await forecast.createPlan(.init(routineID: "push", plannedAt: date, timeZone: london), for: .owner) }
+        let sessions = try await forecast.forecast(from: days(-2), to: days(12), timeZone: london, energy: .normal, for: .owner).sessions
+        #expect(sessions.map(\.scoringContext?.comebackMultiplier) == [nil, 2])
+
+        for (index, date) in planned.enumerated() {
+            try await score(database, workout("real-\(index)", template: "BENCH", weight: 80, at: date, reps: 8), at: date)
+            let credited = try await creditedXP("real-\(index)", database)
+            #expect(abs(sessions[index].xp - credited) < 1e-6, "Session \(index)")
+        }
     }
 
     @Test("Low Energy and the week's done days: actuals only for days already done")

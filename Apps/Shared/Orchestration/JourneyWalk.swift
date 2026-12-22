@@ -72,7 +72,9 @@ public enum JourneySpendOrdinal {
     /// whatever the new destination, because it may still have landed; only
     /// once a read shows it did does the next ordinal follow the server's
     /// last. Nil when the server does not report its last ordinal (an older
-    /// server): a guess could collide with a spend made elsewhere.
+    /// server): a guess could collide with a spend made elsewhere. The leg the
+    /// plan was priced from goes too, so the server can refuse a walk from
+    /// before a knock-out this phone has not heard of.
     public static func request(
         for plan: JourneyWalkPlan,
         state: JourneyStatePayload,
@@ -85,7 +87,9 @@ public enum JourneySpendOrdinal {
             guard let last = state.lastSpendOrdinal else { return nil }
             ordinal = last + 1
         }
-        return JourneySpendRequest(regionID: state.regionID, toLeg: plan.toLeg, ordinal: ordinal)
+        return JourneySpendRequest(
+            regionID: state.regionID, fromLeg: plan.fromLeg, toLeg: plan.toLeg, ordinal: ordinal
+        )
     }
 
     /// Whether the server's log has reached the pending spend's ordinal:
@@ -102,7 +106,8 @@ public enum JourneySpendOrdinal {
 public enum JourneySpendReply: Sendable, Equatable {
     case spent(JourneySpendResponsePayload)
     /// The ordinal was already used: the spend landed earlier, or another
-    /// device spent first. Nothing new was written.
+    /// device spent first. Or the avatar no longer stands where the walk was
+    /// priced from. Nothing new was written.
     case wrongOrdinal
     case insufficientMovePoints
     /// An unknown region or an unreachable leg. Nothing was written.
@@ -177,13 +182,14 @@ public struct JourneyArrivalNotice: Sendable, Equatable {
 
 public enum JourneyArrivalSteps {
     /// Every node walked through, in leg order, each with what it shows.
+    /// `bossDefeated` is the journey's: a beaten boss is walked past in silence.
     public static func steps(
-        for arrivals: [JourneyArrivalPayload], region: WorldMapRegion
+        for arrivals: [JourneyArrivalPayload], region: WorldMapRegion, bossDefeated: Bool? = nil
     ) -> [JourneyArrivalStep] {
         let chart = ParchmentMapProjection(region: region, avatarLegIndex: 0)
         return arrivals.sorted { $0.leg < $1.leg }.map { arrival in
             let node = region.node(atLegIndex: arrival.leg)
-            if let speciesID = node?.speciesID {
+            if let speciesID = node?.speciesToFight(bossDefeated: bossDefeated) {
                 return JourneyArrivalStep(leg: arrival.leg, show: .encounter(speciesID: speciesID))
             }
             guard let outcome = arrival.outcome,
@@ -199,12 +205,14 @@ public enum JourneyArrivalSteps {
 
     /// A walk with nothing reported: the demo journey, or a spend whose
     /// answer was lost after it landed. Every leg is walked through; only
-    /// the nodes with a species still stop the walk.
-    public static func passThrough(from fromLeg: Int, to toLeg: Int, region: WorldMapRegion) -> [JourneyArrivalStep] {
+    /// the nodes with a species to fight still stop the walk.
+    public static func passThrough(
+        from fromLeg: Int, to toLeg: Int, region: WorldMapRegion, bossDefeated: Bool? = nil
+    ) -> [JourneyArrivalStep] {
         guard toLeg > fromLeg else { return [] }
         return steps(
             for: ((fromLeg + 1)...toLeg).map { JourneyArrivalPayload(leg: $0, kind: "waypoint") },
-            region: region
+            region: region, bossDefeated: bossDefeated
         )
     }
 }
@@ -222,12 +230,15 @@ public enum JourneySpendOutcome {
     case walked(JourneyStatePayload, [JourneyArrivalStep])
     /// Too few Move Points after all, with a fresh read when one came back.
     case cannotAfford(JourneyStatePayload?)
-    /// An unknown region or an unreachable leg; nothing was written.
+    /// An unknown region or an unreachable leg, or a walk agreed to before a
+    /// knock-out moved the avatar back; nothing was written.
     case refused
-    /// The ordinal had been used already. `landed` says whether by this
-    /// spend (its answer was lost) or by another device. Either way the
-    /// avatar walks the legs between where it stood and where the server
-    /// says it is, so a den passed on the way still offers its card.
+    /// The ordinal had been used already, or the avatar no longer stood where
+    /// the walk was priced from. `landed` says whether it was this spend that
+    /// used the ordinal (its answer was lost). Either way the avatar walks the
+    /// legs between where it stood and where the server says it is, so a den
+    /// passed on the way still offers its card. Knocked out since, it is
+    /// further back, and there is nothing to walk again.
     case alreadySettled(landed: Bool, JourneyStatePayload, [JourneyArrivalStep])
     /// The server does not report its last ordinal (an older server).
     case olderServer
@@ -251,6 +262,11 @@ public enum JourneySpender {
         read: () async throws -> JourneyStatePayload,
         isolation: isolated (any Actor)? = #isolation
     ) async -> JourneySpendOutcome {
+        // A knock-out can move the avatar back after the plan was shown. The
+        // same walk is then longer, and costs more than the player agreed to.
+        // For a knock-out this phone has not heard of, the server checks the
+        // same thing by `fromLeg`.
+        guard state.position >= plan.fromLeg else { return .refused }
         guard let request = JourneySpendOrdinal.request(for: plan, state: state, pending: store.pendingSpend) else {
             return .olderServer
         }
@@ -269,9 +285,11 @@ public enum JourneySpender {
                 balance: response.balance, position: response.position, regionID: response.regionID,
                 spendable: response.spendable, respawnLeg: response.respawnLeg, nodeKind: response.nodeKind,
                 recentGathers: state.recentGathers, lastSpendOrdinal: request.ordinal,
-                movePointsPerLeg: state.movePointsPerLeg
+                movePointsPerLeg: state.movePointsPerLeg, bossDefeated: response.bossDefeated ?? state.bossDefeated
             )
-            return .walked(after, JourneyArrivalSteps.steps(for: response.arrivals, region: region))
+            return .walked(after, JourneyArrivalSteps.steps(
+                for: response.arrivals, region: region, bossDefeated: after.bossDefeated
+            ))
         case .insufficientMovePoints:
             store.pendingSpend = nil
             return .cannotAfford(try? await read())
@@ -290,17 +308,22 @@ public enum JourneySpender {
             store.pendingSpend = nil
             return .alreadySettled(
                 landed: landed, after,
-                JourneyArrivalSteps.passThrough(from: state.position, to: after.position, region: region)
+                JourneyArrivalSteps.passThrough(
+                    from: state.position, to: after.position, region: region, bossDefeated: after.bossDefeated
+                )
             )
         }
     }
 
     /// Whether a read may replace the state already held. A read that
     /// started before a spend can arrive after it; one whose last ordinal is
-    /// behind the known one is older and would walk the avatar backwards.
+    /// behind the known one is older and would undo the walk. Between two
+    /// spends only a knock-out moves the avatar, and only back, so of two
+    /// reads with the same last ordinal the one further on is the older.
     public static func isCurrent(_ read: JourneyStatePayload, comparedWith known: JourneyStatePayload?) -> Bool {
-        guard let knownOrdinal = known?.lastSpendOrdinal, let readOrdinal = read.lastSpendOrdinal else { return true }
-        return readOrdinal >= knownOrdinal
+        guard let known, let knownOrdinal = known.lastSpendOrdinal, let readOrdinal = read.lastSpendOrdinal
+        else { return true }
+        return readOrdinal > knownOrdinal || (readOrdinal == knownOrdinal && read.position <= known.position)
     }
 
     /// A tap decided on a state that may be stale deserves a fresh read
@@ -325,7 +348,7 @@ public enum JourneyWalkCopy {
     public static let cannotWalkYet = "Not enough Move Points to walk yet."
     public static let olderServer = "This server cannot take walks from the phone yet."
     public static let landedEarlier = "Your earlier walk had already landed."
-    public static let movedOn = "The road had moved on before this walk arrived. Nothing was paid twice; look again and choose."
+    public static let movedOn = "The road had moved on before this walk arrived. Nothing more was paid; look again and choose."
     public static let unreachable = "Couldn't reach the server. Trying again is safe: a walk is never paid for twice."
     public static let writeKey = ConnectionCopy.needsFullAccess(to: "walk")
     public static let failed = "The server couldn't take this walk. Trying again is safe: a walk is never paid for twice."

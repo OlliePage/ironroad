@@ -608,6 +608,25 @@ struct CardioAwardStoreTests {
         #expect(!text.contains("sample") && !text.contains("segment"))
     }
 
+    @Test("An indoor ride is submitted without the bike's own distance")
+    func indoorRideSubmitsNoDistance() async throws {
+        let harness = Harness(version: .current)
+        defer { harness.tearDown() }
+        let recorded = ride(endingAt: harness.clock.now.addingTimeInterval(-600), minutes: 15, beatsPerMinute: 145)
+        harness.health.queued = [RecordedCardioWorkout(
+            id: recorded.id, activity: .cycling, start: recorded.start, end: recorded.end,
+            heartRateSamples: recorded.heartRateSamples, activeEnergyKilocalories: nil,
+            distanceMetres: 15_300, activityType: .cycling, activeSeconds: 900, isIndoor: true)]
+        await harness.store.start()
+        await harness.store.setEnabled(true)
+        let submission = try APIJSONCoding.decode(
+            HealthActivitySubmission.self, from: try #require(harness.activitySubmissions.bodies.first))
+        #expect(submission.distanceMetres == nil)
+        #expect(submission.method == .heartRateFallback)
+        // What Health recorded still reaches a visitor's distance errand.
+        #expect(harness.health.queued.first?.distanceMetres == 15_300)
+    }
+
     @Test("A route that answers 404 then 503 keeps the submission queued, byte for byte")
     func unavailableRouteKeepsTheSubmissionQueued() async throws {
         let harness = Harness(version: .v6)

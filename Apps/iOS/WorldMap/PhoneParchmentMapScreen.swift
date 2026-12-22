@@ -4,6 +4,7 @@ import SwiftUI
 struct PhoneParchmentMapScreen: View {
     let region: WorldMapRegion
     let avatarLegIndex: Int
+    var bossDefeated: Bool? = nil
     @State private var zoom: CGFloat = 1
     @State private var pan = CGSize.zero
     @State private var dragStart: CGSize?
@@ -14,7 +15,7 @@ struct PhoneParchmentMapScreen: View {
     private let paper = Color(red: 0.89, green: 0.80, blue: 0.63)
     private let seal = Color(red: 0.51, green: 0.23, blue: 0.16)
     private var chart: ParchmentMapProjection {
-        ParchmentMapProjection(region: region, avatarLegIndex: avatarLegIndex)
+        ParchmentMapProjection(region: region, avatarLegIndex: avatarLegIndex, bossDefeated: bossDefeated)
     }
     private var inspectedNode: WorldMapNode? {
         chart.revealedNodes.first { $0.id == selectedNodeID } ?? chart.currentNode

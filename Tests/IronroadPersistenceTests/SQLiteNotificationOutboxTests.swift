@@ -269,6 +269,62 @@ struct SQLiteNotificationOutboxTests {
         #expect(current?.revision == 2)
         #expect(current?.token == newToken)
         #expect(current?.enabled == true)
+        #expect(current?.disabledReason == nil)
+    }
+
+    @Test("An invalid-token answer switches the registration off and records why; registering again clears it")
+    func invalidTokenRecordsItsReason() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let registrations = try await register(database: database)
+        try await seedDelivery(
+            database: database,
+            workoutID: "outbox-invalid-token",
+            eventID: "evt_89898989898989898989898989898989",
+            deliveryID: "delivery-invalid-token",
+            finalizedAt: terminalAt
+        )
+        let outbox = SQLiteNotificationOutbox(database: database)
+        let claim = try #require(try await outbox.claimDue(
+            at: terminalAt,
+            limit: 20,
+            leaseTTL: 30
+        ).first)
+        #expect(try await outbox.complete(
+            claim,
+            result: .invalidToken(reason: "Unregistered"),
+            at: terminalAt.addingTimeInterval(1),
+            retryAt: nil
+        ) == .applied)
+        let stored = try await database.writer.read { db in
+            try SQLiteTestRowSnapshot.fetchOne(
+                db,
+                sql: "SELECT enabled, revision, disabled_reason FROM device_push_registration"
+            )
+        }
+        #expect(stored?["enabled"] as Int? == 0)
+        #expect(stored?["revision"] as Int? == 2)
+        #expect(stored?.optional("disabled_reason") as String? == "apns_invalid_token")
+        #expect(try await registrations.status(installationID: installationID, platform: .ios, for: .owner)
+            == DevicePushStatusPayload(
+                enabled: false, revision: 2, environment: .sandbox, disabledReason: .apnsInvalidToken))
+
+        guard case .updated(let revived) = try await registrations.register(
+            installationID: installationID,
+            platform: .ios,
+            environment: .sandbox,
+            token: claim.token,
+            expectedRevision: 2,
+            appVersion: "1",
+            at: terminalAt.addingTimeInterval(2),
+            for: .owner
+        ) else {
+            Issue.record("Registration was not revived")
+            return
+        }
+        #expect(revived.enabled && revived.disabledReason == nil)
+        #expect(try await registrations.status(installationID: installationID, platform: .ios, for: .owner)
+            == DevicePushStatusPayload(
+                enabled: true, revision: 3, environment: .sandbox, disabledReason: nil))
     }
 
     @Test("A pending delivery reopens with its exact frozen presentation")

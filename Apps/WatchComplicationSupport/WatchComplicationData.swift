@@ -86,12 +86,13 @@ struct WatchComplicationReading: Codable, Equatable, Sendable {
 }
 
 /// One atomic Keychain item. The extension receives only a read credential,
-/// three small display facts and the skill levels; no app-write key,
-/// notification key or sleep data.
+/// small display facts, the skill levels and the last known Hitpoints; no
+/// app-write key, notification key or sleep data.
 struct WatchComplicationContext: Codable, Equatable, Sendable {
-    /// Schema 2 adds `skillLevels`. A schema 1 item written before an update
-    /// stays readable; it simply has no skill levels until the app republishes.
-    static let currentSchemaVersion = 2
+    /// Schema 2 added `skillLevels` and schema 3 `character`. An item written
+    /// before an update stays readable; it simply has neither until the app
+    /// republishes.
+    static let currentSchemaVersion = 3
     static let readableSchemaVersions = 1...currentSchemaVersion
 
     var schemaVersion = Self.currentSchemaVersion
@@ -102,13 +103,28 @@ struct WatchComplicationContext: Codable, Equatable, Sendable {
     let readKey: String
     var readings: [WatchComplicationMetric: WatchComplicationReading]
     var skillLevels: WatchSkillLevels?
+    var character: WatchCharacterPayload?
+
+    /// The last number the app published, without asking the server.
+    func storedStatReading(for choice: WatchSkillComplicationChoice) -> WatchSkillComplicationReading? {
+        guard isValid else { return nil }
+        if choice == .hitpoints { return character.flatMap(WatchSkillComplicationReading.hitpoints) }
+        if let metric = choice.metric {
+            guard metric != .fitness || powerFormulaVersion == HeadlineNumbers.powerFormulaVersion,
+                  let reading = readings[metric] else { return nil }
+            return .init(skill: nil, value: reading.value, progress: reading.progress,
+                         updatedAt: reading.updatedAt, staleInterval: metric.staleInterval)
+        }
+        return skillLevels?.reading(for: choice)
+    }
 
     var isValid: Bool {
         Self.readableSchemaVersions.contains(schemaVersion) && !scope.isEmpty && scope != "unconfigured"
             && serverURL.scheme == "https" && serverURL.host != nil
             && serverURL.user == nil && serverURL.password == nil && !readKey.isEmpty
             && readings.allSatisfy { $0.value.isValid(for: $0.key) }
-            && skillLevels?.isValid ?? true
+            && (skillLevels?.isValid ?? true)
+            && (character.map { (try? ReadPayloadValidation.character($0)) != nil } ?? true)
     }
 }
 
@@ -120,29 +136,54 @@ struct WatchComplicationReader: Sendable {
         try await SkillsAPIClient(baseURL: $0, readKey: $1).skills()
     }
     var cache: ReadSnapshotCache<SkillsPayload> = .skills()
+    var characterRequest: @Sendable (URL, String) async throws -> WatchCharacterPayload = {
+        try await SkillsAPIClient(baseURL: $0, readKey: $1).watchCharacter()
+    }
+    var characterCache: ReadSnapshotCache<WatchCharacterPayload> = .character()
 
     func reading(for metric: WatchComplicationMetric, at date: Date) async -> WatchComplicationReading? {
         guard let context = load(), context.isValid else { return nil }
         // Energy is owned by iPhone's ledger. Never estimate restoration here.
         if metric == .energy { return context.readings[.energy] }
         let stored = metric == .fitness && context.powerFormulaVersion != HeadlineNumbers.powerFormulaVersion ? nil : context.readings[metric]
-        return await resolve(context, stored: stored, storedAt: stored?.updatedAt, at: date) {
+        return await resolve(context, stored: stored, storedAt: stored?.updatedAt, at: date,
+                             cache: cache, request: request) {
             try WatchComplicationReading.stats($0, at: $1)[metric]
         }
     }
 
+    func statReading(for choice: WatchSkillComplicationChoice, at date: Date) async -> WatchSkillComplicationReading? {
+        guard let context = load(), context.isValid else { return nil }
+        if choice == .hitpoints {
+            return await resolve(context, stored: context.storedStatReading(for: .hitpoints),
+                                 storedAt: context.character?.sampledAt, at: date,
+                                 cache: characterCache, request: characterRequest) { payload, _ in
+                try ReadPayloadValidation.character(payload)
+                return WatchSkillComplicationReading.hitpoints(payload)
+            }
+        }
+        if let metric = choice.metric {
+            guard let value = await reading(for: metric, at: date) else { return nil }
+            return .init(skill: nil, value: value.value, progress: value.progress,
+                         updatedAt: value.updatedAt, staleInterval: metric.staleInterval)
+        }
+        return await skillLevels(at: date)?.reading(for: choice)
+    }
+
     func skillLevels(at date: Date) async -> WatchSkillLevels? {
         guard let context = load(), context.isValid else { return nil }
-        return await resolve(context, stored: context.skillLevels, storedAt: context.skillLevels?.updatedAt, at: date) {
+        return await resolve(context, stored: context.skillLevels, storedAt: context.skillLevels?.updatedAt, at: date,
+                             cache: cache, request: request) {
             try WatchSkillLevels(payload: $0, at: $1)
         }
     }
 
     /// The stored reading, replaced by a newer scoped cache, replaced by a fresh
     /// read. A response held across a connection change is never cached or shown.
-    private func resolve<Value: Sendable>(
+    private func resolve<Payload: Codable & Sendable, Value: Sendable>(
         _ context: WatchComplicationContext, stored: Value?, storedAt: Date?, at date: Date,
-        derive: (SkillsPayload, Date) throws -> Value?
+        cache: ReadSnapshotCache<Payload>, request: @Sendable (URL, String) async throws -> Payload,
+        derive: (Payload, Date) throws -> Value?
     ) async -> Value? {
         var fallback = stored
         if let record = try? cache.load(scope: context.scope), record.savedAt > (storedAt ?? .distantPast) {
@@ -160,5 +201,22 @@ struct WatchComplicationReader: Sendable {
             guard !Task.isCancelled, load()?.generation == context.generation else { return nil }
             return fallback
         }
+    }
+}
+
+extension ReadPayloadValidation {
+    /// The Watch app and its face extension apply the same rule.
+    static func character(_ value: WatchCharacterPayload) throws {
+        guard value.maximumHitPoints > 0, (1...99).contains(value.combatLevel),
+              value.currentHitPoints.map({ (0...value.maximumHitPoints).contains($0) }) ?? true,
+              value.sampledAt.timeIntervalSinceReferenceDate.isFinite else {
+            throw SkillsAPIError.malformedResponse
+        }
+    }
+}
+
+extension ReadSnapshotCache where Value == WatchCharacterPayload {
+    static func character(rootURL: URL? = nil) -> Self {
+        .init(kind: "watch-character", rootURL: rootURL, validate: ReadPayloadValidation.character)
     }
 }

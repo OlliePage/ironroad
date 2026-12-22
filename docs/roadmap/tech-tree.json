@@ -1559,7 +1559,7 @@
       "title": "The equipment ladder",
       "status": "designed",
       "size": "L",
-      "summary": "A full tier ladder on the five heavy slots (torso, legs, head, hands, feet) and a smaller set of distinctive pieces on the six light ones, sixty to seventy items authored one tier per region; per-skill equip requirements are retired, since level 80 now arrives at 1.1 years. Reforging is cut. Decision 32. Ollie 24 Sep: first cut is the 38 no-new-rules concept items plus the Blued-Steel, Star-Iron and Lodestone Barbells; mixing (it-mixing) is built first; prayer armour may require Prayer; gear for a Health-tracked skill drops only from its own kind of workout; level-99 capes are awarded at 99; chalk makes heavy weapons hit harder; newcomers accept the wait for a first wearable; the legendary rate stays at 1 in 15,000. The Armoury stats draft is not yet approved.",
+      "summary": "A full tier ladder on the five heavy slots (torso, legs, head, hands, feet) and a smaller set of distinctive pieces on the six light ones, sixty to seventy items authored one tier per region; per-skill wear requirements stay, judged by best-ever level (EP5 and EP13 replaced that part of decision 32). Reforging is cut. Decision 32. Ollie 24 Sep: first cut is the 38 no-new-rules concept items plus the Blued-Steel, Star-Iron and Lodestone Barbells; mixing (it-mixing) is built first; prayer armour may require Prayer; gear for a Health-tracked skill drops only from its own kind of workout; level-99 capes are awarded at 99; chalk makes heavy weapons hit harder; newcomers accept the wait for a first wearable; the legendary rate stays at 1 in 15,000. The Armoury stats draft is not yet approved.",
       "depends": [
         "it-catalogue",
         "wd-region-tiers",
@@ -1573,7 +1573,7 @@
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#32-the-equipment-catalogue-expands-reforging-is-cut"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-12-22"
     },
     {
       "id": "wd-shell",
@@ -1820,7 +1820,7 @@
       "title": "The shop screen",
       "status": "designed",
       "size": "S",
-      "summary": "Merchant stall: today's stock, fixed-point Move Point balance/prices, sell and buy via shop routes. No coin stack; currency conversion is wd-move-point-economy.",
+      "summary": "Merchant stall: today's stock, fixed-point Move Point balance/prices, sell and buy via shop routes. No coin stack; currency conversion is wd-move-point-economy. When it opens to players, add shop stock to NextWearable.obtainable so the Watch's Next to wear counts gear that can be bought.",
       "depends": [
         "wd-coins-shop",
         "wd-move-point-economy"
@@ -1828,7 +1828,7 @@
       "evidence": [
         "docs/superpowers/plans/2026-09-06-coins-and-shop.md"
       ],
-      "updated": "2026-09-08"
+      "updated": "2026-12-22"
     },
     {
       "id": "wd-audio",
@@ -1865,7 +1865,7 @@
       "id": "wd-region-lifecycle",
       "area": "world",
       "title": "Region lifecycle",
-      "status": "active",
+      "status": "paused",
       "size": "S",
       "summary": "Settled 2026-09-06: the road runs one way, in the Slay the Spire shape. Campfires and killed bosses are the checkpoints that move the save forward; everything behind the last checkpoint archives and is never regenerated. A region whose checkpoint is not yet reached persists, and a death returns you to its beginning.",
       "depends": [
@@ -1873,10 +1873,13 @@
         "wd-generator-dry-pool"
       ],
       "evidence": [
-        "docs/product/2026-09-02-world-map-and-journey-progression.md#death"
+        "Tests/IronroadPersistenceTests/SQLiteJourneyKnockOutTests.swift",
+        "docs/product/2026-09-02-world-map-and-journey-progression.md#death",
+        "docs/product/2026-12-22-decisions-made-for-ollie.md"
       ],
       "updated": "2026-12-22",
-      "session": "claude/compassionate-meitner-1sjk5z — a knock-out returns the traveller to the last campfire"
+      "branch": "claude/compassionate-meitner-1sjk5z",
+      "pauseReason": "The first piece is built and tested: a knock-out returns the traveller to the last campfire. Left: archiving the road behind a checkpoint and a beaten boss as a checkpoint, which need the second region, and the phone work listed in HANDOVER.md"
     },
     {
       "id": "wd-move-points-projection",
@@ -2654,18 +2657,20 @@
       "id": "fi-bosses",
       "area": "fights",
       "title": "Boss encounters",
-      "status": "active",
+      "status": "branch",
       "size": "L",
-      "summary": "The region's boss at its furthest node, campfires kept far from it, the heaviest move's tell the turn before, the compendium revealing its meaning at killed-n-times. A weakness may name a skill since decision 1. A boss win opens the next region (decision 9). Ollie 22 Dec: a beaten boss stays dead, and one kill reveals everything about it.",
+      "summary": "The region's boss at its furthest node, campfires kept far from it, the heaviest move's tell the turn before, the compendium revealing its meaning at killed-n-times. A weakness may name a skill since decision 1. A boss win opens the next region (decision 9). Ollie 22 Dec: a beaten boss stays dead, and one kill reveals everything about it. Built 22 Dec: a beaten boss stays dead in that region and is fully known after one kill; the phone says so. Left to other cards: a beaten look for its marker (Ollie's art), the three-stop campfire gap for later regions (generator 1.1.0, world contract 4.10) and a win opening the next region (wd-region-tiers).",
       "depends": [
         "fi-e2e",
         "wd-nodes"
       ],
       "evidence": [
+        "Tests/IronroadPersistenceTests/SQLiteBeatenBossTests.swift",
+        "docs/product/2026-09-03-fights-monsters-and-loot.md",
         "docs/product/2026-09-03-fights-monsters-and-loot.md#bosses"
       ],
       "updated": "2026-12-22",
-      "session": "claude/compassionate-meitner-1sjk5z — a beaten boss stays dead and is fully known after one kill"
+      "branch": "claude/compassionate-meitner-1sjk5z"
     },
     {
       "id": "fi-wild-encounters",
@@ -3358,7 +3363,7 @@
       "id": "pl-privacy-policy",
       "area": "platform",
       "title": "Privacy policy and distribution",
-      "status": "designed",
+      "status": "active",
       "size": "S",
       "summary": "A published privacy policy, the App Store Connect labels aligned, log retention audited, and a TestFlight path so a friend can install it; the six blockers the privacy audit lists become work. Decision 26.",
       "depends": [
@@ -3368,7 +3373,8 @@
       "evidence": [
         "docs/product/2026-09-02-privacy-manifest-audit.md"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-12-22",
+      "session": "claude/compassionate-meitner-1sjk5z — a fresh data audit, the policy friends will read, and matching privacy labels"
     },
     {
       "id": "pl-dev-server",
@@ -3828,7 +3834,8 @@
         "tf-sleep-setting-survives-update",
         "tf-energy-v3-release",
         "tf-new-best-where",
-        "tf-forecast-day-done"
+        "tf-forecast-day-done",
+        "pr-hold-jump"
       ],
       "evidence": [],
       "updated": "2026-12-22"
@@ -3841,7 +3848,7 @@
       "size": "L",
       "gate": true,
       "tier": 2,
-      "summary": "Walk the road as your character, arrive at nodes and gather, meet what the road rolls, fight at a den, carry a bag, die and walk back.",
+      "summary": "Walk the road as your character, arrive at nodes and gather, meet what the road rolls, fight at a den, carry a bag, die and walk back. When the world opens to players, add monster drops to NextWearable.obtainable, so the Watch's Next to wear counts gear that only a fight gives.",
       "depends": [
         "wd-journey-view",
         "ch-signoff",
@@ -4925,19 +4932,21 @@
       "id": "sh-watch-next-unlock",
       "area": "shell",
       "title": "Watch upcoming real unlock",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Show an actual next catalogue/world requirement or honest absence. Requires authoritative lookup; no advanced-lift instructions or invented carry/XP rewards.",
       "depends": [
         "sh-watch-skill-receipts"
       ],
       "evidence": [
-        "docs/product/2026-09-09-watch-visual-contract.md",
+        "Tests/IronroadAppOrchestrationTests/NextWearablePresentationTests.swift",
+        "Tests/IronroadCoreTests/NextWearableTests.swift",
         "docs/art/2026-09-09-watch-assets.md",
+        "docs/product/2026-09-09-watch-visual-contract.md",
         "docs/superpowers/plans/2026-09-09-watch-visual-delivery.md"
       ],
       "updated": "2026-12-22",
-      "session": "claude/compassionate-meitner-1sjk5z — what a skill lets you wear next, on the Watch skill page"
+      "branch": "claude/compassionate-meitner-1sjk5z"
     },
     {
       "id": "ch-runtime-proof",
@@ -9839,7 +9848,7 @@
       "id": "nt-push-registration-recovery",
       "area": "outcomes",
       "title": "iPhone re-registers for notifications the server dropped",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "The iPhone checks its notification registration with the server on launch and re-registers when the server has switched it off, and the server records why it switched one off.",
       "depends": [
@@ -9847,10 +9856,12 @@
         "nt-outbox",
         "nt-registration-retry-ui"
       ],
-      "evidence": [],
+      "evidence": [
+        "Tests/IronroadPersistenceTests/SQLiteDevicePushRegistrationStoreTests.swift",
+        "docs/operations/push-notifications.md"
+      ],
       "updated": "2026-12-22",
-      "branch": "claude/compassionate-meitner-1sjk5z",
-      "session": "claude/compassionate-meitner-1sjk5z — record why a registration was switched off, and let the device read it back"
+      "branch": "claude/compassionate-meitner-1sjk5z"
     },
     {
       "id": "pr-xp-forecast",
@@ -11117,6 +11128,19 @@
       "updated": "2026-12-22",
       "branch": "claude/keen-dirac-1qeos2",
       "pauseReason": "Measured and tested on PR 428. Waiting for Ollie to pick gear option A, B or C (B recommended), set out in docs/analysis/2026-12-22-gear-grade-options.md. Next: record the choice, then it-progression-contracts can start."
+    },
+    {
+      "id": "pr-hold-jump",
+      "area": "progression",
+      "title": "Timed holds: a sudden long hold pays far too much",
+      "status": "open",
+      "size": "S",
+      "summary": "Found 22 Dec: a 30-second plank followed in a later session by a 300-second one pays 28,168 Core XP under the live scoring version 7, though the timed-holds design says holds cannot be farmed. Cap the jump in the next scoring version, before version 8 becomes the current one. Versions 1 to 7 stay as they are, so XP already earned does not move.",
+      "depends": [
+        "in-xp-engine"
+      ],
+      "evidence": [],
+      "updated": "2026-12-22"
     },
     {
       "id": "tf-energy-receipt-multiplier",

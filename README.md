@@ -139,7 +139,7 @@ override only the webhook-secret check locally.
 | `BODY_MASS_KG` | *required* | Positive configured fallback when no dated reading precedes a workout. The shared dated provider resolves both bodyweight loads and relative strength. |
 | `READ_API_KEY` | *required* | Separate credential sent by the app to authenticated read endpoints |
 | `APP_WRITE_API_KEY` | *required* | iPhone-only credential for body-mass readings, Energy finalisation and existing app mutations |
-| `NOTIFICATION_WRITE_API_KEY` | *required* | Scoped iPhone/Watch credential accepted only for push registration/disable and seen receipts |
+| `NOTIFICATION_WRITE_API_KEY` | *required* | Scoped iPhone/Watch credential accepted only for push registration/disable, reading that registration back, the device's time zone, and seen receipts |
 | `CONTENT_PUBLISH_API_KEY` | *unset* | Optional. Accepted only by `POST /content` (`tools/content/content.py publish`). Unset means publishing answers `503 content_publishing_unavailable`; the diary list still serves whatever was last published, or the built-in list. |
 | `DATABASE_PATH` | `./ironroad.sqlite` | SQLite database; set to `/data/ironroad.sqlite` on Fly |
 | `FAILED_INGEST_RETRY_INTERVAL_SECONDS` | `300` | How often failed post-acknowledgement workout jobs are retried; accepted range 30–86,400 seconds |
@@ -308,10 +308,12 @@ a day or Energy. The hand is derived from the worn weapon and the bag; a turn is
 any number of card plays on a Stamina budget, then End Turn; prayers light and
 drain Chi. The server opens a fight with a seed (`POST /fights`), the phone
 plays, and the server replays the submitted plays through the same engine
-(`POST /fights/:id/plays`) before paying out. A fight is an encounter
+(`POST /fights/:id/plays`) before paying out. Sending the same plays again after
+a lost answer returns the first result and pays nothing twice. A fight is an encounter
 (decision 10): while one is open a second `POST /fights` answers
 `409 encounter_open`, `GET /fights/open` returns the same seed and board to
-resume it, and it ends only by a win, a death or a Flee. The encounter card
+resume it, and it ends only by a win, a death or a Flee. A boss already
+beaten in that region answers `410 boss_defeated` instead. The encounter card
 reads `GET /fights/preview/:speciesID`, which carries no seed, so walking on
 opens nothing and pressing Fight is what issues the seed. Fighting never
 writes XP. The bag
@@ -395,12 +397,20 @@ does. See `docs/superpowers/plans/2026-09-23-it-lamps.md`.
 The world map's one derived number lives in `IronroadCore` (`Journey`) and is
 pure: `movePoints(baseSessionXP:multiplier:constants:)` converts a session's
 XP — before the level multiplier `P`, after the Energy multiplier — into Move
-Points, and `balance(awards:spends:)`/`position(spends:)` fold the immutable
-award history and the append-only spend log into a balance and a leg index.
+Points, and
+`balance(awards:spends:)` folds the immutable award history and the
+append-only spend log into a balance. `standing(in:spends:rests:knockOuts:)`
+folds one region's walks, campfire rests and knock-outs into the leg the
+traveller stands on and the campfire a knock-out would send them back to (the
+world contract's 8.3).
 A workout whose Energy outcome is still pending grants no Move Points; the
 terminal figure appears exactly once. The server exposes the read model
-(`GET /journey`) and the spend log (`POST /journey/spend`), which appends one
-row and answers 409 on an insufficient balance or a wrong ordinal. The phone
+(`GET /journey`) and the spend log (`POST /journey/spend`), which appends one row and answers 409 on an insufficient balance or a wrong
+ordinal. The request may also carry `fromLeg`, the leg its card was priced
+from: when the traveller no longer stands there, because of a knock-out the
+phone has not heard of, the answer is 409 `wrong_ordinal` and nothing is
+written. Both answers say whether the region's boss has been beaten
+(`bossDefeated`). The phone
 (`SkillsAPIClient`, the map's avatar leg) is not wired here — that is
 Xcode-gated. See `docs/product/2026-09-02-world-map-and-journey-progression.md`.
 
@@ -431,9 +441,9 @@ unique index on `(user_id, region_id, leg, kind) WHERE kind IN ('treasure',
 rested at) and `nodeKind`; `POST /journey/spend`'s success shape
 (`JourneySpendResponsePayload`, every existing field kept) gains `arrivals:
 [{leg, kind, outcome}]`, where a repeated treasure or event reports
-`{alreadyClaimed: true}`. Death does not yet use the respawn point — the walk
-back to it is `fi-death`'s deliberately absent piece; this plan only gives it
-the persisted number it will need.
+`{alreadyClaimed: true}`. A knock-out puts the traveller back at
+`respawnLeg`, or at the entrance before any rest. It costs no Move Points, and
+the walk back is paid for again (`wd-region-lifecycle`, first piece).
 
 **Gathering nodes (`fi-gathering`).** `WorldMapNode.Kind` and `JourneyNodeKind`
 both gain `gather`; the lowlands' leg 4 (`crossing`) and leg 10 (`causeway`),
@@ -833,8 +843,9 @@ registration. Pending Energy is deliberately invisible: it creates no public
 outcome, badge, banner, receipt or push.
 
 `GET /outcomes?state=unseen&limit=20` and `GET /outcomes/{eventID}` use
-`READ_API_KEY`. `POST /outcomes/{eventID}/seen` and `PUT`/`DELETE`
-`/devices/{installationID}/push` use only `NOTIFICATION_WRITE_API_KEY`.
+`READ_API_KEY`. `POST /outcomes/{eventID}/seen`, `GET`/`PUT`/`DELETE`
+`/devices/{installationID}/push` and `PUT /devices/{installationID}/timezone`
+use only `NOTIFICATION_WRITE_API_KEY`.
 `GET /notification-preferences` uses the read key; its revision-checked `PUT`
 uses the iPhone-only app-write key. Six independent preferences keep content
 replaceable without moving authority into either client.

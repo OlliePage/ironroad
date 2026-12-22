@@ -239,6 +239,7 @@ private func foundActivity(
         : 0
     let score = try ActivityScoring.score(record.evidence(flexibilityMinutesEarlierToday: earlier), version: version)
     try copyBonusWeekendStamp(from: "activity-record:" + record.recordID, to: activityID, in: db, for: user)
+    try copyComebackStamp(from: comebackRecordID(record.recordID), to: activityID, in: db, for: user)
     try claimAward(workoutID: activityID, kind: .earned, occurredAt: record.occurredAt, in: db, for: user)
     try writeWorkoutHistory(
         WorkoutDetailPayload(id: activityID, title: ActivityDisplayCopy.title(for: record.activity),

@@ -49,6 +49,17 @@ public enum HevyActivityAdapter {
         "79EF4E4F": .mixedCardio, // Warm Up
     ]
 
+    /// Hevy's bikes that are only ever indoors. Its plain "Cycling" may be a
+    /// road ride, so it keeps its distance.
+    static let indoorBikeTemplateIDs: Set<String> = ["7FD2EC3E", "213AB238"]
+
+    /// The distance a mapped template's row is scored with (decision D1).
+    public static func scoredDistance(_ metres: Double?, templateID: String) -> Double? {
+        ActivityScoring.scoredDistance(
+            metres, activity: activityByTemplateID[templateID], isIndoor: indoorBikeTemplateIDs.contains(templateID)
+        )
+    }
+
     public static func rows(
         workout: HevyWorkout, workoutID: String, occurredAt: Date,
         templates: [String: HevyExerciseTemplate]
@@ -73,7 +84,8 @@ public enum HevyActivityAdapter {
                 windowStart: windowStart, windowEnd: occurredAt, windowIsExact: false, occurredAt: occurredAt,
                 activeSeconds: total(counted.map(\.durationSeconds)),
                 elapsedSeconds: nil,
-                distanceMetres: measuresDistance ? total(counted.map(\.distanceMeters)) : nil,
+                distanceMetres: measuresDistance
+                    ? scoredDistance(total(counted.map(\.distanceMeters)), templateID: templateID) : nil,
                 averageWatts: nil
             ))
         }

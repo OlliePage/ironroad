@@ -261,18 +261,20 @@ public struct XPForecastScoringContextPayload: Codable, Sendable, Equatable {
     public let bodyMassKilograms: Double
     public let energyMultiplier: Double
     public let trainingMultiplier: Double?
+    public let comebackMultiplier: Double?
     public let totalsBefore: [Totals]
     public let rollingBests: [Best]
     public let modifiers: [Modifier]
     public let exercises: [Exercise]
 
-    public init(session: XPForecast.PlannedSession, totalsBefore: [Skill: SkillTotals],
+    public init(session: XPForecast.PlannedSession, comebackMultiplier: Double = 1, totalsBefore: [Skill: SkillTotals],
                 rollingBests: [String: LiftingXP.RollingBest]) {
         scoringVersion = session.scoringVersion
         occurredAt = session.plannedAt
         bodyMassKilograms = session.bodyMassKilograms
         energyMultiplier = session.energyMultiplier
         trainingMultiplier = session.trainingMultiplier == 1 ? nil : session.trainingMultiplier
+        self.comebackMultiplier = comebackMultiplier == 1 ? nil : comebackMultiplier
         self.totalsBefore = Skill.allCases.map { skill in
             let row = totalsBefore[skill] ?? SkillTotals(skill: skill, earned: 0, granted: 0)
             return Totals(skill: skill.rawValue, earned: row.earned, granted: row.granted,
@@ -362,9 +364,10 @@ public struct XPForecastScoringContextPayload: Codable, Sendable, Equatable {
         let result = try WorkoutScoring.calculate(
             exercises: lifting, at: occurredAt, version: version, totalsBefore: totals,
             bodyMassKilograms: bodyMassKilograms, modifiersByExerciseID: modifiersByExerciseID)
+        let factor = (trainingMultiplier ?? 1) * (comebackMultiplier ?? 1)
         var scoredRows: [String: [Double]] = [:]
         for row in result.progressionBeforeEnergy.setResults {
-            scoredRows[row.exerciseID, default: []].append(row.xpBySkill.values.reduce(0, +) * (trainingMultiplier ?? 1) * energyMultiplier)
+            scoredRows[row.exerciseID, default: []].append(row.xpBySkill.values.reduce(0, +) * factor * energyMultiplier)
         }
         var bySet: [String: [Double]] = [:]
         for exercise in source {
@@ -375,7 +378,7 @@ public struct XPForecastScoringContextPayload: Codable, Sendable, Equatable {
         }
         let progression = result.progressionBeforeEnergy.xpBySkill.values.reduce(0, +)
         let memory = result.rawMuscleMemoryBonus.values.reduce(0, +)
-        return ((progression + memory) * (trainingMultiplier ?? 1) * energyMultiplier, bySet)
+        return ((progression + memory) * factor * energyMultiplier, bySet)
     }
 
     /// The live rolling best for an exercise at the session, in kilograms,

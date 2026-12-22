@@ -9,9 +9,9 @@ public struct JourneyStatePayload: Codable, Sendable, Equatable {
     /// `balance / movePointsPerLeg`: the number of legs affordable right now,
     /// at the current region's leg cost.
     public let spendable: Int
-    /// The leg of the latest campfire rest — the respawn point a future
-    /// death will walk back to (`fi-death`, not built here) — nil until one
-    /// has happened. New field, optional on the wire: Decision 6 of
+    /// The leg of the latest campfire rest — where a knock-out puts the
+    /// traveller back (`Journey.standing`) — nil until one has happened,
+    /// when that is the entrance. New field, optional on the wire: Decision 6 of
     /// `docs/superpowers/plans/2026-09-06-node-behaviours.md`.
     public let respawnLeg: Int?
     /// `JourneyNodeKind`'s raw value at `position`. Optional on the wire in
@@ -38,12 +38,17 @@ public struct JourneyStatePayload: Codable, Sendable, Equatable {
     /// What one leg costs in Move Points, so a client can price a walk before
     /// asking. Optional on the wire for the same reason.
     public let movePointsPerLeg: Int?
+    /// Whether this player has beaten `regionID`'s boss (`fi-bosses`). Its
+    /// node then offers no fight, and `POST /fights` refuses one. Optional on
+    /// the wire for the same reason; nil also for a region with no known boss.
+    public let bossDefeated: Bool?
 
     public init(
         balance: Int, position: Int, regionID: String, spendable: Int,
         respawnLeg: Int? = nil, nodeKind: String? = nil,
         recentGathers: [JourneyRecentGatherPayload]? = nil,
-        lastSpendOrdinal: Int64? = nil, movePointsPerLeg: Int? = nil
+        lastSpendOrdinal: Int64? = nil, movePointsPerLeg: Int? = nil,
+        bossDefeated: Bool? = nil
     ) {
         self.balance = balance
         self.position = position
@@ -54,6 +59,7 @@ public struct JourneyStatePayload: Codable, Sendable, Equatable {
         self.recentGathers = recentGathers
         self.lastSpendOrdinal = lastSpendOrdinal
         self.movePointsPerLeg = movePointsPerLeg
+        self.bossDefeated = bossDefeated
     }
 }
 
@@ -63,11 +69,18 @@ public struct JourneyStatePayload: Codable, Sendable, Equatable {
 /// than spent twice.
 public struct JourneySpendRequest: Codable, Sendable, Equatable {
     public let regionID: String
+    /// The leg the walk was priced from. A knock-out moves the traveller
+    /// without using an ordinal, so only this tells the server that a phone
+    /// has not heard of one: from any other leg the walk is refused as
+    /// `wrong_ordinal` and nothing is paid. Optional on the wire: an older
+    /// phone sends none, and pays from wherever the traveller stands.
+    public let fromLeg: Int?
     public let toLeg: Int
     public let ordinal: Int64
 
-    public init(regionID: String, toLeg: Int, ordinal: Int64) {
+    public init(regionID: String, fromLeg: Int? = nil, toLeg: Int, ordinal: Int64) {
         self.regionID = regionID
+        self.fromLeg = fromLeg
         self.toLeg = toLeg
         self.ordinal = ordinal
     }
@@ -186,11 +199,15 @@ public struct JourneySpendResponsePayload: Codable, Sendable, Equatable {
     public let spendable: Int
     public let respawnLeg: Int?
     public let nodeKind: String
+    /// `JourneyStatePayload.bossDefeated`, so a walk that reaches the boss
+    /// knows whether there is still a fight to stop for.
+    public let bossDefeated: Bool?
     public let arrivals: [JourneyArrivalPayload]
 
     public init(
         balance: Int, position: Int, regionID: String, spendable: Int,
-        respawnLeg: Int?, nodeKind: String, arrivals: [JourneyArrivalPayload]
+        respawnLeg: Int?, nodeKind: String, bossDefeated: Bool? = nil,
+        arrivals: [JourneyArrivalPayload]
     ) {
         self.balance = balance
         self.position = position
@@ -198,6 +215,7 @@ public struct JourneySpendResponsePayload: Codable, Sendable, Equatable {
         self.spendable = spendable
         self.respawnLeg = respawnLeg
         self.nodeKind = nodeKind
+        self.bossDefeated = bossDefeated
         self.arrivals = arrivals
     }
 
@@ -210,7 +228,7 @@ public struct JourneySpendResponsePayload: Codable, Sendable, Equatable {
             // `state.nodeKind` (an older decoded body, never this store's
             // own output) falls back to `waypoint` rather than failing here.
             nodeKind: state.nodeKind ?? JourneyNodeKind.waypoint.rawValue,
-            arrivals: arrivals
+            bossDefeated: state.bossDefeated, arrivals: arrivals
         )
     }
 }

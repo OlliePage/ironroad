@@ -550,7 +550,7 @@ final class CardioAwardStore: ObservableObject {
                     let evidence = ActivityEvidence(
                         activity: activityType, source: .health,
                         activeSeconds: workout.activeSeconds, elapsedSeconds: workout.duration,
-                        distanceMetres: workout.distanceMetres, averageWatts: workout.averageWatts,
+                        distanceMetres: workout.scoredDistanceMetres, averageWatts: workout.averageWatts,
                         heartRateSegments: segments, heartRateReference: reference
                     )
                     let activityScore = try ActivityScoring.score(evidence, version: version)
@@ -564,7 +564,7 @@ final class CardioAwardStore: ObservableObject {
                         submissionID: ActivityAwards.healthRecordID(workoutUUID: workout.id),
                         workoutUUID: workout.id, sourceRevision: 1, activity: activityType,
                         startedAt: workout.start, endedAt: workout.end,
-                        activeSeconds: workout.activeSeconds, distanceMetres: workout.distanceMetres,
+                        activeSeconds: workout.activeSeconds, distanceMetres: workout.scoredDistanceMetres,
                         averageWatts: workout.averageWatts, method: activityScore.method,
                         heartRateBaseXP: isHeartRateFallbackMethod(activityScore.method) ? activityScore.baseXP : nil,
                         formulaVersion: version.id

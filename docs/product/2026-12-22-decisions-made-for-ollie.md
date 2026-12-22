@@ -1,0 +1,28 @@
+# Decisions Claude made for Ollie, from 22 December 2026
+
+**Status:** made by Claude, not by Ollie. On 22 December Ollie wrote: "use your initiative. I'm the
+end-customer. you need to take ownership and deliver". These are the choices made under that instruction.
+Ollie can overrule any of them by number. What Ollie decided in person is in
+[Ollie's answers of 22 December](2026-12-22-owner-answers.md).
+
+| # | Choice | Why | To undo it |
+|---|---|---|---|
+| D1 | The eight lift pictures held back for small drawing faults go into the app. | Ollie approved their look on 19 October, and said on 28 September "lets get this onto the app and we can improve later". | Remove the eight image sets (`docs/art/decision-log.md`, AD-047). |
+| D2 | Hitpoints is one of the Watch face stats. A new Stats slot still starts on Total level. | Every other skill was there, and a placed slot must not change under anyone. | `docs/superpowers/specs/2026-10-05-nt-watch-stat-complications.md` |
+| D3 | Eight older drafts are closed and their branches kept. | Each was replaced by later work or by a later decision of Ollie's. | Reopen the pull request. |
+| D4 | An indoor bike's own distance earns no XP. The ride scores from power, then heart rate, then time. Rides already recorded keep their XP. | A tester's gym-bike ride paid 38,000 XP. Ollie's pricing was already 25 km/h outdoors or 150 W indoors. | `ActivityScoring.scoredDistance` |
+| D5 | At Prayer 60, aura sight adds a creature's resistances only. | Its strength is already on every card (question 26). | `AuraSight` |
+| D6 | Signing in with Apple works as set out in the [design](../superpowers/specs/2026-12-22-sign-in-design.md), its ten choices included. Only people Ollie lets in can join (questions 16 and 23). | It is the least to guard, it stays off until used, and Ollie's own record never moves. | Change a numbered choice in the design. |
+| D7 | Erasing an account is immediate. The server's own snapshots go after 14 days, and any copy made by hand within 30 (question 17). | UK data protection law expects a deletion request to be met within a month. | `docs/operations/account-data.md` |
+| D8 | Someone who comes back after an erase starts again like any new player (question 18). | Decision 7 of 6 September: everyone starts at level 1 with one recent session. | `pl-hevy-per-user` |
+| D9 | Ollie, or Claude for them, runs exports and erases by command at first (question 19). | It was the suggestion on record. The in-app button comes with sign-in. | `docs/operations/account-data.md` |
+| D10 | A friend's Hevy key with five-minute checks is enough; no webhook to set up (question 22). | It was the suggestion on record, and the checks already work. | `pl-hevy-per-user` |
+| D11 | Nothing worn slows skill decay, the level-99 capes included (question 29). | Ollie's newer ruling of 3 October. | `it-equipment-ladder` |
+| D12 | The Bonus XP potion waits for the next gym session, so a short walk cannot use it up (question 33). | It was the suggestion on record. | `it-potions` |
+| D13 | The Lowlands is lowland moor, tier 1 (question 38). | Its den is the Moor Bandit's. | `Journey.Constants` |
+| D14 | The Lowlands campfire stays two stops from the boss (question 39). | It is painted on the map. The three-stop rule still holds for every later region. | `fi-bosses` |
+| D15 | If a walk passes a den and then a campfire, and the den's fight is lost, the traveller still wakes at that campfire. | The player paid for the whole walk, and the world contract (8.3) goes by time. | `Journey.standing` |
+| D16 | No stretch of rest pays the comeback bonus twice. If a doubled workout's time is corrected, the next gap is measured from where the paid one ended. | Refusing the next return outright could cost someone a fair bonus over a five-minute correction. | `Comeback.earned` |
+| D17 | A win counts for good, even one from before this change. Whoever beat the Anvil while testing will find it dead once the server is updated. | Ollie's answer 2 has no exception, and a second kill would pay its loot twice. | `fightBossDefeated` |
+| D18 | A beaten boss's stop stops being a button, and the opened map says "Boss beaten". The marker keeps its look. | A stop that silently ignores a tap reads as a fault. New art waits for Ollie. | `ParchmentMapProjection.detail` |
+| D19 | If the same boss ends another region, it must be beaten there too. | Each region needs an ending of its own; the bestiary already knows the boss by then. | `Journey.Constants.regionBosses` |
