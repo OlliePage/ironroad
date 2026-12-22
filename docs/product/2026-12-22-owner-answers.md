@@ -35,5 +35,6 @@ approved. Anything listed as still open was not part of what he saw, so it is no
 
 6. **"The Preservation Potion stops dropping."**
    Follows the 3 October ruling that nothing pauses decay. Built under `it-potions`.
-   *Still open:* whether the Bonus XP potion's "next session" means only a gym session (question 33). Potions
-   already in a bag were not mentioned, so they are left alone.
+   Claude has since settled that the Bonus XP potion's "next session" means only a gym session (question 33,
+   D12 on the [decisions page](2026-12-22-decisions-made-for-ollie.md)). Potions already in a bag were not
+   mentioned, so they are left alone.

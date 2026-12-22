@@ -147,9 +147,9 @@ by production's own `ServerConfiguration.fromEnvironment`, reached by
 delegation, so a `qa.env` without it produces a server that refuses to boot.
 
 `reset` generates it but never *rotates* it, which are different things:
-`reset` writes `qa.env` only when no `qa.env` exists (it prints `already
-exists; left untouched.` otherwise), so a value here can only ever fill an
-absence, never overwrite a credential the app or Watch already holds. And if
+`reset` writes `qa.env` only when none exists. In one that does, it only adds
+a missing `CONTENT_PUBLISH_API_KEY`. So it never overwrites a credential the
+app or Watch already holds. And if
 you would rather own this credential yourself, export
 `NOTIFICATION_WRITE_API_KEY` as a real environment variable: `qa.env` is
 merged *beneath* the real environment, so your value wins over the generated

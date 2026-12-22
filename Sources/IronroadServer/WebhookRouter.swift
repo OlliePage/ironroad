@@ -2587,7 +2587,9 @@ public enum WebhookRouter {
         // Stage 3 (D6): the phone's Health workout summary. Off unless both
         // `ACTIVITY_SCORING_ENABLED` and the store are present, entirely
         // independent of the phone's own `ScoringVersion.current.activity`
-        // gate — the phone stays on `/awards/derived` at v5 regardless.
+        // gate. Since scoring version 6 the phone sends its workouts here.
+        // Only Prayer, and anything an older build left queued, still goes to
+        // `/awards/derived`.
         players.post("/activities/health", .appWrite) { request, _, caller -> Response in
             guard activityScoringEnabled, let healthActivities else {
                 return healthActivityUnavailable()
