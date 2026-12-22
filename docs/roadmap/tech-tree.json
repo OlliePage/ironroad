@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-11-01",
+    "asOf": "2026-12-22",
     "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -301,7 +301,7 @@
       "id": "in-custom-templates",
       "area": "ingest",
       "title": "Custom Hevy templates",
-      "status": "open",
+      "status": "active",
       "size": "S",
       "summary": "Thirteen custom templates on the live account are surfaced and skipped because scoring covers the standard library only. A mapping rule is needed before they can earn XP.",
       "depends": [
@@ -310,7 +310,8 @@
       "evidence": [
         "HANDOVER.md#hevy-api"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-12-22",
+      "session": "claude/compassionate-meitner-1sjk5z — scoring version 8: custom Hevy exercises earn XP; registered, not switched on"
     },
     {
       "id": "in-scoring-version",
@@ -375,7 +376,7 @@
       "id": "in-backfill",
       "area": "ingest",
       "title": "One backfilled session",
-      "status": "paused",
+      "status": "live",
       "size": "S",
       "summary": "On connect, the most recent Hevy workout within fourteen days is fetched and scored as the first session; nothing older is imported. Decision 7.",
       "depends": [
@@ -383,12 +384,13 @@
         "in-ledger"
       ],
       "evidence": [
+        "docs/operations/2026-09-09-workout-slice-release.md",
         "docs/product/2026-09-06-grill-session-decisions.md#7-everyone-starts-at-level-1-with-a-prologue-and-one-backfilled-session",
-        "docs/roadmap/2026-09-09-active-work-audit.md"
+        "docs/roadmap/2026-09-09-active-work-audit.md",
+        "https://github.com/OlliePage/ironroad/pull/57",
+        "teardown 2026-12-22: kept resources — Corrected from a cloud session; build output or worktrees on Ollie's Macs are not visible from here"
       ],
-      "updated": "2026-09-09",
-      "branch": "codex/workout-import-recovery",
-      "pauseReason": "Bootstrap backend is committed in draft PR #57 with macOS evidence. Await reviewed chronological replay and integrated release gates; resume this branch for review, not a fresh import implementation."
+      "updated": "2026-12-22"
     },
     {
       "id": "in-missed-workout-recovery",
@@ -597,7 +599,7 @@
       "id": "pr-comeback-neglect",
       "area": "progression",
       "title": "Comeback and neglect bonuses",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "The comeback bonus (2× on the first session after seven idle days) and the neglect bonus (a skill more than ten levels below the lifting average earns at the average's P), both permitted by decision 1 and stacking multiplicatively by decision 2. Neglect needs P.",
       "depends": [
@@ -608,7 +610,8 @@
       "evidence": [
         "ironroad-app-spec.md"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-12-22",
+      "session": "claude/compassionate-meitner-1sjk5z — neglect in scoring version 8 and an off-by-default comeback bonus"
     },
     {
       "id": "pr-level-multiplier",
@@ -676,7 +679,7 @@
       "id": "pr-cardio-attribution",
       "area": "progression",
       "title": "Cardio attributes to muscle groups",
-      "status": "designed",
+      "status": "merged",
       "size": "M",
       "summary": "An authored modality map: running feeds endurance at 100 per cent and conditioning, calves, quads and hamstrings at 33; cycling quads and glutes; swimming back, shoulders and core; rowing back, hamstrings and core (walking and hiking: endurance 100, calves, quads and glutes 33, Assumption A4). The rate is 50 XP per MyZone point, flat, with no level multiplier, and a test pins the cardio and lifting arcs within a stated tolerance. The ascent token goes. The derived-award route accepts attributed lifting XP from the four cardio sources only. Decisions 17 and 28.",
       "depends": [
@@ -685,10 +688,12 @@
         "pr-derived-awards"
       ],
       "evidence": [
+        "Sources/IronroadCore/ActivityScoringRules.swift",
         "docs/product/2026-09-06-grill-session-decisions.md#17-cardio-attributes-to-muscle-groups-the-rate-drops",
-        "docs/product/2026-09-06-grill-session-decisions.md#28-cardio-rises-to-50-xp-per-myzone-point-and-is-pinned-by-a-test"
+        "docs/product/2026-09-06-grill-session-decisions.md#28-cardio-rises-to-50-xp-per-myzone-point-and-is-pinned-by-a-test",
+        "teardown 2026-12-22: kept resources — Corrected from a cloud session; build output or worktrees on Ollie's Macs are not visible from here"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-12-22"
     },
     {
       "id": "en-ledger",
@@ -1858,7 +1863,7 @@
       "id": "wd-region-lifecycle",
       "area": "world",
       "title": "Region lifecycle",
-      "status": "designed",
+      "status": "active",
       "size": "S",
       "summary": "Settled 2026-09-06: the road runs one way, in the Slay the Spire shape. Campfires and killed bosses are the checkpoints that move the save forward; everything behind the last checkpoint archives and is never regenerated. A region whose checkpoint is not yet reached persists, and a death returns you to its beginning.",
       "depends": [
@@ -1868,7 +1873,8 @@
       "evidence": [
         "docs/product/2026-09-02-world-map-and-journey-progression.md#death"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-12-22",
+      "session": "claude/compassionate-meitner-1sjk5z — a knock-out returns the traveller to the last campfire"
     },
     {
       "id": "wd-move-points-projection",
@@ -2740,7 +2746,7 @@
       "id": "fi-hit-points",
       "area": "fights",
       "title": "Hit points from lifting and body mass",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "hitPoints = base + perLevel × mean(lifting) × (bodyMass / 80 kg)^0.5 (Assumption A7; base 20, perLevel 4, mass clamped 40 to 160 kg), body mass the seven-day average; fitness level reads nothing in combat. Decisions 19 and 35.",
       "depends": [
@@ -2751,10 +2757,11 @@
         "Tests/IronroadCoreTests/CombatStatisticsTests.swift",
         "Tests/IronroadServerTests/FightRouteTests.swift",
         "docs/product/2026-09-06-grill-session-decisions.md#19-hit-points-come-from-lifting-and-body-mass",
-        "docs/superpowers/specs/2026-10-14-fi-hit-points-design.md"
+        "docs/superpowers/specs/2026-10-14-fi-hit-points-design.md",
+        "https://github.com/OlliePage/ironroad/pull/391",
+        "teardown 2026-12-22: kept resources — Corrected from a cloud session; build output or worktrees on Ollie's Macs are not visible from here"
       ],
-      "updated": "2026-10-14",
-      "branch": "claude/fi-hit-points"
+      "updated": "2026-12-22"
     },
     {
       "id": "fi-prayer-effects",
@@ -3297,7 +3304,7 @@
       "id": "pl-data-deletion",
       "area": "platform",
       "title": "Export and deletion",
-      "status": "open",
+      "status": "active",
       "size": "M",
       "summary": "A user-facing export and deletion path for the ledger, the privacy audit's blocker; on the road since decision 26 put a second person on the server.",
       "depends": [
@@ -3306,7 +3313,8 @@
       "evidence": [
         "docs/product/2026-09-02-privacy-manifest-audit.md"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-12-22",
+      "session": "claude/compassionate-meitner-1sjk5z — operator export and erase for one account"
     },
     {
       "id": "pl-auth",
@@ -3360,7 +3368,7 @@
       "id": "pl-dev-server",
       "area": "platform",
       "title": "The dev server",
-      "status": "designed",
+      "status": "live",
       "size": "L",
       "summary": "A second hosted server Ollie can break. Production forwards each workout it has already fetched from Hevy into the dev server's fixture stash and drives its ingest, so the dev server needs no Hevy key and the isolation gate is untouched. Chosen 2026-09-06 over pointing Hevy at two servers, which would rest on an unverified Hevy capability. The receiving half already exists as POST /dev/hevy/workouts and GET /dev/ingest/:workoutID.",
       "depends": [
@@ -3368,9 +3376,11 @@
         "pl-fly"
       ],
       "evidence": [
-        "docs/superpowers/specs/2026-09-06-dev-server-design.md"
+        "docs/operations/dev-server.md",
+        "docs/superpowers/specs/2026-09-06-dev-server-design.md",
+        "teardown 2026-12-22: kept resources — Corrected from a cloud session; build output or worktrees on Ollie's Macs are not visible from here"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-12-22"
     },
     {
       "id": "pl-dev-forwarder",
@@ -3671,10 +3681,11 @@
         "pl-release-gate-project-builds",
         "release-speed",
         "pl-testflight-poll-transient",
-        "pl-release-trim"
+        "pl-release-trim",
+        "pl-linux-server-build"
       ],
       "evidence": [],
-      "updated": "2026-10-16"
+      "updated": "2026-12-21"
     },
     {
       "id": "go-devices",
@@ -5081,7 +5092,7 @@
       "id": "qa-session-recovery",
       "area": "quality",
       "title": "Interrupted and offline play recovery",
-      "status": "open",
+      "status": "active",
       "size": "M",
       "summary": "Fault-inject timeout after server commit, duplicate taps, network loss, background kill and restart during spends, fights, drops and equipping. Restore authoritative state without rerolls, double awards/spends or lost gear; distinguish cached from confirmed state. Reinstall recovers server-owned progress.",
       "depends": [
@@ -5094,8 +5105,9 @@
       "evidence": [
         "docs/roadmap/2026-09-08-full-game-audit.md"
       ],
-      "updated": "2026-09-28",
-      "releaseRequired": true
+      "updated": "2026-12-22",
+      "releaseRequired": true,
+      "session": "claude/compassionate-meitner-1sjk5z — a repeated fight submission returns its stored result"
     },
     {
       "id": "qa-economy-balance",
@@ -5893,7 +5905,7 @@
       "id": "fi-aura-sight",
       "area": "fights",
       "title": "Aura sight: Prayer reads a monster before you fight it",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Ollie, 24 Sep: yes. A high enough Prayer level reveals a monster before the first fight: its weakness at Prayer 40, strengths and resistances at 60, what its warning moves mean at 80. Never predicted damage (intent-only combat). The Book of the Dead counts as 20 extra Prayer levels for it.",
       "depends": [
@@ -5903,7 +5915,8 @@
       "evidence": [
         "docs/product/2026-09-23-item-concepts-and-drop-table.md"
       ],
-      "updated": "2026-09-24"
+      "updated": "2026-12-22",
+      "session": "claude/compassionate-meitner-1sjk5z — Prayer 40, 60 and 80 reveal weakness, resistances and warning moves"
     },
     {
       "id": "fi-fight-reference-cleanup",
@@ -9174,17 +9187,18 @@
       "id": "ui-log-back",
       "area": "shell",
       "title": "Back returns from a lift record to its parent log",
-      "status": "blocked",
+      "status": "merged",
       "size": "S",
       "summary": "Fix stacked sibling lift navigation in the phone Log and cover parent Back behaviour.",
       "depends": [
         "sh-log-lifts"
       ],
       "evidence": [
-        "docs/qa/2026-09-28-log-back.md"
+        "docs/qa/2026-09-28-log-back.md",
+        "https://github.com/OlliePage/ironroad/pull/252",
+        "teardown 2026-12-22: kept resources — Corrected from a cloud session; build output or worktrees on Ollie's Macs are not visible from here"
       ],
-      "updated": "2026-09-28",
-      "blocker": "Codex/ui-log-back PR 252: Back regression passes; integrated diary-suite retry needed after accessibility-query timeout"
+      "updated": "2026-12-22"
     },
     {
       "id": "sh-inventory-log-placement",
@@ -9211,18 +9225,18 @@
       "id": "pl-ssd-1tb-paths",
       "area": "platform",
       "title": "1 TB SSD path compliance",
-      "status": "branch",
+      "status": "out",
       "size": "S",
       "summary": "Point active tools, storage guards, tests and instructions at the replacement 1TB_SSD_Storage volume (UUID F4A058E2) after the 2 TB drive was retired on 25 September 2026.",
       "depends": [
         "pl-ssd-mount-rename"
       ],
       "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/248 (closed: superseded by the 2 TB storage instructions)",
         "tools/roadmap/storage.py"
       ],
-      "updated": "2026-09-28",
-      "releaseExemption": "Developer storage infrastructure repair requested by Ollie on 28 September after the 2 TB SSD was replaced; no gameplay or production release change.",
-      "branch": "claude/ssd-1tb-paths"
+      "updated": "2026-12-22",
+      "releaseExemption": "Developer storage infrastructure repair requested by Ollie on 28 September after the 2 TB SSD was replaced; no gameplay or production release change."
     },
     {
       "id": "sh-log-tab-blur",
@@ -9784,7 +9798,7 @@
       "id": "nt-push-registration-recovery",
       "area": "outcomes",
       "title": "iPhone re-registers for notifications the server dropped",
-      "status": "paused",
+      "status": "active",
       "size": "M",
       "summary": "The iPhone checks its notification registration with the server on launch and re-registers when the server has switched it off, and the server records why it switched one off.",
       "depends": [
@@ -9793,9 +9807,9 @@
         "nt-registration-retry-ui"
       ],
       "evidence": [],
-      "updated": "2026-10-15",
-      "branch": "claude/push-registration-recovery",
-      "pauseReason": "Diagnosis, server status/disable reasons and physical APNs/TestFlight remain parent follow-ups; completed bounded explicit Retry and Settings UI are separate child."
+      "updated": "2026-12-22",
+      "branch": "claude/compassionate-meitner-1sjk5z",
+      "session": "claude/compassionate-meitner-1sjk5z — record why a registration was switched off, and let the device read it back"
     },
     {
       "id": "pr-xp-forecast",
@@ -10366,6 +10380,24 @@
         "teardown 2026-11-01: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
       "updated": "2026-11-01"
+    },
+    {
+      "id": "pl-linux-server-build",
+      "area": "platform",
+      "title": "The server builds on Linux again",
+      "status": "branch",
+      "size": "S",
+      "summary": "Since PR #411 (15 October) the Dockerfile's pinned Swift 6.2.4 image refuses one long comparison in SQLiteEnergyHistoryReaders.swift, so master could be neither tested nor deployed from Linux. Split the comparison into typed steps with the same meaning, then pass the full suite and the Release server build on the pinned image.",
+      "depends": [
+        "pl-fly"
+      ],
+      "evidence": [
+        "Pinned Swift 6.2.4 image, 22 Dec 2026: 4,186 tests in 492 suites pass; Release ironroad-server builds",
+        "Sources/IronroadPersistence/SQLiteEnergyHistoryReaders.swift",
+        "Tests/IronroadPersistenceTests/SQLiteEnergyCheckHistoryTests.swift"
+      ],
+      "updated": "2026-12-22",
+      "branch": "claude/compassionate-meitner-1sjk5z"
     },
     {
       "id": "sh-welcome-frames",
@@ -11114,7 +11146,7 @@
       "id": "tf-sleep-setting-survives-update",
       "area": "energy",
       "title": "Sleep recovery stays on across app updates",
-      "status": "branch",
+      "status": "active",
       "size": "S",
       "summary": "TestFlight 14 Oct: every app update switches Sleep recovery off, so sleep stops restoring Energy. Reproduce with install-over-install, fix, guard with a UI test.",
       "depends": [
@@ -11124,8 +11156,9 @@
         "Apps/Shared/releases.json",
         "AppsTests/iOS/PhoneEnergyLifecycleTests.swift"
       ],
-      "updated": "2026-10-14",
-      "branch": "claude/tf-sleep-setting-survives-update"
+      "updated": "2026-12-22",
+      "branch": "claude/compassionate-meitner-1sjk5z",
+      "session": "claude/compassionate-meitner-1sjk5z — keep the Sleep recovery choice when the Energy file is missing or damaged"
     },
     {
       "id": "tf-energy-v3-release",
@@ -11255,7 +11288,7 @@
       "id": "tf-coin-pouch-size",
       "area": "items",
       "title": "Kinetics pouch back to full size beside its count",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "TestFlight 13 Oct (build 3596): the coin pouch shrank to a bottom strip after the 7 Oct centring. Ollie chose the pre-7 Oct look on 14 Oct: large pouch beside the count, no dark box behind the number. Phone and Watch.",
       "depends": [
@@ -11264,10 +11297,11 @@
       "evidence": [
         "Simulator capture 14 Oct: IronroadInventoryNotificationTests/testInventoryHasNoFindsCatalogueLink passed, pouch beside its count",
         "Tests/IronroadAppOrchestrationTests/KineticsPouchSizeTests.swift",
-        "Tests/IronroadCoreTests/InventoryBadgeLayoutTests.swift"
+        "Tests/IronroadCoreTests/InventoryBadgeLayoutTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/388",
+        "teardown 2026-12-22: kept resources — Corrected from a cloud session; build output or worktrees on Ollie's Macs are not visible from here"
       ],
-      "updated": "2026-10-14",
-      "branch": "claude/tf-coin-pouch-size"
+      "updated": "2026-12-22"
     },
     {
       "id": "it-mixing-mechanics",
