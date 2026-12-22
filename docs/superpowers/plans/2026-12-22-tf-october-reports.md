@@ -27,6 +27,8 @@ Change:
 - The steppers share the forecast editor's button (`stepButtonPlate`).
 - An older server sends no guide, and the sheet then shows the task's own words.
 
+Cost, measured on the built-in catalogue with 148 tasks open and 400 logged workouts: `GET /diaries` grows from 45 KB to 85 KB, and working the guides out adds about 7% to the time the judge already takes.
+
 Speech rule: a diary task's sheet may show an exercise, a weight, sets and reps that would earn the task, because the report asks for exactly that. It still never says when or how often to train; `DiaryCopy.recordStrings()` keeps the new wording under the same scan.
 
 Choices made here, not in the report: the sheet shows only qualifying sets rather than a pass or fail verdict, open rows keep their progress bar, and done rows keep the set beside the date.
