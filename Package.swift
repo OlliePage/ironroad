@@ -37,6 +37,8 @@ let package = Package(
         // Phase 1 plan): writes `ActivityCalibrationReport.render()` to a new
         // file. No production target depends on it either.
         .executableTarget(name: "ironroad-activity-calibrate", dependencies: ["IronroadCalibration"]),
+        // Offline too: writes `GearPacingReport.render()` to a new file.
+        .executableTarget(name: "ironroad-gear-calibrate", dependencies: ["IronroadCalibration"]),
         .testTarget(name: "IronroadCalibrationTests", dependencies: ["IronroadCalibration", "IronroadCore", "HevyKit"]),
 
         // Small dependency-free policies used by the Apple app's serialized
