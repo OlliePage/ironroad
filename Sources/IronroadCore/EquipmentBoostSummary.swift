@@ -33,12 +33,12 @@ public enum EquipmentBoostSummary {
         return facts
     }
 
-    /// What an opened chest says under an outfit piece's name: what it adds and
-    /// the level it asks for. Empty for anything else. A chest only holds pieces
+    /// What an opened chest says about an outfit piece in it: what it adds and
+    /// the level it asks for. Nil for anything else. A chest only holds pieces
     /// where outfits count, so this needs no figure from the server.
-    public static func chestFacts(_ itemID: ItemID) -> [String] {
-        guard let item = ItemCatalog.item(itemID), let adds = OutfitLadder.live.multiplier(for: itemID) else { return [] }
-        return [OutfitCopy.piece(adds)] + [levelFact(item)].compactMap { $0 }
+    public static func chestLine(_ itemID: ItemID) -> String? {
+        guard let item = ItemCatalog.item(itemID), let adds = OutfitLadder.live.multiplier(for: itemID) else { return nil }
+        return "\(item.name): \(OutfitCopy.piece(adds))." + (levelFact(item).map { " \($0)." } ?? "")
     }
 
     private static func levelFact(_ item: ItemDefinition) -> String? {

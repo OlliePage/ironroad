@@ -118,8 +118,8 @@ before the server promises nothing it does not pay:
   shows "Lifting outfit +50% XP on every lift", one total rather than a row a
   piece, because pieces multiply: five rows of +8% read as 40% and pay 50%.
 - **Each piece:** its bag details show its bonus, defence, required level and slot.
-- **An opened chest:** a piece's row says what it adds and the level it asks for.
-  The find screens on iPhone and Watch show the same facts as the bag.
+- **An opened chest:** a line under it says what a found piece adds and the level
+  it asks for. The find screens on iPhone and Watch show the same facts as the bag.
 - **A lifting skill's page:** lists "Lifting outfit" among its active effects.
   The server writes that text, so today's app shows it as well.
 - **The in-app guide:** explains the four outfits, once the server counts them.
