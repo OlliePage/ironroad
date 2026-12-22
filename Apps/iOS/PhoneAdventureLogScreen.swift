@@ -516,7 +516,7 @@ struct PhoneWorkoutRow: View {
         .modifier(PhonePersonalBestSheen(workoutID: workout.id, hasNewBest: workout.hasNewBest, accountScope: accountScope, store: sheenStore))
     }
 
-    private var metadata: String {
+    var metadata: String {
         // An entry with no Hevy workout behind it has no exercises to count, so
         // it says which app recorded it instead.
         let recorded = ActivityReceipts.recordingApp(entryID: workout.id).map(ActivityReceipts.recordedLine(for:))

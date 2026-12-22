@@ -64,6 +64,19 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
         XCTAssertFalse(text.contains("0 min"), text)
     }
 
+    /// "Recorded in Apple Health" fills the column beside the XP figure, so how long it took
+    /// goes on a line of its own. On one line the row broke after the dot and left it hanging.
+    func testAnAppleHealthRowPutsItsLengthOnALineOfItsOwn() {
+        let ended = Date(timeIntervalSince1970: 1_792_068_900)
+        func metadata(_ id: String, exercises: Int) -> String {
+            PhoneWorkoutRow(workout: WorkoutSummaryPayload(id: id, title: "Cycling",
+                startedAt: ended.addingTimeInterval(-900), endedAt: ended, exerciseCount: exercises,
+                attributions: [.init(skill: .endurance, xp: 38_210)], detailsAvailable: exercises > 0)).metadata
+        }
+        XCTAssertEqual(metadata("activity-health-ride", exercises: 0), "Recorded in Apple Health\n15 min")
+        XCTAssertEqual(metadata("workout", exercises: 5), "5 exercises  ·  15 min")
+    }
+
     /// An activity takes a row of its own once its Hevy workout is deleted, and
     /// that row must not credit Apple Health with Hevy's recording.
     func testARowNamesTheAppThatRecordedItsActivity() async throws {
