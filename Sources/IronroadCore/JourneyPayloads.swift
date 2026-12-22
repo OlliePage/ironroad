@@ -9,9 +9,9 @@ public struct JourneyStatePayload: Codable, Sendable, Equatable {
     /// `balance / movePointsPerLeg`: the number of legs affordable right now,
     /// at the current region's leg cost.
     public let spendable: Int
-    /// The leg of the latest campfire rest — the respawn point a future
-    /// death will walk back to (`fi-death`, not built here) — nil until one
-    /// has happened. New field, optional on the wire: Decision 6 of
+    /// The leg of the latest campfire rest — where a knock-out puts the
+    /// traveller back (`Journey.standing`) — nil until one has happened,
+    /// when that is the entrance. New field, optional on the wire: Decision 6 of
     /// `docs/superpowers/plans/2026-09-06-node-behaviours.md`.
     public let respawnLeg: Int?
     /// `JourneyNodeKind`'s raw value at `position`. Optional on the wire in

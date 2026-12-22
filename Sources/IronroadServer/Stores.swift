@@ -544,8 +544,9 @@ public enum JourneySpendResult: Sendable, Equatable {
 
 /// The map's read model and its one genuinely new persisted state: an
 /// append-only spend log. Move Points and position are both projections —
-/// derived from finalised XP awards and the spend log respectively — so
-/// deleting this store's rows loses no skill level and no earned XP.
+/// the first derived from finalised XP awards and the spend log, the second
+/// from the spend log, campfire rests and knock-outs — so deleting this
+/// store's rows loses no skill level and no earned XP.
 public protocol JourneyStore: Sendable {
     func state(for user: UserID) async throws -> JourneyStatePayload
 
