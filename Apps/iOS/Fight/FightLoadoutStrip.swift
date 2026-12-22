@@ -24,7 +24,7 @@ struct FightLoadoutStrip: View {
             }
             .frame(width: 104)
 
-            box(title: "PRAYERS", seed: 7_601) {
+            box(title: "CHI", seed: 7_601) {
                 HStack(spacing: 6) {
                     ForEach(session.prayers) { entry in
                         seal(for: entry)
