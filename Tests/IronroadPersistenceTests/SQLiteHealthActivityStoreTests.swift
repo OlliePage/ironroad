@@ -82,6 +82,37 @@ struct SQLiteHealthActivityStoreTests {
         #expect(trimmed == true)
     }
 
+    /// The phone hears how "Same activity?" was answered only by sending the
+    /// same bytes again.
+    @Test(arguments: [(ActivityAnswer.same, ActivityLinkState.linked), (.separate, .separated)])
+    func theSameSummaryIsToldHowItsQuestionWasAnswered(answer: ActivityAnswer, linkState: ActivityLinkState) async throws {
+        let database = try IronroadDatabase.inMemory()
+        let (submission, record) = run()
+        // Hevy's own record of the outing, too far off in distance to join unasked.
+        try await database.writer.write { db in
+            _ = try resolveActivity(ActivityAwardRequest(record: ActivityRecord(
+                recordID: "hevy-w1", source: .hevy, sourceWorkoutID: "w1", activity: .running,
+                windowStart: record.windowStart, windowEnd: record.windowEnd, windowIsExact: false,
+                occurredAt: record.occurredAt, activeSeconds: 1800, elapsedSeconds: nil, distanceMetres: 2500, averageWatts: nil),
+                rulesVersion: 6), causeKey: "test:hevy-w1", recordedAt: now, bodyMassResolver: { _, _, _ in nil }, in: db, for: .owner)
+        }
+        func send() async throws -> HealthActivityReceiptPayload? {
+            switch try await store(database).record(submission, record: record, receivedAt: now, for: .owner) {
+            case .recorded(let receipt), .duplicate(let receipt): receipt
+            case .conflict: nil
+            }
+        }
+        for _ in 0..<2 {
+            let asked = try #require(try await send())
+            #expect(asked.linkState == .pending && asked.baseXP.isEmpty)
+        }
+        _ = try await SQLiteActivityAnswerStore(database: database, bodyMassResolver: { _, _, _ in nil })
+            .answer(recordID: record.recordID, ActivityAnswerRequest(answer: answer), answeredAt: now, for: .owner)
+        let told = try #require(try await send())
+        #expect(told.linkState == linkState && told.duplicate)
+        #expect(told.baseXP.contains { $0.skill == Skill.endurance.rawValue && $0.xp > 0 })
+    }
+
     @Test func changedBodyIsConflict() async throws {
         let database = try IronroadDatabase.inMemory()
         let (first, firstRecord) = run()

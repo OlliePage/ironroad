@@ -175,7 +175,8 @@ final class CardioAwardStore: ObservableObject {
         let scope = currentScope
         let records = document.workoutsByID.filter {
             $0.value.start >= arrival && $0.value.skill == .endurance
-                && ($0.value.state == .queued || Self.acceptedClaimID($0.value, workoutID: $0.key) != nil)
+                && ($0.value.state == .queued || awaitsAnswer($0.value)
+                    || Self.acceptedClaimID($0.value, workoutID: $0.key) != nil)
         }
         let workouts = try await healthKit.workouts(ids: Set(records.keys))
         guard permitsWork, activeScope == scope, currentScope == scope else { return [] }
@@ -190,6 +191,24 @@ final class CardioAwardStore: ObservableObject {
     var acceptedRandomEventAwardIDs: Set<String> {
         guard permitsWork, activeScope == currentScope else { return [] }
         return Set(document.workoutsByID.compactMap { Self.acceptedClaimID($0.value, workoutID: $0.key) })
+    }
+
+    /// Whether the server has answered this claim's outing without paying it:
+    /// refused it, held it with a different figure, or asked "Same activity?".
+    /// Nothing is being checked for it then, though the last may yet be paid.
+    func isRandomEventAwardUnpaid(_ awardID: String) -> Bool {
+        let workoutID = String(awardID.dropFirst(DerivedAwardConstants.awardIDPrefix.count))
+        guard permitsWork, activeScope == currentScope, let record = document.workoutsByID[workoutID],
+              record.state == .recorded || record.state == .skipped,
+              RandomEventHealthProof.claimID(savedAwardID: record.awardID, workoutID: workoutID) == awardID
+        else { return false }
+        return Self.acceptedClaimID(record, workoutID: workoutID) == nil
+    }
+
+    /// Whether the server holds this outing but has asked "Same activity?"
+    /// first. Its request is kept until that is answered.
+    private func awaitsAnswer(_ record: CardioAwardWorkoutRecord) -> Bool {
+        record.state == .recorded && record.awardID.map { document.activityOutboxBySubmissionID[$0] != nil } == true
     }
 
     private static func acceptedClaimID(_ record: CardioAwardWorkoutRecord, workoutID: String) -> String? {
@@ -786,11 +805,19 @@ final class CardioAwardStore: ObservableObject {
     /// must never reorder or touch a legacy body already queued.
     private func submitOutbox() async {
         guard !document.outboxByAwardID.isEmpty || !document.activityOutboxBySubmissionID.isEmpty else { return }
+        // The server holds a recorded one and is only being asked about it
+        // again (`awaitsAnswer`), so nothing that stops the asking is an error.
+        func isRecorded(_ queued: HealthActivityOutboxRequest) -> Bool {
+            document.workoutsByID[queued.request.workoutUUID]?.state == .recorded
+        }
         guard let read = settings.configuration,
               let write = settings.writeConfiguration,
               read.url == write.url
         else {
-            setError(ConnectionCopy.needsFullAccess(to: "record cardio XP"))
+            if !document.outboxByAwardID.isEmpty
+                || document.activityOutboxBySubmissionID.values.contains(where: { !isRecorded($0) }) {
+                setError(ConnectionCopy.needsFullAccess(to: "record cardio XP"))
+            }
             return
         }
 
@@ -836,8 +863,11 @@ final class CardioAwardStore: ObservableObject {
             }
         }
 
-        let orderedActivities = document.activityOutboxBySubmissionID.values
+        let activities = document.activityOutboxBySubmissionID.values
             .sorted { $0.request.startedAt < $1.request.startedAt }
+        // The questions wait behind every outing still to be sent. The newest
+        // go first: a visitor may still be here for those.
+        let orderedActivities = (activities.filter { !isRecorded($0) } + activities.filter { isRecorded($0) }.reversed())
             .prefix(constants.maximumSubmissionsPerPass)
         for queued in orderedActivities {
             guard permitsWork else { return }
@@ -847,6 +877,9 @@ final class CardioAwardStore: ObservableObject {
                 guard permitsWork else { return }
                 guard receipt.submissionID == submissionID else { throw SkillsAPIError.malformedResponse }
                 try await markActivityRecorded(submissionID: submissionID, receipt: receipt, note: nil)
+            } catch let error where error as? SkillsAPIError != .conflict && isRecorded(queued) {
+                // Only questions are left, and they can wait for the next pass.
+                break
             } catch let error as SkillsAPIError {
                 guard permitsWork else { return }
                 switch error {
@@ -943,15 +976,24 @@ final class CardioAwardStore: ObservableObject {
     /// legacy award's own receipt fields (skill, xp) on the Settings page,
     /// which an activity receipt does not carry in the same shape; the
     /// workout record itself still moves to `.recorded`.
+    ///
+    /// A pending receipt has asked "Same activity?" and paid nothing. The exact
+    /// request stays, so a later pass hears the answer and what it paid.
     private func markActivityRecorded(
         submissionID: String,
         receipt: HealthActivityReceiptPayload?,
         note: String?
     ) async throws {
         var candidate = document
-        guard candidate.activityOutboxBySubmissionID.removeValue(forKey: submissionID) != nil else { return }
+        guard candidate.activityOutboxBySubmissionID[submissionID] != nil else { return }
         let instant = now()
         let workoutID = String(submissionID.dropFirst("health-".count))
+        if receipt?.linkState == .pending, let record = candidate.workoutsByID[workoutID] {
+            // The same question again changes nothing.
+            if record.state == .recorded { return }
+        } else {
+            candidate.activityOutboxBySubmissionID.removeValue(forKey: submissionID)
+        }
         if var record = candidate.workoutsByID[workoutID] {
             record.state = .recorded
             record.note = note

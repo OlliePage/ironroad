@@ -94,11 +94,17 @@ private final class SubmissionLog: @unchecked Sendable {
 /// Stage 3's counterpart to `SubmissionLog`, for `/activities/health`.
 private final class ActivitySubmissionLog: @unchecked Sendable {
     private let lock = NSLock()
-    private let linkState: ActivityLinkState
+    private var linkState: ActivityLinkState
     private var storedBodies: [Data] = []
     private var storedFailure: SkillsAPIError?
 
     init(linkState: ActivityLinkState = .founding) { self.linkState = linkState }
+
+    /// "Same activity?" has been answered.
+    func settle(as state: ActivityLinkState) {
+        lock.lock(); defer { lock.unlock() }
+        linkState = state
+    }
 
     var bodies: [Data] {
         lock.lock(); defer { lock.unlock() }
@@ -223,6 +229,7 @@ private struct Harness {
     let health: FakeCardioHealth
     let submissions: SubmissionLog
     let activitySubmissions: ActivitySubmissionLog
+    let settings = configuredSettings()
     let clock: Clock
     let store: CardioAwardStore
 
@@ -248,7 +255,7 @@ private struct Harness {
         self.activitySubmissions = activitySubmissions
         self.clock = clock
         store = CardioAwardStore(
-            settings: configuredSettings(),
+            settings: settings,
             persistence: CardioAwardPersistence(rootOverride: directory),
             healthKit: health,
             readBodyMass: { _, _ in 80 },
@@ -737,6 +744,85 @@ struct CardioAwardStoreTests {
         #expect(harness.store.acceptedRandomEventAwardIDs == ["derived-" + workoutID])
     }
 
+    @Test("An outing the server asks about is asked about again, byte for byte, until it is answered")
+    func pendingOutingIsAskedAboutUntilItIsAnswered() async throws {
+        let harness = Harness(version: .current, linkState: .pending)
+        defer { harness.tearDown() }
+        let outing = run(endingAt: harness.clock.now.addingTimeInterval(-600), minutes: 45, distanceMetres: 8_000)
+        harness.health.queued = [outing]
+        harness.health.reread = [outing]
+        await harness.store.start()
+        await harness.store.setEnabled(true)
+        await harness.store.refresh()
+        #expect(harness.activitySubmissions.bodies.count == 2)
+        // It is recorded, and hearing the same question again changes nothing.
+        #expect(harness.store.pendingWorkoutCount == 0)
+        #expect(harness.store.awardRevision == 1)
+        #expect(harness.store.acceptedRandomEventAwardIDs.isEmpty)
+
+        // Nothing waits to be sent, so a try that fails says nothing and changes nothing.
+        for failure in [SkillsAPIError.transport, .unauthorised, .invalidRequest] {
+            harness.activitySubmissions.fail(with: failure)
+            await harness.store.refresh()
+            #expect(harness.store.errorMessage == nil, "\(failure)")
+            #expect(harness.store.pendingWorkoutCount == 0 && harness.store.awardRevision == 1)
+        }
+        harness.settings.appWriteKey = ""
+        await harness.store.refresh()
+        #expect(harness.store.errorMessage == nil)
+        harness.settings.appWriteKey = "write-key"
+
+        harness.activitySubmissions.fail(with: nil)
+        harness.activitySubmissions.settle(as: .linked)
+        for _ in 0..<2 { await harness.store.refresh() }
+        let bodies = harness.activitySubmissions.bodies
+        #expect(bodies.count == 6)
+        #expect(Set(bodies).count == 1)
+        #expect(harness.store.awardRevision == 2)
+        #expect(harness.store.acceptedRandomEventAwardIDs == ["derived-" + workoutID])
+    }
+
+    @Test("Open questions cost one try while the server is out of reach, and a final no ends the asking")
+    func openQuestionsStopAtTheFirstFailureAndAtAFinalNo() async throws {
+        let harness = Harness(version: .current, linkState: .pending)
+        defer { harness.tearDown() }
+        let newer = "11111111-1111-1111-1111-111111111111"
+        harness.health.queued = [
+            run(endingAt: harness.clock.now.addingTimeInterval(-7_200)),
+            run(id: newer, endingAt: harness.clock.now.addingTimeInterval(-600)),
+        ]
+        await harness.store.start()
+        await harness.store.setEnabled(true)
+        #expect(harness.activitySubmissions.bodies.count == 2)
+
+        harness.activitySubmissions.fail(with: .transport)
+        await harness.store.refresh()
+        #expect(harness.activitySubmissions.bodies.count == 3)
+
+        // Held with a different figure: neither is asked about again.
+        harness.activitySubmissions.fail(with: .conflict)
+        for _ in 0..<2 { await harness.store.refresh() }
+        #expect(harness.activitySubmissions.bodies.count == 5)
+        #expect(harness.store.errorMessage == nil && harness.store.pendingWorkoutCount == 0)
+        #expect([workoutID, newer].allSatisfy { harness.store.isRandomEventAwardUnpaid("derived-" + $0) })
+    }
+
+    @Test("An open question never takes the place of an outing still to be sent")
+    func openQuestionGivesWayToANewOuting() async throws {
+        let harness = Harness(constants: .init(maximumSubmissionsPerPass: 1), version: .current, linkState: .pending)
+        defer { harness.tearDown() }
+        let newer = "11111111-1111-1111-1111-111111111111"
+        harness.health.queued = [run(endingAt: harness.clock.now.addingTimeInterval(-7_200))]
+        await harness.store.start()
+        await harness.store.setEnabled(true)
+        harness.health.queued = [run(id: newer, endingAt: harness.clock.now.addingTimeInterval(-600))]
+        await harness.store.refresh()
+        let sent = try harness.activitySubmissions.bodies.map {
+            try APIJSONCoding.decode(HealthActivitySubmission.self, from: $0).workoutUUID
+        }
+        #expect(sent == [workoutID, newer])
+    }
+
     @Test("An indoor ride is submitted without the bike's own distance")
     func indoorRideSubmitsNoDistance() async throws {
         let harness = Harness(version: .current)
@@ -929,7 +1015,8 @@ extension CardioAwardStoreTests {
         #expect(conflicted.store.acceptedRandomEventAwardIDs.isEmpty)
         #expect(try await conflicted.store.randomEventEvidence(since: outing.start).isEmpty)
 
-        // The server has asked "Same activity?" and paid nothing yet.
+        // The server has asked "Same activity?" and paid nothing yet, so a
+        // visitor may keep the outing in hand and may not claim for it.
         guard version.activity != nil else { return }
         let pending = Harness(version: version, linkState: .pending)
         defer { pending.tearDown() }
@@ -939,7 +1026,7 @@ extension CardioAwardStoreTests {
         await pending.store.setEnabled(true)
         #expect(pending.activitySubmissions.bodies.count == 1)
         #expect(pending.store.acceptedRandomEventAwardIDs.isEmpty)
-        #expect(try await pending.store.randomEventEvidence(since: outing.start).isEmpty)
+        #expect(try await pending.store.randomEventEvidence(since: outing.start).map(\.awardID) == [awardID])
     }
 }
 
