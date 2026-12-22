@@ -23,6 +23,23 @@ public struct IronroadDatabase: Sendable {
         self.writer = writer
     }
 
+    public enum OpenError: Error, Sendable, Equatable {
+        case notFound(String)
+    }
+
+    /// Opens a server's database for an operator command that reads or erases
+    /// one account. Unlike `init(path:)` it never creates the file, so a
+    /// mistyped path cannot pass for an empty server, and never migrates it,
+    /// which is for the server to do when it starts. It waits for a lock that a
+    /// running server holds instead of failing at once.
+    public static func existing(path: String, readOnly: Bool, waitingUpTo seconds: TimeInterval = 10) throws -> IronroadDatabase {
+        guard FileManager.default.fileExists(atPath: path) else { throw OpenError.notFound(path) }
+        var configuration = configuration(enableWAL: false)
+        configuration.readonly = readOnly
+        configuration.busyMode = .timeout(seconds)
+        return IronroadDatabase(writer: try DatabaseQueue(path: path, configuration: configuration))
+    }
+
     public static func inMemory() throws -> IronroadDatabase {
         let queue = try DatabaseQueue(
             configuration: configuration(enableWAL: false)

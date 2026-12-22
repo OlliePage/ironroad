@@ -106,6 +106,43 @@ struct Entrypoint {
                 exit(74)
             }
         }
+        if case let .accountExport(userID, path) = command {
+            do {
+                let user = try UserID(userID)
+                let database = try IronroadDatabase.existing(path: operatorDatabasePath(), readOnly: true)
+                let summary = try SQLiteAccountExport(database: database).write(for: user, to: path, at: Date())
+                print(SQLiteAccountExport.text(summary, user: user, path: path))
+                return
+            } catch let refusal as SQLiteAccountExport.ExportError {
+                FileHandle.standardError.write(Data("\(refusal)\n".utf8))
+                exit(65)
+            } catch {
+                FileHandle.standardError.write(Data("account-export did not complete; no file was kept: \(error)\n".utf8))
+                exit(74)
+            }
+        }
+        if case let .accountErase(userID, apply, includingOwner) = command {
+            do {
+                let user = try UserID(userID)
+                let erasure = SQLiteAccountErasure(
+                    database: try IronroadDatabase.existing(path: operatorDatabasePath(), readOnly: !apply))
+                guard apply else {
+                    print(SQLiteAccountErasure.previewText(try erasure.preview(for: user)))
+                    return
+                }
+                let (erased, cleanUp) = try erasure.erase(user, includingOwner: includingOwner)
+                print(SQLiteAccountErasure.erasedText(erased, cleanUp: cleanUp))
+                guard cleanUp == .done else { exit(74) }
+                return
+            } catch let refusal as SQLiteAccountErasure.ErasureError {
+                FileHandle.standardError.write(Data("\(refusal)\n".utf8))
+                if case .rolledBack = refusal { exit(74) }
+                exit(65)
+            } catch {
+                FileHandle.standardError.write(Data("account-erase did not start; nothing was erased: \(error)\n".utf8))
+                exit(74)
+            }
+        }
 
         let logger: Logger = {
             var logger = Logger(label: "ironroad")
