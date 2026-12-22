@@ -532,7 +532,7 @@ struct ActivityReceiptTests {
                 scoringVersion: 6, to: db, for: .owner)
             try writeRecoveryEnergyWorkoutDebit(
                 RecoveryEnergyWorkoutDebit(workoutID: "w", occurredAt: end, title: "Full body", cost: 10, formulaVersion: 1),
-                pendingXPDeadlineAt: end.addingTimeInterval(999_999), finalizationPolicy: .immediateNeutral, to: db, for: .owner)
+                pendingXPDeadlineAt: end.addingTimeInterval(999_999), finalizationPolicy: .energyEvidence, to: db, for: .owner)
         }
         try arrive(ActivityAwardRequest(record: ActivityRecord(
             recordID: "hevy-w-4", source: .hevy, sourceWorkoutID: "w", activity: .rowing, windowStart: start, windowEnd: end,
