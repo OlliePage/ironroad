@@ -126,7 +126,8 @@ quarter of today's XP, and a full outfit multiplies it by 1.5 to 7. It is built 
 Asked by the session that fixed them. Only 53 needs an answer before the deploy.
 
 53. Loot that past runs, rides and swims won but never received is paid once, at the deploy, as unopened loot
-    boxes (`v87-activity-chests`). Should it count only from now on instead? *Suggested:* pay it.
+    boxes (`v87-activity-chests`), Preservation Potions among it. Should it count only from now on instead?
+    *Suggested:* pay it, as with any loot already won.
 54. You log a pair of dumbbells as its combined weight (your answer of 24 September). The achievements read that
     figure as one dumbbell, so ten "in each hand" tasks tick at half the intended load, and three tonnage tasks count
     the pair. Should they halve what you log? Nothing is changed until you say. *Suggested:* yes, and keep every tick

@@ -101,9 +101,10 @@ before the merge, and so does the release note that says "including ones you've 
    Deploy with the exact command `predeploy` prints under `TO DEPLOY NOW`, which releases the image
    that was rehearsed. Never a bare `fly deploy`, which builds a new one nobody has tested.
 4. Check the server: section 5 of the runbook and `scripts/verify-notifications.sh`, which now
-   tests the new route. The runbook expects a total level no lower than the baseline. If the query
-   above returned rows, a total level lower by what that XP was worth is expected, and is no reason
-   to roll back.
+   tests the new route. If a notification switch has ever been changed, set
+   `EXPECT_DEFAULT_NOTIFICATION_PREFERENCES=0` first, or the script fails at the switches.
+   The runbook expects a total level no lower than the baseline. If the query above returned rows, a
+   total level lower by what that XP was worth is expected, and is no reason to roll back.
    `/health/report` should answer 200, with `unscoredWorkouts` saying "Leaves out 6 from before the
    Hevy connection." If it still answers 503, the second health report command in section 5 names the
    signal: failed notifications of all nine kinds count for the first time.
@@ -135,8 +136,8 @@ before the merge, and so does the release note that says "including ones you've 
 Follow the runbook's section 7. The new migrations add tables, columns and unopened loot boxes. The
 only stored rows they change are clue rewards still unopened on a run, ride or swim, which can gain
 one more of the same item. So the previous server should be able to open the database. This was tried
-on 22 December on practice data (19 sessions, both servers' own code on Linux), with the migrations up
-to v84 but not yet with `v87-activity-chests`:
+on 22 December on practice data (19 gym sessions and 9 runs, both servers' own code on Linux), with
+every migration of this release:
 
 - The server that is live today (`c58f89f`) starts on a database the new one has upgraded, leaves
   workouts, XP and events as they were, and stops cleanly.
