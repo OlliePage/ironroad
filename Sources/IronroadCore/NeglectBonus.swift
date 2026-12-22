@@ -88,7 +88,10 @@ public enum NeglectBonus {
     /// has already carried to a rate as good as the average's.
     ///
     /// "From lifting", because an Apple Health activity is graded under the
-    /// version the phone sends, and no phone sends one with the rule yet.
+    /// version the phone sends, and no phone sends one with the rule yet. A swim
+    /// or a row logged in Hevy does earn the bonus, unless Apple Health's record
+    /// of the same outing arrived first: an activity keeps the version of the
+    /// record that founded it.
     public static func activeEffect(
         for skill: Skill, totals: [Skill: SkillTotals], version: ScoringVersion
     ) -> SkillActiveEffectPayload? {

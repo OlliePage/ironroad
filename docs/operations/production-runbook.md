@@ -888,6 +888,14 @@ edits and replays too, so changing the setting never moves XP already earned.
 Apple Health activities are scored under the version the phone sends, which is 7
 until an app build changes it.
 
+An outing recorded in both Hevy and Apple Health is one activity, and it keeps the
+version of whichever record reached the server first. So while the setting is 8 and
+the phone still sends 7, a swim or a row that also feeds a muscle far behind earns
+the neglect bonus only when Hevy's record came first. Neither order pays less than
+version 7 would. The forecast prices one planned from Hevy as if Hevy's record will
+be first, so it can promise more than is paid. All of this ends once the phone
+sends 8.
+
 Version 8 adds three rules to version 7:
 
 - a muscle more than ten levels below the lifting average earns at the average's
@@ -897,8 +905,18 @@ Version 8 adds three rules to version 7:
   best ever already predicted at that weight, whichever is more. A warm-up counts
   as at most 30. Working sets in an exercise with no history are not limited.
 
+Version 8's rules are frozen from the first workout stamped 8. Before then, Ollie
+must have seen what the limit costs: the best still records the whole set, so going
+past the limit pays nothing more that day and less in the sessions after it. The
+[holds design](../superpowers/specs/2026-09-14-timed-holds-design.md), under
+"Update, 22 December 2026", has the figures and the other choice.
+
 Switch it on only once the iPhone has the December 2026 build or a later one: an
-earlier one does not know version 8, and its what-if editor would show 0 XP. Set
+earlier one does not know version 8, and its what-if editor would show 0 XP. The
+December build knows version 8 without the limit. Until the next app build its
+what-if editor shows too much for a set past both 30 repetitions and the best:
+25,351.5 instead of 5,166.9, before the level bonus, for a 300-second hold after a
+best of 30 seconds. The XP paid and the server's own forecast are right. Set
 `IRONROAD_SCORING_VERSION = "8"` in `fly.toml`, deploy through the sequence below
 and read it back with `fly config show -a ironroad`. The page of a muscle that is
 far enough behind then shows the line at once, before any new workout. The way
