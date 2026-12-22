@@ -333,6 +333,33 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
         XCTAssertEqual(EnergyHistoryPresentation.colour(-0.2), EnergyHistoryPresentation.colour(0))
     }
 
+    /// F25 of the 3 October audit: three rows fit above the resource bar only while a
+    /// row whose lift takes two lines stays within 96 points.
+    func testSkillHistoryRowWithATwoLineLiftStaysShort() {
+        let row = UIHostingController(rootView: historyRow(routine: "Reintro - Full Body A (4 to 6 weeks)"))
+        let height = row.sizeThatFits(in: CGSize(width: 319, height: CGFloat.infinity)).height
+        XCTAssertGreaterThan(height, 60, "The row did not lay out")
+        XCTAssertLessThanOrEqual(height, 96)
+    }
+
+    /// The routine shares its line with the day. One that fits is shown whole, a long
+    /// one by its short title, and one with no short title keeps a line to itself.
+    func testSkillHistoryRowsCutNoRoutineOffBesideTheDay() async throws {
+        let routines = ["Reintro - Full Body A (4 to 6 weeks)", "Upper - A", "Conditioning workout"]
+        let host = try WorkoutViewHost(VStack(spacing: 10) {
+            ForEach(routines, id: \.self) { self.historyRow(routine: $0) }
+        })
+        defer { host.close() }
+        let text = try await host.renderedText(test: self, name: "F25-skill-history-rows", until: {
+            $0.contains("full body a") && $0.contains("upper") && $0.contains("conditioning workout")
+        })
+        XCTAssertTrue(text.contains("full body a"), text)
+        XCTAssertFalse(text.contains("reintro"), "A routine too long for the row uses its short title: \(text)")
+        XCTAssertTrue(text.contains("upper"), "A routine that fits is shown whole: \(text)")
+        XCTAssertTrue(text.contains("conditioning workout"), text)
+        XCTAssertEqual(text.components(separatedBy: "2026").count - 1, routines.count, "Every row keeps its day: \(text)")
+    }
+
     func testEnergyHistoryCopyIsRegisteredAndPassesDisplayPolicy() {
         _ = EnergyHistoryPresentation.registration
         let strings = DisplayCopyRegistry.allDisplayStrings().filter { $0.context == "energyHistory" }
@@ -355,6 +382,14 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
                 history: history, syncStatus: sync, unseenOutcomeCount: 0, openOutcomeInbox: {}, refreshWorkoutProgress: {})
                 .frame(width: width, height: 560)
         })
+    }
+
+    /// One set-by-set row at the history list's own width on a 402-point phone.
+    private func historyRow(routine: String) -> some View {
+        PhoneSkillLedgerEntryRow(entry: .init(id: routine, workoutID: "w", workoutTitle: routine,
+            occurredAt: RecoveryEnergyPreviewFixtures.now, exerciseIndex: 0, exerciseTitle: "Bench Press (Dumbbell)",
+            setCount: 5, xp: 16_435, kind: "earned", detailsAvailable: true), skill: .chest, showsSetDisclosure: true)
+            .frame(width: 319)
     }
 
     private func decodedOutcome(source: String?, status: RecoveryEnergyXPStatus,
