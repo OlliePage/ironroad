@@ -2605,9 +2605,11 @@ public struct IronroadDatabase: Sendable {
         // `it-potions`: which session drop table a workout was rolled on, so
         // that new odds never re-judge a stored workout. Everything stored
         // before this was rolled on table 1. Additive column, no CHECK; see
-        // `MigrationPortabilityTests`.
+        // `MigrationPortabilityTests`. With it, the drinks players have taken
+        // and the workouts that used them (`SQLiteItemDrinkStore`).
         migrator.registerMigration("v84-drop-table-version-and-drinking") { db in
             try db.execute(sql: "ALTER TABLE session_drop_roll ADD COLUMN table_version INTEGER NOT NULL DEFAULT 1")
+            try migrateItemDrinking(in: db)
         }
         return migrator
     }

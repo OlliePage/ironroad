@@ -187,6 +187,9 @@ public enum DisplayCopyRegistry {
         registerLocked(context: "skillRecords") {
             LiftRecordCopy.sampleStrings()
         }
+        registerLocked(context: "drinks") {
+            ItemCatalog.all.compactMap { ItemDrinking.message(for: $0.id) }
+        }
     }
 
     /// `EnglishWorkoutOutcomeContentV1`'s rendered title, body and action

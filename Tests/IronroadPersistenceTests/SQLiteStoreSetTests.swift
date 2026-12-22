@@ -174,8 +174,8 @@ struct SQLiteStoreSetTests {
         #expect(count == 1)
     }
 
-    @Test("One mixing switch reaches every store that rolls loot", arguments: [false, true])
-    func mixingSwitchReachesEveryLootRoll(mixingEnabled: Bool) async throws {
+    @Test("One mixing switch reaches every store that rolls loot, and the one that spends a drink", arguments: [false, true])
+    func mixingSwitchReachesEveryStoreItChanges(mixingEnabled: Bool) async throws {
         let rowing = HevyExerciseTemplate(id: "0222DB42", title: "Rowing Machine", type: "distance_duration",
                                           primaryMuscleGroup: .cardio, secondaryMuscleGroups: [], isCustom: false)
         let mixed = HevyWorkout(id: "bench-and-row", startTime: "2027-01-14T06:00:00Z", endTime: "2027-01-14T07:00:00Z",
@@ -194,12 +194,20 @@ struct SQLiteStoreSetTests {
             activityScoringEnabled: true)
         defer { try? FileManager.default.removeItem(at: settings.archiveDirectory) }
 
+        // A shake drunk through the composed server while mixing is on, and
+        // one left waiting from before it was switched off.
+        try await database.writer.write { db in try bagAdjust(db, item: "creatine_shake", by: 1, at: Self.instant, for: .owner) }
+        let shake = ItemDrinkRequest(requestID: UUID().uuidString, itemID: "creatine_shake")
+        if !mixingEnabled { _ = try await set.drinking.drink(shake, at: Self.instant, for: .owner) }
+
         // A Hevy workout through the composed server: its lifting, and the
         // row settled inside the same commit.
         let composition = try await ServerComposition.build(stores: set.stores, settings: settings,
             fetchWorkout: { _ in mixed }, currentUser: SingleOwnerUserResolver(), now: { Self.instant },
             mixingEnabled: mixingEnabled, logger: .init(label: "test.mixing-switch"))
         try await Application(router: composition.router).test(.router) { client in
+            try await client.execute(uri: "/bag/drink", method: .post, headers: [.authorization: "write"],
+                body: ByteBuffer(data: APIJSONCoding.encode(shake))) { #expect($0.status == (mixingEnabled ? .ok : .serviceUnavailable)) }
             try await client.execute(uri: "/webhook", method: .post, headers: [.authorization: "webhook"],
                 body: ByteBuffer(string: #"{"workoutId":"bench-and-row"}"#)) { #expect($0.status == .ok) }
         }
@@ -239,6 +247,9 @@ struct SQLiteStoreSetTests {
                                      "activity-hevy-w-4", "activity-health-late"])
         let expected = (mixingEnabled ? GearDropTable.builtInWithIngredients : .builtIn).entries.map(\.itemID.rawValue)
         for (source, items) in rolled { #expect(items == expected, "\(source)") }
+        // The drink pays into the workout alone, and waits while mixing is off.
+        #expect(try await database.writer.read { try String.fetchAll($0, sql: "SELECT workout_id FROM item_drink_source") }
+            == (mixingEnabled ? ["bench-and-row"] : []))
     }
 
     @Test("With no bodyMass argument, strength standards report no body mass known rather than a fabricated zero")

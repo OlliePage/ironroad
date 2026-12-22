@@ -209,6 +209,8 @@ private func calculationContext(_ trace: WorkoutCalculationTrace) -> [String: An
             "attribution": exercise.attribution.map { ["skill": $0.skill.rawValue,"share": $0.share] as [String: Any] },
             "sets": exercise.sets.map { ["effective_load_kilograms": $0.weightKilograms,"repetitions": $0.repetitions,"kind": String(describing: $0.kind)] as [String: Any] }]
     }
+    // Named only when there was one, so every other receipt reads as before.
+    let drink: [String: Any] = trace.workout.drinkMultiplier == 1 ? [:] : ["drink_multiplier": trace.workout.drinkMultiplier]
     return ["schema_version": 1,"scoring_version": trace.workout.scoringVersion,
         "training_multiplier": trace.workout.trainingMultiplier,
         "body_mass_kilograms": trace.workout.bodyMassKilograms as Any? ?? NSNull(),
@@ -217,5 +219,5 @@ private func calculationContext(_ trace: WorkoutCalculationTrace) -> [String: An
         "modifiers_by_exercise_id": trace.workout.modifiersByExerciseID.mapValues(amounts),
         "unmodified": result(trace.result.unmodified),"base_before_level_multiplier": result(trace.result.baseBeforeP),
         "progression_before_energy": result(trace.result.progressionBeforeEnergy),
-        "raw_muscle_memory_bonus": amounts(trace.result.rawMuscleMemoryBonus)]
+        "raw_muscle_memory_bonus": amounts(trace.result.rawMuscleMemoryBonus)].merging(drink) { _, new in new }
 }

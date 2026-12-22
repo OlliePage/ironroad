@@ -176,7 +176,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
     private let randomEventsEnabled: Bool
     private let randomEventRules: RandomEventRules
     /// `IRONROAD_ITEM_MIXING`: whether an activity settled here rolls for the
-    /// mixing ingredients.
+    /// mixing ingredients, and a new workout uses a waiting drink.
     private let mixingEnabled: Bool
     /// Where a skipped visitor step is reported; the workout still scores.
     private let visitorLogger: Logger
@@ -862,6 +862,12 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                 // before the real ingest draws have reached the transaction.
                 try writeSessionDropRolls(unitRolls, workoutID: workoutID, to: db, for: user)
                 try writeGearDropRolls(gearRolls, workoutID: workoutID, to: db, for: user)
+                // Before the replay below, which is what pays it. Only a new
+                // award comes this way: an edit or a rescore cannot spend one.
+                if mixingEnabled, kind == .earned,
+                   scoringResult.progressionBeforeEnergy.xpBySkill.contains(where: { $0.key.isLifting && $0.value > 0 }) {
+                    try spendWaitingDrink(on: workoutID, in: db, for: user)
+                }
                 if workoutXPFinalizationPolicy == .immediateNeutral {
                     guard try finalizeNeutralUnavailable(workoutID: workoutID, finalizedAt: committedAt, for: user, in: db) else {
                         throw SQLiteRecoveryEnergyXPError.invalidStoredOutcome(workoutID: workoutID)

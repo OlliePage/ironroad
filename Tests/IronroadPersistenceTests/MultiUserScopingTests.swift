@@ -14,7 +14,8 @@ struct MultiUserScopingTests {
         "workout_log", "workout_exercise", "workout_set", "workout_set_xp",
         "recovery_energy_workout_debit", "recovery_energy_xp_outcome",
         "equipment_drop",
-        "workout_exercise_attribution", "session_drop_roll", "projection_run"
+        "workout_exercise_attribution", "session_drop_roll", "projection_run",
+        "item_drink_operation", "item_drink_source"
     ]
 
     private func queue(upTo migration: String? = nil) throws -> DatabaseQueue {

@@ -1,0 +1,129 @@
+import Foundation
+import Testing
+@testable import IronroadCore
+
+@Suite("Drinking a shake")
+struct ItemDrinkingTests {
+    private let date = Date(timeIntervalSince1970: 1_800_000_000)
+
+    // MARK: - The rule
+
+    @Test("Only the two creatine shakes do anything, and both add the approved tenth")
+    func whatADrinkDoes() {
+        #expect(ItemDrinking.boostMultiplier == 1.1)
+        #expect(ItemDrinking.message(for: "creatine_shake")
+            == "You drink the creatine shake. The next XP your muscles earn is 10% higher.")
+        #expect(ItemDrinking.message(for: "fortified_creatine_shake")
+            == "You drink the thick creatine shake. The next XP your muscles earn is 10% higher.")
+        #expect(Set(ItemCatalog.all.map(\.id).filter { ItemDrinking.message(for: $0) != nil })
+            == ["creatine_shake", "fortified_creatine_shake"])
+    }
+
+    @Test("The request and the answer keep the names the app sends and reads")
+    func wireNames() throws {
+        let request = ItemDrinkRequest(requestID: "33333333-3333-4333-8333-333333333333", itemID: "creatine_shake")
+        #expect(String(decoding: try APIJSONCoding.encode(request), as: UTF8.self).contains(#""itemID":"creatine_shake""#))
+        #expect(try APIJSONCoding.decode(ItemDrinkRequest.self, from: APIJSONCoding.encode(request)) == request)
+        let answer = ItemDrinkResponse(bag: BagPayload(stacks: [ItemStack(itemID: "whey_shake", quantity: 1)], worn: [], coins: 0),
+                                       itemID: "creatine_shake", message: "Gulp.", duplicate: true)
+        let object = try #require(JSONSerialization.jsonObject(with: APIJSONCoding.encode(answer)) as? [String: Any])
+        #expect(Set(object.keys) == ["bag", "itemID", "message", "duplicate"])
+        #expect(try APIJSONCoding.decode(ItemDrinkResponse.self, from: APIJSONCoding.encode(answer)) == answer)
+    }
+
+    // MARK: - The award it pays into
+
+    /// One workout with some Prayer in it, which a shake must not touch.
+    private func entry(_ id: String = "w", drink: Double, weekend: Double = 1, gear: [String: [Skill: Double]] = [:],
+                       energy: Double? = 1) -> ProjectionEntry {
+        let sets = [LiftingXP.Set(weightKilograms: 100, repetitions: 5, kind: .normal),
+                    LiftingXP.Set(weightKilograms: 90, repetitions: 8, kind: .normal)]
+        return .workout(WorkoutEntry(
+            id: id, occurredAt: date, scoringVersion: ScoringVersion.v1.id,
+            exercises: [
+                .init(id: "bench", sets: sets, attribution: [.init(skill: .chest, share: 0.8), .init(skill: .prayer, share: 0.2)]),
+                .init(id: "curl", sets: sets, attribution: [.init(skill: .biceps, share: 1)])
+            ],
+            energyMultiplier: energy, bodyMassKilograms: nil, deleted: false, modifiersByExerciseID: gear,
+            trainingMultiplier: weekend, drinkMultiplier: drink))
+    }
+
+    private func replay(_ entries: ProjectionEntry...) throws -> ProjectionState {
+        try Projection.replay(stream: entries, versions: ScoringVersion.registry, evaluateDecayThrough: date)
+    }
+
+    private func xp(_ state: ProjectionState, _ id: String = "w") -> [Skill: Double] {
+        Dictionary(uniqueKeysWithValues: state.xpEvents.filter { $0.workoutID == id }.map { ($0.skill, $0.xp) })
+    }
+
+    private func close(_ actual: Double?, _ expected: Double, sourceLocation: SourceLocation = #_sourceLocation) {
+        #expect(abs((actual ?? .nan) - expected) < 1e-8, "expected \(expected), got \(String(describing: actual))",
+                sourceLocation: sourceLocation)
+    }
+
+    @Test("The boost raises every lifting skill in the award and nothing else")
+    func onlyLiftingXPIsBoosted() throws {
+        let (plain, boosted) = (try replay(entry(drink: 1)), try replay(entry(drink: 1.1)))
+        #expect(Set(xp(plain).keys) == [.chest, .biceps, .prayer])
+        close(xp(boosted)[.chest], xp(plain)[.chest]! * 1.1)
+        close(xp(boosted)[.biceps], xp(plain)[.biceps]! * 1.1)
+        #expect(xp(boosted)[.prayer] == xp(plain)[.prayer])
+        // The sets still add up to their skill's award.
+        for (skill, amount) in xp(boosted) {
+            close(boosted.setXP.filter { $0.skill == skill }.reduce(0) { $0 + $1.xp }, amount)
+        }
+        // Loot, Move Points and personal bests are judged on what was done, not on what was drunk.
+        let (base, plainBase) = (try #require(boosted.baseAwards.first), try #require(plain.baseAwards.first))
+        close(base.baseXPBeforeP, try #require(plainBase.baseXPBeforeP))
+        close(base.unmodifiedBaseXP, try #require(plainBase.unmodifiedBaseXP))
+        #expect(boosted.movePointAwards == plain.movePointAwards)
+        #expect(boosted.rollingBests == plain.rollingBests)
+    }
+
+    @Test("The boost multiplies with worn gear and with a bonus weekend")
+    func boostStacks() throws {
+        // The approved draft's own check: full Blackiron, the Blued-Steel
+        // Barbell on barbell work, and one Creatine Shake.
+        let blackiron = 1.938576, barbell = 1.1
+        let gear: [String: [Skill: Double]] = ["bench": [.chest: blackiron * barbell], "curl": [.biceps: blackiron]]
+        let plain = xp(try replay(entry(drink: 1)))
+        let dressed = xp(try replay(entry(drink: 1.1, gear: gear)))
+        #expect(abs(dressed[.chest]! / plain[.chest]! - 2.345677) < 1e-6)
+        #expect(abs(dressed[.biceps]! / plain[.biceps]! - blackiron * 1.1) < 1e-6)
+        let weekend = xp(try replay(entry(drink: 1.1, weekend: BonusWeekend.multiplier)))
+        close(weekend[.chest], plain[.chest]! * 1.5 * 1.1)
+        close(weekend[.prayer], plain[.prayer]! * 1.5)
+    }
+
+    @Test("Muscle memory on a lifting skill is part of the award, so it is boosted too")
+    func muscleMemoryIsBoosted() throws {
+        let peak = ProjectionEntry.derivedAward(DerivedAwardEntry(
+            id: "peak", occurredAt: date.addingTimeInterval(-200 * 86_400), scoringVersion: ScoringVersion.v1.id,
+            xpBySkill: [.chest: Double(LevelCurve.xp(forLevel: 40)), .prayer: Double(LevelCurve.xp(forLevel: 40))], source: "health"))
+        func bonus(_ drink: Double) throws -> [Skill: Double] {
+            let state = try replay(peak, entry(drink: drink))
+            return Dictionary(uniqueKeysWithValues: state.muscleMemoryEvents.filter { $0.workoutID == "w" }.map { ($0.skill, $0.xpBonus) })
+        }
+        let (plain, boosted) = (try bonus(1), try bonus(1.1))
+        #expect(plain[.chest]! > 0 && plain[.prayer]! > 0)
+        close(boosted[.chest], plain[.chest]! * 1.1)
+        #expect(boosted[.prayer] == plain[.prayer])
+    }
+
+    @Test("A stored boost that could lower XP, or is not a number, stops the replay", arguments: [0.9, 0, -1.1, .nan, .infinity])
+    func badBoostIsRefused(drink: Double) {
+        #expect(throws: Projection.Error.invalidEntry) { try replay(entry(drink: drink)) }
+    }
+
+    @Test("A forecast that has to assume the Energy result keeps the boost the workout was paid")
+    func forecastKeepsThePaidBoost() throws {
+        func chest(_ drink: Double) throws -> Double {
+            let folded = try XPForecast.fold(stream: [entry(drink: drink, energy: nil)], versions: ScoringVersion.registry, asOf: date,
+                                             kineticsWallet: .init(balance: 0, remainderUnits: 0), pendingEnergyMultiplier: 1)
+            return try folded.state.accumulator.totals(evaluateDecayThrough: date)[.chest]!.earned
+        }
+        let plain = try chest(1)
+        #expect(plain > 0)
+        close(try chest(1.1), plain * 1.1)
+    }
+}

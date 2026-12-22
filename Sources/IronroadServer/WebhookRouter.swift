@@ -114,6 +114,8 @@ public enum WebhookRouter {
         mixing: (any ItemMixStore)? = nil,
         mixingEnabled: Bool = false,
         mixingWorkoutItemIDs: Set<ItemID> = ItemRecipeBook.workoutIngredientIDs,
+        // `POST /bag/drink`, behind the same switch as mixing.
+        drinking: (any ItemDrinkStore)? = nil,
         // `POST /bag/lamps/spend`. Optional for the same reason every other
         // write here is: a router built without it serves the route as 503.
         lamps: (any LampStore)? = nil,
@@ -2318,6 +2320,45 @@ public enum WebhookRouter {
                 return apiError(.badRequest, code: "invalid_request", message: "The request does not match the mixing contract.")
             } catch {
                 logger.error("Could not mix bag items", metadata: ["error": .string(String(describing: error))])
+                return bagUnavailable()
+            }
+        }
+
+        router.post("/bag/drink") { request, _ -> Response in
+            guard appAuthenticator.verify(scope: .appWrite, header: request.headers[.authorization]) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized", message: "Item write access is required.")
+            }
+            guard appWriteAPIKey != nil, canMix, let drinking else {
+                return apiError(.serviceUnavailable, code: "drinking_unavailable", message: "Drinking is not available yet.")
+            }
+            do {
+                let data = try await collectAppMutationBody(request)
+                let action = try decodeExactJSON(ItemDrinkRequest.self, from: data, keys: ["requestID", "itemID"])
+                guard UUID(uuidString: action.requestID) != nil,
+                    !action.itemID.rawValue.isEmpty, action.itemID.rawValue.utf8.count <= 128 else {
+                    return apiError(.badRequest, code: "invalid_request", message: "The drinking request is invalid.")
+                }
+                switch try await drinking.drink(action, at: now(), for: currentUser.user(origin: .apiRequest)) {
+                case .drunk(let reply):
+                    return try apiJSONResponse(.ok, ItemDrinkResponse(bag: reply.bag.withMixingAvailable(true),
+                        itemID: reply.itemID, message: reply.message, duplicate: reply.duplicate))
+                case .noEffect:
+                    return apiError(.badRequest, code: "drink_has_no_effect",
+                        message: "Drinking that does nothing, so it stays in your bag.")
+                case .alreadyWaiting:
+                    return apiError(.conflict, code: "boost_already_waiting",
+                        message: "Your last shake has not taken effect yet, so this one stays in your bag.")
+                case .notHeld:
+                    return apiError(.conflict, code: "drink_not_held", message: "Your bag does not hold that drink.")
+                case .requestConflict:
+                    return apiError(.conflict, code: "drink_request_conflict", message: "This drinking request has already been used.")
+                }
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large", message: "The request exceeds 8 KiB.")
+            } catch is DecodingError, StrictJSONError.invalid {
+                return apiError(.badRequest, code: "invalid_request", message: "The request does not match the drinking contract.")
+            } catch {
+                logger.error("Could not drink a bag item", metadata: ["error": .string(String(describing: error))])
                 return bagUnavailable()
             }
         }

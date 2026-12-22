@@ -32,6 +32,7 @@ public struct SQLiteStoreSet: Sendable {
     public let devicePushRegistrations: SQLiteDevicePushRegistrationStore
     public let notificationOutbox: SQLiteProgressionNotificationOutbox
     public let mixing: SQLiteItemMixStore
+    public let drinking: SQLiteItemDrinkStore
     public let fights: SQLiteFightStore
     public let skillDecay: SQLiteSkillDecayStore
     public let decayDigest: SQLiteDecayDigestStore
@@ -139,7 +140,8 @@ public struct SQLiteStoreSet: Sendable {
         // environment.
         lampRules: LampRules = .default,
         // `IRONROAD_ITEM_MIXING`: whether sessions roll for the mixing
-        // ingredients. Every store that draws loot must be told the same.
+        // ingredients and a new workout uses a waiting drink. Every store
+        // that draws loot must be told the same.
         mixingEnabled: Bool = false,
         refreshExerciseTemplates: @escaping @Sendable () async throws -> [HevyExerciseTemplate]
     ) {
@@ -150,6 +152,7 @@ public struct SQLiteStoreSet: Sendable {
             deliveryCreationEnabled: deliveryCreationEnabled)
         self.decayPause = SQLiteDecayPauseStore(database: database)
         self.mixing = SQLiteItemMixStore(database: database)
+        self.drinking = SQLiteItemDrinkStore(database: database)
         self.lamps = SQLiteLampStore(database: database, rules: lampRules, liveDecay: decayDigestEnabled,
             bodyMassResolver: datedBodyMassResolver)
         self.ingestLedger = SQLiteIngestLedger(
@@ -383,7 +386,8 @@ public struct SQLiteStoreSet: Sendable {
             diaries: diaries,
             content: content,
             lamps: lamps,
-            mixing: mixing
+            mixing: mixing,
+            drinking: drinking
         )
     }
 }
