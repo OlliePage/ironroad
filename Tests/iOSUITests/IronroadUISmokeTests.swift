@@ -101,7 +101,13 @@ final class IronroadUISmokeTests: XCTestCase {
         // Retained trees can still exist in XCUITest's UIKit snapshot. Their
         // controls must not receive touches while the chart is displayed.
         XCTAssertFalse(button("phone.skills.chest").isHittable)
-        XCTAssertFalse(element("phone.map.node.hearth").isHittable)
+        // `isHittable` is true for the world's own hearth, so tap it: there is
+        // only parchment above it, and no walk is asked for.
+        let hearth = element("phone.map.node.hearth").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let walk = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH %@", "phone.journey.")).firstMatch
+        hearth.tap()
+        XCTAssertFalse(walk.waitForExistence(timeout: 2))
         button("phone.route-map.node.hearth").tap()
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "2 legs ahead")).firstMatch.exists)
         button("phone.route-map.zoom-in").tap()
@@ -113,6 +119,11 @@ final class IronroadUISmokeTests: XCTestCase {
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "You are here")).firstMatch.waitForExistence(timeout: 3))
         button("phone.route-map.fit").tap()
         XCTAssertTrue(element("phone.route-map.zoom-100").waitForExistence(timeout: 3))
+        // With the chart folded away the same tap reaches the world.
+        button("phone.navigation.map").tap()
+        XCTAssertTrue(element("phone.shell.overlay").waitForNonExistence(timeout: 5))
+        hearth.tap()
+        XCTAssertTrue(walk.waitForExistence(timeout: 5))
     }
 
     func testGridsUseThePanelHeightAndAllSkillsRemainReachable() {
