@@ -102,7 +102,8 @@ public struct MonitoringThresholds: Sendable, Equatable {
 
     /// Decision 4's log cadence: a `warn` signal logs at most once per this
     /// many seconds, so a monitor polling every five minutes does not also
-    /// write a warning line every five minutes.
+    /// write a warning line every five minutes. `HealthHeartbeatService` logs
+    /// a call that did not get through no more often than this either.
     public var warnLogIntervalSeconds: TimeInterval
 
     public init(
@@ -272,7 +273,7 @@ public struct MonitoringMeasurements: Sendable, Equatable {
     /// existing setting" Decision 5 names — or nil when the service is not
     /// configured (`0`, per `ServerSettings.workoutReconciliationInterval`'s
     /// own disable switch, or the reconciliation service itself not actually
-    /// built — see `reconciliationConfigured` at the route).
+    /// built — see `reconciliationConfigured` on `MonitoringReportBuilder`).
     public var reconciliationIntervalSeconds: TimeInterval?
     /// The process's own start time, supplied by `Entrypoint` beside the
     /// interval (fixer pass M3). Reconciliation's very first pass runs
@@ -434,8 +435,7 @@ public struct MonitoringReportPayload: Codable, Sendable, Equatable {
 /// The report as a pure fold: every branch of Decision 1/2, with no storage,
 /// no clock read and no I/O, so every branch — ok, the warn boundary, the
 /// critical boundary, a null measurement — is a table test with hand-built
-/// measurements. `WebhookRouter`'s `/health/report` route is the only
-/// production caller.
+/// measurements. `MonitoringReportBuilder` is the only production caller.
 public enum MonitoringEvaluator {
     public static func evaluate(
         measurements: MonitoringMeasurements,
@@ -773,5 +773,97 @@ public actor MonitoringWarnLogGate {
             lastLoggedAt[id] = now
         }
         return eligible
+    }
+}
+
+/// Measures, evaluates and logs one report (Decision 4), for `GET
+/// /health/report` and `HealthHeartbeatService` alike. `ServerComposition`
+/// builds one per server and gives it to both, so they always agree, and a
+/// warning both see is logged once.
+public struct MonitoringReportBuilder: Sendable {
+    let thresholds: MonitoringThresholds
+    private let store: any MonitoringStore
+    private let reconciliationConfigured: Bool
+    private let warnLogGate = MonitoringWarnLogGate()
+    private let logger: Logger
+
+    /// `reconciliationConfigured` is whether `WorkoutReconciliationService`
+    /// is actually built for this composition — `ServerComposition.build`'s
+    /// own store/closure/interval condition, passed in rather than re-derived,
+    /// so the two can never drift (fixer pass M3). `true` by default: a test
+    /// with a hand-built `MonitoringMeasurements` trusts the store's own
+    /// `reconciliationIntervalSeconds`.
+    public init(
+        store: any MonitoringStore,
+        thresholds: MonitoringThresholds = .default,
+        reconciliationConfigured: Bool = true,
+        logger: Logger = Logger(label: "ironroad.monitoring")
+    ) {
+        self.store = store
+        self.thresholds = thresholds
+        self.reconciliationConfigured = reconciliationConfigured
+        self.logger = logger
+    }
+
+    /// Never throws. `user` is resolved in here, so an account that cannot be
+    /// resolved is a critical report exactly as a store fault is.
+    public func report(
+        at now: Date,
+        for user: @autoclosure () throws -> UserID
+    ) async -> MonitoringReportPayload {
+        let report: MonitoringReportPayload
+        do {
+            var measurements = try await store.measure(at: now, for: user())
+            // The store bakes its own `reconciliationIntervalSeconds` in at
+            // construction time, before this composition has decided whether
+            // the service it describes was ever actually built (fixer pass
+            // M3): a positive interval with no fetch closure supplied builds
+            // no service at all, and this signal must not wait forever for a
+            // pass that can never happen.
+            if !reconciliationConfigured {
+                measurements.reconciliationIntervalSeconds = nil
+            }
+            report = MonitoringEvaluator.evaluate(
+                measurements: measurements, thresholds: thresholds, now: now
+            )
+        } catch {
+            // A store fault must not crash the route or answer a bare 500
+            // (Decision 2): report it as a critical signal instead, with the
+            // error's kind in `note`.
+            logger.error("Could not gather monitoring measurements", metadata: [
+                "error": .string(String(describing: error))
+            ])
+            report = MonitoringEvaluator.unavailable(
+                thresholds: thresholds,
+                now: now,
+                errorKind: String(describing: type(of: error))
+            )
+        }
+
+        // Decision 4's log cadence: nothing at `ok`, `warn` at most once per
+        // signal per `warnLogIntervalSeconds`, `critical` every call.
+        switch report.status {
+        case .ok:
+            break
+        case .warn:
+            let warnSignalIDs = report.signals.filter { $0.status == .warn }.map(\.id)
+            let eligible = await warnLogGate.eligibleForLogging(
+                warnSignalIDs, at: now, interval: thresholds.warnLogIntervalSeconds
+            )
+            if !eligible.isEmpty {
+                logger.warning("Monitoring report has warning signals", metadata: [
+                    "signals": .string(eligible.map(\.rawValue).sorted().joined(separator: ","))
+                ])
+            }
+        case .critical:
+            let criticalSignalIDs = report.signals
+                .filter { $0.status == .critical }
+                .map(\.id.rawValue)
+                .sorted()
+            logger.error("Monitoring report is critical", metadata: [
+                "signals": .string(criticalSignalIDs.joined(separator: ","))
+            ])
+        }
+        return report
     }
 }

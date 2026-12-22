@@ -1297,18 +1297,105 @@ not automated here.
 
 ## 9. Monitoring and alert policy
 
-Until automated observability is added, use these minimum checks:
+Every five minutes the server builds the report that `GET /health/report`
+serves, judged against the named thresholds in
+`Sources/IronroadServer/Monitoring.swift`. Unless a signal is `critical`, it
+then calls one secret address at an outside **heartbeat service**, which stays
+quiet while the calls arrive and sends Ollie an email when they stop. So a
+stopped server, one that keeps restarting, a database that will not answer and
+a critical signal all end in the same email, and nobody outside needs a key.
+The call has no body, no key and nothing about a player or a workout in it.
 
-- External monitor: `GET /health/report` with the read key every five
-  minutes; page on `503`, review `warn` weekly. It evaluates every named
-  threshold in `Sources/IronroadServer/Monitoring.swift`, so the three
-  by-hand checks marked below are now covered by it — kept here only as
-  the manual fallback if the route itself is unreachable.
-- External `/health`: every minute; alert after two consecutive failures.
-- Authenticated `/skills`: every five minutes from a secret-capable monitor;
-  emit status/latency only, never response bodies.
-- Fly Machine/check/volume state: every five minutes.
-- Log alerts: immediately for `critical`, `Workout ingest failed`, `Could not
+**This is off until the address is set.** Until then nobody is told anything.
+
+### Turn the email on
+
+1. Open an account with a free heartbeat service, sometimes sold as "cron
+   monitoring". Any that gives you an `https://` address to call and emails you
+   when the calls stop will do. healthchecks.io is one, and the button names
+   below are its. Sign up with the email address the warnings should go to.
+2. On its **Checks** page, click **Add Check**. Give it a name you will
+   recognise in an email. Leave the schedule on **Simple**, set **Period** to 5
+   minutes and **Grace Time** to 15 minutes, and click **Save**. The email then
+   comes about 20 minutes after the last call. Do not set it lower: a restart
+   begins the five-minute wait again, so a healthy server can go a little over
+   ten minutes without calling.
+3. Open the new check and copy the `https://` address under **How To Ping**.
+   Treat it like a password: whoever has it can make a stopped server look well.
+4. **PRODUCTION MUTATION:** give the address to the server. In Terminal:
+
+   ```sh
+   fly secrets import --stage -a ironroad
+   ```
+
+   It waits without saying so. Type `HEALTH_HEARTBEAT_URL=`, paste the address
+   straight after the `=`, press Return, then Ctrl-D. Afterwards
+   `fly secrets list -a ironroad` shows the name and a digest, never the address.
+5. `--stage` leaves the running server alone, and the next release picks the
+   address up. To have it sooner, deploy the image that is already serving to
+   the serving Machine again, as the
+   [10 October receipt](2026-10-10-calculation-receipts-release.md#addendum-content-publishing-enabled-and-catalogue-published-server-v32)
+   did for another secret. The full command is higher up on that page.
+
+### Check that it works
+
+1. About six minutes after that release the check goes from **New** to **Up**.
+   If it does not, `fly logs -a ironroad` says why:
+   - `HEALTH_HEARTBEAT_URL is not a complete https address`: the paste went
+     wrong. The server runs normally without it. Repeat steps 3 to 5 above.
+   - `Health heartbeat did not get through`: the reason is beside it. `status
+     404` means no check has that address, so repeat steps 3 to 5 above. Logged
+     once every six hours at most.
+   - `Monitoring report is critical`: the calls are being held back, as they
+     should be. Put right the signal it names.
+2. Prove the email arrives, without touching the server. Paste the check's
+   address into a browser, add `/fail` to the end and press Return. That is how
+   healthchecks.io is told of a failure, so the check goes **Down** and the
+   email should come within a few minutes. The server's next call turns it
+   **Up** again. If nothing comes, look in spam, then on the **Integrations**
+   page, which shows where emails go and has a **Test!** button.
+   Do not test by shortening the times: a check that goes down because its
+   times were changed sends nothing.
+
+### Turn it off, or change the address
+
+Remove the check first (**Remove**, on its page), or it will email you when the
+calls stop. Then take the address away. This is a **PRODUCTION MUTATION**, and
+it too waits for the next release; until then the log shows calls that did not
+get through, which does no harm:
+
+```sh
+fly secrets unset HEALTH_HEARTBEAT_URL --stage -a ironroad
+```
+
+To change the address, for instance because somebody else has seen it, make a
+new check and do steps 3 to 5 above with its address. Remove the old check once
+the new one is **Up**.
+
+### When the email comes
+
+Run the authenticated checks in section 5.
+
+- **The report names a `critical` signal:** the list below says what it means.
+  The log names it again every five minutes until it clears.
+- **The report is well:** the server has recovered, or its calls are not getting
+  out. Look for `Health heartbeat did not get through` in the log.
+- **Nothing answers:** go to section 11.
+
+What the email cannot tell you:
+
+- **Which server is calling.** A recovery copy (section 7) has the same secrets,
+  so it calls the same address, and the check stays up while either copy is
+  well. During a recovery, go by the checks in section 5 instead.
+- **Whether a phone can reach the server.** It shows the server can call out.
+- **That something is at `warn`.** Those do not hold the calls back.
+
+### Signals, and checks still made by hand
+
+- `GET /health/report`: weekly, for `warn`. The checks marked **covered** below
+  need making by hand only when the report itself cannot be reached.
+- Fly Machine, check and volume state: weekly, and whenever the email comes.
+- Log lines to look for: `critical`, `Workout ingest failed`, `Could not
   schedule failed workout retries`, `Could not finalize expired Energy XP`,
   `Could not run Energy checks`, `Energy re-estimate row failed`,
   `Cannot open the database`, and restart loops.

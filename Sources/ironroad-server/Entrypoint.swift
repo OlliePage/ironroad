@@ -20,6 +20,29 @@ struct Entrypoint {
         ProcessInfo.processInfo.environment["DATABASE_PATH"] ?? "./ironroad.sqlite"
     }
 
+    /// How long one health heartbeat may take before it counts as failed.
+    private static let healthHeartbeatTimeLimitSeconds: Int64 = 10
+
+    /// Not `.shared`, which keeps an idle connection for ten minutes: every
+    /// call would go out on the one left open five minutes before, and when
+    /// that had died unnoticed a healthy server would look stopped. It lives as
+    /// long as the process, so it needs no shutdown either.
+    private static let healthHeartbeatClient = HTTPClient(
+        configuration: .init(connectionPool: .init(idleTimeout: .seconds(healthHeartbeatTimeLimitSeconds)))
+    )
+
+    /// One GET with no key, no body and nothing about a player in it. The
+    /// client is given no logger, because the address is a secret.
+    private static func healthHeartbeat(to address: URL) -> HealthHeartbeatService.Send {
+        {
+            let response = try await healthHeartbeatClient.execute(
+                HTTPClientRequest(url: address.absoluteString),
+                timeout: .seconds(healthHeartbeatTimeLimitSeconds)
+            )
+            return Int(response.status.code)
+        }
+    }
+
     static func main() async throws {
         // `pl-monitoring`'s `reconciliationStale` staleness reference (fixer
         // pass M3) when no pass has ever completed: the process's own start
@@ -509,6 +532,8 @@ struct Entrypoint {
                 mixingEnabled: configuration.mixingEnabled,
                 xpForecastNudges: configuration.xpForecastNudgesEnabled
                     ? SQLiteXPForecastNudgeStore(database: database, pushEnabled: configuration.pushEnabled) : nil,
+                sendHealthHeartbeat: ServerConfiguration.healthHeartbeatURL(logger: logger)
+                    .map(healthHeartbeat(to:)),
                 logger: logger
             )
         } catch {

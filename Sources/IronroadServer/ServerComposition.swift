@@ -216,6 +216,10 @@ public struct ServerComposition {
         // `pr-xp-forecast-nudges`: where planner nudges are recorded; nil
         // (the default, and the flag off) runs no nudge service.
         xpForecastNudges: (any XPForecastNudgeStore)? = nil,
+        // The outside check's one GET, built by the entrypoint because this
+        // library has no HTTP client. Nil (no `HEALTH_HEARTBEAT_URL`, and
+        // always the QA server) runs no heartbeat.
+        sendHealthHeartbeat: HealthHeartbeatService.Send? = nil,
         logger: Logger
     ) async throws -> ServerComposition {
         // `ShopRules.validate()` had no caller anywhere in production before
@@ -336,6 +340,15 @@ public struct ServerComposition {
         let reconciliationConfigured = stores.reconciliation != nil
             && fetchWorkoutEvents != nil
             && settings.workoutReconciliationInterval > .zero
+        // One for the report route and the heartbeat below.
+        let monitoring = stores.monitoring.map {
+            MonitoringReportBuilder(
+                store: $0,
+                thresholds: settings.monitoringThresholds,
+                reconciliationConfigured: reconciliationConfigured,
+                logger: logger
+            )
+        }
 
         let importConfigured = stores.workoutImport != nil && fetchWorkouts != nil
             && settings.workoutImportIntervalSeconds > 0
@@ -426,9 +439,7 @@ public struct ServerComposition {
             randomEvents: stores.randomEvents,
             diaries: stores.diaries,
             content: stores.content,
-            monitoring: stores.monitoring,
-            monitoringThresholds: settings.monitoringThresholds,
-            reconciliationConfigured: reconciliationConfigured,
+            monitoring: monitoring,
             workoutImport: stores.workoutImport,
             workoutImportConfigured: importConfigured,
             workoutXPFinalizationPolicy: settings.workoutXPFinalizationPolicy,
@@ -537,6 +548,16 @@ public struct ServerComposition {
                 logger: logger
             )
             services.append(activitySettlementService)
+        }
+
+        if let monitoring, let sendHealthHeartbeat {
+            services.append(HealthHeartbeatService(
+                monitoring: monitoring,
+                user: try currentUser.user(origin: .backgroundService),
+                send: sendHealthHeartbeat,
+                now: now,
+                logger: logger
+            ))
         }
 
         return ServerComposition(
