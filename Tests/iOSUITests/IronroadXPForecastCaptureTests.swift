@@ -202,9 +202,6 @@ final class IronroadXPForecastCaptureTests: XCTestCase {
         tap("phone.forecast.plan.compare")
         XCTAssertTrue(element("phone.forecast.compare").waitForExistence(timeout: 10))
         capture("3b · Next week's plan beside a rest")
-        tap("phone.panel.back")
-        XCTAssertTrue(element("phone.forecast.plan.day.12").waitForExistence(timeout: 10))
-        XCTAssertFalse(element("phone.forecast.plan.day.12").waitForNonExistence(timeout: 3), "Back must not turn the page.")
     }
 
     /// The last of October, with a run planned on it, is also the first
@@ -235,6 +232,11 @@ final class IronroadXPForecastCaptureTests: XCTestCase {
         XCTAssertFalse(element("phone.forecast.plan.day.12").waitForNonExistence(timeout: 2))
         tap("phone.forecast.plan.week.next")
         XCTAssertTrue(element("phone.forecast.plan.day.19").waitForExistence(timeout: 10))
+        tap("phone.forecast.plan.compare")
+        XCTAssertTrue(element("phone.forecast.compare").waitForExistence(timeout: 10))
+        tap("phone.panel.back")
+        XCTAssertTrue(element("phone.forecast.plan.day.19").waitForExistence(timeout: 10))
+        XCTAssertFalse(element("phone.forecast.plan.day.19").waitForNonExistence(timeout: 3), "Back must not turn the page.")
     }
 
     func testTwoWorkoutDayHasOneBreakdownButton() {
@@ -254,6 +256,22 @@ final class IronroadXPForecastCaptureTests: XCTestCase {
         sleep(1)
         tap("phone.home.forecast.session.plan-04")
         XCTAssertTrue(element("phone.forecast.session").waitForExistence(timeout: 10))
+    }
+
+    /// The strips on Home and on the planning page share their day. Picking one
+    /// with a lone workout must not turn the page into that workout's, which is
+    /// where the button behind it leads from then on.
+    func testPickingAnotherDayLeavesThePlanningPageOpen() {
+        launch("mid")
+        tap("phone.home.forecast.toggle")
+        tap("phone.forecast.day.10")
+        tap("phone.home.forecast.breakdown")
+        XCTAssertTrue(element("phone.forecast.plan").waitForExistence(timeout: 10))
+        tap("phone.forecast.plan.day.8")
+        XCTAssertFalse(element("phone.forecast.session").waitForExistence(timeout: 3))
+        XCTAssertTrue(element("phone.forecast.plan").exists)
+        XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "phone.forecast.plan.remove").count, 1)
+        capture("4f · Plan your week, another day picked")
     }
 
     /// With one workout left the day's button leads to that workout instead,

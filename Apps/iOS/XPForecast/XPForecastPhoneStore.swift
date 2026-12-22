@@ -644,7 +644,9 @@ final class XPForecastPhoneStore {
     /// with what the change makes of `plans`.
     private func change(for owner: Connection? = nil, whenSaved: @escaping () -> Void = {},
                         _ send: @escaping (SkillsAPIClient) async throws -> (inout [XPForecastPlanPayload]) -> Void) async {
-        guard let connection = owner ?? connection else { return }
+        // The same account may have a new key since, and be refused with the old one.
+        let isSameAccount = owner?.scope == connection?.scope
+        guard let connection = isSameAccount ? connection : owner ?? connection else { return }
         let stamp = generation, earlier = lastChange
         let change = Task {
             _ = await earlier?.value

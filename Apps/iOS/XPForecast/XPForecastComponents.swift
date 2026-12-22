@@ -425,7 +425,7 @@ struct XPForecastGapNoticeView<Destination: View>: View {
             } else {
                 rows
             }
-            ForEach(Array(notice.others.enumerated()), id: \.offset) { _, row in
+            ForEach(notice.others) { row in
                 HStack(spacing: 6) {
                     Text(row.title).foregroundStyle(IronroadStyle.cream).lineLimit(1)
                     Spacer(minLength: 4)
@@ -442,7 +442,7 @@ struct XPForecastGapNoticeView<Destination: View>: View {
 
     private var rows: some View {
         VStack(spacing: 0) {
-            ForEach(Array(notice.unweighed.enumerated()), id: \.offset) { index, row in
+            ForEach(notice.unweighed) { row in
                 if let id = row.exerciseID {
                     NavigationLink {
                         destination(id)

@@ -1204,6 +1204,23 @@ struct XPForecastPhoneStoreChangeTests {
         #expect(await server.reads == [thisWeek])
     }
 
+    /// The alert for a key that may not write asks for a new one, and entering
+    /// it closes the page.
+    @Test("A change refused for its key goes out with the account's new one")
+    func changeUnderANewKey() async throws {
+        let server = DrivenServer()
+        let subject = store(server)
+        let full = try #require(subject.connection)
+        let readOnly = XPForecastPhoneStore.Connection(baseURL: full.baseURL, readKey: full.readKey, writeKey: nil, scope: full.scope)
+        subject.configure(readOnly)
+        await subject.refreshWeek()
+        subject.configure(full)
+        var isSaved = false
+        await subject.save(visit(exercise: 0, kilograms: 62.5), planID: "plan-today", for: readOnly) { isSaved = true }
+        #expect(isSaved)
+        #expect(await server.changedWith == [full.writeKey])
+    }
+
     @Test("Removing a session that has gone already is done")
     func removedElsewhere() async {
         let server = DrivenServer()
