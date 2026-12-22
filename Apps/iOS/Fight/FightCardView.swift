@@ -54,12 +54,19 @@ struct FightCardView: View {
         .accessibilityIdentifier(FightIdentifiers.card(card.id))
     }
 
-    /// Stamina or Chi, under the same two symbols as the player's plate.
+    /// Stamina, or Chi beside the gold star its seal wears. Red when there is
+    /// not enough.
     private var costBadge: some View {
         let paidInChi = card.chiCost != nil
         return HStack(spacing: 2) {
-            Image(systemName: paidInChi ? "sparkle" : "wind")
-                .font(.system(size: 9, weight: .bold))
+            if paidInChi {
+                PixelIcon(rows: FightPixelArt.halo)
+                    .frame(width: 12, height: 12)
+                    .colorMultiply(entry.isAffordable ? .white : IronroadStyle.decayText)
+            } else {
+                Image(systemName: "wind")
+                    .font(.system(size: 9, weight: .bold))
+            }
             Text("\(card.chiCost ?? card.staminaCost)")
                 .font(IronroadStyle.gameFont(size: 12))
         }
