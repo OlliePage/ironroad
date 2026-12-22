@@ -11689,15 +11689,17 @@
       "id": "qa-older-drafts-settled",
       "area": "quality",
       "title": "Older drafts settled: saved, closed or finished",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Nine draft pull requests from September and October stayed open after most of their work had landed or been overturned. The approved growth picture, Ollie's exact words, the celebration verdicts and one welcome page move to master; eight drafts close with a reason and keep their branches; PR 326 is finished under its own node.",
-      "session": "claude/compassionate-meitner-1sjk5z — saving the approved pieces of the old drafts, then closing them; every branch stays",
       "depends": [
         "qa-branch-merge"
       ],
-      "evidence": [],
-      "updated": "2026-12-22"
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/426"
+      ],
+      "updated": "2026-12-22",
+      "branch": "claude/compassionate-meitner-1sjk5z"
     }
   ],
   "branches": [
