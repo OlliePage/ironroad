@@ -662,6 +662,44 @@ struct ServerConfigurationTests {
         }
     }
 
+    @Test("The operator key is optional, but strong and distinct when set")
+    func operatorKeyIsOptionalButProtected() throws {
+        #expect(try ServerConfiguration.fromEnvironment(environment()).operatorAPIKey == nil)
+        // A Fly secret set to nothing means "not set", as it does for the
+        // publishing key, and must not stop the server starting.
+        for blank in ["", "   ", "\n"] {
+            #expect(try ServerConfiguration.fromEnvironment(environment(extra: ["OPERATOR_API_KEY": blank])).operatorAPIKey == nil)
+        }
+
+        let strongPublishKey = "publish-key-7c3a92d15e08b46f8ac1de70b95c4f21"
+        let strongOperatorKey = "operator-key-2b7d90e4c81f45a6b39c06fd17e85a42"
+        let configured = try ServerConfiguration.fromEnvironment(environment(extra: [
+            "CONTENT_PUBLISH_API_KEY": strongPublishKey, "OPERATOR_API_KEY": strongOperatorKey
+        ]))
+        #expect(configured.operatorAPIKey == strongOperatorKey)
+        #expect(configured.contentPublishAPIKey == strongPublishKey)
+
+        let tooShort = String(strongOperatorKey.prefix(31))
+        for weak in ["short", tooShort, String(repeating: "abc", count: 20)] {
+            let error = #expect(throws: ServerConfiguration.ConfigurationError.self) {
+                try ServerConfiguration.fromEnvironment(environment(extra: ["OPERATOR_API_KEY": weak]))
+            }
+            #expect(error == .invalid(variable: "OPERATOR_API_KEY", reason: "must be a random value of at least 32 characters"))
+        }
+        // Long enough to be refused for being the same and for nothing else.
+        let strongHevyKey = "hevy-key-1f8e62b70c4d49a5b3e7d0962ca4f518"
+        for duplicate in [strongReadKey, strongWriteKey, strongNotificationKey, strongPublishKey, strongSecret, strongHevyKey] {
+            let error = #expect(throws: ServerConfiguration.ConfigurationError.self) {
+                try ServerConfiguration.fromEnvironment(environment(key: strongHevyKey, extra: [
+                    "CONTENT_PUBLISH_API_KEY": strongPublishKey, "OPERATOR_API_KEY": duplicate
+                ]))
+            }
+            let message = String(describing: error)
+            #expect(message.contains("must be different from every other configured credential"))
+            #expect(!message.contains(duplicate))
+        }
+    }
+
     @Test("Push startup obeys the disabled and enabled credential truth table")
     func pushTruthTable() throws {
         let disabled = try ServerConfiguration.fromEnvironment(environment(extra: [

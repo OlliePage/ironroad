@@ -9,6 +9,7 @@ public struct AppAuthenticator: Sendable {
         case appWrite
         case notificationWrite
         case contentPublish
+        case `operator`
     }
 
     public enum Result: Sendable, Equatable {
@@ -22,12 +23,14 @@ public struct AppAuthenticator: Sendable {
     private let appWrite: WebhookAuthenticator?
     private let notificationWrite: WebhookAuthenticator?
     private let contentPublish: WebhookAuthenticator?
+    private let operatorKey: WebhookAuthenticator?
 
     public init(
         readAPIKey: String,
         appWriteAPIKey: String?,
         notificationWriteAPIKey: String?,
-        contentPublishAPIKey: String? = nil
+        contentPublishAPIKey: String? = nil,
+        operatorAPIKey: String? = nil
     ) {
         self.read = WebhookAuthenticator(expectedHeader: readAPIKey)
         self.appWrite = appWriteAPIKey.map(WebhookAuthenticator.init(expectedHeader:))
@@ -35,6 +38,7 @@ public struct AppAuthenticator: Sendable {
             WebhookAuthenticator.init(expectedHeader:)
         )
         self.contentPublish = contentPublishAPIKey.map(WebhookAuthenticator.init(expectedHeader:))
+        self.operatorKey = operatorAPIKey.map(WebhookAuthenticator.init(expectedHeader:))
     }
 
     public func verify(scope: Scope, header: String?) -> Result {
@@ -44,6 +48,7 @@ public struct AppAuthenticator: Sendable {
         case .appWrite: authenticator = appWrite
         case .notificationWrite: authenticator = notificationWrite
         case .contentPublish: authenticator = contentPublish
+        case .operator: authenticator = operatorKey
         }
         guard let authenticator else { return .unavailable }
         switch authenticator.verify(header: header) {

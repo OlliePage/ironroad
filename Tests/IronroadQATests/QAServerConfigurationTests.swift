@@ -250,6 +250,17 @@ struct QAServerConfigurationTests {
         #expect(withKey.contentPublishAPIKey == strongPublishKey)
     }
 
+    @Test("OPERATOR_API_KEY reaches the settings the server starts with, and stays nil when absent")
+    func operatorKeyPassesThrough() throws {
+        func settings(_ extra: [String: String]) throws -> ServerSettings {
+            try QAServerConfiguration.fromEnvironment(environment(extra: extra), fileExists: alwaysExists)
+                .serverSettings(for: .owner, energyXPDeadlinePolicy: .default)
+        }
+        #expect(try settings([:]).operatorAPIKey == nil)
+        let strongOperatorKey = "operator-key-9d4c17f2a86e4b03b5e1c72f80a3d649"
+        #expect(try settings(["OPERATOR_API_KEY": strongOperatorKey]).operatorAPIKey == strongOperatorKey)
+    }
+
     @Test("A Hevy key in the environment is ignored, blank or not")
     func hevyKeyIgnoredBlankOrNot() throws {
         // Production rejects a blank HEVY_API_KEY outright. The QA server

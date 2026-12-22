@@ -444,6 +444,7 @@ struct Entrypoint {
             appWriteAPIKey: configuration.appWriteAPIKey,
             notificationWriteAPIKey: configuration.notificationWriteAPIKey,
             contentPublishAPIKey: configuration.contentPublishAPIKey,
+            operatorAPIKey: configuration.operatorAPIKey,
             bodyMassKilograms: configuration.bodyMassKilograms(for: user),
             failedIngestRetryInterval: .seconds(configuration.failedIngestRetryIntervalSeconds),
             energyXPDeadlinePolicy: energyXPDeadlinePolicy,

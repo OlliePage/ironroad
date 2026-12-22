@@ -26,6 +26,10 @@ public struct ServerSettings: Sendable, Equatable {
     /// `content_publishing_unavailable` rather than crashing, and remains
     /// meaningful for a composition root Ollie has not yet given a key.
     public let contentPublishAPIKey: String?
+    /// `GET /operator/summary`, `GET /health/report` and `GET /reconciliation`.
+    /// Optional: without it nothing opens the summary, and the shared read key
+    /// still opens the other two.
+    public let operatorAPIKey: String?
     /// Already resolved for the account being served.
     public let bodyMassKilograms: Double
     public let failedIngestRetryInterval: Duration
@@ -89,6 +93,7 @@ public struct ServerSettings: Sendable, Equatable {
         appWriteAPIKey: String,
         notificationWriteAPIKey: String? = nil,
         contentPublishAPIKey: String? = nil,
+        operatorAPIKey: String? = nil,
         bodyMassKilograms: Double,
         failedIngestRetryInterval: Duration,
         energyXPDeadlinePolicy: WorkoutEnergyXPDeadlinePolicy,
@@ -117,6 +122,7 @@ public struct ServerSettings: Sendable, Equatable {
         self.appWriteAPIKey = appWriteAPIKey
         self.notificationWriteAPIKey = notificationWriteAPIKey
         self.contentPublishAPIKey = contentPublishAPIKey
+        self.operatorAPIKey = operatorAPIKey
         self.bodyMassKilograms = bodyMassKilograms
         self.failedIngestRetryInterval = failedIngestRetryInterval
         self.workoutXPFinalizationPolicy = workoutXPFinalizationPolicy
@@ -400,6 +406,7 @@ public struct ServerComposition {
             appWriteAPIKey: settings.appWriteAPIKey,
             notificationWriteAPIKey: settings.notificationWriteAPIKey,
             contentPublishAPIKey: settings.contentPublishAPIKey,
+            operatorAPIKey: settings.operatorAPIKey,
             workoutHistory: stores.workoutHistory,
             skillLedger: stores.skillLedger,
             equipment: stores.equipment,
@@ -417,7 +424,6 @@ public struct ServerComposition {
             activityAnswers: stores.activityAnswers,
             skillPets: stores.skillPets,
             sessionDrops: stores.sessionDrops,
-            currentUser: currentUser,
             workoutEnergyDebits: stores.workoutEnergyDebits,
             workoutEnergyCostRevisions: stores.workoutEnergyCostRevisions,
             workoutEnergyXP: stores.workoutEnergyXP,

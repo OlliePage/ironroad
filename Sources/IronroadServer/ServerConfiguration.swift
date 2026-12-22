@@ -188,6 +188,11 @@ public struct ServerConfiguration: Sendable, Equatable {
     /// above, which boot refuses to start without.
     public let contentPublishAPIKey: String?
 
+    /// `GET /operator/summary`, `GET /health/report` and `GET /reconciliation`:
+    /// the checks made of a running server, by whoever runs it. Optional, under
+    /// the same rules as the publishing key.
+    public let operatorAPIKey: String?
+
     public let pushEnabled: Bool
     public let decayDigestEnabled: Bool
     /// Completions are permanent, so this stays off until Ollie has read the
@@ -297,6 +302,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         appWriteAPIKey: String,
         notificationWriteAPIKey: String,
         contentPublishAPIKey: String? = nil,
+        operatorAPIKey: String? = nil,
         pushEnabled: Bool,
         decayDigestEnabled: Bool = false,
         diariesEnabled: Bool = false,
@@ -343,6 +349,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         self.appWriteAPIKey = appWriteAPIKey
         self.notificationWriteAPIKey = notificationWriteAPIKey
         self.contentPublishAPIKey = contentPublishAPIKey
+        self.operatorAPIKey = operatorAPIKey
         self.pushEnabled = pushEnabled
         self.decayDigestEnabled = decayDigestEnabled
         self.diariesEnabled = diariesEnabled
@@ -495,21 +502,24 @@ public struct ServerConfiguration: Sendable, Equatable {
 
         // Optional, unlike every credential above: publishing stays
         // unavailable (`content_publishing_unavailable`) until Ollie sets
-        // it, rather than the server refusing to boot for want of it. A
+        // it, and so does the operator's summary (`operator_unavailable`),
+        // rather than the server refusing to boot for want of one. A
         // blank value — a Fly secret set to empty, or an `.env` line with
         // nothing after the `=` — means exactly that same "not set", not an
         // invalid one to trap boot on (PR #125 review, finding 11).
-        let contentPublishKey = environment["CONTENT_PUBLISH_API_KEY"].flatMap { value in
-            value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : value
-        }
-        if let contentPublishKey {
-            guard contentPublishKey.count >= 32, Set(contentPublishKey).count >= 8 else {
+        func optionalKey(_ variable: String) throws -> String? {
+            guard let key = environment[variable],
+                  !key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+            guard key.count >= 32, Set(key).count >= 8 else {
                 throw ConfigurationError.invalid(
-                    variable: "CONTENT_PUBLISH_API_KEY",
+                    variable: variable,
                     reason: "must be a random value of at least 32 characters"
                 )
             }
+            return key
         }
+        let contentPublishKey = try optionalKey("CONTENT_PUBLISH_API_KEY")
+        let operatorKey = try optionalKey("OPERATOR_API_KEY")
 
         var scopedCredentials: [(String, String)] = [
             ("READ_API_KEY", readKey),
@@ -518,6 +528,9 @@ public struct ServerConfiguration: Sendable, Equatable {
         ]
         if let contentPublishKey {
             scopedCredentials.append(("CONTENT_PUBLISH_API_KEY", contentPublishKey))
+        }
+        if let operatorKey {
+            scopedCredentials.append(("OPERATOR_API_KEY", operatorKey))
         }
         for (index, credential) in scopedCredentials.enumerated() {
             let conflicts = scopedCredentials.dropFirst(index + 1).contains {
@@ -885,6 +898,7 @@ public struct ServerConfiguration: Sendable, Equatable {
             appWriteAPIKey: writeKey,
             notificationWriteAPIKey: notificationWriteKey,
             contentPublishAPIKey: contentPublishKey,
+            operatorAPIKey: operatorKey,
             pushEnabled: pushEnabled,
             decayDigestEnabled: decayDigestEnabled,
             diariesEnabled: diariesEnabled,

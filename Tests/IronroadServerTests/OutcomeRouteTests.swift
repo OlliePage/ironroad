@@ -305,7 +305,9 @@ struct OutcomeRouteTests {
             readAPIKey: Self.readKey,
             appWriteAPIKey: Self.appWriteKey,
             notificationWriteAPIKey: Self.notificationKey,
-            currentUser: DigestRouteUserResolver(id: user),
+            callers: SharedKeyCallers(authenticator: AppAuthenticator(
+                readAPIKey: Self.readKey, appWriteAPIKey: Self.appWriteKey,
+                notificationWriteAPIKey: Self.notificationKey), user: user),
             workoutOutcomes: outcomes,
             now: { Self.now }
         ))
@@ -372,11 +374,6 @@ private struct UnavailableOutcomeStore: WorkoutOutcomeStore {
 
 private struct FixtureError: Error {
     let message: String
-}
-
-private struct DigestRouteUserResolver: CurrentUserResolving {
-    let id: UserID
-    func user(origin: CurrentUserOrigin) throws -> UserID { id }
 }
 
 private actor DigestRouteStore: WorkoutOutcomeStore {
