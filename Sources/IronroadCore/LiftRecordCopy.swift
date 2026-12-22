@@ -232,6 +232,7 @@ public enum LiftRecordCopy {
             newBestHeading(1),
             newBestHeading(3),
             newBestHint,
+            newBestMeasure,
             newBestMark,
             newBestGain(kilograms: "6.7 kg"),
             newBestEstimate(previous: "110 kg", new: "116.7 kg"),

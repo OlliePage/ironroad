@@ -65,7 +65,10 @@ struct PhoneWorkoutNewBests: View {
         let bests = detail.presentableNewBests
         if !bests.isEmpty {
             let receipts = ActivityReceiptLookup.byExerciseIndex(in: detail)
-            PhoneLogSectionTitle(title: LiftRecordCopy.newBestHeading(bests.count), detail: LiftRecordCopy.newBestHint)
+            // Past three, one line each, so the XP stays within reach.
+            let isCompact = bests.count > 3
+            PhoneLogSectionTitle(title: LiftRecordCopy.newBestHeading(bests.count),
+                                 detail: isCompact ? LiftRecordCopy.newBestMeasure : LiftRecordCopy.newBestHint)
             ForEach(bests) { item in
                 NavigationLink {
                     PhoneExerciseDetailScreen(
@@ -76,8 +79,7 @@ struct PhoneWorkoutNewBests: View {
                     )
                     .phoneShellNavigationDepth(depth)
                 } label: {
-                    // Past three, one line each, so the XP stays within reach.
-                    PhoneNewBestCard(item: item, opensExercise: true, isCompact: bests.count > 3)
+                    PhoneNewBestCard(item: item, opensExercise: true, isCompact: isCompact)
                 }
                 .buttonStyle(.plain)
                 .phoneLinkIndicatorHidden()
