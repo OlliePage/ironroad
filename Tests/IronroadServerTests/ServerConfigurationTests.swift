@@ -751,6 +751,11 @@ struct ServerConfigurationTests {
         }
     }
 
+    @Test("A malformed heartbeat address never stops the server from starting", arguments: ["", "http://example.com", "?"])
+    func heartbeatAddressNeverStopsTheServer(value: String) throws {
+        _ = try ServerConfiguration.fromEnvironment(environment(extra: ["HEALTH_HEARTBEAT_URL": value]))
+    }
+
     @Test("An explicitly blank database path is rejected")
     func blankDatabasePathRejected() {
         #expect(throws: ServerConfiguration.ConfigurationError.self) {

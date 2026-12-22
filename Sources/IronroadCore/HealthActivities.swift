@@ -85,6 +85,14 @@ public struct HealthActivitySubmission: Codable, Sendable, Equatable {
     }
 }
 
+extension ActivityScore {
+    /// The one heart-rate figure a D6 summary carries: this score's XP when
+    /// heart rate was the measure, nil when anything else was. Named here
+    /// because `noUnscopedHeartRateQueryExists` would read the method's own
+    /// name, written in a file under `Apps/`, as a new heart-rate query.
+    public var attestedHeartRateBaseXP: Double? { method == .heartRateFallback ? baseXP : nil }
+}
+
 /// Why a Health activity summary was refused. Each case names exactly one
 /// failing field, reported in the route's `reason` field.
 public enum HealthActivityValidationError: Error, Equatable {
@@ -111,6 +119,19 @@ public enum HealthActivities {
 
     public static let maximumBodyBytes = 4_096
 
+    /// How far an outing's active time may read past its own start and end.
+    /// Dates cross the wire to the millisecond and active time in full, so an
+    /// outing with no pauses can read up to a millisecond too long, and an
+    /// app that keeps whole seconds can be a second out.
+    public static let activeTimeAllowanceSeconds: Double = 1
+
+    /// An outing's active time, cut back to its own window so what falls
+    /// outside it never earns XP. Nil when it runs past the window by more
+    /// than the allowance.
+    public static func activeSeconds(_ active: Double, within elapsed: Double) -> Double? {
+        active <= elapsed + activeTimeAllowanceSeconds ? min(active, elapsed) : nil
+    }
+
     public static func validate(_ s: HealthActivitySubmission, now: Date,
                                 maximumFutureSkewSeconds: Double = 300) throws(HealthActivityValidationError) -> ActivityRecord {
         let uuidPattern = #"\A[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z"#
@@ -125,14 +146,15 @@ public enum HealthActivities {
             guard value.isFinite, value >= 0 else { throw .invalidMeasurement }
         }
         let elapsed = s.endedAt.timeIntervalSince(s.startedAt)
-        if let active = s.activeSeconds, active > elapsed { throw .invalidInterval }
+        let active = s.activeSeconds.flatMap { activeSeconds($0, within: elapsed) }
+        if s.activeSeconds != nil, active == nil { throw .invalidInterval }
         if s.method == .heartRateFallback, s.heartRateBaseXP == nil { throw .missingHeartRateFigure }
         if s.method != .heartRateFallback, s.heartRateBaseXP != nil { throw .heartRateFigureWithoutHeartRateMethod }
         guard ScoringVersion.supported(id: s.formulaVersion)?.activity != nil else { throw .unsupportedFormulaVersion }
         return ActivityRecord(
             recordID: s.submissionID, source: .health, sourceWorkoutID: s.workoutUUID, activity: s.activity,
             windowStart: s.startedAt, windowEnd: s.endedAt, windowIsExact: true, occurredAt: s.endedAt,
-            activeSeconds: s.activeSeconds, elapsedSeconds: elapsed, distanceMetres: s.distanceMetres,
+            activeSeconds: active, elapsedSeconds: elapsed, distanceMetres: s.distanceMetres,
             averageWatts: s.averageWatts, heartRateBaseXP: s.heartRateBaseXP)
     }
 }

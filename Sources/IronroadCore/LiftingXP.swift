@@ -35,6 +35,14 @@ public enum LiftingXP {
         /// `ScoringVersion.v7`, whose stamped workouts replay unchanged
         /// (roadmap node `pr-presession-best`, agreed with Ollie 4 Oct 2026).
         public var scoresAgainstPreSessionBest: Bool
+        /// When true, an exercise the player made in Hevy can score, through
+        /// the same per-exercise attribution as a built-in one: every set once
+        /// the authored table has a row for it, and until then only as loaded
+        /// work (`HevyExerciseTemplate.scoring`). A template that does not say
+        /// whether it is custom is never scored. False before
+        /// `ScoringVersion.v8`, whose stamped workouts replay unchanged
+        /// (roadmap node `in-custom-templates`).
+        public var scoresCustomTemplates: Bool
 
         public init(
             epleyRepetitionDivisor: Double = 30,
@@ -49,7 +57,8 @@ public enum LiftingXP {
             rollingBestFloorFraction: Double = 0.85,
             secondsPerDay: Double = 86_400,
             holdSecondsPerRepetition: Double? = nil,
-            scoresAgainstPreSessionBest: Bool = false
+            scoresAgainstPreSessionBest: Bool = false,
+            scoresCustomTemplates: Bool = false
         ) {
             self.epleyRepetitionDivisor = epleyRepetitionDivisor
             self.workingSetScale = workingSetScale
@@ -64,6 +73,7 @@ public enum LiftingXP {
             self.secondsPerDay = secondsPerDay
             self.holdSecondsPerRepetition = holdSecondsPerRepetition
             self.scoresAgainstPreSessionBest = scoresAgainstPreSessionBest
+            self.scoresCustomTemplates = scoresCustomTemplates
         }
 
         public static let `default` = Constants()

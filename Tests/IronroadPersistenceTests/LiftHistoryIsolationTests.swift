@@ -12,7 +12,7 @@ import Testing
 /// must never be readable by scoring, drops, decay or the projection.
 @Suite("Lift history isolation")
 struct LiftHistoryIsolationTests {
-    @Test("Only lift stores, the read-only artwork report and the account manifest name the history tables")
+    @Test("Only lift stores, the artwork and health reports and the account manifest name the history tables")
     func onlyTheLiftStoresNameTheHistoryTables() throws {
         let allowed: Set<String> = [
             "Database.swift", "SQLiteLiftHistoryImportStore.swift", "SQLiteLiftRecordsStore.swift",
@@ -23,6 +23,9 @@ struct LiftHistoryIsolationTests {
             // Names every table so an operator can export or erase one account's
             // rows. It reads no lift out of them.
             "AccountTableManifest.swift",
+            // The health report reads only when a workout ended, to leave out
+            // the ones from before the Hevy connection. Nothing is scored from it.
+            "SQLiteMonitoringStore.swift",
         ]
         let sourcesRoot = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()

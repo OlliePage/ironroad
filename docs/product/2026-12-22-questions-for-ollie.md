@@ -30,8 +30,10 @@ Each one lets building start. The number in brackets is how many unfinished node
 | 6 | The Preservation Potion was meant to pause decay. You ruled that out on 3 October, but it still drops and does nothing. Stop it, or give it a new effect? | Stop it dropping. Any already in a bag stay as keepsakes. | `it-potions` (3) |
 | 7 | *Settled by Claude (D1 to D3 in the [decisions record](2026-12-22-decisions-made-for-ollie.md)):* eight older drafts are closed with their branches kept, and the eight pictures and the Watch face stats are in. | | `go-master-truth` (2) |
 
-The largest decision of all is how far early XP comes down so that gear carries the climb
-(`it-progression-contracts`, 10 nodes). It needs measured options first, so there is nothing to answer yet.
+The largest decision of all was how far early XP comes down so that gear carries the climb
+(`it-progression-contracts`, 10 nodes). *Answered by Ollie on 22 December:* option B. A lifting set pays a
+quarter of today's XP, and a full outfit multiplies it by 1.5 to 7. It is built and switched off in
+[#428](https://github.com/OlliePage/ironroad/pull/428).
 
 ## Quick checks only you can make
 
@@ -44,9 +46,9 @@ The largest decision of all is how far early XP comes down so that gear carries 
     proven, or dropped now that five-minute checks work? (`nt-closed-app-proof`)
 12. Does Hevy hold a second webhook with an old secret? Deliveries were refused with "header mismatch" on
     4 October. (`nt-closed-app-proof`)
-13. Six old unscored workouts keep the server's health report red, so an alert would fire from day one.
+13. *Settled by Claude (D33).* Six old unscored workouts keep the server's health report red, so an alert would fire from day one.
     Suggested: stop counting workouts from before the Hevy connection on 9 September. (`pl-alerting`)
-14. Which alert route? Suggested: a free heartbeat service that emails you when the server goes quiet. It
+14. *Settled by Claude (D34).* Which alert route? Suggested: a free heartbeat service that emails you when the server goes quiet. It
     needs one free account and one Fly secret. (`pl-alerting`)
 15. When may the next production deploy run? (`go-server-current`)
 
@@ -97,7 +99,7 @@ The largest decision of all is how far early XP comes down so that gear carries 
 38. *Settled by Claude (D13).* The Lowlands has no recorded biome. Suggested: lowland moor, home of its Moor Bandit. (`fi-wild-encounters`)
 39. *Settled by Claude (D14).* The campfire at stop 9 is only two stops from the boss; the rule says three. Move it? It is painted on the
     map. (`fi-bosses`)
-40. Where does the bestiary live: the Log, Quests or the map? (`fi-compendium`)
+40. *Settled by Claude (D29).* Where does the bestiary live: the Log, Quests or the map? (`fi-compendium`)
 41. Where does the music come from, and does it play by default? (`wd-audio`)
 42. Are the world's props drawn or modelled? (`wd-journey-view`)
 

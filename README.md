@@ -141,6 +141,7 @@ override only the webhook-secret check locally.
 | `APP_WRITE_API_KEY` | *required* | iPhone-only credential for body-mass readings, Energy finalisation and existing app mutations |
 | `NOTIFICATION_WRITE_API_KEY` | *required* | Scoped iPhone/Watch credential accepted only for push registration/disable, reading that registration back, the device's time zone, and seen receipts |
 | `CONTENT_PUBLISH_API_KEY` | *unset* | Optional. Accepted only by `POST /content` (`tools/content/content.py publish`). Unset means publishing answers `503 content_publishing_unavailable`; the diary list still serves whatever was last published, or the built-in list. |
+| `HEALTH_HEARTBEAT_URL` | *unset* | Optional, and a secret. An `https` address at an outside heartbeat service. The server calls it every five minutes unless its health report is critical, and the service emails when the calls stop. Unset or blank means no calls. A malformed value is logged without being repeated, and the server starts without it. Setting it up: section 9 of the [production runbook](docs/operations/production-runbook.md). |
 | `DATABASE_PATH` | `./ironroad.sqlite` | SQLite database; set to `/data/ironroad.sqlite` on Fly |
 | `FAILED_INGEST_RETRY_INTERVAL_SECONDS` | `300` | How often failed post-acknowledgement workout jobs are retried; accepted range 30–86,400 seconds |
 | `ENERGY_XP_GRACE_PERIOD_SECONDS` | `86400` | Server-clock window for complete phone evidence before neutral `1.00x` finalisation; accepted range 60–604,800 seconds |
@@ -392,6 +393,17 @@ same live-decayed level `GET /skills` shows. The request id
 (`lamp-` and a lowercase UUID) makes a retry a replay, exactly as the shop's
 does. See `docs/superpowers/plans/2026-09-23-it-lamps.md`.
 
+### Drinking
+
+`POST /bag/drink` (app-write key, only while `IRONROAD_ITEM_MIXING` is on) takes
+`{requestID, itemID}`. A Creatine Shake or Thick Creatine Shake leaves the bag and
+leaves one boost waiting (migration `v84-drop-table-version-and-drinking`). The
+next newly scored workout with any lifting XP spends it and earns 10% more
+lifting XP. A second shake answers `409 boost_already_waiting`, and a drink with
+no effect, such as a Whey Shake, answers `400 drink_has_no_effect`; both stay in
+the bag. The request id makes a retry repeat the first answer. See
+`docs/superpowers/specs/2026-10-05-it-mixing.md`.
+
 ### Move Points and the journey
 
 The world map's one derived number lives in `IronroadCore` (`Journey`) and is
@@ -530,8 +542,11 @@ for unowned slots too, so a client can say "15 % by now".
 ### Session drops
 
 Every scored session also rolls the spec's session loot table
-(`it-drop-table`): cosmetic fragments, the Preservation and Bonus XP potions,
-and four lamp grades. Each of the table's seven entries rolls independently —
+(`it-drop-table`): cosmetic fragments, the Bonus XP potion and four lamp
+grades. The Preservation potion no longer drops; its entry stays in the table
+with no chance, so that every other entry keeps its own roll, and each workout
+records the table it was rolled on (`session_drop_roll.table_version`). Each of
+the seven entries rolls independently —
 no pity, no smoothing — against the same unmodified `baseWorkoutXP` the
 Barbell and every pet read, after the Barbell's and every pet's own roll:
 
@@ -637,9 +652,9 @@ corrects it** — no row in `xp_award`, `xp_event` or `workout_log` is written o
 read any differently because this service exists, and the append-only figure
 already on the books keeps standing. What to do about a genuine edit is a
 product decision the spec leaves open; this service turns "we cannot know if
-it matters" into a list an operator can read. A Hevy error ends that pass
-without moving the cursor and is logged rather than raised, so a Hevy outage
-never stops the server.
+it matters" into a list an operator can read. A Hevy error, or an events page
+that cannot be read in full, ends that pass without moving the cursor and is
+logged rather than raised, so a Hevy outage never stops the server.
 
 ```sh
 curl -H "Authorization: $READ_API_KEY" http://127.0.0.1:8080/reconciliation
@@ -656,17 +671,21 @@ rows, both `null`/`0` for `unscored`.
 
 ### Monitoring
 
-`GET /health/report` (read key) evaluates every signal
-`docs/operations/production-runbook.md` §9 otherwise tells an operator to
-check by hand against named thresholds
-(`Sources/IronroadServer/Monitoring.swift`'s `MonitoringThresholds`), so the
-external monitor the runbook already prescribes for the bare `/health` can
-page on the real failures — a silent Hevy feed first among them — instead of
-only on liveness. It answers `200` for `ok` and `warn`, `503` for `critical`,
+`GET /health/report` (read key) judges eleven signals against named thresholds
+(`Sources/IronroadServer/Monitoring.swift`'s `MonitoringThresholds`), a silent
+Hevy feed first among them. It answers `200` for `ok` and `warn`, `503` for `critical`,
 and is never cached (`Cache-Control: no-store`); a store error itself makes
 the report `critical`, with the error's kind in every signal's `note`, never
 a crash and never a bare `500`. The bare `/health` above is unchanged and
 stays Fly's own liveness check.
+
+The report starts with an empty write, so it is `critical` too while something
+else holds the database locked. It does not see a disk that has stopped saving
+(runbook §9). Nobody outside needs the read key to learn that something is
+wrong. With `HEALTH_HEARTBEAT_URL` set, `HealthHeartbeatService` builds the same
+report every five minutes and, unless it is `critical`, calls that address once.
+The service behind it emails when the calls stop. The production runbook's §9
+says how to set it up and what each signal means.
 
 ```sh
 curl -H "Authorization: $READ_API_KEY" http://127.0.0.1:8080/health/report
@@ -674,15 +693,20 @@ curl -H "Authorization: $READ_API_KEY" http://127.0.0.1:8080/health/report
 
 The body is `{status, checkedAt, signals: [{id, status, value?, unit,
 warnAt?, criticalAt?, note?}]}`; `status` is the worst of `signals`' own
-statuses. The nine signals: `webhookSilence` (days since the last workout
-claim), `failedIngests`, `staleInFlight`, `overdueEnergy` (a pending Energy
-XP outcome stuck past its deadline), `reconciliationStale` (hours since
-`WorkoutReconciliationService`'s last pass, judged against multiples of its
-own configured interval — `null`/`ok` when the service is not configured),
-`unscoredWorkouts` (a `GET /reconciliation` `unscored` revision — the
-runbook's own "this is where a silent Hevy failure now shows"),
-`deadLetterPushes`, `filesystemUse` and `archiveCount` (the runbook's own
-Capacity thresholds, 70%/85%). `deadLetterPushes` and the two disk signals
+statuses. The eleven signals: `webhookSilence` (days since a
+workout last came in and was processed; ten quiet days stop at `warn` while
+reconciliation shows that Hevy is answering and nothing was missed),
+`failedIngests`, `staleInFlight`, `overdueEnergy` (a pending Energy XP outcome
+stuck past its deadline), `energySnapshotStale` and `energyProvisionalScores`
+(evidence missing behind recent Energy scores), `reconciliationStale` (hours
+since `WorkoutReconciliationService`'s last pass, judged against multiples of
+its own configured interval — `null`/`ok` when the service is not configured),
+`unscoredWorkouts` (workouts `GET /reconciliation` lists as `unscored`, each
+counted once, leaving out those from before the Hevy connection and saying how
+many), `deadLetterPushes` (notifications that failed for good; those lost to one
+refused registration of a device count once, every other failure singly),
+`filesystemUse` and `archiveCount` (the runbook's own Capacity thresholds,
+70%/85%). `deadLetterPushes` and the two disk signals
 are deployment-wide, not scoped to one account — the outbox and the volume
 both are, by their nature. Thresholds are code-configured
 (`ServerSettings.monitoringThresholds`), not an environment variable — see
@@ -900,8 +924,10 @@ notification routes until a separate deployment is authorised and checked.
 Before any authorised deployment, follow
 `docs/operations/production-runbook.md`. It covers snapshot-backed migration
 rehearsal, deployment order, authentication/data checks, rollback and restore.
-The bundled iOS/watchOS privacy manifests and remaining operator decisions are
-audited in `docs/product/2026-09-02-privacy-manifest-audit.md`.
+The privacy manifests, everything the apps and server hold about a person, and
+what the owner still has to do are in
+`docs/product/2026-12-22-privacy-audit.md`. The draft policy is
+`docs/product/2026-12-22-privacy-policy.md`.
 
 Do not scale the app horizontally or allow it to scale to zero while SQLite is
 the canonical store: a single database file has one writer, and a cold start
@@ -1049,8 +1075,12 @@ Both shares are tunable via `MuscleGroupAttribution.Constants`.
 - Observed template types are `weight_reps`, `reps_only`, `duration`,
   `distance_duration`, `bodyweight_weighted`, `short_distance_weight`,
   `bodyweight_assisted`, `steps_duration` and `floors_duration`. Unknown values
-  remain unscored. The live account also contains 13 custom templates, which
-  are surfaced and skipped because scoring covers the standard library only.
+  remain unscored. The live account also contains 13 custom templates. Up to
+  scoring version 7 they are surfaced and skipped. Version 8 (registered, not
+  current) scores the seven that train a muscle, while the six stretches and
+  warm-ups still score nothing. A custom with no row in the attribution table
+  scores at most its weighted sets; `docs/operations/content.md` has the exact
+  rule.
 - `muscle_group` / `other_muscles` on write, `primary_muscle_group` /
   `secondary_muscle_groups` on read.
 - Almost nothing is marked required, so every model field is optional. A

@@ -61,8 +61,10 @@ Settled in PR #283's design, and still wanted whatever the pictures become:
 
 - The welcome is skipped for installs that are already connected, can be replayed from Settings, and
   leaving it early never blocks the game.
-- **Apple Health asks once.** Four switches, all on (recorded activity, mindful minutes, sleep,
-  weigh-ins), then one combined request, so Apple shows a single sheet instead of four.
+- **Apple Health asks once.** Four switches, all off to begin with (recorded activity, mindful
+  minutes, sleep, weigh-ins), then one combined request, so Apple shows a single sheet instead of four.
+  They were to start on until 22 December (D32): choosing for the player would not count as consent, and
+  the privacy policy says they start off.
 - **Alerts are asked for once**, and the step is skipped when permission is already decided. Today
   they are asked for only from a button in Settings (`Apps/iOS/SettingsScreen.swift`).
 - **It says whether Hevy is linked**, from the existing source-status call.

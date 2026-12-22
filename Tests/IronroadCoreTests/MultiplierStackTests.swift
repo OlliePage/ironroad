@@ -4,8 +4,9 @@ import Testing
 
 /// Decision 2 (`docs/product/2026-09-06-grill-session-decisions.md`): fresh
 /// legs, comeback, muscle memory, bonus weekends and gear all multiply, with
-/// no cap. Built from the real constants, so changing any one of them has to
-/// be a decision made here too.
+/// no cap. A creatine shake multiplies with them, by the approved armoury
+/// draft. Built from the real constants, so changing any one of them has to be
+/// a decision made here too.
 @Suite struct MultiplierStackTests {
     private let at = Date(timeIntervalSince1970: 1_800_000_000)
     private let freshLegs = RecoveryEnergyXPCalculator.multiplier(for: .freshLegs).value
@@ -14,7 +15,8 @@ import Testing
     /// peak, so muscle memory pays on all of it. The level multiplier is part
     /// of the plain session, not one of these, and muscle memory pays on the
     /// XP before it, so it is divided out here.
-    private func returning(energy: Double = 1, weekend: Double = 1, comeback: Double = 1, gear: Bool = false) throws -> (progression: Double, memory: Double) {
+    private func returning(energy: Double = 1, weekend: Double = 1, comeback: Double = 1, drink: Double = 1,
+                           gear: Bool = false) throws -> (progression: Double, memory: Double) {
         let peak = DerivedAwardEntry(id: "peak", occurredAt: at.addingTimeInterval(-300 * 86_400),
             scoringVersion: ScoringVersion.current.id, xpBySkill: [.chest: Double(LevelCurve.xp(forLevel: 70))], source: "health")
         let modifiers = EquipmentXPModifier.modifiers(boosts: gear ? EquipmentCatalog.ironboundBarbell.xpBoosts : [],
@@ -23,7 +25,7 @@ import Testing
             exercises: [.init(id: "bench", sets: Array(repeating: .init(weightKilograms: 60, repetitions: 8, kind: .normal), count: 3),
                               attribution: [.init(skill: .chest, share: 1)])],
             energyMultiplier: energy, bodyMassKilograms: 80, deleted: false, modifiersByExerciseID: modifiers,
-            trainingMultiplier: weekend, comebackMultiplier: comeback)
+            trainingMultiplier: weekend, comebackMultiplier: comeback, drinkMultiplier: drink)
         func replay(_ stream: [ProjectionEntry]) throws -> ProjectionState {
             try Projection.replay(stream: stream, versions: ScoringVersion.registry, evaluateDecayThrough: at)
         }
@@ -48,6 +50,15 @@ import Testing
         #expect(abs(plain.memory - plain.progression) < 1e-6)
         let stacked = try returning(energy: freshLegs, weekend: BonusWeekend.multiplier, comeback: Comeback.multiplier, gear: true)
         #expect(abs((stacked.progression + stacked.memory) / plain.progression - 6.93) < 1e-9)
+    }
+
+    @Test("A creatine shake as well makes it 7.623")
+    func worstCaseWithAShake() throws {
+        #expect(ItemDrinking.boostMultiplier == 1.1)
+        let plain = try returning()
+        let stacked = try returning(energy: freshLegs, weekend: BonusWeekend.multiplier, comeback: Comeback.multiplier,
+                                    drink: ItemDrinking.boostMultiplier, gear: true)
+        #expect(abs((stacked.progression + stacked.memory) / plain.progression - 7.623) < 1e-9)
     }
 
     @Test("A weekend pays 1.5 times and nothing past 2 is ever accepted")

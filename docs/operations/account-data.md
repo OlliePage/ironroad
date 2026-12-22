@@ -9,9 +9,9 @@ Steps carry the labels of the [production runbook](production-runbook.md):
 **READ-ONLY** or **PRODUCTION MUTATION**.
 
 This page describes two tools. It is not a privacy policy and promises players
-nothing. Release blocker 5 of the
-[privacy audit](../product/2026-09-02-privacy-manifest-audit.md) stays open
-until the question left at the end is answered and the app has its own button.
+nothing. The [privacy audit](../product/2026-12-22-privacy-audit.md) says what is
+still missing: a way to correct or erase one kind of information (its fault 12),
+an answer to the question at the end, and the app's own button.
 
 ## Before either command
 
@@ -229,7 +229,7 @@ be gone within 30 days of the erase.
 | Webhook archive files in `/data/webhook-archive` (`WEBHOOK_ARCHIVE_DIR`) | Each file holds whatever Hevy sent, so it can name the player and what they did. Read them, and delete this player's straight away. An erase request overrides the 30 days of the [archive rule](production-runbook.md#8-backup-retention-and-disk-monitoring). |
 | The server's `HEVY_API_KEY` and `BODY_MASS_KG`, if they are this player's | Step 1 replaces both. The player should also revoke the key in Hevy. |
 | Copies of the database in `/data`, such as `/data/reattribute.rehearsal.sqlite` | List `/data` and delete each copy with its `-wal` and `-shm` files. Never delete `ironroad.sqlite` or its own two. |
-| Fly's daily volume snapshots | They go after 14 days. |
+| Fly's daily volume snapshots | They go after 14 days. Fly gives no way to delete one sooner. |
 | Manual snapshots, the encrypted backup kept off Fly, downloaded copies such as `restore-drill/` or the one kept from the [deployment retired in September](2026-09-13-legacy-deployment-retirement.md), and volumes left from rehearsals and restores | Delete them within the 30 days. |
 | `.git/ironroad-rehearsals/<label>/` in the checkout, where `scripts/snapshot_rehearsal.py` keeps several whole copies of the database for each rehearsal and deletes none. An entry there can be a link to a release folder on another drive | Delete every one made before the erase within the 30 days. That overrides a `.fleet-keep` marker and any longer time in a release record. |
 | Extracts made with `scripts/analyst_export.py` | Delete them within the 30 days. |
@@ -240,7 +240,9 @@ be gone within 30 days of the erase.
 | The player's iPhone and Watch, their device backups, and Apple Health | Only the player can clear these. Deleting the app can leave its Keychain entries behind: the server's address and keys, the ids it uses for notifications, and, for the Watch face, the player's levels and last readings. |
 | App Store Connect | It holds a TestFlight tester's details and feedback. Remove them there, and delete any copies saved from it. |
 | The player's Hevy account | Only the player can clear this. |
-| Server logs, which hold user, workout and device ids | How long they are kept is still to be checked: item 3 of the privacy audit. |
+| Server logs, which hold user, workout and device ids | Fly says they can be searched for 7 days and that a copy in the United States is deleted after 30. |
+| Fly's samples of traffic to the server, which include the player's internet address | Fly says they go within 60 days. |
+| The player's written yes and the messages about their information | Keep them for a year after the erase, with health details taken out, then delete them. The year is proposed in the privacy audit and waits for Ollie. |
 
 ## When a migration adds a table or a column
 
@@ -263,7 +265,8 @@ them by its number in the
   new player. The server scores their latest workout from the last 14 days and
   every later one, and copies older ones for counting only, so the XP they had
   does not come back.
-- **D9, who runs these.** Ollie, or Claude for them, by command at first. The
+- **D9, who runs these.** Ollie, by command at first. AI assistants never see
+  friends' records, or a copy of the live database once a friend is on it. The
   button in the app comes with sign-in.
 
 Still a question for Ollie: what disconnecting Hevy should do without an erase.

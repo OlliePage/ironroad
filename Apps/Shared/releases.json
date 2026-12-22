@@ -39,7 +39,10 @@
         "A lift's own history now shows each session that set a new best, and by how much.",
         "Workout results are now dated by when you trained, not when the result was worked out.",
         "Weapons from loot boxes now show their own picture in your Watch's Inventory.",
-        "Your body weight is no longer hidden behind the keyboard's Done button while you type it."
+        "Your body weight is no longer hidden behind the keyboard's Done button while you type it.",
+        "The Sleep recovery switch shows your change at once, and tells you if it couldn't be saved.",
+        "Preservation Potions no longer turn up; any already in your bag stay there.",
+        "Outings recorded in Apple Health no longer go missing, and the Roadwarden counts them."
       ]
     },
     {

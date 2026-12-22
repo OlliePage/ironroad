@@ -111,15 +111,16 @@ func settleActivity(
         return stream.nextUnit()
     }
     let draws = SessionRewardDraws.draw(baseXPBySkill: baseXPBySkill, occurredAt: occurredAt,
-                                        clueScrollRules: rules.clueScrollRules, dropRoll: roller.next,
-                                        gearRoll: gearRoll)
+                                        clueScrollRules: rules.clueScrollRules, mixingEnabled: rules.mixingEnabled,
+                                        dropRoll: roller.next, gearRoll: gearRoll)
     let beforeTotals = try totalsWithoutActivity(activityID, in: db, for: user)
     // A Hevy-held activity opens no outcome of its own (owner decision 6):
     // it is shown inside its workout's entry (stage 5).
     let opensOutcome = hevyWorkoutID == nil
-    // The phone's `RandomEventHealthProof` already sends `"derived-" + <the
-    // Health workout's own UUID>` (`sourceWorkoutID`, not `recordID` — see
-    // stage 3 Task 4), so completion needs no phone change.
+    // The phone claims a visit under `"derived-" + <the Health workout's own
+    // UUID>` (`sourceWorkoutID`, not `recordID` — see stage 3 Task 4). It
+    // files the outing itself as `health-<uuid>`, and
+    // `RandomEventHealthProof.claimID` turns the one into the other.
     let healthSourceWorkoutID = parsed.first { $0.source == "health" && pays($0.linkState) }?.sourceWorkoutID
     var roadwarden: (proofID: String, enduranceBaseXP: Double)?
     if let healthSourceWorkoutID, let enduranceBase = baseXPBySkill[.endurance], enduranceBase > 0 {
@@ -273,6 +274,7 @@ public struct SQLiteActivitySettlementStore: ActivitySettlementStore {
     private let content: any WorkoutOutcomeContentProviding
     private let deliveryCreationEnabled: Bool
     private let clueScrollRules: ClueScrollRules
+    private let mixingEnabled: Bool
     // Review blocker 2: no default. See `settleActivity`'s own doc comment.
     private let bodyMassResolver: ProjectionBodyMassResolver
     private let logger: Logger
@@ -284,6 +286,7 @@ public struct SQLiteActivitySettlementStore: ActivitySettlementStore {
         content: any WorkoutOutcomeContentProviding = EnglishWorkoutOutcomeContentV1(),
         deliveryCreationEnabled: Bool = false,
         clueScrollRules: ClueScrollRules = .default,
+        mixingEnabled: Bool = false,
         bodyMassResolver: @escaping ProjectionBodyMassResolver,
         logger: Logger = Logger(label: "ironroad.activity-settlement-store")
     ) {
@@ -293,6 +296,7 @@ public struct SQLiteActivitySettlementStore: ActivitySettlementStore {
         self.content = content
         self.deliveryCreationEnabled = deliveryCreationEnabled
         self.clueScrollRules = clueScrollRules
+        self.mixingEnabled = mixingEnabled
         self.bodyMassResolver = bodyMassResolver
         self.logger = logger
     }
@@ -324,7 +328,8 @@ public struct SQLiteActivitySettlementStore: ActivitySettlementStore {
                     let cause = try settleActivity(
                         id, now: now,
                         rules: HealthSessionRewardRules(clueScrollRules: clueScrollRules,
-                            randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules),
+                            randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,
+                            mixingEnabled: mixingEnabled),
                         finalizer: SQLiteWorkoutOutcomeFinalizer(content: content, deliveryCreationEnabled: deliveryCreationEnabled),
                         bodyMassResolver: bodyMassResolver, in: db, for: user
                     )

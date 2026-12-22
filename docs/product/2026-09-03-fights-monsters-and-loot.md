@@ -543,7 +543,7 @@ What a species card shows, mapped from the model cards of Baldur's Gate 3:
 | Conditions | Staggered, warded, and so on, during a fight |
 | Resistances | Weakness, then resistances, by damage type |
 | Notable features | Its moves, and their tells once revealed |
-| Attributes | Escape threshold, size |
+| Attributes | Not carried over: Flee stopped using the escape threshold in rules v4, and no creature has a size |
 | Saving throws | Not carried over |
 | Drops | Gated by reveal state |
 | Record | Times fought, times killed, times it has killed you |

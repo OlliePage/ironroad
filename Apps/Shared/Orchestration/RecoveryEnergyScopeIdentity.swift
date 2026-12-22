@@ -11,13 +11,17 @@ import Foundation
 /// being submitted after such a transition without putting the secret itself
 /// in a filename or UserDefaults.
 public enum RecoveryEnergyScopeIdentity {
+    /// No server and key to name an account by: nothing is connected yet, or
+    /// this launch could not read the saved connection.
+    public static let unconfigured = "unconfigured"
+
     public static func make(baseURL: URL?, readKey: String) -> String {
         let credential = readKey.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !credential.isEmpty,
               let baseURL,
               let rawScheme = baseURL.scheme,
               let rawHost = baseURL.host
-        else { return "unconfigured" }
+        else { return unconfigured }
 
         let scheme = rawScheme.lowercased()
         let host = rawHost.lowercased()

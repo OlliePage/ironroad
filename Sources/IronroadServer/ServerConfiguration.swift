@@ -960,4 +960,31 @@ extension ServerConfiguration {
             "problems": .string(fallback.problems.map(\.description).joined(separator: "; "))
         ])
     }
+
+    /// The address `HealthHeartbeatService` calls, or nil for no heartbeat,
+    /// which is also what a blank value means. Log-only, never a boot refusal,
+    /// like the two above: a mistyped address must not stop the server it is
+    /// there to watch. The address is a secret, so the error names only the
+    /// setting, and the value is read here rather than kept on the
+    /// configuration.
+    public static func healthHeartbeatURL(
+        _ environment: [String: String] = ProcessInfo.processInfo.environment,
+        logger: Logger
+    ) -> URL? {
+        let value = environment["HEALTH_HEARTBEAT_URL"]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        guard !value.isEmpty else { return nil }
+        // `URL` would quietly encode a space inside a mangled paste, and takes
+        // two addresses that crash the client: a host that is nothing but
+        // brackets, and a numeric host with a port no machine has.
+        guard !value.contains(where: \.isWhitespace),
+              let url = URL(string: value),
+              url.scheme?.lowercased() == "https",
+              url.host?.contains(where: { $0 != "[" && $0 != "]" }) == true,
+              (1...65_535).contains(url.port ?? 443)
+        else {
+            logger.error("HEALTH_HEARTBEAT_URL is not a complete https address, so no heartbeat will be sent")
+            return nil
+        }
+        return url
+    }
 }

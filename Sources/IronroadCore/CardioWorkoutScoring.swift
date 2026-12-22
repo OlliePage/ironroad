@@ -79,6 +79,9 @@ public struct RecordedCardioWorkout: Sendable, Equatable {
     public let averageWatts: Double?
     /// Health's own indoor mark. False when Health says nothing.
     public let isIndoor: Bool
+    /// Recorded on an Apple Watch, whose heart-rate readings can reach Health
+    /// after the workout does. False when Health says nothing.
+    public let isFromWatch: Bool
 
     public init(
         id: String,
@@ -91,7 +94,8 @@ public struct RecordedCardioWorkout: Sendable, Equatable {
         activityType: ActivityType? = nil,
         activeSeconds: Double? = nil,
         averageWatts: Double? = nil,
-        isIndoor: Bool = false
+        isIndoor: Bool = false,
+        isFromWatch: Bool = false
     ) {
         self.id = id
         self.activity = activity
@@ -104,6 +108,7 @@ public struct RecordedCardioWorkout: Sendable, Equatable {
         self.activeSeconds = activeSeconds
         self.averageWatts = averageWatts
         self.isIndoor = isIndoor
+        self.isFromWatch = isFromWatch
     }
 
     public var duration: TimeInterval { end.timeIntervalSince(start) }

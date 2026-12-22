@@ -700,7 +700,7 @@ public enum XPForecast {
                     energyMultiplier: multiplier, bodyMassKilograms: w.bodyMassKilograms, deleted: w.deleted,
                     frozen: w.frozen, modifiersByExerciseID: w.modifiersByExerciseID,
                     sourceCoordinatesByExerciseID: w.sourceCoordinatesByExerciseID, trainingMultiplier: w.trainingMultiplier,
-                    comebackMultiplier: w.comebackMultiplier))
+                    comebackMultiplier: w.comebackMultiplier, drinkMultiplier: w.drinkMultiplier))
             case .derivedAward(let a) where a.energyMultiplier == nil:
                 assumed = true
                 return .derivedAward(DerivedAwardEntry(

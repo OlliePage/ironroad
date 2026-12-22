@@ -9,7 +9,7 @@ maintenance window.
 **Current release, 2026-09-09 21:32 UTC:** PR #60 is merged at `8beeed06` and Fly
 **v7** is live on the same canonical Ironroad Machine/volume. The exact image and
 health/configuration receipt are recorded in
-[production runbook §0](production-runbook.md#0-ironroad-is-deployed-these-operator-steps-remain)
+[that day's release record](2026-09-09-workout-slice-release.md)
 and `/tmp/ironroad-physical-rollout/fly-deployment.json`. Immediate neutral XP and
 300-second discovery are selected; **push remains disabled**. The APNs key is
 deployed with push disabled, and both physical apps are installed. Registrations,
@@ -35,6 +35,10 @@ The production boundary is deliberate:
   actually increased, one final-level congratulations notice. When enabled, each
   notice has its own delivery per active registration. A 1→30 jump produces only
   the level-30 message; another skill gets a distinct notification.
+- An Apple Health result made a day or more after the session ended is
+  finished in full but never creates a delivery (`WorkoutOutcomeNotices`), so
+  a missing push for an old one is not a fault. It waits unread in the inbox,
+  and `GET /outcomes` hands it over after newer results.
 - Schema-2 workout receipts distinguish raw XP from signed current Stats
   changes. Corrections from edits, deletions, dated mass or named rescoring
   share the existing inbox and seen boundary, with neutral “Stats updated”
@@ -549,7 +553,9 @@ Select only allowlisted columns. Never use `SELECT *` on
 
 There are nine queues, one for each kind of notification
 (`SQLiteNotificationEventKind.deliveryTable`), and monitoring's dead-letter
-signal counts all of them. Inspect the ones the failure could be in:
+signal counts all of them. The notices lost when Apple refuses a device's
+address count as one for each registration of that device; every other failure
+counts singly. Inspect the ones the failure could be in:
 `push_delivery` contains ordinary/legacy workout messages,
 `level_up_push_delivery` contains new per-skill congratulations, and
 `correction_push_delivery` contains neutral corrections. The per-skill queue freezes its independent APNs ID,

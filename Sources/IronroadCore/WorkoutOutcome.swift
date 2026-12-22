@@ -579,6 +579,27 @@ public enum WorkoutOutcomeText {
     }
 }
 
+/// When a finished result is no longer news.
+///
+/// Apple Health can hand over a session weeks after it ended. A visible
+/// workout notice lives for a day (the live outcomes design, 2 September
+/// 2026), and counted from the end of such a session that day is already
+/// over. So nobody is sent a notice or shown a banner for it: the result waits
+/// unread in the app, with every level and drop it brought.
+public enum WorkoutOutcomeNotices {
+    public static let lifeSeconds: TimeInterval = 86_400
+
+    public static func isTooLate(source: WorkoutOutcomeSource, occurredAt: Date, finalizedAt: Date) -> Bool {
+        source == .healthKit && finalizedAt.timeIntervalSince(occurredAt) >= lifeSeconds
+    }
+}
+
+extension WorkoutOutcomePayload {
+    public var isTooLateToAnnounce: Bool {
+        WorkoutOutcomeNotices.isTooLate(source: source, occurredAt: occurredAt, finalizedAt: finalizedAt)
+    }
+}
+
 public enum NotificationPreference: String, CaseIterable, Sendable, Equatable {
     case workoutSummaries
     case levelUps

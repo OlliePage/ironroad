@@ -46,7 +46,7 @@ func insertLegacyPendingEnergyFixture(database: IronroadDatabase, workout: Worko
         try writeRecoveryEnergyWorkoutDebit(debit, pendingXPDeadlineAt: committedAt.addingTimeInterval(86400),
             finalizationPolicy: .energyEvidence, to: db, for: user)
         for (id, best) in rollingBests {
-            try db.execute(sql: "INSERT INTO rolling_best (user_id, exercise_id, peak, reference_value, last_observation) VALUES (?, ?, ?, ?, ?)",
+            try db.execute(sql: "INSERT INTO rolling_best (user_id, exercise_id, peak, reference_value, last_observation) VALUES (?, ?, ?, ?, ?) ON CONFLICT(user_id, exercise_id) DO UPDATE SET peak = excluded.peak, reference_value = excluded.reference_value, last_observation = excluded.last_observation",
                 arguments: [user.rawValue, id, best.peak, best.referenceValue, best.lastObservation.timeIntervalSince1970])
         }
         try db.execute(sql: "UPDATE recovery_energy_xp_outcome SET event_schema_version = 1 WHERE user_id = ? AND workout_id = ?", arguments: [user.rawValue, workout.id])

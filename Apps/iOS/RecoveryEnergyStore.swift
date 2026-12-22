@@ -24,6 +24,8 @@ final class RecoveryEnergyStore: ObservableObject {
     /// not present or accept the toggle before this is true: a stale "off"
     /// could otherwise be shown, or written back over the saved "on".
     @Published private(set) var sleepSettingIsLoaded = false
+    /// The player's tap on the switch until it has been saved or has failed.
+    @Published private var sleepTap = SleepRecoverySettingPolicy.PendingTap()
     @Published private(set) var sleepState: SleepRecoveryConnectionState = .notEnabled
     @Published private(set) var lastXPFinalization: RecoveryEnergyXPOutcomePayload?
     @Published private(set) var xpFinalizationRevision = 0
@@ -48,6 +50,14 @@ final class RecoveryEnergyStore: ObservableObject {
     /// Places each standard night at local 07:00; injectable so tests can move
     /// the phone across time zones.
     private let timeZone: @Sendable () -> TimeZone
+    /// Holds the player's own sleep choices, apart from the Energy files.
+    private let preferences: UserDefaults
+    /// Whether iOS has asked for sleep on this phone; injectable because a test
+    /// simulator has never been asked.
+    private let sleepAccessWasRequested: @MainActor () async -> Bool
+    /// Asks iOS for sleep access; injectable because a test can't answer the
+    /// permission sheet.
+    private let requestSleepAccess: @MainActor () async throws -> Void
     private var isSuspended = false
 
     private var document: RecoveryEnergyLocalDocument
@@ -64,9 +74,17 @@ final class RecoveryEnergyStore: ObservableObject {
         now: @escaping @Sendable () -> Date = Date.init,
         permitsRefresh: @escaping @MainActor () -> Bool = { true },
         apiTransport: SkillsAPIClient.Transport? = nil,
-        timeZone: @escaping @Sendable () -> TimeZone = { TimeZone.current }
+        timeZone: @escaping @Sendable () -> TimeZone = { TimeZone.current },
+        preferences: UserDefaults = .standard,
+        sleepAccessWasRequested: (@MainActor () async -> Bool)? = nil,
+        requestSleepAccess: (@MainActor () async throws -> Void)? = nil
     ) {
         self.timeZone = timeZone
+        self.preferences = preferences
+        self.sleepAccessWasRequested = sleepAccessWasRequested
+            ?? { await healthKit.sleepAccessWasRequested() }
+        self.requestSleepAccess = requestSleepAccess
+            ?? { try await healthKit.requestSleepReadAuthorization() }
         let instant = now()
         self.apiTransport = apiTransport
         self.settings = settings
@@ -128,16 +146,38 @@ final class RecoveryEnergyStore: ObservableObject {
         await runRefreshLoop()
     }
 
-    func setSleepRecoveryEnabled(_ enabled: Bool) async {
-        guard permitsWork else { return }
-        await acquireOperation()
-        defer { releaseOperation() }
-        guard permitsWork else { return }
-        guard await switchScopeIfNeeded() else { return }
+    /// What the Settings switch shows: a tap still being saved, or else the
+    /// saved setting.
+    var sleepSwitchIsOn: Bool { sleepTap.shows(saved: sleepRecoveryEnabled) }
+    var sleepChangeIsPending: Bool { sleepTap.isPending }
+
+    /// A tap on the Settings switch. The switch shows it at once, but the save
+    /// waits its turn behind any refresh, and until it has been saved or has
+    /// failed further taps are ignored. Nil when this tap is ignored.
+    @discardableResult
+    func setSleepRecoveryEnabled(_ enabled: Bool) -> Task<Void, Never>? {
+        guard permitsWork, let scope = activeScope, scope == currentScope,
+              sleepTap.begin(enabled) else { return nil }
+        return Task {
+            await acquireOperation()
+            defer { releaseOperation() }
+            let needsRefresh = await saveSleepRecovery(enabled, scope: scope)
+            sleepTap.finish()
+            if needsRefresh { await runRefreshLoop() }
+        }
+    }
+
+    /// Saves the setting, then the tap as this account's choice. True when
+    /// Energy has to be refreshed for it.
+    private func saveSleepRecovery(_ enabled: Bool, scope: String) async -> Bool {
+        guard permitsWork else { return false }
+        guard await switchScopeIfNeeded() else { return false }
+        // The tap was for the account it was made on, not one opened since.
+        guard activeScope == scope else { return true }
         let previouslyEnabled = document.sleepRecoveryEnabled
         guard enabled != document.sleepRecoveryEnabled else {
-            if enabled { await runRefreshLoop() }
-            return
+            recordSleepChoice(enabled, scope: scope)
+            return enabled
         }
 
         if enabled {
@@ -147,35 +187,37 @@ final class RecoveryEnergyStore: ObservableObject {
                 try? await commitIfChanged(candidate)
                 errorMessage = "Apple Health isn't available on this device. Passive Energy recovery still works."
                 sleepState = .unavailable
-                return
+                return false
             }
+            var healthFailed = true
             do {
-                try await healthKit.requestSleepReadAuthorization()
+                try await requestSleepAccess()
+                healthFailed = false
                 var candidate = document
                 // Nights owed while it was off are credited before Health takes over.
                 for event in pendingAssumedNights(through: now()) {
                     candidate.events = try RecoveryEnergyLedger.inserting(
                         event, into: candidate.events, schedule: candidate.schedule)
                 }
-                candidate.sleepRecoveryEnabled = true
-                candidate.healthKitAnchor = nil
-                candidate.sleepAuthoritativeReadPending = true
-                candidate.lastSleepRefreshFailed = false
-                candidate.sleepPresentationState = .enabledNoData
+                candidate.turnSleepRecoveryOn()
                 try await commit(candidate)
-                HealthKitSleepClient.setRecoveryEnabledPreference(true)
+                recordSleepChoice(true, scope: scope)
                 await healthKit.startObserving()
+                errorMessage = nil
                 refreshOrchestration.queueFullRefreshAfterPersistedSleepChange(
                     from: previouslyEnabled,
                     to: true
                 )
-                await runRefreshLoop()
+                return true
             } catch {
                 var candidate = document
                 candidate.sleepPresentationState = .needsAttention
                 try? await commitIfChanged(candidate)
-                errorMessage = "Apple Health sleep couldn't be enabled. Passive Energy recovery still works."
+                errorMessage = healthFailed
+                    ? "Apple Health sleep couldn't be enabled. Passive Energy recovery still works."
+                    : SleepRecoveryCopy.notSaved(stillOn: sleepRecoveryEnabled)
                 sleepState = .needsAttention
+                return false
             }
         } else {
             var candidate = document
@@ -192,18 +234,24 @@ final class RecoveryEnergyStore: ObservableObject {
             candidate.sleepPresentationState = .notEnabled
             do {
                 try await commit(candidate)
+                recordSleepChoice(false, scope: scope)
                 await healthKit.stopObserving()
-                HealthKitSleepClient.setRecoveryEnabledPreference(false)
                 errorMessage = nil
                 refreshOrchestration.queueFullRefreshAfterPersistedSleepChange(
                     from: previouslyEnabled,
                     to: false
                 )
-                await runRefreshLoop()
+                return true
             } catch {
-                errorMessage = "Sleep recovery was disabled, but its local setting couldn't be saved."
+                errorMessage = SleepRecoveryCopy.notSaved(stillOn: sleepRecoveryEnabled)
+                return false
             }
         }
+    }
+
+    private func recordSleepChoice(_ enabled: Bool, scope: String) {
+        SleepRecoverySettingPolicy.update(in: preferences) { $0.recordTap(enabled, scope: scope) }
+        HealthKitSleepClient.openAccountHasSleepOn = enabled
     }
 
     private func runRefreshLoop() async {
@@ -368,18 +416,21 @@ final class RecoveryEnergyStore: ObservableObject {
         sleepSettingIsLoaded = false
         do {
             let stored = try await persistence.load(scope: scope)
+            let sleepIsOn = await openingSleepSetting(for: stored, scope: scope)
             guard permitsWork else { return false }
             switch stored {
             case .loaded(let stored):
                 document = stored
                 errorMessage = nil
             case .missing:
-                let replacement = RecoveryEnergyLocalDocument(activationAt: now())
+                var replacement = RecoveryEnergyLocalDocument(activationAt: now())
+                if sleepIsOn { replacement.turnSleepRecoveryOn() }
                 try await persistence.save(replacement, scope: scope)
                 document = replacement
                 errorMessage = nil
             case .quarantined:
-                let replacement = RecoveryEnergyLocalDocument(activationAt: now())
+                var replacement = RecoveryEnergyLocalDocument(activationAt: now())
+                if sleepIsOn { replacement.turnSleepRecoveryOn() }
                 try await persistence.save(replacement, scope: scope)
                 document = replacement
                 errorMessage = "Energy restarted at 100 because its saved data couldn't be read. The invalid file was preserved."
@@ -452,9 +503,7 @@ final class RecoveryEnergyStore: ObservableObject {
         guard permitsWork else { return false }
         sleepRecoveryEnabled = document.sleepRecoveryEnabled
         sleepSettingIsLoaded = true
-        HealthKitSleepClient.setRecoveryEnabledPreference(
-            document.sleepRecoveryEnabled
-        )
+        HealthKitSleepClient.openAccountHasSleepOn = document.sleepRecoveryEnabled
         if document.sleepRecoveryEnabled {
             await healthKit.startObserving()
         } else {
@@ -468,6 +517,34 @@ final class RecoveryEnergyStore: ObservableObject {
         }
         publishCurrentDocument(at: now())
         return true
+    }
+
+    /// Which way sleep is set as this account's Energy opens. A valid file
+    /// keeps its own setting; a new one starts from the player's last choice
+    /// for this account, if iOS has asked for Health on this phone. Other
+    /// accounts' files are read only when this one's is lost and the value
+    /// earlier builds kept for the whole phone remains.
+    private func openingSleepSetting(
+        for stored: RecoveryEnergyPersistence.LoadResult, scope: String
+    ) async -> Bool {
+        var inFile: Bool?
+        var anotherFileMayBeOn = false
+        var healthWasAsked = false
+        if case .loaded(let saved) = stored {
+            inFile = saved.sleepRecoveryEnabled
+        } else {
+            let choices = SleepRecoverySettingPolicy(defaults: preferences)
+            // With nothing saved as on, a new player's launch leaves Health alone.
+            if choices.isOnForAnyAccount { healthWasAsked = await sleepAccessWasRequested() }
+            if choices.phoneWideValue != nil {
+                anotherFileMayBeOn = (try? await persistence.anotherFileHasSleepOn(besides: scope)) ?? true
+            }
+        }
+        guard permitsWork else { return false }
+        return SleepRecoverySettingPolicy.update(in: preferences) {
+            $0.open(inFile: inFile, scope: scope, anotherFileMayBeOn: anotherFileMayBeOn,
+                    healthWasAsked: healthWasAsked)
+        }
     }
 
     /// Ticks the schedule owes that are not in the ledger yet: passive recovery

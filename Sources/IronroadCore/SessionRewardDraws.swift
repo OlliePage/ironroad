@@ -8,7 +8,8 @@ import Foundation
 /// entry, the fragment-set pick and the clue-scroll roll. Gear rolls are not in
 /// that sequence: each `GearDropTable.builtIn` entry takes its own roll from
 /// `gearRoll`, keyed by item, so adding, removing or reordering a `gear_drop`
-/// row can never move any other draw. Every chance reads
+/// row can never move any other draw. The mixing ingredients roll the same
+/// way, but only while mixing is switched on. Every chance reads
 /// the unmodified base, so equipment never improves odds. Pure: the caller
 /// supplies the randomness.
 public struct SessionRewardDraws: Sendable, Equatable {
@@ -29,11 +30,12 @@ public struct SessionRewardDraws: Sendable, Equatable {
         baseXPBySkill: [Skill: Double],
         occurredAt: Date,
         clueScrollRules: ClueScrollRules,
+        mixingEnabled: Bool = false,
         dropRoll: () -> Double,
         gearRoll: (ItemID) -> Double
     ) -> SessionRewardDraws {
         draw(baseXPBySkill: baseXPBySkill, occurredAt: occurredAt, clueScrollRules: clueScrollRules,
-             dropRoll: dropRoll, gearTable: .builtIn, gearRoll: gearRoll)
+             dropRoll: dropRoll, gearTable: mixingEnabled ? .builtInWithIngredients : .builtIn, gearRoll: gearRoll)
     }
 
     /// The table is a parameter only so a test can show that changing it moves nothing else.

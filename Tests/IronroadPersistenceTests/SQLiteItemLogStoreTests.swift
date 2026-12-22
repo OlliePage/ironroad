@@ -416,6 +416,35 @@ struct SQLiteItemLogStoreTests {
         #expect(response.newItemIDs == ["lamp_lesser"])
     }
 
+    @Test("A first Preservation Potion opens as new although the log hid it until then; a second does not, nor does an item with no place in the log")
+    func firstFindOfAHiddenSlotIsNew() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let other = try UserID("another-player")
+        try await database.writer.write { db in
+            // Someone else's potion is not the owner's first find.
+            try Self.insertWorkout(db, id: "foreign", for: other)
+            try Self.insertSessionDrop(db, itemID: "preservation_potion", quantity: 1, workoutID: "foreign", for: other)
+            // Bags won while the potion still dropped, opened now that it does not.
+            for (workout, items) in [("first", ["lamp_lesser", "preservation_potion"]), ("second", ["preservation_potion"]),
+                                     ("unlogged", ["whey_shake"])] {
+                try Self.insertWorkout(db, id: workout)
+                for item in items { try Self.insertSessionDrop(db, itemID: item, quantity: 1, workoutID: workout, opened: false) }
+            }
+        }
+        let store = SQLiteSessionDropStore(database: database)
+        for (workout, items, new) in [("first", ["lamp_lesser", "preservation_potion"], ["lamp_lesser", "preservation_potion"]),
+                                      ("second", ["preservation_potion"], []), ("unlogged", ["whey_shake"], [])] {
+            guard case .opened(let reply) = try await store.open(workoutID: workout, at: Self.now, for: .owner) else {
+                Issue.record("Owned bundle must open")
+                return
+            }
+            #expect(reply.items.map(\.itemID) == items)
+            #expect(reply.newItemIDs == new, "\(workout)")
+        }
+        let log = try await SQLiteItemLogStore(database: database).itemLog(for: .owner)
+        #expect(log.groups.flatMap(\.entries).first { $0.id == "preservation_potion" }?.timesFound == 2)
+    }
+
     @Test("Corrupt unrelated lifetime evidence omits first-find metadata without blocking the grant")
     func unknownFirstFindStillGrants() async throws {
         let database = try IronroadDatabase.inMemory()
@@ -444,7 +473,8 @@ struct SQLiteItemLogStoreTests {
         let database = try IronroadDatabase.inMemory()
         let payload = try await SQLiteItemLogStore(database: database).itemLog(for: .owner)
         #expect(payload.obtainedCount == 0)
-        #expect(payload.totalCount == ItemLogCatalogue.all.count)
+        // Every slot but the Preservation Potion's, which nothing drops any more.
+        #expect(payload.totalCount == ItemLogCatalogue.all.count - 1)
         #expect(payload.groups.allSatisfy { $0.obtainedCount == 0 })
     }
 }

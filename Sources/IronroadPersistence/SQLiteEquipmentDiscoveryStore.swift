@@ -11,12 +11,14 @@ public enum SQLiteEquipmentDiscoveryError: Error, Equatable {
     case corruptStoredDiscovery
 }
 
-private struct EquipmentStateSnapshot: Encodable {
-    struct Generic: Encodable {
+/// Everything the traveller wears: bag items with a worn slot, and an equipped
+/// Barbell drop. `worn_gear_record` keeps it for good, so the keys never change.
+struct EquipmentStateSnapshot: Codable {
+    struct Generic: Codable {
         let slot: String
         let itemID: String
     }
-    struct Legacy: Encodable {
+    struct Legacy: Codable {
         let slot: String
         let itemID: String
         let sourceWorkoutID: String
@@ -25,9 +27,9 @@ private struct EquipmentStateSnapshot: Encodable {
     let legacy: [Legacy]
 }
 
-/// Canonical, versioned JSON makes the complete worn state an opaque compare
-/// token without a process-local hash or a second equipment authority.
-private func equipmentStateToken(in db: Database, for user: UserID) throws -> String {
+/// The complete worn state as canonical JSON: what the token below carries and
+/// `worn_gear_record` keeps.
+func equipmentStateJSON(in db: Database, for user: UserID) throws -> String {
     let generic = try Row.fetchAll(db, sql: """
         SELECT worn_slot, item_id FROM bag_item
         WHERE user_id = ? AND quantity > 0 AND worn_slot IS NOT NULL
@@ -43,8 +45,14 @@ private func equipmentStateToken(in db: Database, for user: UserID) throws -> St
         EquipmentStateSnapshot.Legacy(slot: row["slot"], itemID: row["item_id"],
                                       sourceWorkoutID: row["source_workout_id"])
     }
-    return "v1:" + String(decoding: try APIJSONCoding.encode(
+    return String(decoding: try APIJSONCoding.encode(
         EquipmentStateSnapshot(generic: generic, legacy: legacy)), as: UTF8.self)
+}
+
+/// Canonical, versioned JSON makes the complete worn state an opaque compare
+/// token without a process-local hash or a second equipment authority.
+private func equipmentStateToken(in db: Database, for user: UserID) throws -> String {
+    "v1:" + (try equipmentStateJSON(in: db, for: user))
 }
 
 /// The immutable draw is written once beside the award marker, before any

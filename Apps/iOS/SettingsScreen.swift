@@ -754,18 +754,16 @@ private struct SettingsEnergySection: View {
         VStack(alignment: .leading, spacing: 8) {
             Toggle(
                 isOn: Binding(
-                    get: { energyStore.sleepRecoveryEnabled },
-                    set: { enabled in
-                        Task { await energyStore.setSleepRecoveryEnabled(enabled) }
-                    }
+                    get: { energyStore.sleepSwitchIsOn },
+                    set: { enabled in energyStore.setSleepRecoveryEnabled(enabled) }
                 )
             ) {
-                SettingsPreferenceLabel(title: "Sleep recovery", detail: energyStore.sleepRecoveryEnabled
+                SettingsPreferenceLabel(title: "Sleep recovery", detail: energyStore.sleepSwitchIsOn
                         ? "Apple Health & Energy"
                         : "When off, Iron Road counts a standard 8-hour night each morning.", icon: "moon")
             }
             .tint(IronroadStyle.phoneBronze)
-            .disabled(!energyStore.sleepSettingIsLoaded)
+            .disabled(!energyStore.sleepSettingIsLoaded || energyStore.sleepChangeIsPending)
             .accessibilityIdentifier("phone.settings.sleep.toggle")
 
             VStack(alignment: .leading, spacing: 6) {

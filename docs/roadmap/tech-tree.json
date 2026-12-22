@@ -301,17 +301,18 @@
       "id": "in-custom-templates",
       "area": "ingest",
       "title": "Custom Hevy templates",
-      "status": "active",
+      "status": "branch",
       "size": "S",
-      "summary": "Thirteen custom templates on the live account are surfaced and skipped because scoring covers the standard library only. A mapping rule is needed before they can earn XP.",
+      "summary": "Scoring version 8 lets a player's own Hevy exercises earn XP. All 13 on the live account have a row in the authored table: seven earn and six stretches and warm-ups do not. One with no row earns only for loaded sets. Version 8 is registered but not current, so nothing changes for players yet.",
       "depends": [
         "in-xp-engine"
       ],
       "evidence": [
-        "HANDOVER.md#hevy-api"
+        "HANDOVER.md#hevy-api",
+        "Tests/HevyKitTests/CustomTemplateScoringTests.swift"
       ],
       "updated": "2026-12-22",
-      "session": "claude/compassionate-meitner-1sjk5z — scoring version 8: custom Hevy exercises earn XP; registered, not switched on"
+      "branch": "claude/compassionate-meitner-1sjk5z"
     },
     {
       "id": "in-scoring-version",
@@ -600,19 +601,21 @@
       "id": "pr-comeback-neglect",
       "area": "progression",
       "title": "Comeback and neglect bonuses",
-      "status": "active",
+      "status": "branch",
       "size": "M",
-      "summary": "The comeback bonus (2× on the first session after seven idle days) and the neglect bonus (a skill more than ten levels below the lifting average earns at the average's P), both permitted by decision 1 and stacking multiplicatively by decision 2. Neglect needs P. Ollie 22 Dec: gym sessions and recorded activities break the seven-day gap; mindful minutes don't.",
+      "summary": "Both bonuses are built and neither is switched on. Comeback: double XP for the first session after seven idle days, behind IRONROAD_COMEBACK_BONUS. Neglect: a muscle more than ten levels behind the lifting average earns at the average's rate until the gap closes, in scoring version 8, which is not current. Ollie 22 Dec: gym sessions and recorded activities break the seven-day gap; mindful minutes don't.",
       "depends": [
         "pr-muscle-memory",
         "pr-bonus-events",
         "pr-level-multiplier"
       ],
       "evidence": [
+        "Tests/IronroadCoreTests/NeglectBonusTests.swift",
+        "Tests/IronroadPersistenceTests/SQLiteComebackTests.swift",
         "ironroad-app-spec.md"
       ],
       "updated": "2026-12-22",
-      "session": "claude/compassionate-meitner-1sjk5z — neglect in scoring version 8 and an off-by-default comeback bonus"
+      "branch": "claude/compassionate-meitner-1sjk5z"
     },
     {
       "id": "pr-level-multiplier",
@@ -1417,19 +1420,22 @@
       "id": "it-potions",
       "area": "items",
       "title": "Potions",
-      "status": "active",
+      "status": "paused",
       "size": "S",
-      "summary": "Drinking the Bonus XP potion (the next session doubled), from the bag and nowhere else. The doubling stacks with lamps and weekends, so it follows the stacking decision. Nothing pauses decay (Ollie, 3 Oct), so the Preservation Potion stops dropping (Ollie, 22 Dec).",
+      "summary": "Potions are drunk from the bag and nowhere else. Preservation Potions no longer drop (Ollie, 22 Dec), because nothing pauses decay. The server can take a Creatine Shake, which raises the next workout's lifting XP by 10%, behind IRONROAD_ITEM_MIXING. Left: a Drink row on the phone, a sign that a boost is waiting or was used, and the boost in the XP forecast. The Bonus XP potion (the next session doubled) is still to build.",
       "depends": [
         "it-drop-table",
         "pr-decay",
         "pr-bonus-events"
       ],
       "evidence": [
+        "Sources/IronroadPersistence/SQLiteItemDrinkStore.swift",
+        "Tests/IronroadPersistenceTests/SQLiteItemDrinkStoreTests.swift",
         "ironroad-app-spec.md#what-drops"
       ],
       "updated": "2026-12-22",
-      "session": "claude/compassionate-meitner-1sjk5z — Preservation Potions stop dropping; drinking a Creatine Shake works"
+      "branch": "claude/compassionate-meitner-1sjk5z",
+      "pauseReason": "The server half is built and off. Next: the Bonus XP potion, once it is settled whether its next session means only a gym session (question 33), and a Drink row on the phone, which needs a Mac."
     },
     {
       "id": "it-charged-items",
@@ -1468,7 +1474,8 @@
       "summary": "What is left of cosmetics: a skill-grid border at 100 per cent of a diary, which needs a drawing and a phone screen, and simpler names for the seven Elite diary rewards, which Ollie asked for on 24 September. Tile frames, alternative icons and palettes bought with fragments were rejected on 3 October, and Ollie parked fragments on 4 October; what fragments are for is question 44. Pure prestige.",
       "depends": [
         "it-drop-table",
-        "it-diaries"
+        "it-diaries",
+        "it-diary-reward-names"
       ],
       "evidence": [
         "ironroad-app-spec.md#rewards",
@@ -2604,19 +2611,22 @@
       "id": "fi-compendium",
       "area": "fights",
       "title": "Compendium and bestiary cards",
-      "status": "active",
+      "status": "paused",
       "size": "M",
-      "summary": "Four reveal states derived from the registry, with creature idle/wind-up drawings as cards. Learned move information and true versioned Max Hit ceilings, not raw offensive scaling stats; retrospective biome explanation after discovery only. The server half is built: the states, the route, the phone's call and the true Max Hit; one kill reveals everything about a boss, five about anything else. Left: the shared words and the screen.",
+      "summary": "Four reveal states derived from the registry, with creature idle/wind-up drawings as cards. Learned move information and true versioned Max Hit ceilings, not raw offensive scaling stats; retrospective biome explanation after discovery only. The server half is built: the states, the route, the phone's call and the true Max Hit; one kill reveals everything about a boss, five about anything else. The words and rules of every card are built and tested too. Left: the screen, which needs a Mac; the creature drawings (fi-creature-art), with a plain silhouette until then; and the line that explains a biome once it has appeared (decision 34), which the server does not send yet.",
       "depends": [
         "fi-core",
         "fi-bestiary-max-hit"
       ],
       "evidence": [
+        "Apps/Shared/Orchestration/BestiaryPresentation.swift",
         "Sources/IronroadCore/FightPayloads.swift",
+        "Tests/IronroadAppOrchestrationTests/BestiaryPresentationTests.swift",
         "docs/product/2026-09-03-fights-monsters-and-loot.md"
       ],
       "updated": "2026-12-22",
-      "session": "claude/compassionate-meitner-1sjk5z — every creature's card worked out and tested, ready for a Mac session to draw"
+      "branch": "claude/compassionate-meitner-1sjk5z",
+      "pauseReason": "Every card's words and rules are built and tested. The screen needs a Mac: it goes in the Log's Collections tab and can be drawn from BestiaryPresentation.preview."
     },
     {
       "id": "fi-gathering",
@@ -2958,7 +2968,7 @@
       "title": "Onboarding",
       "status": "designed",
       "size": "M",
-      "summary": "Everyone starts at level 1: sign in with Apple, capture body mass, connect Hevy, backfill one recent session, run the prologue; a first session lands near level 17 under decision 27. Asks once for alerts, once for Apple Health (four switches, one sheet), and says whether Hevy is linked. Total level leads Home and the widget; fitness level sits on the character and fight screens as a headline that reads nothing. Decisions 7, 14, 19 and 27.",
+      "summary": "Everyone starts at level 1: sign in with Apple, capture body mass, connect Hevy, backfill one recent session, run the prologue; a first session lands near level 17 under decision 27. Asks once for alerts, once for Apple Health (four switches that start off, one sheet), and says whether Hevy is linked. Total level leads Home and the widget; fitness level sits on the character and fight screens as a headline that reads nothing. Decisions 7, 14, 19 and 27.",
       "depends": [
         "sh-iphone"
       ],
@@ -3306,17 +3316,20 @@
       "id": "pl-alerting",
       "area": "platform",
       "title": "Alerting",
-      "status": "active",
+      "status": "paused",
       "size": "S",
-      "summary": "Ollie gets an email when something stops: the server calls a private address at a free heartbeat service every five minutes while it is well, and silence sends the email. No key leaves the server. First the health report has to go green, so workouts from before the Hevy connection stop counting against it. The gate's 'an alert fires when Hevy deliveries stop'.",
+      "summary": "Ollie gets an email when something stops: while it is well, the server calls a private address at a free heartbeat service every five minutes, and silence sends the email. No key leaves the server. The health report also goes green: it no longer counts workouts from before the Hevy connection, a replaced phone or a quiet holiday as faults. The gate's 'an alert fires when Hevy deliveries stop'.",
       "depends": [
         "pl-monitoring"
       ],
       "evidence": [
+        "Tests/IronroadPersistenceTests/SQLiteMonitoringStoreTests.swift",
+        "Tests/IronroadServerTests/HealthHeartbeatTests.swift",
         "docs/operations/production-runbook.md"
       ],
       "updated": "2026-12-22",
-      "session": "claude/compassionate-meitner-1sjk5z — the health report stops counting workouts from before the Hevy connection, and a heartbeat can email when the server stops"
+      "branch": "claude/compassionate-meitner-1sjk5z",
+      "pauseReason": "Built and tested on Linux. Next: the joint deploy, which should turn the health report green, then Ollie opens a free heartbeat account and sets HEALTH_HEARTBEAT_URL (production runbook, section 9)."
     },
     {
       "id": "pl-data-deletion",
@@ -3324,14 +3337,14 @@
       "title": "Export and deletion",
       "status": "paused",
       "size": "M",
-      "summary": "A user-facing export and deletion path for the ledger, the privacy audit's blocker; on the road since decision 26 put a second person on the server.",
+      "summary": "A user-facing export and deletion path for the ledger, the privacy audit's blocker; on the road since decision 26 put a second person on the server. Correcting or deleting one kind of information (weight, Health workouts, mindful XP, Energy or Hevy) is still missing, and the privacy policy promises it.",
       "depends": [
         "pl-privacy"
       ],
       "evidence": [
         "Tests/IronroadPersistenceTests/SQLiteAccountErasureTests.swift",
         "docs/operations/account-data.md",
-        "docs/product/2026-09-02-privacy-manifest-audit.md"
+        "docs/product/2026-12-22-privacy-audit.md"
       ],
       "updated": "2026-12-22",
       "branch": "claude/compassionate-meitner-1sjk5z",
@@ -3375,18 +3388,20 @@
       "id": "pl-privacy-policy",
       "area": "platform",
       "title": "Privacy policy and distribution",
-      "status": "active",
+      "status": "paused",
       "size": "S",
-      "summary": "A published privacy policy, the App Store Connect labels aligned, log retention audited, and a TestFlight path so a friend can install it; the six blockers the privacy audit lists become work. Decision 26.",
+      "summary": "A December audit of everything the apps and server hold about a person, the draft policy friends will read, corrected privacy labels for both apps and a new one for the Watch face. Left for Ollie: fill in a name and a contact address, host the page, sign Fly.io's data agreement, answer Apple's privacy questions and collect each friend's written yes. A way to correct or delete one kind of information has to be built as well. Decision 26.",
       "depends": [
         "pl-privacy",
         "pl-data-deletion"
       ],
       "evidence": [
-        "docs/product/2026-09-02-privacy-manifest-audit.md"
+        "docs/product/2026-12-22-privacy-audit.md",
+        "docs/product/2026-12-22-privacy-policy.md"
       ],
       "updated": "2026-12-22",
-      "session": "claude/compassionate-meitner-1sjk5z — a fresh data audit, the policy friends will read, and matching privacy labels"
+      "branch": "claude/compassionate-meitner-1sjk5z",
+      "pauseReason": "The audit, the draft policy and the privacy labels are done. The rest needs Ollie: a name and contact address, a page to host it on, Fly.io's data agreement, Apple's answers and each friend's written yes."
     },
     {
       "id": "pl-dev-server",
@@ -6005,6 +6020,23 @@
       "updated": "2026-12-22"
     },
     {
+      "id": "fi-worn-gear-record",
+      "area": "fights",
+      "title": "Remember what the traveller wore",
+      "status": "branch",
+      "size": "S",
+      "summary": "Worn gear is overwritten in place, so nobody can say what you wore on a past date. A small server record of every change, started now, lets a former self wear the right gear 90 days later. Nothing is shown to players.",
+      "depends": [
+        "it-wear-armour"
+      ],
+      "evidence": [
+        "Sources/IronroadPersistence/SQLiteWornGearRecord.swift",
+        "Tests/IronroadPersistenceTests/SQLiteWornGearRecordTests.swift"
+      ],
+      "updated": "2026-12-22",
+      "branch": "claude/compassionate-meitner-1sjk5z"
+    },
+    {
       "id": "pl-equipment-progression-release",
       "area": "platform",
       "title": "Equipment progression release proof",
@@ -7103,7 +7135,8 @@
         "it-diaries",
         "pr-strength-standards",
         "sh-skill-records",
-        "it-strength-achievements"
+        "it-strength-achievements",
+        "it-diaries-cycling-prayer"
       ],
       "evidence": [
         "docs/product/2026-09-22-collections-achievements-and-quests.md",
@@ -7598,20 +7631,22 @@
       "id": "it-mixing",
       "area": "items",
       "title": "Mixing: use one bag item on another",
-      "status": "active",
+      "status": "paused",
       "size": "M",
-      "summary": "Ollie's idea, confirmed 24 Sep to come BEFORE the equipment ladder: use one bag item on another to make a third (Creatine Salts into a Whey Shake makes a Creatine Shake); recipes are data rows, so new ones need no code; any mix that affects XP uses only ingredients that drop from workouts. The Armoury draft assumes four shake recipes. Ollie 22 Dec: Whey Shake and Lump of Whey each drop 1 in 15, Creatine Salts 1 in 40.",
+      "summary": "Ollie's idea: use one bag item on another to make a third (Creatine Salts into a Whey Shake makes a Creatine Shake). Recipes are data rows, so new ones need no code. The server now drops the ingredients too (Whey Shake and Lump of Whey 1 in 15 each, Creatine Salts 1 in 40; Ollie, 22 Dec), all behind IRONROAD_ITEM_MIXING. Left: places for them in the item log, and mixing and drinking on the phone. Keep the switch off until then.",
       "depends": [
         "it-catalogue",
         "it-mixing-mechanics"
       ],
       "evidence": [
+        "Tests/IronroadCoreTests/ItemMixingTests.swift",
+        "Tests/IronroadServerTests/ItemMixRouteTests.swift",
         "docs/product/2026-09-23-item-concepts-and-drop-table.md",
-        "https://github.com/OlliePage/ironroad/pull/325 (brief only; no code yet)"
+        "docs/superpowers/specs/2026-10-05-it-mixing.md"
       ],
       "updated": "2026-12-22",
       "branch": "claude/compassionate-meitner-1sjk5z",
-      "session": "claude/compassionate-meitner-1sjk5z — whey, creatine and shake drops, behind the mixing switch"
+      "pauseReason": "The server half is built and off: recipes, mixing, ingredient drops and drinking. Next: places in the item log, then mixing and drinking on the phone, which needs a Mac."
     },
     {
       "id": "it-visitor-rework",
@@ -11167,11 +11202,13 @@
       "title": "Timed holds: a sudden long hold pays far too much",
       "status": "open",
       "size": "S",
-      "summary": "Found 22 Dec: a 30-second plank followed in a later session by a 300-second one pays 28,168 Core XP under the live scoring version 7, though the timed-holds design says holds cannot be farmed. Cap the jump in the next scoring version, before version 8 becomes the current one. Versions 1 to 7 stay as they are, so XP already earned does not move.",
+      "summary": "A 30-second plank followed in a later session by a 300-second one pays 28,168 Core XP under the live scoring version 7, though the timed-holds design says holds cannot be farmed. Cause: from version 7 a set is measured only against the best from before the session, so a hold far longer than any earlier one keeps full intensity. Version 6's rule gives 1,479. Cap the jump in the next scoring version, before version 8 becomes current. Versions 1 to 7 stay as they are.",
       "depends": [
         "in-xp-engine"
       ],
-      "evidence": [],
+      "evidence": [
+        "Sources/IronroadCore/LiftingXP.swift"
+      ],
       "updated": "2026-12-22"
     },
     {
@@ -11256,7 +11293,7 @@
       "id": "tf-sleep-setting-survives-update",
       "area": "energy",
       "title": "Sleep recovery stays on across app updates",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "TestFlight 14 Oct: every app update switches Sleep recovery off, so sleep stops restoring Energy. Reproduce with install-over-install, fix, guard with a UI test.",
       "depends": [
@@ -11264,11 +11301,11 @@
       ],
       "evidence": [
         "Apps/Shared/releases.json",
-        "AppsTests/iOS/PhoneEnergyLifecycleTests.swift"
+        "AppsTests/iOS/PhoneEnergyLifecycleTests.swift",
+        "Tests/IronroadAppOrchestrationTests/SleepRecoverySettingPolicyTests.swift"
       ],
       "updated": "2026-12-22",
-      "branch": "claude/compassionate-meitner-1sjk5z",
-      "session": "claude/compassionate-meitner-1sjk5z — keep the Sleep recovery choice when the Energy file is missing or damaged"
+      "branch": "claude/compassionate-meitner-1sjk5z"
     },
     {
       "id": "tf-energy-v3-release",
@@ -11474,6 +11511,34 @@
       "depends": [
         "tf-diary-plain-wording",
         "it-diaries-live"
+      ],
+      "evidence": [],
+      "updated": "2026-12-22"
+    },
+    {
+      "id": "it-diaries-cycling-prayer",
+      "area": "items",
+      "title": "A Cycling diary and a Prayer diary",
+      "status": "active",
+      "size": "M",
+      "summary": "Two more diaries, exactly as written down on 28 September: 17 Cycling tasks fed by rides from Hevy and Apple Health, and 16 Prayer tasks fed by the mindful time the server already holds. Players see nothing until the new list is published, after the server deploy and the app update that sends rides.",
+      "session": "claude/compassionate-meitner-1sjk5z — the 33 tasks written down on 28 September, counted from rides and from the Prayer awards the server already holds",
+      "depends": [
+        "it-diaries"
+      ],
+      "evidence": [],
+      "updated": "2026-12-22"
+    },
+    {
+      "id": "it-diary-reward-names",
+      "area": "items",
+      "title": "Simpler names for the seven Elite diary rewards",
+      "status": "active",
+      "size": "S",
+      "summary": "Ollie asked on 24 September for simpler names that are still interesting. The seven worn rewards for finishing a diary get new names; what they are, how they look and who has won them stay the same.",
+      "session": "claude/compassionate-meitner-1sjk5z — seven new names in the catalogue; ids, slots, prices and pictures stay",
+      "depends": [
+        "it-diaries"
       ],
       "evidence": [],
       "updated": "2026-12-22"
@@ -11753,16 +11818,19 @@
       "id": "pl-rehearsal-rollback",
       "area": "platform",
       "title": "The rehearsal proves the way back",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "The release rehearsal starts only the new server image, so nobody knows before a deploy whether going back to the previous one would work. It will also start the image production runs today on the upgraded copy, and say plainly whether the way back is proven.",
-      "session": "claude/compassionate-meitner-1sjk5z — the rehearsal also starts today's server on the upgraded copy, and the runbook matches how releases are really done",
       "depends": [
         "pl-rehearsal-speed",
         "pl-bootcheck-flags"
       ],
-      "evidence": [],
-      "updated": "2026-12-22"
+      "evidence": [
+        "docs/operations/production-runbook.md",
+        "scripts/tests/test_snapshot_rehearsal_bootcheck.py"
+      ],
+      "updated": "2026-12-22",
+      "branch": "claude/compassionate-meitner-1sjk5z"
     },
     {
       "id": "nt-outcome-extra-fields",
@@ -11811,23 +11879,6 @@
       "branch": "claude/compassionate-meitner-1sjk5z"
     },
     {
-      "id": "qa-linux-suite-speed",
-      "area": "quality",
-      "title": "The Linux tests finish in about two minutes",
-      "status": "branch",
-      "size": "S",
-      "summary": "The full test suite takes ten to thirteen minutes on a four-core cloud machine, because over a thousand tests each replay the whole database history and queue for one lock inside SQLite. Build one migrated database and copy it for each test.",
-      "depends": [
-        "pl-linux-server-build"
-      ],
-      "evidence": [
-        "Sources/IronroadPersistence/Database.swift",
-        "Tests/IronroadPersistenceTests/DatabaseTests.swift"
-      ],
-      "updated": "2026-12-22",
-      "branch": "claude/keen-dirac-1qeos2"
-    },
-    {
       "id": "in-activity-delete-xp",
       "area": "ingest",
       "title": "Deleting a recorded activity takes its XP back",
@@ -11862,30 +11913,36 @@
       "id": "in-health-outings-paid",
       "area": "ingest",
       "title": "Every Apple Health outing is paid",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Since 2 October the server has refused an unpaused Apple Health outing whose length reads a fraction of a millisecond over its own start and end, and the iPhone then dropped it without a word. No Health outing could finish the Roadwarden's errand either, and a measured run waited for ever on a phone with no known maximum heart rate.",
-      "session": "claude/compassionate-meitner-1sjk5z — accept outings the server wrongly refuses, send the refused ones again once, and let them finish the Roadwarden's errand",
       "depends": [
         "pr-health-activity",
         "in-activity-identity"
       ],
-      "evidence": [],
-      "updated": "2026-12-22"
+      "evidence": [
+        "Apps/Shared/Orchestration/HealthActivityAdapter.swift",
+        "Tests/IronroadAppOrchestrationTests/HealthActivityAdapterTests.swift"
+      ],
+      "updated": "2026-12-22",
+      "branch": "claude/compassionate-meitner-1sjk5z"
     },
     {
-      "id": "fi-worn-gear-record",
-      "area": "fights",
-      "title": "Remember what the traveller wore",
-      "status": "active",
+      "id": "qa-linux-suite-speed",
+      "area": "quality",
+      "title": "The Linux tests finish in about two minutes",
+      "status": "branch",
       "size": "S",
-      "summary": "Worn gear is overwritten in place, so nobody can say what you wore on a past date. A small server record of every change, started now, lets a former self wear the right gear 90 days later. Nothing is shown to players.",
-      "session": "claude/compassionate-meitner-1sjk5z — a record of what the traveller wears, from now on",
+      "summary": "The full test suite takes ten to thirteen minutes on a four-core cloud machine, because over a thousand tests each replay the whole database history and queue for one lock inside SQLite. Build one migrated database and copy it for each test.",
       "depends": [
-        "it-wear-armour"
+        "pl-linux-server-build"
       ],
-      "evidence": [],
-      "updated": "2026-12-22"
+      "evidence": [
+        "Sources/IronroadPersistence/Database.swift",
+        "Tests/IronroadPersistenceTests/DatabaseTests.swift"
+      ],
+      "updated": "2026-12-22",
+      "branch": "claude/keen-dirac-1qeos2"
     },
     {
       "id": "in-activity-loot",

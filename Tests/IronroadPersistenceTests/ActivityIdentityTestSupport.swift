@@ -29,11 +29,13 @@ func healthRow(_ id: String = "health-a", activity: ActivityType = .rowing, star
 
 @discardableResult
 func arrive(_ request: ActivityAwardRequest, _ database: IronroadDatabase, randomEvents: RandomEventRules? = nil,
+           mixingEnabled: Bool = false,
            bodyMassResolver: @escaping ProjectionBodyMassResolver = { _, _, _ in nil }) throws -> ActivityResolution {
     let settlementRules = HealthSessionRewardRules(
         clueScrollRules: .default,
         randomEventsEnabled: randomEvents != nil,
-        randomEventRules: randomEvents ?? .default
+        randomEventRules: randomEvents ?? .default,
+        mixingEnabled: mixingEnabled
     )
     return try database.writer.write { db in
         let resolution = try resolveActivity(request, causeKey: "test:\(request.record.recordID)",
