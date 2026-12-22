@@ -86,3 +86,48 @@ struct HevyWorkoutsPageTests {
         try JSONDecoder().decode(HevyWorkoutsPage.self, from: Data(json.utf8)).value
     }
 }
+
+@Suite("Strict workout events envelope")
+struct HevyWorkoutEventsPageTests {
+    @Test("A page of events keeps its numbers and every kind of event, one we do not know included")
+    func validPage() throws {
+        let page = try decode(#"""
+            {"page":2,"page_count":3,"events":[{"type":"updated","workout":{"id":"w1"}},
+            {"type":"deleted","id":"w2"},{"type":"archived","id":"w3"}]}
+            """#)
+        #expect(page.page == 2)
+        #expect(page.pageCount == 3)
+        #expect(page.items == [
+            .updated(HevyWorkout(id: "w1")), .deleted(id: "w2", deletedAt: nil), .unknown(type: "archived")
+        ])
+    }
+
+    @Test("An explicit empty page is valid, including after the feed shrinks", arguments: [
+        #"{"page":1,"page_count":0,"events":[]}"#,
+        #"{"page":1,"page_count":1,"events":[]}"#,
+        #"{"page":3,"page_count":2,"events":[]}"#
+    ])
+    func validEmptyPage(json: String) throws {
+        #expect(try decode(json).items.isEmpty)
+    }
+
+    @Test("A page that cannot be read in full never passes for an empty or a last one", arguments: [
+        #"{"page":1,"page_count":1}"#,
+        #"{"page":1,"page_count":1,"events":null}"#,
+        #"{"page":1,"page_count":1,"events":{}}"#,
+        #"{"page":1,"page_count":1,"events":[{"id":"no-type"}]}"#,
+        #"{"page":1,"page_count":1,"events":[{"type":"updated","workout":{"id":42}}],"workouts":[]}"#,
+        #"{"page":1,"page_count":1,"workouts":[{"id":"wrong-resource"}]}"#,
+        #"{"page":1,"events":[]}"#,
+        #"{"page":1,"page_count":"3","events":[]}"#,
+        #"{"page_count":1,"events":[]}"#,
+        #"{"page":2,"page_count":1,"events":[{"type":"deleted","id":"w1"}]}"#
+    ])
+    func unreadablePagesAreRejected(json: String) {
+        #expect(throws: (any Error).self) { try decode(json) }
+    }
+
+    private func decode(_ json: String) throws -> HevyPage<HevyWorkoutEvent> {
+        try JSONDecoder().decode(HevyWorkoutEventsPage.self, from: Data(json.utf8)).value
+    }
+}

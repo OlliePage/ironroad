@@ -1,7 +1,10 @@
+import AsyncHTTPClient
 import Foundation
 import HevyKit
+import Hummingbird
 import IronroadCore
 import Logging
+import ServiceLifecycle
 import Testing
 
 @testable import IronroadServer
@@ -342,7 +345,7 @@ struct WorkoutReconciliationServiceTests {
             function: String,
             line: UInt
         ) {
-            recorder.record(message.description)
+            recorder.record(([message.description] + (metadata ?? [:]).map { "\($0)=\($1)" }).joined(separator: " "))
         }
     }
 
@@ -421,6 +424,55 @@ struct WorkoutReconciliationServiceTests {
 
         #expect(await probe.advancedCursors.isEmpty)
         #expect(await probe.recordedRevisions.isEmpty)
+    }
+
+    /// The real client, because it is what reads the answer, against a
+    /// stand-in for Hevy on this machine.
+    @Test("An events page that cannot be read ends the pass and holds the cursor; an empty one completes it", arguments: [
+        (#"{"page":1,"page_count":1,"events":[]}"#, 1),
+        (#"{"page":1,"page_count":1,"events":[{"type":"updated","workout":{"id":"w","title":"private","description":7}}]}"#, 0)
+    ])
+    func unreadableEventsHoldTheCursor(answer: String, completedPasses: Int) async throws {
+        let router = Router()
+        router.get("/v1/workouts/events") { _, _ in answer }
+        let (ports, listening) = AsyncStream.makeStream(of: Int.self)
+        let hevy = ServiceGroup(
+            services: [Application(
+                router: router,
+                configuration: .init(address: .hostname("127.0.0.1", port: 0)),
+                onServerRunning: { listening.yield($0.localAddress?.port ?? 0) }
+            )],
+            logger: Logger(label: "test.hevy")
+        )
+        let probe = Probe(permittedSleeps: 0)
+        let recorder = LogRecorder()
+        let logger = makeCapturingLogger(recorder)
+
+        try await withThrowingTaskGroup(of: Void.self) { tasks in
+            tasks.addTask {
+                defer { listening.finish() }
+                try await hevy.run()
+            }
+            for await port in ports {
+                let client = HevyClient(
+                    apiKey: "made-up", httpClient: .shared,
+                    configuration: .init(baseURL: "http://127.0.0.1:\(port)", maxAttempts: 1)
+                )
+                await WorkoutReconciliationService(
+                    store: RecordingStore(probe: probe), user: .owner,
+                    fetchEvents: { try await client.workoutEvents(since: $0, page: $1, pageSize: $2) },
+                    interval: .seconds(60), logger: logger
+                ).runOnePass()
+                await hevy.triggerGracefulShutdown()
+            }
+            try await tasks.waitForAll()
+        }
+
+        #expect(await probe.advancedCursors.count == completedPasses)
+        let failed = recorder.messages.filter { $0.hasPrefix("Workout reconciliation pass ended on a Hevy error") }
+        #expect(failed.count == 1 - completedPasses)
+        // The error says which field, and never what a player wrote.
+        #expect(failed.allSatisfy { $0.contains("description") && !$0.contains("private") })
     }
 
     @Test("A past Hevy timestamp advances the cursor to it, minus the overlap window")

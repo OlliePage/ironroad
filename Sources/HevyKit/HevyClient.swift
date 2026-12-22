@@ -76,6 +76,8 @@ public actor HevyClient {
 
     /// Updates and deletes since a date. The reconciliation fallback for
     /// workouts edited after completion, which may not re-fire the webhook.
+    /// The envelope is strict: an unreadable page throws rather than
+    /// reading as an empty one.
     public func workoutEvents(
         since: Date,
         page: Int = 1,
@@ -84,14 +86,14 @@ public actor HevyClient {
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime]
         return try await get(
-            HevyPage<HevyWorkoutEvent>.self,
+            HevyWorkoutEventsPage.self,
             path: "/v1/workouts/events",
             query: [
                 "since": formatter.string(from: since),
                 "page": "\(page)",
                 "pageSize": "\(min(pageSize, 10))"
             ]
-        )
+        ).value
     }
 
     // MARK: - Exercise templates
