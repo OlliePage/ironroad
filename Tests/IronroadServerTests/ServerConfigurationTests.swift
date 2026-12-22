@@ -26,8 +26,29 @@ private func environment(
     return environment
 }
 
+/// What the live server starts with: the `[env]` section of `fly.toml`.
+private func productionEnvironment() throws -> [String: String] {
+    let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    let lines = try String(contentsOf: root.appendingPathComponent("fly.toml"), encoding: .utf8)
+        .split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
+    let section = lines.drop { $0 != "[env]" }.dropFirst().prefix { !$0.hasPrefix("[") }
+    return section.filter { !$0.hasPrefix("#") }.reduce(into: [:]) { settings, line in
+        let parts = line.split(separator: "=", maxSplits: 1).map { $0.trimmingCharacters(in: CharacterSet(charactersIn: " \"")) }
+        if parts.count == 2 { settings[parts[0]] = parts[1] }
+    }
+}
+
 @Suite("Server configuration")
 struct ServerConfigurationTests {
+    /// Ollie switched them on on 22 December 2026 (`pr-bonus-weekends-on`).
+    @Test("The live server runs bonus weekends")
+    func productionRunsBonusWeekends() throws {
+        // Sending pushes needs Apple's keys, which are not in the repository.
+        let live = try productionEnvironment().merging(["PUSH_ENABLED": "false"]) { _, new in new }
+        #expect(live["PORT"] == "8080")
+        #expect(try ServerConfiguration.fromEnvironment(environment(extra: live)).bonusWeekendsEnabled)
+    }
+
     @Test func bonusWeekendsRequireExplicitActivation() throws {
         #expect(try !ServerConfiguration.fromEnvironment(environment()).bonusWeekendsEnabled)
         #expect(try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_BONUS_WEEKENDS": "true"])).bonusWeekendsEnabled)

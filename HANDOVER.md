@@ -14,6 +14,13 @@ workout, because that server refuses version 9. Never run
 See
 [the design](docs/superpowers/specs/2026-12-22-gear-engine-design.md).
 
+**BONUS WEEKENDS ON, 2026-12-22 (`pr-bonus-weekends-on`).** Ollie gave the word, so
+`fly.toml` runs the six surprise weekends a year built in October: 1.5 times the XP
+for workouts and activities, on top of a worn outfit. They go live in the same
+deploy as the gear engine, after the December release, which keeps a bonus weekend
+out of results sent to apps that cannot read one. To stop them, set
+`IRONROAD_BONUS_WEEKENDS=false`.
+
 **NO SETTLEMENT WINDOW, 2026-10-15 (`in-activity-instant-settle`).** Ollie
 answered owner question 10: an activity settles the moment it is recorded,
 not six hours later. His first Watch ride under the old default logged its XP

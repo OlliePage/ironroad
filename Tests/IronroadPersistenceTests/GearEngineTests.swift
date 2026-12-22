@@ -58,11 +58,13 @@ private func workout(_ id: String, _ lifts: [Lift] = [Lift()], at date: Date = t
 private enum Run {
     static let uuid = "8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2"
     static let id = "activity-health-\(uuid)"
-    static let submission = HealthActivitySubmission(
-        submissionID: "health-\(uuid)", workoutUUID: uuid, sourceRevision: 1, activity: .running,
-        startedAt: today.addingTimeInterval(-1860), endedAt: today.addingTimeInterval(-60), activeSeconds: 1800,
-        distanceMetres: 5000, averageWatts: nil, method: .performanceDistance, heartRateBaseXP: nil,
-        formulaVersion: ScoringVersion.current.id)
+    static func submission(at date: Date) -> HealthActivitySubmission {
+        HealthActivitySubmission(
+            submissionID: "health-\(uuid)", workoutUUID: uuid, sourceRevision: 1, activity: .running,
+            startedAt: date.addingTimeInterval(-1860), endedAt: date.addingTimeInterval(-60), activeSeconds: 1800,
+            distanceMetres: 5000, averageWatts: nil, method: .performanceDistance, heartRateBaseXP: nil,
+            formulaVersion: ScoringVersion.current.id)
+    }
 }
 
 /// One player on a fresh server.
@@ -109,9 +111,9 @@ private struct Player {
         try await processor(workout, ladder: ladder, find: find, pick: 0, dropRoll: dropRoll).process(workoutID: workout.id!)
     }
 
-    func edit(_ workout: HevyWorkout, ladder: OutfitLadder? = outfits, find: Double = 0.999) async throws {
+    func edit(_ workout: HevyWorkout, ladder: OutfitLadder? = outfits, find: Double = 0.999, at date: Date = today) async throws {
         _ = try #require(try await processor(workout, ladder: ladder, find: find, pick: 0.99, dropRoll: 0.999)
-            .reingest(workoutID: workout.id!, causeKey: UUID().uuidString, at: today))
+            .reingest(workoutID: workout.id!, causeKey: UUID().uuidString, at: date))
     }
 
     func delete(_ workout: HevyWorkout) async throws {
@@ -120,9 +122,19 @@ private struct Player {
     }
 
     @discardableResult
-    func run(ladder: OutfitLadder? = outfits) async throws -> HealthActivityRecordResult {
-        try await SQLiteHealthActivityStore(database: database, dropRoll: { 0.999 }, pilotDropRoll: { 0.999 }, outfits: ladder)
-            .record(Run.submission, record: HealthActivities.validate(Run.submission, now: today), receivedAt: today, for: .owner)
+    func run(ladder: OutfitLadder? = outfits, at date: Date = today) async throws -> HealthActivityRecordResult {
+        let submission = Run.submission(at: date)
+        return try await SQLiteHealthActivityStore(database: database, dropRoll: { 0.999 }, pilotDropRoll: { 0.999 }, outfits: ladder)
+            .record(submission, record: HealthActivities.validate(submission, now: date), receivedAt: date, for: .owner)
+    }
+
+    /// Turns bonus weekends on or off, and returns a time during the first one after `today`.
+    @discardableResult
+    func bonusWeekends(on enabled: Bool, at date: Date = today) async throws -> Date {
+        try await SQLiteBonusWeekendStore(database: database).configure(enabled: enabled, at: date, seed: 42)
+        let start: Double = try #require(try await rows(
+            "SELECT MIN(starts_at) AS start FROM bonus_weekend_schedule WHERE starts_at > \(today.timeIntervalSince1970)").first)["start"]
+        return Date(timeIntervalSince1970: start + 7200)
     }
 
     /// Loses a fight with `stacks` in the bag and Leather on.
@@ -155,8 +167,8 @@ private struct Player {
         SQLiteProjectionStore(database: database, bodyMassResolver: { _, _, _ in bodyMass })
     }
 
-    func replay(bodyMass: Double = 80) async throws {
-        _ = try await projection(bodyMass: bodyMass).replay(fromDate: nil, reason: .devReplay, now: today, for: .owner)
+    func replay(bodyMass: Double = 80, at date: Date = today) async throws {
+        _ = try await projection(bodyMass: bodyMass).replay(fromDate: nil, reason: .devReplay, now: date, for: .owner)
     }
 
     /// The operator command that scores a player's whole history under one version.
@@ -415,7 +427,7 @@ struct GearEngineTests {
     func wornGearRaisesTheOdds() async throws {
         let player = try await Player(backLevel: 50)
         try await player.wear(.mid)
-        try await player.finish(workout("w"), find: 0)
+        try await player.finish(workout("w", [Lift(sets: 2)]), find: 0)
         let chance: Double = try #require(try await player.rows("SELECT chance FROM session_drop").first)["chance"]
         #expect(abs(chance - OutfitRules.v1.chance(gearedXP: 2.5 * (try await player.effort("w")))) < 1e-9)
     }
@@ -508,11 +520,12 @@ struct GearEngineTests {
 
     // MARK: The forecast and the composed server
 
-    @Test("A planned workout forecasts what the worn outfit then really pays")
-    func forecast() async throws {
+    @Test("A planned workout forecasts what the worn outfit then really pays, on a bonus weekend too", arguments: [false, true])
+    func forecast(onBonusWeekend: Bool) async throws {
         let player = try await Player(backLevel: 50)
         try await player.wear(.mid)
-        let later = today.addingTimeInterval(86_400)
+        let planned = onBonusWeekend ? try await player.bonusWeekends(on: true) : today
+        let later = planned.addingTimeInterval(86_400)
         let routine = HevyRoutine(id: "push", title: "Push", folderID: nil, updatedAt: "2026-09-01T18:00:00Z", exercises: [
             .init(index: 0, title: "Bench", exerciseTemplateID: "bench", restSeconds: 120, sets: (0..<8).map {
                 .init(index: Double($0), type: .normal, weightKg: 80, reps: 8, repRange: nil)
@@ -521,7 +534,8 @@ struct GearEngineTests {
         let service = XPForecastService(
             store: SQLiteXPForecastStore(database: player.database, bodyMassResolver: { _, _, _ in 80 }), templates: EngineTemplates(),
             fetchLibrary: { HevyRoutineLibrary(routines: [routine], folders: [], fetchedAt: $0) }, connection: "test",
-            configuredBodyMassKilograms: 80, outfits: outfits, now: { today })
+            configuredBodyMassKilograms: 80, outfits: outfits, now: { planned },
+            bonusWeekends: SQLiteBonusWeekendStore(database: player.database))
         _ = try await service.refreshLibrary(plannedAt: nil, weekStart: nil, weekEnd: nil, timeZone: "Europe/London",
                                              energy: .normal, for: .owner)
         let session = try #require(try await service.routineDetail(
@@ -529,7 +543,54 @@ struct GearEngineTests {
 
         try await player.finish(workout("w", at: later))
         #expect(session.scoringContext?.scoringVersion == 9)
+        #expect(session.scoringContext?.trainingMultiplier == (onBonusWeekend ? 1.5 : nil))
         expectRatio(1, Dictionary(uniqueKeysWithValues: session.skills.map { ($0.skill, $0.xp) }), over: try await player.xp("w"))
+    }
+
+    // MARK: Bonus weekends
+
+    @Test("A bonus weekend pays half as much again on top of a worn outfit, and leaves the odds of a find alone")
+    func bonusWeekend() async throws {
+        let usual = try await Player(backLevel: 50), boosted = try await Player(backLevel: 50)
+        let saturday = try await boosted.bonusWeekends(on: true)
+        for player in [usual, boosted] {
+            try await player.wear(.mid)
+            try await player.finish(workout("w", [Lift(sets: 2)], at: saturday), find: 0)
+        }
+        expectRatio(1.5, try await boosted.xp("w"), over: try await usual.xp("w"))
+        let logged = try #require(try await SQLiteWorkoutHistoryStore(database: boosted.database).workout(id: "w", for: .owner))
+        #expect(logged.bonusWeekend?.contains(saturday) == true)
+        #expect(try await abs(logged.totalXP - boosted.xp("w").values.reduce(0, +)) < 1e-6)
+        let finds = "SELECT item_id, chance FROM session_drop"
+        let find = try #require(try await usual.rows(finds).first), odds: Double = find["chance"]
+        #expect(odds < 0.15, "a longer workout reaches the 20% limit, where more XP would change nothing")
+        #expect(try await boosted.rows(finds) == [find])
+    }
+
+    @Test("It pays a run half as much again too")
+    func bonusWeekendRun() async throws {
+        let usual = try await Player(), boosted = try await Player()
+        let saturday = try await boosted.bonusWeekends(on: true)
+        for player in [usual, boosted] { try await player.run(at: saturday) }
+        expectRatio(1.5, try await boosted.xp(Run.id), over: try await usual.xp(Run.id))
+    }
+
+    @Test("A workout keeps its bonus weekend when it is edited or replayed after they are turned off")
+    func bonusWeekendIsKept() async throws {
+        let usual = try await Player(backLevel: 50), boosted = try await Player(backLevel: 50)
+        let saturday = try await boosted.bonusWeekends(on: true), tuesday = saturday.addingTimeInterval(3 * 86_400)
+        let longer = workout("w", [Lift(), Lift(template: "squat", weight: 100)], at: saturday)
+        for player in [usual, boosted] {
+            try await player.wear(.mid)
+            try await player.finish(workout("w", at: saturday))
+        }
+        try await boosted.bonusWeekends(on: false, at: tuesday)
+        for player in [usual, boosted] {
+            try await player.edit(longer, at: tuesday)
+            try await player.replay(at: tuesday)
+        }
+        #expect(try await boosted.xp("w").keys.contains("quads"))
+        expectRatio(1.5, try await boosted.xp("w"), over: try await usual.xp("w"))
     }
 
     // MARK: Runs, rows and rides
@@ -613,8 +674,9 @@ struct GearEngineTests {
         let saved = try await player.saved("w")
         #expect(saved.version == (engine ? 9 : ScoringVersion.current.id))
         #expect((saved.input.outfit != nil) == engine)
+        let run = Run.submission(at: today)
         _ = try await stores.healthActivities.record(
-            Run.submission, record: HealthActivities.validate(Run.submission, now: today), receivedAt: today, for: .owner)
+            run, record: HealthActivities.validate(run, now: today), receivedAt: today, for: .owner)
         #expect(try await player.rows("SELECT scoring_version FROM activity").first?["scoring_version"] == saved.version)
         #expect(stores.fights.outfits == (engine ? outfits : nil))
 

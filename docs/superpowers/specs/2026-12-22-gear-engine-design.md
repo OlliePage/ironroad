@@ -64,6 +64,7 @@ and Sabatons 400). The shop is closed, so no price is used yet.
 | Coins | Still one per 4,000 XP (EP14), so they follow the new XP | Already settled; it does mean fewer coins until gear arrives |
 | Pets | Untouched, so they follow the new XP too. Today's rule still makes a pet certain at level 99, which EP2 has ruled out | The new pet rule belongs to `in-equipment-xp-loot` |
 | XP that sets a find's odds | Today's rate, with worn gear, before the automatic bonus | How option B was measured |
+| Bonus weekends | Pay a worn outfit's XP 1.5 times over, and leave the odds of a find alone | No other drop is likelier on one |
 | A piece worn after a correction lowers the level | Stays on but adds nothing until the level is back | EP13 never unequips; EP5 checks the level when the effect applies |
 | Workouts saved before the switch | Keep their XP and never gain a find | Replays must not mint old luck |
 | Workouts edited later | Keep the gear and the roll from when they first arrived | No re-rolling by editing |

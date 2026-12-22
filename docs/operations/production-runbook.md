@@ -1145,6 +1145,18 @@ while they do are stamped scoring version 9.
 - Never run `ironroad-server rescore --to 9`. Workouts from before the deploy were
   lifted without outfits, so it would cut each to a quarter.
 
+### Bonus weekends: stop them with the switch
+
+Six surprise weekends a year pay 1.5 times the XP (`pr-bonus-weekends-on`). The
+first start with `IRONROAD_BONUS_WEEKENDS = "true"` in `fly.toml` draws the dates
+and keeps them.
+
+- To stop them, set it to `"false"` and deploy the same image. Workouts already
+  paid the bonus keep it. Switching them on again brings back the same dates.
+- To see whether one is running, look for `bonusWeekend` in `GET /skills`. The
+  coming dates are only in the `bonus_weekend_schedule` table; reading it spoils
+  the surprise.
+
 ### Server is unhealthy before migration completes
 
 GRDB applies each migration transactionally. Do not repair the canonical file

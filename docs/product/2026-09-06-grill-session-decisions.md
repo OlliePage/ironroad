@@ -568,3 +568,5 @@ without changing any approved constants or relabelling E0's v2 experiment.
 
 
 **15 October 2026 amendment — bonus weekends:** the earlier monthly/Friday-announced proposal is superseded. Six surprise weekends each year are shared globally, at least 28 days apart across years, Saturday 00:00–Monday 00:00 UTC. All training XP receives 1.5×; lamps are excluded. There is one optional start notification under Bonus events and no advance announcement. Production activation remains separately gated.
+
+**22 December 2026 amendment — bonus weekends on:** Ollie switched them on for the release after December's, with the lifting outfits (`pr-bonus-weekends-on`). The rules above are unchanged. A weekend multiplies what a worn outfit pays and does not raise the odds of finding a piece.

@@ -274,7 +274,7 @@ product pitch. Endurance itself and existing cardio scoring remain in scope.
   It is also the more honest mechanic. Your body is systemically trained; the
   lagging muscle is the only thing that has not caught up, which is the same
   reasoning behind muscle memory paying 2× toward levels you have held before.
-- **Bonus weekend.** Six shared surprise weekends a year, randomly drawn at least 28 days apart across year boundaries. Each runs Saturday 00:00 to Monday 00:00 UTC and multiplies all workout/cardio training XP by 1.5, excluding lamps. One optional start notification uses Bonus events; no advance announcement or future calendar. The original factor is saved with each source and composes after level/muscle-memory grading, before Energy. Production stays off until separately authorised.
+- **Bonus weekend.** Six shared surprise weekends a year, randomly drawn at least 28 days apart across year boundaries. Each runs Saturday 00:00 to Monday 00:00 UTC and multiplies all workout/cardio training XP by 1.5, excluding lamps. One optional start notification uses Bonus events; no advance announcement or future calendar. The original factor is saved with each source and composes after level/muscle-memory grading, before Energy. On in production from the release after December's (Ollie, 22 December 2026).
 
 Rest days cost nothing but earn nothing. No XP for recovery — that gamifies not training.
 
