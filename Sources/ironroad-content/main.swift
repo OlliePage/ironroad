@@ -20,6 +20,27 @@ func fileOption(_ arguments: [String]) -> String {
     return arguments[index + 1]
 }
 
+/// Every `--never-shipped <item id>`, which may be given more than once.
+func neverShippedOption(_ arguments: [String]) -> Set<String> {
+    Set(arguments.indices.filter { arguments[$0] == "--never-shipped" }.map { index in
+        guard index + 1 < arguments.count, !arguments[index + 1].hasPrefix("--") else { fail("--never-shipped needs an item id") }
+        return arguments[index + 1]
+    })
+}
+
+/// Upgrades and reads `file`. A column that a current file turned out to lack
+/// is one more problem: it is back, but blank, so nothing is written or
+/// published until whoever runs this has seen that.
+func readContent(_ file: String) throws -> ContentReadResult {
+    let url = URL(fileURLWithPath: file)
+    let added = try ContentFile.upgrade(at: url).map { column in
+        ContentProblem(table: "item", row: "", message: "the table had no \(column) column; it is back, but blank. "
+            + "If it held anything, get \(file) back from git. If not, run this again")
+    }
+    let result = try ContentFile.read(at: url)
+    return ContentReadResult(document: result.document, problems: added + result.problems)
+}
+
 /// The checker's business-rule problems plus the local-only picture and
 /// Hevy-library checks (each skipped, with one problem of its own, if what
 /// it reads cannot be read at all — never cascaded into "every movement
@@ -78,17 +99,19 @@ func previousBuiltInDocument() -> ContentDocument {
 func runCheck(_ arguments: [String]) {
     let showMovements = arguments.contains("--movements")
     let file = fileOption(arguments)
+    let neverShipped = neverShippedOption(arguments)
 
     let result: ContentReadResult
     do {
-        try ContentFile.upgrade(at: URL(fileURLWithPath: file))
-        result = try ContentFile.read(at: URL(fileURLWithPath: file))
+        result = try readContent(file)
     } catch {
         fail("Could not read \(file): \(error)", code: CLIExitCode.problems)
     }
 
     let evaluation = evaluate(result.document)
+    let previous = previousBuiltInDocument()
     let problems = result.problems + evaluation.problems
+        + ContentChanges.lostItemProblems(old: previous, new: result.document, neverShipped: neverShipped)
     guard problems.isEmpty else {
         for problem in problems { print(problem.description) }
         exit(CLIExitCode.problems)
@@ -99,7 +122,6 @@ func runCheck(_ arguments: [String]) {
     // contributes a problem, which would have exited already) — reused
     // here, for the change report and again below for `--movements`,
     // rather than loading the fixture a second or third time.
-    let previous = previousBuiltInDocument()
     print(summary(for: result.document, file: file))
     for line in ContentChanges.report(old: previous, new: result.document, library: evaluation.library) {
         print(line)
@@ -130,8 +152,7 @@ func runExportJSON(_ arguments: [String]) {
 
     let result: ContentReadResult
     do {
-        try ContentFile.upgrade(at: URL(fileURLWithPath: file))
-        result = try ContentFile.read(at: URL(fileURLWithPath: file))
+        result = try readContent(file)
     } catch {
         FileHandle.standardError.write(Data("Could not read \(file): \(error)\n".utf8))
         exit(CLIExitCode.problems)
@@ -170,7 +191,7 @@ func runDumpItems() -> Never {
 
 let allArguments = Array(CommandLine.arguments.dropFirst())
 guard let command = allArguments.first else {
-    fail("Usage: ironroad-content <check|export-json|dump-items> [--file <path>] [--movements]")
+    fail("Usage: ironroad-content <check|export-json|dump-items> [--file <path>] [--movements] [--never-shipped <item id>]...")
 }
 let commandArguments = Array(allArguments.dropFirst())
 

@@ -199,28 +199,37 @@ public enum ContentFile {
         (name: "rarity", type: "TEXT")
     ]
 
-    /// Adds whichever of `itemColumns` the table lacks. A file can have them
-    /// already without its version saying so, when SQL run by hand added them.
-    private static func addItemColumns(_ db: Database) throws {
+    /// Adds whichever of `itemColumns` the table lacks, and names them. A file
+    /// can have them already without its version saying so, or the other way
+    /// round, when SQL was run by hand.
+    @discardableResult
+    private static func addItemColumns(_ db: Database) throws -> [String] {
         let present = try db.columns(in: "item").map(\.name)
-        for column in itemColumns where !present.contains(column.name) {
+        let missing = itemColumns.filter { !present.contains($0.name) }
+        for column in missing {
             try db.execute(sql: "ALTER TABLE item ADD COLUMN \(column.name) \(column.type)")
         }
+        return missing.map(\.name)
     }
 
     /// Brings an older file up to `fileVersion` by adding the tables and item
-    /// columns it lacks, leaving every existing row alone. A current file is
-    /// untouched; any other version is refused rather than guessed at.
-    public static func upgrade(at url: URL) throws {
+    /// columns it lacks, leaving every existing row alone. Any other version is
+    /// refused rather than guessed at.
+    ///
+    /// A current file should lack nothing and is then untouched. An item column
+    /// it does lack is added blank, because reading the file without it would
+    /// stop the whole run, and is returned, because whatever it held is gone.
+    public static func upgrade(at url: URL) throws -> [String] {
         let queue = try DatabaseQueue(path: url.path)
-        try queue.write { db in
+        return try queue.write { db in
             let version = try Int.fetchOne(db, sql: "PRAGMA user_version") ?? 0
-            if version == fileVersion { return }
+            if version == fileVersion { return try addItemColumns(db) }
             guard (1..<fileVersion).contains(version) else { throw ContentFileError.unsupportedVersion(version) }
             if version < 2 { try createItemTables(db) }
             if version < 3 { try createRecipeTables(db) }
             try addItemColumns(db)
             try db.execute(sql: "PRAGMA user_version = \(fileVersion)")
+            return []
         }
     }
 

@@ -244,7 +244,7 @@ struct ContentFileTests {
         try withScratchFile { url in
             let expected = try makeOldFile(version: version, at: url)
             for _ in 1...2 {
-                try ContentFile.upgrade(at: url)
+                #expect(try ContentFile.upgrade(at: url) == [])
                 #expect(try userVersion(of: url) == ContentFile.fileVersion)
                 let result = try ContentFile.read(at: url)
                 #expect(result.problems.isEmpty, "\(result.problems)")
@@ -270,13 +270,49 @@ struct ContentFileTests {
                 try db.execute(sql: "ALTER TABLE item ADD COLUMN damage_skills TEXT; ALTER TABLE item ADD COLUMN rarity TEXT")
                 try db.execute(sql: "UPDATE item SET damage_skills = 'back|shoulders', rarity = 'rare' WHERE id = 'iron_sword'")
             }
-            try ContentFile.upgrade(at: url)
+            #expect(try ContentFile.upgrade(at: url) == [])
             #expect(try userVersion(of: url) == ContentFile.fileVersion)
             let result = try ContentFile.read(at: url)
             #expect(result.problems.isEmpty, "\(result.problems)")
             #expect(result.document.items.map(\.damageSkills) == ["back|shoulders", nil])
             #expect(result.document.items.map(\.rarity) == ["rare", nil])
             #expect(result.document.items.map(\.logGroup) == [nil, nil])
+        }
+    }
+
+    /// A column dropped by hand, or a version typed in by hand.
+    @Test("A current file that lacks an item column gets it back blank, and says so",
+          arguments: ["damage_skills", "log_group", "log_when_found", "examine", "rarity"])
+    func currentFileLacksAColumn(_ column: String) throws {
+        try withScratchFile { url in
+            try ContentFile.create(at: url)
+            try ContentFile.write(Self.itemSample(), to: url)
+            try DatabaseQueue(path: url.path).write { try $0.execute(sql: "ALTER TABLE item DROP COLUMN \(column)") }
+            #expect(try ContentFile.upgrade(at: url) == [column])
+            // Reading a file that lacks one stops the whole run, so ask first.
+            let columns = try DatabaseQueue(path: url.path).read { try $0.columns(in: "item").map(\.name) }
+            try #require(columns.contains(column))
+
+            var expected = Self.itemSample()
+            switch column {
+            case "damage_skills": expected.items[0].damageSkills = nil
+            case "log_group": expected.items[0].logGroup = nil
+            case "log_when_found": expected.items[0].logWhenFound = false
+            case "examine": expected.items[0].examine = nil
+            default: expected.items[0].rarity = nil
+            }
+            #expect(try ContentFile.read(at: url).document == expected)
+        }
+    }
+
+    @Test("A current file with every column is left exactly as it was")
+    func currentFileIsUntouched() throws {
+        try withScratchFile { url in
+            try ContentFile.create(at: url)
+            try ContentFile.write(Self.itemSample(), to: url)
+            let before = try Data(contentsOf: url)
+            #expect(try ContentFile.upgrade(at: url) == [])
+            #expect(try Data(contentsOf: url) == before)
         }
     }
 

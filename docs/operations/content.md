@@ -118,8 +118,9 @@ you edit them the same way.
   ledger potions, the Ironbound Barbell, and the whey, creatine and shakes used for mixing). Such an item can
   never drop as fight gear, can never be sold, and is never stocked as rotating shop gear. Leave it 0 for
   ordinary gear.
-- **`sold_in_shop`** — 1 lets the shop stock the item, 0 keeps it out, so a rare weapon can only be found.
-  It applies to weapons, armour, food and potions alike.
+- **`sold_in_shop`** — 1 lets the shop stock the item, 0 keeps it out. A new row starts at 1. A weapon or
+  piece of armour that workouts drop must have 0, because it is found and never bought. The column applies to
+  weapons, armour, food and potions alike.
 - **`asset_name`** — the name of the picture. The check refuses a name that is in neither
   `Apps/Shared/SkillAssets.xcassets` nor `Apps/iOS/RoadwardenAssets.xcassets`, unless the item's id is in
   `Tests/Allowlists/catalogue-art-gaps.txt`, the list of items still waiting for a picture. The app draws a
@@ -138,7 +139,8 @@ you edit them the same way.
   that nobody has decided yet, which is not the same as common.
 - **`item_move`** — a weapon's two attacks, one row each. `item_id` names the weapon and `position` 1 is
   the cheap first attack, 2 the dear second attack. Each has a `name`, a `power` from 1 to 99, a
-  `damage_type`, a `stamina_cost` of 1 or 2 and a `stagger_percent` from 0 to 100.
+  `damage_type` (the same for both), a `stamina_cost` (1 for the first, 2 for the second) and a
+  `stagger_percent` from 0 to 100.
 - **`gear_drop`** — one row per weapon, armour piece or mixing ingredient that can drop from a workout.
   `one_in` is "1 in N per full-size workout of 1,250 base XP": 150 means a full-size workout has a 1 in 150
   chance, and smaller workouts scale the chance down in proportion. It must be at least 1. The only
@@ -156,9 +158,12 @@ you edit them the same way.
    `Item_stack_pin_dirk.imageset` is. If there is none yet, add the item's id to
    `Tests/Allowlists/catalogue-art-gaps.txt` instead, and to `noArtYet` in
    `AppsTests/iOS/ItemLogArtTests.swift`, the phone's own copy of that list.
-2. Add its `item` row. A weapon also needs `damage_skills` and its two `item_move` rows.
-3. Say how a player gets one: a `gear_drop` row to let workouts drop it, or a `diary_reward` row. Fill in
-   `log_group` either way.
+2. Add its `item` row. A weapon goes in slot `weapon` and needs a lifting skill in `requirement_skill`, a
+   `requirement_level` (1 lets anybody use it), its `damage_skills` and its two `item_move` rows. Armour goes in
+   any other slot, needs some `defence`, and may ask for a level in `endurance`, `flexibility` or `prayer`.
+3. Say how a player gets one. Workouts drop weapons and armour: add a `gear_drop` row and set `sold_in_shop`
+   to 0. Diaries give cosmetics, which ask for no level: add a `diary_reward` row. Set `log_group` to
+   `workouts` either way.
 4. Fill in `examine` and `rarity`, or leave them blank.
 5. Run `python3 tools/content/content.py check`, and commit the file, the compiled copy and the picture
    together. If the picture was waiting in `Tests/Allowlists/armoury-v1-deferred.txt`, delete its line there:
@@ -166,32 +171,54 @@ you edit them the same way.
 
 If the new piece is among the best a level-30 character can wear, `FightPropertyTests` fails and names it.
 That is on purpose, because the balance tests fight in the best gear there is: put the new name in, and look
-at what else moved.
+at what else moved. Two more rules look at the whole list rather than at one row, so the tests hold them and the
+check does not: no more than a quarter of all weapons may ask for the same skill, and the pieces of one armour
+set must ask for at least two skills between them.
 
 Some things still need Swift. Food, potions, lamps, fragments and new mixing recipes need a rule that gives
 them out or uses them. What a creature or a gathering spot drops is in `SpeciesRegistry` and `GatherTables`,
 and is a separate piece of work: the phone works out a fight's loot itself, so a new row there fails fights
 on every phone that has not updated.
 
-**Changing an item.** Edit the cells in DataGrip, then run `python3 tools/content/content.py check`. It
-refuses an unknown kind, slot, skill, damage type, log group or rarity, a level outside 1 to 99, a negative
-number where none is allowed, a weapon without exactly two moves or without damage skills, armour or a weapon
-without a slot, an item or attack without a name, a `gear_drop` row for the wrong sort of item, a dropped or
-diary item without a log group, a missing picture, a diary reward that names an item that is not in the
-table, and a name, attack or description that breaks the app's wording rules (an attack called "Swing", say,
-because that is also an exercise), each with the table, row and column named. When it is clean it rewrites
-`Sources/IronroadCore/Content/BuiltInContent.swift`, so commit both files together. The summary line counts
-the items, moves and gear drops, and a second line lists the ids of any items added, changed or removed since
-the last check.
+**Changing an item.** Edit the cells in DataGrip, then run `python3 tools/content/content.py check`. To give
+an item another name, change its `name` and never its `id`. The check refuses all of these, each with the
+table, row and column named:
+
+- a kind, slot, skill, damage type, log group or rarity that does not exist, a level outside 1 to 99, a negative
+  number where none is allowed, and an item or attack without a name;
+- a weapon outside the weapon slot, without damage skills, without a lifting skill and level to ask for, or
+  without exactly two attacks of one damage type that cost 1 stamina and then 2;
+- armour without a slot or any defence, or that asks for a skill other than Endurance, Flexibility or Prayer,
+  and anything but a weapon in the weapon slot;
+- a `gear_drop` row for the wrong sort of item, a weapon or piece of armour that drops and is on sale as well, a
+  dropped or diary item without a log group, and an item that the log lists for everybody and that asks for a
+  level, but that no workout drops;
+- a missing picture, a diary reward that names an item that is not in the table, and a name, attack or
+  description that breaks the app's wording rules (an attack called "Swing", say, because that is also an
+  exercise);
+- an item that was there at the last check and is gone, or whose `log_group` has gone blank ("Retiring an item"
+  below says why, and what to do instead).
+
+When it is clean it rewrites `Sources/IronroadCore/Content/BuiltInContent.swift`, so commit both files
+together. The summary line counts the items, moves and gear drops, and a second line lists the ids of any items
+added, changed or removed since the last check.
 
 Tests hold every item that existed on 22 December 2026 to a frozen copy in
 `Tests/IronroadContentTests/Fixtures`, so changing one of those on purpose means changing its copy too. Newer
 items have no copy.
 
-**Retiring an item.** Delete its `gear_drop` row, keep its `item` row and its `log_group`, and set
-`log_when_found` to 1. Whoever has one keeps it, and its place in their log; nobody else sees it any more.
+**Retiring an item.** Delete its `gear_drop` or `diary_reward` row, keep its `item` row and its `log_group`, and
+set `log_when_found` to 1. Whoever has one keeps it, and its place in their log; nobody else sees it any more.
 Never delete the row of an item that has shipped, change its `id` or blank its `log_group`: players' bags and
-logs are stored by that id.
+logs are stored by that id, and nobody can fight while they wear a weapon whose row is gone. The check compares
+the file with the last one it passed and refuses all three.
+
+An item that no release has ever had is different, for example one you added this morning and now want under
+another id. Say so, once for each such item, and the check lets it go:
+
+```
+python3 tools/content/content.py check --never-shipped <item id>
+```
 
 **How a change reaches players.** `content.py publish` leaves the item tables out; it sends the diary
 tables only. A fight is worked out on the phone and checked again by the server, so the two must hold the
@@ -329,13 +356,29 @@ time you run it. This step is entirely yours to run — nothing else can switch 
 ## Rollback
 
 If a publish turns out wrong — a task that shouldn't have ticked, a typo that only shows once it's live —
-undo it by publishing an older, known-good copy of the file, rather than trying to edit your way back to
-it by hand:
+undo it by publishing the diaries from an older, known-good copy of the file, rather than trying to edit your
+way back to them by hand. Find that copy, then bring back its four diary tables and nothing else:
 
 ```
 git log -- content/ironroad-content.sqlite
-git show <old-commit>:content/ironroad-content.sqlite > content/ironroad-content.sqlite
+git show <old-commit>:content/ironroad-content.sqlite > /tmp/older-content.sqlite
+sqlite3 -bail content/ironroad-content.sqlite <<'SQL'
+ATTACH '/tmp/older-content.sqlite' AS older;
+BEGIN;
+DELETE FROM diary_reward;
+DELETE FROM diary_task;
+DELETE FROM movement;
+DELETE FROM diary;
+INSERT INTO diary SELECT * FROM older.diary;
+INSERT INTO movement SELECT * FROM older.movement;
+INSERT INTO diary_task SELECT * FROM older.diary_task;
+INSERT INTO diary_reward SELECT * FROM older.diary_reward;
+COMMIT;
+SQL
 ```
+
+If that prints an error, it has changed nothing. Do not copy the whole older file over this one: it lacks
+whatever items and item columns were added since, and the check refuses a file that has lost any.
 
 Then run `check` and `publish` exactly as normal — publishing an older copy is just another publish, and
 the server always serves whichever version was published most recently, whatever its content.
