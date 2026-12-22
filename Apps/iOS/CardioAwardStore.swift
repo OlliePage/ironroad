@@ -530,8 +530,10 @@ final class CardioAwardStore: ObservableObject {
             guard var record = candidate.workoutsByID[id] else { continue }
             guard let workout = freshWorkoutsByID[id] else {
                 // Health no longer returns it. Give it the evidence deadline
-                // like any other missing input, then let it go.
-                if instant.timeIntervalSince(record.end) > constants.evidenceDeadlineHours * 3_600 {
+                // like any other missing input, then let it go. A refused one
+                // was let go before, and keeps its second try.
+                if record.state != .skipped,
+                   instant.timeIntervalSince(record.end) > constants.evidenceDeadlineHours * 3_600 {
                     record.state = .skipped
                     record.note = "No longer readable from Apple Health."
                     record.updatedAt = instant

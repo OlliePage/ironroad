@@ -709,6 +709,34 @@ struct CardioAwardStoreTests {
         }
     }
 
+    @Test("A refused outing Health cannot show for a while keeps its second try")
+    func refusedOutingKeepsItsSecondTryWhileHealthShowsNothing() async throws {
+        let harness = Harness(version: .current)
+        defer { harness.tearDown() }
+        let start = harness.clock.now.addingTimeInterval(-3_600)
+        let end = harness.clock.now.addingTimeInterval(-600 + 0.0004)
+        let outing = RecordedCardioWorkout(
+            id: workoutID, activity: .walking, start: start, end: end,
+            heartRateSamples: [], activeEnergyKilocalories: nil, distanceMetres: 4_000,
+            activityType: .walking, activeSeconds: end.timeIntervalSince(start))
+        harness.health.queued = [outing]
+        harness.activitySubmissions.fail(with: .invalidRequest)
+        await harness.store.start()
+        await harness.store.setEnabled(true)
+        #expect(harness.activitySubmissions.bodies.count == 1)
+
+        // Health answers with nothing, and no error, while its permission is off.
+        harness.activitySubmissions.fail(with: nil)
+        harness.clock.advance(hours: 48)
+        for _ in 0..<2 { await harness.store.refresh() }
+        #expect(harness.activitySubmissions.bodies.count == 1)
+
+        harness.health.reread = [outing]
+        await harness.store.refresh()
+        #expect(harness.activitySubmissions.bodies.count == 2)
+        #expect(harness.store.acceptedRandomEventAwardIDs == ["derived-" + workoutID])
+    }
+
     @Test("An indoor ride is submitted without the bike's own distance")
     func indoorRideSubmitsNoDistance() async throws {
         let harness = Harness(version: .current)
