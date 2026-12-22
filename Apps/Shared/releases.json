@@ -130,7 +130,7 @@
         "Energy now refreshes when a new workout reaches your Journey.",
         "Numbers now show a clear comma, and more screens use the game's own pixel typeface.",
         "Ironroad now opens on Home, with one Connect button wherever you aren't connected yet.",
-        "Paste your setup code once at the top of Settings \u2192 Connection and you're connected.",
+        "Paste your setup code once at the top of Settings → Connection and you're connected.",
         "Screens no longer promise features that aren't open yet, and use plainer words."
       ],
       "label": "Server v29"
@@ -207,7 +207,7 @@
         "The game now says inventory everywhere it used to say bag.",
         "Different versions of one lift now count once in diaries, so a few ticks may clear.",
         "Lamps and other stacked items now show their pictures and counts in the Watch inventory.",
-        "You can now sync weigh-ins from Apple Health in Settings \u2192 Body weight.",
+        "You can now sync weigh-ins from Apple Health in Settings → Body weight.",
         "Pause curtains close when you return to the world after pausing skill decay.",
         "Your inventory now has a collection log showing every item you've found and where it came from.",
         "Cardio and other activities from Hevy and Apple Health now earn XP, with an explanation.",
@@ -259,7 +259,7 @@
       "notes": [
         "Apple Health workouts get notifications, inbox entries and rewards, just like Hevy ones.",
         "Skill history names awards that came from Apple Health.",
-        "Strength standards retuned: a 2\u00d7 bodyweight deadlift is now reachable.",
+        "Strength standards retuned: a 2× bodyweight deadlift is now reachable.",
         "Equipment can drop more than once, and you can drop items from your bag.",
         "Rub lamps from your bag for XP.",
         "The bag menu is bigger and opens above or below the item.",
