@@ -179,7 +179,8 @@ struct SQLiteEnergyCheckHistoryTests {
 
         let log = SQLiteWorkoutHistoryStore(database: database)
         let page = try await statements(database) {
-            #expect(try await log.recentWorkouts(limit: 10, for: .owner).map(\.id) == ["day-2", "day-1", "checked"])
+            let ids = try await log.recentWorkouts(limit: 10, for: .owner).map(\.id)
+            #expect(ids == ["day-2", "day-1", "checked"])
         }
         #expect(page.count { $0.contains("FROM energy_history_origin_amount") } == 1)
         #expect(page.count { $0.contains("operation_kind = 'energyCheck'") } == 1, "one entry has one check")
@@ -193,7 +194,10 @@ struct SQLiteEnergyCheckHistoryTests {
         #expect(!plan.isEmpty && plan.allSatisfy { $0.contains("source_id=?") }, "\(plan)")
 
         for id in ["day-2", "day-1", "checked"] {
-            let detail = try await statements(database) { #expect(try await log.workout(id: id, for: .owner) != nil) }
+            let detail = try await statements(database) {
+                let entry = try await log.workout(id: id, for: .owner)
+                #expect(entry != nil)
+            }
             #expect(detail.count { $0.contains("FROM energy_history_origin_amount") } == 1, "\(id)")
         }
     }
