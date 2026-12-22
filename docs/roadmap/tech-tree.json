@@ -6989,15 +6989,22 @@
       "id": "wd-composer-swift",
       "area": "world",
       "title": "World composer in Swift",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "Port the reference composer into IronroadCore, so the phone builds each scene of the journey exactly as the Python reference does: roadside props, the landmark ahead, ground, weather, light and what stands at each stop. Checked byte for byte against the six golden scenes and several hundred more. Rules only: nothing on screen changes until the journey view is built.",
-      "session": "claude/keen-dirac-1qeos2 — porting composer.py, terrain.py, stages.py and weather.py to Swift against the golden scenes",
       "depends": [
         "wd-generator-swift"
       ],
-      "evidence": [],
-      "updated": "2026-12-22"
+      "evidence": [
+        "Sources/IronroadCore/World/WorldComposer.swift",
+        "Tests/IronroadCoreTests/WorldComposerParityTests.swift",
+        "assets/world/parity/1.0.0/composer-sweep.json",
+        "docs/world/2026-12-22-composer-swift-port.md",
+        "tools/world/composer_sweep.py",
+        "tools/world/tests/test_composer_sweep.py"
+      ],
+      "updated": "2026-12-22",
+      "branch": "claude/keen-dirac-1qeos2"
     },
     {
       "id": "it-repeat-drops",

@@ -602,6 +602,9 @@ for an event node). Ollie chose a retry: since 2026-09-22 a refused attempt is
 rebuilt under a derived seed (contract §4.8 step 25, W-GEN-02), in both Python
 and Swift, and every region that already worked is byte-identical. Nothing on
 the phone uses the port yet. Read [the port record](docs/world/2026-09-22-generator-swift-port.md).
+The composer, which decides what stands along the roads and what is in view,
+followed on 2026-12-22 under the same rule, with its own sweep
+(`tools/world/composer_sweep.py`): [its record](docs/world/2026-12-22-composer-swift-port.md).
 
 **POWER AND WORKOUT REWARDS — 2026-09-19.** Ollie approved a 70/30 Power
 headline: seven primary skills (Chest, Back, Quads, Hamstrings, Glutes, Endurance,
