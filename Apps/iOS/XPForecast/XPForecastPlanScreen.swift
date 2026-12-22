@@ -73,6 +73,11 @@ struct XPForecastPlanScreen: View {
                     .phoneShellNavigationDepth(PhoneShellNavigationDepth.secondPush)
             }
         }
+        // A session the week no longer holds would leave its screen blank.
+        .onChange(of: store.week?.asOf) {
+            let planned = store.week?.sessions.map(\.planID) ?? []
+            if let shown = detailPlanID, !planned.contains(shown) { detailPlanID = nil }
+        }
         .alert(store.actionMessage ?? "", isPresented: Binding(
             get: { store.actionMessage != nil }, set: { if !$0 { store.actionMessage = nil } }
         )) { Button("OK", role: .cancel) {} }
@@ -552,7 +557,7 @@ struct XPForecastRoutinePicker: View {
                         RoundedRectangle(cornerRadius: 5).fill(picked ? IronroadStyle.figure : Color(hex: 0x1B160E))
                         RoundedRectangle(cornerRadius: 5).strokeBorder(picked ? IronroadStyle.figure : Color(hex: 0x55524A), lineWidth: 2)
                         if picked {
-                            Image(systemName: "checkmark").font(.system(size: 13, weight: .black)).foregroundStyle(IronroadStyle.background)
+                            XPForecastTick(size: 13).foregroundStyle(IronroadStyle.background)
                         }
                     }
                     .frame(width: 26, height: 26)

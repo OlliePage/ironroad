@@ -42,6 +42,87 @@ struct PhoneWorkoutRefreshCoordinatorTests {
         #expect(arrivals == [["later"]])
     }
 
+    @Test("A receipt and the history it brings count as one change, and a repeated delivery as none")
+    func receiptIsOneChange() async throws {
+        let fixture = try WorkoutRefreshFixture()
+        defer { fixture.close() }
+        var changes = 0
+        fixture.coordinator.onProgressionChanged = { changes += 1 }
+        fixture.coordinator.setActive(true)
+        try await fixture.clock.waitForSleeps(1)
+        #expect(changes == 0)
+        let outcome = try phoneOutcomeFixture()
+        await fixture.historyAPI.succeed(workoutHistoryFixture(id: "new-workout"))
+        await fixture.inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .foreground)
+        try await waitForWorkoutRefresh(fixture.coordinator)
+        #expect(changes == 1)
+        await fixture.inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .foreground)
+        for _ in 0..<100 { await Task.yield() }
+        #expect(changes == 1)
+    }
+
+    @Test("A new, removed or re-scored workout each count once; a poll that finds nothing new never does")
+    func historyChangesCount() async throws {
+        let fixture = try WorkoutRefreshFixture()
+        defer { fixture.close() }
+        var changes = 0
+        fixture.coordinator.onProgressionChanged = { changes += 1 }
+        fixture.coordinator.setActive(true)
+        try await fixture.clock.waitForSleeps(1)
+        await fixture.coordinator.refresh()
+        #expect(changes == 0)
+        let first = try #require(workoutHistoryFixture().workouts.first)
+        let second = try #require(workoutHistoryFixture(id: "workout-b").workouts.first)
+        let rescored = WorkoutSummaryPayload(id: second.id, title: second.title, startedAt: second.startedAt, endedAt: second.endedAt,
+                                             exerciseCount: second.exerciseCount, attributions: [.init(skill: .chest, xp: 90)],
+                                             detailsAvailable: true)
+        for (count, workouts) in [(1, [first, second]), (2, [first, rescored]), (3, [first])] {
+            await fixture.historyAPI.succeed(.init(workouts: workouts))
+            await fixture.coordinator.refresh()
+            #expect(changes == count)
+            await fixture.coordinator.refresh()
+            #expect(changes == count)
+        }
+    }
+
+    @Test("A failed history read is no change, and another account starts from its own first list")
+    func changesNeedABaseline() async throws {
+        let fixture = try WorkoutRefreshFixture()
+        defer { fixture.close() }
+        var changes = 0
+        fixture.coordinator.onProgressionChanged = { changes += 1 }
+        fixture.coordinator.setActive(true)
+        try await fixture.clock.waitForSleeps(1)
+        await fixture.historyAPI.fail(.transport)
+        await fixture.coordinator.refresh()
+        await fixture.historyAPI.succeed(workoutHistoryFixture())
+        await fixture.coordinator.refresh()
+        #expect(changes == 0)
+        await fixture.historyAPI.succeed(workoutHistoryFixture(id: "later"))
+        await fixture.coordinator.refresh()
+        #expect(changes == 1)
+        await fixture.historyAPI.succeed(workoutHistoryFixture(id: "someone-else"))
+        #expect(fixture.reads.settings.save(serverURLString: "https://new-w3.invalid",
+            readKey: "account-b", appWriteKey: "app-key", notificationWriteKey: "notification-key"))
+        await fixture.coordinator.refresh()
+        #expect(changes == 1)
+    }
+
+    @Test("Every finished pass says so once, whether or not anything changed")
+    func finishedPassesAreCounted() async throws {
+        let fixture = try WorkoutRefreshFixture()
+        defer { fixture.close() }
+        var passes = 0
+        fixture.coordinator.onCycleFinished = { passes += 1 }
+        fixture.coordinator.setActive(true)
+        try await fixture.clock.waitForSleeps(1)
+        #expect(passes == 1)
+        await fixture.historyAPI.fail(.transport)
+        await fixture.clock.advance()
+        try await fixture.clock.waitForSleeps(2)
+        #expect(passes == 2)
+    }
+
     @Test("Progression invalidation clears visible warnings before replacement reads finish")
     func progressionClearsWarningsImmediately() async throws {
         let fixture = try WorkoutRefreshFixture()

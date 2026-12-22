@@ -12,6 +12,7 @@ import Testing
 private let now = ISO8601DateFormatter().date(from: "2026-10-07T08:00:00Z")! // Wednesday, 09:00 London
 private let london = "Europe/London"
 private func days(_ count: Double) -> Date { now.addingTimeInterval(count * 86_400) }
+private func instant(_ text: String) -> Date { ISO8601DateFormatter().date(from: text)! }
 
 private let benchTemplate = HevyExerciseTemplate(
     id: "BENCH", title: "Bench Press (Barbell)", type: "weight_reps", primaryMuscleGroup: .chest,
@@ -23,11 +24,38 @@ private let squatTemplate = HevyExerciseTemplate(
 private let swimTemplate = HevyExerciseTemplate(
     id: "B60A678F", title: "Swimming", type: "distance_duration", primaryMuscleGroup: .cardio,
     secondaryMuscleGroups: [], isCustom: false)
-private let templateValues = ["BENCH": benchTemplate, "SQUAT": squatTemplate, "B60A678F": swimTemplate]
+/// A player's own exercise, which the scorer never pays.
+private let customTemplate = HevyExerciseTemplate(
+    id: "CUSTOM", title: "My Own Flow", type: "weight_reps", primaryMuscleGroup: .chest,
+    secondaryMuscleGroups: [], isCustom: true)
+private let templateValues = ["BENCH": benchTemplate, "SQUAT": squatTemplate, "B60A678F": swimTemplate,
+                              "CUSTOM": customTemplate]
 
 private struct FixedTemplates: ExerciseTemplateProviding {
     func templates(forIDs ids: [String]) async throws -> [String: HevyExerciseTemplate] {
         templateValues.filter { ids.contains($0.key) }
+    }
+}
+
+/// A clock the test sets. With a `step` it moves on after every reading, as
+/// a real one does between two readings in one request.
+private final class TestClock: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value: Date
+    private let step: TimeInterval
+
+    init(_ value: Date, step: TimeInterval = 0) {
+        self.value = value
+        self.step = step
+    }
+
+    func set(_ date: Date) { lock.withLock { value = date } }
+    func read() -> Date {
+        lock.withLock {
+            let reading = value
+            value = reading.addingTimeInterval(step)
+            return reading
+        }
     }
 }
 
@@ -91,12 +119,12 @@ private func seededDatabase() async throws -> IronroadDatabase {
 }
 
 private func service(_ database: IronroadDatabase, source: LibrarySource, connection: String = "conn-a",
-                     user: UserID = .owner) -> XPForecastService {
+                     user: UserID = .owner, clock: TestClock = TestClock(now)) -> XPForecastService {
     XPForecastService(
         store: SQLiteXPForecastStore(database: database, bodyMassResolver: { _, _, _ in 80 }),
         templates: FixedTemplates(),
         fetchLibrary: { try await source.read(at: $0) },
-        connection: connection, configuredBodyMassKilograms: 80, now: { now })
+        connection: connection, configuredBodyMassKilograms: 80, now: { clock.read() })
 }
 
 /// Every table except the forecast's own, row for row.
@@ -553,6 +581,253 @@ struct XPForecastPastSessionTests {
         let encoded = try APIJSONCoding.encode(XPForecastPlanCreateRequest(pastSessionID: "activity:x", plannedAt: days(1), timeZone: london))
         let keys = try #require(try JSONSerialization.jsonObject(with: encoded) as? [String: Any]).keys
         #expect(Set(keys) == ["pastSessionID", "plannedAt", "timeZone"])
+    }
+}
+
+/// The service over the three seeded weeks, with a clock the test sets. It
+/// starts on Wednesday 7 October at 09:00 in London, an hour ahead of UTC.
+private struct TodayFixture {
+    let database: IronroadDatabase
+    let clock = TestClock(now)
+    let forecasts: XPForecastService
+
+    init() async throws {
+        database = try await seededDatabase()
+        let both = HevyRoutine(id: "both", title: "Bench and squat", folderID: 1, updatedAt: "r1", exercises:
+            [("BENCH", 80.0), ("SQUAT", 115.0)].enumerated().map { index, exercise in
+                .init(index: Double(index), title: templateValues[exercise.0]?.title, exerciseTemplateID: exercise.0,
+                      sets: (0..<4).map { .init(index: Double($0), type: .normal, weightKg: exercise.1, reps: 8) })
+            })
+        forecasts = service(database, source: LibrarySource(routines: [
+            routine("push", title: "Push A", template: "BENCH", weight: 80),
+            routine("heavy", title: "Heavy push", template: "BENCH", weight: 100),
+            routine("legs", title: "Legs A", template: "SQUAT", weight: 115), both
+        ]), clock: clock)
+        _ = try await forecasts.refreshLibrary(plannedAt: nil, weekStart: nil, weekEnd: nil, timeZone: london, energy: nil,
+                                               for: .owner)
+    }
+
+    /// Saves a plan as the clock now stands, and returns its id.
+    func plan(_ routineID: String = "push", at time: String) async throws -> String {
+        try await forecasts.createPlan(.init(routineID: routineID, plannedAt: instant(time), timeZone: london), for: .owner).id
+    }
+
+    func finishWorkout(_ id: String, title: String = "Gym", template: String = "SQUAT", endingAt time: String) async throws {
+        try await score(database, titled(id, title, template: template, weight: 100, at: instant(time)), at: instant(time))
+    }
+
+    /// The week from Monday 5 October, as Home asks for it at `time`.
+    func week(at time: String) async throws -> XPForecastPayload {
+        clock.set(instant(time))
+        return try await forecasts.forecast(from: instant("2026-10-04T23:00:00Z"), to: instant("2026-10-11T23:00:00Z"),
+                                            timeZone: london, energy: .normal, for: .owner)
+    }
+
+    /// What the picker shows at `time` for Thursday evening: the week's XP,
+    /// then a routine, a past session and a routine's detail, to a thousandth.
+    func pickerFigures(at time: String) async throws -> [Double] {
+        clock.set(instant(time))
+        let thursday = instant("2026-10-08T17:00:00Z")
+        let from = instant("2026-10-04T23:00:00Z")
+        let to = instant("2026-10-11T23:00:00Z")
+        let library = try await forecasts.library(plannedAt: thursday, weekStart: from, weekEnd: to, timeZone: london,
+                                                  energy: .normal, for: .owner)
+        let past = try await forecasts.pastSessions(plannedAt: thursday, weekStart: from, weekEnd: to, timeZone: london,
+                                                    energy: .normal, for: .owner)
+        let detail = try await forecasts.routineDetail(routineID: "push", planID: nil, plannedAt: thursday, timeZone: london,
+                                                       energy: .normal, for: .owner)
+        let push = library.folders.flatMap(\.routines).first { $0.id == "push" }
+        let bench = past.sessions.first { $0.id == "workout:bench-2" }
+        let figures = [try #require(library.weekXP), try #require(push?.estimate?.xp),
+                       try #require(bench?.estimate?.xp), try #require(detail.session?.xp)]
+        return figures.map { ($0 * 1_000).rounded() / 1_000 }
+    }
+}
+
+@Suite("XP forecast: what is still ahead today")
+struct XPForecastDayRuleTests {
+
+    @Test("A week that has ended still loads when the clock moves between two readings")
+    func endedWeekLoads() async throws {
+        let forecasts = service(try await seededDatabase(), source: LibrarySource(routines: []),
+                                clock: TestClock(now, step: 0.001))
+        let week = try await forecasts.forecast(from: instant("2026-09-27T23:00:00Z"), to: instant("2026-10-04T23:00:00Z"),
+                                                timeZone: london, energy: .normal, for: .owner)
+        #expect(week.actualDays.map(\.day) == ["2026-09-28", "2026-09-29"])
+        #expect(week.sessions.isEmpty)
+    }
+
+    @Test("Each estimate is worked out at one reading of the clock")
+    func estimatesUseOneReading() async throws {
+        let clock = TestClock(now, step: 0.001)
+        let forecasts = service(try await seededDatabase(), source: LibrarySource(routines: [
+            routine("push", title: "Push A", template: "BENCH", weight: 80)
+        ]), clock: clock)
+        _ = try await forecasts.refreshLibrary(plannedAt: nil, weekStart: nil, weekEnd: nil, timeZone: london, energy: nil,
+                                               for: .owner)
+        // Each asks about the very instant of the request's first reading.
+        clock.set(now)
+        let detail = try await forecasts.routineDetail(routineID: nil, planID: nil, pastSessionID: "workout:bench-2",
+                                                       plannedAt: now, timeZone: london, energy: .normal, for: .owner)
+        #expect(detail.session != nil)
+        clock.set(now)
+        let past = try await forecasts.pastSessions(plannedAt: now, weekStart: nil, weekEnd: nil, timeZone: london,
+                                                    energy: .normal, for: .owner)
+        #expect(past.sessions.first?.estimate != nil)
+        clock.set(now)
+        let library = try await forecasts.library(plannedAt: now, weekStart: nil, weekEnd: nil, timeZone: london,
+                                                  energy: .normal, for: .owner)
+        #expect(library.folders.first?.routines.first?.estimate != nil)
+    }
+
+    @Test("A session planned for today stays ahead until the local day ends, not until its time passes")
+    func aheadUntilMidnight() async throws {
+        let fixture = try await TodayFixture()
+        let plan = try await fixture.plan(at: "2026-10-07T17:00:00Z")
+        let afternoon = try await fixture.week(at: "2026-10-07T16:00:00Z")
+        #expect(afternoon.sessions.map(\.planID) == [plan])
+        #expect(afternoon.plan.end.totalLevel > afternoon.rest.end.totalLevel)
+        // 20:00, then a minute to midnight in London.
+        for time in ["2026-10-07T19:00:00Z", "2026-10-07T22:59:00Z"] {
+            let week = try await fixture.week(at: time)
+            #expect(week.sessions.map(\.planID) == [plan], "at \(time)")
+            #expect(week.sessions.map(\.day) == ["2026-10-07"], "at \(time)")
+            #expect(week.plan.end.totalLevel == afternoon.plan.end.totalLevel, "at \(time)")
+        }
+        // Half past midnight in London, still 7 October in UTC: missed.
+        let thursday = try await fixture.week(at: "2026-10-07T23:30:00Z")
+        #expect(thursday.sessions.isEmpty)
+    }
+
+    @Test("A session kept for this evening never counts in a week that has ended")
+    func keptOutOfLastWeek() async throws {
+        let fixture = try await TodayFixture()
+        _ = try await fixture.plan(at: "2026-10-07T17:00:00Z")
+        fixture.clock.set(instant("2026-10-07T19:00:00Z"))
+        let lastWeek = try await fixture.forecasts.forecast(
+            from: instant("2026-09-27T23:00:00Z"), to: instant("2026-10-04T23:00:00Z"), timeZone: london, energy: .normal,
+            for: .owner)
+        #expect(lastWeek.sessions.isEmpty)
+        #expect(lastWeek.plan.xpEarned == 0)
+        #expect(lastWeek.plan.end == lastWeek.rest.end)
+    }
+
+    @Test("A gym workout finished today settles all of today's plans, and no other day's")
+    func workoutSettlesToday() async throws {
+        let fixture = try await TodayFixture()
+        let morning = try await fixture.plan(at: "2026-10-07T09:00:00Z")
+        let evening = try await fixture.plan(at: "2026-10-07T17:00:00Z")
+        let tomorrow = try await fixture.plan("legs", at: "2026-10-08T17:00:00Z")
+        let before = try await fixture.week(at: "2026-10-07T10:30:00Z")
+        #expect(Set(before.sessions.map(\.planID)) == [morning, evening, tomorrow])
+        try await fixture.finishWorkout("gym", endingAt: "2026-10-07T11:00:00Z")
+        let after = try await fixture.week(at: "2026-10-07T12:00:00Z")
+        #expect(after.sessions.map(\.planID) == [tomorrow])
+        #expect(after.actualDays.map(\.day) == ["2026-10-05", "2026-10-07"])
+    }
+
+    @Test("Local midnight decides which day's plans a workout settles", arguments: [
+        // Wednesday 23:30 in London: Thursday's plan is still ahead.
+        ("2026-10-07T22:30:00Z", true),
+        // Thursday 00:30 in London, still Wednesday in UTC.
+        ("2026-10-07T23:30:00Z", false)
+    ])
+    func midnightDecides(workoutEnd: String, thursdayIsAhead: Bool) async throws {
+        let fixture = try await TodayFixture()
+        let thursday = try await fixture.plan(at: "2026-10-08T17:00:00Z")
+        try await fixture.finishWorkout("late", endingAt: workoutEnd)
+        let week = try await fixture.week(at: "2026-10-07T23:40:00Z")
+        #expect(week.sessions.map(\.planID) == (thursdayIsAhead ? [thursday] : []))
+    }
+
+    @Test("A plan added or moved to today after the workout stays ahead, until another workout settles it")
+    func savedAfterTheWorkout() async throws {
+        let fixture = try await TodayFixture()
+        let moved = try await fixture.plan("legs", at: "2026-10-09T17:00:00Z")
+        try await fixture.finishWorkout("lunch", endingAt: "2026-10-07T11:00:00Z")
+        fixture.clock.set(instant("2026-10-07T12:00:00Z"))
+        let added = try await fixture.plan(at: "2026-10-07T17:00:00Z")
+        _ = try await fixture.forecasts.updatePlan(id: moved, .init(plannedAt: instant("2026-10-07T17:00:00Z"), timeZone: london,
+                                                                    overrides: [], refreshSource: false), for: .owner)
+        for time in ["2026-10-07T12:30:00Z", "2026-10-07T19:00:00Z"] {
+            let week = try await fixture.week(at: time)
+            #expect(Set(week.sessions.map(\.planID)) == [added, moved], "at \(time)")
+        }
+        try await fixture.finishWorkout("evening", endingAt: "2026-10-07T19:30:00Z")
+        let night = try await fixture.week(at: "2026-10-07T20:00:00Z")
+        #expect(night.sessions.isEmpty)
+    }
+
+    @Test("What only Health recorded makes the day done but leaves today's plan ahead")
+    func healthLeavesThePlan() async throws {
+        let fixture = try await TodayFixture()
+        let plan = try await fixture.plan(at: "2026-10-07T17:00:00Z")
+        try await recordHealthSwim(fixture.database, uuid: "81111111-2222-4333-8444-555555555555",
+                                   endingAt: instant("2026-10-07T10:00:00Z"))
+        for time in ["2026-10-07T12:00:00Z", "2026-10-07T19:00:00Z"] {
+            let week = try await fixture.week(at: time)
+            #expect(week.sessions.map(\.planID) == [plan], "at \(time)")
+            #expect(week.actualDays.last?.day == "2026-10-07", "at \(time)")
+        }
+    }
+
+    @Test("A workout that earned nothing still makes its day done, with its title and no XP")
+    func unpaidWorkoutIsDone() async throws {
+        let fixture = try await TodayFixture()
+        // Imported out of order; the last ends at 00:30 on Thursday in London.
+        try await fixture.finishWorkout("c2", title: "Evening flow", template: "CUSTOM", endingAt: "2026-10-07T18:00:00Z")
+        try await fixture.finishWorkout("c1", title: "Morning flow", template: "CUSTOM", endingAt: "2026-10-07T07:00:00Z")
+        try await fixture.finishWorkout("c3", title: "Late flow", template: "CUSTOM", endingAt: "2026-10-07T23:30:00Z")
+        let week = try await fixture.week(at: "2026-10-08T08:00:00Z")
+        #expect(week.actualDays.map(\.day) == ["2026-10-05", "2026-10-07", "2026-10-08"])
+        let wednesday = try #require(week.actualDays.first { $0.day == "2026-10-07" })
+        #expect(wednesday.titles == ["Morning flow", "Evening flow"])
+        #expect(wednesday.xp == 0 && wednesday.kineticsForged == 0)
+        #expect(wednesday.skills.isEmpty && wednesday.levelUps.isEmpty && wednesday.topSkill == nil)
+        #expect(week.actualDays.last?.titles == ["Late flow"])
+    }
+
+    @Test("A day that already has credits keeps exactly its row beside a workout that earned nothing")
+    func creditedDayKeepsItsRow() async throws {
+        let fixture = try await TodayFixture()
+        let before = try await fixture.week(at: "2026-10-07T12:00:00Z").actualDays
+        #expect(before.map(\.day) == ["2026-10-05"])
+        try await fixture.finishWorkout("c1", title: "Monday flow", template: "CUSTOM", endingAt: "2026-10-05T12:00:00Z")
+        let after = try await fixture.week(at: "2026-10-07T12:00:00Z").actualDays
+        #expect(after == before)
+    }
+
+    @Test("The picker still counts today's undone session in the evening")
+    func pickerKeepsToday() async throws {
+        let fixture = try await TodayFixture()
+        _ = try await fixture.plan("heavy", at: "2026-10-07T17:00:00Z")
+        let afternoon = try await fixture.pickerFigures(at: "2026-10-07T16:00:00Z")
+        let evening = try await fixture.pickerFigures(at: "2026-10-07T19:00:00Z")
+        #expect(evening == afternoon)
+    }
+
+    @Test("The picker leaves out a session today's workout settled, as if it had been removed")
+    func pickerDropsTheSettledPlan() async throws {
+        let fixture = try await TodayFixture()
+        let settled = try await fixture.plan("heavy", at: "2026-10-07T17:00:00Z")
+        try await fixture.finishWorkout("gym", endingAt: "2026-10-07T11:00:00Z")
+        let figures = try await fixture.pickerFigures(at: "2026-10-07T12:00:00Z")
+        try await fixture.forecasts.deletePlan(id: settled, for: .owner)
+        let removed = try await fixture.pickerFigures(at: "2026-10-07T12:00:00Z")
+        #expect(figures == removed)
+    }
+
+    @Test("The milestone keeps its day when today's session is still undone in the evening")
+    func milestoneKeepsItsDay() async throws {
+        let fixture = try await TodayFixture()
+        _ = try await fixture.plan("both", at: "2026-10-07T17:00:00Z")
+        _ = try await fixture.plan("both", at: "2026-10-14T17:00:00Z")
+        let afternoon = try await fixture.week(at: "2026-10-07T16:00:00Z").milestone
+        let evening = try await fixture.week(at: "2026-10-07T19:00:00Z").milestone
+        let before = try #require(afternoon?.reachedAt)
+        let after = try #require(evening?.reachedAt)
+        let zone = try #require(TimeZone(identifier: london))
+        #expect(XPForecastService.dayString(after, zone: zone) == XPForecastService.dayString(before, zone: zone))
     }
 }
 

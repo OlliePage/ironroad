@@ -5,7 +5,17 @@ import IronroadCore
 @MainActor
 final class PhoneWorkoutRefreshCoordinator: ObservableObject {
     var onNewWorkouts: (@MainActor (Set<String>) -> Void)?
+    /// The player's progress moved: a receipt, an award, settled Energy or a
+    /// weigh-in arrived, or the history gained, lost or re-scored a workout.
+    /// Called once at the end of the pass that read it, and never for a pass
+    /// that found nothing new.
+    var onProgressionChanged: (@MainActor () -> Void)?
+    /// Every pass that ran to its end, whatever it found.
+    var onCycleFinished: (@MainActor () -> Void)?
     private var seenWorkoutIDs: Set<String>?
+    /// The last history read, to tell a changed one from an unchanged one.
+    private var lastWorkouts: [WorkoutSummaryPayload]?
+    private var progressionChanged = false
 
     let skills: SkillGridViewModel
     let history: PhoneAdventureLogViewModel
@@ -125,6 +135,8 @@ final class PhoneWorkoutRefreshCoordinator: ObservableObject {
             let (_, historySucceeded, _, _, _, _) = await (readSkills, readHistory, readSync, readBodyMass, readOutcomes, readCharacter)
             guard isCurrent(owner) else { return }
             if historySucceeded {
+                if let lastWorkouts, lastWorkouts != history.workouts { progressionChanged = true }
+                lastWorkouts = history.workouts
                 let ids = Set(history.workouts.map(\.id))
                 if let seenWorkoutIDs {
                     let newIDs = ids.subtracting(seenWorkoutIDs)
@@ -154,6 +166,11 @@ final class PhoneWorkoutRefreshCoordinator: ObservableObject {
             self.scheduledWait = nil
             _ = self.beginRefresh()
         }
+        if progressionChanged {
+            progressionChanged = false
+            onProgressionChanged?()
+        }
+        onCycleFinished?()
     }
 
     private func refreshCharacter(owner: Int) async {
@@ -189,6 +206,7 @@ final class PhoneWorkoutRefreshCoordinator: ObservableObject {
 
     private func schedulePostArrivalRefresh() {
         skills.invalidateDecayWarnings()
+        progressionChanged = true
         guard isActive else { return }
         if cycle != nil {
             needsCanonicalFollowUp = true
@@ -199,6 +217,8 @@ final class PhoneWorkoutRefreshCoordinator: ObservableObject {
 
     private func configurationDidChange(_ version: Int) {
         seenWorkoutIDs = nil
+        lastWorkouts = nil
+        progressionChanged = false
         cancelOwnedWork()
         character = nil
         skills.configurationDidChange(version: version)

@@ -2,8 +2,10 @@ import Foundation
 
 /// Board 8 of the Power forecast design: the planner's nudges. Each is worked
 /// out from a forecast the server has already built, so the numbers in a
-/// nudge are the numbers the screens show. Nothing here awards, spends or
-/// schedules anything; the server decides when to ask and queues the push.
+/// nudge are the numbers the screens show, except that a nudge leaves out a
+/// session from earlier today that is still undone. Nothing here awards,
+/// spends or schedules anything; the server decides when to ask and queues
+/// the push.
 public enum XPForecastNudgeKind: String, Codable, Sendable, Equatable, CaseIterable {
     /// Sunday 19:00: the coming week as planned.
     case weekAhead

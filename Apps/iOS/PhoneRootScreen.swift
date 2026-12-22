@@ -767,6 +767,7 @@ struct PhoneRootScreen: View {
             workoutCoordinator.onNewWorkouts = { [weak energyStore] _ in
                 Task { await energyStore?.refresh() }
             }
+            xpForecast.follow(workoutCoordinator)
             workoutCoordinator.setActive(runsLiveRefreshes && scenePhase == .active)
             randomEvents.setActive(runsLiveRefreshes && scenePhase == .active)
             bagStore.setActive((runsLiveRefreshes || runsMixingReview) && scenePhase == .active)
@@ -782,7 +783,7 @@ struct PhoneRootScreen: View {
                 return .current(settings)
             })
         }
-        .onChange(of: scenePhase) { _, phase in
+        .onChange(of: scenePhase) { old, phase in
             outcomeInbox.setSmallXPActive(phase == .active)
             workoutCoordinator.setActive(runsLiveRefreshes && phase == .active)
             randomEvents.setActive(runsLiveRefreshes && phase == .active)
@@ -792,6 +793,11 @@ struct PhoneRootScreen: View {
             clueScrolls.setActive(runsLiveRefreshes && phase == .active)
             decayPause.setActive(runsPauseRefreshes && phase == .active)
             diaries.setActive(runsLiveRefreshes && phase == .active)
+            // Coming back, not a glance at a notification: each forecast
+            // replays the player's whole history on the server.
+            if runsLiveRefreshes, old == .background {
+                Task { await xpForecast.refreshShown() }
+            }
             sceneRefreshTask?.cancel()
             if runsLiveRefreshes, phase == .active {
                 sceneRefreshTask = Task {
@@ -817,6 +823,11 @@ struct PhoneRootScreen: View {
                     if Self.previewsWorld { await journey.refresh() }
                 }
             }
+        }
+        // In the background it waits: coming back reads the new day anyway.
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: DispatchQueue.main)) { _ in
+            guard runsLiveRefreshes, scenePhase != .background else { return }
+            Task { await xpForecast.refreshShown() }
         }
         .onDisappear {
             outcomeInbox.setSmallXPActive(false)
@@ -1143,7 +1154,11 @@ struct PhoneRootScreen: View {
                     syncStatus: workoutCoordinator.syncStatus,
                     unseenOutcomeCount: 0,
                     openOutcomeInbox: { outcomeInbox.openInbox() },
-                    refreshWorkoutProgress: { await workoutCoordinator.refresh() },
+                    refreshWorkoutProgress: {
+                        async let forecast: Void = xpForecast.refreshShown()
+                        await workoutCoordinator.refresh()
+                        await forecast
+                    },
                     xpFinalizationRevision: workoutProgressRevision,
                     outcomeSyncMessage: outcomeSyncMessage,
                     outcomeInbox: outcomeInbox,

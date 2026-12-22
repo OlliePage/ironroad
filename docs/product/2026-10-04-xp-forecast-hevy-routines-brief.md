@@ -70,6 +70,13 @@ click-through screen; the decisions below come from Ollie's comments on it.
   it. Totals read "so far › by Sunday" (for example Levels 7 › 11). A
   missed day becomes a plain past day; the forecast for the rest of the
   week, and the Power level-up date, move with it.
+- **Today's plan (22 December 2026).** A plan belongs to its day, not to the
+  18:00 the app files it under, so today's plan stays ahead until the local
+  day ends. A gym workout finished that day settles all of the day's plans,
+  except one saved after it; what only Health recorded settles none. A
+  workout that earned nothing still makes its day done, with its title and
+  0 XP. Plans are not matched to workouts: completion matching stays out of
+  scope. Nudges still leave out a session whose time has passed.
 - **Any day can be planned.** Tapping today or any future day, empty or
   full, opens it with "Add to day" or "Add another". Past days cannot be
   planned. Month view marks free future days with a dashed outline and a

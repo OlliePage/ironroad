@@ -134,6 +134,15 @@ struct XPForecastPeriodNavigator: View {
     }
 }
 
+/// The tick for a picked routine or a done day. Its place sets the colour.
+struct XPForecastTick: View {
+    let size: CGFloat
+
+    var body: some View {
+        Image(systemName: "checkmark").font(.system(size: size, weight: .black))
+    }
+}
+
 /// One day of the strip. Gold border marks today only; a tapped day takes a
 /// bronze fill; a done day is green and shows what was earned.
 struct XPForecastDayTile: View {
@@ -181,11 +190,14 @@ struct XPForecastDayTile: View {
 
     @ViewBuilder
     private var icon: some View {
-        if let skill = tile.topSkill {
+        switch tile.icon {
+        case .skill(let skill):
             SkillIcon(skill: skill).frame(width: compact ? 26 : 30, height: compact ? 26 : 30)
-        } else if tile.canPlan {
+        case .done:
+            XPForecastTick(size: 18).foregroundStyle(IronroadStyle.progress).frame(height: compact ? 26 : 30)
+        case .add:
             Text("+").font(IronroadStyle.font(.body, size: 29)).foregroundStyle(tile.isToday ? IronroadStyle.phoneBronze : Color(hex: 0x55524A))
-        } else {
+        case .blank:
             Color.clear.frame(height: compact ? 26 : 30)
         }
     }

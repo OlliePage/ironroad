@@ -47,7 +47,10 @@ final class XPForecastPhoneStore {
     }
 
     private(set) var connection: Connection?
-    var energy: RecoveryEnergyXPTier?
+    /// Today's Energy tier, which every estimate is worked out at.
+    var energy: RecoveryEnergyXPTier? {
+        didSet { if oldValue != energy { askForReread() } }
+    }
     let calendar: XPForecastCalendar
     let timeZone: TimeZone
 
@@ -59,6 +62,11 @@ final class XPForecastPhoneStore {
     /// The current week, kept while the strip pages elsewhere, so Your
     /// progress always speaks about now.
     private(set) var thisWeek: XPForecastPayload?
+    /// How reading this week behind another one went; no screen shows it.
+    @ObservationIgnored private var thisWeekLoad: Load = .idle
+    /// This week could not be read again, so what is shown may be out of
+    /// date until `retryMissedRead` gets through.
+    private(set) var missesThisWeek = false
 
     // The Month view.
     var monthOffset = 0
@@ -81,6 +89,14 @@ final class XPForecastPhoneStore {
     var actionMessage: String?
 
     private var generation = 0
+    /// The Monday `weekOffset` counted from when the strip was last read.
+    private var countedFrom: Date?
+    /// Everything on show should be read again, by the pass that is running
+    /// or once the first read is in.
+    private var needsReread = false
+    /// The one pass that reads again. The store owns it, so leaving a screen
+    /// or letting go of a pull never cuts it short.
+    private var rereading: Task<Void, Never>?
     private let defaults: UserDefaults
     private let now: () -> Date
     private let makeClient: (Connection) -> SkillsAPIClient
@@ -104,6 +120,10 @@ final class XPForecastPhoneStore {
         guard connection != self.connection else { return }
         self.connection = connection
         generation += 1
+        rereading?.cancel()
+        rereading = nil
+        needsReread = false
+        missesThisWeek = false
         week = nil
         thisWeek = nil
         month = nil
@@ -146,6 +166,7 @@ final class XPForecastPhoneStore {
     // MARK: Periods
 
     var weekDays: [XPForecastCalendar.Day] { calendar.week(containing: today, offset: weekOffset) }
+    private var thisMonday: Date { calendar.week(containing: today)[0].start }
     var weekModel: XPForecastWeekModel? {
         week.map { XPForecastWeekModel(payload: $0, weekOffset: weekOffset, today: today, calendar: calendar) }
     }
@@ -214,12 +235,32 @@ final class XPForecastPhoneStore {
     }
 
     func refreshWeek() async {
+        let stamp = generation
+        await readWeek()
+        // Something changed while the first read was out.
+        guard stamp == generation, needsReread, rereading == nil else { return }
+        await startPass().value
+    }
+
+    @discardableResult
+    private func readWeek() async -> Bool {
         let days = weekDays
-        guard let first = days.first, let last = days.last else { return }
-        await load(from: first.start, to: calendar.end(of: last), into: \.week, state: \.weekLoad,
-                   current: { [weak self] in self?.weekDays.first?.start })
-        if weekOffset == 0, let week, week.from == first.start { thisWeek = week }
+        guard let first = days.first, let last = days.last else { return false }
+        countedFrom = thisMonday
+        let stamp = generation
+        let isUpToDate = await load(from: first.start, to: calendar.end(of: last), into: \.week, state: \.weekLoad,
+                                    current: { [weak self] in self?.weekDays.first?.start })
+        guard stamp == generation else { return false }
+        if weekOffset == 0, let week, week.from == first.start, !Self.isOutdated(week, by: thisWeek) { thisWeek = week }
         await refreshPlans()
+        return isUpToDate
+    }
+
+    /// This week, read behind another one that is on show.
+    private func readThisWeek() async -> Bool {
+        let days = calendar.week(containing: today)
+        return await load(from: days[0].start, to: calendar.end(of: days[6]), into: \.thisWeek, state: \.thisWeekLoad,
+                          current: { days[0].start })
     }
 
     func refreshMonth() async {
@@ -232,24 +273,114 @@ final class XPForecastPhoneStore {
                    })
     }
 
+    // MARK: Reading again
+
+    /// Reads everything on show again. Each forecast replays the player's
+    /// whole history on the server, so nothing asks for this on a timer:
+    /// only a change to the player's progress or Energy tier, coming back to
+    /// the app, a pull and a new day. Before Home's first read it does
+    /// nothing.
+    func refreshShown() async { await askForReread()?.value }
+
+    /// Makes up for a re-read of this week that failed. Only this week: one
+    /// the player has paged to is never tried again by itself.
+    func retryMissedRead() async {
+        guard missesThisWeek, rereading == nil else { return }
+        await startPass().value
+    }
+
+    /// Reads again when the player's progress moves, and tries a missed read
+    /// again after each of the coordinator's passes.
+    func follow(_ coordinator: PhoneWorkoutRefreshCoordinator) {
+        coordinator.onProgressionChanged = { [weak self] in Task { await self?.refreshShown() } }
+        coordinator.onCycleFinished = { [weak self] in Task { await self?.retryMissedRead() } }
+    }
+
+    @discardableResult
+    private func askForReread() -> Task<Void, Never>? {
+        guard connection != nil, weekLoad != .idle else { return nil }
+        needsReread = true
+        // The first read is still out: `refreshWeek` reads again after it.
+        if week == nil, weekLoad == .loading, rereading == nil { return nil }
+        return startPass()
+    }
+
+    /// Starts the pass, or joins the one that is running, which goes round
+    /// again for anything asked meanwhile.
+    private func startPass() -> Task<Void, Never> {
+        if let rereading { return rereading }
+        let stamp = generation
+        let pass = Task {
+            repeat {
+                guard stamp == generation else { return }
+                let everything = needsReread
+                needsReread = false
+                await readAgain(everything: everything)
+            } while needsReread
+            if stamp == generation { rereading = nil }
+        }
+        rereading = pass
+        return pass
+    }
+
+    /// Everything on show, or only this week to make up for a missed read.
+    private func readAgain(everything: Bool) async {
+        let stamp = generation
+        if let countedFrom, countedFrom != thisMonday {
+            // Monday has come: the strip starts again on the new week.
+            week = nil
+            thisWeek = nil
+            weekOffset = 0
+            selectedDay = nil
+        }
+        let showsThisWeek = weekOffset == 0
+        var isUpToDate = false
+        if showsThisWeek || everything { isUpToDate = await readWeek() }
+        guard stamp == generation else { return }
+        if !showsThisWeek { isUpToDate = await readThisWeek() }
+        guard stamp == generation else { return }
+        missesThisWeek = !isUpToDate
+        if case .session(let planID) = nudgeDestination,
+           week?.sessions.contains(where: { $0.planID == planID }) != true {
+            nudgeDestination = nil
+        }
+        if everything, month != nil { await refreshMonth() }
+    }
+
+    /// Whether `answer` was worked out before the one held for its period.
+    private static func isOutdated(_ answer: XPForecastPayload, by held: XPForecastPayload?) -> Bool {
+        guard let held, held.from == answer.from else { return false }
+        return held.asOf > answer.asOf
+    }
+
+    /// True once the period holds this read's answer or a newer one.
+    @discardableResult
     private func load(from: Date, to: Date, into target: ReferenceWritableKeyPath<XPForecastPhoneStore, XPForecastPayload?>,
                       state: ReferenceWritableKeyPath<XPForecastPhoneStore, Load>,
-                      current: @escaping () -> Date?) async {
-        guard let connection else { self[keyPath: state] = .failed(Self.notConnected); return }
+                      current: @escaping () -> Date?) async -> Bool {
+        guard let connection else { self[keyPath: state] = .failed(Self.notConnected); return false }
         let stamp = generation
         if self[keyPath: target] == nil { self[keyPath: state] = .loading }
         do {
             let payload = try await makeClient(connection).xpForecast(
                 from: from, to: to, timeZone: timeZone.identifier, energy: energy)
-            guard stamp == generation, connection == self.connection else { return }
+            guard stamp == generation, connection == self.connection else { return false }
             // The player may have paged to another period meanwhile: only
             // the period now on show is kept.
-            guard current() == from, payload.from == from else { return }
+            guard current() == from, payload.from == from else { return false }
+            if Self.isOutdated(payload, by: self[keyPath: target]) { return true }
             self[keyPath: target] = payload
             self[keyPath: state] = .ready
+            return true
         } catch {
-            guard stamp == generation, current() == from else { return }
-            self[keyPath: state] = .failed(Self.message(error))
+            guard stamp == generation, current() == from else { return false }
+            if !Task.isCancelled {
+                self[keyPath: state] = .failed(Self.message(error))
+            } else if self[keyPath: target] == nil {
+                // The screen that asked has gone; the next one reads afresh.
+                self[keyPath: state] = .idle
+            }
+            return false
         }
     }
 
