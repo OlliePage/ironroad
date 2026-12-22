@@ -124,22 +124,29 @@ public struct LevelUpNoticeLedger: Sendable, Equatable {
         return Plan(alreadyPresented: alreadyPresented, siblings: planned)
     }
 
-    /// Takes a planned notice for the push about to schedule it. False when its
-    /// own push has arrived since, or another push has already taken it.
+    /// False once the notice's own push has arrived, or another has taken it.
+    public func isMissing(_ planned: Scheduled) -> Bool {
+        presentations[planned.notice.notificationID] == nil
+    }
+
+    /// Takes a planned notice for the push about to schedule it. False when it
+    /// is no longer missing.
     public mutating func claim(_ planned: Scheduled) -> Bool {
-        guard presentations[planned.notice.notificationID] == nil else { return false }
+        guard isMissing(planned) else { return false }
         presentations[planned.notice.notificationID] = planned.presentAt
         return true
     }
 
-    /// False once the notice's own push has arrived.
+    /// Whether this copy is still the one that will show the notice.
     public func isExpecting(_ planned: Scheduled) -> Bool {
         presentations[planned.notice.notificationID] == planned.presentAt
     }
 
-    /// Whether the notice's own push has arrived.
+    /// Whether the notice's own push has arrived by `now`. Another copy of it
+    /// would be due later than that.
     public func hasArrived(_ planned: Scheduled, by now: Date) -> Bool {
-        !isExpecting(planned)
+        guard let moment = presentations[planned.notice.notificationID] else { return false }
+        return moment != planned.presentAt && moment <= now
     }
 
     /// The system refused the request, so a later push may try again.

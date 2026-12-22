@@ -609,10 +609,13 @@ public struct XPForecastService: Sendable {
             let next = calendar.end(of: calendar.day(containing: start))
             let dayEnd = next <= asOf ? (context.standings[next] ?? period.start) : period.start
             let top = Skill.allCases.filter { (xp[$0] ?? 0) > 0 }.max { (xp[$0] ?? 0) < (xp[$1] ?? 0) }
+            // Added up in the skills' own order. A dictionary's order varies, and
+            // the last digit of its total with it.
+            let skills = XPForecastSkillAmountPayload.rows(xp)
             actualDays.append(XPForecastActualDayPayload(
                 day: Self.dayString(start, zone: zone),
                 titles: titles,
-                xp: xp.values.reduce(0, +), skills: XPForecastSkillAmountPayload.rows(xp),
+                xp: skills.reduce(0) { $0 + $1.xp }, skills: skills,
                 levelUps: XPForecastLevelUpPayload.rows(before: dayStart.levelsBySkill, after: dayEnd.levelsBySkill),
                 powerBefore: dayStart.power, powerAfter: dayEnd.power, topSkill: top?.rawValue,
                 kineticsForged: credits.reduce(0) { $0 + (context.kineticsForged[$1.entryID] ?? 0) }))
@@ -712,23 +715,33 @@ public struct XPForecastService: Sendable {
 
     /// The saved plans still ahead for the screens. A later day's always is.
     /// Today's is until the local day ends, even once its time has passed,
-    /// unless a gym workout has finished since it was saved: that settles
-    /// the day, whatever was planned. What only Health recorded settles
-    /// nothing, and a plan left on an earlier day was missed.
+    /// unless a session has finished since that settles it. A plan left on an
+    /// earlier day was missed.
     private func stillAhead(_ plans: [XPForecastPlanRecord], at asOf: Date, calendar: XPForecastCalendar,
                             for user: UserID) async throws -> [XPForecastPlanRecord] {
         let today = calendar.day(containing: asOf)
         let tomorrow = calendar.end(of: today)
-        let lastWorkout = try await finishedWorkouts(from: today.start, to: asOf, for: user).last?.occurredAt
+        let finished = try await store.pastSessions(from: today.start, to: asOf, for: user)
         // A forecast starts from now, and a week that has ended runs up to
         // now, so a session whose time has passed waits at the day's end.
         let lastMoment = tomorrow.addingTimeInterval(-1)
         return plans.compactMap { plan in
             if plan.plannedAt >= tomorrow { return plan }
             if plan.plannedAt < today.start { return nil }
-            if let lastWorkout, plan.updatedAt <= lastWorkout { return nil }
+            if finished.contains(where: { Self.settles($0, plan) }) { return nil }
             if plan.plannedAt >= asOf { return plan }
             return lastMoment > asOf ? plan.with(plannedAt: lastMoment) : nil
+        }
+    }
+
+    /// A gym workout settles its day, whatever was planned. What only Health
+    /// recorded settles a plan to do the same activity again and no other: a
+    /// walk to work should not cancel an evening session.
+    private static func settles(_ session: XPForecastPastSession, _ plan: XPForecastPlanRecord) -> Bool {
+        guard plan.updatedAt <= session.occurredAt else { return false }
+        switch session.content {
+        case .workout: return true
+        case .activity(let done): return plan.pastSession?.activity?.activity == done.activity
         }
     }
 

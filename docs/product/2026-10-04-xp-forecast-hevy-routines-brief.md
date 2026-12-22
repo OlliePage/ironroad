@@ -73,7 +73,9 @@ click-through screen; the decisions below come from Ollie's comments on it.
 - **Today's plan (22 December 2026).** A plan belongs to its day, not to the
   18:00 the app files it under, so today's plan stays ahead until the local
   day ends. A gym workout finished that day settles all of the day's plans,
-  except one saved after it; what only Health recorded settles none. A day
+  except one saved after it. What only Health recorded settles a plan to do
+  the same activity again and no other: a swim settles a planned swim, and a
+  walk does not cancel an evening in the gym. A day
   with a session still ahead is not done: it shows what was earned first,
   then that session as planned. A workout that earned nothing still makes
   its day done, with its title and 0 XP. Plans are not matched to workouts:

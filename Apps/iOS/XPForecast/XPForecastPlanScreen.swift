@@ -113,21 +113,23 @@ struct XPForecastPlanScreen: View {
                     .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Color(hex: 0x4A3D2A), lineWidth: 2) }
             }
             ForEach(tile.sessions, id: \.planID) { session in sessionCard(session, tile: tile) }
-            if tile.canPlan {
-                Button { pickerDay = PickerDay(start: tile.day.start) } label: {
-                    Label("Add another", systemImage: "plus")
-                        .font(IronroadStyle.gameFont(size: 19))
-                        .foregroundStyle(IronroadStyle.figure)
-                        .frame(maxWidth: .infinity, minHeight: 48)
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 8)
-                                .strokeBorder(IronroadStyle.phoneBronze, style: StrokeStyle(lineWidth: 2, dash: [5, 3]))
-                        }
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("phone.forecast.plan.add-another")
-            }
         }
+        if tile.canPlan, tile.actual != nil || !tile.sessions.isEmpty { addAnother(to: tile) }
+    }
+
+    private func addAnother(to tile: XPForecastWeekModel.Tile) -> some View {
+        Button { pickerDay = PickerDay(start: tile.day.start) } label: {
+            Label("Add another", systemImage: "plus")
+                .font(IronroadStyle.gameFont(size: 19))
+                .foregroundStyle(IronroadStyle.figure)
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .overlay {
+                    RoundedRectangle(cornerRadius: 8)
+                        .strokeBorder(IronroadStyle.phoneBronze, style: StrokeStyle(lineWidth: 2, dash: [5, 3]))
+                }
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("phone.forecast.plan.add-another")
     }
 
     private func emptyDay(_ tile: XPForecastWeekModel.Tile) -> some View {

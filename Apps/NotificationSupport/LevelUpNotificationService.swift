@@ -187,16 +187,18 @@ final class LevelUpSiblingPoster: @unchecked Sendable {
         for item in planned {
             // Drawing takes time, so the claim comes after it. Until then another
             // push may take the notice, and if this extension is ended, one will.
-            guard let request = request(for: item, like: received, art: art),
+            // It takes memory too, so a notice already taken is not drawn.
+            guard updateLedger({ $0.isMissing(item) }),
+                  let request = autoreleasepool(invoking: { self.request(for: item, like: received, art: art) }),
                   updateLedger({ $0.claim(item) }) else { continue }
             group.enter()
             center.add(request) { [self] error in
-                let isExpected = updateLedger { ledger in
+                let hasArrived = updateLedger { ledger in
                     if error != nil { ledger.forget(item) }
-                    return ledger.isExpecting(item)
+                    return ledger.hasArrived(item, by: now())
                 }
                 // Its own push arrived before this copy was there to cancel.
-                if error == nil, !isExpected {
+                if error == nil, hasArrived {
                     center.removePendingNotificationRequests(withIdentifiers: [item.notice.notificationID])
                 }
                 group.leave()

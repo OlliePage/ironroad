@@ -43,10 +43,12 @@ Change: one rule, `activityIsDeletedSQL`, wherever an activity is treated as som
 - what it earns (`readActivityEntries`);
 - what a later copy of the same session may join (`readMatchCandidates`), so deleting the Health copy leaves the workout app's copy to count on its own;
 - how much of the day's yoga or Pilates allowance is used (`flexibilityMinutesEarlier`);
-- which achievements it ticks (`readStoredOutings`), and whether it can still be settled (`dueActivityIDs`).
+- which achievements it ticks (`readStoredOutings`), and whether it can still be settled (`dueActivityIDs`);
+- whether it ends a gap for the comeback bonus, or holds one as paid (`SQLiteComebackStore`, once that bonus is switched on).
 
 A deletion also puts right what the activity had already changed for others (`settleAroundDeletedActivities`):
-- A Hevy row joined to it, or waiting on "Same activity?", becomes an activity of its own, because its workout is still in the Log. The session already had its one reward roll, so this one is settled as waived and rolls nothing.
+- A Hevy row joined to it, or waiting on "Same activity?", is matched again, because its workout is still in the Log. It joins a second Apple Health recording of the same session, or waits on that one with its question. With none left it becomes an activity of its own. The session already had its one reward roll, so that one is settled as waived and rolls nothing.
+- An Apple Health recording still waiting on the entry that went is matched again in the same way. It was never paid, so once it stands alone it earns its XP and gets its own reward roll.
 - A yoga or Pilates class later that day had been priced as if the deleted minutes came first. It goes back to the price it would have had, and its receipt says "Updated when you deleted an earlier recording that day". This only ever raises a price: a class that reached the server before an earlier one was paid in full, and keeps that.
 
 Activities deleted on an older server get the same treatment from the sweep that already runs every five minutes. It finds nothing on every later pass. Each repair is named for the moment it ran, so it works again if this release is rolled back (the older server pays a deleted activity again at its next replay) and then put back. A level that changes is noted in the inbox as "Stats updated", without an alert.
@@ -80,7 +82,7 @@ Limit: when two activities settle late for the same skill, each counts from the 
 
 ## A pet win hid every result
 
-Found while tracing the report above (`nt-outcome-extra-fields`). The installed app refuses a result that carries a field it does not know. The server has sent two such fields, for pet wins and bonus weekends, since version 37, so one workout that wins a pet stops the whole results list from loading.
+Found while tracing the report above (`nt-outcome-extra-fields`). The installed app refuses a result that carries a field it does not know. The server has sent two such fields, for pet wins and bonus weekends, since version 37, and the comeback bonus adds a third, so one workout that wins a pet stops the whole results list from loading.
 
 Change: the new app says it can read them (`X-Ironroad-Outcome-Extras: 1`), and the server leaves them out for any app that does not. A server deploy alone cures the installed app; nobody has to update.
 
@@ -103,7 +105,8 @@ Cause: the phone read the week's forecast when Home first appeared and kept that
 Change:
 - The phone reads the forecast again when the player's progress or Energy moves, on coming back from the background, on a pull to refresh and when the day changes. Nothing asks on a timer, because each forecast replays the whole history on the server. A read that fails is tried again after the next workout check.
 - On the server, today's plan stays ahead until the local day ends. A gym workout finished that day settles every plan for the day except one saved after it, whatever the workout was. A workout that earned nothing still makes its day done, with its title and 0 XP.
-- What only Apple Health recorded settles nothing: a walk to work should not cancel an evening session.
+- What only Apple Health recorded settles a plan to do the same activity again, and no other. A planned swim can only be finished that way, but a walk to work should not cancel an evening session.
+- A finished today can still take another session.
 - A day is done only when something finished on it and nothing is still ahead. A day with both shows what was earned first, then each session ahead, on the week strip, Home, the planning screen and the month.
 - Nudges keep their own reading and still leave out a session whose time has passed.
 - One reading of the clock serves a whole request, so a week that ends while it is being answered no longer fails.
