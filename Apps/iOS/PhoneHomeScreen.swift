@@ -586,7 +586,7 @@ private struct PhoneHomeLatestWorkoutCard: View {
                     Text(metadata)
                         .ironroadText(.body, size: 13)
                         .foregroundStyle(IronroadStyle.muted)
-                        .lineLimit(3)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
 
                 Spacer(minLength: 4)
