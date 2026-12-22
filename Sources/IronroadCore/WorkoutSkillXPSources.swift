@@ -70,8 +70,9 @@ public struct WorkoutSkillXPSources: Equatable, Sendable {
 
         // A receipt no exercise page shows (no Hevy index, an index this
         // workout lacks, or a duplicate the page does not pick) is still in
-        // the tile, so it gets a line of its own.
-        for receipt in detail.activities ?? [] {
+        // the tile, so it gets a line of its own. So does the activity whose
+        // own entry this is.
+        for receipt in (detail.activities ?? []) + (detail.activity.map { [$0] } ?? []) {
             let shownOnExercise = receipt.hevyExerciseIndex.map {
                 exerciseIndexes.contains($0) && matched[$0]?.activityID == receipt.activityID
             } ?? false
@@ -128,6 +129,7 @@ public struct WorkoutSkillXPSources: Equatable, Sendable {
     public static func hasSources(detail: WorkoutDetailPayload, skill: Skill) -> Bool {
         let credits = detail.exercises.flatMap(\.attributions)
             + (detail.activities ?? []).flatMap(\.credited)
+            + (detail.activity?.credited ?? [])
             + (detail.bonusAttributions ?? [])
         return credits.contains { $0.skill == skill.rawValue && $0.xp > 0 }
     }

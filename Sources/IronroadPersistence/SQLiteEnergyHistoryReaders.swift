@@ -7,6 +7,7 @@ import IronroadServer
 struct StoredEnergyHistorySource {
     let kind: String
     let id: String
+    let capturedAt: Date
     let occurredAt: Date
     let display: EnergyHistoryDisplay
     let removed: Bool
@@ -45,7 +46,8 @@ func readHistoricalEnergySources(in db: Database, for user: UserID) throws -> [S
         let kind: String = row["source_kind"], id: String = row["source_id"], json: String = row["display_json"]
         let display = try JSONDecoder().decode(EnergyHistoryDisplay.self, from: Data(json.utf8))
         guard display.version == 1, let at: Double = row["occurred_at"], at.isFinite else { throw Projection.Error.invalidEntry }
-        return StoredEnergyHistorySource(kind: kind, id: id, occurredAt: Date(timeIntervalSince1970: at),
+        return StoredEnergyHistorySource(kind: kind, id: id, capturedAt: Date(timeIntervalSince1970: row["captured_at"]),
+            occurredAt: Date(timeIntervalSince1970: at),
             display: display, removed: row["removed"], amounts: bySource[kind]?[id] ?? [:])
     }
 }
@@ -168,7 +170,12 @@ func readFrozenWorkout(id: String, in db: Database, for user: UserID,
     }
     let activity = source.display.activity != nil ? try readActivityReceipt(activityID: id, in: db, for: user, historical: true) : nil
     let children = try readHistoricalActivityReceiptsForWorkout(id: id, in: db, for: user)
-    return WorkoutDetailPayload(id: id, title: source.display.title, startedAt: debit?.startedAt, endedAt: source.occurredAt,
+    // An activity from Apple Health costs no Energy, so its start is only in its own entry.
+    let activityStart: Double? = source.display.activity == nil ? nil : try Double.fetchOne(db, sql: """
+        SELECT started_at FROM workout_log WHERE user_id = ? AND workout_id = ?
+        """, arguments: [user.rawValue, id])
+    let startedAt = debit?.startedAt ?? activityStart.map(Date.init(timeIntervalSince1970:))
+    return WorkoutDetailPayload(id: id, title: source.display.title, startedAt: startedAt, endedAt: source.occurredAt,
         attributions: source.attributions(component: "earned"), exercises: source.display.exercises,
         detailsAvailable: !source.display.exercises.isEmpty,
         detailMessage: source.removed ? "This entry was removed. Its original result is preserved here." : nil,

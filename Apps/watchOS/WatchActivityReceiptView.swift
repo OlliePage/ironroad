@@ -3,12 +3,14 @@ import SwiftUI
 
 /// Stage 5, Task 4: the Watch's own activity receipt — the same figures the
 /// phone shows (`watchCreditsMatchThePhone`), read straight off the server's
-/// `ActivityReceiptPayload`, nothing recomputed on device. A pending
-/// question is shown quietly (`ActivityReceiptCopy.questionWaitingOnWatch`)
-/// with no answer buttons: the small screen answers nothing, the phone does
-/// (Task 3's review-focus item 3).
+/// `ActivityReceiptPayload`, nothing recomputed on device. Only the phone has
+/// room for how the XP was worked out. A pending question is shown quietly
+/// (`ActivityReceiptCopy.questionWaitingOnWatch`) with no answer buttons: the
+/// small screen answers nothing, the phone does (Task 3's review-focus item 3).
 struct WatchActivityReceiptView: View {
     let receipt: ActivityReceiptPayload
+    /// The muscle memory in the figures above the receipt. Nil in a Hevy
+    /// workout, where the receipt sits after the exercises.
     var bonus: [WorkoutXPAttributionPayload]? = nil
 
     var body: some View {
@@ -18,6 +20,13 @@ struct WatchActivityReceiptView: View {
                 .fontWeight(.bold)
                 .foregroundStyle(IronroadStyle.figure)
                 .lineLimit(2)
+
+            if let facts = receipt.factsLine {
+                IronroadStyle.numberText(facts, size: 11)
+                    .foregroundStyle(IronroadStyle.cream)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("watch-activity-receipt-facts")
+            }
 
             Text(receipt.explanation)
                 .font(.system(size: 9, weight: .medium))
@@ -34,19 +43,19 @@ struct WatchActivityReceiptView: View {
                 Text("BONUS WEEKEND · 1.5× XP").font(IronroadStyle.gameFont(size: 10))
                     .foregroundStyle(IronroadStyle.header)
             }
-            ForEach(receipt.credited) { attribution in
+            ForEach(receipt.credits(bonus: bonus)) { credit in
                 HStack(spacing: 5) {
-                    if let skill = Skill(rawValue: attribution.skill) {
+                    if let skill = Skill(rawValue: credit.skill) {
                         SkillIcon(skill: skill)
                             .frame(width: 16, height: 16)
                     }
-                    Text(attribution.displayName.uppercased())
+                    Text(credit.displayName.uppercased())
                         .font(.system(size: 8, weight: .semibold))
                         .foregroundStyle(IronroadStyle.cream)
                     Spacer(minLength: 4)
-                    IronroadStyle.numberText("+\(XPFormat.whole(attribution.xp))", size: 10)
+                    IronroadStyle.numberText("+\(XPFormat.whole(credit.xp))", size: 10)
                         .foregroundStyle(IronroadStyle.figure)
-                        .accessibilityIdentifier("watch-activity-receipt-credited-\(attribution.skill)")
+                        .accessibilityIdentifier("watch-activity-receipt-credited-\(credit.skill)")
                 }
             }
 

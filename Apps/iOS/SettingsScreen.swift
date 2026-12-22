@@ -939,7 +939,7 @@ struct SettingsCardioSection: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text(store.state.detail).lineLimit(3, reservesSpace: true)
                 Text(
-                    "A workout recorded in Apple Health earns Endurance or Conditioning XP, scored on this iPhone from its heart rate."
+                    "A workout recorded in Apple Health earns XP from its distance and time, or its power. Heart rate is used only when it has neither."
                 )
                 Text(
                     "Effort is measured on heart-rate reserve, as Fitness measures its zones: how far each reading sits between your resting and maximum heart rate. Bands two to five match the Apple Fitness app's zones two to five."
