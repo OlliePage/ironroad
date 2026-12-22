@@ -54,7 +54,8 @@ struct PhoneDiaryTaskSheet: View {
                     VStack(spacing: 0) {
                         if let name = number.name { line(name, size: 13) }
                         line(number.figure, IronroadStyle.figure, size: 24)
-                        Text(number.unitWord).ironroadText(.label).textCase(.uppercase).foregroundStyle(IronroadStyle.muted)
+                        Text(number.unitWord).ironroadText(.label).textCase(.uppercase).lineLimit(1)
+                            .foregroundStyle(IronroadStyle.muted)
                     }
                     .frame(maxWidth: .infinity)
                     step(.up, index, in: example)
