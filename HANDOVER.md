@@ -1359,7 +1359,12 @@ and deploy the compatible server under the production runbook before claiming
 the new HP read works (the live route currently returns 404). Finish the remaining
 operator checks without inferring success from unit tests. The next feature is
 the complete dated XP contract that unlocks both Today and weekly summaries;
-body growth, wider inventory stacks and next-unlock lookup remain separate.
+body growth and wider inventory stacks remain separate. The next-unlock lookup
+is built (22 December 2026): `NextWearable` in Core and the "Next to wear"
+panel on the Watch skill page, which still needs a Mac build and a look on the
+Watch. When the shop or the world opens, add its gear to
+`NextWearable.obtainable`: no test fails if that is forgotten, and the panel
+would simply say nothing about it.
 Do not reopen AD-018 or rebuild the existing screens as if they were missing.
 
 **Preserve the slotted Watch launcher:** Ollie's September 9 correction confirms
