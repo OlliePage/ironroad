@@ -1223,24 +1223,32 @@ VoiceOver traversal remains W8 operator evidence. The backend is now live in v7;
 the final phone and Watch builds are installed; physical behavior remains
 recorded separately in the release record.
 
-Rows, stores and routes are scoped by a `UserID`. `SingleOwnerUserResolver` in
-`Sources/IronroadServer/CurrentUser.swift` is the **only** place that decides
-which account a request belongs to, and it ignores the request entirely - the
-read key authenticates the deployment rather than a person. Migration
-`v9-user-scoping` added `user_id` to every user-owned table.
+Rows, stores and routes are scoped by a `UserID`. Every player's route is
+registered through `PlayerRoutes` (`Sources/IronroadServer/PlayerRoutes.swift`),
+which asks `CallerIdentifying` once who is calling and hands the route a
+`Caller`. Add a new route with `players.get`, `.post`, `.put` or `.delete` and
+the scope of its key; it cannot check a key itself or pick an account.
+`SharedKeyCallers` is the only answer there is today: a shared key belongs to
+the deployment rather than a person, so it always says `owner`.
+`SingleOwnerUserResolver` now speaks only for Hevy deliveries and background
+work. Section 6 of `docs/superpowers/specs/2026-12-22-sign-in-design.md` lists
+everything else that still assumes one player. Migration `v9-user-scoping`
+added `user_id` to every user-owned table.
 
 Two mechanical checks keep the seam honest, and both now pass:
 
 ```sh
-# Seven hits: the v9 backfill (Database.swift), a doc comment naming
+# Eleven hits: the v9 backfill (Database.swift), a doc comment naming
 # SingleOwnerUserResolver's body (ironroad-qa-server/Entrypoint.swift), the
 # two in-memory fakes' default seed key (InMemoryWorkoutOutcomeStore,
 # InMemoryNotificationPreferenceStore in WorkoutOutcomes.swift) - test
 # doubles, not a route or a store, so seeding them for the one account that
-# exists is not the seam leaking - and three in account-erase
+# exists is not the seam leaking - three in account-erase
 # (ServerCommandLine.swift once, SQLiteAccountErasure.swift twice), which
-# refuse to erase the server's own account without its flag. They protect an
-# account and never choose one for a request.
+# refuse to erase the server's own account without its flag, and four routes
+# that are nobody's as a player and act on the owner by design: the health
+# report, reconciliation and the operator's summary (WebhookRouter.swift), and
+# the test server's replay (QAProjectionRoutes.swift).
 grep -rn "\.owner\b" Sources/ --include="*.swift" \
     | grep -v CurrentUser.swift | grep -v UserID.swift
 
@@ -1308,14 +1316,16 @@ workout IDs; this does not add authentication or a composite-key migration.
 See [the account-isolation evidence](docs/operations/2026-09-15-workout-history-scoping.md).
 
 **Accounts are decided (decision 26) and designed** in
-`docs/superpowers/specs/2026-12-22-sign-in-design.md`. Its step 5, checking
-Apple's signed note, is built in `SignInTickets.swift`, `ApplePublicKeys.swift`
-and `AppleNoteCheck.swift` in `Sources/IronroadServer`; no route calls it yet.
+`docs/superpowers/specs/2026-12-22-sign-in-design.md`. Its steps 1 and 2 are built: `PlayerRoutes` asks who is calling on every
+player's route, and `OPERATOR_API_KEY` opens the health report, the
+reconciliation list and `GET /operator/summary`, which the release checks use.
+So is step 5, checking Apple's signed note, in `SignInTickets.swift`,
+`ApplePublicKeys.swift` and `AppleNoteCheck.swift` in `Sources/IronroadServer`;
+no route calls that yet.
 Friends see the grid and are ranked on total level. Authentication, per-user
 Hevy keys, webhook routing by secret, push tokens per user, deletion and a
 privacy policy are the nodes `pl-auth`, `pl-hevy-per-user`, `sh-friends`,
-`sh-leaderboard`, `pl-privacy-policy`, `pl-data-deletion`. The resolver stays
-the only place that decides identity.
+`sh-leaderboard`, `pl-privacy-policy`, `pl-data-deletion`. `CallerIdentifying` stays the only place that decides who a request is from.
 
 **An operator can export or erase one account** (`pl-data-deletion`).
 `ironroad-server account-export` and `account-erase` are run by hand on the

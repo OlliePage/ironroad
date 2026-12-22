@@ -141,6 +141,7 @@ override only the webhook-secret check locally.
 | `APP_WRITE_API_KEY` | *required* | iPhone-only credential for body-mass readings, Energy finalisation and existing app mutations |
 | `NOTIFICATION_WRITE_API_KEY` | *required* | Scoped iPhone/Watch credential accepted only for push registration/disable, reading that registration back, the device's time zone, and seen receipts |
 | `CONTENT_PUBLISH_API_KEY` | *unset* | Optional. Accepted only by `POST /content` (`tools/content/content.py publish`). Unset means publishing answers `503 content_publishing_unavailable`; the diary list still serves whatever was last published, or the built-in list. |
+| `OPERATOR_API_KEY` | *unset* | Optional. Opens `GET /operator/summary`, `GET /health/report` and `GET /reconciliation`, and nothing else. At least 32 random characters, different from every other key. Unset means the summary answers `503 operator_unavailable`; the other two still open to `READ_API_KEY` until the shared keys are turned off. Setting it: section 4 of the [production runbook](docs/operations/production-runbook.md). |
 | `HEALTH_HEARTBEAT_URL` | *unset* | Optional, and a secret. An `https` address at an outside heartbeat service. The server calls it every five minutes unless its health report is critical, and the service emails when the calls stop. Unset or blank means no calls. A malformed value is logged without being repeated, and the server starts without it. Setting it up: section 9 of the [production runbook](docs/operations/production-runbook.md). |
 | `DATABASE_PATH` | `./ironroad.sqlite` | SQLite database; set to `/data/ironroad.sqlite` on Fly |
 | `FAILED_INGEST_RETRY_INTERVAL_SECONDS` | `300` | How often failed post-acknowledgement workout jobs are retried; accepted range 30–86,400 seconds |
@@ -660,8 +661,9 @@ logged rather than raised, so a Hevy outage never stops the server.
 curl -H "Authorization: $READ_API_KEY" http://127.0.0.1:8080/reconciliation
 ```
 
-`GET /reconciliation` answers 503 when the server was composed without the
-store, otherwise the same read key as `/skills` returns `lastPassAt`, `since`
+`GET /reconciliation` takes `OPERATOR_API_KEY` or, for now, the read key. It
+answers 503 when the server was composed without the store, otherwise
+`lastPassAt`, `since`
 and up to `ReconciliationConstants.maximumRevisionsListed` (200) revisions,
 newest first: each carries the `workoutID`, its `kind` (`edited`, `deleted` or
 `unscored`), Hevy's own timestamp, the moment Ironroad originally scored it
@@ -671,7 +673,7 @@ rows, both `null`/`0` for `unscored`.
 
 ### Monitoring
 
-`GET /health/report` (read key) judges eleven signals against named thresholds
+`GET /health/report` (`OPERATOR_API_KEY` or, for now, the read key) judges eleven signals against named thresholds
 (`Sources/IronroadServer/Monitoring.swift`'s `MonitoringThresholds`), a silent
 Hevy feed first among them. It answers `200` for `ok` and `warn`, `503` for `critical`,
 and is never cached (`Cache-Control: no-store`); a store error itself makes
@@ -681,8 +683,7 @@ stays Fly's own liveness check.
 
 The report starts with an empty write, so it is `critical` too while something
 else holds the database locked. It does not see a disk that has stopped saving
-(runbook §9). Nobody outside needs the read key to learn that something is
-wrong. With `HEALTH_HEARTBEAT_URL` set, `HealthHeartbeatService` builds the same
+(runbook §9). Nobody outside needs a key to learn that something is wrong. With `HEALTH_HEARTBEAT_URL` set, `HealthHeartbeatService` builds the same
 report every five minutes and, unless it is `critical`, calls that address once.
 The service behind it emails when the calls stop. The production runbook's §9
 says how to set it up and what each signal means.
@@ -711,6 +712,23 @@ are deployment-wide, not scoped to one account — the outbox and the volume
 both are, by their nature. Thresholds are code-configured
 (`ServerSettings.monitoringThresholds`), not an environment variable — see
 HANDOVER.
+
+### Operator's summary
+
+`GET /operator/summary` (`OPERATOR_API_KEY` only) answers the release checks in
+section 5 of the [production runbook](docs/operations/production-runbook.md) in
+one call. It is about `owner`, changes nothing and is never cached. It answers
+`503 operator_unavailable` while no key is set.
+
+```sh
+curl -H "Authorization: $OPERATOR_API_KEY" http://127.0.0.1:8080/operator/summary
+```
+
+The body is `{skillCount, totalLevel, latestWorkout?: {id, totalXP}, equipment:
+[{id, isEquipped}], energyFeeds: {workoutDebits, xpChallenges}, sync,
+writeStoresReady}`. `sync` is everything `GET /sync` says, with the dates
+written out. `writeStoresReady` says whether every store a write needs was wired
+when the server started.
 
 ### Energy and sleep recovery
 

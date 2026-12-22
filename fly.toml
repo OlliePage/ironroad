@@ -43,7 +43,7 @@ kill_timeout = 300
   ROADWARDEN_ENABLED = "true"
   # Ollie switched the achievement diaries on on 28 September 2026 (PR #125):
   # tasks tick from real Hevy and Apple Health activity. Publishing a new list
-  # still needs CONTENT_PUBLISH_API_KEY, which stays unset.
+  # needs CONTENT_PUBLISH_API_KEY, which has been set since 10 October 2026.
   DIARIES_ENABLED = "true"
   # Diary tier lock-screen notices, switched on with the diary celebration
   # (PR #242) on 2 October 2026. v63's per-user baseline means the first boot

@@ -569,9 +569,10 @@ and 13 were put right when it joined the main branch the same day.
 - **The live server:** its release, settings, the 14-day copy setting and what it holds.
 - **What a deleted app leaves in the Keychain.** The account guide says entries can remain; Apple's own
   documentation was not found to say either way.
-- **Whether iOS keeps server answers in its web cache.** The apps ask for fresh ones, but only the health
-  report is marked not to be stored (`WebhookRouter.swift:1119`). The sign-in design will mark every answer
-  that way (line 437).
+- **Whether iOS keeps server answers in its web cache.** The apps ask for fresh ones. From the release
+  that carries steps 1 and 2 of the sign-in design, the server also marks every player's answer, the health
+  report and the operator's summary not to be stored (`PlayerRoutes.swift`). Nobody has checked on a phone
+  what earlier answers left behind.
 - **Which Claude account handled the owner's live data, and its settings.** They decide how long Anthropic keeps it, and
   whether its data processing agreement applied.
 - **The built apps.** Nothing here was compiled, archived or installed.
