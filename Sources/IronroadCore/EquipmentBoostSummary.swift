@@ -28,10 +28,21 @@ public enum EquipmentBoostSummary {
         if let liftingXPMultiplier { facts.append(OutfitCopy.piece(liftingXPMultiplier)) }
         if item.defence > 0 { facts.append("+\(item.defence) defence") }
         for move in item.moves { facts.append("\(move.name): \(move.power) power") }
-        if let requirement = item.requirement, requirement.level > 1 {
-            facts.append("Requires \(requirement.skill?.displayName ?? "any lifting skill at") level \(requirement.level) to equip")
-        }
+        if let level = levelFact(item) { facts.append(level) }
         if let slot = item.slot { facts.append("\(slot.rawValue.capitalized) slot") }
         return facts
+    }
+
+    /// What an opened chest says under an outfit piece's name: what it adds and
+    /// the level it asks for. Empty for anything else. A chest only holds pieces
+    /// where outfits count, so this needs no figure from the server.
+    public static func chestFacts(_ itemID: ItemID) -> [String] {
+        guard let item = ItemCatalog.item(itemID), let adds = OutfitLadder.live.multiplier(for: itemID) else { return [] }
+        return [OutfitCopy.piece(adds)] + [levelFact(item)].compactMap { $0 }
+    }
+
+    private static func levelFact(_ item: ItemDefinition) -> String? {
+        guard let requirement = item.requirement, requirement.level > 1 else { return nil }
+        return "Requires \(requirement.skill?.displayName ?? "any lifting skill at") level \(requirement.level) to equip"
     }
 }

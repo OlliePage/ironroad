@@ -191,6 +191,52 @@ struct SQLiteEquipmentDiscoveryTests {
         #expect(try await store.list(workoutID: nil, unseenOnly: true, limit: 100, for: .owner).items.count == 5)
     }
 
+    @Test("A find saved before outfits asks for what the bag asks today, not what it asked then")
+    func olderFindsFollowTodaysRules() async throws {
+        let db = try IronroadDatabase.inMemory()
+        _ = try await SQLiteDerivedAwardStore(database: db, dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }, pilotDropRoll: { 0 })
+            .record(request(firstID), source: source, receivedAt: date, for: .owner)
+        // The Cuirass asked for Endurance until 22 December, and older finds still hold that.
+        try await db.writer.write { db in
+            try db.execute(sql: """
+                UPDATE equipment_discovery
+                SET item_json = json_set(item_json, '$.requirement', json('{"level":55,"skill":"endurance"}'))
+                WHERE item_id = 'plate_cuirass'
+                """)
+        }
+        let store = SQLiteEquipmentDiscoveryStore(database: db)
+        let cuirass = try #require(try await store.list(workoutID: nil, unseenOnly: false, limit: 100, for: .owner)
+            .items.first { $0.item.id == "plate_cuirass" })
+        #expect(cuirass.item.requirement == .anyLifting(level: 55))
+        func equip(_ levels: [Skill: Int]) async throws -> EquipmentDiscoveryActionResult {
+            try await store.act(id: cuirass.id, request: EquipmentDiscoveryActionRequest(
+                operationID: UUID().uuidString, choice: .equip, expectedSlotItemID: nil,
+                expectedEquipmentStateToken: cuirass.equipmentStateToken), levelsBySkill: levels, at: date, for: .owner)
+        }
+        #expect(try await equip([.endurance: 99, .chest: 54]) == .requirementNotMet(.anyLifting(level: 55)))
+        guard case .applied(let worn) = try await equip([.endurance: 1, .chest: 55]) else {
+            Issue.record("A lifter at 55 should be able to wear it"); return
+        }
+        #expect(worn.isEquipped)
+    }
+
+    @Test("A find the game no longer has keeps its saved copy")
+    func retiredItemsKeepTheirSavedCopy() async throws {
+        let db = try IronroadDatabase.inMemory()
+        _ = try await SQLiteDerivedAwardStore(database: db, dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }, pilotDropRoll: { 0 })
+            .record(request(firstID), source: source, receivedAt: date, for: .owner)
+        try await db.writer.write { db in
+            try db.execute(sql: """
+                UPDATE equipment_discovery SET item_id = 'retired_hood',
+                    item_json = json_set(item_json, '$.id', 'retired_hood', '$.name', 'Retired Hood')
+                WHERE item_id = 'leather_hood'
+                """)
+        }
+        let finds = try await SQLiteEquipmentDiscoveryStore(database: db).list(workoutID: nil, unseenOnly: false, limit: 100, for: .owner)
+        #expect(finds.items.count == 6)
+        #expect(finds.items.first { $0.item.id == "retired_hood" }?.item.name == "Retired Hood")
+    }
+
     @Test("Repeated finds add quantity; history survives losing every owned copy")
     func repeatAndNoLongerOwned() async throws {
         let db = try IronroadDatabase.inMemory()

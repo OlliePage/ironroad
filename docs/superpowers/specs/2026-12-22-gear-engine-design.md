@@ -24,7 +24,7 @@ they become code and which calls were Claude's, for Ollie to overrule.
 
 4. **Existing players start with nothing on** (Ollie, 22 December). A level-60
    lifter earns about 14% of today's XP for the same lifting until they find or
-   put on a piece, and about 64% in a full Plate outfit. Leather and Plate
+   put on a piece, and about 65% in a full Plate outfit. Leather and Plate
    pieces they already own count as soon as they wear them.
 
 ## The outfits
@@ -58,6 +58,7 @@ and Sabatons 400). The shop is closed, so no price is used yet.
 | Do outfits multiply cardio? | No, sets only | An outfit asks for lifting levels and is found by lifting. Gear for cardio is `in-equipment-xp-loot` |
 | A lost fight | Never takes an outfit piece, worn or spare. The rule about keeping three items applies to everything else | One lost fight took four of five Leather pieces, and no screen fetches a death pile back |
 | Leather, Plate and Wayfarer's Boots requirements | Ask for any lifting level, instead of Endurance, Flexibility or nothing | Otherwise a lifter cannot wear them. Nothing already worn is taken off |
+| Pieces found before the change | Follow today's rules too. A find keeps a copy of the item as it was, but the app is shown the item as it is now | Otherwise an older Plate Cuirass find would ask for Endurance 55 while the bag asked for a lifting level |
 | Energy costs, chest odds, weapon and clue odds | Still read the XP a workout earns at today's rate, before gear | A pay cut on paper must not make chests rarer or workouts cheaper |
 | How far a workout walks | Same source, so as far as today | Otherwise the walk would drop to a quarter, then grow with gear |
 | Coins | Still one per 4,000 XP (EP14), so they follow the new XP | Already settled; it does mean fewer coins until gear arrives |
@@ -117,7 +118,8 @@ before the server promises nothing it does not pay:
   shows "Lifting outfit +50% XP on every lift", one total rather than a row a
   piece, because pieces multiply: five rows of +8% read as 40% and pay 50%.
 - **Each piece:** its bag details show its bonus, defence, required level and slot.
-- **A find:** the reveal on iPhone and Watch shows the same facts.
+- **An opened chest:** a piece's row says what it adds and the level it asks for.
+  The find screens on iPhone and Watch show the same facts as the bag.
 - **A lifting skill's page:** lists "Lifting outfit" among its active effects.
   The server writes that text, so today's app shows it as well.
 - **The in-app guide:** explains the four outfits, once the server counts them.
@@ -125,8 +127,9 @@ before the server promises nothing it does not pay:
 ## Not built here
 
 - The Watch's own narrow write key (`sh-watch-progression-items`).
-- "Next to wear" on the skill pages, which both open branches add. It lists items
+- "Next to wear" on the skill pages, which the December release adds. It lists items
   by the skill they name, so it needs teaching about outfit pieces, which name none.
+  Three of its tests fail until then, so the merge cannot forget it.
 - Outfits drawn on the character. A worn piece shows in its slot, not on the body.
 - Gear for Endurance, Conditioning, Flexibility and Prayer, finds from recorded
   activities, and the new pet rule (`in-equipment-xp-loot`).
@@ -154,7 +157,17 @@ gear; every older one keeps its XP.
 - `GearEngineTests` runs real workouts through the server's own scorer and
   database: arrivals, edits, deletions, replays, rescoring, the forecast and the
   switch.
-- Nineteen faults planted one at a time each made a test fail.
+- Fifty-two faults planted one at a time each made a test fail: nineteen in the
+  scoring and finds, then thirty-three in the outfits, cardio, fights, both
+  servers' set-up and what the app is told.
+- The QA server, started with its default settings and joined with the December
+  release, was sent 45 workouts. Four outfit pieces came out of the chests. With
+  three Ironbound pieces on, the app was told ×1.73 and the next workout paid 1.75
+  times as much: skill by skill, exactly the outfit and the skill's own level
+  bonus. Switched off, it paid the old rate and kept every level. Switched on
+  again and replayed, nothing moved.
 - With the switch off, a run of 120 workouts with edits, deletions, opened
-  chests, a full replay and a forecast saves exactly what master saves, in every
-  table. Only random IDs and one clock reading are left out of the comparison.
+  chests, a full replay and a forecast saves what master saves, in every table.
+  The one difference is intended: saved finds of the Leather Hood, Plate Cuirass
+  and Wayfarer's Boots name their new lifting level. Only random IDs and one clock
+  reading are left out of the comparison.

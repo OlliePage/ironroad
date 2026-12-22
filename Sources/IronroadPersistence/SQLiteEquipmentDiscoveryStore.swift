@@ -225,9 +225,9 @@ private func readEquipmentDiscovery(id: String, in db: Database, for user: UserI
         WHERE discovery.id = ? AND discovery.user_id = ?
           AND (event.user_id IS NOT NULL OR substr(discovery.workout_id, 1, 9) = 'activity-')
         """, arguments: [id, user.rawValue]) else { return nil }
-    guard let item = try? APIJSONCoding.decode(ItemDefinition.self, from: Data((row["item_json"] as String).utf8)),
+    guard let saved = try? APIJSONCoding.decode(ItemDefinition.self, from: Data((row["item_json"] as String).utf8)),
           let rarity = EquipmentPilotRarity(rawValue: row["rarity"] as String),
-          item.id.rawValue == (row["item_id"] as String) else {
+          saved.id.rawValue == (row["item_id"] as String) else {
         throw SQLiteEquipmentDiscoveryError.corruptStoredDiscovery
     }
     let acquired: Double = row["acquired_at"]
@@ -237,8 +237,10 @@ private func readEquipmentDiscovery(id: String, in db: Database, for user: UserI
         throw SQLiteEquipmentDiscoveryError.corruptStoredDiscovery
     }
     let current: String? = row["current_slot_item_id"]
+    // Today's definition, which the bag uses too, so an older find never asks
+    // for a level the bag no longer does. The saved copy is for retired items.
     return EquipmentDiscoveryPayload(id: row["id"], workoutID: row["workout_id"],
-        item: item, rarity: rarity, acquiredAt: Date(timeIntervalSince1970: acquired),
+        item: ItemCatalog.item(saved.id) ?? saved, rarity: rarity, acquiredAt: Date(timeIntervalSince1970: acquired),
         finalizedAt: Date(timeIntervalSince1970: finalized), seenAt: seen.map(Date.init(timeIntervalSince1970:)),
         quantityOwned: row["quantity_owned"], currentSlotItemID: current.map(ItemID.init(rawValue:)),
         equipmentStateToken: try equipmentStateToken(in: db, for: user))

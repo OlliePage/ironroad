@@ -30,6 +30,17 @@ struct EquipmentBoostSummaryTests {
         #expect(EquipmentBoostSummary.rows(equippedItems: [], liftingXPMultiplier: nil).isEmpty)
     }
 
+    @Test("An opened chest says what an outfit piece adds and asks for, and nothing about anything else")
+    func chestFacts() {
+        #expect(EquipmentBoostSummary.chestFacts("ironbound_headguard")
+            == ["+20% XP from every lift", "Requires any lifting skill at level 20 to equip"])
+        // Anyone can wear a level 1 piece, so there is no level to name.
+        #expect(EquipmentBoostSummary.chestFacts("leather_hood") == ["+8% XP from every lift"])
+        for id: ItemID in ["wood_axe", "lamp_lesser", "bonus_xp_potion", "not_in_this_app"] {
+            #expect(EquipmentBoostSummary.chestFacts(id).isEmpty, "\(id.rawValue)")
+        }
+    }
+
     @Test func multipleEffectsAndRestrictionsAreNotCollapsed() {
         let item = EquipmentItemDefinition(id: .ironboundBarbell, name: "Test", lore: "", slot: .weapon,
             rarity: .common, assetName: "", xpBoosts: [

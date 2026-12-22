@@ -2305,12 +2305,20 @@ struct PhoneDropItemRow: View {
             PhoneBagItemArt(stack: ItemStack(itemID: stack.itemID, quantity: 1))
                 .frame(width: 42, height: 42)
 
-            Text(name.uppercased())
-                .font(IronroadStyle.gameFont(size: 19))
-                .lineLimit(2)
-                .foregroundStyle(IronroadStyle.figure)
-                .shadow(color: .black, radius: 0, x: 1, y: 1)
-                .multilineTextAlignment(.leading)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(name.uppercased())
+                    .font(IronroadStyle.gameFont(size: 19))
+                    .lineLimit(2)
+                    .foregroundStyle(IronroadStyle.figure)
+                    .shadow(color: .black, radius: 0, x: 1, y: 1)
+                    .multilineTextAlignment(.leading)
+                ForEach(EquipmentBoostSummary.chestFacts(stack.itemID), id: \.self) { fact in
+                    Text(fact)
+                        .font(IronroadStyle.font(.body))
+                        .foregroundStyle(IronroadStyle.cream)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
 
             Spacer(minLength: 6)
 
