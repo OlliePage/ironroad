@@ -8,7 +8,7 @@ Plate takes Plate Cuirass's steel.
     python3 tools/design/recolour_lifting_outfits.py            write the six image sets
     python3 tools/design/recolour_lifting_outfits.py --check    prove they match their sources
 
-Needs numpy and Pillow. See design/items/candidates/lifting-outfits-v1/README.md.
+Needs numpy and Pillow. See design/items/approved/lifting-outfits-v1/README.md.
 """
 import argparse
 import json
