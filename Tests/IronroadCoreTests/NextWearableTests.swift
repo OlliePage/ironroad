@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 
 @testable import IronroadCore
@@ -53,22 +54,36 @@ struct NextWearableTests {
 
     // MARK: - The catalogue as it ships
 
+    /// The items of 22 December 2026, from the frozen copies: a row added
+    /// since needs no line here, because `shippedRequirements` judges it.
+    private static func shippedItems() throws -> [ItemDefinition] {
+        let fixtures = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("IronroadContentTests/Fixtures")
+        let ids = try Set(["item-catalog-2026-10-14.json", "item-catalog-2026-12-22.json"].flatMap { name in
+            try JSONDecoder().decode([ItemDefinition].self, from: Data(contentsOf: fixtures.appendingPathComponent(name)))
+        }.map(\.id))
+        return ItemCatalog.all.filter { ids.contains($0.id) }
+    }
+
     /// The Pitch Torch (Triceps 5), the Chain Hauberk (Endurance 25) and the
     /// Ash King's Brand (Calves 60) come sooner, and so does everything above
     /// level one that asks for Chest, Back, Biceps, Quads, Hamstrings, Glutes
     /// or Flexibility. Only monsters and the shop have them, and both are shut.
     @Test("From level one, each skill names only what a workout can drop today")
-    func shippedCatalogue() {
+    func shippedCatalogue() throws {
+        let shipped = try Self.shippedItems()
         let expected: [Skill: (level: Int, item: ItemID)] = [
             .shoulders: (5, "wood_axe"), .triceps: (30, "braemar_hammer"), .forearms: (5, "stack_pin_dirk"),
             .calves: (70, "fellrunners_spear"), .endurance: (55, "plate_cuirass")
         ]
         for skill in Skill.allCases {
-            let next = NextWearable.lookup(skill: skill, peakLevel: 1)
+            let next = NextWearable.lookup(skill: skill, peakLevel: 1, catalogue: shipped,
+                                           obtainable: NextWearable.obtainable)
             #expect(next?.level == expected[skill]?.level, "\(skill.rawValue)")
             #expect(next?.items.map(\.id) == expected[skill].map { [$0.item] }, "\(skill.rawValue)")
         }
-        #expect(NextWearable.lookup(skill: .forearms, peakLevel: 5)?.items.map(\.id) == ["plate_flail"])
+        #expect(NextWearable.lookup(skill: .forearms, peakLevel: 5, catalogue: shipped,
+                                    obtainable: NextWearable.obtainable)?.items.map(\.id) == ["plate_flail"])
     }
 
     @Test("Each real requirement is next just below its level, and never at it or above it")
@@ -112,12 +127,12 @@ struct NextWearableTests {
 
     @Test("After decay the best-ever level decides, so gear already earned is not put back ahead")
     func decay() {
-        // The best level is exactly the Plate Flail's; decay has since taken seven.
-        let best = Double(LevelCurve.xp(forLevel: 15)), today = Double(LevelCurve.xp(forLevel: 8))
-        let totals = SkillTotals(skill: .forearms, earned: best, granted: 0, decayed: best - today)
-        #expect(totals.level == 8 && totals.peakLevel == 15)
-        #expect(NextWearable.lookup(skill: .forearms, peakLevel: totals.peakLevel) == nil)
-        // Judged on today's level, the flail would be offered all over again.
-        #expect(NextWearable.lookup(skill: .forearms, peakLevel: totals.level)?.items.map(\.id) == ["plate_flail"])
+        // The best level is exactly the twin hoods'; decay has since taken seven.
+        let best = Double(LevelCurve.xp(forLevel: 20)), today = Double(LevelCurve.xp(forLevel: 13))
+        let totals = SkillTotals(skill: .chest, earned: best, granted: 0, decayed: best - today)
+        #expect(totals.level == 13 && totals.peakLevel == 20)
+        #expect(Self.next(.chest, totals.peakLevel)?.items.map(\.id) == ["master_hood"])
+        // Judged on today's level, the hoods would be offered all over again.
+        #expect(Self.next(.chest, totals.level)?.items.map(\.id) == ["twin_hood_b", "twin_hood_a"])
     }
 }

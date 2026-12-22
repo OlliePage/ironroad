@@ -2,22 +2,23 @@ import Foundation
 import IronroadCore
 import Testing
 
-/// Items moved from a Swift literal into the content file on 14 Oct 2026.
-/// This proves the move lost nothing: the catalogue equals the frozen copy,
-/// apart from items added since, which must be listed here by name.
-@Suite("Item catalogue matches its frozen copy")
+/// Items moved from a Swift literal into the content file on 14 Oct 2026,
+/// and the ten added by 22 December. Every one of them must still equal its
+/// frozen copy, in the same order. An item added since needs no line here.
+@Suite("Item catalogue matches its frozen copies")
 struct ItemCatalogFixtureTests {
-    static let addedSinceFreeze: Set<String> = [
-        "stack_pin_dirk", "plate_flail", "braemar_hammer", "fellrunners_spear",
-        "whey_shake", "creatine_shake", "whey_lump", "creatine_salts",
-        "fortified_whey_shake", "fortified_creatine_shake"
-    ]
+    static let copies = ["item-catalog-2026-10-14", "item-catalog-2026-12-22"]
 
-    @Test func catalogueMatchesFrozenCopy() throws {
+    static func frozen(_ copy: String) throws -> [ItemDefinition] {
         let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-            .appendingPathComponent("Fixtures/item-catalog-2026-10-14.json")
-        let frozen = try JSONDecoder().decode([ItemDefinition].self, from: Data(contentsOf: url))
-        let current = ItemCatalog.all.filter { !Self.addedSinceFreeze.contains($0.id.rawValue) }
+            .appendingPathComponent("Fixtures/\(copy).json")
+        return try JSONDecoder().decode([ItemDefinition].self, from: Data(contentsOf: url))
+    }
+
+    @Test(arguments: copies) func catalogueMatchesFrozenCopy(_ copy: String) throws {
+        let frozen = try Self.frozen(copy)
+        let ids = Set(frozen.map(\.id))
+        let current = ItemCatalog.all.filter { ids.contains($0.id) }
         #expect(current == frozen)
     }
 }

@@ -393,6 +393,77 @@ struct GearDropPersistenceTests {
         #expect(try await won(user) == ["other-award:whey_shake"])
     }
 
+    // MARK: - Loot already won (`it-self-serve-catalogue`)
+
+    /// The winners below were recorded before the `item` rows took over the
+    /// item log, damage skills, descriptions and rarities. Every item rolls on
+    /// a stream of its own, and one added since never wins, so a new row needs
+    /// no edit here.
+    @Test("The same awards win the loot they won on 22 December 2026, and a replay leaves every bundle alone, opened or not")
+    func sameAwardsKeepTheSameLoot() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let source = HealthSessionTestSupport.endurance
+        let thatDay: Set<ItemID> = ["stack_pin_dirk", "plate_flail", "braemar_hammer", "fellrunners_spear",
+                                    "whey_shake", "whey_lump", "creatine_salts"]
+        let awards = [UserID.owner, user].flatMap { account in (1...4).map { (account, "derived-\(account.rawValue)-\($0)") } }
+        for (account, id) in awards {
+            // Raised to a power, a roll is low often enough to win.
+            let draws = HealthSessionTestSupport.Counter()
+            let store = SQLiteDerivedAwardStore(
+                database: database, mixingEnabled: account == user,
+                dropRoll: {
+                    var stream = SeededStream(seed: 22, name: "\(id):\(draws.take())")
+                    return pow(stream.nextUnit(), 3)
+                },
+                gearRoll: { item in
+                    guard thatDay.contains(item) else { return 0.999 }
+                    var stream = SeededStream(seed: 22, name: "\(id):\(item.rawValue)")
+                    return pow(stream.nextUnit(), 8)
+                }, pilotDropRoll: { 0.999 })
+            let request = DerivedAwardRequest(awardID: id, source: source.id, skill: .endurance, xp: 1_250,
+                                              occurredAt: date, formulaVersion: 1)
+            guard case .recorded = try await store.record(request, source: source, receivedAt: date, for: account) else {
+                Issue.record("Expected \(id) to be recorded"); return
+            }
+        }
+        func loot() async throws -> [[SQLiteTestRowSnapshot]] {
+            try await database.writer.read { db in
+                try ["session_drop", "session_drop_roll", "gear_drop_roll", "bag_item"].map {
+                    try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM \($0) ORDER BY rowid")
+                }
+            }
+        }
+        let won = try await loot()[0].reduce(into: [String: [String]]()) { won, row in
+            won[row["workout_id"], default: []].append(row["item_id"])
+        }
+        #expect(won.mapValues { $0.sorted() } == [
+            "derived-owner-1": ["fragment_ash_icons"],
+            "derived-owner-2": ["bonus_xp_potion", "braemar_hammer", "fragment_iron_frame", "lamp_radiant", "plate_flail", "stack_pin_dirk"],
+            "derived-owner-3": ["fragment_moor_palette", "lamp_greater", "lamp_lesser", "stack_pin_dirk"],
+            "derived-owner-4": ["braemar_hammer", "lamp_lesser"],
+            "derived-gear-owner-1": ["braemar_hammer", "creatine_salts", "fellrunners_spear", "fragment_iron_frame", "lamp_lesser", "plate_flail"],
+            "derived-gear-owner-2": ["bonus_xp_potion", "creatine_salts", "fragment_iron_frame", "lamp_lesser", "lamp_radiant", "stack_pin_dirk",
+                                     "whey_lump", "whey_shake"],
+            "derived-gear-owner-3": ["fragment_iron_frame", "lamp_standard"],
+            "derived-gear-owner-4": ["bonus_xp_potion", "braemar_hammer", "creatine_salts", "fellrunners_spear", "lamp_standard", "plate_flail",
+                                     "stack_pin_dirk", "whey_lump"]
+        ])
+
+        for (account, id) in awards where id.hasSuffix("1") || id.hasSuffix("2") {
+            guard case .opened = try await SQLiteSessionDropStore(database: database).open(workoutID: id, at: date, for: account) else {
+                Issue.record("Expected \(id) to open"); return
+            }
+        }
+        let before = try await loot()
+        #expect(before.allSatisfy { !$0.isEmpty })
+        for account in [UserID.owner, user] {
+            _ = try await database.writer.write { db in
+                try performReplay(anchor: nil, reason: .devReplay, now: date, in: db, for: account)
+            }
+        }
+        #expect(try await loot() == before)
+    }
+
     // MARK: - Helpers
 
     private func seed(_ database: IronroadDatabase, _ workoutID: String, base: Double, rolls: [Double]?,
