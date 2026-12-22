@@ -27,8 +27,19 @@ public struct IronroadDatabase: Sendable {
         let queue = try DatabaseQueue(
             configuration: configuration(enableWAL: false)
         )
-        try migrator.migrate(queue)
+        try migratedInMemory.get().backup(to: queue)
         return IronroadDatabase(writer: queue)
+    }
+
+    /// Replaying every migration takes about a fifth of a second, and most
+    /// database tests open an in-memory database of their own. So the
+    /// migrations run once, and each of those databases is a copy of the result.
+    private static let migratedInMemory = Result {
+        let queue = try DatabaseQueue(
+            configuration: configuration(enableWAL: false)
+        )
+        try migrator.migrate(queue)
+        return queue
     }
 
     private static func configuration(enableWAL: Bool) -> Configuration {

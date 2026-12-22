@@ -11769,8 +11769,8 @@
       "title": "The Linux tests finish in about two minutes",
       "status": "active",
       "size": "S",
-      "summary": "The full test suite takes ten to thirteen minutes on a four-core cloud machine, because over a thousand tests each replay the whole database history and queue for one lock inside SQLite. Build one migrated database and copy it for each test. Also fix the one test that fails when more than five minutes pass between its two lines.",
-      "session": "claude/keen-dirac-1qeos2 — copying one migrated database for each test, and fixing the clock in the ledger's in-flight test",
+      "summary": "The full test suite takes ten to thirteen minutes on a four-core cloud machine, because over a thousand tests each replay the whole database history and queue for one lock inside SQLite. Build one migrated database and copy it for each test.",
+      "session": "claude/keen-dirac-1qeos2 — copying one migrated database for each test",
       "depends": [
         "pl-linux-server-build"
       ],
