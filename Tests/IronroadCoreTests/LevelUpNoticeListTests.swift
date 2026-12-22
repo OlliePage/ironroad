@@ -88,6 +88,8 @@ struct LevelUpNoticeListTests {
                     if !plan.alreadyPresented { shown[id, default: 0] += 1 }
                     for sibling in plan.siblings {
                         #expect(pending[sibling.notice.notificationID] == nil)
+                        let isClaimed = ledger.claim(sibling)
+                        #expect(isClaimed)
                         pending[sibling.notice.notificationID] = sibling.presentAt
                     }
                     now.addTimeInterval(7)
@@ -132,12 +134,44 @@ struct LevelUpNoticeListTests {
     func ledgerMaintenance() throws {
         let all = try Self.notices([.skill(.chest), .skill(.back), .fitness])
         var ledger = LevelUpNoticeLedger(presentations: ["old": Self.evening.addingTimeInterval(-172_801)])
-        _ = ledger.receive(all[2], siblings: [all[0]], at: Self.evening, timeZone: Self.london)
+        let planned = try #require(ledger.receive(all[2], siblings: [all[0]], at: Self.evening, timeZone: Self.london)
+            .siblings.first)
         #expect(ledger.presentations["old"] == nil)
+        let isClaimed = ledger.claim(planned)
+        #expect(isClaimed)
         #expect(ledger.receive(all[1], siblings: [all[0]], at: Self.evening, timeZone: Self.london).siblings.isEmpty)
-        ledger.forget(all[0].notificationID)
+        ledger.forget(planned)
         #expect(ledger.receive(all[1], siblings: [all[0]], at: Self.evening, timeZone: Self.london)
             .siblings.map(\.notice) == [all[0]])
+    }
+
+    /// The system runs a workout's pushes side by side, and can end one early.
+    @Test("A planned notice belongs to nobody until it is claimed, and then to one push")
+    func claims() throws {
+        let all = try Self.notices([.skill(.chest), .skill(.back), .skill(.biceps), .fitness])
+        var ledger = LevelUpNoticeLedger()
+        let power = ledger.receive(all[3], siblings: Array(all.prefix(3)), at: Self.evening, timeZone: Self.london).siblings
+        // Chest's own push arrives before Power's has handed anything over.
+        let chest = ledger.receive(all[0], siblings: [all[1], all[2], all[3]], at: Self.evening, timeZone: Self.london).siblings
+        #expect(chest.map(\.notice) == [all[1], all[2]])
+        // Chest has arrived, so Power's copy of it is not wanted. Each of them then
+        // has a copy of Back drawn, and the first to hand one over is the only one.
+        let claims = [power[0], power[1], chest[0], chest[1]].map { ledger.claim($0) }
+        #expect(claims == [false, true, false, true])
+    }
+
+    @Test("A notice whose own push has arrived is no longer expected, and a late refusal does not undo that")
+    func arrivalEndsAClaim() throws {
+        let all = try Self.notices([.skill(.chest), .fitness])
+        var ledger = LevelUpNoticeLedger()
+        let planned = try #require(ledger.receive(all[1], siblings: [all[0]], at: Self.evening, timeZone: Self.london)
+            .siblings.first)
+        let isClaimed = ledger.claim(planned)
+        #expect(isClaimed && ledger.isExpecting(planned))
+        #expect(!ledger.receive(all[0], siblings: [all[1]], at: Self.evening, timeZone: Self.london).alreadyPresented)
+        #expect(!ledger.isExpecting(planned))
+        ledger.forget(planned)
+        #expect(ledger.receive(all[1], siblings: [all[0]], at: Self.evening, timeZone: Self.london).siblings.isEmpty)
     }
 
     private func permutations(_ values: [Int]) -> [[Int]] {

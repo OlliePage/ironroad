@@ -164,6 +164,48 @@ private struct PersonalBestRouteNoProcessor: WorkoutProcessor {
         #expect(!old.row && old.page.isEmpty)
     }
 
+    /// A custom exercise earns no XP, so a workout of nothing else is stored with
+    /// an empty award. It is still the workout as logged, until someone edits it.
+    @Test(arguments: [
+        (nil, true),
+        ("UPDATE workout_log SET ended_at = ended_at + 1 WHERE workout_id = 'second'", false)
+    ] as [(String?, Bool)])
+    func aWorkoutOfOnlyCustomExercisesShowsItsBestInBothPlaces(edit: String?, shows: Bool) async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await database.writer.write { db in
+            try db.execute(sql: """
+                INSERT INTO exercise_template (id,title,type,primary_muscle_group,secondary_muscle_groups,is_custom,fetched_at)
+                VALUES ('garage','Garage Press','weight_reps','chest','[]',1,0)
+                """)
+        }
+        let monday = Date(timeIntervalSince1970: 1_000_000), wednesday = monday.addingTimeInterval(172_800)
+        for (id, kilograms, end) in [("first", 80.0, monday), ("second", 90.0, wednesday)] {
+            let debit = RecoveryEnergyWorkoutDebit(workoutID: id, startedAt: end.addingTimeInterval(-3_600), occurredAt: end,
+                title: "Garage", cost: 10, formulaVersion: 1)
+            let workout = WorkoutDetailPayload(id: id, title: debit.title, startedAt: debit.startedAt, endedAt: end,
+                attributions: [], exercises: [.init(index: 0, title: "Garage Press", templateID: "garage", sets: [
+                    .init(index: 0, type: "normal", weightKilograms: kilograms, repetitions: 1, distanceMetres: nil,
+                        durationSeconds: nil, rpe: nil, attributions: [], isScored: false,
+                        message: IngestCopy.customExerciseNotScored.message)
+                ])], detailsAvailable: true, detailMessage: nil, recoveryEnergyDebit: debit)
+            // The server scores a workout after it ends, never in the same instant.
+            let store = SQLiteWorkoutScoreStore(database: database, workoutXPFinalizationPolicy: .energyEvidence,
+                now: { end.addingTimeInterval(60) }, user: .owner, pilotDropRoll: { 0.999 })
+            _ = try await store.commit(workoutID: id, xpBySkill: [:], kind: .earned, occurredAt: end,
+                rollingBests: [:], workout: workout, recoveryEnergyDebit: debit)
+        }
+        if let edit { try await database.writer.write { db in try db.execute(sql: edit) } }
+        try await SQLiteLiftHistoryImportStore(database: database).complete(at: wednesday, for: .owner)
+        #expect(try await SQLiteLiftRecordsStore(database: database)
+            .newBests(workoutIDs: ["second"], historyEnabled: true, for: .owner)["second"]?.count == 1)
+        let second = try await rowAndPage("second", database)
+        #expect(second.row == shows)
+        #expect(second.page.map(\.gainKilograms) == (shows ? [10] : []))
+        let history = SQLiteWorkoutHistoryStore(database: database)
+        #expect(try await history.recentWorkouts(limit: 10, for: .owner).map(\.endedAt) == [wednesday, monday])
+        #expect(try await history.workout(id: "second", for: .owner)?.endedAt == wednesday)
+    }
+
     /// An award from before exercises were kept opens a page with none on it,
     /// though the imported history still counts what was lifted.
     @Test func aWorkoutWithNoStoredExercisesShowsNoBestInEitherPlace() async throws {

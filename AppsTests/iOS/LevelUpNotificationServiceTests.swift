@@ -242,6 +242,85 @@ final class LevelUpNotificationServiceTests: XCTestCase {
         XCTAssertEqual(results.count, 1, "Late scheduling must not show the push again")
     }
 
+    /// The system handles a workout's pushes side by side, so one can arrive at
+    /// any point while another is still scheduling the rest.
+    func testAPushThatArrivesWhileAnotherIsSchedulingAlertsOnce() throws {
+        for interrupted in [LevelUpSubject.skill(.chest), .skill(.back), .skill(.biceps)] {
+            for whileDrawing in [true, false] {
+                let fixture = try SiblingFixture()
+                var arrived = false, arrival: UNNotificationContent?
+                func arrive(at subject: LevelUpSubject) {
+                    guard subject == interrupted, !arrived else { return }
+                    arrived = true
+                    arrival = try? fixture.deliver(.skill(.back))
+                }
+                if !whileDrawing { fixture.center.onAdd = { arrive(at: $0) } }
+                _ = try fixture.deliver(.fitness, drawing: { if whileDrawing { arrive(at: $0) } })
+                let moment = "\(whileDrawing ? "drawing" : "scheduling") \(interrupted.rawValue)"
+                XCTAssertEqual(arrival?.interruptionLevel, .active, moment)
+                XCTAssertEqual(Set(fixture.center.pending.map(\.identifier)),
+                               Set([fixture.notices[0], fixture.notices[2]].map(\.notificationID)), moment)
+            }
+        }
+    }
+
+    /// The system can end an extension while it is still drawing. A copy it had
+    /// not handed over yet is left to the workout's next push.
+    func testACopyThatWasNeverHandedOverIsLeftToTheNextPush() throws {
+        let fixture = try SiblingFixture()
+        let drawing = DispatchSemaphore(value: 0), resume = DispatchSemaphore(value: 0)
+        let finished = XCTestExpectation(description: "the push that stopped")
+        nonisolated(unsafe) let stopped = fixture.makeDelivery { subject in
+            guard subject == .skill(.chest) else { return }
+            drawing.signal()
+            resume.wait()
+        }
+        nonisolated(unsafe) let push = try fixture.content(.fitness)
+        Thread.detachNewThread { stopped.receive(push) { _ in finished.fulfill() } }
+        XCTAssertEqual(drawing.wait(timeout: .now() + 10), .success)
+        _ = try fixture.deliver(.skill(.back))
+        let missing = [fixture.notices[0], fixture.notices[2]].map(\.notificationID)
+        XCTAssertEqual(fixture.center.pending.map(\.identifier), missing)
+        // Had it only been slow, it finds both copies taken and adds nothing.
+        resume.signal()
+        XCTAssertEqual(XCTWaiter().wait(for: [finished], timeout: 10), .completed)
+        XCTAssertEqual(fixture.center.pending.map(\.identifier), missing)
+        XCTAssertEqual(fixture.center.addedCount, 2)
+    }
+
+    func testARefusedCopyOfAPushThatArrivedMeanwhileIsNotTriedAgain() throws {
+        let fixture = try SiblingFixture()
+        fixture.center.error = CocoaError(.featureUnsupported)
+        var arrived = false
+        fixture.center.onAdd = { subject in
+            guard subject == .skill(.back), !arrived else { return }
+            arrived = true
+            _ = try? fixture.deliver(.skill(.back))
+        }
+        _ = try fixture.deliver(.fitness)
+        XCTAssertTrue(arrived)
+        fixture.center.error = nil
+        _ = try fixture.deliver(.skill(.chest))
+        XCTAssertEqual(fixture.center.pending.map(\.identifier), [fixture.notices[2].notificationID])
+    }
+
+    /// Cancelling is asynchronous, and the system may suspend the extension as
+    /// soon as the push is handed back.
+    func testThePushIsHandedBackOnlyOnceItsCopyIsGone() throws {
+        let fixture = try SiblingFixture()
+        _ = try fixture.deliver(.fitness)
+        let asked = XCTestExpectation(description: "asked for what is still pending")
+        let shown = XCTestExpectation(description: "shown")
+        var answer: (() -> Void)?, isShown = false
+        fixture.center.onRead = { answer = $0; asked.fulfill() }
+        let delivery = fixture.makeDelivery()
+        delivery.receive(try fixture.content(.skill(.chest))) { _ in isShown = true; shown.fulfill() }
+        XCTAssertEqual(XCTWaiter().wait(for: [asked], timeout: 5), .completed)
+        XCTAssertFalse(isShown)
+        answer?()
+        XCTAssertEqual(XCTWaiter().wait(for: [shown], timeout: 5), .completed)
+    }
+
     func testEveryKnownSubjectHasBundledThumbnailWithinBounds() throws {
         // Every skill, and the Fitness headline's own art.
         for subject in LevelUpSubject.allCases {
@@ -275,12 +354,22 @@ private final class FakeNoticeCenter: LevelUpNoticeCenter {
     var error: (any Error)?
     var holdsCompletions = false
     private(set) var held: [@Sendable ((any Error)?) -> Void] = []
+    /// Runs as the system takes a request, before it is in the list.
+    var onAdd: (LevelUpSubject) -> Void = { _ in }
+    /// Runs when the list is asked for; the closure it is given answers.
+    var onRead: (@escaping () -> Void) -> Void = { $0() }
 
     func removePendingNotificationRequests(withIdentifiers identifiers: [String]) {
         pending.removeAll { identifiers.contains($0.identifier) }
     }
 
+    func getPendingNotificationRequests(completionHandler: @escaping @Sendable ([UNNotificationRequest]) -> Void) {
+        onRead { [self] in completionHandler(pending) }
+    }
+
     func add(_ request: UNNotificationRequest, withCompletionHandler completionHandler: (@Sendable ((any Error)?) -> Void)?) {
+        if let subject = NotificationArtworkPreview.parse(userInfo: request.content.userInfo,
+            categoryIdentifier: request.content.categoryIdentifier)?.subject { onAdd(subject) }
         if error == nil {
             pending.removeAll { $0.identifier == request.identifier }
             pending.append(request)
@@ -310,9 +399,13 @@ private final class SiblingFixture {
 
     deinit { defaults.removePersistentDomain(forName: suite) }
 
-    func makeDelivery() -> LevelUpNotificationDelivery {
+    /// `drawing` runs as each picture is about to be drawn.
+    func makeDelivery(drawing: @escaping (LevelUpSubject) -> Void = { _ in }) -> LevelUpNotificationDelivery {
         LevelUpNotificationDelivery(siblings: LevelUpSiblingPoster(center: center, defaults: defaults,
-            now: { [unowned self] in now }, timeZone: { TimeZone(identifier: "Europe/London")! }))
+            now: { [unowned self] in now }, timeZone: { TimeZone(identifier: "Europe/London")! })) { preview in
+            drawing(preview.subject)
+            return try LevelUpNotificationThumbnail.make(subject: preview.subject)
+        }
     }
 
     func content(_ subject: LevelUpSubject) throws -> UNNotificationContent {
@@ -323,9 +416,10 @@ private final class SiblingFixture {
         return content
     }
 
-    func deliver(_ subject: LevelUpSubject) throws -> UNNotificationContent {
+    func deliver(_ subject: LevelUpSubject,
+                 drawing: @escaping (LevelUpSubject) -> Void = { _ in }) throws -> UNNotificationContent {
         let shown = XCTestExpectation(description: "shown")
-        let delivery = makeDelivery()
+        let delivery = makeDelivery(drawing: drawing)
         var result: UNNotificationContent?
         delivery.receive(try content(subject)) { result = $0; shown.fulfill() }
         XCTAssertEqual(XCTWaiter().wait(for: [shown], timeout: 10), .completed)

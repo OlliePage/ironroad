@@ -130,6 +130,10 @@ public struct LevelUpNoticeLedger: Sendable, Equatable {
         presentations.removeValue(forKey: notificationID)
     }
 
+    public mutating func claim(_ planned: Scheduled) -> Bool { true }
+    public func isExpecting(_ planned: Scheduled) -> Bool { true }
+    public mutating func forget(_ planned: Scheduled) { forget(planned.notice.notificationID) }
+
     /// `instant`, or the end of the quiet hours it falls in.
     static func release(_ instant: Date, timeZone: TimeZone) -> Date {
         var calendar = Calendar(identifier: .gregorian)
