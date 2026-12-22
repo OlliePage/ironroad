@@ -14,6 +14,8 @@ what is different this time.
 | A repeated fight submission gets its stored result | `v81-fight-submission-result` | none (fights are hidden from players) |
 | Comeback bonus | `v82-comeback-source` | `IRONROAD_COMEBACK_BONUS`, off |
 | A knock-out sends the traveller back to the last campfire | none | none (the world is hidden from players) |
+| A beaten boss stays dead, wins from before this release included | none | none (the world is hidden from players) |
+| The health report counts failed notifications of all nine kinds, not three | none | none; expect it to warn more readily |
 | Indoor bike rides score by effort | none | none; rides already recorded keep their XP |
 
 ## On a Mac, before anything is merged
@@ -23,6 +25,8 @@ what is different this time.
 2. Build both apps. These files were edited on Linux and have never been compiled:
    `Apps/iOS/HealthKitWorkoutClient.swift`, `Apps/iOS/CardioAwardStore.swift`,
    `Apps/iOS/PhoneRootScreen.swift`, `Apps/iOS/Fight/FightEncounterCard.swift`,
+   `Apps/iOS/Fight/PhoneFightCoordinator.swift`, `Apps/iOS/WorldMap/WorldMapView.swift`,
+   `Apps/iOS/WorldMap/PhoneParchmentMapScreen.swift`, `Apps/Shared/SkillsAPIClient.swift`,
    `Apps/watchOS/WatchSkillDetailScreen.swift`, `Apps/watchOS/WatchMasterProof.swift`,
    `Apps/watchOS/IronroadWatchApp.swift`, the Watch face stats, and both apps' notification
    coordinators.
