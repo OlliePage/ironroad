@@ -12,7 +12,10 @@ import Foundation
 /// fight's drop table still rolls it, but nothing downstream ever delivers
 /// it (`DropRoll.swift`, Ollie's 24 Sep decision to retire coins) — an
 /// unobtainable, retired catalogue row the log must not show as a phantom
-/// entry nobody can ever tick.
+/// entry nobody can ever tick. The Preservation Potion stopped dropping on
+/// 22 December 2026, but players had found some by then, so its slot stays
+/// for whoever has one and is hidden from everyone else
+/// (`ItemLogCatalogue.retiredIDs`).
 public enum ItemLogGroup: String, Codable, Sendable, CaseIterable {
     case workouts
     case monsters
@@ -132,6 +135,10 @@ public enum ItemLogCatalogue {
     private static let byID: [String: ItemLogSlot] = Dictionary(uniqueKeysWithValues: all.map { ($0.id, $0) })
 
     public static func slot(withID id: String) -> ItemLogSlot? { byID[id] }
+
+    /// Items players have found that nothing drops any more: the log lists
+    /// one only for a player who has it.
+    static let retiredIDs: Set<String> = ["preservation_potion"]
 }
 
 public struct ItemLogEntryPayload: Codable, Sendable, Equatable, Identifiable {
@@ -193,8 +200,9 @@ public enum ItemLogBook {
     /// skipped, never thrown" rule).
     public static func payload(counts: [String: Int]) -> ItemLogPayload {
         let groups = ItemLogGroup.displayOrder.map { group -> ItemLogGroupPayload in
-            let entries = ItemLogCatalogue.all.filter { $0.group == group }.map { slot -> ItemLogEntryPayload in
+            let entries = ItemLogCatalogue.all.filter { $0.group == group }.compactMap { slot -> ItemLogEntryPayload? in
                 let found = max(0, counts[slot.id] ?? 0)
+                guard found > 0 || !ItemLogCatalogue.retiredIDs.contains(slot.id) else { return nil }
                 return ItemLogEntryPayload(id: slot.id, name: slot.name, assetName: slot.assetName,
                                            obtained: found > 0, timesFound: found)
             }

@@ -1736,8 +1736,8 @@ merged and can be deleted.
 ## Items
 
 **Session drops on the server (`it-drop-table`).** Every scored workout rolls
-the spec's session loot table — cosmetic fragments, the Preservation potion,
-the Bonus XP potion and four lamp grades — exactly where and how the
+the spec's session loot table — cosmetic fragments, the Bonus XP potion and
+four lamp grades — exactly where and how the
 Ironbound Barbell and skill pets are rolled: `ScoringWorkoutProcessor` draws
 one `dropRoll()` unit roll per `SessionDropTable.default.entries` (seven),
 plus one more for the fragment-set pick, after the Barbell's and every pet's
@@ -1764,6 +1764,32 @@ excludes it today, so the test instead proves both halves of that: no item in
 carries a non-nil `potion`, the condition that keeps the guard redundant for
 now), and ordinary bag content everywhere else, including death and pile
 rot, where a lamp's zero sell price makes it the first thing lost.
+
+**The drop table has versions (`it-potions`, 2026-12-22).** The Preservation
+potion stopped dropping. Its row stays in `SessionDropTable.default` with no
+chance, because each row takes its roll by position.
+`session_drop_roll.table_version` (migration v84) records the table a workout
+was rolled on, and every replay judges its unopened loot by that one, so new
+odds never change a stored workout. To change a rate, write a new table with
+the next number; never edit one that has shipped, and never add, remove or
+move a row. The item log leaves the potion out until the player has found one
+(`ItemLogCatalogue.retiredIDs`), so code that looks for a slot there must
+treat a missing one as not yet found.
+
+**Ingredient drops and drinking (`it-mixing`, `it-potions`, 2026-12-22).**
+Behind `IRONROAD_ITEM_MIXING`, which defaults to false and which no deploy
+file sets. With it on, Whey Shake and Lump of Whey drop 1 in 15 and Creatine
+Salts 1 in 40 for a full-size session, as `gear_drop` rows with stored rolls,
+so moving the switch changes no stored workout. `POST /bag/drink`
+(`SQLiteItemDrinkStore`) takes a Creatine Shake or Thick Creatine Shake and
+leaves one boost waiting. The next newly scored workout with lifting XP earns
+10% more lifting XP; the factor is written once in `item_drink_source` and
+every replay repeats it. The player reads "Your next lifting XP is 10%
+higher." Use those words wherever the boost is described: rowing and running
+pay muscles too and never use it. Still to build: a Drink row on the phone, a
+sign that a boost is waiting or was used, places in the item log for the
+whey, creatine and shakes, and the waiting boost in the XP forecast. The
+rules are in `docs/superpowers/specs/2026-10-05-it-mixing.md`.
 
 **Assumptions the next session may want to revisit, per the plan.** Every one
 of the fourteen numbers in `SessionDropTable.default` (Decision 2): the

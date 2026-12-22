@@ -593,6 +593,8 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
     /// own chance and `SQLiteClueScrollStore`'s cap/generation can never
     /// diverge by reading two different `ClueScrollRules` values.
     private let clueScrollRules: ClueScrollRules
+    /// Whether the mixing ingredients roll beside the weapons.
+    private let mixingEnabled: Bool
     private let logger: Logger
     private let serialization = ScoringSerializationGate()
     /// `nt-diary-notices`: re-runs diary materialisation for this workout's
@@ -618,6 +620,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         },
         gearRoll: @escaping @Sendable (ItemID) -> Double = { _ in Double.random(in: 0..<1) },
         clueScrollRules: ClueScrollRules = .default,
+        mixingEnabled: Bool = false,
         logger: Logger = Logger(label: "ironroad.scoring"),
         diaryMaterialise: (@Sendable (Date) async throws -> Void)? = nil
     ) {
@@ -630,6 +633,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         self.dropRoll = dropRoll
         self.gearRoll = gearRoll
         self.clueScrollRules = clueScrollRules
+        self.mixingEnabled = mixingEnabled
         self.logger = logger
         self.diaryMaterialise = diaryMaterialise
     }
@@ -648,6 +652,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         },
         gearRoll: @escaping @Sendable (ItemID) -> Double = { _ in Double.random(in: 0..<1) },
         clueScrollRules: ClueScrollRules = .default,
+        mixingEnabled: Bool = false,
         logger: Logger = Logger(label: "ironroad.scoring"),
         user: UserID
     ) {
@@ -664,6 +669,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
             dropRoll: dropRoll,
             gearRoll: gearRoll,
             clueScrollRules: clueScrollRules,
+            mixingEnabled: mixingEnabled,
             logger: logger
         )
     }
@@ -920,6 +926,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
             baseXPBySkill: baseResult.xpBySkill,
             occurredAt: occurredAt,
             clueScrollRules: clueScrollRules,
+            mixingEnabled: mixingEnabled,
             dropRoll: dropRoll,
             gearRoll: gearRoll
         )

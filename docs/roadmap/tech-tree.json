@@ -1420,19 +1420,22 @@
       "id": "it-potions",
       "area": "items",
       "title": "Potions",
-      "status": "active",
+      "status": "paused",
       "size": "S",
-      "summary": "Drinking the Bonus XP potion (the next session doubled), from the bag and nowhere else. The doubling stacks with lamps and weekends, so it follows the stacking decision. Nothing pauses decay (Ollie, 3 Oct), so the Preservation Potion stops dropping (Ollie, 22 Dec).",
+      "summary": "Potions are drunk from the bag and nowhere else. Preservation Potions no longer drop (Ollie, 22 Dec), because nothing pauses decay. The server can take a Creatine Shake, which raises the next workout's lifting XP by 10%, behind IRONROAD_ITEM_MIXING. Left: a Drink row on the phone, a sign that a boost is waiting or was used, and the boost in the XP forecast. The Bonus XP potion (the next session doubled) is still to build.",
       "depends": [
         "it-drop-table",
         "pr-decay",
         "pr-bonus-events"
       ],
       "evidence": [
+        "Sources/IronroadPersistence/SQLiteItemDrinkStore.swift",
+        "Tests/IronroadPersistenceTests/SQLiteItemDrinkStoreTests.swift",
         "ironroad-app-spec.md#what-drops"
       ],
       "updated": "2026-12-22",
-      "session": "claude/compassionate-meitner-1sjk5z — Preservation Potions stop dropping; drinking a Creatine Shake works"
+      "branch": "claude/compassionate-meitner-1sjk5z",
+      "pauseReason": "The server half is built and off. Next: the Bonus XP potion, once it is settled whether its next session means only a gym session (question 33), and a Drink row on the phone, which needs a Mac."
     },
     {
       "id": "it-charged-items",
@@ -7615,20 +7618,22 @@
       "id": "it-mixing",
       "area": "items",
       "title": "Mixing: use one bag item on another",
-      "status": "active",
+      "status": "paused",
       "size": "M",
-      "summary": "Ollie's idea, confirmed 24 Sep to come BEFORE the equipment ladder: use one bag item on another to make a third (Creatine Salts into a Whey Shake makes a Creatine Shake); recipes are data rows, so new ones need no code; any mix that affects XP uses only ingredients that drop from workouts. The Armoury draft assumes four shake recipes. Ollie 22 Dec: Whey Shake and Lump of Whey each drop 1 in 15, Creatine Salts 1 in 40.",
+      "summary": "Ollie's idea: use one bag item on another to make a third (Creatine Salts into a Whey Shake makes a Creatine Shake). Recipes are data rows, so new ones need no code. The server now drops the ingredients too (Whey Shake and Lump of Whey 1 in 15 each, Creatine Salts 1 in 40; Ollie, 22 Dec), all behind IRONROAD_ITEM_MIXING. Left: places for them in the item log, and mixing and drinking on the phone. Keep the switch off until then.",
       "depends": [
         "it-catalogue",
         "it-mixing-mechanics"
       ],
       "evidence": [
+        "Tests/IronroadCoreTests/ItemMixingTests.swift",
+        "Tests/IronroadServerTests/ItemMixRouteTests.swift",
         "docs/product/2026-09-23-item-concepts-and-drop-table.md",
-        "https://github.com/OlliePage/ironroad/pull/325 (brief only; no code yet)"
+        "docs/superpowers/specs/2026-10-05-it-mixing.md"
       ],
       "updated": "2026-12-22",
       "branch": "claude/compassionate-meitner-1sjk5z",
-      "session": "claude/compassionate-meitner-1sjk5z — whey, creatine and shake drops, behind the mixing switch"
+      "pauseReason": "The server half is built and off: recipes, mixing, ingredient drops and drinking. Next: places in the item log, then mixing and drinking on the phone, which needs a Mac."
     },
     {
       "id": "it-visitor-rework",

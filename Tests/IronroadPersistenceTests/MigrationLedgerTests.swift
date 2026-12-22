@@ -98,7 +98,8 @@ struct MigrationLedgerTests {
         "v79-random-event-progress",
         "v80-push-disabled-reason",
         "v81-fight-submission-result",
-        "v82-comeback-source"
+        "v82-comeback-source",
+        "v84-drop-table-version-and-drinking"
     ]
 
     @Test func energyChecksMigrationPreservesPopulatedV70() throws {

@@ -13,6 +13,8 @@ what is different this time.
 | Why a device's notifications were switched off, and a way for it to ask | `v80-push-disabled-reason` | none |
 | A repeated fight submission gets its stored result | `v81-fight-submission-result` | none (fights are hidden from players) |
 | Comeback bonus | `v82-comeback-source` | `IRONROAD_COMEBACK_BONUS`, off |
+| Preservation Potions stop dropping; workouts already scored keep what they won | `v84-drop-table-version-and-drinking` | none |
+| Whey and creatine drop, and a creatine shake can be drunk | `v84-drop-table-version-and-drinking` | `IRONROAD_ITEM_MIXING`, off; leave it off until the phone can drink |
 | A knock-out sends the traveller back to the last campfire | none | none (the world is hidden from players) |
 | A beaten boss stays dead, wins from before this release included | none | none (the world is hidden from players) |
 | The health report counts failed notifications of all nine kinds, not three | none | none; expect it to warn more readily |
@@ -37,6 +39,8 @@ what is different this time.
    `NotificationInstallationTests`, `WorkoutOutcomeClientTests`, `PhoneNotificationRetryUITests`,
    `WatchNotificationCoordinatorTests`, `WatchComplicationTests`, `WatchSkillComplicationTests`
    and `WatchStatComplicationTests`.
+   Also run the package suite `HevyOutcomeCharacterizationTests`. It only runs on a Mac, and the drop
+   table's new version column changed both of its golden files.
 4. Look at three things: the "Aura sight, unmet creature" preview; one lost fight on a simulator;
    and "Next to wear" on the Watch's Shoulders page (`--watch-master-proof skill`).
 

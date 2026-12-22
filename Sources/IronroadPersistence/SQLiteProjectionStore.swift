@@ -391,6 +391,7 @@ func readProjectionStream(from db: Database, for user: UserID,
     let workouts = try Row.fetchAll(db, sql: """
         SELECT workout_id, ended_at, scoring_version, deleted_at FROM workout_log WHERE user_id = ?
         """, arguments: [user.rawValue])
+    let drinkFactors = try readDrinkFactors(in: db, for: user)
     for row in workouts {
         let id: String = row["workout_id"]
         guard !derivedIDs.contains(id) else { continue }
@@ -447,7 +448,8 @@ func readProjectionStream(from db: Database, for user: UserID,
                                       energyMultiplier: energy, bodyMassKilograms: mass, deleted: false, frozen: record,
                                       modifiersByExerciseID: reconstructed.modifiers, sourceCoordinatesByExerciseID: reconstructed.coordinates,
                                       trainingMultiplier: try readBonusWeekendFactor(workoutID: id, in: db, for: user),
-                                      comebackMultiplier: try readComeback(sourceID: id, in: db, for: user)?.multiplier ?? 1)))
+                                      comebackMultiplier: try readComeback(sourceID: id, in: db, for: user)?.multiplier ?? 1,
+                                      drinkMultiplier: drinkFactors[id] ?? 1)))
     }
     return (entries, context)
 }

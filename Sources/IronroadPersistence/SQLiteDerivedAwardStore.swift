@@ -31,6 +31,8 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
     /// so the cap and generation numbers never diverge by source; `dropRoll`
     /// is the same shape `ScoringWorkoutProcessor` promises every roll.
     private let clueScrollRules: ClueScrollRules
+    /// Whether the mixing ingredients roll beside the weapons.
+    private let mixingEnabled: Bool
     private let dropRoll: @Sendable () -> Double
     private let gearRoll: @Sendable (ItemID) -> Double
     private let pilotDropRoll: @Sendable () -> Double
@@ -44,6 +46,7 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
         content: any WorkoutOutcomeContentProviding = EnglishWorkoutOutcomeContentV1(),
         deliveryCreationEnabled: Bool = false,
         clueScrollRules: ClueScrollRules = .default,
+        mixingEnabled: Bool = false,
         dropRoll: @escaping @Sendable () -> Double = { Double.random(in: 0..<1) },
         gearRoll: @escaping @Sendable (ItemID) -> Double = { _ in Double.random(in: 0..<1) },
         pilotDropRoll: @escaping @Sendable () -> Double = { Double.random(in: 0..<1) }
@@ -52,7 +55,8 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
             database: database, bodyMassResolver: bodyMassResolver, muscleMemoryRules: muscleMemoryRules,
             randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,
             content: content, deliveryCreationEnabled: deliveryCreationEnabled,
-            clueScrollRules: clueScrollRules, dropRoll: dropRoll, gearRoll: gearRoll, pilotDropRoll: pilotDropRoll,
+            clueScrollRules: clueScrollRules, mixingEnabled: mixingEnabled,
+            dropRoll: dropRoll, gearRoll: gearRoll, pilotDropRoll: pilotDropRoll,
             eventIDGenerator: makeWorkoutOutcomeEventID
         )
     }
@@ -66,6 +70,7 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
         content: any WorkoutOutcomeContentProviding = EnglishWorkoutOutcomeContentV1(),
         deliveryCreationEnabled: Bool = false,
         clueScrollRules: ClueScrollRules = .default,
+        mixingEnabled: Bool = false,
         dropRoll: @escaping @Sendable () -> Double = { Double.random(in: 0..<1) },
         gearRoll: @escaping @Sendable (ItemID) -> Double = { _ in Double.random(in: 0..<1) },
         pilotDropRoll: @escaping @Sendable () -> Double = { Double.random(in: 0..<1) },
@@ -82,6 +87,7 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
         self.bodyMassResolver = bodyMassResolver
         self.muscleMemoryRules = muscleMemoryRules
         self.clueScrollRules = clueScrollRules
+        self.mixingEnabled = mixingEnabled
         self.dropRoll = dropRoll
         self.gearRoll = gearRoll
         self.pilotDropRoll = pilotDropRoll
@@ -225,8 +231,8 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
             // every Hevy roll reads.
             let draws = SessionRewardDraws.draw(
                 baseXPBySkill: [request.skill: request.xp],
-                occurredAt: request.occurredAt, clueScrollRules: clueScrollRules, dropRoll: dropRoll,
-                gearRoll: gearRoll
+                occurredAt: request.occurredAt, clueScrollRules: clueScrollRules, mixingEnabled: mixingEnabled,
+                dropRoll: dropRoll, gearRoll: gearRoll
             )
             // Stage 3, Task 4: a legacy Health award arrives the Roadwarden
             // only from an endurance-workout source, exactly as before —
@@ -244,7 +250,8 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
             try recordSessionRewards(
                 context,
                 rules: HealthSessionRewardRules(clueScrollRules: clueScrollRules,
-                    randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules),
+                    randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,
+                    mixingEnabled: mixingEnabled),
                 finalizer: outcomeFinalizer,
                 replay: {
                     try performReplay(anchor: request.occurredAt, reason: .derivedAward, now: receivedAt,
@@ -261,15 +268,19 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
 /// bundled so a caller passes one value rather than three: `clueScrollRules`
 /// is the same value `SQLiteStoreSet` threads into `workoutScores` and
 /// `clueScrolls`, so the cap and generation numbers never diverge by source.
+/// `mixingEnabled` is read when an activity's loot is drawn.
 public struct HealthSessionRewardRules: Sendable {
     public let clueScrollRules: ClueScrollRules
     public let randomEventsEnabled: Bool
     public let randomEventRules: RandomEventRules
+    public let mixingEnabled: Bool
 
-    public init(clueScrollRules: ClueScrollRules, randomEventsEnabled: Bool, randomEventRules: RandomEventRules) {
+    public init(clueScrollRules: ClueScrollRules, randomEventsEnabled: Bool, randomEventRules: RandomEventRules,
+                mixingEnabled: Bool = false) {
         self.clueScrollRules = clueScrollRules
         self.randomEventsEnabled = randomEventsEnabled
         self.randomEventRules = randomEventRules
+        self.mixingEnabled = mixingEnabled
     }
 }
 

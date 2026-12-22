@@ -274,6 +274,18 @@ struct NeglectBonusTests {
         close(next.xp / next.base, p(Double(levelAfter)))
     }
 
+    @Test("A creatine shake's boost counts towards the line, so quads' own P starts sooner")
+    func aShakeReachesTheLineSooner() throws {
+        let shake = ItemDrinking.boostMultiplier
+        let state = try replay([history(quads: 18, others: 30), .workout(WorkoutEntry(
+            id: "over", occurredAt: sessionDate.addingTimeInterval(86_400), scoringVersion: ScoringVersion.v8.id,
+            exercises: [squats(4)], energyMultiplier: 1, bodyMassKilograms: 80, deleted: false, drinkMultiplier: shake))])
+        let xp = try #require(state.xpEvents.first { $0.workoutID == "over" && $0.skill == .quads }).xp
+        let base = try #require(state.baseAwards.first { $0.workoutID == "over" }?.baseXPBeforeP)
+        #expect(base * p(318.0 / 11) * shake > 450, "The session must cross the line")
+        close(xp, 450 + (base - 450 / (p(318.0 / 11) * shake)) * p(18) * shake)
+    }
+
     @Test("One XP short of the line, on it and past it")
     func atTheLine() throws {
         // The same line, level 19 at 3,973 XP. Its last XP earns at P(28.909…)

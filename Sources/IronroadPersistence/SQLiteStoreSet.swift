@@ -32,6 +32,7 @@ public struct SQLiteStoreSet: Sendable {
     public let devicePushRegistrations: SQLiteDevicePushRegistrationStore
     public let notificationOutbox: SQLiteProgressionNotificationOutbox
     public let mixing: SQLiteItemMixStore
+    public let drinking: SQLiteItemDrinkStore
     public let fights: SQLiteFightStore
     public let skillDecay: SQLiteSkillDecayStore
     public let decayDigest: SQLiteDecayDigestStore
@@ -138,6 +139,10 @@ public struct SQLiteStoreSet: Sendable {
         // is the spec's 2/5/10/25 per cent; tunable, not yet read from the
         // environment.
         lampRules: LampRules = .default,
+        // `IRONROAD_ITEM_MIXING`: whether sessions roll for the mixing
+        // ingredients and a new workout uses a waiting drink. Every store
+        // that draws loot must be told the same.
+        mixingEnabled: Bool = false,
         refreshExerciseTemplates: @escaping @Sendable () async throws -> [HevyExerciseTemplate]
     ) {
         let bodyMassProvider = SQLiteBodyMassProvider(database: database, configured: projectionBodyMassResolver)
@@ -147,6 +152,7 @@ public struct SQLiteStoreSet: Sendable {
             deliveryCreationEnabled: deliveryCreationEnabled)
         self.decayPause = SQLiteDecayPauseStore(database: database)
         self.mixing = SQLiteItemMixStore(database: database)
+        self.drinking = SQLiteItemDrinkStore(database: database)
         self.lamps = SQLiteLampStore(database: database, rules: lampRules, liveDecay: decayDigestEnabled,
             bodyMassResolver: datedBodyMassResolver)
         self.ingestLedger = SQLiteIngestLedger(
@@ -168,7 +174,8 @@ public struct SQLiteStoreSet: Sendable {
             deliveryCreationEnabled: deliveryCreationEnabled,
             liftingVisitorsEnabled: liftingVisitorsEnabled,
             randomEventsEnabled: randomEventsEnabled,
-            randomEventRules: randomEventRules
+            randomEventRules: randomEventRules,
+            mixingEnabled: mixingEnabled
         )
         self.exerciseTemplates = SQLiteExerciseTemplateCache(
             database: database,
@@ -230,7 +237,7 @@ public struct SQLiteStoreSet: Sendable {
         self.derivedAwards = SQLiteDerivedAwardStore(database: database, bodyMassResolver: datedBodyMassResolver,
             randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,
             content: workoutOutcomeContent, deliveryCreationEnabled: deliveryCreationEnabled,
-            clueScrollRules: clueScrollRules)
+            clueScrollRules: clueScrollRules, mixingEnabled: mixingEnabled)
         // Stage 3: built unconditionally, exactly like `derivedAwards` above;
         // `ACTIVITY_SCORING_ENABLED` gates the route, not construction, so an
         // operator can flip it without restarting into different store
@@ -238,18 +245,18 @@ public struct SQLiteStoreSet: Sendable {
         self.healthActivities = SQLiteHealthActivityStore(database: database, bodyMassResolver: datedBodyMassResolver,
             randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,
             content: workoutOutcomeContent, deliveryCreationEnabled: deliveryCreationEnabled,
-            clueScrollRules: clueScrollRules)
+            clueScrollRules: clueScrollRules, mixingEnabled: mixingEnabled)
         // Stage 4: built unconditionally, exactly like `healthActivities`
         // above; `ACTIVITY_SCORING_ENABLED` gates the answer route and the
         // settlement service, not construction.
         self.activityAnswers = SQLiteActivityAnswerStore(database: database,
             randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,
             content: workoutOutcomeContent, deliveryCreationEnabled: deliveryCreationEnabled,
-            clueScrollRules: clueScrollRules, bodyMassResolver: datedBodyMassResolver)
+            clueScrollRules: clueScrollRules, mixingEnabled: mixingEnabled, bodyMassResolver: datedBodyMassResolver)
         self.activitySettlement = SQLiteActivitySettlementStore(database: database,
             randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,
             content: workoutOutcomeContent, deliveryCreationEnabled: deliveryCreationEnabled,
-            clueScrollRules: clueScrollRules, bodyMassResolver: datedBodyMassResolver)
+            clueScrollRules: clueScrollRules, mixingEnabled: mixingEnabled, bodyMassResolver: datedBodyMassResolver)
         self.randomEvents = SQLiteRandomEventStore(database: database, enabled: randomEventsEnabled,
             liftingVisitorsEnabled: liftingVisitorsEnabled)
         self.skillPets = SQLiteSkillPetStore(database: database)
@@ -379,7 +386,8 @@ public struct SQLiteStoreSet: Sendable {
             diaries: diaries,
             content: content,
             lamps: lamps,
-            mixing: mixing
+            mixing: mixing,
+            drinking: drinking
         )
     }
 }

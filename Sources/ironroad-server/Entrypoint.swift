@@ -406,6 +406,7 @@ struct Entrypoint {
             },
             diariesEnabled: configuration.diariesEnabled,
             diaryPushEnabled: configuration.diaryPushEnabled,
+            mixingEnabled: configuration.mixingEnabled,
             refreshExerciseTemplates: { try await hevy.allExerciseTemplates() }
         )
         ServerConfiguration.logContentFallback(storeSet.contentFallback, logger: logger)

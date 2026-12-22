@@ -30,3 +30,8 @@ Ollie can overrule any of them by number. What Ollie decided in person is in
 | D21 | When a player's own exercise is changed so that it no longer trains a muscle, its past workouts keep the split they had. | Refusing the whole re-read, or wiping the split, would punish old workouts for an edit made today. | `SQLiteLiftingReattribution` |
 | D22 | The neglect bonus pays the average's rate only until the gap is back to ten levels. The rest of the session earns at the muscle's own rate. | The spec says "until it closes the gap". Paying the high rate to the end made one long session worth more than two shorter ones. | `NeglectBonus.xpToCloseGap` |
 | D23 | A phone that has never been asked for sleep access starts with Sleep recovery off, even if a backup says it was on. | Left on with no access, it would count no sleep at all, so Energy and XP would drain away. | `SleepRecoverySettingPolicy` |
+| D24 | A plain or Thick Whey Shake cannot be drunk: it is refused and stays in the bag. | No effect is on record for either, so drinking one would only waste it. | `ItemDrinking` |
+| D25 | Deleting the workout that used a creatine shake does not give the shake back. | The record is kept, so a refund can still be added later. | `SQLiteItemDrinkStore` |
+| D26 | The item log lists the Preservation Potion only for a player who has found one. | It no longer drops, so nobody else could ever fill its place. | `ItemLogCatalogue.retiredIDs` |
+| D27 | Whey, creatine and the shakes get their places in the item log in a later piece. | They cannot drop until mixing is switched on. | `it-mixing` |
+| D28 | Skill Grid Fragments keep dropping exactly as now. | Ollie put fragments aside on 4 October and has not said to stop them. | `SessionDropTable.default` |

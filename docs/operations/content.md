@@ -103,7 +103,8 @@ Hevy again, which any edit to the workout in Hevy brings about (a note is enough
 ## Item tables
 
 Three more tables hold the item catalogue: every weapon, piece of armour, food, potion and so on, plus the
-odds of gear dropping from a workout. They sit in the same file and you edit them the same way.
+odds of gear and mixing ingredients dropping from a workout. They sit in the same file and you edit them the
+same way.
 
 - **`item`** — one row per item. `id` is the lower-case snake_case name the game uses (`stack_pin_dirk`).
   `position` orders the items and the numbers step by 10, so you can slot a new item between two others by
@@ -114,8 +115,9 @@ odds of gear dropping from a workout. They sit in the same file and you edit the
   does. `sell_price` is what a shop pays for it, and the shop charges a multiple of that. `two_handed` is 1
   for a weapon that fills both hands. `set_id` groups items that belong to one set.
 - **`ledger_side`** — 1 marks an item that touches the player's experience ledger (lamps, fragments, the
-  ledger potions, the Ironbound Barbell). Such an item can never drop as fight gear, can never be sold, and
-  is never stocked as rotating shop gear. Leave it 0 for ordinary gear.
+  ledger potions, the Ironbound Barbell, and the whey, creatine and shakes used for mixing). Such an item can
+  never drop as fight gear, can never be sold, and is never stocked as rotating shop gear. Leave it 0 for
+  ordinary gear.
 - **`sold_in_shop`** — 1 lets the shop stock the item, 0 keeps it out, so a rare weapon can only be found.
   It applies to weapons, armour, food and potions alike.
 - **`asset_name`** — the name of the picture. It must match an image that already exists in the app; the
@@ -123,11 +125,14 @@ odds of gear dropping from a workout. They sit in the same file and you edit the
 - **`item_move`** — a weapon's two attacks, one row each. `item_id` names the weapon and `position` 1 is
   the cheap first attack, 2 the dear second attack. Each has a `name`, a `power` from 1 to 99, a
   `damage_type`, a `stamina_cost` of 1 or 2 and a `stagger_percent` from 0 to 100.
-- **`gear_drop`** — one row per weapon or armour piece that can drop from a workout. `one_in` is "1 in N
-  per full-size workout of 1,250 base XP": 150 means a full-size workout has a 1 in 150 chance, and smaller
-  workouts scale the chance down in proportion. It must be at least 1, and the item cannot be ledger-side.
-  A row here also lets the "Next to wear" panel on the Watch skill pages name the item, because that panel
-  names only gear that can drop today.
+- **`gear_drop`** — one row per weapon, armour piece or mixing ingredient that can drop from a workout.
+  `one_in` is "1 in N per full-size workout of 1,250 base XP": 150 means a full-size workout has a 1 in 150
+  chance, and smaller workouts scale the chance down in proportion. It must be at least 1. The only
+  ledger-side items allowed here are mixing ingredients: a recipe must need the item, no recipe may make it,
+  and no other workout roll may already pay it, or it would drop more often than its approved odds.
+  Ingredients roll only while mixing is switched on (`IRONROAD_ITEM_MIXING`).
+  A row for a weapon or armour piece also lets the "Next to wear" panel on the Watch skill pages name the
+  item, because that panel names only gear that can drop today.
 
 **Changing an item.** Edit the cells in DataGrip, then run `python3 tools/content/content.py check`. It
 refuses an unknown kind, slot, skill or damage type, a level outside 1 to 99, a negative number where none

@@ -392,6 +392,17 @@ same live-decayed level `GET /skills` shows. The request id
 (`lamp-` and a lowercase UUID) makes a retry a replay, exactly as the shop's
 does. See `docs/superpowers/plans/2026-09-23-it-lamps.md`.
 
+### Drinking
+
+`POST /bag/drink` (app-write key, only while `IRONROAD_ITEM_MIXING` is on) takes
+`{requestID, itemID}`. A Creatine Shake or Thick Creatine Shake leaves the bag and
+leaves one boost waiting (migration `v84-drop-table-version-and-drinking`). The
+next newly scored workout with any lifting XP spends it and earns 10% more
+lifting XP. A second shake answers `409 boost_already_waiting`, and a drink with
+no effect, such as a Whey Shake, answers `400 drink_has_no_effect`; both stay in
+the bag. The request id makes a retry repeat the first answer. See
+`docs/superpowers/specs/2026-10-05-it-mixing.md`.
+
 ### Move Points and the journey
 
 The world map's one derived number lives in `IronroadCore` (`Journey`) and is
@@ -530,8 +541,11 @@ for unowned slots too, so a client can say "15 % by now".
 ### Session drops
 
 Every scored session also rolls the spec's session loot table
-(`it-drop-table`): cosmetic fragments, the Preservation and Bonus XP potions,
-and four lamp grades. Each of the table's seven entries rolls independently —
+(`it-drop-table`): cosmetic fragments, the Bonus XP potion and four lamp
+grades. The Preservation potion no longer drops; its entry stays in the table
+with no chance, so that every other entry keeps its own roll, and each workout
+records the table it was rolled on (`session_drop_roll.table_version`). Each of
+the seven entries rolls independently —
 no pity, no smoothing — against the same unmodified `baseWorkoutXP` the
 Barbell and every pet read, after the Barbell's and every pet's own roll:
 

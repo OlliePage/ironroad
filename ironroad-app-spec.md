@@ -733,7 +733,7 @@ type is weighted repetitions and whose title contains `barbell`. Apply this to
 the immutable per-set trace before the Energy multiplier. It does not boost
 drop chance, other Chest implements, custom exercises or other skills.
 
-**Preservation potion** (uncommon). Pauses decay on one skill for 3 days. Insurance against a holiday, and the drop you'll be glad of in December.
+**Preservation potion** (retired). It no longer drops, because nothing pauses decay except the pause in Settings ([Ollie's answers](docs/product/2026-12-22-owner-answers.md), answer 6). Any already in a bag stay there and do nothing.
 
 **Clue scroll** (uncommon). A generated micro-challenge with no expiry (decision 20) — "three sets above 85% on any horizontal push", "a hike with 400 m of ascent", "a session touching four muscle groups you haven't trained this month". Reward is cosmetic. One scroll is open at a time, and no new scroll drops while one is live. This is the quest system, but earned rather than prescribed, so the app never nags.
 
@@ -810,7 +810,7 @@ Two consequences of that principle:
 
 The freedom is close to free, because the two mechanics that need honest numbers — the pet curve and the neglect bonus — both read earned XP, which lamps and potions never touch.
 
-**Decided (decision 2):** multipliers stack multiplicatively, uncapped. Bonus weekends are 1.5× and may never exceed 2×; the one live combination, comeback against a weekend at 3.3×, is shipped deliberately because the only exploit it creates is taking a rest week.
+**Decided (decision 2):** multipliers stack multiplicatively, uncapped. Bonus weekends are 1.5× and may never exceed 2×; the one live combination, comeback against a weekend at 3.3×, is shipped deliberately because the only exploit it creates is taking a rest week. A creatine shake multiplies lifting XP by a further 1.1×, which makes that 3.63× once mixing is switched on.
 
 ### The earned / granted ledger
 

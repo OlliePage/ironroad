@@ -39,6 +39,7 @@ public struct ServerStores: Sendable {
     // stores are: a router built without them serves those routes as 503.
     public let fights: (any FightStore)?
     public let mixing: (any ItemMixStore)?
+    public let drinking: (any ItemDrinkStore)?
     public let bag: (any BagStore)?
 
     // Atrophy touches no route at all — `GET /skills` reads `skillXP` alone,
@@ -182,7 +183,8 @@ public struct ServerStores: Sendable {
         diaries: (any DiaryStore)? = nil,
         content: (any ContentStore)? = nil,
         lamps: (any LampStore)? = nil,
-        mixing: (any ItemMixStore)? = nil
+        mixing: (any ItemMixStore)? = nil,
+        drinking: (any ItemDrinkStore)? = nil
     ) {
         self.projection = projection
         self.bodyMass = bodyMass
@@ -230,6 +232,7 @@ public struct ServerStores: Sendable {
         self.notificationOutbox = notificationOutbox
         self.fights = fights
         self.mixing = mixing
+        self.drinking = drinking
         self.bag = bag
         self.skillDecay = skillDecay
         self.decayDigest = decayDigest

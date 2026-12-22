@@ -26,6 +26,10 @@ public struct ItemRecipeBook: Sendable {
         let ids = [first.rawValue, second.rawValue].sorted()
         return recipes.first { $0.inputs.count == 2 && $0.inputs.map(\.itemID.rawValue).sorted() == ids }
     }
+    /// What the recipes need and none of them makes, so a workout has to supply it.
+    public var rawIngredientIDs: Set<ItemID> {
+        Set(recipes.flatMap { $0.inputs.map(\.itemID) }).subtracting(recipes.map(\.outputID))
+    }
     /// Ingredients must be reachable from concrete workout-drop rows. Outputs
     /// can feed later recipes; no fight, shop or QA grant counts as provenance.
     public func available(workoutItemIDs: Set<ItemID>) -> Bool {
@@ -41,7 +45,8 @@ public struct ItemRecipeBook: Sendable {
         return recipes.allSatisfy { $0.inputs.allSatisfy { reachable.contains($0.itemID) } }
     }
     public static var workoutIngredientIDs: Set<ItemID> {
-        Set(SessionDropTable.default.entries.compactMap(\.itemID) + GearDropTable.builtIn.entries.map(\.itemID))
+        Set(SessionDropTable.default.entries.compactMap(\.itemID)
+            + GearDropTable.builtInWithIngredients.entries.map(\.itemID))
     }
     public func problems(items: [ItemDefinition]) -> [String] {
         let registered = Dictionary(uniqueKeysWithValues: items.map { ($0.id, $0) })

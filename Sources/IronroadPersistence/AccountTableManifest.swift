@@ -110,6 +110,8 @@ enum AccountTableManifest {
         .special("grdb_migrations", "The migrations this database has had. An export names the last one; an erase leaves them all.",
                  columns: ["identifier"]),
         .account("ingest"),
+        .account("item_drink_operation"),
+        .account("item_drink_source"),
         .account("item_mix_operation"),
         .account("journey_gather"),
         .account("journey_node_event"),

@@ -223,6 +223,7 @@ private func calculationContext(_ trace: WorkoutCalculationTrace) -> [String: An
         "raw_muscle_memory_bonus": amounts(trace.result.rawMuscleMemoryBonus)]
     // Named only when there was one, so every other receipt reads as before.
     if trace.workout.comebackMultiplier != 1 { context["comeback_multiplier"] = trace.workout.comebackMultiplier }
+    if trace.workout.drinkMultiplier != 1 { context["drink_multiplier"] = trace.workout.drinkMultiplier }
     // Only a version with the neglect bonus adds the key, so an earlier
     // version's receipt is written exactly as it always was. A skill's base
     // here is less than its `base_before_level_multiplier` when the session

@@ -42,7 +42,8 @@ before the session and, for each skill that started more than ten levels behind
 it, the base XP that earned at that average's `P`. The rest of that skill's base
 earned at its own `P`, so its XP divided by its base can be a blend that matches
 no single level. A session the comeback bonus doubled also has
-`comeback_multiplier`.
+`comeback_multiplier`, and one that used a creatine shake has
+`drink_multiplier`, which multiplied its lifting XP only.
 
 Receipts with complete replay inputs are labelled `complete`; older ingestion
 interfaces without them are labelled `sourceInputsUnavailable`. Workouts scored

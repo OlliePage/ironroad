@@ -149,9 +149,9 @@ public enum WorkoutScoring {
     /// until it closes the gap; its multiplier is then the blend of the two.
     ///
     /// `creditedMultiplier` is everything the caller multiplies the progression
-    /// by to credit it: Energy and any bonus weekend. Only the neglect bonus
-    /// reads it. The gap is closed by credited XP, so without it a session split
-    /// in two could pay less than the same work at once.
+    /// by to credit it: Energy, a bonus weekend, a comeback and a drink. Only
+    /// the neglect bonus reads it. The gap is closed by credited XP, so without
+    /// it a session split in two could pay less than the same work at once.
     public static func grade(
         baseXPBySkill: [Skill: Double], version: ScoringVersion, totalsBefore: [Skill: SkillTotals],
         creditedMultiplier: Double = 1

@@ -63,17 +63,36 @@ struct ItemLogTests {
         #expect(payload.obtainedCount == 1)
     }
 
-    @Test("Group totals equal the catalogue's own per-group slot count, whatever is obtained")
+    @Test("Group totals equal the catalogue's own per-group count of the slots that can still be filled")
     func groupTotalsMatchCatalogue() {
         let payload = ItemLogBook.payload(counts: [:])
+        let obtainable = ItemLogCatalogue.all.filter { $0.id != "preservation_potion" }
         for group in payload.groups {
-            let expectedTotal = ItemLogCatalogue.all.filter { $0.group == group.group }.count
+            let expectedTotal = obtainable.filter { $0.group == group.group }.count
             #expect(group.totalCount == expectedTotal)
             #expect(group.entries.count == expectedTotal)
             #expect(group.obtainedCount == 0)
         }
-        #expect(payload.totalCount == ItemLogCatalogue.all.count)
+        #expect(payload.totalCount == obtainable.count)
         #expect(payload.obtainedCount == 0)
+    }
+
+    @Test("A Preservation Potion is listed only for a player who has found one, because nothing drops it any more")
+    func retiredItemIsListedOnlyOnceFound() throws {
+        let without = ItemLogBook.payload(counts: ["preservation_potion": 0])
+        #expect(!without.groups.flatMap(\.entries).contains { $0.id == "preservation_potion" })
+
+        let with = ItemLogBook.payload(counts: ["preservation_potion": 2])
+        let workouts = try #require(with.groups.first { $0.group == .workouts })
+        let potion = try #require(workouts.entries.first { $0.id == "preservation_potion" })
+        #expect(potion.obtained)
+        #expect(potion.timesFound == 2)
+        #expect(workouts.obtainedCount == 1)
+        // The rest of the log is the same either way.
+        #expect(with.totalCount == without.totalCount + 1)
+        #expect(with.totalCount == ItemLogCatalogue.all.count)
+        #expect(workouts.entries.filter { $0.id != "preservation_potion" }
+            == without.groups.first { $0.group == .workouts }?.entries)
     }
 
     @Test("Every one of the five OSRS-style groups is present, even fully empty")

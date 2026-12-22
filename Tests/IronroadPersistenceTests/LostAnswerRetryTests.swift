@@ -220,6 +220,29 @@ struct LostAnswerRetryTests {
         }
     }
 
+    @Test("A shake is drunk once and leaves one boost waiting; the retry repeats the answer as a duplicate")
+    func drinking() async throws {
+        let server = try Server()
+        defer { server.deleteFiles() }
+        try await server.give("creatine_shake", 3)
+
+        let sent = try await sendThreeTimes(
+            PhoneRequest(.post, "/bag/drink", ItemDrinkRequest(
+                requestID: "33333333-3333-4333-8333-333333333333", itemID: "creatine_shake")),
+            to: server)
+
+        let drunk = try sent.lost.decoded(as: ItemDrinkResponse.self)
+        #expect(sent.after.bag == [ItemStack(itemID: "creatine_shake", quantity: 2)])
+        #expect(sent.after.totals == sent.before.totals)
+        #expect(drunk.itemID == "creatine_shake" && !drunk.duplicate)
+
+        for answer in [sent.retry, sent.afterRestart] {
+            #expect(answer.status == .ok)
+            #expect(try answer.decoded(as: ItemDrinkResponse.self) == ItemDrinkResponse(
+                bag: drunk.bag, itemID: drunk.itemID, message: drunk.message, duplicate: true))
+        }
+    }
+
     // MARK: Sending a request, losing its answer and sending it again
 
     private struct PhoneRequest: Sendable {
@@ -335,6 +358,7 @@ struct LostAnswerRetryTests {
                 fights: fights, bag: fights,
                 mixing: SQLiteItemMixStore(database: database), mixingEnabled: true,
                 mixingWorkoutItemIDs: ["creatine_salts", "whey_shake", "whey_lump"],
+                drinking: SQLiteItemDrinkStore(database: database),
                 lamps: SQLiteLampStore(database: database), journey: SQLiteJourneyStore(database: database),
                 now: { date })
             return try await Application(router: router).test(.router) { client in
