@@ -1,0 +1,313 @@
+import Foundation
+import GRDB
+import IronroadCore
+
+/// Which tables hold one account's rows. `account-export` and `account-erase`
+/// know about nothing else, so a table missing here would be left out of an
+/// export and left behind by an erase.
+///
+/// Every migration that adds a table adds one line to `tables`.
+/// `AccountTableManifestTests` fails until it does, and both commands refuse
+/// to run against a database that does not match.
+enum AccountTableManifest {
+    struct Table: Sendable, Equatable {
+        enum Holding: Sendable, Equatable {
+            /// Each row belongs to the account in its `user_id` column.
+            case account
+            /// The same for everyone. Nothing in it is about a player.
+            case shared
+            /// Neither. The reason says what export and erase do with it.
+            case special
+        }
+
+        let name: String
+        let holding: Holding
+        /// Why the rows are not one account's. Empty for `.account`.
+        let reason: String
+
+        static func account(_ name: String) -> Table { Table(name: name, holding: .account, reason: "") }
+        static func shared(_ name: String, _ reason: String) -> Table { Table(name: name, holding: .shared, reason: reason) }
+        static func special(_ name: String, _ reason: String) -> Table { Table(name: name, holding: .special, reason: reason) }
+    }
+
+    /// A column that holds a credential, or something made from one. An export
+    /// says it is there and never prints it.
+    struct Redaction: Sendable, Equatable, Encodable {
+        let table: String
+        let column: String
+        let reason: String
+    }
+
+    /// One line per table, in alphabetical order.
+    static let tables: [Table] = [
+        .account("activity"),
+        .account("activity_award_skill"),
+        .account("activity_correction_operation"),
+        .account("activity_record"),
+        .account("activity_revision"),
+        .account("activity_settlement"),
+        .account("bag_item"),
+        .account("body_mass_reading"),
+        .account("bonus_weekend_notice"),
+        .account("bonus_weekend_push_delivery"),
+        .shared("bonus_weekend_schedule", "When each bonus weekend starts."),
+        .account("bonus_weekend_source"),
+        .shared("bonus_weekend_state", "Whether bonus weekends are switched on, and the seed that places them."),
+        .account("clue_scroll"),
+        .shared("content_version", "The game content the server has published."),
+        .account("correction_event"),
+        .account("correction_push_delivery"),
+        .account("decay_digest_event"),
+        .account("decay_digest_push_delivery"),
+        .account("decay_pause"),
+        .account("derived_award"),
+        .account("device_push_registration"),
+        .account("diary_notice"),
+        .account("diary_outing"),
+        .account("diary_reward_claim"),
+        .account("diary_strike"),
+        .account("diary_tier_notice"),
+        .account("diary_tier_push_baseline"),
+        .account("diary_tier_push_delivery"),
+        .account("energy_history_adjustment"),
+        .account("energy_history_origin_amount"),
+        .account("energy_history_source"),
+        .account("equipment_discovery"),
+        .account("equipment_discovery_action"),
+        .account("equipment_discovery_notice"),
+        .account("equipment_discovery_push_delivery"),
+        .account("equipment_drop"),
+        .account("equipment_pilot_roll"),
+        .account("event_receipt"),
+        .special("exercise_template", """
+            A copy of Hevy's exercise list. It includes custom exercises, whose names somebody typed, and it does not \
+            record who. An export copies the custom exercises the account's own rows use. An erase removes every custom \
+            exercise that no other account's rows use: one of them could be this account's, and the server fetches the \
+            list from Hevy again when it needs it.
+            """),
+        .account("fight"),
+        .account("fight_drop"),
+        .account("game_event"),
+        .account("game_event_presentation"),
+        .account("game_event_progression"),
+        .account("game_event_reward"),
+        .account("game_event_skill_award"),
+        .account("gear_drop_roll"),
+        .special("grdb_migrations", "The migrations this database has had. An export names the last one; an erase leaves them all."),
+        .account("ingest"),
+        .account("item_mix_operation"),
+        .account("journey_gather"),
+        .account("journey_node_event"),
+        .account("journey_spend"),
+        .account("kinetics_forge"),
+        .shared("kinetics_policy", "When Kinetics was switched on for the server."),
+        .account("lamp_spend"),
+        .account("level_up_push_delivery"),
+        .account("lift_history_exercise"),
+        .account("lift_history_import"),
+        .account("lift_history_set"),
+        .account("lift_history_workout"),
+        .account("lifting_reattribution_operation"),
+        .account("muscle_memory_event"),
+        .account("notification_preference"),
+        .account("operator_item_grant"),
+        .account("pile_item"),
+        .account("projection_run"),
+        .account("push_delivery"),
+        .account("random_event"),
+        .account("random_event_arrival_notice"),
+        .account("random_event_capability"),
+        .account("random_event_progress"),
+        .account("random_event_push_delivery"),
+        .account("random_event_reward"),
+        .account("reconciliation_cursor"),
+        .account("recovery_energy_check"),
+        .account("recovery_energy_debit_revision"),
+        .shared("recovery_energy_rules_epoch", "Which Energy rules applied from when."),
+        .account("recovery_energy_snapshot"),
+        .account("recovery_energy_workout_debit"),
+        .account("recovery_energy_xp_outcome"),
+        .account("rolling_best"),
+        .account("scoring_rescore_operation"),
+        .account("session_drop"),
+        .account("session_drop_roll"),
+        .account("shop_transaction"),
+        .account("skill_decay_event"),
+        .account("skill_pet"),
+        .special("sqlite_sequence", """
+            SQLite's own count of the last row number used in each table. An erase leaves it, so a number is never used \
+            twice: a phone may still hold the old one as its place in a list.
+            """),
+        .account("workout_base_award"),
+        .account("workout_calculation_receipt"),
+        .account("workout_calculation_set"),
+        .account("workout_calculation_skill"),
+        .account("workout_exercise"),
+        .account("workout_exercise_attribution"),
+        .account("workout_import_queue"),
+        .account("workout_import_state"),
+        .account("workout_level_up_notice"),
+        .account("workout_log"),
+        .account("workout_revision"),
+        .account("workout_revision_application"),
+        .account("workout_scoring_input"),
+        .account("workout_set"),
+        .account("workout_set_xp"),
+        .account("xp_award"),
+        .account("xp_event"),
+        .account("xp_forecast_library"),
+        .account("xp_forecast_nudge"),
+        .account("xp_forecast_nudge_push_delivery"),
+        .account("xp_forecast_plan")
+    ]
+
+    static let redactions: [Redaction] = [
+        Redaction(table: "device_push_registration", column: "token",
+                  reason: "The address Apple delivers this device's notifications to."),
+        Redaction(table: "recovery_energy_check", column: "challenge",
+                  reason: "The one-time code a phone returns with its Energy reading."),
+        Redaction(table: "recovery_energy_xp_outcome", column: "challenge",
+                  reason: "The one-time code a phone returns with its Energy reading."),
+        Redaction(table: "xp_forecast_library", column: "connection",
+                  reason: "A fingerprint of the Hevy API key.")
+    ]
+
+    /// Every account column that holds an exercise's id: the only record of
+    /// whose workouts use a custom exercise.
+    static let exerciseReferences: [(table: String, column: String)] = [
+        ("lift_history_exercise", "template_id"),
+        ("rolling_best", "exercise_id"),
+        ("workout_exercise", "template_id")
+    ]
+
+    /// Where else an account's data can be. Neither command reaches any of it.
+    static let outOfReach: [String] = [
+        "Webhook archive files (WEBHOOK_ARCHIVE_DIR). They can name a workout but never an account, and are deleted by hand.",
+        "Fly volume snapshots, which are kept for 14 days.",
+        "Manual snapshots, downloaded copies of the database, and volumes left from rehearsals.",
+        "Analyst extracts made with scripts/analyst_export.py.",
+        "Files made by account-export.",
+        "The database of any other server, such as the dev server.",
+        "The player's iPhone and Watch: the app's own storage, and Apple Health.",
+        "The player's Hevy account.",
+        "Server logs, which hold user, workout and device ids."
+    ]
+
+    static var accountTables: [String] { tables.filter { $0.holding == .account }.map(\.name) }
+
+    /// Every way this list and a real database disagree, each with the change
+    /// that puts it right. Empty when they agree.
+    static func problems(in db: Database) throws -> [String] {
+        // The schemas can only be compared once both have had the same
+        // migrations. A newer one could also have added a credential column to
+        // a listed table, which this build would export in full.
+        let applied = try IronroadDatabase.migrator.appliedIdentifiers(db)
+        let known = IronroadDatabase.registeredMigrationIdentifiers
+        guard applied.isSubset(of: known) else {
+            return ["This database was migrated by a newer build of the server. Use that build."]
+        }
+        if let missing = known.first(where: { !applied.contains($0) }) {
+            return ["This database has not had migration \(missing) yet. Start this build of the server on it, or on a copy, first."]
+        }
+
+        let file = "Sources/IronroadPersistence/AccountTableManifest.swift"
+        let existing = try String.fetchSet(db, sql: "SELECT name FROM sqlite_master WHERE type = 'table'")
+        var problems: [String] = []
+        for name in existing.subtracting(tables.map(\.name)).sorted() {
+            problems.append("""
+                Table "\(name)" is not classified, so an export would leave it out and an erase would leave it behind. Add \
+                one line to `tables` in \(file), in alphabetical order. Use .account("\(name)") if every row belongs to the \
+                account in its `user_id` column. Use .shared("\(name)", "why it is the same for everyone") if no row is \
+                about a player. Otherwise use .special("\(name)", "what it holds, and what export and erase do with it"). \
+                If a column holds a credential, or something made from one, add it to `redactions` as well.
+                """)
+        }
+        for table in tables {
+            guard existing.contains(table.name) else {
+                problems.append("""
+                    Table "\(table.name)" is listed in \(file) but does not exist. Remove its line if a migration dropped the \
+                    table, or rename the line if a migration renamed it.
+                    """)
+                continue
+            }
+            let user = try db.columns(in: table.name).first { $0.name == "user_id" }
+            if table.holding == .account, user?.isNotNull != true {
+                problems.append("""
+                    Table "\(table.name)" is listed as .account but can hold a row that names no account. Declare \
+                    `user_id TEXT NOT NULL` in the migration that creates it, or list it in \(file) as .shared or .special \
+                    with the reason.
+                    """)
+            }
+            if table.holding != .account, user != nil {
+                problems.append("""
+                    Table "\(table.name)" has a `user_id` column, so its rows belong to accounts. Change its line in \(file) \
+                    to .account("\(table.name)").
+                    """)
+            }
+        }
+        let named = redactions.map { (list: "redactions", table: $0.table, column: $0.column) }
+            + exerciseReferences.map { (list: "exerciseReferences", table: $0.table, column: $0.column) }
+        for (list, table, column) in named where existing.contains(table) {
+            guard try !db.columns(in: table).contains(where: { $0.name == column }) else { continue }
+            problems.append("""
+                Column "\(table).\(column)" is listed under `\(list)` in \(file) but does not exist. Give the name it has \
+                now, or remove the line if the column is gone.
+                """)
+        }
+        let circular = Set(accountTables).intersection(existing).subtracting(try deletionOrder(in: db)).sorted()
+        if !circular.isEmpty {
+            problems.append("""
+                The foreign keys of \(circular.joined(separator: ", ")) go round in a circle, so there is no order an erase \
+                could delete them in. Break the circle in the migration that made it.
+                """)
+        }
+        return problems
+    }
+
+    /// The account tables, each before the ones it points at. The foreign
+    /// keys are nearly all RESTRICT, which SQLite enforces row by row even
+    /// while foreign keys are deferred, so nothing but the order lets an
+    /// account go. It is read from the database rather than written down, so a
+    /// new table needs nothing here. Tables in a circle are left out.
+    static func deletionOrder(in db: Database) throws -> [String] {
+        var waiting = try Set(accountTables.filter { try db.tableExists($0) })
+        var pointingAt: [String: Set<String>] = [:]
+        for table in waiting {
+            for key in try db.foreignKeys(on: table) where key.destinationTable != table {
+                pointingAt[key.destinationTable, default: []].insert(table)
+            }
+        }
+        var order: [String] = []
+        while true {
+            let free = waiting.filter { pointingAt[$0, default: []].isDisjoint(with: waiting) }.sorted()
+            guard !free.isEmpty else { return order }
+            order += free
+            waiting.subtract(free)
+        }
+    }
+
+    /// The account's rows in each account table, tables with none included.
+    static func rowCounts(for user: UserID, in db: Database) throws -> [String: Int] {
+        var counts: [String: Int] = [:]
+        for table in accountTables {
+            counts[table] = try Int.fetchOne(
+                db, sql: "SELECT COUNT(*) FROM \(table.quotedDatabaseIdentifier) WHERE user_id = ?", arguments: [user.rawValue])
+        }
+        return counts
+    }
+
+    enum Whose: String {
+        case own = "="
+        case others = "<>"
+    }
+
+    /// The custom exercises that this account's own rows use, or that anybody
+    /// else's do. Some rows of the list carry no mark either way, and those
+    /// count as custom: only a mark of 0 says that Hevy wrote the name.
+    static func customExercises(usedBy whose: Whose, _ user: UserID, in db: Database) throws -> Set<String> {
+        let used = exerciseReferences.map { "SELECT \($0.column) FROM \($0.table) WHERE user_id \(whose.rawValue) :user" }
+        return try String.fetchSet(db, sql: """
+            SELECT id FROM exercise_template WHERE is_custom IS NOT 0 AND id IN (\(used.joined(separator: " UNION ")))
+            """, arguments: ["user": user.rawValue])
+    }
+}
