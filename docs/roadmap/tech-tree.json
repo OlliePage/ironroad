@@ -3370,17 +3370,19 @@
       "title": "Authentication and registration",
       "status": "active",
       "size": "L",
-      "summary": "Friends sign in with Apple, and only people Ollie has let in can play (Ollie, 22 December). The design is adopted, in 25 steps. Built: every player's route asks in one place who is calling, the release checks have a key of their own, and Apple's signed note can be checked. Next: the account tables. Nothing changes for the installed apps until step 15. Decision 26.",
+      "summary": "Friends sign in with Apple, and only people Ollie has let in can play (Ollie, 22 December). The design is adopted, in 25 steps, and the first 5 are built: every player's route asks in one place who is calling, the release checks have a key of their own, the owner has an account, a player can have a key of their own, and Apple's signed note can be checked. Nothing hands out a key yet. Next: the sign-in routes (step 6). Nothing changes for the installed apps until step 15. Decision 26.",
       "depends": [
         "pl-user-seams",
         "pl-notification-scoping"
       ],
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#26-accounts-friends-see-the-grid-and-are-ranked-on-total-level",
-        "docs/superpowers/specs/2026-12-22-sign-in-design.md"
+        "docs/superpowers/specs/2026-12-22-sign-in-design.md",
+        "Tests/IronroadPersistenceTests/SQLiteAccountStoreTests.swift",
+        "Tests/IronroadPersistenceTests/SignInServerTests.swift"
       ],
       "updated": "2026-12-22",
-      "session": "claude/compassionate-meitner-1sjk5z — claude/compassionate-meitner-1sjk5z — design adopted; building the server steps that need no Mac, switched off"
+      "session": "claude/compassionate-meitner-1sjk5z — steps 1 to 5 of the design are built and switched off; the sign-in routes are next"
     },
     {
       "id": "pl-hevy-per-user",
