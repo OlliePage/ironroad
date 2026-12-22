@@ -55,6 +55,9 @@ final class RecoveryEnergyStore: ObservableObject {
     /// Whether iOS has asked for sleep on this phone; injectable because a test
     /// simulator has never been asked.
     private let sleepAccessWasRequested: @MainActor () async -> Bool
+    /// Asks iOS for sleep access; injectable because a test can't answer the
+    /// permission sheet.
+    private let requestSleepAccess: @MainActor () async throws -> Void
     private var isSuspended = false
 
     private var document: RecoveryEnergyLocalDocument
@@ -73,12 +76,15 @@ final class RecoveryEnergyStore: ObservableObject {
         apiTransport: SkillsAPIClient.Transport? = nil,
         timeZone: @escaping @Sendable () -> TimeZone = { TimeZone.current },
         preferences: UserDefaults = .standard,
-        sleepAccessWasRequested: (@MainActor () async -> Bool)? = nil
+        sleepAccessWasRequested: (@MainActor () async -> Bool)? = nil,
+        requestSleepAccess: (@MainActor () async throws -> Void)? = nil
     ) {
         self.timeZone = timeZone
         self.preferences = preferences
         self.sleepAccessWasRequested = sleepAccessWasRequested
             ?? { await healthKit.sleepAccessWasRequested() }
+        self.requestSleepAccess = requestSleepAccess
+            ?? { try await healthKit.requestSleepReadAuthorization() }
         let instant = now()
         self.apiTransport = apiTransport
         self.settings = settings
@@ -185,7 +191,7 @@ final class RecoveryEnergyStore: ObservableObject {
             }
             var healthFailed = true
             do {
-                try await healthKit.requestSleepReadAuthorization()
+                try await requestSleepAccess()
                 healthFailed = false
                 var candidate = document
                 // Nights owed while it was off are credited before Health takes over.

@@ -448,6 +448,38 @@ struct PhoneEnergyLifecycleTests {
         store.suspend()
     }
 
+    @Test("A switch-on that Health allows but can't be saved goes back to off and says so")
+    func failedSwitchOnSaysStillOff() async throws {
+        let fixture = EnergyUploadFixture()
+        defer { fixture.close() }
+        let store = fixture.store(requestSleepAccess: {})
+        await store.start()
+        try await fixture.waitForAcknowledgement(revision: store.deviceSnapshot.revision)
+        let folder = fixture.energyFile(scope: fixture.scope).deletingLastPathComponent()
+        try FileManager.default.removeItem(at: folder)
+        try Data().write(to: folder)
+
+        await store.setSleepRecoveryEnabled(true)?.value
+        #expect(!store.sleepSwitchIsOn)
+        #expect(store.errorMessage == SleepRecoveryCopy.notSaved(stillOn: false))
+        #expect(fixture.sleepChoices == SleepRecoverySettingPolicy())
+        store.suspend()
+    }
+
+    @Test("A damaged file on a phone Health never asked on starts again with sleep off; the choice is kept")
+    func damagedFileOnARestoredPhone() async throws {
+        let fixture = EnergyUploadFixture()
+        defer { fixture.close() }
+        fixture.recordSleepTap(true)
+        try await fixture.persistence.save(RecoveryEnergyLocalDocument(activationAt: fixture.clock.value), scope: fixture.scope)
+        try Data("{".utf8).write(to: fixture.energyFile(scope: fixture.scope))
+        let store = fixture.store(healthWasAsked: false)
+        await store.start()
+        #expect(!store.sleepRecoveryEnabled)
+        #expect(fixture.sleepChoices == SleepRecoverySettingPolicy(choices: [fixture.scope: true]))
+        store.suspend()
+    }
+
     @Test("A sleep tap that can't be saved returns the switch to the saved setting, says so, and saves no choice")
     func failedSleepSaveReturnsTheSwitch() async throws {
         let fixture = EnergyUploadFixture()
@@ -703,11 +735,13 @@ private struct EnergyUploadFixture {
         originalScope = RecoveryEnergyScopeIdentity.make(baseURL: settings.cacheBaseURL, readKey: settings.readKey)
     }
     /// `healthWasAsked` stands in for iOS: a simulator has never asked for sleep.
-    func store(timeZone: TimeZone = TimeZone(identifier: "UTC")!, healthWasAsked: Bool = true) -> RecoveryEnergyStore {
+    /// Without `requestSleepAccess`, switching sleep on asks iOS itself.
+    func store(timeZone: TimeZone = TimeZone(identifier: "UTC")!, healthWasAsked: Bool = true,
+               requestSleepAccess: (@MainActor () async throws -> Void)? = nil) -> RecoveryEnergyStore {
         let api = api, clock = clock
         return RecoveryEnergyStore(settings: settings, persistence: persistence, now: { clock.value },
             apiTransport: { try await api.send($0) }, timeZone: { timeZone }, preferences: defaults,
-            sleepAccessWasRequested: { healthWasAsked })
+            sleepAccessWasRequested: { healthWasAsked }, requestSleepAccess: requestSleepAccess)
     }
     func energyFile(scope: String) -> URL {
         directory.appendingPathComponent("Ironroad/RecoveryEnergy")
