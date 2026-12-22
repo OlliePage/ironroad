@@ -233,6 +233,34 @@ struct DatabaseTests {
         #expect(indexes.contains("idx_xp_event_skill_recent"))
     }
 
+    @Test("An in-memory database holds what one migrated on disk holds")
+    func inMemoryMatchesAMigratedFile() throws {
+        let path = NSTemporaryDirectory() + "migrated-\(UUID().uuidString).sqlite"
+        defer { removeDatabaseFiles(at: path) }
+
+        let inMemory = try contents(of: IronroadDatabase.inMemory())
+        #expect(try inMemory == contents(of: IronroadDatabase(path: path)))
+        #expect(
+            inMemory["grdb_migrations"]?.count
+                == IronroadDatabase.registeredMigrationIdentifiers.count
+        )
+    }
+
+    @Test("Each in-memory database is its own")
+    func inMemoryDatabasesAreSeparate() throws {
+        let first = try IronroadDatabase.inMemory()
+        try first.writer.write { db in
+            try db.execute(sql: """
+                INSERT INTO ingest (workout_id, state, since, user_id)
+                VALUES ('w1', 'inFlight', 0, 'owner')
+                """)
+        }
+
+        let second = try IronroadDatabase.inMemory()
+        #expect(try contents(of: first)["ingest"]?.count == 1)
+        #expect(try contents(of: second)["ingest"]?.count == 0)
+    }
+
     @Test("Migrating twice is safe")
     func migrationsAreIdempotent() throws {
         let path = NSTemporaryDirectory() + "ironroad-\(UUID().uuidString).sqlite"
@@ -1449,6 +1477,28 @@ private func queryPlan(_ query: String, in db: Database) throws -> String {
     try Row.fetchAll(db, sql: "EXPLAIN QUERY PLAN \(query)")
         .map { $0["detail"] as String }
         .joined(separator: " ")
+}
+
+/// The schema, and every row of every table.
+private func contents(of database: IronroadDatabase) throws -> [String: [Row]] {
+    try database.writer.write { db in
+        // The one value a migration takes from the clock.
+        try db.execute(sql: "UPDATE kinetics_policy SET enabled_at = 0")
+
+        var contents = [
+            "sqlite_master": try Row.fetchAll(
+                db,
+                sql: "SELECT type, name, tbl_name, sql FROM sqlite_master ORDER BY type, name"
+            )
+        ]
+        let tables = try String.fetchAll(
+            db, sql: "SELECT name FROM sqlite_master WHERE type = 'table'"
+        )
+        for table in tables {
+            contents[table] = try Row.fetchAll(db, sql: "SELECT * FROM \"\(table)\"")
+        }
+        return contents
+    }
 }
 
 private func removeDatabaseFiles(at path: String) {
