@@ -11073,15 +11073,19 @@
       "id": "pr-gear-grade-options",
       "area": "progression",
       "title": "How far gear carries the climb: measured options",
-      "status": "active",
+      "status": "blocked",
       "size": "M",
-      "summary": "The numbers it-progression-contracts needs before it can start, measured the way decision 40 asks: four grades of gear, everything counted in workouts logged, and several play styles instead of one schedule. Compares lower early XP and weaker automatic level bonuses with today's rules, then offers Ollie a short list to pick from. Offline only: no scoring, items or player data change.",
-      "session": "claude/keen-dirac-1qeos2 — measuring how far gear can carry the climb, in workouts, with options for Ollie to choose from",
+      "summary": "Three measured options, waiting for Ollie to pick one (B recommended). Each brings a hard trainee to their first level 99 in 260 to 365 workouts with gear on; they differ in how much the automatic level bonus and gear each carry, and so in what happens without gear. Also found: today's rules are faster than that before any gear, and the approved lifting outfits ask for Endurance and Flexibility, so someone who only lifts cannot wear them. Offline only: no scoring, items or player data change.",
       "depends": [
         "pr-xp-pacing-calibration"
       ],
-      "evidence": [],
-      "updated": "2026-12-22"
+      "evidence": [
+        "Tests/IronroadCalibrationTests/GearPacingTests.swift",
+        "docs/analysis/2026-12-22-gear-grade-options.md",
+        "qa/calibration/gear-grades/report.md"
+      ],
+      "updated": "2026-12-22",
+      "blocker": "Ollie: pick gear option A, B or C (B recommended), set out in docs/analysis/2026-12-22-gear-grade-options.md"
     },
     {
       "id": "tf-energy-receipt-multiplier",
