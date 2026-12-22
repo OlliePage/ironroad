@@ -299,7 +299,7 @@ public struct MonitoringMeasurements: Sendable, Equatable {
     public var unscoredWorkoutsBeforeConnection: Int
     /// Dead-letter rows across all durable notification queues, filtered to
     /// rows created in the last `MonitoringThresholds.deadLetterWindowDays`.
-    /// All the notices one retired device address lost count as one.
+    /// All the notices lost under one registration of a device count as one.
     /// Deployment-wide, not scoped to the resolved user: the outbox itself
     /// is deployment-wide by design (see HANDOVER's *Multi-user seams*).
     public var deadLetterPushes: Int
@@ -576,10 +576,11 @@ public enum MonitoringEvaluator {
             warn: thresholds.webhookSilenceWarnDays,
             critical: thresholds.webhookSilenceCriticalDays
         )
-        // `reconciliationStale` also reads `ok` when it is not configured, and
-        // for a while after a restart with no pass ever completed.
+        // `reconciliationStale` also reads `ok` when it is not configured, for
+        // a while after a restart with no pass ever completed, and for a pass
+        // dated ahead of now, which a clock put right leaves behind.
         let hevyAnswered = (measurements.reconciliationIntervalSeconds ?? 0) > 0
-            && measurements.reconciliationLastPassAt != nil
+            && (measurements.reconciliationLastPassAt.map { $0 <= now } ?? false)
             && reconciliationStale.status == .ok
         let nothingMissed = measurements.unscoredWorkouts == 0
             && measurements.failedIngests == 0

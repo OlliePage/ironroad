@@ -185,8 +185,13 @@ struct MonitoringEvaluatorTests {
         notConfigured.reconciliationIntervalSeconds = nil
         var switchedOff = Self.quietButAnswered
         switchedOff.reconciliationIntervalSeconds = 0
+        // The clock ran ahead, a pass finished, and the clock was put right.
+        var fromTheFuture = Self.quietButAnswered
+        fromTheFuture.reconciliationLastPassAt = Self.now.addingTimeInterval(45 * 86_400)
 
-        for measurements in [stale, staleForLong, neverPassed, restarted, notConfigured, switchedOff] {
+        for measurements in [
+            stale, staleForLong, neverPassed, restarted, notConfigured, switchedOff, fromTheFuture
+        ] {
             let quiet = try silence(measurements)
             #expect(quiet.status == .critical, "\(measurements)")
             #expect(quiet.note == nil)

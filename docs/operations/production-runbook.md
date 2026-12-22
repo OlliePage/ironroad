@@ -1302,9 +1302,10 @@ serves, judged against the named thresholds in
 `Sources/IronroadServer/Monitoring.swift`. Unless a signal is `critical`, it
 then calls one secret address at an outside **heartbeat service**, which stays
 quiet while the calls arrive and sends Ollie an email when they stop. So a
-stopped server, one that keeps restarting, a database that will not answer and
-a critical signal all end in the same email, and nobody outside needs a key.
-The call has no body, no key and nothing about a player or a workout in it.
+stopped server, one that keeps restarting, a database that will not answer or
+stays locked, and a critical signal all end in the same email, and nobody
+outside needs a key. The call has no body, no key and nothing about a player or
+a workout in it.
 
 **This is off until the address is set.** Until then nobody is told anything.
 
@@ -1378,6 +1379,11 @@ Run the authenticated checks in section 5.
 
 - **The report names a `critical` signal:** the list below says what it means.
   The log names it again every five minutes until it clears.
+- **Every signal is `critical` and says `Could not gather monitoring
+  measurements`:** the log line of that name gives the reason. `database is
+  locked` means another command is still holding the database, and it clears when
+  that command ends. Anything else is a fault in the database or its disk: go to
+  section 11.
 - **The report is well:** the server has recovered, or its calls are not getting
   out. Look for `Health heartbeat did not get through` in the log.
 - **Nothing answers:** go to section 11.
@@ -1389,6 +1395,9 @@ What the email cannot tell you:
   well. During a recovery, go by the checks in section 5 instead.
 - **Whether a phone can reach the server.** It shows the server can call out.
 - **That something is at `warn`.** Those do not hold the calls back.
+- **That the disk has stopped saving.** The server checks that the database is
+  not locked, not that the disk keeps what it is given. A volume that has gone
+  read-only shows within about a day, when `reconciliationStale` turns critical.
 
 ### Signals, and checks still made by hand
 
@@ -1418,18 +1427,25 @@ What the email cannot tell you:
   warning at five. At ten it is critical, unless Hevy itself shows the weeks
   were only quiet: reconciliation has completed a pass, `reconciliationStale`
   is OK, and no workout is unscored, failing or stuck. Then it stops at `warn`
-  with the note `Hevy answered and holds nothing we missed.`
+  with the note `Hevy answered and holds nothing we missed.` A pass dated ahead
+  of the server's clock proves nothing, and neither does one that could not read
+  Hevy's answer, which counts as failed.
 - `failedIngests` and `staleInFlight`: workouts that came in but failed, or
   have been in progress for over an hour. Each warns at one and is critical at
   five. Section 6 says what retries them.
 - `unscoredWorkouts`: workouts Hevy holds that never scored, each counted once
   however often it is edited, warning at one and critical at three. Only one
   workout from before the Hevy connection is ever brought in, so the others
-  are left out and the note says how many.
+  are left out and the note says how many. One whose date is later moved past
+  the connection in Hevy is brought in after all, so it counts.
 - `deadLetterPushes`: notifications that failed for good in the last seven
   days, across every queue, warning at one and critical at five. A replaced or
   reinstalled phone or Watch retires its old address, which can lose several
-  notices at once; they count as one.
+  notices at once; they count as one. A device still in use registers again when
+  its app is next opened, and each refusal after that counts once more. So a
+  count that keeps rising means Apple is refusing every notice: check each
+  device's environment and topic against
+  [this table](push-notifications.md#secrets-and-topics).
 - Energy challenge age/count: hourly (**covered by `GET /health/report`'s
   `overdueEnergy` signal**). A challenge beyond its deadline should be
   finalized neutral by the server sweep; a growing overdue count is an

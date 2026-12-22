@@ -549,8 +549,8 @@ Select only allowlisted columns. Never use `SELECT *` on
 
 There are nine queues, one for each kind of notification
 (`SQLiteNotificationEventKind.deliveryTable`), and monitoring's dead-letter
-signal counts all of them, taking everything one retired device address lost as
-one failure. Inspect the ones the failure could be in:
+signal counts all of them, taking everything lost under one registration of a
+device as one failure. Inspect the ones the failure could be in:
 `push_delivery` contains ordinary/legacy workout messages,
 `level_up_push_delivery` contains new per-skill congratulations, and
 `correction_push_delivery` contains neutral corrections. The per-skill queue freezes its independent APNs ID,

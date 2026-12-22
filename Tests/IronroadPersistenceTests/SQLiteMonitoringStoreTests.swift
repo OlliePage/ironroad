@@ -599,6 +599,31 @@ struct SQLiteMonitoringStoreTests {
         #expect(signal.note == "Leaves out 1 from before the Hevy connection.")
     }
 
+    @Test("An old workout counts once the import has queued it, because its date was moved past the connection")
+    func oldWorkoutTheImportQueuedCounts() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let imports = SQLiteWorkoutImportStore(database: database)
+        let other = try UserID("someoneElse")
+        try await database.writer.write { db in
+            try writeUnscored("moved", savedAt: Self.beforeConnection, to: db)
+            try writeUnscored("old", savedAt: Self.beforeConnection, to: db)
+        }
+        // The other account's queue holds the owner's "old", and says nothing about it.
+        for (user, workoutID) in [(UserID.owner, "moved"), (other, "old")] {
+            _ = try await imports.connect(at: Self.connectedAt, for: user)
+            _ = try await imports.acceptPage(
+                [try DiscoveredWorkout(workoutID: workoutID, endedAt: Self.afterConnection)],
+                page: 1, pageCount: 1, advancing: false, observedAt: Self.now, for: user
+            )
+            #expect(try await imports.pending(limit: 10, for: user).map(\.workoutID) == [workoutID])
+        }
+
+        let signal = try await unscored(database)
+
+        #expect(signal.value == 1)
+        #expect(signal.note == "Leaves out 1 from before the Hevy connection.")
+    }
+
     @Test("A workout edited three times is one unscored workout")
     func workoutEditedThreeTimesCountsOnce() async throws {
         let database = try IronroadDatabase.inMemory()
@@ -764,19 +789,64 @@ struct SQLiteMonitoringStoreTests {
         }
     }
 
-    @Test("A retired address counts once across every queue, per platform, and every other failure singly")
+    @Test("A phone Apple refuses again after every new registration counts every time, so the fault is seen")
+    func refusalAfterEachNewRegistrationCounts() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let registrations = SQLiteDevicePushRegistrationStore(database: database)
+        let outbox = SQLiteProgressionNotificationOutbox(database: database)
+        var revision: Int?
+        for day in 1...5 {
+            let instant = Self.now.addingTimeInterval(Double(day - 6) * 86_400)
+            // The app registers again whenever it finds itself switched off.
+            guard case .updated(let registration) = try await registrations.register(
+                installationID: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", platform: .ios, environment: .sandbox,
+                token: try PushToken(hexadecimal: "01020304"), expectedRevision: revision, appVersion: "1",
+                at: instant.addingTimeInterval(-100), for: .owner
+            ) else {
+                Issue.record("Device registration did not report .updated")
+                return
+            }
+            try await NotificationPersistenceTestSupport.score(
+                database: database, workoutID: "w-\(day)",
+                eventID: "evt_" + String(repeating: "\(day)", count: 32), xpBySkill: [.chest: 1]
+            )
+            try await NotificationPersistenceTestSupport.finalize(
+                database: database, workoutID: "w-\(day)", finalizedAt: instant, deliveryCreationEnabled: true
+            )
+            let claims = try await outbox.claimDue(at: instant, limit: 100, leaseTTL: 30)
+            #expect(!claims.isEmpty)
+            for claim in claims {
+                #expect(try await outbox.complete(
+                    claim, result: .invalidToken(reason: "BadDeviceToken"),
+                    at: instant.addingTimeInterval(1), retryAt: nil
+                ) == .applied)
+            }
+            // Refusing the address switched the registration off, one revision on.
+            revision = registration.revision + 1
+        }
+
+        let signal = try await energySignal("deadLetterPushes", database: database)
+
+        #expect(signal.value == 5)
+        #expect(signal.status == .critical)
+    }
+
+    @Test("A retired address counts once across every queue, per platform and registration; every other failure singly")
     func otherFailuresCountSingly() async throws {
         let database = try IronroadDatabase.inMemory()
         let createdAt = Self.now.addingTimeInterval(-3_600).timeIntervalSince1970
         func measured() async throws -> Int {
             try await SQLiteMonitoringStore(database: database).measure(at: Self.now, for: .owner).deadLetterPushes
         }
-        func failInEveryQueue(_ failureKind: String, platform: String, row: Int) async throws {
+        func failInEveryQueue(
+            _ failureKind: String, platform: String, registration: Int = 1, row: Int
+        ) async throws {
             try await database.writer.writeWithoutTransaction { db in
                 for kind in SQLiteNotificationEventKind.allCases {
                     try writeBareDelivery(in: kind.deliveryTable, row: row, [
                         "state": "'dead_letter'", "created_at": "\(createdAt)", "platform": "'\(platform)'",
-                        "installation_id": "'one-installation'", "failure_kind": "'\(failureKind)'"
+                        "installation_id": "'one-installation'", "registration_revision": "\(registration)",
+                        "failure_kind": "'\(failureKind)'"
                     ], to: db)
                 }
             }
@@ -786,8 +856,31 @@ struct SQLiteMonitoringStoreTests {
         #expect(try await measured() == 1)
         try await failInEveryQueue("invalid_token", platform: "watchos", row: 2)
         #expect(try await measured() == 2)
-        try await failInEveryQueue("permanent", platform: "ios", row: 3)
-        #expect(try await measured() == 2 + SQLiteNotificationEventKind.allCases.count)
+        try await failInEveryQueue("invalid_token", platform: "ios", registration: 3, row: 3)
+        #expect(try await measured() == 3)
+        try await failInEveryQueue("permanent", platform: "ios", row: 4)
+        #expect(try await measured() == 3 + SQLiteNotificationEventKind.allCases.count)
+    }
+
+    @Test("A database that can still be read but not written makes the report critical until it can be")
+    func databaseNothingCanBeSavedToIsCritical() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("monitoring-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let path = folder.appendingPathComponent("ironroad.sqlite").path
+        let database = try IronroadDatabase(path: path)
+        let monitoring = MonitoringReportBuilder(store: SQLiteMonitoringStore(database: database))
+        // Somebody else's connection takes the write lock and keeps it.
+        var configuration = Configuration()
+        configuration.allowsUnsafeTransactions = true
+        let holder = try DatabaseQueue(path: path, configuration: configuration)
+        try await holder.writeWithoutTransaction { try $0.execute(sql: "BEGIN IMMEDIATE") }
+        #expect(try await database.writer.read { try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM ingest") } == 0)
+
+        #expect(await monitoring.report(at: Self.now, for: .owner).status == .critical)
+
+        try await holder.writeWithoutTransaction { try $0.execute(sql: "ROLLBACK") }
+        #expect(await monitoring.report(at: Self.now, for: .owner).status == .ok)
     }
 
     @Test("filesystemUse and archiveCount come from the injected closures, never real disk")
