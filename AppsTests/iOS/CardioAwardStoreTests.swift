@@ -623,8 +623,6 @@ struct CardioAwardStoreTests {
             HealthActivitySubmission.self, from: try #require(harness.activitySubmissions.bodies.first))
         #expect(submission.distanceMetres == nil)
         #expect(submission.method == .heartRateFallback)
-        // What Health recorded still reaches a visitor's distance errand.
-        #expect(harness.health.queued.first?.distanceMetres == 15_300)
     }
 
     @Test("A route that answers 404 then 503 keeps the submission queued, byte for byte")

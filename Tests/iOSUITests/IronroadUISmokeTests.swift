@@ -900,7 +900,9 @@ final class IronroadClosedGateTests: XCTestCase {
         XCTAssertFalse(element("phone.map.screen").exists)
         XCTAssertFalse(element("phone.map.node.moor").exists)
         capture("Closed gate")
-        gate.tap()
+        // The shell's own marker lies over the gate, so XCTest would tap a
+        // corner instead, on the edge of the Skills tab.
+        gate.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         XCTAssertFalse(element("phone.fight.encounter").exists)
         app.buttons["phone.navigation.skills"].tap()
         XCTAssertTrue(element("phone.skills.screen").waitForExistence(timeout: 5))
