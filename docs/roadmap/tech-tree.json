@@ -812,7 +812,7 @@
       "id": "sh-energy-truth",
       "area": "energy",
       "title": "Energy that tells one story on every screen",
-      "status": "paused",
+      "status": "active",
       "size": "M",
       "summary": "Audit card PC7 after the #283 split: Home card and workout receipt agree, no raw Hevy routine title, skill boosts not hard-coded to the barbell, readable receipt note, strength standards explain why dumbbell sets don't count.",
       "depends": [
@@ -823,9 +823,9 @@
       "evidence": [
         "https://github.com/OlliePage/ironroad/pull/333 (brief only; no code yet)"
       ],
-      "updated": "2026-10-15",
-      "branch": "claude/sh-energy-truth",
-      "pauseReason": "Concise deadline receipt copy selected by owner and implemented in sh-energy-deadline-copy. Full-shell live-account and physical release acceptance remain follow-ups; original awards and immutable receipts remain untouched."
+      "updated": "2026-12-22",
+      "branch": "claude/qa-audit-closeout-final",
+      "session": "claude/qa-audit-closeout-final — Short workout titles on the Energy page and removing the last hard-coded multipliers"
     },
     {
       "id": "en-multiplier-on",
@@ -1723,12 +1723,13 @@
       "summary": "Framing trees, a focal landmark on the vanishing point, depth bands, weather by world day, light rigs by hour, and the node stages with their pedlar, pilgrim and sentry, all generated from the ninety-day skill vector and never announced in advance. Variety is not a hierarchy.",
       "depends": [
         "wd-generator-swift",
-        "wd-journey-view"
+        "wd-journey-view",
+        "wd-composer-swift"
       ],
       "evidence": [
         "docs/product/2026-09-03-journey-view-and-living-world.md#the-world-must-be-composed-procedurally"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-12-22"
     },
     {
       "id": "wd-props-2d",
@@ -6989,6 +6990,27 @@
       "updated": "2026-09-23"
     },
     {
+      "id": "wd-composer-swift",
+      "area": "world",
+      "title": "World composer in Swift",
+      "status": "branch",
+      "size": "L",
+      "summary": "Port the reference composer into IronroadCore, so the phone builds each scene of the journey exactly as the Python reference does: roadside props, the landmark ahead, ground, weather, light and what stands at each stop. Checked byte for byte against the six golden scenes and several hundred more. Rules only: nothing on screen changes until the journey view is built.",
+      "depends": [
+        "wd-generator-swift"
+      ],
+      "evidence": [
+        "Sources/IronroadCore/World/WorldComposer.swift",
+        "Tests/IronroadCoreTests/WorldComposerParityTests.swift",
+        "assets/world/parity/1.0.0/composer-sweep.json",
+        "docs/world/2026-12-22-composer-swift-port.md",
+        "tools/world/composer_sweep.py",
+        "tools/world/tests/test_composer_sweep.py"
+      ],
+      "updated": "2026-12-22",
+      "branch": "claude/keen-dirac-1qeos2"
+    },
+    {
       "id": "it-repeat-drops",
       "area": "items",
       "title": "Repeat equipment drops and dropping items",
@@ -7865,7 +7887,7 @@
       "id": "qa-audit-closeout",
       "area": "quality",
       "title": "Close the 3 October audit: re-capture every screen and prove every finding fixed",
-      "status": "paused",
+      "status": "active",
       "size": "M",
       "summary": "The audit plan's closing step: keep the findings register current as each card lands (today it still says every finding is open), then re-run all 29 captures on a TestFlight build, put each after beside its before on the audit canvas, and make AppAuditRegisterTests require no open or unproven finding.",
       "depends": [
@@ -7883,9 +7905,9 @@
       "evidence": [
         "https://github.com/OlliePage/ironroad/pull/335 (brief only; no code yet)"
       ],
-      "updated": "2026-10-15",
-      "branch": "claude/qa-audit-closeout",
-      "pauseReason": "Remaining findings, sibling reconciliation and final same-commit recapture remain in parent; nine supported closures are separate child."
+      "updated": "2026-12-22",
+      "branch": "claude/qa-audit-closeout-final",
+      "session": "claude/qa-audit-closeout-final — Fixing the last cut-off title and tall history rows, and writing the checks that are missing before the audit closes"
     },
     {
       "id": "qa-activity-receipt-demo-placement",
@@ -11084,15 +11106,21 @@
       "id": "pr-gear-grade-options",
       "area": "progression",
       "title": "How far gear carries the climb: measured options",
-      "status": "active",
+      "status": "paused",
       "size": "M",
-      "summary": "The numbers it-progression-contracts needs before it can start, measured the way decision 40 asks: four grades of gear, everything counted in workouts logged, and several play styles instead of one schedule. Compares lower early XP and weaker automatic level bonuses with today's rules, then offers Ollie a short list to pick from. Offline only: no scoring, items or player data change.",
-      "session": "claude/keen-dirac-1qeos2 — measuring how far gear can carry the climb, in workouts, with options for Ollie to choose from",
+      "summary": "Three measured options, waiting for Ollie to pick one (B recommended). Each brings a hard trainee to their first level 99 in 260 to 365 workouts with gear on; they differ in how much the automatic level bonus and gear each carry, and so in what happens without gear. Also found: today's rules are faster than that before any gear, and the approved lifting outfits ask for Endurance and Flexibility, so someone who only lifts cannot wear them. Offline only: no scoring, items or player data change.",
       "depends": [
         "pr-xp-pacing-calibration"
       ],
-      "evidence": [],
-      "updated": "2026-12-22"
+      "evidence": [
+        "Tests/IronroadCalibrationTests/GearPacingTests.swift",
+        "docs/analysis/2026-12-22-gear-grade-options.md",
+        "https://github.com/OlliePage/ironroad/pull/428",
+        "qa/calibration/gear-grades/report.md"
+      ],
+      "updated": "2026-12-22",
+      "branch": "claude/keen-dirac-1qeos2",
+      "pauseReason": "Measured and tested on PR 428. Waiting for Ollie to pick gear option A, B or C (B recommended), set out in docs/analysis/2026-12-22-gear-grade-options.md. Next: record the choice, then it-progression-contracts can start."
     },
     {
       "id": "tf-energy-receipt-multiplier",
