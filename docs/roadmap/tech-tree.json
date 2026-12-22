@@ -601,7 +601,7 @@
       "id": "pr-comeback-neglect",
       "area": "progression",
       "title": "Comeback and neglect bonuses",
-      "status": "branch",
+      "status": "active",
       "size": "M",
       "summary": "Both bonuses are built and neither is switched on. Comeback: double XP for the first session after seven idle days, behind IRONROAD_COMEBACK_BONUS. Neglect: a muscle more than ten levels behind the lifting average earns at the average's rate until the gap closes, in scoring version 8, which is not current. Ollie 22 Dec: gym sessions and recorded activities break the seven-day gap; mindful minutes don't.",
       "depends": [
@@ -615,7 +615,8 @@
         "ironroad-app-spec.md"
       ],
       "updated": "2026-12-22",
-      "branch": "claude/compassionate-meitner-1sjk5z"
+      "branch": "claude/compassionate-meitner-1sjk5z",
+      "session": "claude/compassionate-meitner-1sjk5z — a doubled session says why, on the phone, the Watch, the receipt and the plan, so the comeback bonus can be switched on"
     },
     {
       "id": "pr-level-multiplier",
@@ -1420,7 +1421,7 @@
       "id": "it-potions",
       "area": "items",
       "title": "Potions",
-      "status": "paused",
+      "status": "active",
       "size": "S",
       "summary": "Potions are drunk from the bag and nowhere else. Preservation Potions no longer drop (Ollie, 22 Dec), because nothing pauses decay. The server can take a Creatine Shake, which raises the next workout's lifting XP by 10%, behind IRONROAD_ITEM_MIXING. Left: a Drink row on the phone, a sign that a boost is waiting or was used, and the boost in the XP forecast. The Bonus XP potion already drops and does nothing yet; it will double the lifting XP of the next gym session.",
       "depends": [
@@ -1435,7 +1436,7 @@
       ],
       "updated": "2026-12-22",
       "branch": "claude/compassionate-meitner-1sjk5z",
-      "pauseReason": "Next to be built: the Drink row on the phone and the Bonus XP potion. Both are briefed and start once the December release is joined."
+      "session": "claude/compassionate-meitner-1sjk5z — a Drink row in the bag, a line that says a boost is waiting, and one in the Log that says it was used"
     },
     {
       "id": "it-charged-items",
