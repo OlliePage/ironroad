@@ -295,6 +295,18 @@ struct GearEngineTests {
         expectRatio(2.5, try await dressed.xp("w"), over: try await bare.xp("w"))
     }
 
+    @Test("The receipt kept with a workout shows the XP its outfit really paid")
+    func receipt() async throws {
+        let player = try await Player(backLevel: 50)
+        try await player.wear(.mid)
+        try await player.finish(workout("w"))
+        let row = try #require(try await player.rows("""
+            SELECT json_extract(source_workout_json, '$.totalXP') AS total FROM workout_calculation_receipt WHERE workout_id = 'w'
+            """).first)
+        let total: Double = row["total"], paid = try await player.xp("w").values.reduce(0, +)
+        #expect(paid > 0 && abs(total - paid) < 1e-6, "\(total) on the receipt, \(paid) paid")
+    }
+
     @Test("Pieces above the player's best level stay on but add nothing")
     func piecesOutOfReach() async throws {
         let player = try await Player(backLevel: 25)

@@ -90,7 +90,9 @@ saved data.
 ## To settle before switching it on
 
 1. What existing players start with. Without a starting outfit, their XP drops
-   to a quarter or less overnight.
+   to a quarter or less overnight. A level-70 lifter would earn 14% of today's XP
+   with nothing on and 61% in a full late outfit, so the gear note suggests giving
+   each player the outfit their level allows.
 2. The four outfits. Only Ironbound (mid) and Blackiron (end) are designed, and
    both ask for Endurance and Flexibility rather than a lifting level.
 3. The skills option B left out. Cardio also pays leg, back and core skills at
@@ -118,8 +120,9 @@ above is settled.
   through the real scoring, wearing and find code. Every career must match,
   workout for workout.
 - `GearEngineTests` runs real workouts through the server's own scorer and
-  database: arrivals, edits, deletions, replays, the forecast and the switch.
-- Fifteen faults planted one at a time each made a test fail.
+  database: arrivals, edits, deletions, replays, rescoring, the forecast and the
+  switch.
+- Nineteen faults planted one at a time each made a test fail.
 - With the switch off, a run of 120 workouts with edits, deletions, opened
   chests, a full replay and a forecast saves exactly what master saves, in every
   table. Only random IDs and one clock reading are left out of the comparison.

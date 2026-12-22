@@ -1561,7 +1561,7 @@
       "title": "The equipment ladder",
       "status": "designed",
       "size": "L",
-      "summary": "A full tier ladder on the five heavy slots (torso, legs, head, hands, feet) and a smaller set of distinctive pieces on the six light ones, sixty to seventy items authored one tier per region; per-skill wear requirements stay, judged by best-ever level (EP5 and EP13 replaced that part of decision 32). Reforging is cut. Decision 32. Ollie 24 Sep: first cut is the 38 no-new-rules concept items plus the Blued-Steel, Star-Iron and Lodestone Barbells; mixing (it-mixing) is built first; prayer armour may require Prayer; gear for a Health-tracked skill drops only from its own kind of workout; level-99 capes are awarded at 99; chalk makes heavy weapons hit harder; newcomers accept the wait for a first wearable; the legendary rate stays at 1 in 15,000. Ollie approved the Armoury draft's numbers on 14 October. Four of the 38 are live (Stack-Pin Dirk, Plate Flail, Braemar Hammer, Fellrunner's Spear); thirty have only a concept drawing and proposed numbers.",
+      "summary": "A full tier ladder on the five heavy slots (torso, legs, head, hands, feet) and a smaller set of distinctive pieces on the six light ones, sixty to seventy items authored one tier per region; per-skill wear requirements stay, judged by best-ever level (EP5 and EP13 replaced that part of decision 32). Reforging is cut. Decision 32. Ollie 24 Sep: first cut is the 38 no-new-rules concept items plus the Blued-Steel, Star-Iron and Lodestone Barbells; mixing (it-mixing) is built first; prayer armour may require Prayer; gear for a Health-tracked skill drops only from its own kind of workout; level-99 capes are awarded at 99; chalk makes heavy weapons hit harder; newcomers accept the wait for a first wearable; the legendary rate stays at 1 in 15,000. Ollie approved the Armoury draft's numbers on 14 October. Four of the 38 are live (Stack-Pin Dirk, Plate Flail, Braemar Hammer, Fellrunner's Spear); thirty have only a concept drawing and proposed numbers. The gear engine (it-progression-contracts) also needs four full lifting outfits from here: head, body, legs, hands and feet in each of four grades, every piece asking for a level in any lifting skill. The content file cannot say that yet, and Next to wear only lists items that name a skill.",
       "depends": [
         "it-catalogue",
         "wd-region-tiers",
@@ -5898,7 +5898,7 @@
       "title": "Versioned equipment XP and workout loot",
       "status": "designed",
       "size": "L",
-      "summary": "E2: apply prior gear to future workouts and loot with atomic versioned outcomes and preserved historical draws; include the separate Health award path.",
+      "summary": "E2: what the gear engine does not cover yet. The lifting half (gear counts for the next workout, one saved roll per workout, history kept) is built in it-progression-contracts, switched off. Left here: gear and finds for Endurance, Conditioning, Flexibility and Prayer, the separate Health award path, and the new pet rule (EP2: level 99 never guarantees a pet).",
       "depends": [
         "it-progression-contracts"
       ],
@@ -5911,9 +5911,9 @@
       "id": "it-progression-contracts",
       "area": "items",
       "title": "Shared progression equipment contracts",
-      "status": "active",
+      "status": "branch",
       "size": "L",
-      "summary": "E1: select measured rules, unify workout/generic ownership, version effects and define restricted Watch item authority before runtime fan-out. Best-ever wear levels, item rows, the two-handed rule and stored rolls have shipped. Ollie picked gear option B on 22 December, which sets the lifting numbers. The engine can be built switched off.",
+      "summary": "E1: the gear engine's rules, built and switched off. Option B (decision 40, EP15): a lifting set pays a quarter of today's XP with a smaller level bonus, a full outfit multiplies lifting XP by 1.5 to 7, and each workout rolls once for an outfit piece. The gear worn and the roll are saved with the workout, so edits, deletions and replays never change them. Switched off, nothing changes. Still to settle before it goes on: what existing players start with, the four lifting outfits (it-equipment-ladder) and the skills option B left out.",
       "depends": [
         "pr-xp-pacing-calibration",
         "pr-gear-grade-options",
@@ -5921,12 +5921,15 @@
         "it-repeat-drops"
       ],
       "evidence": [
+        "Tests/IronroadCalibrationTests/GearEngineCareerTests.swift",
+        "Tests/IronroadPersistenceTests/GearEngineTests.swift",
         "docs/product/2026-09-06-grill-session-decisions.md#40-gear-is-the-engine-across-the-late-gaps-pacing-is-counted-in-workouts",
         "docs/product/2026-09-10-equipment-led-progression-and-loot.md",
-        "docs/superpowers/plans/2026-09-10-equipment-led-progression.md"
+        "docs/superpowers/plans/2026-09-10-equipment-led-progression.md",
+        "docs/superpowers/specs/2026-12-22-gear-engine-design.md"
       ],
       "updated": "2026-12-22",
-      "session": "claude/keen-dirac-1qeos2 — building option B's gear engine, switched off"
+      "branch": "claude/keen-dirac-1qeos2"
     },
     {
       "id": "fi-progression-loot-sources",
@@ -6159,7 +6162,7 @@
       "title": "Native Watch reward and equipment actions",
       "status": "designed",
       "size": "L",
-      "summary": "E4: automatic narrow-capability provisioning, direct Watch open/equip, scoped offline state and existing Ironroad honeycomb/visual system.",
+      "summary": "E4: automatic narrow-capability provisioning, direct Watch open/equip, scoped offline state and existing Ironroad honeycomb/visual system. Includes defining the Watch's own narrow write key, which E1 left for here.",
       "depends": [
         "it-progression-contracts"
       ],
