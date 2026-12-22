@@ -261,6 +261,43 @@ struct QAServerConfigurationTests {
         #expect(try settings(["OPERATOR_API_KEY": strongOperatorKey]).operatorAPIKey == strongOperatorKey)
     }
 
+    @Test("Sign-in is off on the test server too, and its settings reach the server that starts")
+    func signInPassesThrough() throws {
+        func configuration(_ extra: [String: String]) throws -> QAServerConfiguration {
+            try QAServerConfiguration.fromEnvironment(environment(extra: extra), fileExists: alwaysExists)
+        }
+        func settings(_ extra: [String: String]) throws -> ServerSettings {
+            try configuration(extra).serverSettings(for: .owner, energyXPDeadlinePolicy: .default)
+        }
+        #expect(try settings([:]).signIn == .off)
+        #expect(try settings([:]).readAPIKey == strongReadKey)
+
+        let address = ["IRONROAD_PUBLIC_URL": "https://ironroad-dev.fly.dev"]
+        let alone = ["IRONROAD_SIGN_IN": "owner", "IRONROAD_SHARED_KEYS": "false"].merging(address) { $1 }
+        #expect(try settings(alone).signIn == .owner)
+        #expect(try settings(alone).readAPIKey == nil)
+        #expect(try settings(alone).appWriteAPIKey == nil)
+        #expect(try settings(alone).notificationWriteAPIKey == nil)
+        #expect(try configuration(alone).ownersReadKey == strongReadKey)
+
+        // The players here are made up, so the shared keys, which the tools
+        // that drive this server use, may stay beside them.
+        let friends = ["IRONROAD_SIGN_IN": "friends"].merging(address) { $1 }
+        #expect(try settings(friends).signIn == .friends)
+        #expect(try settings(friends).readAPIKey == strongReadKey)
+        #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(environment(extra: friends.merging(["HEVY_API_KEY": "hevy-key"]) { $1 }))
+        }
+    }
+
+    @Test("QA refuses every other sign-in setting that production refuses", arguments: [
+        ["IRONROAD_SHARED_KEYS": "false"], ["IRONROAD_SIGN_IN": "owner"], ["IRONROAD_SIGN_IN": "on"], ["IRONROAD_SHARED_KEYS": ""],
+        ["IRONROAD_PUBLIC_URL": "http://ironroad-dev.fly.dev"], ["READ_API_KEY": "irk1_8f2b41c07e9d4a6583ba1e7c9d05f3a26f2a9c31"]
+    ])
+    func signInRefusals(changes: [String: String]) {
+        expectSameErrorAsProduction(changes)
+    }
+
     @Test("A Hevy key in the environment is ignored, blank or not")
     func hevyKeyIgnoredBlankOrNot() throws {
         // Production rejects a blank HEVY_API_KEY outright. The QA server

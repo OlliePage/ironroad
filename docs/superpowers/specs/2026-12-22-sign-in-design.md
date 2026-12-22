@@ -3,8 +3,8 @@
 **Date:** 2026-12-22 · **Status:** adopted by Claude on Ollie's behalf, after
 Ollie asked for initiative to be used; Ollie may overrule any choice
 ([D6](../../product/2026-12-22-decisions-made-for-ollie.md)). Built so far: steps
-1, 2, 3 and 5 of section 12, though nothing calls step 5 yet · **Roadmap node:**
-`pl-auth`
+1 to 5 of section 12, though nothing hands out a key or calls step 5 yet ·
+**Roadmap node:** `pl-auth`
 
 The first part is for Ollie; the appendix is for whoever builds it. Facts about
 Apple are from its own pages, read on 22 December. "To confirm" marks what they
@@ -433,9 +433,11 @@ public enum CallerCheck: Sendable, Equatable {
     case caller(Caller), missing, mismatch, unavailable, tooMany
 }
 public protocol CallerIdentifying: Sendable {
-    func identify(scope: AppAuthenticator.Scope, header: String?) async -> CallerCheck
+    func identify(scope: AppAuthenticator.Scope, cost: RequestCost, header: String?) async -> CallerCheck
 }
 ```
+
+`cost` is what the route says about itself, for the limits in section 10.
 
 Phones will read 401 as "signed out" and 503 as "try later", so 401 is only for a
 key the server is sure is no good. One helper, used by every player route, turns
@@ -803,8 +805,9 @@ that player's history inside the server's one write slot
 (`SQLiteDerivedAwardStore.swift`, `SQLiteProjectionStore.swift:115`) and adds rows
 for good, so a loop would hold up everyone. The phone sends at most 20 a pass
 (`CardioAwardStore.swift:55`), keeps what a 429 refuses and sends it later, so
-nothing is lost. The count is made inside `identify`, for personal keys only. The
-numbers are a first guess: check them against a busy launch at step 11.
+nothing is lost. The count is made inside `identify`, for personal keys only, and
+leaves out a request that is refused. The numbers are a first guess: check them
+against a busy launch at step 11.
 
 ## 11. Tests, and what needs a Mac
 
@@ -894,7 +897,7 @@ the three shared ones are deleted. Section 7 of the
 | 1 | One place that knows who is asking | `CallerIdentifying` over today's shared keys, on every player route, with the answers in section 3. Remove `.apiRequest` from `CurrentUserOrigin`, so the compiler finds any left. The route test from section 11, for today's keys. Nothing a player can see changes. | – | No |
 | 2 | Operator key | New scope for the health report, reconciliation and the new summary. Move the runbook's live checks to it (section 14). There is no outside monitor to move: the heartbeat calls out and needs no key. The shared read key opens the first two as well, until the shared keys are turned off. | `OPERATOR_API_KEY` | No |
 | 3 | Accounts | `account` and `join_request`, the `owner` row at start-up, `account-list`, the grant tool's list of players, manifest lines | v86 | No |
-| 4 | Personal keys | Make, look up and end keys; limits per player; the last use of a shared key; the daily pass; two settings. Nothing hands a key out yet. | v90, `IRONROAD_SIGN_IN` (off), `IRONROAD_SHARED_KEYS` (on) | No |
+| 4 | Personal keys | Make, look up and end keys; limits per player; the last use of a shared key; the daily pass; two settings. Nothing hands a key out yet. Built as `ServerCallers`, `PlayerRequestLimiter` and `AccountUpkeepService` in `Sources/IronroadServer`, over `SQLiteSignInStore`. Switching off notification registrations waits for step 12, and `SQLiteSignInStore.end` marks the one place for it. | v90, `IRONROAD_SIGN_IN` (off), `IRONROAD_SHARED_KEYS` (on); `IRONROAD_PUBLIC_URL` is checked from here on, because sign-in may not be on without it | No |
 | 5 | Checking Apple's note | Tickets, the checks and the key set, with a local key pair. Not connected to a route. Built as `SignInTickets`, `ApplePublicKeys` and `AppleNoteCheck` in `Sources/IronroadServer`. | – | No |
 | 6 | Sign-in routes | The ticket route, sign-in, sign-out, waiting list. The sign-in route checks the request body (413 or 400), writes the log line for a good note, and takes the ticket's mark back if it then answers 503. The call to Apple has an HTTP client of its own with redirects turned off, shut down with the server: the shared client follows redirects, and that is a setting of the client, not of one call. The call reads at most 64 KB and stops when cancelled. `ApplePublicKeys` enforces the five seconds. | `IRONROAD_PUBLIC_URL`; behind `IRONROAD_SIGN_IN` | No |
 | 7 | Letting people in | The other commands, the guided script, `docs/operations/player-accounts.md` and the restore steps in the runbook | – | No |

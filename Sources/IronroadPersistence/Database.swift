@@ -2663,6 +2663,11 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v86-accounts") { db in
             try migrateAccounts(in: db)
         }
+        // `pl-auth`: the sign-ins, and the fingerprints of their keys
+        // (`SQLiteSignInStore`).
+        migrator.registerMigration("v90-sign-in-keys") { db in
+            try migrateSignInKeys(in: db)
+        }
         return migrator
     }
 }

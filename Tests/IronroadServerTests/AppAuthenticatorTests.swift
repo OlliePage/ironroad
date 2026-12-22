@@ -107,13 +107,13 @@ struct AppAuthenticatorTests {
     @Test("A shared key is the owner's and has no sign-in to end, and a key never set is not the caller's fault")
     func sharedKeysAreTheOwners() async {
         let callers = SharedKeyCallers(authenticator: Self.fullyConfigured())
-        #expect(await callers.identify(scope: .appWrite, header: Self.appWriteKey)
+        #expect(await callers.identify(scope: .appWrite, cost: .ordinary, header: Self.appWriteKey)
             == .caller(Caller(user: .owner, signInID: nil)))
-        #expect(await callers.identify(scope: .appWrite, header: Self.readKey) == .mismatch)
-        #expect(await callers.identify(scope: .appWrite, header: nil) == .missing)
+        #expect(await callers.identify(scope: .appWrite, cost: .ordinary, header: Self.readKey) == .mismatch)
+        #expect(await callers.identify(scope: .appWrite, cost: .ordinary, header: nil) == .missing)
 
         let unset = SharedKeyCallers(authenticator: AppAuthenticator(
             readAPIKey: Self.readKey, appWriteAPIKey: nil, notificationWriteAPIKey: nil))
-        #expect(await unset.identify(scope: .appWrite, header: Self.appWriteKey) == .unavailable)
+        #expect(await unset.identify(scope: .appWrite, cost: .ordinary, header: Self.appWriteKey) == .unavailable)
     }
 }

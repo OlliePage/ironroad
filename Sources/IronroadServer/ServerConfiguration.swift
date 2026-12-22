@@ -172,16 +172,30 @@ public struct ServerConfiguration: Sendable, Equatable {
     /// Empty today. Populated when accounts exist.
     public var bodyMassByUser: [UserID: Double] { [:] }
 
-    /// Separate credential for the app's read-only levels endpoint.
-    public let readAPIKey: String
+    /// Separate credential for the app's read-only levels endpoint. This and
+    /// the next two are the shared keys, all nil once `IRONROAD_SHARED_KEYS`
+    /// is off.
+    public let readAPIKey: String?
 
     /// iPhone-only credential for narrow idempotent app writes. It must never
     /// be copied to the Watch or reused for reads/webhooks.
-    public let appWriteAPIKey: String
+    public let appWriteAPIKey: String?
 
     /// Least-privilege credential shared with iPhone and Watch for outcome
     /// receipts and APNs token registration only.
-    public let notificationWriteAPIKey: String
+    public let notificationWriteAPIKey: String?
+
+    /// `READ_API_KEY`, even once it no longer opens anything. Only for making
+    /// the owner's account (`SQLiteAccountStore.prepareOwner`).
+    public let ownersReadKey: String?
+
+    /// `IRONROAD_SIGN_IN`: whose own keys work.
+    public let signIn: SignInMode
+
+    /// `IRONROAD_PUBLIC_URL`: this server's address, letter for letter as the
+    /// app has it (`ServerWorld`). Never nil when sign-in is on. Nothing reads
+    /// it until there is a route to sign in with.
+    public let publicURL: String?
 
     /// `POST /content` (Task 7). Optional and off by default: publishing
     /// stays unavailable until Ollie sets it, unlike every other credential
@@ -298,9 +312,12 @@ public struct ServerConfiguration: Sendable, Equatable {
         hevyAPIKey: String,
         webhookSecret: String,
         bodyMassKilograms: Double,
-        readAPIKey: String,
-        appWriteAPIKey: String,
-        notificationWriteAPIKey: String,
+        readAPIKey: String?,
+        appWriteAPIKey: String?,
+        notificationWriteAPIKey: String?,
+        ownersReadKey: String?,
+        signIn: SignInMode,
+        publicURL: String?,
         contentPublishAPIKey: String? = nil,
         operatorAPIKey: String? = nil,
         pushEnabled: Bool,
@@ -348,6 +365,9 @@ public struct ServerConfiguration: Sendable, Equatable {
         self.readAPIKey = readAPIKey
         self.appWriteAPIKey = appWriteAPIKey
         self.notificationWriteAPIKey = notificationWriteAPIKey
+        self.ownersReadKey = ownersReadKey
+        self.signIn = signIn
+        self.publicURL = publicURL
         self.contentPublishAPIKey = contentPublishAPIKey
         self.operatorAPIKey = operatorAPIKey
         self.pushEnabled = pushEnabled
@@ -416,9 +436,14 @@ public struct ServerConfiguration: Sendable, Equatable {
 
     /// Read and validate. Throws rather than defaulting, so misconfiguration
     /// surfaces at boot instead of at the first workout.
+    ///
+    /// - Parameter allowsFriendsBesideSharedKeys: Only the QA server's players
+    ///   are made up. Anywhere else the shared keys open a real player's
+    ///   record, and nothing can end them.
     public static func fromEnvironment(
         _ environment: [String: String] = ProcessInfo.processInfo.environment,
-        constants: Constants = .default
+        constants: Constants = .default,
+        allowsFriendsBesideSharedKeys: Bool = false
     ) throws -> ServerConfiguration {
 
         func required(_ key: String, _ purpose: String) throws -> String {
@@ -454,16 +479,64 @@ public struct ServerConfiguration: Sendable, Equatable {
             )
         }
 
-        let readKey = try required(
+        // Signing in: `docs/superpowers/specs/2026-12-22-sign-in-design.md`,
+        // section 4.
+        guard let signIn = SignInMode(rawValue: environment["IRONROAD_SIGN_IN"]?.lowercased() ?? "off") else {
+            throw ConfigurationError.invalid(variable: "IRONROAD_SIGN_IN", reason: "Use off, owner, friends or closed.")
+        }
+        let sharedKeysEnabled: Bool
+        switch environment["IRONROAD_SHARED_KEYS"]?.lowercased() ?? "true" {
+        case "true", "1": sharedKeysEnabled = true
+        case "false", "0": sharedKeysEnabled = false
+        default: throw ConfigurationError.invalid(variable: "IRONROAD_SHARED_KEYS", reason: "Use true, false, 1 or 0.")
+        }
+        guard signIn != .off || sharedKeysEnabled else {
+            throw ConfigurationError.invalid(variable: "IRONROAD_SIGN_IN", reason: """
+                IRONROAD_SHARED_KEYS is off as well, so nobody could get in. Turn one of them on.
+                """)
+        }
+        guard signIn != .friends || !sharedKeysEnabled || allowsFriendsBesideSharedKeys else {
+            throw ConfigurationError.invalid(variable: "IRONROAD_SIGN_IN", reason: """
+                The shared keys open the owner's record to whoever has them. Set IRONROAD_SHARED_KEYS to false \
+                before letting friends in.
+                """)
+        }
+        let publicURL = environment["IRONROAD_PUBLIC_URL"].flatMap {
+            $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0
+        }
+        if let publicURL {
+            guard publicURL.wholeMatch(of: #/https://[a-z0-9.-]+(:[0-9]+)?/#) != nil else {
+                throw ConfigurationError.invalid(variable: "IRONROAD_PUBLIC_URL", reason: """
+                    must be exactly the address the app has for this server: https:// and its name in small letters, \
+                    with nothing after it
+                    """)
+            }
+        } else if signIn != .off {
+            throw ConfigurationError.missing(
+                variable: "IRONROAD_PUBLIC_URL",
+                purpose: "Signing in needs the address the app has for this server, such as https://ironroad.fly.dev."
+            )
+        }
+
+        func strong(_ key: String, _ variable: String) throws -> String {
+            guard key.count >= 32, Set(key).count >= 8 else {
+                throw ConfigurationError.invalid(
+                    variable: variable,
+                    reason: "must be a random value of at least 32 characters"
+                )
+            }
+            return key
+        }
+        // Required while the shared keys are on. Once they are off it is nil,
+        // whether or not it is still set.
+        func sharedKey(_ variable: String, _ purpose: String) throws -> String? {
+            sharedKeysEnabled ? try strong(required(variable, purpose), variable) : nil
+        }
+
+        let readKey = try sharedKey(
             "READ_API_KEY",
             "The app sends it to read your levels. Use a long random value, different from the webhook secret."
         )
-        guard readKey.count >= 32, Set(readKey).count >= 8 else {
-            throw ConfigurationError.invalid(
-                variable: "READ_API_KEY",
-                reason: "must be a random value of at least 32 characters"
-            )
-        }
         guard readKey != secret else {
             throw ConfigurationError.invalid(
                 variable: "READ_API_KEY",
@@ -471,34 +544,21 @@ public struct ServerConfiguration: Sendable, Equatable {
             )
         }
 
-        let writeKey = try required(
+        let writeKey = try sharedKey(
             "APP_WRITE_API_KEY",
             "The iPhone uses it only for bounded idempotent writes. Use a long random value distinct from every other credential."
         )
-        guard writeKey.count >= 32, Set(writeKey).count >= 8 else {
-            throw ConfigurationError.invalid(
-                variable: "APP_WRITE_API_KEY",
-                reason: "must be a random value of at least 32 characters"
-            )
-        }
-        guard writeKey != secret, writeKey != readKey else {
+        guard writeKey == nil || (writeKey != secret && writeKey != readKey) else {
             throw ConfigurationError.invalid(
                 variable: "APP_WRITE_API_KEY",
                 reason: "must be different from READ_API_KEY and HEVY_WEBHOOK_SECRET"
             )
         }
 
-        let notificationWriteKey = try required(
+        let notificationWriteKey = try sharedKey(
             "NOTIFICATION_WRITE_API_KEY",
             "The iPhone and Watch use it only for notification receipts and device registration. Use a long random value distinct from every other credential."
         )
-        guard notificationWriteKey.count >= 32,
-              Set(notificationWriteKey).count >= 8 else {
-            throw ConfigurationError.invalid(
-                variable: "NOTIFICATION_WRITE_API_KEY",
-                reason: "must be a random value of at least 32 characters"
-            )
-        }
 
         // Optional, unlike every credential above: publishing stays
         // unavailable (`content_publishing_unavailable`) until Ollie sets
@@ -510,28 +570,19 @@ public struct ServerConfiguration: Sendable, Equatable {
         func optionalKey(_ variable: String) throws -> String? {
             guard let key = environment[variable],
                   !key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
-            guard key.count >= 32, Set(key).count >= 8 else {
-                throw ConfigurationError.invalid(
-                    variable: variable,
-                    reason: "must be a random value of at least 32 characters"
-                )
-            }
-            return key
+            return try strong(key, variable)
         }
         let contentPublishKey = try optionalKey("CONTENT_PUBLISH_API_KEY")
         let operatorKey = try optionalKey("OPERATOR_API_KEY")
+        let ownersReadKey = try readKey ?? optionalKey("READ_API_KEY")
 
-        var scopedCredentials: [(String, String)] = [
-            ("READ_API_KEY", readKey),
+        let scopedCredentials: [(String, String)] = [
+            ("READ_API_KEY", ownersReadKey),
             ("APP_WRITE_API_KEY", writeKey),
-            ("NOTIFICATION_WRITE_API_KEY", notificationWriteKey)
-        ]
-        if let contentPublishKey {
-            scopedCredentials.append(("CONTENT_PUBLISH_API_KEY", contentPublishKey))
-        }
-        if let operatorKey {
-            scopedCredentials.append(("OPERATOR_API_KEY", operatorKey))
-        }
+            ("NOTIFICATION_WRITE_API_KEY", notificationWriteKey),
+            ("CONTENT_PUBLISH_API_KEY", contentPublishKey),
+            ("OPERATOR_API_KEY", operatorKey)
+        ].compactMap { variable, key in key.map { (variable, $0) } }
         for (index, credential) in scopedCredentials.enumerated() {
             let conflicts = scopedCredentials.dropFirst(index + 1).contains {
                 $0.1 == credential.1
@@ -542,6 +593,12 @@ public struct ServerConfiguration: Sendable, Equatable {
                     reason: "must be different from every other configured credential"
                 )
             }
+        }
+        for (variable, key) in scopedCredentials + [("HEVY_WEBHOOK_SECRET", secret)] where PersonalKey.isOne(key) {
+            throw ConfigurationError.invalid(
+                variable: variable,
+                reason: "must not begin with \(PersonalKey.prefix), which marks a player's own key"
+            )
         }
 
         let decayDigestEnabled: Bool
@@ -897,6 +954,9 @@ public struct ServerConfiguration: Sendable, Equatable {
             readAPIKey: readKey,
             appWriteAPIKey: writeKey,
             notificationWriteAPIKey: notificationWriteKey,
+            ownersReadKey: ownersReadKey,
+            signIn: signIn,
+            publicURL: publicURL,
             contentPublishAPIKey: contentPublishKey,
             operatorAPIKey: operatorKey,
             pushEnabled: pushEnabled,

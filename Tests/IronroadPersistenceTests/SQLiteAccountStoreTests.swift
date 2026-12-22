@@ -1,6 +1,7 @@
 import Foundation
 import GRDB
 import IronroadCore
+import IronroadServer
 import Testing
 
 @testable import IronroadPersistence
@@ -178,19 +179,43 @@ struct SQLiteAccountStoreTests {
             """, """
             INSERT INTO join_request (words, apple_subject, requested_at)
             VALUES ('green-kettle', 'apple-name-of-pat', 1797926400), ('amber-otter', 'apple-name-of-lou', 1797843600)
+            """, """
+            INSERT INTO sign_in (sign_in_id, user_id, created_at, last_used_at, ended_at, ended_reason)
+            VALUES
+                ('sign-in-1-of-kit-\(String(repeating: "0", count: 19))', '9c858901', 1797000000, 1797000000, 1797843600, 'closed'),
+                ('sign-in-2-of-kit-\(String(repeating: "0", count: 19))', '9c858901', 1797000000, 1797000000, 1796634000, 'signed_out'),
+                ('sign-in-1-of-sam-\(String(repeating: "0", count: 19))', '6f9619ff', 1797000000, 1797926400, NULL, NULL),
+                ('sign-in-2-of-sam-\(String(repeating: "0", count: 19))', '6f9619ff', 1797000000, 1797930000, 1797930000, 'replaced')
             """)
         #expect(text == """
             Players
-            owner\tlabel: (none)\tApple Account: not linked\tshared keys last used: 2026-12-22T09:00:00Z
-            9c858901\tlabel: Kit\tApple Account: not linked\tclosed: 2026-12-21T09:00:00Z
-            6f9619ff\tlabel: Sam\tApple Account: linked
-            3f2504e0\tlabel: Tom\tApple Account: not linked\tclosed: 2026-12-21T09:00:00Z, to be erased
+            owner\tlabel: (none)\tApple Account: not linked\tsign-in: never\tshared keys last used: 2026-12-22T09:00:00Z
+            9c858901\tlabel: Kit\tApple Account: not linked\tsign-in: ended 2026-12-21T09:00:00Z (the account was closed), last used 2026-12-11T14:40:00Z\tclosed: 2026-12-21T09:00:00Z
+            6f9619ff\tlabel: Sam\tApple Account: linked\tsign-in: open, last used 2026-12-22T08:00:00Z
+            3f2504e0\tlabel: Tom\tApple Account: not linked\tsign-in: never\tclosed: 2026-12-21T09:00:00Z, to be erased
 
             Waiting to be let in
             amber-otter\tasked: 2026-12-21T09:00:00Z
             green-kettle\tasked: 2026-12-22T08:00:00Z
             """)
-        for hidden in ["apple-name", "tag-of", "1797000000", "2026-12-11"] { #expect(!text.contains(hidden), "\(hidden)") }
+        for hidden in ["apple-name", "tag-of", "sign-in-", "1797000000"] { #expect(!text.contains(hidden), "\(hidden)") }
+    }
+
+    /// Every way the server can end one, and one that a later server might add.
+    @Test("account-list says in plain words how the last sign-in ended",
+          arguments: SignInEnd.allCases.map(\.rawValue) + ["a_later_reason"])
+    func howASignInEnded(reason: String) async throws {
+        let text = try await list("INSERT INTO account (user_id, local_tag, joined_at) VALUES ('owner', '\(Self.tag)', 1)", """
+            INSERT INTO sign_in (sign_in_id, user_id, created_at, last_used_at, ended_at, ended_reason)
+            VALUES ('\(UUID().uuidString)', 'owner', 1797843600, 1797843600, 1797930000, '\(reason)')
+            """)
+        let words = [
+            "signed_out": "signed out", "replaced": "a newer sign-in took over", "unused": "not used for 180 days",
+            "expired": "a year old", "apple": "removed at Apple", "operator": "by a command",
+            "closed": "the account was closed", "a_later_reason": "a_later_reason"
+        ]
+        let ending = try #require(words[reason], "\(reason) needs words")
+        #expect(text.contains("\tsign-in: ended 2026-12-22T09:00:00Z (\(ending)), last used 2026-12-21T09:00:00Z\t"))
     }
 
     @Test("account-list says so when nobody plays or waits")
@@ -209,7 +234,7 @@ struct SQLiteAccountStoreTests {
         let text = try await list("""
             INSERT INTO account (user_id, local_tag, joined_at) VALUES ('owner', '\(Self.tag)', 1)
             """)
-        #expect(text.contains("owner\tlabel: (none)\tApple Account: not linked\tshared keys last used: never\n"))
+        #expect(text.contains("owner\tlabel: (none)\tApple Account: not linked\tsign-in: never\tshared keys last used: never\n"))
     }
 
     @Test("account-list only looks: it makes no database, and migrates none")
@@ -220,7 +245,7 @@ struct SQLiteAccountStoreTests {
 
             let path = folder.appendingPathComponent("older.sqlite").path
             let older = try DatabaseQueue(path: path)
-            try IronroadDatabase.migrator.migrate(older, upTo: "v84-drop-table-version-and-drinking")
+            try IronroadDatabase.migrator.migrate(older, upTo: "v86-accounts")
             try older.close()
             let bytes = try Data(contentsOf: URL(fileURLWithPath: path))
             let error = #expect(throws: AccountList.ReadError.self) { try AccountList.read(databasePath: path) }

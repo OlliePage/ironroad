@@ -700,6 +700,127 @@ struct ServerConfigurationTests {
         }
     }
 
+    // MARK: Signing in
+
+    private static let publicURL = "https://ironroad.fly.dev"
+
+    /// The setting a refusal names. A refusal must never repeat a value, which
+    /// may be a secret in the wrong place.
+    private func refused(_ environment: [String: String], _ comment: Comment? = nil) -> String? {
+        let error = #expect(throws: ServerConfiguration.ConfigurationError.self, comment) {
+            try ServerConfiguration.fromEnvironment(environment)
+        }
+        switch error {
+        case .invalid(let variable, _), .missing(let variable, _): return variable
+        case .weakWebhookSecret, nil: return nil
+        }
+    }
+
+    @Test("Sign-in is off and the shared keys are on unless a setting says otherwise")
+    func signInDefaults() throws {
+        let configuration = try ServerConfiguration.fromEnvironment(environment())
+        #expect(configuration.signIn == .off)
+        #expect(configuration.publicURL == nil)
+        #expect(configuration.readAPIKey == strongReadKey)
+        #expect(configuration.appWriteAPIKey == strongWriteKey)
+        #expect(configuration.notificationWriteAPIKey == strongNotificationKey)
+        #expect(configuration.ownersReadKey == strongReadKey)
+    }
+
+    @Test("Every way of running sign-in, with the shared keys and without them", arguments: [
+        ("off", "true", SignInMode.off, true), ("owner", "true", .owner, true), ("Owner", "TRUE", .owner, true),
+        ("closed", "1", .closed, true), ("owner", "false", .owner, false), ("friends", "false", .friends, false),
+        ("closed", "0", .closed, false)
+    ])
+    func signInSettings(signIn: String, sharedKeys: String, mode: SignInMode, sharedKeysAreOn: Bool) throws {
+        let configuration = try ServerConfiguration.fromEnvironment(environment(extra: [
+            "IRONROAD_SIGN_IN": signIn, "IRONROAD_SHARED_KEYS": sharedKeys, "IRONROAD_PUBLIC_URL": Self.publicURL
+        ]))
+        #expect(configuration.signIn == mode)
+        #expect(configuration.publicURL == Self.publicURL)
+        #expect(configuration.readAPIKey == (sharedKeysAreOn ? strongReadKey : nil))
+        #expect(configuration.appWriteAPIKey == (sharedKeysAreOn ? strongWriteKey : nil))
+        #expect(configuration.notificationWriteAPIKey == (sharedKeysAreOn ? strongNotificationKey : nil))
+        #expect(configuration.ownersReadKey == strongReadKey)
+    }
+
+    @Test("A server nobody could use, or that friends could not use safely, does not start", arguments: [
+        ("nobody can get in", ["IRONROAD_SHARED_KEYS": "false"], "IRONROAD_SIGN_IN"),
+        ("friends beside keys that open the owner's record", ["IRONROAD_SIGN_IN": "friends"], "IRONROAD_SIGN_IN"),
+        ("owner, with no address", ["IRONROAD_SIGN_IN": "owner", "IRONROAD_PUBLIC_URL": nil], "IRONROAD_PUBLIC_URL"),
+        ("closed, with no address", ["IRONROAD_SIGN_IN": "closed", "IRONROAD_PUBLIC_URL": " "], "IRONROAD_PUBLIC_URL"),
+        ("friends, with no address",
+         ["IRONROAD_SIGN_IN": "friends", "IRONROAD_SHARED_KEYS": "false", "IRONROAD_PUBLIC_URL": nil], "IRONROAD_PUBLIC_URL"),
+        ("a blank sign-in setting", ["IRONROAD_SIGN_IN": ""], "IRONROAD_SIGN_IN"),
+        ("an unknown sign-in setting", ["IRONROAD_SIGN_IN": "on"], "IRONROAD_SIGN_IN"),
+        ("a sign-in setting with a space", ["IRONROAD_SIGN_IN": "owner "], "IRONROAD_SIGN_IN"),
+        ("a blank shared keys setting", ["IRONROAD_SHARED_KEYS": ""], "IRONROAD_SHARED_KEYS"),
+        ("an unknown shared keys setting", ["IRONROAD_SHARED_KEYS": "off"], "IRONROAD_SHARED_KEYS")
+    ] as [(String, [String: String?], String)])
+    func signInRefusals(name: String, changes: [String: String?], variable: String) {
+        var values = environment(extra: ["IRONROAD_PUBLIC_URL": Self.publicURL])
+        for (key, value) in changes { values[key] = value }
+        #expect(refused(values, "\(name)") == variable)
+    }
+
+    /// The phone signs in to this exact text, so one that differs at all would
+    /// refuse everybody.
+    @Test("The server's own address is https and a name, with nothing after it", arguments: [
+        ("https://ironroad.fly.dev", true), ("https://ironroad-dev.fly.dev", true), ("https://192.168.1.20:8443", true),
+        ("http://ironroad.fly.dev", false), ("https://ironroad.fly.dev/", false), ("https://ironroad.fly.dev/auth", false),
+        ("https://ironroad.fly.dev?", false), ("https://ironroad.fly.dev#top", false), ("https://Ironroad.fly.dev", false),
+        ("HTTPS://ironroad.fly.dev", false), ("https://name:secret@ironroad.fly.dev", false), ("https://ironroad.fly.dev:", false),
+        (" https://ironroad.fly.dev", false), ("https://iron road.fly.dev", false), ("https://", false), ("ironroad.fly.dev", false)
+    ])
+    func publicAddress(address: String, isAccepted: Bool) throws {
+        // Checked whenever it is set, so a slip shows before sign-in is on.
+        for signIn in ["off", "owner"] {
+            let values = environment(extra: ["IRONROAD_SIGN_IN": signIn, "IRONROAD_PUBLIC_URL": address])
+            if isAccepted {
+                #expect(try ServerConfiguration.fromEnvironment(values).publicURL == address)
+            } else {
+                #expect(refused(values, "\(address)") == "IRONROAD_PUBLIC_URL")
+            }
+        }
+    }
+
+    @Test("With the shared keys off none of the three is needed, and a read key left behind serves only the owner's account")
+    func sharedKeysOff() throws {
+        var values = environment(extra: [
+            "IRONROAD_SIGN_IN": "owner", "IRONROAD_SHARED_KEYS": "false", "IRONROAD_PUBLIC_URL": Self.publicURL
+        ])
+        // The Fly secrets are deleted one by one, some time after the switch.
+        for deleted in [nil, "APP_WRITE_API_KEY", "NOTIFICATION_WRITE_API_KEY", "READ_API_KEY"] {
+            if let deleted { values[deleted] = nil }
+            let configuration = try ServerConfiguration.fromEnvironment(values)
+            #expect(configuration.readAPIKey == nil)
+            #expect(configuration.appWriteAPIKey == nil)
+            #expect(configuration.notificationWriteAPIKey == nil)
+            #expect(configuration.ownersReadKey == values["READ_API_KEY"])
+        }
+        // A secret set to nothing is not a key, and half a key would give the
+        // owner's files the wrong name.
+        values["READ_API_KEY"] = " "
+        #expect(try ServerConfiguration.fromEnvironment(values).ownersReadKey == nil)
+        values["READ_API_KEY"] = String(strongReadKey.prefix(20))
+        #expect(refused(values) == "READ_API_KEY")
+    }
+
+    /// `irk1_` is what sends a key to be looked up among the players' own.
+    @Test("No configured key may begin like a player's own", arguments: [
+        "READ_API_KEY", "APP_WRITE_API_KEY", "NOTIFICATION_WRITE_API_KEY", "CONTENT_PUBLISH_API_KEY", "OPERATOR_API_KEY",
+        "HEVY_WEBHOOK_SECRET"
+    ])
+    func keyThatLooksLikeAPlayers(variable: String) {
+        var values = environment()
+        values[variable] = "irk1_8f2b41c07e9d4a6583ba1e7c9d05f3a26f2a9c31"
+        #expect(refused(values) == variable)
+        // Not even for local work, where a weak secret may be allowed.
+        values["ALLOW_WEAK_WEBHOOK_SECRET"] = "1"
+        let error = #expect(throws: ServerConfiguration.ConfigurationError.self) { try ServerConfiguration.fromEnvironment(values) }
+        #expect(error.map { "\($0)" }?.contains("8f2b41c0") == false)
+    }
+
     @Test("Push startup obeys the disabled and enabled credential truth table")
     func pushTruthTable() throws {
         let disabled = try ServerConfiguration.fromEnvironment(environment(extra: [

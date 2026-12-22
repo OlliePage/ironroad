@@ -11,8 +11,9 @@ import ServiceLifecycle
 public struct ServerSettings: Sendable, Equatable {
     public let webhookSecret: String
     public let webhookPath: String
-    public let readAPIKey: String
-    public let appWriteAPIKey: String
+    /// The first of the three shared keys. Without it they are all off.
+    public let readAPIKey: String?
+    public let appWriteAPIKey: String?
     /// Optional because a router built without it serves no notification
     /// write routes — not what the QA server wants: it requires this
     /// credential unconditionally (`QAServerConfiguration`, delegating to
@@ -30,6 +31,8 @@ public struct ServerSettings: Sendable, Equatable {
     /// Optional: without it nothing opens the summary, and the shared read key
     /// still opens the other two.
     public let operatorAPIKey: String?
+    /// Whose own keys work, beside the shared keys or without them.
+    public let signIn: SignInMode
     /// Already resolved for the account being served.
     public let bodyMassKilograms: Double
     public let failedIngestRetryInterval: Duration
@@ -89,11 +92,12 @@ public struct ServerSettings: Sendable, Equatable {
     public init(
         webhookSecret: String,
         webhookPath: String,
-        readAPIKey: String,
-        appWriteAPIKey: String,
+        readAPIKey: String?,
+        appWriteAPIKey: String?,
         notificationWriteAPIKey: String? = nil,
         contentPublishAPIKey: String? = nil,
         operatorAPIKey: String? = nil,
+        signIn: SignInMode = .off,
         bodyMassKilograms: Double,
         failedIngestRetryInterval: Duration,
         energyXPDeadlinePolicy: WorkoutEnergyXPDeadlinePolicy,
@@ -123,6 +127,7 @@ public struct ServerSettings: Sendable, Equatable {
         self.notificationWriteAPIKey = notificationWriteAPIKey
         self.contentPublishAPIKey = contentPublishAPIKey
         self.operatorAPIKey = operatorAPIKey
+        self.signIn = signIn
         self.bodyMassKilograms = bodyMassKilograms
         self.failedIngestRetryInterval = failedIngestRetryInterval
         self.workoutXPFinalizationPolicy = workoutXPFinalizationPolicy
@@ -398,6 +403,15 @@ public struct ServerComposition {
             liftHistoryImport = nil
         }
 
+        let callers = ServerCallers(
+            shared: settings.readAPIKey.map {
+                SharedKeyCallers(authenticator: AppAuthenticator(
+                    readAPIKey: $0, appWriteAPIKey: settings.appWriteAPIKey,
+                    notificationWriteAPIKey: settings.notificationWriteAPIKey))
+            },
+            signIn: settings.signIn, store: stores.signIns, runner: runner, now: now, logger: logger
+        )
+
         let router = WebhookRouter.build(
             ingest: ingest,
             webhookPath: settings.webhookPath,
@@ -424,6 +438,7 @@ public struct ServerComposition {
             activityAnswers: stores.activityAnswers,
             skillPets: stores.skillPets,
             sessionDrops: stores.sessionDrops,
+            callers: callers,
             workoutEnergyDebits: stores.workoutEnergyDebits,
             workoutEnergyCostRevisions: stores.workoutEnergyCostRevisions,
             workoutEnergyXP: stores.workoutEnergyXP,
@@ -493,6 +508,12 @@ public struct ServerComposition {
                 logger: logger
             )
             services.append(skillDecayService)
+        }
+
+        // Whether or not sign-in is on: what the database holds runs out all
+        // the same.
+        if let signIns = stores.signIns {
+            services.append(AccountUpkeepService(store: signIns, now: now, logger: logger))
         }
 
         if let bonusWeekends = stores.bonusWeekends {

@@ -409,7 +409,7 @@ struct Entrypoint {
         // The owner's account. Every administrative command has returned above,
         // so only a server that is about to serve writes it.
         do {
-            try await SQLiteAccountStore(database: database).prepareOwner(readKey: configuration.readAPIKey, at: Date())
+            try await SQLiteAccountStore(database: database).prepareOwner(readKey: configuration.ownersReadKey, at: Date())
         } catch let error as SQLiteAccountStore.StartError {
             logger.critical("Cannot start: \(error)")
             exit(78) // EX_CONFIG
@@ -466,6 +466,7 @@ struct Entrypoint {
             notificationWriteAPIKey: configuration.notificationWriteAPIKey,
             contentPublishAPIKey: configuration.contentPublishAPIKey,
             operatorAPIKey: configuration.operatorAPIKey,
+            signIn: configuration.signIn,
             bodyMassKilograms: configuration.bodyMassKilograms(for: user),
             failedIngestRetryInterval: .seconds(configuration.failedIngestRetryIntervalSeconds),
             energyXPDeadlinePolicy: energyXPDeadlinePolicy,

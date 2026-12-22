@@ -49,6 +49,7 @@ enum AccountTableManifest {
 
     /// One line per table, in alphabetical order.
     static let tables: [Table] = [
+        .account("access_key"),
         .account("account"),
         .account("activity"),
         .account("activity_award_skill"),
@@ -155,6 +156,7 @@ enum AccountTableManifest {
         .account("session_drop"),
         .account("session_drop_roll"),
         .account("shop_transaction"),
+        .account("sign_in"),
         .account("skill_decay_event"),
         .account("skill_pet"),
         .special("sqlite_sequence", """
@@ -186,6 +188,8 @@ enum AccountTableManifest {
     ]
 
     static let redactions: [Redaction] = [
+        Redaction(table: "access_key", column: "key_hash",
+                  reason: "A fingerprint of a key this player's phone or Watch signs in with. The server keeps no key itself."),
         Redaction(table: "account", column: "apple_subject",
                   reason: "Apple's identifier for this person, which their sign-in is recognised by."),
         Redaction(table: "account", column: "local_tag",

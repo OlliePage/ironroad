@@ -1308,7 +1308,10 @@ selected snapshot.
 4. Select an image that is compatible with the restored snapshot's migration
    ledger: `--print-migrations` (section 3) must list every migration in it. An
    image that lists more applies those when it starts. Never pair the snapshot
-   with the pre-Energy image.
+   with the pre-Energy image. A snapshot from before `v86-accounts` has no account
+   for `owner`, which the server makes from `READ_API_KEY` as it starts. If that
+   secret has gone, because the shared keys are off, set it again first, to the read
+   key the owner's iPhone last used.
 5. **PRODUCTION MUTATION:** clone the stopped source configuration while
    explicitly attaching the tested restored volume. Keep it out of service
    discovery during validation:

@@ -165,13 +165,17 @@ public struct QAServerConfiguration: Sendable, Equatable {
     }
 
     public let webhookSecret: String
-    public let readAPIKey: String
-    public let appWriteAPIKey: String
+    public let readAPIKey: String?
+    public let appWriteAPIKey: String?
     /// A real credential, not a placeholder. Unlike `HEVY_API_KEY` — which is
     /// faked precisely so the QA server can never reach Hevy — this one gates
     /// notification receipt and device-registration routes the rig will want
     /// to exercise, so QA holds a genuine value of its own.
-    public let notificationWriteAPIKey: String
+    public let notificationWriteAPIKey: String?
+    /// Production's own `ownersReadKey` and `signIn`. Sign-in stays off here
+    /// too, except when signing in is itself being tested.
+    public let ownersReadKey: String?
+    public let signIn: SignInMode
     /// `POST /content` (Task 7). Optional, exactly as production's own is:
     /// `nil` when the operator has not set one, so a QA server can boot
     /// without it and serve the route as `content_publishing_unavailable`.
@@ -212,9 +216,11 @@ public struct QAServerConfiguration: Sendable, Equatable {
 
     private init(
         webhookSecret: String,
-        readAPIKey: String,
-        appWriteAPIKey: String,
-        notificationWriteAPIKey: String,
+        readAPIKey: String?,
+        appWriteAPIKey: String?,
+        notificationWriteAPIKey: String?,
+        ownersReadKey: String?,
+        signIn: SignInMode,
         contentPublishAPIKey: String?,
         operatorAPIKey: String?,
         bodyMassKilograms: Double,
@@ -241,6 +247,8 @@ public struct QAServerConfiguration: Sendable, Equatable {
         self.readAPIKey = readAPIKey
         self.appWriteAPIKey = appWriteAPIKey
         self.notificationWriteAPIKey = notificationWriteAPIKey
+        self.ownersReadKey = ownersReadKey
+        self.signIn = signIn
         self.contentPublishAPIKey = contentPublishAPIKey
         self.operatorAPIKey = operatorAPIKey
         self.bodyMassKilograms = bodyMassKilograms
@@ -320,6 +328,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
             notificationWriteAPIKey: notificationWriteAPIKey,
             contentPublishAPIKey: contentPublishAPIKey,
             operatorAPIKey: operatorAPIKey,
+            signIn: signIn,
             bodyMassKilograms: bodyMassKilograms(for: user),
             failedIngestRetryInterval: .seconds(failedIngestRetryIntervalSeconds),
             energyXPDeadlinePolicy: energyXPDeadlinePolicy,
@@ -402,7 +411,11 @@ public struct QAServerConfiguration: Sendable, Equatable {
         // Every credential, range and format rule below is production's own
         // code, reached unmodified. A rejection is production's own
         // `ServerConfiguration.ConfigurationError`, propagated as-is.
-        let base = try ServerConfiguration.fromEnvironment(derived)
+        //
+        // The one rule left out keeps friends away from shared keys that open
+        // a real record. The players here are made up, and the tools that
+        // drive this server use those keys.
+        let base = try ServerConfiguration.fromEnvironment(derived, allowsFriendsBesideSharedKeys: true)
 
         let certificatePath = environment["QA_TLS_CERTIFICATE"] ?? defaults.certificatePath
         let privateKeyPath = environment["QA_TLS_PRIVATE_KEY"] ?? defaults.privateKeyPath
@@ -433,6 +446,8 @@ public struct QAServerConfiguration: Sendable, Equatable {
             readAPIKey: base.readAPIKey,
             appWriteAPIKey: base.appWriteAPIKey,
             notificationWriteAPIKey: base.notificationWriteAPIKey,
+            ownersReadKey: base.ownersReadKey,
+            signIn: base.signIn,
             contentPublishAPIKey: base.contentPublishAPIKey,
             operatorAPIKey: base.operatorAPIKey,
             bodyMassKilograms: base.bodyMassKilograms,

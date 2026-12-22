@@ -129,6 +129,7 @@ struct SQLiteStoreSetTests {
             fetchWorkout: { _ in Self.benchWorkout }, currentUser: SingleOwnerUserResolver(), now: { Self.instant },
             logger: .init(label: "test.workout-policy-composition"))
         let runner = composition.runner
+        let readKey = try #require(configuration.readAPIKey)
         try await Application(router: composition.router).test(.router) { client in
             for _ in 0..<2 {
                 try await client.execute(uri: configuration.webhookPath, method: .post,
@@ -138,17 +139,17 @@ struct SQLiteStoreSetTests {
                 }
                 await runner.drain()
                 let skills = try await client.execute(uri: "/skills", method: .get,
-                    headers: [.authorization: configuration.readAPIKey]) { response in
+                    headers: [.authorization: readKey]) { response in
                     #expect(response.status == .ok)
                     return try APIJSONCoding.decode(SkillsPayload.self, from: Data(buffer: response.body))
                 }
                 let outcomes = try await client.execute(uri: "/outcomes?state=unseen", method: .get,
-                    headers: [.authorization: configuration.readAPIKey]) { response in
+                    headers: [.authorization: readKey]) { response in
                     #expect(response.status == .ok)
                     return try APIJSONCoding.decode(WorkoutOutcomeListPayload.self, from: Data(buffer: response.body))
                 }
                 try await client.execute(uri: "/energy/xp-challenges", method: .get,
-                    headers: [.authorization: configuration.readAPIKey]) { response in
+                    headers: [.authorization: readKey]) { response in
                     #expect(response.status == .ok)
                     let challenges = try JSONDecoder().decode(RecoveryEnergyXPChallengeListPayload.self, from: Data(buffer: response.body))
                     #expect(challenges.challenges.count == 0)

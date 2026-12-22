@@ -40,7 +40,7 @@ public enum WebhookRouter {
         ingest: WebhookIngestService,
         webhookPath: String,
         xpStore: any SkillXPStore,
-        readAPIKey: String,
+        readAPIKey: String?,
         appWriteAPIKey: String? = nil,
         notificationWriteAPIKey: String? = nil,
         contentPublishAPIKey: String? = nil,
@@ -208,7 +208,8 @@ public enum WebhookRouter {
             contentPublishAPIKey: contentPublishAPIKey,
             operatorAPIKey: operatorAPIKey
         )
-        let players = PlayerRoutes(router: router, callers: callers ?? SharedKeyCallers(authenticator: appAuthenticator))
+        let callers = callers ?? SharedKeyCallers(authenticator: appAuthenticator)
+        let players = PlayerRoutes(router: router, callers: callers)
         registerXPForecastRoutes(on: players, service: xpForecast, enabled: xpForecastEnabled, logger: logger)
 
         // What `GET /sync` says, which the operator's summary repeats.
@@ -959,11 +960,14 @@ public enum WebhookRouter {
         // The operator's key opens the two reports below. The shared read key
         // does too until the shared keys are turned off (step 17 of
         // `docs/superpowers/specs/2026-12-22-sign-in-design.md`). A player's
-        // own key never will.
-        @Sendable func mayReadReports(_ request: Request) -> Bool {
+        // own key, which is one that belongs to a sign-in, never does.
+        @Sendable func mayReadReports(_ request: Request) async -> Bool {
             let header = request.headers[.authorization]
-            return appAuthenticator.verify(scope: .operator, header: header) == .authenticated
-                || appAuthenticator.verify(scope: .read, header: header) == .authenticated
+            if appAuthenticator.verify(scope: .operator, header: header) == .authenticated { return true }
+            guard case .caller(let caller) = await callers.identify(scope: .read, cost: .ordinary, header: header) else {
+                return false
+            }
+            return caller.signInID == nil
         }
 
         // Detection, not correction: this route changes no XP. It surfaces
@@ -971,7 +975,7 @@ public enum WebhookRouter {
         // failure is visible instead of quiet — the runbook's one failure
         // the spec forbids.
         router.get("/reconciliation") { request, _ -> Response in
-            guard mayReadReports(request) else {
+            guard await mayReadReports(request) else {
                 return apiError(.unauthorized, code: "unauthorized",
                     message: "The supplied credential is not authorised for this route.")
             }
@@ -1003,7 +1007,7 @@ public enum WebhookRouter {
         // operator to check by hand. Never cached — a monitor must always see
         // this instant's state, never a stale one an intermediary held on to.
         router.get("/health/report") { request, _ -> Response in
-            guard mayReadReports(request) else {
+            guard await mayReadReports(request) else {
                 return uncached(apiError(.unauthorized, code: "unauthorized",
                     message: "The supplied credential is not authorised for this route."))
             }
@@ -2505,7 +2509,7 @@ public enum WebhookRouter {
         // submits the finished figure, idempotent on its own `awardID`.
         // `DerivedAwards.validate` is the one gate — registry, bounds and
         // skew — before the store ever sees the request.
-        players.post("/awards/derived", .appWrite) { request, _, caller -> Response in
+        players.post("/awards/derived", .appWrite, cost: .replay) { request, _, caller -> Response in
             guard let derivedAwards else {
                 return apiError(.serviceUnavailable, code: "service_unavailable",
                     message: "Derived awards are temporarily unavailable.")
@@ -2588,7 +2592,7 @@ public enum WebhookRouter {
         // `ACTIVITY_SCORING_ENABLED` and the store are present, entirely
         // independent of the phone's own `ScoringVersion.current.activity`
         // gate — the phone stays on `/awards/derived` at v5 regardless.
-        players.post("/activities/health", .appWrite) { request, _, caller -> Response in
+        players.post("/activities/health", .appWrite, cost: .replay) { request, _, caller -> Response in
             guard activityScoringEnabled, let healthActivities else {
                 return healthActivityUnavailable()
             }

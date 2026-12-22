@@ -132,6 +132,7 @@ public struct ServerStores: Sendable {
     /// `POST /bag/lamps/spend`. Same reason again: optional so a router
     /// built without it serves the route as 503.
     public let lamps: (any LampStore)?
+    public let signIns: (any SignInStore)?
 
     public init(
         ingestLedger: any IngestLedger,
@@ -184,7 +185,8 @@ public struct ServerStores: Sendable {
         content: (any ContentStore)? = nil,
         lamps: (any LampStore)? = nil,
         mixing: (any ItemMixStore)? = nil,
-        drinking: (any ItemDrinkStore)? = nil
+        drinking: (any ItemDrinkStore)? = nil,
+        signIns: (any SignInStore)? = nil
     ) {
         self.projection = projection
         self.bodyMass = bodyMass
@@ -193,6 +195,7 @@ public struct ServerStores: Sendable {
         self.diaries = diaries
         self.content = content
         self.lamps = lamps
+        self.signIns = signIns
         self.collectionLog = collectionLog
         self.liftRecords = liftRecords
         self.liftHistoryImport = liftHistoryImport

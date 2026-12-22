@@ -260,7 +260,7 @@ struct Entrypoint {
 
         // The owner's account, as production makes it.
         do {
-            try await SQLiteAccountStore(database: database).prepareOwner(readKey: configuration.readAPIKey, at: now())
+            try await SQLiteAccountStore(database: database).prepareOwner(readKey: configuration.ownersReadKey, at: now())
         } catch let error as SQLiteAccountStore.StartError {
             logger.critical("Cannot start: \(error)")
             exit(78) // EX_CONFIG

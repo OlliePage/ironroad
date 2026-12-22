@@ -101,7 +101,8 @@ struct MigrationLedgerTests {
         "v82-comeback-source",
         "v83-worn-gear-record",
         "v84-drop-table-version-and-drinking",
-        "v86-accounts"
+        "v86-accounts",
+        "v90-sign-in-keys"
     ]
 
     @Test func energyChecksMigrationPreservesPopulatedV70() throws {

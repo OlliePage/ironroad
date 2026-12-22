@@ -22,8 +22,11 @@ fly ssh console -a ironroad --machine <literal-machine-id> \
   --command 'setpriv --reuid=10001 --regid=10001 --clear-groups /app/ironroad-server list-users'
 ```
 
-`account-list`, run the same way, says more about each one, and shows who is
-waiting to be let in.
+`account-list`, run the same way, says more about each one: whether they are
+signed in, when that sign-in was last used, and how the last one ended. For
+`owner` it also says when a shared key was last used. Then come the people waiting
+to be let in. A last use can be a day behind, because the server writes one down
+once a day at most.
 
 Today the server gives every request to one account, `owner`, so erasing it
 empties the game.
@@ -70,8 +73,9 @@ The file is JSON and explains itself. It holds:
 - the custom exercises that the account's own rows use (see below);
 - the time, and the last migration the database had;
 - each credential it holds back: notification tokens, the one-time codes of
-  Energy readings, the fingerprint of the Hevy key, Apple's identifier for the
-  player, and the name their iPhone gives their files;
+  Energy readings, the fingerprint of the Hevy key, the fingerprints of the keys
+  their iPhone and Watch sign in with, Apple's identifier for the player, and the
+  name their iPhone gives their files;
 - everything it does not cover.
 
 It never replaces a file. If the connection drops part way, delete the
