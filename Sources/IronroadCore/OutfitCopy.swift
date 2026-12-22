@@ -1,3 +1,5 @@
+import Foundation
+
 /// What the app says about lifting outfits. Every number comes from the rules,
 /// so the words cannot drift from what the server pays.
 public enum OutfitCopy {
@@ -27,5 +29,6 @@ public enum OutfitCopy {
         ]
     }
 
-    private static func percent(_ multiplier: Double) -> String { "+\(XPFormat.whole((multiplier - 1) * 100))%" }
+    /// Never reaches a thousand, so it needs no comma for the house face to draw.
+    private static func percent(_ multiplier: Double) -> String { "+\(String(format: "%.0f", (multiplier - 1) * 100))%" }
 }
