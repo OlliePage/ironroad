@@ -151,6 +151,49 @@ struct ActivitySettlementTests {
         #expect(outcome.finalizedAt == answeredAt)
     }
 
+    /// The server answers through this store, with pushes on.
+    @Test func aSeparateAnswerSendsOneSetOfLevelUpPushes() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await database.writer.write { db in try HealthSessionTestSupport.registerDevices(db, at: t0) }
+        try arrive(hevyRow(), database); try arrive(healthRow(metres: 800), database)
+        let store = SQLiteActivityAnswerStore(database: database, deliveryCreationEnabled: true, bodyMassResolver: { _, _, _ in nil })
+        for minute in 0..<2 {
+            _ = try await store.answer(recordID: "health-a", .init(answer: .separate),
+                                       answeredAt: t0.addingTimeInterval(9000 + Double(minute) * 60), for: .owner)
+        }
+        let outcome = try await expectResultMovedByItsOwnXP("activity-health-a", database)
+        let (results, noticed, pushed) = try await database.writer.read { db in
+            (try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM game_event WHERE source_workout_id = 'activity-health-a'"),
+             try String.fetchAll(db, sql: "SELECT notification_id FROM workout_level_up_notice WHERE event_id = ?", arguments: [outcome.id]),
+             try String.fetchAll(db, sql: "SELECT notification_id || ' ' || platform FROM level_up_push_delivery WHERE event_id = ?", arguments: [outcome.id]))
+        }
+        #expect(results == 1)
+        #expect(!noticed.isEmpty)
+        #expect(pushed.sorted() == noticed.flatMap { ["\($0) ios", "\($0) watchos"] }.sorted())
+    }
+
+    /// The answer, its XP and its result are one write: none of it is kept if
+    /// any of it fails.
+    @Test func aSeparateAnswerThatFailsLeavesNothingBehind() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try arrive(hevyRow(), database); try arrive(healthRow(metres: 800), database)
+        func everyRow() async throws -> [[SQLiteTestRowSnapshot]] {
+            try await database.writer.read { db in
+                try String.fetchAll(db, sql: "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name")
+                    .map { try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM \"\($0)\"") }
+            }
+        }
+        let before = try await everyRow()
+        await #expect(throws: (any Error).self) {
+            _ = try await database.writer.write { db in
+                try answerActivityQuestion(recordID: "health-a", answer: .separate, answeredAt: t0.addingTimeInterval(9000),
+                                           settlementFinalizer: SQLiteWorkoutOutcomeFinalizer(failpoint: .afterDeliveries),
+                                           bodyMassResolver: { _, _, _ in nil }, in: db, for: .owner)
+            }
+        }
+        #expect(try await everyRow() == before)
+    }
+
     @Test func aSeparateAnswerForAHevyRecordStillWaitsForItsWorkoutsEnergy() throws {
         let database = try IronroadDatabase.inMemory()
         try database.writer.write { db in try seedPendingEnergy(workoutID: "w", in: db) }

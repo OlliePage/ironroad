@@ -324,6 +324,12 @@ struct SQLiteEnergyCheckHistoryTests {
         }
         #expect(origins == 2)
         try await assertCompleteHistory(database)
+
+        // Its one result comes with the answer, and leaves the sweep nothing.
+        try await expectResultMovedByItsOwnXP("activity-health-" + uuid, database)
+        #expect(try await SQLiteActivitySettlementStore(database: database, bodyMassResolver: { _, _, _ in 80 })
+            .settleDue(now: t0.addingTimeInterval(9060), for: .owner) == 0)
+        try await assertCompleteHistory(database)
     }
 
     @Test func precisionOnlyAndCancellingOperationsDoNotConsumePages() async throws {

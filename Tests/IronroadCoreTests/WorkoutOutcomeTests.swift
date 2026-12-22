@@ -267,6 +267,16 @@ struct WorkoutOutcomeTests {
         #expect(restored.restoringProgressionBeforeAward() == restored)
     }
 
+    /// The two reads of a late settlement are not of one instant: a skill past
+    /// its grace period fades between them, by a sliver or by a night's worth.
+    @Test("A receipt whose awarded skills only faded between its two reads is flat too")
+    func lateSettledReceiptWithFadingIsRestored() throws {
+        let truth = try activityReceipt(before: [.quads: 48_004, .glutes: 88_870, .endurance: 5_070])
+        for fading in [[.quads: 58_014.3, .endurance: 21_614.2], [.quads: 58_460, .endurance: 21_700]] as [[Skill: Double]] {
+            #expect(try activityReceipt(before: fading).restoringProgressionBeforeAward() == truth)
+        }
+    }
+
     @Test("Only a wholly flat activity receipt is restored")
     func otherReceiptsAreLeftAlone() throws {
         let receipts = try [
@@ -276,6 +286,8 @@ struct WorkoutOutcomeTests {
             activityReceipt(awarded: [:]),
             // One awarded skill moved, so the flat ones beside it are the truth.
             activityReceipt(before: [.quads: 48_004]),
+            // An old ride whose XP had mostly faded by the time it arrived.
+            activityReceipt(before: [.quads: 58_000, .glutes: 100_600, .endurance: 21_612]),
             // Totals floored at zero cannot say what stood before the award.
             activityReceipt(awarded: [.chest: 100], after: [:])
         ]
