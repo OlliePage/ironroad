@@ -94,8 +94,11 @@ private final class SubmissionLog: @unchecked Sendable {
 /// Stage 3's counterpart to `SubmissionLog`, for `/activities/health`.
 private final class ActivitySubmissionLog: @unchecked Sendable {
     private let lock = NSLock()
+    private let linkState: ActivityLinkState
     private var storedBodies: [Data] = []
     private var storedFailure: SkillsAPIError?
+
+    init(linkState: ActivityLinkState = .founding) { self.linkState = linkState }
 
     var bodies: [Data] {
         lock.lock(); defer { lock.unlock() }
@@ -114,8 +117,9 @@ private final class ActivitySubmissionLog: @unchecked Sendable {
         let request = try APIJSONCoding.decode(HealthActivitySubmission.self, from: body)
         return HealthActivityReceiptPayload(
             submissionID: request.submissionID, activityID: "activity-" + request.submissionID,
-            linkState: .founding, method: request.method,
-            explanation: ActivityScoreCopy.scoredFromDistance.message, baseXP: [], duplicate: false
+            linkState: linkState, method: request.method,
+            explanation: ActivityScoreCopy.scoredFromDistance.message,
+            baseXP: [WorkoutXPAttributionPayload(skill: .endurance, xp: 900)], duplicate: false
         )
     }
 }
@@ -229,11 +233,14 @@ private struct Harness {
     // sites keep testing exactly what they always tested; a case that wants
     // the activity route already passes `version: .v6` (or, for
     // `currentVersionNowUsesTheActivityRoute` below, `.current` itself).
-    init(constants: CardioAwardStore.Constants = .default, version: ScoringVersion = .v5) {
+    init(
+        constants: CardioAwardStore.Constants = .default, version: ScoringVersion = .v5,
+        linkState: ActivityLinkState = .founding
+    ) {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let health = FakeCardioHealth()
         let submissions = SubmissionLog()
-        let activitySubmissions = ActivitySubmissionLog()
+        let activitySubmissions = ActivitySubmissionLog(linkState: linkState)
         let clock = Clock(Date(timeIntervalSince1970: 1_789_403_760)) // 2026-09-14T16:36:00Z
         self.directory = directory
         self.health = health
@@ -677,6 +684,7 @@ struct CardioAwardStoreTests {
             id: recorded.id, activity: .cycling, start: recorded.start, end: recorded.end,
             heartRateSamples: recorded.heartRateSamples, activeEnergyKilocalories: nil,
             distanceMetres: 15_300, activityType: .cycling, activeSeconds: 900, isIndoor: true)]
+        harness.health.reread = harness.health.queued
         await harness.store.start()
         await harness.store.setEnabled(true)
         let submission = try APIJSONCoding.decode(
@@ -684,7 +692,8 @@ struct CardioAwardStoreTests {
         #expect(submission.distanceMetres == nil)
         #expect(submission.method == .heartRateFallback)
         // What Health recorded still reaches a visitor's distance errand.
-        #expect(harness.health.queued.first?.distanceMetres == 15_300)
+        let evidence = try await harness.store.randomEventEvidence(since: recorded.start)
+        #expect(evidence.first?.workout.distanceMetres == 15_300)
     }
 
     @Test("A route that answers 404 then 503 keeps the submission queued, byte for byte")
@@ -826,33 +835,49 @@ struct HealthKitWorkoutClientTests {
 }
 
 extension CardioAwardStoreTests {
-    @Test("Only a matching accepted derived receipt authorises a visitor proof")
-    func visitorProofRejectsConflictAndPreservesLocalWorkoutProvenance() async throws {
-        let accepted = Harness()
+    @Test("Only a matching accepted receipt authorises a visitor proof", arguments: [ScoringVersion.v5, .current])
+    func visitorProofRejectsConflictAndPreservesLocalWorkoutProvenance(version: ScoringVersion) async throws {
+        let accepted = Harness(version: version)
         defer { accepted.tearDown() }
         let original = ride(endingAt: accepted.clock.now, beatsPerMinute: 100)
         let outing = RecordedCardioWorkout(id: original.id, activity: .walking,
             start: original.start, end: original.end, heartRateSamples: original.heartRateSamples,
-            activeEnergyKilocalories: original.activeEnergyKilocalories, distanceMetres: 5_400)
+            activeEnergyKilocalories: original.activeEnergyKilocalories, distanceMetres: 5_400,
+            activityType: .walking, activeSeconds: original.duration)
         accepted.health.queued = [outing]
         accepted.health.reread = [outing]
         await accepted.store.start()
         await accepted.store.setEnabled(true)
+        // Whichever route paid it, the claim is the older award's id.
+        #expect(accepted.activitySubmissions.bodies.count == (version.activity == nil ? 0 : 1))
         let awardID = CardioWorkoutScoring.awardID(for: outing)
         #expect(accepted.store.acceptedRandomEventAwardIDs == [awardID])
         let evidence = try await accepted.store.randomEventEvidence(since: outing.start)
         #expect(evidence.first?.workout.distanceMetres == 5_400)
         #expect(evidence.first?.awardID == awardID)
 
-        let conflicted = Harness()
+        let conflicted = Harness(version: version)
         defer { conflicted.tearDown() }
         conflicted.health.queued = [outing]
         conflicted.health.reread = [outing]
         conflicted.submissions.fail(with: .conflict)
+        conflicted.activitySubmissions.fail(with: .conflict)
         await conflicted.store.start()
         await conflicted.store.setEnabled(true)
         #expect(conflicted.store.acceptedRandomEventAwardIDs.isEmpty)
         #expect(try await conflicted.store.randomEventEvidence(since: outing.start).isEmpty)
+
+        // The server has asked "Same activity?" and paid nothing yet.
+        guard version.activity != nil else { return }
+        let pending = Harness(version: version, linkState: .pending)
+        defer { pending.tearDown() }
+        pending.health.queued = [outing]
+        pending.health.reread = [outing]
+        await pending.store.start()
+        await pending.store.setEnabled(true)
+        #expect(pending.activitySubmissions.bodies.count == 1)
+        #expect(pending.store.acceptedRandomEventAwardIDs.isEmpty)
+        #expect(try await pending.store.randomEventEvidence(since: outing.start).isEmpty)
     }
 }
 

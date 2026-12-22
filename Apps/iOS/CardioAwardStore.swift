@@ -175,14 +175,13 @@ final class CardioAwardStore: ObservableObject {
         let scope = currentScope
         let records = document.workoutsByID.filter {
             $0.value.start >= arrival && $0.value.skill == .endurance
-                && ($0.value.state == .queued || $0.value.randomEventAwardAccepted == true)
+                && ($0.value.state == .queued || Self.acceptedClaimID($0.value, workoutID: $0.key) != nil)
         }
         let workouts = try await healthKit.workouts(ids: Set(records.keys))
         guard permitsWork, activeScope == scope, currentScope == scope else { return [] }
         return workouts.compactMap { workout in
             guard let record = records[workout.id], let skill = record.skill,
-                  let awardID = record.awardID,
-                  awardID == CardioWorkoutScoring.awardID(for: workout),
+                  let awardID = RandomEventHealthProof.claimID(savedAwardID: record.awardID, workoutID: workout.id),
                   record.start == workout.start, record.end == workout.end else { return nil }
             return RandomEventEvidence(workout: workout, skill: skill, awardID: awardID)
         }
@@ -190,9 +189,14 @@ final class CardioAwardStore: ObservableObject {
 
     var acceptedRandomEventAwardIDs: Set<String> {
         guard permitsWork, activeScope == currentScope else { return [] }
-        return Set(document.workoutsByID.values.compactMap {
-            $0.state == .recorded && $0.randomEventAwardAccepted == true ? $0.awardID : nil
-        })
+        return Set(document.workoutsByID.compactMap { Self.acceptedClaimID($0.value, workoutID: $0.key) })
+    }
+
+    private static func acceptedClaimID(_ record: CardioAwardWorkoutRecord, workoutID: String) -> String? {
+        RandomEventHealthProof.acceptedClaimID(
+            savedAwardID: record.awardID, workoutID: workoutID, isRecorded: record.state == .recorded,
+            accepted: record.randomEventAwardAccepted, note: record.note
+        )
     }
 
     /// Retire a departing instance. A newly selected one constructs its own
@@ -820,13 +824,13 @@ final class CardioAwardStore: ObservableObject {
                 let receipt = try await submitHealthActivity(read.url, read.key, write.key, queued.body)
                 guard permitsWork else { return }
                 guard receipt.submissionID == submissionID else { throw SkillsAPIError.malformedResponse }
-                try await markActivityRecorded(submissionID: submissionID, note: nil)
+                try await markActivityRecorded(submissionID: submissionID, receipt: receipt, note: nil)
             } catch let error as SkillsAPIError {
                 guard permitsWork else { return }
                 switch error {
                 case .conflict:
                     try? await markActivityRecorded(
-                        submissionID: submissionID,
+                        submissionID: submissionID, receipt: nil,
                         note: "Already recorded by the server with a different figure."
                     )
                 case .invalidRequest:
@@ -917,7 +921,11 @@ final class CardioAwardStore: ObservableObject {
     /// legacy award's own receipt fields (skill, xp) on the Settings page,
     /// which an activity receipt does not carry in the same shape; the
     /// workout record itself still moves to `.recorded`.
-    private func markActivityRecorded(submissionID: String, note: String?) async throws {
+    private func markActivityRecorded(
+        submissionID: String,
+        receipt: HealthActivityReceiptPayload?,
+        note: String?
+    ) async throws {
         var candidate = document
         guard candidate.activityOutboxBySubmissionID.removeValue(forKey: submissionID) != nil else { return }
         let instant = now()
@@ -925,6 +933,9 @@ final class CardioAwardStore: ObservableObject {
         if var record = candidate.workoutsByID[workoutID] {
             record.state = .recorded
             record.note = note
+            record.randomEventAwardAccepted = receipt.map {
+                RandomEventHealthProof.isAccepted($0, submissionID: submissionID)
+            } ?? false
             record.updatedAt = instant
             candidate.workoutsByID[workoutID] = record
         }

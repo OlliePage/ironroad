@@ -117,9 +117,10 @@ func settleActivity(
     // A Hevy-held activity opens no outcome of its own (owner decision 6):
     // it is shown inside its workout's entry (stage 5).
     let opensOutcome = hevyWorkoutID == nil
-    // The phone's `RandomEventHealthProof` already sends `"derived-" + <the
-    // Health workout's own UUID>` (`sourceWorkoutID`, not `recordID` — see
-    // stage 3 Task 4), so completion needs no phone change.
+    // The phone claims a visit under `"derived-" + <the Health workout's own
+    // UUID>` (`sourceWorkoutID`, not `recordID` — see stage 3 Task 4). It
+    // files the outing itself as `health-<uuid>`, and
+    // `RandomEventHealthProof.claimID` turns the one into the other.
     let healthSourceWorkoutID = parsed.first { $0.source == "health" && pays($0.linkState) }?.sourceWorkoutID
     var roadwarden: (proofID: String, enduranceBaseXP: Double)?
     if let healthSourceWorkoutID, let enduranceBase = baseXPBySkill[.endurance], enduranceBase > 0 {
