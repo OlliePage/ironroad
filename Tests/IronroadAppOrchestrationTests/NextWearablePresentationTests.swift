@@ -13,7 +13,8 @@ struct NextWearablePresentationTests {
 
     @Test("One piece: its name, and the level it can be worn at")
     func onePiece() {
-        let row = NextWearablePresentation(NextWearable(level: 20, items: [Self.piece("iron_hood", "Iron Hood")]))
+        let row = NextWearablePresentation(NextWearable(level: 20, items: [Self.piece("iron_hood", "Iron Hood")]),
+                                           skill: .chest)
         #expect(NextWearablePresentation.title == "Next to wear")
         #expect(row.items.map(\.name) == ["Iron Hood"])
         #expect(row.text == "Can wear at level 20.")
@@ -22,16 +23,18 @@ struct NextWearablePresentationTests {
     @Test("Several pieces at one level are all named, in the order given")
     func severalPieces() {
         let pieces = [Self.piece("iron_hood", "Iron Hood"), Self.piece("ash_hood", "Ash Hood")]
-        let row = NextWearablePresentation(NextWearable(level: 20, items: pieces))
+        let row = NextWearablePresentation(NextWearable(level: 20, items: pieces), skill: .chest)
         #expect(row.items.map(\.name) == ["Iron Hood", "Ash Hood"])
         #expect(row.text == "Can wear at level 20.")
     }
 
-    @Test("Nothing left says so and names no piece")
+    @Test("Nothing left says so for that skill only, and names no piece")
     func nothingLeft() {
-        let row = NextWearablePresentation(nil)
-        #expect(row.items.isEmpty)
-        #expect(row.text == "No gear you can find needs a higher level.")
+        for (skill, name) in [(Skill.chest, "Chest"), (.prayer, "Prayer")] {
+            let row = NextWearablePresentation(nil, skill: skill)
+            #expect(row.items.isEmpty)
+            #expect(row.text == "No gear you can find needs a higher \(name) level.")
+        }
     }
 
     @Test("The row reads the shipped catalogue at the best-ever level")
@@ -41,7 +44,7 @@ struct NextWearablePresentationTests {
                 let next = NextWearable.lookup(skill: skill, peakLevel: peak)
                 let row = try #require(NextWearablePresentation(skill: skill, peakLevel: peak))
                 #expect(row.items == next?.items ?? [], "\(skill.rawValue) \(peak)")
-                #expect(row.text == (next.map { "Can wear at level \($0.level)." } ?? NextWearablePresentation.nothingLeft),
+                #expect(row.text == (next.map { "Can wear at level \($0.level)." } ?? NextWearablePresentation.nothingLeft(skill)),
                         "\(skill.rawValue) \(peak)")
             }
         }
@@ -58,7 +61,7 @@ struct NextWearablePresentationTests {
         NextWearablePresentation.registerDisplayStrings()
         let entries = DisplayCopyRegistry.allDisplayStrings().filter { $0.context == "nextWearable" }.map(\.text)
         #expect(entries.contains(NextWearablePresentation.title))
-        #expect(entries.contains(NextWearablePresentation.nothingLeft))
+        for skill in Skill.allCases { #expect(entries.contains(NextWearablePresentation.nothingLeft(skill))) }
         #expect(entries.contains { $0.hasPrefix("Can wear at level ") })
         for text in entries {
             #expect(DisplayCopyPolicy.violations(in: text, context: "nextWearable").isEmpty, "\(text)")

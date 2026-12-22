@@ -105,7 +105,8 @@ struct IronroadWatchApp: App {
                             WatchEquipmentItemScreen(model: workouts.equipment,
                                 itemID: "\(EquipmentItemID.ironboundBarbell.rawValue)@proof-push",
                                 refresh: { await workouts.refreshEquipment() })
-                        } else if let snapshot = viewModel.snapshots.first {
+                        } else if let snapshot = viewModel.snapshots.first(where: { $0.skill == .shoulders }) {
+                            // Shoulders has gear still to earn, so "Next to wear" names a piece.
                             WatchSkillDetailScreen(snapshot: snapshot)
                         }
                     #endif

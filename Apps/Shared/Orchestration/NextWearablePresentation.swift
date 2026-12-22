@@ -7,7 +7,6 @@ import IronroadCore
 /// never that it is on its way.
 public struct NextWearablePresentation: Sendable, Equatable {
     public static let title = "Next to wear"
-    public static let nothingLeft = "No gear you can find needs a higher level."
 
     /// Every piece at the next level, in catalogue order; empty when nothing
     /// is left.
@@ -20,22 +19,27 @@ public struct NextWearablePresentation: Sendable, Equatable {
     /// already earned back ahead of them.
     public init?(skill: Skill, peakLevel: Int?) {
         guard let peakLevel else { return nil }
-        self.init(NextWearable.lookup(skill: skill, peakLevel: peakLevel))
+        self.init(NextWearable.lookup(skill: skill, peakLevel: peakLevel), skill: skill)
     }
 
-    init(_ next: NextWearable?) {
+    init(_ next: NextWearable?, skill: Skill) {
         items = next?.items ?? []
-        text = next.map { Self.canWear(atLevel: $0.level) } ?? Self.nothingLeft
+        text = next.map { Self.canWear(atLevel: $0.level) } ?? Self.nothingLeft(skill)
     }
 
     private static func canWear(atLevel level: Int) -> String { "Can wear at level \(level)." }
+
+    /// Names the skill: gear for other skills may still be ahead.
+    static func nothingLeft(_ skill: Skill) -> String {
+        "No gear you can find needs a higher \(skill.displayName) level."
+    }
 
     /// Registers the row's words under `nextWearable`, the same way
     /// `FightCopy.registerDisplayStrings()` registers the fight's lines. Item
     /// names are already registered by Core.
     public static func registerDisplayStrings() {
         DisplayCopyRegistry.register(context: "nextWearable") {
-            [title, nothingLeft, canWear(atLevel: LevelCurve.maximumLevel)]
+            [title, canWear(atLevel: LevelCurve.maximumLevel)] + Skill.allCases.map(nothingLeft)
         }
     }
 }
