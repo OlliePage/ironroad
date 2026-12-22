@@ -160,7 +160,7 @@ struct SkillsAPIClient: Sendable {
         }
     }
 
-    func ledger(for skill: Skill, after: String? = nil) async throws -> SkillLedgerPayload {
+    func ledger(for skill: Skill, after: String? = nil, limit: Int = 100) async throws -> SkillLedgerPayload {
         var request = readRequest(path: [
             "skills", skill.rawValue, "ledger"
         ])

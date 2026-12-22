@@ -415,8 +415,9 @@ public struct SkillLedgerPage: Sendable, Equatable {
     public let hasMore: Bool
     public let nextCursor: String?
     public let weeklyXP: [WeeklyXPPayload]?
+    public var todayXP: Double? { nil }
     public init(entries: [SkillLedgerEntryPayload], hasMore: Bool, nextCursor: String? = nil,
-                weeklyXP: [WeeklyXPPayload]? = nil) {
+                weeklyXP: [WeeklyXPPayload]? = nil, todayXP: Double? = nil) {
         self.entries = entries; self.hasMore = hasMore; self.nextCursor = nextCursor
         self.weeklyXP = weeklyXP
     }

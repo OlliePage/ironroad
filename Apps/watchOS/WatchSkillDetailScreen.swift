@@ -33,3 +33,9 @@ struct WatchSkillDetailScreen: View {
         }.accessibilityIdentifier("watch.skill.\(snapshot.skill.rawValue).detail")
     }
 }
+
+/// What this skill earned today and this week.
+struct WatchSkillXPPanel: View {
+    @ObservedObject var xp: WatchSkillXPReadModel
+    var body: some View { WatchMasterPanel { WatchMasterIcon(name: "NavSkills") } }
+}

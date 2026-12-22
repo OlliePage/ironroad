@@ -38,6 +38,8 @@ struct WatchInventoryScreen: View {
         }
         return result.projected(hidingIDs: hidden)
     }
+    /// What each space holds, in the order they are drawn.
+    var slots: [String?] { [] }
 
     var body: some View {
         GeometryReader { proxy in

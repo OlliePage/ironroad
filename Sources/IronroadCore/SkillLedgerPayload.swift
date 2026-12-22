@@ -132,6 +132,10 @@ public struct SkillLedgerPayload: Codable, Sendable, Equatable {
     /// Full twelve-week training history, independent of this ledger page.
     /// nil means an older server did not supply the history.
     public let weeklyXP: [WeeklyXPPayload]?
+    /// Training XP of the London calendar day that held the server's clock,
+    /// from the same awards as `weeklyXP`. nil means an older server did not
+    /// supply it; a day without training is a known zero.
+    public var todayXP: Double? { nil }
 
     public init(
         skill: String,
@@ -140,7 +144,8 @@ public struct SkillLedgerPayload: Codable, Sendable, Equatable {
         entries: [SkillLedgerEntryPayload],
         hasMore: Bool,
         nextCursor: String? = nil,
-        weeklyXP: [WeeklyXPPayload]? = nil
+        weeklyXP: [WeeklyXPPayload]? = nil,
+        todayXP: Double? = nil
     ) {
         self.skill = skill
         self.displayName = displayName
