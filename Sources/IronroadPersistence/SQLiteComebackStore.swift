@@ -158,7 +158,7 @@ private func decideComeback(start: Date?, occurredAt: Date, ownIDs: Set<String> 
     guard let start, let activatedAt = try comebackActivatedAt(in: db), occurredAt >= activatedAt else { return .neutral }
     let previousEnd = try previousSessionEnd(startedBy: start, ownIDs: ownIDs, in: db, for: user)
     let comeback = Comeback.earned(start: start, previousEnd: previousEnd, paidGaps: try paidComebackGaps(in: db, for: user))
-    return ComebackStamp(previousEnd: previousEnd, start: start, factor: comeback?.multiplier ?? 1)
+    return ComebackStamp(previousEnd: comeback?.gapStartedAt ?? previousEnd, start: start, factor: comeback?.multiplier ?? 1)
 }
 
 /// A recording counts for as long as its XP stands. Deleting a gym workout,

@@ -47,7 +47,7 @@ private func replay(_ stream: [ProjectionEntry], through date: Date = now) throw
         #expect(Comeback.earned(start: now, previousEnd: day(30)) == nil)
     }
 
-    @Test func oneGapPaysOnce() {
+    @Test func noStretchOfRestPaysTwice() {
         let paid = Comeback.PaidGap(startedAt: day(-20), endedAt: day(-5))
         // Another session after the same last session.
         #expect(Comeback.earned(start: day(-6), previousEnd: day(-20), paidGaps: [paid]) == nil)
@@ -56,10 +56,12 @@ private func replay(_ stream: [ProjectionEntry], through date: Date = now) throw
         // changed: a late arrival, an edit or a removal moved the last end.
         #expect(Comeback.earned(start: day(-6), previousEnd: day(-14), paidGaps: [paid]) == nil)
         #expect(Comeback.earned(start: day(-6), previousEnd: day(-40), paidGaps: [paid]) == nil)
-        // One that starts inside it and runs on past it, however far: an edit
-        // has since moved the session it doubled to an earlier date.
+        // An edit has since moved the session it doubled to an earlier date.
+        // Only the rest after the paid gap counts, and it must be long enough
+        // on its own.
         #expect(Comeback.earned(start: day(-4), previousEnd: day(-19), paidGaps: [paid]) == nil)
-        #expect(Comeback.earned(start: day(90), previousEnd: day(-5.1), paidGaps: [paid]) == nil)
+        #expect(Comeback.earned(start: day(1.9), previousEnd: day(-19), paidGaps: [paid]) == nil)
+        #expect(Comeback.earned(start: day(2), previousEnd: day(-19), paidGaps: [paid]) == Comeback(gapStartedAt: day(-5)))
         // A later gap is its own gap, even straight after a session with no
         // length, and so is an earlier one.
         #expect(Comeback.earned(start: day(3), previousEnd: day(-4.9), paidGaps: [paid]) != nil)

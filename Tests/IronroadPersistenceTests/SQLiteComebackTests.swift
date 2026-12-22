@@ -458,6 +458,21 @@ private func answer(_ recordID: String, _ answer: ActivityAnswer, _ database: Ir
         #expect(stamped["again"] == Stamp(factor: 2, previousEnd: day(-9)))
     }
 
+    /// Nor does a small correction cost the next return, which is measured
+    /// from where the paid gap ended.
+    @Test func correctingADoubledWorkoutsTimeDoesNotCostTheNextReturn() async throws {
+        let on = try await scored { database in
+            try await score(gym("before", ends: day(-40)), database)
+            try await score(gym("back", ends: day(-30)), database)
+            // It ended an hour earlier than it first said.
+            _ = try await processor(gym("back", ends: day(-30).addingTimeInterval(-3600)), database, receivedAt: day(-29.5))
+                .reingest(workoutID: "back", causeKey: "edit", at: day(-29.5))
+            try await score(gym("next", ends: day(-9)), database)
+        }
+        // It started half an hour before its end when it was doubled.
+        #expect(try await stamps(on)["next"] == Stamp(factor: 2, previousEnd: day(-30).addingTimeInterval(-1800)))
+    }
+
     // MARK: What is one session
 
     /// Logged afterwards, a workout can start and end at the same moment.

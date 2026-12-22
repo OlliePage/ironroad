@@ -1,0 +1,62 @@
+# Joint release, December 2026: what has to happen, in order
+
+One release carries two branches: [#426](https://github.com/OlliePage/ironroad/pull/426) (server
+and shared code, built on Linux) and the Mac session's TestFlight fixes. Nothing here has been
+deployed. **Ollie gives the go-ahead once, for the server deploy and the TestFlight upload
+together.** The commands are in the [production runbook](production-runbook.md); this page is only
+what is different this time.
+
+## What is new for the server
+
+| Change | Migration | Switch |
+|---|---|---|
+| Why a device's notifications were switched off, and a way for it to ask | `v80-push-disabled-reason` | none |
+| A repeated fight submission gets its stored result | `v81-fight-submission-result` | none (fights are hidden from players) |
+| Comeback bonus | `v82-comeback-source` | `IRONROAD_COMEBACK_BONUS`, off |
+| A knock-out sends the traveller back to the last campfire | none | none (the world is hidden from players) |
+| Indoor bike rides score by effort | none | none; rides already recorded keep their XP |
+
+## On a Mac, before anything is merged
+
+1. Regenerate the project: `scripts/regenerate-project.sh` (XcodeGen 2.46.0). Until then the Watch
+   app does not build, because new shared files are not in the project.
+2. Build both apps. These files were edited on Linux and have never been compiled:
+   `Apps/iOS/HealthKitWorkoutClient.swift`, `Apps/iOS/CardioAwardStore.swift`,
+   `Apps/iOS/PhoneRootScreen.swift`, `Apps/iOS/Fight/FightEncounterCard.swift`,
+   `Apps/watchOS/WatchSkillDetailScreen.swift`, `Apps/watchOS/WatchMasterProof.swift`,
+   `Apps/watchOS/IronroadWatchApp.swift`, the Watch face stats, and both apps' notification
+   coordinators.
+3. Run these native suites: `CardioAwardStoreTests`, `PhoneFightCoordinatorTests`,
+   `FightEncounterClientTests`, `PhoneNotificationCoordinatorTests`, `PhoneOutcomeInboxTests`,
+   `NotificationInstallationTests`, `WorkoutOutcomeClientTests`, `PhoneNotificationRetryUITests`,
+   `WatchNotificationCoordinatorTests`, `WatchComplicationTests`, `WatchSkillComplicationTests`
+   and `WatchStatComplicationTests`.
+4. Look at three things: the "Aura sight, unmet creature" preview; one lost fight on a simulator;
+   and "Next to wear" on the Watch's Shoulders page (`--watch-master-proof skill`).
+
+## Order
+
+1. Merge #426, then the Mac session's branch, each after its own checks.
+2. Run the runbook's sections 1 to 3 on the merged commit. The Linux SQLite gate matters, because
+   this release adds migrations.
+3. **Deploy the server first.** The new phone build sends two things an older server refuses: the leg
+   a walk was priced from, and the question about its notifications.
+4. Check the server: section 5 of the runbook and `scripts/verify-notifications.sh`, which now
+   tests the new route.
+5. Upload the TestFlight build with `make update`.
+
+## On Ollie's own iPhone and Watch, afterwards
+
+1. Put a stat on the Watch face, including Hitpoints and Total level, and check it matches the app
+   (six checks at the end of the
+   [Watch stats spec](../superpowers/specs/2026-10-05-nt-watch-stat-complications.md)).
+2. Let a notification arrive, look at it, then open the app. The server log should show the app
+   asking about its registration.
+3. Record an indoor bike ride and compare its XP with the minutes and effort, not the distance.
+
+## If something goes wrong
+
+Follow the runbook's section 7. The new migrations only add tables and columns, but nobody has yet
+started the previous server image on a database that has them, so do not count on rolling back until
+the rehearsal has shown it. An installed phone build cannot be rolled back quickly, which is the
+other reason the server goes first.

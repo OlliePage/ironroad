@@ -37,14 +37,15 @@ public struct Comeback: Codable, Sendable, Equatable {
     /// start, so a session that touches or overlaps an earlier one has none,
     /// and the first session ever is not a return.
     ///
-    /// One gap pays once. A session that arrives late, or whose predecessor
-    /// has since been edited or removed, can measure the same gap from
-    /// another end, so a gap that overlaps a paid one is the same gap.
+    /// No stretch of rest pays twice. A session that arrives late, or whose
+    /// predecessor has since been edited or removed, can measure a paid gap
+    /// again from another end, so only the rest since the last paid gap ended
+    /// counts.
     public static func earned(start: Date, previousEnd: Date?, paidGaps: [PaidGap] = []) -> Comeback? {
-        guard let previousEnd, start.timeIntervalSince(previousEnd) >= minimumGap,
-              !paidGaps.contains(where: { previousEnd < $0.endedAt && $0.startedAt < start })
-        else { return nil }
-        return Comeback(gapStartedAt: previousEnd)
+        guard let previousEnd else { return nil }
+        let unpaidFrom = paidGaps.filter { $0.startedAt < start }.map(\.endedAt).reduce(previousEnd, max)
+        guard start.timeIntervalSince(unpaidFrom) >= minimumGap else { return nil }
+        return Comeback(gapStartedAt: unpaidFrom)
     }
 
     /// What counts as training: everything but mindful minutes. Ollie: "gym
