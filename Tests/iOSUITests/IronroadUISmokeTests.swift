@@ -764,9 +764,8 @@ final class IronroadDetailScreenTests: XCTestCase {
 
     func testABagCasketOpensSealedInsideTheInventoryAndAsksOnlyWhenTapped() {
         launch("--ironroad-inventory-review", "--ironroad-review-art-slots", "--ironroad-demo-inventory")
-        let slot = app.descendants(matching: .any).matching(NSPredicate(
-            format: "identifier BEGINSWITH 'phone.inventory.slot.' AND identifier ENDSWITH '.content.clue:review-casket'"
-        )).firstMatch
+        putThePillAtItsUsualPlace()
+        let slot = casketInTheBag
         XCTAssertTrue(slot.waitForExistence(timeout: 10), "The review bag holds a finished scroll's casket.")
         slot.tap()
 
@@ -780,6 +779,7 @@ final class IronroadDetailScreenTests: XCTestCase {
         XCTAssertFalse(slot.isHittable, "The bag under it takes no touches.")
         XCTAssertFalse(error.exists, "Nothing is asked for until the chest is tapped.")
         capture("bag-casket-sealed")
+        assertClearOfThePill(open)
 
         // The review bag has no server, so a tap can only say what is missing.
         open.tap()
@@ -789,6 +789,27 @@ final class IronroadDetailScreenTests: XCTestCase {
         app.buttons["phone.panel.back"].tap()
         XCTAssertTrue(page.waitForNonExistence(timeout: 5))
         XCTAssertTrue(slot.waitForExistence(timeout: 5), "It was not opened, so the casket stays in the bag.")
+    }
+
+    func testAnOpenedBagCasketShowsItsItemAndTheWayOutAboveThePill() {
+        launch("--ironroad-inventory-review", "--ironroad-review-art-slots", "--ironroad-review-casket-opens",
+               "--ironroad-demo-inventory")
+        putThePillAtItsUsualPlace()
+        let slot = casketInTheBag
+        XCTAssertTrue(slot.waitForExistence(timeout: 10))
+        slot.tap()
+        let chest = app.buttons["phone.outcome.sealed-reward"]
+        XCTAssertTrue(chest.waitForExistence(timeout: 5))
+        chest.tap()
+        let takeAll = app.buttons["phone.outcome.reward-done"]
+        XCTAssertTrue(takeAll.waitForExistence(timeout: 10), "The answer shows what was inside.")
+        XCTAssertTrue(app.staticTexts["STANDARD LAMP"].exists)
+        capture("bag-casket-opened")
+        assertClearOfThePill(element("phone.outcome.sealed-reward.result"))
+        assertClearOfThePill(takeAll)
+        takeAll.tap()
+        XCTAssertTrue(element("phone.inventory.casket").waitForNonExistence(timeout: 5))
+        XCTAssertFalse(slot.exists, "The bag lets go of a casket it has opened.")
     }
 
     func testAnItemOpensInsideTheCollectionAndBackReturnsToIt() {
@@ -810,6 +831,32 @@ final class IronroadDetailScreenTests: XCTestCase {
         app = XCUIApplication()
         app.launchArguments = ["--ironroad-ui-smoke"] + arguments
         app.launch()
+    }
+
+    private var casketInTheBag: XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(
+            format: "identifier BEGINSWITH 'phone.inventory.slot.' AND identifier ENDSWITH '.content.clue:review-casket'"
+        )).firstMatch
+    }
+
+    /// The pill stays where it was last dropped, by another test too.
+    private func putThePillAtItsUsualPlace() {
+        let pill = element("phone.resources.island"), edge = element("phone.shell.resource-boundary")
+        XCTAssertTrue(pill.waitForExistence(timeout: 15))
+        if abs(pill.frame.maxY - edge.frame.maxY) > 2 {
+            pill.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.1,
+                thenDragTo: app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.99)))
+        }
+        XCTAssertEqual(pill.frame.maxY, edge.frame.maxY, accuracy: 2)
+    }
+
+    private func assertClearOfThePill(_ control: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        let pill = element("phone.resources.island").frame, panel = element("phone.shell.overlay").frame
+        XCTAssertFalse(pill.isEmpty || control.frame.isEmpty, file: file, line: line)
+        XCTAssertFalse(control.frame.intersects(pill),
+                       "\(control.identifier) at \(control.frame) lies under the pill at \(pill)", file: file, line: line)
+        XCTAssertTrue(panel.contains(control.frame),
+                      "\(control.identifier) at \(control.frame) leaves the panel at \(panel)", file: file, line: line)
     }
 
     private func element(_ id: String) -> XCUIElement {

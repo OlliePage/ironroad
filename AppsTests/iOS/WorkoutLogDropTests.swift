@@ -243,6 +243,37 @@ final class WorkoutLogDropPresentationTests: XCTestCase {
     }
 }
 
+extension WorkoutLogDropPresentationTests {
+    /// The bar of levels floats over the lowest 24 points of every panel, so a chest and
+    /// the button beneath it have to fit above that, on the smallest phone as well.
+    func testTheChestsButtonStaysAboveTheFloatingBar() async throws {
+        let sealed = try XCTUnwrap(SealedRewardReveal(reward: .sealed(dropID: "w-new")))
+        let opened = SealedRewardReveal(opened: OpenedWorkoutDrop(workoutID: "w-new", items: [
+            .init(itemID: "lamp_standard", quantity: 1), .init(itemID: "fragment_iron_frame", quantity: 1)
+        ], alreadyOpened: false))
+        // What the shell leaves a panel's page on a 402 x 874 and a 375 x 667 phone.
+        for size in [CGSize(width: 362, height: 522), CGSize(width: 335, height: 391)] {
+            for (reveal, button) in [(sealed, "open"), (opened, "take all")] {
+                let host = try WorkoutViewHost(DropPanelHost(reveal, title: "Leg day")
+                    .contentMargins(.bottom, ShellChrome.fadeHeight + 52, for: .scrollContent)
+                    .frame(width: size.width, height: size.height)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                    .ignoresSafeArea())
+                defer { host.close() }
+                let name = "chest-\(button)-in-\(Int(size.width))-points"
+                _ = try await host.renderedText(test: self, name: name, until: { $0.contains(button) })
+                let lines = try recognizedWindowLines(host.window).lines
+                guard let label = lines.last(where: { $0.text.hasSuffix(button) && !$0.text.hasPrefix("tap") }) else {
+                    XCTFail("\(name): the button is not on show. \(lines.map(\.text))")
+                    continue
+                }
+                let foot = (1 - label.box.minY) * host.window.bounds.height
+                XCTAssertLessThanOrEqual(foot, size.height - 24, "\(name): the button is under the bar.")
+            }
+        }
+    }
+}
+
 /// A panel with a drop open in it, attached the way the Log and the bag do.
 private struct DropPanelHost: View {
     @State private var drop: PhoneSealedRewardDetail?

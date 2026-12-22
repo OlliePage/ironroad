@@ -144,6 +144,30 @@ struct SealedRewardOpeningTests {
         #expect(screen.events == [.request("w1"), .opened, .itemLog])
     }
 
+    @Test("The screen hears of the answer the moment it can be shown, opened or refused, and never of another account's",
+          arguments: [true, false], [true, false])
+    func theAnswerIsAnnounced(succeeds: Bool, sameAccount: Bool) async throws {
+        let screen = try Screen(.loot, answers: [succeeds ? .success(answer()) : .failure(Refused())])
+        if !sameAccount { screen.whileAnswering = { $0.account = "account-b" } }
+        let opening = try #require(screen.tap(), "The first tap must send the request.")
+        #expect(screen.statesWhenAnswered.isEmpty, "There is nothing to show yet.")
+        await opening.value
+        #expect(screen.statesWhenAnswered == (sameAccount ? [succeeds ? .opened(lamp) : .failed(refusal)] : []))
+    }
+
+    @Test("A screen brought back by the answer had already been left, so it shows the receipt without a celebration")
+    func anAnswerThatBringsTheScreenBack() async throws {
+        let screen = try Screen(.clue)
+        screen.whileAnswering = { $0.isOnScreen = false }
+        screen.whenAnswered = { $0.isOnScreen = true }
+        let opening = try #require(screen.tap(), "The first tap must send the request.")
+        await opening.value
+        #expect(screen.isOnScreen, "The answer must bring the chest back.")
+        #expect(screen.chest.reveal.state == .opened(lamp))
+        #expect(screen.chest.freshOpenID == nil)
+        #expect(screen.events == [.request("w1"), .opened, .itemLog])
+    }
+
     @Test("Leaving an open chest ends its celebration for good and keeps it open")
     func leavingAfterItOpened() async throws {
         let screen = try Screen(.clue)
@@ -193,6 +217,9 @@ private final class Screen {
     var tapsAccepted: [Bool] = []
     /// Runs once the request has left, before its answer arrives.
     var whileAnswering: @MainActor (Screen) -> Void = { _ in }
+    /// Runs when the screen hears of the answer, after `statesWhenAnswered` has noted what it could show.
+    var whenAnswered: @MainActor (Screen) -> Void = { _ in }
+    private(set) var statesWhenAnswered: [SealedRewardReveal.State] = []
     private var answers: [Result<OpenDropsResponse, any Error>]
     private(set) var events: [Event] = []
 
@@ -222,6 +249,10 @@ private final class Screen {
             newItems: { response, account in account == "account-a" ? Set(response.newItemIDs ?? []) : [] },
             isOnScreen: { self.isOnScreen },
             celebrate: { self.events.append(.celebrate($0)) },
+            answered: {
+                self.statesWhenAnswered.append(self.chest.reveal.state)
+                self.whenAnswered(self)
+            },
             opened: { self.events.append(.opened) },
             refreshItemLog: { self.events.append(.itemLog) }
         )

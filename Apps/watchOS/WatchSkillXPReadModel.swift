@@ -30,6 +30,11 @@ final class WatchSkillXPReadModel: ObservableObject {
     var isReading: Bool { read.isLoading || !isOpen }
     var failure: WatchReadFailure? { read.failure }
     var requestIdentity: ReadRequestIdentity { .current(settings) }
+    struct Occasion: Equatable {
+        let connection: ReadRequestIdentity
+        let earnedXP: Double
+    }
+    func occasion(earnedXP: Double) -> Occasion { .init(connection: requestIdentity, earnedXP: 0) }
     /// What the panel says under its two figures.
     var notes: [String] {
         let known = [today, thisWeek].compactMap { $0 }.count

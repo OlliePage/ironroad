@@ -258,19 +258,41 @@ struct WatchInventoryCapacityTests {
         #expect(inventory(model, fixture).slots == slots)
     }
 
-    /// Today's behaviour, not a wish: the iPhone offers "More items", the Watch
-    /// says nothing. Change this test when the Watch learns to say so.
-    @Test("A twenty-ninth item has no space on the Watch, and it is always the last by id")
-    func twentyNinthItemIsLeftOut() async throws {
+    @Test("With no saved order the spaces fill by id, and what is left over is listed after them")
+    func leftOverWithNoSavedOrder() async throws {
         let fixture = EquipmentReadFixture()
         defer { fixture.clean() }
         let copies = equipmentCopies(28)
         let model = WatchEquipmentReadModel(settings: fixture.settings, rootURL: fixture.root,
             request: { _, _ in .init(items: copies.reversed()) })
+        #expect(inventory(model, fixture).overflow.isEmpty, "Before the first read nothing is known to be left over.")
+        await model.refresh()
+        let page = inventory(model, fixture)
+        #expect(page.slots.compactMap { $0 } == [InventoryArrangement.currencyID] + copies.dropLast().map(\.id))
+        #expect(page.overflow == copies.suffix(1).map(\.id))
+    }
+
+    /// The iPhone saves its order, so on most Watches every space is spoken for
+    /// and the thing with no space is the newest find, wherever its id sorts.
+    @Test("With all 28 spaces saved, a new find is listed after them wherever its id sorts")
+    func leftOverWithAFullSavedOrder() async throws {
+        let fixture = EquipmentReadFixture()
+        defer { fixture.clean() }
+        let copies = equipmentCopies(28)
+        let find = copies[0], held = copies.dropFirst()
+        var layout = InventoryArrangement()
+        layout.reconcile(availableIDs: [InventoryArrangement.currencyID] + held.map(\.id))
+        fixture.settings.saveInventoryArrangement(layout)
+        let reads = EquipmentReadSequence([.init(items: Array(held)), .init(items: copies)])
+        let model = WatchEquipmentReadModel(settings: fixture.settings, rootURL: fixture.root,
+            request: { _, _ in await reads.next() })
         await model.refresh()
         let slots = inventory(model, fixture).slots
-        #expect(slots.compactMap { $0 } == [InventoryArrangement.currencyID] + copies.dropLast().map(\.id))
-        #expect(model.items.count == 28)
+        try #require(slots.compactMap { $0 }.count == 28)
+        #expect(inventory(model, fixture).overflow.isEmpty)
+        await model.refresh()
+        #expect(inventory(model, fixture).slots == slots)
+        #expect(inventory(model, fixture).overflow == [find.id])
     }
 
     private func inventory(_ model: WatchEquipmentReadModel, _ fixture: EquipmentReadFixture) -> WatchInventoryScreen {

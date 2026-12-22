@@ -67,6 +67,23 @@ struct CelebrationPresentationTests {
         }
     }
 
+    @Test("A short frame shrinks the chest and nothing else, down to a chest that can still be seen")
+    func aShortFrameShrinksOnlyTheChest() {
+        for width in [264.0, 326] {
+            for count in [0, 1, 3, 4, 6, 9] {
+                let roomy = RewardCasketLayout(width: width, itemCount: count)
+                for height in [roomy.stageHeight, roomy.stageHeight + 200, .infinity] {
+                    #expect(RewardCasketLayout(width: width, itemCount: count, height: height).chestSize == roomy.chestSize)
+                }
+                let short = RewardCasketLayout(width: width, itemCount: count, height: roomy.stageHeight - 60)
+                #expect(abs(short.stageHeight - (roomy.stageHeight - 60)) < 0.001, "\(count) items at \(width) must fit the frame")
+                #expect(short.itemsHeight == roomy.itemsHeight && short.itemWidth == roomy.itemWidth)
+                let tiny = RewardCasketLayout(width: width, itemCount: count, height: 0)
+                #expect(tiny.chestSize == RewardCasketLayout.smallestChest)
+            }
+        }
+    }
+
     @Test func lampWaitsForTheMatchingAuthoritativeResultAndDoesNotReplay() {
         let receipt = LampRitualOutcome(response: .init(requestID: "confirmed-request", itemID: "lamp_lesser",
             skill: .chest, quantity: 1, xpByLamp: [12], levelBefore: 1, levelAfter: 1, bag: .empty, duplicate: false))

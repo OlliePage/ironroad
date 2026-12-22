@@ -73,6 +73,25 @@ struct WatchWorkoutStyleTests {
         #expect(workoutIsMarked)
     }
 
+    /// The iPhone's Energy page does the same, so both name an entry alike.
+    @Test("The Energy page gives a workout its short title, and leaves every other entry whole")
+    func energyEntryTitles() throws {
+        func picture(_ kind: RecoveryEnergyEvent.Kind, _ title: String) throws -> Data {
+            let event = RecoveryEnergyEvent(id: "energy", kind: kind, effectiveAt: Self.ended, requestedDelta: -30,
+                                            title: title, detail: nil, sleepDurationSeconds: nil)
+            let entry = RecoveryEnergyLedgerEntry(event: event, balanceBefore: 60, appliedDelta: -30, balanceAfter: 30)
+            let renderer = ImageRenderer(content: WatchEnergyChangePanel(entry: entry).frame(width: 198)
+                .environment(\.colorScheme, .dark))
+            let image = try #require(renderer.cgImage)
+            return try #require(image.dataProvider?.data) as Data
+        }
+        let long = "Reintro - Full Body A (4 to 6 weeks)"
+        let workoutIsShortened = try picture(.workout, long) == picture(.workout, "Full Body A")
+        let sleepIsShortened = try picture(.sleep, long) == picture(.sleep, "Full Body A")
+        #expect(workoutIsShortened)
+        #expect(!sleepIsShortened)
+    }
+
     @Test("Export actual workout cards and launcher at small and wide sizes")
     func exportWorkoutComponents() throws {
         for (name, width): (String, CGFloat) in [("small", 162), ("wide", 198)] {

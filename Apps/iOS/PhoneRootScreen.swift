@@ -173,11 +173,15 @@ struct PhoneRootScreen: View {
         _petStore = StateObject(wrappedValue: PhonePetStore(settings: settings, skills: viewModel))
         _itemLogStore = StateObject(wrappedValue: PhoneItemLogStore(settings: settings))
         _lampSpends = ObservedObject(wrappedValue: lampSpends)
-        let clueStore = PhoneClueScrollStore(settings: settings)
         #if DEBUG
+        let opensReviewCasket = !runsLiveRefreshes && CommandLine.arguments.contains("--ironroad-review-casket-opens")
+        let clueStore = PhoneClueScrollStore(settings: settings,
+            openDrop: opensReviewCasket ? { _, _, _, workoutID in Self.reviewCasketAnswer(workoutID) } : nil)
         if !runsLiveRefreshes, CommandLine.arguments.contains("--ironroad-review-art-slots") {
             clueStore.seedForReview(Self.artSlotReviewClueBag)
         }
+        #else
+        let clueStore = PhoneClueScrollStore(settings: settings)
         #endif
         _clueScrolls = StateObject(wrappedValue: clueStore)
         let sharedDiaries = diaries ?? PhoneDiaryStore(
@@ -267,6 +271,12 @@ struct PhoneRootScreen: View {
     private static let artSlotReviewStacks: [ItemStack] = ["lamp_lesser", "lamp_standard", "lamp_greater", "lamp_radiant",
         "wood_axe", "leather_hood", "plate_cuirass", "wayfarer_shield", "roadwarden_boots"]
         .map { ItemStack(itemID: ItemID(rawValue: $0), quantity: 1) }
+
+    /// What the review bag's casket holds, for `--ironroad-review-casket-opens`.
+    private nonisolated static func reviewCasketAnswer(_ workoutID: String) -> OpenDropsResponse {
+        OpenDropsResponse(workoutID: workoutID, items: [SessionDropItemPayload(itemID: "lamp_standard", quantity: 1)],
+                          opened: true, duplicate: false)
+    }
 
     private static var artSlotReviewClueBag: ClueScrollBag {
         let scroll = ClueScrollPayload(id: "review-scroll", template: "workouts", conditionText: "Complete 3 workouts",

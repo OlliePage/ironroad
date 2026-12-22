@@ -438,7 +438,7 @@ struct PhoneInventoryScreen: View {
     private func use(_ clue: ClueScrollBag.Entry) {
         switch clue.kind {
         case .scroll: readingClueID = clue.id
-        case .casket: casket = clueScrolls.sealedReward(for: clue.id, opened: onBagChanged)
+        case .casket: casket = clueScrolls.sealedReward(for: clue.id, opened: { _ in await onBagChanged() })
         }
     }
 

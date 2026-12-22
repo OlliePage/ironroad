@@ -40,6 +40,7 @@ struct WatchInventoryScreen: View {
     }
     /// What each space holds, in the order they are drawn.
     var slots: [String?] { arrangement.slots }
+    var overflow: [String] { [] }
 
     var body: some View {
         GeometryReader { proxy in

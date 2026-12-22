@@ -253,6 +253,25 @@ final class CommonDropPresentationTests: XCTestCase {
         }
     }
 
+    /// The bag's clue casket and the drop on its workout's Log row are one
+    /// bundle, so opening it in the bag must take the offer off the row.
+    func testACasketOpenedInTheBagIsNoLongerOfferedByTheLog() async throws {
+        let fixture = try CommonDropReadFixture()
+        defer { fixture.close() }
+        fixture.settings.appWriteKey = "fixture-write"
+        let api = ControlledWorkoutRead(Self.response())
+        let log = Self.history(fixture, opener: api)
+        let bag = Self.clues(fixture, opener: api)
+        await log.refresh()
+        await bag.refresh()
+        XCTAssertNotNil(log.drops.unopened(for: Self.workoutID))
+        let casket = try XCTUnwrap(bag.sealedReward(for: Self.clueID, opened: { log.dropWasOpened(workoutID: $0) }),
+                                   "The bag's casket has no chest to show.")
+        try await DropPanel(casket, settings: fixture.settings).tap().value
+        XCTAssertNil(bag.bag.entry(for: Self.clueID))
+        XCTAssertNil(log.drops.unopened(for: Self.workoutID), "The Log still offers a casket the player has opened.")
+    }
+
     func testClueDuplicateKeepsReceiptWithoutCelebration() async throws {
         let fixture = try CommonDropReadFixture()
         defer { fixture.close() }

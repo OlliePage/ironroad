@@ -46,6 +46,7 @@ public final class SealedRewardOpening {
         newItems: @escaping @MainActor (OpenDropsResponse, Connection) -> Set<String>,
         isOnScreen: @escaping @MainActor () -> Bool,
         celebrate: @escaping @MainActor (CelebrationSize) -> Void,
+        answered: @escaping @MainActor () -> Void = {},
         opened: @escaping @MainActor () async -> Void,
         refreshItemLog: @escaping @MainActor () async -> Void
     ) -> Task<Void, Never>? {

@@ -71,6 +71,30 @@ final class IronroadWorkoutDropTests: XCTestCase {
                       "The rest of the row must still open the workout.")
     }
 
+    func testGoingBackWhileAChestOpensStillShowsWhatWasInside() {
+        app.terminate()
+        app.launchArguments.append("--ironroad-demo-drop-delay=5")
+        app.launch()
+        let drop = app.buttons["phone.workout.drop.demo-legs"]
+        XCTAssertTrue(drop.waitForExistence(timeout: 10))
+        drop.tap()
+        let page = app.descendants(matching: .any).matching(identifier: "phone.adventure-log.drop").firstMatch
+        let open = app.buttons["phone.outcome.sealed-reward.open"]
+        XCTAssertTrue(open.waitForExistence(timeout: 5))
+        open.tap()
+        app.buttons["phone.panel.back"].tap()
+        XCTAssertTrue(page.waitForNonExistence(timeout: 3), "Back leaves at once.")
+
+        // The server opens the drop all the same, and the row lets go of it, so
+        // this is the only time the player is shown what they were given.
+        XCTAssertTrue(page.waitForExistence(timeout: 15), "The answer brings the chest back.")
+        XCTAssertTrue(app.staticTexts["LESSER LAMP"].waitForExistence(timeout: 5))
+        capture("04-opened-after-going-back")
+        app.buttons["phone.outcome.reward-done"].tap()
+        XCTAssertTrue(page.waitForNonExistence(timeout: 5))
+        XCTAssertFalse(drop.exists, "An opened drop leaves its row.")
+    }
+
     private func capture(_ name: String) {
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "workout-drop-\(name)"; shot.lifetime = .keepAlways; add(shot)

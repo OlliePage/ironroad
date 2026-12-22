@@ -20,7 +20,7 @@ struct WatchSkillXPTests {
         #expect(xp.notes == ["Reading your XP…"])
         await xp.open()
         #expect(shown(xp) == ["831", "2,312"])
-        #expect(xp.notes.isEmpty)
+        #expect(xp.notes == [WatchSkillXPCopy.updated(fixture.clock.now)])
         #expect(await server.requests == ["https://a.invalid read-a chest"])
     }
 
@@ -64,13 +64,30 @@ struct WatchSkillXPTests {
     func savedFiguresAreThereAtOnce() async throws {
         let fixture = SkillXPFixture()
         defer { fixture.clean() }
-        await fixture.page(server: SkillXPServer([.success(earned(today: 831, week: 2_312, at: fixture.clock.now))])).open()
+        let answered = fixture.clock.now
+        await fixture.page(server: SkillXPServer([.success(earned(today: 831, week: 2_312, at: answered))])).open()
+        fixture.clock.set("2026-09-09T13:29:00Z")
         let again = fixture.page(server: SkillXPServer([.failure(.transport)]))
         #expect(shown(again) == ["831", "2,312"])
-        #expect(again.notes.isEmpty)
+        #expect(again.notes == [WatchSkillXPCopy.updated(answered)], "Five hours old, and it says so.")
         await again.open()
         #expect(shown(again) == ["831", "2,312"])
         #expect(again.failure == .unavailable)
+    }
+
+    /// The totals above and below the panel come from another read. Without this,
+    /// a workout scored while the page is open moves them and leaves Today at 0.
+    @Test("The page asks again when the skill's earned total moves or the connection changes, and not otherwise")
+    func asksAgainWhenTheTotalMoves() {
+        let fixture = SkillXPFixture()
+        defer { fixture.clean() }
+        let xp = fixture.page(server: SkillXPServer([]))
+        let opened = xp.occasion(earnedXP: 4_000)
+        #expect(xp.occasion(earnedXP: 4_000) == opened)
+        #expect(xp.occasion(earnedXP: 4_831) != opened)
+        #expect(xp.occasion(earnedXP: 3_169) != opened)
+        fixture.connect(to: "b", generation: 2)
+        #expect(xp.occasion(earnedXP: 4_000) != opened)
     }
 
     @Test("With nothing saved, a failed read and a Watch that is not set up each say why")

@@ -34,19 +34,23 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
     /// The Energy page names a workout as the Energy card on Home does.
     func testEnergyPageListsAWorkoutByItsShortTitle() async throws {
         let now = RecoveryEnergyPreviewFixtures.now
-        let event = RecoveryEnergyEvent(id: "energy-page-render", kind: .workout, effectiveAt: now,
-            requestedDelta: -30, title: "Reintro - Full Body A (4 to 6 weeks)", detail: nil, sleepDurationSeconds: nil)
+        let events = [("a", "Upper - A"), ("b", "Reintro - Full Body A (4 to 6 weeks)")].map { id, title in
+            RecoveryEnergyEvent(id: "energy-page-\(id)", kind: .workout, effectiveAt: now,
+                requestedDelta: -30, title: title, detail: nil, sleepDurationSeconds: nil)
+        }
         let snapshot = RecoveryEnergyDeviceSnapshot(storeInstanceID: "energy-page-render", revision: 1,
             balance: 0, band: .low,
-            entries: [.init(event: event, balanceBefore: 30, appliedDelta: -30, balanceAfter: 0)],
+            entries: [.init(event: events[0], balanceBefore: 60, appliedDelta: -30, balanceAfter: 30),
+                      .init(event: events[1], balanceBefore: 30, appliedDelta: -30, balanceAfter: 0)],
             sleepState: .notEnabled, refreshedAt: now)
         let host = try WorkoutViewHost(NavigationStack {
             PhoneEnergyDetailScreen(store: .preview(snapshot: snapshot), latestPolicy: .energyEvidence)
         })
         defer { host.close() }
         let text = try await host.renderedText(test: self, name: "PC7-component-Energy-page-short-title",
-            until: { $0.contains("full body a") })
+            until: { $0.contains("full body a") && $0.contains("upper") })
         XCTAssertTrue(text.contains("full body a"), text)
+        XCTAssertTrue(text.contains("upper"), "A name is more than its last letter: \(text)")
         XCTAssertFalse(text.contains("reintro") || text.contains("4 to 6 weeks"), text)
     }
 
@@ -140,8 +144,13 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
     }
 
     /// An entry from Apple Health has no exercises to count and is missing
-    /// nothing, so Home's card reads as its Log row does.
+    /// nothing, so Home's card reads as its Log row does. 266 points is what a
+    /// 320-point phone leaves the panel.
     func testHomeSaysWhereAnAppleHealthEntryWasRecorded() async throws {
+        for width in [nil, 266] as [CGFloat?] { try await checkHomeSaysWhereAnAppleHealthEntryWasRecorded(width: width) }
+    }
+
+    private func checkHomeSaysWhereAnAppleHealthEntryWasRecorded(width: CGFloat?) async throws {
         let fixture = WorkoutReadFixture()
         defer { fixture.removeCache() }
         let ended = Date(timeIntervalSince1970: 1_792_068_900)
@@ -156,13 +165,15 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
         let host = try WorkoutViewHost(NavigationStack {
             PhoneHomeScreen(viewModel: .preview(), settings: fixture.settings, energyStore: .preview(snapshot: .initial()),
                 history: history, syncStatus: sync, unseenOutcomeCount: 0, openOutcomeInbox: {}, refreshWorkoutProgress: {})
+                .frame(width: width)
         })
         defer { host.close() }
-        _ = try await host.renderedText(test: self, name: "home-above-an-apple-health-entry",
+        let size = width.map { "-\(Int($0))" } ?? ""
+        _ = try await host.renderedText(test: self, name: "home-above-an-apple-health-entry\(size)",
             until: { $0.contains("your progress") })
         try host.scrollMainContentToBottom()
-        let text = try await host.renderedText(test: self, name: "home-latest-from-apple-health",
-            until: { $0.contains("cycling") })
+        let text = try await host.renderedText(test: self, name: "home-latest-from-apple-health\(size)",
+            until: { $0.contains("cycling") && $0.contains("apple") && $0.filter { !$0.isWhitespace }.contains("15m") })
         // The line wraps beside the XP figure, so its words are read one by one.
         XCTAssertTrue(text.contains("recorded") && text.contains("apple"), text)
         XCTAssertTrue(text.filter { !$0.isWhitespace }.contains("15m"), text)
@@ -415,18 +426,21 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
     /// The routine shares its line with the day. One that fits is shown whole, a long
     /// one by its short title, and one with no short title keeps a line to itself.
     func testSkillHistoryRowsCutNoRoutineOffBesideTheDay() async throws {
-        let routines = ["Reintro - Full Body A (4 to 6 weeks)", "Upper - A", "Conditioning workout"]
+        let routines = ["Reintro - Full Body A (4 to 6 weeks)", "Upper - A", "Conditioning workout",
+                        "Lower Body Strength - B"]
         let host = try WorkoutViewHost(VStack(spacing: 10) {
             ForEach(routines, id: \.self) { self.historyRow(routine: $0) }
         })
         defer { host.close() }
         let text = try await host.renderedText(test: self, name: "F25-skill-history-rows", until: {
             $0.contains("full body a") && $0.contains("upper") && $0.contains("conditioning workout")
+                && $0.contains("lower body strength") && $0.components(separatedBy: "2026").count > routines.count
         })
         XCTAssertTrue(text.contains("full body a"), text)
         XCTAssertFalse(text.contains("reintro"), "A routine too long for the row uses its short title: \(text)")
         XCTAssertTrue(text.contains("upper"), "A routine that fits is shown whole: \(text)")
         XCTAssertTrue(text.contains("conditioning workout"), text)
+        XCTAssertTrue(text.contains("lower body strength"), "A name too long for the day's line is not cut to a letter: \(text)")
         XCTAssertEqual(text.components(separatedBy: "2026").count - 1, routines.count, "Every row keeps its day: \(text)")
     }
 

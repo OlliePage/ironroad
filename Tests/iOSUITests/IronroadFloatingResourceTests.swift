@@ -204,6 +204,7 @@ final class IronroadFloatingResourceTests: XCTestCase {
             start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -300)))
             XCTAssertTrue(element("phone.shell.overlay").exists && page.exists,
                           "An upward swipe from \(id) must leave the page open")
+            XCTAssertFalse(element("phone.home.screen").exists, "A drag from \(id) is not a tap on it")
         }
         capture("PC5-settings-after-swipes")
     }

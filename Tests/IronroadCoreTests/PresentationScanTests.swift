@@ -99,6 +99,21 @@ struct PresentationScanTests {
         }
     }
 
+    /// The strength standards are ordinary achievements now (F47 of the same
+    /// audit), so nothing a player reads may send them to a page of that name.
+    @Test("No screen names the strength standards page that has gone")
+    func noScreenNamesTheStandardsPage() throws {
+        var files = 0
+        for directory in ["Apps/iOS", "Apps/watchOS", "Apps/Shared", "Sources/IronroadCore"] {
+            for file in try SwiftLiteralMask.swiftFiles(under: directory) {
+                files += 1
+                let withoutComments = String(decoding: SwiftLiteralMask.mask(file.source, keepingStrings: true), as: UTF8.self)
+                #expect(withoutComments.range(of: "strength standards", options: .caseInsensitive) == nil, "\(file.path)")
+            }
+        }
+        #expect(files > 100, "The scan read \(files) files; is it looking in the right place?")
+    }
+
     @Test("A new call fails, a second copy of an allowed one fails, and so does an entry whose call has gone")
     func aNewCallOrAStaleEntryFails() {
         let allowed = Self.counts(PlayerTypographyScanTests.parse("""

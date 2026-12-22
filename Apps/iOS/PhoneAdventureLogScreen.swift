@@ -75,7 +75,8 @@ struct PhoneAdventureLogScreen: View {
         diaries: PhoneDiaryStore? = nil,
         pets: PhonePetStore? = nil,
         itemLog: PhoneItemLogStore? = nil,
-        isActive: Bool = true
+        isActive: Bool = true,
+        initialTab: PhoneLogTab = .workouts
     ) {
         self.settings = settings
         self.xpFinalizationRevision = xpFinalizationRevision
@@ -92,6 +93,7 @@ struct PhoneAdventureLogScreen: View {
         self.detailRequest = detailRequest
         self.activityAnswerRequest = activityAnswerRequest
         self.isActive = isActive
+        _logTab = State(initialValue: initialTab)
         _viewModel = StateObject(wrappedValue: viewModel)
         _logLiftsViewModel = StateObject(wrappedValue: PhoneLogLiftsViewModel(settings: settings))
     }
@@ -2242,6 +2244,13 @@ struct PhoneWorkoutDropDemoScreen: View {
     @StateObject private var settings: ConnectionSettings
     private let model: PhoneAdventureLogViewModel
 
+    /// `--ironroad-demo-drop-delay=<seconds>` leaves time to go Back while the chest opens.
+    private nonisolated static var answerDelay: Duration {
+        let prefix = "--ironroad-demo-drop-delay="
+        let seconds = CommandLine.arguments.first { $0.hasPrefix(prefix) }.flatMap { Double($0.dropFirst(prefix.count)) }
+        return .seconds(seconds ?? 0.6)
+    }
+
     init() {
         let settings = ConnectionSettings.preview()
         settings.serverURLString = "https://demo.invalid"
@@ -2275,7 +2284,7 @@ struct PhoneWorkoutDropDemoScreen: View {
             removeRequest: { _, _, _, _ in },
             dropsRequest: { _, _ in listing },
             openDropRequest: { _, _, _, workoutID in
-                try await Task.sleep(for: .milliseconds(600))
+                try await Task.sleep(for: Self.answerDelay)
                 let items = listing.bundles.first { $0.workoutID == workoutID }?.items ?? []
                 return OpenDropsResponse(workoutID: workoutID, items: items, opened: true, duplicate: false)
             }

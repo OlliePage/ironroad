@@ -42,7 +42,8 @@ final class PhoneLogCollectionsTests: XCTestCase {
             $0.contains("be loaded") && $0.contains("back pet")
         }
         XCTAssertTrue(text.contains("your item log") && text.contains("be loaded"), text)
-        XCTAssertTrue(text.contains("try again"), text)
+        // Once in the message, and once on the button beneath it.
+        XCTAssertEqual(text.components(separatedBy: "try again").count - 1, 2, text)
         XCTAssertTrue(text.contains("back pet"), "A failed item log must not take the pets with it. \(text)")
     }
 
@@ -63,6 +64,29 @@ final class PhoneLogCollectionsTests: XCTestCase {
             XCTAssertTrue(text.contains("lifts"), text)
             XCTAssertEqual(text.contains("collections"), expected, text)
         }
+    }
+
+    /// The shell keeps the Log mounted behind the other tabs, where a claimed
+    /// tier, a visitor's gift or a new pet can change what Collections holds.
+    func testCollectionsReadsAgainEachTimeThePlayerComesBackToTheLog() async throws {
+        let fixture = WorkoutReadFixture()
+        defer { fixture.removeCache() }
+        let items = ControlledWorkoutRead(Self.items), pets = ControlledWorkoutRead(Self.pets)
+        let shell = LogTabState()
+        let host = try WorkoutViewHost(LogTabHost(shell: shell, settings: fixture.settings,
+            model: fixture.history(api: ControlledWorkoutRead(workoutHistoryFixture())),
+            pets: petStore(pets), itemLog: itemLog(items)))
+        defer { host.close() }
+        try await items.waitForCalls(1)
+        try await pets.waitForCalls(1)
+        for visit in 2...3 {
+            try await shell.show(false)
+            try await shell.show(true)
+            try await items.waitForCalls(visit)
+            try await pets.waitForCalls(visit)
+        }
+        let reads = await items.calls
+        XCTAssertEqual(reads, 3, "Leaving the Log asks for nothing.")
     }
 
     private func collections(itemLog: PhoneItemLogStore?, pets: PhonePetStore?, name: String,
@@ -111,4 +135,34 @@ final class PhoneLogCollectionsTests: XCTestCase {
         .init(skill: Skill.back.rawValue, owned: true, acquiredAt: Date(timeIntervalSince1970: 1_788_000_000),
               sourceWorkoutID: "w-back", cumulativeProbability: 0.4)
     ], owned: 1)
+}
+
+/// Which side of the shell the Log is on, and the last one it has drawn.
+@MainActor
+private final class LogTabState: ObservableObject {
+    @Published private(set) var isActive = true
+    fileprivate var drawn = true
+
+    func show(_ active: Bool) async throws {
+        isActive = active
+        let deadline = ContinuousClock.now + workoutTestWaitLimit
+        while drawn != active {
+            guard ContinuousClock.now < deadline else { throw WorkoutReadTestError.timedOut }
+            try await Task.sleep(for: .milliseconds(5))
+        }
+    }
+}
+
+private struct LogTabHost: View {
+    @ObservedObject var shell: LogTabState
+    let settings: ConnectionSettings
+    let model: PhoneAdventureLogViewModel
+    let pets: PhonePetStore
+    let itemLog: PhoneItemLogStore
+
+    var body: some View {
+        PhoneAdventureLogScreen(settings: settings, unseenOutcomeCount: 0, openOutcomeInbox: {}, viewModel: model,
+                                pets: pets, itemLog: itemLog, isActive: shell.isActive, initialTab: .collections)
+            .onChange(of: shell.isActive) { _, active in shell.drawn = active }
+    }
 }
