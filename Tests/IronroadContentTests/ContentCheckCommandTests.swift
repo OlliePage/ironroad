@@ -35,6 +35,35 @@ struct ContentCheckCommandTests {
         }
     }
 
+    /// Git cannot merge the content file, and leaves markers in the compiled
+    /// copy, which was then read as empty: nothing in it could be lost.
+    @Test("With no compiled copy it can read, the check refuses: it could not tell that an item is gone",
+          arguments: ["markers", "missing"])
+    func unreadableCopy(_ state: String) throws {
+        try withScratchRepository { repository in
+            let compiled = repository.appendingPathComponent(BuiltInContentExport.path)
+            let source = try String(contentsOf: compiled, encoding: .utf8)
+            let line = "      \"schemaVersion\""
+            try #require(source.contains(line))
+            let left = state == "missing" ? nil : source.replacingOccurrences(
+                of: line, with: "<<<<<<< HEAD\n=======\n>>>>>>> master\n" + line)
+            try FileManager.default.removeItem(at: compiled)
+            try left?.write(to: compiled, atomically: true, encoding: .utf8)
+            try edit(repository, "UPDATE item SET id = 'spare_xp_potion' WHERE id = 'bonus_xp_potion'")
+            for _ in 1...2 {
+                let refused = try check(repository)
+                #expect(refused.status == 1)
+                #expect(refused.output.contains("\(BuiltInContentExport.path) cannot be read"), "\(refused.output)")
+                #expect((try? String(contentsOf: compiled, encoding: .utf8)) == left)
+            }
+            // The other branch's copy still holds the item, so now it is named.
+            try source.write(to: compiled, atomically: true, encoding: .utf8)
+            let named = try check(repository)
+            #expect(named.status == 1)
+            #expect(named.output.contains("item bonus_xp_potion: the row was there"), "\(named.output)")
+        }
+    }
+
     @Test("A column that a current file lacks stops the check once, with what to do about it")
     func missingColumn() throws {
         try withScratchRepository { repository in

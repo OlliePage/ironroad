@@ -80,20 +80,14 @@ func summary(for document: ContentDocument, file: String) -> String {
         + "\(document.gearDrops.count) gear drops."
 }
 
-/// The document the current, committed `BuiltInContent.swift` decodes to —
-/// the baseline `ContentChanges.report` compares against, and what tells
-/// `check` whether that file needs rewriting at all. An unreadable or
-/// absent file (only possible before the very first run ever writes one)
-/// reads as the empty document, so every task in a first real run counts
-/// as added.
-func previousBuiltInDocument() -> ContentDocument {
-    let url = URL(fileURLWithPath: BuiltInContentExport.path)
-    guard let source = try? String(contentsOf: url, encoding: .utf8),
-          let document = try? BuiltInContentExport.document(fromSwiftSource: source)
-    else {
-        return ContentDocument()
-    }
-    return document
+/// The document the committed `BuiltInContent.swift` decodes to: the baseline
+/// `ContentChanges` compares against, and what tells `check` whether that file
+/// needs rewriting at all. Nil when it is missing or cannot be read, as when a
+/// merge has left markers in it. Never read that as an empty document: nothing
+/// could then have been lost from it.
+func previousBuiltInDocument() -> ContentDocument? {
+    guard let source = try? String(contentsOfFile: BuiltInContentExport.path, encoding: .utf8) else { return nil }
+    return try? BuiltInContentExport.document(fromSwiftSource: source)
 }
 
 func runCheck(_ arguments: [String]) {
@@ -110,9 +104,12 @@ func runCheck(_ arguments: [String]) {
 
     let evaluation = evaluate(result.document)
     let previous = previousBuiltInDocument()
-    let problems = result.problems + evaluation.problems
-        + ContentChanges.lostItemProblems(old: previous, new: result.document, neverShipped: neverShipped)
-    guard problems.isEmpty else {
+    let lost = previous.map { ContentChanges.lostItemProblems(old: $0, new: result.document, neverShipped: neverShipped) }
+        ?? [ContentProblem(table: "document", row: "", message: "\(BuiltInContentExport.path) cannot be read, so the check "
+            + "cannot tell whether an item has been lost. In a merge, take that file from the side whose "
+            + "\(ContentFile.defaultPath) you did not keep. Otherwise get it back from git. Then run this again")]
+    let problems = result.problems + evaluation.problems + lost
+    guard let previous, problems.isEmpty else {
         for problem in problems { print(problem.description) }
         exit(CLIExitCode.problems)
     }

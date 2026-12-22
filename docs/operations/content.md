@@ -211,7 +211,7 @@ items have no copy.
 set `log_when_found` to 1. Whoever has one keeps it, and its place in their log; nobody else sees it any more.
 Never delete the row of an item that has shipped, change its `id` or blank its `log_group`: players' bags and
 logs are stored by that id, and nobody can fight while they wear a weapon whose row is gone. The check compares
-the file with the last one it passed and refuses all three.
+the file with the compiled copy from the last one it passed, and refuses all three.
 
 An item that no release has ever had is different, for example one you added this morning and now want under
 another id. Say so, once for each such item, and the check lets it go:
@@ -291,6 +291,21 @@ Once `check` is clean, commit both files it touched:
 git add content/ironroad-content.sqlite Sources/IronroadCore/Content/BuiltInContent.swift
 git commit -m "Content: <what changed>"
 ```
+
+## Joining two branches
+
+Git cannot merge the content file, so when two branches have both changed it, you keep one side's and put the
+other side's changes back by hand:
+
+1. Keep one side's `content/ironroad-content.sqlite`, and take the **other** side's
+   `Sources/IronroadCore/Content/BuiltInContent.swift`, whole. In a merge, `git checkout --ours` is the branch
+   you are on and `--theirs` the one coming in; in a rebase they are the other way round.
+2. Run the check. It names every item the other side has and yours does not, and refuses until each is back.
+   It cannot do that for changed cells, or for diary tasks: compare those yourself, or keep each branch's change
+   as SQL that can be run again.
+3. Run it once more when it is clean, and commit both files.
+
+Never take both files from the same side: the check then has nothing to compare, and says nothing changed.
 
 ## Publishing
 
