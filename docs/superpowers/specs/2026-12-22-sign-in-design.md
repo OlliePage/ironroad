@@ -3,7 +3,7 @@
 **Date:** 2026-12-22 · **Status:** adopted by Claude on Ollie's behalf, after
 Ollie asked for initiative to be used; Ollie may overrule any choice
 ([D6](../../product/2026-12-22-decisions-made-for-ollie.md)). Built so far: steps
-1, 2 and 5 of section 12, though nothing calls step 5 yet · **Roadmap node:**
+1, 2, 3 and 5 of section 12, though nothing calls step 5 yet · **Roadmap node:**
 `pl-auth`
 
 The first part is for Ollie; the appendix is for whoever builds it. Facts about

@@ -68,9 +68,9 @@ public struct SQLiteOperatorItemGrantStore: Sendable {
         }
     }
 
-    /// Every account id that owns a row anywhere. There is no accounts table:
-    /// `user_id` is stamped on each user-scoped row instead, so this reads
-    /// every table that has that column.
+    /// Every player in `account`, and how many tables hold rows of theirs. In
+    /// a database that no server with accounts has started on yet there are no
+    /// players to read, so it is everyone who owns a row anywhere.
     public func knownUsers() throws -> [KnownUser] {
         try database.writer.read { db in
             let tables = try String.fetchAll(
@@ -82,7 +82,8 @@ public struct SQLiteOperatorItemGrantStore: Sendable {
                     tableCounts[user, default: 0] += 1
                 }
             }
-            return try tableCounts.keys.sorted().map { user in
+            let players = try db.tableExists("account") ? String.fetchAll(db, sql: "SELECT user_id FROM account") : []
+            return try (players.isEmpty ? Array(tableCounts.keys) : players).sorted().map { user in
                 let bagItems = try Int.fetchOne(
                     db, sql: "SELECT COUNT(*) FROM bag_item WHERE user_id = ? AND quantity > 0", arguments: [user]) ?? 0
                 return KnownUser(user: user, bagItems: bagItems, tables: tableCounts[user] ?? 0)

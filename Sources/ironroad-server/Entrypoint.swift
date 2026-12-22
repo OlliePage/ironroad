@@ -131,6 +131,15 @@ struct Entrypoint {
                 exit(74)
             }
         }
+        if command == .accountList {
+            do {
+                print(try AccountList.read(databasePath: operatorDatabasePath()).text)
+                return
+            } catch {
+                FileHandle.standardError.write(Data("account-list failed: \(error)\n".utf8))
+                exit(74)
+            }
+        }
         if case let .accountExport(userID, path) = command {
             do {
                 let user = try UserID(userID)
@@ -395,6 +404,18 @@ struct Entrypoint {
                 logger.error("Apply did not complete: \(error)")
                 exit(74)
             }
+        }
+
+        // The owner's account. Every administrative command has returned above,
+        // so only a server that is about to serve writes it.
+        do {
+            try await SQLiteAccountStore(database: database).prepareOwner(readKey: configuration.readAPIKey, at: Date())
+        } catch let error as SQLiteAccountStore.StartError {
+            logger.critical("Cannot start: \(error)")
+            exit(78) // EX_CONFIG
+        } catch {
+            logger.critical("Cannot prepare the owner's account: \(error)")
+            exit(74) // EX_IOERR
         }
 
         // `.shared` needs no shutdown. Administrative mode returns above

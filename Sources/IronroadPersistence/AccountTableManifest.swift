@@ -49,6 +49,7 @@ enum AccountTableManifest {
 
     /// One line per table, in alphabetical order.
     static let tables: [Table] = [
+        .account("account"),
         .account("activity"),
         .account("activity_award_skill"),
         .account("activity_correction_operation"),
@@ -113,6 +114,10 @@ enum AccountTableManifest {
         .account("item_drink_operation"),
         .account("item_drink_source"),
         .account("item_mix_operation"),
+        .special("join_request", """
+            People who have asked to play and have not been let in. None of them has an account, so an export leaves them \
+            out and an erase leaves them alone. Each row goes when they are let in or refused, or after 14 days.
+            """, columns: ["words", "apple_subject", "requested_at"]),
         .account("journey_gather"),
         .account("journey_node_event"),
         .account("journey_spend"),
@@ -181,6 +186,10 @@ enum AccountTableManifest {
     ]
 
     static let redactions: [Redaction] = [
+        Redaction(table: "account", column: "apple_subject",
+                  reason: "Apple's identifier for this person, which their sign-in is recognised by."),
+        Redaction(table: "account", column: "local_tag",
+                  reason: "The name of this player's files on their own phone. For the first player it is a fingerprint of a key."),
         Redaction(table: "device_push_registration", column: "token",
                   reason: "The address Apple delivers this device's notifications to."),
         Redaction(table: "recovery_energy_check", column: "challenge",

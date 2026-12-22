@@ -23,6 +23,8 @@ public enum ServerCommand: Sendable, Equatable {
     case listUsers
     case listItems(filter: String?)
     case listExercisesWithoutArt
+    // `pl-auth`: who plays here, and who is waiting to be let in.
+    case accountList
     // `pl-data-deletion`: one account's data, copied out or deleted. An erase
     // only looks unless it is told to apply, with the id given twice.
     case accountExport(userID: String, path: String)
@@ -44,6 +46,7 @@ public enum ServerCommandLine {
       ironroad-server list-users
       ironroad-server list-items [filter]
       ironroad-server list-exercises-without-art
+      ironroad-server account-list
       ironroad-server account-export --user <user-id> --to <new-file>
       ironroad-server account-erase --user <user-id> [--apply --confirm <same-user-id> [--erase-owner-account]]
       ironroad-server --help
@@ -70,6 +73,7 @@ public enum ServerCommandLine {
         if arguments.first == "grant-item" {
             return try parseGrantItem(Array(arguments.dropFirst()))
         }
+        if arguments == ["account-list"] { return .accountList }
         if arguments.first == "account-export" {
             let values = try parseFlags(Array(arguments.dropFirst()), withValue: ["--user", "--to"])
             guard let user = values["--user"], isAccountID(user), let path = values["--to"], !path.isEmpty, !path.hasPrefix("-")

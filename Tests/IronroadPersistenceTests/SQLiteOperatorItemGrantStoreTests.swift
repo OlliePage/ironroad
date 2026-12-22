@@ -64,7 +64,25 @@ struct SQLiteOperatorItemGrantStoreTests {
         #expect(try held(database, item: "lamp_radiant") == nil)
     }
 
-    @Test("Known users are read from every user-scoped table")
+    @Test("Known users are the accounts, whatever rows there are for anyone else")
+    func knownUsersAreTheAccounts() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let store = SQLiteOperatorItemGrantStore(database: database)
+        try await SQLiteAccountStore(database: database).prepareOwner(readKey: "any key", at: Self.now)
+        _ = try store.grant(item: "coins", quantity: 10, operationID: "seed", at: Self.now, for: .owner)
+        _ = try store.grant(item: "lamp_lesser", quantity: 1, operationID: "seed", at: Self.now, for: try UserID("mistyped"))
+        try await database.writer.write { db in
+            try db.execute(sql: "INSERT INTO account (user_id, local_tag, joined_at) VALUES ('new-here', ?, 1)",
+                           arguments: [String(repeating: "n", count: 64)])
+        }
+        let users = try store.knownUsers()
+        #expect(users.map(\.user) == ["new-here", "owner"])
+        #expect(users.map(\.bagItems) == [0, 1])
+        #expect(users.map(\.tables).first == 1)
+    }
+
+    /// A copy that no server has started on yet, say.
+    @Test("Until there is an account, known users are read from every user-scoped table")
     func knownUsersListsEveryAccount() throws {
         let database = try IronroadDatabase.inMemory()
         let store = SQLiteOperatorItemGrantStore(database: database)

@@ -366,6 +366,7 @@ becomes root-owned. Underneath:
 
 ```sh
 ironroad-server list-users                      # READ-ONLY
+ironroad-server account-list                    # READ-ONLY, says more about each player
 ironroad-server list-items [filter]             # READ-ONLY, no database
 ironroad-server grant-item --user <id> --item <item-id> --quantity <1-1000> --operation <name>
 ```
