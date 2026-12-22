@@ -1,5 +1,25 @@
 import Foundation
 
+/// When the page on show began, kept with the page it belongs to: one that
+/// has not started yet stands at its first moment, never at its last.
+public struct DiaryCelebrationStart: Sendable, Equatable {
+    /// Past every beat of every page.
+    public static let settledMS = 100_000.0
+
+    public let pageID: String
+    public let date: Date
+
+    public init(pageID: String, date: Date) {
+        self.pageID = pageID
+        self.date = date
+    }
+
+    public static func elapsedMS(_ start: DiaryCelebrationStart?, on pageID: String, at now: Date) -> Double {
+        guard let start else { return settledMS }
+        return min(settledMS, max(0, now.timeIntervalSince(start.date) * 1_000))
+    }
+}
+
 /// When each beat of a celebration lands, in milliseconds from the moment
 /// the dim starts (DESIGN.md §3). One table read by the view, the fireworks
 /// and the haptics, so a burst, its tap and the text around it can never

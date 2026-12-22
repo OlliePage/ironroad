@@ -4036,7 +4036,8 @@
         "nt-watch-stat-complications",
         "qa-audit-closeout",
         "en-multiplier-on",
-        "ch-row-picture-fix"
+        "ch-row-picture-fix",
+        "sh-small-faults-dec"
       ],
       "evidence": [],
       "updated": "2026-12-22"
@@ -11460,6 +11461,20 @@
       "session": "claude/tf-october-reports — name the lift behind the new-best ribbon",
       "depends": [
         "pr-personal-best-presentation"
+      ],
+      "evidence": [],
+      "updated": "2026-12-22"
+    },
+    {
+      "id": "sh-small-faults-dec",
+      "area": "shell",
+      "title": "Small faults seen while fixing the October reports",
+      "status": "active",
+      "size": "S",
+      "summary": "A forecast that cannot be read says it is switched off, a planned session nobody could estimate reads as worth nothing, a finished achievement page may flash its last frame first, banners may fly in from a screen away, and the finds line describes a rule that has gone.",
+      "session": "claude/sh-small-faults — Tests written; fixing the forecast's words, the celebration's first frame, the banner's entrance and the finds line",
+      "depends": [
+        "sh-audit-punchcards"
       ],
       "evidence": [],
       "updated": "2026-12-22"
