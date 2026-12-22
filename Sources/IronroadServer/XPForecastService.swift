@@ -569,7 +569,8 @@ public struct XPForecastService: Sendable {
         }.sorted { $0.plannedAt < $1.plannedAt }
         // Workouts are read before the credits: one that lands in between
         // then shows with its XP, never as a day that earned nothing.
-        let upcoming = try await forNudge ? plans : stillAhead(plans, at: asOf, calendar: calendar, for: user)
+        let upcoming = try await forNudge ? plans.map { UpcomingPlan(plan: $0, doneAt: $0.plannedAt) }
+                                          : stillAhead(plans, at: asOf, calendar: calendar, for: user)
         let workouts = try await forNudge ? [] : finishedWorkouts(from: from, to: min(to, asOf), for: user)
         let context = try await planningContext(asOf: asOf, energy: energy, for: user,
                                                 checkpoints: boundaries + [from, to], creditsFrom: from)
@@ -625,11 +626,17 @@ public struct XPForecastService: Sendable {
             XPForecastPowerDatePayload(power: $0.power, reachedAt: $0.session.plannedAt, planID: $0.session.id)
         }
         let milestoneTarget = XPForecast.nextPowerMilestone(above: period.start.power)
-        // The week starts at a session still undone from earlier today, so
-        // next week's copy of it is not counted beside it.
-        let cycleStart = sessions.compactMap { plansByID[$0.id]?.plannedAt }.reduce(asOf, min)
-        let weekCycle = sessions.filter { $0.plannedAt < cycleStart.addingTimeInterval(7 * 86_400) }
-        let cycle = weekCycle.isEmpty ? Array(sessions.prefix(while: { $0.plannedAt < (sessions.first?.plannedAt ?? asOf).addingTimeInterval(7 * 86_400) })) : weekCycle
+        // One week of the plan, in local days so that it holds each weekday
+        // once whatever time its sessions are planned for. It starts today while
+        // a session is still ahead today, or else tomorrow, or else at the first
+        // session there is.
+        func week(from day: Date) -> [XPForecast.PlannedSession] {
+            let end = calendar.calendar.date(byAdding: .day, value: 7, to: calendar.day(containing: day).start) ?? day
+            return sessions.filter { $0.plannedAt < end }
+        }
+        let tomorrow = calendar.end(of: calendar.day(containing: asOf))
+        let nextWeek = week(from: sessions.contains { $0.plannedAt < tomorrow } ? asOf : tomorrow)
+        let cycle = nextWeek.isEmpty ? sessions.first.map { week(from: $0.plannedAt) } ?? [] : nextWeek
         let milestoneDate = try XPForecast.dateReaching(
             power: milestoneTarget, state: context.state, cycle: cycle, cycleDays: 7,
             calendar: calendar.calendar, maximumCycles: Self.milestoneWeeks)
@@ -665,10 +672,18 @@ public struct XPForecastService: Sendable {
         /// The latest real sets per exercise id, for "previous".
         let previous: [String: XPForecastPreviousPayload]
 
-        func adapterContext(sessionID: String, plannedAt: Date) -> RoutinePlanAdapter.Context {
+        func adapterContext(sessionID: String, plannedAt: Date, dueAt: Date? = nil) -> RoutinePlanAdapter.Context {
             .init(sessionID: sessionID, plannedAt: plannedAt, version: version, bodyMassKilograms: bodyMass,
-                  energyMultiplier: energyMultiplier, energyAssumption: energyAssumption, equipmentBoosts: boosts, bonusWeekend: bonusWeekend)
+                  energyMultiplier: energyMultiplier, energyAssumption: energyAssumption, equipmentBoosts: boosts, bonusWeekend: bonusWeekend,
+                  dueAt: dueAt)
         }
+    }
+
+    /// A saved plan, and when a forecast does it: at its own time, or at the end
+    /// of today once that has passed.
+    struct UpcomingPlan {
+        let plan: XPForecastPlanRecord
+        let doneAt: Date
     }
 
     /// `asOf` is the request's one reading of the clock: a second, later one
@@ -718,7 +733,7 @@ public struct XPForecastService: Sendable {
     /// unless a session has finished since that settles it. A plan left on an
     /// earlier day was missed.
     private func stillAhead(_ plans: [XPForecastPlanRecord], at asOf: Date, calendar: XPForecastCalendar,
-                            for user: UserID) async throws -> [XPForecastPlanRecord] {
+                            for user: UserID) async throws -> [UpcomingPlan] {
         let today = calendar.day(containing: asOf)
         let tomorrow = calendar.end(of: today)
         let finished = try await store.pastSessions(from: today.start, to: asOf, for: user)
@@ -726,11 +741,11 @@ public struct XPForecastService: Sendable {
         // now, so a session whose time has passed waits at the day's end.
         let lastMoment = tomorrow.addingTimeInterval(-1)
         return plans.compactMap { plan in
-            if plan.plannedAt >= tomorrow { return plan }
+            if plan.plannedAt >= tomorrow { return UpcomingPlan(plan: plan, doneAt: plan.plannedAt) }
             if plan.plannedAt < today.start { return nil }
             if finished.contains(where: { Self.settles($0, plan) }) { return nil }
-            if plan.plannedAt >= asOf { return plan }
-            return lastMoment > asOf ? plan.with(plannedAt: lastMoment) : nil
+            if plan.plannedAt >= asOf { return UpcomingPlan(plan: plan, doneAt: plan.plannedAt) }
+            return lastMoment > asOf ? UpcomingPlan(plan: plan, doneAt: lastMoment) : nil
         }
     }
 
@@ -754,11 +769,12 @@ public struct XPForecastService: Sendable {
 
     /// Plans from now on. A plan whose day has passed is a plain past day:
     /// it is neither forecast nor counted.
-    func plannedSessions(_ plans: [XPForecastPlanRecord], context: PlanningContext) async throws -> [XPForecast.PlannedSession] {
-        let upcoming = plans.filter { $0.plannedAt >= context.state.asOf }
-        let templates = try await templatesFor(upcoming.map(\.snapshot))
-        return upcoming.map { plan in
-            let adapterContext = context.adapterContext(sessionID: plan.id, plannedAt: plan.plannedAt)
+    func plannedSessions(_ plans: [UpcomingPlan], context: PlanningContext) async throws -> [XPForecast.PlannedSession] {
+        let upcoming = plans.filter { $0.doneAt >= context.state.asOf }
+        let templates = try await templatesFor(upcoming.map(\.plan.snapshot))
+        return upcoming.map { next in
+            let plan = next.plan
+            let adapterContext = context.adapterContext(sessionID: plan.id, plannedAt: next.doneAt, dueAt: plan.plannedAt)
             if let activity = plan.pastSession?.activity {
                 return RoutinePlanAdapter.plannedSession(activity: activity.evidence(), title: activity.title, context: adapterContext)
             }

@@ -61,6 +61,8 @@ private struct PhoneSealedRewardPanel: ViewModifier {
     @Environment(\.celebrationFeedback) private var feedback
     @Environment(\.scenePhase) private var scenePhase
     @State private var isVisible = false
+    /// Chests opened while another was on show, to be shown in turn.
+    @State private var unseen: [PhoneSealedRewardDetail] = []
 
     func body(content: Content) -> some View {
         content
@@ -75,7 +77,13 @@ private struct PhoneSealedRewardPanel: ViewModifier {
             }
             .onChange(of: isActive) { _, active in if !active { detail?.chest.leave() } }
             .onChange(of: scenePhase) { _, phase in if phase != .active { detail?.chest.leave() } }
-            .onChange(of: settings.configurationVersion) { _, _ in detail = nil }
+            .onChange(of: detail == nil) { _, isClosed in
+                if isClosed, !unseen.isEmpty { detail = unseen.removeFirst() }
+            }
+            .onChange(of: settings.configurationVersion) { _, _ in
+                unseen = []
+                detail = nil
+            }
     }
 
     private func open(_ shown: PhoneSealedRewardDetail) {
@@ -90,7 +98,8 @@ private struct PhoneSealedRewardPanel: ViewModifier {
     /// drop is about to let go of it: this is the only look at what was inside.
     /// A refusal leaves the drop where it was, to be tried again.
     private func returnIfOpened(_ shown: PhoneSealedRewardDetail) {
-        if detail == nil, !shown.chest.reveal.isShut { detail = shown }
+        guard !shown.chest.reveal.isShut, detail?.chest !== shown.chest else { return }
+        if detail == nil { detail = shown } else { unseen.append(shown) }
     }
 }
 

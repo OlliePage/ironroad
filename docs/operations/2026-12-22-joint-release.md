@@ -18,6 +18,7 @@ what is different this time.
 | The health report counts failed notifications of all nine kinds, not three | none | none; expect it to warn more readily |
 | Indoor bike rides score by effort | none | none; rides already recorded keep their XP |
 | Runs, rides and swims get the loot they win; those already recorded get theirs once, unopened | `v87-activity-chests` | none |
+| Deleting a run, ride or swim takes its XP back. Ones deleted before this release lose theirs at the server's first settlement pass, with a note in the inbox and no alert | none | none; total level can go down |
 | An operator can export or erase one account | none | none; two commands run by hand, never over HTTP |
 | `grant-item` and `list-users` refuse a database that is not there | none | none |
 
@@ -48,13 +49,29 @@ what is different this time.
    this release adds migrations. `v87-activity-chests` also adds rows, so count them on the
    rehearsal copy before and after: `SELECT item_id, SUM(quantity) FROM session_drop WHERE
    workout_id LIKE 'activity-%' AND opened_at IS NULL GROUP BY item_id`.
+   Read off the same copy what deleted runs, rides and swims still hold, which is what the new
+   server takes back:
+
+   ```sql
+   SELECT event.user_id, event.skill, COUNT(*), SUM(event.xp)
+   FROM xp_event event
+   JOIN activity ON activity.user_id = event.user_id AND activity.activity_id = event.workout_id
+   JOIN workout_log log ON log.user_id = event.user_id AND log.workout_id = event.workout_id
+   WHERE event.kind = 'earned' AND log.deleted_at IS NOT NULL
+   GROUP BY event.user_id, event.skill;
+   ```
+
+   The rehearsal itself does not show this: it runs with that pass switched off
+   (`ACTIVITY_SETTLEMENT_INTERVAL_SECONDS=0`).
 3. **Deploy the server first.** The new phone build sends two things an older server refuses: the leg
    a walk was priced from, and the question about its notifications.
    While the migration rehearsal's copy of the production database is at hand, run `account-export`
    and a dry run of `account-erase` on that copy for `owner`. Neither has met real data yet, and both
    refuse a database whose tables differ from their list. Then delete the copy.
 4. Check the server: section 5 of the runbook and `scripts/verify-notifications.sh`, which now
-   tests the new route.
+   tests the new route. The runbook expects a total level no lower than the baseline. If the query
+   above returned rows, a total level lower by what that XP was worth is expected, and is no reason
+   to roll back.
 5. Upload the TestFlight build with `make update`.
 
 ## On Ollie's own iPhone and Watch, afterwards
@@ -73,5 +90,6 @@ what is different this time.
 
 Follow the runbook's section 7. The new migrations add tables, columns and unopened loot boxes and
 change nothing that was there, but nobody has yet started the previous server image on a database
-that has them, so do not count on rolling back until the rehearsal has shown it. An installed phone build cannot be rolled back quickly, which is the
-other reason the server goes first.
+that has them, so do not count on rolling back until the rehearsal has shown it. The previous server
+also pays a deleted run, ride or swim again the next time it works its XP out afresh. An installed
+phone build cannot be rolled back quickly, which is the other reason the server goes first.

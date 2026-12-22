@@ -239,7 +239,14 @@ private func foundActivity(
         : 0
     let score = try ActivityScoring.score(record.evidence(flexibilityMinutesEarlierToday: earlier), version: version)
     try copyBonusWeekendStamp(from: "activity-record:" + record.recordID, to: activityID, in: db, for: user)
-    try copyComebackStamp(from: comebackRecordID(record.recordID), to: activityID, in: db, for: user)
+    if linkState == .separated {
+        try copyComebackStamp(from: comebackRecordID(record.recordID), to: activityID, in: db, for: user)
+    } else {
+        // A Hevy row shares its workout's stamp. An Apple Health recording was
+        // waiting on a session that has since been deleted, so its own gap is
+        // only judged now.
+        try stampComebackActivity(activityID, foundedBy: record, in: db, for: user)
+    }
     try claimAward(workoutID: activityID, kind: .earned, occurredAt: record.occurredAt, in: db, for: user)
     try writeWorkoutHistory(
         WorkoutDetailPayload(id: activityID, title: ActivityDisplayCopy.title(for: record.activity),
@@ -411,28 +418,17 @@ func answerActivityQuestion(
     bodyMassResolver: @escaping ProjectionBodyMassResolver,
     in db: Database, for user: UserID
 ) throws -> ActivityAnswerOutcome {
-    let causeKey = "answer:\(recordID)"
-    let expectedCause: ActivityRevisionCause = answer == .same ? .confirmedSame : .separated
-    if let existing = try Row.fetchOne(db, sql: """
-        SELECT activity_id, cause, related_activity_id FROM activity_revision WHERE user_id = ? AND cause_key = ?
-        """, arguments: [user.rawValue, causeKey]) {
-        guard (existing["cause"] as String) == expectedCause.rawValue else { return .conflict }
-        let activityID: String = existing["activity_id"]
-        // Review finding 10 (PR #187, 28 Sep 2026): a repeated Separate
-        // answer must return the same two-id shape as the first answer
-        // (`ActivityAnswerReceiptPayload`'s own doc comment), not just the
-        // revision row's own activity.
-        let relatedActivityID: String? = existing["related_activity_id"]
-        let activityIDs = relatedActivityID.map { [$0, activityID] } ?? [activityID]
-        return .duplicate(ActivityAnswerReceiptPayload(recordID: recordID, answer: answer, activityIDs: activityIDs, duplicate: true))
-    }
     guard let recordRow = try Row.fetchOne(db, sql: """
         SELECT activity_id, link_state, rules_version FROM activity_record WHERE user_id = ? AND record_id = ?
-        """, arguments: [user.rawValue, recordID]),
-          (recordRow["link_state"] as String) == "pending" else {
-        return .notFound
+        """, arguments: [user.rawValue, recordID]) else { return .notFound }
+    // An open question always takes an answer. A deletion can ask about the
+    // same record again (`rematchLeftoverRecords`), and any answer it already
+    // has was about an activity that has gone.
+    guard (recordRow["link_state"] as String) == ActivityLinkState.pending.rawValue else {
+        return try repeatedAnswer(answer, recordID: recordID, in: db, for: user)
     }
     let pendingActivityID: String = recordRow["activity_id"]
+    let causeKey = "\(answerCauseKey(recordID)):\(pendingActivityID)"
     let rulesVersion: Int = recordRow["rules_version"]
     let record = try readActivityRecord(recordID: recordID, in: db, for: user)
 
@@ -464,6 +460,31 @@ func answerActivityQuestion(
         return .answered(ActivityAnswerReceiptPayload(recordID: recordID, answer: answer,
                                                        activityIDs: [pendingActivityID, newActivityID], duplicate: false))
     }
+}
+
+/// What an answer's revision is filed under, before the activity it was about.
+/// Until December 2026 this was the whole key.
+private func answerCauseKey(_ recordID: String) -> String { "answer:" + recordID }
+
+/// An answer to a question no longer open: the receipt of the last one given,
+/// when it says the same, and a conflict when it does not.
+private func repeatedAnswer(_ answer: ActivityAnswer, recordID: String, in db: Database, for user: UserID) throws -> ActivityAnswerOutcome {
+    let key = answerCauseKey(recordID)
+    guard let last = try Row.fetchOne(db, sql: """
+        SELECT activity_id, cause, related_activity_id FROM activity_revision
+        WHERE user_id = ? AND (cause_key = ? OR substr(cause_key, 1, length(?) + 1) = ? || ':')
+        ORDER BY recorded_at DESC, rowid DESC LIMIT 1
+        """, arguments: [user.rawValue, key, key, key]) else { return .notFound }
+    let expectedCause: ActivityRevisionCause = answer == .same ? .confirmedSame : .separated
+    guard (last["cause"] as String) == expectedCause.rawValue else { return .conflict }
+    let activityID: String = last["activity_id"]
+    // Review finding 10 (PR #187, 28 Sep 2026): a repeated Separate
+    // answer must return the same two-id shape as the first answer
+    // (`ActivityAnswerReceiptPayload`'s own doc comment), not just the
+    // revision row's own activity.
+    let relatedActivityID: String? = last["related_activity_id"]
+    let activityIDs = relatedActivityID.map { [$0, activityID] } ?? [activityID]
+    return .duplicate(ActivityAnswerReceiptPayload(recordID: recordID, answer: answer, activityIDs: activityIDs, duplicate: true))
 }
 
 /// `POST /activities/questions/{recordID}/answer`'s store (stage 4 Task 7):

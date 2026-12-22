@@ -154,15 +154,18 @@ func readActivityReceipt(activityID: String, in db: Database, for user: UserID, 
     let shownCredit = original?.credited ?? credited
     // A recording that cannot be read costs the receipt its facts, never the receipt itself.
     let record = scored.flatMap { try? readActivityRecord(recordID: $0.recordID, in: db, for: user) }
+    let comeback = try readComeback(sourceID: activityID, in: db, for: user)
     var basis: ActivityXPBasisPayload?
-    if let record, let scored {
+    // The sum has no line for a comeback yet, and it would not always fail
+    // without one: twice what level 66 pays is what level 99 pays.
+    if comeback == nil, let record, let scored {
         basis = try readActivityXPBasis(
             activityID: activityID, record: record, method: shownMethod, baseXPJSON: scored.baseXPJSON,
             rulesVersion: activityRow["rules_version"], scoringVersion: activityRow["scoring_version"],
             credited: shownCredit, energyMultiplier: energyMultiplier, frozen: frozen, in: db, for: user)
     }
     let isMeasured = shownMethod == .performanceDistance || shownMethod == .performancePower
-    if basis == nil, isMeasured, !shownCredit.isEmpty {
+    if basis == nil, comeback == nil, isMeasured, !shownCredit.isEmpty {
         Logger(label: "ironroad.activity-receipts").notice("Activity XP could not be worked back out", metadata: [
             "user_id": .string(user.rawValue), "activity_id": .string(activityID)
         ])
@@ -175,7 +178,7 @@ func readActivityReceipt(activityID: String, in db: Database, for user: UserID, 
         revisions: revisions, question: question, settled: settled, finds: finds, findsSealed: findsSealed,
         hevyExerciseIndex: original?.hevyExerciseIndex ?? hevyExerciseIndex,
         bonusWeekend: try readBonusWeekend(workoutID: activityID, in: db, for: user),
-        comeback: try readComeback(sourceID: activityID, in: db, for: user),
+        comeback: comeback,
         measurements: record.map(ActivityMeasurementsPayload.init(record:)), basis: basis
     )
 }

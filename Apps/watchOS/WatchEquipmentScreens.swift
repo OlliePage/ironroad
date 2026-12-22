@@ -40,12 +40,15 @@ struct WatchInventoryScreen: View {
     }
     /// What each space holds, in the order they are drawn.
     var slots: [String?] { arrangement.slots }
-    /// Held, but with no space left. The saved order decides who has one, so this
-    /// is the newest find as a rule, not the last by id.
+    /// Held, but with no space. The saved order decides who has one, so this is
+    /// the newest find as a rule, not the last by id. A stack (a lamp, a potion,
+    /// a fragment) only gets a space when the iPhone gives it one. A clue scroll
+    /// is never here: the Watch learns of those from the saved order alone.
     var overflow: [String] {
         guard model.hasLoadedOnce, skills.kinetics != nil else { return [] }
         let placed = Set(slots.compactMap { $0 })
-        return availableIDs.filter { !placed.contains($0) }
+        return (availableIDs + bag.stacks.map { BagInventoryProjection.Row.id(for: $0.itemID) })
+            .filter { !placed.contains($0) }
     }
 
     var body: some View {
@@ -89,7 +92,9 @@ struct WatchInventoryScreen: View {
                             cell(id: id, index: InventoryArrangement.capacity + index)
                                 .contentShape(Rectangle())
                                 .onTapGesture {
-                                    if movingID == nil { selectedItem = bagItems.first { $0.id == id }?.id }
+                                    guard movingID == nil else { return }
+                                    if let grade = lampGrade(forBagID: id) { rubbingLamp = grade }
+                                    else { selectedItem = bagItems.first { $0.id == id }?.id }
                                 }
                                 .accessibilityIdentifier("watch.inventory.overflow.\(index)")
                         }

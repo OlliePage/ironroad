@@ -96,7 +96,7 @@ Change:
 - The page's skill tiles open, its Log row says how long it was, and the Watch gives the facts one line.
 - Settings no longer says cardio XP is scored only from heart rate.
 
-Not changed: any rate, limit or stored XP. The report also says 38k for 15 minutes looks too much. That is a scoring decision for the owner, set out in the pull request.
+Not changed: any rate, limit or stored XP. The report also finds the XP too much for a short ride. That came from the distance an indoor bike shows, which earns nothing from this release on (D4 in `docs/product/2026-12-22-decisions-made-for-ollie.md`). Rides already recorded keep their XP.
 
 ## The loot a run, ride or swim wins
 

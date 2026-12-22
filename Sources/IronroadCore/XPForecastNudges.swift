@@ -76,9 +76,8 @@ public enum XPForecastNudges {
         let count = countWord(sessions.count, capitalised: true)
         let noun = sessions.count == 1 ? "session" : "sessions"
         let levels = sessions.reduce(0) { $0 + $1.levelsGained }
-        let gain = levels > 0 ? "\(levels) level\(levels == 1 ? "" : "s")"
-                              : XPForecastText.earned(sessions.reduce(0) { $0 + $1.xp }) + " XP"
-        var body = "\(count) \(noun) as planned: \(gain)"
+        let gain = levels > 0 ? "\(levels) level\(levels == 1 ? "" : "s")" : xp(of: sessions)
+        var body = "\(count) \(noun) as planned" + (gain.map { ": " + $0 } ?? "")
         if let last = sessions.last(where: \.raisesPower) {
             body += ", and Power \(last.powerAfter) by \(weekday(last.plannedAt, calendar: calendar))"
         }
@@ -121,7 +120,8 @@ public enum XPForecastNudges {
         let ups = merged(sessions.flatMap(\.levelUps))
         let body: String
         switch ups.count {
-        case 0: body = XPForecastText.earned(sessions.reduce(0) { $0 + $1.xp }) + " XP on the way."
+        case 0: body = xp(of: sessions).map { $0 + " on the way." }
+            ?? "\(sessions.count == 1 ? "Its" : "Their") XP isn't estimated."
         case 1: body = "\(name(ups[0].skill)) is ready to level."
         default: body = "\(countWord(ups.count, capitalised: true)) skills are ready to level."
         }
@@ -176,6 +176,13 @@ public enum XPForecastNudges {
     }
 
     // MARK: Helpers
+
+    /// What the sessions are worth together, or nil when nothing in any of them
+    /// could be estimated: "+0 XP" would read as worth nothing.
+    static func xp(of sessions: [XPForecastSessionPayload]) -> String? {
+        guard sessions.contains(where: { $0.coverage.estimatedExerciseCount > 0 }) else { return nil }
+        return XPForecastText.earned(sessions.reduce(0) { $0 + $1.xp }) + " XP"
+    }
 
     public static func at(_ time: (hour: Int, minute: Int), on day: XPForecastCalendar.Day,
                           calendar: XPForecastCalendar) -> Date {
@@ -264,7 +271,7 @@ public struct XPForecastWatchTodayModel: Sendable, Equatable {
         if let first = today.first {
             title = today.count == 1 ? first.title : "\(first.title) +\(today.count - 1)"
             levelUps = XPForecastNudges.leading(today.flatMap(\.levelUps), limit: 3)
-            xp = XPForecastText.earned(today.reduce(0) { $0 + $1.xp }) + " XP"
+            xp = XPForecastNudges.xp(of: today) ?? "Not estimated"
         } else if let done {
             title = done.titles.first ?? "Done"
             levelUps = XPForecastNudges.leading(done.levelUps, limit: 3)

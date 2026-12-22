@@ -181,9 +181,11 @@ final class PhoneAdventureLogViewModel: ObservableObject {
         return response
     }
 
-    /// This workout's drop has been opened, from its row or its result, so the
-    /// row stops offering a casket the bag already holds.
+    /// This workout's drop has been opened, from its row, its result or the
+    /// bag, so the row stops offering a chest whose items the player has. A
+    /// read still under way may have seen it shut.
     func dropWasOpened(workoutID: String) {
+        cancelRefresh()
         drops.markOpened(workoutID)
     }
 
