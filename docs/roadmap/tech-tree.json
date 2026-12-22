@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-11-01",
+    "asOf": "2026-12-21",
     "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -3671,10 +3671,11 @@
         "pl-release-gate-project-builds",
         "release-speed",
         "pl-testflight-poll-transient",
-        "pl-release-trim"
+        "pl-release-trim",
+        "pl-linux-server-build"
       ],
       "evidence": [],
-      "updated": "2026-10-16"
+      "updated": "2026-12-21"
     },
     {
       "id": "go-devices",
@@ -10366,6 +10367,20 @@
         "teardown 2026-11-01: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
       "updated": "2026-11-01"
+    },
+    {
+      "id": "pl-linux-server-build",
+      "area": "platform",
+      "title": "The server builds on Linux again",
+      "status": "active",
+      "size": "S",
+      "summary": "Since PR #411 (15 October) the Dockerfile's pinned Swift 6.2.4 image refuses one long comparison in SQLiteEnergyHistoryReaders.swift, so master could be neither tested nor deployed from Linux. Split the comparison into typed steps with the same meaning, then pass the full suite and the Release server build on the pinned image.",
+      "session": "claude/compassionate-meitner-1sjk5z — splitting the comparison and running the full Linux suite",
+      "depends": [
+        "pl-fly"
+      ],
+      "evidence": [],
+      "updated": "2026-12-21"
     },
     {
       "id": "sh-welcome-frames",

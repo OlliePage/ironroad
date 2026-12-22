@@ -203,21 +203,31 @@ func readHistoricalBonus(id: String, in db: Database, for user: UserID) throws -
 
 /// Exact ordered source equality, excluding repriced XP and aggregate shares.
 /// A source change anywhere in the receipt keeps the whole protected view original.
+///
+/// Written as one step per level. As a single expression, the server image's
+/// compiler (Swift 6.2.4 on Linux) refuses it as too complex to type-check,
+/// although Xcode accepts it.
 private func sameWorkoutSourceTrace(_ original: [WorkoutExercisePayload], _ current: [WorkoutExercisePayload]) -> Bool {
     guard original.count == current.count,
           Set(original.map(\.index)).count == original.count else { return false }
-    return zip(original, current).allSatisfy { old, live in
-        old.index >= 0 && old.index == live.index && old.title == live.title
-            && old.templateID == live.templateID && old.primarySkill == live.primarySkill
-            && old.isWeightAndReps == live.isWeightAndReps && old.sets.count == live.sets.count
-            && Set(old.sets.map(\.index)).count == old.sets.count
-            && zip(old.sets, live.sets).allSatisfy { before, after in
-                before.index >= 0 && before.index == after.index && before.type == after.type
-                    && before.weightKilograms == after.weightKilograms && before.repetitions == after.repetitions
-                    && before.distanceMetres == after.distanceMetres && before.durationSeconds == after.durationSeconds
-                    && before.rpe == after.rpe && before.isScored == after.isScored && before.message == after.message
-                    && [before.weightKilograms, before.repetitions, before.distanceMetres,
-                        before.durationSeconds, before.rpe].allSatisfy { $0?.isFinite != false }
-            }
-    }
+    return zip(original, current).allSatisfy { old, live in sameExerciseSource(old, live) }
+}
+
+private func sameExerciseSource(_ old: WorkoutExercisePayload, _ live: WorkoutExercisePayload) -> Bool {
+    guard old.index >= 0, old.index == live.index, old.title == live.title,
+          old.templateID == live.templateID, old.primarySkill == live.primarySkill,
+          old.isWeightAndReps == live.isWeightAndReps, old.sets.count == live.sets.count,
+          Set(old.sets.map(\.index)).count == old.sets.count else { return false }
+    return zip(old.sets, live.sets).allSatisfy { before, after in sameSetSource(before, after) }
+}
+
+private func sameSetSource(_ before: WorkoutSetPayload, _ after: WorkoutSetPayload) -> Bool {
+    guard before.index >= 0, before.index == after.index, before.type == after.type,
+          before.weightKilograms == after.weightKilograms, before.repetitions == after.repetitions,
+          before.distanceMetres == after.distanceMetres, before.durationSeconds == after.durationSeconds,
+          before.rpe == after.rpe, before.isScored == after.isScored,
+          before.message == after.message else { return false }
+    let measurements: [Double?] = [before.weightKilograms, before.repetitions, before.distanceMetres,
+                                   before.durationSeconds, before.rpe]
+    return measurements.allSatisfy { $0?.isFinite != false }
 }
