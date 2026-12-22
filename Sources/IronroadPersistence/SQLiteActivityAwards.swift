@@ -51,6 +51,17 @@ func activityAwareEnergyOutcomeJoinSQL(eventAlias: String = "event") -> String {
     """
 }
 
+/// SQL: this row's activity was deleted from the Adventure Log, so it never
+/// happened. It earns nothing, uses up none of its day and takes no later
+/// match. `alias` names a row with a `user_id` and an `activity_id`.
+func activityIsDeletedSQL(_ alias: String) -> String {
+    """
+    EXISTS (SELECT 1 FROM workout_log removed
+            WHERE removed.user_id = \(alias).user_id AND removed.workout_id = \(alias).activity_id
+              AND removed.deleted_at IS NOT NULL)
+    """
+}
+
 func flexibilityMinutesEarlier(than occurredAt: Date, excludingActivityID: String?,
                                in db: Database, for user: UserID) throws -> Double {
     let day = ActivityDay.bounds(containing: occurredAt)
@@ -61,6 +72,7 @@ func flexibilityMinutesEarlier(than occurredAt: Date, excludingActivityID: Strin
         WHERE a.user_id = ? AND a.method = 'flexibilityMinutes'
           AND a.occurred_at >= ? AND a.occurred_at < ?
           AND (? IS NULL OR a.activity_id != ?)
+          AND NOT \(activityIsDeletedSQL("a"))
         """, arguments: [user.rawValue, day.start.timeIntervalSince1970, occurredAt.timeIntervalSince1970,
                          excludingActivityID, excludingActivityID]) ?? 0
     return seconds / 60
@@ -160,8 +172,10 @@ func insertActivityRevision(activityID: String, revision: Int, cause: ActivityRe
 }
 
 func readActivityEntries(in db: Database, for user: UserID) throws -> [DerivedAwardEntry] {
-    let rows = try Row.fetchAll(db, sql: "SELECT activity_id, occurred_at, scoring_version, energy_workout_id FROM activity WHERE user_id = ?",
-                                arguments: [user.rawValue])
+    let rows = try Row.fetchAll(db, sql: """
+        SELECT activity_id, occurred_at, scoring_version, energy_workout_id FROM activity
+        WHERE user_id = ? AND NOT \(activityIsDeletedSQL("activity"))
+        """, arguments: [user.rawValue])
     return try rows.map { row in
         let id: String = row["activity_id"]
         let skills = try Row.fetchAll(db, sql: "SELECT skill, base_xp FROM activity_award_skill WHERE user_id = ? AND activity_id = ?",

@@ -212,6 +212,27 @@ func settleDueActivities(
     return settled
 }
 
+/// Until December 2026 deleting an activity hid its Log entry and went on
+/// paying it. Replays from the earliest one still paying, which takes back
+/// every later one too, and returns whether there was one. The change goes in
+/// the inbox without an alert: it is this server's correction, not news.
+func withdrawDeletedActivities(now: Date, bodyMassResolver: @escaping ProjectionBodyMassResolver,
+                               in db: Database, for user: UserID) throws -> Bool {
+    guard let row = try Row.fetchOne(db, sql: """
+        SELECT log.workout_id, log.ended_at FROM workout_log log
+        JOIN activity a ON a.user_id = log.user_id AND a.activity_id = log.workout_id
+        WHERE log.user_id = ? AND log.deleted_at IS NOT NULL
+          AND EXISTS (SELECT 1 FROM xp_event event WHERE event.user_id = log.user_id
+                      AND event.workout_id = log.workout_id AND event.kind = 'earned')
+        ORDER BY log.ended_at, log.workout_id LIMIT 1
+        """, arguments: [user.rawValue]) else { return false }
+    let id: String = row["workout_id"]
+    try performReplay(anchor: Date(timeIntervalSince1970: row["ended_at"]), reason: .hevyDelete, now: now,
+                      in: db, for: user, bodyMassResolver: bodyMassResolver,
+                      causeKey: "activity-withdrawn:\(id)", sourceWorkoutID: id)
+    return true
+}
+
 /// `ActivitySettlementService`'s store (stage 4 Task 5): wraps
 /// `settleDueActivities` in its own write transaction, in
 /// `SQLiteHealthActivityStore`'s style — the same construction parameters, so
@@ -261,6 +282,16 @@ public struct SQLiteActivitySettlementStore: ActivitySettlementStore {
     /// settlement in the pass, and the writer lock is only ever held for one
     /// replay at a time rather than the whole backlog's.
     public func settleDue(now: Date, for user: UserID) async throws -> Int {
+        do {
+            if try await database.writer.write({ db in
+                try withdrawDeletedActivities(now: now, bodyMassResolver: bodyMassResolver, in: db, for: user)
+            }) { logger.notice("Withdrew XP still paid for deleted activities") }
+        } catch let error where !(error is CancellationError) {
+            // Never holds up the settlements below; the next pass tries again.
+            logger.error("Could not withdraw XP paid for deleted activities", metadata: [
+                "error": .string(String(describing: error))
+            ])
+        }
         let ids = try await database.writer.read { db in
             try dueActivityIDs(limit: Self.maximumBatchSize, in: db, for: user)
         }

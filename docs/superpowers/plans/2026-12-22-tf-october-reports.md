@@ -31,3 +31,17 @@ Speech rule: a diary task's sheet may show an exercise, a weight, sets and reps 
 
 Choices made here, not in the report: the sheet shows only qualifying sets rather than a pass or fail verdict, open rows keep their progress bar, and done rows keep the set beside the date.
 
+## Deleting a recorded activity takes its XP back
+
+Found while tracing the cardio reports (`in-activity-delete-xp`). Deleting an Apple Health workout from the Log hid the row and left its XP in every skill. The owner's rule of 15 October 2026 is that a real duplicate is deleted from the Log, so the XP has to go with it.
+
+Cause: a replay rebuilds XP from what is stored. It asks whether a legacy Health award was deleted; the read added for activities, `readActivityEntries`, never asked. The branch that hands back a deleted activity's unopened reward was already written, and could not be reached for the same reason.
+
+Change: one rule, `activityIsDeletedSQL`, in the three reads that treat an activity as something that happened:
+- what it earns (`readActivityEntries`);
+- what a later copy of the same session may join (`readMatchCandidates`), so deleting the Health copy leaves the workout app's copy to count on its own;
+- how much of the day's yoga or Pilates allowance is used (`flexibilityMinutesEarlier`).
+
+Activities deleted on an older server are put right once, by the sweep that already runs every five minutes. A level that changes is noted in the inbox as "Stats updated", without an alert.
+
+What stands: Kinetics an activity has already forged (decision D5), rewards already opened, and an activity whose parent Hevy workout was deleted, which goes back to its own Log row and keeps its XP until that row is deleted too (decision D4).

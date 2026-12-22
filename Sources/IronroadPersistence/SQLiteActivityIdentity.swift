@@ -115,6 +115,7 @@ func readMatchCandidates(for newcomer: ActivityRecord, rules: ActivityMatching.R
           AND r.link_state IN ('founding', 'linked', 'separated')
           AND r.window_end >= ?
           AND r.window_start <= ?
+          AND NOT \(activityIsDeletedSQL("r"))
         """, arguments: [newcomer.source.rawValue, user.rawValue, newcomer.activity.rawValue, newcomer.source.rawValue,
                          lowerBound.timeIntervalSince1970, upperBound.timeIntervalSince1970])
     return try rows.map { row in
