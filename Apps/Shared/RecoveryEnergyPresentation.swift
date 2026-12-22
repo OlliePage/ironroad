@@ -167,22 +167,6 @@ extension RecoveryEnergyXPOutcomePayload {
 }
 
 extension RecoveryEnergyXPTier {
-    /// Uses the live policy when available, falling back to saved workouts.
-    func nextWorkoutHeadline(policy: WorkoutXPFinalizationPolicy?, canWrite: Bool = true) -> String? {
-        if policy == .energyEvidence && !canWrite { return EnergyExplainer.fullXPForNow }
-        return switch policy {
-        case .none: nil
-        case .immediateNeutral: "NEXT WORKOUT · FULL XP"
-        case .energyEvidence:
-            switch self {
-            case .freshLegs: "FRESH LEGS · 1.10× XP"
-            case .normal: "NEXT WORKOUT · FULL XP"
-            case .lowEnergy: "LOW ENERGY · 0.75× XP"
-            case .exhausted: "EXHAUSTED · 0.25× XP"
-            }
-        }
-    }
-
     var colour: Color {
         switch self {
         case .freshLegs: IronroadStyle.progress

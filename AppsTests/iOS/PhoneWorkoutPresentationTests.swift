@@ -158,6 +158,9 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
             until: { $0.contains("morning run") })
         XCTAssertTrue(text.contains("morning run") && text.contains("xp adjustments"), text)
         XCTAssertFalse(text.contains("justment ·") || text.contains("progression ad") || text.contains("decay ad"), text)
+        // F21 of the 3 October audit: the skill's own page says how far the next level is.
+        // Vision can run words this small together, so the spaces are left out.
+        XCTAssertTrue(text.filter { !$0.isWhitespace }.contains("400xptolevel21"), text)
     }
 
     func testSharedWorkoutDetailOnlyOffersAnActualScopedResult() async throws {

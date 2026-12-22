@@ -31,6 +31,25 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
         XCTAssertFalse(text.contains("reintro") || text.contains("4 to 6 weeks") || text.contains("0.25"), text)
     }
 
+    /// The Energy page names a workout as the Energy card on Home does.
+    func testEnergyPageListsAWorkoutByItsShortTitle() async throws {
+        let now = RecoveryEnergyPreviewFixtures.now
+        let event = RecoveryEnergyEvent(id: "energy-page-render", kind: .workout, effectiveAt: now,
+            requestedDelta: -30, title: "Reintro - Full Body A (4 to 6 weeks)", detail: nil, sleepDurationSeconds: nil)
+        let snapshot = RecoveryEnergyDeviceSnapshot(storeInstanceID: "energy-page-render", revision: 1,
+            balance: 0, band: .low,
+            entries: [.init(event: event, balanceBefore: 30, appliedDelta: -30, balanceAfter: 0)],
+            sleepState: .notEnabled, refreshedAt: now)
+        let host = try WorkoutViewHost(NavigationStack {
+            PhoneEnergyDetailScreen(store: .preview(snapshot: snapshot), latestPolicy: .energyEvidence)
+        })
+        defer { host.close() }
+        let text = try await host.renderedText(test: self, name: "PC7-component-Energy-page-short-title",
+            until: { $0.contains("full body a") })
+        XCTAssertTrue(text.contains("full body a"), text)
+        XCTAssertFalse(text.contains("reintro") || text.contains("4 to 6 weeks"), text)
+    }
+
     func testEquippedCatalogueBoostRendersBeforeFigureWithoutScrolling() async throws {
         let host = try WorkoutViewHost(PhoneEquipmentScreen(viewModel: .preview(equipped: true)))
         defer { host.close() }
@@ -40,6 +59,23 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
         let (_, lines) = try recognizedWindowLines(host.window)
         let boost = try XCTUnwrap(lines.first { $0.text.contains("+5%") })
         XCTAssertGreaterThan(boost.box.midY, 0.5, "The actual boost row must be visible in the upper half before the figure")
+    }
+
+    /// F34 of the 3 October audit: only the weapon slot could ever fill. The boots are
+    /// the one brown thing in the middle of the page and the shield the one on the
+    /// right; empty slots, rails and stone are grey.
+    func testEquipmentDrawsTheBootsAndShieldWornFromTheBag() async throws {
+        let worn: [WornSlot: ItemID] = [.feet: "wayfarer_boots", .shield: "wayfarer_shield"]
+        let defence = WornLoadout(equipment: nil, bagWorn: worn).totalDefence
+        let host = try WorkoutViewHost(PhoneEquipmentScreen(viewModel: .preview(), bagWorn: worn))
+        defer { host.close() }
+        let text = try await host.renderedText(test: self, name: "PC10-component-equipment-worn-from-bag",
+            until: { $0.contains("defence \(defence)") })
+        XCTAssertTrue(text.contains("defence \(defence)"), text)
+        let brown = try brownPixelsBelowHeadings(in: recognizedWindowLines(host.window).image)
+        XCTAssertEqual(brown[0], 0, "Nothing is worn on the left, so an empty slot must not count as art")
+        XCTAssertGreaterThan(brown[1], 500, "The feet slot must show the boots")
+        XCTAssertGreaterThan(brown[2], 500, "The shield slot must show the shield")
     }
 
     func testHomeAndScrolledHomeKeepCurrentForecastAndSavedOutcomeDistinct() async throws {
@@ -54,23 +90,13 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
             startedAt: now.addingTimeInterval(-3600), endedAt: now, exerciseCount: 1,
             attributions: [.init(skill: .chest, xp: outcome.awardedXP)], detailsAvailable: true,
             recoveryEnergyDebit: debit, recoveryEnergyXP: outcome)
-        let history = fixture.history(api: ControlledWorkoutRead(.init(workouts: [summary])))
-        await history.refresh()
-        let sync = PhoneWorkoutSyncStatusViewModel(settings: fixture.settings,
-            cache: .syncStatus(rootURL: fixture.directory),
-            request: { _, _ in WorkoutSyncPayload(configured: true).withLivePolicy(.immediateNeutral) })
-        await sync.refresh()
         let event = RecoveryEnergyEvent(id: debit.workoutID, kind: .workout, effectiveAt: now,
             requestedDelta: -22, title: raw, detail: nil, sleepDurationSeconds: nil)
         let snapshot = RecoveryEnergyDeviceSnapshot(storeInstanceID: "home-energy-truth", revision: 1,
             balance: 0, band: .low,
             entries: [.init(event: event, balanceBefore: 22, appliedDelta: -22, balanceAfter: 0)],
             sleepState: .notEnabled, refreshedAt: now)
-        let host = try WorkoutViewHost(NavigationStack {
-            PhoneHomeScreen(viewModel: .preview(), settings: fixture.settings, energyStore: .preview(snapshot: snapshot),
-                history: history, syncStatus: sync, unseenOutcomeCount: 0, openOutcomeInbox: {}, refreshWorkoutProgress: {})
-                .frame(height: 560)
-        })
+        let host = try await homeHost(fixture, workout: summary, energy: snapshot)
         defer { host.close() }
         let top = try await host.renderedText(test: self, name: "PC7-component-Home-current-neutral-forecast",
             until: { $0.contains("next workout") && $0.contains("full body a") })
@@ -91,6 +117,26 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
             .replacingOccurrences(of: "\u{0440}", with: "p")
         XCTAssertTrue(containsMultiplier(bottom, value: "0.75"), bottom)
         XCTAssertTrue(bottom.contains("workout xp"), bottom)
+    }
+
+    /// F17 of the 3 October audit. At the panel's 348 points a six-figure award
+    /// leaves this title about 127 of them, which is three lines.
+    func testHomeShowsTheWholeLatestWorkoutTitleBesideASixFigureAward() async throws {
+        let fixture = WorkoutReadFixture()
+        defer { fixture.removeCache() }
+        let now = RecoveryEnergyPreviewFixtures.now
+        let workout = WorkoutSummaryPayload(id: "home-long-title", title: "Reintro - Full Body A (4 to 6 weeks)",
+            startedAt: now.addingTimeInterval(-3600), endedAt: now, exerciseCount: 1,
+            attributions: [.init(skill: .chest, xp: 226_857)], detailsAvailable: true)
+        let host = try await homeHost(fixture, workout: workout, energy: RecoveryEnergyPreviewFixtures.noHistory, width: 348)
+        defer { host.close() }
+        _ = try await host.renderedText(test: self, name: "F17-Home-top", until: { $0.contains("next workout") })
+        try host.scrollMainContentToBottom()
+        let text = try await host.renderedText(test: self, name: "F17-Home-whole-workout-title",
+            until: { $0.contains("weeks") })
+        XCTAssertTrue(text.contains("weeks"), "The title's last word is cut off: \(text)")
+        // Vision reads the house face's pixel comma as a stop, a space or nothing.
+        XCTAssertNotNil(text.range(of: #"226[,.\s]*857"#, options: .regularExpression), text)
     }
 
     func testDiaryTaskSheetRendersActualDumbbellExclusionProgress() async throws {
@@ -149,6 +195,9 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
                 XCTAssertEqual(text.contains("1.00"), status == .neutralUnavailable, text)
                 XCTAssertFalse(text.contains("verif") || text.contains("recovery details"), text)
                 XCTAssertFalse(text.contains("workout xp recorded"), text)
+                // F42 of the 3 October audit: a small "ENERGY UNAVAILABLE · BASE XP" note
+                // sat beside the Energy the same receipt had just taken.
+                XCTAssertFalse(text.contains("unavailable"), text)
                 if status == .pending {
                     let pattern = try NSRegularExpression(pattern: #"base\s*xp\s*is\s*recorded"#)
                     XCTAssertEqual(pattern.numberOfMatches(in: text, range: NSRange(text.startIndex..., in: text)), 1,
@@ -323,11 +372,84 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
         XCTAssertEqual(EnergyHistoryPresentation.colour(-0.2), EnergyHistoryPresentation.colour(0))
     }
 
+    /// F25 of the 3 October audit: three rows fit above the resource bar only while a
+    /// row whose lift takes two lines stays within 96 points.
+    func testSkillHistoryRowWithATwoLineLiftStaysShort() {
+        let row = UIHostingController(rootView: historyRow(routine: "Reintro - Full Body A (4 to 6 weeks)"))
+        let height = row.sizeThatFits(in: CGSize(width: 319, height: CGFloat.infinity)).height
+        XCTAssertGreaterThan(height, 60, "The row did not lay out")
+        XCTAssertLessThanOrEqual(height, 96)
+    }
+
+    /// The routine shares its line with the day. One that fits is shown whole, a long
+    /// one by its short title, and one with no short title keeps a line to itself.
+    func testSkillHistoryRowsCutNoRoutineOffBesideTheDay() async throws {
+        let routines = ["Reintro - Full Body A (4 to 6 weeks)", "Upper - A", "Conditioning workout"]
+        let host = try WorkoutViewHost(VStack(spacing: 10) {
+            ForEach(routines, id: \.self) { self.historyRow(routine: $0) }
+        })
+        defer { host.close() }
+        let text = try await host.renderedText(test: self, name: "F25-skill-history-rows", until: {
+            $0.contains("full body a") && $0.contains("upper") && $0.contains("conditioning workout")
+        })
+        XCTAssertTrue(text.contains("full body a"), text)
+        XCTAssertFalse(text.contains("reintro"), "A routine too long for the row uses its short title: \(text)")
+        XCTAssertTrue(text.contains("upper"), "A routine that fits is shown whole: \(text)")
+        XCTAssertTrue(text.contains("conditioning workout"), text)
+        XCTAssertEqual(text.components(separatedBy: "2026").count - 1, routines.count, "Every row keeps its day: \(text)")
+    }
+
     func testEnergyHistoryCopyIsRegisteredAndPassesDisplayPolicy() {
         _ = EnergyHistoryPresentation.registration
         let strings = DisplayCopyRegistry.allDisplayStrings().filter { $0.context == "energyHistory" }
         XCTAssertGreaterThan(strings.count, 10)
         for string in strings { XCTAssertTrue(DisplayCopyPolicy.violations(in: string.text, context: string.context).isEmpty, string.text) }
+    }
+
+    /// Home over one saved workout while the server pays full XP. `width` is the
+    /// panel's content width; nil fills the window.
+    private func homeHost(_ fixture: WorkoutReadFixture, workout: WorkoutSummaryPayload,
+                          energy: RecoveryEnergyDeviceSnapshot, width: CGFloat? = nil) async throws -> WorkoutViewHost {
+        let history = fixture.history(api: ControlledWorkoutRead(.init(workouts: [workout])))
+        await history.refresh()
+        let sync = PhoneWorkoutSyncStatusViewModel(settings: fixture.settings,
+            cache: .syncStatus(rootURL: fixture.directory),
+            request: { _, _ in WorkoutSyncPayload(configured: true).withLivePolicy(.immediateNeutral) })
+        await sync.refresh()
+        return try WorkoutViewHost(NavigationStack {
+            PhoneHomeScreen(viewModel: .preview(), settings: fixture.settings, energyStore: .preview(snapshot: energy),
+                history: history, syncStatus: sync, unseenOutcomeCount: 0, openOutcomeInbox: {}, refreshWorkoutProgress: {})
+                .frame(width: width, height: 560)
+        })
+    }
+
+    /// One set-by-set row at the history list's own width on a 402-point phone.
+    private func historyRow(routine: String) -> some View {
+        PhoneSkillLedgerEntryRow(entry: .init(id: routine, workoutID: "w", workoutTitle: routine,
+            occurredAt: RecoveryEnergyPreviewFixtures.now, exerciseIndex: 0, exerciseTitle: "Bench Press (Dumbbell)",
+            setCount: 5, xp: 16_435, kind: "earned", detailsAvailable: true), skill: .chest, showsSetDisclosure: true)
+            .frame(width: 319)
+    }
+
+    /// Leather and wood pixels in the left, middle and right thirds of the window,
+    /// leaving out its top third, where the amber headings are.
+    private func brownPixelsBelowHeadings(in image: UIImage) throws -> [Int] {
+        let cg = try XCTUnwrap(image.cgImage)
+        let width = cg.width, height = cg.height
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        let context = try XCTUnwrap(CGContext(data: &pixels, width: width, height: height, bitsPerComponent: 8,
+            bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.draw(cg, in: CGRect(x: 0, y: 0, width: width, height: height))
+        var thirds = [0, 0, 0]
+        for y in (height / 3)..<height {
+            for x in 0..<width {
+                let i = (y * width + x) * 4
+                let red = Int(pixels[i]), green = Int(pixels[i + 1]), blue = Int(pixels[i + 2])
+                if red > green + 30, green > blue + 10 { thirds[x * 3 / width] += 1 }
+            }
+        }
+        return thirds
     }
 
     private func decodedOutcome(source: String?, status: RecoveryEnergyXPStatus,

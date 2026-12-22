@@ -812,7 +812,7 @@
       "id": "sh-energy-truth",
       "area": "energy",
       "title": "Energy that tells one story on every screen",
-      "status": "paused",
+      "status": "active",
       "size": "M",
       "summary": "Audit card PC7 after the #283 split: Home card and workout receipt agree, no raw Hevy routine title, skill boosts not hard-coded to the barbell, readable receipt note, strength standards explain why dumbbell sets don't count.",
       "depends": [
@@ -823,9 +823,9 @@
       "evidence": [
         "https://github.com/OlliePage/ironroad/pull/333 (brief only; no code yet)"
       ],
-      "updated": "2026-10-15",
-      "branch": "claude/sh-energy-truth",
-      "pauseReason": "Concise deadline receipt copy selected by owner and implemented in sh-energy-deadline-copy. Full-shell live-account and physical release acceptance remain follow-ups; original awards and immutable receipts remain untouched."
+      "updated": "2026-12-22",
+      "branch": "claude/qa-audit-closeout-final",
+      "session": "claude/qa-audit-closeout-final — Short workout titles on the Energy page and removing the last hard-coded multipliers"
     },
     {
       "id": "en-multiplier-on",
@@ -1415,7 +1415,7 @@
       "id": "it-potions",
       "area": "items",
       "title": "Potions",
-      "status": "designed",
+      "status": "active",
       "size": "S",
       "summary": "Drinking the Bonus XP potion (the next session doubled), from the bag and nowhere else. The doubling stacks with lamps and weekends, so it follows the stacking decision. Nothing pauses decay (Ollie, 3 Oct), so the Preservation Potion stops dropping (Ollie, 22 Dec).",
       "depends": [
@@ -1426,7 +1426,8 @@
       "evidence": [
         "ironroad-app-spec.md#what-drops"
       ],
-      "updated": "2026-12-22"
+      "updated": "2026-12-22",
+      "session": "claude/compassionate-meitner-1sjk5z — Preservation Potions stop dropping; drinking a Creatine Shake works"
     },
     {
       "id": "it-charged-items",
@@ -1722,12 +1723,13 @@
       "summary": "Framing trees, a focal landmark on the vanishing point, depth bands, weather by world day, light rigs by hour, and the node stages with their pedlar, pilgrim and sentry, all generated from the ninety-day skill vector and never announced in advance. Variety is not a hierarchy.",
       "depends": [
         "wd-generator-swift",
-        "wd-journey-view"
+        "wd-journey-view",
+        "wd-composer-swift"
       ],
       "evidence": [
         "docs/product/2026-09-03-journey-view-and-living-world.md#the-world-must-be-composed-procedurally"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-12-22"
     },
     {
       "id": "wd-props-2d",
@@ -2652,7 +2654,7 @@
       "id": "fi-bosses",
       "area": "fights",
       "title": "Boss encounters",
-      "status": "designed",
+      "status": "active",
       "size": "L",
       "summary": "The region's boss at its furthest node, campfires kept far from it, the heaviest move's tell the turn before, the compendium revealing its meaning at killed-n-times. A weakness may name a skill since decision 1. A boss win opens the next region (decision 9). Ollie 22 Dec: a beaten boss stays dead, and one kill reveals everything about it.",
       "depends": [
@@ -2662,7 +2664,8 @@
       "evidence": [
         "docs/product/2026-09-03-fights-monsters-and-loot.md#bosses"
       ],
-      "updated": "2026-12-22"
+      "updated": "2026-12-22",
+      "session": "claude/compassionate-meitner-1sjk5z — a beaten boss stays dead and is fully known after one kill"
     },
     {
       "id": "fi-wild-encounters",
@@ -3329,10 +3332,11 @@
         "pl-notification-scoping"
       ],
       "evidence": [
-        "docs/product/2026-09-06-grill-session-decisions.md#26-accounts-friends-see-the-grid-and-are-ranked-on-total-level"
+        "docs/product/2026-09-06-grill-session-decisions.md#26-accounts-friends-see-the-grid-and-are-ranked-on-total-level",
+        "docs/superpowers/specs/2026-12-22-sign-in-design.md"
       ],
       "updated": "2026-12-22",
-      "session": "claude/compassionate-meitner-1sjk5z — design for accounts with Sign in with Apple, for Ollie to approve; no code yet"
+      "session": "claude/compassionate-meitner-1sjk5z — claude/compassionate-meitner-1sjk5z — design adopted; building the server steps that need no Mac, switched off"
     },
     {
       "id": "pl-hevy-per-user",
@@ -3877,7 +3881,8 @@
         "tf-exercise-xp-audit",
         "tf-skill-tile-breakdown",
         "tf-activity-result-levels",
-        "nt-outcome-extra-fields"
+        "nt-outcome-extra-fields",
+        "in-indoor-ride-distance"
       ],
       "evidence": [],
       "updated": "2026-12-22"
@@ -4920,7 +4925,7 @@
       "id": "sh-watch-next-unlock",
       "area": "shell",
       "title": "Watch upcoming real unlock",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Show an actual next catalogue/world requirement or honest absence. Requires authoritative lookup; no advanced-lift instructions or invented carry/XP rewards.",
       "depends": [
@@ -4931,7 +4936,8 @@
         "docs/art/2026-09-09-watch-assets.md",
         "docs/superpowers/plans/2026-09-09-watch-visual-delivery.md"
       ],
-      "updated": "2026-09-09"
+      "updated": "2026-12-22",
+      "session": "claude/compassionate-meitner-1sjk5z — what a skill lets you wear next, on the Watch skill page"
     },
     {
       "id": "ch-runtime-proof",
@@ -5918,7 +5924,7 @@
       "id": "fi-aura-sight",
       "area": "fights",
       "title": "Aura sight: Prayer reads a monster before you fight it",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Ollie, 24 Sep: yes. A high enough Prayer level reveals a monster before the first fight: its weakness at Prayer 40, strengths and resistances at 60, what its warning moves mean at 80. Never predicted damage (intent-only combat). The Book of the Dead counts as 20 extra Prayer levels for it.",
       "depends": [
@@ -5926,10 +5932,12 @@
         "fi-bestiary-max-hit"
       ],
       "evidence": [
+        "Sources/IronroadCore/AuraSight.swift",
+        "Tests/IronroadCoreTests/AuraSightTests.swift",
         "docs/product/2026-09-23-item-concepts-and-drop-table.md"
       ],
       "updated": "2026-12-22",
-      "session": "claude/compassionate-meitner-1sjk5z — Prayer 40, 60 and 80 reveal weakness, resistances and warning moves"
+      "branch": "claude/compassionate-meitner-1sjk5z"
     },
     {
       "id": "fi-fight-reference-cleanup",
@@ -6978,6 +6986,20 @@
       "updated": "2026-09-23"
     },
     {
+      "id": "wd-composer-swift",
+      "area": "world",
+      "title": "World composer in Swift",
+      "status": "active",
+      "size": "L",
+      "summary": "Port the reference composer into IronroadCore, so the phone builds each scene of the journey exactly as the Python reference does: roadside props, the landmark ahead, ground, weather, light and what stands at each stop. Checked byte for byte against the six golden scenes and several hundred more. Rules only: nothing on screen changes until the journey view is built.",
+      "session": "claude/keen-dirac-1qeos2 — porting composer.py, terrain.py, stages.py and weather.py to Swift against the golden scenes",
+      "depends": [
+        "wd-generator-swift"
+      ],
+      "evidence": [],
+      "updated": "2026-12-22"
+    },
+    {
       "id": "it-repeat-drops",
       "area": "items",
       "title": "Repeat equipment drops and dropping items",
@@ -7529,7 +7551,7 @@
       "id": "it-mixing",
       "area": "items",
       "title": "Mixing: use one bag item on another",
-      "status": "paused",
+      "status": "active",
       "size": "M",
       "summary": "Ollie's idea, confirmed 24 Sep to come BEFORE the equipment ladder: use one bag item on another to make a third (Creatine Salts into a Whey Shake makes a Creatine Shake); recipes are data rows, so new ones need no code; any mix that affects XP uses only ingredients that drop from workouts. The Armoury draft assumes four shake recipes. Ollie 22 Dec: Whey Shake and Lump of Whey each drop 1 in 15, Creatine Salts 1 in 40.",
       "depends": [
@@ -7541,8 +7563,8 @@
         "https://github.com/OlliePage/ironroad/pull/325 (brief only; no code yet)"
       ],
       "updated": "2026-12-22",
-      "branch": "claude/it-mixing",
-      "pauseReason": "Real ingredient workout drops, activation and release/device proof remain parent follow-ups; completed data-driven recipes, atomic route and native interaction are separate child."
+      "branch": "claude/compassionate-meitner-1sjk5z",
+      "session": "claude/compassionate-meitner-1sjk5z — whey, creatine and shake drops, behind the mixing switch"
     },
     {
       "id": "it-visitor-rework",
@@ -7854,7 +7876,7 @@
       "id": "qa-audit-closeout",
       "area": "quality",
       "title": "Close the 3 October audit: re-capture every screen and prove every finding fixed",
-      "status": "paused",
+      "status": "active",
       "size": "M",
       "summary": "The audit plan's closing step: keep the findings register current as each card lands (today it still says every finding is open), then re-run all 29 captures on a TestFlight build, put each after beside its before on the audit canvas, and make AppAuditRegisterTests require no open or unproven finding.",
       "depends": [
@@ -7872,9 +7894,9 @@
       "evidence": [
         "https://github.com/OlliePage/ironroad/pull/335 (brief only; no code yet)"
       ],
-      "updated": "2026-10-15",
-      "branch": "claude/qa-audit-closeout",
-      "pauseReason": "Remaining findings, sibling reconciliation and final same-commit recapture remain in parent; nine supported closures are separate child."
+      "updated": "2026-12-22",
+      "branch": "claude/qa-audit-closeout-final",
+      "session": "claude/qa-audit-closeout-final — Fixing the last cut-off title and tall history rows, and writing the checks that are missing before the audit closes"
     },
     {
       "id": "qa-activity-receipt-demo-placement",
@@ -11070,6 +11092,26 @@
       "updated": "2026-12-22"
     },
     {
+      "id": "pr-gear-grade-options",
+      "area": "progression",
+      "title": "How far gear carries the climb: measured options",
+      "status": "paused",
+      "size": "M",
+      "summary": "Three measured options, waiting for Ollie to pick one (B recommended). Each brings a hard trainee to their first level 99 in 260 to 365 workouts with gear on; they differ in how much the automatic level bonus and gear each carry, and so in what happens without gear. Also found: today's rules are faster than that before any gear, and the approved lifting outfits ask for Endurance and Flexibility, so someone who only lifts cannot wear them. Offline only: no scoring, items or player data change.",
+      "depends": [
+        "pr-xp-pacing-calibration"
+      ],
+      "evidence": [
+        "Tests/IronroadCalibrationTests/GearPacingTests.swift",
+        "docs/analysis/2026-12-22-gear-grade-options.md",
+        "https://github.com/OlliePage/ironroad/pull/428",
+        "qa/calibration/gear-grades/report.md"
+      ],
+      "updated": "2026-12-22",
+      "branch": "claude/keen-dirac-1qeos2",
+      "pauseReason": "Measured and tested on PR 428. Waiting for Ollie to pick gear option A, B or C (B recommended), set out in docs/analysis/2026-12-22-gear-grade-options.md. Next: record the choice, then it-progression-contracts can start."
+    },
+    {
       "id": "tf-energy-receipt-multiplier",
       "area": "energy",
       "title": "Workout Energy shows only its XP multiplier",
@@ -11290,19 +11332,18 @@
       "updated": "2026-10-15"
     },
     {
-      "id": "qa-native-suites-green-oct",
+      "id": "qa-testflight-reports-20261222",
       "area": "quality",
-      "title": "iPhone test suites green again after the October changes",
-      "status": "active",
+      "title": "TestFlight reports written up, 22 December",
+      "status": "branch",
       "size": "S",
-      "summary": "Eight iPhone tests fail on clean master since mid-October: two expect the old fight-rules number, three read banner and skill-history text that iOS 27 text recognition runs together, one diary celebration test asks isHittable of a working button, and two read the Total level line that now sits behind the floating bar. Root-cause each and repair it without weakening what it checks.",
-      "session": "claude/tf-october-reports — repairing the iPhone tests that fail on master since mid-October",
-      "depends": [
-        "qa-xcode27-ocr-tests",
-        "qa-ui-suite-green-sep28"
+      "summary": "The seven open TestFlight reports, all from builds 3604 and 3605, written up for sessions that cannot reach App Store Connect: the tester's words, the screen and source file, where each fix belongs and how to reproduce it. No fixes here.",
+      "depends": [],
+      "evidence": [
+        "docs/qa/2026-12-22-testflight-reports.md"
       ],
-      "evidence": [],
-      "updated": "2026-12-22"
+      "updated": "2026-12-22",
+      "branch": "claude/testflight-reports-2026-12-22"
     },
     {
       "id": "tf-coin-pouch-size",
@@ -11391,20 +11432,6 @@
         "teardown 2026-10-15: kept resources — Built in a cloud session with no SSD; no MacOffload Scratch or worktree was ever created for this node"
       ],
       "updated": "2026-10-15"
-    },
-    {
-      "id": "in-activity-delete-xp",
-      "area": "ingest",
-      "title": "Deleting a recorded activity takes its XP back",
-      "status": "active",
-      "size": "S",
-      "summary": "Deleting a Health or Hevy cardio activity from the Adventure Log hides its row but leaves its XP and levels, because the replay reads every activity without checking for deletion. Ollie's rule of 15 Oct is that a real duplicate is deleted from the Log. Its XP goes with it, and a later copy of the session counts on its own.",
-      "session": "claude/tf-october-reports — Taking a deleted Health workout's XP back",
-      "depends": [
-        "in-activity-identity"
-      ],
-      "evidence": [],
-      "updated": "2026-12-22"
     },
     {
       "id": "sh-energy-deadline-copy",
@@ -11528,6 +11555,22 @@
       "pauseReason": "No progress since 25 October 2026 and its branch never reached GitHub. The eight pictures went into the app on 22 December (AD-047), so this is now an improvement, not a gap."
     },
     {
+      "id": "ch-approved-lift-art-8",
+      "area": "character",
+      "title": "Adopt the eight approved pictures that a drawing check held back",
+      "status": "branch",
+      "size": "S",
+      "summary": "Ollie approved eight more lift pictures on 19 October 2026. An agent's rule kept them out for small drawing faults, so those lifts still show a plain weight. They go in now and can be redrawn later, as Ollie allowed for the first 198 on 28 September.",
+      "depends": [
+        "ch-approved-lift-art-2"
+      ],
+      "evidence": [
+        "docs/art/2026-12-22-approved-eight-lift-art.json"
+      ],
+      "updated": "2026-12-22",
+      "branch": "claude/compassionate-meitner-1sjk5z"
+    },
+    {
       "id": "nt-workout-xp-toast",
       "area": "outcomes",
       "title": "Confirmed workout XP in the approved small toast",
@@ -11626,21 +11669,6 @@
       "updated": "2026-12-22"
     },
     {
-      "id": "nt-outcome-extra-fields",
-      "area": "outcomes",
-      "title": "A pet win or bonus weekend no longer blocks workout results",
-      "status": "active",
-      "size": "S",
-      "summary": "Since 15 October the server adds a pet win (and, when one runs, a bonus weekend) to a workout result. The iPhone and Watch accept only an exact list of fields, so one such result makes the whole unseen list unreadable. New builds accept both fields and say so in a request header; the server leaves them out for builds that do not.",
-      "session": "claude/tf-october-reports — reading pet wins and bonus weekends in workout results, and keeping them from installed apps that cannot",
-      "depends": [
-        "nt-celebration-foundations",
-        "nt-source-neutral-outcomes"
-      ],
-      "evidence": [],
-      "updated": "2026-12-22"
-    },
-    {
       "id": "pl-linux-server-build",
       "area": "platform",
       "title": "The server builds on Linux again",
@@ -11659,48 +11687,34 @@
       "branch": "claude/compassionate-meitner-1sjk5z"
     },
     {
-      "id": "pr-gear-grade-options",
-      "area": "progression",
-      "title": "How far gear carries the climb: measured options",
+      "id": "nt-outcome-extra-fields",
+      "area": "outcomes",
+      "title": "A pet win or bonus weekend no longer blocks workout results",
       "status": "active",
-      "size": "M",
-      "summary": "The numbers it-progression-contracts needs before it can start, measured the way decision 40 asks: four grades of gear, everything counted in workouts logged, and several play styles instead of one schedule. Compares lower early XP and weaker automatic level bonuses with today's rules, then offers Ollie a short list to pick from. Offline only: no scoring, items or player data change.",
-      "session": "claude/keen-dirac-1qeos2 — measuring how far gear can carry the climb, in workouts, with options for Ollie to choose from",
+      "size": "S",
+      "summary": "Since 15 October the server adds a pet win (and, when one runs, a bonus weekend) to a workout result. The iPhone and Watch accept only an exact list of fields, so one such result makes the whole unseen list unreadable. New builds accept both fields and say so in a request header; the server leaves them out for builds that do not.",
+      "session": "claude/tf-october-reports — reading pet wins and bonus weekends in workout results, and keeping them from installed apps that cannot",
       "depends": [
-        "pr-xp-pacing-calibration"
+        "nt-celebration-foundations",
+        "nt-source-neutral-outcomes"
       ],
       "evidence": [],
       "updated": "2026-12-22"
     },
     {
-      "id": "qa-testflight-reports-20261222",
+      "id": "qa-native-suites-green-oct",
       "area": "quality",
-      "title": "TestFlight reports written up, 22 December",
-      "status": "branch",
+      "title": "iPhone test suites green again after the October changes",
+      "status": "active",
       "size": "S",
-      "summary": "The seven open TestFlight reports, all from builds 3604 and 3605, written up for sessions that cannot reach App Store Connect: the tester's words, the screen and source file, where each fix belongs and how to reproduce it. No fixes here.",
-      "depends": [],
-      "evidence": [
-        "docs/qa/2026-12-22-testflight-reports.md"
-      ],
-      "updated": "2026-12-22",
-      "branch": "claude/testflight-reports-2026-12-22"
-    },
-    {
-      "id": "ch-approved-lift-art-8",
-      "area": "character",
-      "title": "Adopt the eight approved pictures that a drawing check held back",
-      "status": "branch",
-      "size": "S",
-      "summary": "Ollie approved eight more lift pictures on 19 October 2026. An agent's rule kept them out for small drawing faults, so those lifts still show a plain weight. They go in now and can be redrawn later, as Ollie allowed for the first 198 on 28 September.",
+      "summary": "Eight iPhone tests fail on clean master since mid-October: two expect the old fight-rules number, three read banner and skill-history text that iOS 27 text recognition runs together, one diary celebration test asks isHittable of a working button, and two read the Total level line that now sits behind the floating bar. Root-cause each and repair it without weakening what it checks.",
+      "session": "claude/tf-october-reports — repairing the iPhone tests that fail on master since mid-October",
       "depends": [
-        "ch-approved-lift-art-2"
+        "qa-xcode27-ocr-tests",
+        "qa-ui-suite-green-sep28"
       ],
-      "evidence": [
-        "docs/art/2026-12-22-approved-eight-lift-art.json"
-      ],
-      "updated": "2026-12-22",
-      "branch": "claude/compassionate-meitner-1sjk5z"
+      "evidence": [],
+      "updated": "2026-12-22"
     },
     {
       "id": "qa-older-drafts-settled",
@@ -11714,6 +11728,37 @@
       ],
       "evidence": [
         "https://github.com/OlliePage/ironroad/pull/426"
+      ],
+      "updated": "2026-12-22",
+      "branch": "claude/compassionate-meitner-1sjk5z"
+    },
+    {
+      "id": "in-activity-delete-xp",
+      "area": "ingest",
+      "title": "Deleting a recorded activity takes its XP back",
+      "status": "active",
+      "size": "S",
+      "summary": "Deleting a Health or Hevy cardio activity from the Adventure Log hides its row but leaves its XP and levels, because the replay reads every activity without checking for deletion. Ollie's rule of 15 Oct is that a real duplicate is deleted from the Log. Its XP goes with it, and a later copy of the session counts on its own.",
+      "session": "claude/tf-october-reports — Taking a deleted Health workout's XP back",
+      "depends": [
+        "in-activity-identity"
+      ],
+      "evidence": [],
+      "updated": "2026-12-22"
+    },
+    {
+      "id": "in-indoor-ride-distance",
+      "area": "ingest",
+      "title": "An indoor bike's own distance never earns XP",
+      "status": "branch",
+      "size": "S",
+      "summary": "Tester, 18 Oct: 38k XP for a 15-minute ride is overkill. Ollie's pricing is 25 km/h outdoors or 150 W indoors, but every ride with a distance was priced as outdoors. Indoor rides now score from power, heart rate or time.",
+      "depends": [
+        "in-activity-identity",
+        "pr-cardio-attribution"
+      ],
+      "evidence": [
+        "Tests/IronroadCoreTests/ActivityScoringTests.swift"
       ],
       "updated": "2026-12-22",
       "branch": "claude/compassionate-meitner-1sjk5z"

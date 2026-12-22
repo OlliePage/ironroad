@@ -65,6 +65,10 @@ struct RoutineTitleCaseScanTests {
             path: "Apps/iOS/WorldMap/PhoneShellOverlay.swift",
             line: #"Text(displayed?.title.uppercased() ?? "")"#,
             reason: "the world destination title is fixed copy"),
+        Allowed(
+            path: "Apps/iOS/PhoneHomeScreen.swift",
+            line: "Text(workout.title)",
+            reason: "Home shows the latest workout's whole title beside its XP, on as many lines as it needs (audit F17)"),
     ]
 
     /// Named game-face markers; the house styles (PC1) are `gameFont` underneath.
