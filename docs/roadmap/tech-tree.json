@@ -2972,7 +2972,9 @@
       "size": "M",
       "summary": "Everyone starts at level 1: sign in with Apple, capture body mass, connect Hevy, backfill one recent session, run the prologue; a first session lands near level 17 under decision 27. Asks once for alerts, once for Apple Health (four switches that start off, one sheet), and says whether Hevy is linked. Total level leads Home and the widget; fitness level sits on the character and fight screens as a headline that reads nothing. Decisions 7, 14, 19 and 27.",
       "depends": [
-        "sh-iphone"
+        "sh-iphone",
+        "pl-auth",
+        "pl-hevy-per-user"
       ],
       "evidence": [
         "HANDOVER.md#still-open",
@@ -9791,17 +9793,18 @@
       "id": "sh-in-frame-standards-collections",
       "area": "shell",
       "title": "Strength standards and Collections in the game frame",
-      "status": "paused",
+      "status": "out",
       "size": "M",
-      "summary": "Strength standards and the Collections tab drop out of the pixel shell into stock iOS. Concept versions in the game style, built in the app behind a development switch and compared with before captures.",
+      "summary": "Superseded. Both screens reached the game frame under other cards: the strength standards under sh-audit-punchcards, and Collections as one page of the Log under sh-detail-screens.",
       "depends": [
         "pr-strength-standards",
         "it-collection-log"
       ],
-      "evidence": [],
-      "updated": "2026-10-03",
-      "branch": "claude/in-frame-concepts",
-      "pauseReason": "Folded into sh-audit-punchcards: the strength standards and Collections concepts become two of its punchcards. Resume through that plan."
+      "evidence": [
+        "Apps/iOS/PhoneLogCollections.swift",
+        "docs/product/2026-10-03-app-audit-register.json"
+      ],
+      "updated": "2026-12-22"
     },
     {
       "id": "sh-audit-punchcards",
@@ -9888,7 +9891,8 @@
         "nt-level-up-banner-decoration",
         "nt-celebration-presenters",
         "nt-workout-xp-toast",
-        "nt-common-drop-routing"
+        "nt-common-drop-routing",
+        "nt-pet-won"
       ],
       "evidence": [
         "docs/art/decision-log.md",
@@ -9897,7 +9901,24 @@
       ],
       "updated": "2026-12-22",
       "branch": "codex/celebration-foundations-20261015",
-      "pauseReason": "The toast, the level-up banner, the framed casket and the Watch plate are built and merged (PRs 410, 415, 417, 419). Left: a moment for a won pet, then the level 99 stage, which Ollie approved on 19 October as a direction and which waits for the traveller's face. The wordless return was rejected on 19 October while the iron door stays shut."
+      "pauseReason": "The toast, the level-up banner, the framed casket and the Watch plate are built and merged (PRs 410, 415, 417, 419). Left: a moment for a won pet (nt-pet-won), then the level 99 stage, which Ollie approved on 19 October as a direction and which waits for the traveller's face. The wordless return was rejected on 19 October while the iron door stays shut."
+    },
+    {
+      "id": "nt-pet-won",
+      "area": "outcomes",
+      "title": "A pet you win says so",
+      "status": "open",
+      "size": "S",
+      "summary": "A workout that wins a skill pet says nothing about it today. After the level-ups, the phone names the pet in its own banner with the large celebration feel, the result shows it as a card, and the Watch names it in a line. The full-screen scene, with the traveller and the pet on a stage, waits for its art and stays with nt-celebrations.",
+      "depends": [
+        "it-pets",
+        "nt-outcome-extra-fields",
+        "nt-celebration-presenters"
+      ],
+      "evidence": [
+        "docs/superpowers/specs/2026-10-03-celebrations-design.md"
+      ],
+      "updated": "2026-12-22"
     },
     {
       "id": "nt-reward-haptics",
