@@ -86,9 +86,7 @@ struct XPForecastPlanScreen: View {
             let planned = store.week?.sessions.map(\.planID) ?? []
             if let shown = detailPlanID, !planned.contains(shown) { detailPlanID = nil }
         }
-        .alert(store.actionMessage ?? "", isPresented: Binding(
-            get: { store.actionMessage != nil }, set: { if !$0 { store.actionMessage = nil } }
-        )) { Button("OK", role: .cancel) {} }
+        .forecastActionAlert(store)
     }
 
     @ViewBuilder

@@ -352,6 +352,8 @@ private actor DrivenServer {
     /// Today's plan as the server has it now.
     private(set) var plan: XPForecastPlanPayload? = todaysPlan()
     private var savedChanges = 0
+    private var refusesChanges = false
+    func refuseChanges() { refusesChanges = true }
     /// Requests other than a forecast read that can be kept waiting.
     enum Other { case plans, save }
     private var holds: Set<Other> = []
@@ -409,6 +411,8 @@ private actor DrivenServer {
             await pause(.plans)
             try Task.checkCancellation()
             return reply(200, list)
+        case (_, _) where refusesChanges:
+            return reply(500, Data())
         case ("PUT", _):
             let change = try APIJSONCoding.decode(XPForecastPlanUpdateRequest.self, from: request.httpBody ?? Data())
             savedChanges += 1
@@ -982,6 +986,18 @@ struct XPForecastPhoneStoreChangeTests {
         await server.recover()
         await subject.refreshWeek()
         #expect(subject.week != nil && subject.thisWeek != nil)
+    }
+
+    @Test("A change that was not saved leaves the week on show as it was")
+    func refusedChange() async throws {
+        let server = DrivenServer()
+        let subject = store(server)
+        await subject.refreshWeek()
+        await server.refuseChanges()
+        await server.fail(thisWeek)
+        await subject.remove(planID: "plan-today")
+        #expect(subject.week != nil && subject.thisWeek != nil)
+        #expect(subject.actionMessage != nil)
     }
 
     @Test("A plan changed in another week has this one read too, which Your progress speaks from")

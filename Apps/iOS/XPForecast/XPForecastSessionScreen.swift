@@ -85,6 +85,7 @@ struct XPForecastSessionScreen: View {
                 }
             }
         }
+        .forecastActionAlert(store)
     }
 
     private var dateLine: String {
@@ -464,21 +465,27 @@ struct XPForecastMonthScreen: View {
                 forward: { Task { await store.showMonth(offset: store.monthOffset + 1) } },
                 home: { Task { await store.showMonth(offset: 0) } },
                 identifier: "phone.forecast.month.period")
-            // Above the grid: below it a short screen would not show it.
+            // Above or over the grid: below it a short screen would not show it.
             if let failure {
                 XPForecastStateView(title: "FORECAST UNAVAILABLE", message: failure,
                                     retry: { Task { await store.refreshMonth() } })
             }
             grid(model)
+                .overlay(alignment: .top) {
+                    if store.month == nil, failure == nil {
+                        XPForecastStateView(title: "WORKING IT OUT...", message: "Reading your month.", showsProgress: true)
+                            .padding(.horizontal, 24)
+                            .padding(.top, 64)
+                    }
+                }
             legend
             if store.month != nil {
                 endCard(model)
                 if let selected, let cell = model.cells.first(where: { $0.inMonth && $0.day.start == selected }) { detail(cell) }
-            } else if failure == nil {
-                XPForecastStateView(title: "WORKING IT OUT...", message: "Reading your month.", showsProgress: true)
             }
         }
         .task { await store.refreshMonth() }
+        .forecastActionAlert(store)
     }
 
     private func grid(_ model: XPForecastMonthModel) -> some View {

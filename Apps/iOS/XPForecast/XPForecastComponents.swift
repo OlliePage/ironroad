@@ -543,6 +543,29 @@ struct XPForecastStateView: View {
     }
 }
 
+extension View {
+    /// Says why a change to the plan was not saved, on the page in front.
+    func forecastActionAlert(_ store: XPForecastPhoneStore) -> some View {
+        modifier(XPForecastActionAlert(store: store))
+    }
+}
+
+/// A page keeps its alert while others are open above it, so only the one
+/// the player can see may show the message.
+private struct XPForecastActionAlert: ViewModifier {
+    let store: XPForecastPhoneStore
+    @State private var isInFront = false
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear { isInFront = true }
+            .onDisappear { isInFront = false }
+            .alert(store.actionMessage ?? "", isPresented: Binding(
+                get: { isInFront && store.actionMessage != nil }, set: { if !$0 { store.actionMessage = nil } }
+            )) { Button("OK", role: .cancel) {} }
+    }
+}
+
 extension XPForecastPhoneStore.Load {
     var failureMessage: String? {
         if case .failed(let message) = self { return message }

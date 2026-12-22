@@ -17,15 +17,21 @@ public struct XPForecastSetEdit: Sendable, Equatable {
         self.wasReset = wasReset
     }
 
-    /// The plan's changes with this visit's in them.
+    /// The plan's changes with this visit's in them. A set the visit left
+    /// alone keeps the change saved for it; only Reset takes those away.
     public func applied(to saved: [XPForecastOverridePayload]) -> [XPForecastOverridePayload] {
         let positions = exercise.sets.compactMap { set in set.exerciseIndex.map { ($0, set.setIndex) } }
         guard let last = positions.max(by: { $0 < $1 }) else { return saved }
-        let touched = Set(positions.map(\.0))
-        var changes = saved.filter { !touched.contains($0.exerciseIndex) }
+        var changes = saved
+        if wasReset {
+            let occurrences = Set(positions.map(\.0))
+            changes.removeAll { occurrences.contains($0.exerciseIndex) }
+        }
         for (index, set) in edited.enumerated() {
-            let position = index < positions.count ? positions[index] : (last.0, last.1 + 1 + (index - positions.count))
             if index < planned.count, planned[index] == set { continue }
+            // Added sets go after the last set of the exercise's last occurrence.
+            let position = index < positions.count ? positions[index] : (last.0, last.1 + 1 + (index - positions.count))
+            changes.removeAll { ($0.exerciseIndex, $0.setIndex) == position }
             // A bodyweight set's load includes body mass; only its reps and
             // type are the plan's to change.
             changes.append(.init(exerciseIndex: position.0, setIndex: position.1,

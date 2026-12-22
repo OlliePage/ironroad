@@ -15,12 +15,13 @@ struct XPForecastHomeBlock: View {
     }
 
     var body: some View {
-        Group {
+        // Not a Group: what follows would belong to each look, and start again
+        // when one takes the other's place.
+        VStack(spacing: 0) {
             if isPlanned { plannedBlock } else { firstUseBlock }
         }
-        .task(id: store.connection?.scope) {
-            if store.week == nil { await store.refreshWeek() }
-        }
+        .task(id: store.connection?.scope) { await store.readWeekIfNeeded() }
+        .forecastActionAlert(store)
         .navigationDestination(item: $store.nudgeDestination) { destination in
             switch destination {
             case .session(let planID):
