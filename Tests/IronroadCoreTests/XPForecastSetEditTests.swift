@@ -128,6 +128,25 @@ struct XPForecastSetEditTests {
         #expect(result(edit, on: [change(0, 62.5)]).isEmpty)
     }
 
+    @Test("What the visit saved comes back as no news, so Reset still shows the sets as the page found them")
+    func resetOnceReadAgain() throws {
+        var edit = visit(from: [set(60)], to: [set(62.5)])
+        let sent = try send(&edit)
+        edit.wasSaved(sent)
+        edit = edit.readAgain(edit.exercise, sets: [set(62.5)])
+        edit.reset()
+        #expect(edit.sets == [set(60)])
+        #expect(result(edit, on: [change(0, 62.5)]).isEmpty)
+    }
+
+    @Test("Figures that come in late are taken over by a visit that changed nothing, and by no other")
+    func lateFigures() {
+        let found = visit(from: [set(60)], to: [set(60)])
+        #expect(found.readAgain(found.exercise, sets: [set(62.5)]).opened == [set(62.5)])
+        let changed = visit(from: [set(60)], to: [set(65)])
+        #expect(changed.readAgain(changed.exercise, sets: [set(62.5)]) == changed)
+    }
+
     @Test("A Reset that has been saved is not repeated, and one pressed since still is to be")
     func savedReset() {
         var edit = visit(from: [set(62.5), set(60)], to: [set(65), set(60)], wasReset: true)
