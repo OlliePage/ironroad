@@ -491,7 +491,7 @@
       "title": "Bonus XP events",
       "status": "merged",
       "size": "M",
-      "summary": "Six shared surprise bonus weekends per year, at least four weeks apart, with one start notification and 1.5 times workout/cardio training XP; lamps excluded, no advance announcement, replay stamped.",
+      "summary": "Six shared surprise bonus weekends per year, at least four weeks apart, with one start notification and 1.5 times workout/cardio training XP; lamps excluded, no advance announcement, replay stamped. Finished and switched off: it waits for the December app on the phone and Watch, then for Ollie's word.",
       "depends": [
         "pr-skills"
       ],
@@ -500,11 +500,11 @@
         "design/reviews/2026-10-03-app-audit/after/bonus-weekend/capture-manifest.json",
         "docs/operations/2026-10-15-bonus-weekends-implementation.md",
         "https://github.com/OlliePage/ironroad/commit/16bfb5d546b7645cb8a3c395adca2f1e978ae7eb",
-        "https://github.com/OlliePage/ironroad/pull/330 (brief only; no code yet)",
+        "https://github.com/OlliePage/ironroad/pull/330",
         "ironroad-app-spec.md#bonus-xp-events",
         "teardown 2026-10-15: kept resources — Controller retains accepted bonus worktree and external Scratch for combined integration/release, with original failed-link diagnostics held at least14 days after resolution. Owner current backlog controller; next action archive unique receipts and verify active users before scoped build/worktree cleanup. Production activation remains off."
       ],
-      "updated": "2026-10-15"
+      "updated": "2026-12-22"
     },
     {
       "id": "pr-derived-awards",
@@ -623,7 +623,7 @@
       "title": "Level multiplier P",
       "status": "merged",
       "size": "M",
-      "summary": "P = 1 + 9 × (level/99)², a maximum of ten, with the lifting base constant raised 2.5× (100 to 250), under one scoring version; prayer and flexibility take the same P; cardio stays flat. Ollie retained the current formula on 2026-09-09 and deferred pacing calibration; the older milestone estimates are not first-slice release targets. Evaluated at ingest against the level at that moment under the stamped version; Move Points keep reading base XP before it. Decisions 27 and 29.",
+      "summary": "P = 1 + 9 × (level/99)², a maximum of ten, with the lifting base constant raised 2.5× (100 to 250), under one scoring version; prayer and flexibility take the same P, and Endurance and Conditioning have since scoring version 4. Ollie retained the current formula on 2026-09-09 and deferred pacing calibration; the older milestone estimates are not first-slice release targets. Evaluated at ingest against the level at that moment under the stamped version; Move Points keep reading base XP before it. Decisions 27 and 29.",
       "depends": [
         "in-xp-engine"
       ],
@@ -633,7 +633,7 @@
         "docs/product/2026-09-06-grill-session-decisions.md#27-the-earn-rate-is-recalibrated-to-a-five-year-max",
         "ironroad-app-spec.md#level-scaled-set-xp"
       ],
-      "updated": "2026-09-28"
+      "updated": "2026-12-22"
     },
     {
       "id": "pr-pause",
@@ -1193,7 +1193,7 @@
       "title": "Item catalogue and worn slots",
       "status": "merged",
       "size": "M",
-      "summary": "Eleven worn slots, damage types and the type chart, the Barbell bridged by id. Coins leave under decision 22; per-skill equip requirements are retired and the catalogue grows to sixty or seventy pieces under it-equipment-ladder (decision 32); weapons name the lifting skills they read (fi-damage-skills).",
+      "summary": "Eleven worn slots, damage types and the type chart, the Barbell bridged by id. Coins have gone, and pieces still ask for a level in a named skill (EP5 and EP13). The catalogue grows to sixty or seventy pieces under it-equipment-ladder (decision 32); weapons name the lifting skills they read (fi-damage-skills).",
       "depends": [
         "it-barbell"
       ],
@@ -1201,7 +1201,7 @@
         "Sources/IronroadCore/ItemCatalog.swift",
         "Tests/IronroadCoreTests/ItemCatalogTests.swift"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-12-22"
     },
     {
       "id": "it-bag-server",
@@ -1245,7 +1245,7 @@
       "title": "Session drop table",
       "status": "merged",
       "size": "L",
-      "summary": "Every scored session rolls the spec's seven-entry table (fragments, two potions, four lamp grades) against unmodified base XP, capped at 1,250 XP, written with the award (v17) and unopened until the Energy outcome is terminal; GET /drops and POST /drops/{id}/open. Spending what drops is it-lamps and it-potions; the row to open it from is sh-workout-log. Under decision 27 every real session clears the 1,250 XP cap by a wide margin, so the odds are effectively flat: re-basing the cap is an open tuning.",
+      "summary": "Every scored session rolls a table of fragments, the Bonus XP potion and four lamp grades (the Preservation Potion stops dropping with the December release) against unmodified base XP, capped at 1,250 XP, written with the award (v17) and unopened until the Energy outcome is terminal; GET /drops and POST /drops/{id}/open. Spending what drops is it-lamps and it-potions; the row to open it from is sh-workout-log. Under decision 27 every real session clears the 1,250 XP cap by a wide margin, so the odds are effectively flat: re-basing the cap is an open tuning.",
       "depends": [
         "it-barbell"
       ],
@@ -1254,7 +1254,7 @@
         "ironroad-app-spec.md#drops",
         "master 288b5e2 (PR #21)"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-12-22"
     },
     {
       "id": "it-lamps",
@@ -1422,7 +1422,7 @@
       "title": "Potions",
       "status": "paused",
       "size": "S",
-      "summary": "Potions are drunk from the bag and nowhere else. Preservation Potions no longer drop (Ollie, 22 Dec), because nothing pauses decay. The server can take a Creatine Shake, which raises the next workout's lifting XP by 10%, behind IRONROAD_ITEM_MIXING. Left: a Drink row on the phone, a sign that a boost is waiting or was used, and the boost in the XP forecast. The Bonus XP potion (the next session doubled) is still to build.",
+      "summary": "Potions are drunk from the bag and nowhere else. Preservation Potions no longer drop (Ollie, 22 Dec), because nothing pauses decay. The server can take a Creatine Shake, which raises the next workout's lifting XP by 10%, behind IRONROAD_ITEM_MIXING. Left: a Drink row on the phone, a sign that a boost is waiting or was used, and the boost in the XP forecast. The Bonus XP potion already drops and does nothing yet; it will double the lifting XP of the next gym session.",
       "depends": [
         "it-drop-table",
         "pr-decay",
@@ -1435,7 +1435,7 @@
       ],
       "updated": "2026-12-22",
       "branch": "claude/compassionate-meitner-1sjk5z",
-      "pauseReason": "The server half is built and off. Next: the Bonus XP potion, once it is settled whether its next session means only a gym session (question 33), and a Drink row on the phone, which needs a Mac."
+      "pauseReason": "Next to be built: the Drink row on the phone and the Bonus XP potion. Both are briefed and start once the December release is joined."
     },
     {
       "id": "it-charged-items",
@@ -1471,7 +1471,7 @@
       "title": "Cosmetics applied",
       "status": "designed",
       "size": "M",
-      "summary": "What is left of cosmetics: a skill-grid border at 100 per cent of a diary, which needs a drawing and a phone screen, and simpler names for the seven Elite diary rewards, which Ollie asked for on 24 September. Tile frames, alternative icons and palettes bought with fragments were rejected on 3 October, and Ollie parked fragments on 4 October; what fragments are for is question 44. Pure prestige.",
+      "summary": "What is left of cosmetics: a skill-grid border at 100 per cent of a diary, which needs a drawing and a phone screen, and pictures for 13 of the 14 cosmetics. They can already be worn. The seven Elite rewards get simpler names under it-diary-reward-names. Tile frames, alternative icons and palettes bought with fragments were rejected on 3 October, and Ollie parked fragments on 4 October; what fragments are for is question 44. Pure prestige.",
       "depends": [
         "it-drop-table",
         "it-diaries",
@@ -1777,7 +1777,7 @@
       "title": "Coins, shop and reforging",
       "status": "merged",
       "size": "M",
-      "summary": "Built as a coin economy (GET /shop, sell, buy, daily rotation); superseded by wd-move-point-economy, which deletes coins and prices everything in Move Points. The routes and the rotation survive; the currency does not. Decision 22.",
+      "summary": "Built as a coin economy (GET /shop, sell, buy, daily rotation); coins are gone and Kinetics is the one currency, so every trade is refused until wd-move-point-economy gives it prices. The routes and the daily rotation stay.",
       "depends": [
         "fi-death",
         "it-bag-server"
@@ -1787,7 +1787,7 @@
         "docs/product/2026-09-02-world-map-and-journey-progression.md#coins-and-the-shop",
         "master 288b5e2 (PR #21)"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-12-22"
     },
     {
       "id": "wd-reforge",
@@ -1829,8 +1829,8 @@
       "area": "world",
       "title": "The shop screen",
       "status": "designed",
-      "size": "S",
-      "summary": "Merchant stall: today's stock, the balance and prices in Kinetics, sell and buy via shop routes. No coin stack; currency conversion is wd-move-point-economy. When it opens to players, add shop stock to NextWearable.obtainable so the Watch's Next to wear counts gear that can be bought.",
+      "size": "M",
+      "summary": "Merchant stall: today's stock, the balance and prices in Kinetics, sell and buy via shop routes. It opens from the Kinetics pouch in the bag. Built switched off: it waits for prices (wd-move-point-economy), for pictures of 18 of the 24 pieces it can stock, and for Ollie to say whether the shop may open before the world does (question 36). When it opens to players, add shop stock to NextWearable.obtainable so the Watch's Next to wear counts gear that can be bought.",
       "depends": [
         "wd-coins-shop",
         "wd-move-point-economy"
@@ -1861,7 +1861,7 @@
       "title": "Campfire services",
       "status": "designed",
       "size": "S",
-      "summary": "Settled 2026-09-06: a campfire sets the respawn point and repairs degraded gear, priced in Move Points, so mending competes with walking. It does not restore Energy — Energy is a real-world cooldown and recovery is not the world's to write. The respawn half is built: a knock-out wakes at the last campfire. The repair half waits for question 28, whether gear should wear out at all.",
+      "summary": "Settled 2026-09-06: a campfire sets the respawn point and repairs degraded gear, at a price, so mending competes with walking; which currency waits for question 34. It does not restore Energy — Energy is a real-world cooldown and recovery is not the world's to write. The respawn half is built: a knock-out wakes at the last campfire. The repair half waits for question 28, whether gear should wear out at all.",
       "depends": [
         "it-degradation",
         "wd-nodes"
@@ -1950,7 +1950,7 @@
       "title": "The generator reads ninety days",
       "status": "designed",
       "size": "M",
-      "summary": "generate(seed, levels[15]) becomes a function of the last ninety days of XP by skill rather than lifetime totals, so a maxed grid still has shape and a winter of swimming brings a coast; the app records the window vector and the document hash at region start. The compendium may say afterwards what a biome follows, never before. Decisions 33 and 34.",
+      "summary": "generate(seed, levels[15]) becomes a function of the last ninety days of XP by skill rather than lifetime totals, so a maxed grid still has shape and a winter of swimming brings a coast; the app records the window vector and the document hash at region start. The compendium may say afterwards what a biome follows, never before. Decisions 33 and 34. Question 37 has to be answered first.",
       "depends": [
         "wd-generator-swift",
         "wd-region-tiers",
@@ -2597,7 +2597,7 @@
       "title": "Death, the pile and the walk back",
       "status": "merged",
       "size": "M",
-      "summary": "Keep three items, four at the Protect Item prayer level, drop the rest at the stage, respawn at the last campfire, rot. Engine and store built; no screen. The pile is priced in Move Points under decision 22.",
+      "summary": "Keep three items, four at the Protect Item prayer level, drop the rest at the stage, respawn at the last campfire, rot. Engine and store built; no screen. The pile is still ordered by the old coin price until wd-move-point-economy prices items in Kinetics.",
       "depends": [
         "fi-core"
       ],
@@ -2605,7 +2605,7 @@
         "Sources/IronroadCore/DeathResolution.swift",
         "Tests/IronroadCoreTests/DeathResolutionTests.swift"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-12-22"
     },
     {
       "id": "fi-compendium",
@@ -2790,7 +2790,7 @@
       "id": "fi-prayer-effects",
       "area": "fights",
       "title": "Five prayers that change kind and timing",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Stone Skin negates the telegraphed heavy move; Iron Grip makes the next attack read your highest lifting skill instead of the weapon's two; Second Wind turns Chi into hit points; Quickening takes the turn order; the fifth (Temper, a placeholder name) converts Stamina to Chi and back. No prayer changes a number: play chooses, it never multiplies. Replaces Ward, Strength, Eagle Eye, Steady and Redemption. Decision 31.",
       "depends": [
@@ -2801,7 +2801,8 @@
         "docs/product/2026-09-06-grill-session-decisions.md#31-the-five-prayers-change-kind-and-timing-never-magnitude",
         "research/art/ironroad-art-brief.md"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-12-22",
+      "session": "claude/compassionate-meitner-1sjk5z — five prayers played as cards, under fight rules v6; older apps keep today's five"
     },
     {
       "id": "fi-telegraph",
@@ -3093,14 +3094,14 @@
       "title": "Ranked on total level",
       "status": "designed",
       "size": "S",
-      "summary": "Leaderboards among friends ranked on total level, which only ever rises. Accepted risk, carried forward. Decision 26.",
+      "summary": "Leaderboards among friends ranked on current total level, the number each player sees on their own Skills page. It can fall when a skill fades or a workout is corrected. Accepted risk, carried forward. Decision 26.",
       "depends": [
         "sh-friends"
       ],
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#26-accounts-friends-see-the-grid-and-are-ranked-on-total-level"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-12-22"
     },
     {
       "id": "sh-connection-ux",
@@ -3287,15 +3288,20 @@
       "title": "Accounts",
       "status": "designed",
       "size": "L",
-      "summary": "A second user sees a friend's total level and skill grid, ranked among friends on total level. The resolver is the data seam; authentication, per-user Hevy keys, webhook routing, push tokens per user, deletion and a privacy policy are the work: pl-auth, pl-hevy-per-user, sh-friends, sh-leaderboard, pl-privacy-policy, pl-data-deletion. Decision 26.",
+      "summary": "A second person can play, see a friend's total level and skill grid, and be ranked among friends on total level. This card is done when its parts are: pl-auth, pl-hevy-per-user, sh-friends, sh-leaderboard, pl-privacy-policy and pl-data-deletion. Section 6 of the sign-in design lists the other places that still assume one player. Decision 26.",
       "depends": [
         "pl-auth",
-        "pl-hevy-per-user"
+        "pl-hevy-per-user",
+        "sh-friends",
+        "sh-leaderboard",
+        "pl-privacy-policy",
+        "pl-data-deletion"
       ],
       "evidence": [
-        "HANDOVER.md#multi-user-seams"
+        "HANDOVER.md#multi-user-seams",
+        "docs/superpowers/specs/2026-12-22-sign-in-design.md"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-12-22"
     },
     {
       "id": "pl-privacy",
@@ -3356,7 +3362,7 @@
       "title": "Authentication and registration",
       "status": "active",
       "size": "L",
-      "summary": "Accounts with sign-in, registration and a per-user API credential in place of the deployment-wide read and write keys; SingleOwnerUserResolver becomes a session resolver. Decision 26. Needs its own technical design before its plan. Ollie 22 Dec: friends sign in with Apple, not with an invite code.",
+      "summary": "Friends sign in with Apple, and only people Ollie has let in can play (Ollie, 22 December). The design is adopted, in 25 steps. Built: every player's route asks in one place who is calling, the release checks have a key of their own, and Apple's signed note can be checked. Next: the account tables. Nothing changes for the installed apps until step 15. Decision 26.",
       "depends": [
         "pl-user-seams",
         "pl-notification-scoping"
@@ -3371,18 +3377,18 @@
     {
       "id": "pl-hevy-per-user",
       "area": "platform",
-      "title": "Per-user Hevy credentials and webhook routing",
+      "title": "Per-user Hevy keys",
       "status": "designed",
       "size": "M",
-      "summary": "Each account holds its own Hevy key and webhook secret; a delivery is routed to its user by the secret it carries; Hevy Pro is required, which sets the addressable population. Decision 26.",
+      "summary": "Each friend gives their own Hevy key once, can see whether it works, and can take it back. The server seals the key and checks that player's Hevy every five minutes; there is no webhook to set up (D10, 22 December). Hevy Pro is required, which limits who can play this way. The owner's own key and webhook stay as they are. No friend sees a key box until Apple has said whether its rule on social networks covers Hevy. Decision 26.",
       "depends": [
-        "pl-auth",
-        "in-webhook"
+        "pl-auth"
       ],
       "evidence": [
-        "docs/product/2026-09-06-grill-session-decisions.md#26-accounts-friends-see-the-grid-and-are-ranked-on-total-level"
+        "docs/product/2026-09-06-grill-session-decisions.md#26-accounts-friends-see-the-grid-and-are-ranked-on-total-level",
+        "docs/product/2026-12-22-decisions-made-for-ollie.md (D10)"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-12-22"
     },
     {
       "id": "pl-privacy-policy",
@@ -5171,14 +5177,11 @@
       "title": "Full-career progression and economy rehearsal",
       "status": "open",
       "size": "M",
-      "summary": "Versioned simulations and playtest report for beginner, midgame, maxed, asymmetric and returning trainees: workout income against terrain (Move Points), the shop (Kinetics) and death costs, bosses, encounter RNG, gear ladder, drops and dry streaks. Record tuning decisions; do not silently alter formulas or rewards.",
+      "summary": "A repeatable rehearsal of whole careers, first as a report: what a beginner, a mid-game, a maxed, a lopsided and a returning player earn, find and can buy, with each bonus on and off, counted in workouts. It reports and never changes a number. The gear half is already measured (pr-gear-grade-options). Afterwards the same questions on a signed phone, with fights, deaths and regions.",
       "depends": [
         "pr-level-multiplier",
         "in-strength-term",
         "pr-cardio-attribution",
-        "wd-region-tiers",
-        "wd-move-point-economy",
-        "it-equipment-ladder",
         "fi-damage-skills",
         "fi-hit-points"
       ],
@@ -5235,7 +5238,7 @@
       "title": "Two-account isolation across the whole game",
       "status": "open",
       "size": "M",
-      "summary": "Two independent users: ingest/history/XP, journey/spends, fights, bag/pile, drops, pets, outbox/tokens, export and deletion. Cross-user ids/credentials cannot read or mutate another account. Sign-out/re-pair clears private phone/Watch state; dev fixtures/reset cannot expose or mutate production.",
+      "summary": "Two independent users: ingest/history/XP, journey/spends, fights, bag/pile, drops, pets, outbox/tokens, export and deletion. Cross-user ids/credentials cannot read or mutate another account. Signing out clears what the phone and Watch hold, except unsent progress, which waits for the same person; the friends page is the one deliberate read across accounts, of levels only; dev fixtures/reset cannot expose or mutate production.",
       "depends": [
         "pl-auth",
         "pl-hevy-per-user",
@@ -5246,7 +5249,7 @@
       "evidence": [
         "docs/roadmap/2026-09-08-full-game-audit.md"
       ],
-      "updated": "2026-09-08",
+      "updated": "2026-12-22",
       "releaseRequired": true
     },
     {
@@ -7094,7 +7097,7 @@
       "id": "it-self-serve-catalogue",
       "area": "items",
       "title": "Self-serve item catalogue",
-      "status": "designed",
+      "status": "active",
       "size": "L",
       "summary": "Ollie, 2026-09-22: add items without spending tokens. Every item (name, slot, two-handed, stats, XP bonus, drop odds, sell price) becomes a row in a repository SQLite file he edits in DataGrip; art is a PNG dropped in a folder named by item id; a validator refuses bad odds, missing art, duplicate ids and unknown effect kinds; one publish command sends the list and art to the server and the phone downloads them, so no app rebuild. New effect kinds still need code once. Not the live database edited by hand: a tracked file keeps history and review. Live since 14 October: items, moves, odds and recipes are rows, and the check refuses bad ones. Left: a new item still needs four edits in Swift, three of which nothing notices when forgotten, and publishing a list and its pictures without an app build. Builds on it-repeat-drops (odds as table rows) and serves it-equipment-ladder's sixty to seventy items.",
       "depends": [
@@ -7106,7 +7109,8 @@
         "docs/superpowers/specs/2026-10-14-items-in-content-database-design.md",
         "https://github.com/OlliePage/ironroad/pull/322"
       ],
-      "updated": "2026-12-22"
+      "updated": "2026-12-22",
+      "session": "claude/compassionate-meitner-1sjk5z — a new item takes rows and a picture, not Swift in four places"
     },
     {
       "id": "sh-skill-records",
@@ -7132,7 +7136,7 @@
       "title": "Achievements",
       "status": "designed",
       "size": "M",
-      "summary": "One permanent checklist answering 'which challenges have I beaten?', the counterpart of OSRS combat achievements: the diaries, which now hold the five strength standards, and, once fights are live, fight tasks, each tiered Easy to Elite. The Cycling and Prayer diaries are written out task by task and ready to build (docs/product/2026-09-28-diary-rebalance.md). Nothing on record says what points or unlocks would be (question 45). Lifetime-count milestones may appear here as tasks that read sh-skill-records' counts; the count itself stays a stat.",
+      "summary": "One permanent checklist answering 'which challenges have I beaten?', the counterpart of OSRS combat achievements: the diaries, which now hold the five strength standards, and, once fights are live, fight tasks, each tiered Easy to Elite. The checklist itself is live, and the Cycling and Prayer diaries are being built. Left: a tag on the list for a reward that is waiting, a total, the last few things finished, and fight tasks. Nothing on record says what points or unlocks would be (question 45). Lifetime-count milestones may appear here as tasks that read sh-skill-records' counts; the count itself stays a stat.",
       "depends": [
         "it-diaries",
         "pr-strength-standards",
@@ -7635,7 +7639,7 @@
       "title": "Mixing: use one bag item on another",
       "status": "paused",
       "size": "M",
-      "summary": "Ollie's idea: use one bag item on another to make a third (Creatine Salts into a Whey Shake makes a Creatine Shake). Recipes are data rows, so new ones need no code. The server now drops the ingredients too (Whey Shake and Lump of Whey 1 in 15 each, Creatine Salts 1 in 40; Ollie, 22 Dec), all behind IRONROAD_ITEM_MIXING. Left: places for them in the item log, and mixing and drinking on the phone. Keep the switch off until then.",
+      "summary": "Ollie's idea: use one bag item on another to make a third (Creatine Salts into a Whey Shake makes a Creatine Shake). Recipes are data rows, so new ones need no code. The server now drops the ingredients too (Whey Shake and Lump of Whey 1 in 15 each, Creatine Salts 1 in 40; Ollie, 22 Dec), all behind IRONROAD_ITEM_MIXING. Mixing on the phone is built and in the installed app. Left: drinking on the phone (it-potions) and places for the ingredients in the item log (it-self-serve-catalogue). Keep the switch off until then.",
       "depends": [
         "it-catalogue",
         "it-mixing-mechanics"
@@ -7648,7 +7652,7 @@
       ],
       "updated": "2026-12-22",
       "branch": "claude/compassionate-meitner-1sjk5z",
-      "pauseReason": "The server half is built and off: recipes, mixing, ingredient drops and drinking. Next: places in the item log, then mixing and drinking on the phone, which needs a Mac."
+      "pauseReason": "Waits for drinking on the phone (it-potions) and for the ingredients' places in the item log (it-self-serve-catalogue). Then the switch can go on."
     },
     {
       "id": "it-visitor-rework",
@@ -9956,7 +9960,7 @@
       "id": "pr-presession-best",
       "area": "progression",
       "title": "Score sets against the pre-session best",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Each working set is scored against the best estimated one-rep max from before the session, so more reps or weight never lowers XP; a new best becomes the yardstick from the next session. Exercises with no history keep using the session best. Decide whether stored sessions are re-scored on replay.",
       "depends": [
@@ -9967,9 +9971,10 @@
         "docs/product/2026-10-04-xp-forecast-hevy-routines-brief.md",
         "https://github.com/OlliePage/ironroad/pull/291",
         "teardown 2026-10-04: kept resources — built in a cloud container; no SSD Scratch or worktree exists to remove",
-        "teardown 2026-10-04: kept resources — Built and tested in a cloud container; no MacOffload scratch or worktree exists for this node"
+        "teardown 2026-10-04: kept resources — Built and tested in a cloud container; no MacOffload scratch or worktree exists for this node",
+        "docs/operations/2026-12-22-joint-release.md (the live server, c58f89f, scores by version 7)"
       ],
-      "updated": "2026-10-04"
+      "updated": "2026-12-22"
     },
     {
       "id": "pr-xp-forecast-api",
@@ -11201,10 +11206,10 @@
     {
       "id": "pr-hold-jump",
       "area": "progression",
-      "title": "Timed holds: a sudden long hold pays far too much",
+      "title": "One set far past your best pays far too much",
       "status": "open",
       "size": "S",
-      "summary": "A 30-second plank followed in a later session by a 300-second one pays 28,168 Core XP under the live scoring version 7, though the timed-holds design says holds cannot be farmed. Cause: from version 7 a set is measured only against the best from before the session, so a hold far longer than any earlier one keeps full intensity. Version 6's rule gives 1,479. Cap the jump in the next scoring version, before version 8 becomes current. Versions 1 to 7 stay as they are.",
+      "summary": "A set far longer than any before it pays far too much. A 30-second plank followed in a later session by a 300-second one pays 28,168 Core XP under the live scoring version 7, and 5 repetitions followed by 100 at the same weight has the same fault. Cause: from version 7 a set is measured only against the best from before the session, so every extra repetition keeps full value. Fix: version 8, which nothing has been scored under yet, counts 30 repetitions (a 90-second hold), or as many as the best already predicted, whichever is more. Versions 1 to 7 stay as they are.",
       "depends": [
         "in-xp-engine"
       ],
