@@ -69,9 +69,18 @@ anyone can inspect it, audit it and change it, instead of following Hevy's own m
 - **`exercise_attribution_citation`** — which sources back which exercise. An exercise whose `basis` is
   `direct` or `analogy` must list at least one.
 
-An exercise with no row at all (a template Hevy adds later, or a custom exercise) falls back to Hevy's own
-muscle tags. In that fallback each skill is counted once, at its largest share, so Hevy tagging lats, upper
-back and traps does not pay Back three times.
+An exercise with no row at all (a template Hevy adds later) falls back to Hevy's own muscle tags. In that
+fallback each skill is counted once, at its largest share, so Hevy tagging lats, upper back and traps does
+not pay Back three times.
+
+**Custom exercises**, the ones a player makes in Hevy, earn nothing under scoring versions 1 to 7. Version 8
+(registered, not switched on) scores one that has a row here like any other exercise. With no row, nobody has
+looked at whether it is a lift, a stretch or a home bike, so it scores only as loaded work: its Hevy type is
+weight and reps or weighted bodyweight, its main muscle has a skill (cardio, full body, other, neck, abductors
+and adductors have none), and only the sets with a weight above zero count. Those sets use the fallback above.
+Everything else (timed, reps only, distance, assisted, or no weight typed) is skipped, and the workout's page
+says that nobody has reviewed the exercise yet. To review one, add its row; as for any exercise, a row with no
+skills means it scores nothing.
 
 **Changing a split.** Open `content/ironroad-content.sqlite` in DataGrip and edit `exercise_attribution_skill`:
 change a `role`, add a row, or delete one. Put the reason in the exercise's `rationale`, and add the source
@@ -87,7 +96,9 @@ binary, not from a published document. `content.py publish` deliberately leaves 
 does not change scoring. A change takes effect at the next server release; it then applies to workouts
 logged from that point. Workouts already scored keep their old split until you run the
 `ironroad-server reattribute` step in the "Reattribute lifting XP" section of
-`docs/operations/production-runbook.md`.
+`docs/operations/production-runbook.md`. That step only divides again what was scored. A custom exercise, or
+one of its sets, that was skipped for want of a row still counts for nothing until its workout is read from
+Hevy again, which any edit to the workout in Hevy brings about (a note is enough).
 
 ## Item tables
 

@@ -102,3 +102,117 @@ struct CustomTemplateScoringTests {
         #expect(tagged(isCustom: false) == ["barbell": ["mine"]])
     }
 }
+
+/// A custom exercise with no row in the authored table: nobody has looked at
+/// what it is. Under v8 it scores only as loaded work, which is Hevy's weight
+/// and reps or weighted bodyweight type, a main muscle that has a skill, and
+/// a weight on the set. Everything else waits for a row.
+@Suite("Custom exercises nobody has reviewed")
+struct UnreviewedCustomTests {
+
+    private static let notReviewed = IngestCopy.customExerciseNotReviewed.message
+    private static let needsWeight = IngestCopy.customExerciseNeedsWeight.message
+
+    private static func template(
+        _ type: String, _ main: HevyMuscleGroup?, _ others: [HevyMuscleGroup] = [], isCustom: Bool = true
+    ) -> HevyExerciseTemplate {
+        HevyExerciseTemplate(id: "no-row", title: "Mine", type: type, primaryMuscleGroup: main,
+                             secondaryMuscleGroups: others, isCustom: isCustom)
+    }
+
+    private static func adapted(_ template: HevyExerciseTemplate, _ sets: [HevySet]) -> AdaptedWorkout {
+        WorkoutAdapter.adapt(
+            workout: HevyWorkout(id: "w", exercises: [HevyExercise(title: "Mine", exerciseTemplateID: "no-row", sets: sets)]),
+            templates: ["no-row": template],
+            configuration: BodyweightConfiguration(bodyMassKilograms: 80),
+            lifting: ScoringVersion.v8.lifting
+        )
+    }
+
+    struct Unloaded: Sendable, CustomTestStringConvertible {
+        let testDescription: String
+        let type: String
+        let main: HevyMuscleGroup
+        var others: [HevyMuscleGroup] = []
+        let set: HevySet
+    }
+
+    @Test("Mobility, home cardio and every other unloaded kind of work score nothing, and say why", arguments: [
+        Unloaded(testDescription: "Hamstring stretch", type: "duration", main: .hamstrings,
+                 set: HevySet(type: .normal, durationSeconds: 30)),
+        Unloaded(testDescription: "Ankle circles", type: "reps_only", main: .calves, set: HevySet(type: .normal, reps: 20)),
+        Unloaded(testDescription: "Evening yoga", type: "duration", main: .fullBody, others: [.hamstrings],
+                 set: HevySet(type: .normal, durationSeconds: 2_700)),
+        Unloaded(testDescription: "Home bike", type: "duration", main: .cardio, others: [.quadriceps],
+                 set: HevySet(type: .normal, durationSeconds: 2_700)),
+        Unloaded(testDescription: "A timed hold with a weight on it", type: "duration", main: .abdominals,
+                 set: HevySet(type: .normal, weightKg: 20, durationSeconds: 60)),
+        Unloaded(testDescription: "Reps only with a weight on it", type: "reps_only", main: .chest,
+                 set: HevySet(type: .normal, weightKg: 20, reps: 10)),
+        Unloaded(testDescription: "Bodyweight reps", type: "bodyweight_reps", main: .chest, set: HevySet(type: .normal, reps: 10)),
+        Unloaded(testDescription: "Assisted", type: "bodyweight_assisted", main: .lats,
+                 set: HevySet(type: .normal, weightKg: 20, reps: 10)),
+        Unloaded(testDescription: "Weight over a distance", type: "short_distance_weight", main: .forearms,
+                 set: HevySet(type: .normal, weightKg: 40, reps: 10, distanceMeters: 20)),
+        Unloaded(testDescription: "Distance and time", type: "distance_duration", main: .quadriceps,
+                 set: HevySet(type: .normal, distanceMeters: 5_000, durationSeconds: 1_500))
+    ])
+    func unloadedWorkWaits(_ work: Unloaded) {
+        let result = Self.adapted(Self.template(work.type, work.main, work.others), [work.set])
+        #expect(result.exercises.isEmpty)
+        #expect(result.skipped.map(\.reason) == [Self.notReviewed])
+        #expect(result.skipped.map(\.sourceSetIndex) == [nil])
+    }
+
+    @Test("Loaded work scores from Hevy's own tags: the main muscle in full, the others at 33 per cent")
+    func loadedWorkScores() throws {
+        for (type, load) in [("weight_reps", 60.0), ("bodyweight_weighted", 140)] {
+            let result = Self.adapted(Self.template(type, .upperBack, [.biceps, .neck]), [HevySet(type: .normal, weightKg: 60, reps: 8)])
+            let exercise = try #require(result.exercises.first, "\(type)")
+            #expect(exercise.attribution == [.init(skill: .back, share: 1), .init(skill: .biceps, share: 0.33)], "\(type)")
+            #expect(exercise.sets.map(\.weightKilograms) == [load], "\(type)")
+            #expect(result.skipped.isEmpty, "\(type)")
+        }
+    }
+
+    @Test("Of one exercise's sets, only those with a weight above zero score")
+    func onlyWeightedSetsScore() {
+        for type in ["weight_reps", "bodyweight_weighted"] {
+            let result = Self.adapted(Self.template(type, .chest), [
+                HevySet(type: .normal, reps: 8), HevySet(type: .normal, weightKg: 20, reps: 8), HevySet(type: .normal, weightKg: 0, reps: 8)
+            ])
+            #expect(result.setSourcesByExerciseID == ["no-row": [.init(sourceExerciseIndex: 0, sourceSetIndex: 1)]], "\(type)")
+            #expect(result.skipped.map(\.sourceSetIndex) == [0, 2], "\(type)")
+            #expect(result.skipped.map(\.reason) == [Self.needsWeight, Self.needsWeight], "\(type)")
+        }
+    }
+
+    @Test("A main muscle with no skill scores nothing, whatever the others are",
+          arguments: [HevyMuscleGroup.cardio, .fullBody, .other, .neck, .abductors, .adductors, .unknown("spleen"), nil])
+    func mainMuscleMustScore(_ main: HevyMuscleGroup?) {
+        let result = Self.adapted(Self.template("weight_reps", main, [.glutes]), [HevySet(type: .normal, weightKg: 60, reps: 8)])
+        #expect(result.exercises.isEmpty)
+        #expect(result.skipped.map(\.reason) == [Self.notReviewed])
+    }
+
+    @Test("A row in the authored table settles it, whatever Hevy says the exercise is")
+    func aRowDecides() {
+        let reviewed = ExerciseAttributionTable(document: ContentDocument(attribution: [ExerciseAttributionRow(
+            templateID: "no-row", title: "Mine", movementKey: "mine", basis: "anatomy", confidence: "low")]))
+        for type in ["duration", "reps_only", "bodyweight_weighted", "weight_reps"] {
+            let template = Self.template(type, .fullBody)
+            #expect(template.scoring(under: ScoringVersion.v8.lifting, table: reviewed) == .everySet, "\(type)")
+            #expect(template.scoring(under: ScoringVersion.v8.lifting) == .nothing(.customExerciseNotReviewed), "\(type)")
+            #expect(template.scoring(under: ScoringVersion.v7.lifting, table: reviewed) == .nothing(.customExerciseNotScored), "\(type)")
+        }
+        let unsaid = HevyExerciseTemplate(id: "no-row", title: "Mine", type: "weight_reps", primaryMuscleGroup: .chest)
+        #expect(unsaid.scoring(under: ScoringVersion.v8.lifting, table: reviewed) == .nothing(.customTemplateFlagMissing))
+    }
+
+    @Test("Hevy's own exercise with no row still scores from its tags, weighted or not")
+    func builtInsKeepTheFallback() {
+        let result = Self.adapted(Self.template("reps_only", .fullBody, [.quadriceps], isCustom: false), [HevySet(type: .normal, reps: 8)])
+        #expect(result.exercises.map(\.attribution) == [[.init(skill: .quads, share: 0.33)]])
+        #expect(result.exercises.first?.sets.map(\.weightKilograms) == [80])
+    }
+}

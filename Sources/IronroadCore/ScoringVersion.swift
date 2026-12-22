@@ -243,8 +243,8 @@ public struct ScoringVersion: Sendable, Equatable {
     )
 
     /// v7 with two more recorded rules: a muscle more than ten levels below the
-    /// lifting average earns at the average's `P` (`NeglectBonus`), and the
-    /// exercises a player made in Hevy earn XP
+    /// lifting average earns at the average's `P` until it closes the gap
+    /// (`NeglectBonus`), and the exercises a player made in Hevy can earn XP
     /// (`LiftingXP.Constants.scoresCustomTemplates`). Every other constant is
     /// v7's. Registered so the server can replay it before anything stamps it;
     /// `current` moves to v8 only when Ollie switches it on. Decision 5: v7 is

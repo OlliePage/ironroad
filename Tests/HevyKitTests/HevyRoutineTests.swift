@@ -205,6 +205,37 @@ struct RoutinePlanAdapterTests {
         #expect(session.coverage.isComplete)
     }
 
+    @Test("Under v8 a custom exercise nobody has reviewed is estimated only where it carries a weight")
+    func unreviewedCustomsUnderV8() {
+        func custom(_ id: String, _ type: String, _ main: HevyMuscleGroup) -> HevyExerciseTemplate {
+            .init(id: id, title: id, type: type, primaryMuscleGroup: main, secondaryMuscleGroups: [], isCustom: true)
+        }
+        let mine = ["LOADED": custom("LOADED", "weight_reps", .chest), "VEST": custom("VEST", "bodyweight_weighted", .chest),
+                    "STRETCH": custom("STRETCH", "duration", .hamstrings)]
+        let routine = HevyRoutine(id: "r", title: "Mine", exercises: [
+            .init(index: 0, title: "LOADED", exerciseTemplateID: "LOADED",
+                  sets: [.init(index: 0, type: .normal, weightKg: 40, reps: 8), .init(index: 1, type: .normal, reps: 8)]),
+            .init(index: 1, title: "VEST", exerciseTemplateID: "VEST",
+                  sets: [.init(index: 0, type: .normal, weightKg: 10, reps: 8), .init(index: 1, type: .normal, reps: 8)]),
+            .init(index: 2, title: "STRETCH", exerciseTemplateID: "STRETCH", sets: [.init(index: 0, type: .normal, durationSeconds: 30)])
+        ])
+        let session = RoutinePlanAdapter.plannedSession(routine: routine, templates: mine, context: context(.v8))
+        #expect(session.exercises.map(\.id) == ["LOADED", "VEST"])
+        #expect(session.exercises.map { $0.sets.map(\.weightKilograms) } == [[40], [90]])
+        #expect(!session.coverage.isComplete)
+        #expect(session.coverage.notEstimated.map(\.exerciseTitle) == ["LOADED", "VEST", "STRETCH"])
+        // A weight can be typed on the first, so its set stays editable. A
+        // body-mass row has nowhere to type one.
+        #expect(session.coverage.notEstimated.map(\.kind) == [.noWeight, .customExercise, .customExercise])
+        #expect(session.coverage.notEstimated.map(\.setIndices) == [[1], [1], nil])
+        #expect(session.unweightedExercises.map(\.id) == ["LOADED"])
+
+        let weighed = RoutinePlanAdapter.plannedSession(
+            routine: routine, templates: mine, overrides: [.init(exerciseIndex: 0, setIndex: 1, weightKilograms: 40)], context: context(.v8))
+        #expect(weighed.exercises.first?.sets.count == 2)
+        #expect(weighed.coverage.notEstimated.map(\.exerciseTitle) == ["VEST", "STRETCH"])
+    }
+
     @Test("A run is priced by the activity scorer from its planned distance and time")
     func cardio() throws {
         let routine = try decode(HevyRoutine.self, routineJSON)

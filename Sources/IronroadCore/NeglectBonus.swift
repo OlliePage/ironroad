@@ -8,7 +8,8 @@ import Foundation
 /// `P` of that average rather than its own, until it closes the gap." Both
 /// sides of the comparison read earned XP only (*The earned / granted
 /// ledger*), so a lamp, Atrophy or muscle memory moves neither the average nor
-/// the gap.
+/// the gap. XP closes the gap, not sessions: one that gets there part-way earns
+/// at the average's `P` up to that point and at the skill's own `P` after it.
 ///
 /// `WorkoutScoring.grade` applies it, which is what keeps ingest, replay,
 /// activity awards and forecasts in agreement. `ScoringVersion.v8` is the first
@@ -33,12 +34,14 @@ public enum NeglectBonus {
     public struct Grading: Sendable, Equatable {
         /// The lifting average before the session, unrounded.
         public let liftingAverage: Double
-        /// The graded skills that took the average's `P` instead of their own.
-        public let skillsAtAverage: Set<Skill>
+        /// The base XP each neglected skill earned at the average's `P`. Less
+        /// than the skill's whole base when the session closed the gap
+        /// part-way: the rest earned at the skill's own `P`.
+        public let baseXPAtAverage: [Skill: Double]
 
-        public init(liftingAverage: Double, skillsAtAverage: Set<Skill>) {
+        public init(liftingAverage: Double, baseXPAtAverage: [Skill: Double]) {
             self.liftingAverage = liftingAverage
-            self.skillsAtAverage = skillsAtAverage
+            self.baseXPAtAverage = baseXPAtAverage
         }
     }
 
@@ -50,19 +53,32 @@ public enum NeglectBonus {
         return Double(levels.reduce(0, +)) / Double(levels.count)
     }
 
-    /// Whether a skill is far enough behind to earn at the average's `P`. Only
-    /// a lifting skill can be: Cardio, Flexibility and Prayer have no lifting
-    /// average to fall behind.
+    /// Whether a skill starts a session far enough behind to earn at the
+    /// average's `P`. Only a lifting skill can: Cardio, Flexibility and Prayer
+    /// have no lifting average to fall behind.
     ///
-    /// The spec's "until it closes the gap" is read here, and only here, without
-    /// memory: a session that starts more than `levelsBelowAverage` behind takes
-    /// the bonus, and one that starts within it does not. Nothing records that a
-    /// skill was once neglected, so a replay needs no more than the totals.
+    /// This decides only that the bonus starts. Where in the session it stops is
+    /// `xpToCloseGap`. Both read nothing but the totals before the session, so
+    /// nothing records that a skill was once neglected. A workout and the cardio
+    /// logged in it are graded one after the other, each from the totals it
+    /// finds, so the first can still move the line for the second.
     public static func isNeglected(
         _ skill: Skill, totals: [Skill: SkillTotals], liftingAverage: Double, rules: Rules
     ) -> Bool {
         skill.isLifting
             && liftingAverage - Double(earnedLevel(of: skill, totals: totals)) > rules.levelsBelowAverage
+    }
+
+    /// The earned XP a neglected skill still needs to reach the line: the first
+    /// level no longer more than `levelsBelowAverage` below the average, which
+    /// stays where it stood before the session. Always more than zero, and nil
+    /// for a skill that is not neglected.
+    public static func xpToCloseGap(
+        _ skill: Skill, totals: [Skill: SkillTotals], liftingAverage: Double, rules: Rules
+    ) -> Double? {
+        guard isNeglected(skill, totals: totals, liftingAverage: liftingAverage, rules: rules) else { return nil }
+        let line = Int((liftingAverage - rules.levelsBelowAverage).rounded(.up))
+        return Double(LevelCurve.xp(forLevel: line)) - (totals[skill]?.earned ?? 0)
     }
 
     private static func earnedLevel(of skill: Skill, totals: [Skill: SkillTotals]) -> Int {

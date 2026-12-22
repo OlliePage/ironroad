@@ -219,10 +219,12 @@ private func calculationContext(_ trace: WorkoutCalculationTrace) -> [String: An
         "progression_before_energy": result(trace.result.progressionBeforeEnergy),
         "raw_muscle_memory_bonus": amounts(trace.result.rawMuscleMemoryBonus)]
     // Only a version with the neglect bonus adds the key, so an earlier
-    // version's receipt is written exactly as it always was.
+    // version's receipt is written exactly as it always was. A skill's base
+    // here is less than its `base_before_level_multiplier` when the session
+    // closed the gap part-way.
     if let neglect = trace.result.neglect {
         context["neglect"] = ["lifting_average": neglect.liftingAverage,
-                              "skills_at_average": neglect.skillsAtAverage.map(\.rawValue).sorted()] as [String: Any]
+                              "base_xp_at_average": amounts(neglect.baseXPAtAverage)] as [String: Any]
     }
     return context
 }

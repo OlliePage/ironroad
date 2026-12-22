@@ -616,7 +616,9 @@ private struct Fold {
             let result = try WorkoutScoring.calculate(
                 exercises: exercises, at: workout.occurredAt, version: version,
                 totalsBefore: currentTotals(), bodyMassKilograms: workout.bodyMassKilograms,
-                modifiersByExerciseID: workout.modifiersByExerciseID
+                modifiersByExerciseID: workout.modifiersByExerciseID,
+                // Pending Energy is graded as normal until it is known.
+                creditedMultiplier: factor * (workout.energyMultiplier ?? 1)
             )
             lastWorkoutScoringResult = result
             if captureWorkoutID == workout.id {
@@ -672,7 +674,8 @@ private struct Fold {
         for skill in award.xpBySkill.keys.sorted(by: { $0.rawValue < $1.rawValue }) {
             advanceDecay(skill, upTo: award.occurredAt)
         }
-        let graded = try WorkoutScoring.grade(baseXPBySkill: award.xpBySkill, version: version, totalsBefore: currentTotals())
+        let graded = try WorkoutScoring.grade(baseXPBySkill: award.xpBySkill, version: version, totalsBefore: currentTotals(),
+                                              creditedMultiplier: factor * (award.energyMultiplier ?? 1))
         for skill in graded.progressionBeforeEnergy.keys.sorted(by: { $0.rawValue < $1.rawValue }) {
             credit(skill: skill, progressionBeforeEnergy: graded.progressionBeforeEnergy[skill].map { $0 * factor },
                    rawBonus: (graded.rawMuscleMemoryBonus[skill] ?? 0) * factor, energy: energy,

@@ -1060,9 +1060,10 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         }
         return WorkoutScoringInput(bodyMassAtIngestKilograms: bodyMassKilograms,
             exercises: (workout.exercises ?? []).enumerated().compactMap { index, source in
-                guard let id = source.exerciseTemplateID, let template = templates[id],
-                      template.isScorable(under: version.lifting),
-                      !MuscleGroupAttribution.attribution(for: template).isEmpty else { return nil }
+                guard let id = source.exerciseTemplateID, let template = templates[id] else { return nil }
+                let scoring = template.scoring(under: version.lifting)
+                if case .nothing = scoring { return nil }
+                guard !MuscleGroupAttribution.attribution(for: template).isEmpty else { return nil }
                 switch HevyExerciseType(rawValue: template.type) {
                 case .unrecognised, .timeOrDistance: return nil
                 // A hold is replay input only under a version that scores it,
@@ -1076,7 +1077,8 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
                                     .init(exerciseIndex: index, setIndex: setIndex)
                                 ])
                              }, modifiersBySkill: modifiers[id] ?? [:],
-                             isCustomTemplate: template.isCustom == true ? true : nil)
+                             isCustomTemplate: template.isCustom == true ? true : nil,
+                             requiresLoggedWeight: scoring == .weightedSetsOnly ? true : nil)
             }, equipmentBoostsAtIngest: equipmentBoosts)
     }
 
@@ -1181,7 +1183,10 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
             // version does not score is excluded, exactly as `WorkoutAdapter`
             // excludes it.
             let template = exercise.exerciseTemplateID.flatMap { templatesByID[$0] }
-            let scorableTemplate = template?.isScorable(under: version.lifting) == true ? template : nil
+            let scorableTemplate = template.flatMap { template -> HevyExerciseTemplate? in
+                if case .nothing = template.scoring(under: version.lifting) { return nil }
+                return template
+            }
             let primarySkill = scorableTemplate?.primaryMuscleGroup.flatMap(MuscleGroupAttribution.skill(for:))
             let isWeightAndReps = HevyExerciseType(rawValue: scorableTemplate?.type) == .weightAndReps
             return WorkoutExercisePayload(

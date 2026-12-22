@@ -35,10 +35,12 @@ public enum LiftingXP {
         /// `ScoringVersion.v7`, whose stamped workouts replay unchanged
         /// (roadmap node `pr-presession-best`, agreed with Ollie 4 Oct 2026).
         public var scoresAgainstPreSessionBest: Bool
-        /// When true, an exercise the player made in Hevy scores like a
-        /// built-in one, through the same per-exercise attribution. A template
-        /// that does not say whether it is custom is never scored. False
-        /// before `ScoringVersion.v8`, whose stamped workouts replay unchanged
+        /// When true, an exercise the player made in Hevy can score, through
+        /// the same per-exercise attribution as a built-in one: every set once
+        /// the authored table has a row for it, and until then only as loaded
+        /// work (`HevyExerciseTemplate.scoring`). A template that does not say
+        /// whether it is custom is never scored. False before
+        /// `ScoringVersion.v8`, whose stamped workouts replay unchanged
         /// (roadmap node `in-custom-templates`).
         public var scoresCustomTemplates: Bool
 

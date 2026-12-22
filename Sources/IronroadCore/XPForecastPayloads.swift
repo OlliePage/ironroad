@@ -361,7 +361,8 @@ public struct XPForecastScoringContextPayload: Codable, Sendable, Equatable {
         }
         let result = try WorkoutScoring.calculate(
             exercises: lifting, at: occurredAt, version: version, totalsBefore: totals,
-            bodyMassKilograms: bodyMassKilograms, modifiersByExerciseID: modifiersByExerciseID)
+            bodyMassKilograms: bodyMassKilograms, modifiersByExerciseID: modifiersByExerciseID,
+            creditedMultiplier: (trainingMultiplier ?? 1) * energyMultiplier)
         var scoredRows: [String: [Double]] = [:]
         for row in result.progressionBeforeEnergy.setResults {
             scoredRows[row.exerciseID, default: []].append(row.xpBySkill.values.reduce(0, +) * (trainingMultiplier ?? 1) * energyMultiplier)

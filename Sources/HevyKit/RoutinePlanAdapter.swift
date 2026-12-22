@@ -25,8 +25,8 @@ public struct RoutinePlanOverride: Codable, Sendable, Equatable, Hashable {
 
 /// Turns a saved routine into a planned session for `XPForecast`, through
 /// the same adapters ingest uses: `WorkoutAdapter` for lifting (custom
-/// templates before v8, timed and cardio work, missing weights and unknown
-/// set types are refused exactly as for a real workout) and
+/// templates the version does not score, timed and cardio work, missing weights
+/// and unknown set types are refused exactly as for a real workout) and
 /// `HevyActivityAdapter` with `ActivityScoring.score` for cardio. What they
 /// refuse becomes "not estimated" with ingest's own reason, so a partly
 /// estimated routine says so.
@@ -139,7 +139,11 @@ public enum RoutinePlanAdapter {
             if let index = skipped.sourceExerciseIndex, activityIndices.contains(index) { continue }
             let kind: XPForecast.NotEstimated.Kind? = switch skipped.reason {
             case IngestCopy.noPositiveWeightLogged.message: .noWeight
-            case IngestCopy.customExerciseNotScored.message: .customExercise
+            // Typing a weight would answer this one, but the planner shows a
+            // body-mass exercise with nowhere to type it.
+            case IngestCopy.customExerciseNeedsWeight.message:
+                skipped.templateID.flatMap { templates[$0]?.type } == "weight_reps" ? .noWeight : .customExercise
+            case IngestCopy.customExerciseNotScored.message, IngestCopy.customExerciseNotReviewed.message: .customExercise
             default: nil
             }
             notEstimated.append(.init(exerciseTitle: skipped.exerciseTitle, reason: skipped.reason,

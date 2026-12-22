@@ -37,14 +37,19 @@ public struct WorkoutScoringInput: Codable, Equatable, Sendable {
         /// for a built-in one, whose stored input reads exactly as it always
         /// has.
         public let isCustomTemplate: Bool?
+        /// True for a custom exercise nobody had reviewed when it was read, so
+        /// that a replay leaves its bare sets unscored as ingest did. Absent
+        /// for every other exercise.
+        public let requiresLoggedWeight: Bool?
 
         public init(sourceExerciseIndex: Int, exerciseType: String, sets: [SetInput], modifiersBySkill: [Skill: Double],
-                    isCustomTemplate: Bool? = nil) {
+                    isCustomTemplate: Bool? = nil, requiresLoggedWeight: Bool? = nil) {
             self.sourceExerciseIndex = sourceExerciseIndex
             self.exerciseType = exerciseType
             self.sets = sets
             self.modifiersBySkill = modifiersBySkill
             self.isCustomTemplate = isCustomTemplate
+            self.requiresLoggedWeight = requiresLoggedWeight
         }
     }
 
@@ -97,7 +102,8 @@ public enum WorkoutScoring {
         version: ScoringVersion,
         totalsBefore: [Skill: SkillTotals],
         bodyMassKilograms: Double?,
-        modifiersByExerciseID: [String: [Skill: Double]] = [:]
+        modifiersByExerciseID: [String: [Skill: Double]] = [:],
+        creditedMultiplier: Double = 1
     ) throws -> Result {
         try validate(totals: totalsBefore)
         let lifting = try LiftingXP.calculate(exercises: exercises, at: date, constants: version.lifting)
@@ -127,7 +133,8 @@ public enum WorkoutScoring {
         let base = try map(unmodified) { row, skill in
             modifiersByExerciseID[row.exerciseID]?[skill] ?? 1
         }
-        let graded = try grade(baseXPBySkill: base.xpBySkill, version: version, totalsBefore: totalsBefore)
+        let graded = try grade(baseXPBySkill: base.xpBySkill, version: version, totalsBefore: totalsBefore,
+                               creditedMultiplier: creditedMultiplier)
         let progression = try map(base) { _, skill in graded.multiplierBySkill[skill] ?? 1 }
         return Result(
             unmodified: unmodified, baseBeforeP: base, progressionBeforeEnergy: progression,
@@ -138,34 +145,45 @@ public enum WorkoutScoring {
     /// Derived awards carry their client-computed base. They take server P
     /// under the stamped version, without applying lifting S a second time.
     /// Under a version with the neglect bonus, a lifting skill far enough
-    /// behind takes the lifting average's P where that is higher than its own.
+    /// behind takes the lifting average's P where that is higher than its own,
+    /// until it closes the gap; its multiplier is then the blend of the two.
+    ///
+    /// `creditedMultiplier` is everything the caller multiplies the progression
+    /// by to credit it: Energy and any bonus weekend. Only the neglect bonus
+    /// reads it. The gap is closed by credited XP, so without it a session split
+    /// in two could pay less than the same work at once.
     public static func grade(
-        baseXPBySkill: [Skill: Double], version: ScoringVersion, totalsBefore: [Skill: SkillTotals]
+        baseXPBySkill: [Skill: Double], version: ScoringVersion, totalsBefore: [Skill: SkillTotals],
+        creditedMultiplier: Double = 1
     ) throws -> GradedAward {
         try validate(totals: totalsBefore)
-        guard baseXPBySkill.values.allSatisfy({ $0.isFinite && $0 >= 0 }) else { throw Error.invalidProgression }
+        guard baseXPBySkill.values.allSatisfy({ $0.isFinite && $0 >= 0 }),
+              creditedMultiplier.isFinite, creditedMultiplier >= 0 else { throw Error.invalidProgression }
         try MuscleMemory.validate(version.muscleMemory)
         var progression: [Skill: Double] = [:]
         var bonus: [Skill: Double] = [:]
         var multipliers: [Skill: Double] = [:]
         let neglect = version.neglect.map { (rules: $0, average: NeglectBonus.liftingAverage(totals: totalsBefore)) }
-        var skillsAtAverage: Set<Skill> = []
+        var baseXPAtAverage: [Skill: Double] = [:]
         for skill in baseXPBySkill.keys.sorted(by: { $0.rawValue < $1.rawValue }) {
             let totals = totalsBefore[skill] ?? SkillTotals(skill: skill, earned: 0, granted: 0)
             let takesP = version.skillsTakingLevelMultiplier.contains(skill)
             var multiplier = takesP ? version.levelMultiplier(forLevel: totals.level) : 1
-            if takesP, let neglect, NeglectBonus.isNeglected(
+            let base = baseXPBySkill[skill]!
+            if takesP, let neglect, let gap = NeglectBonus.xpToCloseGap(
                 skill, totals: totalsBefore, liftingAverage: neglect.average, rules: neglect.rules
             ) {
                 // Own P reads the displayed level, so a lamp can already have
                 // carried it past the average's. The bonus never lowers it.
                 let atAverage = version.levelMultiplier(forAverageLevel: neglect.average)
                 if atAverage > multiplier {
-                    multiplier = atAverage
-                    skillsAtAverage.insert(skill)
+                    // All of the base, unless crediting less of it already
+                    // closes the gap.
+                    let closing = min(base, gap / (atAverage * creditedMultiplier))
+                    multiplier = closing < base ? multiplier + closing / base * (atAverage - multiplier) : atAverage
+                    baseXPAtAverage[skill] = closing
                 }
             }
-            let base = baseXPBySkill[skill]!
             let amount = base * multiplier
             let rawBonus = MuscleMemory.bonus(
                 baseXP: base, total: totals.total, peakLevel: totals.peakLevel, rules: version.muscleMemory
@@ -177,7 +195,7 @@ public enum WorkoutScoring {
         }
         return GradedAward(
             progressionBeforeEnergy: progression, rawMuscleMemoryBonus: bonus, multiplierBySkill: multipliers,
-            neglect: neglect.map { .init(liftingAverage: $0.average, skillsAtAverage: skillsAtAverage) }
+            neglect: neglect.map { .init(liftingAverage: $0.average, baseXPAtAverage: baseXPAtAverage) }
         )
     }
 

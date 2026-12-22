@@ -21,6 +21,8 @@ import Foundation
 public enum IngestCopy: String, Sendable, Equatable, CaseIterable {
     case noExerciseTemplate
     case customExerciseNotScored
+    case customExerciseNotReviewed
+    case customExerciseNeedsWeight
     case customTemplateFlagMissing
     case timedOrMeasuredNotScored
     case scoredAsSeparateActivity
@@ -46,6 +48,10 @@ public enum IngestCopy: String, Sendable, Equatable, CaseIterable {
             return "No exercise template was available, so there is nothing to attribute it to."
         case .customExerciseNotScored:
             return "Custom exercise templates are not scored."
+        case .customExerciseNotReviewed:
+            return "Nobody has reviewed this custom exercise yet, so it was not scored."
+        case .customExerciseNeedsWeight:
+            return "Nobody has reviewed this custom exercise yet, so it scores only with a weight."
         case .customTemplateFlagMissing:
             return "The template did not say whether it is custom, so it was not scored."
         case .timedOrMeasuredNotScored:

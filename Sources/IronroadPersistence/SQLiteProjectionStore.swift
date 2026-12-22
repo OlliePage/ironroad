@@ -552,7 +552,8 @@ private func readAdaptedExercises(workoutID: String, input: WorkoutScoringInput?
                     continue
                 }
                 switch resolveLoad(type: type,
-                                   setWeightKilograms: rawSet["weight_kg"], configuration: .init(bodyMassKilograms: mass)) {
+                                   setWeightKilograms: rawSet["weight_kg"], configuration: .init(bodyMassKilograms: mass),
+                                   requiresLoggedWeight: meta.requiresLoggedWeight == true) {
                 case .load(let resolved): load = resolved
                 case .unscorable(let reason): result.omittedSets[coordinate] = reason; continue
                 case .notLifting: throw SQLiteProjectionStoreError.invalidScoringInput(workoutID: workoutID)

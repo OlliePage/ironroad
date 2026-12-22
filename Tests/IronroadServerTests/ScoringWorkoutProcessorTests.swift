@@ -329,7 +329,7 @@ struct ScoringWorkoutProcessorTests {
     /// `isCustom` is the only thing that differs between the calls below.
     private func curl(
         isCustom: Bool?, under version: ScoringVersion, title: String = "My Own Curl",
-        primary: HevyMuscleGroup = .biceps, equipment: EquipmentStatePayload = .empty
+        type: String = "weight_reps", primary: HevyMuscleGroup = .biceps, equipment: EquipmentStatePayload = .empty
     ) async throws -> RecordedWorkoutScore {
         let store = RecordingWorkoutScoreStore(equipment: equipment)
         try await ScoringWorkoutProcessor(
@@ -341,7 +341,7 @@ struct ScoringWorkoutProcessorTests {
                 )]
             ) },
             templates: StubTemplates(values: ["custom1": HevyExerciseTemplate(
-                id: "custom1", title: title, type: "weight_reps",
+                id: "custom1", title: title, type: type,
                 primaryMuscleGroup: primary, secondaryMuscleGroups: [.forearms], isCustom: isCustom
             )]),
             scoreStore: store,
@@ -385,6 +385,21 @@ struct ScoringWorkoutProcessorTests {
         #expect(exercise.sets.map(\.message) == [IngestCopy.customExerciseNotScored.message])
         #expect(exercise.primarySkill == nil)
         #expect(!exercise.isWeightAndReps)
+    }
+
+    @Test("Under v8 a custom template nobody has reviewed is left out of the scoring and of the session's record of loaded work")
+    func unreviewedCustomTemplateIsLeftOut() async throws {
+        // Reps only, and then a weight on an exercise whose main muscle has no skill.
+        for (type, primary) in [("reps_only", HevyMuscleGroup.biceps), ("weight_reps", .fullBody)] {
+            let commit = try await curl(isCustom: true, under: .v8, type: type, primary: primary)
+            #expect(commit.xpBySkill.isEmpty, "\(type)")
+            #expect(commit.rollingBests.isEmpty, "\(type)")
+            let exercise = try #require(commit.workout?.exercises.first)
+            #expect(exercise.sets.map(\.isScored) == [false], "\(type)")
+            #expect(exercise.sets.map(\.message) == [IngestCopy.customExerciseNotReviewed.message], "\(type)")
+            #expect(exercise.primarySkill == nil, "\(type)")
+            #expect(!exercise.isWeightAndReps, "\(type)")
+        }
     }
 
     @Test("A template that does not say whether it is custom earns nothing, even under v8")

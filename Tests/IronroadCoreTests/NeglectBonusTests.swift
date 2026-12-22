@@ -74,7 +74,7 @@ struct NeglectBonusTests {
             close(before.multiplierBySkill[.quads], row.own)
             close(after.multiplierBySkill[.quads], 8.438017)
             close(after.progressionBeforeEnergy[.quads]! / before.progressionBeforeEnergy[.quads]!, row.catchUp)
-            #expect(after.neglect == .init(liftingAverage: 90, skillsAtAverage: [.quads]))
+            #expect(after.neglect == .init(liftingAverage: 90, baseXPAtAverage: [.quads: 1_000]))
             // Nobody else moved, and the credited XP is the base times the figure above.
             for skill in Skill.allCases where skill != .quads {
                 #expect(after.multiplierBySkill[skill] == before.multiplierBySkill[skill], "\(skill)")
@@ -87,19 +87,19 @@ struct NeglectBonusTests {
     func boundary() throws {
         // (10 × 50 + 39) / 11 = 49.0, so quads are exactly 10 below.
         let atTheLine = try graded(standing(quads: 39, others: ten(at: 50)))
-        #expect(atTheLine.neglect == .init(liftingAverage: 49, skillsAtAverage: []))
+        #expect(atTheLine.neglect == .init(liftingAverage: 49, baseXPAtAverage: [:]))
         close(atTheLine.multiplierBySkill[.quads], 2.396694)
 
         // One more level among the other ten: 540 / 11 = 49.0909…, so quads are
         // 10.0909… below. Rounded to a whole level the average would still be
         // 49 and the gap still 10.
         let overTheLine = try graded(standing(quads: 39, others: Array(repeating: 50, count: 9) + [51]))
-        #expect(overTheLine.neglect == .init(liftingAverage: 540.0 / 11, skillsAtAverage: [.quads]))
+        #expect(overTheLine.neglect == .init(liftingAverage: 540.0 / 11, baseXPAtAverage: [.quads: 1_000]))
         close(overTheLine.multiplierBySkill[.quads], 3.212964) // 1 + 9 × (540/11/99)²
 
         // One fewer: 538 / 11 = 48.909…, 9.909… below.
         let insideTheLine = try graded(standing(quads: 39, others: Array(repeating: 50, count: 9) + [49]))
-        #expect(insideTheLine.neglect?.skillsAtAverage == [])
+        #expect(insideTheLine.neglect?.baseXPAtAverage == [:])
         close(insideTheLine.multiplierBySkill[.quads], 2.396694)
     }
 
@@ -119,9 +119,9 @@ struct NeglectBonusTests {
                 totals.mapValues { $0.skill == .quads ? $0 : change($0, 60_000) }
             }
             #expect(onTheOthers(atTheLine)[.chest]!.level != 50, "\(name)")
-            #expect(try graded(onTheOthers(atTheLine)).neglect == .init(liftingAverage: 49, skillsAtAverage: []), "\(name)")
+            #expect(try graded(onTheOthers(atTheLine)).neglect == .init(liftingAverage: 49, baseXPAtAverage: [:]), "\(name)")
             let owed = try graded(onTheOthers(overTheLine))
-            #expect(owed.neglect == .init(liftingAverage: 540.0 / 11, skillsAtAverage: [.quads]), "\(name)")
+            #expect(owed.neglect == .init(liftingAverage: 540.0 / 11, baseXPAtAverage: [.quads: 1_000]), "\(name)")
             close(owed.multiplierBySkill[.quads], 3.212964)
 
             // On quads: 5,000 XP moves level 39 by a level or two.
@@ -131,11 +131,11 @@ struct NeglectBonusTests {
             let quads = onQuads(atTheLine)[.quads]!
             #expect(quads.level != 39, "\(name)")
             let notOwed = try graded(onQuads(atTheLine))
-            #expect(notOwed.neglect == .init(liftingAverage: 49, skillsAtAverage: []), "\(name)")
+            #expect(notOwed.neglect == .init(liftingAverage: 49, baseXPAtAverage: [:]), "\(name)")
             // Its own `P` still follows the displayed level, as it always has.
             close(notOwed.multiplierBySkill[.quads], p(Double(quads.level)))
             let stillOwed = try graded(onQuads(overTheLine))
-            #expect(stillOwed.neglect == .init(liftingAverage: 540.0 / 11, skillsAtAverage: [.quads]), "\(name)")
+            #expect(stillOwed.neglect == .init(liftingAverage: 540.0 / 11, baseXPAtAverage: [.quads: 1_000]), "\(name)")
             close(stillOwed.multiplierBySkill[.quads], 3.212964)
         }
     }
@@ -151,7 +151,7 @@ struct NeglectBonusTests {
         #expect(totals[.quads]!.level == 70)
         let award = try graded(totals)
         close(award.multiplierBySkill[.quads], 5.499541) // (1089 + 4900) / 1089
-        #expect(award.neglect == .init(liftingAverage: 520.0 / 11, skillsAtAverage: []))
+        #expect(award.neglect == .init(liftingAverage: 520.0 / 11, baseXPAtAverage: [:]))
 
         for quads in stride(from: 1, through: 99, by: 7) {
             for others in stride(from: 1, through: 99, by: 14) {
@@ -174,7 +174,7 @@ struct NeglectBonusTests {
         var totals = standing(quads: 20, others: ten(at: 60))
         totals[.calves] = earned(30, .calves)
         let award = try graded(totals)
-        #expect(award.neglect == .init(liftingAverage: 590.0 / 11, skillsAtAverage: [.quads, .calves]))
+        #expect(award.neglect == .init(liftingAverage: 590.0 / 11, baseXPAtAverage: [.quads: 1_000, .calves: 1_000]))
         close(award.multiplierBySkill[.quads], 3.641744) // 1 + 9 × (590/11/99)²
         close(award.multiplierBySkill[.calves], 3.641744)
         close(award.multiplierBySkill[.chest], 4.305785)
@@ -189,7 +189,7 @@ struct NeglectBonusTests {
             #expect(after.multiplierBySkill == before.multiplierBySkill)
             #expect(after.progressionBeforeEnergy == before.progressionBeforeEnergy)
             #expect(after.rawMuscleMemoryBonus == before.rawMuscleMemoryBonus)
-            #expect(after.neglect == .init(liftingAverage: 1, skillsAtAverage: []))
+            #expect(after.neglect == .init(liftingAverage: 1, baseXPAtAverage: [:]))
         }
     }
 
@@ -203,7 +203,7 @@ struct NeglectBonusTests {
             let before = try graded(totals, .v7), after = try graded(totals)
             #expect(after.multiplierBySkill == before.multiplierBySkill)
             #expect(after.progressionBeforeEnergy == before.progressionBeforeEnergy)
-            #expect(after.neglect == .init(liftingAverage: 50, skillsAtAverage: []))
+            #expect(after.neglect == .init(liftingAverage: 50, baseXPAtAverage: [:]))
         }
     }
 
@@ -250,28 +250,198 @@ struct NeglectBonusTests {
                               evaluateDecayThrough: sessionDate.addingTimeInterval(5 * 86_400))
     }
 
-    @Test("A session that carries a muscle over the line keeps one rate to its last set; the next pays its own")
-    func crossingTheLineMidSession() throws {
-        // (10 × 30 + 18) / 11 = 28.909…, 10.909… above quads. The first set
-        // alone lifts quads past level 20, inside ten of the average.
-        let stream = [history(quads: 18, others: 30)]
-        let state = try replay(stream + [session("over", day: 1, sets: 4), session("next", day: 2, sets: 4)])
-        let plain = try replay(stream + [session("over", day: 1, sets: 4, .v7)])
+    @Test("A session that closes the gap earns the average's P up to the line and its own past it; the next pays its own")
+    func closingTheGapMidSession() throws {
+        // (10 × 30 + 18) / 11 = 28.909…, ten below which is 18.909…: the first
+        // level back inside is 19, 450 XP on from 18 (3,523 to 3,973).
+        #expect(LevelCurve.xp(forLevel: 19) - LevelCurve.xp(forLevel: 18) == 450)
+        let state = try replay([history(quads: 18, others: 30), session("over", day: 1, sets: 4), session("next", day: 2, sets: 4)])
 
-        let sets = state.setXP.filter { $0.workoutID == "over" }.map(\.xp)
-        let plainSets = plain.setXP.filter { $0.workoutID == "over" }.map(\.xp)
-        #expect(sets.count == 4 && plainSets.count == 4)
-        #expect(LevelCurve.level(forXP: LevelCurve.xp(forLevel: 18) + Int(sets[0])) >= 20)
-        for (set, own) in zip(sets, plainSets) { close(set / own, p(318.0 / 11) / p(18)) }
-
-        // One skill, so XP over base is the session's multiplier.
-        func multiplier(_ id: String) throws -> Double {
-            let xp = try #require(state.xpEvents.first { $0.workoutID == id && $0.skill == .quads }).xp
-            return xp / (try #require(state.baseAwards.first { $0.workoutID == id }?.baseXPBeforeP))
+        func paid(_ id: String) throws -> (xp: Double, base: Double) {
+            (try #require(state.xpEvents.first { $0.workoutID == id && $0.skill == .quads }).xp,
+             try #require(state.baseAwards.first { $0.workoutID == id }?.baseXPBeforeP))
         }
-        close(try multiplier("over"), p(318.0 / 11))
-        let levelAfter = SkillTotals.level(forTotal: Double(LevelCurve.xp(forLevel: 18)) + sets.reduce(0, +))
-        close(try multiplier("next"), p(Double(levelAfter)))
+        let over = try paid("over")
+        #expect(over.base * p(318.0 / 11) > 450, "The session must cross the line")
+        close(over.xp, 450 + (over.base - 450 / p(318.0 / 11)) * p(18))
+        // The four sets are alike and share one rate, so they still add up.
+        let sets = state.setXP.filter { $0.workoutID == "over" }.map(\.xp)
+        #expect(sets.count == 4)
+        for set in sets { close(set, over.xp / 4) }
+
+        let next = try paid("next")
+        let levelAfter = SkillTotals.level(forTotal: Double(LevelCurve.xp(forLevel: 18)) + over.xp)
+        close(next.xp / next.base, p(Double(levelAfter)))
+    }
+
+    @Test("One XP short of the line, on it and past it")
+    func atTheLine() throws {
+        // The same line, level 19 at 3,973 XP. Its last XP earns at P(28.909…)
+        // and the rest of the 1,000 base at P(18); from the line on, all of it
+        // earns at P(19), since (10 × 30 + 19) / 11 = 29 is exactly ten above.
+        for (offset, expected) in [
+            (-1.0, 1 + (1_000 - 1 / p(318.0 / 11)) * p(18)), (0, 1_000 * p(19)), (1, 1_000 * p(19))
+        ] {
+            var totals = standing(quads: 19, others: ten(at: 30))
+            totals[.quads] = SkillTotals(skill: .quads, earned: 3_973 + offset, granted: 0)
+            close(try graded(totals).progressionBeforeEnergy[.quads], expected)
+        }
+        // A session worth exactly the XP the line needs earns all of it at the
+        // average's P, and one base XP more earns that one at quads' own.
+        for extra in [0.0, 1] {
+            let award = try WorkoutScoring.grade(baseXPBySkill: [.quads: 450 / p(318.0 / 11) + extra], version: .v8,
+                                                 totalsBefore: standing(quads: 18, others: ten(at: 30)))
+            close(award.progressionBeforeEnergy[.quads], 450 + extra * p(18))
+        }
+    }
+
+    @Test("The line is reached in credited XP, so a session that credits nothing never reaches it")
+    func theLineIsCreditedXP() throws {
+        func quads(_ credited: Double) throws -> WorkoutScoring.GradedAward {
+            try WorkoutScoring.grade(baseXPBySkill: [.quads: 2_000], version: .v8, totalsBefore: standing(quads: 18, others: ten(at: 30)),
+                                     creditedMultiplier: credited)
+        }
+        // At a quarter's Energy 1,800 graded XP is what credits the 450. At
+        // three times (a bonus weekend and a comeback), 150 is.
+        for (credited, graded) in [(1.0, 450.0), (0.25, 1_800), (3, 150)] {
+            let closing = graded / p(318.0 / 11)
+            let award = try quads(credited)
+            close(award.neglect?.baseXPAtAverage[.quads], closing)
+            close(award.progressionBeforeEnergy[.quads], graded + (2_000 - closing) * p(18))
+        }
+        #expect(try quads(0).neglect?.baseXPAtAverage == [.quads: 2_000])
+        for refused in [-1, .nan, .infinity] {
+            #expect(throws: WorkoutScoring.Error.invalidProgression) { try quads(refused) }
+        }
+    }
+
+    /// Quads 2,000 XP short of level 50 with the other ten at 61. The average is
+    /// 659 / 11 = 59.909…, so the line is level 50 itself. Ten sets are
+    /// 10,267.66 base XP: 465.57 of it closes the gap at 4.2958× and the rest
+    /// earns quads' own 3.2048×. Were the whole session paid at the average's
+    /// `P`, it would earn 44,107.56, and one set the day before would lose 5,858.
+    @Test("Ten sets pay less than one the day before and then the same ten")
+    func anExtraSessionTheDayBefore() throws {
+        let short = Double(LevelCurve.xp(forLevel: 50)) - 2_000
+        #expect(SkillTotals.level(forTotal: short) == 49)
+        var totals = standing(quads: 49, others: ten(at: 61))
+        totals[.quads] = SkillTotals(skill: .quads, earned: short, granted: 0)
+        let past = ProjectionEntry.derivedAward(DerivedAwardEntry(
+            id: "history", occurredAt: sessionDate, scoringVersion: ScoringVersion.v1.id,
+            xpBySkill: totals.mapValues(\.earned), source: "test"))
+        let worked: [(version: ScoringVersion, alone: Double, both: Double)] = [
+            (.v7, 32_905.54, 37_129.51), (.v8, 33_413.48, 37_637.46)
+        ]
+        for (version, expectedAlone, expectedBoth) in worked {
+            func quads(_ sessions: [ProjectionEntry]) throws -> Double {
+                try #require(try replay([past] + sessions).totals[.quads]).earned - short
+            }
+            let alone = try quads([session("ten", day: 2, sets: 10, version)])
+            let both = try quads([session("one", day: 1, sets: 1, version), session("ten", day: 2, sets: 10, version)])
+            #expect(both > alone, "v\(version.id)")
+            close(alone, expectedAlone, tolerance: 0.01)
+            close(both, expectedBoth, tolerance: 0.01)
+        }
+    }
+
+    // MARK: - From many random starting points
+
+    /// `SplitMix64` behind Swift's own drawing functions, so every run draws
+    /// the same cases.
+    private struct Draws: RandomNumberGenerator {
+        private var stream: SplitMix64
+        init(seed: UInt64) { stream = SplitMix64(state: seed) }
+        mutating func next() -> UInt64 { stream.next() }
+    }
+
+    /// Eleven lifting skills drawn around one level, a third of them behind it
+    /// by anything up to all of it. Half stand a hair either side of a level's
+    /// first XP, and half the time a lamp has lifted one.
+    private func randomPast(_ draws: inout Draws, day: Double) -> (entries: [ProjectionEntry], earned: [Skill: Double]) {
+        let centre = Int.random(in: 5...95, using: &draws)
+        var earned: [Skill: Double] = [:]
+        for skill in Skill.lifting {
+            let behind = Int.random(in: 0..<3, using: &draws) == 0
+                ? Int.random(in: 8...95, using: &draws) : Int.random(in: -4...4, using: &draws)
+            let level = min(98, max(1, centre - behind))
+            let first = Double(LevelCurve.xp(forLevel: level)), next = Double(LevelCurve.xp(forLevel: level + 1))
+            earned[skill] = max(0, Bool.random(using: &draws)
+                ? first + [-1, -0.5, 0, 0.5, 1].randomElement(using: &draws)! : Double.random(in: first..<next, using: &draws))
+        }
+        let at = sessionDate.addingTimeInterval(-day * 86_400)
+        var past = [ProjectionEntry.derivedAward(DerivedAwardEntry(
+            id: "history", occurredAt: at, scoringVersion: ScoringVersion.v1.id, xpBySkill: earned, source: "test"))]
+        if Bool.random(using: &draws) {
+            past.append(.grant(GrantedXPEntry(id: "lamp", occurredAt: at, xpBySkill: [
+                Skill.lifting.randomElement(using: &draws)!: Double.random(in: 1...200_000, using: &draws)
+            ])))
+        }
+        return (past, earned)
+    }
+
+    /// One session for these skills, some of them left out of it. One that has a
+    /// gap gets up to half as much again as closes it, so that many sessions
+    /// close theirs part-way.
+    private func randomBase(_ draws: inout Draws, _ skills: [Skill], earned: [Skill: Double], credited: Double) -> [Skill: Double] {
+        let average = Double(earned.values.map { SkillTotals.level(forTotal: $0) }.reduce(0, +)) / 11
+        let line = Double(LevelCurve.xp(forLevel: Int((average - 10).rounded(.up))))
+        return Dictionary(uniqueKeysWithValues: skills.map { skill in
+            let closes = (line - earned[skill]!) / (p(average) * credited)
+            return (skill, (closes > 0 ? closes : 1_000) * max(0, Double.random(in: -0.5...1.5, using: &draws)))
+        })
+    }
+
+    @Test("From any start, more work never pays less, two sessions never less than one of the same work, and v8 never less than v7",
+          arguments: [1.0, 90])
+    func moreWorkNeverPaysLess(daysOfRest: Double) throws {
+        var draws = Draws(seed: UInt64(daysOfRest)), neglected = 0, regaining = 0
+        var broken: [String: Int] = [:]
+        for index in 0..<500 {
+            let (past, earned) = randomPast(&draws, day: daysOfRest)
+            let weekend = [1, BonusWeekend.multiplier].randomElement(using: &draws)!
+            // A comeback's double XP goes in with Energy: grading reads only
+            // the product of whatever the session is credited by.
+            let energy = [0.25, 0.75, 1, 1.1].randomElement(using: &draws)! * [1, 2].randomElement(using: &draws)!
+            let skills = Array(Skill.lifting.shuffled(using: &draws).prefix(Int.random(in: 1...4, using: &draws)))
+            let first = randomBase(&draws, skills, earned: earned, credited: weekend * energy)
+            let second = randomBase(&draws, skills, earned: earned, credited: weekend * energy)
+            let together = first.merging(second, uniquingKeysWith: +)
+            // Same instant, so the ids alone order them and nothing decays between.
+            func after(_ awards: [(String, [Skill: Double])], _ version: ScoringVersion = .v8) throws -> ProjectionState {
+                try Projection.replay(stream: past + awards.map { id, base in
+                    .derivedAward(DerivedAwardEntry(id: id, occurredAt: sessionDate, scoringVersion: version.id, xpBySkill: base,
+                                                    source: "test", energyMultiplier: energy, trainingMultiplier: weekend))
+                }, versions: ScoringVersion.registry, evaluateDecayThrough: sessionDate)
+            }
+            let once = try after([("b", together)]), less = try after([("b", second)]), older = try after([("b", together)], .v7)
+            let split = try after([("a", first), ("b", second)]), extra = try after([("a", first), ("b", together)])
+            for skill in together.keys {
+                func least(_ name: String, _ more: Double, _ than: Double) {
+                    if more < than - 1e-9 * max(1, than) {
+                        broken[name, default: 0] += 1
+                        if broken[name]! <= 3 { Issue.record("\(name): case \(index) \(skill) \(more) is less than \(than)") }
+                    }
+                }
+                let paid = once.totals[skill]!
+                least("an extra set, earned", paid.earned, less.totals[skill]!.earned)
+                least("an extra set, total", paid.total, less.totals[skill]!.total)
+                least("an extra session, earned", extra.totals[skill]!.earned, paid.earned)
+                least("split in two, earned", split.totals[skill]!.earned, paid.earned)
+                // Muscle memory pays a skill that Atrophy has taken levels
+                // from, and under every version one session's worth of it can
+                // be more than two halves'. Without it the totals agree too.
+                if paid.muscleMemory == 0 {
+                    least("an extra session, total", extra.totals[skill]!.total, paid.total)
+                    least("split in two, total", split.totals[skill]!.total, paid.total)
+                } else { regaining += 1 }
+                least("than v7, earned", paid.earned, older.totals[skill]!.earned)
+                least("than v7, total", paid.total, older.totals[skill]!.total)
+                if paid.earned > older.totals[skill]!.earned { neglected += 1 }
+            }
+        }
+        #expect(broken.isEmpty, "\(broken)")
+        #expect(neglected > 200, "The bonus must be exercised")
+        #expect((regaining > 0) == (daysOfRest > 1))
     }
 
     @Test("A workout's calculation reports the average it was graded at")
@@ -281,7 +451,7 @@ struct NeglectBonusTests {
                                               totalsBefore: totals, bodyMassKilograms: 80)
         let v7 = try WorkoutScoring.calculate(exercises: [squats(2)], at: sessionDate, version: .v7,
                                               totalsBefore: totals, bodyMassKilograms: 80)
-        #expect(v8.neglect == .init(liftingAverage: 90, skillsAtAverage: [.quads]))
+        #expect(v8.neglect == .init(liftingAverage: 90, baseXPAtAverage: [.quads: v8.baseBeforeP.xpBySkill[.quads]!]))
         #expect(v7.neglect == nil)
         // The session itself, its base and its records are the same.
         #expect(v8.unmodified == v7.unmodified)
@@ -325,5 +495,35 @@ struct NeglectBonusTests {
         let plain = try #require(try replay(past + [session("legs", day: 1, sets: 4, .v7)])
             .xpEvents.first { $0.workoutID == "legs" }).xp
         close(award / plain, 3.417255)
+    }
+
+    @Test("They still agree when a bonus weekend or a tired day's Energy closes the gap sooner or later", arguments: [0.25, 0.75, 1, 1.1])
+    func forecastClosesTheSameGap(_ energy: Double) throws {
+        let past = [history(quads: 18, others: 30)]
+        let plannedAt = sessionDate.addingTimeInterval(86_400)
+        let planned = XPForecast.PlannedSession(
+            id: "legs", title: "Legs", plannedAt: plannedAt, scoringVersion: ScoringVersion.v8.id,
+            exercises: [squats(4)], bodyMassKilograms: 80, energyMultiplier: energy,
+            coverage: .init(exerciseCount: 1, estimatedExerciseCount: 1, notEstimated: []),
+            bonusWeekend: BonusWeekend(startsAt: plannedAt)
+        )
+        let state = try XPForecast.fold(stream: past, versions: ScoringVersion.registry, asOf: sessionDate,
+                                        kineticsWallet: .init(balance: 0, remainderUnits: 0)).state
+        let forecast = try XPForecast.forecast(state: state, sessions: [planned], horizon: plannedAt)
+        let whatIf = XPForecastScoringContextPayload(
+            session: planned, totalsBefore: try state.accumulator.totals(evaluateDecayThrough: plannedAt), rollingBests: [:])
+        let paid = try replay(past + [.workout(WorkoutEntry(
+            id: "legs", occurredAt: plannedAt, scoringVersion: ScoringVersion.v8.id, exercises: [squats(4)], energyMultiplier: energy,
+            bodyMassKilograms: 80, deleted: false, trainingMultiplier: BonusWeekend.multiplier))])
+        let award = try #require(paid.totals[.quads]).earned - Double(LevelCurve.xp(forLevel: 18))
+
+        // 450 XP credited at P(28.909…), weekend and Energy included, and the
+        // rest of the base at P(18).
+        let base = try #require(paid.baseAwards.first { $0.workoutID == "legs" }?.baseXPBeforeP)
+        let credited = BonusWeekend.multiplier * energy
+        #expect(base * p(318.0 / 11) * credited > 450, "The session must cross the line")
+        close(award, 450 + (base - 450 / (p(318.0 / 11) * credited)) * p(18) * credited)
+        close(forecast.sessions[0].xp, award)
+        close(try whatIf.creditedXP().total, award)
     }
 }

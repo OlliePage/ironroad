@@ -59,15 +59,37 @@ public struct AdaptedWorkout: Sendable, Equatable {
     }
 }
 
+/// How far a version's lifting rules go in scoring one exercise template.
+public enum TemplateScoring: Sendable, Equatable {
+    case everySet
+    /// Only the sets that carry a weight above zero.
+    case weightedSetsOnly
+    case nothing(IngestCopy)
+}
+
 extension HevyExerciseTemplate {
-    /// Whether a version's lifting rules may score this template at all. A
-    /// built-in one always; one the player made only from `ScoringVersion.v8`;
-    /// one that does not say which it is, never.
-    public func isScorable(under constants: LiftingXP.Constants) -> Bool {
+    /// The one test of whether a version's lifting rules score this template.
+    /// Ingest, the input stored for replay, the workout's page, the forecast and
+    /// a new split of stored history all ask it.
+    ///
+    /// A built-in one always scores, and one that does not say which it is
+    /// never does. One the player made scores only from `ScoringVersion.v8`:
+    /// in full when the authored table has a row for it, and otherwise only as
+    /// loaded work, because nobody has looked at whether it is a lift, a
+    /// stretch or a home bike.
+    public func scoring(under constants: LiftingXP.Constants, table: ExerciseAttributionTable = .builtIn) -> TemplateScoring {
         switch isCustom {
-        case false?: true
-        case true?: constants.scoresCustomTemplates
-        case nil: false
+        case false?: return .everySet
+        case nil: return .nothing(.customTemplateFlagMissing)
+        case true?:
+            guard constants.scoresCustomTemplates else { return .nothing(.customExerciseNotScored) }
+            if let id, table.roles(for: id) != nil { return .everySet }
+            // Hevy's own type names, because `HevyExerciseType` reads a weight
+            // carried over a distance as weight and reps.
+            guard ["weight_reps", "bodyweight_weighted"].contains(type),
+                  primaryMuscleGroup.flatMap(MuscleGroupAttribution.skill(for:)) != nil
+            else { return .nothing(.customExerciseNotReviewed) }
+            return .weightedSetsOnly
         }
     }
 }
@@ -115,13 +137,12 @@ public enum WorkoutAdapter {
             // Custom templates score only under a version that says so.
             // Earlier versions skip them exactly as they always did, so their
             // stamped workouts replay unchanged (decision 5).
-            guard template.isScorable(under: lifting) else {
+            let scoring = template.scoring(under: lifting)
+            if case .nothing(let reason) = scoring {
                 skipped.append(SkippedExercise(
                     exerciseTitle: title,
                     templateID: templateID,
-                    reason: template.isCustom == true
-                        ? IngestCopy.customExerciseNotScored.message
-                        : IngestCopy.customTemplateFlagMissing.message,
+                    reason: reason.message,
                     sourceExerciseIndex: sourceExerciseIndex
                 ))
                 continue
@@ -238,7 +259,8 @@ public enum WorkoutAdapter {
                 switch resolveLoad(
                     type: type,
                     setWeightKilograms: set.weightKg,
-                    configuration: configuration
+                    configuration: configuration,
+                    requiresLoggedWeight: scoring == .weightedSetsOnly
                 ) {
                 case .load(let load):
                     adaptedSets.append(LiftingXP.Set(
