@@ -21,7 +21,10 @@ final class PhoneBagStore: ObservableObject {
     var items: [ItemStack] { isPreview || scope == currentScope ? storedItems : [] }
     var ready: Bool { isPreview || (scope == currentScope && loadedReady) }
     /// What the server says is worn in each slot, for this account only.
-    var worn: [WornSlot: ItemID] { snapshot.map(BagInventoryProjection.worn) ?? [:] }
+    var worn: [WornSlot: ItemID] { snapshot?.wornBySlot ?? [:] }
+    /// What the server says the worn outfit multiplies lifting XP by; nil when
+    /// it does not count outfits, so no screen promises a boost nobody pays.
+    var liftingXPMultiplier: Double? { snapshot?.liftingXPMultiplier }
     @Published private(set) var isLoading = false
     @Published private(set) var isUpdating = false
     /// Why the last wear or take-off did not happen, in the server's own

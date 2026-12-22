@@ -9,6 +9,8 @@ struct PhoneEquipmentScreen: View {
     /// What the bag says is worn. The root owns the bag store; the screen only
     /// draws its answer and asks for a piece to come off.
     var bagWorn: [WornSlot: ItemID] = [:]
+    /// What the server says the worn outfit multiplies lifting XP by.
+    var liftingXPMultiplier: Double?
     var bagIsUpdating = false
     /// Takes the bag's piece off `slot`; the sentence to show when the server refused, else nil.
     var onTakeOff: @MainActor (WornSlot) async -> String? = { _ in nil }
@@ -16,7 +18,7 @@ struct PhoneEquipmentScreen: View {
     @State private var takeOffNotice: String?
 
     private var loadout: WornLoadout {
-        WornLoadout(equipment: viewModel.state, bagWorn: bagWorn)
+        WornLoadout(equipment: viewModel.state, bagWorn: bagWorn, liftingXPMultiplier: liftingXPMultiplier)
     }
 
     var body: some View {

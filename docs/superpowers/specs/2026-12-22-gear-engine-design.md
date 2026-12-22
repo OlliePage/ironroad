@@ -1,11 +1,14 @@
-# The gear engine, built switched off
+# The gear engine, on by default
 
-Roadmap node `it-progression-contracts`. Ollie picked option B on 22 December
-2026 (decision 40, EP15) and said yes to building it switched off. The numbers
-are in the [gear note](../../analysis/2026-12-22-gear-grade-options.md). This
-page says how they become code and which calls were mine.
+Roadmap nodes `it-progression-contracts` (the rules) and `it-lifting-outfits`
+(the outfits, and turning it on). Ollie picked option B on 22 December 2026
+(decision 40, EP15). It was first built switched off; the same day he said that
+something built and switched off is forgotten, so it is now on by default and
+goes live when it is merged and deployed. The numbers are in the
+[gear note](../../analysis/2026-12-22-gear-grade-options.md). This page says how
+they become code and which calls were Claude's, for Ollie to overrule.
 
-## What changes when it is on
+## What it does
 
 1. **Sets pay a quarter.** A lifting set pays 25% of today's XP, and its
    automatic bonus is 1 + 4 × (level ÷ 99)² instead of 1 + 9 ×.
@@ -19,14 +22,42 @@ page says how they become code and which calls were mine.
    grade below and 5% from the grade above. Any of that grade's five pieces is
    equally likely, owned or not. The find goes in the workout's ordinary chest.
 
-Switched off, which is the default, nothing changes: same XP, same chests, same
-saved data.
+4. **Existing players start with nothing on** (Ollie, 22 December). A level-60
+   lifter earns about 14% of today's XP for the same lifting until they find or
+   put on a piece, and about 64% in a full Plate outfit. Leather and Plate
+   pieces they already own count as soon as they wear them.
+
+## The outfits
+
+| Slot | Leather (early) | Ironbound (mid) | Plate (late) | Blackiron (end) |
+|---|---|---|---|---|
+| Head | Leather Hood, 1 | Headguard, 20 | Plate Helm, 50 | Helm, 75 |
+| Body | Leather Jerkin, 1 | Harness, 35 | Plate Cuirass, 55 | Cuirass, 80 |
+| Legs | Leather Leggings, 5 | Knee-Wraps, 25 | Plate Greaves, 60 | Greaves, 85 |
+| Hands | Leather Grips, 5 | Knurled Gauntlets, 30 | Plate Gauntlets, 50 | Gauntlets, 75 |
+| Feet | Wayfarer's Boots, 1 | Wooden-Heeled Boots, 40 | Plate Sabatons, 55 | Sabatons, 80 |
+| Each piece | +8% | +20% | +35% | +48% |
+| All five | ×1.5 | ×2.5 | ×4.5 | ×7 |
+
+The number is the best-ever level the piece asks for, in any lifting skill.
+Ironbound and Blackiron are the approved designs with their Endurance and
+Flexibility requirements changed to lifting. Leather and Plate were already in
+the game for fights, apart from their gloves and Plate's boots. Those three and
+all of Ironbound and Blackiron are the 13 new items, and can only be found.
+
+Where the Armoury draft had no number, Claude picked one: Plate Gauntlets and
+Sabatons block 5 each, and the sell prices of six pieces (Leather Grips 5,
+Ironbound Headguard 80, Plate Gauntlets and Sabatons 100, Blackiron Gauntlets
+and Sabatons 400). The shop is closed, so no price is used yet.
 
 ## Calls made while building
 
 | Question | Call | Why |
 |---|---|---|
-| What does the quarter rate touch? | Lifting sets only. Cardio, Pilates, Flexibility and Prayer score exactly as today | They were never measured |
+| What does the quarter rate touch? | Every way of training a lifting skill: sets, and the leg, back and core XP that runs, rides and rows pay. Endurance, Conditioning, Flexibility, Prayer, Move Points and activity loot score exactly as today | Decision 17 set cardio's muscle share beside today's sets, and decision 39 balanced it there. Left alone, three half-hour runs beside three workouts a week would go from about 16% of someone's leg XP to 43%; paid the same way, they stay at 16% |
+| Do outfits multiply cardio? | No, sets only | An outfit asks for lifting levels and is found by lifting. Gear for cardio is `in-equipment-xp-loot` |
+| A lost fight | Never takes an outfit piece, worn or spare. The rule about keeping three items applies to everything else | One lost fight took four of five Leather pieces, and no screen fetches a death pile back |
+| Leather, Plate and Wayfarer's Boots requirements | Ask for any lifting level, instead of Endurance, Flexibility or nothing | Otherwise a lifter cannot wear them. Nothing already worn is taken off |
 | Energy costs, chest odds, weapon and clue odds | Still read the XP a workout earns at today's rate, before gear | A pay cut on paper must not make chests rarer or workouts cheaper |
 | How far a workout walks | Same source, so as far as today | Otherwise the walk would drop to a quarter, then grow with gear |
 | Coins | Still one per 4,000 XP (EP14), so they follow the new XP | Already settled; it does mean fewer coins until gear arrives |
@@ -70,55 +101,56 @@ saved data.
 - The switch is one optional value, the outfits the engine runs on, handed to
   scoring and to the forecast. Without it neither can use version 9, so nothing
   can be half on.
-- `IRONROAD_GEAR_ENGINE` turns it on, default `false`. The server refuses to
-  start with it on until the four outfits exist. None do yet: that is
-  `it-equipment-ladder`.
+- `OutfitLadder.live` is the twenty pieces above. Their names, levels, defence
+  and pictures are rows in the content file, where `requirement_skill` can now be
+  `any_lifting`; the content check refuses a ladder with a hole in it. Strengths
+  and odds are rules in code, because each workout saves the version it used.
+- Production runs with them by default. `IRONROAD_GEAR_ENGINE=false` is an
+  emergency brake, not a release step.
+
+## What players are told
+
+The server says what worn pieces add and the app repeats it, so an app released
+before the server promises nothing it does not pay:
+
+- **Bag and Equipment screen:** `GET /bag` gains `liftingXPMultiplier`. Equipment
+  shows "Lifting outfit +50% XP on every lift", one total rather than a row a
+  piece, because pieces multiply: five rows of +8% read as 40% and pay 50%.
+- **Each piece:** its bag details show its bonus, defence, required level and slot.
+- **A find:** the reveal on iPhone and Watch shows the same facts.
+- **A lifting skill's page:** lists "Lifting outfit" among its active effects.
+  The server writes that text, so today's app shows it as well.
+- **The in-app guide:** explains the four outfits, once the server counts them.
 
 ## Not built here
 
-- The four outfits, their art and their wording (`it-equipment-ladder`).
 - The Watch's own narrow write key (`sh-watch-progression-items`).
-- Phone and Watch screens for finds and worn outfits, and the skill page's list
-  of active effects.
 - "Next to wear" on the skill pages, which both open branches add. It lists items
   by the skill they name, so it needs teaching about outfit pieces, which name none.
-- A way to turn it on in the local QA server.
+- Outfits drawn on the character. A worn piece shows in its slot, not on the body.
 - Gear for Endurance, Conditioning, Flexibility and Prayer, finds from recorded
   activities, and the new pet rule (`in-equipment-xp-loot`).
-- Anything for players who already have levels but no gear.
 
-## To settle before switching it on
+## Rollout
 
-1. What existing players start with. Without a starting outfit, their XP drops
-   to a quarter or less overnight. A level-70 lifter would earn 14% of today's XP
-   with nothing on and 61% in a full late outfit, so the gear note suggests giving
-   each player the outfit their level allows.
-2. The four outfits. Only Ironbound (mid) and Blackiron (end) are designed, and
-   both ask for Endurance and Flexibility rather than a lifting level.
-3. The skills option B left out. Cardio also pays leg, back and core skills at
-   today's rate, so while sets pay a quarter, a run is worth four times as many
-   sets as it is now.
+Deploy the server and release the app build on the same day, in either order.
+Until a phone updates, it shows a new outfit piece by its raw id and cannot rework
+a planned workout's forecast. Every workout that arrives after the deploy counts
+gear; every older one keeps its XP.
 
-## Rollout order
-
-1. Deploy with the switch off.
-2. Release an app build that knows scoring version 9 and items that ask for any
-   lifting skill. An older app cannot rework a version 9 forecast or read such an
-   item.
-3. Switch on.
-
-Switching off again is safe: workouts already scored under version 9 stay as they
-are, and new ones score as before. `ironroad-server rescore` goes further and puts
-a player's whole history on one version. Going back to an earlier version drops
-the outfit bonus and any unopened find with the quarter rate. Going to version 9
-would cut every older workout to a quarter, so leave that alone until point 1
-above is settled.
+- **To stop it, set `IRONROAD_GEAR_ENGINE=false`.** Workouts already scored stay as
+  they are and new ones score as before.
+- **Do not put an older server back** once it has scored a workout. That server does
+  not know version 9 and refuses to score anything more for that player.
+- **Never run `ironroad-server rescore --to 9`.** It would cut every older workout to
+  a quarter.
 
 ## Proof
 
 - `GearEngineCareerTests` puts the same simulated lifters as the option B study
   through the real scoring, wearing and find code. Every career must match,
-  workout for workout.
+  workout for workout. The outfits in the game ask for slightly different levels
+  from the study's, so it runs them too: the pace must stay within 2%.
 - `GearEngineTests` runs real workouts through the server's own scorer and
   database: arrivals, edits, deletions, replays, rescoring, the forecast and the
   switch.

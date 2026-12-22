@@ -114,6 +114,9 @@ public enum WebhookRouter {
         mixing: (any ItemMixStore)? = nil,
         mixingEnabled: Bool = false,
         mixingWorkoutItemIDs: Set<ItemID> = ItemRecipeBook.workoutIngredientIDs,
+        // The outfits that count for lifting XP, so bag, find and skill replies
+        // can say what they add. Nil says nothing.
+        outfits: OutfitLadder? = nil,
         // `POST /bag/lamps/spend`. Optional for the same reason every other
         // write here is: a router built without it serves the route as 503.
         lamps: (any LampStore)? = nil,
@@ -319,10 +322,16 @@ public enum WebhookRouter {
                 )
                 let activeEffects: [SkillActiveEffectPayload]
                 if let equipment {
-                    let state = try await equipment.state(for: currentUser.user(origin: .apiRequest))
+                    let user = try currentUser.user(origin: .apiRequest)
+                    let state = try await equipment.state(for: user)
+                    var outfitBoost: Double?
+                    if outfits != nil, let bag {
+                        outfitBoost = try await withWornBoost(bag.bag(for: user), for: user).liftingXPMultiplier
+                    }
                     activeEffects = EquipmentCatalog.activeEffects(
                         for: skill,
-                        equippedItemIDs: state.equippedItemIDs
+                        equippedItemIDs: state.equippedItemIDs,
+                        liftingXPMultiplier: outfitBoost
                     )
                 } else {
                     activeEffects = []
@@ -2045,6 +2054,17 @@ public enum WebhookRouter {
             return Dictionary(uniqueKeysWithValues: totals.map { ($0.skill, $0.peakLevel) })
         }
 
+        // A bag reply with what its worn outfit adds to lifting XP, so the app
+        // repeats what this server pays instead of working it out.
+        @Sendable func withWornBoost(_ bag: BagPayload, for user: UserID) async throws -> BagPayload {
+            guard let outfits else { return bag }
+            let pieces = outfits.wornPieces(bag.wornBySlot, levelsBySkill: try await wearLevels(for: user))
+            return bag.withLiftingXPMultiplier(pieces.liftingXPMultiplier)
+        }
+        @Sendable func withPieceBoost(_ find: EquipmentDiscoveryPayload) -> EquipmentDiscoveryPayload {
+            find.withLiftingXPMultiplier(outfits?.multiplier(for: find.item.id))
+        }
+
         router.get("/watch/character") { request, _ -> Response in
             guard appAuthenticator.verify(scope: .read, header: request.headers[.authorization]) == .authenticated else {
                 return apiError(.unauthorized, code: "unauthorized", message: "Read authentication required.")
@@ -2303,9 +2323,10 @@ public enum WebhookRouter {
                     [action.firstItemID, action.secondItemID].allSatisfy({ !$0.rawValue.isEmpty && $0.rawValue.utf8.count <= 128 }) else {
                     return apiError(.badRequest, code: "invalid_request", message: "The mixing request is invalid.")
                 }
-                switch try await mixing.mix(action, at: now(), for: currentUser.user(origin: .apiRequest)) {
+                let user = try currentUser.user(origin: .apiRequest)
+                switch try await mixing.mix(action, at: now(), for: user) {
                 case .mixed(let reply):
-                    return try apiJSONResponse(.ok, ItemMixResponse(bag: reply.bag.withMixingAvailable(true),
+                    return try apiJSONResponse(.ok, ItemMixResponse(bag: try await withWornBoost(reply.bag.withMixingAvailable(true), for: user),
                         recipeID: reply.recipeID, output: reply.output, message: reply.message, duplicate: reply.duplicate))
                 case .insufficientIngredients:
                     return apiError(.conflict, code: "missing_ingredients", message: "You no longer have enough of those ingredients.")
@@ -2329,7 +2350,8 @@ public enum WebhookRouter {
             }
             guard let bag else { return bagUnavailable() }
             do {
-                return try apiJSONResponse(.ok, try await bag.bag(for: try currentUser.user(origin: .apiRequest)).withMixingAvailable(canMix))
+                let user = try currentUser.user(origin: .apiRequest)
+                return try apiJSONResponse(.ok, try await withWornBoost(bag.bag(for: user).withMixingAvailable(canMix), for: user))
             } catch {
                 logger.error("Could not read the bag", metadata: ["error": .string(String(describing: error))])
                 return bagUnavailable()
@@ -2355,7 +2377,7 @@ public enum WebhookRouter {
                     levelsBySkill: levelsBySkill, at: now(), for: user
                 ) {
                 case .updated(let payload):
-                    return try apiJSONResponse(.ok, payload.withMixingAvailable(canMix))
+                    return try apiJSONResponse(.ok, try await withWornBoost(payload.withMixingAvailable(canMix), for: user))
                 case .unknownItem:
                     return apiError(.notFound, code: "item_not_found", message: "No such item.")
                 case .notOwned:
@@ -2394,9 +2416,10 @@ public enum WebhookRouter {
                 return apiError(.badRequest, code: "invalid_request", message: "The find query is invalid.")
             }
             do {
-                return try apiJSONResponse(.ok, try await equipmentDiscoveries.list(
+                let page = try await equipmentDiscoveries.list(
                     workoutID: workoutID, unseenOnly: rawUnseen == "true", limit: limit,
-                    for: currentUser.user(origin: .apiRequest)))
+                    for: currentUser.user(origin: .apiRequest))
+                return try apiJSONResponse(.ok, EquipmentDiscoveryPage(items: page.items.map(withPieceBoost)))
             } catch {
                 logger.error("Could not read equipment finds", metadata: ["error": .string(String(describing: error))])
                 return bagUnavailable()
@@ -2414,7 +2437,7 @@ public enum WebhookRouter {
                 guard let find = try await equipmentDiscoveries.discovery(id: id, for: currentUser.user(origin: .apiRequest)) else {
                     return apiError(.notFound, code: "find_not_found", message: "This find is unavailable.")
                 }
-                return try apiJSONResponse(.ok, find)
+                return try apiJSONResponse(.ok, withPieceBoost(find))
             } catch {
                 logger.error("Could not read equipment find", metadata: ["error": .string(String(describing: error))])
                 return bagUnavailable()
@@ -2441,7 +2464,7 @@ public enum WebhookRouter {
                 let levelsBySkill = try await wearLevels(for: user)
                 switch try await equipmentDiscoveries.act(id: id, request: action,
                     levelsBySkill: levelsBySkill, at: now(), for: user) {
-                case .applied(let find): return try apiJSONResponse(.ok, find)
+                case .applied(let find): return try apiJSONResponse(.ok, withPieceBoost(find))
                 case .notFound: return apiError(.notFound, code: "find_not_found", message: "This find is unavailable.")
                 case .notOwned: return apiError(.conflict, code: "item_not_owned", message: "This item is no longer in your inventory.")
                 case .requirementNotMet(let requirement):

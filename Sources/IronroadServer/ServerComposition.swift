@@ -422,6 +422,7 @@ public struct ServerComposition {
             bag: stores.bag,
             mixing: stores.mixing,
             mixingEnabled: mixingEnabled,
+            outfits: outfits,
             lamps: stores.lamps,
             journey: stores.journey,
             reconciliation: stores.reconciliation,

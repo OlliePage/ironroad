@@ -21,6 +21,15 @@ struct EquipmentBoostSummaryTests {
         #expect(EquipmentBoostSummary.rows(equippedItems: []).isEmpty)
     }
 
+    @Test func aWornOutfitHasOneRowOfItsOwn() {
+        let rows = EquipmentBoostSummary.rows(equippedItems: [EquipmentCatalog.ironboundBarbell], liftingXPMultiplier: 1.5)
+        #expect(rows.map(\.text) == ["Lifting outfit +50% XP on every lift", "Chest +5% on barbell lifts"])
+        #expect(rows.first?.skill == nil)
+        // Nothing on, and a server that does not count outfits.
+        #expect(EquipmentBoostSummary.rows(equippedItems: [], liftingXPMultiplier: 1).isEmpty)
+        #expect(EquipmentBoostSummary.rows(equippedItems: [], liftingXPMultiplier: nil).isEmpty)
+    }
+
     @Test func multipleEffectsAndRestrictionsAreNotCollapsed() {
         let item = EquipmentItemDefinition(id: .ironboundBarbell, name: "Test", lore: "", slot: .weapon,
             rarity: .common, assetName: "", xpBoosts: [

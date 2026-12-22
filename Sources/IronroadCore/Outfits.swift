@@ -3,6 +3,15 @@ import Foundation
 /// The four grades of lifting outfit, weakest first (EP11).
 public enum OutfitGrade: Int, CaseIterable, Sendable {
     case early, mid, late, end
+
+    public var displayName: String {
+        switch self {
+        case .early: "Leather"
+        case .mid: "Ironbound"
+        case .late: "Plate"
+        case .end: "Blackiron"
+        }
+    }
 }
 
 /// Option B's outfit numbers (decision 40, EP15). Each workout saves the
@@ -117,6 +126,11 @@ public struct WornOutfitPiece: Codable, Sendable, Equatable {
     }
 }
 
+extension Collection<WornOutfitPiece> {
+    /// What the pieces multiply lifting XP by together; 1 for none.
+    public var liftingXPMultiplier: Double { reduce(1) { $0 * $1.multiplier } }
+}
+
 /// A workout's outfit and find, saved with its scoring input. An edit reuses
 /// both, so nobody can re-roll or dress up by editing a workout.
 public struct OutfitAtIngest: Codable, Sendable, Equatable {
@@ -143,7 +157,7 @@ public struct OutfitAtIngest: Codable, Sendable, Equatable {
         version: ScoringVersion
     ) -> [String: [Skill: Double]] {
         guard version.gearLed != nil, !worn.isEmpty else { return modifiers }
-        let outfit = worn.reduce(1) { $0 * $1.multiplier }
+        let outfit = worn.liftingXPMultiplier
         return exercises.reduce(into: modifiers) { result, exercise in
             for skill in exercise.attribution.map(\.skill) where skill.isLifting {
                 result[exercise.id, default: [:]][skill] = (modifiers[exercise.id]?[skill] ?? 1) * outfit
@@ -193,6 +207,13 @@ public struct OutfitLadder: Sendable, Equatable {
 
     public var itemIDs: Set<ItemID> { Set(piecesByGrade.values.joined().map(\.id)) }
 
+    /// What one piece multiplies lifting XP by while it counts; nil for
+    /// anything that is not an outfit piece.
+    public func multiplier(for itemID: ItemID) -> Double? {
+        let grade = OutfitGrade.allCases.first { pieces(in: $0).contains { $0.id == itemID } }
+        return grade.flatMap { rules.grades[$0]?.pieceMultiplier }
+    }
+
     public init(itemsByGrade: [OutfitGrade: [ItemDefinition]], rules: OutfitRules = .v1) throws {
         var ordered: [OutfitGrade: [ItemDefinition]] = [:]
         var seen: Set<ItemID> = []
@@ -220,13 +241,11 @@ public struct OutfitLadder: Sendable, Equatable {
     /// player's best-ever levels still allow. A correction can leave a piece
     /// on that is out of reach again; it stays worn and adds nothing (EP5, EP13).
     public func wornPieces(_ worn: [WornSlot: ItemID], levelsBySkill: [Skill: Int]) -> [WornOutfitPiece] {
-        Self.slots.compactMap { slot in
-            for (grade, items) in piecesByGrade {
-                guard let item = items.first(where: { $0.slot == slot && $0.id == worn[slot] }) else { continue }
-                guard ItemCatalog.canEquip(item, levelsBySkill: levelsBySkill), let rules = rules.grades[grade] else { return nil }
-                return WornOutfitPiece(itemID: item.id, multiplier: rules.pieceMultiplier)
-            }
-            return nil
+        let pieces = piecesByGrade.values.joined()
+        return Self.slots.compactMap { slot in
+            guard let item = pieces.first(where: { $0.slot == slot && $0.id == worn[slot] }),
+                  ItemCatalog.canEquip(item, levelsBySkill: levelsBySkill), let multiplier = multiplier(for: item.id) else { return nil }
+            return WornOutfitPiece(itemID: item.id, multiplier: multiplier)
         }
     }
 

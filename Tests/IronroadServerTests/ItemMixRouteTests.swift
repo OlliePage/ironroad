@@ -19,7 +19,7 @@ struct ItemMixRouteTests {
         return Application(router: WebhookRouter.build(ingest: ingest, webhookPath: "/webhooks/hevy", xpStore: InMemorySkillXPStore(),
             readAPIKey: Self.readKey, appWriteAPIKey: Self.writeKey, notificationWriteAPIKey: Self.notificationKey,
             bag: SQLiteFightStore(database: database, equipment: SQLiteEquipmentStore(database: database)),
-            mixing: SQLiteItemMixStore(database: database), mixingEnabled: enabled, mixingWorkoutItemIDs: provenance))
+            mixing: SQLiteItemMixStore(database: database), mixingEnabled: enabled, mixingWorkoutItemIDs: provenance, outfits: .live))
     }
     private func seed(_ database: IronroadDatabase) async throws {
         try await database.writer.write { db in
@@ -43,6 +43,7 @@ struct ItemMixRouteTests {
                 #expect(response.status == .ok)
                 let reply = try APIJSONCoding.decode(ItemMixResponse.self, from: Data(response.body.readableBytesView))
                 #expect(reply.bag.mixingAvailable)
+                #expect(reply.bag.liftingXPMultiplier == 1, "the app keeps this bag, so it must still say outfits count")
                 #expect(reply.output?.itemID == "creatine_shake")
             }
         }

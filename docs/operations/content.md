@@ -98,7 +98,8 @@ odds of gear dropping from a workout. They sit in the same file and you edit the
   `position` orders the items and the numbers step by 10, so you can slot a new item between two others by
   giving it a number in the gap. `name` is what the player sees and `kind` is weapon, armour, food, potion
   and so on. `slot` is where armour or a weapon is worn, and `requirement_skill` with `requirement_level`
-  is the level needed to wear it (checked against the player's best-ever level, not today's). `defence` is
+  is the level needed to wear it (checked against the player's best-ever level, not today's). Lifting outfit
+  pieces put `any_lifting` there: the level can be in any one lifting skill. `defence` is
   what armour blocks, `heals` is what food restores, and `potion` with `potion_percent` is what a potion
   does. `sell_price` is what a shop pays for it, and the shop charges a multiple of that. `two_handed` is 1
   for a weapon that fills both hands. `set_id` groups items that belong to one set.
@@ -119,8 +120,8 @@ odds of gear dropping from a workout. They sit in the same file and you edit the
 **Changing an item.** Edit the cells in DataGrip, then run `python3 tools/content/content.py check`. It
 refuses an unknown kind, slot, skill or damage type, a level outside 1 to 99, a negative number where none
 is allowed, a weapon without exactly two moves, armour or a weapon without a slot, a `gear_drop` row for the
-wrong sort of item, and a diary reward that names an item that is not in the table, each with the table,
-row and column named. When it is clean it rewrites `Sources/IronroadCore/Content/BuiltInContent.swift`, so
+wrong sort of item, a diary reward that names an item that is not in the table, and a lifting outfit with a
+piece missing or asking for one named skill, each with the table, row and column named. When it is clean it rewrites `Sources/IronroadCore/Content/BuiltInContent.swift`, so
 commit both files together. The summary line counts the items, moves and gear drops, and a second line
 lists the ids of any items added, changed or removed since the last check.
 

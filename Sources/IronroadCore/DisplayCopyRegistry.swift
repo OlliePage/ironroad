@@ -304,7 +304,8 @@ public enum DisplayCopyRegistry {
     /// detail text `EquipmentCatalog.activeEffects` renders on the skill
     /// detail screen — each item's own first boost is enough to catch the
     /// shared detail sentence shape; enumerating every skill/item
-    /// combination would only repeat it.
+    /// combination would only repeat it. Then what is said about lifting
+    /// outfits, and each wearable item's facts.
     private static func equipmentStrings() -> [String] {
         var strings = EquipmentCatalog.all.flatMap { [$0.name, $0.lore] }
         for item in EquipmentCatalog.all {
@@ -313,6 +314,13 @@ public enum DisplayCopyRegistry {
                 for: boost.skill,
                 equippedItemIDs: [item.id]
             ).map(\.detail)
+        }
+        let outfit = OutfitRules.v1.grades[.early]?.fullOutfitMultiplier
+        strings += EquipmentBoostSummary.rows(equippedItems: [], liftingXPMultiplier: outfit).map(\.text)
+        strings += EquipmentCatalog.activeEffects(for: .chest, equippedItemIDs: [], liftingXPMultiplier: outfit).flatMap { [$0.title, $0.detail] }
+        strings += OutfitCopy.guide()
+        strings += ItemCatalog.all.filter { $0.slot != nil }.flatMap {
+            EquipmentBoostSummary.facts($0, liftingXPMultiplier: OutfitLadder.live.multiplier(for: $0.id))
         }
         return strings
     }

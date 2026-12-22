@@ -1239,6 +1239,7 @@ struct PhoneRootScreen: View {
                     onWear: { itemID, slot in await changeKit(itemID, in: slot) },
                     wearIsUpdating: bagStore.isUpdating,
                     mixingAvailable: bagStore.mixingAvailable,
+                    outfitsCount: bagStore.liftingXPMultiplier != nil,
                     mixNeedsRecovery: bagStore.needsMixRecovery,
                     mixErrorMessage: bagStore.mixErrorMessage,
                     onMix: { first, second in await bagStore.mix(first, with: second) },
@@ -1246,10 +1247,12 @@ struct PhoneRootScreen: View {
                 .toolbar(.hidden, for: .navigationBar)
             }
         case .wiki:
-            PhoneWikiScreen(skills: viewModel, topic: $wikiTopic, showsWorldTopics: Self.previewsWorld, showsMixing: bagStore.mixingAvailable)
+            PhoneWikiScreen(skills: viewModel, topic: $wikiTopic, showsWorldTopics: Self.previewsWorld, showsMixing: bagStore.mixingAvailable,
+                            showsOutfits: bagStore.liftingXPMultiplier != nil)
         case .wornEquipment:
             PhoneEquipmentScreen(
-                viewModel: equipmentModel, bagWorn: bagStore.worn, bagIsUpdating: bagStore.isUpdating,
+                viewModel: equipmentModel, bagWorn: bagStore.worn, liftingXPMultiplier: bagStore.liftingXPMultiplier,
+                bagIsUpdating: bagStore.isUpdating,
                 onTakeOff: { slot in await changeKit(nil, in: slot) },
                 onRefreshBag: { await bagStore.refresh() })
         case .bag:

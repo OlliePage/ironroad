@@ -2,6 +2,14 @@
   "version": 1,
   "releases": [
     {
+      "date": "2026-12-22",
+      "notes": [
+        "Worn lifting outfits now multiply your lifting XP, and lifting without one earns less.",
+        "Runs, rides and rows now earn less leg, back and core XP, in step with lifting.",
+        "A lost fight no longer takes pieces of your lifting outfits."
+      ]
+    },
+    {
       "date": "2026-10-19",
       "notes": [
         "Calf Press and Deadlift High Pull now have exercise pictures."

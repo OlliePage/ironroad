@@ -72,8 +72,8 @@ extension BagInventoryProjectionTests {
             .init(slot: "weapon", itemID: "plate_flail"),
             .init(slot: "tail", itemID: "plate_flail")
         ], coins: 0)
-        #expect(BagInventoryProjection.worn(payload) == [.feet: "wayfarer_boots", .weapon: "plate_flail"])
-        #expect(BagInventoryProjection.worn(.empty).isEmpty)
+        #expect(payload.wornBySlot == [.feet: "wayfarer_boots", .weapon: "plate_flail"])
+        #expect(BagPayload.empty.wornBySlot.isEmpty)
     }
 
     @Test func wearActionNamesTheSlotAndIsNilWithoutOne() {

@@ -43,6 +43,7 @@ struct PhoneWikiScreen: View {
     /// topic only appears where the world is previewed.
     var showsWorldTopics = false
     var showsMixing = false
+    var showsOutfits = false
     private var levels: [Skill: Int] { Dictionary(uniqueKeysWithValues: skills.snapshots.map { ($0.skill, $0.level) }) }
 
     var body: some View {
@@ -154,6 +155,11 @@ struct PhoneWikiScreen: View {
                 paragraph("Inventory holds the items you carry. Equipped items move out of your inventory and appear in Equipment, where you can inspect their active bonuses.")
                 heading("Arrange your inventory")
                 paragraph("Drag an item to an empty slot to move it. Drop it on another item to swap positions. Your arrangement is saved.")
+                if showsOutfits {
+                    heading("Lifting outfits")
+                    ForEach(OutfitCopy.guide(), id: \.self) { paragraph($0) }
+                        .accessibilityIdentifier("phone.wiki.outfits")
+                }
                 if showsMixing {
                     heading("Mixing")
                     paragraph("Choose Use on an ingredient, then tap another item in your inventory. Each recipe uses one of each ingredient. Mixing gives no XP or Kinetics, and shakes never pause decay.")

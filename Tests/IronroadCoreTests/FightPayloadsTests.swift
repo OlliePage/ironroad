@@ -286,6 +286,17 @@ struct FightPayloadsTests {
         #expect(try APIJSONCoding.decode(SpeciesCardPayload.self, from: json) == withoutRetiredKeys)
     }
 
+    @Test("A bag says what the worn outfit adds, and says nothing new where outfits do not count")
+    func bagLiftingBoost() throws {
+        func decoded(_ bag: BagPayload) throws -> BagPayload { try APIJSONCoding.decode(BagPayload.self, from: APIJSONCoding.encode(bag)) }
+        let bag = BagPayload(stacks: [], worn: [WornItemPayload(slot: "head", itemID: "leather_hood")], coins: 0)
+        #expect(try decoded(bag.withLiftingXPMultiplier(1.5).withMixingAvailable(true)).liftingXPMultiplier == 1.5)
+        #expect(try decoded(bag.withMixingAvailable(true).withLiftingXPMultiplier(1.5)).mixingAvailable)
+        #expect(try decoded(bag).liftingXPMultiplier == nil)
+        let object = try #require(try JSONSerialization.jsonObject(with: APIJSONCoding.encode(bag.withLiftingXPMultiplier(nil))) as? [String: Any])
+        #expect(Set(object.keys) == ["stacks", "worn", "coins"])
+    }
+
     @Test("Payloads round-trip through the API coding")
     func roundTrip() throws {
         let species = SpeciesRegistry.species("anvil")!

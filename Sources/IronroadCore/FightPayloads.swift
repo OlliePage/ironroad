@@ -97,21 +97,27 @@ public struct BagPayload: Codable, Sendable, Equatable {
     public let coins: Int
     /// False for older servers and while workout ingredients are unavailable.
     public let mixingAvailable: Bool
+    /// What the worn outfit multiplies lifting XP by right now: 1 with none on,
+    /// nil from a server that does not count outfits.
+    public let liftingXPMultiplier: Double?
 
-    public init(stacks: [ItemStack], worn: [WornItemPayload], coins: Int, mixingAvailable: Bool = false) {
+    public init(stacks: [ItemStack], worn: [WornItemPayload], coins: Int, mixingAvailable: Bool = false,
+                liftingXPMultiplier: Double? = nil) {
         self.stacks = stacks
         self.worn = worn
         self.coins = coins
         self.mixingAvailable = mixingAvailable
+        self.liftingXPMultiplier = liftingXPMultiplier
     }
 
-    private enum CodingKeys: String, CodingKey { case stacks, worn, coins, mixingAvailable }
+    private enum CodingKeys: String, CodingKey { case stacks, worn, coins, mixingAvailable, liftingXPMultiplier }
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         stacks = try c.decode([ItemStack].self, forKey: .stacks)
         worn = try c.decode([WornItemPayload].self, forKey: .worn)
         coins = try c.decode(Int.self, forKey: .coins)
         mixingAvailable = try c.decodeIfPresent(Bool.self, forKey: .mixingAvailable) ?? false
+        liftingXPMultiplier = try c.decodeIfPresent(Double.self, forKey: .liftingXPMultiplier)
     }
     public func encode(to encoder: any Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
@@ -120,9 +126,21 @@ public struct BagPayload: Codable, Sendable, Equatable {
         try c.encode(coins, forKey: .coins)
         // A disabled deployment keeps the exact legacy bag field set.
         if mixingAvailable { try c.encode(true, forKey: .mixingAvailable) }
+        try c.encodeIfPresent(liftingXPMultiplier, forKey: .liftingXPMultiplier)
     }
     public func withMixingAvailable(_ available: Bool) -> Self {
-        Self(stacks: stacks, worn: worn, coins: coins, mixingAvailable: available)
+        Self(stacks: stacks, worn: worn, coins: coins, mixingAvailable: available, liftingXPMultiplier: liftingXPMultiplier)
+    }
+    public func withLiftingXPMultiplier(_ multiplier: Double?) -> Self {
+        Self(stacks: stacks, worn: worn, coins: coins, mixingAvailable: mixingAvailable, liftingXPMultiplier: multiplier)
+    }
+
+    /// What is worn, slot by slot. An entry naming a slot this build does not
+    /// know is skipped.
+    public var wornBySlot: [WornSlot: ItemID] {
+        worn.reduce(into: [:]) { slots, entry in
+            if let slot = WornSlot(rawValue: entry.slot) { slots[slot] = ItemID(rawValue: entry.itemID) }
+        }
     }
 
     public static let empty = BagPayload(stacks: [], worn: [], coins: 0)

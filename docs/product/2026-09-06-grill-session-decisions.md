@@ -484,6 +484,12 @@ bonus grows to ×5 at level 99 instead of ×10, and a full outfit gives ×1.5, �
 ×4.5 or ×7 by grade. A hard trainee wears a first piece after about 6 workouts and
 a first mid-game piece after about 12. The other skills still need their own check.
 
+**On by default, nobody starts dressed (Ollie, same day).** "Building something and
+switching it off is a sure way for it to be forgotten forever. You should build it
+and turn it on." Existing players start with nothing on. The four outfits and the
+calls made while turning it on, including how cardio pays leg, back and core skills,
+are in the [gear engine note](../superpowers/specs/2026-12-22-gear-engine-design.md).
+
 ## What round three made false
 
 | Passage | Status |

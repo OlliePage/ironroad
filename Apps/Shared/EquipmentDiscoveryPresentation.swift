@@ -10,17 +10,6 @@ enum EquipmentDiscoveryPresentation {
         }
     }
 
-    static func benefits(_ item: ItemDefinition) -> [String] {
-        var facts: [String] = []
-        if item.defence > 0 { facts.append("+\(item.defence) defence") }
-        for move in item.moves { facts.append("\(move.name): \(move.power) power") }
-        if let requirement = item.requirement {
-            facts.append("Requires \(requirement.skill?.displayName ?? "any lifting skill at") level \(requirement.level) to equip")
-        }
-        if let slot = item.slot { facts.append("\(slot.rawValue.capitalized) slot") }
-        return facts
-    }
-
     static func ownership(_ find: EquipmentDiscoveryPayload) -> String {
         if find.quantityOwned == 0 { return "No longer in inventory · Saved find" }
         if find.isEquipped { return "Equipped · \(find.quantityOwned) in inventory" }

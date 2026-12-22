@@ -20,6 +20,8 @@ struct PhoneInventoryScreen: View {
     var onWear: @MainActor (ItemID, WornSlot) async -> String? = { _, _ in nil }
     var wearIsUpdating = false
     var mixingAvailable = false
+    /// Whether this server pays lifting XP for worn outfit pieces.
+    var outfitsCount = false
     var mixNeedsRecovery = false
     var mixErrorMessage: String?
     var onMix: @MainActor (ItemID, ItemID) async -> ItemMixResponse? = { _, _ in nil }
@@ -226,7 +228,7 @@ struct PhoneInventoryScreen: View {
                     .toolbar { Button("Done") { showsLampRecovery = false }.frame(minWidth: 44, minHeight: 44) }
             }
         }
-        .sheet(item: $selectedBagItem) { selection in PhoneBagItemDetail(stack: selection.stack) }
+        .sheet(item: $selectedBagItem) { selection in PhoneBagItemDetail(stack: selection.stack, outfitsCount: outfitsCount) }
         .fullScreenCover(item: $rubbingLamp) { selection in
             if let grade = LampGrade(itemID: selection.stack.itemID) {
                 PhoneLampRitualScreen(grade: grade,
@@ -253,7 +255,7 @@ struct PhoneInventoryScreen: View {
                     }
                     ForEach(bagItems, id: \.itemID) { stack in
                         NavigationLink {
-                            PhoneBagItemDetail(stack: stack, embedded: true)
+                            PhoneBagItemDetail(stack: stack, outfitsCount: outfitsCount, embedded: true)
                         } label: {
                             HStack {
                                 PhoneBagItemArt(stack: stack, fit: .slot).frame(width: 48, height: 48)

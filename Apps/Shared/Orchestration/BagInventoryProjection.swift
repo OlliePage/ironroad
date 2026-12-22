@@ -48,20 +48,6 @@ public enum BagInventoryProjection {
     }
 }
 
-extension BagInventoryProjection {
-    /// What the server says is worn, slot by slot (`BagPayload.worn`, which
-    /// `PUT /bag/worn/:slot` answers with). An entry naming a slot this build
-    /// does not know is skipped; `rows` already refuses such a payload.
-    public static func worn(_ payload: BagPayload) -> [WornSlot: ItemID] {
-        var worn: [WornSlot: ItemID] = [:]
-        for entry in payload.worn {
-            guard let slot = WornSlot(rawValue: entry.slot) else { continue }
-            worn[slot] = ItemID(rawValue: entry.itemID)
-        }
-        return worn
-    }
-}
-
 /// What a bag stack offers for its worn slot: every catalogue item with a
 /// slot can be put on, so an owned item with a slot always has a way to be
 /// worn. The server stays the authority on ownership, level and slot rules.

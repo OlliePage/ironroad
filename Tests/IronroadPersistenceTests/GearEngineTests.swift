@@ -1,15 +1,17 @@
 import Foundation
 import GRDB
 import HevyKit
+import Hummingbird
+import HummingbirdTesting
 import IronroadCore
 @testable import IronroadServer
 import Testing
 
 @testable import IronroadPersistence
 
-/// The four real outfits are a later job (`it-equipment-ladder`), so these are
-/// made up. Levels by slot (head, body, legs, hands, feet) are the ones option
-/// B was measured with; ids read `mid_head`.
+/// Made-up pieces, so moving a real one's level never breaks these tests.
+/// Levels by slot (head, body, legs, hands, feet) are the ones option B was
+/// measured with; ids read `mid_head`.
 private let outfits = try! OutfitLadder(itemsByGrade: [
     OutfitGrade.early: [5, 10, 10, 5, 1], .mid: [20, 35, 25, 30, 40], .late: [50, 60, 55, 50, 55], .end: [75, 80, 85, 75, 80]
 ].reduce(into: [:]) { items, entry in
@@ -593,7 +595,7 @@ struct GearEngineTests {
 
     @Test("The composed server scores with the outfits it is given, and as today without them", arguments: [true, false])
     func composedServer(engine: Bool) async throws {
-        let player = try await Player()
+        let player = try await Player(backLevel: 10)
         let archive = FileManager.default.temporaryDirectory.appendingPathComponent("gear-engine-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: archive) }
         let stores = SQLiteStoreSet(
@@ -615,5 +617,54 @@ struct GearEngineTests {
             Run.submission, record: HealthActivities.validate(Run.submission, now: today), receivedAt: today, for: .owner)
         #expect(try await player.rows("SELECT scoring_version FROM activity").first?["scoring_version"] == saved.version)
         #expect(stores.fights.outfits == (engine ? outfits : nil))
+
+        // The app is told what the worn outfit adds, and told nothing when it adds nothing.
+        try await player.wear(.early)
+        try await Application(router: composition.router).test(.router) { client in
+            func bag(_ response: TestResponse) throws -> Double? {
+                try APIJSONCoding.decode(BagPayload.self, from: Data(response.body.readableBytesView)).liftingXPMultiplier
+            }
+            try await client.execute(uri: "/bag", method: .get, headers: [.authorization: "read"]) { response in
+                let multiplier = try bag(response)
+                #expect((multiplier != nil) == engine)
+                if let multiplier { #expect(abs(multiplier - 1.5) < 1e-12) }
+            }
+            try await client.execute(uri: "/skills/chest/ledger", method: .get, headers: [.authorization: "read"]) { response in
+                let page = try JSONDecoder().decode(SkillLedgerPayload.self, from: Data(response.body.readableBytesView))
+                #expect(page.activeEffects.map(\.detail) == (engine ? ["+50% Chest XP from every lift"] : []))
+            }
+            try await client.execute(uri: "/skills/endurance/ledger", method: .get, headers: [.authorization: "read"]) { response in
+                let page = try JSONDecoder().decode(SkillLedgerPayload.self, from: Data(response.body.readableBytesView))
+                #expect(page.activeEffects.isEmpty)
+            }
+            try await client.execute(uri: "/bag/worn/head", method: .put,
+                                     headers: [.authorization: "write", .contentType: "application/json"],
+                                     body: ByteBuffer(string: #"{"itemID":null}"#)) { response in
+                let multiplier = try bag(response)
+                #expect((multiplier != nil) == engine)
+                if let multiplier { #expect(abs(multiplier - pow(1.5, 0.8)) < 1e-12) }
+            }
+        }
     }
+
+    @Test("A worn piece out of reach adds nothing to the boost the app shows")
+    func outOfReachBoost() async throws {
+        let player = try await Player(backLevel: 79)
+        try await player.wear(.end)
+        let router = WebhookRouter.build(
+            ingest: WebhookIngestService(authenticator: WebhookAuthenticator(expectedHeader: "secret"), ledger: InMemoryIngestLedger(),
+                                         processor: Unprocessed(), archive: InMemoryRawBodyArchive(), runner: ImmediateBackgroundRunner()),
+            webhookPath: "/hook", xpStore: SQLiteSkillXPStore(database: player.database), readAPIKey: "read",
+            bag: SQLiteFightStore(database: player.database, equipment: SQLiteEquipmentStore(database: player.database)), outfits: outfits)
+        try await Application(router: router).test(.router) { client in
+            try await client.execute(uri: "/bag", method: .get, headers: [.authorization: "read"]) { response in
+                let bag = try APIJSONCoding.decode(BagPayload.self, from: Data(response.body.readableBytesView))
+                #expect(bag.worn.count == 5)
+                // Level 79 allows the head and hands pieces only.
+                #expect(abs(try #require(bag.liftingXPMultiplier) - pow(7, 0.4)) < 1e-12)
+            }
+        }
+    }
+
+    private struct Unprocessed: WorkoutProcessor { func process(workoutID: String) async throws {} }
 }

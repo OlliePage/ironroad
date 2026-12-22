@@ -1131,6 +1131,20 @@ older-image recovery is a maintenance restoration of a tested snapshot from
 before that compatibility boundary, with explicit acceptance that every
 canonical change after the snapshot will be lost.
 
+### Gear engine: use the switch, not an older image
+
+Lifting outfits count for XP by default (`it-lifting-outfits`). Workouts scored
+while they do are stamped scoring version 9.
+
+- To stop it, set `IRONROAD_GEAR_ENGINE = "false"` in `fly.toml` and deploy the
+  same image. New workouts score as before; ones already scored keep their XP.
+- Once any workout is stamped version 9, do not attach an image that predates it.
+  That server refuses the version, so it cannot replay that player's history and
+  scores nothing more for them. Check with:
+  `SELECT COUNT(*) FROM workout_log WHERE scoring_version = 9;`
+- Never run `ironroad-server rescore --to 9`. Workouts from before the deploy were
+  lifted without outfits, so it would cut each to a quarter.
+
 ### Server is unhealthy before migration completes
 
 GRDB applies each migration transactionally. Do not repair the canonical file

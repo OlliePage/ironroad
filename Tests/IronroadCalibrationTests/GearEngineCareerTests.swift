@@ -23,8 +23,13 @@ struct GearEngineCareerTests {
     }
 
     /// One lifter who always wears the best piece they own and may wear.
-    private static func career(style: GearPacing.PlayStyle, seed: Int, horizon: Int) throws -> GearPacing.Career {
-        let ladder = try ladder(), sessions = try style.sessions.map { try $0.map(GearPacing.PreparedLift.init) }
+    private static func career(
+        style: GearPacing.PlayStyle, ladder: OutfitLadder, seed: Int, horizon: Int
+    ) throws -> GearPacing.Career {
+        let sessions = try style.sessions.map { try $0.map(GearPacing.PreparedLift.init) }
+        let pieces = OutfitGrade.allCases.flatMap { grade in
+            ladder.pieces(in: grade).map { (item: $0, grade: GearPacing.Grade(rawValue: grade.rawValue)!) }
+        }
         var fold = Projection.Accumulator(versions: ScoringVersion.registry)
         var luck = SeededStream(seed: UInt64(seed), name: "gear-pacing")
         var owned: Set<ItemID> = []
@@ -33,7 +38,7 @@ struct GearEngineCareerTests {
             let lifts = sessions[index % sessions.count]
             let levels = fold.currentTotals.mapValues(\.peakLevel)
             // Pieces run from the weakest grade to the strongest, so the last to fit a slot is the best.
-            let worn: [WornSlot: ItemID] = items.reduce(into: [:]) { worn, item in
+            let worn: [WornSlot: ItemID] = pieces.map(\.item).reduce(into: [:]) { worn, item in
                 if owned.contains(item.id), ItemCatalog.canEquip(item, levelsBySkill: levels) { worn[item.slot!] = item.id }
             }
             let outfit = OutfitAtIngest(
@@ -51,8 +56,8 @@ struct GearEngineCareerTests {
                 owned.insert(find.itemID)
                 career.finds += 1
             }
-            let grades = outfit.worn.compactMap { piece in option.pieces.first { $0.id == piece.itemID.rawValue }?.grade }
-            for grade in grades where career.firstWornByGrade[grade] == nil { career.firstWornByGrade[grade] = index + 1 }
+            let wornGrades = outfit.worn.compactMap { piece in pieces.first { $0.item.id == piece.itemID }?.grade }
+            for grade in wornGrades where career.firstWornByGrade[grade] == nil { career.firstWornByGrade[grade] = index + 1 }
             for level in GearPacing.levels where basis.bestLiftingLevel >= level && career.workoutsToLevel[level] == nil {
                 career.workoutsToLevel[level] = index + 1
             }
@@ -66,11 +71,26 @@ struct GearEngineCareerTests {
         let style = GearPacing.styles[style]
         for seed in 0..<6 {
             let measured = try GearPacing.career(style: style, rules: Self.option, seed: seed, horizon: 5_000)
-            let engine = try Self.career(style: style, seed: seed, horizon: 5_000)
+            let engine = try Self.career(style: style, ladder: Self.ladder(), seed: seed, horizon: 5_000)
             #expect(measured.workoutsToLevel.count == GearPacing.levels.count && measured.finds > 20, "\(style.title) \(seed) is too short to judge")
             #expect(engine.workoutsToLevel == measured.workoutsToLevel, "\(style.title) \(seed)")
             #expect(engine.firstWornByGrade == measured.firstWornByGrade, "\(style.title) \(seed)")
             #expect(engine.finds == measured.finds, "\(style.title) \(seed)")
+        }
+    }
+
+    /// The real outfits ask for slightly different levels from the study's, so
+    /// their pacing is checked as well, on the same luck.
+    @Test("The outfits in the game keep the pace Ollie picked", arguments: GearPacing.styles.indices)
+    func liveOutfits(style: Int) throws {
+        let style = GearPacing.styles[style], seeds = 0..<8
+        func workouts(_ career: GearPacing.Career) throws -> Int { try #require(career.workoutsToLevel[LevelCurve.maximumLevel]) }
+        let measured = try seeds.map { try workouts(GearPacing.career(style: style, rules: Self.option, seed: $0, horizon: 5_000)) }
+        let live = try seeds.map { try workouts(Self.career(style: style, ladder: .live, seed: $0, horizon: 5_000)) }
+        let change = Double(live.reduce(0, +)) / Double(measured.reduce(0, +))
+        #expect((0.98...1.02).contains(change), "\(style.title): \(measured) in the study, \(live) in the game")
+        if style.title == GearPacing.hard.title {
+            #expect(live.allSatisfy { (260...365).contains($0) }, "EP11 asks for 260 to 365: \(live)")
         }
     }
 }

@@ -22,6 +22,8 @@ struct PhoneBagItemArt: View {
 
 struct PhoneBagItemDetail: View {
     let stack: ItemStack
+    /// Whether this server pays lifting XP for worn outfit pieces.
+    var outfitsCount = false
     var embedded = false
     @Environment(\.dismiss) private var dismiss
     var body: some View {
@@ -33,6 +35,11 @@ struct PhoneBagItemDetail: View {
             }
         }
     }
+    /// What a wearable item does and asks for; food, lamps and the rest have none.
+    private var facts: [String] {
+        guard let item = ItemCatalog.item(stack.itemID), item.slot != nil else { return [] }
+        return EquipmentBoostSummary.facts(item, liftingXPMultiplier: outfitsCount ? OutfitLadder.live.multiplier(for: item.id) : nil)
+    }
     private var content: some View {
         ScrollView {
             VStack(spacing: 24) {
@@ -41,6 +48,12 @@ struct PhoneBagItemDetail: View {
                 PhoneBagItemArt(stack: stack).frame(height: 240)
                 Text("Quantity: \(stack.quantity)").font(.headline)
                 Text(ItemExamine.text(for: stack.itemID)).font(.body)
+                if !facts.isEmpty {
+                    VStack(spacing: 6) {
+                        ForEach(facts, id: \.self) { Text($0).font(.body) }
+                    }
+                    .accessibilityIdentifier("event.bag-item.facts")
+                }
                 if stack.itemID.rawValue == "roadwarden_boots" { Text("Cosmetic").font(.subheadline) }
             }.padding(24).frame(maxWidth: .infinity)
         }.foregroundStyle(IronroadStyle.cream).background(IronroadStyle.background)

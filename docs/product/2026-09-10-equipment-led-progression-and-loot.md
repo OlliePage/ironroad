@@ -47,6 +47,7 @@ deployed formula or any historical award.
 | EP13 | Wearing gear follows best-ever (peak) level, so atrophy never strips equipment and gear helps the rebuild alongside muscle memory. | `ItemCatalog.canEquip` moves from current to peak level; server checks use the same rule; decay and corrections cannot unequip. |
 | EP14 | No fixed starting-Kinetics target. What a first workout banks depends on the work done, at the unchanged 4,000 eligible XP per Kinetic. | The "five to ten starting Kinetics" comparison in the E0 report is withdrawn as a target; starting-reward rows compare formula variants on identical workouts only. |
 | EP15 | Levels and gear share the climb: option B of the [measured gear options](../analysis/2026-12-22-gear-grade-options.md) (Ollie, 2026-12-22). | The same sets pay a quarter of today's XP, the automatic bonus grows to ×5 at level 99 instead of ×10, and a full outfit gives ×1.5, ×2.5, ×4.5 or ×7 by grade. Each workout rolls once for a piece at the Ironbound Barbell's odds. Measured for lifting only. |
+| EP16 | The gear engine is on by default, and existing players start with nothing on (Ollie, 2026-12-22). | No starting outfit is granted. New work of this kind ships switched on, not behind an off switch. How the outfits, cardio and lost fights work is in the [gear engine note](../superpowers/specs/2026-12-22-gear-engine-design.md). |
 
 No concrete starting rate, item tier, rarity weight, drop formula or new release
 target was agreed in this conversation. On 15 September Ollie settled EP10 to

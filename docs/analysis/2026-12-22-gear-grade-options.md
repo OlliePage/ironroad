@@ -1,8 +1,9 @@
 # How far should gear carry the climb?
 
-**Ollie picked B on 22 December 2026.** Nothing in the game has changed yet:
-building it is `it-progression-contracts`. The options were measured offline the
-same day for `pr-gear-grade-options`.
+**Ollie picked B on 22 December 2026.** It is built and on by default, and
+reaches players when it is merged and deployed:
+[how it works](../superpowers/specs/2026-12-22-gear-engine-design.md). The options
+were measured offline the same day for `pr-gear-grade-options`.
 
 ## The choice
 
@@ -70,15 +71,19 @@ without. Levels still count for something on their own.
    311 workouts and the unluckiest by 336. At a quarter of the odds that widens to
    374 and 479. Rarer, stronger pieces are the way to make luck matter more (EP7).
 
-## Still to settle before B is switched on
+## Settled since
 
-- **What existing players start with.** Under B a level-70 lifter earns 14% of
-  today's XP until they find gear. A full late outfit brings that to 61%, so they
-  should start with the outfit their level allows.
-- **The lifting outfits.** There have to be four, and only the mid and end ones have
-  been designed. Those two need to ask for lifting levels: see point 2.
-- **The other four skills.** Only lifting was measured. Endurance, Conditioning,
-  Flexibility and Prayer share the automatic bonus, so they need their own check.
+- **What existing players start with: nothing on** (Ollie, 22 December). Under B a
+  level-70 lifter earns 14% of today's XP until they wear gear, and 61% in a full
+  late outfit.
+- **The lifting outfits:** Leather, Ironbound, Plate and Blackiron, each piece
+  asking for any lifting level. Their levels differ slightly from the ones measured
+  here, and the pace stays within 2%.
+- **Cardio** pays leg, back and core skills at the same quarter rate as sets, so it
+  keeps today's worth beside lifting.
+
+Still open: gear for Endurance, Conditioning, Flexibility and Prayer. They score
+exactly as today, and only lifting was measured (`in-equipment-xp-loot`).
 
 ## September's figures, in workouts
 
