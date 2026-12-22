@@ -1165,7 +1165,9 @@ PROVEN is an answer about one snapshot. It does not show:
 - whether the old server can read what the new one has written since the deploy.
   On [11 October](2026-10-11-energy-rules-v2-release.md), for example, a server
   from before Energy rules v2 could not read a v2 debit or a negative balance;
-- how a newer phone or Watch build gets on with the old server.
+- how a newer phone or Watch build gets on with the old server. Once an iPhone
+  build that sends bike rides is out, for example, a server from before the
+  Cycling diary refuses each ride, and the phone never sends it again.
 
 It counts for most in the first minutes after a deploy, and for less the longer
 the new server has been running.

@@ -84,6 +84,8 @@ player then deletes it in Health (`CardioAwardStore.swift:445-448`, `BodyMassHea
   (`HealthKitDiaryOutingClient.swift:37-64`, `WebhookRouter.swift:889`). These go back to the first
   session the game has scored, or 30 days if there is none (`SQLiteDiaryStore.swift:514-520`,
   `PhoneDiaryStore.swift:368`). Older workouts copied from Hevy only for counting (entry 7) do not set that date.
+  The Cycling diary, added after this audit was read, sends rides as well, just as far back, and says whether
+  each was indoors. An indoor ride's distance and climb are sent and kept, although the diaries do not count them.
 - **Leaves the phone, for a visitor's request:** the start, end and XP id of the workout that met it, and
   whether the switch is on (`RandomEventPayloads.swift:133-138`, `WebhookRouter.swift:797,815`).
 - **Also kept on the iPhone,** left out of backups: each workout's kind, times and score
@@ -152,7 +154,8 @@ player then deletes it in Health (`CardioAwardStore.swift:445-448`, `BodyMassHea
 - **What the XP gives away:** the length, almost exactly, and so the start. The XP is 136 a minute for the first
   60 minutes of a day and 68 for the next 30, and it is sent unrounded (`CardioXP.swift:100,455-465`,
   `ScoringVersion.swift:173-174`). Only time past those 90 minutes, or shared with sleep or another session,
-  hides anything.
+  hides anything. For the Prayer diary, added after this audit was read, the server works the length out
+  (`mindfulSitting` in `DiaryOutings.swift`), and writes it down beside any achievement the player unticks.
 - **Also kept on the iPhone,** left out of backups: the periods already counted
   (`PrayerAwardPersistence.swift:34-47,175-178`).
 
