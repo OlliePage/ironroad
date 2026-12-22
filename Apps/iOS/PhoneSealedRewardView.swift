@@ -255,7 +255,6 @@ struct PhoneSealedRewardView: View {
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(IronroadStyle.muted)
                     .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("phone.outcome.sealed-reward.result")
                 if let takeAll {
                     Button(action: takeAll) {
