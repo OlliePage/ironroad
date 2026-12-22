@@ -286,7 +286,7 @@ algorithm, one issuer and one audience do not need a token library.
 
 ## 2. Tables
 
-The next free migration is **v86**; v80 to v85 are taken by work under way.
+The migrations are **v86** and **v90**: v80 to v85 and v87 to v89 are taken by other work.
 Check `Tests/IronroadPersistenceTests/MigrationLedgerTests.swift` on the day and
 add each name there.
 
@@ -312,7 +312,7 @@ CREATE TABLE join_request (
     requested_at DOUBLE NOT NULL
 );
 
--- v87-sign-in-keys
+-- v90-sign-in-keys
 CREATE TABLE sign_in (
     sign_in_id TEXT PRIMARY KEY NOT NULL CHECK (length(sign_in_id) = 36),
     user_id TEXT NOT NULL REFERENCES account (user_id),
@@ -889,7 +889,7 @@ the three shared ones are deleted. Section 7 of the
 | 1 | One place that knows who is asking | `CallerIdentifying` over today's shared keys, on every player route, with the answers in section 3. Remove `.apiRequest` from `CurrentUserOrigin`, so the compiler finds any left. The route test from section 11, for today's keys. Nothing a player can see changes. | – | No |
 | 2 | Operator key | New scope for the health report, reconciliation and the new summary. Move the outside monitor and the runbook's live checks to it (section 14). The shared read key opens the first two as well, until the shared keys are turned off. | `OPERATOR_API_KEY` | No |
 | 3 | Accounts | `account` and `join_request`, the `owner` row at start-up, `account-list`, the grant tool's list of players, manifest lines | v86 | No |
-| 4 | Personal keys | Make, look up and end keys; limits per player; the last use of a shared key; the daily pass; two settings. Nothing hands a key out yet. | v87, `IRONROAD_SIGN_IN` (off), `IRONROAD_SHARED_KEYS` (on) | No |
+| 4 | Personal keys | Make, look up and end keys; limits per player; the last use of a shared key; the daily pass; two settings. Nothing hands a key out yet. | v90, `IRONROAD_SIGN_IN` (off), `IRONROAD_SHARED_KEYS` (on) | No |
 | 5 | Checking Apple's note | The checks and the key set, with a local key pair. Not connected to a route. | – | No |
 | 6 | Sign-in routes | Tickets, sign-in, sign-out, waiting list | `IRONROAD_PUBLIC_URL`; behind `IRONROAD_SIGN_IN` | No |
 | 7 | Letting people in | The other commands, the guided script, `docs/operations/player-accounts.md` and the restore steps in the runbook | – | No |

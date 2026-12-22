@@ -2604,7 +2604,7 @@
       "id": "fi-compendium",
       "area": "fights",
       "title": "Compendium and bestiary cards",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Four reveal states derived from the registry, with creature idle/wind-up drawings as cards. Learned move information and true versioned Max Hit ceilings, not raw offensive scaling stats; retrospective biome explanation after discovery only. The server half is built: the states, the route, the phone's call and the true Max Hit; one kill reveals everything about a boss, five about anything else. Left: the shared words and the screen.",
       "depends": [
@@ -2615,7 +2615,8 @@
         "Sources/IronroadCore/FightPayloads.swift",
         "docs/product/2026-09-03-fights-monsters-and-loot.md"
       ],
-      "updated": "2026-12-22"
+      "updated": "2026-12-22",
+      "session": "claude/compassionate-meitner-1sjk5z — every creature's card worked out and tested, ready for a Mac session to draw"
     },
     {
       "id": "fi-gathering",
@@ -5988,14 +5989,29 @@
       "title": "Your former self: a boss built from your own record",
       "status": "open",
       "size": "M",
-      "summary": "Saved idea, approved in principle by Ollie on 3 October 2026. A boss on the road that is your own traveller as you were 90 days ago, built from your levels, gear and hit points on that date. Beating it is proof of progress drawn from your own record. It reads only the smoothed record of months, never a session, so it keeps the rest-day rule. Levels can be worked out for a past date, but worn gear is overwritten in place, so a record of it has to start 90 days before the first one appears. Design still to do: what happens when you are weaker than 90 days ago (after a layoff), how often it appears, and its reward.",
+      "summary": "Saved idea, approved in principle by Ollie on 3 October 2026. A boss on the road that is your own traveller as you were 90 days ago, built from your levels, gear and hit points on that date. Beating it is proof of progress drawn from your own record. It reads only the smoothed record of months, never a session, so it keeps the rest-day rule. Levels can be worked out for a past date, but worn gear is overwritten in place, so a record of it has to start 90 days before the first one appears (fi-worn-gear-record). Design still to do: what happens when you are weaker than 90 days ago (after a layoff), how often it appears, and its reward.",
       "depends": [
+        "fi-bosses",
         "fi-e2e",
-        "fi-bosses"
+        "fi-worn-gear-record"
       ],
       "evidence": [
         "docs/product/2026-10-03-former-self-boss.md"
       ],
+      "updated": "2026-12-22"
+    },
+    {
+      "id": "fi-worn-gear-record",
+      "area": "fights",
+      "title": "Remember what the traveller wore",
+      "status": "active",
+      "size": "S",
+      "summary": "Worn gear is overwritten in place, so nobody can say what you wore on a past date. A small server record of every change, started now, lets a former self wear the right gear 90 days later. Nothing is shown to players.",
+      "session": "claude/compassionate-meitner-1sjk5z — a record of what the traveller wears, from now on",
+      "depends": [
+        "it-wear-armour"
+      ],
+      "evidence": [],
       "updated": "2026-12-22"
     },
     {
@@ -11823,7 +11839,7 @@
       "title": "An indoor bike's own distance never earns XP",
       "status": "branch",
       "size": "S",
-      "summary": "Tester, 18 Oct: 38k XP for a 15-minute ride is overkill. Ollie's pricing is 25 km/h outdoors or 150 W indoors, but every ride with a distance was priced as outdoors. Indoor rides now score from power, heart rate or time.",
+      "summary": "A short ride on an indoor bike could earn far more XP than it should, because every ride with a distance was priced as if it were outdoors. The recorded pricing is 25 km/h outdoors or 150 W indoors, so indoor rides now score from power, then heart rate, then time.",
       "depends": [
         "in-activity-identity",
         "pr-cardio-attribution"
