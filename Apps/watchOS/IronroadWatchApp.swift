@@ -106,7 +106,8 @@ struct IronroadWatchApp: App {
                                 itemID: "\(EquipmentItemID.ironboundBarbell.rawValue)@proof-push",
                                 refresh: { await workouts.refreshEquipment() })
                         } else if let snapshot = viewModel.snapshots.first {
-                            WatchSkillDetailScreen(snapshot: snapshot)
+                            WatchSkillDetailScreen(snapshot: snapshot, settings: settings,
+                                readModel: WatchMasterProof.skillXP(snapshot.skill, settings: settings))
                         }
                     #endif
                     case .tab(.home):
@@ -115,6 +116,7 @@ struct IronroadWatchApp: App {
                     case .tab(.skills):
                         WatchSkillGridScreen(
                             viewModel: viewModel,
+                            settings: settings,
                             configurationVersion: settings.configurationVersion,
                             refresh: { await workouts.refresh() }
                         )

@@ -51,9 +51,9 @@ public struct SQLiteSkillLedgerStore: SkillLedgerStore {
         let snapshotDate = now()
 
         return try await database.writer.read { db in
-            let weeklyXP = try readWeeklyEarnedXP(for: skill, at: snapshotDate, from: db, user: user)
+            let (todayXP, weeklyXP) = try readEarnedXP(for: skill, at: snapshotDate, from: db, user: user)
             guard boundedLimit > 0 else {
-                return SkillLedgerPage(entries: [], hasMore: false, weeklyXP: weeklyXP)
+                return SkillLedgerPage(entries: [], hasMore: false, weeklyXP: weeklyXP, todayXP: todayXP)
             }
             let hasHistory = try db.tableExists("energy_history_source") && (Bool.fetchOne(db,
                 sql: "SELECT EXISTS(SELECT 1 FROM energy_history_source WHERE user_id = ?)", arguments: [user.rawValue]) ?? false)
@@ -61,7 +61,7 @@ public struct SQLiteSkillLedgerStore: SkillLedgerStore {
                 let page = try readEnergyHistoryLedger(skill: skill, limit: boundedLimit, includeDecay: includeDecayEvents,
                     after: after, in: db, for: user)
                 return SkillLedgerPage(entries: page.entries, hasMore: page.hasMore,
-                    nextCursor: page.nextCursor, weeklyXP: weeklyXP)
+                    nextCursor: page.nextCursor, weeklyXP: weeklyXP, todayXP: todayXP)
             }
             guard after == nil else { throw SkillLedgerContinuationError.unsupported }
             var awards = try readAwards(
@@ -250,7 +250,8 @@ public struct SQLiteSkillLedgerStore: SkillLedgerStore {
                 merged.removeAll { $0.kind == SkillLedgerEntryKind.decay && $0.occurredAt < awardsCutoff }
             }
 
-            return SkillLedgerPage(entries: merged, hasMore: awardsHasMore || decayHasMore, weeklyXP: weeklyXP)
+            return SkillLedgerPage(entries: merged, hasMore: awardsHasMore || decayHasMore,
+                weeklyXP: weeklyXP, todayXP: todayXP)
         }
     }
 }
@@ -260,14 +261,17 @@ public struct SQLiteSkillLedgerStore: SkillLedgerStore {
 /// are already in the stored training award and Energy uses the same projection
 /// as headline earned totals. The separate muscle_memory_event bonus, grants
 /// and decay never enter this query. No receipt or progression row is changed.
-private func readWeeklyEarnedXP(for skill: Skill, at date: Date, from db: Database,
-                               user: UserID) throws -> [WeeklyXPPayload] {
+/// Today is the day that holds `date`, counted from its own week's rows.
+private func readEarnedXP(for skill: Skill, at date: Date, from db: Database,
+                          user: UserID) throws -> (today: Double, weekly: [WeeklyXPPayload]) {
     let calendar = SkillWeeklyXP.calendar
     let starts = SkillWeeklyXP.weekStarts(containing: date)
     guard let first = starts.first, let last = starts.last,
           let end = calendar.date(byAdding: .weekOfYear, value: 1, to: last) else {
         throw Projection.Error.invalidEntry
     }
+    let startOfToday = calendar.startOfDay(for: date)
+    var today = 0.0
     var totals = Dictionary(uniqueKeysWithValues: starts.map { ($0, 0.0) })
     let rows = try Row.fetchAll(db, sql: """
         SELECT event.id, event.occurred_at,
@@ -281,15 +285,16 @@ private func readWeeklyEarnedXP(for skill: Skill, at date: Date, from db: Databa
         """, arguments: [user.rawValue, skill.rawValue, first.timeIntervalSince1970, end.timeIntervalSince1970])
     for row in rows {
         let xp: Double = row["xp"], time: Double = row["occurred_at"]
+        let occurredAt = Date(timeIntervalSince1970: time)
         guard xp.isFinite, xp >= 0, time.isFinite,
-              let week = calendar.dateInterval(of: .weekOfYear,
-                  for: Date(timeIntervalSince1970: time))?.start,
+              let week = calendar.dateInterval(of: .weekOfYear, for: occurredAt)?.start,
               let previous = totals[week], (previous + xp).isFinite else {
             throw SQLiteSkillLedgerError.invalidStoredAward(id: row["id"])
         }
         totals[week] = previous + xp
+        if calendar.startOfDay(for: occurredAt) == startOfToday { today += xp }
     }
-    return starts.map { WeeklyXPPayload(weekStart: $0, xp: totals[$0]!) }
+    return (today, starts.map { WeeklyXPPayload(weekStart: $0, xp: totals[$0]!) })
 }
 
 private struct StoredSkillAward {

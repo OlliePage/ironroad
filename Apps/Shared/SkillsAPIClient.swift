@@ -160,12 +160,12 @@ struct SkillsAPIClient: Sendable {
         }
     }
 
-    func ledger(for skill: Skill, after: String? = nil) async throws -> SkillLedgerPayload {
+    func ledger(for skill: Skill, after: String? = nil, limit: Int = 100) async throws -> SkillLedgerPayload {
         var request = readRequest(path: [
             "skills", skill.rawValue, "ledger"
         ])
         request.url = request.url?.appending(queryItems: [
-            URLQueryItem(name: "limit", value: "100")
+            URLQueryItem(name: "limit", value: String(limit))
         ])
         if let after { request.url = request.url?.appending(queryItems: [URLQueryItem(name: "after", value: after)]) }
         // This build renders Atrophy rows correctly (`nt-decay-warning-ux`,

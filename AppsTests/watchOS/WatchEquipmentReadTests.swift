@@ -227,6 +227,69 @@ struct WatchEquipmentReadTests {
     }
 }
 
+/// The Inventory page's 28 spaces (`sh-watch-inventory-grid`), asked of the real
+/// screen over real reads: what each space holds, in the order it is drawn.
+@MainActor
+@Suite("Watch inventory at full capacity", .serialized)
+struct WatchInventoryCapacityTests {
+    @Test("Twenty-eight different things each have their own space, and a refresh moves none of them")
+    func fullBagShowsEverything() async throws {
+        let fixture = EquipmentReadFixture()
+        defer { fixture.clean() }
+        // The phone's saved bag: the coins, every kind of stack and a clue scroll.
+        // The Watch's own read then finds enough equipment to fill the rest.
+        let stacks = ItemCatalog.all.filter { $0.ledgerSide && $0.slot == nil }.map { BagInventoryProjection.Row.id(for: $0.id) }
+        let saved = [InventoryArrangement.currencyID] + stacks + [ClueScrollBag.idPrefix + "scroll"]
+        var layout = InventoryArrangement()
+        layout.reconcile(availableIDs: saved)
+        fixture.settings.saveInventoryArrangement(layout)
+        let copies = equipmentCopies(InventoryArrangement.capacity - saved.count)
+        let owned = saved + copies.map(\.id)
+        try #require(copies.count > 1 && Set(owned).count == 28)
+
+        let reads = EquipmentReadSequence([.init(items: copies), .init(items: copies.reversed())])
+        let model = WatchEquipmentReadModel(settings: fixture.settings, rootURL: fixture.root,
+            request: { _, _ in await reads.next() })
+        await model.refresh()
+        let slots = inventory(model, fixture).slots
+        #expect(slots.count == 28)
+        #expect(slots.compactMap { $0 }.sorted() == owned.sorted())
+        await model.refresh()
+        #expect(inventory(model, fixture).slots == slots)
+    }
+
+    /// Today's behaviour, not a wish: the iPhone offers "More items", the Watch
+    /// says nothing. Change this test when the Watch learns to say so.
+    @Test("A twenty-ninth item has no space on the Watch, and it is always the last by id")
+    func twentyNinthItemIsLeftOut() async throws {
+        let fixture = EquipmentReadFixture()
+        defer { fixture.clean() }
+        let copies = equipmentCopies(28)
+        let model = WatchEquipmentReadModel(settings: fixture.settings, rootURL: fixture.root,
+            request: { _, _ in .init(items: copies.reversed()) })
+        await model.refresh()
+        let slots = inventory(model, fixture).slots
+        #expect(slots.compactMap { $0 } == [InventoryArrangement.currencyID] + copies.dropLast().map(\.id))
+        #expect(model.items.count == 28)
+    }
+
+    private func inventory(_ model: WatchEquipmentReadModel, _ fixture: EquipmentReadFixture) -> WatchInventoryScreen {
+        WatchInventoryScreen(model: model, skills: .preview(kineticsBalance: 250), settings: fixture.settings,
+            bag: .init(settings: fixture.settings, rootURL: fixture.root),
+            lampRitual: .init(settings: fixture.settings, defaults: fixture.defaults) { _ in .pending }, refresh: {})
+    }
+
+    /// The catalogue has one piece of equipment, so different owned items are
+    /// different copies of it, each with the workout that found it.
+    private func equipmentCopies(_ count: Int) -> [OwnedEquipmentItemPayload] {
+        (0..<count).map { index in
+            OwnedEquipmentItemPayload(item: EquipmentCatalog.ironboundBarbell,
+                sourceWorkoutID: "workout-\(10 + index)",
+                acquiredAt: Date(timeIntervalSince1970: 1_799_000_000 - Double(index)), isEquipped: false)
+        }
+    }
+}
+
 /// `WatchBagReadModel` (`sh-watch-bag-stack-art`): the read `WatchBagArt` needs
 /// for a stack's held count. A thin wrapper over the same `WatchScopedRead`
 /// `WatchEquipmentReadModel` uses, so this covers its own validation and the
@@ -332,6 +395,7 @@ private struct EquipmentReadFixture {
     let settings: ConnectionSettings
     let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     private let suite = "watch-equipment-\(UUID().uuidString)"
+    var defaults: UserDefaults { UserDefaults(suiteName: suite)! }
     init() {
         settings = ConnectionSettings(defaults: UserDefaults(suiteName: suite)!,
             activatesConnectivity: false, loadsStoredValues: false, bundledCredentials: { _ in nil })

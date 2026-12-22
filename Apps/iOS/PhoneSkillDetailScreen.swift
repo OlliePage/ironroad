@@ -342,7 +342,7 @@ final class PhoneSkillLedgerViewModel: ObservableObject {
             payload = SkillLedgerPayload(skill: current.skill, displayName: current.displayName,
                 activeEffects: response.activeEffects, entries: current.entries + response.entries.filter { !known.contains($0.id) },
                 hasMore: response.hasMore, nextCursor: response.nextCursor,
-                weeklyXP: response.weeklyXP ?? current.weeklyXP)
+                weeklyXP: response.weeklyXP ?? current.weeklyXP, todayXP: response.todayXP ?? current.todayXP)
             errorMessage = nil
         } catch { if generation == refreshGeneration { errorMessage = "Older history could not be loaded. Try again." } }
     }

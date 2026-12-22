@@ -332,7 +332,8 @@ public enum WebhookRouter {
                     displayName: skill.displayName,
                     activeEffects: activeEffects,
                     entries: page.entries,
-                    hasMore: page.hasMore, nextCursor: page.nextCursor, weeklyXP: page.weeklyXP
+                    hasMore: page.hasMore, nextCursor: page.nextCursor,
+                    weeklyXP: page.weeklyXP, todayXP: page.todayXP
                 )
                 var buffer = ByteBuffer()
                 try buffer.writeJSONEncodable(payload)

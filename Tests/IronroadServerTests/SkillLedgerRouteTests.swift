@@ -104,6 +104,24 @@ struct SkillLedgerRouteTests {
         }
     }
 
+    @Test("The smallest page still carries today's XP, a known zero apart from an unknown")
+    func returnsTodayXP() async throws {
+        for today: Double? in [75.25, 0, nil] {
+            let ledger = RecordingLedger(page: .init(entries: [], hasMore: true,
+                weeklyXP: [WeeklyXPPayload(weekStart: Self.date, xp: 125.5)], todayXP: today))
+            try await makeApplication(ledger: ledger).test(.router) { client in
+                try await client.execute(uri: "/skills/chest/ledger?limit=1", method: .get,
+                    headers: [.authorization: Self.readKey]) { response in
+                    #expect(response.status == .ok)
+                    let payload = try JSONDecoder().decode(SkillLedgerPayload.self, from: Data(buffer: response.body))
+                    #expect(payload.todayXP == today)
+                    #expect(payload.weeklyXP?.last?.xp == 125.5)
+                }
+            }
+            #expect(await ledger.lastCall()?.limit == 1)
+        }
+    }
+
     @Test("The route returns the selected skill and an explicitly empty effects list")
     func returnsContract() async throws {
         let ledger = RecordingLedger(page: SkillLedgerPage(
