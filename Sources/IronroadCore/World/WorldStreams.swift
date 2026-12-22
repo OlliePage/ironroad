@@ -26,6 +26,12 @@ public final class WorldStreams {
         self.seed = seed
     }
 
+    /// A finished region's own streams. The generator writes the seed itself,
+    /// as sixteen hex digits.
+    public convenience init(region: WorldRegion) {
+        self.init(seed: UInt64(region.seed, radix: 16)!)
+    }
+
     private func next(_ name: String, _ ordinals: [Int]) -> UInt64 {
         let key = Key(name: name, ordinals: ordinals.map(Int64.init))
         var generator = states[key] ?? SplitMix64(state: Self.initialState(seed: seed, key: key))
@@ -91,6 +97,12 @@ enum WorldMath {
     /// Half away from zero: `floor(x + 0.5)` for `x ≥ 0`, `−floor(−x + 0.5)` otherwise.
     static func mm(_ x: Double) -> Int {
         x >= 0 ? Int((x + 0.5).rounded(.down)) : -Int((-x + 0.5).rounded(.down))
+    }
+
+    /// `dx² + dz²`, exact for anything within a region: a `Double` holds it
+    /// where a watch's 32-bit `Int` would not.
+    static func squaredLength(_ dx: Int, _ dz: Int) -> Double {
+        Double(dx) * Double(dx) + Double(dz) * Double(dz)
     }
 
     static func floorDiv(_ a: Int, _ b: Int) -> Int {

@@ -21,6 +21,8 @@ public struct WorldPoint: Hashable, Sendable {
 /// Python's mixed int/float arithmetic converts them.
 public enum WorldRoad {
     static let samplesPerSegment = 64
+    /// How far the road runs straight on past the entrance and the boss (§6).
+    static let apronMM = 12_000
 
     /// The road polyline through a leg's integer control points (`n ≥ 2`).
     /// A later segment starts at `i = 1`, so a joint is never emitted twice.
