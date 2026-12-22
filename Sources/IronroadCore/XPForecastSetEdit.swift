@@ -72,7 +72,7 @@ public struct XPForecastSetEdit: Sendable, Equatable {
     private var wasReset: Bool { resets > savedResets }
 
     private func isChanged(_ index: Int) -> Bool {
-        unanswered.values.contains { $0.contains(index) } || index >= saved.count || saved[index] != sets[index]
+        unanswered.values.contains { $0.contains(index) } || index >= saved.count || !Self.isSame(saved[index], sets[index])
     }
 
     /// Whether there is nothing to save.

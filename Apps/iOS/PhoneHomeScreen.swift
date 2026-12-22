@@ -263,7 +263,9 @@ struct PhoneHomeScreen: View {
                     if figureBelow {
                         VStack(alignment: .leading, spacing: 0) { name; figure }
                     } else {
-                        HStack(spacing: 0) { name; Spacer(minLength: 4); figure }
+                        // The figure takes its width first: with equal shares, a name
+                        // could be cut short beside empty space.
+                        HStack(spacing: 0) { name; Spacer(minLength: 4); figure.layoutPriority(1) }
                     }
                 }
                 .lineLimit(1)
