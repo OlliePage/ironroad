@@ -119,15 +119,17 @@ func readActivityReceipt(activityID: String, in db: Database, for user: UserID, 
     var revisions: [ActivityRevisionPayload] = []
     var scored: (recordID: String, baseXPJSON: String)?
     for row in try Row.fetchAll(db, sql: """
-        SELECT revision, cause, recorded_at, scored_record_id, base_xp_json FROM activity_revision
+        SELECT revision, cause, cause_key, recorded_at, scored_record_id, base_xp_json FROM activity_revision
         WHERE user_id = ? AND activity_id = ? ORDER BY revision
         """, arguments: [user.rawValue, activityID]) {
         guard let cause = ActivityRevisionCause(rawValue: row["cause"] as String) else {
             throw SQLiteActivityAwardError.unknownStoredActivity(activityID)
         }
         let recordedAt = Date(timeIntervalSince1970: row["recorded_at"] as Double)
+        let reason = (row["cause_key"] as String).hasPrefix(earlierDeletionCauseKeyPrefix)
+            ? ActivityReceiptCopy.revisedAfterDeletion.message : ActivityReceipts.reason(for: cause)
         revisions.append(ActivityRevisionPayload(
-            revision: row["revision"], cause: cause, reason: ActivityReceipts.reason(for: cause), recordedAt: recordedAt
+            revision: row["revision"], cause: cause, reason: reason, recordedAt: recordedAt
         ))
         if recordedAt <= paidUntil {
             scored = (recordID: row["scored_record_id"], baseXPJSON: row["base_xp_json"])

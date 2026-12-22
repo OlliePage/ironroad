@@ -9,7 +9,7 @@ import Foundation
 public enum ActivityReceiptCopy: String, Sendable, CaseIterable {
     case measured, estimated
     case recordedInHevy, recordedInHealth, recordedInBoth
-    case revisedLinked, revisedConfirmedSame, revisedSeparated, revisedCorrection
+    case revisedLinked, revisedConfirmedSame, revisedSeparated, revisedCorrection, revisedAfterDeletion
     case questionPrompt, questionDetail, answerSame, answerSeparate, questionWaitingOnWatch
     case findsPending, noFinds
     case time, totalTime, distance, averageSpeed, averagePace, averagePower
@@ -28,6 +28,7 @@ public enum ActivityReceiptCopy: String, Sendable, CaseIterable {
         case .revisedConfirmedSame: "Updated after you confirmed these were the same activity"
         case .revisedSeparated: "Counted on its own after you said these were separate"
         case .revisedCorrection: "Corrected once under the activity rules introduced in September 2026"
+        case .revisedAfterDeletion: "Updated when you deleted an earlier recording that day"
         case .questionPrompt: "Same activity?"
         case .questionDetail: "Hevy and Apple Health both recorded something like this. It counts once until you choose."
         case .answerSame: "Same"

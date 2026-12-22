@@ -429,11 +429,20 @@ private func readLibraryTemplates(in db: Database) throws -> [DiaryLibraryTempla
 /// only). A row whose `kind` no longer parses is skipped rather than
 /// thrown — the judge's own rule (bad data is skipped, never thrown) applied
 /// to stored evidence too, so one odd row cannot hide every other tick. The
-/// judge groups duplicate outings itself (`DiaryOutings.groups`).
+/// judge groups duplicate outings itself (`DiaryOutings.groups`). The phone
+/// sends each Health workout for its XP too, so one whose Log entry was deleted
+/// counts for nothing here either.
 private func readStoredOutings(in db: Database, for user: UserID) throws -> [DiaryOutingEvidence] {
     try Row.fetchAll(db, sql: """
         SELECT outing_id, kind, started_at, ended_at, duration_seconds, distance_metres, ascent_metres
-        FROM diary_outing WHERE user_id = ?
+        FROM diary_outing outing WHERE user_id = ?
+          AND NOT EXISTS (SELECT 1 FROM activity_record record
+                          WHERE record.user_id = outing.user_id
+                            AND record.record_id = '\(ActivityAwards.healthRecordID(workoutUUID: ""))' || outing.outing_id
+                            AND \(activityIsDeletedSQL("record")))
+          AND NOT EXISTS (SELECT 1 FROM workout_log award
+                          WHERE award.user_id = outing.user_id AND award.deleted_at IS NOT NULL
+                            AND award.workout_id = '\(DerivedAwardConstants.awardIDPrefix)' || outing.outing_id)
         """, arguments: [user.rawValue]).compactMap { row in
         guard let kind = DiaryOutingKind(rawValue: row["kind"]) else { return nil }
         let startedAt: Double = row["started_at"]

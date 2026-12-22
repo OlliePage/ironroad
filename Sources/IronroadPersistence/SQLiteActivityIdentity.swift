@@ -195,22 +195,160 @@ func linkRecord(_ record: ActivityRecord, rulesVersion: Int, toActivity activity
         ? try flexibilityMinutesEarlier(than: occurredAt, excludingActivityID: activityID, in: db, for: user)
         : 0
     let score = try ActivityScoring.score(newPayer.evidence(flexibilityMinutesEarlierToday: earlier), version: version)
-    try db.execute(sql: "DELETE FROM activity_award_skill WHERE user_id = ? AND activity_id = ?",
-                   arguments: [user.rawValue, activityID])
-    try insertActivitySkills(score.skillShares, activityID: activityID, in: db, for: user)
-    try db.execute(sql: """
-        UPDATE activity SET revision = ?, scored_record_id = ?, method = ?, explanation = ?, speed_factor = ?
-        WHERE user_id = ? AND activity_id = ?
-        """, arguments: [nextRevision, newPayer.recordID, score.method.rawValue, score.explanation.rawValue,
-                         score.speedFactor, user.rawValue, activityID])
-    try insertActivityRevision(activityID: activityID, revision: nextRevision, cause: cause, causeKey: causeKey,
-                              scoredRecordID: newPayer.recordID, score: score, recordedAt: recordedAt, in: db, for: user)
+    try reviseActivity(activityID, revision: nextRevision, paidBy: newPayer.recordID, score: score,
+                       cause: cause, causeKey: causeKey, at: recordedAt, in: db, for: user)
     if failpoint == .afterRevisionRow { throw ActivityRevisionFailpointError.injected }
     if settleImmediately {
         try settleActivity(activityID, now: recordedAt, rules: settlementRules, finalizer: settlementFinalizer,
                            eventIDGenerator: settlementEventID, bodyMassResolver: bodyMassResolver, in: db, for: user)
     }
     return (nextRevision, occurredAt)
+}
+
+/// Gives an activity a new price, and the record it is paid on, as its next
+/// audited revision.
+private func reviseActivity(_ activityID: String, revision: Int, paidBy recordID: String, score: ActivityScore,
+                            cause: ActivityRevisionCause, causeKey: String, at now: Date,
+                            in db: Database, for user: UserID) throws {
+    try db.execute(sql: "DELETE FROM activity_award_skill WHERE user_id = ? AND activity_id = ?",
+                   arguments: [user.rawValue, activityID])
+    try insertActivitySkills(score.skillShares, activityID: activityID, in: db, for: user)
+    try db.execute(sql: """
+        UPDATE activity SET revision = ?, scored_record_id = ?, method = ?, explanation = ?, speed_factor = ?
+        WHERE user_id = ? AND activity_id = ?
+        """, arguments: [revision, recordID, score.method.rawValue, score.explanation.rawValue,
+                         score.speedFactor, user.rawValue, activityID])
+    try insertActivityRevision(activityID: activityID, revision: revision, cause: cause, causeKey: causeKey,
+                               scoredRecordID: recordID, score: score, recordedAt: now, in: db, for: user)
+}
+
+/// Moves a stored record from the activity it was on, which is left exactly as
+/// it stands, onto a new one of its own, and returns that one's id. Settling it
+/// and replaying are the caller's.
+private func foundActivity(
+    fromStored record: ActivityRecord, rulesVersion: Int, linkState: ActivityLinkState,
+    cause: ActivityRevisionCause, causeKey: String, relatedActivityID: String? = nil,
+    at now: Date, in db: Database, for user: UserID
+) throws -> String {
+    guard let version = ScoringVersion.supported(id: rulesVersion), version.activity != nil else {
+        throw ActivityScoring.Error.versionHasNoActivityRules(versionID: rulesVersion)
+    }
+    let activityID = ActivityAwards.activityID(foundingRecordID: record.recordID)
+    let earlier = (record.activity == .yoga || record.activity == .pilates)
+        ? try flexibilityMinutesEarlier(than: record.occurredAt, excludingActivityID: activityID, in: db, for: user)
+        : 0
+    let score = try ActivityScoring.score(record.evidence(flexibilityMinutesEarlierToday: earlier), version: version)
+    try copyBonusWeekendStamp(from: "activity-record:" + record.recordID, to: activityID, in: db, for: user)
+    try claimAward(workoutID: activityID, kind: .earned, occurredAt: record.occurredAt, in: db, for: user)
+    try writeWorkoutHistory(
+        WorkoutDetailPayload(id: activityID, title: ActivityDisplayCopy.title(for: record.activity),
+                             startedAt: record.windowIsExact ? record.windowStart : nil,
+                             endedAt: record.occurredAt, attributions: [], exercises: [],
+                             detailsAvailable: true, detailMessage: nil),
+        scoringVersion: version.id, to: db, for: user
+    )
+    // Addendum Task A3, owner decision 1: the "founding record" rule applies
+    // exactly the same here as to any other founding, whichever source the
+    // record came from.
+    let energyWorkoutID: String? = record.source == .hevy ? record.sourceWorkoutID : nil
+    try db.execute(sql: """
+        INSERT INTO activity (user_id, activity_id, activity_type, occurred_at, scoring_version, rules_version,
+            revision, scored_record_id, method, explanation, speed_factor, founding_base_xp, settle_after, energy_workout_id)
+        VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?)
+        """, arguments: [user.rawValue, activityID, record.activity.rawValue, record.occurredAt.timeIntervalSince1970,
+                         version.id, version.id, record.recordID, score.method.rawValue, score.explanation.rawValue,
+                         score.speedFactor, score.baseXP,
+                         record.occurredAt.addingTimeInterval(ActivitySettlement.windowSeconds).timeIntervalSince1970,
+                         energyWorkoutID])
+    try insertActivitySkills(score.skillShares, activityID: activityID, in: db, for: user)
+    // One row, never duplicated (`record_id` is its primary key).
+    try db.execute(sql: """
+        UPDATE activity_record SET activity_id = ?, link_state = ? WHERE user_id = ? AND record_id = ?
+        """, arguments: [activityID, linkState.rawValue, user.rawValue, record.recordID])
+    try insertActivityRevision(activityID: activityID, revision: 1, cause: cause, causeKey: causeKey,
+                               scoredRecordID: record.recordID, score: score, recordedAt: now,
+                               relatedActivityID: relatedActivityID, in: db, for: user)
+    return activityID
+}
+
+/// The earliest change to replay from, and the deletion behind it.
+struct DeletedActivityKnockOn {
+    let occurredAt: Date
+    let deletedActivityID: String
+}
+
+/// Marks a revision made because an earlier recording that day was deleted, so
+/// its receipt can say so.
+let earlierDeletionCauseKeyPrefix = "earlier-deleted:"
+
+/// What a deleted activity leaves to others. A Hevy row matched with it counts
+/// on its own from now on, because its workout is still in the Log. A later
+/// class that day gets the price it would have had without the deleted one's
+/// minutes. Covers every deletion so far, and finds nothing the second time.
+func settleAroundDeletedActivities(at now: Date, in db: Database, for user: UserID) throws -> DeletedActivityKnockOn? {
+    let changes = try foundLeftoverHevyRecords(at: now, in: db, for: user) + raiseLaterFlexibility(at: now, in: db, for: user)
+    return changes.min { $0.occurredAt < $1.occurredAt }
+}
+
+private func foundLeftoverHevyRecords(at now: Date, in db: Database, for user: UserID) throws -> [DeletedActivityKnockOn] {
+    try Row.fetchAll(db, sql: """
+        SELECT record.record_id, record.activity_id, record.rules_version FROM activity_record record
+        JOIN workout_log workout ON workout.user_id = record.user_id AND workout.workout_id = record.source_workout_id
+        WHERE record.user_id = ? AND record.source = 'hevy' AND record.link_state IN ('linked', 'pending')
+          AND workout.deleted_at IS NULL AND \(activityIsDeletedSQL("record"))
+        """, arguments: [user.rawValue]).map { row in
+        let record = try readActivityRecord(recordID: row["record_id"], in: db, for: user)
+        let activityID = try foundActivity(fromStored: record, rulesVersion: row["rules_version"], linkState: .founding,
+                                           cause: .initial, causeKey: "left-by-deletion:\(record.recordID)",
+                                           at: now, in: db, for: user)
+        // The session had its one reward roll on the entry that was deleted.
+        // `settleActivity` would hold this for the workout's Energy, and a
+        // later sweep would then roll again.
+        try db.execute(sql: """
+            INSERT INTO activity_settlement (user_id, activity_id, cause, seed_key, loot_base_xp, settled_at)
+            SELECT user_id, activity_id, ?, scored_record_id, founding_base_xp, ? FROM activity
+            WHERE user_id = ? AND activity_id = ?
+            """, arguments: [ActivitySettlementCause.waived.rawValue, now.timeIntervalSince1970, user.rawValue, activityID])
+        return DeletedActivityKnockOn(occurredAt: record.occurredAt, deletedActivityID: row["activity_id"])
+    }
+}
+
+/// Only ever raises a price: a class that arrived before an earlier one had
+/// synced was paid in full, and a deletion must not take that back.
+private func raiseLaterFlexibility(at now: Date, in db: Database, for user: UserID) throws -> [DeletedActivityKnockOn] {
+    var raised: [DeletedActivityKnockOn] = []
+    for deleted in try Row.fetchAll(db, sql: """
+        SELECT activity_id, occurred_at FROM activity
+        WHERE user_id = ? AND method = 'flexibilityMinutes' AND \(activityIsDeletedSQL("activity"))
+        """, arguments: [user.rawValue]) {
+        let deletedAt: Double = deleted["occurred_at"]
+        let endOfDay = ActivityDay.bounds(containing: Date(timeIntervalSince1970: deletedAt)).end
+        for later in try Row.fetchAll(db, sql: """
+            SELECT activity_id, occurred_at, rules_version, revision, scored_record_id,
+                   (SELECT SUM(skill.base_xp) FROM activity_award_skill skill
+                    WHERE skill.user_id = activity.user_id AND skill.activity_id = activity.activity_id) AS base_xp
+            FROM activity
+            WHERE user_id = ? AND method = 'flexibilityMinutes' AND occurred_at > ? AND occurred_at < ?
+              AND NOT \(activityIsDeletedSQL("activity"))
+            """, arguments: [user.rawValue, deletedAt, endOfDay.timeIntervalSince1970]) {
+            let activityID: String = later["activity_id"], rulesVersion: Int = later["rules_version"]
+            let occurredAt = Date(timeIntervalSince1970: later["occurred_at"])
+            guard let version = ScoringVersion.supported(id: rulesVersion) else {
+                throw ActivityScoring.Error.versionHasNoActivityRules(versionID: rulesVersion)
+            }
+            let record = try readActivityRecord(recordID: later["scored_record_id"], in: db, for: user)
+            let earlier = try flexibilityMinutesEarlier(than: occurredAt, excludingActivityID: activityID, in: db, for: user)
+            let score = try ActivityScoring.score(record.evidence(flexibilityMinutesEarlierToday: earlier), version: version)
+            let paid = (later["base_xp"] as Double?) ?? 0
+            // Rounding alone is no rise.
+            guard score.skillShares.values.reduce(0, +) > paid + 1e-6 else { continue }
+            let revision = (later["revision"] as Int) + 1
+            try reviseActivity(activityID, revision: revision, paidBy: record.recordID, score: score, cause: .correction,
+                               causeKey: "\(earlierDeletionCauseKeyPrefix)\(activityID):\(revision)", at: now, in: db, for: user)
+            raised.append(DeletedActivityKnockOn(occurredAt: occurredAt, deletedActivityID: deleted["activity_id"]))
+        }
+    }
+    return raised
 }
 
 /// Task 7: "Same activity?" — final and idempotent. Same links exactly as a
@@ -277,46 +415,9 @@ func answerActivityQuestion(
         return .answered(ActivityAnswerReceiptPayload(recordID: recordID, answer: answer, activityIDs: [pendingActivityID], duplicate: false))
 
     case .separate:
-        let newActivityID = ActivityAwards.activityID(foundingRecordID: recordID)
-        guard let version = ScoringVersion.supported(id: rulesVersion), version.activity != nil else {
-            throw ActivityScoring.Error.versionHasNoActivityRules(versionID: rulesVersion)
-        }
-        let earlier = (record.activity == .yoga || record.activity == .pilates)
-            ? try flexibilityMinutesEarlier(than: record.occurredAt, excludingActivityID: newActivityID, in: db, for: user)
-            : 0
-        let score = try ActivityScoring.score(record.evidence(flexibilityMinutesEarlierToday: earlier), version: version)
-        try copyBonusWeekendStamp(from: "activity-record:" + record.recordID, to: newActivityID, in: db, for: user)
-        try claimAward(workoutID: newActivityID, kind: .earned, occurredAt: record.occurredAt, in: db, for: user)
-        try writeWorkoutHistory(
-            WorkoutDetailPayload(id: newActivityID, title: ActivityDisplayCopy.title(for: record.activity),
-                                 startedAt: record.windowIsExact ? record.windowStart : nil,
-                                 endedAt: record.occurredAt, attributions: [], exercises: [],
-                                 detailsAvailable: true, detailMessage: nil),
-            scoringVersion: version.id, to: db, for: user
-        )
-        // Addendum Task A3, owner decision 1: the "founding record" rule
-        // applies exactly the same to a Separate answer's own new activity —
-        // its founding record is `record` here, whichever source it came
-        // from — as it does to any other founding.
-        let energyWorkoutID: String? = record.source == .hevy ? record.sourceWorkoutID : nil
-        try db.execute(sql: """
-            INSERT INTO activity (user_id, activity_id, activity_type, occurred_at, scoring_version, rules_version,
-                revision, scored_record_id, method, explanation, speed_factor, founding_base_xp, settle_after, energy_workout_id)
-            VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?)
-            """, arguments: [user.rawValue, newActivityID, record.activity.rawValue, record.occurredAt.timeIntervalSince1970,
-                             version.id, version.id, recordID, score.method.rawValue, score.explanation.rawValue,
-                             score.speedFactor, score.baseXP,
-                             record.occurredAt.addingTimeInterval(ActivitySettlement.windowSeconds).timeIntervalSince1970,
-                             energyWorkoutID])
-        try insertActivitySkills(score.skillShares, activityID: newActivityID, in: db, for: user)
-        // The record moves from pending-on-the-original to founding its own;
-        // one row, never duplicated (`record_id` is its primary key).
-        try db.execute(sql: """
-            UPDATE activity_record SET activity_id = ?, link_state = 'separated' WHERE user_id = ? AND record_id = ?
-            """, arguments: [newActivityID, user.rawValue, recordID])
-        try insertActivityRevision(activityID: newActivityID, revision: 1, cause: .separated, causeKey: causeKey,
-                                  scoredRecordID: recordID, score: score, recordedAt: answeredAt,
-                                  relatedActivityID: pendingActivityID, in: db, for: user)
+        let newActivityID = try foundActivity(fromStored: record, rulesVersion: rulesVersion, linkState: .separated,
+                                              cause: .separated, causeKey: causeKey, relatedActivityID: pendingActivityID,
+                                              at: answeredAt, in: db, for: user)
         if failpoint == .afterRevisionRow { throw ActivityRevisionFailpointError.injected }
         // The original is left alone: it settled when it was recorded, or it
         // waits for its workout's Energy. So does this one if it is Hevy's.
