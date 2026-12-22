@@ -145,6 +145,54 @@ struct WatchSkillXPTests {
         #expect(monday.notes == [WatchReadFailure.unavailable.message]) // No saved XP is on show.
     }
 
+    @Test("The twelve weeks are there only when the server sent every one of them, ending with this week")
+    func weeksAreCompleteOrAbsent() async throws {
+        let fixture = SkillXPFixture()
+        defer { fixture.clean() }
+        let now = fixture.clock.now
+        let full = earned(today: 831, week: 2_312, at: now)
+        let twelve = try #require(full.weeklyXP)
+        let five = SkillLedgerPayload(skill: full.skill, displayName: full.displayName, activeEffects: [], entries: [],
+            hasMore: false, weeklyXP: Array(twelve.suffix(5)), todayXP: 831)
+        let xp = fixture.page(server: SkillXPServer([
+            .success(five), .success(earned(today: 831, week: nil, at: now)), .success(full)
+        ]))
+        await xp.open()
+        #expect(xp.weeks == nil)
+        #expect(shown(xp) == ["831", "2,312"]) // This week's own figure is whole.
+        await xp.refresh()
+        #expect(xp.weeks == nil)
+        await xp.refresh()
+        #expect(twelve.count == 12)
+        #expect(xp.weeks == twelve)
+        fixture.clock.set("2026-09-14T08:00:00Z") // the next Monday
+        #expect(xp.weeks == nil)
+    }
+
+    @Test("Recent is the newest three rows that earned XP: nothing granted, lost, corrected or removed since")
+    func recentRows() async throws {
+        let fixture = SkillXPFixture()
+        defer { fixture.clean() }
+        let now = fixture.clock.now
+        let rows = [
+            contribution("night", kind: SkillLedgerEntryKind.decay), contribution("bench"), contribution("deleted", removed: true),
+            contribution("lamp", kind: "granted"), contribution("press"),
+            contribution("correction", kind: SkillLedgerEntryKind.awardAdjustment), contribution("dips"), contribution("older")
+        ]
+        let xp = fixture.page(server: SkillXPServer([
+            .success(earned(today: 831, week: 2_312, at: now, entries: rows)), .failure(.transport)
+        ]))
+        #expect(xp.recent.isEmpty)
+        await xp.open()
+        #expect(xp.recent.map(\.id) == ["bench", "press", "dips"])
+        // The next Monday, without a network: both totals have gone, the dated rows are still true.
+        fixture.clock.set("2026-09-14T08:00:00Z")
+        await xp.refresh()
+        #expect(shown(xp) == ["Unavailable", "Unavailable"])
+        #expect(xp.recent.map(\.id) == ["bench", "press", "dips"])
+        #expect(xp.notes == [WatchReadFailure.unavailable.message, "Showing saved XP.", WatchSkillXPCopy.updated(now)])
+    }
+
     @Test("An answer that lands after midnight belongs to the day it was asked for")
     func answerThatCrossesMidnight() async throws {
         let fixture = SkillXPFixture()
@@ -258,7 +306,11 @@ struct WatchSkillXPTests {
         let states: [(name: String, xp: WatchSkillXPReadModel)] = [
             ("reading", fixture.page(.chest, server: SkillXPServer([]))),
             ("earned", await fixture.opened(.back, [.success(earned(.back, today: 831, week: 2_312, at: now))])),
-            ("zero", await fixture.opened(.biceps, [.success(earned(.biceps, today: 0, week: 0, at: now))])),
+            ("other-weeks", await fixture.opened(.core, [.success(earned(.core, today: 831, week: 2_312, before: 1_800, at: now))])),
+            ("recent", await fixture.opened(.forearms, [.success(earned(.forearms, today: 831, week: 2_312, at: now, entries: [
+                contribution("Farmer's Walk"), contribution("Wrist Curl (Barbell)"), contribution("Reverse Curl", xp: 95)
+            ]))])),
+            ("zero", await fixture.opened(.biceps, [.success(earned(.biceps, today: 0, week: 0, before: 0, at: now))])),
             ("no-today", await fixture.opened(.triceps, [.success(earned(.triceps, today: nil, week: 2_312, at: now))])),
             ("saved", await fixture.opened(.shoulders, [
                 .success(earned(.shoulders, today: 831, week: 2_312, at: now)), .failure(.transport)
@@ -304,12 +356,20 @@ private func shown(_ xp: WatchSkillXPReadModel) -> [String] {
 }
 
 /// A server's totals at `date`. The eleven weeks before it carry another figure.
-private func earned(_ skill: Skill = .chest, today: Double?, week: Double?, at date: Date) -> SkillLedgerPayload {
+private func earned(_ skill: Skill = .chest, today: Double?, week: Double?, before: Double = 555, at date: Date,
+                    entries: [SkillLedgerEntryPayload] = []) -> SkillLedgerPayload {
     let starts = SkillWeeklyXP.weekStarts(containing: date)
-    return SkillLedgerPayload(skill: skill.rawValue, displayName: skill.displayName, activeEffects: [], entries: [],
+    return SkillLedgerPayload(skill: skill.rawValue, displayName: skill.displayName, activeEffects: [], entries: entries,
         hasMore: false, weeklyXP: week.map { xp in
-            starts.map { WeeklyXPPayload(weekStart: $0, xp: $0 == starts.last ? xp : 555) }
+            starts.map { WeeklyXPPayload(weekStart: $0, xp: $0 == starts.last ? xp : before) }
         }, todayXP: today)
+}
+
+/// A row of the skill's history, named after its exercise.
+private func contribution(_ name: String, xp: Double = 277, kind: String = "earned",
+                          removed: Bool? = nil) -> SkillLedgerEntryPayload {
+    .init(id: name, workoutID: "w-" + name, workoutTitle: "Push", occurredAt: Date(timeIntervalSince1970: 1_788_938_400),
+        exerciseIndex: 0, exerciseTitle: name, setCount: 3, xp: xp, kind: kind, detailsAvailable: true, sourceRemoved: removed)
 }
 
 @MainActor

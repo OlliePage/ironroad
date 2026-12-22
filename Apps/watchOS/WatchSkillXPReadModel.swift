@@ -26,6 +26,12 @@ final class WatchSkillXPReadModel: ObservableObject {
               week.weekStart == SkillWeeklyXP.weekStarts(containing: now()).last else { return nil }
         return week.xp
     }
+    /// The twelve London weeks that end with this one, oldest first. nil unless
+    /// the server sent every one of them.
+    var weeks: [WeeklyXPPayload]? { nil }
+    /// The newest rows of the skill's history that earned XP. Each is dated, so
+    /// a saved one stays true.
+    var recent: [SkillLedgerEntryPayload] { [] }
     /// A page that has not asked yet is about to.
     var isReading: Bool { read.isLoading || !isOpen }
     var failure: WatchReadFailure? { read.failure }
