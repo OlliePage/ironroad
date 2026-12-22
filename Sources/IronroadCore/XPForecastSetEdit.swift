@@ -24,6 +24,8 @@ public struct XPForecastSetEdit: Sendable, Equatable {
         wasReset = true
     }
 
+    public mutating func wasSaved(_ sent: Self) {}
+
     /// Whether there is nothing to save.
     public var isUntouched: Bool { !wasReset && sets == opened }
 

@@ -549,6 +549,8 @@ final class XPForecastPhoneStore {
         return reason == nil
     }
 
+    func tellWhatWasNotAdded() {}
+
     func remove(planID: String) async {
         await change { client in
             try await client.deleteXPForecastPlan(id: planID)
@@ -563,8 +565,10 @@ final class XPForecastPhoneStore {
     }
 
     /// Saves set changes for this plan only; the routine itself never changes.
-    func save(_ edit: XPForecastSetEdit, planID: String) async {
+    @discardableResult
+    func save(_ edit: XPForecastSetEdit, planID: String, for owner: Connection? = nil) async -> Bool {
         await update(planID) { (edit.applied(to: $0.overrides), $0.plannedAt, false) }
+        return true
     }
 
     /// Takes the routine's newer version into the plan ("Update").

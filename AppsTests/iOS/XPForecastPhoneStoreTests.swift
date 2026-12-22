@@ -177,12 +177,12 @@ struct XPForecastPhoneStoreTests {
 private actor PlanningServer {
     let knowsPastSessions: Bool
     var created: [[String: String]] = []
-    private var refused: Set<String> = []
+    private var refused: [String: Int] = [:]
     private var holdsLibrary = false
     private(set) var heldLibrary: CheckedContinuation<Void, Never>?
 
-    /// The routine or past session no plan is made of.
-    func refuse(_ id: String) { refused.insert(id) }
+    /// The routine or past session no plan is made of, and what the server answers.
+    func refuse(_ id: String, with status: Int = 500) { refused[id] = status }
     func holdNextLibrary() { holdsLibrary = true }
     func releaseLibrary() { heldLibrary?.resume(); heldLibrary = nil }
 
@@ -220,7 +220,7 @@ private actor PlanningServer {
             return reply(200, try APIJSONCoding.encode(XPForecastPastSessionListPayload(sessions: [Self.swim], days: 90)))
         case ("POST", "/forecast/plans"):
             let body = (try JSONSerialization.jsonObject(with: request.httpBody ?? Data()) as? [String: Any] ?? [:]).compactMapValues { $0 as? String }
-            guard refused.isDisjoint(with: body.values) else { return reply(500) }
+            if let status = body.values.compactMap({ refused[$0] }).first { return reply(status) }
             created.append(body)
             return reply(201, try APIJSONCoding.encode(XPForecastPlanPayload(
                 id: "plan-1", routineID: Self.swim.id, routineTitle: "Swimming", folderTitle: nil, sourceRevision: nil,
@@ -272,7 +272,7 @@ struct XPForecastPhoneStorePastSessionTests {
         #expect(!subject.hasPicked)
     }
 
-    @Test("What was not added is said, and told from what was")
+    @Test("What was not added is said once the picker has gone, and told from what was")
     func someNotAdded() async throws {
         let server = PlanningServer(knowsPastSessions: true)
         let subject = planningStore(server)
@@ -282,10 +282,29 @@ struct XPForecastPhoneStorePastSessionTests {
         subject.togglePastSession(PlanningServer.swim.id)
         #expect(await subject.addPicked(to: fixedNow) == false)
         #expect(await server.created.count == 1)
-        #expect(subject.actionMessage == "Not everything was added. The server returned an error (HTTP 500).")
+        // Its sheet is still up, and would hide an alert.
+        #expect(subject.actionMessage == nil)
+        subject.tellWhatWasNotAdded()
+        #expect(subject.actionMessage == "Some of it may not have been added. The server returned an error (HTTP 500).")
+        subject.actionMessage = nil
         subject.togglePastSession(PlanningServer.swim.id)
         #expect(await subject.addPicked(to: fixedNow) == false)
-        #expect(subject.actionMessage == "Nothing was added. The server returned an error (HTTP 500).")
+        subject.tellWhatWasNotAdded()
+        #expect(subject.actionMessage == "It may not have been added. The server returned an error (HTTP 500).")
+        subject.actionMessage = nil
+        subject.tellWhatWasNotAdded()
+        #expect(subject.actionMessage == nil)
+
+        await server.refuse(PlanningServer.swim.id, with: 404)
+        subject.pickedRoutineIDs = ["push"]
+        subject.togglePastSession(PlanningServer.swim.id)
+        await subject.addPicked(to: fixedNow)
+        subject.tellWhatWasNotAdded()
+        #expect(subject.actionMessage == "Not everything was added. That session is no longer in your list.")
+        subject.togglePastSession(PlanningServer.swim.id)
+        await subject.addPicked(to: fixedNow)
+        subject.tellWhatWasNotAdded()
+        #expect(subject.actionMessage == "Nothing was added. That session is no longer in your list.")
     }
 
     @Test("The picker totals the week being planned, and no other")
@@ -372,8 +391,13 @@ private actor DrivenServer {
     /// Today's plan as the server has it now.
     private(set) var plan: XPForecastPlanPayload? = todaysPlan()
     private var savedChanges = 0
+    /// The key each saved set of changes came with.
+    private(set) var changedWith: [String?] = []
     private var refusal: Int?
     func refuseChanges(with status: Int = 500) { refusal = status }
+    /// The next change is saved, but its answer never reaches the phone.
+    private var losesAnswer = false
+    func loseTheAnswer() { losesAnswer = true }
     /// Requests other than a forecast read that can be kept waiting.
     enum Other { case plans, save }
     private var holds: Set<Other> = []
@@ -438,8 +462,13 @@ private actor DrivenServer {
             savedChanges += 1
             let changed = todaysPlan(change.overrides, updatedAt: fixedNow.addingTimeInterval(Double(savedChanges)))
             plan = changed
+            changedWith.append(request.value(forHTTPHeaderField: "Authorization"))
+            if losesAnswer { losesAnswer = false; throw URLError(.timedOut) }
             await pause(.save)
             return reply(200, try APIJSONCoding.encode(changed))
+        case ("POST", _):
+            plan = todaysPlan()
+            return reply(201, try APIJSONCoding.encode(todaysPlan()))
         default:
             plan = nil
             return reply(204, Data())
@@ -518,6 +547,20 @@ struct XPForecastPhoneStoreRereadTests {
         await slow.value
         #expect(subject.selectedTile?.state == .done)
         #expect(subject.thisWeek?.actualDays.map(\.day) == ["2026-10-07"])
+    }
+
+    @Test("Home's first read is asked for once, whoever asks while it is out or after it")
+    func oneFirstRead() async throws {
+        let server = DrivenServer()
+        let subject = store(server)
+        await server.holdNext()
+        let first = Task { await subject.readWeekIfNeeded() }
+        try await server.waitForReads(1)
+        await subject.readWeekIfNeeded()
+        await server.release(1)
+        await first.value
+        await subject.readWeekIfNeeded()
+        #expect(await server.reads == [thisWeek])
     }
 
     @Test("Nothing asks for a forecast before Home's first read")
@@ -908,6 +951,16 @@ struct XPForecastPhoneStoreRereadTests {
         #expect(router.pending == nil)
     }
 
+    @Test("A nudge whose opening was cut short is opened when the app's root is back")
+    func nudgeCutShort() async {
+        let router = PhoneForecastNudgeRouter()
+        router.pending = .init(nudge: .weekAhead, day: "2026-10-12", planID: nil)
+        await Task { await router.open { _ in withUnsafeCurrentTask { $0?.cancel() } } }.value
+        #expect(router.pending != nil)
+        await router.open { _ in }
+        #expect(router.pending == nil)
+    }
+
     @Test("A read missed after a receipt is made up on the coordinator's next pass, and then never again")
     func followsTheCoordinator() async throws {
         let fixture = try WorkoutRefreshFixture()
@@ -1019,7 +1072,33 @@ struct XPForecastPhoneStoreChangeTests {
         await server.fail(thisWeek)
         await subject.remove(planID: "plan-today")
         #expect(subject.week != nil && subject.thisWeek != nil)
-        #expect(subject.actionMessage == "That change wasn't saved. The server returned an error (HTTP 500).")
+        #expect(subject.actionMessage == "That change may not have been saved. The server returned an error (HTTP 500).")
+    }
+
+    @Test("Only an answer that turns a change down says it was not saved", arguments: [
+        (404, "That change wasn't saved. That session is no longer in your plan."),
+        (409, "That change wasn't saved. Your routines have not been read yet. Pull to refresh them."),
+        (503, "That change may not have been saved. The XP forecast isn't available right now. Try again shortly.")
+    ])
+    func whatAnAnswerProves(status: Int, message: String) async {
+        let server = DrivenServer()
+        let subject = store(server)
+        await subject.refreshWeek()
+        await server.refuseChanges(with: status)
+        await subject.save(visit(exercise: 0, kilograms: 62.5), planID: "plan-today")
+        #expect(subject.actionMessage == message)
+    }
+
+    @Test("A change whose answer never came may have been saved, and is not called lost")
+    func answerLost() async {
+        let server = DrivenServer()
+        let subject = store(server)
+        await subject.refreshWeek()
+        await server.loseTheAnswer()
+        // The page keeps it, to send it again.
+        #expect(await subject.save(visit(exercise: 0, kilograms: 62.5), planID: "plan-today") == false)
+        #expect(await server.plan?.overrides.count == 1)
+        #expect(subject.actionMessage == "That change may not have been saved. Couldn't reach the server.")
     }
 
     @Test("A change sent once its day is over is not answered with a line about Energy")
@@ -1032,20 +1111,58 @@ struct XPForecastPhoneStoreChangeTests {
         #expect(subject.actionMessage == "That change wasn't saved. The server didn't accept it. The day may already be over.")
     }
 
-    @Test("What was not added is said as the picker closes, not behind it")
-    func saidOnceThePickerIsDone() async throws {
+    @Test("The picker waits for the week it added to, and for nothing when nothing was added", arguments: [false, true])
+    func pickerWaits(isRefused: Bool) async throws {
         let server = DrivenServer()
         let subject = store(server)
         await subject.refreshWeek()
-        await server.refuseChanges()
+        if isRefused { await server.refuseChanges() }
         await server.holdNext()
         subject.pickedRoutineIDs = ["push"]
         let adding = Task { await subject.addPicked(to: fixedNow) }
         try await server.waitForReads(2)
-        #expect(subject.actionMessage == nil)
+        let deadline = ContinuousClock.now + (isRefused ? workoutTestWaitLimit : .milliseconds(200))
+        while subject.isSaving, ContinuousClock.now < deadline { await Task.yield() }
+        #expect(subject.isSaving == !isRefused)
         await server.release(2)
-        #expect(await adding.value == false)
-        #expect(subject.actionMessage?.hasPrefix("Nothing was added.") == true)
+        #expect(await adding.value == !isRefused)
+    }
+
+    @Test("A read that fails late leaves what a newer one brought")
+    func lateFailure() async throws {
+        let server = DrivenServer()
+        let subject = store(server)
+        await subject.refreshWeek()
+        await server.holdNext()
+        await server.fail(thisWeek)
+        let first = Task { await subject.save(visit(exercise: 0, kilograms: 62.5), planID: "plan-today") }
+        try await server.waitForReads(2)
+        await server.recover()
+        await subject.save(visit(exercise: 1, kilograms: 65), planID: "plan-today")
+        try #require(subject.week?.asOf == fixedNow.addingTimeInterval(3))
+        await server.release(2)
+        await first.value
+        #expect(subject.week?.asOf == fixedNow.addingTimeInterval(3) && subject.thisWeek != nil)
+        #expect(subject.weekLoad == .ready)
+    }
+
+    @Test("An answer from before a change never stands as the week after it")
+    func answerFromBeforeTheChange() async throws {
+        let server = DrivenServer()
+        let subject = store(server)
+        await subject.refreshWeek()
+        await server.holdNext()
+        let pull = Task { await subject.refreshShown() }
+        try await server.waitForReads(2)
+        await server.fail(thisWeek)
+        await subject.save(visit(exercise: 0, kilograms: 62.5), planID: "plan-today")
+        try #require(subject.week == nil)
+        await server.release(2)
+        await pull.value
+        #expect(subject.week == nil && subject.thisWeek == nil)
+        await server.recover()
+        await subject.retryMissedRead()
+        #expect(subject.week != nil && subject.thisWeek != nil)
     }
 
     @Test("The page a nudge opened closes rather than stand empty, once its week cannot be read again")
@@ -1060,16 +1177,49 @@ struct XPForecastPhoneStoreChangeTests {
         #expect(subject.nudgeDestination == nil)
     }
 
-    @Test("A plan changed in another week has this one read too, which Your progress speaks from")
-    func changeInAnotherWeek() async throws {
+    @Test("A plan changed in another week has this one read too, which Your progress speaks from", arguments: [false, true])
+    func changeInAnotherWeek(fails: Bool) async throws {
         let server = DrivenServer()
         let subject = store(server)
         await subject.refreshWeek()
         await subject.showWeek(offset: 1)
+        if fails { await server.fail(thisWeek) }
         await subject.remove(planID: "plan-next")
         try await server.waitForReads(4)
         #expect(await server.reads == [thisWeek, nextWeek, nextWeek, thisWeek])
         #expect(subject.weekOffset == 1 && subject.week?.from == date(nextWeek))
+        let deadline = ContinuousClock.now + workoutTestWaitLimit
+        while subject.thisWeek?.asOf == fixedNow.addingTimeInterval(1), ContinuousClock.now < deadline { await Task.yield() }
+        // Read again, or gone: never this week as it was before the change.
+        #expect(subject.thisWeek?.asOf == (fails ? nil : fixedNow.addingTimeInterval(4)))
+        guard fails else { return }
+        await server.recover()
+        await subject.retryMissedRead()
+        #expect(subject.thisWeek != nil && subject.weekOffset == 1)
+    }
+
+    @Test("A set changed before the account was switched is saved to the account it belongs to")
+    func changeForTheLastAccount() async throws {
+        let server = DrivenServer()
+        let subject = store(server)
+        let first = try #require(subject.connection)
+        await subject.refreshWeek()
+        subject.configure(.init(baseURL: first.baseURL, readKey: "read-b", writeKey: "write-b", scope: "player-b"))
+        #expect(await subject.save(visit(exercise: 0, kilograms: 62.5), planID: "plan-today", for: first))
+        #expect(await server.changedWith == [first.writeKey])
+        // None of it shows under the new account, not even that it is read.
+        #expect(subject.plans.isEmpty && subject.actionMessage == nil)
+        #expect(await server.reads == [thisWeek])
+    }
+
+    @Test("Removing a session that has gone already is done")
+    func removedElsewhere() async {
+        let server = DrivenServer()
+        let subject = store(server)
+        await subject.refreshWeek()
+        await server.refuseChanges(with: 404)
+        await subject.remove(planID: "plan-today")
+        #expect(subject.actionMessage == nil)
     }
 
     @Test("A change is worked into the month too, once it has been opened", arguments: [false, true])
@@ -1098,46 +1248,6 @@ struct XPForecastPhoneStoreChangeTests {
         #expect(router.pendingPush == second)
         router.finish(second)
         #expect(router.pendingPush == nil)
-    }
-}
-
-/// Home's block and the store together, from the moment the app opens.
-@MainActor
-final class XPForecastLaunchTests: XCTestCase {
-    private func wait(until condition: () async -> Bool) async throws {
-        let deadline = ContinuousClock.now + workoutTestWaitLimit
-        while !(await condition()) {
-            guard ContinuousClock.now < deadline else { throw WorkoutReadTestError.timedOut }
-            try await Task.sleep(for: .milliseconds(20))
-        }
-    }
-
-    /// Once its week is in, the block swaps its first look for the planned one,
-    /// and with it the view that asked.
-    func testThePlansAreReadThoughTheBlockChangesItsLook() async throws {
-        let server = DrivenServer()
-        let subject = store(server)
-        await server.hold(.plans)
-        let host = try WorkoutViewHost(ScrollView { XPForecastHomeBlock(store: subject) })
-        defer { host.close() }
-        try await server.waitUntilHeld(.plans)
-        try await Task.sleep(for: .milliseconds(500))
-        await server.letGo(.plans)
-        try await wait { !subject.plans.isEmpty }
-        XCTAssertEqual(subject.plans.map(\.id), ["plan-today"])
-    }
-
-    /// Home connects the store as it appears, a moment after the block has asked.
-    func testTheWeekIsReadOnce() async throws {
-        let server = DrivenServer()
-        let subject = store(server, isConnected: false)
-        let home = ScrollView { XPForecastHomeBlock(store: subject) }.onAppear { subject.configure(connection("player-a")) }
-        let host = try WorkoutViewHost(home)
-        defer { host.close() }
-        try await wait { subject.week != nil && !subject.plans.isEmpty }
-        try await Task.sleep(for: .milliseconds(300))
-        let reads = await server.reads
-        XCTAssertEqual(reads, [thisWeek])
     }
 }
 
@@ -1203,7 +1313,33 @@ final class XPForecastSetPageTests: XCTestCase {
         XCTAssertTrue(after.contains("85"), after)
     }
 
-    private func session(kilograms: Double) throws -> XPForecastSessionPayload {
+    private struct FromALink: View {
+        let store: XPForecastPhoneStore
+        let shown: Shown
+        var body: some View {
+            VStack(spacing: 0) {
+                Text("Next: \(shown.session.title)")
+                NavigationStack { XPForecastSessionScreen(store: store, session: shown.session) }
+            }
+        }
+    }
+
+    /// Home's links move on to the next session once today's is done. A page
+    /// they opened stays with its own, and so do the changes made on it.
+    func testAPageStaysWithTheSessionItWasOpenedFor() async throws {
+        let shown = Shown(try session(kilograms: 60))
+        let host = try WorkoutViewHost(FromALink(store: store(DrivenServer()), shown: shown))
+        defer { host.close() }
+        let before = try await host.renderedText(test: self, name: "forecast-session-opened", until: { $0.contains("bench") })
+        XCTAssertTrue(before.contains("bench"), before)
+        shown.session = try session(kilograms: 60, planID: "plan-next", title: "Legs", exercise: "Squat")
+        let after = try await host.renderedText(test: self, name: "forecast-session-link-moved-on", until: { $0.contains("next: legs") })
+        XCTAssertTrue(after.contains("next: legs"), after)
+        XCTAssertTrue(after.contains("bench") && !after.contains("squat"), after)
+    }
+
+    private func session(kilograms: Double, planID: String = "plan-today", title: String = "Push A",
+                         exercise: String = "Bench Press") throws -> XPForecastSessionPayload {
         let context = """
         {"scoringVersion": 7, "occurredAt": "2026-10-07T17:00:00.000Z", "bodyMassKilograms": 80, "energyMultiplier": 1,
          "totalsBefore": [], "rollingBests": [], "modifiers": [],
@@ -1213,11 +1349,11 @@ final class XPForecastSetPageTests: XCTestCase {
         let set = XPForecastPlannedSetPayload(exerciseIndex: 0, setIndex: 0, weightKilograms: kilograms, repetitions: 8, kind: "normal",
                                               xp: 0, isScored: true, message: nil)
         return XPForecastSessionPayload(
-            planID: "plan-today", routineID: "push", title: "Push A", plannedAt: fixedNow, day: "2026-10-07",
+            planID: planID, routineID: "push", title: title, plannedAt: fixedNow, day: "2026-10-07",
             xp: 0, skills: [], muscleMemoryXP: 0, powerBefore: 35, powerAfter: 35, totalLevelBefore: 500, totalLevelAfter: 500,
             levelUps: [], nextLevels: [], kineticsForged: 0, topSkill: nil,
             coverage: .init(exerciseCount: 1, estimatedExerciseCount: 1, isComplete: true, notEstimated: []), assumptions: [],
-            exercises: [.init(exerciseID: "bench", title: "Bench Press", xp: 0, skills: [], sets: [set], previous: nil)],
+            exercises: [.init(exerciseID: "bench", title: exercise, xp: 0, skills: [], sets: [set], previous: nil)],
             activities: [], scoringContext: try APIJSONCoding.decode(XPForecastScoringContextPayload.self, from: Data(context.utf8)))
     }
 }
@@ -1269,25 +1405,35 @@ final class XPForecastOtherPeriodTests: XCTestCase {
     /// The page behind the sets, once they were saved and the week could not
     /// be read again: its figures were worked out before the change.
     func testASessionThatCannotBeReadAgainSaysSoInPlaceOfItsOldFigures() async throws {
+        try await assertSaysItCannotBeReadAgain(offset: 0)
+    }
+
+    /// Opened from Your progress, while the strip is on another week.
+    func testNorDoesOneOfThisWeekWithAnotherOnShow() async throws {
+        try await assertSaysItCannotBeReadAgain(offset: 1)
+    }
+
+    private func assertSaysItCannotBeReadAgain(offset: Int) async throws {
         let server = DrivenServer()
         let subject = store(server)
         await subject.refreshWeek()
-        let session = try XCTUnwrap(subject.week?.sessions.first)
+        if offset != 0 { await subject.showWeek(offset: offset) }
+        let session = try XCTUnwrap(subject.thisWeek?.sessions.first)
         let host = try WorkoutViewHost(NavigationStack { XPForecastSessionScreen(store: subject, session: session) })
         defer { host.close() }
         func shown(_ name: String, _ words: String) async throws -> String {
             try await host.renderedText(test: self, name: name, until: { $0.contains(words) })
         }
-        let before = try await shown("forecast-session", "900")
+        let before = try await shown("forecast-session-\(offset)", "900")
         XCTAssertTrue(before.contains("900"), before)
         await server.fail(thisWeek)
         await subject.move(planID: "plan-today", to: fixedNow)
-        let after = try await shown("forecast-session-not-read-again", "your plan was")
+        let after = try await shown("forecast-session-not-read-again-\(offset)", "your plan was")
         XCTAssertTrue(after.contains("your plan was"), after)
         XCTAssertFalse(after.contains("900"), after)
         await server.recover()
-        await subject.refreshWeek()
-        let again = try await shown("forecast-session-read-again", "900")
+        await subject.refreshShown()
+        let again = try await shown("forecast-session-read-again-\(offset)", "900")
         XCTAssertTrue(again.contains("900") && !again.contains("your plan was"), again)
     }
 

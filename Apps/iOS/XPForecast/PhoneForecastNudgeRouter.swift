@@ -10,6 +10,12 @@ final class PhoneForecastNudgeRouter: ObservableObject {
 
     @Published var pending: XPForecastNudgePushPayload?
 
+    func open(_ open: (XPForecastNudgePushPayload) async -> Void) async {
+        guard let nudge = pending else { return }
+        await open(nudge)
+        finish(nudge)
+    }
+
     /// `nudge` has been opened. One tapped meanwhile is still to come.
     func finish(_ nudge: XPForecastNudgePushPayload) {
         if pending == nudge { pending = nil }

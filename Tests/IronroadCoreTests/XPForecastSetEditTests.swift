@@ -86,6 +86,57 @@ struct XPForecastSetEditTests {
         #expect(visit.sets == [set(60), set(60)] && !visit.isUntouched)
     }
 
+    @Test("A change saved while the page stays open can still be taken back")
+    func takenBackOnceSaved() {
+        var edit = visit(from: [set(60), set(60)], to: [set(62.5), set(60)])
+        edit.wasSaved(edit)
+        #expect(edit.isUntouched)
+        edit.sets[0] = set(60)
+        #expect(result(edit, on: [change(0, 62.5)]) == [change(0, 60)])
+    }
+
+    @Test("A set added before the visit was saved is found again after it")
+    func addedThenSaved() {
+        var edit = visit(from: [set(60)], to: [set(60), set(50, 12)])
+        edit.wasSaved(edit)
+        edit.sets[1] = set(50, 10)
+        #expect(result(edit, on: [change(1, 50, 12)]) == [change(1, 50, 10)])
+    }
+
+    @Test("What changed while a save was out is still to be saved")
+    func changedMeanwhile() {
+        var edit = visit(from: [set(60), set(60)], to: [set(62.5), set(60)])
+        let sent = edit
+        edit.sets[1] = set(65)
+        edit.wasSaved(sent)
+        #expect(!edit.isUntouched)
+        #expect(result(edit, on: [change(0, 62.5)]) == [change(0, 62.5), change(1, 65)])
+    }
+
+    @Test("Reset shows the sets as the page found them, though a change has been saved since")
+    func resetOnceSaved() {
+        var edit = visit(from: [set(60)], to: [set(62.5)])
+        edit.wasSaved(edit)
+        edit.reset()
+        #expect(edit.sets == [set(60)] && !edit.isUntouched)
+        #expect(result(edit, on: [change(0, 62.5)]).isEmpty)
+    }
+
+    @Test("A Reset that has been saved is not repeated, and one pressed since still is to be")
+    func savedReset() {
+        var edit = visit(from: [set(62.5), set(60)], to: [set(65), set(60)], wasReset: true)
+        let sent = edit
+        edit.wasSaved(sent)
+        #expect(edit.isUntouched)
+        edit.sets[1] = set(70)
+        #expect(result(edit, on: [change(0, 65)]) == [change(0, 65), change(1, 70)])
+
+        var pressedAgain = sent
+        pressedAgain.reset()
+        pressedAgain.wasSaved(sent)
+        #expect(result(pressedAgain, on: [change(0, 65)]).isEmpty && !pressedAgain.isUntouched)
+    }
+
     @Test("Another exercise's changes are left alone", arguments: [false, true])
     func otherExercises(wasReset: Bool) {
         let other = change(0, 100, exercise: 0)

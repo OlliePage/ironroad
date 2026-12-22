@@ -325,7 +325,7 @@ final class IronroadXPForecastCaptureTests: XCTestCase {
         tap("phone.forecast.sets.more")
         tap("phone.panel.back")
         XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 10))
-        XCTAssertTrue(app.alerts.firstMatch.label.hasPrefix("That change wasn't saved."), app.alerts.firstMatch.label)
+        XCTAssertTrue(app.alerts.firstMatch.label.hasPrefix("That change may not have been saved."), app.alerts.firstMatch.label)
         capture("5a · A set change that was not saved")
         app.alerts.buttons["OK"].tap()
         tap("phone.panel.back")
@@ -337,8 +337,27 @@ final class IronroadXPForecastCaptureTests: XCTestCase {
         tap("phone.forecast.picker.routine.r-hills")
         app.buttons["Add"].tap()
         XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 10))
-        XCTAssertTrue(app.alerts.firstMatch.label.hasPrefix("Nothing was added."), app.alerts.firstMatch.label)
+        XCTAssertTrue(app.alerts.firstMatch.label.hasPrefix("It may not have been added."), app.alerts.firstMatch.label)
         capture("2g · A routine that was not added")
+    }
+
+    /// The player changes a set, puts the phone away and trains. The change
+    /// goes out as the app is left, not once its page is, which may be never.
+    func testLeavingTheAppSendsASetChange() {
+        launchTapped("mid", nudge: "trainingDay:2026-10-08:plan-03", with: "--ironroad-xp-forecast-refuses-changes")
+        XCTAssertTrue(element("phone.forecast.session").waitForExistence(timeout: 10))
+        tapFirst(prefix: "phone.forecast.session.exercise.")
+        XCTAssertTrue(element("phone.forecast.sets").waitForExistence(timeout: 10))
+        tap("phone.forecast.sets.reps.0")
+        tap("phone.forecast.sets.more")
+        XCUIDevice.shared.press(.home)
+        let deadline = Date().addingTimeInterval(10)
+        while app.state == .runningForeground, Date() < deadline { usleep(100_000) }
+        app.activate()
+        // Nothing says so but a server that refuses it.
+        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(element("phone.forecast.sets").exists)
+        capture("5b · A set change sent as the app was left")
     }
 
     private func launchTapped(_ scenario: String, nudge: String, with extra: String...) {

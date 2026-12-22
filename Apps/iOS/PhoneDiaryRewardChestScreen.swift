@@ -299,6 +299,9 @@ extension PhoneDiaryRewardChestScreen {
             return CGSize(width: rewardWidth * 0.9, height: rewardWidth * 0.9)
         }
 
+        /// A lamp's picture inside its place.
+        func lampPicture(_ grade: RandomEventLampGrade) -> (side: CGFloat, offset: CGSize) { (rewardWidth, .zero) }
+
         /// A reward at rest: side by side, standing on one line just above
         /// the open lid.
         func restingFrame(_ itemID: String, index: Int) -> CGRect {

@@ -70,6 +70,19 @@ struct PhoneDiaryRewardChestLayoutTests {
         #expect(abs(measured.height - expected.height) < 0.005, "\(measured)")
     }
 
+    /// The picture has clear edges, so it is drawn larger than its place and
+    /// moved until the lamp itself fills the width and stands in the middle.
+    @Test(arguments: RandomEventLampGrade.allCases)
+    func theLampFillsItsPlace(_ grade: RandomEventLampGrade) throws {
+        let image = try #require(UIImage(named: RandomEventArtwork().lamp(for: grade))?.cgImage)
+        let lamp = try Self.solidBounds(of: image)
+        let layout = Layout(width: 362, height: Layout.fullHeight, count: 1)
+        let picture = layout.lampPicture(grade)
+        #expect(abs(lamp.width * picture.side - layout.rewardWidth) < 1)
+        #expect(abs((lamp.midX - 0.5) * picture.side + picture.offset.width) < 1)
+        #expect(abs((lamp.midY - 0.5) * picture.side + picture.offset.height) < 1)
+    }
+
     /// Bounds of the pixels more than half opaque, as fractions of the picture.
     private static func solidBounds(of image: CGImage) throws -> CGRect {
         let width = image.width, height = image.height
