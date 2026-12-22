@@ -2610,19 +2610,22 @@
       "id": "fi-compendium",
       "area": "fights",
       "title": "Compendium and bestiary cards",
-      "status": "active",
+      "status": "paused",
       "size": "M",
-      "summary": "Four reveal states derived from the registry, with creature idle/wind-up drawings as cards. Learned move information and true versioned Max Hit ceilings, not raw offensive scaling stats; retrospective biome explanation after discovery only. The server half is built: the states, the route, the phone's call and the true Max Hit; one kill reveals everything about a boss, five about anything else. Left: the shared words and the screen.",
+      "summary": "Four reveal states derived from the registry, with creature idle/wind-up drawings as cards. Learned move information and true versioned Max Hit ceilings, not raw offensive scaling stats; retrospective biome explanation after discovery only. The server half is built: the states, the route, the phone's call and the true Max Hit; one kill reveals everything about a boss, five about anything else. The words and rules of every card are built and tested too. Left: the screen, which needs a Mac; the creature drawings (fi-creature-art), with a plain silhouette until then; and the line that explains a biome once it has appeared (decision 34), which the server does not send yet.",
       "depends": [
         "fi-core",
         "fi-bestiary-max-hit"
       ],
       "evidence": [
+        "Apps/Shared/Orchestration/BestiaryPresentation.swift",
         "Sources/IronroadCore/FightPayloads.swift",
+        "Tests/IronroadAppOrchestrationTests/BestiaryPresentationTests.swift",
         "docs/product/2026-09-03-fights-monsters-and-loot.md"
       ],
       "updated": "2026-12-22",
-      "session": "claude/compassionate-meitner-1sjk5z — every creature's card worked out and tested, ready for a Mac session to draw"
+      "branch": "claude/compassionate-meitner-1sjk5z",
+      "pauseReason": "Every card's words and rules are built and tested. The screen needs a Mac: it goes in the Log's Collections tab and can be drawn from BestiaryPresentation.preview."
     },
     {
       "id": "fi-gathering",

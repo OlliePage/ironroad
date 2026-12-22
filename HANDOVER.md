@@ -1553,9 +1553,10 @@ screen draws and is tested under `swift test`; views hold no fight logic.
 
 **Deliberately absent.** Gathering nodes; the shop; the walk to the pile;
 species and item art (pixel placeholders in `FightPixelArt` until the
-rendering amendment); the compendium screen and the species card as a
-destination; per-row taking of spoils, which the server's accept-time
-crediting makes cosmetic until a later plan.
+rendering amendment); the bestiary's screen and the species card as a
+destination (what they say is worked out, see "The bestiary" below); per-row
+taking of spoils, which the server's accept-time crediting makes cosmetic
+until a later plan.
 
 **Three standing rules.** A fight reads no session, day or Energy (`FightInput`
 carries no `Date` and no balance; `FightPropertyTests.restDayPlayer` holds it).
@@ -1678,6 +1679,32 @@ shows an unmet creature at Prayer 39, 40, 60 and 80.
 The rule is proved by `AuraSightTests`, `MaxHitTests`, `FightSessionTests` and
 `FightCopyTests`; `FightEncounterCard` and `FightEnemyPlate` were edited on
 Linux and still need an Xcode build.
+
+**The bestiary (`fi-compendium`).** `BestiaryPresentation` in
+`Apps/Shared/Orchestration` turns `GET /fights/records` into what the bestiary
+shows, from that answer alone and never from `SpeciesRegistry`. A creature is a
+bare silhouette until it is met. Its card then gives its name, kind, tier,
+trait line, hit points, accuracy, defence, Max Hit, moves by name and record; a
+win adds the drops seen; knowing everything adds each move's Max Hit and
+warning, and every drop with its quantity and rate. "?" always means not known
+yet. The card follows the `revealState` sent, never the counts. A move's Max
+Hit waits for the last state in the app as well as on the server
+(`CombatRules.moveMaxHitRevealState`), so showing it sooner means changing
+both. The server lists the bosses first and the rest by tier, which would show
+which silhouettes are bosses, so the book gives each creature a fixed place of
+its own, from a hash of its id (`BestiaryPresentation.place(of:)`). An answer
+is refused whole if it lists a creature twice, if a card does not match its
+state, or if a drop could not happen: a chance outside 1 to 1,000 in a
+thousand, or a quantity below one or back to front. So once phones have the
+screen, they must be updated before the server sends warnings or drop tables
+any sooner, or loosens those limits. `BestiaryPresentationTests` proves all
+this, with a leak test that builds every creature at every step.
+There is no screen yet. It belongs in the Log's Collections tab beside Item
+collection and Pets, hidden while the world is closed, and can be drawn from
+`BestiaryPresentation.preview`. Keep three things when drawing it: a slot with
+no card does not open and says nothing; the slots stay in the order they come,
+with no sorting, heading or gap to set bosses apart; and an id or a drawing's
+key is never written out, because both name the creature.
 
 **Calibration.** Every number lives in `CombatRules` or a registry, and the
 golden fingerprint in `FightEngineTests` moves whenever one of them does; a

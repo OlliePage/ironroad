@@ -35,3 +35,6 @@ Ollie can overrule any of them by number. What Ollie decided in person is in
 | D26 | The item log lists the Preservation Potion only for a player who has found one. | It no longer drops, so nobody else could ever fill its place. | `ItemLogCatalogue.retiredIDs` |
 | D27 | Whey, creatine and the shakes get their places in the item log in a later piece. | They cannot drop until mixing is switched on. | `it-mixing` |
 | D28 | Skill Grid Fragments keep dropping exactly as now. | Ollie put fragments aside on 4 October and has not said to stop them. | `SessionDropTable.default` |
+| D29 | The bestiary goes in the Log's Collections tab, beside Item collection and Pets (question 40). It stays hidden while the world is closed. | Those two already hold what you have found, and so does this. | `fi-compendium` |
+| D30 | The bestiary's creatures stand in a fixed, mixed-up order. | The server lists the nine bosses first, so its order would show which silhouettes are bosses. | `BestiaryPresentation.place(of:)` |
+| D31 | From the first meeting a creature's card also shows its kind, tier, whether it is a boss, resistances, hit points, accuracy, defence, Max Hit, the names of its moves and your record against it. "?" stands for what is not known yet. | The server already sends them, and the fight names each move once it lands. | `BestiaryPresentation.Card` |

@@ -97,7 +97,7 @@ The largest decision of all is how far early XP comes down so that gear carries 
 38. *Settled by Claude (D13).* The Lowlands has no recorded biome. Suggested: lowland moor, home of its Moor Bandit. (`fi-wild-encounters`)
 39. *Settled by Claude (D14).* The campfire at stop 9 is only two stops from the boss; the rule says three. Move it? It is painted on the
     map. (`fi-bosses`)
-40. Where does the bestiary live: the Log, Quests or the map? (`fi-compendium`)
+40. *Settled by Claude (D29).* Where does the bestiary live: the Log, Quests or the map? (`fi-compendium`)
 41. Where does the music come from, and does it play by default? (`wd-audio`)
 42. Are the world's props drawn or modelled? (`wd-journey-view`)
 
