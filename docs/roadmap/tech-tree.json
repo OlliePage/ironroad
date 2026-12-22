@@ -5885,6 +5885,7 @@
       "summary": "E1: select measured rules, unify workout/generic ownership, version effects and define restricted Watch item authority before runtime fan-out.",
       "depends": [
         "pr-xp-pacing-calibration",
+        "pr-gear-grade-options",
         "it-catalogue",
         "it-repeat-drops"
       ],
@@ -11065,6 +11066,20 @@
       "session": "claude/tf-october-reports — find why a finished day still reads as planned, and fix it",
       "depends": [
         "pr-xp-forecast-on"
+      ],
+      "evidence": [],
+      "updated": "2026-12-22"
+    },
+    {
+      "id": "pr-gear-grade-options",
+      "area": "progression",
+      "title": "How far gear carries the climb: measured options",
+      "status": "active",
+      "size": "M",
+      "summary": "The numbers it-progression-contracts needs before it can start, measured the way decision 40 asks: four grades of gear, everything counted in workouts logged, and several play styles instead of one schedule. Compares lower early XP and weaker automatic level bonuses with today's rules, then offers Ollie a short list to pick from. Offline only: no scoring, items or player data change.",
+      "session": "claude/keen-dirac-1qeos2 — measuring how far gear can carry the climb, in workouts, with options for Ollie to choose from",
+      "depends": [
+        "pr-xp-pacing-calibration"
       ],
       "evidence": [],
       "updated": "2026-12-22"
