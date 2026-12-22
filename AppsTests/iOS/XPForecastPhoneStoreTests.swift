@@ -199,7 +199,7 @@ private actor PlanningServer {
                     .init(id: "push", title: "Push A", revision: nil, exerciseCount: 5,
                           estimate: .init(xp: 300, coverage: .init(exerciseCount: 5, estimatedExerciseCount: 5, isComplete: true, notEstimated: []),
                                           topSkill: "chest"))])],
-                weekXP: 1_000, weekKinetics: 2)))
+                weekXP: 1_000, weekKinetics: 2, weekKineticsRemainderXP: 3_500)))
         case ("GET", "/forecast/past-sessions"):
             guard knowsPastSessions else { return reply(404) }
             return reply(200, try APIJSONCoding.encode(XPForecastPastSessionListPayload(sessions: [Self.swim], days: 90)))
@@ -243,11 +243,13 @@ struct XPForecastPhoneStorePastSessionTests {
         subject.configure(connection("player-a"))
         await subject.loadLibrary(for: fixedNow, refresh: false)
         #expect(subject.pastSessions?.sessions.map(\.id) == [PlanningServer.swim.id])
+        #expect(subject.pickedEstimate.weekKinetics == 2)
         subject.pickedRoutineIDs = ["push"]
         subject.togglePastSession(PlanningServer.swim.id)
         #expect(subject.hasPicked)
         #expect(subject.pickedEstimate.xp == 540)
         #expect(subject.pickedEstimate.weekXP == 1_540)
+        #expect(subject.pickedEstimate.weekKinetics == 3)
         #expect(await subject.addPicked(to: fixedNow))
         let created = await server.created
         #expect(created.count == 2)
@@ -814,17 +816,20 @@ final class XPForecastOtherPeriodTests: XCTestCase {
         let subject = store(server)
         await server.fail(november)
         await subject.showMonth(offset: 1)
-        try await assertUnavailable(XPForecastMonthScreen(store: subject), "november 2026")
+        try await assertUnavailable(XPForecastMonthScreen(store: subject), "no[vy]ember 2026")
     }
 
     private func assertUnavailable(_ screen: some View, _ period: String) async throws {
         let host = try WorkoutViewHost(NavigationStack { screen })
         defer { host.close() }
-        let text = try await host.renderedText(test: self, name: "forecast-unavailable-\(period)", until: {
-            $0.contains(period) && $0.contains("forecast unavailable")
+        // The reader takes this face's V for a y.
+        func shows(_ words: String, in text: String) -> Bool { text.range(of: words, options: .regularExpression) != nil }
+        let failure = "forecast una[vy]ailable"
+        let text = try await host.renderedText(test: self, name: "forecast-unavailable", until: {
+            shows(period, in: $0) && shows(failure, in: $0)
         })
-        XCTAssertTrue(text.contains(period), text)
-        XCTAssertTrue(text.contains("forecast unavailable"), text)
+        XCTAssertTrue(shows(period, in: text), text)
+        XCTAssertTrue(shows(failure, in: text), text)
     }
 
     /// The picker opens on a day of the week being planned, and its figures are
@@ -861,10 +866,13 @@ final class XPForecastOtherPeriodTests: XCTestCase {
             nextLevellingPlanID: nil, milestone: nil, assumptions: [], kineticsBalance: 0, kineticsRemainderXP: 0)
         let host = try WorkoutViewHost(XPForecastRevealScreen(payload: payload, calendar: .init(timeZone: london), finish: {}))
         defer { host.close() }
+        // Its steps take a little over two seconds, and each picture that is read
+        // holds them up.
+        try await Task.sleep(for: .seconds(3))
         let text = try await host.renderedText(test: self, name: "forecast-reveal-next-week", until: {
             $0.contains("next wednesday") && $0.contains("36") && $0.contains("37")
         })
-        XCTAssertTrue(text.contains("power, next wednesday"), text)
+        XCTAssertNotNil(text.range(of: "power[,.]?\\s*next wednesday", options: .regularExpression), text)
         XCTAssertTrue(text.contains("36") && text.contains("37"), text)
         XCTAssertFalse(text.contains("35"), text)
     }

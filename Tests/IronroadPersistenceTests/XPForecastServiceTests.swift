@@ -974,6 +974,20 @@ struct XPForecastDayRuleTests {
         #expect(abs(try #require(library.weekXP) - earned - (try #require(week.plannedXP))) < 1e-6)
     }
 
+    @Test("The Kinetics the picker shows for a ticked routine are the ones the week has once it is saved")
+    func pickerForgesWhatIsTicked() async throws {
+        let fixture = try await TodayFixture()
+        _ = try await fixture.plan("legs", at: "2026-10-08T17:00:00Z")
+        let week = try await fixture.week(at: "2026-10-07T12:00:00Z")
+        let library = try await fixture.forecasts.library(plannedAt: instant("2026-10-09T17:00:00Z"), weekStart: week.from,
+                                                          weekEnd: week.to, timeZone: london, energy: .normal, for: .owner)
+        let push = try #require(library.folders.flatMap(\.routines).first { $0.id == "push" }?.estimate)
+        _ = try await fixture.plan("push", at: "2026-10-09T17:00:00Z")
+        let saved = try await fixture.week(at: "2026-10-07T12:00:00Z").kineticsByEnd
+        try #require(saved > week.kineticsByEnd)
+        #expect(library.weekKinetics(adding: push.xp) == saved)
+    }
+
     @Test("A week that has ended stays as it ended, whatever has been done since")
     func anEndedWeekKeepsItsEnd() async throws {
         let fixture = try await TodayFixture()

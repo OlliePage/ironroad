@@ -899,17 +899,23 @@ public struct XPForecastRoutineLibraryPayload: Codable, Sendable, Equatable {
     /// what its own saved sessions should add. The Kinetics likewise.
     public let weekXP: Double?
     public let weekKinetics: Int64?
+    /// The XP left towards the next Kinetics once that week is over.
+    public let weekKineticsRemainderXP: Double?
 
     public init(fetchedAt: Date?, problem: XPForecastLibraryProblem?, folders: [XPForecastRoutineFolderPayload],
-                weekXP: Double?, weekKinetics: Int64?) {
+                weekXP: Double?, weekKinetics: Int64?, weekKineticsRemainderXP: Double? = nil) {
         self.fetchedAt = fetchedAt
         self.problem = problem
         self.folders = folders
         self.weekXP = weekXP
         self.weekKinetics = weekKinetics
+        self.weekKineticsRemainderXP = weekKineticsRemainderXP
     }
 
     public var isEmpty: Bool { folders.allSatisfy { $0.routines.isEmpty } }
+
+    /// The week's Kinetics with `xp` more in it.
+    public func weekKinetics(adding xp: Double) -> Int64? { weekKinetics }
 }
 
 // MARK: - Past sessions

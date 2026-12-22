@@ -126,6 +126,14 @@ struct XPForecastPresentationTests {
         #expect(payload(sessions: [flow], planXP: 9_976).planXP == 9_976)
     }
 
+    @Test("The picker's week forges what the ticked sessions would, or says nothing when the server is too old to tell",
+          arguments: [(0.0, 1_200.0 as Double?, 2 as Int64?), (2_799, 1_200, 2), (2_800, 1_200, 3), (6_800, 1_200, 4), (0, nil, 2), (6_800, nil, nil)])
+    func pickerKinetics(added: Double, remainder: Double?, expected: Int64?) {
+        let library = XPForecastRoutineLibraryPayload(fetchedAt: nil, problem: nil, folders: [], weekXP: 9_200, weekKinetics: 2,
+                                                      weekKineticsRemainderXP: remainder)
+        #expect(library.weekKinetics(adding: added) == expected)
+    }
+
     @Test("This week's plan starts from now")
     func thisWeeksPlan() {
         let push = session("p1", day: "2026-10-09", at: "2026-10-09T17:00:00Z", title: "Push A", top: "chest", xp: 900, levels: 0, kinetics: 7)
