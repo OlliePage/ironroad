@@ -72,9 +72,11 @@ public struct SkillDisplayState: Sendable, Equatable {
     public let skill: Skill
     public let level: Int
     public let progress: Double
-    /// Eligibility signal for the future neglect mechanic. The MVP UI does
-    /// not present this as an active multiplier because ingest does not award
-    /// that multiplier yet.
+    /// Whether the skill is far enough behind for the neglect bonus
+    /// (`NeglectBonus.isNeglected`), by its own rule: levels earned, so neither
+    /// a lamp nor Atrophy moves it. Not a sign that the bonus is being paid,
+    /// which depends on the version the server scores under: the skill page's
+    /// active effects say that. No screen draws it.
     public let isLagging: Bool
 
     public init(skill: Skill, level: Int, progress: Double, isLagging: Bool) {
@@ -90,12 +92,10 @@ extension HeadlineNumbers {
     /// Maps a server payload into one state per known skill in fixed grid
     /// order. Missing skills remain visible at level 1; future unknown skills
     /// do not make an older app reject the complete response.
-    public static func displayStates(
-        from payload: SkillsPayload,
-        laggingThreshold: Int = 10
-    ) -> [SkillDisplayState] {
+    public static func displayStates(from payload: SkillsPayload) -> [SkillDisplayState] {
         var levels: [Skill: Int] = [:]
         var progress: [Skill: Double] = [:]
+        var totals: [Skill: SkillTotals] = [:]
 
         for entry in payload.skills {
             guard let skill = entry.resolvedSkill else { continue }
@@ -104,23 +104,19 @@ extension HeadlineNumbers {
                 LevelCurve.maximumLevel
             )
             progress[skill] = min(max(entry.progress, 0), 1)
+            totals[skill] = SkillTotals(skill: skill, earned: entry.earnedXP, granted: entry.grantedXP)
         }
 
-        let liftingLevels = Skill.lifting.map {
-            Double(levels[$0] ?? LevelCurve.minimumLevel)
-        }
-        let liftingAverage = liftingLevels.isEmpty
-            ? 0
-            : liftingLevels.reduce(0, +) / Double(liftingLevels.count)
+        let liftingAverage = NeglectBonus.liftingAverage(totals: totals)
 
         return Skill.allCases.map { skill in
-            let level = levels[skill] ?? LevelCurve.minimumLevel
-            return SkillDisplayState(
+            SkillDisplayState(
                 skill: skill,
-                level: level,
+                level: levels[skill] ?? LevelCurve.minimumLevel,
                 progress: progress[skill] ?? 0,
-                isLagging: skill.isLifting
-                    && Double(level) < liftingAverage - Double(laggingThreshold)
+                isLagging: NeglectBonus.isNeglected(
+                    skill, totals: totals, liftingAverage: liftingAverage, rules: .default
+                )
             )
         }
     }

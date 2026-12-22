@@ -83,9 +83,11 @@ public enum DisplayCopyRegistry {
     /// fragment sets, every strength standard's title and requirement text,
     /// every derived-award source's title, `IngestCopy`'s messages, the
     /// equipment catalogue's item names, lore and a sample of its
-    /// active-effect detail text, and `skillRecords`
+    /// active-effect detail text, `skillRecords`
     /// (`LiftRecordCopy.sampleStrings()`): the lift page, list and count
-    /// lines every registered sample of the record's own vocabulary.
+    /// lines every registered sample of the record's own vocabulary, and
+    /// `neglectBonus`: the skill page's line for every muscle that can fall
+    /// behind.
     ///
     /// Idempotent and safe to call more than once: `register(context:
     /// strings:)` itself replaces rather than duplicates, and this method
@@ -189,6 +191,16 @@ public enum DisplayCopyRegistry {
         }
         registerLocked(context: "drinks") {
             ItemCatalog.all.compactMap { ItemDrinking.message(for: $0.id) } + [ItemDrinking.alreadyWaitingMessage]
+        }
+        registerLocked(context: "neglectBonus") {
+            // Each skill untouched while the other ten stand at level 99.
+            Skill.lifting.flatMap { behind -> [String] in
+                let totals = Dictionary(uniqueKeysWithValues: Skill.lifting.filter { $0 != behind }.map {
+                    ($0, SkillTotals(skill: $0, earned: Double(LevelCurve.xp(forLevel: LevelCurve.maximumLevel)), granted: 0))
+                })
+                guard let effect = NeglectBonus.activeEffect(for: behind, totals: totals, version: .v8) else { return [] }
+                return [effect.title, effect.detail]
+            }
         }
     }
 
