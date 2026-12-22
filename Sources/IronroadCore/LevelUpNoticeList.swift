@@ -137,6 +137,11 @@ public struct LevelUpNoticeLedger: Sendable, Equatable {
         presentations[planned.notice.notificationID] == planned.presentAt
     }
 
+    /// Whether the notice's own push has arrived.
+    public func hasArrived(_ planned: Scheduled, by now: Date) -> Bool {
+        !isExpecting(planned)
+    }
+
     /// The system refused the request, so a later push may try again.
     public mutating func forget(_ planned: Scheduled) {
         if isExpecting(planned) { presentations.removeValue(forKey: planned.notice.notificationID) }

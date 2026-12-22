@@ -166,6 +166,21 @@ final class IronroadXPForecastCaptureTests: XCTestCase {
         capture("4c · Home, Thursday missed")
     }
 
+    /// Today once its workout is finished. The day is done, and can still take
+    /// another session.
+    func testAFinishedTodayCanTakeAnotherSession() {
+        launch("done")
+        tap("phone.home.forecast.toggle")
+        XCTAssertTrue(element("phone.home.forecast.compare").waitForExistence(timeout: 10))
+        capture("4e · Home, today's workout finished")
+        tap("phone.home.forecast.edit")
+        XCTAssertTrue(element("phone.forecast.plan").waitForExistence(timeout: 10))
+        XCTAssertTrue(element("phone.forecast.plan.add-another").waitForExistence(timeout: 5))
+        capture("2f · Plan: today is done, with room for more")
+        tap("phone.forecast.plan.add-another")
+        XCTAssertTrue(element("phone.forecast.picker").waitForExistence(timeout: 10))
+    }
+
     func testTwoWorkoutDayHasOneBreakdownButton() {
         launch("mid")
         tap("phone.home.forecast.toggle")

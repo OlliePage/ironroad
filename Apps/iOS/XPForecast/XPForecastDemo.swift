@@ -2,7 +2,7 @@ import Foundation
 import IronroadCore
 
 /// A server-free XP Forecast for review and screen captures:
-/// `--ironroad-xp-forecast-demo` (or `=start`, `=mid`, `=missed`, `=repeat`)
+/// `--ironroad-xp-forecast-demo` (or `=start`, `=mid`, `=done`, `=missed`, `=repeat`)
 /// serves the payloads in `DemoFixtures/<scenario>/`, which
 /// `XPForecastDemoFixtureTests` computes with the real engine and server
 /// service. Debug builds only; saving a plan answers as the server would but
@@ -16,12 +16,14 @@ enum XPForecastDemo {
         scope: "xp-forecast-demo")
 
     /// Wednesday 7 October 2026 with nothing planned, Monday 5 before
-    /// training, Wednesday 7 with Monday and Tuesday done, and Friday 9 with
-    /// Thursday missed, and Wednesday 7 with a swim recorded on Saturday 3.
+    /// training, Wednesday 7 with Monday and Tuesday done, the same week read
+    /// on Tuesday evening, Friday 9 with Thursday missed, and Wednesday 7 with
+    /// a swim recorded on Saturday 3.
     private static let scenarios: [String: String] = [
         "new": "2026-10-07T08:00:00Z",
         "start": "2026-10-05T06:00:00Z",
         "mid": "2026-10-07T08:00:00Z",
+        "done": "2026-10-06T19:00:00Z",
         "missed": "2026-10-09T08:00:00Z",
         "repeat": "2026-10-07T08:00:00Z"
     ]
@@ -89,7 +91,11 @@ enum XPForecastDemo {
         let parts = components.path.split(separator: "/").map(String.init)
         let query = Dictionary((components.queryItems ?? []).map { ($0.name, $0.value ?? "") }) { first, _ in first }
         let method = request.httpMethod ?? "GET"
-        let folder = scenario == "repeat" && saved.isPlanned ? "repeat-planned" : scenario
+        let folder = switch scenario {
+        case "repeat" where saved.isPlanned: "repeat-planned"
+        case "done": "mid"
+        default: scenario
+        }
         func file(_ name: String) -> Data? {
             Bundle.main.url(forResource: name, withExtension: "json", subdirectory: "DemoFixtures/\(folder)")
                 .flatMap { try? Data(contentsOf: $0) }

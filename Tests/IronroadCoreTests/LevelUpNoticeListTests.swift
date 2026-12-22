@@ -174,6 +174,26 @@ struct LevelUpNoticeListTests {
         #expect(ledger.receive(all[1], siblings: [all[0]], at: Self.evening, timeZone: Self.london).siblings.isEmpty)
     }
 
+    /// Were the system to run two processes of the extension, neither would see
+    /// the other's claim in time, and the later one is what the ledger keeps.
+    @Test("Only an arrival ends a claim, not the same claim made elsewhere")
+    func aRivalClaimIsNoArrival() throws {
+        let all = try Self.notices([.skill(.chest), .fitness])
+        var first = LevelUpNoticeLedger(), second = LevelUpNoticeLedger()
+        let planned = try #require(first.receive(all[1], siblings: [all[0]], at: Self.evening, timeZone: Self.london)
+            .siblings.first)
+        let rival = try #require(second.receive(all[1], siblings: [all[0]], at: Self.evening.addingTimeInterval(0.2),
+                                                timeZone: Self.london).siblings.first)
+        #expect(planned.presentAt != rival.presentAt)
+        let isClaimed = second.claim(rival)
+        #expect(isClaimed)
+        #expect(!second.hasArrived(planned, by: Self.evening.addingTimeInterval(0.3)))
+
+        let arrival = Self.evening.addingTimeInterval(1)
+        _ = second.receive(all[0], siblings: [], at: arrival, timeZone: Self.london)
+        #expect(second.hasArrived(planned, by: arrival))
+    }
+
     private func permutations(_ values: [Int]) -> [[Int]] {
         guard values.count > 1 else { return [values] }
         return values.flatMap { value in permutations(values.filter { $0 != value }).map { [value] + $0 } }

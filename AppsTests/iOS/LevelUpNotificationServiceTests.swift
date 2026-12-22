@@ -288,6 +288,20 @@ final class LevelUpNotificationServiceTests: XCTestCase {
         XCTAssertEqual(fixture.center.addedCount, 2)
     }
 
+    /// A first workout raises many skills, its pushes land together, and an
+    /// extension has little memory to draw in.
+    func testAPushDrawsNoPictureOfANoticeTakenMeanwhile() throws {
+        let fixture = try SiblingFixture()
+        var drawn: [LevelUpSubject] = []
+        _ = try fixture.deliver(.fitness, drawing: { subject in
+            drawn.append(subject)
+            // Back's push arrives, and takes Chest and Biceps.
+            if subject == .skill(.chest) { _ = try? fixture.deliver(.skill(.back)) }
+        })
+        XCTAssertEqual(drawn, [.fitness, .skill(.chest)])
+        XCTAssertEqual(fixture.center.pending.map(\.identifier), [fixture.notices[0], fixture.notices[2]].map(\.notificationID))
+    }
+
     func testARefusedCopyOfAPushThatArrivedMeanwhileIsNotTriedAgain() throws {
         let fixture = try SiblingFixture()
         fixture.center.error = CocoaError(.featureUnsupported)

@@ -478,9 +478,10 @@ struct XPForecastServiceTests {
 /// A Health swim as the phone sends it, recorded through the production store.
 @discardableResult
 private func recordHealthSwim(_ database: IronroadDatabase, uuid: String, endingAt end: Date, activeSeconds: Double = 1_800,
-                              distanceMetres: Double? = 1_500, heartRateBaseXP: Double? = nil) async throws -> ActivityRecord {
+                              distanceMetres: Double? = 1_500, heartRateBaseXP: Double? = nil,
+                              as activity: ActivityType = .swimming) async throws -> ActivityRecord {
     let submission = HealthActivitySubmission(
-        submissionID: "health-" + uuid, workoutUUID: uuid, sourceRevision: 1, activity: .swimming,
+        submissionID: "health-" + uuid, workoutUUID: uuid, sourceRevision: 1, activity: activity,
         startedAt: end.addingTimeInterval(-2_100), endedAt: end, activeSeconds: activeSeconds,
         distanceMetres: distanceMetres, averageWatts: nil,
         method: heartRateBaseXP == nil ? .performanceDistance : .heartRateFallback,
@@ -853,6 +854,31 @@ struct XPForecastDayRuleTests {
             #expect(week.sessions.map(\.planID) == [plan], "at \(time)")
             #expect(week.actualDays.last?.day == "2026-10-07", "at \(time)")
         }
+    }
+
+    /// A swim planned from the Log can only ever be finished in Apple Health.
+    @Test("An activity planned again is settled by the same activity, finished since it was planned")
+    func healthSettlesItsOwnActivity() async throws {
+        let fixture = try await TodayFixture()
+        func finish(_ activity: ActivityType, _ uuid: String, at time: String) async throws -> String {
+            let record = try await recordHealthSwim(fixture.database, uuid: uuid, endingAt: instant(time), as: activity)
+            return "activity:" + ActivityAwards.activityID(foundingRecordID: record.recordID)
+        }
+        let saturday = try await finish(.swimming, "81111111-2222-4333-8444-555555555555", at: "2026-10-03T10:00:00Z")
+        // A swim before breakfast, then one planned for the evening.
+        _ = try await finish(.swimming, "82222222-2222-4333-8444-555555555555", at: "2026-10-07T06:00:00Z")
+        let swim = try await fixture.forecasts.createPlan(
+            .init(pastSessionID: saturday, plannedAt: instant("2026-10-07T17:00:00Z"), timeZone: london), for: .owner).id
+        let push = try await fixture.plan(at: "2026-10-07T17:00:00Z")
+
+        _ = try await finish(.running, "83333333-2222-4333-8444-555555555555", at: "2026-10-07T11:00:00Z")
+        let afternoon = try await fixture.week(at: "2026-10-07T12:00:00Z")
+        #expect(Set(afternoon.sessions.map(\.planID)) == [swim, push])
+
+        _ = try await finish(.swimming, "84444444-2222-4333-8444-555555555555", at: "2026-10-07T18:00:00Z")
+        let evening = try await fixture.week(at: "2026-10-07T19:00:00Z")
+        #expect(evening.sessions.map(\.planID) == [push])
+        #expect(evening.actualDays.last?.day == "2026-10-07")
     }
 
     @Test("A workout that earned nothing still makes its day done, with its title and no XP")
