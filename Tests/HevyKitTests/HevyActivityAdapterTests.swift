@@ -150,4 +150,21 @@ struct HevyActivityAdapterTests {
         let score = try ActivityScoring.score(row.evidence(), version: .v6)
         #expect(score.method == .durationEstimate)
     }
+
+    /// A recumbent bike is always indoors, so D1 prices it by effort or time,
+    /// as it does the same ride recorded in Health. Hevy's plain "Cycling"
+    /// may be a road ride, so its distance still counts.
+    @Test func aRecumbentBikesOwnDistanceIsNotScored() throws {
+        func record(_ id: String, _ title: String) throws -> ActivityRecord {
+            try #require(records([HevyExercise(title: title, exerciseTemplateID: id,
+                                               sets: [HevySet(type: .normal, distanceMeters: 7_500, durationSeconds: 900)])],
+                                 templates: [template(id, title)]).first)
+        }
+        let recumbent = try record("7FD2EC3E", "Recumbent Bike")
+        #expect(recumbent.distanceMetres == nil && recumbent.activeSeconds == 900)
+        #expect(try ActivityScoring.score(recumbent.evidence(), version: .v7).method == .durationEstimate)
+        let road = try record("D8F7F851", "Cycling")
+        #expect(road.distanceMetres == 7_500)
+        #expect(try ActivityScoring.score(road.evidence(), version: .v7).method == .performanceDistance)
+    }
 }

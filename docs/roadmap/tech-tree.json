@@ -3877,7 +3877,8 @@
         "tf-exercise-xp-audit",
         "tf-skill-tile-breakdown",
         "tf-activity-result-levels",
-        "nt-outcome-extra-fields"
+        "nt-outcome-extra-fields",
+        "in-indoor-ride-distance"
       ],
       "evidence": [],
       "updated": "2026-12-22"
@@ -11717,6 +11718,23 @@
       ],
       "evidence": [],
       "updated": "2026-12-22"
+    },
+    {
+      "id": "in-indoor-ride-distance",
+      "area": "ingest",
+      "title": "An indoor bike's own distance never earns XP",
+      "status": "branch",
+      "size": "S",
+      "summary": "Tester, 18 Oct: 38k XP for a 15-minute ride is overkill. Ollie's pricing is 25 km/h outdoors or 150 W indoors, but every ride with a distance was priced as outdoors. Indoor rides now score from power, heart rate or time.",
+      "depends": [
+        "in-activity-identity",
+        "pr-cardio-attribution"
+      ],
+      "evidence": [
+        "Tests/IronroadCoreTests/ActivityScoringTests.swift"
+      ],
+      "updated": "2026-12-22",
+      "branch": "claude/compassionate-meitner-1sjk5z"
     }
   ],
   "branches": [
