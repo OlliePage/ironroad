@@ -346,6 +346,8 @@ Apps/iOS/XPForecast/XPForecastComponents.swift: Image(systemName: "sparkle").fon
 Apps/iOS/XPForecast/XPForecastComponents.swift: var systemImage: String? # the primary button's optional glyph parameter (callers pass "plus"), not drawn text
 Apps/iOS/XPForecast/XPForecastComponents.swift: if let systemImage { Image(systemName: systemImage).font(.system(size: 18, weight: .bold)) } # draws that optional button glyph; no pixel plus exists yet (needs art)
 Apps/iOS/XPForecast/XPForecastComponents.swift: if let systemImage { Image(systemName: systemImage).font(.system(size: 18, weight: .bold)) } # the same line, counted once for its glyph and once for its size
+Apps/iOS/XPForecast/XPForecastComponents.swift: Image(systemName: "checkmark").font(.system(size: size, weight: .black)) # the tick for a picked routine or a done day, a system control glyph
+Apps/iOS/XPForecast/XPForecastComponents.swift: Image(systemName: "checkmark").font(.system(size: size, weight: .black)) # the same line, counted once for its glyph and once for its size
 Apps/iOS/PhoneFoldSection.swift: .font(.system(size: 12, weight: .heavy)) # sizes the shared fold's chevron.down glyph (Home's XP Forecast and the workout result), not text
 Apps/iOS/XPForecast/XPForecastHomeBlock.swift: Image(systemName: "pencil") # the edit-plan button glyph, a system control; no pixel pencil exists yet (needs art)
 Apps/iOS/XPForecast/XPForecastHomeBlock.swift: .font(.system(size: 13, weight: .bold)) # sizes the pencil glyph above, not text
@@ -359,7 +361,5 @@ Apps/iOS/XPForecast/XPForecastPlanScreen.swift: Image(systemName: "arrow.clockwi
 Apps/iOS/XPForecast/XPForecastPlanScreen.swift: Image(systemName: "arrow.clockwise").font(.system(size: 12, weight: .heavy)) # the same line, counted once for its glyph and once for its size
 Apps/iOS/XPForecast/XPForecastPlanScreen.swift: Image(systemName: "folder").font(.system(size: 13)).foregroundStyle(Color(hex: 0xC8A060)) # the Hevy routine-folder glyph; no pixel folder exists yet (needs art)
 Apps/iOS/XPForecast/XPForecastPlanScreen.swift: Image(systemName: "folder").font(.system(size: 13)).foregroundStyle(Color(hex: 0xC8A060)) # the same line, counted once for its glyph and once for its size
-Apps/iOS/XPForecast/XPForecastPlanScreen.swift: Image(systemName: "checkmark").font(.system(size: 13, weight: .black)).foregroundStyle(IronroadStyle.background) # the routine picker's selected tick, a system control glyph
-Apps/iOS/XPForecast/XPForecastPlanScreen.swift: Image(systemName: "checkmark").font(.system(size: 13, weight: .black)).foregroundStyle(IronroadStyle.background) # the same line, counted once for its glyph and once for its size
 Apps/iOS/XPForecast/XPForecastPlanScreen.swift: Image(systemName: "list.bullet").foregroundStyle(IronroadStyle.muted) # the unselected routine's list glyph; no pixel list icon exists yet (needs art)
 Apps/iOS/XPForecast/XPForecastSessionScreen.swift: Label("Add to day", systemImage: "plus").font(IronroadStyle.gameFont(size: 16)).foregroundStyle(IronroadStyle.figure) # the add button's plus glyph; its words are in the house face (needs a pixel plus)

@@ -232,6 +232,8 @@ public struct XPForecastWeekModel: Sendable, Equatable {
             return Skill.allCases.filter { (totals[$0] ?? 0) > 0 }.max { (totals[$0] ?? 0) < (totals[$1] ?? 0) }
         }
 
+        /// What the tile draws: the day's top skill; without one, a tick once
+        /// it is done, a plus while something can be added, else nothing.
         public enum Icon: Sendable, Equatable {
             case skill(Skill)
             case done
@@ -241,6 +243,7 @@ public struct XPForecastWeekModel: Sendable, Equatable {
 
         public var icon: Icon {
             if let topSkill { return .skill(topSkill) }
+            if actual != nil { return .done }
             return canPlan ? .add : .blank
         }
 
@@ -337,7 +340,8 @@ public struct XPForecastHomeModel: Sendable, Equatable {
         summaryLevels = XPForecastText.levels(payload.levelsByEnd)
         summaryKinetics = "+\(payload.kineticsSoFar + payload.plan.kineticsForged)"
         summaryTotal = "\(payload.periodStart.totalLevel) › \(payload.plan.end.totalLevel)"
-        hasPlan = !payload.sessions.isEmpty || payload.nextPower != nil
+        // A week whose last session is done still has its figures.
+        hasPlan = !payload.sessions.isEmpty || !payload.actualDays.isEmpty || payload.nextPower != nil
     }
 }
 
