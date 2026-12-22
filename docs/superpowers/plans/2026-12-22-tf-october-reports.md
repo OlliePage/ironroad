@@ -47,3 +47,16 @@ Change: one rule, `activityIsDeletedSQL`, in the three reads that treat an activ
 Activities deleted on an older server are put right once, by the sweep that already runs every five minutes. A level that changes is noted in the inbox as "Stats updated", without an alert.
 
 What stands: Kinetics an activity has already forged (decision D5), rewards already opened, and an activity whose parent Hevy workout was deleted, which goes back to its own Log row and keeps its XP until that row is deleted too (decision D4).
+
+## Which lift set a new best
+
+Cause: the workout's page named the lift in 13-point text beside one exercise in a folded list, and only when that set had scored XP. A custom exercise never scores, so a custom lift's best gave the row a rosette and the page nothing. A row could also wear a rosette its page would never explain, when the page shows a preserved original.
+
+Change:
+- The page names each new best near the top, outside any fold: the lift, the set, the estimated one-rep max before and after, and the gain. Past three bests each takes one line and the heading says what the kilograms measure.
+- The same rosette marks the exercise's row and page, the exact set and its page, the exercise on a skill page, and the entry in the lift's own history.
+- One rule, `WorkoutDetailPayload.presentableNewBests`, decides what a page may show, and `GET /workouts` sets the row's flag only when that page would show something.
+
+The full rules are in `docs/operations/2026-10-15-personal-best-presentation.md`. No stored row, XP rule or schema changed. The stricter row flag and the lift history need the new server.
+
+Part of this report was already fixed on master and is waiting for a server deploy: `87470f32` stops an unchanged workout being treated as edited, which had hidden the sentence on its page.
