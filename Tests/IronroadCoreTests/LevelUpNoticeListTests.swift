@@ -153,7 +153,7 @@ struct LevelUpNoticeListTests {
         let power = ledger.receive(all[3], siblings: Array(all.prefix(3)), at: Self.evening, timeZone: Self.london).siblings
         // Chest's own push arrives before Power's has handed anything over.
         let chest = ledger.receive(all[0], siblings: [all[1], all[2], all[3]], at: Self.evening, timeZone: Self.london).siblings
-        #expect(chest.map(\.notice) == [all[1], all[2]])
+        try #require(power.count == 3 && chest.map(\.notice) == [all[1], all[2]])
         // Chest has arrived, so Power's copy of it is not wanted. Each of them then
         // has a copy of Back drawn, and the first to hand one over is the only one.
         let claims = [power[0], power[1], chest[0], chest[1]].map { ledger.claim($0) }
