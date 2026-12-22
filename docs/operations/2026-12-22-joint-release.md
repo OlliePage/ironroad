@@ -17,6 +17,8 @@ what is different this time.
 | A beaten boss stays dead, wins from before this release included | none | none (the world is hidden from players) |
 | The health report counts failed notifications of all nine kinds, not three | none | none; expect it to warn more readily |
 | Indoor bike rides score by effort | none | none; rides already recorded keep their XP |
+| An operator can export or erase one account | none | none; two commands run by hand, never over HTTP |
+| `grant-item` and `list-users` refuse a database that is not there | none | none |
 
 ## On a Mac, before anything is merged
 
@@ -45,6 +47,9 @@ what is different this time.
    this release adds migrations.
 3. **Deploy the server first.** The new phone build sends two things an older server refuses: the leg
    a walk was priced from, and the question about its notifications.
+   While the migration rehearsal's copy of the production database is at hand, run `account-export`
+   and a dry run of `account-erase` on that copy for `owner`. Neither has met real data yet, and both
+   refuse a database whose tables differ from their list. Then delete the copy.
 4. Check the server: section 5 of the runbook and `scripts/verify-notifications.sh`, which now
    tests the new route.
 5. Upload the TestFlight build with `make update`.

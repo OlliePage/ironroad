@@ -74,4 +74,52 @@ struct SQLiteOperatorItemGrantStoreTests {
         #expect(users.map(\.user) == ["friend", "owner"])
         #expect(users.allSatisfy { $0.bagItems == 1 })
     }
+
+    /// An empty database made at a mistyped path would list `owner`, and pass
+    /// for a real server with nothing in it.
+    @Test("Listing users refuses a database that is not there, and makes none")
+    func knownUsersNeedsADatabase() async throws {
+        try await AccountDataFixture.inFolder { folder in
+            let path = folder.appendingPathComponent("mistyped.sqlite").path
+            #expect(throws: IronroadDatabase.OpenError.notFound(path)) {
+                try SQLiteOperatorItemGrantStore.knownUsers(databasePath: path)
+            }
+            let made = try FileManager.default.contentsOfDirectory(atPath: folder.path)
+            #expect(made == [])
+        }
+    }
+
+    @Test("Granting refuses a database that is not there, and makes none; one that is there gets the item")
+    func grantingNeedsADatabase() async throws {
+        try await AccountDataFixture.inFolder { folder in
+            let mistyped = folder.appendingPathComponent("mistyped.sqlite").path
+            #expect(throws: IronroadDatabase.OpenError.notFound(mistyped)) {
+                try SQLiteOperatorItemGrantStore(databasePath: mistyped)
+            }
+            let made = try FileManager.default.contentsOfDirectory(atPath: folder.path)
+            #expect(made == [])
+
+            // As on the server: the running process holds it open as well.
+            let path = folder.appendingPathComponent("ironroad.sqlite").path
+            let running = try IronroadDatabase(path: path)
+            let grant = try SQLiteOperatorItemGrantStore(databasePath: path)
+                .grant(item: "lamp_lesser", quantity: 2, operationID: "test", at: Date(timeIntervalSince1970: 1_788_270_000), for: .owner)
+            #expect(grant.quantity == 2)
+            #expect(try await SQLiteOperatorItemGrantStore(database: running).knownUsers().first?.bagItems == 1)
+        }
+    }
+
+    @Test("Listing users reads an older database without migrating it")
+    func knownUsersLeavesAnOlderDatabase() async throws {
+        try await AccountDataFixture.inFolder { folder in
+            let path = folder.appendingPathComponent("older.sqlite").path
+            let older = try DatabaseQueue(path: path)
+            try IronroadDatabase.migrator.migrate(older, upTo: "v68-operator-item-grant")
+            try older.close()
+            let bytes = try Data(contentsOf: URL(fileURLWithPath: path))
+            #expect(try SQLiteOperatorItemGrantStore.knownUsers(databasePath: path).map(\.user) == ["owner"])
+            #expect(try Data(contentsOf: URL(fileURLWithPath: path)) == bytes)
+            #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path) == ["older.sqlite"])
+        }
+    }
 }
