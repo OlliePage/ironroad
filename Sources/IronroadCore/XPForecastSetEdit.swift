@@ -52,6 +52,9 @@ public struct XPForecastSetEdit: Sendable, Equatable {
         if sent.saves == saves { unconfirmed = [] }
     }
 
+    /// The server has answered that it took nothing of `sent`.
+    public mutating func wasRefused(_ sent: Self) {}
+
     /// The visit once the forecast has been read again: one that has nothing
     /// to save goes on from the sets as they are now. What it saved itself
     /// comes back too, and changes nothing.

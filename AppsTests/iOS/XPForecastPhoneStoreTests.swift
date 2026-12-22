@@ -1080,8 +1080,11 @@ struct XPForecastPhoneStoreChangeTests {
         let subject = store(server)
         await subject.refreshWeek()
         await server.refuseChanges(with: status)
-        await subject.save(visit(exercise: 0, kilograms: 62.5), planID: "plan-today")
+        var answers: [Bool] = []
+        await subject.save(visit(exercise: 0, kilograms: 62.5), planID: "plan-today") { answers.append($0) }
         #expect(subject.actionMessage == message)
+        // The page may only drop what the server is sure not to have.
+        #expect(answers == (status == 503 ? [] : [false]))
     }
 
     @Test("A change whose answer never came may have been saved: it is not called lost, and all on show is read again")
@@ -1092,7 +1095,7 @@ struct XPForecastPhoneStoreChangeTests {
         await subject.refreshMonth()
         await server.loseTheAnswer()
         // The page keeps it, to send it again.
-        await subject.save(visit(exercise: 0, kilograms: 62.5), planID: "plan-today") { Issue.record("Called saved") }
+        await subject.save(visit(exercise: 0, kilograms: 62.5), planID: "plan-today") { _ in Issue.record("Called answered") }
         #expect(await server.plan?.overrides.count == 1)
         #expect(subject.actionMessage == "That change may not have been saved. Couldn't reach the server.")
         #expect(await server.reads == [thisWeek, october, thisWeek, october])
@@ -1204,7 +1207,7 @@ struct XPForecastPhoneStoreChangeTests {
         await subject.refreshWeek()
         subject.configure(.init(baseURL: first.baseURL, readKey: "read-b", writeKey: "write-b", scope: "player-b"))
         var isSaved = false
-        await subject.save(visit(exercise: 0, kilograms: 62.5), planID: "plan-today", for: first) { isSaved = true }
+        await subject.save(visit(exercise: 0, kilograms: 62.5), planID: "plan-today", for: first) { isSaved = $0 }
         #expect(isSaved)
         #expect(await server.changedWith == [first.writeKey])
         // None of it shows under the new account, not even that it is read.
@@ -1224,7 +1227,7 @@ struct XPForecastPhoneStoreChangeTests {
         await subject.refreshWeek()
         subject.configure(full)
         var isSaved = false
-        await subject.save(visit(exercise: 0, kilograms: 62.5), planID: "plan-today", for: readOnly) { isSaved = true }
+        await subject.save(visit(exercise: 0, kilograms: 62.5), planID: "plan-today", for: readOnly) { isSaved = $0 }
         #expect(isSaved)
         #expect(await server.changedWith == [full.writeKey])
     }

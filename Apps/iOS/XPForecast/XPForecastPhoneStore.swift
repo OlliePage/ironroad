@@ -604,10 +604,11 @@ final class XPForecastPhoneStore {
 
     /// Saves set changes for this plan only; the routine itself never
     /// changes. They go to the account they were made for, which need not be
-    /// the one connected by the time their page closes. `whenSaved` is called
-    /// as soon as the plan has them; without it, the page still does.
-    func save(_ edit: XPForecastSetEdit, planID: String, for owner: Connection? = nil, whenSaved: @escaping () -> Void = {}) async {
-        await update(planID, for: owner, whenSaved: whenSaved) { (edit.applied(to: $0.overrides), $0.plannedAt, false) }
+    /// the one connected by the time their page closes. `whenAnswered` hears
+    /// as soon as it is known whether the plan has them now.
+    func save(_ edit: XPForecastSetEdit, planID: String, for owner: Connection? = nil,
+              whenAnswered: @escaping (_ isSaved: Bool) -> Void = { _ in }) async {
+        await update(planID, for: owner, whenAnswered: whenAnswered) { (edit.applied(to: $0.overrides), $0.plannedAt, false) }
     }
 
     /// Takes the routine's newer version into the plan ("Update").
@@ -617,10 +618,10 @@ final class XPForecastPhoneStore {
 
     private struct PlanIsGone: Error {}
 
-    private func update(_ planID: String, for owner: Connection? = nil, whenSaved: @escaping () -> Void = {},
+    private func update(_ planID: String, for owner: Connection? = nil, whenAnswered: @escaping (Bool) -> Void = { _ in },
                         _ values: @escaping (XPForecastPlanPayload) -> (overrides: [XPForecastOverridePayload], plannedAt: Date,
                                                                         refreshSource: Bool)) async {
-        await change(for: owner, whenSaved: whenSaved) { client in
+        await change(for: owner, whenAnswered: whenAnswered) { client in
             // The plans may not have been read yet, or their read failed.
             var held = self.plan(id: planID)
             if held == nil { held = try await client.xpForecastPlans().plans.first { $0.id == planID } }
@@ -642,7 +643,7 @@ final class XPForecastPhoneStore {
     /// Sends one change to the saved plans, once the change before it is in,
     /// so each starts from the plan as the last one left it. `send` answers
     /// with what the change makes of `plans`.
-    private func change(for owner: Connection? = nil, whenSaved: @escaping () -> Void = {},
+    private func change(for owner: Connection? = nil, whenAnswered: @escaping (Bool) -> Void = { _ in },
                         _ send: @escaping (SkillsAPIClient) async throws -> (inout [XPForecastPlanPayload]) -> Void) async {
         // The same account may have a new key since, and be refused with the old one.
         let isSameAccount = owner?.scope == connection?.scope
@@ -652,7 +653,7 @@ final class XPForecastPhoneStore {
             _ = await earlier?.value
             do {
                 let apply = try await send(makeClient(connection))
-                whenSaved()
+                whenAnswered(true)
                 guard stamp == generation, connection == self.connection else { return true }
                 noteChange()
                 apply(&plans)

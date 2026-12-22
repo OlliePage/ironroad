@@ -425,7 +425,9 @@ struct XPForecastSetScreen: View {
         guard let sent = edit?.sending() else { return }
         let time = BackgroundTime("Saving a set change")
         Task {
-            await store.save(sent, planID: session.planID, for: owner) { edit?.wasSaved(sent) }
+            await store.save(sent, planID: session.planID, for: owner) { isSaved in
+                if isSaved { edit?.wasSaved(sent) } else { edit?.wasRefused(sent) }
+            }
             time.end()
         }
     }

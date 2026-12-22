@@ -139,6 +139,20 @@ struct XPForecastSetEditTests {
         #expect(result(edit, on: [change(0, 62.5)]).isEmpty)
     }
 
+    /// A hold is planned by its seconds, three to a rep: 50 seconds less one
+    /// rep goes out as 15.666666666666668 and comes back as 47 / 3.
+    @Test("A hold's reps come back a hair off, which is no news either")
+    func holdReadAgain() throws {
+        let found = 50.0 / 3, changed = found - 1, returned = changed * 3 / 3
+        try #require(returned != changed)
+        var edit = visit(from: [set(0, found)], to: [set(0, changed)])
+        let sent = try send(&edit)
+        edit.wasSaved(sent)
+        edit = edit.readAgain(edit.exercise, sets: [set(0, returned)])
+        edit.reset()
+        #expect(edit.sets == [set(0, found)])
+    }
+
     @Test("Figures that come in late are taken over by a visit that changed nothing, and by no other")
     func lateFigures() {
         let found = visit(from: [set(60)], to: [set(60)])
@@ -183,6 +197,26 @@ struct XPForecastSetEditTests {
         edit.sets = [set(60), set(65)]
         let next = try send(&edit)
         #expect(result(next, on: [change(0, 62.5)]) == [change(0, 60), change(1, 65)])
+    }
+
+    @Test("A change the server turned down is still to be saved, and is settled by taking it back")
+    func turnedDown() throws {
+        var edit = visit(from: [set(60)], to: [set(62.5)])
+        let sent = try send(&edit)
+        edit.wasRefused(sent)
+        #expect(!edit.isUntouched)
+        edit.sets[0] = set(60)
+        #expect(edit.isUntouched)
+    }
+
+    @Test("What was turned down says nothing of an earlier save that got no answer")
+    func turnedDownAfterNoAnswer() throws {
+        var edit = visit(from: [set(60)], to: [set(62.5)])
+        _ = edit.sending()
+        let second = try send(&edit)
+        edit.wasRefused(second)
+        edit.sets[0] = set(60)
+        #expect(result(edit, on: [change(0, 62.5)]) == [change(0, 60)])
     }
 
     @Test("The answer to one save settles nothing while a later one is out")
