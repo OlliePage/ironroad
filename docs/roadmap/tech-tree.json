@@ -3320,7 +3320,7 @@
       "id": "pl-auth",
       "area": "platform",
       "title": "Authentication and registration",
-      "status": "designed",
+      "status": "active",
       "size": "L",
       "summary": "Accounts with sign-in, registration and a per-user API credential in place of the deployment-wide read and write keys; SingleOwnerUserResolver becomes a session resolver. Decision 26. Needs its own technical design before its plan. Ollie 22 Dec: friends sign in with Apple, not with an invite code.",
       "depends": [
@@ -3330,7 +3330,8 @@
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#26-accounts-friends-see-the-grid-and-are-ranked-on-total-level"
       ],
-      "updated": "2026-12-22"
+      "updated": "2026-12-22",
+      "session": "claude/compassionate-meitner-1sjk5z — design for accounts with Sign in with Apple, for Ollie to approve; no code yet"
     },
     {
       "id": "pl-hevy-per-user",
