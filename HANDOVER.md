@@ -5,10 +5,11 @@ All seven open reports are fixed on one branch; nothing is deployed or uploaded.
 The full account, with the cause of each, is in
 [the plan](docs/superpowers/plans/2026-12-22-tf-october-reports.md). Rules a
 later change must keep:
-- **Deploy the server before the phone build.** Every new field is optional, so
-  either side runs with an older partner, but the XP forecast's day rule, the
-  Log rosette, the achievement examples and the receipt's figures all come from
-  the server.
+- **Deploy the server before the phone build.** Every field this work added is
+  optional, but the XP forecast's day rule, the Log rosette, the achievement
+  examples and the receipt's figures all come from the server. The phone build
+  also sends two things an older server refuses (step 3 of
+  [the release page](docs/operations/2026-12-22-joint-release.md#order)).
 - **A field added to a workout outcome needs an opt-in header.** Installed
   builds refuse any key they do not know, and one refused result empties the
   whole list. Pet wins, bonus weekends and comebacks now go only to an app that sends

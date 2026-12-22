@@ -53,7 +53,7 @@ A deletion also puts right what the activity had already changed for others (`se
 
 Activities deleted on an older server get the same treatment from the sweep that already runs every five minutes. It finds nothing on every later pass. Each repair is named for the moment it ran, so it works again if this release is rolled back (the older server pays a deleted activity again at its next replay) and then put back. A level that changes is noted in the inbox as "Stats updated", without an alert.
 
-What stands: Kinetics an activity has already forged (decision D5), rewards already opened, diary tiers already claimed, and an activity whose parent Hevy workout was deleted, which goes back to its own Log row and keeps its XP until that row is deleted too (decision D4).
+What stands (D4 and D5 of the [activity-scoring plan](2026-09-19-source-agnostic-activity-scoring.md)): Kinetics an activity has already forged, rewards already opened, diary tiers already claimed, and an activity whose parent Hevy workout was deleted, which goes back to its own Log row and keeps its XP until that row is deleted too.
 
 ## Which lift set a new best
 

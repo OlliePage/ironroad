@@ -387,12 +387,7 @@ From [the design](../superpowers/specs/2026-12-22-sign-in-design.md). Nothing he
 - **To Apple:** a request to end the link when an account is deleted.
 
 Other planned work adds more: each friend's own Hevy key on the server (`pl-hevy-per-user`), and friends
-seeing each other's total level and skill grid (`sh-friends`). `pl-alerting` will call an outside address so
-that the owner gets an email when the server stops. Check, once it is built, that the call says nothing
-about a player.
-
-The welcome for new players (`sh-onboarding`) is designed with all four Health switches on. It must start with
-them off: [fault 13](#faults-found-for-other-work).
+seeing each other's total level and skill grid (`sh-friends`).
 
 ## Privacy manifests
 
@@ -420,9 +415,8 @@ the sign-in button, even if the server's switch is still off, because that switc
 
 **To check on a Mac:**
 
-1. Run `scripts/regenerate-project.sh`, already step 1 of the joint release. Until then the new file is not
-   in the project, and `make update` and `make update-local` stop (`prepare_testflight.py:259`,
-   `update_apps.py:839`).
+1. `scripts/regenerate-project.sh --check` should pass: the project holds the new file. Without it `make update`
+   and `make update-local` stop (`prepare_testflight.py:259`, `update_apps.py:839`).
 2. In Xcode's Organizer, choose Generate Privacy Report for the archive and compare it with the table.
 3. Run `nm -u` on the widget's and both notification extensions' programs and look for `NSUserDefaults`.
    They get it only through two unused types in the shared code (`XPForecastFolderFolding.swift:12`,
