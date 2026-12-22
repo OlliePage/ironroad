@@ -22,3 +22,4 @@ Ollie can overrule any of them by number. What Ollie decided in person is in
 | D13 | The Lowlands is lowland moor, tier 1 (question 38). | Its den is the Moor Bandit's. | `Journey.Constants` |
 | D14 | The Lowlands campfire stays two stops from the boss (question 39). | It is painted on the map. The three-stop rule still holds for every later region. | `fi-bosses` |
 | D15 | If a walk passes a den and then a campfire, and the den's fight is lost, the traveller still wakes at that campfire. | The player paid for the whole walk, and the world contract (8.3) goes by time. | `Journey.standing` |
+| D16 | No stretch of rest pays the comeback bonus twice. If a doubled workout's time is corrected, the next gap is measured from where the paid one ended. | Refusing the next return outright could cost someone a fair bonus over a five-minute correction. | `Comeback.earned` |
