@@ -124,7 +124,9 @@ struct SQLiteIngestLedgerTests {
 
     @Test("An in-flight retry is blocked")
     func inFlightBlocksRetry() async throws {
-        let ledger = try makeLedger()
+        // A fixed clock: on a busy Mac the two claims have run minutes apart,
+        // past the point where a retry is allowed.
+        let ledger = try makeLedger(now: { Date(timeIntervalSince1970: 1_800_000_000) })
         #expect(try await ledger.claim(workoutID: "w1"))
         #expect(try await ledger.claim(workoutID: "w1") == false)
     }
