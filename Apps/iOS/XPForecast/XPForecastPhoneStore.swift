@@ -591,8 +591,7 @@ final class XPForecastPhoneStore {
 
     func remove(planID: String) async {
         await change { client in
-            // One that has gone already is as good as removed.
-            do { try await client.deleteXPForecastPlan(id: planID) } catch SkillsAPIError.server(status: 404) {}
+            try await client.deleteXPForecastPlan(id: planID)
             return { $0.removeAll { $0.id == planID } }
         }
     }

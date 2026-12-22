@@ -6,8 +6,9 @@ import SwiftUI
 /// next, Power, and each exercise's XP.
 struct XPForecastSessionScreen: View {
     @Bindable var store: XPForecastPhoneStore
-    /// The session the page was opened for. The link behind it goes on to the
-    /// next one once this is done, and must not take the page along.
+    /// The session the page was opened for, as last read. The link behind it
+    /// goes on to the next one once this is done, and must not take the page
+    /// along.
     @State private var opened: XPForecastSessionPayload
 
     init(store: XPForecastPhoneStore, session: XPForecastSessionPayload) {
@@ -32,6 +33,8 @@ struct XPForecastSessionScreen: View {
                 figures
             }
         }
+        // No forecast holds it once it is done.
+        .onChange(of: store.session(planID: opened.planID)) { _, read in if let read { opened = read } }
     }
 
     @ViewBuilder
@@ -257,7 +260,7 @@ struct XPForecastSetScreen: View {
         }
         .onChange(of: plannedSets) {
             // Opened again before the last change had been worked out.
-            if let exercise, edit?.isUntouched == true { edit = XPForecastSetEdit(exercise, sets: plannedSets) }
+            if let exercise { edit = edit?.readAgain(exercise, sets: plannedSets) }
         }
         // The phone may be put away with the page open, and the app ended there.
         .onChange(of: scenePhase) { if scenePhase == .background { save() } }

@@ -356,8 +356,9 @@ struct XPForecastDayPanel: View {
     /// One button for the whole day: a lone workout opens its own breakdown,
     /// several open that day's planning screen, where each has its own link.
     private var breakdownLink: some View {
-        NavigationLink {
-            if tile.sessions.count == 1, let only = tile.sessions.first {
+        let only = tile.sessions.count == 1 ? tile.sessions.first : nil
+        return NavigationLink {
+            if let only {
                 XPForecastSessionScreen(store: store, session: only)
                     .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)
             } else {
@@ -374,6 +375,9 @@ struct XPForecastDayPanel: View {
         .buttonStyle(.plain)
         .phoneLinkIndicatorHidden()
         .accessibilityIdentifier("phone.home.forecast.breakdown")
+        // It would take the page it opened along to the next one it leads to,
+        // so a link that leads elsewhere is another link.
+        .id(only?.planID ?? "\(tile.day.start)")
     }
 
     private var dayLine: String {

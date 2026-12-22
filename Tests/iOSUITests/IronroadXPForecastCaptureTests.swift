@@ -256,6 +256,25 @@ final class IronroadXPForecastCaptureTests: XCTestCase {
         XCTAssertTrue(element("phone.forecast.session").waitForExistence(timeout: 10))
     }
 
+    /// With one workout left the day's button leads to that workout instead,
+    /// and the planning page it opened must not turn into it.
+    func testRemovingOneOfTwoWorkoutsLeavesThePlanningPageOpen() {
+        launch("mid")
+        tap("phone.home.forecast.toggle")
+        tap("phone.forecast.day.10")
+        tap("phone.home.forecast.breakdown")
+        XCTAssertTrue(element("phone.forecast.plan").waitForExistence(timeout: 10))
+        let workouts = app.descendants(matching: .any).matching(identifier: "phone.forecast.plan.remove")
+        XCTAssertEqual(workouts.count, 2)
+        tap("phone.forecast.plan.remove")
+        let deadline = Date().addingTimeInterval(10)
+        while workouts.count == 2, Date() < deadline { usleep(100_000) }
+        XCTAssertEqual(workouts.count, 1)
+        XCTAssertTrue(element("phone.forecast.plan").exists)
+        XCTAssertFalse(element("phone.forecast.session").exists)
+        capture("4e · Plan your week, one of two workouts removed")
+    }
+
     /// Board 8: where a tapped planner nudge lands. The debug launch switch
     /// stands in for the tap, which a UI test cannot reach on the system
     /// banner.

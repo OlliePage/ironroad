@@ -8,7 +8,8 @@ import IronroadCore
 /// service. Debug builds only; saving a plan answers as the server would but
 /// keeps nothing, except in `repeat`: once a plan is saved there it serves
 /// `repeat-planned`, the same history with the recorded swim planned for
-/// Wednesday evening, as the server would after Add.
+/// Wednesday evening, as the server would after Add. A plan that is removed
+/// leaves the forecast, whose totals stay as they were.
 enum XPForecastDemo {
     static let launchArgument = "--ironroad-xp-forecast-demo"
     static let connection = XPForecastPhoneStore.Connection(
@@ -28,12 +29,15 @@ enum XPForecastDemo {
         "repeat": "2026-10-07T08:00:00Z"
     ]
 
-    /// Whether `repeat` has saved its plan yet.
+    /// Whether `repeat` has saved its plan yet, and which plans were removed.
     private final class Saved: @unchecked Sendable {
         private let lock = NSLock()
         private var planned = false
+        private var removed: Set<String> = []
         func mark() { lock.withLock { planned = true } }
         var isPlanned: Bool { lock.withLock { planned } }
+        func remove(_ planID: String) { _ = lock.withLock { removed.insert(planID) } }
+        func isRemoved(_ planID: String) -> Bool { lock.withLock { removed.contains(planID) } }
     }
 
     static func scenario(arguments: [String] = ProcessInfo.processInfo.arguments) -> String? {
@@ -112,7 +116,7 @@ enum XPForecastDemo {
             return reply(500)
         }
         if method == "GET", path == "forecast" {
-            return file("forecast-\(query["from"] ?? "")").map { reply(200, $0) } ?? reply(404)
+            return try file("forecast-\(query["from"] ?? "")").map { reply(200, try withoutRemoved($0)) } ?? reply(404)
         }
         if path == "forecast/routines" || path == "forecast/routines/refresh" {
             return file("routines").map { reply(200, $0) } ?? reply(404)
@@ -150,8 +154,18 @@ enum XPForecastDemo {
             return reply(method == "POST" ? 201 : 200, try APIJSONCoding.encode(first))
         }
         if method == "DELETE", parts.count == 3, parts[1] == "plans" {
+            saved.remove(parts[2])
             return reply(204)
         }
         return reply(404)
+    }
+
+    private static func withoutRemoved(_ data: Data) throws -> Data {
+        guard var forecast = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let sessions = forecast["sessions"] as? [[String: Any]] else { return data }
+        let left = sessions.filter { !(($0["planID"] as? String).map(saved.isRemoved) ?? false) }
+        guard left.count < sessions.count else { return data }
+        forecast["sessions"] = left
+        return try JSONSerialization.data(withJSONObject: forecast)
     }
 }

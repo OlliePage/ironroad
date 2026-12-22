@@ -53,9 +53,10 @@ public struct XPForecastSetEdit: Sendable, Equatable {
     }
 
     /// The visit once the forecast has been read again: one that has nothing
-    /// to save goes on from the sets as they are now.
+    /// to save goes on from the sets as they are now. What it saved itself
+    /// comes back too, and changes nothing.
     public func readAgain(_ exercise: XPForecastExercisePayload, sets planned: [SetInput]) -> Self {
-        isUntouched ? Self(exercise, sets: planned) : self
+        isUntouched && planned != sets ? Self(exercise, sets: planned) : self
     }
 
     private var wasReset: Bool { resets > savedResets }
