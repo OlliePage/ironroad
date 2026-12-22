@@ -99,19 +99,30 @@ struct HealthActivityDeletionTests {
         }
     }
 
+    /// A run that won a reward. The draw comes from the recording's own id, and
+    /// about three in ten win nothing, so this tries one id after another.
+    private func runWithAReward() async throws -> (id: String, database: IronroadDatabase) {
+        for number in 1...20 {
+            let id = String(format: "%08d-7e9d-4a65-83ba-1e7c9d05f3a2", number)
+            let database = try IronroadDatabase.inMemory()
+            try await record(id, .running, endingAt: Self.morning, in: database)
+            if try await count("session_drop WHERE opened_at IS NULL", database) > 0 { return (id, database) }
+        }
+        throw NothingWon()
+    }
+    private struct NothingWon: Error {}
+
     @Test("Its XP goes, and sending it again does not bring it back")
     func deletingTakesTheXPBack() async throws {
-        let database = try IronroadDatabase.inMemory()
-        try await record(Self.first, .running, endingAt: Self.morning, in: database)
+        let (id, database) = try await runWithAReward()
         #expect(try await totals(database).values.reduce(0, +) > 0)
-        #expect(try await count("session_drop WHERE opened_at IS NULL", database) > 0, "or there is no reward to take back")
 
-        try await delete("activity-health-\(Self.first)", from: database)
+        try await delete("activity-health-\(id)", from: database)
 
         #expect(try await SQLiteWorkoutHistoryStore(database: database).recentWorkouts(limit: 5, for: .owner).isEmpty)
         #expect(try await totals(database).values.allSatisfy { $0 == 0 })
         #expect(try await count("session_drop WHERE opened_at IS NULL", database) == 0, "its unopened reward goes with it")
-        guard case .duplicate = try await record(Self.first, .running, endingAt: Self.morning, in: database)
+        guard case .duplicate = try await record(id, .running, endingAt: Self.morning, in: database)
         else { Issue.record("a second copy of a deleted activity must not be recorded afresh"); return }
         #expect(try await totals(database).values.allSatisfy { $0 == 0 })
     }
@@ -181,6 +192,65 @@ struct HealthActivityDeletionTests {
         try await expectSameTotals(both, as: alone)
         #expect(try await log(both) == log(alone))
         try await SQLiteEnergyCheckHistoryTests().assertCompleteHistory(both)
+    }
+
+    /// A Watch and a rowing app can both save one session to Apple Health. The
+    /// Hevy row can join only one of them, or ask about it. With that one
+    /// deleted, it belongs with the other, or the session is still paid twice.
+    @Test("With a second recording still in the Log, the Hevy copy goes to that one", arguments: [990.0, 800.0], [false, true])
+    func theHevyCopyGoesToTheRecordingThatStays(healthMetres: Double, onAnOlderServer: Bool) async throws {
+        let database = try IronroadDatabase.inMemory(), withoutIt = try IronroadDatabase.inMemory(), hevyOnly = try IronroadDatabase.inMemory()
+        for server in [database, withoutIt, hevyOnly] { try logHevyWorkout(in: server) }
+        let stays = healthRow("health-b", start: 3010, metres: healthMetres)
+        try arrive(healthRow(metres: healthMetres), database)
+        try arrive(hevyRow(), database)
+        try arrive(stays, database)
+        #expect(try await count("activity", database) == 2, "or there is no second recording to go to")
+        try arrive(stays, withoutIt)
+        try arrive(hevyRow(), withoutIt)
+        try arrive(hevyRow(), hevyOnly)
+
+        func remove(_ id: String) async throws {
+            if onAnOlderServer { try await deleteOnAnOlderServer(id, from: database) } else { try await delete(id, from: database) }
+        }
+        try await remove("activity-health-a")
+
+        try await expectSameTotals(database, as: withoutIt)
+        #expect(try await log(database) == log(withoutIt))
+        let state = healthMetres == 990 ? "linked" : "pending"
+        for server in [database, withoutIt] {
+            #expect(try await count("activity_record WHERE activity_id = 'activity-health-b' AND source = 'hevy' AND link_state = '\(state)'",
+                                    server) == 1)
+        }
+
+        // Then that one goes too, and the Hevy row has nothing left to join.
+        try await remove("activity-health-b")
+        try await expectSameTotals(database, as: hevyOnly)
+        #expect(try await log(database) == log(hevyOnly))
+    }
+
+    /// The Hevy workout came first, so the Apple Health recording is the one
+    /// that waits on "Same activity?". With the workout and its row deleted,
+    /// nothing is left to ask about, and the recording was never paid.
+    @Test("A recording still waiting on a deleted workout's row counts on its own", arguments: [false, true])
+    func aWaitingRecordingOutlivesTheRow(onAnOlderServer: Bool) async throws {
+        let database = try IronroadDatabase.inMemory(), alone = try IronroadDatabase.inMemory()
+        try logHevyWorkout(in: database)
+        try arrive(hevyRow(), database)
+        for server in [database, alone] { try arrive(healthRow(metres: 800), server) }
+        #expect(try await count("activity_record WHERE record_id = 'health-a' AND link_state = 'pending'", database) == 1)
+
+        for id in ["w", "activity-hevy-w-4"] {
+            if onAnOlderServer { try await deleteOnAnOlderServer(id, from: database) } else { try await delete(id, from: database) }
+        }
+
+        try await expectSameTotals(database, as: alone)
+        #expect(try await log(database) == log(alone))
+        // Never having had its reward roll, it gets one from the sweep.
+        _ = try await sweep(database, after: 2.1)
+        for server in [database, alone] {
+            #expect(try await count("activity_settlement WHERE activity_id = 'activity-health-a' AND cause != 'waived'", server) == 1)
+        }
     }
 
     /// Someone deletes the Health copy so that the workout app's copy counts.

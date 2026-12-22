@@ -313,6 +313,7 @@ struct SQLiteEnergyCheckHistoryTests {
             try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM energy_history_source WHERE source_id = 'activity-hevy-w-1'")
         }
         #expect(before.count == 1)
+        let totalsBefore = try await skillTotals(database)
         _ = try await SQLiteActivityAnswerStore(database: database, bodyMassResolver: { _, _, _ in 80 })
             .answer(recordID: "health-" + uuid, .init(answer: .separate),
                 answeredAt: t0.addingTimeInterval(9000), for: .owner)
@@ -326,7 +327,7 @@ struct SQLiteEnergyCheckHistoryTests {
         try await assertCompleteHistory(database)
 
         // Its one result comes with the answer, and leaves the sweep nothing.
-        try await expectResultMovedByItsOwnXP("activity-health-" + uuid, database)
+        try await expectResultMovedByItsOwnXP("activity-health-" + uuid, from: totalsBefore, database)
         #expect(try await SQLiteActivitySettlementStore(database: database, bodyMassResolver: { _, _, _ in 80 })
             .settleDue(now: t0.addingTimeInterval(9060), for: .owner) == 0)
         try await assertCompleteHistory(database)

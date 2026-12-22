@@ -85,9 +85,9 @@ struct SQLiteHealthActivityStoreTests {
         let (yesterday, yesterdayRecord) = run(id: "8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a1", daysAgo: 1)
         _ = try await store(database).record(yesterday, record: yesterdayRecord,
                                              receivedAt: now.addingTimeInterval(-86_400), for: .owner)
-        let (today, todayRecord) = run()
+        let (today, todayRecord) = run(), before = try await skillTotals(database)
         _ = try await store(database).record(today, record: todayRecord, receivedAt: now, for: .owner)
-        let outcome = try await expectResultMovedByItsOwnXP("activity-health-\(uuid)", database)
+        let outcome = try await expectResultMovedByItsOwnXP("activity-health-\(uuid)", from: before, database)
         #expect(outcome.skillAwards.allSatisfy { $0.totalXPBefore > 0 })
     }
 

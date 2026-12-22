@@ -56,18 +56,26 @@ func state(_ database: IronroadDatabase) throws -> (activities: Int, paidIDs: Se
     }
 }
 
-/// The stored result of one activity starts from the totals that stood before
-/// its own XP: each awarded skill rose by what it was paid, and every level
-/// that raised has its notice.
+func skillTotals(_ database: IronroadDatabase) async throws -> [Skill: Double] {
+    Dictionary(uniqueKeysWithValues: try await SQLiteSkillXPStore(database: database).totals(for: .owner).map { ($0.skill, $0.total) })
+}
+
+/// The stored result of one activity starts from `before`, the totals read
+/// before its own XP landed, and ends at the totals that stand now. Each
+/// awarded skill rose by what it was paid, or by a little more when that
+/// raised the level a later session is scored at, and every level raised has
+/// its notice.
 @discardableResult
-func expectResultMovedByItsOwnXP(_ activityID: String, _ database: IronroadDatabase,
+func expectResultMovedByItsOwnXP(_ activityID: String, from before: [Skill: Double], _ database: IronroadDatabase,
                                  sourceLocation: SourceLocation = #_sourceLocation) async throws -> WorkoutOutcomePayload {
     let outcome = try #require(try await HealthSessionTestSupport.outcome(database, workoutID: activityID),
                                sourceLocation: sourceLocation)
+    let now = try await skillTotals(database)
     #expect(!outcome.skillAwards.isEmpty, sourceLocation: sourceLocation)
     for award in outcome.skillAwards {
-        #expect(abs(award.totalXPBefore + award.xpAwarded - award.totalXPAfter) < 1e-6, "\(award.skill)",
-                sourceLocation: sourceLocation)
+        #expect(abs(award.totalXPBefore - (before[award.skill] ?? 0)) < 1e-6, "\(award.skill)", sourceLocation: sourceLocation)
+        #expect(abs(award.totalXPAfter - (now[award.skill] ?? 0)) < 1e-6, "\(award.skill)", sourceLocation: sourceLocation)
+        #expect(award.totalXPAfter >= award.totalXPBefore + award.xpAwarded - 1e-6, "\(award.skill)", sourceLocation: sourceLocation)
     }
     let raised = outcome.progression?.levelIncreases.map(\.skill.rawValue) ?? []
     #expect(!raised.isEmpty, sourceLocation: sourceLocation)

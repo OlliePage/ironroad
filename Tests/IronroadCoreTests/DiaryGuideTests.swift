@@ -192,7 +192,9 @@ struct DiaryGuideTests {
         let library = try Self.library()
         for task in DiaryCatalogue.builtIn.tasks {
             let opening = try #require(Self.guides([task], Self.evidence(), library: library)[task.id])
-            let done = Self.earlier(try Self.proof(opening, task.requirement, library: library), weeks: 8)
+            // Clear of the longest run of weeks: a session at the very time of
+            // a refused one is a copy of it, and is refused with it.
+            let done = Self.earlier(try Self.proof(opening, task.requirement, library: library), weeks: 60)
             let refused = Self.evidence(sets: done.sets, outings: done.outings)
             let completion = try #require(DiaryJudge.evaluate(refused, tasks: [task])[0].completion, "\(task.id)")
             let strikes = [task.id: completion.linkedRefs]

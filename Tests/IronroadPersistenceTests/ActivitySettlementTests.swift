@@ -142,12 +142,12 @@ struct ActivitySettlementTests {
     @Test func aSeparateAnswerOpensItsResultInTheSameWrite() async throws {
         let database = try IronroadDatabase.inMemory()
         try arrive(hevyRow(), database); try arrive(healthRow(metres: 800), database)
-        let answeredAt = t0.addingTimeInterval(9000)
+        let answeredAt = t0.addingTimeInterval(9000), before = try await skillTotals(database)
         _ = try await database.writer.write { db in
             try answerActivityQuestion(recordID: "health-a", answer: .separate, answeredAt: answeredAt,
                                        bodyMassResolver: { _, _, _ in nil }, in: db, for: .owner)
         }
-        let outcome = try await expectResultMovedByItsOwnXP("activity-health-a", database)
+        let outcome = try await expectResultMovedByItsOwnXP("activity-health-a", from: before, database)
         #expect(outcome.finalizedAt == answeredAt)
     }
 
@@ -157,11 +157,12 @@ struct ActivitySettlementTests {
         try await database.writer.write { db in try HealthSessionTestSupport.registerDevices(db, at: t0) }
         try arrive(hevyRow(), database); try arrive(healthRow(metres: 800), database)
         let store = SQLiteActivityAnswerStore(database: database, deliveryCreationEnabled: true, bodyMassResolver: { _, _, _ in nil })
+        let before = try await skillTotals(database)
         for minute in 0..<2 {
             _ = try await store.answer(recordID: "health-a", .init(answer: .separate),
                                        answeredAt: t0.addingTimeInterval(9000 + Double(minute) * 60), for: .owner)
         }
-        let outcome = try await expectResultMovedByItsOwnXP("activity-health-a", database)
+        let outcome = try await expectResultMovedByItsOwnXP("activity-health-a", from: before, database)
         let (results, noticed, pushed) = try await database.writer.read { db in
             (try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM game_event WHERE source_workout_id = 'activity-health-a'"),
              try String.fetchAll(db, sql: "SELECT notification_id FROM workout_level_up_notice WHERE event_id = ?", arguments: [outcome.id]),
@@ -214,9 +215,10 @@ struct ActivitySettlementTests {
     @Test func aLateSettlementStillRecordsWhatTheActivityChanged() async throws {
         let database = try IronroadDatabase.inMemory()
         try arrive(healthRow("health-earlier", start: -90_000), database)
+        let before = try await skillTotals(database)
         try creditUnsettled(healthRow(), now: t0.addingTimeInterval(7200), database)
         #expect(try settleDue(database, at: t0.addingTimeInterval(9000)) == 1)
-        let outcome = try await expectResultMovedByItsOwnXP("activity-health-a", database)
+        let outcome = try await expectResultMovedByItsOwnXP("activity-health-a", from: before, database)
         #expect(outcome.skillAwards.allSatisfy { $0.totalXPBefore > 0 })
     }
 
