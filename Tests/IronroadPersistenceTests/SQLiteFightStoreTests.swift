@@ -853,6 +853,30 @@ struct SQLiteFightStoreTests {
         }
     }
 
+    /// A weapon is only rows in the content file, so a new one is played here
+    /// without an edit.
+    @Test("Every weapon in the catalogue can be worn into a fight and played to its end")
+    func everyWeaponFights() async throws {
+        for weapon in ItemCatalog.all where weapon.kind == .weapon {
+            let store = try Self.makeStore()
+            try await store.database.writer.write { db in
+                try bagAdjust(db, item: weapon.id, by: 1, at: Self.openedAt, for: .owner)
+            }
+            _ = try await store.wear(itemID: weapon.id, slot: .weapon, levelsBySkill: Self.uniform(99), at: Self.openedAt, for: .owner)
+            let ticket = try #require(try await store.openFresh(
+                speciesID: "moor_bandit", levelsBySkill: Self.uniform(40), seed: 7, at: Self.openedAt, for: .owner))
+            #expect(ticket.input.weapon == weapon.id)
+            #expect(ticket.input.character.maxHitByAttack == weapon.moves.map { _ in 40 }, "\(weapon.id.rawValue)")
+            let played = try Self.play(ticket)
+            let submission = try await store.submit(fightID: ticket.fightID, plays: played.plays,
+                                                    fingerprint: try played.log.fingerprint(), at: Self.submittedAt, for: .owner)
+            guard case .accepted = submission else {
+                Issue.record("\(weapon.id.rawValue): \(submission)")
+                continue
+            }
+        }
+    }
+
     @Test("A snapshot the engine would refuse is never opened, so it cannot block every later fight")
     func unplayableSnapshotIsRefused() async throws {
         let store = try Self.makeStore()

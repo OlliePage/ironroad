@@ -88,8 +88,8 @@ public struct ContentDocument: Codable, Sendable, Equatable {
 }
 
 /// One catalogue item. Enum-valued columns hold the raw value of `ItemKind`,
-/// `WornSlot`, `Skill` and `PotionEffect`, so the cells Ollie edits read as
-/// plain words.
+/// `WornSlot`, `Skill`, `PotionEffect`, `ItemLogGroup` and `ItemRarity`, so
+/// the cells Ollie edits read as plain words.
 public struct ItemRow: Codable, Sendable, Equatable {
     public var id: String
     public var position: Int
@@ -108,12 +108,23 @@ public struct ItemRow: Codable, Sendable, Equatable {
     public var twoHanded: Bool
     public var soldInShop: Bool
     public var assetName: String
+    /// The lifting skills a weapon hits with, as a `|` list (`DamageSkills`).
+    public var damageSkills: String?
+    /// Where the item log shows it (`ItemLogCatalogue`); blank keeps it out.
+    public var logGroup: String?
+    /// Hides it from the log until the player has found one.
+    public var logWhenFound: Bool
+    /// What examining it in the bag says (`ItemExamine`).
+    public var examine: String?
+    /// Blank when nobody has recorded one (`ItemRarity`).
+    public var rarity: String?
 
     public init(id: String, position: Int, name: String, kind: String, slot: String? = nil,
                 requirementSkill: String? = nil, requirementLevel: Int? = nil, setID: String? = nil,
                 defence: Int = 0, heals: Int = 0, potion: String? = nil, potionPercent: Int = 0,
                 sellPrice: Int, ledgerSide: Bool = false, twoHanded: Bool = false, soldInShop: Bool = true,
-                assetName: String) {
+                assetName: String, damageSkills: String? = nil, logGroup: String? = nil,
+                logWhenFound: Bool = false, examine: String? = nil, rarity: String? = nil) {
         self.id = id
         self.position = position
         self.name = name
@@ -131,6 +142,40 @@ public struct ItemRow: Codable, Sendable, Equatable {
         self.twoHanded = twoHanded
         self.soldInShop = soldInShop
         self.assetName = assetName
+        self.damageSkills = damageSkills
+        self.logGroup = logGroup
+        self.logWhenFound = logWhenFound
+        self.examine = examine
+        self.rarity = rarity
+    }
+
+    /// Written out only for `log_when_found`: a row compiled before that
+    /// column existed has no such key. The content tool starts by decoding
+    /// the copy compiled into it, so it could not replace one it cannot read.
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        position = try container.decode(Int.self, forKey: .position)
+        name = try container.decode(String.self, forKey: .name)
+        kind = try container.decode(String.self, forKey: .kind)
+        slot = try container.decodeIfPresent(String.self, forKey: .slot)
+        requirementSkill = try container.decodeIfPresent(String.self, forKey: .requirementSkill)
+        requirementLevel = try container.decodeIfPresent(Int.self, forKey: .requirementLevel)
+        setID = try container.decodeIfPresent(String.self, forKey: .setID)
+        defence = try container.decode(Int.self, forKey: .defence)
+        heals = try container.decode(Int.self, forKey: .heals)
+        potion = try container.decodeIfPresent(String.self, forKey: .potion)
+        potionPercent = try container.decode(Int.self, forKey: .potionPercent)
+        sellPrice = try container.decode(Int.self, forKey: .sellPrice)
+        ledgerSide = try container.decode(Bool.self, forKey: .ledgerSide)
+        twoHanded = try container.decode(Bool.self, forKey: .twoHanded)
+        soldInShop = try container.decode(Bool.self, forKey: .soldInShop)
+        assetName = try container.decode(String.self, forKey: .assetName)
+        damageSkills = try container.decodeIfPresent(String.self, forKey: .damageSkills)
+        logGroup = try container.decodeIfPresent(String.self, forKey: .logGroup)
+        logWhenFound = try container.decodeIfPresent(Bool.self, forKey: .logWhenFound) ?? false
+        examine = try container.decodeIfPresent(String.self, forKey: .examine)
+        rarity = try container.decodeIfPresent(String.self, forKey: .rarity)
     }
 }
 

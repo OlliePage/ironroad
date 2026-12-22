@@ -41,6 +41,40 @@ struct ItemListsFixtureTests {
         }
     }
 
+    /// Written in the September Armoury draft, and adopted word for word on
+    /// 22 December 2026.
+    @Test("The four Armoury weapons read as their approved descriptions, and an item with none keeps the plain line")
+    func approvedDescriptions() {
+        #expect(ItemExamine.text(for: "stack_pin_dirk")
+            == "A long pin that once held a stack of iron weights. Sharpened, it holds a point just as well.")
+        #expect(ItemExamine.text(for: "plate_flail")
+            == "Two iron plates on a chain. They toll like a cracked bell as they come round.")
+        #expect(ItemExamine.text(for: "braemar_hammer")
+            == "An iron ball on a willow cane, thrown for distance at the gatherings. The fell folk have always thrown it at other things too.")
+        #expect(ItemExamine.text(for: "fellrunners_spear")
+            == "Light enough to carry up the fell, sharp enough to meet what waits at the top.")
+        #expect(ItemExamine.text(for: "coins") == "Stored in your inventory.")
+        #expect(ItemExamine.text(for: "no_such_item") == "Stored in your inventory.")
+    }
+
+    @Test("Every rarity recorded by 22 December 2026 is filled in, so a drop that had a small celebration keeps it")
+    func rarities() throws {
+        let recorded: [ItemID: ItemRarity] = [
+            "fragment_iron_frame": .common, "fragment_ash_icons": .common, "fragment_moor_palette": .common,
+            "lamp_lesser": .common, "stack_pin_dirk": .common, "whey_shake": .common, "whey_lump": .common,
+            "plate_flail": .uncommon, "creatine_shake": .uncommon, "creatine_salts": .uncommon,
+            "braemar_hammer": .rare, "fellrunners_spear": .epic
+        ]
+        for (id, rarity) in recorded {
+            #expect(ItemCatalog.rarity(of: id) == rarity, "\(id.rawValue)")
+        }
+        for id in try Frozen.load().commonDrops {
+            #expect(ItemCatalog.rarity(of: ItemID(rawValue: id)) == .common, "\(id)")
+        }
+        #expect(ItemCatalog.rarity(of: "coins") == nil)
+        #expect(ItemCatalog.rarity(of: "no_such_item") == nil)
+    }
+
     @Test("The same finds give the same item log, byte for byte")
     func itemLog() throws {
         let frozen = try Frozen.load()

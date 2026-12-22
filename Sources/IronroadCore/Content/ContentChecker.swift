@@ -58,12 +58,12 @@ public enum ContentChecker {
         // body the server publishes has none, so it falls back to the built-in ids.
         let rewardableItemIDs = document.items.isEmpty ? knownItemIDs : Set(document.items.map(\.id))
         problems += rewardProblems(document, declaredDiaryIDs: declaredDiaryIDs, knownItemIDs: rewardableItemIDs)
-        problems += itemProblems(document)
-        problems += itemMoveProblems(document)
+        let itemRowProblems = itemProblems(document) + itemMoveProblems(document)
+        problems += itemRowProblems
         problems += gearDropProblems(document)
         // Only form definitions once their enum/reference checks have passed;
         // malformed editable content reports problems rather than trapping.
-        if !document.recipes.isEmpty, itemProblems(document).isEmpty, itemMoveProblems(document).isEmpty {
+        if !document.recipes.isEmpty, itemRowProblems.isEmpty {
             let definitions = ItemCatalog.definitions(items: document.items, moves: document.itemMoves)
             problems += ItemRecipeBook(recipes: document.recipes).problems(items: definitions).map {
                 ContentProblem(table: "item_recipe", row: "", message: $0)
@@ -448,6 +448,9 @@ public enum ContentChecker {
 
     private static func itemProblems(_ document: ContentDocument) -> [ContentProblem] {
         var problems: [ContentProblem] = []
+        let wonItemIDs = Set(document.gearDrops.map(\.itemID) + document.rewards.map(\.itemID))
+        // The log fills its pets from the skills, so an item cannot be one.
+        let logGroups = ItemLogGroup.allCases.filter { $0 != .pets }.map(\.rawValue)
         var seenIDs: Set<String> = []
         var seenPositions: Set<Int> = []
         for row in document.items {
@@ -464,6 +467,10 @@ public enum ContentChecker {
                 problems.append(problem("item", id, "position \(row.position) is used more than once"))
             }
             seenPositions.insert(row.position)
+            if isBlank(row.name) {
+                problems.append(problem("item", id, "name is empty"))
+            }
+            problems += wordingProblems(table: "item", row: id, field: "name", text: row.name, context: "items", inFights: true)
 
             let kind = ItemKind(rawValue: row.kind)
             if kind == nil {
@@ -507,6 +514,36 @@ public enum ContentChecker {
             if isBlank(row.assetName) {
                 problems.append(problem("item", id, "asset_name is empty"))
             }
+
+            let damageSkills = ContentList.split(row.damageSkills)
+            if kind == .weapon {
+                if damageSkills.isEmpty {
+                    problems.append(problem("item", id, "damage_skills is blank; a weapon needs one or more lifting skills, such as back|shoulders"))
+                }
+                for skill in damageSkills where Skill(rawValue: skill)?.isLifting != true {
+                    let skills = Skill.lifting.map(\.rawValue).joined(separator: ", ")
+                    problems.append(problem("item", id, "damage_skills \"\(skill)\" must be one of \(skills)"))
+                }
+                if Set(damageSkills).count < damageSkills.count {
+                    problems.append(problem("item", id, "damage_skills names a skill more than once"))
+                }
+            } else if let kind, !damageSkills.isEmpty {
+                problems.append(problem("item", id, "damage_skills is filled but kind is \(kind.rawValue), and only weapons have them"))
+            }
+            if let group = row.logGroup {
+                if !logGroups.contains(group) {
+                    problems.append(problem("item", id, "log_group \"\(group)\" must be one of \(logGroups.joined(separator: ", ")), or blank"))
+                }
+            } else if wonItemIDs.contains(id) {
+                problems.append(problem("item", id, "log_group is blank; an item with a gear_drop or diary_reward row must have one"))
+            }
+            if let examine = row.examine {
+                problems += wordingProblems(table: "item", row: id, field: "examine text", text: examine, context: "itemDescriptions")
+            }
+            if let rarity = row.rarity, ItemRarity(rawValue: rarity) == nil {
+                let rarities = ItemRarity.allCases.map(\.rawValue).joined(separator: ", ")
+                problems.append(problem("item", id, "rarity \"\(rarity)\" must be one of \(rarities), or blank"))
+            }
         }
         return problems
     }
@@ -535,6 +572,10 @@ public enum ContentChecker {
                 weaponsWithBadPosition.insert(row.itemID)
                 problems.append(problem("item_move", key, "position must be 1 or 2"))
             }
+            if isBlank(row.name) {
+                problems.append(problem("item_move", key, "name is empty"))
+            }
+            problems += wordingProblems(table: "item_move", row: key, field: "name", text: row.name, context: "items", inFights: true)
             if DamageType(rawValue: row.damageType) == nil {
                 let types = DamageType.allCases.map(\.rawValue).joined(separator: ", ")
                 problems.append(problem("item_move", key, "damage_type \"\(row.damageType)\" must be one of \(types)"))
@@ -728,8 +769,14 @@ public enum ContentChecker {
 
     // MARK: - Wording
 
-    private static func wordingProblems(table: String, row: String, field: String, text: String, context: String) -> [ContentProblem] {
-        let violations = DisplayCopyPolicy.violations(in: text, context: context)
+    /// `inFights` adds the fight's own, stricter rule, for a name its cards
+    /// show too. A word both rules refuse is named once.
+    private static func wordingProblems(table: String, row: String, field: String, text: String, context: String,
+                                        inFights: Bool = false) -> [ContentProblem] {
+        var violations = DisplayCopyPolicy.violations(in: text, context: context)
+        if inFights {
+            violations += FightSurfaceStyle.violations(in: text).filter { !violations.contains($0) }
+        }
         guard !violations.isEmpty else { return [] }
         return [problem(table, row, "the \(field) uses \"\(violations.joined(separator: ", "))\", which the app's wording rules do not allow")]
     }

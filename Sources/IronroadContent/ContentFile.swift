@@ -11,13 +11,14 @@ public enum ContentFile {
     public static let defaultPath = "content/ironroad-content.sqlite"
 
     /// The file's own `PRAGMA user_version`: 1 had the diary and attribution
-    /// tables, 2 adds items and 3 adds mixing recipes. Separate from
+    /// tables, 2 adds items, 3 adds mixing recipes and 4 adds the five item
+    /// columns in `itemColumns`. Separate from
     /// `ContentDocument.currentSchemaVersion`, which is the shape a publish
     /// carries and stays 1 until items are published.
-    public static let fileVersion = 3
+    public static let fileVersion = 4
 
-    /// Creates a fresh file at `url` holding the empty tables and
-    /// `PRAGMA user_version = 3`. Deletes and replaces anything already at
+    /// Creates a fresh file at `url` holding the empty tables and the
+    /// current `fileVersion`. Deletes and replaces anything already at
     /// `url`, so a stale or partially-written file never lingers half
     /// upgraded — `write` is the one place that fills the tables in.
     public static func create(at url: URL) throws {
@@ -123,10 +124,12 @@ public enum ContentFile {
                 """)
             try createItemTables(db)
             try createRecipeTables(db)
+            try addItemColumns(db)
             try db.execute(sql: "PRAGMA user_version = \(fileVersion)")
         }
     }
 
+    /// The item tables as version 2 made them. `addItemColumns` adds the rest.
     private static func createItemTables(_ db: Database) throws {
         try db.execute(sql: """
             CREATE TABLE item (
@@ -186,25 +189,38 @@ public enum ContentFile {
             """)
     }
 
-    /// Brings a version 1 or 2 file up to version 3 by adding the missing
-    /// item or recipe tables, leaving every existing row alone. Version 3 is
+    /// What each item used to need in Swift, as cells: the skills it hits
+    /// with, its place in the item log, its description and its rarity.
+    private static let itemColumns = [
+        (name: "damage_skills", type: "TEXT"),
+        (name: "log_group", type: "TEXT"),
+        (name: "log_when_found", type: "INTEGER NOT NULL DEFAULT 0"),
+        (name: "examine", type: "TEXT"),
+        (name: "rarity", type: "TEXT")
+    ]
+
+    /// Adds whichever of `itemColumns` the table lacks. A file can have them
+    /// already without its version saying so, when SQL run by hand added them.
+    private static func addItemColumns(_ db: Database) throws {
+        let present = try db.columns(in: "item").map(\.name)
+        for column in itemColumns where !present.contains(column.name) {
+            try db.execute(sql: "ALTER TABLE item ADD COLUMN \(column.name) \(column.type)")
+        }
+    }
+
+    /// Brings an older file up to `fileVersion` by adding the tables and item
+    /// columns it lacks, leaving every existing row alone. A current file is
     /// untouched; any other version is refused rather than guessed at.
     public static func upgrade(at url: URL) throws {
         let queue = try DatabaseQueue(path: url.path)
         try queue.write { db in
             let version = try Int.fetchOne(db, sql: "PRAGMA user_version") ?? 0
-            switch version {
-            case fileVersion: return
-            case 1:
-                try createItemTables(db)
-                try createRecipeTables(db)
-                try db.execute(sql: "PRAGMA user_version = \(fileVersion)")
-            case 2:
-                try createRecipeTables(db)
-                try db.execute(sql: "PRAGMA user_version = \(fileVersion)")
-            default:
-                throw ContentFileError.unsupportedVersion(version)
-            }
+            if version == fileVersion { return }
+            guard (1..<fileVersion).contains(version) else { throw ContentFileError.unsupportedVersion(version) }
+            if version < 2 { try createItemTables(db) }
+            if version < 3 { try createRecipeTables(db) }
+            try addItemColumns(db)
+            try db.execute(sql: "PRAGMA user_version = \(fileVersion)")
         }
     }
 
@@ -294,13 +310,14 @@ public enum ContentFile {
                         INSERT INTO item
                             (id, position, name, kind, slot, requirement_skill, requirement_level, set_id,
                              defence, heals, potion, potion_percent, sell_price, ledger_side, two_handed,
-                             sold_in_shop, asset_name)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                             sold_in_shop, asset_name, damage_skills, log_group, log_when_found, examine, rarity)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                         """,
                     arguments: [row.id, row.position, row.name, row.kind, row.slot, row.requirementSkill,
                                 row.requirementLevel, row.setID, row.defence, row.heals, row.potion,
                                 row.potionPercent, row.sellPrice, row.ledgerSide, row.twoHanded,
-                                row.soldInShop, row.assetName])
+                                row.soldInShop, row.assetName, row.damageSkills, row.logGroup,
+                                row.logWhenFound, row.examine, row.rarity])
             }
             for row in document.itemMoves {
                 try db.execute(
@@ -521,12 +538,23 @@ public enum ContentFile {
                 record(twoHandedProblem)
                 let (soldInShop, soldInShopProblem) = boolCell(row, "sold_in_shop", table: "item", id: id)
                 record(soldInShopProblem)
+                let (damageSkills, damageSkillsProblem) = textCell(row, "damage_skills", table: "item", id: id)
+                record(damageSkillsProblem)
+                let (logGroup, logGroupProblem) = textCell(row, "log_group", table: "item", id: id)
+                record(logGroupProblem)
+                let (logWhenFound, logWhenFoundProblem) = boolCell(row, "log_when_found", table: "item", id: id)
+                record(logWhenFoundProblem)
+                let (examine, examineProblem) = textCell(row, "examine", table: "item", id: id)
+                record(examineProblem)
+                let (rarity, rarityProblem) = textCell(row, "rarity", table: "item", id: id)
+                record(rarityProblem)
                 return ItemRow(
                     id: id, position: position, name: requiredText(row, "name"), kind: requiredText(row, "kind"),
                     slot: slot, requirementSkill: requirementSkill, requirementLevel: requirementLevel, setID: setID,
                     defence: defence, heals: heals, potion: potion, potionPercent: potionPercent,
                     sellPrice: sellPrice, ledgerSide: ledgerSide, twoHanded: twoHanded, soldInShop: soldInShop,
-                    assetName: requiredText(row, "asset_name"))
+                    assetName: requiredText(row, "asset_name"), damageSkills: damageSkills, logGroup: logGroup,
+                    logWhenFound: logWhenFound, examine: examine, rarity: rarity)
             }
             let itemMoves = try Row.fetchAll(db, sql: "SELECT * FROM item_move ORDER BY item_id, position")
                 .map { row -> ItemMoveRow in

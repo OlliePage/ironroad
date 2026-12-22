@@ -120,8 +120,22 @@ you edit them the same way.
   ordinary gear.
 - **`sold_in_shop`** — 1 lets the shop stock the item, 0 keeps it out, so a rare weapon can only be found.
   It applies to weapons, armour, food and potions alike.
-- **`asset_name`** — the name of the picture. It must match an image that already exists in the app; the
-  content check cannot see the app's pictures, but a test run against the asset folders catches a wrong name.
+- **`asset_name`** — the name of the picture. The check refuses a name that is in neither
+  `Apps/Shared/SkillAssets.xcassets` nor `Apps/iOS/RoadwardenAssets.xcassets`, unless the item's id is in
+  `Tests/Allowlists/catalogue-art-gaps.txt`, the list of items still waiting for a picture. The app draws a
+  bronze box for those.
+- **`damage_skills`** — the lifting skills a weapon hits with, separated by `|`, for example `back|shoulders`.
+  The average of the player's levels in them decides how hard it hits. Every weapon needs at least one;
+  leave it blank for everything else. A change applies to fights opened after it, never to one under way.
+- **`log_group`** — where the item log shows the item: `workouts`, `monsters`, `clues` or `visitors`. An item
+  with a `gear_drop` or `diary_reward` row must have one. Blank keeps it out of the log, which only suits
+  something nobody can find (coins, and the drinks that mixing makes).
+- **`log_when_found`** — 1 hides the item from the log until the player has found one. 0 lists it for
+  everybody, as not found yet.
+- **`examine`** — what the bag says about the item when you open it. Blank reads "Stored in your inventory."
+- **`rarity`** — `common`, `uncommon`, `rare`, `epic` or `legendary`. A drop holding only common items gets the
+  small celebration, anything else the big one. It never sets the odds, which are in `gear_drop`. Blank means
+  that nobody has decided yet, which is not the same as common.
 - **`item_move`** — a weapon's two attacks, one row each. `item_id` names the weapon and `position` 1 is
   the cheap first attack, 2 the dear second attack. Each has a `name`, a `power` from 1 to 99, a
   `damage_type`, a `stamina_cost` of 1 or 2 and a `stagger_percent` from 0 to 100.
@@ -132,23 +146,57 @@ you edit them the same way.
   and no other workout roll may already pay it, or it would drop more often than its approved odds.
   Ingredients roll only while mixing is switched on (`IRONROAD_ITEM_MIXING`).
   A row for a weapon or armour piece also lets the "Next to wear" panel on the Watch skill pages name the
-  item, because that panel names only gear that can drop today.- **`item_recipe`** and **`item_recipe_input`** — what mixing makes and what it uses up. A recipe names its
+  item, because that panel names only gear that can drop today.
+- **`item_recipe`** and **`item_recipe_input`** — what mixing makes and what it uses up. A recipe names its
   `output_id` and `output_quantity`; each input row names the recipe, one ingredient and how many it takes.
 
+**Adding an item.** A weapon, a piece of armour or a cosmetic takes rows and a picture, and no Swift:
+
+1. Put the picture in `Apps/Shared/SkillAssets.xcassets/Items` as an image set, the way
+   `Item_stack_pin_dirk.imageset` is. If there is none yet, add the item's id to
+   `Tests/Allowlists/catalogue-art-gaps.txt` instead, and to `noArtYet` in
+   `AppsTests/iOS/ItemLogArtTests.swift`, the phone's own copy of that list.
+2. Add its `item` row. A weapon also needs `damage_skills` and its two `item_move` rows.
+3. Say how a player gets one: a `gear_drop` row to let workouts drop it, or a `diary_reward` row. Fill in
+   `log_group` either way.
+4. Fill in `examine` and `rarity`, or leave them blank.
+5. Run `python3 tools/content/content.py check`, and commit the file, the compiled copy and the picture
+   together. If the picture was waiting in `Tests/Allowlists/armoury-v1-deferred.txt`, delete its line there:
+   a test fails until you do.
+
+If the new piece is among the best a level-30 character can wear, `FightPropertyTests` fails and names it.
+That is on purpose, because the balance tests fight in the best gear there is: put the new name in, and look
+at what else moved.
+
+Some things still need Swift. Food, potions, lamps, fragments and new mixing recipes need a rule that gives
+them out or uses them. What a creature or a gathering spot drops is in `SpeciesRegistry` and `GatherTables`,
+and is a separate piece of work: the phone works out a fight's loot itself, so a new row there fails fights
+on every phone that has not updated.
 
 **Changing an item.** Edit the cells in DataGrip, then run `python3 tools/content/content.py check`. It
-refuses an unknown kind, slot, skill or damage type, a level outside 1 to 99, a negative number where none
-is allowed, a weapon without exactly two moves, armour or a weapon without a slot, a `gear_drop` row for the
-wrong sort of item, and a diary reward that names an item that is not in the table, each with the table,
-row and column named. When it is clean it rewrites `Sources/IronroadCore/Content/BuiltInContent.swift`, so
-commit both files together. The summary line counts the items, moves and gear drops, and a second line
-lists the ids of any items added, changed or removed since the last check.
+refuses an unknown kind, slot, skill, damage type, log group or rarity, a level outside 1 to 99, a negative
+number where none is allowed, a weapon without exactly two moves or without damage skills, armour or a weapon
+without a slot, an item or attack without a name, a `gear_drop` row for the wrong sort of item, a dropped or
+diary item without a log group, a missing picture, a diary reward that names an item that is not in the
+table, and a name, attack or description that breaks the app's wording rules (an attack called "Swing", say,
+because that is also an exercise), each with the table, row and column named. When it is clean it rewrites
+`Sources/IronroadCore/Content/BuiltInContent.swift`, so commit both files together. The summary line counts
+the items, moves and gear drops, and a second line lists the ids of any items added, changed or removed since
+the last check.
+
+Tests hold every item that existed on 22 December 2026 to a frozen copy in
+`Tests/IronroadContentTests/Fixtures`, so changing one of those on purpose means changing its copy too. Newer
+items have no copy.
+
+**Retiring an item.** Delete its `gear_drop` row, keep its `item` row and its `log_group`, and set
+`log_when_found` to 1. Whoever has one keeps it, and its place in their log; nobody else sees it any more.
+Never delete the row of an item that has shipped, change its `id` or blank its `log_group`: players' bags and
+logs are stored by that id.
 
 **How a change reaches players.** `content.py publish` leaves the item tables out; it sends the diary
 tables only. A fight is worked out on the phone and checked again by the server, so the two must hold the
 same numbers, and for now that only happens when both are built from the same file. An item change
-therefore needs an app release and a server deploy. Letting items be published live is the next project,
-`it-self-serve-catalogue`.
+therefore needs an app release and a server deploy. Items cannot be published live yet.
 
 ## The 22 kinds of check
 
