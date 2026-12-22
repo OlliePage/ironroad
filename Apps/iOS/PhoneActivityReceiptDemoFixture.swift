@@ -297,7 +297,8 @@ actor PhoneActivityReceiptDemoFixture {
             )],
             question: nil,
             settled: true,
-            finds: [],
+            finds: [SessionDropItemPayload(itemID: "fragment_moor_palette", quantity: 1)],
+            findsSealed: true,
             measurements: ActivityMeasurementsPayload(record: healthOnlyRecord),
             basis: .workingOut(
                 record: healthOnlyRecord, method: .performanceDistance, rules: .current, grading: .current,

@@ -140,12 +140,13 @@ func readActivityReceipt(activityID: String, in db: Database, for user: UserID, 
         SELECT EXISTS(SELECT 1 FROM activity_settlement WHERE user_id = ? AND activity_id = ?)
         """, arguments: [user.rawValue, activityID]) ?? false
     var finds: [SessionDropItemPayload] = []
+    var findsSealed: Bool?
     if settled {
-        finds = try Row.fetchAll(db, sql: """
-            SELECT item_id, quantity FROM session_drop WHERE user_id = ? AND workout_id = ? ORDER BY item_id
-            """, arguments: [user.rawValue, activityID]).map {
-            SessionDropItemPayload(itemID: $0["item_id"], quantity: $0["quantity"])
-        }
+        let chest = try Row.fetchAll(db, sql: """
+            SELECT item_id, quantity, opened_at FROM session_drop WHERE user_id = ? AND workout_id = ? ORDER BY item_id
+            """, arguments: [user.rawValue, activityID])
+        finds = chest.map { SessionDropItemPayload(itemID: $0["item_id"], quantity: $0["quantity"]) }
+        if chest.contains(where: { ($0["opened_at"] as Double?) == nil }) { findsSealed = true }
     }
 
     let original = frozen?.display.activity
@@ -171,7 +172,7 @@ func readActivityReceipt(activityID: String, in db: Database, for user: UserID, 
         method: shownMethod, explanation: original?.explanation ?? explanationCopy.message,
         evidenceLabel: ActivityReceipts.evidenceLabel(for: shownMethod), speedFactor: speedFactor,
         credited: shownCredit, sources: sources, sourcesLine: ActivityReceipts.sourcesLine(for: sources),
-        revisions: revisions, question: question, settled: settled, finds: finds,
+        revisions: revisions, question: question, settled: settled, finds: finds, findsSealed: findsSealed,
         hevyExerciseIndex: original?.hevyExerciseIndex ?? hevyExerciseIndex,
         bonusWeekend: try readBonusWeekend(workoutID: activityID, in: db, for: user),
         comeback: try readComeback(sourceID: activityID, in: db, for: user),
@@ -264,6 +265,28 @@ func activityHasAHevyRecord(activityID: String, in db: Database, for user: UserI
               AND history.deleted_at IS NULL
         )
         """, arguments: [user.rawValue, activityID]) ?? false
+}
+
+/// The workout an activity is kept inside, by the rule the Log lists by
+/// (`recentWorkouts`): a saved entry keeps the place it was saved with, any
+/// other goes by its Hevy record. Nil while the activity has an entry of its
+/// own, which it gets back when that workout is deleted.
+func logEntryHolding(activityID: String, in db: Database, for user: UserID) throws -> String? {
+    let isSaved = try Bool.fetchOne(db, sql: """
+        SELECT EXISTS (SELECT 1 FROM energy_history_source WHERE user_id = ? AND source_kind = 'award' AND source_id = ?)
+        """, arguments: [user.rawValue, activityID]) ?? false
+    return try String.fetchOne(db, sql: isSaved ? """
+        SELECT parent.workout_id FROM energy_history_source saved
+        JOIN workout_log parent ON parent.user_id = saved.user_id
+          AND parent.workout_id = json_extract(saved.display_json, '$.activity.parentWorkoutID')
+        WHERE saved.user_id = ? AND saved.source_kind = 'award' AND saved.source_id = ? AND parent.deleted_at IS NULL
+        """ : """
+        SELECT parent.workout_id FROM activity_record record
+        JOIN workout_log parent ON parent.user_id = record.user_id AND parent.workout_id = record.source_workout_id
+        WHERE record.user_id = ? AND record.activity_id = ? AND record.source = 'hevy'
+          AND record.link_state IN ('founding', 'linked', 'pending', 'separated') AND parent.deleted_at IS NULL
+        ORDER BY record.link_state = 'pending', record.record_id LIMIT 1
+        """, arguments: [user.rawValue, activityID])
 }
 
 /// Every activity whose founding, linked, pending or separated Hevy record

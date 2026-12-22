@@ -17,6 +17,7 @@ what is different this time.
 | A beaten boss stays dead, wins from before this release included | none | none (the world is hidden from players) |
 | The health report counts failed notifications of all nine kinds, not three | none | none; expect it to warn more readily |
 | Indoor bike rides score by effort | none | none; rides already recorded keep their XP |
+| Runs, rides and swims get the loot they win; those already recorded get theirs once, unopened | `v87-activity-chests` | none |
 | An operator can export or erase one account | none | none; two commands run by hand, never over HTTP |
 | `grant-item` and `list-users` refuse a database that is not there | none | none |
 
@@ -44,7 +45,9 @@ what is different this time.
 
 1. Merge #426, then the Mac session's branch, each after its own checks.
 2. Run the runbook's sections 1 to 3 on the merged commit. The Linux SQLite gate matters, because
-   this release adds migrations.
+   this release adds migrations. `v87-activity-chests` also adds rows, so count them on the
+   rehearsal copy before and after: `SELECT item_id, SUM(quantity) FROM session_drop WHERE
+   workout_id LIKE 'activity-%' AND opened_at IS NULL GROUP BY item_id`.
 3. **Deploy the server first.** The new phone build sends two things an older server refuses: the leg
    a walk was priced from, and the question about its notifications.
    While the migration rehearsal's copy of the production database is at hand, run `account-export`
@@ -62,10 +65,12 @@ what is different this time.
 2. Let a notification arrive, look at it, then open the app. The server log should show the app
    asking about its registration.
 3. Record an indoor bike ride and compare its XP with the minutes and effort, not the distance.
+4. Open the Log. Runs, rides and swims recorded since late September show a loot box if they won
+   something; a run logged in Hevy shows it on its workout's row.
 
 ## If something goes wrong
 
-Follow the runbook's section 7. The new migrations only add tables and columns, but nobody has yet
-started the previous server image on a database that has them, so do not count on rolling back until
-the rehearsal has shown it. An installed phone build cannot be rolled back quickly, which is the
+Follow the runbook's section 7. The new migrations add tables, columns and unopened loot boxes and
+change nothing that was there, but nobody has yet started the previous server image on a database
+that has them, so do not count on rolling back until the rehearsal has shown it. An installed phone build cannot be rolled back quickly, which is the
 other reason the server goes first.

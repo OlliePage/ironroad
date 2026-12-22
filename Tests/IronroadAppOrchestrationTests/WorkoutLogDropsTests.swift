@@ -58,14 +58,20 @@ struct WorkoutLogDropsTests {
 
         // The workout's own first, then what it holds, one at a time.
         #expect(drops.unopened(for: "w")?.workoutID == "w")
-        #expect(drops.reveal(for: "w")?.dropID == "w")
         drops.markOpened("w")
-        #expect(drops.unopened(for: "w") == run)
-        let chest = try #require(drops.reveal(for: "w"))
+        let waiting = try #require(drops.unopened(for: "w"))
+        #expect(waiting == run)
+        let chest = try #require(drops.reveal(for: waiting.workoutID))
         #expect(chest.dropID == "activity-hevy-w-4", "The server opens a chest by its own id.")
         #expect(chest.state == .sealed)
+        #expect(drops.row(of: chest.dropID) == "w")
 
-        // Opened from somewhere else, by that id, while it was on screen.
+        // A chest on screen while it was opened somewhere else shows what it
+        // held, not the next one waiting on the same row.
+        #expect(!drops.isUnopened("w") && drops.isUnopened("activity-hevy-w-4"))
+        #expect(drops.reveal(for: "w")?.state == .opened(.init(
+            workoutID: "w", items: [.init(itemID: "lamp_lesser", quantity: 1)], alreadyOpened: true)))
+
         drops.markOpened("activity-hevy-w-4")
         #expect(drops.unopened(for: "w") == nil)
         #expect(drops.reveal(for: "activity-hevy-w-4")?.state == .opened(.init(

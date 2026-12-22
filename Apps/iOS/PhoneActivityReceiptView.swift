@@ -184,6 +184,10 @@ struct PhoneActivityReceiptView: View {
                 Text(ActivityReceiptCopy.findsPending.message)
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(IronroadStyle.muted)
+            } else if receipt.findsSealed == true {
+                Text(ActivityReceiptCopy.findsSealed.message)
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(IronroadStyle.muted)
             } else if receipt.finds.isEmpty {
                 Text(ActivityReceiptCopy.noFinds.message)
                     .font(.system(size: 10, weight: .medium))

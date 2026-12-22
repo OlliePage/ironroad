@@ -23,6 +23,16 @@ later change must keep:
   allowance. A Hevy row that was joined to it counts on its own from then on,
   with no second reward roll. Kinetics already forged and rewards already opened
   stand.
+- **An activity's chest is written by the replay, from the rolls it stored when it
+  settled**, exactly as a Hevy workout's is. Until this change the replay passed
+  every activity by, so nothing a run, ride or swim won from the session table or
+  the gear table was ever paid. `v87-activity-chests` pays those once, from the
+  same stored rolls. Backpay stores no rolls and still brings no chest.
+- **A chest is offered on the Log entry its activity is listed under.** For one
+  kept inside a Hevy workout that is the workout's row, which `GET /drops` names
+  in `parentWorkoutID`; it is still opened by the activity's own id. A receipt
+  says a loot box is waiting (`findsSealed`) and names nothing in it until it is
+  open.
 - **Only qualifying sets are ever shown for an achievement.** `DiaryGuide`
   works each example out from the rules that tick the task, and
   `DiaryGuideTests` asks the judge about all 167 built-in tasks.

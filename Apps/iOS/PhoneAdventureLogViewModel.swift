@@ -140,18 +140,19 @@ final class PhoneAdventureLogViewModel: ObservableObject {
         }
     }
 
-    /// The chest for one workout's drop: sealed until the player taps it, or
-    /// already open if the bag holds its items. `opened` runs once the row
-    /// has let go of it.
-    func sealedReward(for workoutID: String,
+    /// The chest for one drop: sealed until the player taps it, or already
+    /// open if the bag holds its items. `opened` runs once the row has let go
+    /// of it.
+    func sealedReward(for dropID: String,
                       opened: @escaping @MainActor () async -> Void = {}) -> PhoneSealedRewardDetail? {
-        guard let reveal = drops.reveal(for: workoutID) else { return nil }
+        guard let reveal = drops.reveal(for: dropID) else { return nil }
+        let row = drops.row(of: dropID)
         return PhoneSealedRewardDetail(
-            title: workouts.first { $0.id == workoutID }?.title ?? "Workout",
+            title: workouts.first { $0.id == row }?.title ?? "Workout",
             chest: SealedRewardOpening(reveal),
             request: { try await self.requestDrop(workoutID: $0) },
             opened: {
-                self.dropWasOpened(workoutID: workoutID)
+                self.dropWasOpened(workoutID: dropID)
                 await opened()
             }
         )
@@ -162,7 +163,7 @@ final class PhoneAdventureLogViewModel: ObservableObject {
     /// listing already in flight is retired, because it was read before this
     /// open and would put the casket back on the row.
     private func requestDrop(workoutID: String) async throws -> OpenDropsResponse {
-        guard !openingDropIDs.contains(workoutID), drops.unopened(for: workoutID) != nil else {
+        guard !openingDropIDs.contains(workoutID), drops.isUnopened(workoutID) else {
             throw CancellationError()
         }
         let writeKey = settings.appWriteKey

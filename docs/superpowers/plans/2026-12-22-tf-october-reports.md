@@ -98,6 +98,26 @@ Change:
 
 Not changed: any rate, limit or stored XP. The report also says 38k for 15 minutes looks too much. That is a scoring decision for the owner, set out in the pull request.
 
+## The loot a run, ride or swim wins
+
+Not reported by anyone: found while testing the deletion fix, which had no reward
+to take away. Settling an activity stores its loot rolls and leaves the chest to
+the replay, and the replay passed every activity by, because it looked the rolls
+up through the older `derived_award` table. So fragments, potions, lamps and the
+four dropped weapons never arrived from an Apple Health activity or a cardio row
+in Hevy. Pets, equipment finds, clue scrolls and Kinetics take another route and
+were paid.
+
+- The replay fills the chest from the stored rolls, at the base XP the activity
+  settled at. No rolls (backpay) still means no chest.
+- `v87-activity-chests` pays what activities already recorded had won, once, from
+  those same rolls, as unopened chests. Without it they would have turned up a few
+  at a time, whenever some other change made the replay reach back that far.
+- A chest belongs to the activity but is offered on the entry the Log lists it
+  under, which for cardio logged in Hevy is the workout's row.
+- The page about an activity says a loot box is waiting instead of naming what is
+  in it.
+
 ## A finished workout marks its day done
 
 Cause: the phone read the week's forecast when Home first appeared and kept that copy until the app was opened afresh. The workout reached the server and the server marked the day done, but nothing told the phone to read the forecast again. Behind it sat a second fault: nothing told a plan that its day had been trained, so the plan stayed in the week's totals and on the Watch until its own hour passed.

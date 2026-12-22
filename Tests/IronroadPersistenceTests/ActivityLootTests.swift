@@ -74,12 +74,22 @@ struct ActivityLootTests {
         }
     }
 
-    @Test("An activity inside a Hevy workout has its chest on that workout's entry")
-    func heldActivitysChestIsOnTheWorkout() async throws {
+    /// Keeps an entry as it stands, which is when its place in the Log is fixed.
+    private func save(_ activityID: String, _ database: IronroadDatabase) async throws {
+        let saved = try await database.writer.write { db in
+            try captureInitialEnergyHistory(source: .init(kind: "award", id: activityID, capturedAt: t0.addingTimeInterval(9000)),
+                                            in: db, for: .owner)
+        }
+        #expect(saved)
+    }
+
+    @Test("An activity inside a Hevy workout has its chest on that workout's entry", arguments: [false, true])
+    func heldActivitysChestIsOnTheWorkout(savedAsItStood: Bool) async throws {
         let row = try recordingThatWins { fullSizeRun($0, source: .hevy) }
         let database = try IronroadDatabase.inMemory()
         try logHevyWorkout(database)
         try arrive(row, database)
+        if savedAsItStood { try await save(row.activityID, database) }
         try await expectEveryChestOnAnEntry(database, parent: "w")
 
         // Without its workout the activity has an entry of its own again.
@@ -97,14 +107,7 @@ struct ActivityLootTests {
             try logHevyWorkout(database)
             try arrive(run, database)
             try await expectEveryChestOnAnEntry(database, parent: nil)
-            if savedAsItStood {
-                // A saved entry keeps the place it was saved with.
-                let saved = try await database.writer.write { db in
-                    try captureInitialEnergyHistory(source: .init(kind: "award", id: run.activityID, capturedAt: t0.addingTimeInterval(9000)),
-                                                    in: db, for: .owner)
-                }
-                #expect(saved)
-            }
+            if savedAsItStood { try await save(run.activityID, database) }
             let joined = try arrive(fullSizeRun(0, source: .hevy), database)
             #expect(joined.kind == .linked(activityID: run.activityID, revision: 2))
             try await expectEveryChestOnAnEntry(database, parent: savedAsItStood ? nil : "w")

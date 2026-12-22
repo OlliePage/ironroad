@@ -190,7 +190,7 @@ func readSessionDrops(from db: Database, for user: UserID) throws -> SessionDrop
         )
     }
 
-    let bundles = workoutOrder.prefix(SessionDropConstants.maximumBundlesListed).map {
+    let bundles = try workoutOrder.prefix(SessionDropConstants.maximumBundlesListed).map {
         workoutID -> SessionDropBundlePayload in
         let isPending = pendingByWorkout[workoutID] == true
         let state: SessionDropBundleState = isPending
@@ -198,6 +198,8 @@ func readSessionDrops(from db: Database, for user: UserID) throws -> SessionDrop
             : (openedByWorkout[workoutID] == true ? .opened : .unopened)
         return SessionDropBundlePayload(
             workoutID: workoutID,
+            parentWorkoutID: ActivityAwards.isActivityAwardID(workoutID)
+                ? try logEntryHolding(activityID: workoutID, in: db, for: user) : nil,
             occurredAt: Date(timeIntervalSince1970: occurredAtByWorkout[workoutID] ?? 0),
             state: state,
             // Pending bundles omit items outright, not merely hide them, so

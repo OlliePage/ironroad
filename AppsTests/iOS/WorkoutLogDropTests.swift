@@ -83,9 +83,9 @@ struct WorkoutLogDropTests {
                                         bundles: [dropBundle(run, .unopened, inside: "w-new")], fragmentSets: [])),
                                     opener: opener)
         await model.refresh()
-        #expect(model.drops.unopened(for: "w-new") != nil)
         #expect(model.drops.unopened(for: "w-old") == nil)
-        let drop = try #require(model.sealedReward(for: "w-new"), "The row has no chest to show.")
+        let waiting = try #require(model.drops.unopened(for: "w-new"), "The row offers no chest.")
+        let drop = try #require(model.sealedReward(for: waiting.workoutID), "The row has no chest to show.")
         #expect(drop.title == "Leg day")
         #expect(drop.chest.reveal.dropID == run)
         try await open(drop, fixture)

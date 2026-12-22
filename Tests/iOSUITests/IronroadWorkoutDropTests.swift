@@ -71,6 +71,22 @@ final class IronroadWorkoutDropTests: XCTestCase {
                       "The rest of the row must still open the workout.")
     }
 
+    /// A run kept inside a workout has no row of its own, so what it won waits
+    /// on the workout's.
+    func testAWorkoutsRowOffersTheChestItsRunWon() {
+        let drop = app.buttons["phone.workout.drop.demo-full"]
+        XCTAssertTrue(drop.waitForExistence(timeout: 10), app.debugDescription)
+        drop.tap()
+        let open = app.buttons["phone.outcome.sealed-reward.open"]
+        XCTAssertTrue(open.waitForExistence(timeout: 5), "The drop arrives sealed.")
+        open.tap()
+        XCTAssertTrue(app.staticTexts["MOOR PALETTE FRAGMENT"].waitForExistence(timeout: 5),
+                      "The run's chest, not the one its workout already opened.")
+        capture("05-run-chest-opened-from-its-workout")
+        app.buttons["phone.outcome.reward-done"].tap()
+        XCTAssertTrue(drop.waitForNonExistence(timeout: 5), "An opened drop leaves the row.")
+    }
+
     func testGoingBackWhileAChestOpensStillShowsWhatWasInside() {
         app.terminate()
         app.launchArguments.append("--ironroad-demo-drop-delay=5")

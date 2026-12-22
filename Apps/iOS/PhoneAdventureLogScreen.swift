@@ -164,7 +164,7 @@ struct PhoneAdventureLogScreen: View {
         // The same drop can be opened from the workout's result while its chest
         // waits here, still sealed: show what the bag now holds.
         .onChange(of: viewModel.drops) { _, drops in
-            if let chest = drop?.chest.reveal, chest.isShut, drops.unopened(for: chest.dropID) == nil {
+            if let chest = drop?.chest.reveal, chest.isShut, !drops.isUnopened(chest.dropID) {
                 showDrop(chest.dropID)
             }
         }
@@ -330,11 +330,11 @@ struct PhoneAdventureLogScreen: View {
                     .phoneLinkIndicatorHidden()
                     .accessibilityIdentifier("phone.workout.row.\(workout.id)")
 
-                    if viewModel.drops.unopened(for: workout.id) != nil {
+                    if let waiting = viewModel.drops.unopened(for: workout.id) {
                         PhoneWorkoutDropButton(
                             workoutID: workout.id,
-                            isOpening: viewModel.openingDropIDs.contains(workout.id)
-                        ) { showDrop(workout.id) }
+                            isOpening: viewModel.openingDropIDs.contains(waiting.workoutID)
+                        ) { showDrop(waiting.workoutID) }
                     }
                 }
                 .padding(12)
@@ -358,10 +358,10 @@ struct PhoneAdventureLogScreen: View {
         }
     }
 
-    /// Shows a workout's drop inside the panel: sealed until the player taps
-    /// it, or already open if the bag has its items.
-    private func showDrop(_ workoutID: String) {
-        drop = viewModel.sealedReward(for: workoutID, opened: dropDidOpen)
+    /// Shows a drop inside the panel: sealed until the player taps it, or
+    /// already open if the bag has its items.
+    private func showDrop(_ dropID: String) {
+        drop = viewModel.sealedReward(for: dropID, opened: dropDidOpen)
     }
 
     private func beginRefresh() -> Task<Void, Never>? {
@@ -2245,7 +2245,8 @@ struct PhoneDropItemRow: View {
 
 #if DEBUG
 /// Developer-only proof of the drop strip on a simulator, with fixed demo
-/// workouts and one unopened drop and no server. Launched with
+/// workouts and no server: one with its own drop unopened, one already opened,
+/// and one whose run still has its drop to open. Launched with
 /// `--ironroad-demo-drop-log`; release builds contain none of it.
 struct PhoneWorkoutDropDemoScreen: View {
     @StateObject private var settings: ConnectionSettings
@@ -2272,6 +2273,10 @@ struct PhoneWorkoutDropDemoScreen: View {
             .init(id: "demo-push", title: "Push day", startedAt: ended.addingTimeInterval(-176_400),
                   endedAt: ended.addingTimeInterval(-172_800), exerciseCount: 3,
                   attributions: [.init(skill: .chest, xp: 356), .init(skill: .triceps, xp: 121)],
+                  detailsAvailable: true),
+            .init(id: "demo-full", title: "Full body", startedAt: ended.addingTimeInterval(-262_800),
+                  endedAt: ended.addingTimeInterval(-259_200), exerciseCount: 5,
+                  attributions: [.init(skill: .back, xp: 298), .init(skill: .endurance, xp: 164)],
                   detailsAvailable: true)
         ])
         let listing = SessionDropsPayload(bundles: [
@@ -2279,6 +2284,10 @@ struct PhoneWorkoutDropDemoScreen: View {
                 .init(itemID: "fragment_iron_frame", quantity: 1), .init(itemID: "lamp_lesser", quantity: 1)
             ]),
             .init(workoutID: "demo-push", occurredAt: ended.addingTimeInterval(-172_800), state: .opened,
+                  items: [.init(itemID: "lamp_lesser", quantity: 1)]),
+            .init(workoutID: "activity-demo-run", parentWorkoutID: "demo-full", occurredAt: ended.addingTimeInterval(-259_200),
+                  state: .unopened, items: [.init(itemID: "fragment_moor_palette", quantity: 1)]),
+            .init(workoutID: "demo-full", occurredAt: ended.addingTimeInterval(-259_200), state: .opened,
                   items: [.init(itemID: "lamp_lesser", quantity: 1)])
         ], fragmentSets: [])
         let cache = ReadSnapshotCache<WorkoutListPayload>.history(
