@@ -9,10 +9,10 @@ struct DiariesPresentationTests {
     private static func task(
         id: String, text: String = "Bench press your body mass for 5 repetitions", detail: String? = nil,
         completedAt: Date? = nil, evidence: String? = nil,
-        progress: DiaryProgressPayload? = nil, strike: DiaryStrikePayload? = nil
+        progress: DiaryProgressPayload? = nil, strike: DiaryStrikePayload? = nil, guide: DiaryGuidePayload? = nil
     ) -> DiaryTaskPayload {
         DiaryTaskPayload(id: id, text: text, detail: detail, completedAt: completedAt, evidence: evidence,
-                         progress: progress, strike: strike)
+                         progress: progress, strike: strike, guide: guide)
     }
 
     private static func tier(
@@ -98,28 +98,100 @@ struct DiariesPresentationTests {
         #expect(complete.isComplete)
     }
 
-    // MARK: - Counted items (it-diaries-polish task 2)
+    // MARK: - The sheet an open row opens (tf-diary-task-examples)
 
-    @Test("An open counting task with a counted list shows 'Counted: …' naming each lift once, not each equipment template")
-    func countedLineShowsOnOpenCountingTask() {
-        let row = DiariesPresentation.taskRow(Self.task(
-            id: "t4", progress: DiaryProgressPayload(fraction: 0.6, text: "3 of 5 lifts",
-                counted: ["Bench Press", "Deadlift", "Bent Over Row"])
-        ))
-        #expect(row.countedLine == "Counted: Bench Press, Deadlift, Bent Over Row")
+    @Test("An open row opens a sheet holding its workings: detail, progress and what already counts")
+    func openRowOpensItsWorkings() throws {
+        let task = Self.task(
+            id: "t2", detail: "Each lift counts once.",
+            progress: DiaryProgressPayload(fraction: 0.6, text: "3 of 5 lifts",
+                                           counted: ["Bench Press", "Deadlift", "Bent Over Row"]))
+        #expect(DiariesPresentation.taskRow(task).opensSheet)
+
+        let sheet = try #require(DiariesPresentation.sheet(task))
+        #expect(sheet.id == "t2")
+        #expect(sheet.text == task.text)
+        #expect(sheet.detail == "Each lift counts once.")
+        #expect(sheet.progressFraction == 0.6)
+        #expect(sheet.progressText == "3 of 5 lifts")
+        #expect(sheet.countedLine == "Counted: Bench Press, Deadlift, Bent Over Row")
     }
 
-    @Test("No counted line when the progress carries no counted list")
-    func noCountedLineWithoutAList() {
-        let row = DiariesPresentation.taskRow(Self.task(
-            id: "t5", progress: DiaryProgressPayload(fraction: 0.5, text: "best 8 of 15 repetitions")
-        ))
-        #expect(row.countedLine == nil)
+    @Test("An unticked task still opens a sheet, and a done one opens none")
+    func onlyDoneTasksOpenNothing() {
+        let struck = Self.task(id: "t3", strike: DiaryStrikePayload(evidence: "e", struckAt: Date()))
+        #expect(DiariesPresentation.taskRow(struck).opensSheet)
+        #expect(DiariesPresentation.sheet(struck) != nil)
+
+        let done = Self.task(id: "t1", completedAt: Date(), evidence: "done")
+        #expect(!DiariesPresentation.taskRow(done).opensSheet)
+        #expect(DiariesPresentation.sheet(done) == nil)
+    }
+
+    private static func reps(_ names: String?...) -> DiaryExample {
+        DiaryExample(rule: .each, target: 5, numbers: names.map {
+            .init(unit: .repetitions, name: $0, value: 5, step: 1, minimum: 5, maximum: 100)
+        })
+    }
+
+    private static let lifts = [
+        DiaryGuideExercisePayload(templateID: "a", title: "Bench Press (Barbell)"),
+        DiaryGuideExercisePayload(templateID: "b", title: "Bench Press (Dumbbell)")
+    ]
+
+    @Test("The example names the first exercise that counts, and the rest follow it with how many more there are")
+    func sheetShowsItsGuide() throws {
+        let sheet = try #require(DiariesPresentation.sheet(Self.task(id: "t6", guide: DiaryGuidePayload(
+            example: Self.reps(nil), note: "Sets with added weight don't count.", exercises: Self.lifts, moreExercises: 2))))
+        #expect(sheet.example == Self.reps(nil))
+        #expect(sheet.exampleExercise == "Bench Press (Barbell)")
+        #expect(sheet.exercisesHeading == "Also counts")
+        #expect(sheet.exercises == [Self.lifts[1]])
+        #expect(sheet.moreExercises == "and 2 more")
+        #expect(sheet.note == "Sets with added weight don't count.")
+        #expect(sheet.countedLine == nil)
+    }
+
+    @Test("Where several lifts add up, or any set will do, every exercise is listed")
+    func sheetListsEveryExercise() throws {
+        for example in [Self.reps("Squat", "Bench press"), nil] {
+            let sheet = try #require(DiariesPresentation.sheet(Self.task(
+                id: "t6", guide: DiaryGuidePayload(example: example, note: nil, exercises: Self.lifts))))
+            #expect(sheet.exampleExercise == nil)
+            #expect(sheet.exercisesHeading == "Exercises that count")
+            #expect(sheet.exercises == Self.lifts)
+            #expect(sheet.moreExercises == nil)
+        }
+    }
+
+    @Test("Without a guide, or with an example this build cannot read, the sheet keeps the task's words")
+    func sheetWithoutAnExample() throws {
+        let bare = try #require(DiariesPresentation.sheet(Self.task(id: "t7", detail: "Any press counts.")))
+        #expect(bare.detail == "Any press counts.")
+        #expect(bare.example == nil)
+        #expect(bare.exercises.isEmpty)
+        #expect(bare.moreExercises == nil)
+
+        let later = try APIJSONCoding.decode(DiaryExample.self, from: Data(#"{"rule":"a-later-rule","target":5,"numbers":[]}"#.utf8))
+        let sheet = try #require(DiariesPresentation.sheet(Self.task(
+            id: "t8", guide: DiaryGuidePayload(example: later, note: "Any length counts."))))
+        #expect(sheet.example == nil)
+        #expect(sheet.note == "Any length counts.")
+    }
+
+    @Test("A missing body weight is said once, not in the progress and again in the note")
+    func missingBodyWeightSaidOnce() throws {
+        let words = "Add your body weight in Settings to count this"
+        let sheet = try #require(DiariesPresentation.sheet(Self.task(
+            id: "t9", progress: DiaryProgressPayload(fraction: 0, text: words),
+            guide: DiaryGuidePayload(example: nil, note: words))))
+        #expect(sheet.progressText == words)
+        #expect(sheet.note == nil)
     }
 
     // MARK: - Evidence vs progress vs struck
 
-    @Test("A done task shows its date and evidence; an open task with progress shows its fraction and text")
+    @Test("A done task shows its date and evidence; an open task with progress shows its fraction")
     func evidenceAndProgress() {
         let doneRow = DiariesPresentation.taskRow(Self.task(
             id: "t1", completedAt: Date(timeIntervalSince1970: 1_756_857_600), // 3 Sep 2025 UTC
@@ -135,12 +207,11 @@ struct DiariesPresentationTests {
         ))
         #expect(!openRow.isDone)
         #expect(openRow.progressFraction == 0.8)
-        #expect(openRow.progressText == "8 of 10 lifts")
         #expect(openRow.swipeAction == .none)
         #expect(openRow.struckNote == nil)
     }
 
-    @Test("An unticked task shows one concise restore hint without repeating task detail")
+    @Test("An unticked task shows one concise restore hint")
     func struckTaskShowsNote() {
         let row = DiariesPresentation.taskRow(Self.task(
             id: "t3", detail: "Against your body mass on the day of the set.",
@@ -151,7 +222,6 @@ struct DiariesPresentationTests {
         #expect(row.evidenceLine == nil)
         #expect(row.swipeAction == .restore)
         #expect(row.struckNote == "Unticked · Swipe right to restore")
-        #expect(row.detail == nil)
     }
 
     // MARK: - Claimable vs claimed

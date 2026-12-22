@@ -394,6 +394,38 @@ struct SQLiteDiaryStoreTests {
         #expect(struckTask?.advancingTemplateIDs == nil)
     }
 
+    @Test("An open task's guide is worked out from today's body weight and the player's own exercises")
+    func guideStartsFromToday() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await seedLibrary(database, [
+            ("press-a", "Press A", "weight_reps", "chest", false),
+            ("press-b", "Press B", "weight_reps", "chest", false)
+        ])
+        // Too light to tick 0.75 x body weight, and done at a lighter one:
+        // only a reading taken since says 80 kg.
+        try await seedWorkout(database, id: "w1", endedAt: firstDay, exercises: [("press-b", [(40, 5, "normal")])])
+        try await seedBodyMassReading(database, kilograms: 70, measuredAt: firstDay.addingTimeInterval(-86_400))
+        try await seedBodyMassReading(database, kilograms: 80, measuredAt: now.addingTimeInterval(-3_600))
+        let store = makeStore(database, source: try makeSource())
+
+        let guide = try #require(task(try await store.diaries(at: now, for: .owner), "test.medium.press-ratio")?.guide)
+
+        #expect(guide.example?.sentence == "60 kg × 5 in one set")
+        #expect(guide.exercises.map(\.title) == ["Press B", "Press A"])
+    }
+
+    @Test("A ticked task has no guide, and unticking it brings one back")
+    func guideReturnsWithAStrike() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await seedLibrary(database, pressLibrary)
+        try await seedWorkout(database, id: "w1", endedAt: firstDay, exercises: [("press", [(100, 5, "normal")])])
+        let store = makeStore(database, source: try makeSource())
+
+        #expect(task(try await store.diaries(at: now, for: .owner), "test.easy.lift-a")?.guide == nil)
+        let struck = task(try await store.strike(taskID: "test.easy.lift-a", at: now, for: .owner), "test.easy.lift-a")
+        #expect(struck?.guide?.exercises.map(\.title) == ["Press"])
+    }
+
     @Test("A soft-deleted workout drops out of evidence: the next read shows the task it ticked as unticked")
     func deletedWorkoutUnticks() async throws {
         let database = try IronroadDatabase.inMemory()

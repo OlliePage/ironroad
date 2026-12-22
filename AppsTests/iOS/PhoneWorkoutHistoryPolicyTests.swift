@@ -93,7 +93,7 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
         XCTAssertTrue(bottom.contains("workout xp"), bottom)
     }
 
-    func testDiaryPageRendersActualDumbbellExclusionProgress() async throws {
+    func testDiaryTaskSheetRendersActualDumbbellExclusionProgress() async throws {
         let catalogue = DiaryCatalogue.builtIn
         let task = try XCTUnwrap(catalogue.tasks.first { $0.id == "barbell.medium.standard-bench-100pc" })
         let now = RecoveryEnergyPreviewFixtures.now
@@ -107,13 +107,7 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
         let progress = try XCTUnwrap(standing.progress)
         let row = DiaryTaskPayload(id: task.id, text: task.text, detail: nil, completedAt: nil, evidence: nil,
             progress: .init(fraction: progress.fraction, text: progress.text), strike: nil)
-        let diary = DiaryPayload(id: "barbell", name: "Barbell", motto: "Strength standards", icon: "barbell",
-            tiers: [.init(tier: .medium, name: "Medium", tasks: [row], completedCount: 0, taskCount: 1,
-                reward: .init(items: [], claimable: false, claimedAt: nil))])
-        let book = DiariesPayload(catalogueVersion: 1, evidenceSince: now, diaries: [diary], notices: [])
-        let host = try WorkoutViewHost(NavigationStack {
-            PhoneDiaryPageScreen(diary: diary, diaries: PhoneDiaryStore(settings: .preview(), initialBook: book))
-        })
+        let host = try WorkoutViewHost(PhoneDiaryTaskSheet(sheet: try XCTUnwrap(DiariesPresentation.sheet(row))))
         defer { host.close() }
         let text = try await host.renderedText(test: self, name: "PC7-component-diary-dumbbell-exclusion",
             until: { $0.contains("this standard needs a barbell") })

@@ -145,7 +145,8 @@ public enum DiaryBook {
         noticeStates: [NoticeState],
         claims: [StoredClaim],
         evidenceSince: Date?,
-        library: [DiaryLibraryTemplate] = []
+        library: [DiaryLibraryTemplate] = [],
+        guides: [String: DiaryGuidePayload] = [:]
     ) -> DiariesPayload {
         let standingByTask = Dictionary(standings.map { ($0.taskID, $0) }, uniquingKeysWith: { first, _ in first })
         let claimed = Dictionary(claims.map { (key($0.diary, $0.tier), $0) }, uniquingKeysWith: { first, _ in first })

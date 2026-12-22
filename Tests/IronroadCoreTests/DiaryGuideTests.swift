@@ -418,11 +418,36 @@ struct DiaryGuideTests {
         #expect(try sentence("mobility.easy.two-weeks") == "10 minutes in each of 2 weeks in a row")
     }
 
+    @Test("Each number reads on its own, with what it counts and how far one press moves it")
+    func stepperWords() throws {
+        func words(_ unit: DiaryExample.Unit, _ value: Double, step: Double) -> [String] {
+            let number = DiaryExample.Number(unit: unit, value: value, step: step, minimum: 1, maximum: 100_000)
+            return [number.figure, number.unitWord, number.stepWord]
+        }
+        #expect(words(.kilograms, 1_102.5, step: 2.5) == ["1,102.5", "kg", "2.5 kg"])
+        #expect(words(.addedKilograms, 20, step: 2.5) == ["20", "kg added", "2.5 kg"])
+        #expect(words(.repetitions, 5, step: 1) == ["5", "reps", "1 rep"])
+        #expect(words(.repetitions, 1, step: 1) == ["1", "rep", "1 rep"])
+        #expect(words(.sets, 12, step: 1) == ["12", "sets", "1 set"])
+        #expect(words(.seconds, 60, step: 5) == ["60", "seconds", "5 sec"])
+        #expect(words(.metres, 2_000, step: 100) == ["2,000", "metres", "100 m"])
+        #expect(words(.kilometres, 21_100, step: 500) == ["21.1", "km", "0.5 km"])
+        #expect(words(.metresClimbed, 600, step: 50) == ["600", "metres climbed", "50 m"])
+        #expect(words(.minutes, 45, step: 5) == ["45", "minutes", "5 min"])
+        #expect(words(.clock, 1_500, step: 15) == ["25:00", "time", "15 sec"])
+        #expect(words(.outings, 4, step: 1) == ["4", "outings", "1 outing"])
+        #expect(words(.sittings, 1, step: 1) == ["1", "sitting", "1 sitting"])
+        #expect(words(.weeks, 4, step: 1) == ["4", "weeks in a row", "1 week"])
+    }
+
     @Test("Every sentence and note passes the diaries' own copy rules")
     func copyRules() throws {
         let library = try Self.library()
         for bodyMass in [82.4, nil] {
-            for (id, guide) in Self.guides(DiaryCatalogue.builtIn.tasks, Self.evidence(bodyMass: bodyMass), library: library) {
+            let tasks = DiaryCatalogue.builtIn.tasks
+            let guides = Self.guides(tasks, Self.evidence(bodyMass: bodyMass), library: library)
+            #expect(guides.count == tasks.count)
+            for (id, guide) in guides {
                 for text in [guide.note, guide.example?.sentence].compactMap({ $0 }) + guide.exercises.map(\.title) {
                     #expect(!text.isEmpty)
                     #expect(DisplayCopyPolicy.violations(in: text, context: "diaries").isEmpty, "\(id): \(text)")

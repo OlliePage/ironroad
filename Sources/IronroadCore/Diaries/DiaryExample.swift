@@ -286,3 +286,15 @@ extension DiaryExample {
         return minutes == nil ? "\(one) in one outing" : "\(one) in one sitting"
     }
 }
+
+extension DiaryExample.Number {
+
+    /// The number alone: "60", "21.1", "25:00".
+    public var figure: String { "" }
+
+    /// What it counts, under its figure: "kg", "reps".
+    public var unitWord: String { "" }
+
+    /// How far one press moves it: "2.5 kg", "1 rep".
+    public var stepWord: String { "" }
+}

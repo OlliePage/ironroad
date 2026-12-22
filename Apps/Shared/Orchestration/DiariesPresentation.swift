@@ -141,6 +141,36 @@ public struct DiaryTaskRow: Identifiable, Equatable, Sendable {
     }
 }
 
+extension DiaryTaskRow {
+    /// An open task's row opens its `DiaryTaskSheet`.
+    public var opensSheet: Bool { false }
+}
+
+/// What an open task's row opens: the task in full, how far along it is and,
+/// from the server's guide, what would tick it.
+public struct DiaryTaskSheet: Identifiable, Equatable, Sendable {
+    public let id: String
+    public let text: String
+    public let detail: String?
+    public let progressFraction: Double?
+    /// "8 of 10 lifts".
+    public let progressText: String?
+    /// "Counted: Bench Press (Barbell), Deadlift (Barbell)": which distinct
+    /// things already count (it-diaries-polish task 2).
+    public let countedLine: String?
+    /// Nil without a guide, or with one from a later server that this build
+    /// cannot step.
+    public let example: DiaryExample?
+    /// The exercise the example is shown for; nil where the example names
+    /// its own lifts, or there is none.
+    public let exampleExercise: String?
+    public let note: String?
+    public let exercisesHeading: String
+    public let exercises: [DiaryGuideExercisePayload]
+    /// "and 4 more".
+    public let moreExercises: String?
+}
+
 public struct DiaryTierSection: Identifiable, Equatable, Sendable {
     public let id: DiaryTier
     public let name: String
@@ -270,6 +300,9 @@ public enum DiariesPresentation {
             struckNote: nil, swipeAction: .none
         )
     }
+
+    /// Nil for a done task: its row already names what ticked it.
+    public static func sheet(_ task: DiaryTaskPayload) -> DiaryTaskSheet? { nil }
 
     private static func countedLine(_ progress: DiaryProgressPayload?) -> String? {
         guard let names = progress?.counted, !names.isEmpty else { return nil }
