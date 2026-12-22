@@ -9,7 +9,7 @@ maintenance window.
 **Current release, 2026-09-09 21:32 UTC:** PR #60 is merged at `8beeed06` and Fly
 **v7** is live on the same canonical Ironroad Machine/volume. The exact image and
 health/configuration receipt are recorded in
-[production runbook §0](production-runbook.md#0-ironroad-is-deployed-these-operator-steps-remain)
+[that day's release record](2026-09-09-workout-slice-release.md)
 and `/tmp/ironroad-physical-rollout/fly-deployment.json`. Immediate neutral XP and
 300-second discovery are selected; **push remains disabled**. The APNs key is
 deployed with push disabled, and both physical apps are installed. Registrations,

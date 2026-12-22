@@ -671,5 +671,20 @@ class WayBackAnswerTests(BootCheckCase):
         self.assertNotIn("None", output.getvalue())
 
 
+class RunbookTests(unittest.TestCase):
+    runbook = (rehearsal.ROOT / "docs/operations/production-runbook.md").read_text()
+
+    def test_every_deploy_command_names_an_image_and_one_machine(self):
+        # A bare `fly deploy` builds a fresh image that nobody has boot-checked.
+        commands = re.findall(r"^ *fly deploy (?:.*\\\n)*.*$", self.runbook, re.M)
+        self.assertTrue(commands)
+        for command in commands:
+            self.assertRegex(command, r"--image \S+[\s\\]+--only-machines \S+")
+
+    def test_the_migration_list_has_one_source(self):
+        self.assertNotRegex(self.runbook, r"(?m)^\s*\d+\. `v\d")
+        self.assertIn("ironroad-server --print-migrations", self.runbook)
+
+
 if __name__ == "__main__":
     unittest.main()
