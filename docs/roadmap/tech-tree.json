@@ -11246,16 +11246,21 @@
       "id": "pr-bonus-weekends-on",
       "area": "progression",
       "title": "Bonus weekends switched on",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Ollie gave the word on 22 December: surprise bonus weekends go live in the release after December's, together with the lifting outfits. Six weekends a year, shared by everyone and never announced beforehand, pay one and a half times the XP for workouts and recorded activities, on top of any outfit worn. December's release has to come first, because it stops older apps failing to read a workout result that carries a bonus weekend.",
-      "session": "claude/keen-dirac-1qeos2 — Switching bonus weekends on, and proving they work with outfits",
       "depends": [
         "pr-bonus-events",
         "nt-outcome-extra-fields"
       ],
-      "evidence": [],
-      "updated": "2026-12-22"
+      "evidence": [
+        "Tests/IronroadPersistenceTests/GearEngineTests.swift",
+        "Tests/IronroadServerTests/ServerConfigurationTests.swift",
+        "docs/operations/production-runbook.md",
+        "fly.toml"
+      ],
+      "updated": "2026-12-22",
+      "branch": "claude/keen-dirac-1qeos2"
     },
     {
       "id": "tf-energy-receipt-multiplier",
