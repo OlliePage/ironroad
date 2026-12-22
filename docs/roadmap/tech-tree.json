@@ -1559,7 +1559,7 @@
       "title": "The equipment ladder",
       "status": "designed",
       "size": "L",
-      "summary": "A full tier ladder on the five heavy slots (torso, legs, head, hands, feet) and a smaller set of distinctive pieces on the six light ones, sixty to seventy items authored one tier per region; per-skill equip requirements are retired, since level 80 now arrives at 1.1 years. Reforging is cut. Decision 32. Ollie 24 Sep: first cut is the 38 no-new-rules concept items plus the Blued-Steel, Star-Iron and Lodestone Barbells; mixing (it-mixing) is built first; prayer armour may require Prayer; gear for a Health-tracked skill drops only from its own kind of workout; level-99 capes are awarded at 99; chalk makes heavy weapons hit harder; newcomers accept the wait for a first wearable; the legendary rate stays at 1 in 15,000. The Armoury stats draft is not yet approved.",
+      "summary": "A full tier ladder on the five heavy slots (torso, legs, head, hands, feet) and a smaller set of distinctive pieces on the six light ones, sixty to seventy items authored one tier per region; per-skill wear requirements stay, judged by best-ever level (EP5 and EP13 replaced that part of decision 32). Reforging is cut. Decision 32. Ollie 24 Sep: first cut is the 38 no-new-rules concept items plus the Blued-Steel, Star-Iron and Lodestone Barbells; mixing (it-mixing) is built first; prayer armour may require Prayer; gear for a Health-tracked skill drops only from its own kind of workout; level-99 capes are awarded at 99; chalk makes heavy weapons hit harder; newcomers accept the wait for a first wearable; the legendary rate stays at 1 in 15,000. The Armoury stats draft is not yet approved.",
       "depends": [
         "it-catalogue",
         "wd-region-tiers",
@@ -1573,7 +1573,7 @@
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#32-the-equipment-catalogue-expands-reforging-is-cut"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-12-22"
     },
     {
       "id": "wd-shell",
@@ -1820,7 +1820,7 @@
       "title": "The shop screen",
       "status": "designed",
       "size": "S",
-      "summary": "Merchant stall: today's stock, fixed-point Move Point balance/prices, sell and buy via shop routes. No coin stack; currency conversion is wd-move-point-economy.",
+      "summary": "Merchant stall: today's stock, fixed-point Move Point balance/prices, sell and buy via shop routes. No coin stack; currency conversion is wd-move-point-economy. When it opens to players, add shop stock to NextWearable.obtainable so the Watch's Next to wear counts gear that can be bought.",
       "depends": [
         "wd-coins-shop",
         "wd-move-point-economy"
@@ -1828,7 +1828,7 @@
       "evidence": [
         "docs/superpowers/plans/2026-09-06-coins-and-shop.md"
       ],
-      "updated": "2026-09-08"
+      "updated": "2026-12-22"
     },
     {
       "id": "wd-audio",
@@ -1865,7 +1865,7 @@
       "id": "wd-region-lifecycle",
       "area": "world",
       "title": "Region lifecycle",
-      "status": "active",
+      "status": "paused",
       "size": "S",
       "summary": "Settled 2026-09-06: the road runs one way, in the Slay the Spire shape. Campfires and killed bosses are the checkpoints that move the save forward; everything behind the last checkpoint archives and is never regenerated. A region whose checkpoint is not yet reached persists, and a death returns you to its beginning.",
       "depends": [
@@ -1873,10 +1873,13 @@
         "wd-generator-dry-pool"
       ],
       "evidence": [
-        "docs/product/2026-09-02-world-map-and-journey-progression.md#death"
+        "Tests/IronroadPersistenceTests/SQLiteJourneyKnockOutTests.swift",
+        "docs/product/2026-09-02-world-map-and-journey-progression.md#death",
+        "docs/product/2026-12-22-decisions-made-for-ollie.md"
       ],
       "updated": "2026-12-22",
-      "session": "claude/compassionate-meitner-1sjk5z — a knock-out returns the traveller to the last campfire"
+      "branch": "claude/compassionate-meitner-1sjk5z",
+      "pauseReason": "The first piece is built and tested: a knock-out returns the traveller to the last campfire. Left: archiving the road behind a checkpoint and a beaten boss as a checkpoint, which need the second region, and the phone work listed in HANDOVER.md"
     },
     {
       "id": "wd-move-points-projection",
@@ -2654,18 +2657,20 @@
       "id": "fi-bosses",
       "area": "fights",
       "title": "Boss encounters",
-      "status": "active",
+      "status": "branch",
       "size": "L",
-      "summary": "The region's boss at its furthest node, campfires kept far from it, the heaviest move's tell the turn before, the compendium revealing its meaning at killed-n-times. A weakness may name a skill since decision 1. A boss win opens the next region (decision 9). Ollie 22 Dec: a beaten boss stays dead, and one kill reveals everything about it.",
+      "summary": "The region's boss at its furthest node, campfires kept far from it, the heaviest move's tell the turn before, the compendium revealing its meaning at killed-n-times. A weakness may name a skill since decision 1. A boss win opens the next region (decision 9). Ollie 22 Dec: a beaten boss stays dead, and one kill reveals everything about it. Built 22 Dec: a beaten boss stays dead in that region and is fully known after one kill; the phone says so. Left to other cards: a beaten look for its marker (Ollie's art), the three-stop campfire gap for later regions (generator 1.1.0, world contract 4.10) and a win opening the next region (wd-region-tiers).",
       "depends": [
         "fi-e2e",
         "wd-nodes"
       ],
       "evidence": [
+        "Tests/IronroadPersistenceTests/SQLiteBeatenBossTests.swift",
+        "docs/product/2026-09-03-fights-monsters-and-loot.md",
         "docs/product/2026-09-03-fights-monsters-and-loot.md#bosses"
       ],
       "updated": "2026-12-22",
-      "session": "claude/compassionate-meitner-1sjk5z — a beaten boss stays dead and is fully known after one kill"
+      "branch": "claude/compassionate-meitner-1sjk5z"
     },
     {
       "id": "fi-wild-encounters",
@@ -3358,7 +3363,7 @@
       "id": "pl-privacy-policy",
       "area": "platform",
       "title": "Privacy policy and distribution",
-      "status": "designed",
+      "status": "active",
       "size": "S",
       "summary": "A published privacy policy, the App Store Connect labels aligned, log retention audited, and a TestFlight path so a friend can install it; the six blockers the privacy audit lists become work. Decision 26.",
       "depends": [
@@ -3368,7 +3373,8 @@
       "evidence": [
         "docs/product/2026-09-02-privacy-manifest-audit.md"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-12-22",
+      "session": "claude/compassionate-meitner-1sjk5z — a fresh data audit, the policy friends will read, and matching privacy labels"
     },
     {
       "id": "pl-dev-server",
@@ -3828,7 +3834,8 @@
         "tf-sleep-setting-survives-update",
         "tf-energy-v3-release",
         "tf-new-best-where",
-        "tf-forecast-day-done"
+        "tf-forecast-day-done",
+        "pr-hold-jump"
       ],
       "evidence": [],
       "updated": "2026-12-22"
@@ -3841,7 +3848,7 @@
       "size": "L",
       "gate": true,
       "tier": 2,
-      "summary": "Walk the road as your character, arrive at nodes and gather, meet what the road rolls, fight at a den, carry a bag, die and walk back.",
+      "summary": "Walk the road as your character, arrive at nodes and gather, meet what the road rolls, fight at a den, carry a bag, die and walk back. When the world opens to players, add monster drops to NextWearable.obtainable, so the Watch's Next to wear counts gear that only a fight gives.",
       "depends": [
         "wd-journey-view",
         "ch-signoff",
@@ -4925,19 +4932,21 @@
       "id": "sh-watch-next-unlock",
       "area": "shell",
       "title": "Watch upcoming real unlock",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Show an actual next catalogue/world requirement or honest absence. Requires authoritative lookup; no advanced-lift instructions or invented carry/XP rewards.",
       "depends": [
         "sh-watch-skill-receipts"
       ],
       "evidence": [
-        "docs/product/2026-09-09-watch-visual-contract.md",
+        "Tests/IronroadAppOrchestrationTests/NextWearablePresentationTests.swift",
+        "Tests/IronroadCoreTests/NextWearableTests.swift",
         "docs/art/2026-09-09-watch-assets.md",
+        "docs/product/2026-09-09-watch-visual-contract.md",
         "docs/superpowers/plans/2026-09-09-watch-visual-delivery.md"
       ],
       "updated": "2026-12-22",
-      "session": "claude/compassionate-meitner-1sjk5z — what a skill lets you wear next, on the Watch skill page"
+      "branch": "claude/compassionate-meitner-1sjk5z"
     },
     {
       "id": "ch-runtime-proof",
@@ -6476,7 +6485,7 @@
       "status": "active",
       "size": "M",
       "summary": "Read existing Health workout identities for activity, duration and optional metrics; pair-local Watch summaries preserve XP and server privacy.",
-      "session": "claude/tf-october-reports — show an Apple Health workout's details and what its XP is based on (TestFlight 18 Oct); takes over the unbuilt 16 Sept claim",
+      "session": "claude/tf-october-reports — Time, distance, speed and the sum behind the XP; written, wording being finished",
       "depends": [
         "pr-cardio"
       ],
@@ -9839,7 +9848,7 @@
       "id": "nt-push-registration-recovery",
       "area": "outcomes",
       "title": "iPhone re-registers for notifications the server dropped",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "The iPhone checks its notification registration with the server on launch and re-registers when the server has switched it off, and the server records why it switched one off.",
       "depends": [
@@ -9847,10 +9856,12 @@
         "nt-outbox",
         "nt-registration-retry-ui"
       ],
-      "evidence": [],
+      "evidence": [
+        "Tests/IronroadPersistenceTests/SQLiteDevicePushRegistrationStoreTests.swift",
+        "docs/operations/push-notifications.md"
+      ],
       "updated": "2026-12-22",
-      "branch": "claude/compassionate-meitner-1sjk5z",
-      "session": "claude/compassionate-meitner-1sjk5z — record why a registration was switched off, and let the device read it back"
+      "branch": "claude/compassionate-meitner-1sjk5z"
     },
     {
       "id": "pr-xp-forecast",
@@ -11091,7 +11102,7 @@
       "status": "active",
       "size": "S",
       "summary": "TestFlight 18 Oct (build 3605): a workout finished on a planned day is not shown as done on Home's XP forecast. Show that day's real workout, what it earned and that the day is done.",
-      "session": "claude/tf-october-reports — find why a finished day still reads as planned, and fix it",
+      "session": "claude/tf-october-reports — A finished gym workout marks its day done; written, joined tests running",
       "depends": [
         "pr-xp-forecast-on"
       ],
@@ -11117,6 +11128,19 @@
       "updated": "2026-12-22",
       "branch": "claude/keen-dirac-1qeos2",
       "pauseReason": "Measured and tested on PR 428. Waiting for Ollie to pick gear option A, B or C (B recommended), set out in docs/analysis/2026-12-22-gear-grade-options.md. Next: record the choice, then it-progression-contracts can start."
+    },
+    {
+      "id": "pr-hold-jump",
+      "area": "progression",
+      "title": "Timed holds: a sudden long hold pays far too much",
+      "status": "open",
+      "size": "S",
+      "summary": "Found 22 Dec: a 30-second plank followed in a later session by a 300-second one pays 28,168 Core XP under the live scoring version 7, though the timed-holds design says holds cannot be farmed. Cap the jump in the next scoring version, before version 8 becomes the current one. Versions 1 to 7 stay as they are, so XP already earned does not move.",
+      "depends": [
+        "in-xp-engine"
+      ],
+      "evidence": [],
+      "updated": "2026-12-22"
     },
     {
       "id": "tf-energy-receipt-multiplier",
@@ -11414,7 +11438,7 @@
       "status": "active",
       "size": "M",
       "summary": "TestFlight 20 Oct (build 3605): a diary task opens a half-height sheet with the exercises that count and the sets, reps and load to aim for, using the XP forecast's adjusters. The explanation under each task title goes.",
-      "session": "claude/tf-october-reports — half-height sheet of qualifying exercises for each diary task",
+      "session": "claude/tf-october-reports — Sheet of qualifying sets for each achievement; written, review fixes being finished",
       "depends": [
         "tf-diary-plain-wording",
         "it-diaries-live"
@@ -11464,7 +11488,7 @@
       "status": "active",
       "size": "S",
       "summary": "TestFlight 18 Oct (build 3605): a blue ribbon marks a workout with a new personal best, but nothing says where it was set. Name the lift and the set, in the Log and in the workout's detail.",
-      "session": "claude/tf-october-reports — name the lift behind the new-best ribbon",
+      "session": "claude/tf-october-reports — The workout page names each new best; written, joined tests running",
       "depends": [
         "pr-personal-best-presentation"
       ],
@@ -11667,7 +11691,7 @@
       "status": "active",
       "size": "S",
       "summary": "TestFlight 15 Oct (build 3604): opening the skill list on a recorded activity's result shows 0 XP and no levels for every skill. Show what the activity really paid each skill and any level it moved.",
-      "session": "claude/tf-october-reports — correct the before and after totals on activity results",
+      "session": "claude/tf-october-reports — Results show the levels a cardio activity raised, old ones included; written, joined tests running",
       "depends": [
         "in-activity-instant-settle",
         "pr-health-activity"
@@ -11700,7 +11724,7 @@
       "status": "active",
       "size": "S",
       "summary": "Since 15 October the server adds a pet win (and, when one runs, a bonus weekend) to a workout result. The iPhone and Watch accept only an exact list of fields, so one such result makes the whole unseen list unreadable. New builds accept both fields and say so in a request header; the server leaves them out for builds that do not.",
-      "session": "claude/tf-october-reports — reading pet wins and bonus weekends in workout results, and keeping them from installed apps that cannot",
+      "session": "claude/tf-october-reports — Apps read pet wins and bonus weekends, and older apps are not sent them; written, joined tests running",
       "depends": [
         "nt-celebration-foundations",
         "nt-source-neutral-outcomes"
@@ -11715,7 +11739,7 @@
       "status": "active",
       "size": "S",
       "summary": "Eight iPhone tests fail on clean master since mid-October: two expect the old fight-rules number, three read banner and skill-history text that iOS 27 text recognition runs together, one diary celebration test asks isHittable of a working button, and two read the Total level line that now sits behind the floating bar. Root-cause each and repair it without weakening what it checks.",
-      "session": "claude/tf-october-reports — repairing the iPhone tests that fail on master since mid-October",
+      "session": "claude/tf-october-reports — iPhone tests that failed on master: most repaired, a full run still to do",
       "depends": [
         "qa-xcode27-ocr-tests",
         "qa-ui-suite-green-sep28"
@@ -11746,7 +11770,7 @@
       "status": "active",
       "size": "S",
       "summary": "Deleting a Health or Hevy cardio activity from the Adventure Log hides its row but leaves its XP and levels, because the replay reads every activity without checking for deletion. Ollie's rule of 15 Oct is that a real duplicate is deleted from the Log. Its XP goes with it, and a later copy of the session counts on its own.",
-      "session": "claude/tf-october-reports — Taking a deleted Health workout's XP back",
+      "session": "claude/tf-october-reports — A deleted Health workout's XP is taken back everywhere; written, joined tests running",
       "depends": [
         "in-activity-identity"
       ],
