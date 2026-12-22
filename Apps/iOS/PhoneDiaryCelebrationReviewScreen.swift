@@ -13,6 +13,8 @@ import SwiftUI
 /// (a 3-task workout), `tier`, `elite`, `diary` or `catchUp`.
 /// `IRONROAD_DIARY_CELEBRATION_REVIEW_MS` picks the frozen elapsed time
 /// (defaults to a representative mid-fireworks instant per kind).
+/// `IRONROAD_DIARY_CELEBRATION_REVIEW_TIER` (`easy`, `medium`, `hard` or
+/// `elite`) picks which tier the `tier` kind finishes, and so which lamp.
 struct PhoneDiaryCelebrationReviewScreen: View {
     @StateObject private var diaries: PhoneDiaryStore
     @StateObject private var queue: PhoneDiaryCelebrationQueue
@@ -181,14 +183,19 @@ struct PhoneDiaryCelebrationReviewScreen: View {
                               notices: names.map { notice($0.0, diary: "barbell", tier: .medium, finishesTier: false) })
     }
 
-    /// "Tier complete": Barbell medium, finished by the bench press.
+    /// "Tier complete": Barbell medium by default, finished by the bench press.
     private static func tierBook() -> DiariesPayload {
-        let names = (1...5).map { ("b-m\($0)", "Medium task \($0)") } +
+        let tier = ProcessInfo.processInfo.environment["IRONROAD_DIARY_CELEBRATION_REVIEW_TIER"]
+            .flatMap(DiaryTier.init(rawValue:)) ?? .medium
+        let totals = [6, 6, 7, 6]
+        let finished = DiaryTier.allCases.firstIndex(of: tier) ?? 1
+        let done = totals.indices.map { $0 <= finished ? totals[$0] : ($0 == finished + 1 ? 1 : 0) }
+        let names = (1..<totals[finished]).map { ("b-m\($0)", "Tier task \($0)") } +
             [("b-bench", "Bench press three quarters of your body weight for five reps in one set.")]
-        let barbell = diary("barbell", "Barbell", icon: "barbell", done: [6, 6, 1, 0], totals: [6, 6, 7, 6],
-                            named: [.medium: names])
+        let barbell = diary("barbell", "Barbell", icon: "barbell", done: done, totals: totals,
+                            named: [tier: names])
         return DiariesPayload(catalogueVersion: 1, evidenceSince: nil, diaries: [barbell],
-                              notices: [notice("b-bench", diary: "barbell", tier: .medium, finishesTier: true)])
+                              notices: [notice("b-bench", diary: "barbell", tier: tier, finishesTier: true)])
     }
 
     /// An Elite tier that does not finish the diary (Hard still open).

@@ -3966,10 +3966,11 @@
         "tf-log-item-images",
         "tf-diary-plain-wording",
         "tf-potion-art",
-        "tf-coin-pouch-size"
+        "tf-coin-pouch-size",
+        "tf-diary-lamp-size"
       ],
       "evidence": [],
-      "updated": "2026-10-14"
+      "updated": "2026-12-21"
     },
     {
       "id": "go-companions",
@@ -10383,24 +10384,6 @@
       "updated": "2026-11-01"
     },
     {
-      "id": "pl-linux-server-build",
-      "area": "platform",
-      "title": "The server builds on Linux again",
-      "status": "branch",
-      "size": "S",
-      "summary": "Since PR #411 (15 October) the Dockerfile's pinned Swift 6.2.4 image refuses one long comparison in SQLiteEnergyHistoryReaders.swift, so master could be neither tested nor deployed from Linux. Split the comparison into typed steps with the same meaning, then pass the full suite and the Release server build on the pinned image.",
-      "depends": [
-        "pl-fly"
-      ],
-      "evidence": [
-        "Pinned Swift 6.2.4 image, 22 Dec 2026: 4,186 tests in 492 suites pass; Release ironroad-server builds",
-        "Sources/IronroadPersistence/SQLiteEnergyHistoryReaders.swift",
-        "Tests/IronroadPersistenceTests/SQLiteEnergyCheckHistoryTests.swift"
-      ],
-      "updated": "2026-12-22",
-      "branch": "claude/compassionate-meitner-1sjk5z"
-    },
-    {
       "id": "sh-welcome-frames",
       "area": "shell",
       "title": "A welcome that shows rather than tells",
@@ -11508,6 +11491,41 @@
         "teardown 2026-10-19: freed 0.0 GB; worktree removed"
       ],
       "updated": "2026-10-19"
+    },
+    {
+      "id": "tf-diary-lamp-size",
+      "area": "outcomes",
+      "title": "Diary chest lamp drawn in proportion to its chest",
+      "status": "branch",
+      "size": "S",
+      "summary": "TestFlight 19 Oct (build 3605): the reward lamp looks tiny above the diary chest. Size rewards by their visible artwork so all four lamp grades match and read in proportion to the chest, with room for the two-reward Elite case.",
+      "depends": [
+        "nt-diary-chest-tidy"
+      ],
+      "evidence": [
+        "AppsTests/iOS/PhoneDiaryRewardChestLayoutTests.swift",
+        "Tests/iOSUITests/PhoneDiaryCelebrationUITests.swift"
+      ],
+      "updated": "2026-12-22",
+      "branch": "claude/tf-diary-lamp-size"
+    },
+    {
+      "id": "pl-linux-server-build",
+      "area": "platform",
+      "title": "The server builds on Linux again",
+      "status": "branch",
+      "size": "S",
+      "summary": "Since PR #411 (15 October) the Dockerfile's pinned Swift 6.2.4 image refuses one long comparison in SQLiteEnergyHistoryReaders.swift, so master could be neither tested nor deployed from Linux. Split the comparison into typed steps with the same meaning, then pass the full suite and the Release server build on the pinned image.",
+      "depends": [
+        "pl-fly"
+      ],
+      "evidence": [
+        "Pinned Swift 6.2.4 image, 22 Dec 2026: 4,186 tests in 492 suites pass; Release ironroad-server builds",
+        "Sources/IronroadPersistence/SQLiteEnergyHistoryReaders.swift",
+        "Tests/IronroadPersistenceTests/SQLiteEnergyCheckHistoryTests.swift"
+      ],
+      "updated": "2026-12-22",
+      "branch": "claude/compassionate-meitner-1sjk5z"
     }
   ],
   "branches": [

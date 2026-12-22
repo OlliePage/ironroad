@@ -423,6 +423,7 @@
 		9C2068AF6E724CE79EFE8547 /* DiaryFireworksPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9684F0FE54483223749F9406 /* DiaryFireworksPlan.swift */; };
 		9C3B9CC316B31977556BE905 /* IronroadCore in Frameworks */ = {isa = PBXBuildFile; productRef = 7FCEBBF216790E1BC5E84BE6 /* IronroadCore */; };
 		9CA9606C71DA863D18065B77 /* SettingsPrayerSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = F195D9126184BC987838812C /* SettingsPrayerSection.swift */; };
+		9CE887A60F237DE98837864F /* PhoneDiaryRewardChestLayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74C233F40DAE7760391DD301 /* PhoneDiaryRewardChestLayoutTests.swift */; };
 		9D37BEDE1F49E58B7B4D24EA /* LevelUpNotificationContentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FACDD6F696A28B50980A9EF /* LevelUpNotificationContentTests.swift */; };
 		9D57F97E3F6FA4EEE267FDB7 /* XPForecastDemo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07215C56E8BA17640BDB024F /* XPForecastDemo.swift */; };
 		9DF3BE98AAC70A9260C402F9 /* runescape_uf.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 60B9D4E25E8C436A18C21361 /* runescape_uf.ttf */; };
@@ -1027,6 +1028,7 @@
 		741E0B58F9C0C6AD72C91AAD /* PhoneWorkoutSyncStatusTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneWorkoutSyncStatusTests.swift; sourceTree = "<group>"; };
 		744B7707B416BEF87E621A22 /* SkillsWidgetSharedContainer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillsWidgetSharedContainer.swift; sourceTree = "<group>"; };
 		74A27DC95521109E832214FE /* WatchComplicationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchComplicationView.swift; sourceTree = "<group>"; };
+		74C233F40DAE7760391DD301 /* PhoneDiaryRewardChestLayoutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneDiaryRewardChestLayoutTests.swift; sourceTree = "<group>"; };
 		7593B1BEC9E27BA8BBB57B2E /* LevelUpNotificationContentController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LevelUpNotificationContentController.swift; sourceTree = "<group>"; };
 		75945A6FC23B4DA3F31EB07B /* LevelUpParchment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LevelUpParchment.swift; sourceTree = "<group>"; };
 		75E6BFE39876781FC81073D5 /* PhoneCurtainFold.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = PhoneCurtainFold.metal; sourceTree = "<group>"; };
@@ -1427,6 +1429,7 @@
 				DE10286D3E484EDAD0812368 /* PhoneCorrectionPresentationTests.swift */,
 				BEBA45B9DCD5486DEB20DA6E /* PhoneDecayPauseStoreTests.swift */,
 				DBD4148E14752234C92FD5B6 /* PhoneDiaryCelebrationQueueTests.swift */,
+				74C233F40DAE7760391DD301 /* PhoneDiaryRewardChestLayoutTests.swift */,
 				1675D0A023529A8659E2870D /* PhoneDiaryStoreTests.swift */,
 				59A714B5FACA8BCAAF9DBBC2 /* PhoneEnergyLifecycleTests.swift */,
 				8139AFCBC5F829ABF96ADD40 /* PhoneEquipmentDiscoveryTests.swift */,
@@ -2701,6 +2704,7 @@
 				85FC1BAA0CE11FDB4ACA931A /* PhoneCorrectionPresentationTests.swift in Sources */,
 				B270438F4EC8F44D158B51BF /* PhoneDecayPauseStoreTests.swift in Sources */,
 				2F24341947757D7AD20A975B /* PhoneDiaryCelebrationQueueTests.swift in Sources */,
+				9CE887A60F237DE98837864F /* PhoneDiaryRewardChestLayoutTests.swift in Sources */,
 				61417C9E5BF6A8D2FEFFE22E /* PhoneDiaryStoreTests.swift in Sources */,
 				E3CAD670A794BD3DDE4ECB64 /* PhoneEnergyLifecycleTests.swift in Sources */,
 				26357D8BDABA5F826F98A14C /* PhoneEquipmentDiscoveryTests.swift in Sources */,
