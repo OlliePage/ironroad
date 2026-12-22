@@ -102,7 +102,7 @@ extension SQLiteWorkoutScoreStore {
 /// Source deletion and in-app exclusion share the established correction fold.
 /// The audit cause key distinguishes a user removal without changing the wire contract.
 func excludeWorkout(workoutID: String, endedAt: Double, causeKey: String, at now: Date,
-                    in db: Database, for user: UserID, bodyMassResolver: ProjectionBodyMassResolver,
+                    in db: Database, for user: UserID, bodyMassResolver: @escaping ProjectionBodyMassResolver,
                     deliveryCreationEnabled: Bool) throws -> ProjectionRunReceipt {
     let beforeTotals = try readTotals(in: db, for: user)
     let previouslyVisible = try visibleEnergyHistoryActivityIDs(in: db, for: user)
