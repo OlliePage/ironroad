@@ -191,6 +191,9 @@ struct Entrypoint {
                 withIntermediateDirectories: true
             )
             database = try IronroadDatabase(path: configuration.databasePath)
+            // Step 2 has already refused any value but true, false, 1 or 0.
+            try await SQLiteComebackStore(database: database).configure(
+                enabled: ["true", "1"].contains(environment["IRONROAD_COMEBACK_BONUS"]?.lowercased()), at: Date())
         } catch {
             logger.critical("Cannot open the database at \(configuration.databasePath): \(error)")
             exit(74) // EX_IOERR
