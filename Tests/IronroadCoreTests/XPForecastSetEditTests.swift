@@ -92,6 +92,15 @@ struct XPForecastSetEditTests {
         #expect(visit.sets == [set(60), set(60)] && !visit.isUntouched)
     }
 
+    /// A hold steps by whole reps from a third of its seconds, so a step up and
+    /// one back can land a hair off what was planned.
+    @Test("A hold stepped up and back down has nothing to save")
+    func holdSteppedBack() throws {
+        let planned = 47.0 / 3, back = planned + 1 - 1
+        try #require(back != planned)
+        #expect(visit(from: [set(0, planned)], to: [set(0, back)]).isUntouched)
+    }
+
     @Test("A change saved while the page stays open can still be taken back")
     func takenBackOnceSaved() {
         var edit = visit(from: [set(60), set(60)], to: [set(62.5), set(60)])
