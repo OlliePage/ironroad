@@ -42,8 +42,12 @@ without. Levels still count for something on their own.
 - An outfit is five equally strong pieces. Each asks for the player's best-ever
   level in any lifting skill.
 - Each workout rolls once for a piece, at the Ironbound Barbell's odds: 15% at
-  20,000 XP, rising to 20% at 40,000. That XP is counted at today's rate with gear
-  included, so the lower rate does not thin the drops. Nothing is guaranteed.
+  20,000 XP, rising to 20% at 40,000. Nothing is guaranteed.
+- That XP is counted at today's rate, so the lower rate does not thin the drops.
+  It includes gear but not the automatic level bonus.
+- Four drops in five come from the best grade the player's level allows, 15% from
+  the grade below and 5% from the grade above. Any of a grade's five pieces is
+  equally likely, owned or not.
 
 ## What the numbers show
 
