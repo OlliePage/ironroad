@@ -199,6 +199,32 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
         XCTAssertFalse(text.contains("only record") || text.contains("predates"), text)
     }
 
+    /// These pages tell the player what their server was sent. An award that
+    /// starts to carry more has to say so on them.
+    func testHealthAwardPagesSayWhatTheServerIsSent() async throws {
+        let ended = Date(timeIntervalSince1970: 1_792_068_900)
+        let id = "derived-0b2f6c1e-5a7d-4f3b-9c8e-1d2a3b4c5d6e"
+        let award = DerivedAwardRequest(awardID: id, source: "healthkit.mindful-minutes", skill: .prayer, xp: 640,
+                                        occurredAt: ended, formulaVersion: 7)
+        XCTAssertEqual(Set(Mirror(reflecting: award).children.compactMap(\.label)),
+                       ["awardID", "source", "skill", "xp", "occurredAt", "formulaVersion"])
+        for text in [HealthAwardCopy.credited(.mindfulSession), HealthAwardCopy.credited(.mobilitySession), HealthAwardCopy.mindfulRecord] {
+            XCTAssertTrue(text.contains("Your server gets") && text.contains("finish time") && text.contains("XP"), text)
+        }
+
+        let session = WorkoutSummaryPayload(id: id, title: "Mindful minutes", startedAt: nil, endedAt: ended, exerciseCount: 0,
+                                            attributions: [.init(skill: .prayer, xp: 640)], detailsAvailable: false)
+        let read = ControlledWorkoutRead(WorkoutDetailPayload(id: id, title: session.title, startedAt: nil, endedAt: ended,
+            attributions: session.attributions, exercises: [], detailsAvailable: false, detailMessage: nil))
+        let host = try WorkoutViewHost(NavigationStack {
+            PhoneWorkoutDetailScreen(summary: session, settings: Self.adjustmentSettings(), xpFinalizationRevision: 0,
+                                     detailRequest: { _, _, _ in try await read.read() })
+        })
+        defer { host.close() }
+        let shown = try await host.renderedText(test: self, name: "log-detail-mindful-award", until: { $0.contains("finish time") })
+        XCTAssertTrue(shown.contains("finish time"), shown)
+    }
+
     /// Ollie, 10 Oct 2026: a skill page's XP history keeps adjustment entries
     /// out of the list, inside a closed XP ADJUSTMENTS fold.
     func testSkillHistoryFoldsAdjustmentEntriesAway() async throws {

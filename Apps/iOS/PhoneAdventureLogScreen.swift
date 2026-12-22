@@ -696,7 +696,7 @@ struct PhoneWorkoutDetailScreen: View {
             ) {
                 PhoneLogMessagePanel(
                     title: "RECORDED IN APPLE HEALTH",
-                    message: detail.detailMessage ?? healthAwardMessage(kind),
+                    message: detail.detailMessage ?? HealthAwardCopy.credited(kind),
                     icon: .pixels(PhoneLogPixelArt.scroll),
                     seed: 3_403
                 )
@@ -777,18 +777,6 @@ struct PhoneWorkoutDetailScreen: View {
             }
         }
     }
-
-    private func healthAwardMessage(_ kind: HealthAwardKind) -> String {
-        switch kind {
-        case .mindfulSession:
-            "Credited on this iPhone from a mindful session recorded in Apple Health. The session's details stayed on the phone."
-        case .mobilitySession:
-            "Credited on this iPhone from a mobility session recorded in Apple Health. The session's details stayed on the phone."
-        case .recordedWorkout:
-            "Scored on this iPhone from the heart rate of a workout recorded in Apple Health. The readings stayed on the phone."
-        }
-    }
-
 
     private func legacySummaryPanel(message: String?) -> some View {
         PhoneLogMessagePanel(
