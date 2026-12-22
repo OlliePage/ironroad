@@ -113,7 +113,9 @@ public struct WorkoutOutcomeSkillProgression: Codable, Sendable, Equatable {
 
     public var xpChange: Double { totalXPAfter - totalXPBefore }
     public var levelChange: Int { levelAfter - levelBefore }
-    public var isVisibleChange: Bool { xpChange != 0 || levelChange != 0 }
+    /// Worth a row: a level or at least one whole XP moved. A skill past its
+    /// grace period fades by a fraction of an XP between any two reads.
+    public var isVisibleChange: Bool { levelChange != 0 || abs(xpChange).rounded(.toNearestOrEven) >= 1 }
 }
 
 public struct WorkoutOutcomeProgressionSnapshot: Codable, Sendable, Equatable {
@@ -298,9 +300,50 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
         return self
     }
 
+    /// Leaves `bonusWeekend` and `petWins` out, for an installed app that
+    /// refuses an outcome with a key it does not know.
     public static let omitExtrasFromEncoding = CodingUserInfoKey(rawValue: "ironroad.omitOutcomeExtras")!
 
-    public func restoringProgressionBeforeAward() -> WorkoutOutcomePayload { self }
+    /// An activity that settled after its own XP had landed was stored with the
+    /// same totals before and after, so its result claims no change and no
+    /// levels. Stored rows are never rewritten: whoever reads such a receipt
+    /// restores it here, as before = after − awarded. Any other receipt is
+    /// returned as it stands.
+    public func restoringProgressionBeforeAward() -> WorkoutOutcomePayload {
+        guard schemaVersion == 2, source == .healthKit, ActivityAwards.isActivityAwardID(sourceWorkoutID),
+              let progression, !skillAwards.isEmpty else { return self }
+        let isFlat = skillAwards.allSatisfy { reconcilesOutcomeXP($0.totalXPBefore, $0.totalXPAfter) }
+        // A total floored at zero cannot say what stood before the award.
+        let isRecoverable = skillAwards.allSatisfy { $0.totalXPAfter >= $0.xpAwarded }
+        guard isFlat, isRecoverable else { return self }
+
+        let awards = skillAwards.map { award -> WorkoutOutcomeSkillAward in
+            let before = award.totalXPAfter - award.xpAwarded
+            return WorkoutOutcomeSkillAward(
+                skill: award.skill, xpAwarded: award.xpAwarded,
+                totalXPBefore: before, totalXPAfter: award.totalXPAfter,
+                levelBefore: LevelCurve.level(forXP: Int(before.rounded(.down))), levelAfter: award.levelAfter,
+                muscleMemoryBonusXP: award.muscleMemoryBonusXP
+            )
+        }
+        let rows = progression.skills.map { row -> WorkoutOutcomeSkillProgression in
+            guard let award = awards.first(where: { $0.skill == row.skill }) else { return row }
+            return WorkoutOutcomeSkillProgression(
+                skill: row.skill, totalXPBefore: award.totalXPBefore, totalXPAfter: row.totalXPAfter,
+                levelBefore: award.levelBefore, levelAfter: row.levelAfter
+            )
+        }
+        let restored = WorkoutOutcomePayload(
+            schemaVersion: schemaVersion, id: id, source: source, sourceWorkoutID: sourceWorkoutID,
+            workoutID: workoutID, workoutTitle: workoutTitle, occurredAt: occurredAt, finalizedAt: finalizedAt,
+            energyXP: energyXP, totalXP: totalXP,
+            totalLevelBefore: rows.reduce(0) { $0 + $1.levelBefore }, totalLevelAfter: totalLevelAfter,
+            skillAwards: awards, reward: reward, presentation: presentation, seenAt: seenAt,
+            progression: WorkoutOutcomeProgressionSnapshot(asOf: progression.asOf, skills: rows),
+            kinetics: kinetics, bonusWeekend: bonusWeekend, petWins: petWins
+        )
+        return (try? restored.validated()) ?? self
+    }
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -339,8 +382,10 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
         try container.encode(occurredAt, forKey: .occurredAt)
         try container.encode(finalizedAt, forKey: .finalizedAt)
         try container.encode(energyXP, forKey: .energyXP)
-        try container.encodeIfPresent(bonusWeekend, forKey: .bonusWeekend)
-        if !petWins.isEmpty { try container.encode(petWins, forKey: .petWins) }
+        if encoder.userInfo[Self.omitExtrasFromEncoding] as? Bool != true {
+            try container.encodeIfPresent(bonusWeekend, forKey: .bonusWeekend)
+            if !petWins.isEmpty { try container.encode(petWins, forKey: .petWins) }
+        }
         try container.encode(totalXP, forKey: .totalXP)
         try container.encode(totalLevelBefore, forKey: .totalLevelBefore)
         try container.encode(totalLevelAfter, forKey: .totalLevelAfter)

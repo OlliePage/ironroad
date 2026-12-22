@@ -442,12 +442,10 @@ enum EnergyHistoryPresentation {
                 "Balance adjustment", "LOAD OLDER HISTORY", "LOADING…", "Older history could not be loaded. Try again."]
         }
     }()
-    static func signedXP(_ xp: Double) -> String {
-        if xp > 0 { return "+\(XPFormat.whole(xp))" }
-        if xp < 0 { return "−\(XPFormat.whole(abs(xp)))" }
-        return "0"
-    }
+    static func signedXP(_ xp: Double) -> String { XPFormat.signed(xp) }
+    /// Follows the figure as written, so "0" is never shown as a loss.
     static func colour(_ xp: Double) -> Color {
-        xp > 0 ? IronroadStyle.progress : xp < 0 ? IronroadStyle.decayText : IronroadStyle.muted
+        let shown = xp.rounded(.toNearestOrEven)
+        return shown > 0 ? IronroadStyle.progress : shown < 0 ? IronroadStyle.decayText : IronroadStyle.muted
     }
 }

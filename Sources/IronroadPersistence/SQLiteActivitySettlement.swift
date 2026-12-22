@@ -113,7 +113,7 @@ func settleActivity(
     let draws = SessionRewardDraws.draw(baseXPBySkill: baseXPBySkill, occurredAt: occurredAt,
                                         clueScrollRules: rules.clueScrollRules, dropRoll: roller.next,
                                         gearRoll: gearRoll)
-    let beforeTotals = try readTotals(in: db, for: user)
+    let beforeTotals = try totalsWithoutActivity(activityID, in: db, for: user)
     // A Hevy-held activity opens no outcome of its own (owner decision 6):
     // it is shown inside its workout's entry (stage 5).
     let opensOutcome = hevyWorkoutID == nil
@@ -155,6 +155,18 @@ func settleActivity(
             deliveryCreationEnabled: finalizer.deliveryCreationEnabled, in: db, for: user)
     }
     return cause
+}
+
+/// Every skill total without this activity's own XP, so that a settlement
+/// arriving after the XP has landed still records what the activity changed.
+/// Decay is capped at what is left: a skill resting on this activity alone may
+/// have faded since, and a negative total would stop its result from opening.
+private func totalsWithoutActivity(_ activityID: String, in db: Database, for user: UserID) throws -> [SkillTotals] {
+    try readTotals(in: db, for: user, excludingEarnedWorkoutID: activityID).map { row in
+        SkillTotals(skill: row.skill, earned: row.earned, granted: row.granted,
+                    decayed: min(row.decayed, row.earned + row.granted + row.muscleMemory),
+                    muscleMemory: row.muscleMemory)
+    }
 }
 
 /// Read-only: today's not-yet-settled activities, in `activity_id` order,

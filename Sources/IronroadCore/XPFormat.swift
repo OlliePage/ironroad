@@ -9,8 +9,8 @@ public enum XPFormat {
         .grouping(.automatic)
         .locale(Locale(identifier: "en_GB"))
 
-    /// Rounds half to even. Negative input is written as its magnitude: the
-    /// caller owns the sign (the ledger prefixes "−" or "+").
+    /// Rounds half to even. Negative input is written as its magnitude; where
+    /// the sign matters, use `signed`.
     public static func whole(_ value: Double) -> String {
         guard value.isFinite else { return "—" }
         let rounded = abs(value).rounded(.toNearestOrEven)
@@ -22,8 +22,13 @@ public enum XPFormat {
         value.magnitude > UInt(Int.max) ? "—" : abs(value).formatted(style)
     }
 
+    /// A change in XP: "+1,234", "−16" or "0". The sign comes from the rounded
+    /// figure, so a skill that faded by a fraction of an XP never reads "−0".
     public static func signed(_ value: Double) -> String {
-        (value > 0 ? "+" : value < 0 ? "−" : "") + whole(value)
+        let rounded = value.rounded(.toNearestOrEven)
+        let figure = whole(rounded)
+        guard rounded != 0, figure != "—" else { return figure }
+        return (rounded > 0 ? "+" : "−") + figure
     }
 }
 
