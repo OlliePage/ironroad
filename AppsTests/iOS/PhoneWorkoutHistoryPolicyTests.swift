@@ -54,23 +54,13 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
             startedAt: now.addingTimeInterval(-3600), endedAt: now, exerciseCount: 1,
             attributions: [.init(skill: .chest, xp: outcome.awardedXP)], detailsAvailable: true,
             recoveryEnergyDebit: debit, recoveryEnergyXP: outcome)
-        let history = fixture.history(api: ControlledWorkoutRead(.init(workouts: [summary])))
-        await history.refresh()
-        let sync = PhoneWorkoutSyncStatusViewModel(settings: fixture.settings,
-            cache: .syncStatus(rootURL: fixture.directory),
-            request: { _, _ in WorkoutSyncPayload(configured: true).withLivePolicy(.immediateNeutral) })
-        await sync.refresh()
         let event = RecoveryEnergyEvent(id: debit.workoutID, kind: .workout, effectiveAt: now,
             requestedDelta: -22, title: raw, detail: nil, sleepDurationSeconds: nil)
         let snapshot = RecoveryEnergyDeviceSnapshot(storeInstanceID: "home-energy-truth", revision: 1,
             balance: 0, band: .low,
             entries: [.init(event: event, balanceBefore: 22, appliedDelta: -22, balanceAfter: 0)],
             sleepState: .notEnabled, refreshedAt: now)
-        let host = try WorkoutViewHost(NavigationStack {
-            PhoneHomeScreen(viewModel: .preview(), settings: fixture.settings, energyStore: .preview(snapshot: snapshot),
-                history: history, syncStatus: sync, unseenOutcomeCount: 0, openOutcomeInbox: {}, refreshWorkoutProgress: {})
-                .frame(height: 560)
-        })
+        let host = try await homeHost(fixture, workout: summary, energy: snapshot)
         defer { host.close() }
         let top = try await host.renderedText(test: self, name: "PC7-component-Home-current-neutral-forecast",
             until: { $0.contains("next workout") && $0.contains("full body a") })
@@ -91,6 +81,26 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
             .replacingOccurrences(of: "\u{0440}", with: "p")
         XCTAssertTrue(containsMultiplier(bottom, value: "0.75"), bottom)
         XCTAssertTrue(bottom.contains("workout xp"), bottom)
+    }
+
+    /// F17 of the 3 October audit. At the panel's 348 points a six-figure award
+    /// leaves this title about 127 of them, which is three lines.
+    func testHomeShowsTheWholeLatestWorkoutTitleBesideASixFigureAward() async throws {
+        let fixture = WorkoutReadFixture()
+        defer { fixture.removeCache() }
+        let now = RecoveryEnergyPreviewFixtures.now
+        let workout = WorkoutSummaryPayload(id: "home-long-title", title: "Reintro - Full Body A (4 to 6 weeks)",
+            startedAt: now.addingTimeInterval(-3600), endedAt: now, exerciseCount: 1,
+            attributions: [.init(skill: .chest, xp: 226_857)], detailsAvailable: true)
+        let host = try await homeHost(fixture, workout: workout, energy: RecoveryEnergyPreviewFixtures.noHistory, width: 348)
+        defer { host.close() }
+        _ = try await host.renderedText(test: self, name: "F17-Home-top", until: { $0.contains("next workout") })
+        try host.scrollMainContentToBottom()
+        let text = try await host.renderedText(test: self, name: "F17-Home-whole-workout-title",
+            until: { $0.contains("weeks") })
+        XCTAssertTrue(text.contains("weeks"), "The title's last word is cut off: \(text)")
+        // Vision reads the house face's pixel comma as a stop, a space or nothing.
+        XCTAssertNotNil(text.range(of: #"226[,.\s]*857"#, options: .regularExpression), text)
     }
 
     func testDiaryTaskSheetRendersActualDumbbellExclusionProgress() async throws {
@@ -328,6 +338,23 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
         let strings = DisplayCopyRegistry.allDisplayStrings().filter { $0.context == "energyHistory" }
         XCTAssertGreaterThan(strings.count, 10)
         for string in strings { XCTAssertTrue(DisplayCopyPolicy.violations(in: string.text, context: string.context).isEmpty, string.text) }
+    }
+
+    /// Home over one saved workout while the server pays full XP. `width` is the
+    /// panel's content width; nil fills the window.
+    private func homeHost(_ fixture: WorkoutReadFixture, workout: WorkoutSummaryPayload,
+                          energy: RecoveryEnergyDeviceSnapshot, width: CGFloat? = nil) async throws -> WorkoutViewHost {
+        let history = fixture.history(api: ControlledWorkoutRead(.init(workouts: [workout])))
+        await history.refresh()
+        let sync = PhoneWorkoutSyncStatusViewModel(settings: fixture.settings,
+            cache: .syncStatus(rootURL: fixture.directory),
+            request: { _, _ in WorkoutSyncPayload(configured: true).withLivePolicy(.immediateNeutral) })
+        await sync.refresh()
+        return try WorkoutViewHost(NavigationStack {
+            PhoneHomeScreen(viewModel: .preview(), settings: fixture.settings, energyStore: .preview(snapshot: energy),
+                history: history, syncStatus: sync, unseenOutcomeCount: 0, openOutcomeInbox: {}, refreshWorkoutProgress: {})
+                .frame(width: width, height: 560)
+        })
     }
 
     private func decodedOutcome(source: String?, status: RecoveryEnergyXPStatus,
