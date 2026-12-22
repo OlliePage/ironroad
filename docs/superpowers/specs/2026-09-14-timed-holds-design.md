@@ -110,6 +110,20 @@ as at most 30 repetitions (90 s), or as many as the best ever already predicted 
 that load, whichever is more. Both holds then pay 5,166.9, and one past that point
 pays the same, not more, until the next session (`LiftingXP.countedRepetitions`).
 
+The best still records the whole hold, so the sessions after it pay less. That is
+Ollie's rule of 4 October: a new best is the yardstick from the next session. Base
+XP over four sessions at 80 kg, the first a hold of 30 s:
+
+| The next three sessions | Version 7 | Version 8 |
+|---|---:|---:|
+| 90 s, 90 s, 90 s | 10,323 | 10,323 |
+| 300 s, 90 s, 90 s | 27,300 | 7,116 |
+
+The other choice is to record only the repetitions that counted. Version 8 would
+then pay 10,323 for both, but the best would no longer show what was done. It can be
+changed until the first workout is stamped 8, so Ollie should see these totals
+before `IRONROAD_SCORING_VERSION` is set to 8.
+
 **Tempo sensitivity** for the 41 s first-session set: 2 s per repetition pays
 1,810, 3 s pays 1,614, 4 s pays 1,425. Three seconds is the ordinary controlled
 rep (a 2-0-1 or 1-0-2 tempo) and the usual time-under-tension equivalence of a

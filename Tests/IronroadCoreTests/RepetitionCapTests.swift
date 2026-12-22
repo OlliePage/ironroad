@@ -213,21 +213,40 @@ struct RepetitionCapTests {
         close(try whatIf.creditedXP().total, award, tolerance: 1e-6)
     }
 
+    /// What each of these holds pays, a day apart, before the level bonus.
+    private func paid(_ holds: [Double], _ versions: [ScoringVersion]) throws -> [Double] {
+        let state = try Projection.replay(
+            stream: zip(holds, versions).enumerated().map { index, session in
+                entry("s\(index)", day: Double(index), [hold(session.0)], session.1)
+            }, versions: ScoringVersion.registry, evaluateDecayThrough: sessionDate.addingTimeInterval(4 * 86_400))
+        return holds.indices.map { index in state.baseAwards.first { $0.workoutID == "s\(index)" }?.baseXPBeforeP ?? -1 }
+    }
+
     @Test("A history that mixes v7 and v8 pays each session by its own stamp, and both raise the same best")
     func mixedHistory() throws {
-        func paid(_ versions: [ScoringVersion]) throws -> [Double] {
-            let holds = [30.0, 300, 90, 1_200]
-            let state = try Projection.replay(
-                stream: zip(holds, versions).enumerated().map { index, session in
-                    entry("s\(index)", day: Double(index), [hold(session.0)], session.1)
-                }, versions: ScoringVersion.registry, evaluateDecayThrough: sessionDate.addingTimeInterval(4 * 86_400))
-            return holds.indices.map { index in state.baseAwards.first { $0.workoutID == "s\(index)" }?.baseXPBeforeP ?? -1 }
-        }
-        let old = try paid([.v7, .v7, .v7, .v7]), new = try paid([.v8, .v8, .v8, .v8])
+        let holds = [30.0, 300, 90, 1_200]
+        let old = try paid(holds, [.v7, .v7, .v7, .v7]), new = try paid(holds, [.v8, .v8, .v8, .v8])
         close(old[1], 25_351.5)
         close(new[1], 5_166.9)
         #expect(new[3] < old[3])
-        #expect(try paid([.v7, .v7, .v8, .v8]) == [old[0], old[1], new[2], new[3]])
-        #expect(try paid([.v7, .v8, .v7, .v8]) == [old[0], new[1], old[2], new[3]])
+        #expect(try paid(holds, [.v7, .v7, .v8, .v8]) == [old[0], old[1], new[2], new[3]])
+        #expect(try paid(holds, [.v7, .v8, .v7, .v8]) == [old[0], new[1], old[2], new[3]])
+    }
+
+    @Test("Going past the cap pays nothing more that day and less afterwards, because the whole set is the new best")
+    func passingTheCapCostsLaterSessions() throws {
+        // The totals are the ones in the holds design, which Ollie is to see
+        // before version 8 goes on.
+        let rows: [(version: ScoringVersion, holds: [Double], pays: [Double], total: Double)] = [
+            (.v7, [30, 90, 90, 90], [1_406.25, 5_166.9, 1_875.0, 1_875.0], 10_323),
+            (.v7, [30, 300, 90, 90], [1_406.25, 25_351.5, 271.3, 271.3], 27_300),
+            (.v8, [30, 90, 90, 90], [1_406.25, 5_166.9, 1_875.0, 1_875.0], 10_323),
+            (.v8, [30, 300, 90, 90], [1_406.25, 5_166.9, 271.3, 271.3], 7_116)
+        ]
+        for row in rows {
+            let pays = try paid(row.holds, Array(repeating: row.version, count: row.holds.count))
+            #expect(zip(pays, row.pays).allSatisfy { abs($0 - $1) < 0.05 }, "v\(row.version.id) \(row.holds): \(pays)")
+            close(pays.reduce(0, +), row.total, tolerance: 0.5)
+        }
     }
 }

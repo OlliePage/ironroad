@@ -327,9 +327,14 @@ public enum LiftingXP {
     ///   own best, so more repetitions already lower its intensity.
     ///
     /// The best ever is `RollingBest.peak`, not the value that fades with time
-    /// away, so a break never lowers the cap. The rolling best still records
-    /// the set as it was done, so the next session is measured against all of
-    /// it. Call it with a set `calculate` accepts: it validates nothing itself.
+    /// away, so a break never lowers the cap. Call it with a set `calculate`
+    /// accepts: it validates nothing itself.
+    ///
+    /// The rolling best still records the set as it was done, by Ollie's rule
+    /// that a new best is the yardstick from the next session (4 October 2026).
+    /// So the repetitions past the cap pay nothing that day and lower what the
+    /// next sessions pay. To end that, `calculate` would take its `sessionBest`
+    /// from the counted repetitions: free to change until a workout is stamped 8.
     public static func countedRepetitions(of set: Set, rollingBest: RollingBest?, constants: Constants) -> Double {
         guard constants.capsCountedRepetitions else { return set.repetitions }
         let atLeast = constants.epleyRepetitionDivisor
