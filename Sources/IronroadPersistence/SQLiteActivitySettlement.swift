@@ -232,7 +232,7 @@ func settleDueActivities(
 func withdrawDeletedActivities(now: Date, bodyMassResolver: @escaping ProjectionBodyMassResolver,
                                in db: Database, for user: UserID) throws -> Bool {
     let previouslyVisible = try visibleEnergyHistoryActivityIDs(in: db, for: user)
-    var changes = try [settleAroundDeletedActivities(at: now, in: db, for: user)]
+    var changes = try [settleAroundDeletedActivities(at: now, bodyMassResolver: bodyMassResolver, in: db, for: user)]
     if let row = try Row.fetchOne(db, sql: """
         SELECT log.workout_id, log.ended_at FROM workout_log log
         JOIN activity a ON a.user_id = log.user_id AND a.activity_id = log.workout_id

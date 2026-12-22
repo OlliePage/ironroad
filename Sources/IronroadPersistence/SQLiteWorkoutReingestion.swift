@@ -107,7 +107,7 @@ func excludeWorkout(workoutID: String, endedAt: Double, causeKey: String, at now
     let beforeTotals = try readTotals(in: db, for: user)
     let previouslyVisible = try visibleEnergyHistoryActivityIDs(in: db, for: user)
     try db.execute(sql: "UPDATE workout_log SET deleted_at = ? WHERE user_id = ? AND workout_id = ?", arguments: [now.timeIntervalSince1970, user.rawValue, workoutID])
-    let knockOn = try settleAroundDeletedActivities(at: now, in: db, for: user)
+    let knockOn = try settleAroundDeletedActivities(at: now, bodyMassResolver: bodyMassResolver, in: db, for: user)
     let anchor = min(Date(timeIntervalSince1970: endedAt), knockOn?.occurredAt ?? .distantFuture)
     let receipt = try performReplay(anchor: anchor, reason: .hevyDelete,
                     now: now, in: db, for: user, bodyMassResolver: bodyMassResolver,

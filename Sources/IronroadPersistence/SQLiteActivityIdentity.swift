@@ -282,36 +282,71 @@ struct DeletedActivityKnockOn {
 /// its receipt can say so.
 let earlierDeletionCauseKeyPrefix = "earlier-deleted:"
 
-/// What a deleted activity leaves to others. A Hevy row matched with it counts
-/// on its own from now on, because its workout is still in the Log. A later
-/// class that day gets the price it would have had without the deleted one's
-/// minutes. Covers every deletion so far, and finds nothing the second time.
-func settleAroundDeletedActivities(at now: Date, in db: Database, for user: UserID) throws -> DeletedActivityKnockOn? {
-    let changes = try foundLeftoverHevyRecords(at: now, in: db, for: user) + raiseLaterFlexibility(at: now, in: db, for: user)
+/// What a deleted activity leaves to others. A record that was matched with it
+/// and still stands is matched again. A later class that day gets the price it
+/// would have had without the deleted one's minutes. Covers every deletion so
+/// far, and finds nothing the second time.
+func settleAroundDeletedActivities(at now: Date, bodyMassResolver: @escaping ProjectionBodyMassResolver,
+                                   in db: Database, for user: UserID) throws -> DeletedActivityKnockOn? {
+    let changes = try rematchLeftoverRecords(at: now, bodyMassResolver: bodyMassResolver, in: db, for: user)
+        + raiseLaterFlexibility(at: now, in: db, for: user)
     return changes.min { $0.occurredAt < $1.occurredAt }
 }
 
-private func foundLeftoverHevyRecords(at now: Date, in db: Database, for user: UserID) throws -> [DeletedActivityKnockOn] {
+/// A Hevy row still stands while its workout is in the Log, and so does an
+/// Apple Health recording that was only asked about. Each is treated as if it
+/// had just arrived: it joins another recording of the session, or waits on
+/// one with its question, or counts on its own.
+private func rematchLeftoverRecords(at now: Date, bodyMassResolver: @escaping ProjectionBodyMassResolver,
+                                    in db: Database, for user: UserID) throws -> [DeletedActivityKnockOn] {
     try Row.fetchAll(db, sql: """
         SELECT record.record_id, record.activity_id, record.rules_version FROM activity_record record
-        JOIN workout_log workout ON workout.user_id = record.user_id AND workout.workout_id = record.source_workout_id
-        WHERE record.user_id = ? AND record.source = 'hevy' AND record.link_state IN ('linked', 'pending')
-          AND workout.deleted_at IS NULL AND \(activityIsDeletedSQL("record"))
-        """, arguments: [user.rawValue]).map { row in
+        LEFT JOIN workout_log workout ON workout.user_id = record.user_id AND workout.workout_id = record.source_workout_id
+        WHERE record.user_id = ? AND \(activityIsDeletedSQL("record"))
+          AND ((record.source = 'hevy' AND record.link_state IN ('linked', 'pending')
+                AND workout.workout_id IS NOT NULL AND workout.deleted_at IS NULL)
+               OR (record.source = 'health' AND record.link_state = 'pending'))
+        ORDER BY record.occurred_at, record.record_id
+        """, arguments: [user.rawValue]).compactMap { row in
         let record = try readActivityRecord(recordID: row["record_id"], in: db, for: user)
-        let activityID = try foundActivity(fromStored: record, rulesVersion: row["rules_version"], linkState: .founding,
-                                           cause: .initial, causeKey: "left-by-deletion:\(record.recordID)",
-                                           at: now, in: db, for: user)
-        // The session had its one reward roll on the entry that was deleted.
-        // `settleActivity` would hold this for the workout's Energy, and a
-        // later sweep would then roll again.
-        try db.execute(sql: """
-            INSERT INTO activity_settlement (user_id, activity_id, cause, seed_key, loot_base_xp, settled_at)
-            SELECT user_id, activity_id, ?, scored_record_id, founding_base_xp, ? FROM activity
-            WHERE user_id = ? AND activity_id = ?
-            """, arguments: [ActivitySettlementCause.waived.rawValue, now.timeIntervalSince1970, user.rawValue, activityID])
-        return DeletedActivityKnockOn(occurredAt: record.occurredAt, deletedActivityID: row["activity_id"])
+        let rulesVersion: Int = row["rules_version"], deletedActivityID: String = row["activity_id"]
+        let causeKey = "left-by-deletion:\(record.recordID):\(deletedActivityID)"
+        let candidates = try readMatchCandidates(for: record, rules: .v1, in: db, for: user)
+
+        switch ActivityMatching.decide(newcomer: record, candidates: candidates) {
+        case .found:
+            let activityID = try foundActivity(fromStored: record, rulesVersion: rulesVersion, linkState: .founding,
+                                               cause: .initial, causeKey: causeKey, at: now, in: db, for: user)
+            // A Hevy row's session had its one reward roll on the entry that
+            // was deleted. `settleActivity` would hold this for the workout's
+            // Energy, and a later sweep would then roll again. The other kind
+            // was never paid, and the sweep settles it like any other.
+            if record.source == .hevy {
+                try db.execute(sql: """
+                    INSERT INTO activity_settlement (user_id, activity_id, cause, seed_key, loot_base_xp, settled_at)
+                    SELECT user_id, activity_id, ?, scored_record_id, founding_base_xp, ? FROM activity
+                    WHERE user_id = ? AND activity_id = ?
+                    """, arguments: [ActivitySettlementCause.waived.rawValue, now.timeIntervalSince1970, user.rawValue, activityID])
+            }
+            return DeletedActivityKnockOn(occurredAt: record.occurredAt, deletedActivityID: deletedActivityID)
+        case .sure(let other):
+            try move(recordID: record.recordID, toWaitOn: other.activityID, in: db, for: user)
+            let (_, occurredAt) = try linkRecord(
+                record, rulesVersion: rulesVersion, toActivity: other.activityID, cause: .linked, causeKey: causeKey,
+                existingPendingRecord: true, recordedAt: now, settleImmediately: false,
+                bodyMassResolver: bodyMassResolver, in: db, for: user)
+            return DeletedActivityKnockOn(occurredAt: occurredAt, deletedActivityID: deletedActivityID)
+        case .doubtful(let other):
+            // It earns nothing until the question is answered.
+            try move(recordID: record.recordID, toWaitOn: other.activityID, in: db, for: user)
+            return nil
+        }
     }
+}
+
+private func move(recordID: String, toWaitOn activityID: String, in db: Database, for user: UserID) throws {
+    try db.execute(sql: "UPDATE activity_record SET activity_id = ?, link_state = 'pending' WHERE user_id = ? AND record_id = ?",
+                   arguments: [activityID, user.rawValue, recordID])
 }
 
 /// Only ever raises a price: a class that arrived before an earlier one had
