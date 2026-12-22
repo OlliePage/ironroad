@@ -372,6 +372,17 @@ struct WatchNotificationCoordinatorTests {
         #expect(await api.registrationCalls().map(\.expectedRevision) == [5])
     }
 
+    @Test("A Watch registration the server has just accepted is not asked about as well")
+    func watchAcceptedRegistrationNeedsNoRead() async throws {
+        let (coordinator, api, _) = try await registeredRetryFixture()
+        await api.setServerRegistration(.disabled(revision: 8, reason: .apnsInvalidToken))
+        await api.setTimeZoneNotFound(1)
+        await coordinator.refreshAuthorizationAndRegistration()
+        // The time-zone report's own recovery, and nothing on top of it.
+        #expect(await api.registrationCalls().map(\.expectedRevision) == [nil])
+        #expect(await api.registrationReadCount() == 0)
+    }
+
     @Test("An answer from the old account cannot register the Watch with the new one")
     func watchOldAccountRegistrationAnswerIsDropped() async throws {
         let (coordinator, oldAPI, installation) = try await registeredRetryFixture()

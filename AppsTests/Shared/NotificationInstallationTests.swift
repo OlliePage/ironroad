@@ -198,6 +198,14 @@ struct NotificationInstallationTests {
             #expect(try await installation.snapshot() == before)
             #expect(await storage.writeCount() == writes)
         }
+
+        // Declining before the upload must still switch off what the server has on.
+        let declined = try await reopened.setNotificationsDesired(false)
+        if case .enabled(let revision, _) = server {
+            #expect(declined.pendingAction == .disable(token: Data([1, 2]), expectedRevision: revision))
+        } else {
+            #expect(declined.pendingAction == .none)
+        }
     }
 
     @Test("A token or permission change that arrives before the server's answer wins over it")
