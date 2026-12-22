@@ -860,7 +860,8 @@ extension PhoneOutcomePresentationTests {
         let top = try f.host.renderedText(test: self, name: "workout-xp-root-queue-first")
         XCTAssertTrue(top.contains("first session")); XCTAssertFalse(top.contains("second session"))
         try await waitForXPRoot(f.inbox, eventID: second.id)
-        try await Task.sleep(for: .milliseconds(150))
+        // One message fades into the next over 0.3 s, and each stays for 2.
+        try await Task.sleep(for: .milliseconds(700))
         let next = try f.host.renderedText(test: self, name: "workout-xp-root-queue-second")
         XCTAssertTrue(next.contains("second session"))
         XCTAssertEqual(f.feedback.sizes, [.small, .small])

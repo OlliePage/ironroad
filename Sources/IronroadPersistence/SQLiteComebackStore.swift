@@ -161,25 +161,13 @@ private func decideComeback(start: Date?, occurredAt: Date, ownIDs: Set<String> 
     return ComebackStamp(previousEnd: comeback?.gapStartedAt ?? previousEnd, start: start, factor: comeback?.multiplier ?? 1)
 }
 
-/// A recording counts for as long as its XP stands. Deleting a gym workout,
-/// or an award the phone scored itself, takes its XP back, so it no longer
-/// ends a gap or holds one as paid. Deleting a recorded activity only hides
-/// it: its XP stays, so it still does both.
-///
-/// Both queries below call `workout_log` `log` and leave deletion to this. If
-/// deleting an activity comes to take its XP back as well, this is the one
-/// place to change, to `log.deleted_at IS NULL`.
-private let xpStandsSQL = """
-    (log.deleted_at IS NULL OR EXISTS
-        (SELECT 1 FROM activity WHERE activity.user_id = log.user_id AND activity.activity_id = log.workout_id))
-    """
-
-/// The gaps that have already paid.
+/// The gaps that have already paid. Deleting a session takes its XP back,
+/// whatever recorded it, so it no longer holds its gap as paid or ends one.
 private func paidComebackGaps(in db: Database, for user: UserID) throws -> [Comeback.PaidGap] {
     try Row.fetchAll(db, sql: """
         SELECT source.previous_ended_at, source.started_at FROM comeback_source source
         JOIN workout_log log ON log.user_id = source.user_id AND log.workout_id = source.source_id
-        WHERE source.user_id = ? AND source.factor > 1 AND \(xpStandsSQL)
+        WHERE source.user_id = ? AND source.factor > 1 AND log.deleted_at IS NULL
         """, arguments: [user.rawValue]).map {
         Comeback.PaidGap(startedAt: Date(timeIntervalSince1970: $0["previous_ended_at"]), endedAt: Date(timeIntervalSince1970: $0["started_at"]))
     }
@@ -191,7 +179,7 @@ private func previousSessionEnd(startedBy start: Date, ownIDs: Set<String> = [],
     let sessions = try Row.fetchCursor(db, sql: """
         SELECT log.workout_id, log.ended_at, award.source FROM workout_log log
         LEFT JOIN derived_award award ON award.user_id = log.user_id AND award.award_id = log.workout_id
-        WHERE log.user_id = ? AND \(xpStandsSQL) AND COALESCE(log.started_at, log.ended_at) <= ? ORDER BY log.ended_at DESC
+        WHERE log.user_id = ? AND log.deleted_at IS NULL AND COALESCE(log.started_at, log.ended_at) <= ? ORDER BY log.ended_at DESC
         """, arguments: [user.rawValue, start.timeIntervalSince1970])
     while let row = try sessions.next() {
         let id: String = row["workout_id"]

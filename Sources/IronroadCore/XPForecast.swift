@@ -230,6 +230,10 @@ public enum XPForecast {
         public let id: String
         public let title: String
         public let plannedAt: Date
+        /// The soonest it can be done: `plannedAt`, or now once the player's
+        /// own time for it has passed. It then waits at the end of the day, but
+        /// a gap or a bonus is judged as if it began now.
+        public let startsAt: Date
         public let scoringVersion: Int
         /// Adapted lifting input, without rolling bests: the fold attaches
         /// the projected ones, so a second planned session sees the first.
@@ -240,7 +244,7 @@ public enum XPForecast {
         /// The terminal multiplier this plan assumes, applied as the fold
         /// applies a real one.
         public let bonusWeekend: BonusWeekend?
-        public var trainingMultiplier: Double { bonusWeekend?.contains(plannedAt) == true ? BonusWeekend.multiplier : 1 }
+        public var trainingMultiplier: Double { bonusWeekend?.contains(startsAt) == true ? BonusWeekend.multiplier : 1 }
         public let energyMultiplier: Double
         public let coverage: Coverage
         public let assumptions: [Assumption]
@@ -264,11 +268,13 @@ public enum XPForecast {
             sourceCoordinatesByExerciseID: [String: [WorkoutSetCoordinate]] = [:],
             bodyMassExerciseIDs: Set<String> = [],
             unweightedExercises: [UnweightedExercise] = [],
-            bonusWeekend: BonusWeekend? = nil
+            bonusWeekend: BonusWeekend? = nil,
+            startsAt: Date? = nil
         ) {
             self.id = id
             self.title = title
             self.plannedAt = plannedAt
+            self.startsAt = startsAt ?? plannedAt
             self.scoringVersion = scoringVersion
             self.exercises = exercises
             self.bodyMassKilograms = bodyMassKilograms
@@ -331,7 +337,8 @@ public enum XPForecast {
                 modifiersByExerciseID: modifiersByExerciseID, activities: activities,
                 energyMultiplier: energyMultiplier, coverage: coverage, assumptions: assumptions,
                 exerciseTitles: exerciseTitles, sourceCoordinatesByExerciseID: sourceCoordinatesByExerciseID,
-                bodyMassExerciseIDs: bodyMassExerciseIDs, unweightedExercises: unweightedExercises, bonusWeekend: bonusWeekend
+                bodyMassExerciseIDs: bodyMassExerciseIDs, unweightedExercises: unweightedExercises, bonusWeekend: bonusWeekend,
+                startsAt: startsAt.addingTimeInterval(date.timeIntervalSince(plannedAt))
             )
         }
     }
@@ -481,8 +488,9 @@ public enum XPForecast {
     // MARK: - The calculation
 
     /// Forecasts `sessions` from `state` through `horizon`, beside no
-    /// training over the same period. Sessions after `horizon` are ignored,
-    /// so one plan serves the week, the month and the comparison screen.
+    /// training over the same period. Sessions after `horizon` earn nothing,
+    /// so one plan serves the week, the month and the comparison screen; they
+    /// only help to tell which session the comeback bonus is for.
     public static func forecast(
         state: State,
         sessions: [PlannedSession],
@@ -510,7 +518,7 @@ public enum XPForecast {
         var forged: Int64 = 0
         var results: [SessionForecast] = []
 
-        let comebackID = comebackSessionID(in: ordered, gapStartedAt: state.comebackGapStartedAt, paidGaps: state.paidComebackGaps)
+        let comebackID = comebackSessionID(in: sessions, asOf: state.asOf, gapStartedAt: state.comebackGapStartedAt, paidGaps: state.paidComebackGaps)
 
         for session in ordered {
             let comeback = session.id == comebackID ? Comeback.multiplier : 1
@@ -605,7 +613,7 @@ public enum XPForecast {
                 return session.moved(to: date, id: "\(session.id)#\(index)")
             }
         })
-        let comebackID = comebackSessionID(in: repeats, gapStartedAt: state.comebackGapStartedAt, paidGaps: state.paidComebackGaps)
+        let comebackID = comebackSessionID(in: repeats, asOf: state.asOf, gapStartedAt: state.comebackGapStartedAt, paidGaps: state.paidComebackGaps)
         for session in repeats {
             let comeback = session.id == comebackID ? Comeback.multiplier : 1
             for entry in entries(for: session, comebackMultiplier: comeback) { try accumulator.append(entry) }
@@ -778,13 +786,18 @@ public enum XPForecast {
 
     /// The one planned session the comeback bonus doubles: the first after a
     /// long enough gap that has not been paid for, measured from the last
-    /// recorded session and then from plan to plan. `ordered` must hold every
-    /// planned session, not just some of them.
-    static func comebackSessionID(in ordered: [PlannedSession], gapStartedAt: Date?, paidGaps: [Comeback.PaidGap]) -> String? {
-        guard let gapStartedAt, let first = ordered.first else { return nil }
-        if Comeback.earned(start: first.plannedAt, previousEnd: gapStartedAt, paidGaps: paidGaps) != nil { return first.id }
-        return zip(ordered, ordered.dropFirst()).first {
-            $1.plannedAt.timeIntervalSince($0.plannedAt) > Comeback.minimumGap + plannedSessionAllowance
+    /// recorded session and then from the plan before it. `sessions` must hold
+    /// every planned session, not just some of them. One whose time has passed
+    /// is measured as if it began now, so it comes before those still ahead,
+    /// although it waits at the end of the day.
+    static func comebackSessionID(in sessions: [PlannedSession], asOf: Date, gapStartedAt: Date?, paidGaps: [Comeback.PaidGap]) -> String? {
+        guard let gapStartedAt else { return nil }
+        func start(_ session: PlannedSession) -> Date { max(session.startsAt, asOf) }
+        let byStart = sessions.sorted { (start($0), entryID($0.id)) < (start($1), entryID($1.id)) }
+        guard let first = byStart.first else { return nil }
+        if Comeback.earned(start: start(first), previousEnd: gapStartedAt, paidGaps: paidGaps) != nil { return first.id }
+        return zip(byStart, byStart.dropFirst()).first { previous, session in
+            start(session).timeIntervalSince(start(previous)) > Comeback.minimumGap + plannedSessionAllowance
         }?.1.id
     }
 

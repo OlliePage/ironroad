@@ -1,10 +1,11 @@
 # Joint release, December 2026: what has to happen, in order
 
-One release carries two branches: [#426](https://github.com/OlliePage/ironroad/pull/426) (server
-and shared code, built on Linux) and the Mac session's TestFlight fixes. Nothing here has been
-deployed. **Ollie gives the go-ahead once, for the server deploy and the TestFlight upload
-together.** The commands are in the [production runbook](production-runbook.md); this page is only
-what is different this time.
+One release, on one branch: `claude/tf-october-reports`. It holds the fixes for the October
+TestFlight reports, made on the Mac, and everything in
+[#426](https://github.com/OlliePage/ironroad/pull/426) up to `a2e58c49` (server and shared code,
+built on Linux). #426 stays open for later pieces. Nothing here has been deployed. **Ollie gives
+the go-ahead once, for the server deploy and the TestFlight upload together.** The commands are in
+the [production runbook](production-runbook.md); this page is only what is different this time.
 
 ## What is new for the server
 
@@ -26,6 +27,8 @@ what is different this time.
 | Apple Health outings that read a moment longer than their own times are accepted, not refused | none | none; it helps the app people already have |
 | An Apple Health result that comes a day or more late sends no notice, and is handed to the apps after newer ones | none | none |
 | Indoor bike rides score by effort | none | none; rides already recorded keep their XP |
+| Runs, rides and swims get the loot they win; those already recorded get theirs once, unopened | `v87-activity-chests` | none |
+| Deleting a run, ride or swim takes its XP back. Ones deleted before this release lose theirs at the server's first settlement pass, with one note in the inbox if a level changes, and no alert | none | none; total level can go down |
 | An operator can export or erase one account | none | none; two commands run by hand, never over HTTP |
 | `grant-item` and `list-users` refuse a database that is not there | none | none |
 
@@ -55,9 +58,27 @@ what is different this time.
 
 ## Order
 
-1. Merge #426, then the Mac session's branch, each after its own checks.
+1. Merge this release's pull request, and not #426: what that holds after `a2e58c49` is for later.
+   Its migrations go out in one deploy. `v87-activity-chests` counts on nothing having been scored
+   between `v84` and itself.
 2. Run the runbook's sections 1 to 3 on the merged commit. The Linux SQLite gate matters, because
-   this release adds migrations.
+   this release adds migrations. `v87-activity-chests` also adds rows, so count them on the
+   rehearsal copy before and after: `SELECT item_id, SUM(quantity) FROM session_drop WHERE
+   workout_id LIKE 'activity-%' AND opened_at IS NULL GROUP BY item_id`.
+   Read off the same copy what deleted runs, rides and swims still hold, which is what the new
+   server takes back:
+
+   ```sql
+   SELECT event.user_id, event.skill, COUNT(*), SUM(event.xp)
+   FROM xp_event event
+   JOIN activity ON activity.user_id = event.user_id AND activity.activity_id = event.workout_id
+   JOIN workout_log log ON log.user_id = event.user_id AND log.workout_id = event.workout_id
+   WHERE event.kind = 'earned' AND log.deleted_at IS NOT NULL
+   GROUP BY event.user_id, event.skill;
+   ```
+
+   The rehearsal itself does not show this: it runs with that pass switched off
+   (`ACTIVITY_SETTLEMENT_INTERVAL_SECONDS=0`).
    Optional: to have the email when the server stops from this release on, do steps 1 to 4 of "Turn the
    email on" in the runbook's section 9 before the deploy. One deploy then covers both.
 3. **Deploy the server first.** The new phone build sends two things an older server refuses: the leg
@@ -70,7 +91,9 @@ what is different this time.
    Deploy with the exact command `predeploy` prints under `TO DEPLOY NOW`, which releases the image
    that was rehearsed. Never a bare `fly deploy`, which builds a new one nobody has tested.
 4. Check the server: section 5 of the runbook and `scripts/verify-notifications.sh`, which now
-   tests the new route.
+   tests the new route. The runbook expects a total level no lower than the baseline. If the query
+   above returned rows, a total level lower by what that XP was worth is expected, and is no reason
+   to roll back.
    `/health/report` should answer 200, with `unscoredWorkouts` saying "Leaves out 6 from before the
    Hevy connection." If it still answers 503, the second health report command in section 5 names the
    signal: failed notifications of all nine kinds count for the first time.
@@ -85,21 +108,30 @@ what is different this time.
 1. Put a stat on the Watch face, including Hitpoints and Total level, and check it matches the app
    (six checks at the end of the
    [Watch stats spec](../superpowers/specs/2026-10-05-nt-watch-stat-complications.md)).
-2. Let a notification arrive, look at it, then open the app. The server log should show the app
-   asking about its registration.
+2. Let a notification arrive, look at it, then open the app. The server logs nothing when the app
+   asks about its registration, only a failure (`Could not read device push registration`). Check
+   with `python3 scripts/update_push.py --list-installations` that the iPhone and the Watch are both
+   still listed as on.
 3. Record an indoor bike ride and compare its XP with the minutes and effort, not the distance.
+4. Open the Log. Runs, rides and swims recorded since late September show a loot box if they won
+   something; a run logged in Hevy shows it on its workout's row. Entries older than the newest 50
+   are listed below them for as long as a loot box waits on them, and go once it is opened.
 
 ## If something goes wrong
 
-Follow the runbook's section 7. The new migrations only add to the database, so the previous server
-can open it. This was tried on 22 December on practice data (19 sessions, both servers' own code on
-Linux, migrations v80 to v84):
+Follow the runbook's section 7. The new migrations add tables, columns and unopened loot boxes. The
+only stored rows they change are clue rewards still unopened on a run, ride or swim, which can gain
+one more of the same item. So the previous server should be able to open the database. This was tried
+on 22 December on practice data (19 sessions, both servers' own code on Linux), with the migrations up
+to v84 but not yet with `v87-activity-chests`:
 
 - The server that is live today (`c58f89f`) starts on a database the new one has upgraded, leaves
   workouts, XP and events as they were, and stops cleanly.
 - It gives later workouts and outings exactly the XP it gives on a database that was never upgraded,
   also when the new server has scored sessions of its own first.
 - The new server takes the same database up again afterwards.
+
+The previous server pays a deleted run, ride or swim again the next time it works its XP out afresh.
 
 It has not been tried on Ollie's own data. The rehearsal does that: once the release image has
 upgraded a copy of the snapshot, the boot check starts today's production image on a copy of the

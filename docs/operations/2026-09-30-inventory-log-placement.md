@@ -8,6 +8,8 @@ Inventory must contain only the inventory. The owner rejected the Bag/Pets/Log s
 
 Inventory now directly hosts `PhoneInventoryScreen`. Collections links to the existing `PhoneItemLogScreen` (which already includes pet discoveries) and `PhonePetsScreen` (which retains active-pet selection). This moves access, not data. The root owns the same store instances and all existing initial refresh, foreground activation, account-cache isolation and stale-response guards. The Log NavigationStack still resets on configuration version changes; pushed collection views and their detail sheets belong to that stack. The established first-push modifier supplies Back. Pull-to-refresh on Collections refreshes the two collection stores; workout/lift refresh behaviour is unchanged.
 
+Update, 22 December 2026 (`sh-detail-screens`): Collections is now one page, the item log with the pets below it (`PhoneLogCollections`). An item or a pet opens in place of that page, inside the same panel, and nothing is pushed or presented as a sheet. `PhoneItemLogScreen` and `PhonePetsScreen` no longer exist; their files keep the tiles, cards and detail pages.
+
 This PR also includes the identical root navigation-bar correction from PR #255, to keep the new Log controls out of the redundant native bar. Neither PR needs the other’s branch. The SSD path/UUID correction in the paired instruction files is identical to PRs #254/#255. Release notes dated 30 September should be combined into one date entry when integrating these concurrent PRs.
 
 ## Original source-only verification

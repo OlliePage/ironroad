@@ -935,12 +935,12 @@ struct SettingsCardioSection: View {
             Text("Cardio").font(IronroadStyle.gameFont(size: 17))
         } footer: {
             VStack(alignment: .leading, spacing: 6) {
-                Text(store.state.detail).lineLimit(3, reservesSpace: true)
+                Text(store.state.detail).lineLimit(3...)
                 Text(
-                    "A workout recorded in Apple Health earns Endurance or Conditioning XP, scored on this iPhone from its heart rate."
+                    "A workout recorded in Apple Health earns XP from its distance, power, heart rate or time, depending on the workout. Its page in your Log shows which."
                 )
                 Text(
-                    "Effort is measured on heart-rate reserve, as Fitness measures its zones: how far each reading sits between your resting and maximum heart rate. Bands two to five match the Apple Fitness app's zones two to five."
+                    "When heart rate is used, effort is measured on heart-rate reserve, as Fitness measures its zones: how far each reading sits between your resting and maximum heart rate. Bands two to five match the Apple Fitness app's zones two to five."
                 )
                 if let error = store.errorMessage {
                     Text(error)
@@ -1103,8 +1103,13 @@ private struct PhoneKeyboardField: ViewModifier {
     }
 }
 
-private extension View {
+extension View {
+    /// Scrolls the field to the top of its settings page while it is typed in,
+    /// clear of the keyboard and of a "Done" button floating above it.
     func phoneKeyboardField(_ id: String) -> some View { modifier(PhoneKeyboardField(id: id)) }
+}
+
+private extension View {
     func settingsSurface() -> some View {
         background(IronroadStyle.inset.opacity(0.88))
             .overlay { RoundedRectangle(cornerRadius: 3).stroke(IronroadStyle.phoneBronze.opacity(0.5), lineWidth: 1) }

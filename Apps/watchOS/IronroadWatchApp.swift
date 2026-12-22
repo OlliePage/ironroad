@@ -107,7 +107,8 @@ struct IronroadWatchApp: App {
                                 refresh: { await workouts.refreshEquipment() })
                         } else if let snapshot = viewModel.snapshots.first(where: { $0.skill == .shoulders }) {
                             // Shoulders has gear still to earn, so "Next to wear" names a piece.
-                            WatchSkillDetailScreen(snapshot: snapshot)
+                            WatchSkillDetailScreen(snapshot: snapshot, settings: settings,
+                                readModel: WatchMasterProof.skillXP(snapshot.skill, settings: settings))
                         }
                     #endif
                     case .tab(.home):
@@ -116,6 +117,7 @@ struct IronroadWatchApp: App {
                     case .tab(.skills):
                         WatchSkillGridScreen(
                             viewModel: viewModel,
+                            settings: settings,
                             configurationVersion: settings.configurationVersion,
                             refresh: { await workouts.refresh() }
                         )

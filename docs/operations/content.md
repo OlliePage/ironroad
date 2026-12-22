@@ -39,7 +39,7 @@ whole number, not "2.5"`).
   never editing a Hevy title directly — you are editing the rule that decides which of Hevy's real titles
   count.
 - **`diary_task`** — one row per task on a diary's Easy/Medium/Hard/Elite ladder: the text a player reads,
-  which diary and tier it belongs to, its position within the tier, which of the 22 kinds of check ticks
+  which diary and tier it belongs to, its position within the tier, which of the 23 kinds of check ticks
   it, and that kind's own columns filled in (every other number column stays empty — see below).
 - **`diary_reward`** — one row per item a tier pays out once every task in it is ticked and the tier is
   claimed. Usually one lamp per tier, plus a cosmetic on an Elite tier, e.g. `barbell` / `easy` /
@@ -150,7 +150,7 @@ same numbers, and for now that only happens when both are built from the same fi
 therefore needs an app release and a server deploy. Letting items be published live is the next project,
 `it-self-serve-catalogue`.
 
-## The 22 kinds of check
+## The 23 kinds of check
 
 Every `diary_task` row picks one `check_kind`. That choice decides which of the row's other columns must
 be filled in — every column its kind doesn't use stays empty — and what "done" means. Below is one real

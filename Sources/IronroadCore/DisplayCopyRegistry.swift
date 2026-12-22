@@ -171,6 +171,7 @@ public enum DisplayCopyRegistry {
         }
         registerLocked(context: "activities") {
             ActivityDisplayCopy.allTitles + ActivityReceiptCopy.allCases.map(\.message)
+                + ActivityReceiptCopy.sampleStrings()
         }
         registerLocked(context: "ingest") {
             IngestCopy.allCases.map(\.message) + ActivityScoreCopy.allCases.map(\.message)

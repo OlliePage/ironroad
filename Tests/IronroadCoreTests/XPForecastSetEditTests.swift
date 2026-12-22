@@ -1,0 +1,101 @@
+import Testing
+
+@testable import IronroadCore
+
+@Suite("XP forecast set edits")
+struct XPForecastSetEditTests {
+    private typealias SetInput = XPForecastSetEdit.SetInput
+
+    private func set(_ kilograms: Double, _ repetitions: Double = 8) -> SetInput {
+        .init(weightKilograms: kilograms, repetitions: repetitions, kind: "normal")
+    }
+
+    /// The change a plan saves for a set of the routine's second exercise.
+    private func change(_ set: Int, _ kilograms: Double?, _ repetitions: Double = 8, exercise: Int = 1) -> XPForecastOverridePayload {
+        .init(exerciseIndex: exercise, setIndex: set, weightKilograms: kilograms, repetitions: repetitions, kind: "normal")
+    }
+
+    /// One visit to the routine's second exercise.
+    private func visit(from planned: [SetInput], to edited: [SetInput], usesBodyMass: Bool = false, wasReset: Bool = false) -> XPForecastSetEdit {
+        let sets = planned.enumerated().map { index, set in
+            XPForecastPlannedSetPayload(exerciseIndex: 1, setIndex: index, weightKilograms: set.weightKilograms,
+                                        repetitions: set.repetitions, kind: set.kind, xp: 100, isScored: true, message: nil)
+        }
+        var visit = XPForecastSetEdit(.init(exerciseID: "bench", title: "Bench Press", xp: 300, skills: [], sets: sets, previous: nil,
+                                            usesBodyMass: usesBodyMass), sets: planned)
+        if wasReset { visit.reset() }
+        visit.sets = edited
+        return visit
+    }
+
+    /// In order of the set they change.
+    private func result(_ edit: XPForecastSetEdit, on saved: [XPForecastOverridePayload]) -> [XPForecastOverridePayload] {
+        edit.applied(to: saved).sorted { ($0.exerciseIndex, $0.setIndex) < ($1.exerciseIndex, $1.setIndex) }
+    }
+
+    @Test("Only the set that changed is saved")
+    func firstChange() {
+        let edit = visit(from: [set(60), set(60), set(60)], to: [set(60), set(62.5), set(60)])
+        #expect(result(edit, on: []) == [change(1, 62.5)])
+    }
+
+    @Test("Changing a second set keeps the change already saved for the first")
+    func secondChange() {
+        let edit = visit(from: [set(62.5), set(60), set(60)], to: [set(62.5), set(62.5), set(60)])
+        #expect(result(edit, on: [change(0, 62.5)]) == [change(0, 62.5), change(1, 62.5)])
+    }
+
+    @Test("Changing a set again replaces what was saved for it")
+    func sameSetAgain() {
+        let edit = visit(from: [set(62.5), set(60)], to: [set(65), set(60)])
+        #expect(result(edit, on: [change(0, 62.5)]) == [change(0, 65)])
+    }
+
+    @Test("A set added on an earlier visit stays when another is changed or added")
+    func addedSet() {
+        let edit = visit(from: [set(60), set(60), set(50, 12)], to: [set(62.5), set(60), set(50, 12), set(40, 15)])
+        #expect(result(edit, on: [change(2, 50, 12)]) == [change(0, 62.5), change(2, 50, 12), change(3, 40, 15)])
+    }
+
+    @Test("Weights given on two visits are both kept")
+    func missingWeights() {
+        let edit = visit(from: [set(60), set(0), set(0)], to: [set(60), set(60), set(60)])
+        #expect(result(edit, on: [change(0, 60)]) == [change(0, 60), change(1, 60), change(2, 60)])
+    }
+
+    @Test("Reset takes away every change to the exercise but those made after it")
+    func reset() {
+        let saved = [change(0, 62.5), change(2, 50, 12)]
+        let planned = [set(62.5), set(60), set(50, 12)]
+        #expect(result(visit(from: planned, to: planned, wasReset: true), on: saved).isEmpty)
+        let changed = visit(from: planned, to: [set(62.5), set(65), set(50, 12)], wasReset: true)
+        #expect(result(changed, on: saved) == [change(1, 65)])
+    }
+
+    @Test("A visit that changed nothing in the end has nothing to save")
+    func untouched() {
+        var visit = visit(from: [set(60), set(60)], to: [set(60), set(60)])
+        #expect(visit.isUntouched)
+        visit.sets[1] = set(62.5)
+        #expect(!visit.isUntouched)
+        visit.sets[1] = set(60)
+        #expect(visit.isUntouched)
+        visit.sets.append(set(60))
+        #expect(!visit.isUntouched)
+        visit.reset()
+        #expect(visit.sets == [set(60), set(60)] && !visit.isUntouched)
+    }
+
+    @Test("Another exercise's changes are left alone", arguments: [false, true])
+    func otherExercises(wasReset: Bool) {
+        let other = change(0, 100, exercise: 0)
+        let edit = visit(from: [set(60)], to: [set(62.5)], wasReset: wasReset)
+        #expect(result(edit, on: [other]) == [other, change(0, 62.5)])
+    }
+
+    @Test("A bodyweight set saves its reps and no weight")
+    func bodyweight() {
+        let edit = visit(from: [set(80), set(80)], to: [set(80, 10), set(80)], usesBodyMass: true)
+        #expect(result(edit, on: [change(1, nil, 9)]) == [change(0, nil, 10), change(1, nil, 9)])
+    }
+}

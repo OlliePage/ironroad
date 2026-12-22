@@ -31,23 +31,33 @@ struct WatchEnergyDetailScreen: View {
                     .accessibilityIdentifier("watch.energy.history.empty")
             }
             ForEach(snapshot.entries.reversed()) { entry in
-                WatchMasterPanel {
-                    HStack(spacing: 6) {
-                        RecoveryEnergySourceIcon(kind: entry.kind).frame(width: 24, height: 24)
-                        Text(entry.title).fixedSize(horizontal: false, vertical: true)
-                        Spacer(minLength: 0)
-                        Text(entry.signedAppliedChange).foregroundStyle(WatchMasterStyle.gold)
-                    }
-                    Text("\(entry.balanceBefore) → \(entry.balanceAfter)").foregroundStyle(WatchMasterStyle.muted)
-                    Text(entry.effectiveAt.formatted(date: .abbreviated, time: .shortened)).font(.caption2)
-                        .foregroundStyle(WatchMasterStyle.muted)
-                }.accessibilityIdentifier("watch.energy.history.\(entry.id)")
+                WatchEnergyChangePanel(entry: entry).accessibilityIdentifier("watch.energy.history.\(entry.id)")
             }
             if available {
                 Text("Latest \(snapshot.entries.count) changes · synced \(snapshot.refreshedAt.formatted(date: .abbreviated, time: .shortened))")
                     .font(.caption2).foregroundStyle(WatchMasterStyle.muted)
             }
         }.accessibilityIdentifier("watch.energy.detail")
+    }
+}
+
+/// One change to the Energy balance, a workout by the short title the iPhone uses.
+struct WatchEnergyChangePanel: View {
+    let entry: RecoveryEnergyLedgerEntry
+    private var title: String { entry.kind == .workout ? WorkoutDisplayTitle.make(entry.title) : entry.title }
+
+    var body: some View {
+        WatchMasterPanel {
+            HStack(spacing: 6) {
+                RecoveryEnergySourceIcon(kind: entry.kind).frame(width: 24, height: 24)
+                Text(title).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                Text(entry.signedAppliedChange).foregroundStyle(WatchMasterStyle.gold)
+            }
+            Text("\(entry.balanceBefore) → \(entry.balanceAfter)").foregroundStyle(WatchMasterStyle.muted)
+            Text(entry.effectiveAt.formatted(date: .abbreviated, time: .shortened)).font(.caption2)
+                .foregroundStyle(WatchMasterStyle.muted)
+        }
     }
 }
 

@@ -191,6 +191,8 @@ public struct QAServerConfiguration: Sendable, Equatable {
     /// choice, not production's, set in `derived` before delegation — see
     /// `fromEnvironment`'s comment at that assignment.
     public let diariesEnabled: Bool
+    /// On by default here as well, so that a report about the forecast can be replayed.
+    public let xpForecastEnabled: Bool
     public let liftingVisitorsEnabled: Bool
     /// Roadwarden arrivals and proof completion require explicit server opt-in.
     /// The phone capability gate still applies independently.
@@ -226,6 +228,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
         energyCheckIntervalSeconds: Int = 300,
         decayDigestEnabled: Bool = false,
         diariesEnabled: Bool = false,
+        xpForecastEnabled: Bool = false,
         liftingVisitorsEnabled: Bool = false,
         roadwardenEnabled: Bool = false,
         activityScoringEnabled: Bool = false,
@@ -252,6 +255,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
         self.energyCheckIntervalSeconds = energyCheckIntervalSeconds
         self.decayDigestEnabled = decayDigestEnabled
         self.diariesEnabled = diariesEnabled
+        self.xpForecastEnabled = xpForecastEnabled
         self.liftingVisitorsEnabled = liftingVisitorsEnabled
         self.roadwardenEnabled = roadwardenEnabled
         self.activityScoringEnabled = activityScoringEnabled
@@ -388,12 +392,14 @@ public struct QAServerConfiguration: Sendable, Equatable {
         derived["WEBHOOK_ARCHIVE_DIR"] = dataDirectory
             .appendingPathComponent(defaults.archiveDirectoryName, isDirectory: true)
             .path
-        // Diaries default ON here, unlike every other flag delegated below:
-        // the rig is the one place a permanent completion is safe to tick.
+        // Diaries default ON here, unlike most flags delegated below: the
+        // rig is the one place a permanent completion is safe to tick. So
+        // does the forecast, which only reads.
         // Only the *default* changes — an explicit value, valid or not,
         // still reaches production's own parser unmodified, so an operator
         // typo is rejected exactly as it would be in production.
         derived["DIARIES_ENABLED"] = environment["DIARIES_ENABLED"] ?? "true"
+        derived["IRONROAD_XP_FORECAST"] = environment["IRONROAD_XP_FORECAST"] ?? "true"
         // Activity scoring defaults ON for a different reason: the current
         // scoring version carries activity rules, so with the flag off the
         // server refuses to boot at all.
@@ -444,6 +450,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
             energyCheckIntervalSeconds: base.energyCheckIntervalSeconds,
             decayDigestEnabled: base.decayDigestEnabled,
             diariesEnabled: base.diariesEnabled,
+            xpForecastEnabled: base.xpForecastEnabled,
             liftingVisitorsEnabled: base.liftingVisitorsEnabled,
             roadwardenEnabled: base.roadwardenEnabled,
             activityScoringEnabled: base.activityScoringEnabled,

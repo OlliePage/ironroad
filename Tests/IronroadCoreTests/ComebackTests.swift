@@ -150,10 +150,10 @@ private func replay(_ stream: [ProjectionEntry], through date: Date = now) throw
         return state
     }
 
-    private func plan(_ days: Double, hours: Double = 0) -> XPForecast.PlannedSession {
+    private func plan(_ days: Double, hours: Double = 0, startsAt: Date? = nil) -> XPForecast.PlannedSession {
         .init(id: "day-\(days)", title: "Push", plannedAt: day(days + hours / 24), scoringVersion: current.id, exercises: [bench],
               bodyMassKilograms: 80, activities: [.init(key: "row", title: "Row", baseXPBySkill: [.endurance: 100])], energyMultiplier: 0.75,
-              coverage: .init(exerciseCount: 2, estimatedExerciseCount: 2, notEstimated: []))
+              coverage: .init(exerciseCount: 2, estimatedExerciseCount: 2, notEstimated: []), startsAt: startsAt)
     }
 
     private func factors(_ plans: [XPForecast.PlannedSession], lastSessionEnded: Date?, paidGaps: [Comeback.PaidGap] = []) throws -> [Double] {
@@ -209,6 +209,26 @@ private func replay(_ stream: [ProjectionEntry], through date: Date = now) throw
         // Once a week at the same time: the session itself takes some of the
         // seven days, and the clocks going back does not add a return.
         #expect(try factors([plan(1), plan(8), plan(15), plan(22, hours: 1)], lastSessionEnded: day(-1)) == [1, 1, 1, 1])
+    }
+
+    /// Left undone from this morning, a session can begin now. It waits until
+    /// the day's end, but it is not the last thing done before next week's.
+    @Test func aLateSessionBesideOneStillAheadMakesNoReturnOfNextWeeks() throws {
+        #expect(try factors([plan(0.2), plan(0.4, startsAt: now), plan(7.2)], lastSessionEnded: day(-2)) == [1, 1, 1])
+    }
+
+    /// The late session can begin now, so it is the one that ends a gap, though
+    /// it is listed after this evening's.
+    @Test func aLateSessionIsTheReturnBeforeOneStillAheadToday() throws {
+        let today = [plan(0.2), plan(0.4, startsAt: now)]
+        #expect(try factors(today, lastSessionEnded: day(-10)) == [1, 2])
+        // Begun now it is an hour short of a return, and this evening's is no
+        // return after it.
+        #expect(try factors(today, lastSessionEnded: day(-7).addingTimeInterval(3_600)) == [1, 1])
+        // The picker and a routine's page price this evening's up to its own
+        // time, where the late one, listed after it, is not reached.
+        let alone = try XPForecast.forecast(state: try state(lastSessionEnded: day(-10)), sessions: today, horizon: day(0.2))
+        #expect(alone.sessions.map(\.comebackMultiplier) == [1])
     }
 
     @Test func onlyTheFirstReturnInAPlanIsDoubled() throws {

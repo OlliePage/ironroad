@@ -13,6 +13,9 @@ final class PhonePetStore: ObservableObject {
     @Published private(set) var isLoading = false
     @Published private(set) var isLastKnown = false
     @Published private(set) var errorMessage: String?
+    /// False after a 404: this server has no pets route, which is not a failed
+    /// read and not worth trying again.
+    @Published private(set) var isAvailable = true
     /// The choice lives in user defaults; bumping this redraws what reads it.
     @Published private var activeRevision = 0
 
@@ -42,6 +45,14 @@ final class PhonePetStore: ObservableObject {
 
     var isConfigured: Bool { currentScope != "unconfigured" && settings.configuration != nil }
 
+    /// How this store stands, for its own section of Collections.
+    var reading: LogCollectionsPresentation.Reading {
+        if collection != nil { return .loaded(errorMessage) }
+        if !isConfigured { return .notConnected }
+        if !isAvailable { return .notServed }
+        return isLoading ? .loading : .failed(errorMessage)
+    }
+
     /// Nil until a read (or a saved read) exists for the current account.
     var collection: PetCollection? {
         guard scope == currentScope, let storedPayload else { return nil }
@@ -66,14 +77,26 @@ final class PhonePetStore: ObservableObject {
             let payload = try await fetchPets(connection.url, connection.key)
             guard accepts(owner, scope: scope, configurationVersion: configurationVersion) else { return }
             try PetCollection.validate(payload)
+            isAvailable = true
             storedPayload = payload
             isLastKnown = false
             errorMessage = nil
             publishToSkills()
             do { try cache.save(payload, at: Date(), scope: scope) }
             catch { errorMessage = "Pets updated, but couldn't be saved for offline use." }
+        } catch SkillsAPIError.server(status: 404) {
+            guard accepts(owner, scope: scope, configurationVersion: configurationVersion) else { return }
+            // As for the item log: a saved read must not outlive its route.
+            isAvailable = false
+            storedPayload = nil
+            isLastKnown = false
+            errorMessage = nil
+            publishToSkills()
+            do { try cache.invalidate(scope: scope) }
+            catch { errorMessage = "The saved pets couldn't be cleared." }
         } catch {
             guard accepts(owner, scope: scope, configurationVersion: configurationVersion) else { return }
+            isAvailable = true
             isLastKnown = storedPayload != nil
             errorMessage = storedPayload == nil
                 ? "Your pets couldn't be loaded. Check the connection and try again."
@@ -112,6 +135,7 @@ final class PhonePetStore: ObservableObject {
         isLoading = false
         isLastKnown = false
         errorMessage = nil
+        isAvailable = true
         defer { publishToSkills() }
         guard next != "unconfigured" else { return }
         do {

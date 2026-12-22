@@ -101,9 +101,14 @@ struct SQLiteEnergyCheckHistoryTests {
         let history = SQLiteWorkoutHistoryStore(database: database)
         let original = try #require(try await history.workout(id: "checked", frozenOriginal: true, for: .owner))
         #expect(try await history.workout(id: "checked", for: .owner)?.frozenOriginal == false)
+        #expect(try await history.frozenWorkoutIDs(among: ["checked", "unknown"], for: .owner).isEmpty)
         try await database.writer.write { db in try db.execute(sql: sql) }
         let after = try #require(try await history.workout(id: "checked", for: .owner))
         #expect(after == original, "Source edits must not relabel or rewrite original XP, Energy or trace")
+        // The Log's rosette asks the same question of many workouts at once.
+        #expect(try await history.frozenWorkoutIDs(among: ["checked", "unknown"], for: .owner) == ["checked"])
+        #expect(try await history.frozenWorkoutIDs(among: ["unknown"], for: .owner).isEmpty)
+        #expect(try await history.frozenWorkoutIDs(among: ["checked"], for: UserID("other")).isEmpty)
         #expect(try await history.workout(id: "checked", frozenOriginal: true, for: .owner) == original)
         #expect(try await history.workout(id: "checked", for: UserID("other")) == nil)
     }
@@ -136,6 +141,67 @@ struct SQLiteEnergyCheckHistoryTests {
         let original = try #require(try await SQLiteWorkoutHistoryStore(database: database).workout(id: "checked", for: .owner)?.recoveryEnergyXP)
         #expect(original.status == .neutralUnavailable && original.tier == nil && original.preWorkoutBalance == nil)
     }
+
+    /// The statements a read runs, listed again each time one runs again.
+    private func statements(_ database: IronroadDatabase, during read: () async throws -> Void) async throws -> [String] {
+        final class Log: @unchecked Sendable { var statements: [String] = [] }
+        let log = Log()
+        try await database.writer.write { db in
+            db.trace { event in if case let .statement(statement) = event { log.statements.append(statement.sql) } }
+        }
+        try await read()
+        try await database.writer.write { db in db.trace() }
+        return log.statements
+    }
+
+    /// Every entry shows its stored original. Reading all of them again for each
+    /// entry made the Log slower with every workout ever logged.
+    @Test("The Log reads the stored originals once, and for each entry only what belongs to it")
+    func storedOriginalsAreReadOnce() async throws {
+        let fixture = SQLiteEnergyCheckReplayTests()
+        let database = try IronroadDatabase.inMemory()
+        try await fixture.process(database, id: "checked", at: fixture.at, sets: 2, cardio: true, cached: true)
+        let store = SQLiteRecoveryEnergyXPStore(database: database, bodyMassResolver: { _, _, _ in 80 }, now: { fixture.at })
+        let challenge = try #require(try await store.pendingChallenges(limit: 1, for: .owner).challenges.first)
+        _ = try await store.apply(.init(formulaVersion: 1, evidenceVersion: 1, workoutID: "checked",
+            challenge: challenge.challenge, preWorkoutBalance: 7, energyRulesVersion: 1,
+            storeInstanceID: "phone", ledgerRevision: 1, workoutCursor: challenge.requiredDebitCursor,
+            computedAt: fixture.at, evidenceStatus: .complete), for: .owner)
+        for day in 1...2 {
+            try await fixture.process(database, id: "day-\(day)", at: fixture.at.addingTimeInterval(Double(day) * 86_400), sets: 2, cardio: true)
+        }
+        // This one was scored before originals were stored.
+        try await database.writer.write { db in
+            for table in ["energy_history_adjustment", "energy_history_origin_amount", "energy_history_source"] {
+                try db.execute(sql: "DELETE FROM \(table) WHERE source_id = ?", arguments: ["day-2"])
+            }
+        }
+
+        let log = SQLiteWorkoutHistoryStore(database: database)
+        let page = try await statements(database) {
+            let ids = try await log.recentWorkouts(limit: 10, for: .owner).map(\.id)
+            #expect(ids == ["day-2", "day-1", "checked"])
+        }
+        #expect(page.count { $0.contains("FROM energy_history_origin_amount") } == 1)
+        #expect(page.count { $0.contains("operation_kind = 'energyCheck'") } == 1, "one entry has one check")
+        #expect(!page.contains { $0.contains("FROM skill_decay_event") }, "every contribution was read for one entry's bonus")
+
+        let adjustments = try #require(page.first { $0.contains("operation_kind <> 'energyCheck'") })
+        let plan = try await database.writer.read { db in
+            try Row.fetchAll(db, sql: "EXPLAIN QUERY PLAN \(adjustments)", arguments: StatementArguments(Array(repeating: "", count: adjustments.count { $0 == "?" })))
+                .map { $0["detail"] as String }.filter { $0.contains("adjustment") }
+        }
+        #expect(!plan.isEmpty && plan.allSatisfy { $0.contains("source_id=?") }, "\(plan)")
+
+        for id in ["day-2", "day-1", "checked"] {
+            let detail = try await statements(database) {
+                let entry = try await log.workout(id: id, for: .owner)
+                #expect(entry != nil)
+            }
+            #expect(detail.count { $0.contains("FROM energy_history_origin_amount") } == 1, "\(id)")
+        }
+    }
+
     @Test func movePointsKeepInitialAwardedAmounts() async throws {
         let fixture = SQLiteEnergyCheckReplayTests()
         let database = try IronroadDatabase.inMemory()
@@ -308,6 +374,7 @@ struct SQLiteEnergyCheckHistoryTests {
             try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM energy_history_source WHERE source_id = 'activity-hevy-w-1'")
         }
         #expect(before.count == 1)
+        let totalsBefore = try await skillTotals(database)
         _ = try await SQLiteActivityAnswerStore(database: database, bodyMassResolver: { _, _, _ in 80 })
             .answer(recordID: "health-" + uuid, .init(answer: .separate),
                 answeredAt: t0.addingTimeInterval(9000), for: .owner)
@@ -318,6 +385,12 @@ struct SQLiteEnergyCheckHistoryTests {
             try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM energy_history_source WHERE source_kind = 'award' AND source_id LIKE 'activity-%'")
         }
         #expect(origins == 2)
+        try await assertCompleteHistory(database)
+
+        // Its one result comes with the answer, and leaves the sweep nothing.
+        try await expectResultMovedByItsOwnXP("activity-health-" + uuid, from: totalsBefore, database)
+        #expect(try await SQLiteActivitySettlementStore(database: database, bodyMassResolver: { _, _, _ in 80 })
+            .settleDue(now: t0.addingTimeInterval(9060), for: .owner) == 0)
         try await assertCompleteHistory(database)
     }
 

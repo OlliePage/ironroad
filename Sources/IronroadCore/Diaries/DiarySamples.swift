@@ -195,10 +195,11 @@ public enum DiarySamples {
             return [DiaryBook.StoredClaim(diary: tier.diary, tier: tier.tier, claimedAt: latestCompletion)]
         } ?? []
 
+        let library = libraryTemplates(now: now)
         return DiaryBook.payload(
             catalogue: catalogue, catalogueVersion: 0, standings: standings, strikes: strikes,
-            noticeStates: noticeStates, claims: claims, evidenceSince: at(20),
-            library: libraryTemplates(now: now))
+            noticeStates: noticeStates, claims: claims, evidenceSince: at(20), library: library,
+            guides: DiaryGuides.guides(tasks: catalogue.tasks, standings: standings, evidence: evidence, library: library))
     }
 
     /// Every lifting skill's lifts payload, built from exactly the sets

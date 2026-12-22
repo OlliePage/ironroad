@@ -307,6 +307,16 @@ struct Entrypoint {
                 currentUser: currentUser,
                 fetchWorkouts: { page, size in try stash.workouts(page: page, pageSize: size) },
                 now: now,
+                xpForecast: XPForecastService(
+                    store: SQLiteXPForecastStore(
+                        database: database, bodyMassResolver: { _, _, user in configuration.bodyMassKilograms(for: user) }),
+                    templates: storeSet.stores.exerciseTemplates,
+                    fetchLibrary: stash.routineLibrary,
+                    connection: "qa",
+                    configuredBodyMassKilograms: configuration.bodyMassKilograms(for: user),
+                    now: now,
+                    bonusWeekends: storeSet.bonusWeekends),
+                xpForecastEnabled: configuration.xpForecastEnabled,
                 logger: logger
             )
         } catch {

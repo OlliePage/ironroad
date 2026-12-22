@@ -24,4 +24,16 @@ struct XPFormatTests {
         #expect(XPFormat.whole(1_000_000) == "1,000,000")
         #expect(XPFormat.whole(12_345 as Int) == "12,345")
     }
+
+    @Test("signed XP takes its sign from the rounded figure, so a fading skill never reads \"−0\"")
+    func signed() {
+        #expect(XPFormat.signed(-0.2) == "0")
+        #expect(XPFormat.signed(0.4) == "0")
+        #expect(XPFormat.signed(0) == "0")
+        #expect(XPFormat.signed(-0.6) == "−1")
+        #expect(XPFormat.signed(1_234.4) == "+1,234")
+        for unwritable in [Double.nan, .infinity, -.infinity, 1e300, -1e300] {
+            #expect(XPFormat.signed(unwritable) == "—")
+        }
+    }
 }

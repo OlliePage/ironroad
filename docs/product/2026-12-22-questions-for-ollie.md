@@ -120,3 +120,20 @@ quarter of today's XP, and a full outfit multiplies it by 1.5 to 7. It is built 
 51. When is a night settled enough to show the morning Energy moment? (`en-polish`)
 52. May the shared brand concept files, which exist only on branch `codex/iron-road-brand-concepts`, be retired?
     (`ch-brand-exploration`)
+
+## From the October TestFlight reports
+
+Asked by the session that fixed them. Only T1 needs an answer before the deploy.
+
+- **T1.** Loot that past runs, rides and swims won but never received is paid once, at the deploy, as unopened loot
+  boxes (`v87-activity-chests`). Should it count only from now on instead? *Suggested:* pay it.
+- **T2.** You log a pair of dumbbells as its combined weight (your answer of 24 September). The achievements read that
+  figure as one dumbbell, so ten "in each hand" tasks tick at half the intended load, and three tonnage tasks count
+  the pair. Should they halve what you log? Nothing is changed until you say. *Suggested:* yes, and keep every tick
+  already earned.
+- **T3.** When Skills opens, the floating bar covers Total level. You said on 4 October that it stays where it is, so
+  it does. Should the page start a little lower, so that it can be read? *Suggested:* yes.
+- **T4.** The Barbell is about 7 in 10 gear finds, because only four other pieces can drop yet (audit finding
+  F26). Is that right for now? *Suggested:* yes, until `it-self-serve-catalogue`.
+- **T5.** Pets are listed on Collections and again on each skill. Keep both? *Suggested:* keep both.
+- **Question 50** above (audit finding F18). *Suggested:* draw the dark track behind the bar on each tile.

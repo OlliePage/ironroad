@@ -24,6 +24,8 @@ public struct LiftHistoryRow: Identifiable, Equatable, Sendable {
     /// "12.5 kg × 10", one per working set, in the order lifted. No
     /// equipment marks: Ollie dropped them on 28 Sep 2026 as adding nothing.
     public let sets: [String]
+    /// "New best · 110 → 116.7 kg estimated 1RM" | nil when it set none.
+    public let newBestText: String?
 }
 
 /// Pure formatting and filtering for the skill lifts list and one lift's
@@ -51,9 +53,18 @@ public enum SkillLiftsPresentation {
                         loadKind: set.loadKind,
                         reps: set.repetitions.flatMap { $0 > 0 ? trimmedDecimal($0) : nil }
                     )
-                }
+                },
+                newBestText: session.newBest.flatMap { $0.isPresentationEligible ? newBestLine($0) : nil }
             )
         }
+    }
+
+    /// The sentence beside a best on the workout's exercise and on the lift's own page.
+    public static func newBestLine(_ best: WorkoutNewBestPayload) -> String {
+        LiftRecordCopy.newBestLine(
+            previous: trimmedDecimal(best.previousEstimatedOneRepMaxKilograms),
+            new: trimmedDecimal(best.estimatedOneRepMaxKilograms)
+        )
     }
 
     /// Not `private`: `LogLiftsPresentation` (the Log tab's merged Lifts

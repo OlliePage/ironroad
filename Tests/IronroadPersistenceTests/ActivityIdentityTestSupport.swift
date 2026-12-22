@@ -57,3 +57,85 @@ func state(_ database: IronroadDatabase) throws -> (activities: Int, paidIDs: Se
             .reduce(into: [:]) { $0[$1["skill"] as String] = $1["b"] as Double })
     }
 }
+
+func skillTotals(_ database: IronroadDatabase) async throws -> [Skill: Double] {
+    Dictionary(uniqueKeysWithValues: try await SQLiteSkillXPStore(database: database).totals(for: .owner).map { ($0.skill, $0.total) })
+}
+
+/// The stored result of one activity starts from `before`, the totals read
+/// before its own XP landed, and ends at the totals that stand now. Each
+/// awarded skill rose by what it was paid, or by a little more when that
+/// raised the level a later session is scored at, and every level raised has
+/// its notice.
+@discardableResult
+func expectResultMovedByItsOwnXP(_ activityID: String, from before: [Skill: Double], _ database: IronroadDatabase,
+                                 sourceLocation: SourceLocation = #_sourceLocation) async throws -> WorkoutOutcomePayload {
+    let outcome = try #require(try await HealthSessionTestSupport.outcome(database, workoutID: activityID),
+                               sourceLocation: sourceLocation)
+    let now = try await skillTotals(database)
+    #expect(!outcome.skillAwards.isEmpty, sourceLocation: sourceLocation)
+    for award in outcome.skillAwards {
+        #expect(abs(award.totalXPBefore - (before[award.skill] ?? 0)) < 1e-6, "\(award.skill)", sourceLocation: sourceLocation)
+        #expect(abs(award.totalXPAfter - (now[award.skill] ?? 0)) < 1e-6, "\(award.skill)", sourceLocation: sourceLocation)
+        #expect(award.totalXPAfter >= award.totalXPBefore + award.xpAwarded - 1e-6, "\(award.skill)", sourceLocation: sourceLocation)
+    }
+    let raised = outcome.progression?.levelIncreases.map(\.skill.rawValue) ?? []
+    #expect(!raised.isEmpty, sourceLocation: sourceLocation)
+    #expect(outcome.totalLevelAfter > outcome.totalLevelBefore, sourceLocation: sourceLocation)
+    #expect(outcome.presentation.category == .levelUp, sourceLocation: sourceLocation)
+    let noticed = try await database.writer.read { db in
+        try String.fetchAll(db, sql: "SELECT skill FROM workout_level_up_notice WHERE event_id = ?", arguments: [outcome.id])
+    }
+    #expect(Set(raised).isSubset(of: noticed), sourceLocation: sourceLocation)
+    return outcome
+}
+
+/// What an activity's own stored rolls won, judged by the tables they were
+/// drawn for.
+func lootWon(by activityID: String, _ database: IronroadDatabase) throws -> [SessionDropRoll] {
+    try database.writer.read { db in
+        let base = try Double.fetchOne(db, sql: "SELECT loot_base_xp FROM activity_settlement WHERE activity_id = ?",
+                                       arguments: [activityID]) ?? 0
+        let rolls = try Double.fetchAll(db, sql: "SELECT roll FROM session_drop_roll WHERE workout_id = ? ORDER BY entry_index",
+                                        arguments: [activityID])
+        let gear = try Row.fetchAll(db, sql: "SELECT item_id, roll, one_in FROM gear_drop_roll WHERE workout_id = ?",
+                                    arguments: [activityID]).map { row -> GearDropRoll in
+            let oneIn: Double = row["one_in"]
+            return GearDropRoll(itemID: ItemID(rawValue: row["item_id"]), roll: row["roll"], oneIn: oneIn,
+                                chance: GearDropTable.chance(oneIn: oneIn, baseWorkoutXP: base))
+        }
+        // Eight of the nine: the last decides the clue scroll.
+        return (SessionDropTable.default.roll(baseWorkoutXP: base, unitRolls: Array(rolls.prefix(8))) + winningSessionDrops(gear))
+            .sorted { $0.itemID.rawValue < $1.itemID.rawValue }
+    }
+}
+
+/// What is in an activity's chest.
+func chest(of activityID: String, _ database: IronroadDatabase) throws -> [SessionDropRoll] {
+    try database.writer.read { db in
+        try Row.fetchAll(db, sql: "SELECT item_id, quantity, roll, chance FROM session_drop WHERE workout_id = ? ORDER BY item_id",
+                         arguments: [activityID])
+            .map { SessionDropRoll(itemID: ItemID(rawValue: $0["item_id"]), quantity: $0["quantity"], roll: $0["roll"], chance: $0["chance"]) }
+    }
+}
+
+struct NothingWon: Error {}
+
+/// The first of these recordings that wins something. The draw comes from the
+/// recording's own id and about three in ten win nothing, so a test that needs
+/// a full chest has to look for one.
+func recordingThatWins(_ make: (Int) -> ActivityAwardRequest) throws -> ActivityAwardRequest {
+    for number in 0..<20 {
+        let request = make(number), database = try IronroadDatabase.inMemory()
+        try arrive(request, database)
+        if try !lootWon(by: request.activityID, database).isEmpty { return request }
+    }
+    throw NothingWon()
+}
+
+/// A half-hour 5 km run, big enough for the tables' best odds. One from each
+/// app are the same run.
+func fullSizeRun(_ number: Int, source: ActivitySource) -> ActivityAwardRequest {
+    source == .hevy ? hevyRow(number, activity: .running, active: 1800, metres: 5000)
+        : healthRow("health-run-\(number)", activity: .running, active: 1800, metres: 5000, duration: 1800)
+}

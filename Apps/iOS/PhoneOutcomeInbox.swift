@@ -715,7 +715,11 @@ final class PhoneOutcomeInbox: ObservableObject {
         notificationHistoryLoaded = false
         notificationHistoryError = nil
         do {
-            notificationHistory = try notificationArchive.load(scope: activeIdentity.readScope)
+            var history = try notificationArchive.load(scope: activeIdentity.readScope)
+            // The tray keeps its own copy of a seen result and never fetches it
+            // again, so the server's restored figures would not reach it.
+            history.entries = history.entries.map { $0.restoringProgressionBeforeAward() }
+            notificationHistory = history
             notificationHistoryLoaded = true
         }
         catch { notificationHistoryError = "Notifications couldn't be loaded. Try again shortly." }

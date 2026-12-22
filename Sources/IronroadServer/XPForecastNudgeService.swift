@@ -13,10 +13,10 @@ public protocol XPForecastNudgeStore: Sendable {
     func record(_ nudge: XPForecastNudge, at date: Date, expiresAt: Date, for user: UserID) async throws -> Bool
 }
 
-/// Works out which board 8 nudges are due at an instant, from the same
-/// forecasts the screens read. A nudge is due from its send time until
-/// `window` later; a server that was down longer than that skips it rather
-/// than sending a stale one.
+/// Works out which board 8 nudges are due at an instant, from the service's
+/// `nudgeForecast`, which never counts a session whose time has passed. A
+/// nudge is due from its send time until `window` later; a server that was
+/// down longer than that skips it rather than sending a stale one.
 public struct XPForecastNudgePlanner: Sendable {
     public static let window: TimeInterval = 2 * 3_600
     public static let defaultTimeZone = "Europe/London"
@@ -43,7 +43,8 @@ public struct XPForecastNudgePlanner: Sendable {
         func open(_ sendAt: Date) -> Bool { sendAt <= now && now < sendAt.addingTimeInterval(Self.window) }
         func forecast(_ from: Date, _ to: Date, moving: (planID: String, to: Date)? = nil) async throws -> XPForecastPayload {
             // Energy is only known on the phone; the nudge assumes Normal.
-            try await forecasts.forecast(from: from, to: to, timeZone: zone.identifier, energy: nil, moving: moving, for: user)
+            try await forecasts.nudgeForecast(from: from, to: to, timeZone: zone.identifier, energy: nil, moving: moving,
+                                              for: user)
         }
         var due: [XPForecastNudge] = []
 

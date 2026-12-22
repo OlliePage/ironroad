@@ -97,10 +97,12 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                 ? "SELECT user_id, source_kind, source_id, display_json FROM energy_history_source"
                 : "SELECT NULL AS user_id, NULL AS source_kind, NULL AS source_id, NULL AS display_json WHERE 0"
             let effective = try EffectiveDebitCostSQL(in: db)
+            let waiting = try logEntriesWithAShutBundle(in: db, for: user)
             let rows = try Row.fetchAll(
                 db,
                 sql: """
-                    WITH historical_source AS (\(historySources))
+                    WITH historical_source AS (\(historySources)),
+                    entry AS (
                     SELECT
                         award.workout_id,
                         award.occurred_at,
@@ -120,7 +122,8 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                             FROM workout_exercise exercise
                             WHERE exercise.workout_id = award.workout_id
                               AND exercise.user_id = award.user_id
-                        ), 0) AS exercise_count
+                        ), 0) AS exercise_count,
+                        ROW_NUMBER() OVER (ORDER BY award.occurred_at DESC, award.workout_id ASC) AS place
                     FROM xp_award award
                     LEFT JOIN workout_log history
                         ON history.workout_id = award.workout_id AND history.user_id = award.user_id
@@ -167,12 +170,17 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                                   AND parent_workout.deleted_at IS NULL))
                           )
                       )
-                    ORDER BY award.occurred_at DESC, award.workout_id ASC
-                    LIMIT ?
+                    )
+                    SELECT * FROM entry
+                    WHERE place <= ? OR workout_id IN (\(waiting.map { _ in "?" }.joined(separator: ", ")))
+                    ORDER BY place
                     """,
-                arguments: [user.rawValue, boundedLimit]
+                arguments: [user.rawValue, boundedLimit] + StatementArguments(waiting)
             )
-            let workoutIDs: [String] = rows.map { $0["workout_id"] }
+            // An entry with a stored original shows that; the figures below are
+            // for those scored before originals were stored.
+            let stored = try StoredEnergyHistory(in: db, for: user)
+            let workoutIDs = rows.map { $0["workout_id"] as String }.filter { stored.award($0) == nil }
             let attributions = try readWorkoutAttributions(
                 workoutIDs: workoutIDs,
                 for: user,
@@ -186,18 +194,20 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
             // contradicts its own detail screen.
             let activityCredit = try readHevyWorkoutActivityCredit(
                 workoutIDs: workoutIDs,
+                stored: stored,
                 for: user,
                 from: db
             )
             let energyXP = try readRecoveryEnergyXPOutcomes(
                 workoutIDs: workoutIDs,
+                stored: stored,
                 for: user,
                 from: db
             )
 
             return try rows.map { row in
                 let workoutID: String = row["workout_id"]
-                if let original = try readFrozenWorkout(id: workoutID, in: db, for: user) {
+                if let original = try readFrozenWorkout(id: workoutID, stored: stored, in: db, for: user) {
                     return WorkoutSummaryPayload(id: original.id, title: original.title, startedAt: original.startedAt,
                         endedAt: original.endedAt, exerciseCount: original.exercises.count,
                         attributions: mergeAttributions(original.attributions, (original.activities ?? []).flatMap(\.credited)),
@@ -232,7 +242,7 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                     recoveryEnergyXP: energyXP[workoutID],
                     bonusWeekend: try readBonusWeekend(workoutID: workoutID, in: db, for: user),
                     comeback: try readComeback(sourceID: workoutID, in: db, for: user),
-                    bonusAttributions: try readHistoricalBonus(id: workoutID, in: db, for: user)
+                    bonusAttributions: try readHistoricalBonus(id: workoutID, stored: stored, in: db, for: user)
                 )
             }
         }
@@ -245,9 +255,14 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
         try await workout(id: id, frozenOriginal: false, for: user)
     }
 
+    public func frozenWorkoutIDs(among ids: [String], for user: UserID) async throws -> Set<String> {
+        try await database.writer.read { db in try readFrozenWorkoutIDs(among: ids, in: db, for: user) }
+    }
+
     public func workout(id: String, frozenOriginal: Bool, for user: UserID) async throws -> WorkoutDetailPayload? {
         try await database.writer.read { db in
-            if frozenOriginal { return try readFrozenWorkout(id: id, in: db, for: user) }
+            let stored = try StoredEnergyHistory(in: db, for: user)
+            if frozenOriginal { return try readFrozenWorkout(id: id, stored: stored, in: db, for: user) }
             let effective = try EffectiveDebitCostSQL(in: db)
             guard let row = try Row.fetchOne(
                 db,
@@ -279,7 +294,7 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
             ) else { return nil }
 
             let workoutID: String = row["workout_id"]
-            if let original = try readFrozenWorkout(id: workoutID, in: db, for: user,
+            if let original = try readFrozenWorkout(id: workoutID, stored: stored, in: db, for: user,
                                                    classifyCurrentSource: true) { return original }
             let occurredAt: Double = row["occurred_at"]
             let endedAt: Double? = row["ended_at"]
@@ -343,10 +358,10 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
             var activities: [ActivityReceiptPayload]?
             if ActivityAwards.isActivityAwardID(workoutID) {
                 if try !activityHasAHevyRecord(activityID: workoutID, in: db, for: user) {
-                    activity = try readActivityReceipt(activityID: workoutID, in: db, for: user, historical: true)
+                    activity = try readActivityReceipt(activityID: workoutID, stored: stored, in: db, for: user)
                 }
             } else if !DerivedAwards.isDerivedAwardID(workoutID) {
-                let receipts = try readHistoricalActivityReceiptsForWorkout(id: workoutID, in: db, for: user)
+                let receipts = try readHistoricalActivityReceiptsForWorkout(id: workoutID, stored: stored, in: db, for: user)
                 if !receipts.isEmpty { activities = receipts }
             }
             let detail = WorkoutDetailPayload(
@@ -364,7 +379,7 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                 comeback: try readComeback(sourceID: workoutID, in: db, for: user),
                 activity: activity,
                 activities: activities,
-                bonusAttributions: try readHistoricalBonus(id: workoutID, in: db, for: user)
+                bonusAttributions: try readHistoricalBonus(id: workoutID, stored: stored, in: db, for: user)
             )
             if !isDerivedAward {
                 try validateReconciliation(detail, constants: constants)
@@ -648,11 +663,12 @@ private func readWorkoutAttributions(
 /// list row.
 private func readHevyWorkoutActivityCredit(
     workoutIDs: [String],
+    stored: StoredEnergyHistory,
     for user: UserID,
     from db: Database
 ) throws -> [String: [WorkoutXPAttributionPayload]] {
     try Dictionary(uniqueKeysWithValues: workoutIDs.map { id in
-        let receipts = try readHistoricalActivityReceiptsForWorkout(id: id, in: db, for: user)
+        let receipts = try readHistoricalActivityReceiptsForWorkout(id: id, stored: stored, in: db, for: user)
         return (id, mergeAttributions([], receipts.flatMap(\.credited)))
     })
 }

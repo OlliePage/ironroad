@@ -247,6 +247,123 @@ struct WorkoutOutcomeTests {
         }
     }
 
+    @Test("Pet wins, the bonus weekend and a comeback leave the wire only for a reader that cannot take them")
+    func outcomeExtrasCanBeOmitted() throws {
+        let full = try activityReceipt()
+        let wire = try #require(JSONSerialization.jsonObject(with: APIJSONCoding.encode(full)) as? [String: Any])
+        #expect(wire["petWins"] as? [String] == ["quads"])
+        #expect(wire["bonusWeekend"] != nil && wire["comeback"] != nil)
+        let encoder = APIJSONCoding.makeEncoder()
+        encoder.userInfo[WorkoutOutcomePayload.omitExtrasFromEncoding] = true
+        #expect(try encoder.encode(full) == APIJSONCoding.encode(activityReceipt(bonusWeekend: nil, comeback: nil, petWins: [])))
+    }
+
+    @Test("A receipt settled after its own XP landed reads back with the levels it raised")
+    func lateSettledReceiptIsRestored() throws {
+        let stored = try activityReceipt()
+        #expect(stored.progression?.levelIncreases.isEmpty == true)
+        #expect(stored.progression?.fitnessLevelIncrease == nil)
+        let restored = stored.restoringProgressionBeforeAward()
+
+        let raised = try #require(restored.progression).levelIncreases
+        #expect(raised.map(\.skill) == [.quads, .glutes, .endurance])
+        #expect(raised.map(\.levelBefore) == [42, 48, 21])
+        #expect(raised.map(\.levelAfter) == [44, 49, 34])
+        #expect(restored.totalLevelBefore == restored.totalLevelAfter - 16)
+        #expect(restored.progression?.fitnessLevelIncrease != nil)
+        // Nothing else moves: wording, seen time, rewards and the fading skill
+        // are all as stored.
+        let truth = try activityReceipt(before: [.quads: 48_004, .glutes: 88_870, .endurance: 5_070])
+        #expect(restored == truth)
+        #expect(ProgressionInboxItem.outcome(stored).restoringProgressionBeforeAward() == .outcome(truth))
+        #expect(restored.restoringProgressionBeforeAward() == restored)
+    }
+
+    @Test("Only a wholly flat activity receipt is restored")
+    func otherReceiptsAreLeftAlone() throws {
+        let receipts = try [
+            fixture(),
+            activityReceipt(source: .hevy),
+            activityReceipt(sourceWorkoutID: "derived-ride"),
+            activityReceipt(awarded: [:]),
+            // One awarded skill moved, so the flat ones beside it are the truth.
+            activityReceipt(before: [.quads: 48_004]),
+            // An old ride whose XP had mostly faded by the time it arrived.
+            activityReceipt(before: [.quads: 58_000, .glutes: 100_600, .endurance: 21_612]),
+            // Nine minutes of yoga after ten days off: the skill had faded by more
+            // than the yoga paid, so its total really did go down.
+            activityReceipt(awarded: [.flexibility: 1_962], before: [.flexibility: 93_683], after: [.flexibility: 93_572]),
+            // Totals floored at zero cannot say what stood before the award.
+            activityReceipt(awarded: [.chest: 100], after: [:])
+        ]
+        for receipt in receipts { #expect(receipt.restoringProgressionBeforeAward() == receipt) }
+    }
+
+    @Test("A skill is listed as changed only when a whole XP or a level moved")
+    func visibleProgressionChange() {
+        func row(_ before: Double, _ after: Double) -> WorkoutOutcomeSkillProgression {
+            .init(skill: .prayer, totalXPBefore: before, totalXPAfter: after,
+                  levelBefore: LevelCurve.level(forXP: Int(before)), levelAfter: LevelCurve.level(forXP: Int(after)))
+        }
+        #expect(!row(500, 500).isVisibleChange)
+        #expect(!row(500, 499.8).isVisibleChange)
+        #expect(!row(500, 500.4).isVisibleChange)
+        #expect(row(500, 499).isVisibleChange)
+        // Under one XP, but it crosses the 83 XP that level 2 costs.
+        #expect(row(83.2, 82.9).isVisibleChange)
+    }
+}
+
+/// An Apple Health activity's receipt. With no `before` figures it is flat: its
+/// totals were read after its own XP had landed. Prayer fades a fraction of an
+/// XP between the two reads, as a skill past its grace period does.
+private func activityReceipt(
+    source: WorkoutOutcomeSource = .healthKit,
+    sourceWorkoutID: String = "activity-health-ride",
+    awarded: [Skill: Double] = [.quads: 10_010, .glutes: 11_905, .endurance: 16_544],
+    before: [Skill: Double] = [:],
+    after: [Skill: Double] = [.quads: 58_014, .glutes: 100_775, .endurance: 21_614],
+    bonusWeekend: BonusWeekend? = BonusWeekend(startsAt: Date(timeIntervalSince1970: 0)),
+    comeback: Comeback? = Comeback(gapStartedAt: Date(timeIntervalSince1970: -700_000)),
+    petWins: [Skill] = [.quads]
+) throws -> WorkoutOutcomePayload {
+    let finalizedAt = Date(timeIntervalSince1970: 9_000)
+    let totalXP = awarded.values.reduce(0, +)
+    let rows = Skill.allCases.map { skill -> WorkoutOutcomeSkillProgression in
+        let last = skill == .prayer ? 499.8 : after[skill] ?? 0
+        let first = skill == .prayer ? 500 : before[skill] ?? last
+        return .init(skill: skill, totalXPBefore: first, totalXPAfter: last,
+                     levelBefore: LevelCurve.level(forXP: Int(first)), levelAfter: LevelCurve.level(forXP: Int(last)))
+    }
+    let awards = rows.compactMap { row -> WorkoutOutcomeSkillAward? in
+        guard let xp = awarded[row.skill] else { return nil }
+        return .init(skill: row.skill, xpAwarded: xp, totalXPBefore: row.totalXPBefore, totalXPAfter: row.totalXPAfter,
+                     levelBefore: row.levelBefore, levelAfter: row.levelAfter,
+                     muscleMemoryBonusXP: row.skill == .endurance ? 277 : 0)
+    }
+    return try WorkoutOutcomePayload(
+        schemaVersion: 2,
+        id: "evt_0123456789abcdef0123456789abcdef",
+        source: source,
+        sourceWorkoutID: sourceWorkoutID,
+        workoutID: sourceWorkoutID,
+        workoutTitle: "Cycling",
+        occurredAt: Date(timeIntervalSince1970: 1_000),
+        finalizedAt: finalizedAt,
+        energyXP: .init(status: .neutralUnavailable, tier: nil, multiplierNumerator: 1, multiplierDenominator: 1),
+        totalXP: totalXP,
+        totalLevelBefore: rows.reduce(0) { $0 + $1.levelBefore },
+        totalLevelAfter: rows.reduce(0) { $0 + $1.levelAfter },
+        skillAwards: awards,
+        reward: .sealed(dropID: sourceWorkoutID),
+        presentation: .summaryFixture,
+        seenAt: finalizedAt.addingTimeInterval(60),
+        progression: .init(asOf: finalizedAt, skills: rows),
+        kinetics: Kinetics.forge(xp: totalXP, bankedUnits: 3_990_000),
+        bonusWeekend: bonusWeekend,
+        comeback: comeback,
+        petWins: petWins
+    ).validated()
 }
 
 private func fixture(

@@ -311,7 +311,8 @@ public enum WebhookRouter {
                     displayName: skill.displayName,
                     activeEffects: activeEffects,
                     entries: page.entries,
-                    hasMore: page.hasMore, nextCursor: page.nextCursor, weeklyXP: page.weeklyXP
+                    hasMore: page.hasMore, nextCursor: page.nextCursor,
+                    weeklyXP: page.weeklyXP, todayXP: page.todayXP
                 )
                 var buffer = ByteBuffer()
                 try buffer.writeJSONEncodable(payload)
@@ -344,7 +345,18 @@ public enum WebhookRouter {
                 )
                 if let liftRecords {
                     let bests = try await liftRecords.newBests(workoutIDs: workouts.map(\.id), historyEnabled: liftHistoryEnabled, for: user)
-                    for index in workouts.indices { workouts[index].hasNewBest = !(bests[workouts[index].id] ?? []).isEmpty }
+                    // A row claims a best only when its page would show one:
+                    // a page with exercises on it, evidence the phone accepts,
+                    // and not a workout shown as it was before a later edit.
+                    let claims = workouts.filter { workout in
+                        guard workout.detailsAvailable, let found = bests[workout.id] else { return false }
+                        return found.contains(where: \.isPresentationEligible)
+                    }.map(\.id)
+                    if !claims.isEmpty {
+                        let frozen = try await workoutHistory.frozenWorkoutIDs(among: claims, for: user)
+                        let shown = Set(claims).subtracting(frozen)
+                        for index in workouts.indices { workouts[index].hasNewBest = shown.contains(workouts[index].id) }
+                    }
                 }
                 var buffer = ByteBuffer()
                 try buffer.writeJSONEncodable(WorkoutListPayload(workouts: workouts))
@@ -1487,7 +1499,8 @@ public enum WebhookRouter {
                             includeDecayDigests: request.headers[.init("X-Ironroad-Decay-Digest")!] == "1",
                             for: caller.user
                         )
-                    ), kinetics: request.headers[.init("X-Ironroad-Kinetics")!] == "1"
+                    ), kinetics: request.headers[.init("X-Ironroad-Kinetics")!] == "1",
+                    outcomeExtras: request.headers[.init("X-Ironroad-Outcome-Extras")!] == "1"
                 )
             } catch {
                 logger.error("Could not read unseen workout outcomes")
@@ -1509,7 +1522,9 @@ public enum WebhookRouter {
             do {
                 let user = caller.user
                 if let outcome = try await workoutOutcomes.outcome(eventID: eventID, for: user) {
-                    return try apiJSONResponse(.ok, outcome, kinetics: request.headers[.init("X-Ironroad-Kinetics")!] == "1")
+                    return try apiJSONResponse(.ok, outcome,
+                        kinetics: request.headers[.init("X-Ironroad-Kinetics")!] == "1",
+                        outcomeExtras: request.headers[.init("X-Ironroad-Outcome-Extras")!] == "1")
                 }
                 if let correction = try await workoutOutcomes.correction(eventID: eventID, for: user) {
                     return try apiJSONResponse(.ok, correction)
@@ -1549,7 +1564,9 @@ public enum WebhookRouter {
                 let user = caller.user
                 let seenAt = now()
                 if let outcome = try await workoutOutcomes.markSeen(eventID: eventID, at: seenAt, for: user) {
-                    return try apiJSONResponse(.ok, outcome, kinetics: request.headers[.init("X-Ironroad-Kinetics")!] == "1")
+                    return try apiJSONResponse(.ok, outcome,
+                        kinetics: request.headers[.init("X-Ironroad-Kinetics")!] == "1",
+                        outcomeExtras: request.headers[.init("X-Ironroad-Outcome-Extras")!] == "1")
                 }
                 if let correction = try await workoutOutcomes.markCorrectionSeen(eventID: eventID, at: seenAt, for: user) {
                     return try apiJSONResponse(.ok, correction)
@@ -3221,10 +3238,12 @@ private func isCanonicalInstallationID(_ value: String) -> Bool {
 func apiJSONResponse<Value: Encodable>(
     _ status: HTTPResponse.Status,
     _ value: Value,
-    kinetics: Bool = true
+    kinetics: Bool = true,
+    outcomeExtras: Bool = true
 ) throws -> Response {
     let encoder = APIJSONCoding.makeEncoder()
     encoder.userInfo[Kinetics.omitFromOutcomeEncoding] = !kinetics
+    encoder.userInfo[WorkoutOutcomePayload.omitExtrasFromEncoding] = !outcomeExtras
     return Response(
         status: status,
         headers: [.contentType: "application/json"],

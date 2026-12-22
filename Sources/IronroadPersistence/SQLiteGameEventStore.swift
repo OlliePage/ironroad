@@ -145,7 +145,9 @@ private func storedOutcomeOrCorruption(
     from db: Database
 ) throws -> WorkoutOutcomePayload? {
     if let outcome = try readStoredWorkoutOutcome(eventID: eventID, for: user, from: db) {
-        return outcome
+        // Here, not in `readStoredWorkoutOutcome`: the finaliser takes its level
+        // notices from that, and a flat receipt must not be hidden from it.
+        return outcome.restoringProgressionBeforeAward()
     }
     let state = try String.fetchOne(
         db,

@@ -12,6 +12,17 @@ struct ActivityReceiptsTests {
         }
     }
 
+    /// The lines with a figure in them go through the same gate as the fixed ones.
+    @Test func everyReceiptLineWithAFigureIsRegisteredToo() {
+        let samples = ActivityReceiptCopy.sampleStrings()
+        #expect(!samples.isEmpty)
+        let registered = Set(DisplayCopyRegistry.allDisplayStrings().filter { $0.context == "activities" }.map(\.text))
+        for sample in samples {
+            #expect(registered.contains(sample), "\(sample)")
+            #expect(DisplayCopyPolicy.violations(in: sample, context: "activities").isEmpty, "\(sample)")
+        }
+    }
+
     @Test func sourcesLineNamesBothAppsOnlyWhenBothPay() {
         let both = [ActivitySourcePayload(source: .hevy, state: .founding, isPaying: false),
                     ActivitySourcePayload(source: .health, state: .linked, isPaying: true)]
@@ -19,6 +30,23 @@ struct ActivityReceiptsTests {
         let pending = [ActivitySourcePayload(source: .hevy, state: .founding, isPaying: true),
                        ActivitySourcePayload(source: .health, state: .pending, isPaying: false)]
         #expect(ActivityReceipts.sourcesLine(for: pending) == ActivityReceiptCopy.recordedInHevy.message)
+    }
+
+    /// A list row carries an id and no sources, so the id has to name the app.
+    @Test func anEntrysIDSaysWhichAppRecordedIt() {
+        let health = ActivityAwards.healthRecordID(workoutUUID: "8F2B41C0-7E9D-4A65-83BA-1E7C9D05F3A2")
+        let hevy = ActivityAwards.hevyRecordID(workoutID: "w", exerciseIndex: 4)
+        #expect(ActivityReceipts.recordingApp(entryID: ActivityAwards.activityID(foundingRecordID: health)) == .health)
+        #expect(ActivityReceipts.recordingApp(entryID: ActivityAwards.activityID(foundingRecordID: hevy)) == .hevy)
+        #expect(ActivityReceipts.recordingApp(entryID: "derived-8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2") == .health)
+        #expect(ActivityReceipts.recordingApp(entryID: "8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2") == nil)
+    }
+
+    @Test func aRowAndItsOwnPageNameTheSameApp() {
+        for app in ActivitySource.allCases {
+            let founding = ActivitySourcePayload(source: app, state: .founding, isPaying: true)
+            #expect(ActivityReceipts.recordedLine(for: app) == ActivityReceipts.sourcesLine(for: [founding]), "\(app)")
+        }
     }
 
     @Test func revisionReasonsCoverEveryCauseButTheFirst() {
@@ -49,5 +77,25 @@ struct ActivityReceiptsTests {
         let data = try APIJSONCoding.encode(value)
         let decoded = try APIJSONCoding.decode(WorkoutDetailPayload.self, from: data)
         #expect(decoded == value)
+    }
+
+    /// An older server sends neither key; an older app ignores both.
+    @Test func aReceiptFromAnOlderServerStillDecodes() throws {
+        let full = try ActivityAwardSample.fastRide.receipt(withBasis: false)
+        var fields = try #require(try JSONSerialization.jsonObject(with: APIJSONCoding.encode(full)) as? [String: Any])
+        #expect(fields.removeValue(forKey: "measurements") != nil)
+        #expect(fields["basis"] == nil)
+        let decoded = try APIJSONCoding.decode(
+            ActivityReceiptPayload.self, from: JSONSerialization.data(withJSONObject: fields))
+        #expect(decoded.measurements == nil)
+        #expect(decoded.basis == nil)
+        #expect(decoded.credited == full.credited)
+    }
+
+    @Test func theMeasurementsAndTheSumRoundTrip() throws {
+        let receipt = try ActivityAwardSample.fastRide.receipt()
+        #expect(receipt.basis != nil)
+        let decoded = try APIJSONCoding.decode(ActivityReceiptPayload.self, from: APIJSONCoding.encode(receipt))
+        #expect(decoded == receipt)
     }
 }

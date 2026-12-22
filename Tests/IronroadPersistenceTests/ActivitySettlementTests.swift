@@ -29,6 +29,16 @@ private func settleDue(_ database: IronroadDatabase, at now: Date) throws -> Int
     }
 }
 
+/// Credits a Health activity's XP and leaves it unsettled, as one held under
+/// the old six-hour window was.
+private func creditUnsettled(_ request: ActivityAwardRequest, now: Date, _ database: IronroadDatabase) throws {
+    try database.writer.write { db in
+        let resolution = try resolveActivity(request, causeKey: "test:unsettled", recordedAt: request.record.occurredAt,
+                                             settleImmediately: false, bodyMassResolver: { _, _, _ in nil }, in: db, for: .owner)
+        try performReplay(anchor: resolution.replayAnchor, reason: .activityRevision, now: now, in: db, for: .owner)
+    }
+}
+
 private func seedPendingEnergy(workoutID: String, in db: Database) throws {
     // The debit's FK needs its own `workout_log` row (which itself needs an
     // `xp_award` marker); the activity fixtures in this file never commit a
@@ -121,10 +131,112 @@ struct ActivitySettlementTests {
         _ = try database.writer.write { db in
             try answerActivityQuestion(recordID: "health-a", answer: .separate, answeredAt: t0.addingTimeInterval(9000), bodyMassResolver: { _, _, _ in nil }, in: db, for: .owner)
         }
-        // The Hevy activity settled when it arrived; only the split-off one is left.
-        #expect(try settleDue(database, at: t0.addingTimeInterval(9060)) == 1)
+        // The Hevy activity settled when it arrived, the split-off one with its answer.
+        #expect(try settleDue(database, at: t0.addingTimeInterval(9060)) == 0)
         let keys = try database.writer.read { db in try String.fetchAll(db, sql: "SELECT seed_key FROM activity_settlement ORDER BY seed_key") }
         #expect(keys == ["health-a", "hevy-w-4"])
+    }
+
+    /// No settlement window (owner question 10) holds for a Separate answer
+    /// too: its result and level-ups arrive with the answer, not a sweep later.
+    @Test func aSeparateAnswerOpensItsResultInTheSameWrite() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try arrive(hevyRow(), database); try arrive(healthRow(metres: 800), database)
+        let answeredAt = t0.addingTimeInterval(9000), before = try await skillTotals(database)
+        _ = try await database.writer.write { db in
+            try answerActivityQuestion(recordID: "health-a", answer: .separate, answeredAt: answeredAt,
+                                       bodyMassResolver: { _, _, _ in nil }, in: db, for: .owner)
+        }
+        let outcome = try await expectResultMovedByItsOwnXP("activity-health-a", from: before, database)
+        #expect(outcome.finalizedAt == answeredAt)
+    }
+
+    /// The server answers through this store, with pushes on.
+    @Test func aSeparateAnswerSendsOneSetOfLevelUpPushes() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await database.writer.write { db in try HealthSessionTestSupport.registerDevices(db, at: t0) }
+        try arrive(hevyRow(), database); try arrive(healthRow(metres: 800), database)
+        let store = SQLiteActivityAnswerStore(database: database, deliveryCreationEnabled: true, bodyMassResolver: { _, _, _ in nil })
+        let before = try await skillTotals(database)
+        for minute in 0..<2 {
+            _ = try await store.answer(recordID: "health-a", .init(answer: .separate),
+                                       answeredAt: t0.addingTimeInterval(9000 + Double(minute) * 60), for: .owner)
+        }
+        let outcome = try await expectResultMovedByItsOwnXP("activity-health-a", from: before, database)
+        let (results, noticed, pushed) = try await database.writer.read { db in
+            (try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM game_event WHERE source_workout_id = 'activity-health-a'"),
+             try String.fetchAll(db, sql: "SELECT notification_id FROM workout_level_up_notice WHERE event_id = ?", arguments: [outcome.id]),
+             try String.fetchAll(db, sql: "SELECT notification_id || ' ' || platform FROM level_up_push_delivery WHERE event_id = ?", arguments: [outcome.id]))
+        }
+        #expect(results == 1)
+        #expect(!noticed.isEmpty)
+        #expect(pushed.sorted() == noticed.flatMap { ["\($0) ios", "\($0) watchos"] }.sorted())
+    }
+
+    /// The answer, its XP and its result are one write: none of it is kept if
+    /// any of it fails.
+    @Test func aSeparateAnswerThatFailsLeavesNothingBehind() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try arrive(hevyRow(), database); try arrive(healthRow(metres: 800), database)
+        func everyRow() async throws -> [[SQLiteTestRowSnapshot]] {
+            try await database.writer.read { db in
+                try String.fetchAll(db, sql: "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name")
+                    .map { try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM \"\($0)\"") }
+            }
+        }
+        let before = try await everyRow()
+        await #expect(throws: (any Error).self) {
+            _ = try await database.writer.write { db in
+                try answerActivityQuestion(recordID: "health-a", answer: .separate, answeredAt: t0.addingTimeInterval(9000),
+                                           settlementFinalizer: SQLiteWorkoutOutcomeFinalizer(failpoint: .afterDeliveries),
+                                           bodyMassResolver: { _, _, _ in nil }, in: db, for: .owner)
+            }
+        }
+        #expect(try await everyRow() == before)
+    }
+
+    @Test func aSeparateAnswerForAHevyRecordStillWaitsForItsWorkoutsEnergy() throws {
+        let database = try IronroadDatabase.inMemory()
+        try database.writer.write { db in try seedPendingEnergy(workoutID: "w", in: db) }
+        try arrive(healthRow(), database); try arrive(hevyRow(metres: 800), database)
+        _ = try database.writer.write { db in
+            try answerActivityQuestion(recordID: "hevy-w-4", answer: .separate, answeredAt: t0.addingTimeInterval(9000),
+                                       bodyMassResolver: { _, _, _ in nil }, in: db, for: .owner)
+        }
+        let settled = { try database.writer.read { db in try String.fetchAll(db, sql: "SELECT activity_id FROM activity_settlement") } }
+        #expect(try settled() == ["activity-health-a"])
+        try database.writer.write { db in try finalizeEnergy(workoutID: "w", numerator: 1, denominator: 1, in: db) }
+        #expect(try settleDue(database, at: t0.addingTimeInterval(9060)) == 1)
+        #expect(try Set(settled()) == ["activity-health-a", "activity-hevy-w-4"])
+    }
+
+    /// A ride held by the old six-hour window settled after its own XP had
+    /// landed, so its result said no skill moved and no level was announced.
+    @Test func aLateSettlementStillRecordsWhatTheActivityChanged() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try arrive(healthRow("health-earlier", start: -90_000), database)
+        let before = try await skillTotals(database)
+        try creditUnsettled(healthRow(), now: t0.addingTimeInterval(7200), database)
+        #expect(try settleDue(database, at: t0.addingTimeInterval(9000)) == 1)
+        let outcome = try await expectResultMovedByItsOwnXP("activity-health-a", from: before, database)
+        #expect(outcome.skillAwards.allSatisfy { $0.totalXPBefore > 0 })
+    }
+
+    /// Skills that rest on this activity alone may have faded before it
+    /// settles. Without its XP they stand at nothing, never below it: a
+    /// negative total would stop the result from ever opening.
+    @Test func anActivityThatFadedBeforeSettlingStillOpensItsResult() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let late = t0.addingTimeInterval(400 * 86_400)
+        try creditUnsettled(healthRow(), now: late, database)
+        let faded = try await database.writer.read { db in
+            try Double.fetchOne(db, sql: "SELECT SUM(xp_removed) FROM skill_decay_event")
+        }
+        #expect((faded ?? 0) > 0)
+        #expect(try settleDue(database, at: late) == 1)
+        let outcome = try #require(try await HealthSessionTestSupport.outcome(database, workoutID: "activity-health-a"))
+        #expect(!outcome.skillAwards.isEmpty)
+        #expect(outcome.skillAwards.allSatisfy { $0.totalXPBefore == 0 && $0.levelBefore == 1 })
     }
 
     /// The merge pattern: a matching record from the other app, whichever

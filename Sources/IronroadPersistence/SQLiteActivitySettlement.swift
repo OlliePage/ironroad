@@ -113,7 +113,7 @@ func settleActivity(
     let draws = SessionRewardDraws.draw(baseXPBySkill: baseXPBySkill, occurredAt: occurredAt,
                                         clueScrollRules: rules.clueScrollRules, mixingEnabled: rules.mixingEnabled,
                                         dropRoll: roller.next, gearRoll: gearRoll)
-    let beforeTotals = try readTotals(in: db, for: user)
+    let beforeTotals = try totalsWithoutActivity(activityID, in: db, for: user)
     // A Hevy-held activity opens no outcome of its own (owner decision 6):
     // it is shown inside its workout's entry (stage 5).
     let opensOutcome = hevyWorkoutID == nil
@@ -158,6 +158,18 @@ func settleActivity(
     return cause
 }
 
+/// Every skill total without this activity's own XP, so that a settlement
+/// arriving after the XP has landed still records what the activity changed.
+/// Decay is capped at what is left: a skill resting on this activity alone may
+/// have faded since, and a negative total would stop its result from opening.
+private func totalsWithoutActivity(_ activityID: String, in db: Database, for user: UserID) throws -> [SkillTotals] {
+    try readTotals(in: db, for: user, excludingEarnedWorkoutID: activityID).map { row in
+        SkillTotals(skill: row.skill, earned: row.earned, granted: row.granted,
+                    decayed: min(row.decayed, row.earned + row.granted + row.muscleMemory),
+                    muscleMemory: row.muscleMemory)
+    }
+}
+
 /// Read-only: today's not-yet-settled activities, in `activity_id` order,
 /// bounded by `limit` — the sweep's own store settles each one in its own
 /// transaction (review finding 6), so this is the shared list both that
@@ -174,6 +186,7 @@ func dueActivityIDs(limit: Int = 500, in db: Database, for user: UserID) throws 
         SELECT a.activity_id FROM activity a
         WHERE a.user_id = ?
           AND NOT EXISTS (SELECT 1 FROM activity_settlement s WHERE s.user_id = a.user_id AND s.activity_id = a.activity_id)
+          AND NOT \(activityIsDeletedSQL("a"))
         ORDER BY a.settle_after ASC, a.activity_id ASC
         LIMIT ?
         """, arguments: [user.rawValue, limit])
@@ -211,6 +224,35 @@ func settleDueActivities(
         }
     }
     return settled
+}
+
+/// Until December 2026 deleting an activity hid its Log entry and went on
+/// paying it. Puts right whatever that left, in one replay from the earliest
+/// change, and returns whether there was any. The change goes in the inbox
+/// without an alert: it is this server's correction, not news.
+func withdrawDeletedActivities(now: Date, bodyMassResolver: @escaping ProjectionBodyMassResolver,
+                               in db: Database, for user: UserID) throws -> Bool {
+    let previouslyVisible = try visibleEnergyHistoryActivityIDs(in: db, for: user)
+    var changes = try [settleAroundDeletedActivities(at: now, bodyMassResolver: bodyMassResolver, in: db, for: user)]
+    if let row = try Row.fetchOne(db, sql: """
+        SELECT log.workout_id, log.ended_at FROM workout_log log
+        JOIN activity a ON a.user_id = log.user_id AND a.activity_id = log.workout_id
+        WHERE log.user_id = ? AND log.deleted_at IS NOT NULL
+          AND EXISTS (SELECT 1 FROM xp_event event WHERE event.user_id = log.user_id
+                      AND event.workout_id = log.workout_id AND event.kind = 'earned')
+        ORDER BY log.ended_at, log.workout_id LIMIT 1
+        """, arguments: [user.rawValue]) {
+        changes.append(.init(occurredAt: Date(timeIntervalSince1970: row["ended_at"]), deletedActivityID: row["workout_id"]))
+    }
+    guard let first = changes.compactMap({ $0 }).min(by: { $0.occurredAt < $1.occurredAt }) else { return false }
+    // Named for this pass, not for good: this release can be rolled back, and
+    // the older server pays a deleted activity again at its next replay.
+    try performReplay(anchor: first.occurredAt, reason: .hevyDelete, now: now, in: db, for: user,
+                      bodyMassResolver: bodyMassResolver,
+                      causeKey: "activity-withdrawn:\(first.deletedActivityID):\(now.timeIntervalSince1970)",
+                      sourceWorkoutID: first.deletedActivityID)
+    try capturePublishedActivityEnergyHistory(excluding: previouslyVisible, at: now, in: db, for: user)
+    return true
 }
 
 /// `ActivitySettlementService`'s store (stage 4 Task 5): wraps
@@ -265,6 +307,16 @@ public struct SQLiteActivitySettlementStore: ActivitySettlementStore {
     /// settlement in the pass, and the writer lock is only ever held for one
     /// replay at a time rather than the whole backlog's.
     public func settleDue(now: Date, for user: UserID) async throws -> Int {
+        do {
+            if try await database.writer.write({ db in
+                try withdrawDeletedActivities(now: now, bodyMassResolver: bodyMassResolver, in: db, for: user)
+            }) { logger.notice("Withdrew XP still paid for deleted activities") }
+        } catch let error where !(error is CancellationError) {
+            // Never holds up the settlements below; the next pass tries again.
+            logger.error("Could not withdraw XP paid for deleted activities", metadata: [
+                "error": .string(String(describing: error))
+            ])
+        }
         let ids = try await database.writer.read { db in
             try dueActivityIDs(limit: Self.maximumBatchSize, in: db, for: user)
         }

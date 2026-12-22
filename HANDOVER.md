@@ -1,5 +1,49 @@
 # Ironroad — handover
 
+**THE SEVEN TESTFLIGHT REPORTS OF OCTOBER, 2026-12-22 (`claude/tf-october-reports`).**
+All seven open reports are fixed on one branch; nothing is deployed or uploaded.
+The full account, with the cause of each, is in
+[the plan](docs/superpowers/plans/2026-12-22-tf-october-reports.md). Rules a
+later change must keep:
+- **Deploy the server before the phone build.** Every new field is optional, so
+  either side runs with an older partner, but the XP forecast's day rule, the
+  Log rosette, the achievement examples and the receipt's figures all come from
+  the server.
+- **A field added to a workout outcome needs an opt-in header.** Installed
+  builds refuse any key they do not know, and one refused result empties the
+  whole list. Pet wins, bonus weekends and comebacks now go only to an app that sends
+  `X-Ironroad-Outcome-Extras: 1`; add the next field inside the same guard
+  (`WorkoutOutcomePayload.omitExtrasFromEncoding`) and to `StrictWorkoutOutcome`.
+- **"Before" never holds the activity's own XP.** `totalsWithoutActivity` gives
+  settlement its first reading however late it runs. Results stored flat before
+  this are put right when read, never in the table, so a figure on screen can
+  differ from its row.
+- **A deleted activity did not happen.** `activityIsDeletedSQL` is the one rule,
+  used by scoring, matching, settling, achievements and the yoga and Pilates
+  allowance. A Hevy row that was joined to it counts on its own from then on,
+  with no second reward roll. Kinetics already forged and rewards already opened
+  stand.
+- **An activity's chest is written by the replay, from the rolls it stored when it
+  settled**, exactly as a Hevy workout's is. Until this change the replay passed
+  every activity by, so nothing a run, ride or swim won from the session table or
+  the gear table was ever paid. `v87-activity-chests` pays those once, from the
+  same stored rolls. Backpay stores no rolls and still brings no chest.
+- **A chest is offered on the Log entry its activity is listed under.** For one
+  kept inside a Hevy workout that is the workout's row, which `GET /drops` names
+  in `parentWorkoutID`; it is still opened by the activity's own id. A receipt
+  says a loot box is waiting (`findsSealed`) and names nothing in it until it is
+  open.
+- **A chest never expires, so its entry stays in the Log until it is opened.**
+  `GET /workouts` answers the newest 50 entries and any older one with a chest
+  still shut; `GET /drops` leaves opened chests out before shut ones.
+- **Only qualifying sets are ever shown for an achievement.** `DiaryGuide`
+  works each example out from the rules that tick the task, and
+  `DiaryGuideTests` asks the judge about all 167 built-in tasks.
+- **A day on the forecast is done once a gym workout has finished on it and
+  nothing is still ahead on it.** A plan saved after that workout is still ahead,
+  and the day then shows what was earned and what is to come. Nudges keep their
+  old rule.
+
 **HEALTH OUTINGS PAID, 2026-12-22 (`in-health-outings-paid`).**
 Three faults had been live since the iPhone began sending activities on
 2 October.
@@ -102,20 +146,20 @@ Known behaviour:
   pays twice: a later gap is measured from the end of the last one that paid.
 - An award that an older app build scored itself ends a gap but is never
   doubled, because it says when the session ended and not when it began.
-- A deleted recording still counts, because its XP stays. When
-  `in-activity-delete-xp` takes that XP back, `xpStandsSQL` in
-  `SQLiteComebackStore.swift` is the one place to change, to
-  `log.deleted_at IS NULL`.
+- A deleted session did not happen, whatever recorded it: its XP goes back, so
+  it neither ends a gap nor holds one as paid.
 
 Before switching it on:
-- The apps must be able to read `comeback` in a workout result, and the server
-  must leave it out for builds that can't. Today one doubled result makes the
-  iPhone and Watch refuse the whole list of unseen results.
-  `nt-outcome-extra-fields` is fixing the same fault for pet wins and bonus
-  weekends. `comeback` must join it before the first build that sends its
-  header ships, or have a header of its own.
+- Everyone needs a build that can read `comeback` in a workout result, the
+  first to send `X-Ironroad-Outcome-Extras`. An older build still gets the
+  result, without a word about the bonus.
+- An activity's receipt keeps its facts but loses its sum when a comeback
+  doubled it: `ActivityXPBasisPayload` has no factor for the bonus yet.
 - The phone and Watch receipts need a line that names the bonus, as they have
   for a bonus weekend.
+- The forecast's picker prices each routine as if it were the return, so two
+  ticks, or one tick before a return already saved, count the double twice in
+  SELECTED and THIS WEEK (`XPForecastPhoneStore.pickedEstimate`).
 
 **NO SETTLEMENT WINDOW, 2026-10-15 (`in-activity-instant-settle`).** Ollie
 answered owner question 10: an activity settles the moment it is recorded,
@@ -2715,7 +2759,10 @@ transient ledger fault never stops `FailedWorkoutRetryService` or
 - **Skills cap at 99.** Nothing beyond is in scope.
 - **The speech rule.** No screen names a training action: no exercise, load,
   rep count, frequency or session. The world may state requirements about
-  itself; the user draws the inference.
+  itself; the user draws the inference. One surface goes further because the
+  TestFlight report of 20 October 2026 asked for it: the sheet an open
+  achievement opens may show an exercise, weight, sets and reps that would
+  earn it. It still never says when or how often.
 - **Swift end to end, one artifact, Hummingbird 2, hosted on Fly.io.** Because XP
   is append-only, any drift between two implementations of the level curve or the
   decay maths is permanently baked into training history. One language removes

@@ -132,7 +132,7 @@ struct PhoneEnergyDetailScreen: View {
                 .frame(width: 31, height: 31)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(entry.title)
+                Text(entry.kind == .workout ? WorkoutDisplayTitle.make(entry.title) : entry.title)
                     .font(IronroadStyle.gameFont(size: 13))
                     .foregroundStyle(IronroadStyle.cream)
                     .lineLimit(1)

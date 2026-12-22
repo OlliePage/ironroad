@@ -198,12 +198,17 @@ public protocol StrengthStandardsStore: Sendable {
 }
 
 public protocol WorkoutHistoryStore: Sendable {
+    /// The newest `limit` entries, and after them every older one that still has
+    /// a drop bundle to open: a bundle never expires, and this list is where the
+    /// player opens it.
     func recentWorkouts(
         limit: Int,
         for user: UserID
     ) async throws -> [WorkoutSummaryPayload]
     func workout(id: String, for user: UserID) async throws -> WorkoutDetailPayload?
     func workout(id: String, frozenOriginal: Bool, for user: UserID) async throws -> WorkoutDetailPayload?
+    /// Those of `ids` whose normal detail read would say `frozenOriginal`.
+    func frozenWorkoutIDs(among ids: [String], for user: UserID) async throws -> Set<String>
     /// Excludes training and replays its progression atomically; source data is retained.
     func removeWorkout(id: String, for user: UserID) async throws -> Bool
 }
@@ -214,6 +219,7 @@ public extension WorkoutHistoryStore {
         guard !frozenOriginal else { throw SkillLedgerContinuationError.unsupported }
         return try await workout(id: id, for: user)
     }
+    func frozenWorkoutIDs(among ids: [String], for user: UserID) async throws -> Set<String> { [] }
     func removeWorkout(id: String, for user: UserID) async throws -> Bool { throw WorkoutRemovalError.unavailable }
 }
 
@@ -412,10 +418,11 @@ public struct SkillLedgerPage: Sendable, Equatable {
     public let hasMore: Bool
     public let nextCursor: String?
     public let weeklyXP: [WeeklyXPPayload]?
+    public let todayXP: Double?
     public init(entries: [SkillLedgerEntryPayload], hasMore: Bool, nextCursor: String? = nil,
-                weeklyXP: [WeeklyXPPayload]? = nil) {
+                weeklyXP: [WeeklyXPPayload]? = nil, todayXP: Double? = nil) {
         self.entries = entries; self.hasMore = hasMore; self.nextCursor = nextCursor
-        self.weeklyXP = weeklyXP
+        self.weeklyXP = weeklyXP; self.todayXP = todayXP
     }
 }
 

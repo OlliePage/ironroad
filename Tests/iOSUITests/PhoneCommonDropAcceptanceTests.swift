@@ -172,34 +172,51 @@ final class PhoneCommonDropAcceptanceTests: XCTestCase {
     func testAdventureLogCommonStripUsesTheSameSmallRoute() {
         launch("log-common")
         presentWorkout()
-        let drop = app.buttons["phone.workout.drop.common-drop-proof"]
-        XCTAssertTrue(drop.waitForExistence(timeout: 10))
-        drop.tap()
+        let drop = showSealedLogDrop()
+        open.tap()
         XCTAssertTrue(toast.waitForExistence(timeout: 8))
         capture("common-drop-log-toast")
         XCTAssertTrue(commonReceipt.exists)
         XCTAssertFalse(casket.exists)
         XCTAssertTrue(toast.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(feedbackContains("opens=1;completed=1;sizes=small;"))
         assertCompleteCommonReceipt()
-        app.buttons["phone.workout.drop.result.done"].tap()
-        XCTAssertTrue(element("phone.workout.drop.result").waitForNonExistence(timeout: 5))
+        leaveLogDropWithTakeAll()
         XCTAssertFalse(drop.exists)
     }
 
     func testAdventureLogMixedStripKeepsTheCasket() {
         launch("log-mixed")
         presentWorkout()
-        let drop = app.buttons["phone.workout.drop.common-drop-proof"]
-        XCTAssertTrue(drop.waitForExistence(timeout: 10))
-        drop.tap()
+        let drop = showSealedLogDrop()
+        open.tap()
         XCTAssertTrue(item("lamp_standard").waitForExistence(timeout: 10))
         XCTAssertTrue(casket.exists)
         XCTAssertFalse(commonReceipt.exists)
         XCTAssertFalse(toast.exists)
+        XCTAssertTrue(feedbackContains("opens=1;completed=1;sizes=medium;"))
         capture("common-drop-log-mixed")
-        app.buttons["phone.workout.drop.result.done"].tap()
-        XCTAssertTrue(element("phone.workout.drop.result").waitForNonExistence(timeout: 5))
+        leaveLogDropWithTakeAll()
         XCTAssertFalse(drop.exists)
+    }
+
+    /// Taps the row's strip and stops at the shut chest, before any request.
+    private func showSealedLogDrop() -> XCUIElement {
+        let drop = app.buttons["phone.workout.drop.common-drop-proof"]
+        XCTAssertTrue(drop.waitForExistence(timeout: 10))
+        drop.tap()
+        XCTAssertTrue(element("phone.adventure-log.drop").waitForExistence(timeout: 5))
+        XCTAssertTrue(open.waitForExistence(timeout: 5), "The drop must arrive sealed.")
+        XCTAssertFalse(item("lamp_lesser").exists)
+        XCTAssertTrue(feedbackContains("opens=0;"), "Showing the drop must ask the server for nothing.")
+        capture("common-drop-log-sealed")
+        return drop
+    }
+
+    private func leaveLogDropWithTakeAll() {
+        revealTakeAll()
+        app.buttons["phone.outcome.reward-done"].tap()
+        XCTAssertTrue(element("phone.adventure-log.drop").waitForNonExistence(timeout: 5))
     }
 
     private func launch(_ mode: String) {

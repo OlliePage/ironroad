@@ -299,6 +299,75 @@ struct WorkoutSkillXPSourcesTests {
         }
     }
 
+    /// An Apple Health recording with no Hevy workout: its receipt arrives as
+    /// `activity`, not in `activities`, and there are no exercises.
+    private var ownEntry: WorkoutDetailPayload {
+        let ride = receipt(
+            "activity-health-a", title: "Cycling",
+            credited: [(.quads, 10_010.02), (.glutes, 11_904.67), (.endurance, 16_267.13)], exerciseIndex: nil)
+        return WorkoutDetailPayload(
+            id: ride.activityID, title: ride.title, startedAt: nil, endedAt: Date(timeIntervalSince1970: 0),
+            attributions: ride.credited, exercises: [], detailsAvailable: true, detailMessage: nil,
+            activity: ride, bonusAttributions: [.init(skill: .endurance, xp: 277)])
+    }
+
+    @Test("An activity with its own entry is listed on its skill pages, with its muscle memory")
+    func activityWithItsOwnEntry() {
+        let endurance = WorkoutSkillXPSources(detail: ownEntry, skill: .endurance)
+        #expect(endurance.lines.map(\.title) == ["Cycling", "Muscle memory"])
+        #expect(endurance.lines.map(\.kind) == [.activity(id: "activity-health-a"), .muscleMemory])
+        #expect(endurance.lines.map(\.displayXP) == [16_267, 277])
+        #expect(endurance.displayTotalXP == 16_544)
+        #expect(endurance.totalXP == tileFigure(ownEntry, .endurance))
+        #expect(endurance.totalExercises == 0)
+        let quads = WorkoutSkillXPSources(detail: ownEntry, skill: .quads)
+        #expect(quads.lines.map(\.title) == ["Cycling"])
+        #expect(quads.displayTotalXP == 10_010)
+    }
+
+    @Test("Every tile of an activity with its own entry opens its skill page")
+    func activityWithItsOwnEntryHasSources() {
+        for skill in Skill.allCases {
+            #expect(WorkoutSkillXPSources.hasSources(detail: ownEntry, skill: skill)
+                == (tileFigure(ownEntry, skill) != nil), "\(skill)")
+        }
+    }
+
+    /// An Apple Health award from before activities were scored: no exercises
+    /// and no receipt, only what it paid.
+    private func olderHealthAward(bonus: [WorkoutXPAttributionPayload]? = nil) -> WorkoutDetailPayload {
+        WorkoutDetailPayload(
+            id: "derived-8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2", title: "Mindful minutes", startedAt: nil,
+            endedAt: Date(timeIntervalSince1970: 0), attributions: [.init(skill: .prayer, xp: 1_860)],
+            exercises: [], detailsAvailable: false, detailMessage: nil, bonusAttributions: bonus)
+    }
+
+    @Test("An older Apple Health award is a line of its own, and its page adds up to its tile")
+    func olderHealthAwardIsALineOfItsOwn() {
+        let alone = WorkoutSkillXPSources(detail: olderHealthAward(), skill: .prayer)
+        #expect(alone.lines.map(\.title) == ["Mindful minutes"])
+        #expect(alone.lines.map(\.displayXP) == [1_860])
+        #expect(alone.lines.map(\.sharePercent) == [100])
+        #expect(alone.totalXP == tileFigure(olderHealthAward(), .prayer))
+
+        let remembered = olderHealthAward(bonus: [.init(skill: .prayer, xp: 1_360)])
+        let page = WorkoutSkillXPSources(detail: remembered, skill: .prayer)
+        #expect(page.lines.map(\.title) == ["Mindful minutes", "Muscle memory"])
+        #expect(page.lines.map(\.displayXP) == [1_860, 1_360])
+        #expect(page.displayTotalXP == 3_220)
+        #expect(page.totalXP == tileFigure(remembered, .prayer))
+    }
+
+    @Test("Every tile of an older Apple Health award opens its skill page")
+    func everyTileOfAnOlderHealthAwardOpens() {
+        for award in [olderHealthAward(), olderHealthAward(bonus: [.init(skill: .prayer, xp: 1_360)])] {
+            for skill in Skill.allCases {
+                #expect(WorkoutSkillXPSources.hasSources(detail: award, skill: skill)
+                    == (tileFigure(award, skill) != nil), "\(skill)")
+            }
+        }
+    }
+
     @Test("An exercise's own page figures are the whole numbers its cards show")
     func exerciseFiguresMatchCards() {
         let thirds = detail(exercises: [

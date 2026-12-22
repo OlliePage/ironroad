@@ -25,7 +25,13 @@ public enum SessionDropBundleState: String, Codable, Sendable, Equatable {
 /// One workout's session drop roll, as `GET /drops` lists it.
 public struct SessionDropBundlePayload: Codable, Sendable, Equatable, Identifiable {
     public var id: String { workoutID }
+    /// The id `POST /drops/{workoutID}/open` takes: a workout's, or an
+    /// activity's.
     public let workoutID: String
+    /// The workout whose Log entry this is opened from, for an activity kept
+    /// inside that workout. Nil when the bundle has an entry of its own, and
+    /// from a server that does not send it yet.
+    public let parentWorkoutID: String?
     public let occurredAt: Date
     public let state: SessionDropBundleState
     /// Empty while `state == .pending`.
@@ -33,11 +39,13 @@ public struct SessionDropBundlePayload: Codable, Sendable, Equatable, Identifiab
 
     public init(
         workoutID: String,
+        parentWorkoutID: String? = nil,
         occurredAt: Date,
         state: SessionDropBundleState,
         items: [SessionDropItemPayload]
     ) {
         self.workoutID = workoutID
+        self.parentWorkoutID = parentWorkoutID
         self.occurredAt = occurredAt
         self.state = state
         self.items = items
@@ -64,7 +72,8 @@ public struct FragmentSetProgressPayload: Codable, Sendable, Equatable, Identifi
 }
 
 /// `GET /drops`: every workout that rolled at least one session drop, newest
-/// first, bounded by `SessionDropConstants.maximumBundlesListed`.
+/// first, bounded by `SessionDropConstants.maximumBundlesListed`, which leaves
+/// opened bundles out before any that is still shut.
 public struct SessionDropsPayload: Codable, Sendable, Equatable {
     public let bundles: [SessionDropBundlePayload]
     public let fragmentSets: [FragmentSetProgressPayload]

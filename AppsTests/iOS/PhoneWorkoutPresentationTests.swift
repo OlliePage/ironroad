@@ -36,6 +36,85 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
         XCTAssertFalse(text.contains("justment"), "Adjustment lines are folded away from Log rows: \(text)")
     }
 
+    /// An activity recorded in Apple Health says how long it was. An award from
+    /// before activities were scored stores one moment as both its ends, which
+    /// must not read as "0 min".
+    func testAppleHealthRowsShowTheirMinutes() async throws {
+        let ended = Date(timeIntervalSince1970: 1_792_068_900)
+        func row(_ id: String, _ title: String, from started: Date) -> WorkoutSummaryPayload {
+            WorkoutSummaryPayload(id: id, title: title, startedAt: started, endedAt: ended, exerciseCount: 0,
+                attributions: [.init(skill: .endurance, xp: 3_210)], detailsAvailable: false)
+        }
+        let rows = [row("activity-health-ride", "Cycling", from: ended.addingTimeInterval(-900)),
+                    row("derived-8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2", "Older award", from: ended)]
+        let settings = ConnectionSettings.preview()
+        settings.serverURLString = "https://health-row.invalid"
+        settings.readKey = "health-row"
+        let viewModel = PhoneAdventureLogViewModel(settings: settings, request: { _, _ in WorkoutListPayload(workouts: rows) })
+        let host = try WorkoutViewHost(PhoneAdventureLogScreen(settings: settings, unseenOutcomeCount: 0,
+            openOutcomeInbox: {}, viewModel: viewModel))
+        defer { host.close() }
+        await viewModel.refresh()
+        let text = try await host.renderedText(test: self, name: "log-rows-from-apple-health", until: {
+            $0.contains("cycling") && $0.contains("older award")
+        })
+        XCTAssertTrue(text.contains("cycling") && text.contains("older award"), text)
+        XCTAssertEqual(text.components(separatedBy: "recorded in apple health").count - 1, 2, text)
+        XCTAssertTrue(text.contains("15 min"), text)
+        XCTAssertFalse(text.contains("0 min"), text)
+    }
+
+    /// An activity takes a row of its own once its Hevy workout is deleted, and
+    /// that row must not credit Apple Health with Hevy's recording.
+    func testARowNamesTheAppThatRecordedItsActivity() async throws {
+        let rows = [("activity-hevy-w-4", "Rowing"), ("activity-health-ride", "Cycling")].map { id, title in
+            WorkoutSummaryPayload(id: id, title: title, startedAt: nil, endedAt: Date(timeIntervalSince1970: 1_792_068_900),
+                exerciseCount: 0, attributions: [.init(skill: .conditioning, xp: 701)], detailsAvailable: true)
+        }
+        let settings = ConnectionSettings.preview()
+        settings.serverURLString = "https://recorded-by.invalid"
+        settings.readKey = "recorded-by"
+        let viewModel = PhoneAdventureLogViewModel(settings: settings, request: { _, _ in WorkoutListPayload(workouts: rows) })
+        let host = try WorkoutViewHost(PhoneAdventureLogScreen(settings: settings, unseenOutcomeCount: 0,
+            openOutcomeInbox: {}, viewModel: viewModel))
+        defer { host.close() }
+        await viewModel.refresh()
+        let text = try await host.renderedText(test: self, name: "log-rows-name-their-app", until: {
+            $0.contains("rowing") && $0.contains("cycling")
+        })
+        XCTAssertEqual(text.components(separatedBy: "recorded in hevy").count - 1, 1, text)
+        XCTAssertEqual(text.components(separatedBy: "recorded in apple health").count - 1, 1, text)
+    }
+
+    /// An older Apple Health award stores one moment as both its ends, so its
+    /// page must give no length rather than "0 MIN".
+    func testAPageHeaderLeavesOutALengthUnderAMinute() async throws {
+        let ended = Date(timeIntervalSince1970: 1_792_068_900)
+        XCTAssertNil(PhoneLogFormat.workoutDuration(startedAt: ended, endedAt: ended))
+        XCTAssertNil(PhoneLogFormat.workoutDuration(startedAt: ended.addingTimeInterval(-59), endedAt: ended))
+        XCTAssertEqual(PhoneLogFormat.workoutDuration(startedAt: ended.addingTimeInterval(-60), endedAt: ended), "1 min")
+
+        func header(_ id: String, from started: Date) async throws -> String {
+            let xp: [WorkoutXPAttributionPayload] = [.init(skill: .endurance, xp: 3_210)]
+            let detail = WorkoutDetailPayload(id: id, title: "Cycling", startedAt: started, endedAt: ended,
+                attributions: xp, exercises: [], detailsAvailable: false, detailMessage: nil)
+            let host = try WorkoutViewHost(NavigationStack {
+                PhoneWorkoutDetailScreen(
+                    summary: .init(id: id, title: "Cycling", startedAt: started, endedAt: ended, exerciseCount: 0,
+                                   attributions: xp, detailsAvailable: false),
+                    settings: Self.adjustmentSettings(), xpFinalizationRevision: 0, detailRequest: { _, _, _ in detail })
+            })
+            defer { host.close() }
+            return try await host.renderedText(test: self, name: "page-header-\(id)",
+                until: { $0.contains("cycling") && $0.contains("2026") })
+        }
+        let ride = try await header("activity-health-ride", from: ended.addingTimeInterval(-900))
+        XCTAssertTrue(ride.contains("15 min"), ride)
+        let older = try await header("derived-8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2", from: ended)
+        XCTAssertTrue(older.contains("2026"), older)
+        XCTAssertNil(older.range(of: #"\b[0o] ?min\b"#, options: .regularExpression), older)
+    }
+
     private static func adjustmentFixtures() -> (WorkoutSummaryPayload, WorkoutDetailPayload) {
         let at = Date(timeIntervalSince1970: 1_791_615_480)
         let adjustments = [("projection", 69.0), ("award", 700), ("decay", -14)].enumerated().map { i, item in
@@ -98,6 +177,54 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
         XCTAssertTrue(text.contains("+69") && text.contains("+700") && text.contains("14"), text)
     }
 
+    /// An entry from Apple Health has no sets to show and is missing nothing, so while
+    /// its page waits for the details it must not call itself an old record.
+    func testAnAppleHealthPageStillWaitingIsNotCalledASummaryOnlyRecord() async throws {
+        let ended = Date(timeIntervalSince1970: 1_792_068_900)
+        let ride = WorkoutSummaryPayload(id: "activity-health-ride", title: "Cycling",
+            startedAt: ended.addingTimeInterval(-900), endedAt: ended, exerciseCount: 0,
+            attributions: [.init(skill: .endurance, xp: 3_210)], detailsAvailable: false)
+        let read = ControlledWorkoutRead(WorkoutDetailPayload(id: ride.id, title: ride.title, startedAt: ride.startedAt,
+            endedAt: ended, attributions: ride.attributions, exercises: [], detailsAvailable: false, detailMessage: nil))
+        await read.holdNext()
+        let host = try WorkoutViewHost(NavigationStack {
+            PhoneWorkoutDetailScreen(summary: ride, settings: Self.adjustmentSettings(), xpFinalizationRevision: 0,
+                                     detailRequest: { _, _, _ in try await read.read() })
+        })
+        let text = try await host.renderedText(test: self, name: "log-detail-apple-health-waiting",
+            until: { $0.contains("cycling") && $0.contains("opening") })
+        await read.releaseAll()
+        host.close()
+        XCTAssertTrue(text.contains("cycling") && text.contains("opening"), text)
+        XCTAssertFalse(text.contains("only record") || text.contains("predates"), text)
+    }
+
+    /// These pages tell the player what their server was sent. An award that
+    /// starts to carry more has to say so on them.
+    func testHealthAwardPagesSayWhatTheServerIsSent() async throws {
+        let ended = Date(timeIntervalSince1970: 1_792_068_900)
+        let id = "derived-0b2f6c1e-5a7d-4f3b-9c8e-1d2a3b4c5d6e"
+        let award = DerivedAwardRequest(awardID: id, source: "healthkit.mindful-minutes", skill: .prayer, xp: 640,
+                                        occurredAt: ended, formulaVersion: 7)
+        XCTAssertEqual(Set(Mirror(reflecting: award).children.compactMap(\.label)),
+                       ["awardID", "source", "skill", "xp", "occurredAt", "formulaVersion"])
+        for text in [HealthAwardCopy.credited(.mindfulSession), HealthAwardCopy.credited(.mobilitySession), HealthAwardCopy.mindfulRecord] {
+            XCTAssertTrue(text.contains("Your server gets") && text.contains("finish time") && text.contains("XP"), text)
+        }
+
+        let session = WorkoutSummaryPayload(id: id, title: "Mindful minutes", startedAt: nil, endedAt: ended, exerciseCount: 0,
+                                            attributions: [.init(skill: .prayer, xp: 640)], detailsAvailable: false)
+        let read = ControlledWorkoutRead(WorkoutDetailPayload(id: id, title: session.title, startedAt: nil, endedAt: ended,
+            attributions: session.attributions, exercises: [], detailsAvailable: false, detailMessage: nil))
+        let host = try WorkoutViewHost(NavigationStack {
+            PhoneWorkoutDetailScreen(summary: session, settings: Self.adjustmentSettings(), xpFinalizationRevision: 0,
+                                     detailRequest: { _, _, _ in try await read.read() })
+        })
+        defer { host.close() }
+        let shown = try await host.renderedText(test: self, name: "log-detail-mindful-award", until: { $0.contains("finish time") })
+        XCTAssertTrue(shown.contains("finish time"), shown)
+    }
+
     /// Ollie, 10 Oct 2026: a skill page's XP history keeps adjustment entries
     /// out of the list, inside a closed XP ADJUSTMENTS fold.
     func testSkillHistoryFoldsAdjustmentEntriesAway() async throws {
@@ -118,7 +245,11 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
         let cacheRoot = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: cacheRoot) }
         let grid = SkillGridViewModel(settings: settings, cache: .skills(rootURL: cacheRoot),
-            request: { _, _ in SkillsPayload(skills: [], totalLevel: 15) })
+            request: { _, _ in SkillsPayload(skills: [
+                .init(skill: Skill.conditioning.rawValue, displayName: "Conditioning", level: 20, earnedXP: 4_470,
+                      grantedXP: 0, totalXP: 4_470, xpToNextLevel: 400, progress: 0.5)
+            ], totalLevel: 34) })
+        await grid.refresh()
         let snapshot = SkillSnapshot(skill: .conditioning, level: 20, currentLevel: nil, progress: 0.5, earnedXP: 4_470,
             grantedXP: 0, totalXP: 4_470, xpToNextLevel: 400, decayDaysRemaining: nil, hasPet: false, isLagging: false)
         let host = try WorkoutViewHost(NavigationStack {
@@ -130,6 +261,44 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
             until: { $0.contains("morning run") })
         XCTAssertTrue(text.contains("morning run") && text.contains("xp adjustments"), text)
         XCTAssertFalse(text.contains("justment ·") || text.contains("progression ad") || text.contains("decay ad"), text)
+        // F21 of the 3 October audit: the skill's own page says how far the next level is.
+        // Vision can run words this small together, so the spaces are left out.
+        XCTAssertTrue(text.filter { !$0.isWhitespace }.contains("400xptolevel21"), text)
+    }
+
+    /// Two walks on one day differ only in when they were, and a row that opens nothing
+    /// is the one place to say so. A row with its sets behind it leaves the time to them.
+    func testSkillHistoryRowsThatOpenNothingSayTheTime() async throws {
+        let morning = Date(timeIntervalSince1970: 1_791_614_280) // 07:38 in London
+        func walk(_ id: String, at: Date) -> SkillLedgerEntryPayload {
+            .init(id: id, workoutID: "activity-health-\(id)", workoutTitle: "Walking", occurredAt: at,
+                  exerciseIndex: nil, exerciseTitle: nil, setCount: 0, xp: 410, kind: "earned", detailsAvailable: false)
+        }
+        let entries = [walk("late", at: morning.addingTimeInterval(9 * 60)), walk("early", at: morning),
+            SkillLedgerEntryPayload(id: "sets", workoutID: "w", workoutTitle: "Leg day", occurredAt: morning.addingTimeInterval(15 * 60),
+                exerciseIndex: 0, exerciseTitle: "Sled Push", setCount: 3, xp: 120, kind: "earned", detailsAvailable: true)]
+        let ledger = SkillLedgerPayload(skill: Skill.conditioning.rawValue, displayName: "Conditioning",
+                                        activeEffects: [], entries: entries, hasMore: false)
+        let settings = Self.adjustmentSettings()
+        let cacheRoot = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: cacheRoot) }
+        let grid = SkillGridViewModel(settings: settings, cache: .skills(rootURL: cacheRoot),
+                                      request: { _, _ in SkillsPayload(skills: [], totalLevel: 15) })
+        let snapshot = SkillSnapshot(skill: .conditioning, level: 20, currentLevel: nil, progress: 0.5, earnedXP: 4_470,
+            grantedXP: 0, totalXP: 4_470, xpToNextLevel: 400, decayDaysRemaining: nil, hasPet: false, isLagging: false)
+        let host = try WorkoutViewHost(NavigationStack {
+            PhoneSkillDetailScreen(snapshot: snapshot, skillGridViewModel: grid, settings: settings,
+                                   refreshSkills: {}, ledgerRequest: { _ in ledger })
+        })
+        defer { host.close() }
+        func says(_ minutes: String, _ text: String) -> Bool {
+            text.range(of: "[:.;]\\s?\(minutes)", options: .regularExpression) != nil
+        }
+        let text = try await host.renderedText(test: self, name: "skill-history-times",
+            until: { $0.contains("sled push") && says("38", $0) && says("47", $0) })
+        XCTAssertTrue(says("38", text) && says("47", text), "The two walks read the same: \(text)")
+        XCTAssertTrue(text.contains("sled push"), text)
+        XCTAssertFalse(says("53", text), text)
     }
 
     func testSharedWorkoutDetailOnlyOffersAnActualScopedResult() async throws {
@@ -262,9 +431,11 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
         defer { host.close() }
         try await settle()
         let text = try host.renderedText(test: self, name: "unified-root-seed-stats")
-        assertRenderedTotal(15, in: text)
         XCTAssertTrue(text.contains("chest") && text.contains("prayer"), text)
         XCTAssertFalse(fixture.coordinator.isActive)
+        // The resource bar rests over the list's last line until it is scrolled.
+        try host.scrollMainContentToBottom()
+        assertRenderedTotal(15, in: try host.renderedText(test: self, name: "unified-root-seed-total"))
 
         // Keep the same mounted root. A separate root-owned Stats model
         // would leave its rendered level at 15 after this real fixture read.
@@ -628,9 +799,10 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
         try await settle()
         XCTAssertTrue(fixture.coordinator.history.workouts.isEmpty)
         let text = try host.renderedText(test: self, name: "workout-new-account-awaiting-first-read")
-        assertRenderedTotal(15, in: text)
         XCTAssertFalse(text.contains("waiting for your workout progress"), text)
         XCTAssertFalse(text.contains("last updated"), text)
+        try host.scrollMainContentToBottom()
+        assertRenderedTotal(15, in: try host.renderedText(test: self, name: "workout-new-account-total"))
         await fixture.skillsAPI.release(2)
         await fixture.historyAPI.release(2)
         try await waitForWorkoutRefresh(fixture.coordinator)
@@ -811,22 +983,31 @@ final class WorkoutViewHost {
     /// assertion fails with what was actually on screen rather than with a timeout.
     /// A fixed sleep before `renderedText(test:name:)` races the first frame on a
     /// cold simulator and any opening animation; this waits for the frame itself.
-    func renderedText(test: XCTestCase, name: String, timeout: Duration = .seconds(5),
+    ///
+    /// Vision can lose a thin "1", or the "!" after a word, from a picture of one
+    /// size and read it in another, so each try reads the next size along. Every
+    /// size gets a try, and the last one starts after the wait is over: on a busy
+    /// Mac a single read can outlast the wait.
+    func renderedText(test: XCTestCase, name: String, timeout: Duration = .seconds(10),
                       until condition: (String) -> Bool) async throws -> String {
         let clock = ContinuousClock()
         let deadline = clock.now.advanced(by: timeout)
+        let scales: [CGFloat] = [1, 1.25, 1.5, 2]
+        var tries = 0
         while true {
-            let (image, text) = try recognizedText()
-            if condition(text) || clock.now >= deadline {
+            let isLast = tries >= scales.count - 1 && clock.now >= deadline
+            let (image, text) = try recognizedText(coarseScale: scales[tries % scales.count])
+            if condition(text) || isLast {
                 attach(image, to: test, name: name)
                 return text
             }
+            tries += 1
             try await Task.sleep(for: .milliseconds(50))
         }
     }
 
-    private func recognizedText() throws -> (image: UIImage, text: String) {
-        let (image, lines) = try recognizedWindowLines(window)
+    private func recognizedText(coarseScale: CGFloat = 1) throws -> (image: UIImage, text: String) {
+        let (image, lines) = try recognizedWindowLines(window, coarseScale: coarseScale)
         return (image, lines.map(\.text).joined(separator: " "))
     }
 
@@ -838,26 +1019,42 @@ final class WorkoutViewHost {
 
 /// Reads `window`'s text a line at a time, lowercased, with each line's
 /// normalized bottom-left-origin box, and returns the screen-scale image for
-/// attaching. On the iOS 27 simulator (Xcode 27.0, 4 Oct 2026) Vision misreads
-/// a correct render differently by image size. From 1.5x up it runs words
-/// together ("levelis now 30") and reads the pixel-font stat tiles as
-/// upside-down text ("52+ 8i <li"); at 1x those read word for word, but print
-/// under about 15 points is too few pixels tall ("visiton"). So each line comes
-/// from the 1x reading unless it is that small, when the screen-scale reading
-/// of the same place replaces it. Each line on screen is still read once.
+/// attaching. Both pictures are taken before either is read, so a running
+/// animation is caught at one moment rather than two.
 @MainActor
-func recognizedWindowLines(_ window: UIWindow) throws -> (image: UIImage, lines: [(text: String, box: CGRect)]) {
+func recognizedWindowLines(
+    _ window: UIWindow, coarseScale: CGFloat = 1
+) throws -> (image: UIImage, lines: [(text: String, box: CGRect)]) {
     let screen = windowSnapshot(window, scale: window.traitCollection.displayScale)
-    let fine = try textLines(in: screen)
-    let lines = try textLines(in: windowSnapshot(window, scale: 1)).map { line in
-        guard line.box.height * window.bounds.height < 15 else { return line }
+    let coarse = windowSnapshot(window, scale: coarseScale)
+    return (screen, try recognizedLines(fine: screen, coarse: coarse, height: window.bounds.height))
+}
+
+/// Reads one picture drawn at two scales. On the iOS 27 simulator (Xcode
+/// 27.0, 4 Oct 2026) Vision misreads a correct render differently by image
+/// size. From 1.5x up it runs words together ("levelis now 30") and reads the
+/// pixel-font stat tiles as upside-down text ("52+ 8i <li"); at 1x those read
+/// word for word, but print under about 15 points is too few pixels tall
+/// ("visiton"). So each line comes from the 1x reading unless it is that
+/// small, when the screen-scale reading of the same place replaces it. Each
+/// line on screen is still read once.
+func recognizedLines(fine: UIImage, coarse: UIImage, height: CGFloat) throws -> [(text: String, box: CGRect)] {
+    let sharp = try textLines(in: fine)
+    return try textLines(in: coarse).map { line in
+        guard line.box.height * height < 15 else { return line }
         // Only lines that fit inside this one, so a screen-scale line spanning
         // several 1x lines (a row of tab labels) never repeats its neighbours.
-        let sharper = fine.filter { line.box.insetBy(dx: -0.01, dy: -0.01).contains($0.box) }
+        let inside = sharp.filter { line.box.insetBy(dx: -0.01, dy: -0.01).contains($0.box) }
             .sorted { $0.box.minX < $1.box.minX }
-        return sharper.isEmpty ? line : (sharper.map(\.text).joined(separator: " "), line.box)
+        guard !inside.isEmpty else { return line }
+        return (spaced(line.text, sharper: inside.map(\.text).joined(separator: " ")), line.box)
     }
-    return (screen, lines)
+}
+
+/// The sharper reading, unless the two differ only in their spaces: then the
+/// 1x one, which keeps the words apart.
+func spaced(_ coarse: String, sharper: String) -> String {
+    coarse.filter { !$0.isWhitespace } == sharper.filter { !$0.isWhitespace } ? coarse : sharper
 }
 
 @MainActor

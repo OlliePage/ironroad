@@ -102,15 +102,19 @@ extension SQLiteWorkoutScoreStore {
 /// Source deletion and in-app exclusion share the established correction fold.
 /// The audit cause key distinguishes a user removal without changing the wire contract.
 func excludeWorkout(workoutID: String, endedAt: Double, causeKey: String, at now: Date,
-                    in db: Database, for user: UserID, bodyMassResolver: ProjectionBodyMassResolver,
+                    in db: Database, for user: UserID, bodyMassResolver: @escaping ProjectionBodyMassResolver,
                     deliveryCreationEnabled: Bool) throws -> ProjectionRunReceipt {
     let beforeTotals = try readTotals(in: db, for: user)
+    let previouslyVisible = try visibleEnergyHistoryActivityIDs(in: db, for: user)
     try db.execute(sql: "UPDATE workout_log SET deleted_at = ? WHERE user_id = ? AND workout_id = ?", arguments: [now.timeIntervalSince1970, user.rawValue, workoutID])
-    let receipt = try performReplay(anchor: Date(timeIntervalSince1970: endedAt), reason: .hevyDelete,
+    let knockOn = try settleAroundDeletedActivities(at: now, bodyMassResolver: bodyMassResolver, in: db, for: user)
+    let anchor = min(Date(timeIntervalSince1970: endedAt), knockOn?.occurredAt ?? .distantFuture)
+    let receipt = try performReplay(anchor: anchor, reason: .hevyDelete,
                     now: now, in: db, for: user, bodyMassResolver: bodyMassResolver,
                     beforeTotals: beforeTotals, causeKey: causeKey, sourceWorkoutID: workoutID,
                     deliveryCreationEnabled: deliveryCreationEnabled)
     try recordAppliedProjectionCause(causeKey, workoutID: workoutID, at: now, runID: receipt.runID, in: db, for: user)
+    try capturePublishedActivityEnergyHistory(excluding: previouslyVisible, at: now, in: db, for: user)
     return receipt
 }
 

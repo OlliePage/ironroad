@@ -48,4 +48,19 @@ struct SkillWeeklyXPTests {
         let roundTrip = try JSONDecoder().decode(SkillLedgerPayload.self, from: JSONEncoder().encode(payload))
         #expect(roundTrip.weeklyXP == expected)
     }
+
+    @Test("Today's XP keeps a known zero apart from an old server's silence")
+    func todayPayload() throws {
+        for today in [412.5, 0] {
+            let sent = SkillLedgerPayload(skill: "chest", displayName: "Chest",
+                activeEffects: [], entries: [], hasMore: false, todayXP: today)
+            let received = try JSONDecoder().decode(SkillLedgerPayload.self, from: JSONEncoder().encode(sent))
+            #expect(received.todayXP == today)
+        }
+        let old = Data(#"{"skill":"chest","displayName":"Chest","activeEffects":[],"entries":[],"hasMore":false}"#.utf8)
+        let decoded = try JSONDecoder().decode(SkillLedgerPayload.self, from: old)
+        #expect(decoded.todayXP == nil)
+        let object = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(decoded)) as? [String: Any])
+        #expect(object["todayXP"] == nil)
+    }
 }

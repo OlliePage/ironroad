@@ -81,10 +81,13 @@ public struct DiaryTaskPayload: Codable, Sendable, Equatable, Identifiable {
     /// Optional and additive: a phone build that predates this field simply
     /// never decodes it.
     public let advancingTemplateIDs: [String]?
+    /// What would tick this task, for the sheet its row opens; nil once it
+    /// is ticked, and from a server that predates it.
+    public let guide: DiaryGuidePayload?
 
     public init(id: String, text: String, detail: String?, completedAt: Date?, evidence: String?,
                 progress: DiaryProgressPayload?, strike: DiaryStrikePayload?,
-                advancingTemplateIDs: [String]? = nil) {
+                advancingTemplateIDs: [String]? = nil, guide: DiaryGuidePayload? = nil) {
         self.id = id
         self.text = text
         self.detail = detail
@@ -93,6 +96,7 @@ public struct DiaryTaskPayload: Codable, Sendable, Equatable, Identifiable {
         self.progress = progress
         self.strike = strike
         self.advancingTemplateIDs = advancingTemplateIDs
+        self.guide = guide
     }
 
     public var isComplete: Bool { completedAt != nil }

@@ -236,12 +236,84 @@ final class PhoneActivityReceiptPresentationTests: XCTestCase {
         )
     }
 
+    /// The ride an October report asked about: its receipt showed no time,
+    /// distance or speed, and an Endurance row 277 XP short of its tile.
+    func testARideShowsWhatItMeasuredAndTheSameXPAsItsTiles() throws {
+        let host = try WorkoutViewHost(receiptHost(Self.ride, bonus: Self.rideMuscleMemory))
+        defer { host.close() }
+        let text = Self.compact(try host.renderedText(test: self, name: "activity-receipt-measured"))
+        for figure in ["15:00", "1532km", "613km/h", "16544", "includes277musclememory"] {
+            XCTAssertTrue(text.contains(figure), "\(figure) is missing: \(text)")
+        }
+        XCTAssertFalse(text.contains("16267"), "Endurance must read as its tile does: \(text)")
+    }
+
+    func testHowTheXPWasWorkedOutOpensOnRequest() throws {
+        let folded = try WorkoutViewHost(receiptHost(Self.ride, bonus: Self.rideMuscleMemory))
+        defer { folded.close() }
+        let closed = Self.compact(try folded.renderedText(test: self, name: "activity-receipt-working-closed"))
+        XCTAssertTrue(closed.contains("howthisxpwasworkedout"), closed)
+        XCTAssertFalse(closed.contains("210xpaminute"), closed)
+
+        let host = try WorkoutViewHost(ScrollView {
+            PhoneActivityReceiptView(receipt: Self.ride, bonus: Self.rideMuscleMemory, workingOpen: true, answer: { _ in })
+                .padding()
+        })
+        defer { host.close() }
+        try host.scrollMainContentToBottom()
+        let open = Self.compact(try host.renderedText(test: self, name: "activity-receipt-working-open"))
+        for line in ["210xpaminute", "7719", "11578", "16267", "10010", "11905", "38459"] {
+            XCTAssertTrue(open.contains(line), "\(line) is missing: \(open)")
+        }
+    }
+
+    /// A receipt from a server that does not send the sum yet has nothing to open.
+    func testAReceiptWithoutTheSumOffersNoFold() throws {
+        let withSum = try WorkoutViewHost(receiptHost(Self.ride))
+        defer { withSum.close() }
+        XCTAssertTrue(Self.compact(try withSum.renderedText(test: self, name: "activity-receipt-with-sum"))
+            .contains("howthisxpwasworkedout"))
+        let host = try WorkoutViewHost(receiptHost(Self.rowingReceipt(question: nil, settled: true)))
+        defer { host.close() }
+        let text = Self.compact(try host.renderedText(test: self, name: "activity-receipt-without-sum"))
+        XCTAssertTrue(text.contains("701"), text)
+        XCTAssertFalse(text.contains("howthisxpwasworkedout"), text)
+    }
+
+    /// The activity's own entry hands its receipt the muscle memory its tiles
+    /// show, and opens the sum.
+    func testAnActivitysOwnEntryShowsTheSumAlreadyOpen() async throws {
+        let ride = Self.ride
+        let detail = WorkoutDetailPayload(
+            id: ride.activityID, title: ride.title, startedAt: ride.measurements?.startedAt,
+            endedAt: Self.rideEndedAt, attributions: ride.credited, exercises: [], detailsAvailable: false,
+            detailMessage: nil, activity: ride, bonusAttributions: Self.rideMuscleMemory)
+        let host = try WorkoutViewHost(NavigationStack {
+            PhoneWorkoutDetailScreen(
+                summary: .init(id: ride.activityID, title: ride.title, startedAt: detail.startedAt,
+                    endedAt: detail.endedAt, exerciseCount: 0, attributions: ride.credited, detailsAvailable: false),
+                settings: Self.settings(), xpFinalizationRevision: 0, detailRequest: { _, _, _ in detail }
+            )
+        })
+        defer { host.close() }
+        let top = try await host.renderedText(test: self, name: "activity-entry-top", until: {
+            Self.compact($0).contains("16544") && $0.contains("activity")
+        })
+        XCTAssertTrue(top.contains("15 min"), top)
+        try host.scrollMainContentToBottom()
+        let bottom = Self.compact(try await host.renderedText(test: self, name: "activity-entry-bottom", until: {
+            Self.compact($0).contains("210xpaminute")
+        }))
+        XCTAssertTrue(bottom.contains("210xpaminute"), bottom)
+        XCTAssertTrue(bottom.contains("includes277musclememory"), bottom)
+    }
+
     func testFindsPendingUntilSettled() async throws {
         let unsettled = Self.rowingReceipt(question: nil, settled: false)
         let unsettledHost = try WorkoutViewHost(receiptHost(unsettled))
         defer { unsettledHost.close() }
         let unsettledText = try unsettledHost.renderedText(test: self, name: "activity-receipt-finds-pending")
-        XCTAssertTrue(unsettledText.contains("finds for this activity are decided"), unsettledText)
+        XCTAssertTrue(unsettledText.contains("still being decided"), unsettledText)
 
         let settledNoFinds = Self.rowingReceipt(question: nil, settled: true, finds: [])
         let noFindsHost = try WorkoutViewHost(receiptHost(settledNoFinds))
@@ -254,16 +326,67 @@ final class PhoneActivityReceiptPresentationTests: XCTestCase {
         let findHost = try WorkoutViewHost(receiptHost(settledWithFind))
         defer { findHost.close() }
         let findText = try findHost.renderedText(test: self, name: "activity-receipt-has-finds")
-        XCTAssertFalse(findText.contains("finds for this activity are decided"), findText)
+        XCTAssertFalse(findText.contains("still being decided"), findText)
         XCTAssertFalse(findText.contains("no finds this time"), findText)
+        XCTAssertTrue(findText.contains("iron frame"), findText)
+    }
+
+    /// A shut chest never names what is inside, and nor may the page about the
+    /// run that won it.
+    func testFindsStayUnnamedWhileTheirLootBoxIsShut() async throws {
+        let host = try WorkoutViewHost(receiptHost(Self.rowingReceipt(question: nil, settled: true, findsSealed: true)))
+        defer { host.close() }
+        let text = try await host.renderedText(test: self, name: "activity-receipt-finds-sealed", until: { $0.contains("waiting to be opened") })
+        XCTAssertTrue(text.contains("loot box is waiting to be opened"), text)
+        XCTAssertFalse(text.contains("iron frame"), text)
+        XCTAssertFalse(text.contains("no finds this time"), text)
     }
 
     // MARK: Fixtures
 
-    private func receiptHost(_ receipt: ActivityReceiptPayload) -> some View {
-        PhoneActivityReceiptView(receipt: receipt, answer: { _ in })
+    private func receiptHost(_ receipt: ActivityReceiptPayload, bonus: [WorkoutXPAttributionPayload]? = nil) -> some View {
+        PhoneActivityReceiptView(receipt: receipt, bonus: bonus, answer: { _ in })
             .padding()
     }
+
+    /// Vision reads the house face's pixel comma as a stop, a space or nothing
+    /// at all, so figures and their words are compared without any of them.
+    nonisolated private static func compact(_ text: String) -> String {
+        text.filter { !$0.isWhitespace && $0 != "," && $0 != "." }
+    }
+
+    private static let rideEndedAt = Date(timeIntervalSince1970: 1_792_068_900)
+    private static let rideMuscleMemory = [WorkoutXPAttributionPayload(skill: .endurance, xp: 277)]
+
+    /// 15.3 km in a quarter of an hour, recorded in Apple Health and paid at
+    /// levels 21, 42 and 48, as the server sends it.
+    private static let ride: ActivityReceiptPayload = {
+        func paid(_ skill: Skill, _ share: Double, level: Int, muscleMemory: Double = 0) -> ActivitySkillXPBasisPayload {
+            let base = 11_578.3668 * share
+            let multiplier = ScoringVersion.v7.levelMultiplier(forLevel: level)
+            return ActivitySkillXPBasisPayload(
+                skill: skill.rawValue, share: share, baseXP: base, levelBefore: level, levelMultiplier: multiplier,
+                earnedXP: base * multiplier, muscleMemoryXP: muscleMemory)
+        }
+        let quads = paid(.quads, 0.33, level: 42), glutes = paid(.glutes, 0.33, level: 48)
+        let endurance = paid(.endurance, 1, level: 21, muscleMemory: 277)
+        return ActivityReceiptPayload(
+            activityID: "activity-health-ride", activity: .cycling, title: "Cycling", method: .performanceDistance,
+            explanation: ActivityScoreCopy.scoredFromDistance.message,
+            evidenceLabel: ActivityReceipts.evidenceLabel(for: .performanceDistance), speedFactor: 1.5,
+            credited: [WorkoutXPAttributionPayload(skill: .quads, xp: quads.earnedXP),
+                       WorkoutXPAttributionPayload(skill: .glutes, xp: glutes.earnedXP),
+                       WorkoutXPAttributionPayload(skill: .endurance, xp: endurance.earnedXP)],
+            sources: [ActivitySourcePayload(source: .health, state: .founding, isPaying: true)],
+            sourcesLine: ActivityReceiptCopy.recordedInHealth.message, revisions: [], question: nil, settled: true, finds: [],
+            measurements: ActivityMeasurementsPayload(
+                startedAt: rideEndedAt.addingTimeInterval(-900), endedAt: rideEndedAt, activeSeconds: 900,
+                elapsedSeconds: 900, distanceMetres: 15_315.3, averageWatts: nil),
+            basis: ActivityXPBasisPayload(
+                scoringVersion: 7, minuteXP: 210, referenceSpeedMetresPerSecond: 25_000.0 / 3_600, referenceWatts: nil,
+                creditedMinutes: 36.75672, measuredPaceFactor: 2.450448, paceFactor: 1.5, estimateShare: nil,
+                baseXP: 11_578.3668, weekendMultiplier: 1, energyMultiplier: 1, skills: [endurance, quads, glutes]))
+    }()
 
     private static func settings() -> ConnectionSettings {
         let settings = ConnectionSettings.preview()
@@ -286,6 +409,7 @@ final class PhoneActivityReceiptPresentationTests: XCTestCase {
     private static func rowingReceipt(
         question: ActivityQuestionPayload?, settled: Bool,
         finds: [SessionDropItemPayload] = [.init(itemID: "fragment_iron_frame", quantity: 1)],
+        findsSealed: Bool? = nil,
         activityID: String = "activity-hevy-w-4",
         // Review fix (finding 1, PR #228 re-review, 28 Sep 2026): placement
         // now reads this field, never `activityID` — defaults to 4 to match
@@ -309,6 +433,7 @@ final class PhoneActivityReceiptPresentationTests: XCTestCase {
             question: question,
             settled: settled,
             finds: settled ? finds : [],
+            findsSealed: findsSealed,
             hevyExerciseIndex: hevyExerciseIndex
         )
     }

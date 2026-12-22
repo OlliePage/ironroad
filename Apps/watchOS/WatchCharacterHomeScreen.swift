@@ -31,7 +31,9 @@ struct WatchCharacterHomeScreen: View {
                 Text("YOUR SKILLS").font(IronroadStyle.gameFont(size: 14)).foregroundStyle(WatchMasterStyle.gold)
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 2), spacing: 6) {
                     ForEach(skills.snapshots.filter { $0.level > 1 }.prefix(4)) { snapshot in
-                        NavigationLink { WatchSkillDetailScreen(snapshot: snapshot) } label: {
+                        NavigationLink {
+                            WatchSkillDetailScreen(snapshot: snapshot, settings: settings, refresh: { await hub.refresh() })
+                        } label: {
                             WatchMasterPanel {
                                 HStack(spacing: 4) {
                                     SkillIcon(skill: snapshot.skill).frame(width: 29, height: 29)

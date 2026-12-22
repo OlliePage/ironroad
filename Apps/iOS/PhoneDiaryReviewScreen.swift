@@ -55,7 +55,7 @@ struct PhoneDiaryReviewScreen: View {
         case "claimable":
             return page.tiers.first { $0.reward.claimable }.map { "reward-\($0.id.rawValue)" }
         default:
-            return page.tiers.flatMap(\.tasks).first { !$0.isDone && $0.progressText != nil }?.id
+            return page.tiers.flatMap(\.tasks).first { !$0.isDone && $0.progressFraction != nil }?.id
         }
     }
 

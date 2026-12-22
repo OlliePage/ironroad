@@ -542,9 +542,11 @@ public struct ServerComposition {
         // Nothing can ever be founded while the flag is off, so the sweep is
         // built only when both this and the interval are positive — the
         // sweep would otherwise always find zero due activities, which is
-        // harmless but pointless background traffic. A link or an answer
-        // that completes an activity always settles it inline regardless of
-        // whether this service is built at all.
+        // harmless but pointless background traffic. An arrival, a link or an
+        // answer that completes an activity always settles it inline
+        // regardless of whether this service is built at all: the sweep is
+        // for one that waited for its workout's Energy, and for XP still paid
+        // for an activity that an older server deleted.
         if let activitySettlementStore = stores.activitySettlement,
            settings.activityScoringEnabled,
            settings.activitySettlementInterval > .zero {

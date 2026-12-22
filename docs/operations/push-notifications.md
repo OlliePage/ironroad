@@ -563,6 +563,15 @@ collapse ID and preview at creation; retries do not recalculate copy from curren
 Stats. Disabling level-up preferences preserves independently enabled summary
 fallback; it never sends both paths for the same new workout.
 
+An `accepted` row means APNs took the push, not that a phone showed it. APNs
+stores only one undelivered notification per app per device, so of several
+level-ups sent while a phone is out of reach, usually only the last arrives.
+Each iPhone level-up alert therefore lists every notice of its workout
+(`level_ups`), and the notification service extension schedules the others ten
+seconds later under their own `apns-collapse-id` values, cancelling each one
+whose push arrives first. Copies due between 22:00 and 06:00 wait until 06:00.
+The Watch app has no such extension, so it can still lose siblings this way.
+
 ```sh
 # The restored copy on your own machine, never the live file.
 copy=/absolute/path/to/the-copy.rehearsal.sqlite

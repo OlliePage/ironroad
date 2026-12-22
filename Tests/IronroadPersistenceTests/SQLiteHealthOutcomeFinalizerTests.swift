@@ -64,6 +64,45 @@ struct SQLiteHealthOutcomeFinalizerTests {
         #expect(counts == [1, 1])
     }
 
+    /// A ride that settled late was stored as if it had changed nothing. Those
+    /// rows are history and stay as written; only what is read back is put right.
+    @Test("A stored flat activity result reads back with its levels, and its rows stay as written")
+    func flatActivityResultIsRestoredOnRead() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let (id, at, earlier, ride) = (HealthSessionTestSupport.eventID(3), occurredAt, awardID, "activity-health-ride")
+        let stored = try await database.writer.write { db in
+            try HealthSessionTestSupport.registerDevices(db, at: at)
+            for (award, xp, day) in [(earlier, 5_070.0, -1.0), (ride, 16_544.0, 0.0)] {
+                try HealthSessionTestSupport.insertLegacyAward(db, awardID: award, source: HealthSessionTestSupport.endurance,
+                    skill: .endurance, xp: xp, occurredAt: at.addingTimeInterval(day * 86_400))
+            }
+            let afterItsOwnXP = try readTotals(in: db, for: .owner)
+            return try openAndFinishHealthOutcome(awardID: ride, title: "Cycling", occurredAt: at, receivedAt: at,
+                beforeTotals: afterItsOwnXP, eventID: id, finalizer: SQLiteWorkoutOutcomeFinalizer(), in: db, for: .owner)
+        }
+        #expect(stored.skillAwards.map(\.totalXPBefore) == [21_614])
+        let rows = try await HealthSessionTestSupport.snapshot(database)
+
+        let store = SQLiteGameEventStore(database: database)
+        let reads = [
+            try await store.unseen(limit: 10, for: .owner).items.first?.workoutOutcome,
+            try await store.outcome(eventID: id, for: .owner),
+            try await store.markSeen(eventID: id, at: at.addingTimeInterval(60), for: .owner)
+        ]
+        for read in reads {
+            let raised = try #require(read?.progression).levelIncreases
+            #expect(raised == [.init(skill: .endurance, totalXPBefore: 5_070, totalXPAfter: 21_614, levelBefore: 21, levelAfter: 34)])
+            #expect(read?.presentation == stored.presentation)
+        }
+        #expect(reads.map { $0?.seenAt } == [nil, nil, at.addingTimeInterval(60)])
+
+        // The seen time is all that a read may write: no figure is rewritten
+        // and no notice or push is made for levels raised long ago.
+        var unchanged = try await HealthSessionTestSupport.snapshot(database)
+        unchanged["event_receipt"] = rows["event_receipt"]
+        #expect(unchanged == rows)
+    }
+
     @Test("The Hevy entry point never finishes a Health shell")
     func hevyPathIgnoresHealthShell() async throws {
         let database = try IronroadDatabase.inMemory()

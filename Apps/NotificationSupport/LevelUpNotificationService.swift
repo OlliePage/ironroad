@@ -7,7 +7,7 @@ final class LevelUpNotificationService: UNNotificationServiceExtension {
     private let delivery: LevelUpNotificationDelivery
 
     override init() {
-        delivery = LevelUpNotificationDelivery()
+        delivery = LevelUpNotificationDelivery(siblings: LevelUpSiblingPoster())
         super.init()
     }
 
@@ -24,7 +24,8 @@ final class LevelUpNotificationService: UNNotificationServiceExtension {
     override func serviceExtensionTimeWillExpire() { delivery.expire() }
 }
 
-final class LevelUpNotificationDelivery {
+/// Everything stored is either immutable or read and written under `lock`.
+final class LevelUpNotificationDelivery: @unchecked Sendable {
     // `NotificationArtworkPreview`, not the stricter `LevelUpNotificationPreview`:
     // a level-up notice and an Atrophy warning (`nt-decay-warning-ux`, D2)
     // both carry bundled pixel art in their banner, but only a level-up
@@ -34,15 +35,18 @@ final class LevelUpNotificationDelivery {
 
     private struct Pending {
         let id: UUID
-        let original: UNNotificationContent
+        var original: UNNotificationContent
         let completion: (UNNotificationContent) -> Void
     }
 
     private let lock = NSLock()
     private let attachmentMaker: AttachmentMaker
+    private let siblings: LevelUpSiblingPoster?
     private var pending: Pending?
 
-    init(attachmentMaker: @escaping AttachmentMaker = { try LevelUpNotificationThumbnail.make(subject: $0.subject) }) {
+    init(siblings: LevelUpSiblingPoster? = nil,
+         attachmentMaker: @escaping AttachmentMaker = { try LevelUpNotificationThumbnail.make(subject: $0.subject) }) {
+        self.siblings = siblings
         self.attachmentMaker = attachmentMaker
     }
 
@@ -67,11 +71,13 @@ final class LevelUpNotificationDelivery {
         // ever reaching art, the same as before this extension started
         // reusing the lighter type. A decay-warning push has no such fields
         // to check and keeps using the lighter parse alone.
+        var notice: LevelUpNotificationPreview?
         if content.categoryIdentifier == WorkoutOutcomeCategoryIdentifier.levelUp.rawValue {
-            guard LevelUpNotificationPreview.parse(
+            notice = LevelUpNotificationPreview.parse(
                 userInfo: content.userInfo, title: content.title, body: content.body,
                 categoryIdentifier: content.categoryIdentifier
-            ) != nil else {
+            )
+            guard notice != nil else {
                 finish(request.id, content: content)
                 return
             }
@@ -83,17 +89,34 @@ final class LevelUpNotificationDelivery {
             return
         }
 
-        do {
-            guard let attachment = try attachmentMaker(preview),
-                  let enriched = content.mutableCopy() as? UNMutableNotificationContent else {
-                finish(request.id, content: content)
-                return
-            }
-            enriched.attachments = [attachment]
+        let enriched = withArt(preview, content: content)
+        guard let notice, let siblings else {
             finish(request.id, content: enriched)
-        } catch {
-            finish(request.id, content: content)
+            return
         }
+        let plan = siblings.plan(for: notice, userInfo: content.userInfo)
+        let shown = plan.alreadyPresented ? quietly(enriched) : enriched
+        // Running out of time from here still shows the finished notice.
+        lock.withLock { if pending?.id == request.id { pending?.original = shown } }
+        // The system may suspend the extension as soon as the notice is handed
+        // back, so the siblings must be scheduled first.
+        let id = request.id
+        siblings.post(plan.siblings, like: content, art: withArt) { [self] in finish(id, content: shown) }
+    }
+
+    private func withArt(_ preview: NotificationArtworkPreview, content: UNNotificationContent) -> UNNotificationContent {
+        guard let attachment = try? attachmentMaker(preview),
+              let enriched = content.mutableCopy() as? UNMutableNotificationContent else { return content }
+        enriched.attachments = [attachment]
+        return enriched
+    }
+
+    /// A push overtaken by its own posted copy replaces it in the list without
+    /// a second banner.
+    private func quietly(_ content: UNNotificationContent) -> UNNotificationContent {
+        guard let quiet = content.mutableCopy() as? UNMutableNotificationContent else { return content }
+        quiet.interruptionLevel = .passive
+        return quiet
     }
 
     func expire() {
@@ -113,6 +136,105 @@ final class LevelUpNotificationDelivery {
             return completed
         }
         completed?.completion(content)
+    }
+}
+
+/// The part of `UNUserNotificationCenter` the poster needs.
+protocol LevelUpNoticeCenter {
+    func removePendingNotificationRequests(withIdentifiers identifiers: [String])
+    func getPendingNotificationRequests(completionHandler: @escaping @Sendable ([UNNotificationRequest]) -> Void)
+    func add(_ request: UNNotificationRequest, withCompletionHandler completionHandler: (@Sendable ((any Error)?) -> Void)?)
+}
+
+extension UNUserNotificationCenter: LevelUpNoticeCenter {}
+
+/// Schedules the notices of an event whose own pushes may never arrive. Each
+/// uses the identity its push would have (`apns-collapse-id` becomes the
+/// request identifier), so the system replaces one with the other.
+final class LevelUpSiblingPoster: @unchecked Sendable {
+    static let ledgerKey = "level-up-notice-ledger"
+    /// The system can run several instances of the extension in one process.
+    private static let lock = NSLock()
+
+    private let center: any LevelUpNoticeCenter
+    private let defaults: UserDefaults
+    private let now: () -> Date
+    private let timeZone: () -> TimeZone
+
+    init(center: any LevelUpNoticeCenter = UNUserNotificationCenter.current(), defaults: UserDefaults = .standard,
+         now: @escaping () -> Date = Date.init, timeZone: @escaping () -> TimeZone = { .current }) {
+        self.center = center
+        self.defaults = defaults
+        self.now = now
+        self.timeZone = timeZone
+    }
+
+    /// Records the arrival, and cancels the copy another push scheduled.
+    func plan(for notice: LevelUpNotificationPreview, userInfo: [AnyHashable: Any]) -> LevelUpNoticeLedger.Plan {
+        let siblings = LevelUpNoticeList.siblings(of: notice, userInfo: userInfo)
+        let plan = updateLedger { $0.receive(notice, siblings: siblings, at: now(), timeZone: timeZone()) }
+        center.removePendingNotificationRequests(withIdentifiers: [notice.notificationID])
+        return plan
+    }
+
+    /// Schedules each planned notice that nothing else has shown or scheduled
+    /// since. Calls `completion` once the system has settled every request and
+    /// cancellation: it may suspend the extension straight after that.
+    func post(_ planned: [LevelUpNoticeLedger.Scheduled], like received: UNNotificationContent,
+              art: (NotificationArtworkPreview, UNNotificationContent) -> UNNotificationContent,
+              completion: @escaping @Sendable () -> Void) {
+        let group = DispatchGroup()
+        for item in planned {
+            // Drawing takes time, so the claim comes after it. Until then another
+            // push may take the notice, and if this extension is ended, one will.
+            // It takes memory too, so a notice already taken is not drawn.
+            guard updateLedger({ $0.isMissing(item) }),
+                  let request = autoreleasepool(invoking: { self.request(for: item, like: received, art: art) }),
+                  updateLedger({ $0.claim(item) }) else { continue }
+            group.enter()
+            center.add(request) { [self] error in
+                let hasArrived = updateLedger { ledger in
+                    if error != nil { ledger.forget(item) }
+                    return ledger.hasArrived(item, by: now())
+                }
+                // Its own push arrived before this copy was there to cancel.
+                if error == nil, hasArrived {
+                    center.removePendingNotificationRequests(withIdentifiers: [item.notice.notificationID])
+                }
+                group.leave()
+            }
+        }
+        group.notify(queue: .global(qos: .userInitiated)) { [center] in
+            // Cancelling does not report back, but a later question waits for it.
+            center.getPendingNotificationRequests { _ in completion() }
+        }
+    }
+
+    private func request(
+        for item: LevelUpNoticeLedger.Scheduled, like received: UNNotificationContent,
+        art: (NotificationArtworkPreview, UNNotificationContent) -> UNNotificationContent
+    ) -> UNNotificationRequest? {
+        guard let content = received.mutableCopy() as? UNMutableNotificationContent else { return nil }
+        content.title = item.notice.title
+        content.body = item.notice.body
+        content.userInfo = LevelUpNoticeList.userInfo(for: item.notice)
+        content.attachments = []
+        let illustrated = NotificationArtworkPreview.parse(
+            userInfo: content.userInfo, categoryIdentifier: content.categoryIdentifier
+        ).map { art($0, content) } ?? content
+        return UNNotificationRequest(identifier: item.notice.notificationID, content: illustrated,
+            trigger: UNTimeIntervalNotificationTrigger(
+                timeInterval: max(1, item.presentAt.timeIntervalSince(now())), repeats: false))
+    }
+
+    private func updateLedger<Result>(_ change: (inout LevelUpNoticeLedger) -> Result) -> Result {
+        Self.lock.withLock {
+            var ledger = LevelUpNoticeLedger(
+                presentations: defaults.dictionary(forKey: Self.ledgerKey) as? [String: Date] ?? [:])
+            let result = change(&ledger)
+            defaults.set(ledger.presentations, forKey: Self.ledgerKey)
+            return result
+        }
     }
 }
 

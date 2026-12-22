@@ -196,6 +196,12 @@ public struct FixtureStash: Sendable {
         return try FixtureCodec.decodeWorkout(data)
     }
 
+    /// The stash holds workouts, never Hevy routines, so the forecast here can
+    /// only plan a past session again.
+    @Sendable public func routineLibrary(fetchedAt date: Date) async throws -> HevyRoutineLibrary {
+        HevyRoutineLibrary(routines: [], folders: [], fetchedAt: date)
+    }
+
     /// The discovery source used by the QA composition. ID ordering is
     /// deliberate: the production API promises no chronological page order.
     public func workouts(page: Int, pageSize: Int) throws -> HevyPage<HevyWorkout> {

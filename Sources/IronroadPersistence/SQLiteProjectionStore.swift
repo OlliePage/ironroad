@@ -244,15 +244,13 @@ func performReplay(anchor: Date?, reason: ProjectionReason, now: Date, in db: Da
             """, arguments: [user.rawValue, row.workoutID, row.baseXPBeforeP, row.unmodifiedBaseXP])
     }
     let bases = Dictionary(uniqueKeysWithValues: state.baseAwards.map { ($0.workoutID, $0) })
-    // A Health session recorded since stage 1 stores its nine unit rolls like
-    // a Hevy session and reconciles from them. One recorded earlier has none
-    // and stays skipped, so replay never mints retroactive luck for it.
-    let rolledDerivedIDs = Set(try String.fetchAll(db, sql: """
-        SELECT DISTINCT roll.workout_id FROM session_drop_roll roll
-        JOIN derived_award award ON award.user_id = roll.user_id AND award.award_id = roll.workout_id
-        WHERE roll.user_id = ?
-        """, arguments: [user.rawValue]))
-    for id in ids where !context.derivedAwardIDs.contains(id) || rolledDerivedIDs.contains(id) {
+    // A Health session or an activity stores its nine unit rolls when its
+    // rewards are drawn, like a Hevy workout, and reconciles from them. One
+    // without any (recorded before rolls were kept, or paid back later) stays
+    // skipped, so replay never mints retroactive luck for it.
+    let rolledIDs = Set(try String.fetchAll(db, sql: "SELECT DISTINCT workout_id FROM session_drop_roll WHERE user_id = ?",
+                                            arguments: [user.rawValue]))
+    for id in ids where !context.derivedAwardIDs.contains(id) || rolledIDs.contains(id) {
         // Stage 4: an activity's loot is rolled once, at settlement, from
         // `activity_settlement.loot_base_xp` — never from its (possibly
         // since-revised) `unmodified_base_xp`, and never before it has

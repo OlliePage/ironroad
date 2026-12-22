@@ -214,6 +214,113 @@ public enum DiaryCopy {
     /// The heading above a lift's "Counts towards" list on its record page.
     public static let countsTowardsHeading = "Counts towards"
 
+    // MARK: - A task's half-height sheet (tf-diary-task-examples)
+
+    static let addBodyWeight = "Add your body weight in Settings to count this"
+    static let anyWorkingSet = "Any working set counts. Warm-ups don't."
+    static let noAddedWeight = "Sets with added weight don't count."
+    static let anyMix = "Any mix of these adds up."
+    static let anyDays = "The sets can be on different days."
+    static let anyLength = "Any length counts."
+
+    static func fromBodyWeight(_ kilograms: Double) -> String {
+        "Worked out from your body weight, \(DiaryFormat.kilograms(kilograms))."
+    }
+
+    static func moreLifts(_ count: Int) -> String { "\(count) more to log. \(anyWorkingSet)" }
+
+    /// "40,000 kg to go."
+    static func toGo(_ amount: String) -> String { "\(amount) to go." }
+
+    /// "Still to log: Pilates, Stretching."
+    static func stillToLog(_ names: [String]) -> String { "Still to log: \(names.joined(separator: ", "))." }
+
+    /// "Runs, walks and hikes all count."
+    static func allCount(_ kinds: [DiaryOutingKind]) -> String {
+        let words = kinds.map { kind in
+            switch kind {
+            case .running: "runs"
+            case .walking: "walks"
+            case .hiking: "hikes"
+            case .swimming: "swims"
+            case .rowing: "rows"
+            case .paddling: "paddles"
+            case .yoga: "yoga"
+            case .pilates: "Pilates"
+            case .stretching: "stretching"
+            case .mindAndBody: "mind and body"
+            }
+        }
+        return "\(sentenceCase(list(words))) all count."
+    }
+
+    static func repetitions(_ value: Double) -> String { counted(value, "rep") }
+    static func sets(_ value: Double) -> String { counted(value, "set") }
+    static func outings(_ value: Double) -> String { counted(value, "outing") }
+    static func sittings(_ value: Double) -> String { counted(value, "sitting") }
+
+    private static func counted(_ value: Double, _ unit: String) -> String {
+        let count = DiaryFormat.count(value)
+        return count == "1" ? "1 \(unit)" : "\(count) \(unit)s"
+    }
+
+    /// Under a stepper's figure: what it counts.
+    static func unitWord(_ unit: DiaryExample.Unit, one: Bool) -> String {
+        switch unit {
+        case .kilograms: "kg"
+        case .addedKilograms: "kg added"
+        case .repetitions: one ? "rep" : "reps"
+        case .sets: one ? "set" : "sets"
+        case .seconds: one ? "second" : "seconds"
+        case .metres: "metres"
+        case .kilometres: "km"
+        case .metresClimbed: "metres climbed"
+        case .minutes: one ? "minute" : "minutes"
+        case .clock: "time"
+        case .outings: one ? "outing" : "outings"
+        case .sittings: one ? "sitting" : "sittings"
+        case .weeks: "weeks in a row"
+        }
+    }
+
+    /// On a stepper's buttons, after "−" or "+": how far one press goes.
+    static func stepWord(_ unit: DiaryExample.Unit, _ step: Double) -> String {
+        switch unit {
+        case .kilograms, .addedKilograms: DiaryFormat.kilograms(step)
+        case .repetitions: repetitions(step)
+        case .sets: sets(step)
+        case .seconds, .clock: "\(DiaryFormat.count(step)) sec"
+        case .metres, .metresClimbed: DiaryFormat.metres(step)
+        case .kilometres: "\(DiaryFormat.trimmed(step / 1_000, maximumDecimals: 2)) km"
+        case .minutes: "\(DiaryFormat.count(step)) min"
+        case .outings: outings(step)
+        case .sittings: sittings(step)
+        case .weeks: counted(step, "week")
+        }
+    }
+
+    /// Over the example a task's sheet opens on.
+    public static let exampleHeading = "What would earn it"
+    /// Over the exercises that count, with none shown in the example.
+    public static let exercisesHeading = "Exercises that count"
+    /// Over the rest, once the example has named the first.
+    public static let otherExercisesHeading = "Also counts"
+
+    /// "a, b and c".
+    static func list(_ items: [String], joining word: String = "and") -> String {
+        guard items.count > 1, let last = items.last else { return items.first ?? "" }
+        return "\(items.dropLast().joined(separator: ", ")) \(word) \(last)"
+    }
+
+    static func sentenceCase(_ text: String) -> String { text.prefix(1).uppercased() + text.dropFirst() }
+
+    /// The barbell total's own three movement ids, exactly as the content
+    /// file's `movement` table names them, worded for its summary and its
+    /// sheet. Any other id reads as itself.
+    static func totalLiftName(_ movementID: String) -> String {
+        movementID == "bench" ? "bench press" : movementID
+    }
+
     // MARK: - Registration
 
     /// Instruction-tier strings: names, mottoes, notices, rewards and chrome.
@@ -267,20 +374,42 @@ public enum DiaryCopy {
             "Squat 1.62 + bench press 1.21 + deadlift 2.2 = 5.03 × your body weight",
             "Every kind logged, the last: Paddle 6 km in 1:02:00", "Hike with 1,352 m of ascent",
             "30 km in all", "10 hours in all", "1,345 m climbed in all", "3,100 m inside 24 hours",
-            "12 weeks in a row",
+            "12 weeks in a row"
+        ]
+        strings += [
             "7 of 10 lifts", "best 8 of 15 repetitions", "Best so far: 0.62 × your body weight for 5 reps (goal 0.75 ×)",
             "Best so far: 0.2 × your body weight added for 5 reps (goal 0.25 ×)",
             "Best so far: 1.01 × your body weight (goal 1.25 ×)",
-            "Add your body weight in Settings to count this",
-            "Combined so far: 4.4 × your body weight (goal 5 ×)", "best 22 of 30 seconds",
+            addBodyWeight,
+            "Combined so far: 4.4 × your body weight (goal 5 ×)", "best 22 of 30 seconds"
+        ]
+        strings += [
             "best 3,450 of 5,000 kg in one sitting", "12,340 of 250,000 kg", "620 of 1,000 repetitions",
             "2 of 3 logged", "best 4.94 km of 5 km", "best 25:30 of 25:00", "longest 3.2 km of 5 km",
             "best 45 of 60 minutes", "best 320 m of 1,345 m", "30 km of 100 km", "2.5 of 10 hours",
-            "620 m of 978 m", "best 2,100 m of 3,064 m inside 24 hours", "best 2 of 3 weeks in a row",
+            "620 m of 978 m", "best 2,100 m of 3,064 m inside 24 hours", "best 2 of 3 weeks in a row"
+        ]
+        strings += [
             countedLine(["Bench Press", "Deadlift", "Bent Over Row"]),
             countedLine(["Swim", "Row"]),
-            andMoreNote(3)
+            andMoreNote(3),
+            anyWorkingSet, noAddedWeight, anyMix, anyDays, anyLength, fromBodyWeight(82.4), moreLifts(4),
+            toGo("40,000 kg"), toGo("35 km"), toGo("20 minutes"), toGo(repetitions(900)),
+            stillToLog(["Pilates", "Stretching"]),
+            allCount(DiaryOutingKind.allCases), exampleHeading, exercisesHeading, otherExercisesHeading
         ]
+        // Every shape of example a task's sheet can open on.
+        let sample = DiaryEvidence(sets: [], bodyMass: { _ in
+            BodyMassReading(kilograms: 82.4, measuredAt: nil, source: .configured)
+        }, now: Date(timeIntervalSince1970: 0))
+        let tasks = DiaryCatalogue.builtIn.tasks
+        let guides = DiaryGuides.guides(tasks: tasks, standings: DiaryJudge.evaluate(sample, tasks: tasks),
+                                        evidence: sample, library: [])
+        strings += tasks.compactMap { guides[$0.id]?.example?.sentence }
+        // The words under and on every stepper, for one and for many.
+        for unit in DiaryExample.Unit.allCases {
+            strings += [unitWord(unit, one: true), unitWord(unit, one: false), stepWord(unit, 1), stepWord(unit, 500)]
+        }
         return strings
     }
 }
