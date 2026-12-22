@@ -462,7 +462,8 @@ struct Entrypoint {
             monitoringThresholds: monitoringThresholds,
             activityScoringEnabled: configuration.activityScoringEnabled,
             activitySettlementInterval: .seconds(configuration.activitySettlementIntervalSeconds),
-            liftHistoryImportEnabled: configuration.liftHistoryImportEnabled
+            liftHistoryImportEnabled: configuration.liftHistoryImportEnabled,
+            scoringVersion: configuration.scoringVersion
         )
 
         // Step 4: build push delivery, if enabled. This stays in the
@@ -532,7 +533,8 @@ struct Entrypoint {
                     templates: storeSet.stores.exerciseTemplates,
                     fetchLibrary: { try await hevy.routineLibrary(fetchedAt: $0) },
                     connection: XPForecastService.connectionTag(apiKey: configuration.hevyAPIKey),
-                    configuredBodyMassKilograms: configuration.bodyMassKilograms(for: user), bonusWeekends: storeSet.bonusWeekends),
+                    configuredBodyMassKilograms: configuration.bodyMassKilograms(for: user),
+                    scoringVersion: configuration.scoringVersion, bonusWeekends: storeSet.bonusWeekends),
                 xpForecastEnabled: configuration.xpForecastEnabled,
                 mixingEnabled: configuration.mixingEnabled,
                 xpForecastNudges: configuration.xpForecastNudgesEnabled

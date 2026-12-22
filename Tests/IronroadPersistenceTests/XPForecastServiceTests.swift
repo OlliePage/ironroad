@@ -64,18 +64,19 @@ private func workout(_ id: String, template: String, weight: Double, at date: Da
     ])
 }
 
-private func score(_ database: IronroadDatabase, _ workout: HevyWorkout, at date: Date) async throws {
-    try await processor(database, workout, at: date).process(workoutID: workout.id!)
+private func score(_ database: IronroadDatabase, _ workout: HevyWorkout, at date: Date, version: ScoringVersion = .current) async throws {
+    try await processor(database, workout, at: date, version: version).process(workoutID: workout.id!)
 }
 
-private func processor(_ database: IronroadDatabase, _ workout: HevyWorkout, at date: Date) -> ScoringWorkoutProcessor {
+private func processor(_ database: IronroadDatabase, _ workout: HevyWorkout, at date: Date,
+                       version: ScoringVersion = .current) -> ScoringWorkoutProcessor {
     ScoringWorkoutProcessor(
         fetchWorkout: { _ in workout },
         templates: FixedTemplates(),
         scoreStore: SQLiteWorkoutScoreStore(
             database: database, bodyMassResolver: { _, _, _ in 80 }, workoutXPFinalizationPolicy: .immediateNeutral,
             now: { date }, user: .owner, pilotDropRoll: { 0.999 }),
-        configuration: BodyweightConfiguration(bodyMassKilograms: 80),
+        configuration: BodyweightConfiguration(bodyMassKilograms: 80), scoringVersion: version,
         dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }
     )
 }
@@ -95,12 +96,12 @@ private func seededDatabase() async throws -> IronroadDatabase {
 }
 
 private func service(_ database: IronroadDatabase, source: LibrarySource, connection: String = "conn-a",
-                     user: UserID = .owner) -> XPForecastService {
+                     user: UserID = .owner, version: ScoringVersion = .current) -> XPForecastService {
     XPForecastService(
         store: SQLiteXPForecastStore(database: database, bodyMassResolver: { _, _, _ in 80 }),
         templates: FixedTemplates(),
         fetchLibrary: { try await source.read(at: $0) },
-        connection: connection, configuredBodyMassKilograms: 80, now: { now })
+        connection: connection, configuredBodyMassKilograms: 80, scoringVersion: version, now: { now })
 }
 
 /// What one session was paid, muscle memory included.
@@ -200,6 +201,31 @@ struct XPForecastServiceTests {
         // The phone's what-if scorer agrees with the forecast too.
         let context = try #require(session.scoringContext)
         #expect(abs(try context.creditedXP().total - session.xp) < 1e-6)
+    }
+
+    @Test("Under v8 a plan far past the best is capped as the logged workout is, and the phone's what-if agrees")
+    func cappedParityWithIngest() async throws {
+        let database = try await seededDatabase()
+        // The best is 80 kg for 8, which predicts 46 repetitions at 40 kg.
+        let source = LibrarySource(routines: [HevyRoutine(id: "long", title: "Long sets", folderID: 1, updatedAt: "r1", exercises: [
+            .init(index: 0, title: benchTemplate.title, exerciseTemplateID: "BENCH",
+                  sets: (0..<4).map { .init(index: Double($0), type: .normal, weightKg: 40, reps: 200) })
+        ])])
+        let plannedAt = days(1)
+        func planned(under version: ScoringVersion) async throws -> XPForecastSessionPayload {
+            let forecast = service(database, source: source, version: version)
+            _ = try await forecast.refreshLibrary(plannedAt: nil, weekStart: nil, weekEnd: nil, timeZone: london, energy: nil, for: .owner)
+            return try #require(try await forecast.routineDetail(routineID: "long", planID: nil, plannedAt: plannedAt,
+                                                                 timeZone: london, energy: .normal, for: .owner).session)
+        }
+        let uncapped = try await planned(under: .v7), session = try await planned(under: .v8)
+        #expect(session.xp < uncapped.xp / 7)
+        let context = try #require(session.whatIfContext)
+        #expect(context.scoringVersion == 8)
+        #expect(abs(try context.creditedXP().total - session.xp) < 1e-6)
+
+        try await score(database, workout("real-long", template: "BENCH", weight: 40, at: plannedAt, reps: 200), at: plannedAt, version: .v8)
+        #expect(abs(try await creditedXP("real-long", database) - session.xp) < 1e-6)
     }
 
     @Test("With the comeback bonus on, the first session back forecasts the double it will pay, and the next does not")
@@ -520,6 +546,41 @@ struct XPForecastPastSessionTests {
         #expect(expected.method == .heartRateFallback && expected.baseXP == 90)
         let base = Dictionary(uniqueKeysWithValues: session.activities[0].skills.map { (Skill(rawValue: $0.skill)!, $0.xp) })
         #expect(base == expected.skillShares)
+    }
+
+    @Test("Under v8 a repeated Health swim is forecast at what the phone's own version pays, wherever it is shown")
+    func healthSwimUnderV8() async throws {
+        let database = try IronroadDatabase.inMemory()
+        // Every lifting skill but back at level 50, under v1, which has no
+        // level bonus: a swim the server's version graded would take the
+        // neglect bonus on back, and one the phone's grades does not.
+        let awards = SQLiteDerivedAwardStore(database: database, dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }, pilotDropRoll: { 0.999 })
+        for (index, skill) in Skill.lifting.filter({ $0 != .back }).enumerated() {
+            let at = days(-10).addingTimeInterval(Double(index) * 3_600)
+            _ = try await awards.record(
+                DerivedAwardRequest(awardID: "derived-past-\(skill.rawValue)", source: "healthkit.workout.endurance", skill: skill,
+                                    xp: Double(LevelCurve.xp(forLevel: 50)), occurredAt: at, formulaVersion: 1),
+                source: try #require(DerivedAwardSources.source(id: "healthkit.workout.endurance")), receivedAt: at,
+                scoringVersion: 1, for: .owner)
+        }
+        try await recordHealthSwim(database, uuid: "81111111-2222-4333-8444-555555555555", endingAt: days(-4))
+        let totals = Dictionary(uniqueKeysWithValues: try await SQLiteSkillXPStore(database: database).totals(for: .owner).map { ($0.skill, $0) })
+        #expect(NeglectBonus.isNeglected(.back, totals: totals, liftingAverage: NeglectBonus.liftingAverage(totals: totals), rules: .default))
+
+        let forecast = service(database, source: LibrarySource(routines: []), version: .v8)
+        let list = try await forecast.pastSessions(plannedAt: days(1), weekStart: days(-2.4), weekEnd: days(4.6),
+                                                   timeZone: london, energy: .normal, for: .owner)
+        let swim = try #require(list.sessions.first { $0.source == .activity })
+        let preview = try await forecast.routineDetail(routineID: nil, planID: nil, pastSessionID: swim.id, plannedAt: days(1),
+                                                       timeZone: london, energy: .normal, for: .owner)
+        let plan = try await forecast.createPlan(.init(pastSessionID: swim.id, plannedAt: days(1), timeZone: london), for: .owner)
+        let week = try await forecast.forecast(from: days(-2.4), to: days(4.6), timeZone: london, energy: .normal, for: .owner)
+        let shown = [swim.estimate?.xp, preview.session?.xp, week.sessions.first { $0.planID == plan.id }?.xp]
+
+        let again = try await recordHealthSwim(database, uuid: "91111111-2222-4333-8444-555555555555", endingAt: days(1))
+        let paid = try await creditedXP(ActivityAwards.activityID(foundingRecordID: again.recordID), database)
+        #expect(paid > 0)
+        for xp in shown { #expect(abs((xp ?? 0) - paid) < 1e-6, "\(String(describing: xp)) against \(paid)") }
     }
 
     @Test("A past workout forecasts the same as an identical routine")

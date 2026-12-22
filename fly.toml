@@ -13,6 +13,12 @@ kill_timeout = 300
 [env]
   IRONROAD_BONUS_WEEKENDS = "false"
   IRONROAD_COMEBACK_BONUS = "false"
+  # The rules new workouts are scored under: 7, or 8 for the neglect bonus,
+  # exercises made in Hevy and the cap on one very long set. Anything else
+  # refuses to boot. Set 8 only once the iPhone has the December 2026 build or a
+  # later one. The way back is "7" on the same image, never an older image
+  # (production runbook, sections 4 and 7).
+  IRONROAD_SCORING_VERSION = "7"
   PORT = "8080"
   FAILED_INGEST_RETRY_INTERVAL_SECONDS = "300"
   # Cached Energy activation: docs/superpowers/plans/2026-10-05-en-multiplier-on.md,

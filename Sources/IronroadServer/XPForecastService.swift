@@ -294,12 +294,11 @@ public struct XPForecastService: Sendable {
         if let date, date >= now() {
             let context = try await planningContext(energy: energy, for: user)
             let others = try await plannedSessions(plans.filter { $0.id != sessionID }, context: context)
-            let candidateContext = context.adapterContext(sessionID: sessionID, plannedAt: date)
             let candidate = if let activity {
-                RoutinePlanAdapter.plannedSession(activity: activity.evidence(), title: activity.title, context: candidateContext)
+                context.plannedSession(repeating: activity, sessionID: sessionID, plannedAt: date)
             } else {
-                RoutinePlanAdapter.plannedSession(routine: routine, templates: try await templatesFor([routine]),
-                                                  overrides: overrides, context: candidateContext)
+                RoutinePlanAdapter.plannedSession(routine: routine, templates: try await templatesFor([routine]), overrides: overrides,
+                                                  context: context.adapterContext(sessionID: sessionID, plannedAt: date))
             }
             let forecast = try XPForecast.forecast(state: context.state, sessions: others + [candidate], horizon: date)
             if let result = forecast.sessions.first(where: { $0.id == sessionID }) {
@@ -434,12 +433,12 @@ public struct XPForecastService: Sendable {
                 return nil
             })
             for past in sessions {
-                let candidateContext = context.adapterContext(sessionID: "candidate", plannedAt: plannedAt)
                 let candidate = switch past.content {
                 case .workout(let routine):
-                    RoutinePlanAdapter.plannedSession(routine: routine, templates: templates, context: candidateContext)
+                    RoutinePlanAdapter.plannedSession(routine: routine, templates: templates,
+                                                      context: context.adapterContext(sessionID: "candidate", plannedAt: plannedAt))
                 case .activity(let activity):
-                    RoutinePlanAdapter.plannedSession(activity: activity.evidence(), title: activity.title, context: candidateContext)
+                    context.plannedSession(repeating: activity, sessionID: "candidate", plannedAt: plannedAt)
                 }
                 estimates[past.id] = try estimate(candidate, beside: saved, context: context)
             }
@@ -635,9 +634,17 @@ public struct XPForecastService: Sendable {
         /// The latest real sets per exercise id, for "previous".
         let previous: [String: XPForecastPreviousPayload]
 
-        func adapterContext(sessionID: String, plannedAt: Date) -> RoutinePlanAdapter.Context {
-            .init(sessionID: sessionID, plannedAt: plannedAt, version: version, bodyMassKilograms: bodyMass,
+        func adapterContext(sessionID: String, plannedAt: Date, version: ScoringVersion? = nil) -> RoutinePlanAdapter.Context {
+            .init(sessionID: sessionID, plannedAt: plannedAt, version: version ?? self.version, bodyMassKilograms: bodyMass,
                   energyMultiplier: energyMultiplier, energyAssumption: energyAssumption, equipmentBoosts: boosts, bonusWeekend: bonusWeekend)
+        }
+
+        /// The same activity again. The phone sends the real one under its own
+        /// version, `ScoringVersion.current`, whatever this server scores
+        /// workouts under, so the forecast prices it there too.
+        func plannedSession(repeating activity: XPForecastPastActivity, sessionID: String, plannedAt: Date) -> XPForecast.PlannedSession {
+            RoutinePlanAdapter.plannedSession(activity: activity.evidence(), title: activity.title,
+                                              context: adapterContext(sessionID: sessionID, plannedAt: plannedAt, version: .current))
         }
     }
 
@@ -688,12 +695,11 @@ public struct XPForecastService: Sendable {
         let upcoming = plans.filter { $0.plannedAt >= context.state.asOf }
         let templates = try await templatesFor(upcoming.map(\.snapshot))
         return upcoming.map { plan in
-            let adapterContext = context.adapterContext(sessionID: plan.id, plannedAt: plan.plannedAt)
             if let activity = plan.pastSession?.activity {
-                return RoutinePlanAdapter.plannedSession(activity: activity.evidence(), title: activity.title, context: adapterContext)
+                return context.plannedSession(repeating: activity, sessionID: plan.id, plannedAt: plan.plannedAt)
             }
             return RoutinePlanAdapter.plannedSession(routine: plan.snapshot, templates: templates, overrides: plan.overrides,
-                                                     context: adapterContext)
+                                                     context: context.adapterContext(sessionID: plan.id, plannedAt: plan.plannedAt))
         }
     }
 

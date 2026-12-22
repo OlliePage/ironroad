@@ -575,15 +575,11 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
     private let templates: any ExerciseTemplateProviding
     private let scoreStore: any WorkoutScoreStore
     private let configuration: BodyweightConfiguration
-    /// `nil` (the default) means "score with the constants of whichever
-    /// version this workout is stamped with" — resolved fresh in
-    /// `processSerially` from `ScoringVersion.current` so the stamp and the
-    /// constants used to produce the XP behind it can never diverge
-    /// (S1-projection ruling B, 2026-09-06: flipping `ScoringVersion
-    /// .current` must not silently leave ingest scoring at a stale base
-    /// while stamping a newer version onto the row). Non-nil overrides that
-    /// for a test that genuinely wants a constants value independent of the
-    /// stamped version.
+    /// The version a workout is stamped with, and scored under, when nothing
+    /// has scored it before: `ServerSettings.scoringVersion` on a server. An
+    /// edited workout keeps the version it already has. One value for both, so
+    /// a stamp can never name rules that were not used (S1-projection ruling
+    /// B, 2026-09-06).
     private let scoringVersion: ScoringVersion
     private let bodyMassKilogramsAt: (@Sendable (Date) async throws -> Double)?
     private let dropRoll: @Sendable () -> Double

@@ -87,6 +87,36 @@ struct ServerConfigurationTests {
         }
     }
 
+    @Test("IRONROAD_SCORING_VERSION is 7 unless it says 8, and anything else refuses to boot")
+    func scoringVersionSwitch() throws {
+        #expect(try ServerConfiguration.fromEnvironment(environment()).scoringVersion == .v7)
+        #expect(try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_SCORING_VERSION": "7"])).scoringVersion == .v7)
+        #expect(try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_SCORING_VERSION": "8"])).scoringVersion == .v8)
+        for raw in ["0", "6", "9", "10", "v8", "8.0", " 8", "true", ""] {
+            #expect(throws: ServerConfiguration.ConfigurationError.invalid(
+                variable: "IRONROAD_SCORING_VERSION", reason: "must be a whole number from 7 to 8"
+            ), "\(raw)") {
+                try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_SCORING_VERSION": raw]))
+            }
+        }
+    }
+
+    /// Read off disk because the entrypoint is in the executable, which no
+    /// test can import.
+    @Test("Production hands the switch to the server it composes and to the XP Forecast")
+    func productionPassesTheScoringVersionOn() throws {
+        let entrypoint = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Sources/ironroad-server/Entrypoint.swift")
+        let source = try String(contentsOf: entrypoint, encoding: .utf8)
+        for call in ["ServerSettings(", "XPForecastService("] {
+            let after = try #require(source.components(separatedBy: call).dropFirst().first, "\(call)")
+            #expect(after.prefix(2_500).contains("scoringVersion: configuration.scoringVersion"), "\(call)")
+        }
+        // Twice in all, so neither check above found the other call's.
+        #expect(source.components(separatedBy: "scoringVersion: configuration.scoringVersion").count == 3)
+    }
+
     @Test("Roadwarden requires a valid explicit opt-in independent of lifting visitors")
     func roadwardenGate() throws {
         let defaults = try ServerConfiguration.fromEnvironment(environment())
