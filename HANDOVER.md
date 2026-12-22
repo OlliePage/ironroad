@@ -1688,14 +1688,15 @@ mechanic that arrives without that paragraph is not finished.
 
 ## Fights, monsters and loot
 
-**What exists.** One pure fight engine in `IronroadCore`, at rules `v2`:
+**What exists.** One pure fight engine in `IronroadCore`, at rules `v6`:
 `FightHand.cards` derives a fixed hand from the worn weapon, the character's
-defence and armour and the bag; `FightState` steps one `FightPlay` at a time
-(a card, a prayer toggle, End Turn or Run) on a Stamina budget, with Block,
-Chi drain from lit prayers and stagger; `FightEngine.run` folds a play list
-into a `FightLog` whose fingerprint the server checks. `SpeciesRegistry`,
-`ItemCatalog` and `PrayerRegistry` are the content; every number the fight
-uses is a named `CombatRules` field or a registry constant. Persistence adds
+defence and armour, the unlocked prayers and the bag; `FightState` steps one
+`FightPlay` at a time (a card, End Turn or Run, and a prayer switch in a fight
+from before v6) on Stamina and Chi, with Block and stagger; `FightEngine.run`
+folds a play list into a `FightLog` whose fingerprint the server checks.
+`SpeciesRegistry`, `ItemCatalog` and `PrayerRegistry` are the content; every
+number the fight uses is a named `CombatRules` field or a registry constant.
+Persistence adds
 four tables (`fight`, `bag_item`, `fight_drop`, `pile_item`; the `choices_json`
 column keeps its v11 name and holds the plays). Routes: `POST /fights` opens
 with a server-issued seed, `POST /fights/:id/plays` replays and pays out (the
@@ -1739,7 +1740,13 @@ transaction and a unique partial index on `fight` backs it; `POST /fights`
 answers `409 encounter_open` to a client sending `X-Ironroad-Encounters: 1`
 and hands a client without it (every build before this one) the open ticket
 instead, so an older phone is never stranded. `GET /fights/open` returns
-the ticket exactly as issued. The phone checks it on every den tap and shows
+the ticket exactly as issued. Since rules v6 both hand a fight only to a phone
+that can play its rules, and answer any other `400 rules_unsupported`: another
+of the player's phones may have opened it. The phone then says to update the
+app (`FightNeedsNewerApp`). Builds before v6 show their words for a refused
+Energy XP claim there instead, and leave `X-Ironroad-Fight-Rules` off the open
+read, so a phone that names nothing is taken to play up to v5. The phone checks
+the open fight on every den tap and shows
 the open encounter's card (RESUME, LATER) whichever den was tapped; a fresh
 card reads the seedless `GET /fights/preview/:speciesID`, so WALK ON writes
 nothing and FIGHT issues the seed. Resuming restarts at turn 1 with the same
@@ -1811,13 +1818,47 @@ table edit changes new fights only. `CombatRules.v3` is frozen beside v2, and
 a fight given no rules runs under the version its input names, so every v2
 log still replays byte for byte (golden `ce361afe81335e0c`; v3 golden
 `7d1e8d5178f586b7`). The phone names the newest rules it can play in
-`X-Ironroad-Fight-Rules` on `POST /fights` and the preview; the server opens
-the newest it supports at or below that, and v2 for a build that sends no
-header, so the installed phone keeps playing until it updates. The encounter
+`X-Ironroad-Fight-Rules` on `POST /fights`, the preview and, since v6, the read
+of an open fight; the server opens the newest it supports at or below that, and
+v2 for a build that sends no header, so the installed phone keeps playing until
+it updates. The encounter
 card's MAX HIT is now the true ceiling of your best attack against the
 creature (`MaxHit.playerCeiling`); it counts the creature's weakness and its
 resistances only once the trait line shows them (aura sight, below), so the
 number gives neither away.
+
+**Fight rules v6: five prayers played as cards (decision 31,
+`fi-prayer-effects`, 2026-12-22).** Stone Skin, Iron Grip, Second Wind,
+Quickening and Temper replace the five switches. Each is a card after Catch
+Breath, paid for in Chi when it is played; nothing drains, and none changes a
+number. Their levels, Chi and limits are one table, `PrayerRegistry`: Claude's
+choices for Ollie (D46), frozen with v6, so different figures need a v7.
+`FightState.prayerRefusal` alone says whether a prayer can be played, and the
+engine, the hand and the row of seals all ask it. Iron Grip reads
+`CombatStatistics.highestLifting`, snapshotted at open and absent below v6.
+`heaviestEvery` counts enemy turns, so a Quickening puts a heavy move off and
+never skips it. v2 to v5 keep the older switches: two recorded v5 fights light
+all five (goldens `320d2b4fbfa69a3e` and `627e62d815e2251f`), and 7,200 random
+fights under v2 to v5 gave the same bytes from the engine before and after. The
+v6 golden, `54781b18ebf539fa`, plays all five. An installed phone names v5 and
+keeps its switches until it updates, and a fight it left open resumes under v5
+in the new app. Rolling the server back closes an open v6 fight as
+`rules_retired`, without a death, when the next fight opens; a phone that was in
+the middle of one is told that nothing was recorded (`FightNotRecorded`). On the
+fight screen only a lock label may name a skill, so the card's kind and the row of
+seals both say Chi. The tell line says what a Stone Skin or a Quickening did before it shows the next tell, which
+the intent panel carries as well (`FightCopy.tellLine`). A Chi cost wears the
+halo, a gold star, because `PlayerTypographyScanTests` lets in no new system
+symbol. Measured on all eighteen creatures at Prayer 99, bare-handed, the new
+five bring the first winning level forward by 9.3 on average and the old five by
+9.1, and neither by more than 16. That is the best of some thirty ways of using
+them for each creature. QA affordance: the replay route, with an input under
+rules 6. `FightCardView`, `FightPixelArt`, `FightLoadoutStrip`,
+`FightPreviewData` and `SkillsAPIClient` (`openEncounter`, `FightNeedsNewerApp`)
+were edited on Linux and still need an Xcode build and a look: the hand can now
+hold ten cards. Proved by `PrayerEffectTests`, `FightPropertyTests`,
+`FightEngineTests`, `FightSessionTests`, `SQLiteFightStoreTests` and
+`FightRouteTests`.
 
 **Aura sight (`fi-aura-sight`).** A high enough Prayer level shows what fights
 would otherwise have to teach: a creature's weakness from Prayer 40, its

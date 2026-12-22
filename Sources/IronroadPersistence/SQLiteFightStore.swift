@@ -134,7 +134,7 @@ public struct SQLiteFightStore: FightStore, Sendable {
             character: character,
             weapon: weapon,
             armourDefence: armourDefence,
-            prayersUnlocked: PrayerRegistry.unlocked(atLevel: character.prayer).map(\.id),
+            prayersUnlocked: PrayerRegistry.unlocked(atLevel: character.prayer, rules: rules).map(\.id),
             bag: consumables,
             speciesID: speciesID,
             seed: seed,

@@ -57,6 +57,22 @@ struct FightSurfaceStyleTests {
         #expect(FightSurfaceStyle.allDisplayStrings().count > 100)
     }
 
+    @Test("The scan reaches every prayer any rules have had, and every card a v6 hand can hold")
+    func scansThePrayers() {
+        let strings = FightSurfaceStyle.allDisplayStrings()
+        for prayer in PrayerRegistry.everyVersion {
+            #expect(strings.contains { $0.context == "prayer \(prayer.id.rawValue)" && $0.text == prayer.name })
+        }
+        for prayer in PrayerRegistry.all(rules: .v6) {
+            let card = "card \(prayer.name) with no weapon"
+            #expect(strings.contains { $0.context == "\(card) name" && $0.text == prayer.name }, "\(prayer.name)")
+            #expect(strings.contains { $0.context == "\(card) kind" && $0.text == "Chi" }, "\(prayer.name)")
+            // Temper's two cards share a name, so only their lines tell them apart.
+            let lines = Set(strings.filter { $0.context == "\(card) effect" }.map(\.text))
+            #expect(lines.count == (prayer.id == PrayerRegistry.temper ? 2 : 1), "\(prayer.name)")
+        }
+    }
+
     @Test("The list contains every skill id and the contract's words")
     func listContents() {
         for skill in Skill.allCases {

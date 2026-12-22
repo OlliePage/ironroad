@@ -69,7 +69,7 @@ public enum FightSurfaceStyle {
                 }
             }
         }
-        for prayer in PrayerRegistry.all {
+        for prayer in PrayerRegistry.everyVersion {
             strings.append(("prayer \(prayer.id.rawValue)", prayer.name))
         }
         for item in ItemCatalog.all {
@@ -78,8 +78,9 @@ public enum FightSurfaceStyle {
                 strings.append(("item \(item.id.rawValue) move", move.name))
             }
         }
-        // Every card the hand can hold: naked, then each weapon, over a bag
-        // of every consumable, so names, kinds and effect lines are scanned.
+        // Every card the hand can hold: naked, then each weapon, with every
+        // prayer open and a bag of every consumable, so names, kinds and
+        // effect lines are scanned.
         let consumables = ItemCatalog.all
             .filter { $0.kind == .food || $0.kind == .potion }
             .map { ItemStack(itemID: $0.id, quantity: 1) }
@@ -87,7 +88,8 @@ public enum FightSurfaceStyle {
         for weapon in weapons {
             let input = FightInput(
                 character: CombatStatistics.project(levelsBySkill: [:], weapon: weapon), weapon: weapon, armourDefence: 0,
-                prayersUnlocked: [], bag: consumables, speciesID: SpeciesRegistry.all[0].id,
+                prayersUnlocked: PrayerRegistry.all(rules: .default).map(\.id),
+                bag: consumables, speciesID: SpeciesRegistry.all[0].id,
                 seed: 0, rulesVersion: CombatRules.default.schemaVersion
             )
             for card in FightHand.cards(input: input, bag: consumables) {

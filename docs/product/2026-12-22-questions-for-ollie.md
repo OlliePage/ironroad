@@ -73,8 +73,9 @@ quarter of today's XP, and a full outfit multiplies it by 1.5 to 7. It is built 
 
 ## Fights, prayers and gear
 
-25. The five prayers: unlock levels, Chi costs, how much Second Wind and Temper convert, what Quickening does
-    (the player already acts first every turn), and a final name for Temper. (`fi-prayer-effects`)
+25. *Settled by Claude (D46 in the [decisions record](2026-12-22-decisions-made-for-ollie.md)), except the name:*
+    the five prayers' unlock levels, Chi and limits, and what Quickening does. What should Temper be called? It is
+    a placeholder for the one that turns Stamina into Chi and back. (`fi-prayer-effects`)
 26. *Settled by Claude (D5 in the [decisions record](2026-12-22-decisions-made-for-ollie.md)):* at Prayer 60 Aura
     sight adds resistances only, because everyone can already see "Hits hard". (`fi-aura-sight`)
 27. Which XP gear may monsters and bosses drop, and at what odds? (`fi-progression-loot-sources`)

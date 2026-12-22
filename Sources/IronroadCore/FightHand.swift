@@ -8,6 +8,15 @@ public enum CardID: Codable, Sendable, Hashable {
     case catchBreath
     case eat(ItemID)
     case drink(ItemID)
+    /// Rules v6: a prayer. Temper is not one of these but the two below.
+    case prayer(PrayerID)
+    case temper(TemperTrade)
+}
+
+/// Which way one of Temper's two cards moves its points.
+public enum TemperTrade: String, Codable, Sendable, Hashable, CaseIterable {
+    case staminaToChi
+    case chiToStamina
 }
 
 public enum CardKind: String, Codable, Sendable, Equatable {
@@ -16,6 +25,9 @@ public enum CardKind: String, Codable, Sendable, Equatable {
     case skill
     case food
     case potion
+    /// A prayer's card, named for what pays for it: "prayer" is a word
+    /// `FightSurfaceStyle` keeps off the fight screen.
+    case chi
 
     public var displayName: String {
         switch self {
@@ -24,6 +36,7 @@ public enum CardKind: String, Codable, Sendable, Equatable {
         case .skill: "Skill"
         case .food: "Food"
         case .potion: "Potion"
+        case .chi: "Chi"
         }
     }
 }
@@ -34,6 +47,9 @@ public struct Card: Codable, Sendable, Equatable, Identifiable {
     public let name: String
     public let kind: CardKind
     public let staminaCost: Int
+    /// Prayer cards only: the Chi the card takes, or the most it can. Whether
+    /// it can be played is `FightState.prayerRefusal`'s to say, not this.
+    public let chiCost: Int?
     /// Attacks only.
     public let damageType: DamageType?
     public let effect: String
@@ -41,13 +57,14 @@ public struct Card: Codable, Sendable, Equatable, Identifiable {
     public let count: Int?
 
     public init(
-        id: CardID, name: String, kind: CardKind, staminaCost: Int,
+        id: CardID, name: String, kind: CardKind, staminaCost: Int, chiCost: Int? = nil,
         damageType: DamageType?, effect: String, count: Int?
     ) {
         self.id = id
         self.name = name
         self.kind = kind
         self.staminaCost = staminaCost
+        self.chiCost = chiCost
         self.damageType = damageType
         self.effect = effect
         self.count = count
@@ -89,9 +106,10 @@ public enum FightHand {
             + armourDefence * rules.blockPerArmourPointNumerator / rules.blockPerArmourPointDenominator
     }
 
-    /// The fixed hand: two attacks, Block, Catch Breath, then one card per
-    /// food or potion stack in `bag`. `bag` is the fight's current bag, which
-    /// starts as `input.bag` and shrinks as stacks are used.
+    /// The fixed hand: two attacks, Block, Catch Breath, then under rules v6
+    /// the unlocked prayers in unlock order, then one card per food or potion
+    /// stack in `bag`. `bag` is the fight's current bag, which starts as
+    /// `input.bag` and shrinks as stacks are used.
     public static func cards(input: FightInput, bag: [ItemStack], rules: CombatRules = .default) -> [Card] {
         var cards: [Card] = []
         for (index, move) in attackMoves(weapon: input.weapon, rules: rules).enumerated() {
@@ -109,6 +127,9 @@ public enum FightHand {
             id: .catchBreath, name: "Catch Breath", kind: .skill, staminaCost: 0,
             damageType: nil, effect: "Restore \(rules.catchBreathRestore) Stamina. Ends your turn.", count: nil
         ))
+        for prayer in PrayerRegistry.all(rules: rules) where input.prayersUnlocked.contains(prayer.id) {
+            cards += prayerCards(prayer)
+        }
         for stack in bag where stack.quantity > 0 {
             guard let item = ItemCatalog.item(stack.itemID) else { continue }
             switch item.kind {
@@ -136,6 +157,32 @@ public enum FightHand {
             }
         }
         return cards
+    }
+
+    /// A prayer's card, or Temper's two. The older switches have none.
+    static func prayerCards(_ prayer: Prayer) -> [Card] {
+        guard let cost = prayer.cost else { return [] }
+        func card(_ id: CardID, stamina: Int = 0, chi: Int?, _ effect: String) -> Card {
+            Card(id: id, name: prayer.name, kind: .chi, staminaCost: stamina, chiCost: chi,
+                 damageType: nil, effect: effect, count: nil)
+        }
+        switch prayer.effect {
+        case .negatesHeavyMove:
+            return [card(.prayer(prayer.id), chi: cost, "The heavy attack does nothing.")]
+        case .readsHighestLifting:
+            return [card(.prayer(prayer.id), chi: cost, "Next attack at your best strength.")]
+        case .restoresHitPoints:
+            return [card(.prayer(prayer.id), chi: cost, "Up to \(cost) Chi becomes hit points.")]
+        case .grantsTurn:
+            return [card(.prayer(prayer.id), chi: cost, "Another turn before its move lands.")]
+        case .trades:
+            return [
+                card(.temper(.staminaToChi), stamina: cost, chi: nil, "Up to \(cost) Stamina becomes Chi."),
+                card(.temper(.chiToStamina), chi: cost, "Up to \(cost) Chi becomes Stamina.")
+            ]
+        case .buff, .staminaRegen, .redemption:
+            return []
+        }
     }
 
     static func attackEffect(_ move: WeaponMove) -> String {

@@ -1925,14 +1925,24 @@ public enum WebhookRouter {
         // engine can play. A build from before rules v3 sends no header and
         // gets v2, which is all it can replay.
         @Sendable func clientFightRules(_ request: Request) -> CombatRules? {
-            CombatRules.forClient(
-                maximumVersion: request.headers[.init(CombatRules.clientVersionHeader)!].flatMap { Int($0) }
-            )
+            CombatRules.forClient(maximumVersion: namedFightRules(request))
+        }
+
+        @Sendable func namedFightRules(_ request: Request) -> Int? {
+            request.headers[.init(CombatRules.clientVersionHeader)!].flatMap { Int($0) }
         }
 
         @Sendable func rulesUnsupported() -> Response {
             apiError(.badRequest, code: "rules_unsupported",
                 message: "This app cannot play the fight rules this server supports. Update the app.")
+        }
+
+        // A fight already open goes back only to a phone that can play it:
+        // another of the player's phones may have opened it under newer rules.
+        @Sendable func openFightResponse(_ ticket: FightTicket, to request: Request) throws -> Response {
+            guard ticket.input.rulesVersion
+                <= (namedFightRules(request) ?? CombatRules.legacyResumeMaximumVersion) else { return rulesUnsupported() }
+            return try apiJSONResponse(.ok, fightTicketPayload(ticket))
         }
 
         players.post("/fights", .appWrite) { request, _, caller -> Response in
@@ -1962,7 +1972,7 @@ public enum WebhookRouter {
                     // encounter it cannot see; it is handed the open one back
                     // instead, the same resume and never a new seed.
                     guard request.headers[.init("X-Ironroad-Encounters")!] == "1" else {
-                        return try apiJSONResponse(.ok, fightTicketPayload(ticket))
+                        return try openFightResponse(ticket, to: request)
                     }
                     return apiError(.conflict, code: "encounter_open",
                         message: "Finish the fight that is still open first.")
@@ -2046,7 +2056,7 @@ public enum WebhookRouter {
         // The ticket `POST /fights` issued, to resume an unresolved encounter
         // with its original seed and board. The write key, like the route that
         // issued it: only a client that can submit the plays needs the seed.
-        players.get("/fights/open", .appWrite) { _, _, caller -> Response in
+        players.get("/fights/open", .appWrite) { request, _, caller -> Response in
             guard let fights else {
                 return apiError(.serviceUnavailable, code: "service_unavailable",
                     message: "Fights are temporarily unavailable.")
@@ -2057,7 +2067,7 @@ public enum WebhookRouter {
                 ) else {
                     return apiError(.notFound, code: "no_open_encounter", message: "No fight is open.")
                 }
-                return try apiJSONResponse(.ok, fightTicketPayload(ticket))
+                return try openFightResponse(ticket, to: request)
             } catch {
                 logger.error("Could not read the open fight", metadata: ["error": .string(String(describing: error))])
                 return apiError(.serviceUnavailable, code: "service_unavailable",

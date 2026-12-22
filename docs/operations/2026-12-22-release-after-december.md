@@ -1,6 +1,9 @@
 # The release after December: what it holds, and what is still switched off
 
-It is on [#426](https://github.com/OlliePage/ironroad/pull/426), in everything after `a2e58c49`.
+It is on two branches: [#426](https://github.com/OlliePage/ironroad/pull/426), in everything after
+`a2e58c49`, and [#428](https://github.com/OlliePage/ironroad/pull/428), which has the lifting outfits
+and switches bonus weekends on. The two are joined before release, and #428 says how. This page lists
+#426's half; #428 lists its own.
 Nothing here has been deployed. It goes out after the
 [December release](2026-12-22-joint-release.md) is live on the server and on TestFlight, and Ollie
 gives the go-ahead for it separately. Each piece adds its line below in the change that joins it.
@@ -15,6 +18,7 @@ gives the go-ahead for it separately. Each piece adds its line below in the chan
 | In every diary, minutes and hours round down, and one judging pass sends one notice at most | none | none; from the deploy |
 | The seven Elite diary rewards have simpler names. Rewards already claimed still count | none | none |
 | A new item takes rows and a picture, no Swift. The four Armoury weapons gain descriptions | none; the content file goes to version 4 | none |
+| Fight rules v6: five prayers played as cards. A phone that has not updated keeps today's five, and fights are hidden from players | none | none. A server put back closes a v6 fight left open, without a death |
 
 ## Order
 
@@ -45,7 +49,6 @@ The server half of each is built. The last column is what still keeps it from pl
 |---|---|---|
 | Double XP for the first session after a week or more away | `IRONROAD_COMEBACK_BONUS`, in `fly.toml` | Screens that name the bonus, on the iPhone and the Watch (`pr-comeback-neglect`) |
 | Whey and creatine drops, mixing them, and drinking a creatine shake | `IRONROAD_ITEM_MIXING` | A Drink button on the phone (`it-potions`), and a place in the item log for the shakes it makes (`it-mixing`) |
-| Surprise weekends that pay extra XP | `IRONROAD_BONUS_WEEKENDS`, in `fly.toml` | The December app on both devices, and Ollie's word |
 | An email when the server stops | `HEALTH_HEARTBEAT_URL`, a secret | A free account at a heartbeat service (runbook, section 9) |
 | Extra XP for skills that have fallen behind, and XP for custom exercises | scoring version 8, which has no switch yet | The cap on one set far past your best, which also adds the switch (`pr-hold-jump`) |
 | Two more visitors, the Quarryman and the Ironbelly | `LIFTING_VISITORS_ENABLED` | Their final names and paintings, which Ollie approves (`it-random-events-ui`) |

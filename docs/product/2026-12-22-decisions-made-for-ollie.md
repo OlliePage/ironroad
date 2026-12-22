@@ -52,6 +52,7 @@ Ollie can overrule any of them by number. What Ollie decided in person is in
 | D43 | The Prayer diary counts the minutes a sitting was paid for: a day's first hour in full, the next half hour at half, nothing after that. | The server holds the XP of each sitting, not its length. | `DiaryOutings.mindfulSitting` |
 | D44 | When several tiers of one diary finish together, the lock screen gets one notice, for the highest. This holds for every diary. | Publishing a new list judges all history at once. | `enqueueDiaryTierPushes` |
 | D45 | The four Armoury weapons that workouts drop now have a line of description each. An item whose rarity nobody has recorded shows none, and the app does not guess one. | The four had no words of their own when examined. A guessed rarity would read as a ruling of Ollie's. | `examine` and `rarity` in the content file |
+| D46 | The five prayers' prices and limits (question 25): Stone Skin at Prayer 20 for 6 Chi, Iron Grip at 35 for 2, Second Wind at 50 for up to 10, Quickening at 60 for 8 and once for each enemy move, Temper at 70 for up to 2 and once a turn. Temper is two cards, one each way, and keeps its name until Ollie picks another. | Decision 31 settled what each does and not what it costs. Across eighteen creatures at Prayer 99 they bring the first win forward by 9 levels on average, as the five they replace did. | `PrayerRegistry`, under a new version of the fight rules: a fight already open keeps the figures it started with. |
 
 ## From the October TestFlight reports
 

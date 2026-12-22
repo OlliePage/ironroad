@@ -306,15 +306,18 @@ not do.
 
 The fight engine lives in `IronroadCore` (`FightHand`, `FightState`, `FightEngine`)
 and is pure: a fight reads levels, gear and the prayer level, never a session,
-a day or Energy. The hand is derived from the worn weapon and the bag; a turn is
-any number of card plays on a Stamina budget, then End Turn; prayers light and
-drain Chi. The server opens a fight with a seed (`POST /fights`), the phone
+a day or Energy. The hand is derived from the worn weapon, the unlocked prayers
+and the bag; a turn is any number of cards, paid for in Stamina or, for a
+prayer, in Chi, then End Turn. The server opens a fight with a seed
+(`POST /fights`), the phone
 plays, and the server replays the submitted plays through the same engine
 (`POST /fights/:id/plays`) before paying out. Sending the same plays again after
 a lost answer returns the first result and pays nothing twice. A fight is an encounter
 (decision 10): while one is open a second `POST /fights` answers
 `409 encounter_open`, `GET /fights/open` returns the same seed and board to
-resume it, and it ends only by a win, a death or a Flee. A boss already
+resume it, and it ends only by a win, a death or a Flee. A phone names the newest
+fight rules it can play in `X-Ironroad-Fight-Rules`; one too old for the open
+fight is answered `400 rules_unsupported` instead. A boss already
 beaten in that region answers `410 boss_defeated` instead. The encounter card
 reads `GET /fights/preview/:speciesID`, which carries no seed, so walking on
 opens nothing and pressing Fight is what issues the seed. Fighting never

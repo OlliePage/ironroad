@@ -100,6 +100,20 @@ enum FightOpenResult: Sendable, Equatable {
     case bossDefeated
 }
 
+/// `GET /fights/open` answers 400 for exactly one reason, that the open fight
+/// was started under newer rules than this build plays. Its own type, because
+/// the words `SkillsAPIError` has for a 400 are about an Energy claim.
+struct FightNeedsNewerApp: Error, Equatable, LocalizedError {
+    var errorDescription: String? { FightCopy.needsNewerApp }
+}
+
+/// `POST /fights/{id}/plays` answers 400 when it cannot read the plays, as a
+/// server put back to before one of them existed does. Its own type for the
+/// same reason.
+struct FightNotRecorded: Error, Equatable, LocalizedError {
+    var errorDescription: String? { FightCopy.notRecorded }
+}
+
 struct SkillsAPIClient: Sendable {
     typealias Transport = @Sendable (URLRequest) async throws -> (Data, URLResponse)
     private let baseURL: URL
@@ -250,12 +264,17 @@ struct SkillsAPIClient: Sendable {
     /// or nil when nothing is open. A server from before open encounters also
     /// answers 404 here, but it has no preview route either, so every den tap
     /// then fails: deploy the server before installing this phone build.
+    /// The header says which rules this build plays, because the server hands
+    /// back no fight the phone could not play: `FightNeedsNewerApp` instead.
     func openEncounter() async throws -> FightTicketPayload? {
+        var request = try writeRequest(path: ["fights", "open"], method: "GET", body: nil as Data?)
+        request.setValue(Self.playableFightRules, forHTTPHeaderField: CombatRules.clientVersionHeader)
         do {
-            return try await sendAPI(try writeRequest(path: ["fights", "open"], method: "GET", body: nil as Data?),
-                                     as: FightTicketPayload.self)
+            return try await sendAPI(request, as: FightTicketPayload.self)
         } catch SkillsAPIError.server(status: 404) {
             return nil
+        } catch SkillsAPIError.invalidRequest {
+            throw FightNeedsNewerApp()
         }
     }
 
@@ -272,13 +291,15 @@ struct SkillsAPIClient: Sendable {
     static let playableFightRules = String(CombatRules.default.schemaVersion)
 
     func submitFight(fightID: Int64, plays: [FightPlay], fingerprint: String) async throws -> FightResultPayload {
-        try await sendAPI(
-            try writeRequest(
-                path: ["fights", String(fightID), "plays"], method: "POST",
-                body: FightSubmitRequest(plays: plays, fingerprint: fingerprint)
-            ),
-            as: FightResultPayload.self
+        let request = try writeRequest(
+            path: ["fights", String(fightID), "plays"], method: "POST",
+            body: FightSubmitRequest(plays: plays, fingerprint: fingerprint)
         )
+        do {
+            return try await sendAPI(request, as: FightResultPayload.self)
+        } catch SkillsAPIError.invalidRequest {
+            throw FightNotRecorded()
+        }
     }
 
     func fightRecords() async throws -> CompendiumPayload {
