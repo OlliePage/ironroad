@@ -1415,7 +1415,7 @@
       "id": "it-potions",
       "area": "items",
       "title": "Potions",
-      "status": "designed",
+      "status": "active",
       "size": "S",
       "summary": "Drinking the Bonus XP potion (the next session doubled), from the bag and nowhere else. The doubling stacks with lamps and weekends, so it follows the stacking decision. Nothing pauses decay (Ollie, 3 Oct), so the Preservation Potion stops dropping (Ollie, 22 Dec).",
       "depends": [
@@ -1426,7 +1426,8 @@
       "evidence": [
         "ironroad-app-spec.md#what-drops"
       ],
-      "updated": "2026-12-22"
+      "updated": "2026-12-22",
+      "session": "claude/compassionate-meitner-1sjk5z — Preservation Potions stop dropping; drinking a Creatine Shake works"
     },
     {
       "id": "it-charged-items",
@@ -2652,7 +2653,7 @@
       "id": "fi-bosses",
       "area": "fights",
       "title": "Boss encounters",
-      "status": "designed",
+      "status": "active",
       "size": "L",
       "summary": "The region's boss at its furthest node, campfires kept far from it, the heaviest move's tell the turn before, the compendium revealing its meaning at killed-n-times. A weakness may name a skill since decision 1. A boss win opens the next region (decision 9). Ollie 22 Dec: a beaten boss stays dead, and one kill reveals everything about it.",
       "depends": [
@@ -2662,7 +2663,8 @@
       "evidence": [
         "docs/product/2026-09-03-fights-monsters-and-loot.md#bosses"
       ],
-      "updated": "2026-12-22"
+      "updated": "2026-12-22",
+      "session": "claude/compassionate-meitner-1sjk5z — a beaten boss stays dead and is fully known after one kill"
     },
     {
       "id": "fi-wild-encounters",
@@ -4922,7 +4924,7 @@
       "id": "sh-watch-next-unlock",
       "area": "shell",
       "title": "Watch upcoming real unlock",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Show an actual next catalogue/world requirement or honest absence. Requires authoritative lookup; no advanced-lift instructions or invented carry/XP rewards.",
       "depends": [
@@ -4933,7 +4935,8 @@
         "docs/art/2026-09-09-watch-assets.md",
         "docs/superpowers/plans/2026-09-09-watch-visual-delivery.md"
       ],
-      "updated": "2026-09-09"
+      "updated": "2026-12-22",
+      "session": "claude/compassionate-meitner-1sjk5z — what a skill lets you wear next, on the Watch skill page"
     },
     {
       "id": "ch-runtime-proof",
@@ -7533,7 +7536,7 @@
       "id": "it-mixing",
       "area": "items",
       "title": "Mixing: use one bag item on another",
-      "status": "paused",
+      "status": "active",
       "size": "M",
       "summary": "Ollie's idea, confirmed 24 Sep to come BEFORE the equipment ladder: use one bag item on another to make a third (Creatine Salts into a Whey Shake makes a Creatine Shake); recipes are data rows, so new ones need no code; any mix that affects XP uses only ingredients that drop from workouts. The Armoury draft assumes four shake recipes. Ollie 22 Dec: Whey Shake and Lump of Whey each drop 1 in 15, Creatine Salts 1 in 40.",
       "depends": [
@@ -7545,8 +7548,8 @@
         "https://github.com/OlliePage/ironroad/pull/325 (brief only; no code yet)"
       ],
       "updated": "2026-12-22",
-      "branch": "claude/it-mixing",
-      "pauseReason": "Real ingredient workout drops, activation and release/device proof remain parent follow-ups; completed data-driven recipes, atomic route and native interaction are separate child."
+      "branch": "claude/compassionate-meitner-1sjk5z",
+      "session": "claude/compassionate-meitner-1sjk5z — whey, creatine and shake drops, behind the mixing switch"
     },
     {
       "id": "it-visitor-rework",
