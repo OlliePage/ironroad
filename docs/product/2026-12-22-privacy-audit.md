@@ -376,13 +376,19 @@ assistant working beside a fetched copy of the live database
 (`2026-10-12-exercise-attribution-release.md:15,20,25`). So far that is the owner's own data. OpenAI's Codex
 has worked in this repository too; no record shows it reading live data.
 
-## What signing in will add (not built)
+## What signing in will add (partly built)
 
-From [the design](../superpowers/specs/2026-12-22-sign-in-design.md). Nothing here is collected today.
+From [the design](../superpowers/specs/2026-12-22-sign-in-design.md). Nobody can sign in yet, so only the first
+item here is collected.
 
-- **On the server:** Apple's identifier for the person, a label the owner types, dates, and one-way
-  fingerprints of the keys (lines 70-73). People waiting to be let in are forgotten after 14 days
-  (line 354). Ended sign-ins stay, as dates (line 359).
+- **On the server already,** from the release that carries steps 3 and 4 of the design: an account for the owner,
+  with the date it was made, a one-way fingerprint of the read key, and when a shared key was last used. That
+  last date is written down once a day at most (`SQLiteAccountStore.swift`, `SQLiteSignInStore.swift`). Product
+  Interaction, which both apps already declare, covers it.
+- **On the server once people sign in:** Apple's identifier for the person, a label the owner types, dates, and
+  one-way fingerprints of the keys (lines 70-73). The dates are when the account was made, linked to Apple, closed
+  and marked for erasing, and when each sign-in began, was last used and ended, with why it ended. People waiting
+  to be let in are forgotten after 14 days (line 354). Ended sign-ins stay, as dates (line 359).
 - **On the iPhone:** Apple's identifier for the person and a tag for the account (lines 596-601).
 - **Never kept:** a name, an email or internet address, or the signed note Apple gives the phone (lines
   266-277). The app does not ask Apple for a name or email.

@@ -78,6 +78,7 @@ public struct SQLiteStoreSet: Sendable {
     /// it at boot rather than the fallback passing unnoticed.
     public let contentFallback: (version: Int, problems: [ContentProblem])?
     public let lamps: SQLiteLampStore
+    public let signIns: SQLiteSignInStore
 
     public init(
         database: IronroadDatabase,
@@ -151,6 +152,7 @@ public struct SQLiteStoreSet: Sendable {
         self.bodyMass = SQLiteBodyMassStore(database: database, provider: bodyMassProvider,
             deliveryCreationEnabled: deliveryCreationEnabled)
         self.decayPause = SQLiteDecayPauseStore(database: database)
+        self.signIns = SQLiteSignInStore(database: database)
         self.mixing = SQLiteItemMixStore(database: database)
         self.drinking = SQLiteItemDrinkStore(database: database)
         self.lamps = SQLiteLampStore(database: database, rules: lampRules, liveDecay: decayDigestEnabled,
@@ -387,7 +389,8 @@ public struct SQLiteStoreSet: Sendable {
             content: content,
             lamps: lamps,
             mixing: mixing,
-            drinking: drinking
+            drinking: drinking,
+            signIns: signIns
         )
     }
 }

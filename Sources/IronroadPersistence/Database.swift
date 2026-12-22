@@ -2666,8 +2666,18 @@ public struct IronroadDatabase: Sendable {
             try db.execute(sql: "ALTER TABLE session_drop_roll ADD COLUMN table_version INTEGER NOT NULL DEFAULT 1")
             try migrateItemDrinking(in: db)
         }
+        // `pl-auth`: the players, and the people waiting to be let in
+        // (`SQLiteAccountStore`).
+        migrator.registerMigration("v86-accounts") { db in
+            try migrateAccounts(in: db)
+        }
         migrator.registerMigration("v87-activity-chests") { db in
             try migrateActivityChests(in: db)
+        }
+        // `pl-auth`: the sign-ins, and the fingerprints of their keys
+        // (`SQLiteSignInStore`).
+        migrator.registerMigration("v90-sign-in-keys") { db in
+            try migrateSignInKeys(in: db)
         }
         return migrator
     }

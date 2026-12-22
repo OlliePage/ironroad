@@ -126,8 +126,20 @@ struct Entrypoint {
                     : "did you mean: " + suggestions.map(\.rawValue).joined(separator: ", ")
                 FileHandle.standardError.write(Data("Unknown item \(itemID); nothing granted. \(hint)\n".utf8))
                 exit(65)
+            } catch SQLiteOperatorItemGrantStore.GrantError.unknownUser {
+                FileHandle.standardError.write(Data("No player has the id \(userID); nothing granted. list-users shows every account.\n".utf8))
+                exit(65)
             } catch {
                 FileHandle.standardError.write(Data("grant-item did not complete; nothing was granted: \(error)\n".utf8))
+                exit(74)
+            }
+        }
+        if command == .accountList {
+            do {
+                print(try AccountList.read(databasePath: operatorDatabasePath()).text)
+                return
+            } catch {
+                FileHandle.standardError.write(Data("account-list failed: \(error)\n".utf8))
                 exit(74)
             }
         }
@@ -397,6 +409,18 @@ struct Entrypoint {
             }
         }
 
+        // The owner's account. Every administrative command has returned above,
+        // so only a server that is about to serve writes it.
+        do {
+            try await SQLiteAccountStore(database: database).prepareOwner(readKey: configuration.ownersReadKey, at: Date())
+        } catch let error as SQLiteAccountStore.StartError {
+            logger.critical("Cannot start: \(error)")
+            exit(78) // EX_CONFIG
+        } catch {
+            logger.critical("Cannot prepare the owner's account: \(error)")
+            exit(74) // EX_IOERR
+        }
+
         // `.shared` needs no shutdown. Administrative mode returns above
         // before constructing any outbound HTTP client.
         let hevy = HevyClient(apiKey: configuration.hevyAPIKey, httpClient: .shared)
@@ -445,6 +469,7 @@ struct Entrypoint {
             notificationWriteAPIKey: configuration.notificationWriteAPIKey,
             contentPublishAPIKey: configuration.contentPublishAPIKey,
             operatorAPIKey: configuration.operatorAPIKey,
+            signIn: configuration.signIn,
             bodyMassKilograms: configuration.bodyMassKilograms(for: user),
             failedIngestRetryInterval: .seconds(configuration.failedIngestRetryIntervalSeconds),
             energyXPDeadlinePolicy: energyXPDeadlinePolicy,

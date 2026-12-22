@@ -30,28 +30,31 @@ struct PlayerRoutes {
     let callers: any CallerIdentifying
 
     func get(_ path: RouterPath, _ scope: AppAuthenticator.Scope, refusal: Refusal = .standard, _ handler: @escaping Handler) {
-        add(.get, path, scope, refusal, handler)
+        add(.get, path, scope, .ordinary, refusal, handler)
     }
 
-    func post(_ path: RouterPath, _ scope: AppAuthenticator.Scope, refusal: Refusal = .standard, _ handler: @escaping Handler) {
-        add(.post, path, scope, refusal, handler)
+    func post(
+        _ path: RouterPath, _ scope: AppAuthenticator.Scope, cost: RequestCost = .ordinary, refusal: Refusal = .standard,
+        _ handler: @escaping Handler
+    ) {
+        add(.post, path, scope, cost, refusal, handler)
     }
 
     func put(_ path: RouterPath, _ scope: AppAuthenticator.Scope, refusal: Refusal = .standard, _ handler: @escaping Handler) {
-        add(.put, path, scope, refusal, handler)
+        add(.put, path, scope, .ordinary, refusal, handler)
     }
 
     func delete(_ path: RouterPath, _ scope: AppAuthenticator.Scope, refusal: Refusal = .standard, _ handler: @escaping Handler) {
-        add(.delete, path, scope, refusal, handler)
+        add(.delete, path, scope, .ordinary, refusal, handler)
     }
 
     private func add(
-        _ method: HTTPRequest.Method, _ path: RouterPath, _ scope: AppAuthenticator.Scope,
+        _ method: HTTPRequest.Method, _ path: RouterPath, _ scope: AppAuthenticator.Scope, _ cost: RequestCost,
         _ refusal: Refusal, _ handler: @escaping Handler
     ) {
         router.on(path, method: method) { [callers] request, context -> Response in
             var response: Response
-            switch await callers.identify(scope: scope, header: request.headers[.authorization]) {
+            switch await callers.identify(scope: scope, cost: cost, header: request.headers[.authorization]) {
             case .caller(let caller):
                 response = await handler(request, context, caller)
             case .missing, .mismatch:

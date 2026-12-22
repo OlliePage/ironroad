@@ -258,6 +258,17 @@ struct Entrypoint {
         // than letting either default.
         let now = clock.now
 
+        // The owner's account, as production makes it.
+        do {
+            try await SQLiteAccountStore(database: database).prepareOwner(readKey: configuration.ownersReadKey, at: now())
+        } catch let error as SQLiteAccountStore.StartError {
+            logger.critical("Cannot start: \(error)")
+            exit(78) // EX_CONFIG
+        } catch {
+            logger.critical("Cannot prepare the owner's account: \(error)")
+            exit(74) // EX_IOERR
+        }
+
         // Step 6: build the concrete store graph.
         //
         // `exerciseTemplateTimeToLive: 0` is load-bearing, not a tuning

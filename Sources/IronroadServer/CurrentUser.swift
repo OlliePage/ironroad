@@ -31,7 +31,7 @@ public enum CallerCheck: Sendable, Equatable {
 /// player route, and a route's store is given the answer rather than working
 /// one out.
 public protocol CallerIdentifying: Sendable {
-    func identify(scope: AppAuthenticator.Scope, header: String?) async -> CallerCheck
+    func identify(scope: AppAuthenticator.Scope, cost: RequestCost, header: String?) async -> CallerCheck
 }
 
 /// The shared keys every request carries today.
@@ -48,7 +48,7 @@ public struct SharedKeyCallers: CallerIdentifying {
         self.user = user
     }
 
-    public func identify(scope: AppAuthenticator.Scope, header: String?) async -> CallerCheck {
+    public func identify(scope: AppAuthenticator.Scope, cost: RequestCost, header: String?) async -> CallerCheck {
         switch authenticator.verify(scope: scope, header: header) {
         case .authenticated: .caller(Caller(user: user, signInID: nil))
         case .missing: .missing

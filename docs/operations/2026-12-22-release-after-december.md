@@ -19,6 +19,10 @@ gives the go-ahead for it separately. Each piece adds its line below in the chan
 | The seven Elite diary rewards have simpler names. Rewards already claimed still count | none | none |
 | A new item takes rows and a picture, no Swift. The four Armoury weapons gain descriptions | none; the content file goes to version 4 | none |
 | Fight rules v6: five prayers played as cards. A phone that has not updated keeps today's five, and fights are hidden from players | none | none. A server put back closes a v6 fight left open, without a death |
+| Every player has an account, starting with the owner's, and keys of a player's own that nothing hands out yet. `list-users` shows only players with an account, and `grant-item` refuses any other id | `v86-accounts`, `v90-sign-in-keys` | `IRONROAD_SIGN_IN`, off; `IRONROAD_SHARED_KEYS`, on. `READ_API_KEY` must be set on the first start: the owner's account is made from it |
+| A doubled session says why, on the phone, the Watch, the receipt and the plan | none | `IRONROAD_COMEBACK_BONUS`, still off |
+| A creatine shake can be drunk from the phone's bag, and the Log names it | none | `IRONROAD_ITEM_MIXING`, still off |
+| Scoring version 8 gains the cap on one set far past your best, and the skill page says when a muscle is catching up | none | `IRONROAD_SCORING_VERSION`, 7 in `fly.toml` |
 
 ## Order
 

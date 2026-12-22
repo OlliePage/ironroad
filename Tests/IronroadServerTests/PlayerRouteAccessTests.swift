@@ -37,7 +37,16 @@ struct PlayerRouteAccessTests {
     /// database had failed.
     private struct Always: CallerIdentifying {
         let check: CallerCheck
-        func identify(scope: AppAuthenticator.Scope, header: String?) async -> CallerCheck { check }
+        func identify(scope: AppAuthenticator.Scope, cost: RequestCost, header: String?) async -> CallerCheck { check }
+    }
+
+    /// Keeps the cost each request was counted at.
+    private actor Costs: CallerIdentifying {
+        private(set) var last: RequestCost?
+        func identify(scope: AppAuthenticator.Scope, cost: RequestCost, header: String?) async -> CallerCheck {
+            last = cost
+            return .unavailable
+        }
     }
 
     /// A route as the router lists it, and an address a client could call.
@@ -225,6 +234,44 @@ struct PlayerRouteAccessTests {
                 #expect(answer.status == .tooManyRequests, "\(route)")
                 #expect(answer.headers.contains("Retry-After: 60"), "\(route)")
                 #expect(!answer.isStored, "\(route)")
+            }
+        }
+    }
+
+    /// Each of these replays the player's whole history while it holds the
+    /// database's one write slot, so they have a lower limit.
+    @Test("Only the two routes that replay a player's history count as replays")
+    func replays() async throws {
+        let costs = Costs()
+        let router = Self.router(callers: costs)
+        let routes = Self.playerRoutes(of: router)
+        try await Application(router: router).test(.router) { client in
+            var replays: Set<String> = []
+            for route in routes {
+                _ = try await client.execute(uri: route.uri, method: route.method)
+                if await costs.last == .replay { replays.insert(route.description) }
+            }
+            #expect(replays == ["POST /awards/derived", "POST /activities/health"])
+        }
+    }
+
+    /// The reports are the owner's business: one tells of the server's own
+    /// health, and the other of the owner's Hevy account.
+    @Test("A player's own read key opens neither report, and the shared read key opens both while there is one")
+    func reportsAreNotPlayers() async throws {
+        for (check, opens) in [
+            (CallerCheck.caller(Caller(user: .owner, signInID: nil)), true),
+            (.caller(Caller(user: .owner, signInID: "a sign-in")), false),
+            (.unavailable, false), (.tooMany, false), (.mismatch, false), (.missing, false)
+        ] {
+            try await Application(router: Self.router(callers: Always(check: check))).test(.router) { client in
+                for uri in ["/health/report", "/reconciliation"] {
+                    let status = try await client.execute(uri: uri, method: .get,
+                        headers: [.authorization: Key.wrong.rawValue]).status
+                    #expect((status != .unauthorized) == opens, "\(uri) for \(check)")
+                    #expect(try await client.execute(uri: uri, method: .get,
+                        headers: [.authorization: Key.operator.rawValue]).status != .unauthorized, "\(uri) for the operator")
+                }
             }
         }
     }

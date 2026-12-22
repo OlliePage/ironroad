@@ -1374,8 +1374,12 @@ registered through `PlayerRoutes` (`Sources/IronroadServer/PlayerRoutes.swift`),
 which asks `CallerIdentifying` once who is calling and hands the route a
 `Caller`. Add a new route with `players.get`, `.post`, `.put` or `.delete` and
 the scope of its key; it cannot check a key itself or pick an account.
-`SharedKeyCallers` is the only answer there is today: a shared key belongs to
-the deployment rather than a person, so it always says `owner`.
+`ServerCallers` answers. A key that begins `irk1_` belongs to one player's
+sign-in (`SQLiteSignInStore`), but none works while `IRONROAD_SIGN_IN` is `off`,
+its default, and nothing hands one out yet. Every other key is a shared one
+(`SharedKeyCallers`), which belongs to the deployment rather than a person, so it
+always says `owner`. A route that replays a player's whole history passes
+`cost: .replay`, which has a lower limit.
 `SingleOwnerUserResolver` now speaks only for Hevy deliveries and background
 work. Section 6 of `docs/superpowers/specs/2026-12-22-sign-in-design.md` lists
 everything else that still assumes one player. Migration `v9-user-scoping`
@@ -1384,14 +1388,17 @@ added `user_id` to every user-owned table.
 Two mechanical checks keep the seam honest, and both now pass:
 
 ```sh
-# Eleven hits: the v9 backfill (Database.swift), a doc comment naming
+# Sixteen hits: the v9 backfill (Database.swift), a doc comment naming
 # SingleOwnerUserResolver's body (ironroad-qa-server/Entrypoint.swift), the
 # two in-memory fakes' default seed key (InMemoryWorkoutOutcomeStore,
 # InMemoryNotificationPreferenceStore in WorkoutOutcomes.swift) - test
 # doubles, not a route or a store, so seeding them for the one account that
 # exists is not the seam leaking - three in account-erase
 # (ServerCommandLine.swift once, SQLiteAccountErasure.swift twice), which
-# refuse to erase the server's own account without its flag, and four routes
+# refuse to erase the server's own account without its flag, two where the
+# server makes the owner's account as it starts (SQLiteAccountStore.swift), two
+# in account-list (AccountList.swift), one for IRONROAD_SIGN_IN=owner
+# (ServerCallers.swift), and four routes
 # that are nobody's as a player and act on the owner by design: the health
 # report, reconciliation and the operator's summary (WebhookRouter.swift), and
 # the test server's replay (QAProjectionRoutes.swift).
@@ -1467,7 +1474,19 @@ player's route, and `OPERATOR_API_KEY` opens the health report, the
 reconciliation list and `GET /operator/summary`, which the release checks use.
 So is step 5, checking Apple's signed note, in `SignInTickets.swift`,
 `ApplePublicKeys.swift` and `AppleNoteCheck.swift` in `Sources/IronroadServer`;
-no route calls that yet.
+no route calls that yet. So are steps 3 and 4, with nothing for a player to see.
+Migration `v86-accounts` adds `account` and `join_request`. The running server
+makes the `owner` row as it starts, from `READ_API_KEY`, and refuses to start if
+it has neither (section 7 of the production runbook). `ironroad-server
+account-list` shows who plays and who is waiting. `list-users` shows only players
+who have an account, and `grant-item` refuses any other id. `v90-sign-in-keys`
+adds `sign_in` and `access_key`, for keys of a player's own (`SQLiteSignInStore`),
+with limits for each player (`PlayerRequestLimiter`) and a daily pass that ends
+what has run out (`AccountUpkeepService`). `IRONROAD_SIGN_IN` is `off` and
+`IRONROAD_SHARED_KEYS` is `true` by default, and nothing hands out a key until
+step 6. Step 12 switches off a player's notification registrations in the place
+marked in `SQLiteSignInStore.end`.
+
 Friends see the grid and are ranked on total level. Authentication, per-user
 Hevy keys, webhook routing by secret, push tokens per user, deletion and a
 privacy policy are the nodes `pl-auth`, `pl-hevy-per-user`, `sh-friends`,

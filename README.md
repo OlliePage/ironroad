@@ -124,13 +124,15 @@ NOTIFICATION_WRITE_API_KEY=… \
 swift run ironroad-server
 ```
 
-All six variables are required and the server refuses to boot without them —
-a receiver that starts without a Hevy key would answer 200 to every delivery
-and score nothing. The webhook secret and read key must be distinct, strong
-values of at least 32 characters; the app write key must be equally strong and
-different from both. The notification write key must be equally strong and
-different from every other credential. Set `ALLOW_WEAK_WEBHOOK_SECRET=1` to
-override only the webhook-secret check locally.
+All six variables are required and the server refuses to boot without them — a
+receiver that starts without a Hevy key would answer 200 to every delivery and
+score nothing. The last three stop being required once `IRONROAD_SHARED_KEYS`
+is `false`. The webhook secret and read key must be distinct, strong values of
+at least 32 characters; the app write key must be equally strong and different
+from both. The notification write key must be equally strong and different from
+every other credential. Set `ALLOW_WEAK_WEBHOOK_SECRET=1` to override only the
+webhook-secret check locally. No configured key may begin with `irk1_`, which
+marks a player's own key.
 
 | Variable | Default | Purpose |
 |---|---|---|
@@ -142,6 +144,9 @@ override only the webhook-secret check locally.
 | `NOTIFICATION_WRITE_API_KEY` | *required* | Scoped iPhone/Watch credential accepted only for push registration/disable, reading that registration back, the device's time zone, and seen receipts |
 | `CONTENT_PUBLISH_API_KEY` | *unset* | Optional. Accepted only by `POST /content` (`tools/content/content.py publish`). Unset means publishing answers `503 content_publishing_unavailable`; the diary list still serves whatever was last published, or the built-in list. |
 | `OPERATOR_API_KEY` | *unset* | Optional. Opens `GET /operator/summary`, `GET /health/report` and `GET /reconciliation`, and nothing else. At least 32 random characters, different from every other key. Unset means the summary answers `503 operator_unavailable`; the other two still open to `READ_API_KEY` until the shared keys are turned off. Setting it: section 4 of the [production runbook](docs/operations/production-runbook.md). |
+| `IRONROAD_SIGN_IN` | `off` | Whose own keys work, beside the shared ones: `off` nobody's, `owner` only the owner's, `friends` everyone's who has been let in, `closed` everyone's who already has one while nobody can sign in. Nothing hands out a key yet. Anything but `off` needs `IRONROAD_PUBLIC_URL`, and `friends` is refused while the shared keys are on. See section 4 of the [sign-in design](docs/superpowers/specs/2026-12-22-sign-in-design.md). |
+| `IRONROAD_SHARED_KEYS` | `true` | `false` turns off `READ_API_KEY`, `APP_WRITE_API_KEY` and `NOTIFICATION_WRITE_API_KEY`: they are no longer required and open nothing. Refused while `IRONROAD_SIGN_IN` is `off`, because nobody could get in. `READ_API_KEY` is then only used to make the owner's account in a database that has none, and must still be strong and different from every other credential if it is set. |
+| `IRONROAD_PUBLIC_URL` | *unset* | This server's own address, exactly as the app has it, such as `https://ironroad.fly.dev`. Not a secret. Needed once sign-in is on. |
 | `HEALTH_HEARTBEAT_URL` | *unset* | Optional, and a secret. An `https` address at an outside heartbeat service. The server calls it every five minutes unless its health report is critical, and the service emails when the calls stop. Unset or blank means no calls. A malformed value is logged without being repeated, and the server starts without it. Setting it up: section 9 of the [production runbook](docs/operations/production-runbook.md). |
 | `DATABASE_PATH` | `./ironroad.sqlite` | SQLite database; set to `/data/ironroad.sqlite` on Fly |
 | `FAILED_INGEST_RETRY_INTERVAL_SECONDS` | `300` | How often failed post-acknowledgement workout jobs are retried; accepted range 30–86,400 seconds |

@@ -156,7 +156,8 @@ phone than does.
 **Not built yet.** Change the policy when each of these is ready:
 
 1. **A player's own account.** There is one account and one set of keys today, so nobody else can join yet. Sign
-   in with Apple adds Apple's identifier for the player and the dates they signed in.
+   in with Apple adds Apple's identifier for the player, the dates they signed in and out, and when they last used
+   Ironroad.
 2. **A player's own Hevy key,** kept on the server so that it can fetch their workouts.
 3. **Friends seeing each other's** total level and skill grid.
 4. **A Delete my account button, and a link to this page in the app.**

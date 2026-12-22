@@ -366,11 +366,14 @@ becomes root-owned. Underneath:
 
 ```sh
 ironroad-server list-users                      # READ-ONLY
+ironroad-server account-list                    # READ-ONLY, says more about each player
 ironroad-server list-items [filter]             # READ-ONLY, no database
 ironroad-server grant-item --user <id> --item <item-id> --quantity <1-1000> --operation <name>
 ```
 
 An unknown item is refused with close matches and nothing written (exit 65).
+So is a player id that has no account, once the database has any account; use
+`list-users` to see the ids.
 A grant credits the bag through the shared bag writer and records one row in
 `operator_item_grant` (migration `v68-operator-item-grant`) in the same
 transaction. Repeating a grant adds again, by owner direction on 4 October
@@ -1369,7 +1372,10 @@ selected snapshot.
 4. Select an image that is compatible with the restored snapshot's migration
    ledger: `--print-migrations` (section 3) must list every migration in it. An
    image that lists more applies those when it starts. Never pair the snapshot
-   with the pre-Energy image.
+   with the pre-Energy image. A snapshot from before `v86-accounts` has no account
+   for `owner`, which the server makes from `READ_API_KEY` as it starts. If that
+   secret has gone, because the shared keys are off, set it again first, to the read
+   key the owner's iPhone last used.
 5. **PRODUCTION MUTATION:** clone the stopped source configuration while
    explicitly attaching the tested restored volume. Keep it out of service
    discovery during validation:

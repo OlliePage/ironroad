@@ -19,20 +19,20 @@ public struct AppAuthenticator: Sendable {
         case unavailable
     }
 
-    private let read: WebhookAuthenticator
+    private let read: WebhookAuthenticator?
     private let appWrite: WebhookAuthenticator?
     private let notificationWrite: WebhookAuthenticator?
     private let contentPublish: WebhookAuthenticator?
     private let operatorKey: WebhookAuthenticator?
 
     public init(
-        readAPIKey: String,
+        readAPIKey: String?,
         appWriteAPIKey: String?,
         notificationWriteAPIKey: String?,
         contentPublishAPIKey: String? = nil,
         operatorAPIKey: String? = nil
     ) {
-        self.read = WebhookAuthenticator(expectedHeader: readAPIKey)
+        self.read = readAPIKey.map(WebhookAuthenticator.init(expectedHeader:))
         self.appWrite = appWriteAPIKey.map(WebhookAuthenticator.init(expectedHeader:))
         self.notificationWrite = notificationWriteAPIKey.map(
             WebhookAuthenticator.init(expectedHeader:)
