@@ -83,8 +83,8 @@ Nobody else gets your information, unless the law makes me hand it over.
 - **After you ask:** I delete it within one month. Fly.io's daily copies go within 15 days of that and its logs
   within about 30. Any copy I made by hand goes within 30 days too.
 - **On your iPhone and Watch:** until you delete the app. An iPhone backup may still hold some of it, such as
-  recent workouts, your weight and past notifications. The app's connection details can stay in your iPhone's
-  Keychain, where it stores passwords.
+  recent workouts, your weight and past notifications. The app's connection details, and the levels shown on
+  your Watch face, can stay in the Keychain, where your devices store passwords.
 
 ## Your rights
 

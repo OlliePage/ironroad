@@ -25,7 +25,7 @@ legal advice.
 - A summary of each recorded workout, weigh-ins, an Energy balance and game choices go to the server.
 - The apps contain no adverts, analytics, tracking or other companies' code.
 - Four companies handle some of the data: Fly.io, Apple, Hevy and Anthropic (Claude). A fifth, GitHub,
-  holds a few of the owner's own workouts as test data.
+  holds some of the owner's own workouts and results in the private repository.
 - The server keeps everything until somebody erases it. It is in London, but its daily copies and its
   logs are held in the United States.
 - There is one account and one shared set of keys today. Whoever has the keys sees the owner's record, so
@@ -44,7 +44,7 @@ legal advice.
 | Server logs | What the server prints, held by Fly.io | Fly says 7 days to search, and a copy in the United States for 30 days |
 | Files on the iPhone and Watch | The apps' private folders, locked until the first unlock after a restart | Until the app is deleted. Changing the server connection leaves the old ones. |
 | Settings on the iPhone and Watch | The apps' saved settings (`UserDefaults`) | Until the app is deleted |
-| Keychain on the iPhone and Watch | Server address, keys and notification ids, on that device only (`ConnectionSettings.swift:1810`, `NotificationInstallation.swift:67`) | May outlast the app ([not confirmed](#not-confirmed)) |
+| Keychain on the iPhone and Watch | Server address, keys and notification ids. For the Watch face, also levels and the last readings. On that device only (`ConnectionSettings.swift:1810`, `NotificationInstallation.swift:67`, `WatchComplicationStore.swift:34-37`). | May outlast the app ([not confirmed](#not-confirmed)) |
 
 **Unless an entry below says otherwise,** what reaches the server stays there until erased, Fly.io is the
 only other company that holds it, and `account-erase` removes it.
@@ -167,7 +167,7 @@ was already counted stays.
 - **A message from Hevy that cannot be read** is saved whole in a separate folder, which `account-erase`
   does not reach (`WebhookIngestService.swift:101-128`, `RawBodyArchive.swift:85-111`). The runbook keeps it
   until 30 days after the workout is recovered, and then it is deleted by hand
-  (`production-runbook.md:1261-1265`).
+  (`production-runbook.md:1261-1265`). A request to erase an account overrides that.
 
 ### 8. Routines and custom exercises
 
@@ -316,7 +316,7 @@ tells players. The Watch's list shows when sleep ended, but it stays on the play
 | Apple | Notification words and tokens, TestFlight testers' details, and players' own device backups | Mostly the United States |
 | Hevy | Requests made with its own key. Nothing from Ironroad. | Spain |
 | Anthropic (Claude) | Whatever records it is shown when it works on Ironroad | The United States |
-| GitHub | The owner's own captured workouts, in the private repository (`qa/fixtures/README.md:9-14`). No friend's data. | The United States |
+| GitHub | In the private repository, the owner's own captured workouts (`qa/fixtures/README.md:9-14`) and pages that quote their weight or results. No friend's data. | The United States |
 
 Nobody else. The server calls only Hevy and Apple. Code that would copy workouts to the test server exists
 but is not connected (`WebhookIngestService.swift:71`, `ServerComposition.swift:297-305`). The apps talk
