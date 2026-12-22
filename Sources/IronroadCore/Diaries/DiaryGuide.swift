@@ -307,9 +307,16 @@ private struct GuideBuilder {
     private func estimate(_ ratio: Double, names: [String?], maximumRepetitions: Double) -> DiaryExample? {
         guard let mass = history.bodyMass else { return nil }
         let bests = progress?.parts ?? []
-        let shares = names.count == 1 ? [1]
-            : bests.count == names.count && bests.allSatisfy { $0 > 0 } ? bests
-            : names.count == Opening.shares.count ? Opening.shares : names.map { _ in 1 }
+        let shares: [Double]
+        if names.count == 1 {
+            shares = [1]
+        } else if bests.count == names.count, bests.allSatisfy({ $0 > 0 }) {
+            shares = bests
+        } else if names.count == Opening.shares.count {
+            shares = Opening.shares
+        } else {
+            shares = names.map { _ in 1 }
+        }
         let each = min(Opening.estimateRepetitions, maximumRepetitions)
         let lifted = (try? LiftingXP.estimatedOneRepMax(weightKilograms: 1, repetitions: each)) ?? 1
         let together = ratio * mass / lifted
