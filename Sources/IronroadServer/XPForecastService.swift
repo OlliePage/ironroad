@@ -592,9 +592,10 @@ public struct XPForecastService: Sendable {
         let workoutsByDay = Dictionary(grouping: workouts, by: { calendar.day(containing: $0.occurredAt).start })
         for start in boundaries {
             let credits = creditsByDay[start] ?? []
-            let titles = credits.isEmpty ? (workoutsByDay[start] ?? []).map(\.title)
-                : credits.compactMap { context.titles[$0.entryID] }
-            guard !credits.isEmpty || !titles.isEmpty else { continue }
+            let finished = workoutsByDay[start] ?? []
+            guard !credits.isEmpty || !finished.isEmpty else { continue }
+            let creditTitles = credits.compactMap { context.titles[$0.entryID] }
+            let titles = credits.isEmpty ? finished.map(\.title) : creditTitles
             var xp: [Skill: Double] = [:]
             for credit in credits { for (skill, amount) in credit.xpBySkill { xp[skill, default: 0] += amount } }
             let dayStart = context.standings[start] ?? period.start
