@@ -20,13 +20,14 @@ private func scenario(power: Int, total: Int, kinetics: Int64 = 0) -> XPForecast
 }
 
 private func session(_ id: String, day: String, at: String, title: String, top: String, xp: Double, levels: Int,
-                     power: (Int, Int) = (35, 35), kinetics: Int64 = 2) -> XPForecastSessionPayload {
+                     power: (Int, Int) = (35, 35), kinetics: Int64 = 2,
+                     context: XPForecastScoringContextPayload? = nil) -> XPForecastSessionPayload {
     .init(planID: id, routineID: "r-\(id)", title: title, plannedAt: iso.date(from: at)!, day: day, xp: xp,
           skills: [.init(skill: top, xp: xp * 0.6), .init(skill: "triceps", xp: xp * 0.2)], muscleMemoryXP: 0,
           powerBefore: power.0, powerAfter: power.1, totalLevelBefore: 500, totalLevelAfter: 500 + levels,
           levelUps: [], nextLevels: [.init(skill: top, level: 43, xpRemaining: 1_000, repeats: 2)], kineticsForged: kinetics,
           topSkill: top, coverage: .init(exerciseCount: 5, estimatedExerciseCount: 5, isComplete: true, notEstimated: []),
-          assumptions: [], exercises: [], activities: [], scoringContext: nil)
+          assumptions: [], exercises: [], activities: [], scoringContext: context)
 }
 
 private func payload(sessions: [XPForecastSessionPayload], actualDays: [XPForecastActualDayPayload] = [],
@@ -106,6 +107,37 @@ struct XPForecastPresentationTests {
         #expect(abs(XPForecastPower.progress(standing(all: 35)) - 0.5) < 1e-9)
         // Chest (weight 8 of 80) one level up: a tenth further.
         #expect(abs(XPForecastPower.progress(standing(all: 35, chest: 36)) - 0.6) < 1e-9)
+    }
+
+    @Test("The what-if editor opens under every version this app knows, and otherwise asks for an update")
+    func whatIfNeedsAVersionTheAppKnows() throws {
+        func planned(under version: Int?) -> XPForecastSessionPayload {
+            session("p1", day: "2026-10-12", at: "2026-10-12T17:00:00Z", title: "Push A", top: "chest", xp: 9_738, levels: 4,
+                    context: version.map { id in
+                        .init(session: .init(
+                            id: "p1", title: "Push A", plannedAt: today, scoringVersion: id,
+                            exercises: [.init(id: "bench", sets: [.init(weightKilograms: 80, repetitions: 8, kind: .normal)],
+                                              attribution: [.init(skill: .chest, share: 1)])],
+                            bodyMassKilograms: 80, energyMultiplier: 1,
+                            coverage: .init(exerciseCount: 1, estimatedExerciseCount: 1, notEstimated: [])
+                        ), totalsBefore: [:], rollingBests: [:])
+                    })
+        }
+        for id in ScoringVersion.registry.keys {
+            let known = planned(under: id)
+            #expect(known.whatIfContext == known.scoringContext)
+            #expect(try #require(known.whatIfContext).creditedXP().total > 0)
+            #expect(known.whatIfEmptyMessage == "This exercise has no sets that can be estimated.")
+        }
+        // The server is ahead of this app: scoring it here fails, so the editor
+        // has nothing to show and says what would help.
+        let unknown = planned(under: 9_999)
+        #expect(throws: Projection.Error.unsupportedScoringVersion(9_999)) { try unknown.scoringContext?.creditedXP() }
+        #expect(unknown.whatIfContext == nil)
+        #expect(unknown.whatIfEmptyMessage == "Update the app to try changes here.")
+        // Nothing to edit at all is still the older message.
+        #expect(planned(under: nil).whatIfContext == nil)
+        #expect(planned(under: nil).whatIfEmptyMessage == "This exercise has no sets that can be estimated.")
     }
 
     @Test("Relative day words")
