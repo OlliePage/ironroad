@@ -191,6 +191,8 @@ public struct OutfitLadder: Sendable, Equatable {
     /// A grade's five pieces, in `slots` order.
     public func pieces(in grade: OutfitGrade) -> [ItemDefinition] { piecesByGrade[grade] ?? [] }
 
+    public var itemIDs: Set<ItemID> { Set(piecesByGrade.values.joined().map(\.id)) }
+
     public init(itemsByGrade: [OutfitGrade: [ItemDefinition]], rules: OutfitRules = .v1) throws {
         var ordered: [OutfitGrade: [ItemDefinition]] = [:]
         var seen: Set<ItemID> = []

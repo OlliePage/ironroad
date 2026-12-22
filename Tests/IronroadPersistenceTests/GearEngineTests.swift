@@ -26,7 +26,9 @@ private struct EngineTemplates: ExerciseTemplateProviding {
         HevyExerciseTemplate(id: "squat", title: "Squat", type: "weight_reps", primaryMuscleGroup: .quadriceps,
                              secondaryMuscleGroups: [.glutes], isCustom: false),
         HevyExerciseTemplate(id: "assisted", title: "Assisted Pull Up", type: "bodyweight_assisted", primaryMuscleGroup: .lats,
-                             secondaryMuscleGroups: [.biceps], isCustom: false)
+                             secondaryMuscleGroups: [.biceps], isCustom: false),
+        HevyExerciseTemplate(id: "AC1BB830", title: "Running", type: "distance_duration", primaryMuscleGroup: .cardio,
+                             secondaryMuscleGroups: [], isCustom: false)
     ]
     func templates(forIDs ids: [String]) async throws -> [String: HevyExerciseTemplate] {
         Dictionary(uniqueKeysWithValues: Self.all.filter { ids.contains($0.id ?? "") }.map { ($0.id!, $0) })
@@ -48,6 +50,17 @@ private func workout(_ id: String, _ lifts: [Lift] = [Lift()], at date: Date = t
         HevyExercise(title: lift.template, exerciseTemplateID: lift.template,
                      sets: (0..<lift.sets).map { _ in HevySet(type: .normal, weightKg: lift.weight, reps: 8) })
     })
+}
+
+/// A 5 km run, as the phone sends it from Apple Health.
+private enum Run {
+    static let uuid = "8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2"
+    static let id = "activity-health-\(uuid)"
+    static let submission = HealthActivitySubmission(
+        submissionID: "health-\(uuid)", workoutUUID: uuid, sourceRevision: 1, activity: .running,
+        startedAt: today.addingTimeInterval(-1860), endedAt: today.addingTimeInterval(-60), activeSeconds: 1800,
+        distanceMetres: 5000, averageWatts: nil, method: .performanceDistance, heartRateBaseXP: nil,
+        formulaVersion: ScoringVersion.current.id)
 }
 
 /// One player on a fresh server.
@@ -103,6 +116,34 @@ private struct Player {
         _ = try #require(try await processor(workout, ladder: outfits, find: 0.999, pick: 0, dropRoll: 0.999)
             .markDeleted(workoutID: workout.id!, causeKey: "delete-\(workout.id!)", at: today))
     }
+
+    @discardableResult
+    func run(ladder: OutfitLadder? = outfits) async throws -> HealthActivityRecordResult {
+        try await SQLiteHealthActivityStore(database: database, dropRoll: { 0.999 }, pilotDropRoll: { 0.999 }, outfits: ladder)
+            .record(Run.submission, record: HealthActivities.validate(Run.submission, now: today), receivedAt: today, for: .owner)
+    }
+
+    /// Loses a fight with `stacks` in the bag and Leather on.
+    func loseFight(ladder: OutfitLadder?, carrying stacks: [ItemStack]) async throws -> FightResultPayload {
+        try await database.writer.write { db in
+            let leather = OutfitLadder.live.pieces(in: .early).map { (ItemStack(itemID: $0.id, quantity: 1), $0.slot?.rawValue) }
+            for (stack, slot) in leather + stacks.map({ ($0, nil) }) {
+                try db.execute(sql: "INSERT INTO bag_item (user_id, item_id, quantity, worn_slot, updated_at) VALUES (?, ?, ?, ?, 0)",
+                               arguments: [UserID.owner.rawValue, stack.itemID.rawValue, stack.quantity, slot])
+            }
+        }
+        let store = SQLiteFightStore(database: database, equipment: SQLiteEquipmentStore(database: database), outfits: ladder)
+        guard case .opened(let ticket) = try await store.open(
+            speciesID: "reeve", levelsBySkill: SQLiteFightStoreTests.uniform(1), seed: 8, at: today, for: .owner
+        ) else { throw FightNotLost() }
+        let fight = try SQLiteFightStoreTests.play(ticket)
+        guard fight.log.outcome == .knockedOut, case .accepted(let result) = try await store.submit(
+            fightID: ticket.fightID, plays: fight.plays, fingerprint: fight.log.fingerprint(), at: today, for: .owner
+        ) else { throw FightNotLost() }
+        return result
+    }
+
+    struct FightNotLost: Error {}
 
     func open(_ id: String) async throws {
         _ = try await SQLiteSessionDropStore(database: database).open(workoutID: id, at: today, for: .owner)
@@ -215,7 +256,7 @@ struct GearEngineTests {
         try await off.finish(workout("w"), ladder: nil)
         try await on.finish(workout("w"))
         #expect(try await on.saved("w").version == 9)
-        let bonus = ScoringVersion.v9.setLevelMultiplier(forLevel: 1) / ScoringVersion.v7.levelMultiplier(forLevel: 1)
+        let bonus = ScoringVersion.v9.levelMultiplier(for: .chest, atLevel: 1) / ScoringVersion.v7.levelMultiplier(forLevel: 1)
         expectRatio(0.25 * bonus, try await on.xp("w"), over: try await off.xp("w"))
     }
 
@@ -489,6 +530,67 @@ struct GearEngineTests {
         expectRatio(1, Dictionary(uniqueKeysWithValues: session.skills.map { ($0.skill, $0.xp) }), over: try await player.xp("w"))
     }
 
+    // MARK: Runs, rows and rides
+
+    /// What a lifting skill is paid now, over what it was paid before, for a level 1 player.
+    private static let setRate = 0.25 * ScoringVersion.v9.levelMultiplier(for: .chest, atLevel: 1) / ScoringVersion.v7.levelMultiplier(forLevel: 1)
+
+    private func expectSetRate(_ paid: [String: Double], over before: [String: Double], sourceLocation: SourceLocation = #_sourceLocation) {
+        #expect(before.keys.contains("quads") && before.keys.contains("endurance"), sourceLocation: sourceLocation)
+        for (kind, rate) in [(true, Self.setRate), (false, 1)] {
+            let keep = { (row: (key: String, value: Double)) in Skill(rawValue: row.key)!.isLifting == kind }
+            expectRatio(rate, paid.filter(keep), over: before.filter(keep), sourceLocation: sourceLocation)
+        }
+    }
+
+    @Test("A run from Apple Health pays leg skills at the rate of a set, and its own skills as before")
+    func healthRun() async throws {
+        let before = try await Player(), player = try await Player()
+        try await before.run(ladder: nil)
+        try await player.run()
+        try await expectSetRate(player.xp(Run.id), over: before.xp(Run.id))
+        #expect(try await player.rows("SELECT scoring_version FROM activity").first?["scoring_version"] == 9)
+        #expect(try await before.rows("SELECT scoring_version FROM activity").first?["scoring_version"] == ScoringVersion.current.id)
+    }
+
+    @Test("So does a run logged in a Hevy workout")
+    func hevyRun() async throws {
+        var session = workout("w")
+        session = HevyWorkout(id: "w", title: "w", startTime: session.startTime, endTime: session.endTime, exercises: session.exercises! + [
+            HevyExercise(title: "Running", exerciseTemplateID: "AC1BB830",
+                         sets: [HevySet(type: .normal, distanceMeters: 5000, durationSeconds: 1800)])
+        ])
+        let before = try await Player(), player = try await Player()
+        try await before.finish(session, ladder: nil)
+        try await player.finish(session)
+        try await expectSetRate(player.xp("activity-hevy-w-1"), over: before.xp("activity-hevy-w-1"))
+    }
+
+    @Test("Sending the same run again changes nothing, even if it first arrived before the switch", arguments: [true, false])
+    func runSentTwice(engineWasOn: Bool) async throws {
+        let player = try await Player()
+        try await player.run(ladder: engineWasOn ? outfits : nil)
+        let first = try await player.xp(Run.id)
+        guard case .duplicate = try await player.run() else { Issue.record("the phone would show an error"); return }
+        #expect(try await player.xp(Run.id) == first)
+    }
+
+    // MARK: Lost fights
+
+    @Test("A lost fight never takes an outfit piece, worn or spare, and still takes the rest")
+    func lostFight() async throws {
+        let loot = [ItemStack(itemID: "plate_cuirass", quantity: 2), ItemStack(itemID: "stew", quantity: 5)]
+        let leather = Set(OutfitLadder.live.pieces(in: .early).map(\.id))
+
+        let result = try await Player().loseFight(ladder: .live, carrying: loot)
+        #expect(result.dropped == [ItemStack(itemID: "stew", quantity: 2)])
+        #expect(result.bag.stacks.contains(loot[0]))
+        #expect(Set(result.bag.worn.map(\.itemID)) == Set(leather.map(\.rawValue)))
+
+        let engineOff = try await Player().loseFight(ladder: nil, carrying: loot)
+        #expect(!leather.isDisjoint(with: engineOff.dropped.map(\.itemID)), "with the engine off, fights work as before")
+    }
+
     @Test("The composed server scores with the outfits it is given, and as today without them", arguments: [true, false])
     func composedServer(engine: Bool) async throws {
         let player = try await Player()
@@ -496,7 +598,8 @@ struct GearEngineTests {
         defer { try? FileManager.default.removeItem(at: archive) }
         let stores = SQLiteStoreSet(
             database: player.database, user: .owner, energyXPDeadlinePolicy: .default, now: { today },
-            projectionBodyMassResolver: { _, _, _ in 80 }, refreshExerciseTemplates: { EngineTemplates.all })
+            projectionBodyMassResolver: { _, _, _ in 80 }, outfits: engine ? outfits : nil,
+            refreshExerciseTemplates: { EngineTemplates.all })
         let composition = try await ServerComposition.build(
             stores: stores.stores,
             settings: ServerSettings(webhookSecret: "secret", webhookPath: "/hook", readAPIKey: "read", appWriteAPIKey: "write",
@@ -508,5 +611,9 @@ struct GearEngineTests {
         let saved = try await player.saved("w")
         #expect(saved.version == (engine ? 9 : ScoringVersion.current.id))
         #expect((saved.input.outfit != nil) == engine)
+        _ = try await stores.healthActivities.record(
+            Run.submission, record: HealthActivities.validate(Run.submission, now: today), receivedAt: today, for: .owner)
+        #expect(try await player.rows("SELECT scoring_version FROM activity").first?["scoring_version"] == saved.version)
+        #expect(stores.fights.outfits == (engine ? outfits : nil))
     }
 }

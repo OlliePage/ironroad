@@ -27,15 +27,19 @@ public struct SQLiteFightStore: FightStore, Sendable {
     let database: IronroadDatabase
     let equipment: any EquipmentStore
     let rules: CombatRules
+    /// A lost fight never takes these pieces.
+    let outfits: OutfitLadder?
 
     public init(
         database: IronroadDatabase,
         equipment: any EquipmentStore,
-        rules: CombatRules = .default
+        rules: CombatRules = .default,
+        outfits: OutfitLadder? = nil
     ) {
         self.database = database
         self.equipment = equipment
         self.rules = rules
+        self.outfits = outfits
     }
 
     // MARK: FightStore
@@ -279,7 +283,8 @@ public struct SQLiteFightStore: FightStore, Sendable {
                 // Protect Item is a perk of the prayer level, never lit in a fight.
                 let protectItem = input.character.prayer >= storedRules.protectItemPrayerLevel
                 let bag = try readStacks(db, for: user).map { ItemStack(itemID: $0.itemID, quantity: $0.quantity) }
-                let resolution = DeathResolver.resolve(bag: bag, protectItem: protectItem, rules: storedRules)
+                let resolution = DeathResolver.resolve(bag: bag, protectItem: protectItem,
+                                                       alwaysKept: outfits?.itemIDs ?? [], rules: storedRules)
                 kept = resolution.kept
                 dropped = resolution.dropped
                 for stack in dropped {

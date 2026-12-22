@@ -196,6 +196,8 @@ public struct QAServerConfiguration: Sendable, Equatable {
     /// rules, and `ServerComposition.build` refuses to boot when they are
     /// ahead of this flag.
     public let activityScoringEnabled: Bool
+    /// The outfits production would run with; `IRONROAD_GEAR_ENGINE` as there.
+    public let outfits: OutfitLadder?
     public let host: String
     public let port: Int
     public let webhookPath: String
@@ -225,6 +227,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
         liftingVisitorsEnabled: Bool = false,
         roadwardenEnabled: Bool = false,
         activityScoringEnabled: Bool = false,
+        outfits: OutfitLadder? = nil,
         host: String,
         port: Int,
         webhookPath: String,
@@ -250,6 +253,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
         self.liftingVisitorsEnabled = liftingVisitorsEnabled
         self.roadwardenEnabled = roadwardenEnabled
         self.activityScoringEnabled = activityScoringEnabled
+        self.outfits = outfits
         self.host = host
         self.port = port
         self.webhookPath = webhookPath
@@ -440,6 +444,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
             liftingVisitorsEnabled: base.liftingVisitorsEnabled,
             roadwardenEnabled: base.roadwardenEnabled,
             activityScoringEnabled: base.activityScoringEnabled,
+            outfits: base.outfits,
             host: base.host,
             port: base.port,
             webhookPath: base.webhookPath,

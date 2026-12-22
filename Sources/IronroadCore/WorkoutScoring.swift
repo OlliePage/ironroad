@@ -127,9 +127,8 @@ public enum WorkoutScoring {
         let geared = try map(unmodified) { row, skill in
             modifiersByExerciseID[row.exerciseID]?[skill] ?? 1
         }
-        let base = try version.gearLed.map { gearLed in try map(geared) { _, _ in gearLed.setShare } } ?? geared
-        let graded = try grade(baseXPBySkill: base.xpBySkill, version: version, totalsBefore: totalsBefore,
-                               levelMultiplier: version.setLevelMultiplier(forLevel:))
+        let base = try version.gearLed.map { gearLed in try map(geared) { _, _ in gearLed.liftingShare } } ?? geared
+        let graded = try gradeBase(base.xpBySkill, version: version, totalsBefore: totalsBefore)
         let progression = try map(base) { _, skill in graded.multiplierBySkill[skill] ?? 1 }
         return Result(
             unmodified: unmodified, baseBeforeP: base, progressionBeforeEnergy: progression,
@@ -141,16 +140,18 @@ public enum WorkoutScoring {
 
     /// Derived awards carry their client-computed base. They take server P
     /// under the stamped version, without applying lifting S a second time.
+    /// Gear-led versions pay the lifting skills in them at the rate of a set,
+    /// or a run would become the quickest way to train legs.
     public static func grade(
         baseXPBySkill: [Skill: Double], version: ScoringVersion, totalsBefore: [Skill: SkillTotals]
     ) throws -> GradedAward {
-        try grade(baseXPBySkill: baseXPBySkill, version: version, totalsBefore: totalsBefore,
-                  levelMultiplier: version.levelMultiplier(forLevel:))
+        let share = version.gearLed?.liftingShare ?? 1
+        let base = Dictionary(uniqueKeysWithValues: baseXPBySkill.map { ($0, $0.isLifting ? $1 * share : $1) })
+        return try gradeBase(base, version: version, totalsBefore: totalsBefore)
     }
 
-    private static func grade(
-        baseXPBySkill: [Skill: Double], version: ScoringVersion, totalsBefore: [Skill: SkillTotals],
-        levelMultiplier: (Int) -> Double
+    private static func gradeBase(
+        _ baseXPBySkill: [Skill: Double], version: ScoringVersion, totalsBefore: [Skill: SkillTotals]
     ) throws -> GradedAward {
         try validate(totals: totalsBefore)
         guard baseXPBySkill.values.allSatisfy({ $0.isFinite && $0 >= 0 }) else { throw Error.invalidProgression }
@@ -160,8 +161,7 @@ public enum WorkoutScoring {
         var multipliers: [Skill: Double] = [:]
         for skill in baseXPBySkill.keys.sorted(by: { $0.rawValue < $1.rawValue }) {
             let totals = totalsBefore[skill] ?? SkillTotals(skill: skill, earned: 0, granted: 0)
-            let multiplier = version.skillsTakingLevelMultiplier.contains(skill)
-                ? levelMultiplier(totals.level) : 1
+            let multiplier = version.levelMultiplier(for: skill, atLevel: totals.level)
             let base = baseXPBySkill[skill]!
             let amount = base * multiplier
             let rawBonus = MuscleMemory.bonus(

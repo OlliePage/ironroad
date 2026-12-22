@@ -283,6 +283,7 @@ struct Entrypoint {
             liftingVisitorsEnabled: configuration.liftingVisitorsEnabled,
             projectionBodyMassResolver: { _, _, user in configuration.bodyMassKilograms(for: user) },
             diariesEnabled: configuration.diariesEnabled,
+            outfits: configuration.outfits,
             refreshExerciseTemplates: stash.refreshExerciseTemplates
         )
         ServerConfiguration.logContentFallback(storeSet.contentFallback, logger: logger)
@@ -304,6 +305,7 @@ struct Entrypoint {
                 currentUser: currentUser,
                 fetchWorkouts: { page, size in try stash.workouts(page: page, pageSize: size) },
                 now: now,
+                outfits: configuration.outfits,
                 logger: logger
             )
         } catch {

@@ -32,20 +32,20 @@ public struct ScoringVersion: Sendable, Equatable {
     /// which predate them; activity evidence is only scored under a version
     /// that carries them.
     public let activity: ActivityScoring.Rules?
-    /// What lifting sets pay once outfits carry part of the climb. Nil for
-    /// every version before v9.
+    /// What lifting skills are paid once outfits carry part of the climb. Nil
+    /// for every version before v9.
     public let gearLed: GearLedLifting?
 
-    /// Option B (decision 40, EP15): a lifting set pays a share of its usual
-    /// XP and takes a smaller level bonus, because worn outfits multiply the
-    /// rest. It covers sets only: recorded activities, prayer and flexibility
-    /// keep the version's ordinary `levelMultiplier(forLevel:)`.
+    /// Option B (decision 40, EP15): a lifting skill is paid a share of its
+    /// usual XP and takes a smaller level bonus, because worn outfits multiply
+    /// what sets pay. It covers whatever trains the skill, so a run keeps its
+    /// place beside squats. Every other skill keeps the version's own rates.
     public struct GearLedLifting: Sendable, Equatable {
-        public let setShare: Double
+        public let liftingShare: Double
         public let levelMultiplierCoefficient: Double
 
-        public init(setShare: Double, levelMultiplierCoefficient: Double) {
-            self.setShare = setShare
+        public init(liftingShare: Double, levelMultiplierCoefficient: Double) {
+            self.liftingShare = liftingShare
             self.levelMultiplierCoefficient = levelMultiplierCoefficient
         }
     }
@@ -255,15 +255,16 @@ public struct ScoringVersion: Sendable, Equatable {
         activity: v6.activity
     )
 
-    /// v7 with lifting sets paid as option B sets out. Registered so replays
-    /// and app builds know it; new workouts take it only when the server's
-    /// gear engine is switched on. Version 8 is taken by custom exercises and
+    /// v7 with lifting skills paid as option B sets out. New workouts and
+    /// activities take it on a server that counts outfits, which is every
+    /// server unless `IRONROAD_GEAR_ENGINE` turns that off; `current` stays the
+    /// version a phone scores under. Version 8 is taken by custom exercises and
     /// the neglect bonus on another branch; build this on it once both land.
     public static let v9 = ScoringVersion(
         id: 9, lifting: v7.lifting, levelMultiplierCoefficient: v7.levelMultiplierCoefficient,
         strengthExponent: v7.strengthExponent, skillsTakingLevelMultiplier: v7.skillsTakingLevelMultiplier,
         muscleMemory: v7.muscleMemory, decay: v7.decay, cardio: v7.cardio, activity: v7.activity,
-        gearLed: .init(setShare: 0.25, levelMultiplierCoefficient: 4)
+        gearLed: .init(liftingShare: 0.25, levelMultiplierCoefficient: 4)
     )
 
     public static let registry: [Int: ScoringVersion] = [
@@ -288,10 +289,12 @@ public struct ScoringVersion: Sendable, Equatable {
         Self.levelMultiplier(levelMultiplierCoefficient, forLevel: level)
     }
 
-    /// `P` for a lifting set's own XP: the gear-led bonus where the version
-    /// has one, otherwise the same as every other source.
-    public func setLevelMultiplier(forLevel level: Int) -> Double {
-        Self.levelMultiplier(gearLed?.levelMultiplierCoefficient ?? levelMultiplierCoefficient, forLevel: level)
+    /// `P` for one skill: 1 for a skill that takes none, and the smaller
+    /// gear-led bonus for a lifting skill where the version has one.
+    public func levelMultiplier(for skill: Skill, atLevel level: Int) -> Double {
+        guard skillsTakingLevelMultiplier.contains(skill) else { return 1 }
+        guard let gearLed, skill.isLifting else { return levelMultiplier(forLevel: level) }
+        return Self.levelMultiplier(gearLed.levelMultiplierCoefficient, forLevel: level)
     }
 
     private static func levelMultiplier(_ coefficient: Double, forLevel level: Int) -> Double {

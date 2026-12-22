@@ -5,7 +5,8 @@ import Testing
 
 /// Version 9 is option B's scoring (decision 40, EP15): a lifting set pays a
 /// quarter of version 7's XP with a smaller level bonus, and outfits carry the
-/// rest. Whatever is not a lifting set keeps version 7's numbers.
+/// rest. A run, row or ride pays the lifting skills it trains at that same rate
+/// and keeps version 7's numbers for its own.
 @Suite("Gear-led lifting (v9)")
 struct GearLedScoringTests {
     private let date = Date(timeIntervalSince1970: 1_700_000_000)
@@ -44,10 +45,10 @@ struct GearLedScoringTests {
 
     /// Switching the engine on must not undo anything else, so if this fails
     /// because `current` moved on, build v9 on the new version.
-    @Test("Only what a lifting set pays differs from today's version")
+    @Test("Only what lifting skills are paid differs from today's version")
     func everythingElseIsToday() {
         let today = ScoringVersion.current, v9 = ScoringVersion.v9
-        #expect(v9.gearLed == .init(setShare: 0.25, levelMultiplierCoefficient: 4))
+        #expect(v9.gearLed == .init(liftingShare: 0.25, levelMultiplierCoefficient: 4))
         #expect(v9.lifting == today.lifting)
         #expect(v9.levelMultiplierCoefficient == today.levelMultiplierCoefficient)
         #expect(v9.strengthExponent == today.strengthExponent)
@@ -121,12 +122,21 @@ struct GearLedScoringTests {
         #expect(abs(geared.journeyBaseXP - sum(geared.unmodified) * 1.05) < 1e-9)
     }
 
-    @Test("Recorded activities score exactly as today, leg and back skills included")
-    func activitiesAreUnchanged() throws {
-        let run: [Skill: Double] = [.endurance: 12_600, .conditioning: 4_158, .calves: 4_158, .quads: 4_158]
-        for level in [1, 50, 99] {
-            #expect(try WorkoutScoring.grade(baseXPBySkill: run, version: .v9, totalsBefore: totals(level: level))
-                == WorkoutScoring.grade(baseXPBySkill: run, version: .v7, totalsBefore: totals(level: level)))
+    @Test("A run pays leg skills at the rate of a set, and its own skills as today", arguments: [1, 50, 90])
+    func activitiesFollowSets(level: Int) throws {
+        let run: [Skill: Double] = [.endurance: 100, .conditioning: 33, .calves: 33, .quads: 33]
+        let lapsed = totals(level: level, peak: level + 9)
+        let today = try WorkoutScoring.grade(baseXPBySkill: run, version: .v7, totalsBefore: lapsed)
+        let gearLed = try WorkoutScoring.grade(baseXPBySkill: run, version: .v9, totalsBefore: lapsed)
+        for skill in [Skill.endurance, .conditioning] {
+            #expect(gearLed.progressionBeforeEnergy[skill] == today.progressionBeforeEnergy[skill])
+            #expect(gearLed.rawMuscleMemoryBonus[skill] == today.rawMuscleMemoryBonus[skill])
+        }
+        for skill in [Skill.calves, .quads] {
+            let paid = try #require(gearLed.progressionBeforeEnergy[skill])
+            #expect(abs(paid - 33 * 0.25 * (1 + 4 * pow(Double(level) / 99, 2))) < 1e-9)
+            let bonus = try #require(today.rawMuscleMemoryBonus[skill])
+            #expect(abs(try #require(gearLed.rawMuscleMemoryBonus[skill]) - bonus * 0.25) < 1e-9)
         }
     }
 
@@ -158,6 +168,18 @@ struct GearLedScoringTests {
         #expect(gearLedBase.unmodifiedBaseXP == base.unmodifiedBaseXP)
         #expect(abs(try #require(gearLedBase.outfitFindBasis).gearedXP - #require(base.unmodifiedBaseXP) * 7) < 1e-6)
         #expect(base.outfitFindBasis == nil, "only gear-led workouts are judged for finds")
+    }
+
+    @Test("A run walks as far as today")
+    func runsKeepTheWalk() throws {
+        func points(_ version: ScoringVersion) throws -> Int? {
+            try Projection.replay(stream: [.derivedAward(.init(
+                id: "run", occurredAt: date, scoringVersion: version.id,
+                xpBySkill: [.endurance: 12_600, .calves: 4_158, .quads: 4_158], source: "health"
+            ))], versions: ScoringVersion.registry, evaluateDecayThrough: date).movePointAwards.first?.movePoints
+        }
+        #expect(try #require(points(.v7)) > 0)
+        #expect(try points(.v9) == points(.v7))
     }
 
     @Test("A find is judged on the best lifting level after the workout, never a cardio one")

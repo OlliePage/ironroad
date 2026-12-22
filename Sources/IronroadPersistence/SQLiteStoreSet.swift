@@ -138,6 +138,9 @@ public struct SQLiteStoreSet: Sendable {
         // is the spec's 2/5/10/25 per cent; tunable, not yet read from the
         // environment.
         lampRules: LampRules = .default,
+        // The lifting outfits that count for XP. Give `ServerComposition.build`
+        // the same ones.
+        outfits: OutfitLadder? = nil,
         refreshExerciseTemplates: @escaping @Sendable () async throws -> [HevyExerciseTemplate]
     ) {
         let bodyMassProvider = SQLiteBodyMassProvider(database: database, configured: projectionBodyMassResolver)
@@ -199,7 +202,7 @@ public struct SQLiteStoreSet: Sendable {
         self.notificationPreferences = SQLiteNotificationPreferenceStore(database: database)
         self.devicePushRegistrations = SQLiteDevicePushRegistrationStore(database: database)
         self.notificationOutbox = SQLiteProgressionNotificationOutbox(database: database)
-        self.fights = SQLiteFightStore(database: database, equipment: self.equipment)
+        self.fights = SQLiteFightStore(database: database, equipment: self.equipment, outfits: outfits)
         self.skillDecay = SQLiteSkillDecayStore(database: database, bodyMassResolver: datedBodyMassResolver)
         self.decayDigest = SQLiteDecayDigestStore(database: database, enabled: decayDigestEnabled,
             deliveryCreationEnabled: deliveryCreationEnabled, bodyMassResolver: datedBodyMassResolver)
@@ -238,7 +241,7 @@ public struct SQLiteStoreSet: Sendable {
         self.healthActivities = SQLiteHealthActivityStore(database: database, bodyMassResolver: datedBodyMassResolver,
             randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,
             content: workoutOutcomeContent, deliveryCreationEnabled: deliveryCreationEnabled,
-            clueScrollRules: clueScrollRules)
+            clueScrollRules: clueScrollRules, outfits: outfits)
         // Stage 4: built unconditionally, exactly like `healthActivities`
         // above; `ACTIVITY_SCORING_ENABLED` gates the answer route and the
         // settlement service, not construction.

@@ -179,6 +179,32 @@ struct QAServerConfigurationTests {
         #expect(!source.contains("ServerSettings("))
     }
 
+    @Test("QA runs with the lifting outfits unless they are turned off, as production does")
+    func outfits() throws {
+        #expect(try QAServerConfiguration.fromEnvironment(environment(), fileExists: alwaysExists).outfits == .live)
+        #expect(try QAServerConfiguration.fromEnvironment(
+            environment(extra: ["IRONROAD_GEAR_ENGINE": "false"]), fileExists: alwaysExists).outfits == nil)
+        expectSameErrorAsProduction(["IRONROAD_GEAR_ENGINE": "yes"])
+    }
+
+    /// Everything that takes outfits also runs without them, so a server that
+    /// forgot to pass them would start, score as before and say nothing.
+    @Test("Both servers give the outfits to every part that uses them",
+          arguments: [("ironroad-server", ["SQLiteStoreSet(", "XPForecastService(", "ServerComposition.build("]),
+                      ("ironroad-qa-server", ["SQLiteStoreSet(", "ServerComposition.build("])])
+    func outfitsReachTheServer(target: String, parts: [String]) throws {
+        let entrypoint = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Sources/\(target)/Entrypoint.swift")
+        let source = try String(contentsOf: entrypoint, encoding: .utf8)
+        for part in parts {
+            // The last call: production's earlier store sets serve operator commands.
+            let call = try #require(source.components(separatedBy: part).last)
+            let next = try #require(call.range(of: "\n        )") ?? call.range(of: "\n            )"))
+            #expect(call[..<next.lowerBound].contains("outfits: configuration.outfits"), "\(target): \(part)")
+        }
+    }
+
     @Test("QA rejects ambiguous diaries opt-in through production validation")
     func invalidDiariesGate() {
         expectSameErrorAsProduction(["DIARIES_ENABLED": "yes"])
