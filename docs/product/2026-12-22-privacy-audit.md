@@ -22,11 +22,13 @@ legal advice.
 - Ironroad reads Apple Health through four switches that start off. It never writes to it.
 - **Raw sleep samples do stay on the iPhone:** [how that was checked](#sleep-checked). So do heart-rate
   readings and date of birth. Scores worked out from them do not.
-- A summary of each recorded workout, weigh-ins, an Energy balance and game choices go to the server.
+- A summary of each recorded workout, weigh-ins, mindful XP and game choices go to the server. So does an
+  Energy balance, whether the sleep switch is on or off.
 - The apps contain no adverts, analytics, tracking or other companies' code.
 - Four companies handle some of the data: Fly.io, Apple, Hevy and Anthropic (Claude). A fifth, GitHub,
   holds some of the owner's own workouts and results in the private repository.
-- The server keeps everything until somebody erases it. It is in London, but its daily copies and its
+- The server keeps almost everything until somebody erases the whole account. Nothing yet corrects or erases
+  [one kind of data](#faults-found-for-other-work). The server is in London, but its daily copies and its
   logs are held in the United States.
 - There is one account and one shared set of keys today. Whoever has the keys sees the owner's record, so
   friends have to wait for sign-in.
@@ -42,6 +44,7 @@ legal advice.
 | Fly's daily copies | Copies of that volume. Fly says Amazon holds them for it, in the United States. | 14 days (`production-runbook.md:1227`) |
 | Copies made by hand | Snapshots before a release, a backup kept off Fly, copies fetched to the owner's Mac, extracts for analysis (`production-runbook.md:716-722,1228-1234`, `analyst_export.py:2`) | No timer. Decision D7: within 30 days of an erase. |
 | Server logs | What the server prints, held by Fly.io | Fly says 7 days to search, and a copy in the United States for 30 days |
+| Fly's traffic samples | Some requests to the server, with the internet address ([entry 16](#16-internet-address)), held by Fly.io in the United States | Fly says up to 60 days |
 | Files on the iPhone and Watch | The apps' private folders, locked until the first unlock after a restart | Until the app is deleted. Changing the server connection leaves the old ones. |
 | Settings on the iPhone and Watch | The apps' saved settings (`UserDefaults`) | Until the app is deleted |
 | Keychain on the iPhone and Watch | Server address, keys and notification ids. For the Watch face, also levels and the last readings. On that device only (`ConnectionSettings.swift:1810`, `NotificationInstallation.swift:67`, `WatchComplicationStore.swift:34-37`). | May outlast the app ([not confirmed](#not-confirmed)) |
@@ -59,10 +62,13 @@ The guide says what to do about each.
 Every request is read-only (`toShare: []`: `HealthKitWorkoutClient.swift:119`,
 `HealthKitSleepClient.swift:48`, `HealthKitMindfulClient.swift:68`, `HealthKitBodyMassClient.swift:79`).
 Each switch starts off (`CardioAwardPersistence.swift:252`, `RecoveryEnergyPersistence.swift:68`,
-`PrayerAwardPersistence.swift:60`, `BodyMassHealthSyncPersistence.swift:90`). Turning one off stops both
-the reading and the sending (`CardioAwardStore.swift:382`, `PhoneDiaryStore.swift:364`,
-`RecoveryEnergyStore.swift:642`, `PrayerAwardStore.swift:203`, `BodyMassHealthSyncStore.swift:204`). What
-was already counted stays.
+`PrayerAwardPersistence.swift:60`, `BodyMassHealthSyncPersistence.swift:90`).
+
+Turning off workouts, mindful minutes or weigh-ins stops both the reading and the sending
+(`CardioAwardStore.swift:382`, `PhoneDiaryStore.swift:364`, `PrayerAwardStore.swift:203`,
+`BodyMassHealthSyncStore.swift:204`). Turning off sleep stops the reading (`RecoveryEnergyStore.swift:642`),
+but the Energy balance is still sent (entry 4). What was already counted stays on the server, even if the
+player then deletes it in Health (`CardioAwardStore.swift:445-448`, `BodyMassHealthSyncStore.swift:257-260`).
 
 ### 1. Recorded workouts
 
@@ -76,8 +82,8 @@ was already counted stays.
 - **Leaves the phone, for the diaries:** the Health id, kind, start, end, length, distance and climb of
   runs, walks, hikes, swims, rowing, paddling, yoga, pilates, stretching and mind-and-body sessions
   (`HealthKitDiaryOutingClient.swift:37-64`, `WebhookRouter.swift:889`). These go back to the first
-  workout the server holds, or 30 days if it holds none (`SQLiteDiaryStore.swift:514-520`,
-  `PhoneDiaryStore.swift:368`).
+  session the game has scored, or 30 days if there is none (`SQLiteDiaryStore.swift:514-520`,
+  `PhoneDiaryStore.swift:368`). Older workouts copied from Hevy only for counting (entry 7) do not set that date.
 - **Leaves the phone, for a visitor's request:** the start, end and XP id of the workout that met it, and
   whether the switch is on (`RandomEventPayloads.swift:133-138`, `WebhookRouter.swift:797,815`).
 - **Also kept on the iPhone,** left out of backups: each workout's kind, times and score
@@ -91,7 +97,9 @@ was already counted stays.
   (`HealthKitWorkoutClient.swift:465-500`), the highest rate held in up to 400 workouts of the past year
   (`HealthKitWorkoutClient.swift:260-321`) and the median resting rate of the last 14 days
   (`HealthKitWorkoutClient.swift:329-361`, `CardioAwardStore.swift:53`). Or typed into Settings
-  (`SettingsScreen.swift:868,894`).
+  (`SettingsScreen.swift:868,894`). The past year is read when a workout is waiting for a score, and the figure
+  is then kept for a day. It is read again if a typed-in maximum is removed, and not at all while one is set
+  (`CardioAwardStore.swift:323,645-682`).
 - **Leaves the phone:** no reading, maximum or resting rate. Only a score worked out from them (entry 1).
 - **Kept:** readings in memory only, while a workout is scored (`CardioAwardStore.swift:124-126`). The
   iPhone keeps the maximum and resting rate it used, the median effort and the minutes in each effort band
@@ -110,28 +118,41 @@ was already counted stays.
 ### 4. Sleep
 
 - **From:** Health, with "Sleep recovery" on: each sample's times, stage and source
-  (`HealthKitSleepClient.swift:98-148`, `SleepRecovery.swift:40-49`).
-- **Leaves the phone:** no sample. The server gets the Energy balance, which sleep raises, and whether
-  nights are measured or assumed (`RecoveryEnergySnapshot.swift:21-45`, `WebhookRouter.swift:1474`). It gets
-  the balance before each workout too (`RecoveryEnergyXP.swift:332-345`, `WebhookRouter.swift:1534`). Requests
-  for a forecast carry today's Energy band, which it uses for that answer and does not keep
-  (`SkillsAPIClient.swift:505-515`).
+  (`HealthKitSleepClient.swift:98-148`, `SleepRecovery.swift:40-49`). Turning it on reads everything since the
+  app made its Energy file, which is when this iPhone first connected, with no limit
+  (`RecoveryEnergyStore.swift:161,377,656-659`, `HealthKitSleepClient.swift:106-118`). Someone who turns it on
+  after six months has six months of sleep read.
+- **Leaves the phone:** no sample. The server gets the Energy balance, and whether nights are measured or
+  assumed (`RecoveryEnergySnapshot.swift:21-45`, `WebhookRouter.swift:1474`). It gets both whether the switch
+  is on or off, because Energy changes what a workout earns (`RecoveryEnergyStore.swift:269-309`,
+  `RecoveryEnergyPersistence.swift:300-304`). With the switch on, the balance includes what the player's sleep
+  gave. With it off, each night counts as a standard eight hours (`RecoveryEnergy.swift:164-175`), and the
+  balance still includes nights measured before.
+- **Also sent:** the balance before each workout (`RecoveryEnergyXP.swift:332-345`,
+  `WebhookRouter.swift:1534`). Requests for a forecast carry today's Energy band, which the server uses for that
+  answer and does not keep (`SkillsAPIClient.swift:505-515`).
 - **Goes to the Watch:** the last 20 Energy changes, which for sleep means when it ended and the points it
   gave (`RecoveryEnergyDeviceSnapshot.swift:28,168-195`).
 - **Kept:** samples in one iPhone file, left out of backups, with no age limit while the switch is on
-  (`RecoveryEnergyPersistence.swift:20,203-206`, `RecoveryEnergyStore.swift:655-714`). The list of 20 is
-  in the settings of both devices, which a backup can hold (`ConnectionSettings.swift:871,1528`).
-- **Erased:** turning the switch off deletes the samples at once and keeps the Energy they gave
-  (`RecoveryEnergyStore.swift:180-190`). [Fault 7](#faults-found-for-other-work) is the exception.
+  (`RecoveryEnergyPersistence.swift:20,203-206`, `RecoveryEnergyStore.swift:655-714`). For each night that
+  counted, the same file keeps the time asleep, when the sleep ended and, if it earned a bonus, the minutes
+  of deep sleep (`SleepRecovery.swift:239-267`). The list of 20 is in the settings of both devices, which a
+  backup can hold (`ConnectionSettings.swift:871,1528`).
+- **Erased:** turning the switch off deletes the samples at once (`RecoveryEnergyStore.swift:180-194`), except in
+  [fault 7](#faults-found-for-other-work). What the file keeps for each counted night stays until the app is
+  deleted.
 
 ### 5. Mindful minutes
 
 - **From:** Health, with "Mindfulness from Health" on, from that moment on
-  (`HealthKitMindfulClient.swift:118-168`, `PrayerAwardPersistence.swift:30-32`). It also checks sleep at
-  the same time, so that time asleep does not count (`PrayerAwardStore.swift:244`).
+  (`HealthKitMindfulClient.swift:118-168`, `PrayerAwardPersistence.swift:30-32`). If "Sleep recovery" is on
+  too, it checks sleep at the same time, so that time asleep does not count (`PrayerAwardStore.swift:81-84,244`).
 - **Leaves the phone:** the XP, when the session ended, and an id made from its Health id
-  (`PrayerAwardStore.swift:261-265`, `WebhookRouter.swift:2731`). Its start, length and source app do not,
-  though the XP gives a rough idea of the length.
+  (`PrayerAwardStore.swift:261-265`, `WebhookRouter.swift:2731`). The app and device that recorded it do not.
+- **What the XP gives away:** the length, almost exactly, and so the start. The XP is 136 a minute for the first
+  60 minutes of a day and 68 for the next 30, and it is sent unrounded (`CardioXP.swift:100,455-465`,
+  `ScoringVersion.swift:173-174`). Only time past those 90 minutes, or shared with sleep or another session,
+  hides anything.
 - **Also kept on the iPhone,** left out of backups: the periods already counted
   (`PrayerAwardPersistence.swift:34-47,175-178`).
 
@@ -144,7 +165,8 @@ was already counted stays.
   (`BodyMassPayloads.swift:15-19`, `WebhookRouter.swift:2632`).
 - **Also kept:** the weight in use stays with each scored workout (`ScoringWorkoutProcessor.swift:1049-1054`,
   `Database.swift:1611-1617`). The iPhone keeps the last figures it loaded, in a file a backup can hold
-  (`PhoneBodyMassStore.swift:63`, `ReadSnapshotCache.swift:36-38`).
+  (`PhoneBodyMassStore.swift:63`, `ReadSnapshotCache.swift:36-38`), and the server's seven-day average in its
+  workout file, which is left out (`CardioAwardPersistence.swift:214-217`, `CardioAwardStore.swift:737-756`).
 
 ## From Hevy
 
@@ -155,19 +177,28 @@ was already counted stays.
   do not pass through the phone.
 - **Read:** title, description, times, exercises, notes, sets, weights, repetitions, distances, durations
   and effort (`HevyModels.swift:19-28,65-76,129-137`).
-- **Kept:** all of that except the description and the exercise notes
-  (`SQLiteWorkoutHistoryStore.swift:506-590`), and older workouts copied for counting
-  (`Database.swift:2053-2110`). The `source_workout_json` saved with each result has neither, as it is
-  the app's version of the workout (`SQLiteWorkoutCalculationReceipt.swift:86,137`). The iPhone and Watch
-  keep the last list they loaded, titles included (`PhoneAdventureLogViewModel.swift:34`,
-  `WatchWorkoutReadModels.swift:115`).
+- **Kept, for workouts the game scores:** all of that except the description and the exercise notes
+  (`SQLiteWorkoutHistoryStore.swift:506-590`). These are the workouts since the player joined and the latest one
+  from the 14 days before (`SQLiteWorkoutImportStore.swift:71-73,87-94,141-146`). The `source_workout_json`
+  saved with each result has neither, as it is the app's version of the workout
+  (`SQLiteWorkoutCalculationReceipt.swift:86,137`).
+- **Kept, for all older workouts,** copied only to count records: the workout's id, when it ended, and its
+  exercises, set types, weights and repetitions (`LiftHistoryImport.swift:38-79`, `Database.swift:2053-2104`).
+  This is on unless a setting turns it off (`ServerConfiguration.swift:572`).
+- **On the iPhone and Watch:** the last list they loaded, titles included
+  (`PhoneAdventureLogViewModel.swift:34`, `WatchWorkoutReadModels.swift:115`).
+- **Changed or deleted in Hevy:** an edit replaces the stored workout, but the figures it was first scored from
+  are kept (`SQLiteWorkoutReingestion.swift:60-80`). A deletion takes away the XP and leaves the details
+  (`SQLiteWorkoutReingestion.swift:84-115`), except that an older workout's copy goes at a weekly check
+  (`LiftHistoryImportService.swift:40,322-331`).
 - **Who else:** Apple sees titles in notifications (entry 18).
 - **Erased:** removing a workout in the app takes its XP away, but its details stay on the server until the
   account is erased (`WebhookRouter.swift:388`, `SQLiteWorkoutReingestion.swift:104-115`).
 - **A message from Hevy that cannot be read** is saved whole in a separate folder, which `account-erase`
-  does not reach (`WebhookIngestService.swift:101-128`, `RawBodyArchive.swift:85-111`). The runbook keeps it
-  until 30 days after the workout is recovered, and then it is deleted by hand
-  (`production-runbook.md:1261-1265`). A request to erase an account overrides that.
+  does not reach (`WebhookIngestService.swift:101-128`, `RawBodyArchive.swift:85-111`). These messages say that a
+  workout has finished and give its id, not what was in it. The runbook keeps one until 30 days after the
+  workout is recovered, and then it is deleted by hand (`production-runbook.md:1261-1265`). A request to erase
+  an account overrides that.
 
 ### 8. Routines and custom exercises
 
@@ -234,8 +265,11 @@ was already counted stays.
 
 ### 16. Internet address
 
-- No server code reads or logs one. Fly.io's network does see it: Fly says it keeps samples of traffic that
-  include the address for up to 60 days, in the United States.
+- No server code reads or logs one. Fly.io's network does see it: Fly says the traffic samples it takes for
+  fixing faults include the address, and are kept for up to 60 days in the United States.
+- It is left out of the App Store Connect answers. Apple wants an address declared when the developer, or a
+  company whose code is in the app, keeps it. Ironroad's server does not, and Fly.io has no code in the app.
+  This is a judgement call.
 
 ## Worked out by the server
 
@@ -258,10 +292,12 @@ was already counted stays.
 
 ### 19. Logs
 
-- **Written by the server:** account, workout, notification and installation ids; total XP; Energy bands; and
-  the names of exercises that could not be scored (`ScoringWorkoutProcessor.swift:780-784,1011-1020`,
-  `SQLiteStores.swift:1035-1051`, `SQLiteRecoveryEnergyCheck.swift:244-249`,
-  `PushDeliveryService.swift:248-272`, `WebhookRouter.swift:1890-1892`). A recorded workout's Health id
+- **Written by the server:** account, workout, notification and installation ids; total XP; pets, items, gear
+  and clue scrolls won, with their chance and roll; Energy bands, and the skills an Energy check protected; the
+  names of exercises that could not be scored; and a time zone name the server cannot read
+  (`ScoringWorkoutProcessor.swift:780-784,971-1021`, `SQLiteStores.swift:1035-1051`,
+  `SQLiteRecoveryEnergyCheck.swift:244-249`, `PushDeliveryService.swift:248-272`,
+  `WebhookRouter.swift:1890-1892`, `PushNotifications.swift:544-547`). A recorded workout's Health id
   appears if the phone and server score it differently (`SQLiteHealthActivityStore.swift:122-126`).
 - **Not written:** weight, sleep, heart rate, keys or push tokens. [Fault 9](#faults-found-for-other-work)
   is a gap: an error from Hevy is logged as it came.
@@ -282,7 +318,9 @@ was already counted stays.
 
 The app says "raw samples stay on-device" (`RecoveryEnergyPresentation.swift:25`). They do.
 
-- Samples are saved in one field of one iPhone file (`RecoveryEnergyPersistence.swift:20`).
+- Samples are saved in one field of one iPhone file (`RecoveryEnergyPersistence.swift:20`). The same file also
+  keeps, for each night that counted, the time asleep, when the sleep ended and any deep-sleep minutes that
+  earned a bonus. Turning the switch off deletes the samples but not these (entry 4).
 - Three things built from that file go to the server: the Energy reading, the balance before a workout and
   today's Energy band (entry 4). None holds a sample, length, stage, source or Health bookmark.
 - The reading's two dates are when it was taken and when Energy or its current rules began, not when anybody
@@ -291,8 +329,10 @@ The app says "raw samples stay on-device" (`RecoveryEnergyPresentation.swift:25`
 - The Watch's copy loses the length, stage and detail when it is made and again when it is read
   (`RecoveryEnergyDeviceSnapshot.swift:72-95,168-195`).
 
-Two things can still be guessed. A run of balances shows roughly how much a night restored, which the policy
-tells players. The Watch's list shows when sleep ended, but it stays on the player's own devices.
+Two things can still be guessed. A run of balances shows roughly how much a night restored, and so roughly how
+long it was: eight hours give 24 points, and nothing else about a night can add more than 7
+(`RecoveryEnergy.swift:706-765`). The policy tells players so. The Watch's list shows when sleep ended, but it
+stays on the player's own devices.
 
 ## What an iPhone backup can hold
 
@@ -312,7 +352,7 @@ tells players. The Watch's list shows when sleep ended, but it stays on the play
 
 | Who | What | Where |
 |---|---|---|
-| Fly.io | Everything on the server, as its host | Server in London. Daily copies and logs in the United States. |
+| Fly.io | Everything on the server, as its host | Server in London. Daily copies, logs and traffic samples in the United States. |
 | Apple | Notification words and tokens, TestFlight testers' details, and players' own device backups | Mostly the United States |
 | Hevy | Requests made with its own key. Nothing from Ironroad. | Spain |
 | Anthropic (Claude) | Whatever records it is shown when it works on Ironroad | The United States |
@@ -345,6 +385,9 @@ Other planned work adds more: each friend's own Hevy key on the server (`pl-hevy
 seeing each other's total level and skill grid (`sh-friends`). `pl-alerting` will call an outside address so
 that the owner gets an email when the server stops. Check, once it is built, that the call says nothing
 about a player.
+
+The welcome for new players (`sh-onboarding`) is designed with all four Health switches on. It must start with
+them off: [fault 13](#faults-found-for-other-work).
 
 ## Privacy manifests
 
@@ -400,8 +443,9 @@ App Privacy, for the one app record that covers the iPhone and the Watch. Answer
 
 For each: used for **App Functionality** only, **linked** to the person's identity, **not** used for
 tracking. Leave every other type out: no contact details, location, contacts, search history, purchases or
-diagnostics are collected. TestFlight's own details are Apple's, not Ironroad's. The privacy policy address
-is required; the privacy choices address is optional. Add **User ID** with sign-in.
+diagnostics are collected. The internet address is left out too, for the reason in entry 16. TestFlight's own
+details are Apple's, not Ironroad's. The privacy policy address is required; the privacy choices address is
+optional. Add **User ID** with sign-in.
 
 Apple says these answers are needed to submit an app or an update to the App Store. Nothing was found that
 asks for them for TestFlight alone.
@@ -411,10 +455,16 @@ asks for them for TestFlight alone.
 1. **Fill in the two blanks** in the policy: a name and a contact address. TestFlight also shows testers a
    feedback email address, which can be the same one.
 2. **Decide about Claude before publishing.** Apple says Health information may not go to another company,
-   even with permission, unless that company also gives the person a health or fitness service. Suggested:
-   run exports and erases yourself, keep assistants away from friends' records and copies of the live
-   database, change D9 to say so, and replace the policy's Claude line with: "I use AI assistants to write
-   Ironroad's code. They are not given players' records."
+   even with permission, unless that company also gives the person a health or fitness service.
+   - **Suggested:** run exports and erases yourself, keep assistants away from friends' records and copies of
+     the live database, and change D9 to say so. In the policy, take out the Claude line and the words "and
+     Anthropic", and say below the list of companies: "I use AI assistants to write Ironroad's code. They are
+     not given players' records."
+   - **If the line stays,** it must say that Claude is never shown anything from Apple Health, and that must be
+     true. For the rest, each friend has to agree clearly to an AI company seeing it (5.1.2(i)), on a line of
+     its own in item 6. You also need a Team, Enterprise or API account, because those come with Anthropic's
+     data processing agreement. A personal plan comes with its consumer terms instead, and there Anthropic
+     decides for itself how it uses what it is shown.
 3. **Host the page.** GitHub Pages costs nothing and already serves the roadmap, from a small public
    repository because the main one is private. Use a second small public repository. The roadmap's own would
    also work, but anyone who shortened the address would find the roadmap. Then put the address in App Store
@@ -425,32 +475,53 @@ asks for them for TestFlight alone.
    [self-assessment](https://ico.org.uk/for-organisations/data-protection-fee/data-protection-fee-self-assessment/)
    or ring 0303 123 1113. If a fee is due it is the lowest, £52 a year or £47 by direct debit: the rate in
    force since 17 February 2025, looked up on 22 December 2026 ([how](#not-confirmed)). Payers' names and
-   addresses go on a public register, and a PO box will do. The rest of the law applies either way.
-5. **Accept Fly.io's data processing agreement** in its dashboard, if that is not done. The law wants a
-   contract with a company that holds other people's data for you. Fly's is free, and counts once you sign it.
-6. **Get each friend's written yes before they join, and keep it.** For example: "I have read Ironroad's
-   privacy policy dated [date]. I agree to my workouts, weight, heart-rate scores, sleep-based Energy and
-   mindful minutes being used, and shared with the companies it names, to run the game for me. I know I can
-   change my mind at any time."
-7. **Confirm the promises no decision covers yet:** players are 18 or over, everyone is told before the
-   policy changes, and everything is deleted if Ironroad closes.
-8. **Prepare for Apple's TestFlight review.** Friends need a build that is not internal-only, which
+   addresses go on a public register, and a PO box will do. Act as if the rest of the law applies either way.
+5. **Accept Fly.io's data processing agreement** in its dashboard's Trust Center, if that is not done. It is
+   free, counts once you sign it, and somebody with no company signs in their own name. The law wants such a
+   contract with a company that holds other people's data for you. Apple also makes the policy promise that
+   each company protects the data as well as the policy says (5.1.1(i)), and only a contract makes that true.
+   Anthropic needs one as well if the Claude line stays.
+6. **Get each friend's written yes before they join, and keep it.** The ICO wants a separate choice for each
+   separate use wherever possible, and nothing chosen in advance. For example:
+
+   > I have read Ironroad's privacy policy dated [date]. I agree to my information being used to run the game
+   > for me, and shared with the companies the policy names. I can say no to any of the last four and still
+   > play, and I can change my mind about any of this at any time.
+   >
+   > - My workouts and routines from Hevy, the weight I type in, my Energy level and what I do in the game:
+   >   yes / no
+   > - Recorded workouts from Apple Health, with a score worked out from my heart rate: yes / no
+   > - Sleep recovery: yes / no
+   > - Mindful minutes: yes / no
+   > - Weigh-ins from Apple Health: yes / no
+
+7. **Confirm the promises no decision covers yet:** players are 18 or over; everyone is told before the
+   policy changes; everything is deleted if Ironroad closes; and each written yes, with the messages about it, is
+   kept for a year after the record is deleted, a length proposed here. Take health details, such as a weight,
+   out of any message you keep, because "legitimate interest" alone does not cover those. The policy also says
+   information is used only to run and fix the game. So do not run `scripts/analyst_export.py`, which copies one
+   account's training data out for analysis, on a friend's account, or change the policy first.
+8. **Make two promises real before anyone joins.** Release the export and erase commands and try them on real
+   data. Then build a way to correct or delete one kind of information, or write down how it will be done by
+   hand ([fault 12](#faults-found-for-other-work)).
+9. **Prepare for Apple's TestFlight review.** Friends need a build that is not internal-only, which
    `prepare_testflight.py:117` does not make yet (`pl-friend-build`). Apple asks for a description, a
    feedback email, a contact name, email and phone number, notes, and a way in for the reviewer, such as a
    made-up player. The first build of a version gets a full review, and builds last 90 days.
-9. **Ask Apple three things before friends' Hevy keys are built:** whether Hevy counts as a social network,
-   whose keys may not be kept off the phone (5.1.1(v)); whether TestFlight is allowed with no App Store plan
-   (2.2); and whether an app with health data must come from a company, not a person (5.1.1(ix)).
+10. **Ask Apple three things before friends' Hevy keys are built:** whether Hevy counts as a social network,
+    whose keys may not be kept off the phone (5.1.1(v)); whether TestFlight is allowed with no App Store plan
+    (2.2); and whether an app with health data must come from a company, not a person (5.1.1(ix)).
 
 ## Faults found, for other work
 
 Swift, `project.yml` and the app spec were out of bounds here, so these are only reported.
 
 1. **Two lines in the app are not true.** `PhoneAdventureLogScreen.swift:817` says a mindful session's
-   details "stayed on the phone", and `PhoneMindfulAwardDetailScreen.swift:53` says "These details stay on
-   this device" beside the Health id and end time, which are both sent. A third, "Only the finished XP
-   reaches your server" (`CardioAwardPersistence.swift:29`), is already corrected in commit `8dd6d22c`, on
-   the branch with the October report fixes.
+   details "stayed on the phone". `PhoneMindfulAwardDetailScreen.swift:53` says "These details stay on this
+   device" under the session's Health id, start, end and length. The id and the end are sent, and the XP gives
+   away the other two (entry 5). Only the app and device that recorded it stay. A third line, "Only the
+   finished XP reaches your server" (`CardioAwardPersistence.swift:29`), is already corrected in commit
+   `8dd6d22c`, on the branch with the October report fixes.
 2. **`ironroad-app-spec.md:886`** says "Health data never leaves the phone". It does.
 3. **The Health permission text is incomplete** (`project.yml:96`). It names workouts, sleep, mindful minutes
    and weight, but not heart rate, resting heart rate, active energy, cycling power or date of birth. Apple
@@ -470,20 +541,38 @@ Swift, `project.yml` and the app spec were out of bounds here, so these are only
     server itself does not keep (`DevServerClient.swift:92-99`). Trim it before connecting it.
 11. **One committed test workout names real people** in its file name and title. Take it out before anyone
     else is given the repository.
+12. **Nothing corrects or erases one kind of data.** `account-erase` takes a whole account. The server's only
+    delete routes hide a workout, stop one device's notifications and remove a planned session
+    (`WebhookRouter.swift:388,1898`, `XPForecastRoutes.swift:222`). It refuses a changed weigh-in
+    (`SQLiteBodyMassStore.swift:89-95`), and nothing already counted is taken back when it is deleted in Health.
+    So a wrong weigh-in cannot be put right, and somebody who says no to weigh-ins alone cannot have only their
+    weight removed. UK law gives people both rights (UK GDPR Articles 16 and 17), and the policy says they can
+    ask. What disconnecting Hevy should do without an erase is undecided too.
+13. **The planned welcome turns all four Health switches on.** Its design says "Four switches, all on"
+    (`2026-10-04-welcome-frames-design.md:64`), and the code waiting for it chooses them all
+    (`FirstRunHealthChoice.swift:14-17`). No screen uses that code yet. It would make the policy's "all off to
+    begin with" untrue, and the ICO does not count a choice made in advance as consent. Change the design, the
+    code and its tests (`FirstRunHealthChoiceTests.swift:6-26`,
+    `FirstRunHealthAuthorizationTests.swift:19-26,36-48`) before `sh-onboarding` is built.
 
 ## Not confirmed
 
-- **What the ICO, Fly.io, Hevy and Anthropic say.** Their pages were read through a search tool's copies on
-  22 December 2026, because this session's network blocks the ICO's site. The copies carry no reliable date,
-  and one ICO page says its fee guidance is under review after the Data (Use and Access) Act. Open the ICO's
-  fee page before relying on item 4.
+- **What the ICO, Fly.io and Hevy say, and the wording of the law.** The companies' and the ICO's pages were
+  read through a search tool's copies on 22 December 2026, because this session's network blocks the sites of
+  the ICO, Fly.io and legislation.gov.uk. The copies carry no reliable date, and one ICO page says its fee
+  guidance is under review after the Data (Use and Access) Act. Open the ICO's fee page before relying on
+  item 4.
+- **Whether Apple's rule on sharing Health information covers a hosting company.** This audit takes it that
+  keeping data on a rented server is not sharing it, and that showing it to an assistant is. Apple's pages were
+  not found to say.
 - **The live server:** its release, settings, the 14-day copy setting and what it holds.
 - **What a deleted app leaves in the Keychain.** The account guide says entries can remain; Apple's own
   documentation was not found to say either way.
 - **Whether iOS keeps server answers in its web cache.** The apps ask for fresh ones, but only the health
   report is marked not to be stored (`WebhookRouter.swift:1119`). The sign-in design will mark every answer
   that way (line 437).
-- **Which Claude account handled live data, and its settings,** which decide how long Anthropic keeps it.
+- **Which Claude account handled live data, and its settings.** They decide how long Anthropic keeps it, and
+  whether its data processing agreement applied.
 - **The built apps.** Nothing here was compiled, archived or installed.
 
 ## Sources
@@ -499,6 +588,10 @@ Read directly on 22 December 2026:
   [Health data rules](https://developer.apple.com/documentation/healthkit/protecting-user-privacy),
   [App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/) (last updated 16 October 2026),
   [TestFlight](https://developer.apple.com/help/app-store-connect/test-a-beta-version/testflight-overview/).
+- Anthropic: [which terms cover which plans](https://www.anthropic.com/legal),
+  [data processing agreement](https://www.anthropic.com/legal/data-processing-addendum),
+  [privacy policy](https://www.anthropic.com/legal/privacy) (in force from 10 December 2026) and
+  [its role on business plans](https://support.claude.com/en/articles/9267385-does-anthropic-act-as-a-data-processor-or-controller).
 
 Read through a search tool's copies on 22 December 2026:
 
@@ -506,6 +599,15 @@ Read through a search tool's copies on 22 December 2026:
   [who is exempt](https://ico.org.uk/for-organisations/data-protection-fee/data-protection-fee/exemptions/),
   [making a complaint](https://ico.org.uk/make-a-complaint/). The rates are in
   [SI 2025/63](https://www.legislation.gov.uk/uksi/2025/63).
+- ICO, for the policy's wording:
+  [valid consent](https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/lawful-basis/consent/what-is-valid-consent/),
+  [keeping a record of it](https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/lawful-basis/consent/how-should-we-obtain-record-and-manage-consent/),
+  [the right to object](https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/individual-rights/individual-rights/right-to-object/)
+  and [what a policy must say](https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/individual-rights/the-right-to-be-informed/what-privacy-information-should-we-provide/).
+- The regulator's name: on 30 September 2026 the Information Commission replaced the Information Commissioner,
+  and its office became the Information Commission's Office
+  ([ICO](https://ico.org.uk/about-the-ico/media-centre/news-and-blogs/2026/09/ico-welcomes-transition-to-new-information-commission-and-marks-new-chapter-with-manchester-head-office-opening/),
+  [GOV.UK](https://www.gov.uk/government/news/information-commission-succeeds-the-ico-as-uks-data-protection-regulator)).
 - Fly.io: [security questionnaire](https://fly.io/legal/security-questionnaire/),
   [sub-processors](https://fly.io/legal/sub-processors/),
-  [transfers](https://fly.io/legal/data-privacy-framework/). Hevy's and Anthropic's privacy policies.
+  [transfers](https://fly.io/legal/data-privacy-framework/). Hevy's privacy policy.

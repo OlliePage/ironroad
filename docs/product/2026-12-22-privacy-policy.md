@@ -11,13 +11,17 @@ friends I invite. I decide how your information is used and I am responsible for
 
 ## What I collect, and why
 
-I use your information to run the game for you, and for nothing else. There are no adverts, tracking or
-analytics, and I never sell it.
+I use your information to run the game for you and to fix it when something goes wrong, and for nothing else.
+There are no adverts, tracking or analytics, and I never sell it.
 
-**From Hevy:** your workouts, with their names, times, exercises, sets, weights, repetitions and effort. Also
-your saved routines and the notes in them. These become your XP, levels, loot and plans. Ironroad sees the
-description and notes on a workout but does not keep them. It only reads your Hevy account and never changes
-it.
+**From Hevy:** your workouts, with their names, times, exercises (and any you made yourself), sets, weights,
+repetitions, distances, durations and effort. Also your saved routines, with their folders and notes. These
+become your XP, levels, loot and plans. Ironroad sees the description and notes on a workout but does not keep
+them. It only reads your Hevy account and never changes it.
+
+It also copies your workouts from before you joined, to count your records, but keeps only when each one ended
+and the exercises, sets, weights and repetitions. If you did the latest in the two weeks before you joined, that
+one earns XP and is kept like a new one.
 
 **From Apple Health:** only what you switch on. There are four switches, all off to begin with, and your iPhone
 asks you as well. Ironroad never changes anything in Health.
@@ -25,43 +29,57 @@ asks you as well. Ironroad never changes anything in Health.
 | Switch | What my server gets | What it never gets |
 |---|---|---|
 | Recorded workouts | What you did and when, active time, distance, climb and cycling power, and a score worked out from your heart rate | Your heart-rate readings, your maximum and resting heart rates, your date of birth and the energy you burned |
-| Sleep recovery | Your Energy level, which sleep raises, and whether your sleep is being counted | When you slept, for how long, and your sleep stages |
-| Mindfulness from Health | The XP you earned and when you finished | When you started and how long you took |
+| Sleep recovery | Whether your sleep is being counted. Your sleep also raises your Energy level, explained below | When you slept, for how long, and your sleep stages |
+| Mindfulness from Health | The XP you earned and when you finished. The XP comes from the minutes, so it shows how long you took | Which app or device recorded it |
 | Weigh-ins from Health | Your weight, and when you were weighed | Nothing is held back |
 
-Your Energy could still give me a rough idea of how well you slept. Workouts, mindful sessions and weigh-ins
-also come with an id number from Health, so that nothing counts twice.
+Workouts, mindful sessions and weigh-ins also come with an id number from Health, so that nothing counts twice.
 
-Switching on workouts or weigh-ins also reads the 14 days before. With workouts on, the game's diaries (its
-lists of goals) look further back at walks, runs, swims, yoga and similar, as far as the first workout on my
-server. Switching off stops the reading and the sending. What has already counted stays until you ask me to
-delete it.
+**Your Energy level** goes to my server whether or not Sleep recovery is on, because the game needs it. With the
+switch off, the game assumes an ordinary night. With it on, the level includes what your sleep gave you, so it
+could give me a rough idea of how long and how well you slept.
+
+**Switching on also looks back:**
+
+- **Recorded workouts:** 14 days. The game's diaries (its lists of goals) can look further back for walks, runs,
+  swims, yoga and similar: to the first session that earned you XP, or 30 days if there is none yet.
+- **Weigh-ins:** 14 days. **Mindfulness:** not at all.
+- **On your iPhone only:** Recorded workouts reads your heart rate during the past year's workouts, to find your
+  highest. Sleep recovery reads your sleep since the day you first connected your iPhone.
+
+**Switching off** stops Ironroad reading that from Health and sending anything new from it. What has already
+counted stays on my server until you ask me to delete it. That can include something you have since deleted in
+Apple Health or Hevy, or removed in the app.
 
 **From you:** the weight you type in, the sessions you plan and the choices you make in the game.
 
-**From your iPhone and Watch:** what notifications need, which is the address Apple uses to reach your device, a
-random number for the app and the app's version. Also your time zone, so that they stay quiet at night, and
-when you opened a result, so that it does not look new on your other device.
+**From your iPhone and Watch:** what notifications need, which is the address Apple uses to reach your device,
+random numbers that stand for the app on it, and the app's version. Also your time zone, so that they stay quiet
+at night, and when you opened a result, so that it does not look new on your other device.
 
 ## My legal reason
 
 Health information has extra protection in law, so I use it only with your **explicit consent**. I ask for that
-in writing before you join, and it covers everything on this page. None of it is compulsory, and each Health
-switch is your choice: with less to go on, you just earn less XP.
+in writing before you join: one yes for everything on this page except the four Health switches, and a separate
+yes or no for each switch. You can say no to all four and still play, though you may earn less XP.
 
-You can change your mind at any time. Turn a switch off, or write to me. If you want to stop altogether, I
-delete your record.
+You can change your mind at any time. Turn a switch off in Ironroad's settings, or write to me. If you want to
+stop altogether, I delete your record.
 
-After that I keep only the record's id number and the date, until no older copy is left. If I ever have to
-restore one, they tell me to delete you from it again. My legal reason for this is my "legitimate interest" in
-making sure your record stays deleted.
+After that I keep two things. One is the record's id number and the date, until no older copy is left, so that I
+can delete you again if I ever have to restore one. The other is your written yes and our messages about your
+information, for a year, to show what you agreed to. My legal reason is my "legitimate interest" in keeping your
+record deleted and in being able to show that I kept to this policy.
+
+**You have the right to object to my keeping either of them.** Write to me.
 
 ## Who else handles it
 
 I can see your record on my server. These companies handle some of it too:
 
 - **Fly.io** runs the server, which is in London. The server's logs, and daily copies that Amazon holds for
-  Fly.io, are kept in the United States.
+  Fly.io, are kept in the United States. So are samples of the traffic to the server, for up to 60 days, and
+  those include your internet address.
 - **Apple** delivers your notifications. Their words can name a workout, your XP and levels, or a session you
   planned. Apple may hold one for up to a day if it cannot reach your device. If you join through TestFlight,
   Apple also shows me your name, email address and device, how much you use the app, any crashes, and any
@@ -70,9 +88,11 @@ I can see your record on my server. These companies handle some of it too:
 - **Claude**, an AI assistant made by Anthropic in the United States, helps me build and run Ironroad. It can
   see the records involved when I use it to fix a problem, or to copy or delete your information.
 
+Any company that holds your information for me must protect it at least as well as this policy says.
+
 UK law allows information to go to the United States if it stays protected. Fly.io has signed up to the UK-US
 data bridge, a scheme the UK government has approved. Apple and Anthropic say they use contract terms approved
-for this.
+for this. Ask me if you want a copy of those terms.
 
 Nobody else gets your information, unless the law makes me hand it over.
 
@@ -80,11 +100,12 @@ Nobody else gets your information, unless the law makes me hand it over.
 
 - **On my server:** until you ask me to delete it, or Ironroad closes. I do not delete a record just because
   you stop playing.
-- **After you ask:** I delete it within one month. Fly.io's daily copies go within 15 days of that and its logs
-  within about 30. Any copy I made by hand goes within 30 days too.
-- **On your iPhone and Watch:** until you delete the app. An iPhone backup may still hold some of it, such as
-  recent workouts, your weight and past notifications. The app's connection details, and the levels shown on
-  your Watch face, can stay in the Keychain, where your devices store passwords.
+- **After you ask:** I delete it within one month. Fly.io's daily copies go within 15 days of that, its logs
+  within about 30 and its traffic samples within 60. Any copy I made by hand goes within 30 days too.
+- **On your iPhone and Watch:** until you delete the app. That includes how long you slept on each night that
+  counted, and when it ended, even after you switch Sleep recovery off. An iPhone backup may still hold some of
+  what the app keeps, such as recent workouts, your weight and past notifications. The app's connection details,
+  and the levels shown on your Watch face, can stay in the Keychain, where your devices store passwords.
 
 ## Your rights
 
@@ -92,7 +113,7 @@ You can ask me, free of charge, to:
 
 - send you a copy of your information, in a file a computer can read, to keep or take elsewhere;
 - correct it;
-- delete it;
+- delete it, or any part of it;
 - stop using it, or use less of it.
 
 Write to me at the address at the top. I will answer within one month.
@@ -102,7 +123,7 @@ Write to me at the address at the top. I will answer within one month.
 Please tell me. I will reply within 30 days to say I have your complaint, look into it, and tell you the outcome
 without undue delay.
 
-You can also complain at any time to the Information Commissioner's Office (ICO), which looks after data
+You can also complain at any time to the Information Commission's Office (ICO), which looks after data
 protection in the UK: <https://ico.org.uk/make-a-complaint/> or 0303 123 1113.
 
 ## Age
@@ -118,10 +139,19 @@ I will ask you again before using your health information in any new way.
 
 ## Not part of the policy: take this section out before publishing
 
-**Do first:** fill in the two blanks, decide about the Claude line
-([why](2026-12-22-privacy-audit.md#what-only-the-owner-can-do)), and correct
+**Do first** ([details](2026-12-22-privacy-audit.md#what-only-the-owner-can-do)): fill in the two blanks, decide
+about the Claude line, which Apple's Health rules do not allow as it stands, and sign Fly.io's agreement. Confirm
+or change the year for which each written yes is kept. Also correct
 [two lines in the app](2026-12-22-privacy-audit.md#faults-found-for-other-work) that say less leaves the phone
 than does.
+
+**Not built yet, but promised above.** Settle these before anyone joins:
+
+1. **Correcting or deleting one kind of information** (weight, Health workouts, mindful XP, Energy or Hevy) has
+   no command yet. Only the whole record can be deleted. Build one, or write down how it will be done by hand.
+2. **Copying or deleting a whole record** is a command the owner runs (`docs/operations/account-data.md`). Both
+   commands are written, but not yet released or tried on real data.
+3. **The welcome for new players** must start with all four Health switches off. Its design has them all on.
 
 **Not built yet.** Change the policy when each of these is ready:
 
@@ -130,7 +160,3 @@ than does.
 2. **A player's own Hevy key,** kept on the server so that it can fetch their workouts.
 3. **Friends seeing each other's** total level and skill grid.
 4. **A Delete my account button, and a link to this page in the app.**
-
-The owner copies or deletes a record by running a command (`docs/operations/account-data.md`). Both commands
-are written, but not yet released or tried on real data. The policy promises them, so do that before anyone
-joins.
