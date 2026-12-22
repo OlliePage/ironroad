@@ -86,12 +86,12 @@ struct WatchComplicationReading: Codable, Equatable, Sendable {
 }
 
 /// One atomic Keychain item. The extension receives only a read credential,
-/// three small display facts and the skill levels; no app-write key,
+/// small display facts, the skill levels and last known character; no app-write key,
 /// notification key or sleep data.
 struct WatchComplicationContext: Codable, Equatable, Sendable {
-    /// Schema 2 adds `skillLevels`. A schema 1 item written before an update
-    /// stays readable; it simply has no skill levels until the app republishes.
-    static let currentSchemaVersion = 2
+    /// Schema 3 adds the existing Watch character read. Schema 1/2 items
+    /// remain readable; HP stays unknown until the Watch app republishes.
+    static let currentSchemaVersion = 3
     static let readableSchemaVersions = 1...currentSchemaVersion
 
     var schemaVersion = Self.currentSchemaVersion
@@ -102,13 +102,39 @@ struct WatchComplicationContext: Codable, Equatable, Sendable {
     let readKey: String
     var readings: [WatchComplicationMetric: WatchComplicationReading]
     var skillLevels: WatchSkillLevels?
+    var character: WatchCharacterPayload?
+
+    static func validCharacter(_ value: WatchCharacterPayload) -> Bool {
+        value.maximumHitPoints > 0 && (1...99).contains(value.combatLevel)
+            && (value.currentHitPoints.map { (0...value.maximumHitPoints).contains($0) } ?? true)
+            && value.sampledAt.timeIntervalSince1970.isFinite
+    }
+
+    /// Snapshot-only route for WidgetKit previews and replica-owned values.
+    /// An unresolved fight publishes nil HP, clearing the previous number.
+    func storedStatReading(for choice: WatchSkillComplicationChoice) -> WatchSkillComplicationReading? {
+        guard isValid else { return nil }
+        if choice == .hitpoints {
+            guard let character, let current = character.currentHitPoints else { return nil }
+            return .init(skill: nil, value: Int64(current),
+                progress: Double(current) / Double(character.maximumHitPoints), updatedAt: character.sampledAt)
+        }
+        if let metric = choice.metric {
+            guard metric != .fitness || powerFormulaVersion == HeadlineNumbers.powerFormulaVersion,
+                  let reading = readings[metric] else { return nil }
+            return .init(skill: nil, value: reading.value, progress: reading.progress,
+                         updatedAt: reading.updatedAt, staleInterval: metric.staleInterval)
+        }
+        return skillLevels?.reading(for: choice)
+    }
 
     var isValid: Bool {
         Self.readableSchemaVersions.contains(schemaVersion) && !scope.isEmpty && scope != "unconfigured"
             && serverURL.scheme == "https" && serverURL.host != nil
             && serverURL.user == nil && serverURL.password == nil && !readKey.isEmpty
             && readings.allSatisfy { $0.value.isValid(for: $0.key) }
-            && skillLevels?.isValid ?? true
+            && (skillLevels?.isValid ?? true)
+            && (character.map(Self.validCharacter) ?? true)
     }
 }
 
@@ -129,6 +155,17 @@ struct WatchComplicationReader: Sendable {
         return await resolve(context, stored: stored, storedAt: stored?.updatedAt, at: date) {
             try WatchComplicationReading.stats($0, at: $1)[metric]
         }
+    }
+
+    func statReading(for choice: WatchSkillComplicationChoice, at date: Date) async -> WatchSkillComplicationReading? {
+        guard let context = load(), context.isValid else { return nil }
+        if choice == .hitpoints || choice == .energy { return context.storedStatReading(for: choice) }
+        if let metric = choice.metric {
+            guard let value = await reading(for: metric, at: date) else { return nil }
+            return .init(skill: nil, value: value.value, progress: value.progress,
+                         updatedAt: value.updatedAt, staleInterval: metric.staleInterval)
+        }
+        return await skillLevels(at: date)?.reading(for: choice)
     }
 
     func skillLevels(at date: Date) async -> WatchSkillLevels? {

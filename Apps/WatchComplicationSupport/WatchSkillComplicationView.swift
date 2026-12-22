@@ -15,10 +15,12 @@ struct WatchSkillComplicationView: View {
     private var stale: Bool { reading?.isStale(at: date) ?? false }
     /// Lowest skill shows whichever skill is lowest in the reading.
     private var skill: Skill? { reading?.skill ?? choice.skill }
-    private var asset: String { skill?.assetName ?? WatchSkillComplicationChoice.totalLevelAsset }
+    private var asset: String { choice.resourceAsset ?? skill?.assetName ?? WatchSkillComplicationChoice.totalLevelAsset }
+    private var valueColour: Color { choice == .energy && (reading?.value ?? 0) < 0 ? WatchComplicationStyle.decay : .white }
 
     private var symbol: String {
-        switch choice {
+        if let symbol = choice.resourceSymbol { return symbol }
+        return switch choice {
         case .totalLevel: "sum"
         case .lowestSkill: "arrow.down"
         default: "chart.bar.fill"
@@ -27,7 +29,7 @@ struct WatchSkillComplicationView: View {
 
     /// Inline slots cannot show the skill art, so they carry a short name.
     private var inlineName: String {
-        choice == .totalLevel ? "Total" : skill?.displayName ?? choice.title
+        choice == .totalLevel ? "Total" : choice == .hitpoints ? "HP" : skill?.displayName ?? choice.title
     }
 
     var body: some View {
@@ -41,19 +43,19 @@ struct WatchSkillComplicationView: View {
                     }
                 } icon: {
                     Image(systemName: symbol)
-                }.foregroundStyle(.white).widgetAccentable()
+                }.foregroundStyle(valueColour).widgetAccentable()
             case .accessoryRectangular:
                 HStack(spacing: 12) {
                     icon.frame(width: 32, height: 32)
                     Text(value).font(.system(size: 34, weight: .bold, design: .rounded))
-                        .lineLimit(1).minimumScaleFactor(0.55).foregroundStyle(.white).widgetAccentable()
+                        .lineLimit(1).minimumScaleFactor(0.55).foregroundStyle(valueColour).widgetAccentable()
                     if let progress = reading?.progress {
                         ProgressView(value: progress).tint(WatchComplicationStyle.gold).widgetAccentable()
                     }
                 }.frame(maxWidth: .infinity, alignment: .leading)
             default:
                 WatchComplicationSlot { side in
-                    WatchComplicationIconValue(side: side, value: value) { icon }
+                    WatchComplicationIconValue(side: side, value: value, valueColour: valueColour) { icon }
                 }
             }
         }

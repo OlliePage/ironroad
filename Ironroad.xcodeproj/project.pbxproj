@@ -683,6 +683,7 @@
 		FF93AF036DDB5A773EACBE0E /* RemoteNotificationRouting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21330D8FAF15FD7840DB075C /* RemoteNotificationRouting.swift */; };
 		FFAA3A21BDACD4FF02616760 /* RandomEventPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC72453454FD3DF54EDC7910 /* RandomEventPresentation.swift */; };
 		FFF61BE38EA8F2B2AAF7A45C /* SkillLiftsPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12ABDDFB6AF268AB8FF0CABB /* SkillLiftsPresentation.swift */; };
+		6C0783FDC167DC92287A9667 /* WatchStatComplicationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B5984A2350741F1724C0C2D /* WatchStatComplicationTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -1285,6 +1286,7 @@
 		FDBAF7FD8720A4DEA6E020A4 /* RecoveryEnergyPersistence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecoveryEnergyPersistence.swift; sourceTree = "<group>"; };
 		FE90D9C78C09F4EBCBD8353E /* PhoneOutcomeReceiptPersistenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneOutcomeReceiptPersistenceTests.swift; sourceTree = "<group>"; };
 		FF2F8AD117E8EDF67C7EEFE1 /* SessionDropClientTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionDropClientTests.swift; sourceTree = "<group>"; };
+		0B5984A2350741F1724C0C2D /* WatchStatComplicationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchStatComplicationTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -1622,6 +1624,7 @@
 				76CD1758BB5028322C9A0259 /* WatchNotificationCoordinatorTests.swift */,
 				D79B21E33C59EE959985E6BD /* WatchOutcomeReducerTests.swift */,
 				4D8E2BEA82E62C048A2FE4FC /* WatchSkillComplicationTests.swift */,
+				0B5984A2350741F1724C0C2D /* WatchStatComplicationTests.swift */,
 				85BD43D778CD550A7135C5A0 /* WatchWorkoutStyleTests.swift */,
 			);
 			path = watchOS;
@@ -2934,6 +2937,7 @@
 				5A3ADA46054EC28F7E0A5533 /* WatchNotificationCoordinatorTests.swift in Sources */,
 				7CB4A1F265253BEE0B568226 /* WatchOutcomeReducerTests.swift in Sources */,
 				28328D8BBC7B2914F39D0DAB /* WatchSkillComplicationTests.swift in Sources */,
+				6C0783FDC167DC92287A9667 /* WatchStatComplicationTests.swift in Sources */,
 				B3B25E31E5183E6A890C44E3 /* WatchWorkoutStyleTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

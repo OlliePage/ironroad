@@ -8,6 +8,8 @@ enum WatchSkillComplicationChoice: String, CaseIterable, Codable, Sendable {
     case totalLevel, lowestSkill
     case chest, back, shoulders, biceps, triceps, forearms, quads, hamstrings, glutes, calves, core
     case endurance, conditioning, flexibility, prayer
+    // Append only: placed faces persist every existing raw value.
+    case power, energy, kinetics, hitpoints
 
     static let kind = "uk.co.ollie.ironroad.complication.skills"
     static let url = URL(string: "ironroad://complication/skills")!
@@ -16,15 +18,38 @@ enum WatchSkillComplicationChoice: String, CaseIterable, Codable, Sendable {
     /// The Watch STATS card's art for total level; the skills use their own tiles.
     static let totalLevelAsset = "NavSkills"
 
+    /// watchOS 26 opts into the native parameter picker with no presets.
+    /// Earlier versions still require preconfigured recommendations.
+    static func galleryRecommendationChoices(watchOSMajorVersion: Int) -> [Self] {
+        watchOSMajorVersion >= 26 ? [] : allCases
+    }
+
     var skill: Skill? { Skill(rawValue: rawValue) }
 
     var title: String {
         switch self {
         case .totalLevel: "Total level"
         case .lowestSkill: "Lowest skill"
+        case .power: HomeHeadline.primaryShortTitle
+        case .energy: "Energy"
+        case .kinetics: "Kinetics"
+        case .hitpoints: "Hitpoints"
         default: skill?.displayName ?? rawValue
         }
     }
+
+    var metric: WatchComplicationMetric? {
+        switch self {
+        case .power: .fitness
+        case .energy: .energy
+        case .kinetics: .kinetics
+        default: nil
+        }
+    }
+
+    var freshnessInterval: TimeInterval { metric?.staleInterval ?? Self.staleInterval }
+    var resourceAsset: String? { self == .hitpoints ? "WatchHitPoints" : metric?.asset }
+    var resourceSymbol: String? { self == .hitpoints ? "heart.fill" : metric?.symbol }
 
     static func isLink(_ url: URL) -> Bool { url.absoluteString == Self.url.absoluteString }
 }
@@ -63,7 +88,9 @@ struct WatchSkillLevels: Codable, Equatable, Sendable {
             }
     }
 
-    func reading(for choice: WatchSkillComplicationChoice) -> WatchSkillComplicationReading {
+    func reading(for choice: WatchSkillComplicationChoice) -> WatchSkillComplicationReading? {
+        // Resource choices require their own source; never substitute a skill.
+        guard choice == .totalLevel || choice == .lowestSkill || choice.skill != nil else { return nil }
         let levelsBySkill = Dictionary(levels.map { ($0.skill, $0.level) }) { first, _ in first }
         if choice == .totalLevel {
             return .init(skill: nil, value: Int64(HeadlineNumbers.totalLevel(levelsBySkill: levelsBySkill)),
@@ -83,8 +110,9 @@ struct WatchSkillComplicationReading: Equatable, Sendable {
     let value: Int64
     let progress: Double?
     let updatedAt: Date
+    var staleInterval: TimeInterval = WatchSkillComplicationChoice.staleInterval
 
     func isStale(at date: Date) -> Bool {
-        date.timeIntervalSince(updatedAt) >= WatchSkillComplicationChoice.staleInterval
+        date.timeIntervalSince(updatedAt) >= staleInterval
     }
 }
