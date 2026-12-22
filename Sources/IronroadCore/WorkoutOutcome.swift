@@ -304,8 +304,8 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
         return self
     }
 
-    /// Leaves `bonusWeekend` and `petWins` out, for an installed app that
-    /// refuses an outcome with a key it does not know.
+    /// Leaves `bonusWeekend`, `comeback` and `petWins` out, for an installed
+    /// app that refuses an outcome with a key it does not know.
     public static let omitExtrasFromEncoding = CodingUserInfoKey(rawValue: "ironroad.omitOutcomeExtras")!
 
     /// An activity that settled after its own XP had landed was stored with the
@@ -346,7 +346,7 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
             totalLevelBefore: rows.reduce(0) { $0 + $1.levelBefore }, totalLevelAfter: totalLevelAfter,
             skillAwards: awards, reward: reward, presentation: presentation, seenAt: seenAt,
             progression: WorkoutOutcomeProgressionSnapshot(asOf: progression.asOf, skills: rows),
-            kinetics: kinetics, bonusWeekend: bonusWeekend, petWins: petWins
+            kinetics: kinetics, bonusWeekend: bonusWeekend, comeback: comeback, petWins: petWins
         )
         return (try? restored.validated()) ?? self
     }

@@ -863,12 +863,16 @@ private struct StrictWorkoutOutcome: Decodable, Sendable {
             keys.insert("bonusWeekend")
             _ = try container.decode(StrictBonusWeekend.self, forKey: .bonusWeekend)
         }
+        if container.contains(.comeback) {
+            keys.insert("comeback")
+            _ = try container.decode(StrictComeback.self, forKey: .comeback)
+        }
         try requireExactOutcomeKeys(decoder, keys: keys)
         if version == 2 { _ = try container.decode(StrictProgression.self, forKey: .progression) }
         value = try WorkoutOutcomePayload(from: decoder)
     }
 
-    private enum Keys: String, CodingKey { case schemaVersion, progression, kinetics, petWins, bonusWeekend }
+    private enum Keys: String, CodingKey { case schemaVersion, progression, kinetics, petWins, bonusWeekend, comeback }
     private static let legacyKeys: Set<String> = [
         "schemaVersion", "id", "source", "sourceWorkoutID", "workoutID",
         "workoutTitle", "occurredAt", "finalizedAt", "energyXP", "totalXP",
@@ -889,6 +893,14 @@ private struct StrictBonusWeekend: Decodable {
         try requireExactOutcomeKeys(decoder, keys: ["startsAt", "endsAt"])
         let weekend = try BonusWeekend(from: decoder)
         guard weekend.startsAt < weekend.endsAt else { throw WorkoutOutcomeClientError.malformedResponse }
+    }
+}
+
+private struct StrictComeback: Decodable {
+    init(from decoder: Decoder) throws {
+        try requireExactOutcomeKeys(decoder, keys: ["multiplier", "gapStartedAt"])
+        let multiplier = try Comeback(from: decoder).multiplier
+        guard multiplier.isFinite, multiplier > 1 else { throw WorkoutOutcomeClientError.malformedResponse }
     }
 }
 
