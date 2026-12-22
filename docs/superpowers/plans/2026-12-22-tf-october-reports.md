@@ -120,6 +120,9 @@ were paid.
 - An entry stays in the Log until its chest is opened. The Log answered its newest
   50 entries and `GET /drops` its newest 100 chests, opened ones included, so one
   left shut long enough could never be opened again.
+- That can make the list longer, and the list was slow: for each entry the server
+  read and decoded the stored original of every workout the player has, up to six
+  times. A page now reads them once.
 
 ## A finished workout marks its day done
 
@@ -134,5 +137,7 @@ Change:
 - A week or month still being read, or one that cannot be read, shows its name and its days, and nothing of the one before it.
 - Nudges keep their own reading and still leave out a session whose time has passed.
 - One reading of the clock serves a whole request, so a week that ends while it is being answered no longer fails.
+
+The QA server now answers the forecast, so a report about it can be replayed. It has no Hevy routines to offer, only past sessions to plan again.
 
 Not changed: plans are not matched to workouts. The rule is written into `docs/product/2026-10-04-xp-forecast-hevy-routines-brief.md`.
