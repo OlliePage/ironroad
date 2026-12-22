@@ -31,6 +31,25 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
         XCTAssertFalse(text.contains("reintro") || text.contains("4 to 6 weeks") || text.contains("0.25"), text)
     }
 
+    /// The Energy page names a workout as the Energy card on Home does.
+    func testEnergyPageListsAWorkoutByItsShortTitle() async throws {
+        let now = RecoveryEnergyPreviewFixtures.now
+        let event = RecoveryEnergyEvent(id: "energy-page-render", kind: .workout, effectiveAt: now,
+            requestedDelta: -30, title: "Reintro - Full Body A (4 to 6 weeks)", detail: nil, sleepDurationSeconds: nil)
+        let snapshot = RecoveryEnergyDeviceSnapshot(storeInstanceID: "energy-page-render", revision: 1,
+            balance: 0, band: .low,
+            entries: [.init(event: event, balanceBefore: 30, appliedDelta: -30, balanceAfter: 0)],
+            sleepState: .notEnabled, refreshedAt: now)
+        let host = try WorkoutViewHost(NavigationStack {
+            PhoneEnergyDetailScreen(store: .preview(snapshot: snapshot), latestPolicy: .energyEvidence)
+        })
+        defer { host.close() }
+        let text = try await host.renderedText(test: self, name: "PC7-component-Energy-page-short-title",
+            until: { $0.contains("full body a") })
+        XCTAssertTrue(text.contains("full body a"), text)
+        XCTAssertFalse(text.contains("reintro") || text.contains("4 to 6 weeks"), text)
+    }
+
     func testEquippedCatalogueBoostRendersBeforeFigureWithoutScrolling() async throws {
         let host = try WorkoutViewHost(PhoneEquipmentScreen(viewModel: .preview(equipped: true)))
         defer { host.close() }
