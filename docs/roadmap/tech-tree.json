@@ -5911,7 +5911,7 @@
       "id": "it-progression-contracts",
       "area": "items",
       "title": "Shared progression equipment contracts",
-      "status": "designed",
+      "status": "active",
       "size": "L",
       "summary": "E1: select measured rules, unify workout/generic ownership, version effects and define restricted Watch item authority before runtime fan-out. Best-ever wear levels, item rows, the two-handed rule and stored rolls have shipped. Ollie picked gear option B on 22 December, which sets the lifting numbers. The engine can be built switched off.",
       "depends": [
@@ -5925,7 +5925,8 @@
         "docs/product/2026-09-10-equipment-led-progression-and-loot.md",
         "docs/superpowers/plans/2026-09-10-equipment-led-progression.md"
       ],
-      "updated": "2026-12-22"
+      "updated": "2026-12-22",
+      "session": "claude/keen-dirac-1qeos2 — building option B's gear engine, switched off"
     },
     {
       "id": "fi-progression-loot-sources",
