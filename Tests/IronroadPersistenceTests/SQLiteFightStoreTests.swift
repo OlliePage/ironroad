@@ -116,7 +116,7 @@ struct SQLiteFightStoreTests {
         #expect(ticket.input.speciesID == "moor_bandit")
         #expect(ticket.input.weapon == nil)
         #expect(ticket.input.character == CombatStatistics.project(levelsBySkill: Self.uniform(40), weapon: nil))
-        #expect(ticket.input.prayersUnlocked == PrayerRegistry.unlocked(atLevel: 40).map(\.id))
+        #expect(ticket.input.prayersUnlocked == PrayerRegistry.unlocked(atLevel: 40, rules: .default).map(\.id))
         #expect(ticket.species.id == "moor_bandit")
         #expect(try await store.open(speciesID: "nobody", levelsBySkill: [:], seed: 1, at: Self.openedAt, for: .owner)
             == .unknownSpecies)
@@ -936,6 +936,185 @@ struct SQLiteFightStoreTests {
         guard case .opened = try await store.open(
             speciesID: "moor_bandit", levelsBySkill: Self.uniform(99), seed: 6, at: Self.submittedAt, for: .owner
         ) else { Issue.record("an abandoned fight must not block the next"); return }
+    }
+
+    // MARK: Prayers by version (decision 31)
+
+    /// One lifting level far above the rest, so that Iron Grip has something to read.
+    static func devoutLevels(prayer: Int = 99) -> [Skill: Int] {
+        uniform(45).merging([.back: 80, .prayer: prayer]) { $1 }
+    }
+
+    static func openFight(
+        _ store: SQLiteFightStore, species: SpeciesID = "anvil", levels: [Skill: Int] = devoutLevels(),
+        rules: CombatRules, for user: UserID = .owner
+    ) async throws -> FightTicket {
+        guard case .opened(let ticket) = try await store.open(
+            speciesID: species, levelsBySkill: levels, rules: rules, seed: 3, at: openedAt, for: user
+        ) else { throw FightError.unfinished }
+        return ticket
+    }
+
+    /// A phone playing a v6 fight: every prayer that would do something, then
+    /// the first attack, then the turn's end.
+    static func playEveryPrayer(_ ticket: FightTicket) throws -> (plays: [FightPlay], log: FightLog) {
+        var state = try FightState(input: ticket.input)
+        while !state.isOver {
+            if let prayer = state.hand.first(where: { $0.kind == .chi && state.prayerRefusal($0.id) == nil }) {
+                try state.apply(.play(prayer.id))
+            } else if state.stamina >= state.attackMoves[0].staminaCost {
+                try state.apply(.play(.attack(0)))
+            } else {
+                try state.apply(.endTurn)
+            }
+            try #require(state.plays.count < 5_000)
+        }
+        return (state.plays, try FightEngine.run(input: ticket.input, plays: state.plays))
+    }
+
+    @Test("The snapshot holds the prayers of the rules it was opened under, and the figure Iron Grip reads only from v6")
+    func prayersInTheSnapshot() async throws {
+        for (version, prayers) in [
+            (4, ["ward", "strength", "eagle_eye", "steady", "redemption"]),
+            (5, ["ward", "strength", "eagle_eye", "steady", "redemption"]),
+            (6, ["stone_skin", "iron_grip", "second_wind", "quickening", "temper"])
+        ] as [(Int, [PrayerID])] {
+            let rules = try #require(CombatRules.supported(schemaVersion: version))
+            let input = try await Self.openFight(try Self.makeStore(), rules: rules).input
+            #expect(input.prayersUnlocked == prayers, "v\(version)")
+            #expect(input.character.highestLifting == (version == 6 ? 80 : nil), "v\(version)")
+            let below = try await Self.openFight(
+                try Self.makeStore(), levels: Self.devoutLevels(prayer: 49), rules: rules
+            ).input
+            #expect(below.prayersUnlocked == Array(prayers.prefix(2)), "v\(version)")
+        }
+    }
+
+    @Test("A phone's v6 fight with every prayer played replays on the server, and a second try is told the same")
+    func everyPrayerReplays() async throws {
+        let store = try Self.makeStore()
+        let ticket = try await Self.openFight(store, species: "pale_hart", rules: .v6)
+        let played = try Self.playEveryPrayer(ticket)
+        for card in [CardID.prayer("stone_skin"), .prayer("iron_grip"), .prayer("second_wind"), .prayer("quickening")] {
+            try #require(played.plays.contains(.play(card)), "the fixture no longer plays \(card)")
+        }
+        try #require(played.plays.contains { $0 == .play(.temper(.staminaToChi)) || $0 == .play(.temper(.chiToStamina)) })
+
+        // The app closed before it could submit: the same board comes back.
+        #expect(try await store.openEncounter(for: .owner) == ticket)
+        let fight = PlayedFight(
+            fightID: ticket.fightID, plays: played.plays, fingerprint: try played.log.fingerprint()
+        )
+        let first = try await Self.submit(fight, to: store)
+        guard case .accepted(let result) = first else { Issue.record("expected acceptance, got \(first)"); return }
+        #expect(result.fingerprint == fight.fingerprint)
+        let rows = try await Self.everyRow(store)
+        #expect(try await Self.submit(fight, to: store) == first)
+        #expect(try await Self.everyRow(store) == rows)
+    }
+
+    @Test("A v5 fight still open when the app and the server change is resumed with its switches, and pays once")
+    func resumedSwitchesReplay() async throws {
+        let store = try Self.makeStore()
+        let ticket = try await Self.openFight(store, rules: .v5)
+        let resumed = try #require(try await store.openEncounter(for: .owner))
+        #expect(resumed == ticket && resumed.input.rulesVersion == 5)
+        var state = try FightState(input: resumed.input)
+        for prayer in resumed.input.prayersUnlocked { try state.apply(.pray(prayer, lit: true)) }
+        try Self.fightOn(&state)
+        #expect(state.events.contains { if case .chiDrained(13, _) = $0 { true } else { false } }, "all five drain")
+
+        let log = try FightEngine.run(input: ticket.input, plays: state.plays)
+        let fight = PlayedFight(fightID: ticket.fightID, plays: state.plays, fingerprint: try log.fingerprint())
+        let first = try await Self.submit(fight, to: store)
+        guard case .accepted = first else { Issue.record("expected acceptance, got \(first)"); return }
+        let rows = try await Self.everyRow(store)
+        #expect(try await Self.submit(fight, to: store) == first)
+        #expect(try await Self.everyRow(store) == rows)
+    }
+
+    /// Each list goes wrong at its last play, so it is that play the server refuses.
+    @Test("A phone that plays a prayer it may not is refused, is paid nothing, and can still submit the real fight")
+    func dishonestPrayers() async throws {
+        let stoneSkin = FightPlay.play(.prayer("stone_skin")), quickening = FightPlay.play(.prayer("quickening"))
+        let ironGrip = FightPlay.play(.prayer("iron_grip"))
+        let cheats: [(rules: CombatRules, prayer: Int, plays: [FightPlay], error: FightError)] = [
+            // Locked.
+            (.v6, 34, [ironGrip], .cardNotInHand(.prayer("iron_grip"))),
+            (.v6, 69, [ironGrip, .play(.temper(.staminaToChi))], .cardNotInHand(.temper(.staminaToChi))),
+            // Useless: no heavy move is coming, and nothing is missing.
+            (.v6, 99, [stoneSkin], .prayerUseless("stone_skin")),
+            (.v6, 99, [.play(.prayer("second_wind"))], .prayerUseless("second_wind")),
+            // Prayer 60 holds 34 Chi: four Quickenings and two over.
+            (.v6, 60, Array(repeating: [quickening, .endTurn, .endTurn], count: 4).flatMap { $0 } + [quickening],
+             .chiUnaffordable("quickening")),
+            // Twice in a turn, and twice for one enemy move.
+            (.v6, 99, [ironGrip, .play(.temper(.staminaToChi)), .play(.temper(.chiToStamina))], .prayerUseless("temper")),
+            (.v6, 99, [quickening, quickening], .prayerUseless("quickening")),
+            (.v6, 99, [quickening, .endTurn, quickening], .prayerUseless("quickening")),
+            // The other version's prayers.
+            (.v6, 99, [.pray("ward", lit: true)], .prayerLocked("ward")),
+            (.v6, 99, [.pray("stone_skin", lit: true)], .prayerLocked("stone_skin")),
+            (.v5, 99, [ironGrip], .cardNotInHand(.prayer("iron_grip"))),
+            (.v5, 99, [.pray("iron_grip", lit: true)], .prayerLocked("iron_grip"))
+        ]
+        for (index, cheat) in cheats.enumerated() {
+            let store = try Self.makeStore()
+            let ticket = try await Self.openFight(store, levels: Self.devoutLevels(prayer: cheat.prayer), rules: cheat.rules)
+            #expect(throws: cheat.error, "\(index)") { try FightEngine.run(input: ticket.input, plays: cheat.plays) }
+
+            // Carried on to an ending, as a phone would have to for it to pay.
+            var state = try FightState(input: ticket.input)
+            for play in cheat.plays.dropLast() { try state.apply(play) }
+            try Self.fightOn(&state)
+            let honest = PlayedFight(fightID: ticket.fightID, plays: state.plays, fingerprint: try FightEngine.run(
+                input: ticket.input, plays: state.plays).fingerprint())
+            var plays = state.plays
+            plays.insert(try #require(cheat.plays.last), at: cheat.plays.count - 1)
+
+            let before = try await Self.everyRow(store)
+            let refused = try await Self.submit(
+                PlayedFight(fightID: ticket.fightID, plays: plays, fingerprint: honest.fingerprint), to: store)
+            #expect(refused == .rejected(.invalidPlays), "\(index)")
+            #expect(try await Self.everyRow(store) == before, "\(index)")
+            // Nor after the fight has ended.
+            let late = try await Self.submit(PlayedFight(
+                fightID: ticket.fightID, plays: honest.plays + [ironGrip], fingerprint: honest.fingerprint), to: store)
+            #expect(late == .rejected(.invalidPlays), "\(index)")
+            #expect(try await Self.everyRow(store) == before, "\(index)")
+            guard case .accepted = try await Self.submit(honest, to: store) else {
+                Issue.record("\(index): the real fight was refused"); continue
+            }
+        }
+    }
+
+    @Test("Two players' prayers are their own: each snapshot reads its player's level, and neither can submit the other's fight")
+    func prayersOfTwoPlayers() async throws {
+        let store = try Self.makeStore()
+        let other = try UserID("second-player")
+        let mine = try await Self.openFight(store, rules: .v6)
+        let theirs = try await Self.openFight(store, levels: Self.devoutLevels(prayer: 20), rules: .v6, for: other)
+        #expect(mine.input.prayersUnlocked.count == 5)
+        #expect(theirs.input.prayersUnlocked == ["stone_skin"])
+
+        let played = try Self.playEveryPrayer(mine)
+        let before = try await Self.everyRow(store)
+        #expect(try await store.submit(
+            fightID: mine.fightID, plays: played.plays, fingerprint: try played.log.fingerprint(),
+            at: Self.submittedAt, for: other
+        ) == .rejected(.notFound))
+        // Nor do the owner's plays pass on the other player's own fight, which has one prayer.
+        #expect(try await store.submit(
+            fightID: theirs.fightID, plays: played.plays, fingerprint: try played.log.fingerprint(),
+            at: Self.submittedAt, for: other
+        ) == .rejected(.invalidPlays))
+        #expect(try await Self.everyRow(store) == before)
+        guard case .accepted = try await store.submit(
+            fightID: mine.fightID, plays: played.plays, fingerprint: try played.log.fingerprint(),
+            at: Self.submittedAt, for: .owner
+        ) else { Issue.record("the owner's own fight was refused"); return }
+        #expect(try await store.openEncounter(for: other) == theirs)
+        #expect(try await store.openEncounter(for: .owner) == nil)
     }
 
     // MARK: The same submission again (`qa-session-recovery`)

@@ -5,11 +5,12 @@ import Foundation
 /// A turn is any number of card plays and prayer toggles, ended by End Turn,
 /// by Catch Breath (which is its own End Turn) or by a failed Run. At End
 /// Turn every lit prayer drains Chi, then the enemy's one move resolves
-/// against Block, then defence and armour, then hit points. The enemy's move
-/// for a turn is chosen when the turn begins, before the player acts, and its
-/// tell is emitted then; the hit splash is rolled on the enemy's turn and only
-/// then. A staggered enemy makes no move: its intent is nil and its
-/// resolution is a `.reeled` event.
+/// against Block, then defence and armour, then hit points. Under rules v6
+/// nothing drains, and a Quickening puts one more turn before the move. The
+/// enemy's move for a turn is chosen when the turn begins, before the player
+/// acts, and its tell is emitted then; the hit splash is rolled on the enemy's
+/// turn and only then. A staggered enemy makes no move: its intent is nil and
+/// its resolution is a `.reeled` event.
 public struct FightState: Sendable, Equatable {
     public let input: FightInput
     public let species: Species
@@ -29,6 +30,8 @@ public struct FightState: Sendable, Equatable {
     public private(set) var block = 0
     /// Index into `species.moves` of the enemy's move this turn; nil while it reels.
     public private(set) var intent: Int?
+    /// The prayers in force: a switch while it is lit and, under rules v6, a
+    /// Stone Skin, Iron Grip or Quickening from its card until it is spent.
     public private(set) var litPrayers: [PrayerID] = []
     /// True from the stagger until the enemy's next resolution, which it loses.
     public private(set) var enemyStaggered = false
@@ -47,6 +50,12 @@ public struct FightState: Sendable, Equatable {
     private var buffs: [Buff] = []
     private var stream: SeededStream
     private var cycleIndex = 0
+    /// Turns that end in the enemy's move, so every one but a quickened turn.
+    /// `heaviestEvery` counts these: Quickening delays a heavy move, never skips it.
+    private var enemyTurn = 0
+    /// Quickening works once per enemy move, and Temper once a turn.
+    private var quickenedThisMove = false
+    private var temperedThisTurn = false
 
     /// With no rules given, the fight runs under the rules its input names,
     /// so a log replays under the version it was opened with whatever the
@@ -73,6 +82,9 @@ public struct FightState: Sendable, Equatable {
             attackMaxHits = figures
         } else {
             attackMaxHits = attackMoves.map { _ in input.character.maxHit }
+        }
+        if rules.prayersAreCards, input.character.highestLifting == nil {
+            throw FightError.missingHighestLifting
         }
         self.input = input
         self.species = species
@@ -112,7 +124,7 @@ public struct FightState: Sendable, Equatable {
     /// Stamina returned at the start of every turn: the projection's, plus any lit Steady.
     public var staminaRegen: Int {
         litPrayers.reduce(input.character.staminaRegen) { total, id in
-            if case .staminaRegen(let bonus)? = PrayerRegistry.prayer(id)?.effect {
+            if case .staminaRegen(let bonus)? = PrayerRegistry.prayer(id, rules: rules)?.effect {
                 return total + bonus
             }
             return total
@@ -121,14 +133,15 @@ public struct FightState: Sendable, Equatable {
 
     /// What every lit prayer takes together at End Turn.
     public var chiDrainPerTurn: Int {
-        litPrayers.reduce(0) { $0 + (PrayerRegistry.prayer($1)?.drain ?? 0) }
+        litPrayers.reduce(0) { $0 + (PrayerRegistry.prayer($1, rules: rules)?.drain ?? 0) }
     }
 
     /// A prayer can be lit when it is unlocked, not already lit, and Chi can
-    /// cover the total drain with it included.
+    /// cover the total drain with it included. Never under rules v6, whose
+    /// prayers are cards: `prayerRefusal` answers for those.
     public func canLight(_ prayerID: PrayerID) -> Bool {
-        guard input.prayersUnlocked.contains(prayerID),
-              let prayer = PrayerRegistry.prayer(prayerID),
+        guard !rules.prayersAreCards, input.prayersUnlocked.contains(prayerID),
+              let prayer = PrayerRegistry.prayer(prayerID, rules: rules),
               !litPrayers.contains(prayerID) else { return false }
         return chi >= chiDrainPerTurn + prayer.drain
     }
@@ -151,7 +164,7 @@ public struct FightState: Sendable, Equatable {
     public func activeBuffPercent(_ effect: PotionEffect) -> Int {
         let potions = buffs.filter { $0.effect == effect }.reduce(0) { $0 + $1.percent }
         let prayers = litPrayers.reduce(0) { total, id in
-            if case .buff(let lit, let percent)? = PrayerRegistry.prayer(id)?.effect, lit == effect {
+            if case .buff(let lit, let percent)? = PrayerRegistry.prayer(id, rules: rules)?.effect, lit == effect {
                 return total + percent
             }
             return total
@@ -186,10 +199,14 @@ public struct FightState: Sendable, Equatable {
         }
         if cardID == .catchBreath, playsThisTurn > 0 { throw FightError.catchBreathNotFirst }
         if cardID == .block, block > 0 { throw FightError.blockAlreadyRaised }
-        guard stamina >= card.staminaCost else { throw FightError.staminaUnaffordable(cardID) }
-        stamina -= card.staminaCost
-        playsThisTurn += 1
-        events.append(.played(card: cardID, staminaCost: card.staminaCost, stamina: stamina))
+        if let refusal = prayerRefusal(cardID) { throw refusal }
+        let tempered = temperAmount(cardID)
+        let staminaCost = cardID == .temper(.staminaToChi) ? tempered : card.staminaCost
+        guard stamina >= staminaCost else { throw FightError.staminaUnaffordable(cardID) }
+        stamina -= staminaCost
+        // No prayer counts as a play, so Catch Breath can still follow one.
+        if card.kind != .chi { playsThisTurn += 1 }
+        events.append(.played(card: cardID, staminaCost: staminaCost, stamina: stamina))
         switch cardID {
         case .attack(let index):
             characterAttacks(index)
@@ -205,6 +222,10 @@ public struct FightState: Sendable, Equatable {
             eat(itemID)
         case .drink(let itemID):
             drink(itemID)
+        case .prayer(let prayerID):
+            playPrayer(prayerID)
+        case .temper(let trade):
+            temper(trade, amount: tempered)
         }
     }
 
@@ -239,12 +260,15 @@ public struct FightState: Sendable, Equatable {
 
     private mutating func characterAttacks(_ index: Int) {
         let move = attackMoves[index]
+        // Hit or miss, this is the attack Iron Grip was waiting for.
+        let figure = release(PrayerRegistry.ironGrip)
+            ? input.character.highestLifting ?? attackMaxHits[index] : attackMaxHits[index]
         let effectiveness = TypeChart.effectiveness(
             of: move.type, weakness: species.weakness, resistances: Set(species.resistances)
         )
         let result = resolve(
             power: move.power,
-            attackerMaxHit: attackMaxHits[index],
+            attackerMaxHit: figure,
             attackerAccuracy: input.character.accuracy + activeBuffPercent(.accuracy),
             defenderDefence: species.defence,
             defenderRating: species.defence,
@@ -270,10 +294,104 @@ public struct FightState: Sendable, Equatable {
         }
     }
 
-    // MARK: Prayers
+    // MARK: Prayers as cards (rules v6)
+
+    /// Why a prayer's card cannot be played now; nil when it can, and nil for
+    /// every other card. The cost on the card does not say: Second Wind and
+    /// Temper take what there is, and a prayer that would do nothing is
+    /// refused rather than wasted.
+    public func prayerRefusal(_ cardID: CardID) -> FightError? {
+        switch cardID {
+        case .prayer(let id):
+            guard let prayer = unlockedCard(id), let cost = prayer.cost else { return .cardNotInHand(cardID) }
+            let useful: Bool
+            switch prayer.effect {
+            case .negatesHeavyMove:
+                useful = !enemyStaggered && intent == species.heaviestMoveIndex
+            case .readsHighestLifting:
+                useful = attackMaxHits.contains { $0 < input.character.highestLifting ?? 0 }
+            case .restoresHitPoints:
+                useful = characterHitPoints < input.character.hitPoints
+            case .grantsTurn:
+                useful = !enemyStaggered && !quickenedThisMove
+            case .trades, .buff, .staminaRegen, .redemption:
+                return .cardNotInHand(cardID)
+            }
+            guard chi >= (prayer.effect == .restoresHitPoints ? 1 : cost) else { return .chiUnaffordable(id) }
+            return useful && !litPrayers.contains(id) ? nil : .prayerUseless(id)
+        case .temper(let trade):
+            guard unlockedCard(PrayerRegistry.temper) != nil else { return .cardNotInHand(cardID) }
+            if trade == .staminaToChi, stamina == 0 { return .staminaUnaffordable(cardID) }
+            if trade == .chiToStamina, chi == 0 { return .chiUnaffordable(PrayerRegistry.temper) }
+            return temperAmount(cardID) > 0 ? nil : .prayerUseless(PrayerRegistry.temper)
+        case .attack, .block, .catchBreath, .eat, .drink:
+            return nil
+        }
+    }
+
+    private func unlockedCard(_ prayerID: PrayerID) -> Prayer? {
+        guard rules.prayersAreCards, input.prayersUnlocked.contains(prayerID) else { return nil }
+        return PrayerRegistry.prayer(prayerID, rules: rules)
+    }
+
+    /// What a Temper card would move now: what there is, what there is room
+    /// for and the card's own limit, whichever is least. Nothing once either
+    /// card has been played this turn, and nothing for any other card.
+    private func temperAmount(_ cardID: CardID) -> Int {
+        guard case .temper(let trade) = cardID, !temperedThisTurn,
+              let limit = unlockedCard(PrayerRegistry.temper)?.cost else { return 0 }
+        switch trade {
+        case .staminaToChi: return min(limit, stamina, input.character.chi - chi)
+        case .chiToStamina: return min(limit, chi, input.character.stamina - stamina)
+        }
+    }
+
+    /// `prayerRefusal` has already answered for the card.
+    private mutating func playPrayer(_ prayerID: PrayerID) {
+        guard let prayer = unlockedCard(prayerID), let cost = prayer.cost else { return }
+        if prayer.effect == .restoresHitPoints {
+            let healed = min(cost, chi, input.character.hitPoints - characterHitPoints)
+            spendChi(healed)
+            characterHitPoints += healed
+            events.append(.secondWind(healed: healed))
+            return
+        }
+        spendChi(cost)
+        if prayer.effect == .grantsTurn { quickenedThisMove = true }
+        litPrayers.append(prayerID)
+        events.append(.prayerLit(prayerID))
+    }
+
+    private mutating func spendChi(_ amount: Int) {
+        chi -= amount
+        events.append(.chiSpent(amount: amount, chi: chi))
+    }
+
+    /// The Stamina a trade takes was paid as the card's cost.
+    private mutating func temper(_ trade: TemperTrade, amount: Int) {
+        temperedThisTurn = true
+        switch trade {
+        case .staminaToChi:
+            chi += amount
+        case .chiToStamina:
+            chi -= amount
+            stamina += amount
+        }
+        events.append(.tempered(trade, amount: amount, stamina: stamina, chi: chi))
+    }
+
+    /// Ends a prayer held since its card was played; true if it was held.
+    private mutating func release(_ prayerID: PrayerID) -> Bool {
+        guard rules.prayersAreCards, let index = litPrayers.firstIndex(of: prayerID) else { return false }
+        litPrayers.remove(at: index)
+        return true
+    }
+
+    // MARK: Prayers as switches (rules v2 to v5)
 
     private mutating func setPrayer(_ prayerID: PrayerID, lit: Bool) throws {
-        guard input.prayersUnlocked.contains(prayerID), let prayer = PrayerRegistry.prayer(prayerID) else {
+        guard !rules.prayersAreCards, input.prayersUnlocked.contains(prayerID),
+              let prayer = PrayerRegistry.prayer(prayerID, rules: rules) else {
             throw FightError.prayerLocked(prayerID)
         }
         if lit {
@@ -318,6 +436,8 @@ public struct FightState: Sendable, Equatable {
         if success {
             end(.fled)
         } else {
+            // The enemy's free turn comes now, so a Quickening is lost.
+            if release(PrayerRegistry.quickening) { events.append(.prayerSnuffed(PrayerRegistry.quickening)) }
             endTurn()
         }
     }
@@ -325,10 +445,15 @@ public struct FightState: Sendable, Equatable {
     private mutating func endTurn() {
         events.append(.turnEnded(turn: turn))
         drainChi()
-        if outcome == nil { enemyActs() }
+        let quickened = release(PrayerRegistry.quickening)
+        if quickened {
+            events.append(.quickened)
+        } else if outcome == nil {
+            enemyActs()
+        }
         block = 0
         if outcome == nil { tickBuffs() }
-        if outcome == nil { beginTurn() }
+        if outcome == nil { beginTurn(quickened: quickened) }
     }
 
     private mutating func tickBuffs() {
@@ -344,22 +469,27 @@ public struct FightState: Sendable, Equatable {
         buffs = remaining
     }
 
-    private mutating func beginTurn() {
+    /// A quickened turn comes before a move already chosen, so it chooses none.
+    private mutating func beginTurn(quickened: Bool = false) {
         turn += 1
         playsThisTurn = 0
+        temperedThisTurn = false
         events.append(.turnStarted(turn: turn))
         if turn > 1 {
             let regained = min(staminaRegen, input.character.stamina - stamina)
             stamina += regained
             events.append(.staminaRegained(amount: regained, stamina: stamina))
         }
+        if !quickened {
+            enemyTurn += 1
+            quickenedThisMove = false
+        }
         if enemyStaggered {
             intent = nil
             return
         }
-        let chosen = chooseIntent()
-        intent = chosen
-        if let tell = species.moves[chosen].tell {
+        if !quickened { intent = chooseIntent() }
+        if let tell = pendingTell {
             events.append(.tell(text: tell))
         }
     }
@@ -374,7 +504,7 @@ public struct FightState: Sendable, Equatable {
             return cycleIndex % count
         case .heaviestEvery(let rounds):
             let heaviest = species.heaviestMoveIndex
-            if turn % rounds == 0 { return heaviest }
+            if enemyTurn % rounds == 0 { return heaviest }
             let others = species.moves.indices.filter { $0 != heaviest }
             guard !others.isEmpty else { return heaviest }
             return others[stream.draw(0, others.count - 1)]
@@ -384,13 +514,20 @@ public struct FightState: Sendable, Equatable {
     // MARK: The enemy's turn
 
     private mutating func enemyActs() {
+        // Held against the move that comes now, whether or not the enemy makes it.
+        let stoneSkin = release(PrayerRegistry.stoneSkin)
         if enemyStaggered {
             enemyStaggered = false
+            if stoneSkin { events.append(.prayerSnuffed(PrayerRegistry.stoneSkin)) }
             events.append(.reeled)
             return
         }
         guard let intent else { return }
         let move = species.moves[intent]
+        if stoneSkin {
+            events.append(.negated(move: move.name))
+            return
+        }
         let result = resolve(
             power: move.power,
             attackerMaxHit: species.maxHit,

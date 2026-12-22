@@ -10,11 +10,14 @@ struct FightHandTests {
         Dictionary(uniqueKeysWithValues: Skill.allCases.map { ($0, level) })
     }
 
-    static func input(level: Int, weapon: ItemID? = nil, armourDefence: Int = 0, bag: [ItemStack] = []) -> FightInput {
+    static func input(
+        level: Int, weapon: ItemID? = nil, armourDefence: Int = 0, bag: [ItemStack] = [],
+        prayers: [PrayerID] = [], rules: CombatRules = .default
+    ) -> FightInput {
         FightInput(
-            character: CombatStatistics.project(levelsBySkill: uniform(level), weapon: weapon),
-            weapon: weapon, armourDefence: armourDefence, prayersUnlocked: [], bag: bag,
-            speciesID: "moor_bandit", seed: 1, rulesVersion: CombatRules.default.schemaVersion
+            character: CombatStatistics.project(levelsBySkill: uniform(level), weapon: weapon, rules: rules),
+            weapon: weapon, armourDefence: armourDefence, prayersUnlocked: prayers, bag: bag,
+            speciesID: "moor_bandit", seed: 1, rulesVersion: rules.schemaVersion
         )
     }
 
@@ -68,6 +71,38 @@ struct FightHandTests {
         #expect(!cards.contains { $0.name == "Coins" }, "coins are not a card")
     }
 
+    @Test("Under v6 the unlocked prayers follow Catch Breath in unlock order, ahead of the bag, each with its Chi")
+    func prayers() {
+        let bag = [ItemStack(itemID: "stew", quantity: 1)]
+        // Listed out of order, and with a switch v6 does not have.
+        let listed: [PrayerID] = ["temper", "ward", "second_wind", "stone_skin", "quickening", "iron_grip"]
+        let cards = FightHand.cards(input: Self.input(level: 30, bag: bag, prayers: listed), bag: bag, rules: .v6)
+        #expect(cards.map(\.id) == [
+            .attack(0), .attack(1), .block, .catchBreath,
+            .prayer("stone_skin"), .prayer("iron_grip"), .prayer("second_wind"), .prayer("quickening"),
+            .temper(.staminaToChi), .temper(.chiToStamina), .eat("stew")
+        ])
+        let prayers = cards.filter { $0.kind == .chi }
+        #expect(prayers.map(\.name) == ["Stone Skin", "Iron Grip", "Second Wind", "Quickening", "Temper", "Temper"])
+        #expect(prayers.map(\.chiCost) == [6, 2, 10, 8, nil, 2])
+        #expect(prayers.map(\.staminaCost) == [0, 0, 0, 0, 2, 0])
+        #expect(prayers.map(\.effect) == [
+            "The heavy attack does nothing.", "Next attack at your best strength.",
+            "Up to 10 Chi becomes hit points.", "Another turn before its move lands.",
+            "Up to 2 Stamina becomes Chi.", "Up to 2 Chi becomes Stamina."
+        ])
+        #expect(prayers.allSatisfy { $0.damageType == nil && $0.count == nil })
+        #expect(CardKind.chi.displayName == "Chi")
+        #expect(cards.filter { $0.kind != .chi }.allSatisfy { $0.chiCost == nil })
+    }
+
+    @Test("Below v6 a prayer is a switch and never a card", arguments: [CombatRules.v2, .v3, .v4, .v5])
+    func noPrayerCardsBelowV6(rules: CombatRules) {
+        let every = PrayerRegistry.everyVersion.map(\.id)
+        let cards = FightHand.cards(input: Self.input(level: 30, prayers: every, rules: rules), bag: [], rules: rules)
+        #expect(cards.map(\.id) == [.attack(0), .attack(1), .block, .catchBreath])
+    }
+
     @Test("The same inputs give the same cards, and Block grows with defence and armour")
     func deterministicBlock() {
         let a = FightHand.cards(input: Self.input(level: 30, armourDefence: 21), bag: [])
@@ -85,7 +120,8 @@ struct FightHandTests {
     @Test("Cards round-trip through the API coding")
     func codable() throws {
         let cards = FightHand.cards(
-            input: Self.input(level: 30, weapon: "ash_spear", bag: [ItemStack(itemID: "pie", quantity: 2)]),
+            input: Self.input(level: 30, weapon: "ash_spear", bag: [ItemStack(itemID: "pie", quantity: 2)],
+                              prayers: PrayerRegistry.all(rules: .v6).map(\.id)),
             bag: [ItemStack(itemID: "pie", quantity: 2)]
         )
         let data = try APIJSONCoding.encode(cards)

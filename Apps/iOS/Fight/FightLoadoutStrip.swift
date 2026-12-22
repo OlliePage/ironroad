@@ -2,7 +2,8 @@ import IronroadCore
 import SwiftUI
 
 /// Where the hand comes from: the weapon and armour the fight reads, and the
-/// prayer row with lit seals, drains, locks and the Protect Item perk.
+/// prayer row with lit seals, the Chi each takes, locks and the Protect Item
+/// perk.
 struct FightLoadoutStrip: View {
     let session: FightSession
     let setPrayer: (PrayerID, Bool) -> Void
@@ -73,14 +74,14 @@ struct FightLoadoutStrip: View {
                     }
                 }
                 .frame(width: 32, height: 32)
-                Text(entry.isUnlocked ? "\(entry.prayer.drain)" : "\(entry.prayer.unlockLevel)")
+                Text(entry.isUnlocked ? "\(entry.chi)" : "\(entry.prayer.unlockLevel)")
                     .font(IronroadStyle.gameFont(size: 10))
                     .foregroundStyle(entry.isUnlocked ? IronroadStyle.cream : IronroadStyle.subdued)
             }
             .opacity(entry.isUnlocked && (entry.isLit || entry.canLight) ? 1 : 0.5)
         }
         .buttonStyle(.plain)
-        .disabled(!entry.isUnlocked || (!entry.isLit && !entry.canLight))
+        .disabled(!entry.isTappable)
         .accessibilityIdentifier(FightIdentifiers.prayer(entry.prayer.id))
     }
 

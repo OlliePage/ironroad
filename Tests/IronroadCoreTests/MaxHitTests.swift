@@ -111,7 +111,8 @@ struct MaxHitTests {
         FightInput(
             character: CombatStatistics(
                 maxHit: 1, accuracy: 1, defence: 0, hitPoints: 1_000_000,
-                stamina: 10, staminaRegen: 2, escape: 1, prayer: 1, chi: 0, maxHitByAttack: [1, 1]
+                stamina: 10, staminaRegen: 2, escape: 1, prayer: 1, chi: 0, maxHitByAttack: [1, 1],
+                highestLifting: 1
             ),
             weapon: nil, armourDefence: 0, prayersUnlocked: [], bag: [],
             speciesID: species.id, seed: seed, rulesVersion: CombatRules.default.schemaVersion
