@@ -521,7 +521,9 @@ Swift, `project.yml` and the app spec were out of bounds here, so these are only
    device" under the session's Health id, start, end and length. The id and the end are sent, and the XP gives
    away the other two (entry 5). Only the app and device that recorded it stay. A third line, "Only the
    finished XP reaches your server" (`CardioAwardPersistence.swift:29`), is already corrected in commit
-   `8dd6d22c`, on the branch with the October report fixes.
+   `8dd6d22c`, on the branch with the October report fixes. `PhoneAdventureLogScreen.swift:819` says the same of a
+   mobility session. No player can see it, because the app never sends that kind of award, but change it with
+   the others.
 2. **`ironroad-app-spec.md:886`** says "Health data never leaves the phone". It does.
 3. **The Health permission text is incomplete** (`project.yml:96`). It names workouts, sleep, mindful minutes
    and weight, but not heart rate, resting heart rate, active energy, cycling power or date of birth. Apple
