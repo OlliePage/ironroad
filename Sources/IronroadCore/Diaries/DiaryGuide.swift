@@ -10,7 +10,7 @@ public struct DiaryGuidePayload: Codable, Sendable, Equatable {
     /// What counts, in record-tier words.
     public let note: String?
     /// The names of library exercises that count, the player's own most
-    /// recent first.
+    /// recent first, and one for each lift where the task counts lifts.
     public let exercises: [String]
     /// How many more count beyond `exercises`.
     public let moreExercises: Int
@@ -84,6 +84,8 @@ private struct GuideBuilder {
     /// these scores anything.
     private enum Opening {
         static let kilograms = 40.0
+        /// One dumbbell, lighter than a loaded bar.
+        static let dumbbellKilograms = 20.0
         static let repetitions = 10.0
         /// A plain working set, lighter than the two repetitions the
         /// estimate also allows.
@@ -95,6 +97,9 @@ private struct GuideBuilder {
         /// own single-lift goals use.
         static let shares = [4.0, 3.0, 5.0]
         static let climbsInAWindow = 3.0
+        /// Plain lifts, listed before the rest by title, where the first can
+        /// be an odd one or a much harder one ("Clap Push Ups").
+        static let exercises = ["Bench Press (Barbell)", "Push Up", "Shoulder Press (Dumbbell)", "Dumbbell Row"]
     }
 
     private enum Step {
@@ -108,7 +113,7 @@ private struct GuideBuilder {
     var guide: DiaryGuidePayload {
         let listed = exercises
         return DiaryGuidePayload(
-            example: example, note: note,
+            example: example(with: listed.first), note: note,
             exercises: listed.prefix(DiaryGuides.maximumExercises).map(\.title),
             moreExercises: max(0, listed.count - DiaryGuides.maximumExercises))
     }
@@ -118,20 +123,29 @@ private struct GuideBuilder {
     private var exercises: [DiaryLibraryTemplate] {
         let matchers = requirement.liftMatchers
         guard !matchers.isEmpty else { return [] }
-        let counted = requirement.advancementExcludesCountedTemplates ? progress?.countedIdentities ?? [] : []
-        return library.filter { template in
+        let listed = library.filter { template in
             matchers.contains {
                 $0.matches(title: template.title, type: template.type, primaryMuscleGroup: template.primaryMuscleGroup,
                            isCustom: template.isCustom, templateID: template.id)
-            } && !counted.contains(LiftMovement.parse(title: template.title, templateType: template.type).key)
+            }
         }.sorted { first, second in
             switch (history.lastDone[first.id], history.lastDone[second.id]) {
             case (let first?, let second?) where first != second: first > second
             case (.some, nil): true
             case (nil, .some): false
+            case (nil, nil): (openingRank(first), first.title) < (openingRank(second), second.title)
             default: first.title < second.title
             }
         }
+        guard requirement.advancementExcludesCountedTemplates else { return listed }
+        // The judge counts lifts, not exercises: one already counted is left
+        // out, and each of the others is named once.
+        var counted = progress?.countedIdentities ?? []
+        return listed.filter { counted.insert(LiftMovement.parse(title: $0.title, templateType: $0.type).key).inserted }
+    }
+
+    private func openingRank(_ template: DiaryLibraryTemplate) -> Int {
+        Opening.exercises.firstIndex(of: template.title) ?? Opening.exercises.count
     }
 
     // MARK: Notes
@@ -169,7 +183,7 @@ private struct GuideBuilder {
         case .totalDistance(let kinds, let target):
             return total(left: DiaryFormat.distance(metres: left(of: target)), kinds)
         case .totalDuration(let kinds, let target):
-            return total(left: DiaryFormat.hoursWord(seconds: left(of: target)), kinds)
+            return total(left: hoursOrMinutes(left(of: target)), kinds)
         case .totalAscent(let kinds, let target):
             return total(left: DiaryFormat.metres(left(of: target)), kinds)
         }
@@ -177,6 +191,12 @@ private struct GuideBuilder {
 
     private func total(left: String, _ kinds: Set<DiaryOutingKind>) -> String {
         "\(DiaryCopy.toGo(left)) \(DiaryCopy.allCount(ordered(kinds)))"
+    }
+
+    /// Under an hour in whole minutes, rounded up so it never reads 0.
+    private func hoursOrMinutes(_ seconds: Double) -> String {
+        let minutes = (seconds / 60).rounded(.up)
+        return minutes < 60 ? DiaryFormat.minutesWord(seconds: minutes * 60) : DiaryFormat.hoursWord(seconds: seconds)
     }
 
     private func ordered(_ kinds: Set<DiaryOutingKind>) -> [DiaryOutingKind] {
@@ -192,7 +212,9 @@ private struct GuideBuilder {
 
     // MARK: Examples
 
-    private var example: DiaryExample? {
+    /// `exercise` is the one the sheet names, so its weight and repetitions
+    /// are that exercise's own.
+    private func example(with exercise: DiaryLibraryTemplate?) -> DiaryExample? {
         switch requirement {
         case .logLift, .distinctLifts, .logOuting, .logEachOuting:
             return nil
@@ -212,12 +234,12 @@ private struct GuideBuilder {
         case .holdSeconds(_, let target):
             return DiaryExample(rule: .each, target: target, numbers: [.init(
                 unit: .seconds, value: target, step: Step.seconds, minimum: target, maximum: rules.maximumOutingSeconds)])
-        case .volumeInSitting(let matcher, let target):
-            return volume(matcher, target)
-        case .lifetimeVolume(let matcher, let target):
-            return volume(matcher, left(of: target))
-        case .lifetimeRepetitions(let matcher, let target):
-            let recent = history.sets.first { matcher.matches($0) && positive($0.repetitions) != nil }
+        case .volumeInSitting(_, let target):
+            return volume(target, with: exercise)
+        case .lifetimeVolume(_, let target):
+            return volume(left(of: target), with: exercise)
+        case .lifetimeRepetitions(_, let target):
+            let recent = latestSet(of: exercise) { positive($0.repetitions) != nil }
             let each = recent?.repetitions?.rounded(.down) ?? Opening.repetitions
             return product(left(of: target), [repetitions(max(1, each), from: 1)], times: .sets)
         case .outingDistance(let kinds, let target):
@@ -258,6 +280,11 @@ private struct GuideBuilder {
         value.flatMap { $0.isFinite && $0 > 0 ? $0 : nil }
     }
 
+    private func latestSet(of exercise: DiaryLibraryTemplate?, where isUsable: (DiarySetEvidence) -> Bool) -> DiarySetEvidence? {
+        guard let exercise else { return nil }
+        return history.sets.first { $0.templateID == exercise.id && isUsable($0) }
+    }
+
     private func recentOuting(_ kinds: Set<DiaryOutingKind>, _ amount: (DiaryOutingEvidence) -> Double?) -> Double? {
         for outing in history.outings where kinds.contains(outing.kind) {
             if let value = positive(amount(outing)) { return value }
@@ -296,12 +323,12 @@ private struct GuideBuilder {
         ]).settled()
     }
 
-    private func volume(_ matcher: DiaryLiftMatcher, _ target: Double) -> DiaryExample? {
-        let recent = history.sets.first {
-            matcher.matches($0) && positive($0.weightKilograms) != nil && positive($0.repetitions) != nil
-        }
+    private func volume(_ target: Double, with exercise: DiaryLibraryTemplate?) -> DiaryExample? {
+        let recent = latestSet(of: exercise) { positive($0.weightKilograms) != nil && positive($0.repetitions) != nil }
+        let isDumbbell = exercise?.title.contains("Dumbbell") ?? false
+        let opening = isDumbbell ? Opening.dumbbellKilograms : Opening.kilograms
         return product(target, [
-            weight(recent?.weightKilograms ?? Opening.kilograms, from: Step.kilograms),
+            weight(recent?.weightKilograms ?? opening, from: Step.kilograms),
             repetitions(recent?.repetitions ?? Opening.repetitions, from: 1)
         ], times: .sets)
     }

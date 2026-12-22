@@ -3,10 +3,10 @@ import Foundation
 /// A set, several sets or an outing that would tick an open diary task, as
 /// numbers the player can step on the task's half-height sheet.
 ///
-/// It always ticks the task (TestFlight AKSrT0o4n0Z_iKlVtxNlBf0: "it just
-/// shows reps and sets and exercises that would qualify"): no number goes
-/// below what the rule allows, and where numbers trade against each other,
-/// stepping one works out another again.
+/// It always ticks the task (TestFlight AKSrT0o4n0Z_iKlVtxNlBf0), because
+/// only qualifying numbers are ever shown: none goes below what the rule
+/// allows, and where numbers trade against each other, stepping one works
+/// out another again.
 public struct DiaryExample: Codable, Sendable, Equatable {
 
     /// How the numbers answer for the task together. Carried as text, so a
@@ -66,7 +66,7 @@ public struct DiaryExample: Codable, Sendable, Equatable {
         }
 
         /// False when the task fixes it, so there is nothing to step.
-        public var moves: Bool { true }
+        public var moves: Bool { minimum < maximum }
     }
 
     public enum Direction: Sendable, CaseIterable {

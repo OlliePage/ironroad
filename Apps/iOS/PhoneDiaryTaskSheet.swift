@@ -50,7 +50,7 @@ struct PhoneDiaryTaskSheet: View {
                 .accessibilityIdentifier("notice-board.diary-sheet.example")
             ForEach(Array(example.numbers.enumerated()), id: \.offset) { index, number in
                 HStack(spacing: 8) {
-                    step(.down, index, in: example)
+                    if number.moves { step(.down, index, in: example) }
                     VStack(spacing: 0) {
                         if let name = number.name { line(name, size: 13) }
                         line(number.figure, IronroadStyle.figure, size: 24)
@@ -58,7 +58,7 @@ struct PhoneDiaryTaskSheet: View {
                             .foregroundStyle(IronroadStyle.muted)
                     }
                     .frame(maxWidth: .infinity)
-                    step(.up, index, in: example)
+                    if number.moves { step(.up, index, in: example) }
                 }
             }
         }

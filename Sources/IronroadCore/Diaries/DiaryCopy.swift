@@ -388,7 +388,8 @@ public enum DiaryCopy {
             countedLine(["Swim", "Row"]),
             andMoreNote(3),
             anyWorkingSet, noAddedWeight, anyMix, anyDays, anyLength, fromBodyWeight(82.4), moreLifts(4),
-            toGo("40,000 kg"), toGo("35 km"), toGo(repetitions(900)), stillToLog(["Pilates", "Stretching"]),
+            toGo("40,000 kg"), toGo("35 km"), toGo("20 minutes"), toGo(repetitions(900)),
+            stillToLog(["Pilates", "Stretching"]),
             allCount(DiaryOutingKind.allCases), exampleHeading, exercisesHeading, otherExercisesHeading
         ]
         // Every shape of example a task's sheet can open on.
@@ -399,6 +400,10 @@ public enum DiaryCopy {
         let guides = DiaryGuides.guides(tasks: tasks, standings: DiaryJudge.evaluate(sample, tasks: tasks),
                                         evidence: sample, library: [])
         strings += tasks.compactMap { guides[$0.id]?.example?.sentence }
+        // The words under and on every stepper, for one and for many.
+        for unit in DiaryExample.Unit.allCases {
+            strings += [unitWord(unit, one: true), unitWord(unit, one: false), stepWord(unit, 1), stepWord(unit, 500)]
+        }
         return strings
     }
 }
