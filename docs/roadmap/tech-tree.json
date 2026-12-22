@@ -4807,7 +4807,7 @@
       "id": "sh-watch-skill-receipts",
       "area": "shell",
       "title": "Watch skill detail and dated XP receipts",
-      "status": "paused",
+      "status": "active",
       "size": "L",
       "summary": "Reference-quality skill detail and all fifteen assets, with complete-day earned XP and recent contributions. Pin date-window/completeness/correction semantics before dispatch.",
       "depends": [
@@ -4821,9 +4821,9 @@
         "docs/product/2026-09-09-watch-visual-contract.md",
         "docs/superpowers/plans/2026-09-09-watch-visual-delivery.md"
       ],
-      "updated": "2026-09-09",
-      "branch": "codex/watch-native-master",
-      "pauseReason": "Native skill grid/detail built; complete dated Today XP and correction-window proof remain."
+      "updated": "2026-12-22",
+      "branch": "claude/sh-watch-skill-receipts",
+      "session": "claude/sh-watch-skill-receipts — XP earned today and this week on each Watch skill page, and the full 28-item inventory proof"
     },
     {
       "id": "sh-watch-equipment-art",
