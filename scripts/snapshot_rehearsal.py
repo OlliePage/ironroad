@@ -1917,6 +1917,16 @@ def pull_for_amd64(state, options, tag_ref, which):
 ISOLATED = ("--platform", "linux/amd64", "--pull", "never", "--network", "none")
 
 
+def says_damaged(result):
+    """Whether sqlite3 failed because the file itself is damaged (CORRUPT or
+    NOTADB). Older versions exit with SQLite's own code. Newer ones, a Mac's
+    among them, exit with 1 whatever went wrong and say it only in words."""
+    return result.returncode in (11, 26) or any(
+        words in result.stderr
+        for words in ("database disk image is malformed", "file is not a database")
+    )
+
+
 def boot_on_copy(image, name, data, log_path, record, expected):
     """Start one server image on a copy of the snapshot, wait until it
     listens, stop it, then read what it left behind."""
@@ -2263,9 +2273,9 @@ def start_previous_image(state, options):
             image, f"{prefix}{number}", data, log_path, record, state["rehearsed_ledger"]
         )
     except CommandFailed as error:
-        # sqlite3 exits with SQLite's own code. Only a damaged file (CORRUPT,
-        # NOTADB) is this server's doing; any other failure says nothing of it.
-        if error.result.returncode not in (11, 26):
+        # Only a damaged file is this server's doing; any other failure says
+        # nothing of it.
+        if not says_damaged(error.result):
             raise
         return {
             "status": "failed",

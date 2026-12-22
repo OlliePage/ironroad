@@ -572,11 +572,23 @@ class PreviousImageTests(BootCheckCase):
 
     def test_a_server_that_leaves_an_unreadable_file_is_recorded_as_failed(self):
         self.assert_recorded_as_failed(server_that_ruins_the_file)
-        self.assertRegex(self.step("report"), r"An earlier try failed: .* exited 26\. Only to undo")
+        # 26 or 1: which one depends on the sqlite3 that runs this test.
+        self.assertRegex(self.step("report"), r"An earlier try failed: .* exited (26|1)\. Only to undo")
 
     def test_a_server_that_leaves_a_damaged_page_is_recorded_as_failed(self):
         # What sqlite3 exits with then: SQLITE_CORRUPT.
         self.host.read_faults = [11]
+        self.assert_recorded_as_failed(older_server)
+
+    def test_a_newer_sqlite3_says_in_words_that_a_page_is_damaged(self):
+        self.host.read_faults = [
+            lambda arguments: rehearsal.CommandFailed(
+                arguments,
+                rehearsal.Result(
+                    1, "", "Error in 4th command line argument: database disk image is malformed\n"
+                ),
+            )
+        ]
         self.assert_recorded_as_failed(older_server)
 
     def test_a_failed_answer_stands_until_there_is_a_new_one(self):
