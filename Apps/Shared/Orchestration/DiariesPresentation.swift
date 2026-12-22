@@ -290,8 +290,8 @@ public enum DiariesPresentation {
         let exercises = guide?.exercises ?? []
         let namesItsLifts = example?.numbers.contains { $0.name != nil } ?? true
         let shown = namesItsLifts ? nil : exercises.first
-        // A task with no body weight to go on says so as its progress too.
-        let note = guide?.note == task.progress?.text ? nil : guide?.note
+        // A task with no body weight to go on opens its progress with the same words.
+        let note = guide?.note.flatMap { task.progress?.text.hasPrefix($0) == true ? nil : $0 }
         return DiaryTaskSheet(
             id: task.id, text: task.text, detail: task.detail,
             progressFraction: task.progress?.fraction, progressText: task.progress?.text,

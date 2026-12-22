@@ -55,6 +55,13 @@ struct DiaryGuideTests {
                            evidence: evidence, library: library)
     }
 
+    private static func lifts(_ matcher: DiaryLiftMatcher, _ library: [DiaryLibraryTemplate]) -> [DiaryLibraryTemplate] {
+        library.filter {
+            matcher.matches(title: $0.title, type: $0.type, primaryMuscleGroup: $0.primaryMuscleGroup,
+                            isCustom: $0.isCustom, templateID: $0.id)
+        }
+    }
+
     private static func value(_ example: DiaryExample, _ unit: DiaryExample.Unit) -> Double? {
         example.numbers.first { $0.unit == unit.rawValue }?.value
     }
@@ -363,7 +370,123 @@ struct DiaryGuideTests {
         #expect(lessSquat.numbers[2].value > start.numbers[2].value)
     }
 
+    /// Squat, bench press and deadlift at 1.46, 1.17 and 0.88 × body weight.
+    @Test("With all three lifts on record, a total keeps the player's own proportions")
+    func totalKeepsThePlayersProportions() throws {
+        let library = try Self.library()
+        let task = try #require(DiaryCatalogue.builtIn.task("barbell.medium.total-400pc"))
+        let done = [("Squat (Barbell)", 100.0), ("Bench Press (Barbell)", 80), ("Deadlift (Barbell)", 60)]
+        let sets = try done.enumerated().map { index, lift in
+            Self.set(try #require(library.first { $0.title == lift.0 }), workout: "a", daysAgo: 3, exercise: index,
+                     kilograms: lift.1, repetitions: 5)
+        }
+        let example = Self.guides([task], Self.evidence(sets: sets, bodyMass: 80), library: library)[task.id]?.example
+        #expect(example?.sentence == "Squat 115 kg, bench press 92.5 kg and deadlift 67.5 kg, each × 5")
+    }
+
+    @Test("A number is said to move exactly when it can be stepped, for every number a sheet opens on")
+    func fixedNumbersDoNotMove() throws {
+        let library = try Self.library()
+        let guides = Self.guides(DiaryCatalogue.builtIn.tasks, Self.evidence(), library: library)
+        var fixed = 0
+        for (id, guide) in guides {
+            guard let example = guide.example else { continue }
+            for (index, number) in example.numbers.enumerated() {
+                let steps = DiaryExample.Direction.allCases.contains { example.stepped(index, $0) != nil }
+                #expect(number.moves == steps, "\(id): \(number.figure) \(number.unitWord)")
+                fixed += number.moves ? 0 : 1
+            }
+        }
+        #expect(fixed > 0)
+    }
+
     // MARK: - What counts
+
+    /// Every set of one Hevy workout carries that workout's end time, so the
+    /// date alone cannot say whose weight belongs under the name shown.
+    @Test("The weight and repetitions shown are the named exercise's own, whatever else was done beside it")
+    func exampleIsTheNamedExercisesOwn() throws {
+        let library = try Self.library()
+        let tasks = DiaryCatalogue.builtIn.tasks.filter {
+            switch $0.requirement {
+            case .volumeInSitting, .lifetimeVolume, .lifetimeRepetitions: true
+            default: false
+            }
+        }
+        #expect(!tasks.isEmpty)
+        for task in tasks {
+            let matcher = try #require(task.requirement.liftMatchers.first)
+            let done = Array(Self.lifts(matcher, library).prefix(4))
+            try #require(done.count > 1, "\(task.id)")
+            for order in [done, done.reversed()] {
+                let sets = order.enumerated().map { index, lift in
+                    Self.set(lift, workout: "a", daysAgo: 1, exercise: index,
+                             kilograms: lift.type == "weight_reps" ? Double(20 + index * 5) : nil, repetitions: Double(5 + index))
+                }
+                let guide = try #require(Self.guides([task], Self.evidence(sets: sets), library: library)[task.id])
+                let example = try #require(guide.example)
+                let own = try #require(sets.first { $0.title == guide.exercises.first })
+                #expect(Self.value(example, .kilograms) == own.weightKilograms, "\(task.id): \(own.title)")
+                #expect(Self.value(example, .repetitions) == own.repetitions, "\(task.id): \(own.title)")
+            }
+        }
+    }
+
+    @Test("A named exercise with no weight on record opens on the opening numbers, never on another's")
+    func namedExerciseWithoutAWeight() throws {
+        let library = try Self.library()
+        func set(_ title: String, _ workout: String, daysAgo: Double, exercise: Int = 0, kilograms: Double? = nil,
+                 repetitions: Double) throws -> DiarySetEvidence {
+            Self.set(try #require(library.first { $0.title == title }), workout: workout, daysAgo: daysAgo,
+                     exercise: exercise, kilograms: kilograms, repetitions: repetitions)
+        }
+        func numbers(_ id: String, _ sets: [DiarySetEvidence]) throws -> [Double]? {
+            let task = try #require(DiaryCatalogue.builtIn.task(id))
+            return Self.guides([task], Self.evidence(sets: sets), library: library)[id]?.example?.numbers.map(\.value)
+        }
+        let latest = [
+            try set("Bench Press (Barbell)", "latest", daysAgo: 1, repetitions: 6),
+            try set("Squat (Barbell)", "latest", daysAgo: 1, exercise: 1, kilograms: 140, repetitions: 5)
+        ]
+        #expect(try numbers("barbell.easy.sitting-5000kg", latest) == [40, 10, 13])
+        // An earlier set of its own is still its own.
+        let earlier = try set("Bench Press (Barbell)", "earlier", daysAgo: 8, kilograms: 70, repetitions: 8)
+        #expect(try numbers("barbell.easy.sitting-5000kg", latest + [earlier]) == [70, 8, 9])
+        let row = try set("Dumbbell Row", "latest", daysAgo: 1, repetitions: 8)
+        #expect(try numbers("dumbbell.medium.volume-50000kg", [row]) == [20, 10, 250])
+    }
+
+    @Test("A player with nothing on record is shown a plain lift first, then the rest by name")
+    func newPlayersStartOnAPlainLift() throws {
+        let library = try Self.library()
+        let guides = Self.guides(DiaryCatalogue.builtIn.tasks, Self.evidence(), library: library)
+        for (id, first) in [
+            ("barbell.easy.five-lifts", "Bench Press (Barbell)"), ("barbell.easy.sitting-5000kg", "Bench Press (Barbell)"),
+            ("calisthenics.easy.push-ups-10", "Push Up"), ("calisthenics.easy.five-movements", "Push Up"),
+            ("dumbbell.easy.shoulder-press-20pc-x8", "Shoulder Press (Dumbbell)"),
+            ("dumbbell.medium.volume-50000kg", "Shoulder Press (Dumbbell)"),
+            ("dumbbell.easy.row", "Dumbbell Row"), ("dumbbell.easy.one-side", "Dumbbell Row")
+        ] {
+            let guide = try #require(guides[id], "\(id)")
+            #expect(guide.exercises.first == first, "\(id): \(guide.exercises)")
+        }
+        let variants = try #require(guides["calisthenics.easy.push-ups-10"]).exercises.dropFirst()
+        #expect(!variants.isEmpty)
+        #expect(Array(variants) == variants.sorted())
+    }
+
+    @Test("A plain lift goes ahead of the ones the player has never done, not ahead of the player's own")
+    func ownExercisesComeBeforePlainOnes() throws {
+        let library = try Self.library()
+        let task = try #require(DiaryCatalogue.builtIn.task("dumbbell.medium.volume-50000kg"))
+        let own = ["Arnold Press (Dumbbell)", "Shoulder Press (Dumbbell)"]
+        let sets = try own.enumerated().map { index, title in
+            Self.set(try #require(library.first { $0.title == title }), workout: "a", daysAgo: 1, exercise: index,
+                     kilograms: 15, repetitions: 8)
+        }
+        let guide = try #require(Self.guides([task], Self.evidence(sets: sets), library: library)[task.id])
+        #expect(Array(guide.exercises.prefix(4)) == own + ["Dumbbell Row", "Bench Press (Dumbbell)"])
+    }
 
     @Test("The player's own exercises come first, most recent first, then the rest by name, up to a limit")
     func ownExercisesComeFirst() throws {
@@ -400,6 +523,51 @@ struct DiaryGuideTests {
         #expect(!guide.exercises.isEmpty)
         #expect(guide.exercises.allSatisfy { LiftMovement.parse(title: $0, templateType: "weight_reps").name != "Squat" })
         #expect(guide.note?.contains("4 more") == true)
+    }
+
+    /// The judge counts lifts, so a barbell and a dumbbell split squat are one.
+    @Test("A different-lifts task names each lift once: the first ones are enough, and the rest are counted as lifts")
+    func distinctLiftsAreNamedOnce() throws {
+        let library = try Self.library()
+        var checked = 0
+        for task in DiaryCatalogue.builtIn.tasks {
+            guard case .distinctLifts(let matcher, let count) = task.requirement else { continue }
+            checked += 1
+            let logged = Self.set(try #require(Self.lifts(matcher, library).first), workout: "a", daysAgo: 9, repetitions: 5)
+            for done in [[], [logged]] {
+                let guide = try #require(Self.guides([task], Self.evidence(sets: done), library: library)[task.id])
+                let first = DiaryGuidePayload(example: nil, note: nil, exercises: Array(guide.exercises.prefix(count - done.count)))
+                let proof = try Self.proof(first, task.requirement, library: library)
+                let evidence = Self.evidence(sets: done + proof.sets)
+                #expect(DiaryJudge.evaluate(evidence, tasks: [task])[0].completion != nil, "\(task.id): \(first.exercises)")
+            }
+
+            // The judge's own count of every lift there is, asked for more than that.
+            let all = DiaryTask("test.every-lift", task.diary, task.tier, task.text, .distinctLifts(matcher, count: library.count + 1))
+            let sets = Self.lifts(matcher, library).map { Self.set($0, workout: "a", daysAgo: 1, repetitions: 5) }
+            let lifts = DiaryJudge.evaluate(Self.evidence(sets: sets), tasks: [all])[0].progress?.countedIdentities?.count
+            let guide = try #require(Self.guides([task], Self.evidence(), library: library)[task.id])
+            #expect(guide.exercises.count + guide.moreExercises == lifts, "\(task.id)")
+        }
+        #expect(checked > 0)
+    }
+
+    @Test("Where a lift comes in two versions, a different-lifts task names the player's own")
+    func distinctLiftsNameThePlayersVersion() throws {
+        let library = try Self.library()
+        let task = try #require(DiaryCatalogue.builtIn.task("dumbbell.medium.four-one-side"))
+        let own = ["Bulgarian Split Squat (Dumbbell)", "Curtsy Lunge (Dumbbell)", "Dumbbell Row", "Dumbbell Step Up"]
+        let sets = try own.enumerated().map { index, title in
+            Self.set(try #require(library.first { $0.title == title }), workout: "a", daysAgo: 1, exercise: index,
+                     kilograms: 20, repetitions: 8)
+        }
+        // Unticked, so all four are wanted again.
+        let evidence = Self.evidence(sets: sets)
+        let standings = DiaryJudge.evaluate(evidence, tasks: [task], strikes: [task.id: ["a"]])
+        let guide = try #require(DiaryGuides.guides(tasks: [task], standings: standings, evidence: evidence,
+                                                    library: library)[task.id])
+        #expect(Array(guide.exercises.prefix(4)) == own)
+        #expect(!guide.exercises.contains("Bulgarian Split Squat (Barbell)"))
     }
 
     /// The strength standards are judged on the strict barbell lift only.
@@ -471,6 +639,8 @@ struct DiaryGuideTests {
         #expect(try sentence("calisthenics.hard.pull-ups-1000") == "100 sets of 10")
         #expect(try sentence("core.easy.plank-60s") == "60 seconds in one set")
         #expect(try sentence("barbell.easy.sitting-5000kg") == "13 sets of 40 kg × 10")
+        // One dumbbell, lighter than a loaded bar.
+        #expect(try sentence("dumbbell.medium.volume-50000kg") == "250 sets of 20 kg × 10")
         #expect(try sentence("barbell.medium.total-400pc") == "Squat 92.5 kg, bench press 67.5 kg and deadlift 115 kg, each × 5")
         #expect(try sentence("road.medium.run-10km") == "10 km in one outing")
         #expect(try sentence("water.easy.swim-400m") == "400 m in one outing")
@@ -502,6 +672,29 @@ struct DiaryGuideTests {
         #expect(words(.outings, 4, step: 1) == ["4", "outings", "1 outing"])
         #expect(words(.sittings, 1, step: 1) == ["1", "sitting", "1 sitting"])
         #expect(words(.weeks, 4, step: 1) == ["4", "weeks in a row", "1 week"])
+    }
+
+    @Test("The last hour still to go reads in minutes, rounded up so that it is never nothing")
+    func lastHourReadsInMinutes() throws {
+        let task = try #require(DiaryCatalogue.builtIn.task("mobility.easy.two-hours"))
+        for (done, left) in [(1_800.0, "1.5 hours"), (3_600, "1 hour"), (3_630, "1 hour"), (6_000, "20 minutes"),
+                             (7_080, "2 minutes"), (7_190, "1 minute")] {
+            let evidence = Self.evidence(outings: [Self.outing("a", .yoga, daysAgo: 1, seconds: done)])
+            let note = try #require(Self.guides([task], evidence, library: [])[task.id]?.note)
+            #expect(note.hasPrefix("\(left) to go."), "after \(done) seconds: \(note)")
+        }
+    }
+
+    @Test("The words on and under every stepper are registered with the copy scan")
+    func stepperWordsAreRegistered() {
+        let registered = Set(DisplayCopyRegistry.allDisplayStrings().filter { $0.context == "diaries" }.map(\.text))
+        for unit in DiaryExample.Unit.allCases {
+            for count in [1.0, 500] {
+                let number = DiaryExample.Number(unit: unit, value: count, step: count, minimum: 1, maximum: 1_000)
+                #expect(registered.contains(number.unitWord), "\(unit): \(number.unitWord)")
+                #expect(registered.contains(number.stepWord), "\(unit): \(number.stepWord)")
+            }
+        }
     }
 
     @Test("Every sentence and note passes the diaries' own copy rules")

@@ -179,11 +179,14 @@ struct DiariesPresentationTests {
     @Test("A missing body weight is said once, not in the progress and again in the note")
     func missingBodyWeightSaidOnce() throws {
         let words = "Add your body weight in Settings to count this"
-        let sheet = try #require(DiariesPresentation.sheet(Self.task(
-            id: "t9", progress: DiaryProgressPayload(fraction: 0, text: words),
-            guide: DiaryGuidePayload(example: nil, note: words))))
-        #expect(sheet.progressText == words)
-        #expect(sheet.note == nil)
+        // A strength standard can have more to say after it.
+        for progress in [words, "\(words). 1 set on other equipment doesn't count: this standard needs a barbell."] {
+            let sheet = try #require(DiariesPresentation.sheet(Self.task(
+                id: "t9", progress: DiaryProgressPayload(fraction: 0, text: progress),
+                guide: DiaryGuidePayload(example: nil, note: words))))
+            #expect(sheet.progressText == progress)
+            #expect(sheet.note == nil)
+        }
     }
 
     // MARK: - Evidence vs progress vs struck
