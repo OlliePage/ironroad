@@ -2707,7 +2707,10 @@ transient ledger fault never stops `FailedWorkoutRetryService` or
    default (`IRONROAD_BONUS_WEEKENDS`, `IRONROAD_COMEBACK_BONUS`). The neglect
    bonus is built in scoring version 8, which is registered but not current, so
    nothing earns it yet. Before version 8 becomes current, ship apps that know
-   it: an older one shows 0 XP in the forecast's what-if editor.
+   it: an older one shows 0 XP in the forecast's what-if editor. An activity's
+   receipt also needs a step for the bonus: its sum works a skill's level out
+   from what it was paid (`ActivityXPBasisPayload.workingOut`), so under version
+   8 the sum goes missing, or names the lifting average as the level held.
 4. **HealthKit reads for XP** — cardio is live (see *Cardio from Apple
    Health* at the top; the maximum-heart-rate follow-up is on
    `claude/vibrant-wright-vjn826`); mindfulness and flexibility remain

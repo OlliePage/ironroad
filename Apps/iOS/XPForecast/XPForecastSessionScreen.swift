@@ -6,38 +6,31 @@ import SwiftUI
 /// next, Power, and each exercise's XP.
 struct XPForecastSessionScreen: View {
     @Bindable var store: XPForecastPhoneStore
-    private let opened: XPForecastSessionPayload
+    /// The session the page was opened for. The link behind it goes on to the
+    /// next one once this is done, and must not take the page along.
+    @State private var opened: XPForecastSessionPayload
 
     init(store: XPForecastPhoneStore, session: XPForecastSessionPayload) {
         self.store = store
-        opened = session
+        _opened = State(initialValue: session)
     }
 
     /// As last read, so a change to its sets moves these figures.
     private var session: XPForecastSessionPayload { store.session(planID: opened.planID) ?? opened }
 
-    /// A change to it was saved and no forecast that holds it could be read
-    /// since, so what this page opened with is out of date.
-    private var isUnread: Bool {
-        store.session(planID: opened.planID) == nil
-            && (store.week == nil && store.weekLoad != .idle || store.month == nil && store.monthLoad != .idle)
-    }
-
     var body: some View {
         XPForecastScreen(title: session.title, subtitle: dateLine, identifier: "phone.forecast.session") {
-            if isUnread { unread } else { figures }
-        }
-    }
-
-    @ViewBuilder
-    private var unread: some View {
-        let failure = store.week == nil ? store.weekLoad.failureMessage : store.monthLoad.failureMessage
-        if let failure {
-            XPForecastStateView(title: "FORECAST UNAVAILABLE", message: failure, retry: {
-                Task { if store.week == nil { await store.refreshWeek() } else { await store.refreshMonth() } }
-            })
-        } else {
-            XPForecastStateView(title: "WORKING IT OUT...", message: "Reading your plan.", showsProgress: true)
+            // Once a change to it was saved, what the page opened with is out
+            // of date, and stays so for as long as it cannot be read again.
+            if store.session(planID: opened.planID) == nil, let unread = store.unread {
+                if let failure = unread.load.failureMessage {
+                    XPForecastStateView(title: "FORECAST UNAVAILABLE", message: failure, retry: { Task { await unread.retry() } })
+                } else {
+                    XPForecastStateView(title: "WORKING IT OUT...", message: "Reading your plan.", showsProgress: true)
+                }
+            } else {
+                figures
+            }
         }
     }
 
@@ -183,8 +176,11 @@ struct XPForecastSetScreen: View {
     let session: XPForecastSessionPayload
     let exerciseID: String
     @State private var edit: XPForecastSetEdit?
+    /// The account the sets were opened in. Switching to another closes the page.
+    @State private var owner: XPForecastPhoneStore.Connection?
     @State private var selected: Int?
     @State private var editingWeight = true
+    @Environment(\.scenePhase) private var scenePhase
 
     private var context: XPForecastScoringContextPayload? { session.scoringContext }
     private var exercise: XPForecastExercisePayload? { session.exercises.first { $0.exerciseID == exerciseID } }
@@ -192,6 +188,8 @@ struct XPForecastSetScreen: View {
         context?.exercises.first { $0.id == exerciseID }?.sets ?? []
     }
     private var sets: [XPForecastScoringContextPayload.SetInput] { edit?.sets ?? [] }
+    /// A bodyweight exercise has no weight of the plan's to change.
+    private var editsWeight: Bool { editingWeight && exercise?.usesBodyMass != true }
 
     var body: some View {
         XPForecastScreen(title: session.title, identifier: "phone.forecast.sets") {
@@ -248,6 +246,7 @@ struct XPForecastSetScreen: View {
         }
         .onAppear {
             if edit == nil, let exercise {
+                owner = store.connection
                 edit = XPForecastSetEdit(exercise, sets: plannedSets)
                 // A set with no weight yet opens its empty weight field first; nothing is pre-filled.
                 if !exercise.usesBodyMass, let empty = plannedSets.firstIndex(where: { $0.weightKilograms <= 0 }) {
@@ -260,6 +259,8 @@ struct XPForecastSetScreen: View {
             // Opened again before the last change had been worked out.
             if let exercise, edit?.isUntouched == true { edit = XPForecastSetEdit(exercise, sets: plannedSets) }
         }
+        // The phone may be put away with the page open, and the app ended there.
+        .onChange(of: scenePhase) { if scenePhase == .background { save() } }
         .onDisappear { save() }
     }
 
@@ -283,13 +284,13 @@ struct XPForecastSetScreen: View {
             Text(previous).font(IronroadStyle.font(.body, size: 16)).foregroundStyle(IronroadStyle.muted)
                 .frame(maxWidth: .infinity, alignment: .leading).lineLimit(1)
             field(exercise?.usesBodyMass == true ? "BW" : (set.weightKilograms > 0 ? XPForecastText.number(set.weightKilograms) : "— kg"),
-                  active: selected == index && editingWeight) {
+                  active: selected == index && editsWeight) {
                 selected = index
-                editingWeight = exercise?.usesBodyMass != true
+                editingWeight = true
             }
             .frame(width: 54)
             .accessibilityIdentifier("phone.forecast.sets.kg.\(index)")
-            field(XPForecastText.number(set.repetitions), active: selected == index && !editingWeight) {
+            field(XPForecastText.number(set.repetitions), active: selected == index && !editsWeight) {
                 selected = index
                 editingWeight = false
             }
@@ -318,28 +319,28 @@ struct XPForecastSetScreen: View {
     }
 
     private func editor(_ index: Int) -> some View {
-        let step = editingWeight ? 2.5 : 1
+        let step = editsWeight ? 2.5 : 1
         let less = change(index) { set in
-            editingWeight ? .init(weightKilograms: max(0, set.weightKilograms - step), repetitions: set.repetitions, kind: set.kind)
+            editsWeight ? .init(weightKilograms: max(0, set.weightKilograms - step), repetitions: set.repetitions, kind: set.kind)
                           : .init(weightKilograms: set.weightKilograms, repetitions: max(1, set.repetitions - step), kind: set.kind)
         }
         let more = change(index) { set in
-            editingWeight ? .init(weightKilograms: set.weightKilograms + step, repetitions: set.repetitions, kind: set.kind)
+            editsWeight ? .init(weightKilograms: set.weightKilograms + step, repetitions: set.repetitions, kind: set.kind)
                           : .init(weightKilograms: set.weightKilograms, repetitions: set.repetitions + step, kind: set.kind)
         }
         let current = score(sets).exercise
         return VStack(spacing: 8) {
             HStack(spacing: 8) {
-                stepButton(editingWeight ? "−2.5 kg" : "−1 rep", delta: score(less).exercise - current) { edit?.sets = less }
+                stepButton(editsWeight ? "−2.5 kg" : "−1 rep", delta: score(less).exercise - current) { edit?.sets = less }
                     .accessibilityIdentifier("phone.forecast.sets.less")
                 VStack(spacing: 0) {
-                    Text(editingWeight && sets[index].weightKilograms <= 0
-                         ? "—" : XPForecastText.number(editingWeight ? sets[index].weightKilograms : sets[index].repetitions))
+                    Text(editsWeight && sets[index].weightKilograms <= 0
+                         ? "—" : XPForecastText.number(editsWeight ? sets[index].weightKilograms : sets[index].repetitions))
                         .font(IronroadStyle.gameFont(size: 24)).foregroundStyle(IronroadStyle.figure)
-                    Text(editingWeight ? "KG" : "REPS").font(IronroadStyle.font(.label, size: 13)).foregroundStyle(IronroadStyle.muted)
+                    Text(editsWeight ? "KG" : "REPS").font(IronroadStyle.font(.label, size: 13)).foregroundStyle(IronroadStyle.muted)
                 }
                 .frame(maxWidth: .infinity)
-                stepButton(editingWeight ? "+2.5 kg" : "+1 rep", delta: score(more).exercise - current) { edit?.sets = more }
+                stepButton(editsWeight ? "+2.5 kg" : "+1 rep", delta: score(more).exercise - current) { edit?.sets = more }
                     .accessibilityIdentifier("phone.forecast.sets.more")
             }
             HStack(spacing: 6) {
@@ -415,11 +416,15 @@ struct XPForecastSetScreen: View {
         selected = sets.count - 1
     }
 
-    /// Writes the changes to the plan; the routine is untouched.
+    /// Writes the changes to the plan; the routine is untouched. What could
+    /// not be saved is sent again the next time.
     private func save() {
-        guard let edit, !edit.isUntouched else { return }
-        let planID = session.planID
-        Task { await store.save(edit, planID: planID) }
+        guard let sent = edit, !sent.isUntouched else { return }
+        let time = BackgroundTime("Saving a set change")
+        Task {
+            await store.save(sent, planID: session.planID, for: owner) { edit?.wasSaved(sent) }
+            time.end()
+        }
     }
 
     // MARK: Copy and colours
@@ -473,6 +478,22 @@ struct XPForecastSetScreen: View {
 
     private func delta(_ value: Double) -> some View {
         IronroadStyle.numberText(abs(value) < 0.5 ? "" : "(\(signed(value)))", size: 16).foregroundStyle(ink(value))
+    }
+}
+
+/// Keeps the app going for a moment after it was left, until `end`.
+@MainActor
+private final class BackgroundTime {
+    private var id = UIBackgroundTaskIdentifier.invalid
+
+    init(_ name: String) {
+        id = UIApplication.shared.beginBackgroundTask(withName: name) { [weak self] in self?.end() }
+    }
+
+    func end() {
+        guard id != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(id)
+        id = .invalid
     }
 }
 

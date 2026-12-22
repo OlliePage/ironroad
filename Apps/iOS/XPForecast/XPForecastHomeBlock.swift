@@ -15,9 +15,7 @@ struct XPForecastHomeBlock: View {
     }
 
     var body: some View {
-        // Not a Group: what follows would belong to each look, and start again
-        // when one takes the other's place.
-        VStack(spacing: 0) {
+        Group {
             if isPlanned { plannedBlock } else { firstUseBlock }
         }
         .task(id: store.connection?.scope) { await store.readWeekIfNeeded() }

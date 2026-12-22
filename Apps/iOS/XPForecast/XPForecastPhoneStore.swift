@@ -63,8 +63,8 @@ final class XPForecastPhoneStore {
     /// The current week, kept while the strip pages elsewhere, so Your
     /// progress always speaks about now.
     private(set) var thisWeek: XPForecastPayload?
-    /// How reading this week behind another one went; no screen shows it.
-    @ObservationIgnored private var thisWeekLoad: Load = .idle
+    /// How reading this week behind another one went.
+    private var thisWeekLoad: Load = .idle
     /// This week could not be read again, so what is shown may be out of
     /// date until `retryMissedRead` gets through.
     private(set) var missesThisWeek = false
@@ -75,9 +75,12 @@ final class XPForecastPhoneStore {
     private(set) var monthLoad: Load = .idle
 
     private(set) var plans: [XPForecastPlanPayload] = []
-    /// Counts the changes made to `plans`, so a list read before one never
-    /// takes it back.
+    /// Counts the changes saved to the plan, so that an answer asked for
+    /// before one never takes it back.
     @ObservationIgnored private var planChanges = 0
+    /// What was read before the last change was saved, and not since. It
+    /// stands until it is read again, and goes if it cannot be.
+    @ObservationIgnored private var outdated: Set<PartialKeyPath<XPForecastPhoneStore>> = []
     /// The last change sent. The next one waits for it.
     @ObservationIgnored private var lastChange: Task<Bool, Never>?
 
@@ -147,7 +150,9 @@ final class XPForecastPhoneStore {
         pickedRoutineIDs = []
         pastSessions = nil
         pickedPastSessionIDs = []
+        outdated = []
         weekLoad = .idle
+        thisWeekLoad = .idle
         monthLoad = .idle
         libraryLoad = .idle
         weekOffset = 0
@@ -259,20 +264,18 @@ final class XPForecastPhoneStore {
         if week == nil, weekReads == 0 { await refreshWeek() }
     }
 
-    /// True once the week on show is up to date. The store owns the read:
-    /// it goes on when the screen that asked for it goes away.
-    @discardableResult
-    private func readWeekOnShow() async -> Bool {
+    /// The store owns the read of the week on show: it goes on when the
+    /// screen that asked for it goes away.
+    private func readWeekOnShow() async {
         let stamp = generation
         weekReads += 1
-        return await Task {
-            guard stamp == generation else { return false }
-            let isUpToDate = await readWeek()
-            guard stamp == generation else { return false }
+        await Task {
+            guard stamp == generation else { return }
+            await readWeek()
+            guard stamp == generation else { return }
             weekReads -= 1
             // Something changed while the first read was out.
             if needsReread, rereading == nil { await startPass().value }
-            return isUpToDate
         }.value
     }
 
@@ -281,13 +284,30 @@ final class XPForecastPhoneStore {
         let days = weekDays
         guard let first = days.first, let last = days.last else { return false }
         // Another week's answer has no place under this one's name.
-        if week?.from != first.start { week = thisWeek?.from == first.start ? thisWeek : nil }
+        if week?.from != first.start {
+            week = thisWeek?.from == first.start ? thisWeek : nil
+            if outdated.contains(\.thisWeek) { outdated.insert(\.week) } else { outdated.remove(\.week) }
+        }
         countedFrom = thisMonday
         let stamp = generation
         let isUpToDate = await load(from: first.start, to: calendar.end(of: last), into: \.week, state: \.weekLoad,
                                     current: { [weak self] in self?.weekDays.first?.start })
         guard stamp == generation else { return false }
-        if weekOffset == 0, let week, week.from == first.start, !Self.isOutdated(week, by: thisWeek) { thisWeek = week }
+        if weekOffset == 0, let week, week.from == first.start, !Self.isOutdated(week, by: thisWeek) {
+            thisWeek = week
+            if !outdated.contains(\.week) { outdated.remove(\.thisWeek) }
+        }
+        if week == nil {
+            // The page a nudge opened would stand empty.
+            if case .session = nudgeDestination { nudgeDestination = nil }
+            // This week has gone, and from Your progress with it.
+            if weekOffset == 0, thisWeek?.from == first.start {
+                thisWeek = nil
+                thisWeekLoad = weekLoad
+                outdated.remove(\.thisWeek)
+                missesThisWeek = true
+            }
+        }
         await refreshPlans()
         return isUpToDate
     }
@@ -394,28 +414,36 @@ final class XPForecastPhoneStore {
         return held.asOf > answer.asOf
     }
 
-    /// True once the period holds this read's answer or a newer one.
+    /// True once the period holds this read's answer or a newer one. An answer
+    /// asked for before a change was saved is dropped: the change does a read
+    /// of its own.
     @discardableResult
     private func load(from: Date, to: Date, into target: ReferenceWritableKeyPath<XPForecastPhoneStore, XPForecastPayload?>,
                       state: ReferenceWritableKeyPath<XPForecastPhoneStore, Load>,
                       current: @escaping () -> Date?) async -> Bool {
         guard let connection else { self[keyPath: state] = .failed(Self.notConnected); return false }
-        let stamp = generation
+        let stamp = (generation, planChanges)
         if self[keyPath: target] == nil { self[keyPath: state] = .loading }
         do {
             let payload = try await makeClient(connection).xpForecast(
                 from: from, to: to, timeZone: timeZone.identifier, energy: energy)
-            guard stamp == generation, connection == self.connection else { return false }
+            guard stamp == (generation, planChanges), connection == self.connection else { return false }
             // The player may have paged to another period meanwhile: only
             // the period now on show is kept.
             guard current() == from, payload.from == from else { return false }
             if Self.isOutdated(payload, by: self[keyPath: target]) { return true }
             self[keyPath: target] = payload
             self[keyPath: state] = .ready
+            outdated.remove(target)
             return true
         } catch {
-            guard stamp == generation, current() == from else { return false }
-            self[keyPath: state] = .failed(Self.message(error))
+            guard stamp == (generation, planChanges), current() == from else { return false }
+            if outdated.remove(target) != nil, self[keyPath: target] != nil {
+                self[keyPath: target] = nil
+                self[keyPath: state] = .failed("Your plan was saved, but the \(target == \.month ? "month" : "week") could not be read again.")
+            } else {
+                self[keyPath: state] = .failed(Self.message(error))
+            }
             return false
         }
     }
@@ -509,51 +537,62 @@ final class XPForecastPhoneStore {
         return (xp, gaps, planned?.weekXP.map { $0 + xp }, planned?.weekKinetics(adding: xp))
     }
 
-    /// Saves one plan per ticked routine and past session on `day`. Returns
-    /// true when every one saved.
+    /// Saves one plan per ticked routine and past session on `day`, and reads
+    /// the week they went into. Returns what to say if not every one was
+    /// saved, for once the picker has gone: an alert does not show behind it.
     @discardableResult
-    func addPicked(to day: Date) async -> Bool {
-        guard let connection, hasPicked else { return false }
-        let stamp = generation
+    func addPicked(to day: Date) async -> String? {
+        guard let connection, hasPicked else { return nil }
+        let stamp = generation, plannedAt = plannedInstant(for: day), timeZone = timeZone.identifier
+        let requests = pickedRoutineIDs.sorted().map {
+            XPForecastPlanCreateRequest(routineID: $0, plannedAt: plannedAt, timeZone: timeZone)
+        } + pickedPastSessionIDs.sorted().map {
+            XPForecastPlanCreateRequest(pastSessionID: $0, plannedAt: plannedAt, timeZone: timeZone)
+        }
         isSaving = true
         defer { isSaving = false }
         let client = makeClient(connection)
-        var saved = false, reason: String?
-        for routineID in pickedRoutineIDs.sorted() {
+        var isAdded = false, isCertain = true, reason: String?
+        for request in requests {
             do {
-                _ = try await client.createXPForecastPlan(.init(
-                    routineID: routineID, plannedAt: plannedInstant(for: day), timeZone: timeZone.identifier))
-                saved = true
+                _ = try await client.createXPForecastPlan(request)
+                isAdded = true
             } catch {
-                reason = Self.message(error)
+                isCertain = isCertain && Self.isRefusal(error)
+                reason = if case SkillsAPIError.server(status: 404) = error {
+                    "That \(request.routineID == nil ? "session" : "routine") is no longer in your list."
+                } else {
+                    Self.message(error)
+                }
             }
         }
-        for pastSessionID in pickedPastSessionIDs.sorted() {
-            do {
-                _ = try await client.createXPForecastPlan(.init(
-                    pastSessionID: pastSessionID, plannedAt: plannedInstant(for: day), timeZone: timeZone.identifier))
-                saved = true
-            } catch {
-                reason = Self.message(error)
-            }
-        }
-        guard stamp == generation else { return false }
+        guard stamp == generation else { return nil }
         pickedRoutineIDs = []
         pickedPastSessionIDs = []
         selectedDay = day
-        await readAfterChange(isSaved: saved)
-        // Last, so that it is said as the picker closes and not behind it.
-        if let reason, stamp == generation {
-            actionMessage = (saved ? "Not everything was added. " : "Nothing was added. ") + reason
+        if isAdded {
+            noteChange()
+            let change = planChanges
+            await readWeekOnShow()
+            Task { await readTheRest(since: change) }
+        } else {
+            // Nothing to wait for, but the server may have taken more than it said.
+            askForReread()
         }
-        return reason == nil
+        guard let reason, stamp == generation else { return nil }
+        let result = switch (isAdded, isCertain) {
+        case (true, true): "Not everything was added."
+        case (true, false): "Some of it may not have been added."
+        case (false, true): "Nothing was added."
+        case (false, false): "It may not have been added."
+        }
+        return "\(result) \(reason)"
     }
-
-    func tellWhatWasNotAdded() {}
 
     func remove(planID: String) async {
         await change { client in
-            try await client.deleteXPForecastPlan(id: planID)
+            // One that has gone already is as good as removed.
+            do { try await client.deleteXPForecastPlan(id: planID) } catch SkillsAPIError.server(status: 404) {}
             return { $0.removeAll { $0.id == planID } }
         }
     }
@@ -564,11 +603,12 @@ final class XPForecastPhoneStore {
         await update(planID) { ($0.overrides, instant, false) }
     }
 
-    /// Saves set changes for this plan only; the routine itself never changes.
-    @discardableResult
-    func save(_ edit: XPForecastSetEdit, planID: String, for owner: Connection? = nil) async -> Bool {
-        await update(planID) { (edit.applied(to: $0.overrides), $0.plannedAt, false) }
-        return true
+    /// Saves set changes for this plan only; the routine itself never
+    /// changes. They go to the account they were made for, which need not be
+    /// the one connected by the time their page closes. `whenSaved` is called
+    /// as soon as the plan has them; without it, the page still does.
+    func save(_ edit: XPForecastSetEdit, planID: String, for owner: Connection? = nil, whenSaved: @escaping () -> Void = {}) async {
+        await update(planID, for: owner, whenSaved: whenSaved) { (edit.applied(to: $0.overrides), $0.plannedAt, false) }
     }
 
     /// Takes the routine's newer version into the plan ("Update").
@@ -578,17 +618,22 @@ final class XPForecastPhoneStore {
 
     private struct PlanIsGone: Error {}
 
-    private func update(_ planID: String,
+    private func update(_ planID: String, for owner: Connection? = nil, whenSaved: @escaping () -> Void = {},
                         _ values: @escaping (XPForecastPlanPayload) -> (overrides: [XPForecastOverridePayload], plannedAt: Date,
                                                                         refreshSource: Bool)) async {
-        await change { client in
+        await change(for: owner, whenSaved: whenSaved) { client in
             // The plans may not have been read yet, or their read failed.
             var held = self.plan(id: planID)
             if held == nil { held = try await client.xpForecastPlans().plans.first { $0.id == planID } }
             guard let plan = held else { throw PlanIsGone() }
             let new = values(plan)
-            let saved = try await client.updateXPForecastPlan(id: planID, .init(
-                plannedAt: new.plannedAt, timeZone: plan.timeZone, overrides: new.overrides, refreshSource: new.refreshSource))
+            let saved: XPForecastPlanPayload
+            do {
+                saved = try await client.updateXPForecastPlan(id: planID, .init(
+                    plannedAt: new.plannedAt, timeZone: plan.timeZone, overrides: new.overrides, refreshSource: new.refreshSource))
+            } catch SkillsAPIError.server(status: 404) {
+                throw PlanIsGone()
+            }
             return { plans in
                 if let index = plans.firstIndex(where: { $0.id == planID }) { plans[index] = saved } else { plans.append(saved) }
             }
@@ -598,57 +643,60 @@ final class XPForecastPhoneStore {
     /// Sends one change to the saved plans, once the change before it is in,
     /// so each starts from the plan as the last one left it. `send` answers
     /// with what the change makes of `plans`.
-    private func change(_ send: @escaping (SkillsAPIClient) async throws -> (inout [XPForecastPlanPayload]) -> Void) async {
-        guard let connection else { return }
-        let stamp = generation
-        let earlier = lastChange
+    private func change(for owner: Connection? = nil, whenSaved: @escaping () -> Void = {},
+                        _ send: @escaping (SkillsAPIClient) async throws -> (inout [XPForecastPlanPayload]) -> Void) async {
+        guard let connection = owner ?? connection else { return }
+        let stamp = generation, earlier = lastChange
         let change = Task {
             _ = await earlier?.value
             do {
                 let apply = try await send(makeClient(connection))
-                guard stamp == generation else { return true }
-                planChanges += 1
+                whenSaved()
+                guard stamp == generation, connection == self.connection else { return true }
+                noteChange()
                 apply(&plans)
                 return true
             } catch {
-                if stamp == generation { actionMessage = "That change wasn't saved. " + Self.message(error) }
+                guard stamp == generation, connection == self.connection else { return false }
+                actionMessage = "That change \(Self.isRefusal(error) ? "wasn't" : "may not have been") saved. " + Self.message(error)
                 return false
             }
         }
         lastChange = change
         let isSaved = await change.value
-        guard stamp == generation else { return }
-        await readAfterChange(isSaved: isSaved)
+        guard stamp == generation, connection == self.connection else { return }
+        // The plan on the server is not the one on show, or may not be.
+        guard isSaved else { return await refreshShown() }
+        let changes = planChanges
+        await readWeekOnShow()
+        await readTheRest(since: changes)
     }
 
-    /// Reads what a change to the plan did to the figures. If the week or the
-    /// month cannot be read again it goes, since it shows the plan as it was
-    /// before the change; one that was not saved leaves them standing.
-    private func readAfterChange(isSaved: Bool) async {
-        let stamp = generation, offset = weekOffset
-        let weekIsUpToDate = await readWeekOnShow()
-        guard stamp == generation else { return }
-        if isSaved, !weekIsUpToDate, offset == weekOffset, weekLoad.failureMessage != nil {
-            week = nil
-            // It would stand empty.
-            if case .session = nudgeDestination { nudgeDestination = nil }
-            weekLoad = .failed("Your plan was saved, but the week could not be read again.")
-            if offset == 0 {
-                thisWeek = nil
-                missesThisWeek = true
-            }
-        }
-        if monthLoad != .idle {
-            let monthIsUpToDate = await Task { await readMonth() }.value
-            guard stamp == generation else { return }
-            if isSaved, !monthIsUpToDate, monthLoad.failureMessage != nil {
-                month = nil
-                monthLoad = .failed("Your plan was saved, but the month could not be read again.")
-            }
-        }
-        // Your progress speaks from this week, whichever is on show.
-        guard isSaved, weekOffset != 0 else { return }
+    /// The plan is no longer the one that anything on show was read from.
+    private func noteChange() {
+        planChanges += 1
+        outdated = [\.week, \.thisWeek, \.month]
+    }
+
+    /// Reads what a change made out of date besides the week on show: the
+    /// month once it has been opened, and this week, which Your progress
+    /// speaks from, behind another one. A later change does it for both.
+    private func readTheRest(since change: Int) async {
+        guard change == planChanges else { return }
+        if monthLoad != .idle, outdated.contains(\.month) { await refreshMonth() }
+        guard change == planChanges, outdated.contains(\.thisWeek) else { return }
         if rereading != nil { needsReread = true } else { _ = startPass() }
+    }
+
+    /// Whether the server has answered that it changed nothing. After any
+    /// other failure the change may be saved, and only its answer lost.
+    private static func isRefusal(_ error: any Error) -> Bool {
+        switch error {
+        case is PlanIsGone, SkillsAPIError.invalidRequest, SkillsAPIError.unauthorised, SkillsAPIError.conflict,
+             SkillsAPIError.writeNotConfigured: true
+        case SkillsAPIError.server(let status): (400..<500).contains(status)
+        default: false
+        }
     }
 
     func routineDetail(routineID: String?, planID: String?, pastSessionID: String? = nil,
@@ -665,6 +713,15 @@ final class XPForecastPhoneStore {
     func session(planID: String) -> XPForecastSessionPayload? {
         [week, thisWeek, month].compactMap { $0 }.sorted { $0.asOf > $1.asOf }
             .lazy.compactMap { $0.sessions.first { $0.planID == planID } }.first
+    }
+
+    /// A period that was asked for and is not held: how reading it goes, and
+    /// how to read it again. A session no forecast holds may be in it.
+    var unread: (load: Load, retry: @MainActor () async -> Void)? {
+        if week == nil, weekLoad != .idle { return (weekLoad, refreshWeek) }
+        if thisWeek == nil, thisWeekLoad != .idle { return (thisWeekLoad, retryMissedRead) }
+        if month == nil, monthLoad != .idle { return (monthLoad, refreshMonth) }
+        return nil
     }
 
     // MARK: Copy

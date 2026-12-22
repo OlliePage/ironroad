@@ -264,7 +264,7 @@ struct XPForecastPhoneStorePastSessionTests {
         #expect(subject.pickedEstimate(for: fixedNow).xp == 540)
         #expect(subject.pickedEstimate(for: fixedNow).weekXP == 1_540)
         #expect(subject.pickedEstimate(for: fixedNow).weekKinetics == 3)
-        #expect(await subject.addPicked(to: fixedNow))
+        #expect(await subject.addPicked(to: fixedNow) == nil)
         let created = await server.created
         #expect(created.count == 2)
         #expect(created.contains { $0["routineID"] == "push" && $0["pastSessionID"] == nil })
@@ -272,39 +272,25 @@ struct XPForecastPhoneStorePastSessionTests {
         #expect(!subject.hasPicked)
     }
 
-    @Test("What was not added is said once the picker has gone, and told from what was")
-    func someNotAdded() async throws {
+    @Test("What was not added is told from what was, and left for the screen beneath the picker to say", arguments: [
+        (500, "Some of it may not have been added. The server returned an error (HTTP 500).",
+         "It may not have been added. The server returned an error (HTTP 500)."),
+        (404, "Not everything was added. That session is no longer in your list.",
+         "Nothing was added. That session is no longer in your list.")
+    ])
+    func someNotAdded(status: Int, besideARoutine: String, alone: String) async throws {
         let server = PlanningServer(knowsPastSessions: true)
         let subject = planningStore(server)
         subject.configure(connection("player-a"))
-        await server.refuse(PlanningServer.swim.id)
+        await server.refuse(PlanningServer.swim.id, with: status)
         subject.pickedRoutineIDs = ["push"]
         subject.togglePastSession(PlanningServer.swim.id)
-        #expect(await subject.addPicked(to: fixedNow) == false)
+        #expect(await subject.addPicked(to: fixedNow) == besideARoutine)
         #expect(await server.created.count == 1)
-        // Its sheet is still up, and would hide an alert.
+        subject.togglePastSession(PlanningServer.swim.id)
+        #expect(await subject.addPicked(to: fixedNow) == alone)
+        // The picker's sheet is still up, and would hide an alert.
         #expect(subject.actionMessage == nil)
-        subject.tellWhatWasNotAdded()
-        #expect(subject.actionMessage == "Some of it may not have been added. The server returned an error (HTTP 500).")
-        subject.actionMessage = nil
-        subject.togglePastSession(PlanningServer.swim.id)
-        #expect(await subject.addPicked(to: fixedNow) == false)
-        subject.tellWhatWasNotAdded()
-        #expect(subject.actionMessage == "It may not have been added. The server returned an error (HTTP 500).")
-        subject.actionMessage = nil
-        subject.tellWhatWasNotAdded()
-        #expect(subject.actionMessage == nil)
-
-        await server.refuse(PlanningServer.swim.id, with: 404)
-        subject.pickedRoutineIDs = ["push"]
-        subject.togglePastSession(PlanningServer.swim.id)
-        await subject.addPicked(to: fixedNow)
-        subject.tellWhatWasNotAdded()
-        #expect(subject.actionMessage == "Not everything was added. That session is no longer in your list.")
-        subject.togglePastSession(PlanningServer.swim.id)
-        await subject.addPicked(to: fixedNow)
-        subject.tellWhatWasNotAdded()
-        #expect(subject.actionMessage == "Nothing was added. That session is no longer in your list.")
     }
 
     @Test("The picker totals the week being planned, and no other")
@@ -1089,16 +1075,18 @@ struct XPForecastPhoneStoreChangeTests {
         #expect(subject.actionMessage == message)
     }
 
-    @Test("A change whose answer never came may have been saved, and is not called lost")
+    @Test("A change whose answer never came may have been saved: it is not called lost, and all on show is read again")
     func answerLost() async {
         let server = DrivenServer()
         let subject = store(server)
         await subject.refreshWeek()
+        await subject.refreshMonth()
         await server.loseTheAnswer()
         // The page keeps it, to send it again.
-        #expect(await subject.save(visit(exercise: 0, kilograms: 62.5), planID: "plan-today") == false)
+        await subject.save(visit(exercise: 0, kilograms: 62.5), planID: "plan-today") { Issue.record("Called saved") }
         #expect(await server.plan?.overrides.count == 1)
         #expect(subject.actionMessage == "That change may not have been saved. Couldn't reach the server.")
+        #expect(await server.reads == [thisWeek, october, thisWeek, october])
     }
 
     @Test("A change sent once its day is over is not answered with a line about Energy")
@@ -1125,7 +1113,8 @@ struct XPForecastPhoneStoreChangeTests {
         while subject.isSaving, ContinuousClock.now < deadline { await Task.yield() }
         #expect(subject.isSaving == !isRefused)
         await server.release(2)
-        #expect(await adding.value == !isRefused)
+        let notAdded = await adding.value
+        #expect((notAdded != nil) == isRefused)
     }
 
     @Test("A read that fails late leaves what a newer one brought")
@@ -1205,7 +1194,9 @@ struct XPForecastPhoneStoreChangeTests {
         let first = try #require(subject.connection)
         await subject.refreshWeek()
         subject.configure(.init(baseURL: first.baseURL, readKey: "read-b", writeKey: "write-b", scope: "player-b"))
-        #expect(await subject.save(visit(exercise: 0, kilograms: 62.5), planID: "plan-today", for: first))
+        var isSaved = false
+        await subject.save(visit(exercise: 0, kilograms: 62.5), planID: "plan-today", for: first) { isSaved = true }
+        #expect(isSaved)
         #expect(await server.changedWith == [first.writeKey])
         // None of it shows under the new account, not even that it is read.
         #expect(subject.plans.isEmpty && subject.actionMessage == nil)
@@ -1456,7 +1447,7 @@ final class XPForecastOtherPeriodTests: XCTestCase {
         for (day, heading) in [(fixedNow, "this week"), (nextWednesday, "that week")] {
             let subject = planningStore(PlanningServer(knowsPastSessions: true))
             subject.configure(connection("player-a"))
-            let host = try WorkoutViewHost(XPForecastRoutinePicker(store: subject, day: day) {})
+            let host = try WorkoutViewHost(XPForecastRoutinePicker(store: subject, day: day) { _ in })
             defer { host.close() }
             let text = try await host.renderedText(test: self, name: "forecast-picker-\(heading)", until: { $0.contains(heading) })
             XCTAssertTrue(text.contains(heading), text)

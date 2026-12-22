@@ -160,6 +160,7 @@ targets:
     platform: iOS
     sources:
       - path: Apps/NotificationSupport/LevelUpNotificationService.swift
+      - path: Apps/NotificationService/PrivacyInfo.xcprivacy
       - path: Apps/Shared/SkillIcon.swift
       - path: Apps/Shared/SkillIcons.xcassets
     dependencies:

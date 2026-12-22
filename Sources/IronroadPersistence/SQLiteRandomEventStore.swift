@@ -168,6 +168,7 @@ public struct SQLiteRandomEventStore: RandomEventStore {
                     JOIN activity a ON a.user_id = r.user_id AND a.activity_id = r.activity_id
                     JOIN activity_award_skill s ON s.user_id = a.user_id AND s.activity_id = a.activity_id AND s.skill = ?
                     WHERE r.user_id = ? AND r.record_id = ? AND r.link_state IN ('founding', 'linked', 'separated')
+                      AND NOT \(activityIsDeletedSQL("a"))
                     """, arguments: [Skill.endurance.rawValue, user.rawValue, recordID]),
                       (activityProof["base_xp"] as Double) > 0,
                       (activityProof["window_start"] as Double) >= event.arrivedAt.timeIntervalSince1970 - 0.001,

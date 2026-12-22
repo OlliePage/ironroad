@@ -130,7 +130,7 @@ Cause: the phone read the week's forecast when Home first appeared and kept that
 
 Change:
 - The phone reads the forecast again when the player's progress or Energy moves, on coming back from the background, on a pull to refresh and when the day changes. Nothing asks on a timer, because each forecast replays the whole history on the server. A read that fails is tried again after the next workout check.
-- On the server, today's plan stays ahead until the local day ends. A gym workout finished that day settles every plan for the day except one saved after it, whatever the workout was. A workout that earned nothing still makes its day done, with its title and 0 XP.
+- On the server, today's plan stays ahead until the local day ends. A gym workout finished that day settles every plan for the day except one added, or moved to that day, after it, whatever the workout was. A workout that earned nothing still makes its day done, with its title and 0 XP.
 - What only Apple Health recorded settles a plan to do the same activity again, and no other. A planned swim can only be finished that way, but a walk to work should not cancel an evening session.
 - A finished today can still take another session.
 - A day is done only when something finished on it and nothing is still ahead. A day with both shows what was earned first, then each session ahead, on the week strip, Home, the planning screen and the month.

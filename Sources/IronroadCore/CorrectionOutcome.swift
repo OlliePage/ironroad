@@ -112,7 +112,9 @@ public enum ProgressionInboxItem: Codable, Equatable, Sendable, Identifiable {
 
     public var id: String { switch self { case .outcome(let value): value.id; case .correction(let value): value.id; case .decayDigest(let value): value.id } }
     public var finalizedAt: Date { switch self { case .outcome(let value): value.finalizedAt; case .correction(let value): value.finalizedAt; case .decayDigest(let value): value.finalizedAt } }
-    public var listedAt: Date { finalizedAt }
+    /// The moment it is listed under. A workout's is its own, as on its page:
+    /// its result can arrive days later.
+    public var listedAt: Date { workoutOutcome?.occurredAt ?? finalizedAt }
     public var seenAt: Date? { switch self { case .outcome(let value): value.seenAt; case .correction(let value): value.seenAt; case .decayDigest(let value): value.seenAt } }
     public var presentation: WorkoutOutcomePresentationPayload { switch self { case .outcome(let value): value.presentation; case .correction(let value): value.presentation; case .decayDigest(let value): value.presentation } }
     public var workoutOutcome: WorkoutOutcomePayload? { if case .outcome(let value) = self { value } else { nil } }

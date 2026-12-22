@@ -512,13 +512,16 @@ public struct XPForecastService: Sendable {
                 $0.id == nil ? nil : $0.title
             }
         }
+        // Changing its sets is not planning it again: a workout done since the
+        // plan was made still settles it. Moving it to another day is.
+        let staysOnItsDay = Self.dayString(plan.plannedAt, zone: zone) == Self.dayString(request.plannedAt, zone: zone)
         let updated = plan.with(
             snapshot: snapshot, folderTitle: .some(folderTitle), plannedAt: request.plannedAt, timeZone: request.timeZone,
             overrides: request.overrides.map {
                 RoutinePlanOverride(exerciseIndex: $0.exerciseIndex, setIndex: $0.setIndex,
                                     weightKilograms: $0.weightKilograms, repetitions: $0.repetitions, kind: $0.kind)
             },
-            updatedAt: now())
+            updatedAt: staysOnItsDay ? plan.updatedAt : now())
         guard try await store.replacePlan(updated, for: user) else { throw XPForecastServiceError.planNotFound }
         return try planPayload(updated, library: library)
     }

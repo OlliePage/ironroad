@@ -7,6 +7,8 @@ struct XPForecastPlanScreen: View {
     @Bindable var store: XPForecastPhoneStore
     let initialDay: Date
     @State private var pickerDay: PickerDay?
+    /// What the picker could not add, told once it has gone.
+    @State private var notAdded: String?
     @State private var showsReveal = false
     @State private var detailPlanID: String?
     @State private var hasOpened = false
@@ -52,8 +54,11 @@ struct XPForecastPlanScreen: View {
                 store.selectedDay = day
             }
         }
-        .sheet(item: $pickerDay) { day in
-            XPForecastRoutinePicker(store: store, day: day.start) { pickerDay = nil }
+        .sheet(item: $pickerDay, onDismiss: tellWhatWasNotAdded) { day in
+            XPForecastRoutinePicker(store: store, day: day.start) {
+                notAdded = $0
+                pickerDay = nil
+            }
                 // The sheet is outside the shell panel, so its pushed routine
                 // needs its own back button.
                 .environment(\.isPhoneShellOverlay, false)
@@ -86,6 +91,11 @@ struct XPForecastPlanScreen: View {
             let planned = store.week?.sessions.map(\.planID) ?? []
             if let shown = detailPlanID, !planned.contains(shown) { detailPlanID = nil }
         }
+    }
+
+    private func tellWhatWasNotAdded() {
+        if let notAdded { store.actionMessage = notAdded }
+        notAdded = nil
     }
 
     @ViewBuilder
@@ -295,7 +305,8 @@ struct XPForecastPlanScreen: View {
 struct XPForecastRoutinePicker: View {
     @Bindable var store: XPForecastPhoneStore
     let day: Date
-    let close: () -> Void
+    /// Closes the picker, with what to say if something was not added.
+    let close: (String?) -> Void
     @State private var search = ""
     @State private var detailRoutineID: String?
     @State private var detailPastSessionID: String?
@@ -308,10 +319,7 @@ struct XPForecastRoutinePicker: View {
                 searchRow
                 content
                 XPForecastPrimaryButton(title: "Add", enabled: store.hasPicked && !store.isSaving) {
-                    Task {
-                        await store.addPicked(to: day)
-                        close()
-                    }
+                    Task { close(await store.addPicked(to: day)) }
                 }
                 .padding(.horizontal, 14)
                 .padding(.bottom, 12)
@@ -334,6 +342,8 @@ struct XPForecastRoutinePicker: View {
             .toolbar(.hidden, for: .navigationBar)
         }
         .preferredColorScheme(.dark)
+        // It closes itself once what was picked is in the plan.
+        .interactiveDismissDisabled(store.isSaving)
         .task { await store.loadLibrary(for: day, refresh: false) }
     }
 
@@ -346,7 +356,7 @@ struct XPForecastRoutinePicker: View {
                 Text("Your routines").font(IronroadStyle.gameFont(size: 26)).foregroundStyle(IronroadStyle.figure)
             }
             Spacer(minLength: 0)
-            Button(action: close) {
+            Button { close(nil) } label: {
                 Image(systemName: "xmark")
                     .font(.system(size: 14, weight: .heavy))
                     .foregroundStyle(IronroadStyle.cream)
@@ -355,6 +365,7 @@ struct XPForecastRoutinePicker: View {
                     .frame(minWidth: 44, minHeight: 44)
             }
             .buttonStyle(.plain)
+            .disabled(store.isSaving)
             .accessibilityIdentifier("phone.forecast.picker.close")
         }
         .padding(.horizontal, 14)
