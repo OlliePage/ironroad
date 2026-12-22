@@ -812,7 +812,7 @@
       "id": "sh-energy-truth",
       "area": "energy",
       "title": "Energy that tells one story on every screen",
-      "status": "paused",
+      "status": "active",
       "size": "M",
       "summary": "Audit card PC7 after the #283 split: Home card and workout receipt agree, no raw Hevy routine title, skill boosts not hard-coded to the barbell, readable receipt note, strength standards explain why dumbbell sets don't count.",
       "depends": [
@@ -823,9 +823,9 @@
       "evidence": [
         "https://github.com/OlliePage/ironroad/pull/333 (brief only; no code yet)"
       ],
-      "updated": "2026-10-15",
-      "branch": "claude/sh-energy-truth",
-      "pauseReason": "Concise deadline receipt copy selected by owner and implemented in sh-energy-deadline-copy. Full-shell live-account and physical release acceptance remain follow-ups; original awards and immutable receipts remain untouched."
+      "updated": "2026-12-22",
+      "branch": "claude/qa-audit-closeout-final",
+      "session": "claude/qa-audit-closeout-final — Short workout titles on the Energy page and removing the last hard-coded multipliers"
     },
     {
       "id": "en-multiplier-on",
@@ -7876,7 +7876,7 @@
       "id": "qa-audit-closeout",
       "area": "quality",
       "title": "Close the 3 October audit: re-capture every screen and prove every finding fixed",
-      "status": "paused",
+      "status": "active",
       "size": "M",
       "summary": "The audit plan's closing step: keep the findings register current as each card lands (today it still says every finding is open), then re-run all 29 captures on a TestFlight build, put each after beside its before on the audit canvas, and make AppAuditRegisterTests require no open or unproven finding.",
       "depends": [
@@ -7894,9 +7894,9 @@
       "evidence": [
         "https://github.com/OlliePage/ironroad/pull/335 (brief only; no code yet)"
       ],
-      "updated": "2026-10-15",
-      "branch": "claude/qa-audit-closeout",
-      "pauseReason": "Remaining findings, sibling reconciliation and final same-commit recapture remain in parent; nine supported closures are separate child."
+      "updated": "2026-12-22",
+      "branch": "claude/qa-audit-closeout-final",
+      "session": "claude/qa-audit-closeout-final — Fixing the last cut-off title and tall history rows, and writing the checks that are missing before the audit closes"
     },
     {
       "id": "qa-activity-receipt-demo-placement",
