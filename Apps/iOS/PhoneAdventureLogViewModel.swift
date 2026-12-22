@@ -177,6 +177,10 @@ final class PhoneAdventureLogViewModel: ObservableObject {
         }
     }
 
+    /// STUB for the failing tests: a row has no sealed chest to show.
+    func sealedReward(for workoutID: String,
+                      opened: @escaping @MainActor () async -> Void = {}) -> PhoneSealedRewardDetail? { nil }
+
     /// The result screen opened this workout's drop through the same route,
     /// so the row stops offering a casket the bag already holds.
     func dropWasOpened(workoutID: String) {

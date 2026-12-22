@@ -123,6 +123,9 @@ final class PhoneClueScrollStore: ObservableObject {
         }
     }
 
+    /// STUB for the failing tests: the bag has no sealed chest to show.
+    func sealedReward(for id: String, opened: @escaping @MainActor () async -> Void = {}) -> PhoneSealedRewardDetail? { nil }
+
     private func loadScopeIfNeeded() {
         let next = currentScope
         guard scope != next else { return }

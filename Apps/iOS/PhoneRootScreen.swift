@@ -272,8 +272,14 @@ struct PhoneRootScreen: View {
         let scroll = ClueScrollPayload(id: "review-scroll", template: "workouts", conditionText: "Complete 3 workouts",
             skill: nil, target: 3, progress: 1, issuedAt: Date(timeIntervalSince1970: 1_788_000_000),
             completedAt: nil, completedWorkoutID: nil, reward: [])
-        return try! ClueScrollBag(quests: QuestsPayload(active: [scroll], completed: []),
-                                  drops: SessionDropsPayload(bundles: [], fragmentSets: []))
+        let ended = Date(timeIntervalSince1970: 1_788_000_000)
+        let finished = ClueScrollPayload(id: "review-casket", template: "workouts", conditionText: "Complete 3 workouts",
+            skill: nil, target: 3, progress: 3, issuedAt: ended,
+            completedAt: ended, completedWorkoutID: "review-workout", reward: [])
+        let bundle = SessionDropBundlePayload(workoutID: "review-workout", occurredAt: ended, state: .unopened,
+            items: [SessionDropItemPayload(itemID: "lamp_standard", quantity: 1)])
+        return try! ClueScrollBag(quests: QuestsPayload(active: [scroll], completed: [finished]),
+                                  drops: SessionDropsPayload(bundles: [bundle], fragmentSets: []))
     }
     #endif
 

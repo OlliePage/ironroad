@@ -46,23 +46,41 @@ struct WorkoutLogDropTests {
         #expect(model.drops.unopened(for: "w-new") == nil)
     }
 
-    @Test("Opening sends the write key, removes the casket and presents what was inside")
+    @Test("A row's chest arrives sealed; opening it sends the write key, empties the row and shows what was inside")
     func openingPresentsTheItems() async throws {
         let fixture = WorkoutReadFixture()
         defer { fixture.removeCache() }
         fixture.settings.appWriteKey = "write-test-key"
-        let opener = DropOpenRecorder(.success(.init(workoutID: "w-new",
-            items: [.init(itemID: "lamp_lesser", quantity: 1)], opened: true, duplicate: false)))
+        let opener = DropOpenRecorder(.success(lampAnswer()))
         let model = fixture.history(api: ControlledWorkoutRead(twoWorkouts()),
                                     drops: ControlledWorkoutRead(dropListing()), opener: opener)
         await model.refresh()
-        #expect(await model.openDrop(workoutID: "w-new"))
+        var refreshedAfterOpening = 0
+        let shown = model.sealedReward(for: "w-new", opened: { refreshedAfterOpening += 1 })
+        let drop = try #require(shown, "The row has no chest to show.")
+        #expect(drop.title == "Leg day")
+        #expect(drop.chest.reveal.state == .sealed)
+        #expect(await opener.calls.isEmpty, "Nothing is asked for until the chest is tapped.")
+        try await open(drop, fixture)
         #expect(await opener.calls == [.init(writeKey: "write-test-key", workoutID: "w-new")])
         #expect(model.drops.unopened(for: "w-new") == nil)
         #expect(model.openingDropIDs.isEmpty)
-        #expect(model.openedDrop == .init(workoutID: "w-new", items: [.init(itemID: "lamp_lesser", quantity: 1)],
-                                          alreadyOpened: false))
-        #expect(model.dropErrorMessage == nil)
+        #expect(drop.chest.reveal.state == .opened(.init(workoutID: "w-new",
+            items: [.init(itemID: "lamp_lesser", quantity: 1)], alreadyOpened: false)))
+        #expect(refreshedAfterOpening == 1, "The bag holds the items now, so it must be read again.")
+    }
+
+    @Test("A drop opened before arrives open, and a workout without a drop has no chest")
+    func openedBeforeArrivesOpen() async throws {
+        let fixture = WorkoutReadFixture()
+        defer { fixture.removeCache() }
+        let model = fixture.history(api: ControlledWorkoutRead(twoWorkouts()),
+                                    drops: ControlledWorkoutRead(dropListing()))
+        await model.refresh()
+        let drop = try #require(model.sealedReward(for: "w-old"), "An opened drop has no chest to show.")
+        #expect(drop.chest.reveal.state == .opened(.init(workoutID: "w-old",
+            items: [.init(itemID: "lamp_lesser", quantity: 1)], alreadyOpened: true)))
+        #expect(model.sealedReward(for: "w-not-listed") == nil)
     }
 
     @Test("A failed open keeps the casket and explains why")
@@ -80,11 +98,14 @@ struct WorkoutLogDropTests {
             let model = fixture.history(api: ControlledWorkoutRead(twoWorkouts()),
                                         drops: ControlledWorkoutRead(dropListing()), opener: opener)
             await model.refresh()
-            #expect(await model.openDrop(workoutID: "w-new") == false)
+            let shown = model.sealedReward(for: "w-new", opened: {
+                Issue.record("Nothing was opened, so nothing may be read again.")
+            })
+            let drop = try #require(shown, "The row has no chest to show.")
+            try await open(drop, fixture)
+            #expect(drop.chest.reveal.state == .failed(message))
             #expect(model.drops.unopened(for: "w-new") != nil)
-            #expect(model.openedDrop == nil)
             #expect(model.openingDropIDs.isEmpty)
-            #expect(model.dropErrorMessage == message)
         }
     }
 
@@ -97,9 +118,10 @@ struct WorkoutLogDropTests {
         let model = fixture.history(api: ControlledWorkoutRead(twoWorkouts()),
                                     drops: ControlledWorkoutRead(dropListing()), opener: opener)
         await model.refresh()
-        #expect(await model.openDrop(workoutID: "w-new") == false)
+        let drop = try #require(model.sealedReward(for: "w-new"), "The row has no chest to show.")
+        try await open(drop, fixture)
         #expect(await opener.calls.isEmpty)
-        #expect(model.dropErrorMessage == WorkoutLogDropCopy.writeKeyMissing)
+        #expect(drop.chest.reveal.state == .failed(WorkoutLogDropCopy.writeKeyMissing))
         #expect(model.drops.unopened(for: "w-new") != nil)
     }
 
@@ -109,38 +131,51 @@ struct WorkoutLogDropTests {
         defer { fixture.removeCache() }
         fixture.settings.appWriteKey = "write-test-key"
         let drops = ControlledWorkoutRead(dropListing())
-        let opener = DropOpenRecorder(.success(.init(workoutID: "w-new",
-            items: [.init(itemID: "lamp_lesser", quantity: 1)], opened: true, duplicate: false)))
-        let model = fixture.history(api: ControlledWorkoutRead(twoWorkouts()), drops: drops, opener: opener)
+        let model = fixture.history(api: ControlledWorkoutRead(twoWorkouts()), drops: drops,
+                                    opener: DropOpenRecorder(.success(lampAnswer())))
         await model.refresh()
+        let drop = try #require(model.sealedReward(for: "w-new"), "The row has no chest to show.")
         await drops.holdNext()
         let stale = Task { await model.refresh() }
         try await drops.waitForCalls(2)
-        #expect(await model.openDrop(workoutID: "w-new"))
+        do { try await open(drop, fixture) } catch {
+            await drops.releaseAll()
+            _ = await stale.value
+            throw error
+        }
+        #expect(model.drops.unopened(for: "w-new") == nil)
         await drops.release(2)
-        await stale.value
+        _ = await stale.value
         #expect(model.drops.unopened(for: "w-new") == nil)
     }
 
-    @Test("Changing account clears drops and any open result")
+    @Test("Changing account clears drops, opened ones too")
     func accountChangeClearsDrops() async throws {
         let fixture = WorkoutReadFixture()
         defer { fixture.removeCache() }
         fixture.settings.appWriteKey = "write-test-key"
-        let opener = DropOpenRecorder(.success(.init(workoutID: "w-new",
-            items: [.init(itemID: "lamp_lesser", quantity: 1)], opened: true, duplicate: false)))
         let model = fixture.history(api: ControlledWorkoutRead(twoWorkouts()),
                                     drops: ControlledWorkoutRead(SessionDropsPayload(
                                         bundles: [dropBundle("w-new", .unopened), dropBundle("w-old", .unopened)],
-                                        fragmentSets: [])), opener: opener)
+                                        fragmentSets: [])),
+                                    opener: DropOpenRecorder(.success(lampAnswer())))
         await model.refresh()
-        #expect(await model.openDrop(workoutID: "w-new"))
+        let drop = try #require(model.sealedReward(for: "w-new"), "The row has no chest to show.")
+        try await open(drop, fixture)
         #expect(model.drops.unopened(for: "w-old") != nil)
-        #expect(model.openedDrop != nil)
+        #expect(model.sealedReward(for: "w-new")?.chest.reveal.isShut == false)
         fixture.settings.readKey = "another-account"
         model.configurationDidChange()
         #expect(model.drops.unopened(for: "w-old") == nil)
-        #expect(model.openedDrop == nil)
+        #expect(model.sealedReward(for: "w-new") == nil)
+    }
+
+    /// Taps the chest as the Log's panel does and waits for what it shows.
+    private func open(_ drop: PhoneSealedRewardDetail, _ fixture: WorkoutReadFixture) async throws {
+        let opening = drop.chest.open(settings: fixture.settings, itemLog: nil,
+                                      feedback: CelebrationFeedbackRecorder(), isOnScreen: { true },
+                                      request: drop.request, opened: drop.opened)
+        try await #require(opening, "A tap on a shut chest must start opening it.").value
     }
 }
 
@@ -166,22 +201,39 @@ final class WorkoutLogDropPresentationTests: XCTestCase {
         XCTAssertTrue(text.contains("bench day") && text.contains("leg day"), text)
     }
 
-    func testOpenedDropSheetListsEveryItemAndWhereItWent() async throws {
+    func testASealedDropFillsThePanelWithoutNamingTheContents() async throws {
+        let sealed = try XCTUnwrap(SealedRewardReveal(reward: .sealed(dropID: "w-new")))
+        let host = try WorkoutViewHost(DropPanelHost(sealed, title: "Leg day"))
+        defer { host.close() }
+        let text = try await host.renderedText(test: self, name: "workout-log-sealed-drop") {
+            $0.contains("tap to open")
+        }
+        XCTAssertTrue(text.contains("tap to open"), text)
+        XCTAssertTrue(text.contains("loot box"), text)
+        XCTAssertTrue(text.contains("leg day"), "The panel says whose drop it is. \(text)")
+        XCTAssertTrue(text.contains("back"), "The panel's own Back leaves it. \(text)")
+        XCTAssertFalse(text.contains("lamp"), "A shut chest must not name what is inside. \(text)")
+        XCTAssertFalse(text.contains("rows beneath"), "The panel is see-through, so the list under it must go. \(text)")
+    }
+
+    func testAnOpenedDropListsEveryItemAndWhereItWentInsideThePanel() async throws {
         let opened = OpenedWorkoutDrop(workoutID: "w-new", items: [
             .init(itemID: "lamp_lesser", quantity: 2), .init(itemID: "preservation_potion", quantity: 1)
         ], alreadyOpened: false)
-        let host = try WorkoutViewHost(PhoneWorkoutDropResultSheet(opened: opened, workoutTitle: "Leg day"))
+        let host = try WorkoutViewHost(DropPanelHost(SealedRewardReveal(opened: opened), title: "Leg day"))
         defer { host.close() }
         let text = try await host.renderedText(test: self, name: "workout-log-opened-drop") {
             $0.contains("added to your inventory")
         }
         XCTAssertTrue(text.contains("lesser lamp"), text)
         XCTAssertTrue(text.contains("preservation potion"), text)
-        XCTAssertNotNil(text.range(of: "lesser lamp [×x] ?2", options: .regularExpression), text)
+        XCTAssertNotNil(text.range(of: "[×x] ?2", options: .regularExpression), text)
         XCTAssertTrue(text.contains("added to your inventory"), text)
+        XCTAssertTrue(text.contains("leg day"), text)
+        XCTAssertFalse(text.contains("rows beneath"), text)
 
         let repeatOpen = OpenedWorkoutDrop(workoutID: "w-new", items: opened.items, alreadyOpened: true)
-        let again = try WorkoutViewHost(PhoneWorkoutDropResultSheet(opened: repeatOpen, workoutTitle: "Leg day"))
+        let again = try WorkoutViewHost(DropPanelHost(SealedRewardReveal(opened: repeatOpen), title: "Leg day"))
         defer { again.close() }
         let repeatText = try await again.renderedText(test: self, name: "workout-log-reopened-drop") {
             $0.contains("already")
@@ -189,6 +241,29 @@ final class WorkoutLogDropPresentationTests: XCTestCase {
         XCTAssertTrue(repeatText.contains("already"), repeatText)
         XCTAssertFalse(repeatText.contains("added to your inventory"), repeatText)
     }
+}
+
+/// A panel with a drop open in it, attached the way the Log and the bag do.
+private struct DropPanelHost: View {
+    @State private var drop: PhoneSealedRewardDetail?
+    private let settings = ConnectionSettings.preview()
+
+    init(_ reveal: SealedRewardReveal, title: String) {
+        _drop = State(initialValue: PhoneSealedRewardDetail(title: title, chest: SealedRewardOpening(reveal),
+            request: { _ in throw SkillsAPIError.transport }, opened: {}))
+    }
+
+    var body: some View {
+        Text("ROWS BENEATH").font(IronroadStyle.gameFont(size: 22)).foregroundStyle(IronroadStyle.figure)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+            .sealedRewardDetail($drop, identifier: "phone.test.drop", settings: settings, itemLog: nil)
+            .background(IronroadStyle.background)
+            .preferredColorScheme(.dark)
+    }
+}
+
+private func lampAnswer() -> OpenDropsResponse {
+    .init(workoutID: "w-new", items: [.init(itemID: "lamp_lesser", quantity: 1)], opened: true, duplicate: false)
 }
 
 private func twoWorkouts() -> WorkoutListPayload {

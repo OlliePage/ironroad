@@ -42,6 +42,9 @@ final class PhonePetStore: ObservableObject {
 
     var isConfigured: Bool { currentScope != "unconfigured" && settings.configuration != nil }
 
+    /// STUB for the failing tests.
+    var reading: LogCollectionsPresentation.Reading { .loading }
+
     /// Nil until a read (or a saved read) exists for the current account.
     var collection: PetCollection? {
         guard scope == currentScope, let storedPayload else { return nil }

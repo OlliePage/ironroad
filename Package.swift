@@ -170,9 +170,10 @@ let package = Package(
         .testTarget(
             name: "IronroadCoreTests",
             dependencies: ["IronroadCore"],
-            // Read off disk by `PlayerTypographyScanTests` and
-            // `HouseNumberCommaScanTests` via `#filePath`, not bundled.
-            exclude: ["typography-allowlist.txt", "house-number-allowlist.txt"],
+            // Read off disk by `PlayerTypographyScanTests`,
+            // `HouseNumberCommaScanTests` and `PresentationScanTests` via
+            // `#filePath`, not bundled.
+            exclude: ["typography-allowlist.txt", "house-number-allowlist.txt", "presentation-allowlist.txt"],
             // Fixtures/ is a symlink to ../Fixtures: the fixture is shared
             // with the app's Xcode-based tests (Task 3), so it lives at the
             // repo-level Tests/Fixtures/, not inside this target's own

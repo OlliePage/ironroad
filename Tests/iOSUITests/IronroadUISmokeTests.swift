@@ -151,25 +151,30 @@ final class IronroadUISmokeTests: XCTestCase {
         button("phone.navigation.adventure-log").tap()
         assertVisible("phone.adventure-log.screen")
         button("phone.adventure-log.tab.collections").tap()
-        for (route, screen) in [("items", "phone.item-log.screen"), ("pets", "phone.pets.screen")] {
-            let entry = button("phone.adventure-log.collection.\(route)")
-            XCTAssertTrue(entry.isHittable)
-            entry.tap()
-            assertVisible(screen)
-            button("phone.panel.back").tap()
-            XCTAssertTrue(button("phone.adventure-log.collection.items").waitForExistence(timeout: 5))
-            XCTAssertTrue(button("phone.adventure-log.collection.pets").isHittable)
+        // Both collections are on the tab itself, the items first, with no
+        // row to tap through. Smoke mode has no server, and each says so.
+        let items = element("phone.item-log.screen"), pets = element("phone.pets.screen")
+        XCTAssertTrue(items.waitForExistence(timeout: 5), "The tab must open straight onto the item collection.")
+        XCTAssertTrue(pets.waitForExistence(timeout: 5), "Pets belong on the same screen.")
+        XCTAssertLessThanOrEqual(items.frame.maxY, pets.frame.minY, "Pets belong below the item collection.")
+        XCTAssertTrue(app.staticTexts["Connect to your server to see your item log."].isHittable)
+        XCTAssertTrue(app.staticTexts["Connect to your server to see your pets."].isHittable)
+        for route in ["items", "pets"] {
+            XCTAssertFalse(button("phone.adventure-log.collection.\(route)").exists)
         }
         button("phone.adventure-log.tab.lifts").tap()
-        XCTAssertFalse(button("phone.adventure-log.collection.items").exists)
+        XCTAssertTrue(items.waitForNonExistence(timeout: 5))
         button("phone.adventure-log.tab.workouts").tap()
-        XCTAssertFalse(button("phone.adventure-log.collection.pets").exists)
+        XCTAssertFalse(pets.exists)
         button("phone.navigation.inventory").tap()
         assertVisible("phone.inventory.screen")
         XCTAssertFalse(button("phone.inventory.tab.bag").exists)
-        XCTAssertFalse(element("phone.pets.screen").isHittable)
+        XCTAssertFalse(pets.exists)
         button("phone.navigation.adventure-log").tap()
         XCTAssertTrue(button("phone.adventure-log.tab.collections").waitForExistence(timeout: 5))
+        button("phone.adventure-log.tab.collections").tap()
+        XCTAssertTrue(items.waitForExistence(timeout: 5))
+        XCTAssertTrue(pets.exists)
     }
 
     func testSkillsReturnsToOverviewWhenReopened() {
@@ -740,6 +745,81 @@ final class IronroadUISmokeTests: XCTestCase {
     }
 }
 
+/// A casket from the bag and an item from the collection open inside the
+/// panel they were tapped in, and the panel's own Back returns to it.
+@MainActor
+final class IronroadDetailScreenTests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUpWithError() throws { continueAfterFailure = false }
+
+    override func tearDownWithError() throws {
+        if (testRun?.totalFailureCount ?? 0) > 0, let app {
+            let tree = XCTAttachment(string: app.debugDescription)
+            tree.name = "Failed interaction hierarchy"; tree.lifetime = .keepAlways; add(tree)
+        }
+        app?.terminate()
+        app = nil
+    }
+
+    func testABagCasketOpensSealedInsideTheInventoryAndAsksOnlyWhenTapped() {
+        launch("--ironroad-inventory-review", "--ironroad-review-art-slots", "--ironroad-demo-inventory")
+        let slot = app.descendants(matching: .any).matching(NSPredicate(
+            format: "identifier BEGINSWITH 'phone.inventory.slot.' AND identifier ENDSWITH '.content.clue:review-casket'"
+        )).firstMatch
+        XCTAssertTrue(slot.waitForExistence(timeout: 10), "The review bag holds a finished scroll's casket.")
+        slot.tap()
+
+        let page = element("phone.inventory.casket")
+        let open = app.buttons["phone.outcome.sealed-reward.open"]
+        let error = element("phone.outcome.sealed-reward.error")
+        XCTAssertTrue(page.waitForExistence(timeout: 5), "The chest opens inside the inventory panel.")
+        XCTAssertTrue(open.waitForExistence(timeout: 5), "It arrives sealed.")
+        XCTAssertTrue(element("phone.shell.overlay").frame.contains(page.frame), "It must not leave the panel.")
+        XCTAssertFalse(slot.isHittable, "The bag under it takes no touches.")
+        XCTAssertFalse(error.exists, "Nothing is asked for until the chest is tapped.")
+        capture("bag-casket-sealed")
+
+        // The review bag has no server, so a tap can only say what is missing.
+        open.tap()
+        XCTAssertTrue(error.waitForExistence(timeout: 5))
+        XCTAssertTrue(open.exists, "A chest that failed to open can be tapped again.")
+
+        app.buttons["phone.panel.back"].tap()
+        XCTAssertTrue(page.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(slot.waitForExistence(timeout: 5), "It was not opened, so the casket stays in the bag.")
+    }
+
+    func testAnItemOpensInsideTheCollectionAndBackReturnsToIt() {
+        launch("--ironroad-demo-item-log")
+        let item = app.buttons["phone.item-log.ironbound_barbell"]
+        XCTAssertTrue(item.waitForExistence(timeout: 10))
+        item.tap()
+        let detail = element("phone.adventure-log.collection.detail")
+        XCTAssertTrue(detail.waitForExistence(timeout: 5), "The item opens inside the panel, not in a sheet.")
+        XCTAssertTrue(app.staticTexts["Found 1 time"].exists)
+        XCTAssertFalse(item.isHittable, "The collection under it takes no touches.")
+        capture("item-detail-in-panel")
+        app.buttons["phone.panel.back"].tap()
+        XCTAssertTrue(detail.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(item.isHittable)
+    }
+
+    private func launch(_ arguments: String...) {
+        app = XCUIApplication()
+        app.launchArguments = ["--ironroad-ui-smoke"] + arguments
+        app.launch()
+    }
+
+    private func element(_ id: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: id).firstMatch
+    }
+
+    private func capture(_ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name; shot.lifetime = .keepAlways; add(shot)
+    }
+}
 
 /// Normal workout-release behavior: no opt-in development world.
 @MainActor

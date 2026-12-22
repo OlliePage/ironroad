@@ -158,12 +158,12 @@ final class IronroadNativeReviewTests: XCTestCase {
 
         workouts.tap()
         collections.tap()
-        let items = element("phone.adventure-log.collection.items")
-        XCTAssertTrue(items.waitForExistence(timeout: 5))
-        items.tap()
-        XCTAssertTrue(back.waitForExistence(timeout: 5))
-        back.tap()
-        _ = try assertTabsSharp("after-collection-and-back", against: baseline)
+        // Both collections are on the tab itself; there is no page to come
+        // back from.
+        XCTAssertTrue(element("phone.item-log.screen").waitForExistence(timeout: 5))
+        XCTAssertTrue(element("phone.pets.screen").exists)
+        XCTAssertFalse(back.exists)
+        _ = try assertTabsSharp("on-collections", against: baseline)
 
         workouts.tap()
         open("home", screen: "phone.home.screen")

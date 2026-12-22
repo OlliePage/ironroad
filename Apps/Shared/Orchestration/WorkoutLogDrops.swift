@@ -41,6 +41,9 @@ public struct WorkoutLogDrops: Sendable, Equatable {
         unopenedByWorkout[workoutID] = nil
     }
 
+    /// STUB for the failing tests.
+    public func reveal(for workoutID: String) -> SealedRewardReveal? { nil }
+
     /// The server credits the bag before it answers, so a response that
     /// names another workout, or says nothing was opened, is not something
     /// the log can show as this row's contents.
