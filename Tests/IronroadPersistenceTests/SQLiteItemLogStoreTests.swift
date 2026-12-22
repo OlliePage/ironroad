@@ -419,7 +419,7 @@ struct SQLiteItemLogStoreTests {
         #expect(response.newItemIDs == ["lamp_lesser"])
     }
 
-    @Test("A first Preservation Potion opens as new although the log hid it until then; a second does not, nor does an item with no place in the log")
+    @Test("A first hidden item opens as new although the log hid it until then; a second does not, nor does an item with no place in the log")
     func firstFindOfAHiddenSlotIsNew() async throws {
         let database = try IronroadDatabase.inMemory()
         let other = try UserID("another-player")
@@ -429,14 +429,15 @@ struct SQLiteItemLogStoreTests {
             try Self.insertSessionDrop(db, itemID: "preservation_potion", quantity: 1, workoutID: "foreign", for: other)
             // Bags won while the potion still dropped, opened now that it does not.
             for (workout, items) in [("first", ["lamp_lesser", "preservation_potion"]), ("second", ["preservation_potion"]),
-                                     ("unlogged", ["whey_shake"])] {
+                                     ("ingredient", ["whey_shake"]), ("unlogged", ["creatine_shake"])] {
                 try Self.insertWorkout(db, id: workout)
                 for item in items { try Self.insertSessionDrop(db, itemID: item, quantity: 1, workoutID: workout, opened: false) }
             }
         }
         let store = SQLiteSessionDropStore(database: database)
         for (workout, items, new) in [("first", ["lamp_lesser", "preservation_potion"], ["lamp_lesser", "preservation_potion"]),
-                                      ("second", ["preservation_potion"], []), ("unlogged", ["whey_shake"], [])] {
+                                      ("second", ["preservation_potion"], []), ("ingredient", ["whey_shake"], ["whey_shake"]),
+                                      ("unlogged", ["creatine_shake"], [])] {
             guard case .opened(let reply) = try await store.open(workoutID: workout, at: Self.now, for: .owner) else {
                 Issue.record("Owned bundle must open")
                 return
@@ -446,6 +447,7 @@ struct SQLiteItemLogStoreTests {
         }
         let log = try await SQLiteItemLogStore(database: database).itemLog(for: .owner)
         #expect(log.groups.flatMap(\.entries).first { $0.id == "preservation_potion" }?.timesFound == 2)
+        #expect(log.groups.flatMap(\.entries).first { $0.id == "whey_shake" }?.timesFound == 1)
     }
 
     @Test("Corrupt unrelated lifetime evidence omits first-find metadata without blocking the grant")
@@ -476,8 +478,9 @@ struct SQLiteItemLogStoreTests {
         let database = try IronroadDatabase.inMemory()
         let payload = try await SQLiteItemLogStore(database: database).itemLog(for: .owner)
         #expect(payload.obtainedCount == 0)
-        // Every slot but the Preservation Potion's, which nothing drops any more.
-        #expect(payload.totalCount == ItemLogCatalogue.all.count - 1)
+        // Every slot but the ones that stay hidden until found.
+        #expect(payload.totalCount == ItemLogCatalogue.all.filter { !$0.hiddenUntilFound }.count)
+        #expect(payload.totalCount < ItemLogCatalogue.all.count)
         #expect(payload.groups.allSatisfy { $0.obtainedCount == 0 })
     }
 }

@@ -109,4 +109,47 @@ struct ContentChangesTests {
             Self.itemNote
         ])
     }
+
+    // MARK: - Items players may own
+
+    private static func row(_ id: String, logGroup: String? = "workouts") -> ItemRow {
+        ItemRow(id: id, position: 10, name: "Test Sword", kind: "weapon", sellPrice: 5, assetName: "test_sword", logGroup: logGroup)
+    }
+
+    private static func lost(from old: [ItemRow], to new: [ItemRow], neverShipped: Set<String> = []) -> [String] {
+        ContentChanges.lostItemProblems(old: ContentDocument(items: old), new: ContentDocument(items: new),
+                                        neverShipped: neverShipped).map(\.description)
+    }
+
+    private static func gone(_ id: String) -> String {
+        "item \(id): the row was there at the last check and is gone, but players may own one; put it back "
+            + "(docs/operations/content.md says how to rename or retire an item), "
+            + "or add --never-shipped \(id) if no release has ever had it"
+    }
+
+    @Test("A row that was deleted, or given another id, is refused by the id it had")
+    func lostItemRow() {
+        #expect(Self.lost(from: [Self.row("test_sword"), Self.row("test_axe")], to: [Self.row("test_axe")]) == [Self.gone("test_sword")])
+        #expect(Self.lost(from: [Self.row("test_sword")], to: [Self.row("test_sabre")]) == [Self.gone("test_sword")])
+        // The file can hold one id twice by now, once with a stray space.
+        #expect(Self.lost(from: [Self.row("test_sword")], to: [Self.row("test_axe"), Self.row("test_axe")]) == [Self.gone("test_sword")])
+    }
+
+    @Test("An item that leaves the item log is refused, and one that moves within it or was never in it is not")
+    func lostLogPlace() {
+        let blanked = "item test_sword: log_group was workouts at the last check and is blank now, but players may have found one; "
+            + "put it back, or add --never-shipped test_sword if no release has ever had it"
+        #expect(Self.lost(from: [Self.row("test_sword")], to: [Self.row("test_sword", logGroup: nil)]) == [blanked])
+        #expect(Self.lost(from: [Self.row("test_sword")], to: [Self.row("test_sword", logGroup: "monsters")]) == [])
+        #expect(Self.lost(from: [Self.row("coins", logGroup: nil)], to: [Self.row("coins", logGroup: nil)]) == [])
+        #expect(Self.lost(from: [], to: [Self.row("test_sword")]) == [])
+    }
+
+    @Test("An item said never to have shipped may go or leave the log, and no other may")
+    func neverShippedItem() {
+        let old = [Self.row("test_sword"), Self.row("test_axe"), Self.row("test_bow")]
+        let new = [Self.row("test_axe", logGroup: nil)]
+        #expect(Self.lost(from: old, to: new, neverShipped: ["test_sword", "test_axe"]) == [Self.gone("test_bow")])
+        #expect(Self.lost(from: old, to: new, neverShipped: ["test_sword", "test_axe", "test_bow"]) == [])
+    }
 }

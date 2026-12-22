@@ -14,8 +14,9 @@ import Foundation
 /// unobtainable, retired catalogue row the log must not show as a phantom
 /// entry nobody can ever tick. The Preservation Potion stopped dropping on
 /// 22 December 2026, but players had found some by then, so its slot stays
-/// for whoever has one and is hidden from everyone else
-/// (`ItemLogCatalogue.retiredIDs`).
+/// for whoever has one and is hidden from everyone else (the content file's
+/// `log_when_found`). The mixing ingredients wait the same way, because
+/// nothing drops one until mixing is switched on.
 public enum ItemLogGroup: String, Codable, Sendable, CaseIterable {
     case workouts
     case monsters
@@ -49,96 +50,70 @@ public struct ItemLogSlot: Sendable, Equatable {
     public let name: String
     public let assetName: String
     public let group: ItemLogGroup
+    /// Left out of the log until the player has one.
+    public let hiddenUntilFound: Bool
     public let itemID: ItemID?
     public let petSkill: Skill?
 
     fileprivate init(id: String, name: String, assetName: String, group: ItemLogGroup,
-                      itemID: ItemID? = nil, petSkill: Skill? = nil) {
+                      hiddenUntilFound: Bool = false, itemID: ItemID? = nil, petSkill: Skill? = nil) {
         self.id = id
         self.name = name
         self.assetName = assetName
         self.group = group
+        self.hiddenUntilFound = hiddenUntilFound
         self.itemID = itemID
         self.petSkill = petSkill
     }
 }
 
 /// The manifest: every loggable slot, in catalogue order within its group.
-/// `ItemLogCatalogueTests`/`ItemLogTests` hold the shape rules (every skill
-/// has exactly one pet slot, no id repeats, coins is absent).
+/// An item's group is its `log_group` in the content file, and the content
+/// check refuses an item with a `gear_drop` or `diary_reward` row that has
+/// none. `ItemLogTests` holds the shape rules (every skill has exactly one pet
+/// slot, no id repeats, coins is absent).
+///
+/// What each group holds:
+/// - monsters: the fight drop table (`SpeciesRegistry`/`fight_drop`), so
+///   weapons, armour, food, fight-side potions and the one boss-only
+///   cosmetic. `wood_axe`, `leather_hood` and `plate_cuirass` also roll from
+///   the workout-side Equipment Pilot; they stay grouped here, their
+///   catalogue home, and the store sums both ledgers into one lifetime count
+///   [ASSUMPTION: a dual-sourced item keeps a single group rather than
+///   appearing twice].
+/// - workouts: everything a workout itself pays, so the Barbell's own roll,
+///   the gear and mixing ingredients in `gear_drop`, the Equipment Pilot's
+///   three exclusive slots, the session-drop table's lamps and ledger
+///   potions, and every diary's Elite cosmetic — a diary tracks a training
+///   regimen, so its one-off reward reads as a workout reward too
+///   [ASSUMPTION: the product doc's five groups name no separate "Diaries"
+///   bucket].
+/// - clues: the three fragments, one of which a clue scroll always pays
+///   (`ClueScrollGenerator.generate`). The session-drop table can also roll
+///   one by chance, so the store's count for a fragment sums both sources,
+///   same rule as the dual-sourced monster items above.
+/// - visitors: one cosmetic per random-event visitor
+///   (`RandomEventVisitors`), never rolled by any drop table.
+/// - pets: one slot per skill, which are not items at all.
 public enum ItemLogCatalogue {
-    public static let all: [ItemLogSlot] = monsterSlots + workoutSlots + clueSlots + visitorSlots + petSlots
+    public static let all: [ItemLogSlot] = itemSlots(from: ItemCatalog.allDetails) + petSlots
 
-    // Fight drop table (`SpeciesRegistry`/`fight_drop`): weapons, armour,
-    // food, fight-side potions and the one boss-only cosmetic. `wood_axe`,
-    // `leather_hood` and `plate_cuirass` also roll from the workout-side
-    // Equipment Pilot; they stay grouped here, their catalogue home, and the
-    // store sums both ledgers into one lifetime count [ASSUMPTION: a
-    // dual-sourced item keeps a single group rather than appearing twice].
-    private static let monsterSlots: [ItemLogSlot] = [
-        "moor_cudgel", "rusted_dirk", "wood_axe", "pitch_torch",
-        "iron_maul", "ash_spear", "quarry_blade", "ember_brand",
-        "reeve_hammer", "hart_spear", "abbot_blade", "ash_king_brand",
-        "leather_jerkin", "leather_hood", "leather_leggings",
-        "chain_hauberk", "chain_coif", "chain_leggings",
-        "plate_cuirass", "plate_helm", "plate_greaves",
-        "bread", "stew", "pie",
-        "strength_draught", "hawkeye_tonic", "stoneskin_draught",
-        "tattered_cape"
-    ].map { slot($0, .monsters) }
-
-    // Everything a workout itself pays: the Barbell's own roll, the four
-    // Armoury weapons that drop from sessions, the Equipment Pilot's three
-    // exclusive slots, the session-drop table's lamps and ledger potions,
-    // and every diary's Elite cosmetic — a diary
-    // tracks a training regimen, so its one-off reward reads as a workout
-    // reward too [ASSUMPTION: the product doc's five groups name no
-    // separate "Diaries" bucket].
-    private static let workoutSlots: [ItemLogSlot] = [
-        "ironbound_barbell",
-        "stack_pin_dirk", "plate_flail", "braemar_hammer", "fellrunners_spear",
-        "wayfarer_boots", "wayfarer_shield", "road_amulet",
-        "preservation_potion", "bonus_xp_potion",
-        "lamp_lesser", "lamp_standard", "lamp_greater", "lamp_radiant",
-        "knurled_tabard", "twinbell_bracers", "chalked_cape",
-        "mile_eaters_leggings", "summit_hood", "tidewater_amulet", "lotus_band"
-    ].map { slot($0, .workouts) }
-
-    // Clue scrolls always pay one of these three fragments
-    // (`ClueScrollGenerator.generate`); the session-drop table can also roll
-    // one by chance, so the store's count for a fragment sums both sources,
-    // same rule as the dual-sourced monster items above.
-    private static let clueSlots: [ItemLogSlot] = [
-        "fragment_iron_frame", "fragment_ash_icons", "fragment_moor_palette"
-    ].map { slot($0, .clues) }
-
-    // One cosmetic per random-event visitor (`RandomEventVisitors`), never
-    // rolled by any drop table.
-    private static let visitorSlots: [ItemLogSlot] = [
-        "llama_wool_scarf", "roadwarden_boots", "stoker_gauntlets",
-        "quarryman_ring", "ironbelly_sash", "willow_wreath"
-    ].map { slot($0, .visitors) }
+    static func itemSlots(from details: [ItemDetails]) -> [ItemLogSlot] {
+        details.compactMap { entry in
+            guard let group = entry.logGroup else { return nil }
+            return ItemLogSlot(id: entry.item.id.rawValue, name: entry.item.name, assetName: entry.item.assetName,
+                               group: group, hiddenUntilFound: entry.logWhenFound, itemID: entry.item.id)
+        }
+    }
 
     private static let petSlots: [ItemLogSlot] = Skill.allCases.map { skill in
         ItemLogSlot(id: "pet_\(skill.rawValue)", name: "\(skill.displayName) pet",
                     assetName: "", group: .pets, petSkill: skill)
     }
 
-    private static func slot(_ rawID: ItemID, _ group: ItemLogGroup) -> ItemLogSlot {
-        guard let item = ItemCatalog.item(rawID) else {
-            preconditionFailure("ItemLogCatalogue names an unknown item id: \(rawID.rawValue)")
-        }
-        return ItemLogSlot(id: rawID.rawValue, name: item.name, assetName: item.assetName,
-                           group: group, itemID: rawID)
-    }
-
     private static let byID: [String: ItemLogSlot] = Dictionary(uniqueKeysWithValues: all.map { ($0.id, $0) })
 
     public static func slot(withID id: String) -> ItemLogSlot? { byID[id] }
-
-    /// Items players have found that nothing drops any more: the log lists
-    /// one only for a player who has it.
-    static let retiredIDs: Set<String> = ["preservation_potion"]
 }
 
 public struct ItemLogEntryPayload: Codable, Sendable, Equatable, Identifiable {
@@ -202,7 +177,7 @@ public enum ItemLogBook {
         let groups = ItemLogGroup.displayOrder.map { group -> ItemLogGroupPayload in
             let entries = ItemLogCatalogue.all.filter { $0.group == group }.compactMap { slot -> ItemLogEntryPayload? in
                 let found = max(0, counts[slot.id] ?? 0)
-                guard found > 0 || !ItemLogCatalogue.retiredIDs.contains(slot.id) else { return nil }
+                guard found > 0 || !slot.hiddenUntilFound else { return nil }
                 return ItemLogEntryPayload(id: slot.id, name: slot.name, assetName: slot.assetName,
                                            obtained: found > 0, timesFound: found)
             }

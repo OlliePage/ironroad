@@ -1983,7 +1983,8 @@ was rolled on, and every replay judges its unopened loot by that one, so new
 odds never change a stored workout. To change a rate, write a new table with
 the next number; never edit one that has shipped, and never add, remove or
 move a row. The item log leaves the potion out until the player has found one
-(`ItemLogCatalogue.retiredIDs`), so code that looks for a slot there must
+(`log_when_found`
+is 1 on its row in the content file), so code that looks for a slot there must
 treat a missing one as not yet found.
 
 **Ingredient drops and drinking (`it-mixing`, `it-potions`, 2026-12-22).**
@@ -1998,8 +1999,28 @@ every replay repeats it. The player reads "Your next lifting XP is 10%
 higher." Use those words wherever the boost is described: rowing and running
 pay muscles too and never use it. Still to build: a Drink row on the phone, a
 sign that a boost is waiting or was used, places in the item log for the
-whey, creatine and shakes, and the waiting boost in the XP forecast. The
+shakes that mixing makes, and the waiting boost in the XP forecast. The
 rules are in `docs/superpowers/specs/2026-10-05-it-mixing.md`.
+
+**A new item takes rows and a picture (`it-self-serve-catalogue`, 2026-12-22).**
+The content file is at version 4. `item` now also holds `damage_skills`,
+`log_group`, `log_when_found`, `examine` and `rarity`, which used to be four lists
+in Swift. `ItemCatalog.allDetails` decodes the compiled content once, and
+`DamageSkills`, `ItemLogCatalogue`, `ItemExamine` and `OpenedDropCelebration` all
+read from it. The new fields stay off `ItemDefinition`, because every Equipment
+Pilot find is stored with a copy of one. A blank `rarity` means that nobody has
+recorded one. It is not the same as common, and nothing may guess it.
+`ironroad-content check` refuses a forgotten cell, a missing picture, gear that
+workouts drop but that is also on sale ("found, not bought"), and most of the
+weapon and armour rows that the item tests would refuse. It also compares the file
+with the compiled copy, and refuses an item whose row or `log_group` has gone,
+because players' bags and logs hold it by id. `--never-shipped <item id>` lets go
+of one that no release has had. **When two branches have both changed the content
+file,** keep one side's file and take the other side's compiled copy, then run the
+check: it names each item the join lost. The steps are in
+`docs/operations/content.md`, with a rollback that brings back the diary tables
+alone; do not copy a whole older file over this one. Fight and gathering loot stay
+in Swift, because the phone works out a fight's loot itself.
 
 **Assumptions the next session may want to revisit, per the plan.** Every one
 of the fourteen numbers in `SessionDropTable.default` (Decision 2): the

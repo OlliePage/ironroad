@@ -41,10 +41,15 @@ struct GearDropsTests {
         #expect(rolls[1].oneIn == 20)
     }
 
-    @Test("The built-in table holds the four Armoury weapons at their approved odds, in id order")
-    func builtInRows() {
-        let odds = GearDropTable.builtIn.entries.map { "\($0.itemID.rawValue):\(Int($0.oneIn))" }
-        #expect(odds == ["braemar_hammer:1000", "fellrunners_spear:4000", "plate_flail:400", "stack_pin_dirk:150"])
+    /// Judged over the items of 22 December 2026: one added since brings its
+    /// own row and needs no line here.
+    @Test("The four Armoury weapons keep their approved odds, no other shipped item drops, and the table is in id order")
+    func builtInRows() throws {
+        let shipped = Set(try ItemCatalogFixtureTests.copies.flatMap(ItemCatalogFixtureTests.frozen).map(\.id))
+        let odds = GearDropTable.builtIn.entries.filter { shipped.contains($0.itemID) }.map { "\($0.itemID.rawValue):\($0.oneIn)" }
+        #expect(odds == ["braemar_hammer:1000.0", "fellrunners_spear:4000.0", "plate_flail:400.0", "stack_pin_dirk:150.0"])
+        let ids = GearDropTable.builtIn.entries.map(\.itemID.rawValue)
+        #expect(ids == ids.sorted())
     }
 
     @Test("Mixing adds its three ingredients at their approved odds, and changes no weapon's")

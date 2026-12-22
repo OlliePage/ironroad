@@ -175,7 +175,8 @@ let package = Package(
 
         .testTarget(
             name: "IronroadCoreTests",
-            dependencies: ["IronroadCore"],
+            // `CatalogueArtTests` reads the pictures with the content tool's scan.
+            dependencies: ["IronroadCore", "IronroadContent"],
             // Read off disk by `PlayerTypographyScanTests`,
             // `HouseNumberCommaScanTests` and `PresentationScanTests` via
             // `#filePath`, not bundled.

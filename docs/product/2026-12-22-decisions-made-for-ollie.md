@@ -32,8 +32,8 @@ Ollie can overrule any of them by number. What Ollie decided in person is in
 | D23 | A phone that has never been asked for sleep access starts with Sleep recovery off, even if a backup says it was on. | Left on with no access, it would count no sleep at all, so Energy and XP would drain away. | `SleepRecoverySettingPolicy` |
 | D24 | A plain or Thick Whey Shake cannot be drunk: it is refused and stays in the bag. | No effect is on record for either, so drinking one would only waste it. | `ItemDrinking` |
 | D25 | Deleting the workout that used a creatine shake does not give the shake back. | The record is kept, so a refund can still be added later. | `SQLiteItemDrinkStore` |
-| D26 | The item log lists the Preservation Potion only for a player who has found one. | It no longer drops, so nobody else could ever fill its place. | `ItemLogCatalogue.retiredIDs` |
-| D27 | Whey, creatine and the shakes get their places in the item log in a later piece. | They cannot drop until mixing is switched on. | `it-mixing` |
+| D26 | The item log lists the Preservation Potion only for a player who has found one. | It no longer drops, so nobody else could ever fill its place. | `log_when_found` in the content file |
+| D27 | The item log lists Whey Shake, Lump of Whey and Creatine Salts only once found. The shakes that mixing makes have no place in it yet. | The ingredients cannot drop until mixing is switched on. The log counts what was found, and a shake is made. | `log_when_found` in the content file |
 | D28 | Skill Grid Fragments keep dropping exactly as now. | Ollie put fragments aside on 4 October and has not said to stop them. | `SessionDropTable.default` |
 | D29 | The bestiary goes in the Log's Collections tab, beside Item collection and Pets (question 40). It stays hidden while the world is closed. | Those two already hold what you have found, and so does this. | `fi-compendium` |
 | D30 | The bestiary's creatures stand in a fixed, mixed-up order. | The server lists the nine bosses first, so its order would show which silhouettes are bosses. | `BestiaryPresentation.place(of:)` |
@@ -51,6 +51,7 @@ Ollie can overrule any of them by number. What Ollie decided in person is in
 | D42 | A ride averaging over 60 km/h does not count in the diaries. | It is more likely a drive or a bad recording. | `DiaryRules.maximumCyclingMetresPerSecond` |
 | D43 | The Prayer diary counts the minutes a sitting was paid for: a day's first hour in full, the next half hour at half, nothing after that. | The server holds the XP of each sitting, not its length. | `DiaryOutings.mindfulSitting` |
 | D44 | When several tiers of one diary finish together, the lock screen gets one notice, for the highest. This holds for every diary. | Publishing a new list judges all history at once. | `enqueueDiaryTierPushes` |
+| D45 | The four Armoury weapons that workouts drop now have a line of description each. An item whose rarity nobody has recorded shows none, and the app does not guess one. | The four had no words of their own when examined. A guessed rarity would read as a ruling of Ollie's. | `examine` and `rarity` in the content file |
 
 ## From the October TestFlight reports
 

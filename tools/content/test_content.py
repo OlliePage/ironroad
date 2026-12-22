@@ -147,6 +147,16 @@ class CheckCommandTests(unittest.TestCase):
         self.assertEqual(command[-1], "--movements")
 
     @mock.patch("content.subprocess.run")
+    def test_check_passes_on_every_item_that_never_shipped(self, mock_run):
+        mock_run.return_value = subprocess.CompletedProcess(args=[], returncode=0)
+        content.main(["check", "--never-shipped", "moon_sickle", "--never-shipped", "moon_helm"])
+        command = mock_run.call_args.args[0]
+        self.assertEqual(
+            command[command.index("check") + 1:],
+            ["--never-shipped", "moon_sickle", "--never-shipped", "moon_helm"],
+        )
+
+    @mock.patch("content.subprocess.run")
     def test_check_passes_exit_code_through(self, mock_run):
         mock_run.return_value = subprocess.CompletedProcess(args=[], returncode=1)
         self.assertEqual(content.cmd_check(show_movements=False), 1)

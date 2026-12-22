@@ -2,16 +2,13 @@ import Foundation
 import IronroadCore
 import Testing
 
-/// Items moved from a Swift literal into the content file on 14 Oct 2026.
-/// This proves the move lost nothing: the catalogue equals the frozen copy,
-/// apart from items added since and names changed since, listed here by id.
-@Suite("Item catalogue matches its frozen copy")
+/// Items moved from a Swift literal into the content file on 14 Oct 2026,
+/// and the ten added by 22 December. Every one of them must still equal its
+/// frozen copy, in the same order, apart from the names changed since, listed
+/// here by id. An item added since needs no line here.
+@Suite("Item catalogue matches its frozen copies")
 struct ItemCatalogFixtureTests {
-    static let addedSinceFreeze: Set<String> = [
-        "stack_pin_dirk", "plate_flail", "braemar_hammer", "fellrunners_spear",
-        "whey_shake", "creatine_shake", "whey_lump", "creatine_salts",
-        "fortified_whey_shake", "fortified_creatine_shake"
-    ]
+    static let copies = ["item-catalog-2026-10-14", "item-catalog-2026-12-22"]
 
     /// The seven diary rewards given plainer names on 22 Dec 2026. Only the
     /// name moved, so every other field of theirs is still held to the copy.
@@ -21,20 +18,25 @@ struct ItemCatalogFixtureTests {
         "tidewater_amulet": "Sea Glass Necklace", "lotus_band": "Lotus Ring"
     ]
 
-    private static func frozenRows() throws -> [[String: Any]] {
+    private static func frozenRows(_ copy: String) throws -> [[String: Any]] {
         let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-            .appendingPathComponent("Fixtures/item-catalog-2026-10-14.json")
+            .appendingPathComponent("Fixtures/\(copy).json")
         return try #require(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [[String: Any]])
     }
 
-    @Test func catalogueMatchesFrozenCopy() throws {
-        let renamed = try Self.frozenRows().map { row in
-            guard let id = row["id"] as? String, let name = Self.renamedSinceFreeze[id] else { return row }
+    /// A copy as it stands today: its rows, with the seven names put right.
+    static func frozen(_ copy: String) throws -> [ItemDefinition] {
+        let rows = try frozenRows(copy).map { row in
+            guard let id = row["id"] as? String, let name = renamedSinceFreeze[id] else { return row }
             return row.merging(["name": name]) { $1 }
         }
-        let frozen = try JSONDecoder().decode(
-            [ItemDefinition].self, from: JSONSerialization.data(withJSONObject: renamed))
-        let current = ItemCatalog.all.filter { !Self.addedSinceFreeze.contains($0.id.rawValue) }
+        return try JSONDecoder().decode([ItemDefinition].self, from: JSONSerialization.data(withJSONObject: rows))
+    }
+
+    @Test(arguments: copies) func catalogueMatchesFrozenCopy(_ copy: String) throws {
+        let frozen = try Self.frozen(copy)
+        let ids = Set(frozen.map(\.id))
+        let current = ItemCatalog.all.filter { ids.contains($0.id) }
         #expect(current == frozen)
     }
 
@@ -43,7 +45,7 @@ struct ItemCatalogFixtureTests {
         let names = ItemCatalog.all.map { $0.name.lowercased() }
         #expect(Set(names).count == names.count)
 
-        let old = try Self.frozenRows().filter { Self.renamedSinceFreeze[$0["id"] as? String ?? ""] != nil }
+        let old = try Self.frozenRows("item-catalog-2026-10-14").filter { Self.renamedSinceFreeze[$0["id"] as? String ?? ""] != nil }
             .compactMap { ($0["name"] as? String)?.lowercased() }
         #expect(old.count == Self.renamedSinceFreeze.count)
         #expect(old.filter(names.contains) == [])

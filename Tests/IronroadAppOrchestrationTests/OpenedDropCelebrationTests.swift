@@ -6,9 +6,9 @@ import Testing
 @Suite("Confirmed common workout loot")
 struct OpenedDropCelebrationTests {
     private let common = ["fragment_iron_frame", "fragment_ash_icons", "fragment_moor_palette",
-                          "lamp_lesser", "stack_pin_dirk"]
+                          "lamp_lesser", "stack_pin_dirk", "whey_shake", "whey_lump"]
     private let noncommon = ["preservation_potion", "bonus_xp_potion", "lamp_standard", "lamp_greater",
-                             "lamp_radiant", "plate_flail", "braemar_hammer", "fellrunners_spear"]
+                             "lamp_radiant", "plate_flail", "braemar_hammer", "fellrunners_spear", "creatine_salts"]
 
     private func drop(_ ids: [String], duplicate: Bool = false, quantity: Int = 1,
                       workoutID: String = "workout-1") -> OpenedWorkoutDrop {

@@ -1,4 +1,5 @@
 import Foundation
+import IronroadContent
 import Testing
 
 @testable import IronroadCore
@@ -54,7 +55,7 @@ struct ApprovedArmouryRegisterTests {
     /// `asset_id node-id` pairs; blank lines and `#` comments ignored.
     private static func deferred() throws -> [Deferral] {
         let url = repositoryRoot.appendingPathComponent("Tests/Allowlists/armoury-v1-deferred.txt")
-        return try CatalogueArtTests.listedEntries(in: url).map { line -> Deferral in
+        return try CatalogueArt.listedEntries(in: url).map { line -> Deferral in
             let parts = line.split(separator: " ", omittingEmptySubsequences: true).map(String.init)
             return Deferral(assetID: parts.first ?? "", node: parts.count == 2 ? parts[1] : "")
         }
