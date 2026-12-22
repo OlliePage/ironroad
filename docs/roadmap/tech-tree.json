@@ -3313,17 +3313,20 @@
       "id": "pl-data-deletion",
       "area": "platform",
       "title": "Export and deletion",
-      "status": "active",
+      "status": "paused",
       "size": "M",
       "summary": "A user-facing export and deletion path for the ledger, the privacy audit's blocker; on the road since decision 26 put a second person on the server.",
       "depends": [
         "pl-privacy"
       ],
       "evidence": [
+        "Tests/IronroadPersistenceTests/SQLiteAccountErasureTests.swift",
+        "docs/operations/account-data.md",
         "docs/product/2026-09-02-privacy-manifest-audit.md"
       ],
       "updated": "2026-12-22",
-      "session": "claude/compassionate-meitner-1sjk5z — operator export and erase for one account"
+      "branch": "claude/compassionate-meitner-1sjk5z",
+      "pauseReason": "The operator's export and erase commands are built and tested. Neither has run on a copy of the production data yet. The button in the app comes with sign-in (steps 22 to 24 of the sign-in design)."
     },
     {
       "id": "pl-auth",
