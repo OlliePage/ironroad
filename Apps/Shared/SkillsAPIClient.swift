@@ -380,6 +380,11 @@ struct SkillsAPIClient: Sendable {
                           as: ItemMixResponse.self, identifiesMixRefusal: true)
     }
 
+    func drink(_ request: ItemDrinkRequest) async throws -> ItemDrinkResponse {
+        try await sendAPI(try writeRequest(path: ["bag", "drink"], method: "POST", body: request),
+                          as: ItemDrinkResponse.self, identifiesMixRefusal: true)
+    }
+
     func wear(itemID: String?, slot: WornSlot) async throws -> BagPayload {
         try await sendAPI(
             try writeRequest(path: ["bag", "worn", slot.rawValue], method: "PUT",

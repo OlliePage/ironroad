@@ -1,0 +1,123 @@
+import Foundation
+import IronroadCore
+import Testing
+@testable import IronroadAppOrchestration
+
+@Suite("Drinking from the phone's bag")
+struct BagDrinkPresentationTests {
+    private let shake: ItemID = "creatine_shake"
+    private let waitingLine = "Your next lifting XP is 10% higher."
+    private let request = ItemDrinkRequest(requestID: "r1", itemID: "creatine_shake")
+
+    private func bag(_ shakes: Int, waiting: [ItemID] = []) -> BagPayload {
+        BagPayload(stacks: shakes == 0 ? [] : [ItemStack(itemID: shake, quantity: shakes)], worn: [], coins: 0,
+                   mixingAvailable: true, waitingDrinks: waiting)
+    }
+
+    private func reply(_ bag: BagPayload, item: ItemID = "creatine_shake", duplicate: Bool = false) -> BagDrinkPresentation.Answer {
+        .reply(ItemDrinkResponse(bag: bag, itemID: item, message: "You drink the creatine shake. " + waitingLine, duplicate: duplicate))
+    }
+
+    @Test("A creatine shake offers Drink, one that is also an ingredient offers Use after it, and nothing else in the bag gains a menu", arguments: [
+        ("creatine_shake", [.drink, .use]), ("fortified_creatine_shake", [.drink]), ("whey_shake", [.use]),
+        ("fortified_whey_shake", [.use]), ("whey_lump", [.use]), ("creatine_salts", [.use]),
+        ("lamp_lesser", []), ("bread", []), ("bonus_xp_potion", []), ("no_such_item", [])
+    ] as [(ItemID, [BagDrinkPresentation.Action])])
+    func menu(item: ItemID, actions: [BagDrinkPresentation.Action]) {
+        #expect(BagDrinkPresentation.actions(for: item, mixingAvailable: true) == actions)
+        #expect(BagDrinkPresentation.actions(for: item, mixingAvailable: false).isEmpty)
+    }
+
+    @Test("Every item that mixes or can be drunk is offered something")
+    func menuCoversTheCatalogue() {
+        #expect(BagDrinkPresentation.Action.drink.verb == "Drink" && BagDrinkPresentation.Action.use.verb == "Use")
+        for item in ItemCatalog.all.map(\.id) {
+            let actions = BagDrinkPresentation.actions(for: item, mixingAvailable: true)
+            #expect(actions.contains(.use) == ItemRecipeBook.builtIn.uses(item), "\(item.rawValue)")
+            #expect(actions.contains(.drink) == (ItemDrinking.message(for: item) != nil), "\(item.rawValue)")
+        }
+    }
+
+    @Test("The strip under the grid shows the last result, else what waits, else nothing")
+    func footer() {
+        #expect(BagDrinkPresentation.footer(lastResult: nil, waitingDrinks: []) == nil)
+        #expect(BagDrinkPresentation.footer(lastResult: nil, waitingDrinks: [shake]) == waitingLine)
+        #expect(BagDrinkPresentation.footer(lastResult: "Nothing interesting happens.", waitingDrinks: [shake]) == "Nothing interesting happens.")
+        #expect(BagDrinkPresentation.footer(lastResult: "Nothing interesting happens.", waitingDrinks: []) == "Nothing interesting happens.")
+    }
+
+    @Test("Once the bag shows the boost waiting, a drink that couldn't be confirmed is confirmed")
+    func footerAfterALostAnswer() {
+        #expect(BagDrinkPresentation.footer(lastResult: ItemDrinking.unconfirmedMessage, waitingDrinks: []) == ItemDrinking.unconfirmedMessage)
+        #expect(BagDrinkPresentation.footer(lastResult: ItemDrinking.unconfirmedMessage, waitingDrinks: [shake]) == waitingLine)
+    }
+
+    @Test("The first answer is shown in the server's words, with its bag")
+    func firstAnswer() {
+        let drunk = bag(1, waiting: [shake])
+        #expect(BagDrinkPresentation.outcome(of: request, reply(drunk)) == .drunk(drunk, notice: "You drink the creatine shake. " + waitingLine))
+    }
+
+    @Test("A replay says the earlier drink had landed, and promises only what still waits")
+    func replay() {
+        let waiting = bag(1, waiting: [shake]), spent = bag(1)
+        #expect(BagDrinkPresentation.outcome(of: request, reply(waiting, duplicate: true))
+            == .drunk(waiting, notice: "Your earlier drink had landed. " + waitingLine))
+        #expect(BagDrinkPresentation.outcome(of: request, reply(spent, duplicate: true))
+            == .drunk(spent, notice: "Your earlier drink had landed."))
+    }
+
+    @Test("A refusal is told in the server's own sentence", arguments: [
+        ItemDrinking.alreadyWaitingMessage, "Your bag does not hold that drink.",
+        "Drinking that does nothing, so it stays in your bag.", "This drinking request has already been used."
+    ])
+    func refusal(sentence: String) {
+        #expect(BagDrinkPresentation.outcome(of: request, .refusal(sentence)) == .refused(notice: sentence))
+    }
+
+    @Test("A lost answer, one about another item and one with an impossible bag change nothing")
+    func notBelieved() {
+        let impossible = BagPayload(stacks: [ItemStack(itemID: shake, quantity: -1)], worn: [], coins: 0)
+        let another = reply(bag(1, waiting: ["fortified_creatine_shake"]), item: "fortified_creatine_shake")
+        for answer in [.lost, another, reply(impossible), reply(impossible, duplicate: true)] as [BagDrinkPresentation.Answer] {
+            #expect(BagDrinkPresentation.outcome(of: request, answer) == .unconfirmed)
+        }
+    }
+
+    @Test("Trying again after a lost answer sends the same request, and once one is settled the next drink is a new one")
+    func requestIDs() {
+        var issued = 0
+        let next = { issued += 1; return "id\(issued)" }
+        var pending = BagDrinkPendingRequests()
+        let first = pending.request(for: shake, newRequestID: next)
+        #expect(first == ItemDrinkRequest(requestID: "id1", itemID: shake))
+        #expect(pending.request(for: shake, newRequestID: next) == first)
+
+        // Another drink is another request, and settling one leaves the other alone.
+        let thick = pending.request(for: "fortified_creatine_shake", newRequestID: next)
+        #expect(thick == ItemDrinkRequest(requestID: "id2", itemID: "fortified_creatine_shake"))
+        pending.settle(first)
+        #expect(pending.request(for: shake, newRequestID: next).requestID == "id3")
+        #expect(pending.request(for: "fortified_creatine_shake", newRequestID: next) == thick)
+    }
+
+    @Test("A bag that shows the unanswered drink waiting has answered it, so the shake after that boost is spent is drunk, not replayed")
+    func theBagCanAnswer() {
+        var issued = 0
+        let next = { issued += 1; return "id\(issued)" }
+        var pending = BagDrinkPendingRequests()
+        let lost = pending.request(for: shake, newRequestID: next)
+        pending.settle(waiting: [])
+        pending.settle(waiting: ["fortified_creatine_shake"])
+        #expect(pending.request(for: shake, newRequestID: next) == lost)
+        pending.settle(waiting: [shake])
+        #expect(pending.request(for: shake, newRequestID: next).requestID == "id2")
+    }
+
+    @Test("A new request carries an id the server takes")
+    func freshRequestID() {
+        var pending = BagDrinkPendingRequests()
+        let id = pending.request(for: shake).requestID
+        #expect(UUID(uuidString: id) != nil && id == id.lowercased())
+    }
+}

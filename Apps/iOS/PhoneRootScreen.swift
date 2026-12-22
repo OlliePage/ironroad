@@ -1288,7 +1288,9 @@ struct PhoneRootScreen: View {
                     mixNeedsRecovery: bagStore.needsMixRecovery,
                     mixErrorMessage: bagStore.mixErrorMessage,
                     onMix: { first, second in await bagStore.mix(first, with: second) },
-                    onRetryMix: { await bagStore.retryMix() })
+                    onRetryMix: { await bagStore.retryMix() },
+                    waitingDrinks: bagStore.waitingDrinks,
+                    onDrink: { await bagStore.drink($0) })
                 .toolbar(.hidden, for: .navigationBar)
             }
         case .wiki:

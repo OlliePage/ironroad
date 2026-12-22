@@ -9,6 +9,7 @@ import IronroadCore
 @MainActor
 final class PhoneBagStore: ObservableObject {
     typealias MixItems = @Sendable (URL, String, String, ItemMixRequest) async throws -> ItemMixResponse
+    typealias DrinkItem = @Sendable (URL, String, String, ItemDrinkRequest) async throws -> ItemDrinkResponse
     typealias FetchBag = @Sendable (URL, String) async throws -> BagPayload
     /// Server URL, read key, write key, the item to wear (nil takes the slot's
     /// item off) and the slot.
@@ -22,6 +23,8 @@ final class PhoneBagStore: ObservableObject {
     var ready: Bool { isPreview || (scope == currentScope && loadedReady) }
     /// What the server says is worn in each slot, for this account only.
     var worn: [WornSlot: ItemID] { snapshot.map(BagInventoryProjection.worn) ?? [:] }
+    /// Drinks the server says no workout has used yet, for this account only.
+    var waitingDrinks: [ItemID] { snapshot?.waitingDrinks ?? [] }
     @Published private(set) var isLoading = false
     @Published private(set) var isUpdating = false
     /// Why the last wear or take-off did not happen, in the server's own
@@ -41,6 +44,8 @@ final class PhoneBagStore: ObservableObject {
     private var mixStorageFailed = false
     var needsMixRecovery: Bool { scope == currentScope && pendingMix != nil }
     var mixingAvailable: Bool { snapshot?.mixingAvailable == true && !mixStorageFailed }
+    private let drinkItem: DrinkItem
+    private var pendingDrinks = BagDrinkPendingRequests()
     private let fetchBag: FetchBag
     private let wearItem: WearItem
     private let feedback: CelebrationFeedbackPlaying
@@ -56,13 +61,17 @@ final class PhoneBagStore: ObservableObject {
     private var configurationObservation: AnyCancellable?
 
     init(settings: ConnectionSettings, cache: ReadSnapshotCache<BagPayload>? = nil, fetchBag: FetchBag? = nil,
-         wearItem: WearItem? = nil, mixItems: MixItems? = nil, mixStorage: ItemMixIntentStorage = .init(),
+         wearItem: WearItem? = nil, mixItems: MixItems? = nil, drinkItem: DrinkItem? = nil,
+         mixStorage: ItemMixIntentStorage = .init(),
          feedback: CelebrationFeedbackPlaying = CelebrationFeedback.shared) {
         self.feedback = feedback
         self.settings = settings
         self.mixStorage = mixStorage
         self.mixItems = mixItems ?? { url, readKey, writeKey, request in
             try await SkillsAPIClient(baseURL: url, readKey: readKey, appWriteKey: writeKey).mixItems(request)
+        }
+        self.drinkItem = drinkItem ?? { url, readKey, writeKey, request in
+            try await SkillsAPIClient(baseURL: url, readKey: readKey, appWriteKey: writeKey).drink(request)
         }
         self.isPreview = false
         self.cache = cache ?? .init(kind: "bag", validate: { _ = try BagInventoryProjection.rows($0) })
@@ -92,6 +101,7 @@ final class PhoneBagStore: ObservableObject {
         feedback = CelebrationFeedback.shared
         mixStorage = .init()
         mixItems = { _, _, _, _ in throw SkillsAPIError.notConfigured }
+        drinkItem = { _, _, _, _ in throw SkillsAPIError.notConfigured }
         settings = .preview()
         isPreview = true
         cache = .init(kind: "bag-preview", validate: { _ = try BagInventoryProjection.rows($0) })
@@ -280,10 +290,65 @@ final class PhoneBagStore: ObservableObject {
         }
     }
 
+    /// Drinks one of `itemID` and returns the sentence to show: the server's
+    /// own, or what a lost answer means (`BagDrinkPresentation`). Nil when
+    /// nothing was sent, or when the answer was discarded because the account
+    /// changed or the app left the screen; the next bag read then shows what
+    /// waits.
+    func drink(_ itemID: ItemID) async -> String? {
+        guard !isPreview, active, !isUpdating, !Task.isCancelled else { return nil }
+        loadScopeIfNeeded()
+        guard let scope, scope != "unconfigured", let read = settings.configuration else {
+            return SkillsAPIError.notConfigured.errorDescription
+        }
+        guard let write = settings.writeConfiguration, write.url == read.url else {
+            return SkillsAPIError.writeNotConfigured.errorDescription
+        }
+        // As in `wear`: a read already in flight predates this drink.
+        generation &+= 1
+        let owner = generation
+        let requestStartedAt = Date()
+        let configurationVersion = settings.configurationVersion
+        isLoading = false
+        isUpdating = true
+        updatingConfigurationVersion = configurationVersion
+        // An old mixing refusal must not hide this drink's result.
+        if pendingMix == nil { mixErrorMessage = nil }
+        defer { if generation == owner { endUpdating() } }
+        let request = pendingDrinks.request(for: itemID)
+        let answer: BagDrinkPresentation.Answer
+        do {
+            answer = .reply(try await drinkItem(read.url, read.key, write.key, request))
+        } catch let refusal as ItemMixRefusal {
+            answer = .refusal(refusal.message)
+        } catch {
+            answer = .lost
+        }
+        guard accepts(owner, scope: scope, configurationVersion: configurationVersion),
+              settings.configuration?.url == read.url, settings.configuration?.key == read.key,
+              settings.writeConfiguration?.url == write.url, settings.writeConfiguration?.key == write.key
+        else { return nil }
+        switch BagDrinkPresentation.outcome(of: request, answer) {
+        case .drunk(let bag, let notice):
+            pendingDrinks.settle(request)
+            // `outcome` has already refused a bag that `accept` would.
+            try? accept(bag, scope: scope, startedAt: requestStartedAt)
+            return notice
+        case .refused(let notice):
+            pendingDrinks.settle(request)
+            return notice
+        case .unconfirmed:
+            endUpdating()
+            await refresh()
+            return ItemDrinking.unconfirmedMessage
+        }
+    }
+
     /// A read or write's bag, once its owner, scope and configuration have
     /// been accepted: shown, then saved for offline use.
     private func accept(_ payload: BagPayload, scope: String, startedAt: Date) throws {
         let rows = try BagInventoryProjection.rows(payload)
+        pendingDrinks.settle(waiting: payload.waitingDrinks)
         storedSnapshot = payload
         storedItems = rows.map(\.stack)
         loadedReady = true
@@ -322,6 +387,7 @@ final class PhoneBagStore: ObservableObject {
         isLastKnown = false
         errorMessage = nil
         pendingMix = nil; mixErrorMessage = nil; mixStorageFailed = false
+        pendingDrinks = .init()
         guard next != "unconfigured" else { return }
         do { pendingMix = try mixStorage.load(next) }
         catch { mixStorageFailed = true; mixErrorMessage = "Saved mixing recovery couldn't be read. Your ingredients have not been used again." }
