@@ -167,6 +167,32 @@ struct JourneyRouteTests {
         }
     }
 
+    @Test("The journey and a spend both say on the wire whether the region's boss is beaten",
+          arguments: [false, true])
+    func answersCarryBossDefeated(beaten: Bool) async throws {
+        let store = RecordingJourneyStore()
+        let state = JourneyStatePayload(
+            balance: 1, position: 11, regionID: "lowlands", spendable: 1, bossDefeated: beaten)
+        await store.setStateResult(state)
+        await store.setSpendResult(.spent(JourneySpendResponsePayload(state: state, arrivals: [])))
+        try await makeApplication(journey: store).test(.router) { client in
+            for (uri, method, key, body) in [
+                ("/journey", .get, Self.readKey, nil),
+                ("/journey/spend", .post, Self.writeKey,
+                 ByteBuffer(string: #"{"regionID":"lowlands","toLeg":11,"ordinal":1}"#))
+            ] as [(String, HTTPRequest.Method, String, ByteBuffer?)] {
+                try await client.execute(
+                    uri: uri, method: method,
+                    headers: [.authorization: key, .contentType: "application/json"], body: body
+                ) { response in
+                    #expect(response.status == .ok, "\(uri)")
+                    let body = String(decoding: response.body.readableBytesView, as: UTF8.self)
+                    #expect(body.contains(#""bossDefeated":\#(beaten)"#), "\(uri): \(body)")
+                }
+            }
+        }
+    }
+
     @Test("A spend that succeeds advances the journey and returns the new state")
     func spendSucceedsAndAdvances() async throws {
         let store = RecordingJourneyStore()

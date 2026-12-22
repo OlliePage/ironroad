@@ -64,9 +64,10 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
             let spends = try self.readSpends(db, for: user)
             let respawnLeg = try self.readRespawnLeg(db, regionID: Self.currentRegionID, for: user)
             let recentGathers = try self.readRecentGathers(db, regionID: Self.currentRegionID, for: user)
+            let bossDefeated = try self.readBossDefeated(db, regionID: Self.currentRegionID, for: user)
             return self.state(
                 regionID: Self.currentRegionID, awards: awards, spends: spends,
-                respawnLeg: respawnLeg, recentGathers: recentGathers
+                respawnLeg: respawnLeg, bossDefeated: bossDefeated, recentGathers: recentGathers
             )
         }
     }
@@ -122,8 +123,10 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
                 Journey.Spend(ordinal: ordinal, legs: toLeg - position, cost: cost)
             ]
             let respawnLeg = try self.readRespawnLeg(db, regionID: regionID, for: user)
+            let bossDefeated = try self.readBossDefeated(db, regionID: regionID, for: user)
             let state = self.state(
-                regionID: regionID, awards: awards, spends: newSpends, respawnLeg: respawnLeg
+                regionID: regionID, awards: awards, spends: newSpends, respawnLeg: respawnLeg,
+                bossDefeated: bossDefeated
             )
             return .spent(JourneySpendResponsePayload(state: state, arrivals: arrivals))
         }
@@ -134,6 +137,7 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
         awards: [Journey.Award],
         spends: [Journey.Spend],
         respawnLeg: Int?,
+        bossDefeated: Bool?,
         recentGathers: [JourneyRecentGatherPayload]? = nil
     ) -> JourneyStatePayload {
         let balance = Journey.balance(awards: awards, spends: spends)
@@ -148,7 +152,8 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
             spendable: spendable, respawnLeg: respawnLeg, nodeKind: nodeKind,
             recentGathers: recentGathers,
             lastSpendOrdinal: spends.map(\.ordinal).max() ?? 0,
-            movePointsPerLeg: constants.movePointsPerLeg
+            movePointsPerLeg: constants.movePointsPerLeg,
+            bossDefeated: bossDefeated
         )
     }
 
@@ -374,6 +379,12 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
                 """,
             arguments: [user.rawValue, regionID]
         )
+    }
+
+    /// Nil for a region whose boss `constants` does not name.
+    private func readBossDefeated(_ db: Database, regionID: String, for user: UserID) throws -> Bool? {
+        guard let boss = constants.regionBoss(for: regionID) else { return nil }
+        return try fightBossDefeated(db, boss: boss, regionID: regionID, for: user)
     }
 
     /// The most recent gathers, newest first, bounded by

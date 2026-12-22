@@ -13,11 +13,11 @@ struct JourneyWalkTests {
 
     private func state(
         position: Int, spendable: Int, balance: Int? = nil,
-        lastSpendOrdinal: Int64? = 0, movePointsPerLeg: Int? = 1
+        lastSpendOrdinal: Int64? = 0, movePointsPerLeg: Int? = 1, bossDefeated: Bool? = nil
     ) -> JourneyStatePayload {
         JourneyStatePayload(
             balance: balance ?? spendable, position: position, regionID: "lowlands", spendable: spendable,
-            lastSpendOrdinal: lastSpendOrdinal, movePointsPerLeg: movePointsPerLeg
+            lastSpendOrdinal: lastSpendOrdinal, movePointsPerLeg: movePointsPerLeg, bossDefeated: bossDefeated
         )
     }
 
@@ -119,10 +119,12 @@ struct JourneyWalkTests {
 
     private struct Unreachable: Error {}
 
-    private func spent(position: Int, arrivals: [JourneyArrivalPayload] = []) -> JourneySpendReply {
+    private func spent(
+        position: Int, arrivals: [JourneyArrivalPayload] = [], bossDefeated: Bool? = nil
+    ) -> JourneySpendReply {
         .spent(JourneySpendResponsePayload(
             balance: 5, position: position, regionID: "lowlands", spendable: 5,
-            respawnLeg: nil, nodeKind: "waypoint", arrivals: arrivals
+            respawnLeg: nil, nodeKind: "waypoint", bossDefeated: bossDefeated, arrivals: arrivals
         ))
     }
 
@@ -304,6 +306,67 @@ struct JourneyWalkTests {
         #expect(steps.map(\.leg) == [7, 8, 9])
         #expect(steps.map(\.show) == [nil, .encounter(speciesID: "moor_bandit"), nil])
         #expect(JourneyArrivalSteps.passThrough(from: 4, to: 4, region: region).isEmpty)
+    }
+
+    // MARK: A beaten boss stays dead (fi-bosses)
+
+    @Test("Only a beaten boss's own node stops offering its fight, and only once the server has said it is beaten")
+    func beatenBossOffersNoFight() throws {
+        let boss = try node(11)
+        #expect(boss.speciesToFight(bossDefeated: nil) == "anvil", "an older server says nothing")
+        #expect(boss.speciesToFight(bossDefeated: false) == "anvil")
+        #expect(boss.speciesToFight(bossDefeated: true) == nil)
+        #expect(try node(8).speciesToFight(bossDefeated: true) == "moor_bandit")
+        #expect(try node(9).speciesToFight(bossDefeated: false) == nil)
+    }
+
+    /// What the answer says about the boss, what the phone last read, and
+    /// whether the walk still stops for the boss's encounter.
+    @Test("Walking to the boss stops for its fight until it is beaten, and always reaches its node",
+          arguments: [
+            (answer: false, known: nil, offered: true),
+            (answer: true, known: false, offered: false),
+            (answer: nil, known: true, offered: false),
+            (answer: nil, known: nil, offered: true)
+          ] as [(answer: Bool?, known: Bool?, offered: Bool)])
+    func walkingToTheBoss(answer: Bool?, known: Bool?, offered: Bool) async throws {
+        let arrivals = [("den", 8), ("campfire", 9), ("gather", 10), ("boss", 11)]
+            .map { JourneyArrivalPayload(leg: $0.1, kind: $0.0) }
+        let outcome = await JourneySpender.walk(
+            JourneyWalkPlan(fromLeg: 7, destination: try node(11), cost: 4),
+            state: state(position: 7, spendable: 9, lastSpendOrdinal: 6, bossDefeated: known),
+            region: region, store: MemoryPendingStore(),
+            send: { _ in self.spent(position: 11, arrivals: arrivals, bossDefeated: answer) },
+            read: { Issue.record("a successful spend needs no read"); throw Unreachable() }
+        )
+        guard case .walked(let after, let steps) = outcome else { Issue.record("expected a walk, got \(outcome)"); return }
+        #expect(after.position == 11)
+        #expect(after.bossDefeated == answer ?? known)
+        #expect(steps.map(\.leg) == [8, 9, 10, 11])
+        #expect(steps.map(\.show) == [
+            .encounter(speciesID: "moor_bandit"), nil, nil, offered ? .encounter(speciesID: "anvil") : nil
+        ])
+    }
+
+    @Test("A walk to the boss whose answer was lost learns from the read whether it is beaten",
+          arguments: [nil, false, true] as [Bool?])
+    func lostAnswerAtTheBoss(bossDefeated: Bool?) async throws {
+        let outcome = await JourneySpender.walk(
+            JourneyWalkPlan(fromLeg: 7, destination: try node(11), cost: 4),
+            state: state(position: 7, spendable: 9, lastSpendOrdinal: 6), region: region,
+            store: MemoryPendingStore(JourneyPendingSpend(ordinal: 7, toLeg: 11)),
+            send: { _ in .wrongOrdinal },
+            read: { self.state(position: 11, spendable: 5, lastSpendOrdinal: 7, bossDefeated: bossDefeated) }
+        )
+        guard case .alreadySettled(let landed, let after, let steps) = outcome else {
+            Issue.record("expected a settled spend, got \(outcome)"); return
+        }
+        #expect(landed && after.position == 11)
+        #expect(steps.map(\.leg) == [8, 9, 10, 11])
+        #expect(steps.map(\.show) == [
+            .encounter(speciesID: "moor_bandit"), nil, nil,
+            bossDefeated == true ? nil : .encounter(speciesID: "anvil")
+        ])
     }
 
     // MARK: Words

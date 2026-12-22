@@ -312,7 +312,8 @@ struct PhoneRootScreen: View {
                                             onSelectNode: { node in
                                                 guard shell.isShowingJourney, journey.phase == .idle,
                                                       fight.phase == .idle else { return }
-                                                if node.legIndex == journey.displayedLeg, let speciesID = node.speciesID {
+                                                if node.legIndex == journey.displayedLeg,
+                                                   let speciesID = node.speciesToFight(bossDefeated: journey.state?.bossDefeated) {
                                                     Task { await fight.beginEncounter(speciesID: speciesID) }
                                                 } else {
                                                     Task { await journey.tap(node) }
@@ -1562,6 +1563,8 @@ private struct PhoneJourneyWalkBridge: ViewModifier {
                 }
             }
             .onChange(of: fight.phase) { _, phase in
+                // The fight that has just ended may have beaten the region's boss.
+                if readsJourney, case .ended = phase { Task { await journey.refresh() } }
                 guard phase == .idle, journey.waitingEncounter != nil else { return }
                 Task { await journey.encounterClosed() }
             }

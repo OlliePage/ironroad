@@ -38,12 +38,17 @@ public struct JourneyStatePayload: Codable, Sendable, Equatable {
     /// What one leg costs in Move Points, so a client can price a walk before
     /// asking. Optional on the wire for the same reason.
     public let movePointsPerLeg: Int?
+    /// Whether this player has beaten `regionID`'s boss (`fi-bosses`). Its
+    /// node then offers no fight, and `POST /fights` refuses one. Optional on
+    /// the wire for the same reason; nil also for a region with no known boss.
+    public let bossDefeated: Bool?
 
     public init(
         balance: Int, position: Int, regionID: String, spendable: Int,
         respawnLeg: Int? = nil, nodeKind: String? = nil,
         recentGathers: [JourneyRecentGatherPayload]? = nil,
-        lastSpendOrdinal: Int64? = nil, movePointsPerLeg: Int? = nil
+        lastSpendOrdinal: Int64? = nil, movePointsPerLeg: Int? = nil,
+        bossDefeated: Bool? = nil
     ) {
         self.balance = balance
         self.position = position
@@ -54,6 +59,7 @@ public struct JourneyStatePayload: Codable, Sendable, Equatable {
         self.recentGathers = recentGathers
         self.lastSpendOrdinal = lastSpendOrdinal
         self.movePointsPerLeg = movePointsPerLeg
+        self.bossDefeated = bossDefeated
     }
 }
 
@@ -186,11 +192,15 @@ public struct JourneySpendResponsePayload: Codable, Sendable, Equatable {
     public let spendable: Int
     public let respawnLeg: Int?
     public let nodeKind: String
+    /// `JourneyStatePayload.bossDefeated`, so a walk that reaches the boss
+    /// knows whether there is still a fight to stop for.
+    public let bossDefeated: Bool?
     public let arrivals: [JourneyArrivalPayload]
 
     public init(
         balance: Int, position: Int, regionID: String, spendable: Int,
-        respawnLeg: Int?, nodeKind: String, arrivals: [JourneyArrivalPayload]
+        respawnLeg: Int?, nodeKind: String, bossDefeated: Bool? = nil,
+        arrivals: [JourneyArrivalPayload]
     ) {
         self.balance = balance
         self.position = position
@@ -198,6 +208,7 @@ public struct JourneySpendResponsePayload: Codable, Sendable, Equatable {
         self.spendable = spendable
         self.respawnLeg = respawnLeg
         self.nodeKind = nodeKind
+        self.bossDefeated = bossDefeated
         self.arrivals = arrivals
     }
 
@@ -210,7 +221,7 @@ public struct JourneySpendResponsePayload: Codable, Sendable, Equatable {
             // `state.nodeKind` (an older decoded body, never this store's
             // own output) falls back to `waypoint` rather than failing here.
             nodeKind: state.nodeKind ?? JourneyNodeKind.waypoint.rawValue,
-            arrivals: arrivals
+            bossDefeated: state.bossDefeated, arrivals: arrivals
         )
     }
 }
