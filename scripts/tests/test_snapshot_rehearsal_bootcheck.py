@@ -4,10 +4,11 @@ Only sqlite3 and the backup script really run, on a synthetic database in a
 temporary folder. Nothing here reaches Docker, Fly or a registry.
 """
 
-from contextlib import closing, contextmanager, redirect_stdout
+from contextlib import closing, contextmanager, redirect_stderr, redirect_stdout
 import datetime
 import hashlib
 import io
+import itertools
 import json
 import os
 from pathlib import Path
@@ -51,6 +52,7 @@ def change(database, sql):
 def release_server(database):
     change(database, "INSERT OR IGNORE INTO grdb_migrations VALUES ('v3-new')")
     change(database, "CREATE TABLE IF NOT EXISTS added_by_v3 (id INTEGER)")
+    (database.parent / "webhook-archive").mkdir(exist_ok=True)
     return rehearsal.LISTENING, None
 
 
@@ -82,6 +84,24 @@ def server_that_ruins_the_file(database):
     return rehearsal.LISTENING, None
 
 
+def server_that_breaks_a_rule(database):
+    change(database, "CREATE TABLE ruled (number INTEGER CHECK (number > 0))")
+    with closing(sqlite3.connect(database)) as connection, connection:
+        connection.execute("PRAGMA ignore_check_constraints = ON")
+        connection.execute("INSERT INTO ruled VALUES (0)")
+    return rehearsal.LISTENING, None
+
+
+def server_that_leaves_an_orphan(database):
+    change(database, "CREATE TABLE child (parent TEXT REFERENCES game_event (id))")
+    change(database, "INSERT INTO child VALUES ('missing')")
+    return rehearsal.LISTENING, None
+
+
+def server_killed_for_memory(database):
+    return "", 137
+
+
 def server_docker_cannot_start(database):
     return None
 
@@ -102,6 +122,10 @@ class Host:
         self.containers = {}
         self.booted = []
         self.interrupt_on = None
+        # For each read after the old server has run: None, an exit code, or a
+        # function that makes the exception to raise.
+        self.read_faults = []
+        self.snapshots = []
         self.seconds = 0.0
         self.serving = {"digest": OLD_DIGEST, "version": 37, "tag": OLD_TAG}
 
@@ -115,6 +139,12 @@ class Host:
     def run(self, arguments, *, check=True, timeout=600, **_):
         arguments = [str(argument) for argument in arguments]
         if arguments[0] == "sqlite3" or arguments[0].endswith("verify-sqlite-backup.sh"):
+            if self.read_faults and self.booted[-1:] and self.booted[-1][0] == OLD_DIGEST:
+                fault = self.read_faults.pop(0)
+                if callable(fault):
+                    raise fault(arguments)
+                if fault:
+                    return self.finish(arguments, fault, "", check)
             return REAL_RUN(arguments, echo=False, check=check, timeout=timeout)
         self.commands.append(arguments)
         if self.interrupt_on and arguments[: len(self.interrupt_on)] == self.interrupt_on:
@@ -122,6 +152,9 @@ class Host:
             raise KeyboardInterrupt
         answer = self.docker if arguments[0] == rehearsal.DOCKER else self.fly
         code, output = answer(arguments[1:])
+        return self.finish(arguments, code, output, check)
+
+    def finish(self, arguments, code, output, check):
         result = rehearsal.Result(code, output, "")
         if check and code:
             raise rehearsal.CommandFailed(arguments, result)
@@ -197,7 +230,14 @@ class Host:
         if arguments == ["auth", "docker"]:
             return 0, ""
         if arguments == ["deploy", "--help"]:
-            return 0, "--only-machines" if self.knows_only_machines else "--image"
+            answers = {True: (0, "--only-machines"), False: (0, "--image"), None: (1, "")}
+            return answers[self.knows_only_machines]
+        if arguments[:3] == ["volumes", "snapshots", "list"]:
+            return 0, json.dumps(self.snapshots)
+        if arguments[:3] == ["volumes", "snapshots", "create"]:
+            fresh = {"created_at": rehearsal.now(), "status": "created", "size": 1}
+            self.snapshots.append({"id": f"vs_fresh{len(self.snapshots) + 1}", **fresh})
+            return 0, ""
         if arguments[:2] == ["machine", "list"]:
             return 0, json.dumps(
                 [
@@ -258,6 +298,11 @@ class BootCheckCase(unittest.TestCase):
             patcher = patch.object(rehearsal, name, stand_in)
             patcher.start()
             self.addCleanup(patcher.stop)
+        # Never root, even when the tests are, so a server started as root shows.
+        for name, number in {"getuid": 501, "getgid": 20}.items():
+            patcher = patch.object(rehearsal.os, name, return_value=number)
+            patcher.start()
+            self.addCleanup(patcher.stop)
         self.directory = self.root / "test"
         self.download = self.directory / "download-1" / rehearsal.DATABASE
         self.copy = self.directory / "bootcheck-1/data" / rehearsal.DATABASE
@@ -309,11 +354,33 @@ class BootCheckCase(unittest.TestCase):
             getattr(rehearsal, name)(rehearsal.State("test"), self.options)
         return output.getvalue()
 
+    def main(self, *arguments):
+        """The same, as the operator types it, choosing the rehearsal as well."""
+        with redirect_stdout(io.StringIO()) as output, redirect_stderr(output):
+            self.assertEqual(rehearsal.main(list(arguments)), 0, output.getvalue())
+        return output.getvalue()
+
     def saved(self, key="bootcheck"):
         return rehearsal.State("test")[key]
 
     def way_back(self):
         return self.saved()["previous_image"]
+
+    def predeploy(self):
+        self.host.docker_running = False
+        return self.step("predeploy")
+
+    def deploy(self):
+        self.host.serving = {"digest": NEW_DIGEST, "version": 38, "tag": NEW_TAG}
+
+    def answer_in(self, output):
+        """The one paragraph about going back. Something always follows it."""
+        self.assertEqual(output.count("Going back to "), 1)
+        answer, _, rest = output[output.index("Going back to ") :].partition(
+            "\nReady to deploy" if "\nReady to deploy" in output else "\n\n"
+        )
+        self.assertTrue(rest)
+        return answer
 
 
 class ReleaseImageBootTests(BootCheckCase):
@@ -409,22 +476,29 @@ class ReleaseImageBootTests(BootCheckCase):
 
 
 class PreviousImageTests(BootCheckCase):
-    def test_todays_server_starts_third_on_the_upgraded_copy_and_never_on_the_download(self):
+    def test_todays_server_starts_third_on_its_own_copy_of_the_upgraded_database(self):
         before = hashlib.sha256(self.download.read_bytes()).hexdigest()
         output = self.step("bootcheck")
+        own = self.directory / "bootcheck-1/previous-1/data" / rehearsal.DATABASE
         self.assertEqual(
             self.host.booted,
-            [(digest, str(self.copy)) for digest in (NEW_DIGEST, NEW_DIGEST, OLD_DIGEST)],
+            [(NEW_DIGEST, str(self.copy))] * 2 + [(OLD_DIGEST, str(own))],
         )
         self.assertEqual(hashlib.sha256(self.download.read_bytes()).hexdigest(), before)
+        self.assertEqual(own.parent.stat().st_mode & 0o777, 0o700)
+        self.assertEqual(own.stat().st_mode & 0o777, 0o600)
+        self.assertTrue((own.parent / "webhook-archive").is_dir())
         # Isolated, mounted and configured as the release image was.
         _, second, third = self.host.started()
         name = "ironroad-bootcheck-test-1-previous1"
-        expected = [
-            {"ironroad-bootcheck-test-1-boot2": name, NEW_IMAGE: OLD_IMAGE}.get(part, part)
-            for part in second
-        ]
-        self.assertEqual(third, expected)
+        swapped = {
+            "ironroad-bootcheck-test-1-boot2": name,
+            NEW_IMAGE: OLD_IMAGE,
+            f"type=bind,source={self.copy.parent},target=/data": (
+                f"type=bind,source={own.parent},target=/data"
+            ),
+        }
+        self.assertEqual(third, [swapped.get(part, part) for part in second])
         self.assertEqual(self.saved()["status"], "passed")
         self.assertEqual(len(self.saved()["boots"]), 2)
         answer = self.way_back()
@@ -460,8 +534,7 @@ class PreviousImageTests(BootCheckCase):
 
     def assert_recorded_as_failed(self, server, *broken):
         self.host.servers[OLD_DIGEST] = server
-        with redirect_stdout(io.StringIO()):
-            self.assertEqual(rehearsal.main(["bootcheck", "--label", "test"]), 0)
+        self.assertIn("does NOT WORK", self.main("bootcheck", "--label", "test"))
         self.assertEqual(self.saved()["status"], "passed")
         answer = self.way_back()
         self.assertEqual(answer["status"], "failed")
@@ -469,10 +542,9 @@ class PreviousImageTests(BootCheckCase):
         self.assertEqual(failed, set(broken))
         # Still what the release image left, whatever this server did to it.
         self.assertEqual(self.saved()["pending_outcome_count_after_boot"], 1)
-        # The same image on the same copy would only say the same again.
-        self.host.commands.clear()
-        self.assertIn("does NOT WORK", self.step("bootcheck"))
-        self.assertEqual(self.host.commands, [])
+        # Asked again, it starts from a copy that the first try never touched.
+        self.host.servers[OLD_DIGEST] = older_server
+        self.assertIn("is PROVEN", self.step("bootcheck"))
 
     def test_a_server_that_exits_is_recorded_as_failed(self):
         self.assert_recorded_as_failed(
@@ -492,8 +564,79 @@ class PreviousImageTests(BootCheckCase):
     def test_a_server_that_loses_a_migration_is_recorded_as_failed(self):
         self.assert_recorded_as_failed(server_that_loses_a_migration, "ledger_matches_rehearsal")
 
+    def test_a_server_that_breaks_a_rule_is_recorded_as_failed(self):
+        self.assert_recorded_as_failed(server_that_breaks_a_rule, "integrity_ok")
+
+    def test_a_server_that_leaves_an_orphan_is_recorded_as_failed(self):
+        self.assert_recorded_as_failed(server_that_leaves_an_orphan, "foreign_keys_ok")
+
     def test_a_server_that_leaves_an_unreadable_file_is_recorded_as_failed(self):
         self.assert_recorded_as_failed(server_that_ruins_the_file)
+        self.assertRegex(self.step("report"), r"An earlier try failed: .* exited 26\. Only to undo")
+
+    def test_a_server_that_leaves_a_damaged_page_is_recorded_as_failed(self):
+        # What sqlite3 exits with then: SQLITE_CORRUPT.
+        self.host.read_faults = [11]
+        self.assert_recorded_as_failed(older_server)
+
+    def test_a_failed_answer_stands_until_there_is_a_new_one(self):
+        self.host.servers[OLD_DIGEST] = server_killed_for_memory
+        self.step("bootcheck")
+        self.assertIn("previous-1/boot.log", self.way_back()["log"])
+        # Another failure is a new answer too, with a log of its own.
+        self.step("bootcheck")
+        failed = self.way_back()
+        self.assertEqual(failed["status"], "failed")
+        self.assertIn("previous-2/boot.log", failed["log"])
+        # Docker has more memory now, but the test is refused, impossible or cut short.
+        self.host.servers[OLD_DIGEST] = older_server
+        for reason, trouble in (
+            ("Stopped at your answer", patch.object(self, "answers", ["no"])),
+            ("Docker is not running", patch.object(self.host, "docker_running", False)),
+        ):
+            with trouble:
+                output = self.step("bootcheck")
+            self.assertIn("Last time it did not work: its image does not start", output)
+            self.assertIn(f"Not tested again: {reason}", output)
+            self.assertIn("does NOT WORK", self.answer_in(output))
+            self.assertEqual(self.way_back(), failed)
+        self.host.interrupt_on = ["docker", "logs", "ironroad-bootcheck-test-1-previous3"]
+        with self.assertRaises(KeyboardInterrupt):
+            self.step("bootcheck")
+        self.assertEqual(self.way_back(), failed)
+        self.assertIn("is PROVEN", self.answer_in(self.step("bootcheck")))
+        # What failed is still in the receipt, and still said.
+        self.assertEqual(self.way_back()["failed_before"], failed)
+        self.assertIn("An earlier try failed: its image does not start", self.step("report"))
+
+    def test_a_fault_on_this_mac_is_no_answer(self):
+        def timed_out(arguments):
+            return rehearsal.CommandTimedOut(arguments, 600, rehearsal.Result(-9, "", ""))
+
+        def not_installed(arguments):
+            return rehearsal.RehearsalError("`sqlite3` is not installed or not on PATH.")
+
+        def no_memory(arguments):
+            return OSError("Cannot allocate memory")
+
+        def answer_after(faults):
+            self.host.read_faults = faults
+            return self.answer_in(self.step("bootcheck"))
+
+        # Killed, a plain error, a locked file: none is SQLite calling the file damaged.
+        for fault in (timed_out, not_installed, no_memory, -9, 1, 5):
+            with self.subTest(fault=fault):
+                self.assertIn("was NOT TESTED", answer_after([fault]))
+                self.assertEqual(self.way_back()["status"], "not run")
+        # The first read after the old server has run, the second, and so on
+        # until there is none left to fail.
+        for before in itertools.count():
+            answer = answer_after([None] * before + [timed_out])
+            if self.host.read_faults:
+                break
+            self.assertIn("was NOT TESTED", answer)
+        self.assertGreater(before, 5)
+        self.assertIn("is PROVEN", answer)
 
     def test_a_boot_check_saved_before_this_step_runs_only_what_is_missing(self):
         self.answers = ["yes", "no"]
@@ -526,8 +669,8 @@ class PreviousImageTests(BootCheckCase):
         self.answers = ["no"]
         self.step("bootcheck")
         self.assertTrue(self.host.containers[first]["running"])
-        # Host.start refuses a second server on a copy that is still open.
         self.step("bootcheck")
+        self.assertFalse(self.host.containers[first]["running"])
         self.assertEqual((self.way_back()["status"], self.way_back()["container"]), ("passed", second))
         self.assertEqual([c[-1] for c in self.host.started()], [NEW_IMAGE] * 2 + [OLD_IMAGE] * 2)
 
@@ -572,6 +715,22 @@ class PreviousImageTests(BootCheckCase):
         self.step("bootcheck")
         self.assertEqual(self.way_back()["status"], "passed")
 
+    def test_what_is_needed_to_test_it_and_has_gone_is_said(self):
+        self.answers = ["yes", "no"]
+        self.assertIn("To test it, start Docker and run", self.step("bootcheck"))
+        for name in ("data/ironroad.sqlite", "boot.env"):
+            needed = self.directory / "bootcheck-1" / name
+            with self.subTest(name=name):
+                needed.rename(self.root / "elsewhere")
+                # Said at once, not only after following advice that cannot work.
+                self.assertNotIn("start Docker", self.answer_in(self.step("report")))
+                output = self.step("bootcheck")
+                self.assertIn(f"{needed} is no longer there", self.way_back()["reason"])
+                self.assertNotIn("start Docker", self.answer_in(output))
+                self.assertIn("a new one with a new --label can", self.answer_in(output))
+                (self.root / "elsewhere").rename(needed)
+        self.assertEqual(len(self.host.started()), 2)
+
     def test_a_skipped_boot_check_does_not_start_it(self):
         self.options.skip_bootcheck = True
         self.step("bootcheck")
@@ -581,38 +740,61 @@ class PreviousImageTests(BootCheckCase):
 class WayBackAnswerTests(BootCheckCase):
     """What the operator reads, before and after a deploy."""
 
-    def predeploy(self):
-        self.host.docker_running = False
-        return self.step("predeploy")
-
-    def answer_in(self, output):
-        """The one paragraph about going back. What to do next always follows
-        it, so the last command on the screen is never the one to go back."""
-        self.assertEqual(output.count("Going back to "), 1)
-        answer, _, rest = output[output.index("Going back to ") :].partition(
-            "\nReady to deploy" if "\nReady to deploy" in output else "\n\n"
-        )
-        self.assertTrue(rest)
-        return answer
-
     def test_a_proven_way_back_comes_with_the_exact_command(self):
         self.step("bootcheck")
+        # Not the snapshot that was tested, although the deploy relies on it.
+        self.step("freshsnapshot")
         report, before = self.step("report"), self.predeploy()
+        self.assertIn("The newest snapshot, vs_fresh1, is ", before)
         self.assertIn(f"--image {NEW_TAG} --only-machines serving01", before)
-        self.host.serving = {"digest": NEW_DIGEST, "version": 38, "tag": NEW_TAG}
+        self.deploy()
         after = self.predeploy()
         self.assertIn("Post-deploy check passed", after)
-        for output in (report, before, after):
+        self.assertNotIn("LATER", after)
+        for output, gap in (report, " "), (before, " "), (after, "\n  "):
             answer = self.answer_in(output)
-            self.assertIn("Going back to release v37 is PROVEN on this snapshot", answer)
-            self.assertTrue(answer.endswith(f"this checkout at {HEAD[:12]}:\n  {GO_BACK}"), answer)
+            self.assertIn(
+                "Going back to release v37 is PROVEN on snapshot vs_rehearsal (rehearsal test): ",
+                answer,
+            )
+            end = f"this checkout at {HEAD[:12]}:{gap}{GO_BACK}"
+            self.assertTrue(answer.endswith(end), answer)
         # Printed, never run. Host.fly also refuses every other `fly deploy`.
         deploys = [c for c in self.host.commands if c[:2] == ["fly", "deploy"]]
         self.assertEqual(deploys, [["fly", "deploy", "--help"]])
 
-    def test_the_command_leaves_out_a_flag_this_flyctl_does_not_know(self):
+    def test_before_a_deploy_only_the_deploy_command_has_a_line_to_itself(self):
+        def alone(output):
+            return re.findall(r"^ *(fly deploy .*)$", output, re.M)
+
+        # From the next release on, both images carry a rehearsed-<commit> tag.
+        tag = "registry.fly.io/ironroad:rehearsed-8382c51f9f35"
+        self.host.registry[tag] = OLD_DIGEST
+        rehearsal.State("test").update(image_ref={"tag": tag.split(":")[1]})
+        for output in (self.step("bootcheck"), self.step("report")):
+            self.assertEqual(alone(output), [])
+            self.assertIn(f"fly deploy -a ironroad --image {tag} ", self.answer_in(output))
+        undo, deploy = self.predeploy().split("\nTO DEPLOY NOW\n")
+        self.assertEqual(alone(undo), [])
+        self.assertIn(tag, undo.split("\nLATER, ONLY TO UNDO THE DEPLOY\n")[1])
+        [command] = alone(deploy)
+        self.assertIn(f"--image {NEW_TAG} ", command)
+        # With a deploy to undo, it is the way back that is there to paste.
+        self.deploy()
+        for output in (self.predeploy(), self.step("report")):
+            [command] = alone(output)
+            self.assertIn(f"--image {tag} ", command)
+
+    def test_the_command_follows_what_predeploy_last_found_about_flyctl(self):
         self.step("bootcheck")
-        self.host.knows_only_machines = False
+        for finding in (False, True, None, False):
+            with self.subTest(finding=finding):
+                self.host.knows_only_machines = finding
+                undo, deploy = self.predeploy().split("Pre-deploy check passed")
+                for command in (undo, deploy):
+                    self.assertEqual("--only-machines serving01" in command, finding is not False)
+        # Nothing is asked of flyctl after the deploy, so the last answer stands.
+        self.deploy()
         for output in (self.predeploy(), self.step("report")):
             self.assertIn(f"--image {OLD_TAG} --ha=false", self.answer_in(output))
 
@@ -621,10 +803,11 @@ class WayBackAnswerTests(BootCheckCase):
         self.step("bootcheck")
         for output in (self.step("report"), self.predeploy()):
             answer = self.answer_in(output)
-            self.assertIn("Going back to release v37 does NOT WORK on this snapshot", answer)
+            self.assertIn("Going back to release v37 does NOT WORK on snapshot vs_rehearsal", answer)
             self.assertIn("does not start on the upgraded copy (exit code 78)", answer)
-            self.assertIn("vs_rehearsal", answer)
+            self.assertIn("Prefer a forward fix. The only way back is snapshot vs_rehearsal", answer)
             self.assertIn("everything recorded after it would be lost", answer)
+            self.assertIn("scripts/snapshot_rehearsal.py bootcheck --label test", answer)
             self.assertNotIn("fly deploy", answer)
         self.assertIn("Pre-deploy check passed", output)
 
@@ -633,7 +816,7 @@ class WayBackAnswerTests(BootCheckCase):
         self.step("bootcheck")
         output = self.step("report")
         answer = self.answer_in(output)
-        self.assertIn("does NOT WORK on this snapshot", answer)
+        self.assertIn("does NOT WORK on snapshot vs_rehearsal", answer)
         self.assertNotIn("does not start", answer)
         self.assertIn("protected_tables_unchanged", answer)
         self.assertIn("Ready to deploy: yes", output)
@@ -650,10 +833,49 @@ class WayBackAnswerTests(BootCheckCase):
             self.assertNotIn("fly deploy", answer)
         self.assertIn("Pre-deploy check passed", output)
 
+    def assert_names_the_snapshot_from_before_the_deploy(self, words):
+        self.step("freshsnapshot")
+        # The newest, until `predeploy` has looked.
+        self.assertIn(f"{words} snapshot vs_fresh1", self.answer_in(self.step("report")))
+        self.predeploy()
+        # The deploy had to wait, so another was taken first.
+        self.step("freshsnapshot")
+        self.predeploy()
+        self.deploy()
+        # Section 7 asks for one more before any recovery. It holds the
+        # database as the new server left it.
+        taken = self.step("freshsnapshot")
+        self.assertEqual(self.saved("predeploy_snapshot_id"), "vs_fresh3")
+        for output in (self.step("report"), self.predeploy()):
+            self.assertIn(f"{words} snapshot vs_fresh2", self.answer_in(output))
+        self.assertNotIn("rollback point for this deploy", taken)
+
+    def test_a_snapshot_taken_after_the_deploy_is_never_the_only_way_back(self):
+        self.host.servers[OLD_DIGEST] = server_that_exits
+        self.step("bootcheck")
+        self.assert_names_the_snapshot_from_before_the_deploy("The only way back is")
+
+    def test_a_snapshot_taken_after_the_deploy_is_never_the_one_to_count_on(self):
+        self.answers = ["yes", "no"]
+        self.step("bootcheck")
+        self.assert_names_the_snapshot_from_before_the_deploy("count only on")
+
+    def test_a_check_that_was_not_passed_still_saw_the_snapshot(self):
+        # Deployed all the same: what it saw was there before the deploy.
+        self.host.servers[OLD_DIGEST] = server_that_exits
+        self.step("bootcheck")
+        self.step("freshsnapshot")
+        with patch.object(rehearsal, "SNAPSHOT_MAX_AGE", datetime.timedelta(-1)):
+            with self.assertRaisesRegex(rehearsal.RehearsalError, "over the 30-minute limit"):
+                self.predeploy()
+        self.deploy()
+        self.step("freshsnapshot")
+        self.assertIn("The only way back is snapshot vs_fresh1", self.step("report"))
+
     def test_an_untested_way_back_can_still_be_tested_after_the_deploy(self):
         self.answers = ["yes", "no"]
         self.step("bootcheck")
-        self.host.serving = {"digest": NEW_DIGEST, "version": 38, "tag": NEW_TAG}
+        self.deploy()
         output = self.step("bootcheck")
         # By then production runs the new server, so this one is only "release v37".
         self.assertNotIn("production runs", output)
@@ -667,8 +889,48 @@ class WayBackAnswerTests(BootCheckCase):
     def test_a_receipt_with_nothing_in_it_can_still_be_reported(self):
         with redirect_stdout(io.StringIO()) as output:
             rehearsal.report(rehearsal.State("empty"), self.options)
-        self.assertIn("was NOT TESTED", self.answer_in(output.getvalue()))
+        answer = self.answer_in(output.getvalue())
+        self.assertIn("was NOT TESTED", answer)
+        self.assertIn("To test it, start Docker and run", answer)
         self.assertNotIn("None", output.getvalue())
+
+
+class WhichRehearsalTests(BootCheckCase):
+    """`report` without a --label, typed in a hurry after a bad deploy."""
+
+    def deploy_from(self, label):
+        self.host.docker_running = False
+        self.main("predeploy", "--label", label)
+        self.deploy()
+        self.assertIn("Post-deploy check passed", self.main("predeploy", "--label", label))
+
+    def test_it_answers_for_the_release_just_deployed(self):
+        started = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=3)
+        rehearsal.State("test").update(inventory_at=started.isoformat())
+        self.main("bootcheck", "--label", "test")
+        self.deploy_from("test")
+        prompted = self.prompted
+        output = self.main("report")
+        self.assertIn("Using --label test, the most recently used rehearsal", output)
+        self.assertIn("release v37 is PROVEN", self.answer_in(output))
+        # It resumes nothing, so there is nothing to ask, and nothing to deploy.
+        self.assertEqual(self.prompted, prompted)
+        self.assertIn("Ready to deploy: no, production has changed since the inventory", output)
+        self.assertNotIn("Next:", output)
+        # Every other step still leaves a rehearsal alone once it is verified.
+        self.assertNotIn("--label test", self.main("status"))
+
+    def test_it_never_answers_from_a_rehearsal_that_was_set_aside(self):
+        # One try, proven, then set aside for a newer commit.
+        self.main("bootcheck", "--label", "test")
+        first = {k: v for k, v in rehearsal.State("test").values.items() if k != "bootcheck"}
+        rehearsal.State("second").update(**{**first, "label": "second"})
+        # The one that is deployed: here the old server does not start.
+        self.host.servers[OLD_DIGEST] = server_that_exits
+        self.main("bootcheck", "--label", "second")
+        self.deploy_from("second")
+        answer = self.answer_in(self.main("report"))
+        self.assertIn("does NOT WORK on snapshot vs_rehearsal (rehearsal second)", answer)
 
 
 class RunbookTests(unittest.TestCase):
@@ -680,6 +942,13 @@ class RunbookTests(unittest.TestCase):
         self.assertTrue(commands)
         for command in commands:
             self.assertRegex(command, r"--image \S+[\s\\]+--only-machines \S+")
+
+    def test_how_going_back_went_is_asked_of_a_named_rehearsal(self):
+        # Without a label the answer can be another release's.
+        asked = re.findall(r"snapshot_rehearsal\.py report\b.*", self.runbook)
+        self.assertGreater(len(asked), 1)
+        for command in asked:
+            self.assertIn("report --label <label>", command)
 
     def test_the_migration_list_has_one_source(self):
         self.assertNotRegex(self.runbook, r"(?m)^\s*\d+\. `v\d")

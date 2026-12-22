@@ -16,9 +16,9 @@ the working tree. Every download, rehearsal attempt and boot check gets its
 own numbered folder, copy and log; an earlier attempt's copy is never reused.
 
 The boot check starts the release image twice on a copy of the snapshot, then
-starts the image production runs now on that upgraded copy, to show whether the
-release could be undone. `report` and `predeploy` say how that went. It never
-stops a deploy, and the command to go back is only ever printed.
+starts the image production runs now on a copy of the result, to show whether
+the release could be undone. `report` and `predeploy` say how that went. It
+never stops a deploy, and the command to go back is only ever printed.
 
     python3 scripts/snapshot_rehearsal.py all            # every rehearsal step, in order
     python3 scripts/snapshot_rehearsal.py status         # what has been done
@@ -335,9 +335,9 @@ def rehearsal_base():
     return (ROOT / common).resolve() / "ironroad-rehearsals"
 
 
-def unfinished_labels(base):
-    """Rehearsal folders whose release has not been verified after deploy,
-    most recently touched first."""
+def unfinished_labels(base, verified_too=False):
+    """Rehearsal folders whose release has not been verified after deploy, or
+    with `verified_too` every one, most recently touched first."""
     if not base.exists():
         return []
     found = []
@@ -349,7 +349,7 @@ def unfinished_labels(base):
             values = json.loads(receipt.read_text())
         except (OSError, json.JSONDecodeError):
             continue
-        if not values.get("post_deploy_verified_at"):
+        if verified_too or not values.get("post_deploy_verified_at"):
             found.append((receipt.stat().st_mtime, path.name))
     return [name for _, name in sorted(found, reverse=True)]
 
@@ -1016,7 +1016,7 @@ def record_snapshot(state, key, found):
         f"\nSnapshot {found.get('id')} is complete (created {found.get('created_at')}, "
         f"retention {found.get('retention_days') or 'not shown'} days). "
         + (
-            "It is the rollback point for this deploy."
+            "It is the rollback point for a deploy made after it, not for one made before."
             if key == "predeploy_snapshot"
             else "It is not a tested backup until the rehearsal passes."
         )
@@ -1051,6 +1051,19 @@ def newest_snapshot(state):
         if parse_time(item.get("created_at"))
     ]
     return max(dated) if dated else (None, None)
+
+
+def snapshot_before_deploy(state):
+    """The snapshot to restore if the deploy cannot be undone any other way:
+    the newest one `predeploy` saw while production was still on the old
+    release. One taken since may already hold the upgraded database. Until
+    `predeploy` has looked, the newest."""
+    seen = [
+        check["snapshot"]["id"]
+        for check in state["predeploy_checks"] or []
+        if check.get("snapshot")
+    ]
+    return seen[-1] if seen else newest_snapshot(state)[1]
 
 
 def rehearsal_volume_name(state):
@@ -1899,11 +1912,9 @@ def pull_for_amd64(state, options, tag_ref, which):
 ISOLATED = ("--platform", "linux/amd64", "--pull", "never", "--network", "none")
 
 
-def boot_on_copy(image, name, log_path, record, expected):
-    """Start one server image on this boot check's copy of the snapshot, wait
-    until it listens, stop it, then read what it left behind."""
-    directory = Path(record["directory"])
-    data = directory / "data"
+def boot_on_copy(image, name, data, log_path, record, expected):
+    """Start one server image on a copy of the snapshot, wait until it
+    listens, stop it, then read what it left behind."""
     tables, before = record["protected_tables"], record["fingerprints_before"]
     run(
         [
@@ -1918,7 +1929,7 @@ def boot_on_copy(image, name, log_path, record, expected):
             "--user",
             f"{os.getuid()}:{os.getgid()}",
             "--env-file",
-            directory / "boot.env",
+            Path(record["directory"]) / "boot.env",
             "--mount",
             f"type=bind,source={data},target=/data",
             image,
@@ -1974,7 +1985,7 @@ def boot_on_copy(image, name, log_path, record, expected):
 
 def bootcheck(state, options):
     """Boot the exact amd64 release image twice on a copy of the snapshot,
-    then see whether the image it would replace still starts on that copy."""
+    then see whether the image it would replace still starts on the result."""
     refuse_after_production_change(state)
     if options.skip_bootcheck:
         state.update(
@@ -2160,7 +2171,7 @@ def bootcheck(state, options):
     expected = state["rehearsed_ledger"]
     for boot in (1, 2):
         log_path = directory / f"boot{boot}.log"
-        result = boot_on_copy(image, f"{prefix}-boot{boot}", log_path, record, expected)
+        result = boot_on_copy(image, f"{prefix}-boot{boot}", data, log_path, record, expected)
         record["pending_outcome_count_after_boot"] = pending_outcome_count(data / DATABASE)
         record["boots"].append({"boot": boot, **result})
         state.update(bootcheck=record)
@@ -2183,22 +2194,32 @@ def bootcheck(state, options):
     check_previous_image(state, options)
 
 
+def gone_from(boot):
+    """What starting the previous image needs from a passed boot check and no
+    longer finds, or None. Private copies are cleared away in the end."""
+    directory = Path(boot.get("directory") or "")
+    for needed in (directory / "data" / DATABASE, directory / "boot.env"):
+        if not needed.exists():
+            return needed
+    return None
+
+
 def start_previous_image(state, options):
-    """Start the image production ran at inventory on the copy the release
-    image has upgraded, with the same settings: `fly deploy --image` would
-    take them from this checkout's fly.toml too. Returns what to record."""
+    """Start the image production ran at inventory on a copy of the database
+    the release image has upgraded, with the same settings: `fly deploy
+    --image` would take them from this checkout's fly.toml too. Returns what
+    to record."""
     if inventory_digest(state) == boot_checked_digest(state):
         return {
             "status": "same image",
             "reason": "production already runs this exact image",
         }
     record = state["bootcheck"]
-    directory = Path(record["directory"])
-    for needed in (directory / "data" / DATABASE, directory / "boot.env"):
+    gone = gone_from(record)
+    if gone:
         # Without its database the server would make an empty one, and be
         # judged on that.
-        if not needed.exists():
-            raise RehearsalError(f"{needed} is no longer there.")
+        raise RehearsalError(f"{gone} is no longer there.")
     if run(
         [DOCKER, "version", "--format", "{{.Server.Version}}"], check=False, timeout=60
     ).returncode:
@@ -2218,26 +2239,32 @@ def start_previous_image(state, options):
             f"{tag_ref} now names {digests}, not the image of release v{state['release_version']}, {image}."
         )
     prefix = f"ironroad-bootcheck-{state['label']}-{record['number']}-previous"
-    number = next_numbered(directory, "previous")
+    upgraded = Path(record["directory"])
+    number = next_numbered(upgraded, "previous")
     if number > 1:
-        # An interrupted check can leave its server running on this copy.
+        # An interrupted check can leave its server running.
         run(
             [DOCKER, "stop", "--time", "120", f"{prefix}{number - 1}"],
             timeout=300,
             check=False,
         )
-    log_path = private_directory(directory / f"previous-{number}") / "boot.log"
+    directory = private_directory(upgraded / f"previous-{number}")
+    data, log_path = directory / "data", directory / "boot.log"
+    # The whole folder, as it would find its volume, and its own, so that
+    # another try never starts from what this one leaves behind.
+    shutil.copytree(upgraded / "data", data)
     try:
         result = boot_on_copy(
-            image, f"{prefix}{number}", log_path, record, state["rehearsed_ledger"]
+            image, f"{prefix}{number}", data, log_path, record, state["rehearsed_ledger"]
         )
-    except RehearsalError as error:
-        if not log_path.exists():
+    except CommandFailed as error:
+        # sqlite3 exits with SQLite's own code. Only a damaged file (CORRUPT,
+        # NOTADB) is this server's doing; any other failure says nothing of it.
+        if error.result.returncode not in (11, 26):
             raise
-        # The server ran and was stopped: it is the copy that cannot be read.
         return {
             "status": "failed",
-            "reason": f"the copy cannot be read after its image ran: {error}",
+            "reason": f"the copy cannot be read after its image ran: {error}".rstrip("."),
             "log": str(log_path),
         }
     failed = [check for check, ok in result["checks"].items() if not ok]
@@ -2255,10 +2282,8 @@ def check_previous_image(state, options):
     Recorded and said, never enforced: a release may rightly be one-way, so
     nothing here fails the boot check or `predeploy`."""
     record = state["bootcheck"]
-    known = (record.get("previous_image") or {}).get("status")
-    # A failure is an answer too: the same image on the same copy would only
-    # give it again. Anything else is tried again.
-    if known in ("passed", "failed", "same image"):
+    last = record.get("previous_image") or {}
+    if last.get("status") in ("passed", "same image"):
         print(way_back(state))
         return
     previous = {
@@ -2267,18 +2292,29 @@ def check_previous_image(state, options):
         "image": state["image_digest_ref"],
         "started_at": now(),
     }
-    record["previous_image"] = previous
-    state.update(bootcheck=record)
     print(
         f"\nChecking whether the server of release v{state['release_version']} could be started "
         "again after this release."
     )
+    # A failure can be this Mac's, such as Docker running out of memory, so
+    # it is tested again. It stands until there is a new answer.
+    retrying = last.get("status") == "failed"
+    if retrying:
+        print(f"Last time it did not work: {last['reason']}.")
+        previous["failed_before"] = last
+    else:
+        record["previous_image"] = previous
+        state.update(bootcheck=record)
     try:
         previous.update(start_previous_image(state, options))
     except (RehearsalError, OSError) as error:
         previous.update(status="not run", reason=str(error))
     previous.update(finished_at=now())
-    state.update(bootcheck=record)
+    if retrying and previous["status"] == "not run":
+        print(f"\nNot tested again: {previous['reason']}")
+    else:
+        record["previous_image"] = previous
+        state.update(bootcheck=record)
     for check, ok in previous.get("checks", {}).items():
         print(
             f"  release v{state['release_version']}: {check:<28} {'pass' if ok else 'FAIL'}"
@@ -2332,6 +2368,14 @@ def deploy_command(state, only_machines=True, image=None):
     return shlex.join(arguments + ["--ha=false", "--strategy", "immediate"])
 
 
+def production_has_changed(state):
+    """Has `predeploy` seen another release or image than inventory did?"""
+    return any(
+        check.get("phase") == "after deploy"
+        for check in state["predeploy_checks"] or []
+    )
+
+
 def way_back(state):
     """What this rehearsal showed about undoing the release by starting the
     image production ran at inventory. The command is printed, never run."""
@@ -2344,37 +2388,52 @@ def way_back(state):
     )
     previous = (boot.get("previous_image") if passed else None) or {}
     status = previous.get("status")
+    tested = f"on snapshot {state['snapshot_id']} (rehearsal {state['label']})"
     if status == "passed":
-        # As `predeploy` last found this flyctl, or assumed until it has looked.
-        supported = [
-            check.get("flyctl_only_machines")
+        failed_before = previous.get("failed_before")
+        earlier = f" An earlier try failed: {failed_before['reason']}." if failed_before else ""
+        # As `predeploy` found this flyctl the last time it looked, or assumed
+        # until it has; it does not look again after a deploy.
+        found = [
+            check["flyctl_only_machines"]
             for check in state["predeploy_checks"] or []
+            if "flyctl_only_machines" in check
         ]
         return (
-            f"Going back to {release} is PROVEN on this snapshot: its image starts on the upgraded "
-            "copy and keeps the data. Only to undo the new server, quit Docker and run this from "
-            f"this checkout at {boot['source'][:12]}:\n  "
+            f"Going back to {release} is PROVEN {tested}: its image starts on the upgraded copy "
+            f"and keeps the data.{earlier} Only to undo the new server, quit Docker and run this "
+            f"from this checkout at {boot['source'][:12]}:"
+            # A line to itself only once there is a deploy to undo. Until then
+            # it is too easily taken for the command to deploy.
+            + ("\n  " if production_has_changed(state) else " ")
             + deploy_command(
                 state,
-                only_machines=False not in supported,
+                only_machines=found[-1:] != [False],
                 image=rehearsal_run_image(state),
             )
         )
     reason = (previous.get("reason") or "the boot check has not got that far").rstrip(".")
-    _, snapshot_id = newest_snapshot(state)
+    if status == "same image":
+        return f"Going back to {release} was NOT TESTED: {reason}."
+    snapshot_id = snapshot_before_deploy(state)
     snapshot = f"snapshot {snapshot_id}" if snapshot_id else "a snapshot"
+    again = " again" if status == "failed" else ""
+    if passed and gone_from(boot):
+        how = (
+            f"This rehearsal no longer has the files to test it{again}. Before a deploy, a new "
+            "one with a new --label can."
+        )
+    else:
+        how = f"To test it{again}, start Docker and run `{command(state, 'bootcheck')}`."
     if status == "failed":
         return (
-            f"Going back to {release} does NOT WORK on this snapshot: {reason}. The only way back is "
-            f"{snapshot} (section 7 of the production runbook), and everything recorded after it "
-            f"would be lost. Log: {previous.get('log')}"
+            f"Going back to {release} does NOT WORK {tested}: {reason}. Prefer a forward fix. The "
+            f"only way back is {snapshot} (section 7 of the production runbook), and everything "
+            f"recorded after it would be lost. {how} Log: {previous.get('log')}"
         )
-    untested = f"Going back to {release} was NOT TESTED: {reason}."
-    if status == "same image":
-        return untested
     return (
-        f"{untested} Until it is, count only on {snapshot}: everything recorded after it would be "
-        f"lost. To test it, start Docker and run `{command(state, 'bootcheck')}`."
+        f"Going back to {release} was NOT TESTED: {reason}. Until it has been tested, count only "
+        f"on {snapshot}: everything recorded after it would be lost. {how}"
     )
 
 
@@ -2621,8 +2680,11 @@ def predeploy(state, options):
         )
     if problems:
         raise RehearsalError(f"Not ready ({phase}): " + "; ".join(problems) + ".")
-    # First, so the last command on the screen is never the one to go back.
-    print(f"\n{way_back(state)}\n")
+    print(
+        "\n"
+        + ("" if after_deploy else "LATER, ONLY TO UNDO THE DEPLOY\n")
+        + f"{way_back(state)}\n"
+    )
     if after_deploy:
         last_migration = (state["rehearsed_ledger"] or ["(unknown)"])[-1]
         state.update(post_deploy_verified_at=now())
@@ -2635,6 +2697,7 @@ def predeploy(state, options):
             "live file, so this is the read-only proof available."
         )
     else:
+        print("TO DEPLOY NOW")
         only = record.get("flyctl_only_machines")
         if only is False:
             print(
@@ -2680,12 +2743,17 @@ def report(state, options):
         )
         + f". {boot_line}. Receipt: {state.path}"
     )
-    ready = passed and boot.get("status") == "passed" and current
+    changed = production_has_changed(state)
+    ready = passed and boot.get("status") == "passed" and current and not changed
     print("Workout XP policy: " + str(boot.get("workout_xp_finalization_policy", "not yet measured")))
     print("Pending workout outcomes: " + str(boot.get("pending_outcome_count", "not yet measured")) + " (before boot)")
     print("Pending workout outcomes after boot: " + str(boot.get("pending_outcome_count_after_boot", "not yet measured")))
     print(way_back(state))
-    print("Ready to deploy: " + ("yes, once `predeploy` passes" if ready else "no"))
+    print(
+        "Ready to deploy: "
+        + ("yes, once `predeploy` passes" if ready else "no")
+        + (", production has changed since the inventory" if changed else "")
+    )
     if ready:
         print(
             "Next:\n"
@@ -2742,7 +2810,8 @@ def parse_arguments(argv):
     parser.add_argument(
         "--label",
         help="rehearsal folder name: 1-10 of a-z, 0-9 and '-'. Default: the most recently "
-        "used rehearsal not yet verified after deploy, otherwise today's date",
+        "used rehearsal not yet verified after deploy (for `report`, verified or not), "
+        "otherwise today's date",
     )
     parser.add_argument(
         "--build-work-root",
@@ -2791,6 +2860,17 @@ def main(argv):
     parser, options = parse_arguments(argv)
     base = rehearsal_base()
     unfinished = unfinished_labels(base)
+    if options.label is None and options.step == "report":
+        # It resumes nothing, and after a deploy it is what says how to go
+        # back, so a rehearsal that has been verified counts as well.
+        used = unfinished_labels(base, verified_too=True)
+        if used:
+            options.label = used[0]
+            age = rehearsal_age(base / options.label)
+            print(
+                f"Using --label {options.label}, the most recently used rehearsal, started "
+                f"{format_age(age)} ago. For another one, pass --label <name>."
+            )
     if options.label is None:
         # Resuming after midnight must not start a second snapshot, volume
         # and Machine under a new date.

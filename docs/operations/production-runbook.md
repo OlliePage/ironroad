@@ -718,7 +718,7 @@ another. It confirms the isolated Machine's mounts, services and deploy metadata
 `fly machine list --json` before every use. Every rehearsal attempt uses a fresh copy of
 the download, with its own log. Its `bootcheck` step boots the exact amd64 release image
 twice against a second copy, offline, as 19 September did, then starts the image that
-production runs now on that upgraded copy (section 7 says why). Its `predeploy` step is run
+production runs now on a copy of the result (section 7 says why). Its `predeploy` step is run
 before and after `fly deploy`; before, it fails if the newest snapshot is over 30 minutes
 old (`freshsnapshot` takes a new one each time), and after, it fails unless production
 runs the boot-checked image. The release note
@@ -941,12 +941,18 @@ server schema/read compatibility first, then the iPhone writer, then Watch.
    python3 scripts/snapshot_rehearsal.py predeploy
    ```
 
-   With Docker quit and the snapshot under 30 minutes old, it prints:
+   With Docker quit and the snapshot under 30 minutes old, it prints this under
+   `TO DEPLOY NOW`:
 
    ```sh
    fly deploy -a ironroad --image registry.fly.io/ironroad:rehearsed-<commit> \
      --only-machines <literal-serving-machine-id> --ha=false --strategy immediate
    ```
+
+   Above it, `LATER, ONLY TO UNDO THE DEPLOY` says whether the previous server
+   could be started again (section 7). If that paragraph holds a command, it is
+   not the one to paste now: it would release the old server once more, and
+   `predeploy` would then refuse this rehearsal for good.
 
    `immediate` accepts a brief outage and avoids trying to run two servers
    against one SQLite volume. At startup the server atomically applies the
@@ -1095,10 +1101,17 @@ manually appending XP.
 
 The rehearsal tries this before every deploy. Once the release image has
 upgraded a copy of the snapshot, the boot check starts the image production was
-running on that same copy, offline and with the same settings, then stops it and
-checks the file. `python3 scripts/snapshot_rehearsal.py report` says how that
-went, and so does a passing `predeploy`. The answer never stops a deploy: a
-release may rightly be one-way.
+running on a copy of the result, offline and with the same settings, then stops
+it and checks the file. A passing `predeploy` says how that went, and so does
+this, on the Mac that ran the rehearsal:
+
+```sh
+python3 scripts/snapshot_rehearsal.py report --label <label>
+```
+
+`<label>` is the rehearsal you deployed; the commands `predeploy` prints carry
+it. Without one, `report` answers for the rehearsal used last, and names it. The
+answer never stops a deploy: a release may rightly be one-way.
 
 - **PROVEN:** the old server starts on the upgraded database, stops cleanly, and
   leaves the migration ledger and the protected tables as they were. The exact
@@ -1107,9 +1120,17 @@ release may rightly be one-way.
   `predeploy` fails from then on, because production no longer runs the
   boot-checked image; that is expected.
 - **does NOT WORK:** the old server does not start, or it harms the copy. Deploy
-  a forward fix. The only way back is the snapshot ("Bad data or SQLite
-  corruption is proven" below), which loses everything recorded after it.
-- **NOT TESTED:** treat it as not working. The line says why, and how to test it.
+  a forward fix. The only way back is the snapshot the line names ("Bad data or
+  SQLite corruption is proven" below), which loses everything recorded after it.
+  The fault can also be the Mac's, such as Docker running short of memory:
+  `bootcheck` with the same label tests it again, on a fresh copy.
+- **NOT TESTED:** treat it as not working. The line says why, how to test it,
+  and which snapshot to count on until then.
+
+PROVEN and does NOT WORK first name the snapshot the old server was tried on.
+The one to go back to is the newest that `predeploy` saw before the deploy. A
+snapshot taken since then may hold the upgraded database: keep it as evidence,
+but it is not a way back.
 
 PROVEN is an answer about one snapshot. It does not show:
 
@@ -1591,7 +1612,7 @@ Serving Machine ID:
 Canonical volume ID / size / use:
 Volume ownership 10001:10001 / permissions-ok proof:
 Pre-deploy snapshot ID / timestamp:
-Rehearsal volume + isolated Machine IDs:
+Rehearsal label, volume + isolated Machine IDs:
 Migration ledger verified, last migration:
 integrity_check / foreign_key_check:
 Going back to the previous image (PROVEN / does NOT WORK / NOT TESTED):
