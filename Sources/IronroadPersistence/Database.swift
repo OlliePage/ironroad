@@ -2635,6 +2635,9 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v82-comeback-source") { db in
             try migrateComebackSource(in: db)
         }
+        migrator.registerMigration("v83-worn-gear-record") { db in
+            try migrateWornGearRecord(in: db)
+        }
         return migrator
     }
 }

@@ -35,6 +35,7 @@ public struct SQLiteEquipmentStore: EquipmentStore {
         }
 
         return try await database.writer.write { db in
+            let wornBefore = try equipmentStateJSON(in: db, for: user)
             guard let itemID else {
                 try db.execute(
                     sql: """
@@ -43,6 +44,7 @@ public struct SQLiteEquipmentStore: EquipmentStore {
                         """,
                     arguments: [slot.rawValue, user.rawValue]
                 )
+                try recordWornGear(changedFrom: wornBefore, at: date, in: db, for: user)
                 return .updated(try readEquipmentState(
                     from: db,
                     includePending: false,
@@ -106,6 +108,7 @@ public struct SQLiteEquipmentStore: EquipmentStore {
                     date.timeIntervalSince1970, user.rawValue, targetWorkoutID, itemID.rawValue
                 ]
             )
+            try recordWornGear(changedFrom: wornBefore, at: date, in: db, for: user)
             return .updated(try readEquipmentState(
                 from: db,
                 includePending: false,
@@ -153,6 +156,7 @@ public struct SQLiteEquipmentStore: EquipmentStore {
 
             let itemID: String = row["item_id"]
             let sourceWorkoutID: String = row["source_workout_id"]
+            let wornBefore = try equipmentStateJSON(in: db, for: user)
             try db.execute(
                 sql: """
                     UPDATE equipment_drop
@@ -163,6 +167,7 @@ public struct SQLiteEquipmentStore: EquipmentStore {
                     date.timeIntervalSince1970, user.rawValue, sourceWorkoutID, itemID
                 ]
             )
+            try recordWornGear(changedFrom: wornBefore, at: date, in: db, for: user)
             return .discarded(try readEquipmentState(
                 from: db,
                 includePending: false,

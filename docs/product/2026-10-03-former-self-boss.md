@@ -49,5 +49,8 @@ It fits Ironroad's settled rules without strain:
 ## Dependencies
 
 It needs the rest-day game reachable on a release build: walking, fights and at least one boss
-(`fi-e2e`, `fi-bosses`). It needs a dated snapshot of levels, gear and body mass, which the
-replayable XP ledger and the 7-day body-mass average (decision 35) already make possible.
+(`fi-e2e`, `fi-bosses`). It needs a dated snapshot of levels, gear and body mass. The replayable
+XP ledger and the 7-day body-mass average (decision 35) already make the levels and the body mass
+possible. Worn gear is overwritten in place, so the server keeps a row for every change to it from
+migration v83 on (`fi-worn-gear-record`). Nothing earlier can be recovered, so the first former
+self that can wear the right gear comes 90 days after that release.
