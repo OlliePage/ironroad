@@ -1170,7 +1170,7 @@ private struct PhoneExerciseRow: View {
         return displayXP > 0 ? .awarded : .noAward
     }
 
-    private var summary: some View {
+    private var titleAndXP: some View {
         HStack(spacing: 11) {
             PhoneLogIcon.exercise(templateID: exercise.templateID)
                 .frame(width: 42, height: 42)
@@ -1199,7 +1199,7 @@ private struct PhoneExerciseRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            summary
+            titleAndXP
             if let newBest { PhoneNewBestEvidenceLine(evidence: newBest) }
         }
         .padding(12)

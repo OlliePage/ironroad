@@ -96,7 +96,7 @@ struct PhoneNewBestCard: View {
     var opensExercise = false
     var isCompact = false
 
-    private var estimate: String {
+    private var beforeAndAfter: String {
         LiftRecordCopy.newBestEstimate(
             previous: SkillLiftsPresentation.kilograms(item.best.previousEstimatedOneRepMaxKilograms),
             new: SkillLiftsPresentation.kilograms(item.best.estimatedOneRepMaxKilograms)
@@ -125,7 +125,7 @@ struct PhoneNewBestCard: View {
                 if !isCompact {
                     IronroadStyle.numberText(PhoneLogFormat.primaryMetric(item.set), size: 15)
                         .foregroundStyle(IronroadStyle.muted)
-                    IronroadStyle.numberText(estimate, size: 14)
+                    IronroadStyle.numberText(beforeAndAfter, size: 14)
                         .foregroundStyle(IronroadStyle.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }

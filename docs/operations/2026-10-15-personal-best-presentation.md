@@ -33,6 +33,12 @@ October captures below show the earlier layout.
 No stored row, XP rule or schema changed. The row's stricter flag and the lift
 history need the new server; with an older one they stay as they were.
 
+`SQLiteRowAndPageAgreeOnNewBestsTests` reads the row and its page over the real
+routes for an ordinary, a custom, an edited and an exercise-less workout.
+`PhonePersonalBestPresentationTests` reads the pages as drawn. The UI walk is
+`testAWorkoutWithARosetteNamesItsLiftAndOpensTheSetThatMadeIt`, which gives the
+demo Log a best with `--ironroad-new-best-review`.
+
 ## Final verified outcome
 
 The exact owner-approved rosette is enabled in the actual Log, with a finite,
