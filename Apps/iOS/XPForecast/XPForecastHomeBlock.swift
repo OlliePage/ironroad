@@ -274,9 +274,10 @@ struct XPForecastHomeBlock: View {
     }
 }
 
-/// The selected day under the strip: its name on its own line, the routine
-/// below it truncated never wrapped, then the estimate (or what was earned
-/// once done), Kinetics, any Power level and the level-ups.
+/// The selected day under the strip: its name on its own line, then what was
+/// earned on it, then each session still ahead. A title is truncated, never
+/// wrapped, and has its XP and Kinetics beside it and any Power level and
+/// level-ups below.
 struct XPForecastDayPanel: View {
     @Bindable var store: XPForecastPhoneStore
     let tile: XPForecastWeekModel.Tile
@@ -287,17 +288,11 @@ struct XPForecastDayPanel: View {
                 .font(IronroadStyle.font(.body, size: 15)).tracking(1.4)
                 .foregroundStyle(tile.state == .done ? IronroadStyle.progress : IronroadStyle.muted)
             if let actual = tile.actual {
-                HStack(spacing: 8) {
-                    Text(actual.titles.joined(separator: " · ").isEmpty ? "Training" : actual.titles.joined(separator: " · "))
-                        .font(IronroadStyle.gameFont(size: 19)).foregroundStyle(IronroadStyle.cream)
-                        .lineLimit(1).truncationMode(.tail)
-                    Spacer(minLength: 4)
-                    XPForecastEarnedBadge(xp: actual.xp)
-                    if actual.kineticsForged > 0 { XPForecastKinetics(text: "+\(actual.kineticsForged)", size: 15) }
-                }
+                XPForecastEarnedRow(actual: actual)
                 levelUps(actual.levelUps)
-                if actual.powerAfter > actual.powerBefore { powerLine(actual.powerAfter) }
-            } else if tile.sessions.isEmpty {
+                if actual.raisesPower { powerLine(actual.powerAfter) }
+            }
+            if tile.actual == nil && tile.sessions.isEmpty {
                 HStack {
                     Text(tile.canPlan ? "Nothing planned" : "A rest day")
                         .font(IronroadStyle.gameFont(size: 17)).foregroundStyle(IronroadStyle.muted)
@@ -316,9 +311,9 @@ struct XPForecastDayPanel: View {
                         .accessibilityIdentifier("phone.home.forecast.add")
                     }
                 }
-            } else {
+            } else if !tile.sessions.isEmpty {
                 ForEach(tile.sessions, id: \.planID) { session in
-                    if session.planID != tile.sessions.first?.planID {
+                    if tile.actual != nil || session.planID != tile.sessions.first?.planID {
                         Rectangle().fill(Color(hex: 0x4A3D2A)).frame(height: 1)
                     }
                     NavigationLink {

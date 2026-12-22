@@ -93,19 +93,25 @@ struct XPForecastPlanScreen: View {
             if tile.sessions.isEmpty && tile.actual == nil {
                 Text(tile.canPlan ? "NOTHING PLANNED" : "REST DAY")
                     .font(IronroadStyle.font(.body, size: 13)).tracking(1.6).foregroundStyle(IronroadStyle.muted)
-            } else if let actual = tile.actual {
-                XPForecastEarnedBadge(xp: actual.xp)
+            } else if tile.state == .done {
+                XPForecastEarnedBadge(xp: tile.xp)
             } else {
                 XPForecastEstimateBadge(xp: tile.xp)
             }
         }
 
-        if let actual = tile.actual {
+        if tile.state == .done, let actual = tile.actual {
             XPForecastStateView(title: actual.titles.joined(separator: " · "),
                                 message: "Done. This day shows what was earned.")
         } else if tile.sessions.isEmpty {
             emptyDay(tile)
         } else {
+            if let actual = tile.actual {
+                XPForecastEarnedRow(actual: actual)
+                    .padding(10)
+                    .background(IronroadStyle.darkLabel, in: RoundedRectangle(cornerRadius: 8))
+                    .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Color(hex: 0x4A3D2A), lineWidth: 2) }
+            }
             ForEach(tile.sessions, id: \.planID) { session in sessionCard(session, tile: tile) }
             if tile.canPlan {
                 Button { pickerDay = PickerDay(start: tile.day.start) } label: {

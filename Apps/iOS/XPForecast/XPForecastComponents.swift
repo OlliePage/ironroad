@@ -41,6 +41,22 @@ struct XPForecastEarnedBadge: View {
     }
 }
 
+/// What a day has earned: what was done, its XP and any Kinetics.
+struct XPForecastEarnedRow: View {
+    let actual: XPForecastActualDayPayload
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(actual.titles.joined(separator: " · ").isEmpty ? "Training" : actual.titles.joined(separator: " · "))
+                .font(IronroadStyle.gameFont(size: 19)).foregroundStyle(IronroadStyle.cream)
+                .lineLimit(1).truncationMode(.tail)
+            Spacer(minLength: 4)
+            XPForecastEarnedBadge(xp: actual.xp)
+            if actual.kineticsForged > 0 { XPForecastKinetics(text: "+\(actual.kineticsForged)", size: 15) }
+        }
+    }
+}
+
 /// The Kinetics coin and a count: "+7".
 struct XPForecastKinetics: View {
     let text: String

@@ -209,7 +209,18 @@ public enum XPForecastPower {
     }
 }
 
-/// One week of the strip: seven tiles and the totals under them.
+/// The skill that gains the most XP on a day, from what was earned and the
+/// sessions still ahead together.
+private func leadingSkill(_ actual: XPForecastActualDayPayload?, _ sessions: [XPForecastSessionPayload]) -> Skill? {
+    var totals: [Skill: Double] = [:]
+    var rows = actual?.skills ?? []
+    for session in sessions { rows += session.skills }
+    for row in rows { if let skill = Skill(rawValue: row.skill) { totals[skill, default: 0] += row.xp } }
+    return Skill.allCases.filter { (totals[$0] ?? 0) > 0 }.max { (totals[$0] ?? 0) < (totals[$1] ?? 0) }
+}
+
+/// One week of the strip: seven tiles and the totals under them. A tile's
+/// figures cover what was earned that day and what is still ahead on it.
 public struct XPForecastWeekModel: Sendable, Equatable {
     public struct Tile: Sendable, Equatable, Identifiable {
         public let day: XPForecastCalendar.Day
@@ -217,6 +228,7 @@ public struct XPForecastWeekModel: Sendable, Equatable {
         public let state: XPForecastCalendar.DayState
         public let isToday: Bool
         public let canPlan: Bool
+        /// The sessions still ahead: none on a done day.
         public let sessions: [XPForecastSessionPayload]
         public let actual: XPForecastActualDayPayload?
 
@@ -224,12 +236,8 @@ public struct XPForecastWeekModel: Sendable, Equatable {
 
         /// The one icon: the skill that gains the most XP that day.
         public var topSkill: Skill? {
-            if let actual { return actual.topSkill.flatMap(Skill.init(rawValue:)) }
-            var totals: [Skill: Double] = [:]
-            for session in sessions {
-                for row in session.skills { if let skill = Skill(rawValue: row.skill) { totals[skill, default: 0] += row.xp } }
-            }
-            return Skill.allCases.filter { (totals[$0] ?? 0) > 0 }.max { (totals[$0] ?? 0) < (totals[$1] ?? 0) }
+            if let actual, sessions.isEmpty { return actual.topSkill.flatMap(Skill.init(rawValue:)) }
+            return leadingSkill(actual, sessions)
         }
 
         /// What the tile draws: the day's top skill; without one, a tick once
@@ -243,21 +251,21 @@ public struct XPForecastWeekModel: Sendable, Equatable {
 
         public var icon: Icon {
             if let topSkill { return .skill(topSkill) }
-            if actual != nil { return .done }
+            if state == .done { return .done }
             return canPlan ? .add : .blank
         }
 
         public var levels: Int {
-            actual?.levelsGained ?? sessions.reduce(0) { $0 + $1.levelsGained }
+            sessions.reduce(actual?.levelsGained ?? 0) { $0 + $1.levelsGained }
         }
 
         public var raisesPower: Bool {
-            if let actual { return actual.powerAfter > actual.powerBefore }
+            if let actual, actual.raisesPower { return true }
             return sessions.contains { $0.raisesPower }
         }
 
-        public var xp: Double { actual?.xp ?? sessions.reduce(0) { $0 + $1.xp } }
-        public var kinetics: Int64 { actual?.kineticsForged ?? sessions.reduce(0) { $0 + $1.kineticsForged } }
+        public var xp: Double { sessions.reduce(actual?.xp ?? 0) { $0 + $1.xp } }
+        public var kinetics: Int64 { sessions.reduce(actual?.kineticsForged ?? 0) { $0 + $1.kineticsForged } }
     }
 
     public let tiles: [Tile]
@@ -277,11 +285,13 @@ public struct XPForecastWeekModel: Sendable, Equatable {
         tiles = days.map { day in
             let key = String(format: "%04d-%02d-%02d", day.year, day.month, day.day)
             let actual = actualByDay[key]
-            let sessions = sessionsByDay[key] ?? []
-            return Tile(day: day, weekday: calendar.shortWeekday(day).uppercased(),
-                        state: calendar.state(of: day, today: today, hasActual: actual != nil, plannedCount: sessions.count),
+            let planned = sessionsByDay[key] ?? []
+            let state = calendar.state(of: day, today: today, hasActual: actual != nil, plannedCount: planned.count)
+            // An answer read before midnight can still list a session on a
+            // day that has since passed.
+            return Tile(day: day, weekday: calendar.shortWeekday(day).uppercased(), state: state,
                         isToday: calendar.isToday(day, today: today), canPlan: calendar.canPlan(day, today: today),
-                        sessions: sessions, actual: actual)
+                        sessions: state == .done ? [] : planned, actual: actual)
         }
         label = calendar.weekLabel(days, today: today)
         self.weekOffset = weekOffset
@@ -353,12 +363,21 @@ public struct XPForecastMonthModel: Sendable, Equatable {
         public let inMonth: Bool
         public let state: XPForecastCalendar.DayState
         public let isToday: Bool
+        /// The sessions still ahead: none on a done day.
         public let sessions: [XPForecastSessionPayload]
         public let actual: XPForecastActualDayPayload?
 
         public var id: Date { day.start }
-        public var levels: Int { actual?.levelsGained ?? sessions.reduce(0) { $0 + $1.levelsGained } }
-        public var raisesPower: Bool { actual.map { $0.powerAfter > $0.powerBefore } ?? sessions.contains { $0.raisesPower } }
+        /// The one icon. With nothing earned yet it is the first session's.
+        public var topSkill: Skill? {
+            if let actual, !sessions.isEmpty { return leadingSkill(actual, sessions) }
+            return (actual?.topSkill ?? sessions.first?.topSkill).flatMap(Skill.init(rawValue:))
+        }
+        public var levels: Int { sessions.reduce(actual?.levelsGained ?? 0) { $0 + $1.levelsGained } }
+        public var raisesPower: Bool {
+            if let actual, actual.raisesPower { return true }
+            return sessions.contains { $0.raisesPower }
+        }
         /// A future day with nothing on it: dashed, "Free".
         public var isFree: Bool { inMonth && state == .free }
     }
@@ -387,10 +406,10 @@ public struct XPForecastMonthModel: Sendable, Equatable {
             let key = String(format: "%04d-%02d-%02d", day.year, day.month, day.day)
             let inMonth = day.month == first.month
             let actual = inMonth ? actualByDay[key] : nil
-            let sessions = inMonth ? (sessionsByDay[key] ?? []) : []
-            return Cell(day: day, inMonth: inMonth,
-                        state: calendar.state(of: day, today: today, hasActual: actual != nil, plannedCount: sessions.count),
-                        isToday: calendar.isToday(day, today: today), sessions: sessions, actual: actual)
+            let planned = inMonth ? (sessionsByDay[key] ?? []) : []
+            let state = calendar.state(of: day, today: today, hasActual: actual != nil, plannedCount: planned.count)
+            return Cell(day: day, inMonth: inMonth, state: state, isToday: calendar.isToday(day, today: today),
+                        sessions: state == .done ? [] : planned, actual: actual)
         }
         label = calendar.monthLabel(days, today: today)
         self.monthOffset = monthOffset
