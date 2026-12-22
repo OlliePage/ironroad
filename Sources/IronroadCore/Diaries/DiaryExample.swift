@@ -290,11 +290,22 @@ extension DiaryExample {
 extension DiaryExample.Number {
 
     /// The number alone: "60", "21.1", "25:00".
-    public var figure: String { "" }
+    public var figure: String {
+        switch DiaryExample.Unit(rawValue: unit) {
+        case .kilograms, .addedKilograms: DiaryFormat.trimmed(value, maximumDecimals: 1)
+        case .kilometres: DiaryFormat.trimmed(value / 1_000, maximumDecimals: 2)
+        case .clock: DiaryFormat.clock(seconds: value)
+        default: DiaryFormat.count(value)
+        }
+    }
 
     /// What it counts, under its figure: "kg", "reps".
-    public var unitWord: String { "" }
+    public var unitWord: String {
+        DiaryExample.Unit(rawValue: unit).map { DiaryCopy.unitWord($0, one: figure == "1") } ?? ""
+    }
 
     /// How far one press moves it: "2.5 kg", "1 rep".
-    public var stepWord: String { "" }
+    public var stepWord: String {
+        DiaryExample.Unit(rawValue: unit).map { DiaryCopy.stepWord($0, step) } ?? ""
+    }
 }

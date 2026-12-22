@@ -338,9 +338,7 @@ struct XPForecastSetScreen: View {
                 Text(title).font(IronroadStyle.gameFont(size: 15)).foregroundStyle(IronroadStyle.cream)
                 IronroadStyle.numberText("(\(signed(delta)) XP)", size: 13).foregroundStyle(ink(delta))
             }
-            .frame(width: 92, height: 50)
-            .background(IronroadStyle.darkLabel, in: RoundedRectangle(cornerRadius: 6))
-            .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(IronroadStyle.frame, lineWidth: 1) }
+            .stepButtonPlate()
         }
         .buttonStyle(.plain)
     }
@@ -658,5 +656,15 @@ struct XPForecastMonthScreen: View {
                 .accessibilityIdentifier("phone.forecast.month.session")
             }
         }
+    }
+}
+
+extension View {
+    /// The plate behind a button that moves a number one step: here, and on a
+    /// diary task's sheet.
+    func stepButtonPlate() -> some View {
+        frame(width: 92, height: 50)
+            .background(IronroadStyle.darkLabel, in: RoundedRectangle(cornerRadius: 6))
+            .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(IronroadStyle.frame, lineWidth: 1) }
     }
 }

@@ -109,41 +109,31 @@ public struct DiaryRewardRow: Equatable, Sendable {
 public struct DiaryTaskRow: Identifiable, Equatable, Sendable {
     public let id: String
     public let text: String
-    public let detail: String?
     public let isDone: Bool
     /// "3 Sep 2026 · Bench Press (Barbell), 80 kg × 5": present when done.
     public let evidenceLine: String?
+    /// The bar under an open task with recorded progress; the words that go
+    /// with it are on its `DiaryTaskSheet`.
     public let progressFraction: Double?
-    /// "8 of 10 lifts": present on an open task with recorded progress.
-    public let progressText: String?
-    /// "Counted: Bench Press (Barbell), Deadlift (Barbell)": which distinct
-    /// things already count, present only on an open counting task with a
-    /// recorded `counted` list (it-diaries-polish task 2).
-    public let countedLine: String?
     /// The small "struck out" note naming the ignored evidence, present
     /// only while the task carries a strike and nothing has re-ticked it.
     public let struckNote: String?
     public let swipeAction: DiaryTaskSwipeAction
 
-    public init(id: String, text: String, detail: String?, isDone: Bool, evidenceLine: String?,
-                progressFraction: Double?, progressText: String?, countedLine: String? = nil, struckNote: String?,
-                swipeAction: DiaryTaskSwipeAction) {
+    /// An open task's row opens its `DiaryTaskSheet`; a done one already
+    /// names what ticked it.
+    public var opensSheet: Bool { !isDone }
+
+    public init(id: String, text: String, isDone: Bool, evidenceLine: String?, progressFraction: Double?,
+                struckNote: String?, swipeAction: DiaryTaskSwipeAction) {
         self.id = id
         self.text = text
-        self.detail = detail
         self.isDone = isDone
         self.evidenceLine = evidenceLine
         self.progressFraction = progressFraction
-        self.progressText = progressText
-        self.countedLine = countedLine
         self.struckNote = struckNote
         self.swipeAction = swipeAction
     }
-}
-
-extension DiaryTaskRow {
-    /// An open task's row opens its `DiaryTaskSheet`.
-    public var opensSheet: Bool { false }
 }
 
 /// What an open task's row opens: the task in full, how far along it is and,
@@ -280,29 +270,36 @@ public enum DiariesPresentation {
     public static func taskRow(_ task: DiaryTaskPayload) -> DiaryTaskRow {
         if let completedAt = task.completedAt {
             return DiaryTaskRow(
-                id: task.id, text: task.text, detail: task.detail, isDone: true,
+                id: task.id, text: task.text, isDone: true,
                 evidenceLine: evidenceLine(date: completedAt, evidence: task.evidence),
-                progressFraction: nil, progressText: nil, struckNote: nil, swipeAction: .untick
+                progressFraction: nil, struckNote: nil, swipeAction: .untick
             )
         }
-        if task.strike != nil {
-            return DiaryTaskRow(
-                id: task.id, text: task.text, detail: nil, isDone: false,
-                evidenceLine: nil, progressFraction: task.progress?.fraction, progressText: task.progress?.text,
-                countedLine: countedLine(task.progress),
-                struckNote: DiaryCopy.struckHint, swipeAction: .restore
-            )
-        }
+        let struck = task.strike != nil
         return DiaryTaskRow(
-            id: task.id, text: task.text, detail: task.detail, isDone: false,
-            evidenceLine: nil, progressFraction: task.progress?.fraction, progressText: task.progress?.text,
-            countedLine: countedLine(task.progress),
-            struckNote: nil, swipeAction: .none
+            id: task.id, text: task.text, isDone: false, evidenceLine: nil, progressFraction: task.progress?.fraction,
+            struckNote: struck ? DiaryCopy.struckHint : nil, swipeAction: struck ? .restore : .none
         )
     }
 
     /// Nil for a done task: its row already names what ticked it.
-    public static func sheet(_ task: DiaryTaskPayload) -> DiaryTaskSheet? { nil }
+    public static func sheet(_ task: DiaryTaskPayload) -> DiaryTaskSheet? {
+        guard !task.isComplete else { return nil }
+        let guide = task.guide
+        let example = guide?.example.flatMap { $0.isReadable ? $0 : nil }
+        let exercises = guide?.exercises ?? []
+        let namesItsLifts = example?.numbers.contains { $0.name != nil } ?? true
+        let shown = namesItsLifts ? nil : exercises.first
+        // A task with no body weight to go on says so as its progress too.
+        let note = guide?.note == task.progress?.text ? nil : guide?.note
+        return DiaryTaskSheet(
+            id: task.id, text: task.text, detail: task.detail,
+            progressFraction: task.progress?.fraction, progressText: task.progress?.text,
+            countedLine: countedLine(task.progress), example: example, exampleExercise: shown?.title, note: note,
+            exercisesHeading: shown == nil ? DiaryCopy.exercisesHeading : DiaryCopy.otherExercisesHeading,
+            exercises: Array(exercises.dropFirst(shown == nil ? 0 : 1)),
+            moreExercises: guide.flatMap { $0.moreExercises > 0 ? DiaryCopy.andMoreNote($0.moreExercises) : nil })
+    }
 
     private static func countedLine(_ progress: DiaryProgressPayload?) -> String? {
         guard let names = progress?.counted, !names.isEmpty else { return nil }

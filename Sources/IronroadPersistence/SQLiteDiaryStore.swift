@@ -321,7 +321,9 @@ public struct SQLiteDiaryStore: DiaryStore {
         let library = try readLibraryTemplates(in: db)
         let payload = DiaryBook.payload(catalogue: snapshot.catalogue, catalogueVersion: snapshot.version,
             standings: standings, strikes: strikes, noticeStates: refreshedStates, claims: claims,
-            evidenceSince: evidenceSince, library: library)
+            evidenceSince: evidenceSince, library: library,
+            guides: DiaryGuides.guides(tasks: snapshot.catalogue.tasks, standings: standings, evidence: evidence,
+                                       library: library, rules: rules))
         // Catalogue order for free: `standings` follows `snapshot.catalogue
         // .tasks`, and `noticeUpdates` maps over `standings` preserving
         // order, so `updates` already is catalogue order.
@@ -340,10 +342,11 @@ public struct SQLiteDiaryStore: DiaryStore {
         // `readingResolver` needs the open `Database` and cannot be captured
         // inside `DiaryEvidence`'s `@Sendable` closure, so every distinct set
         // date is resolved up front, inside this same transaction, and the
-        // judge is handed a plain cache lookup instead.
+        // judge is handed a plain cache lookup instead. `date` itself is for
+        // the guides, which say what would tick a task now.
         let resolveBodyMass = bodyMass.readingResolver
         var resolving: [Date: BodyMassReading] = [:]
-        for occurredAt in Set(sets.map(\.occurredAt)) {
+        for occurredAt in Set(sets.map(\.occurredAt) + [date]) {
             resolving[occurredAt] = try resolveBodyMass(db, occurredAt, user)
         }
         // Rebound as a `let` so the `@Sendable` closure below captures an

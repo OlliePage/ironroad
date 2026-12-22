@@ -264,6 +264,48 @@ public enum DiaryCopy {
         return count == "1" ? "1 \(unit)" : "\(count) \(unit)s"
     }
 
+    /// Under a stepper's figure: what it counts.
+    static func unitWord(_ unit: DiaryExample.Unit, one: Bool) -> String {
+        switch unit {
+        case .kilograms: "kg"
+        case .addedKilograms: "kg added"
+        case .repetitions: one ? "rep" : "reps"
+        case .sets: one ? "set" : "sets"
+        case .seconds: one ? "second" : "seconds"
+        case .metres: "metres"
+        case .kilometres: "km"
+        case .metresClimbed: "metres climbed"
+        case .minutes: one ? "minute" : "minutes"
+        case .clock: "time"
+        case .outings: one ? "outing" : "outings"
+        case .sittings: one ? "sitting" : "sittings"
+        case .weeks: "weeks in a row"
+        }
+    }
+
+    /// On a stepper's buttons, after "−" or "+": how far one press goes.
+    static func stepWord(_ unit: DiaryExample.Unit, _ step: Double) -> String {
+        switch unit {
+        case .kilograms, .addedKilograms: DiaryFormat.kilograms(step)
+        case .repetitions: repetitions(step)
+        case .sets: sets(step)
+        case .seconds, .clock: "\(DiaryFormat.count(step)) sec"
+        case .metres, .metresClimbed: DiaryFormat.metres(step)
+        case .kilometres: "\(DiaryFormat.trimmed(step / 1_000, maximumDecimals: 2)) km"
+        case .minutes: "\(DiaryFormat.count(step)) min"
+        case .outings: outings(step)
+        case .sittings: sittings(step)
+        case .weeks: counted(step, "week")
+        }
+    }
+
+    /// Over the example a task's sheet opens on.
+    public static let exampleHeading = "What would earn it"
+    /// Over the exercises that count, with none shown in the example.
+    public static let exercisesHeading = "Exercises that count"
+    /// Over the rest, once the example has named the first.
+    public static let otherExercisesHeading = "Also counts"
+
     /// "a, b and c".
     static func list(_ items: [String], joining word: String = "and") -> String {
         guard items.count > 1, let last = items.last else { return items.first ?? "" }
@@ -347,7 +389,7 @@ public enum DiaryCopy {
             andMoreNote(3),
             anyWorkingSet, noAddedWeight, anyMix, anyDays, anyLength, fromBodyWeight(82.4), moreLifts(4),
             toGo("40,000 kg"), toGo("35 km"), toGo(repetitions(900)), stillToLog(["Pilates", "Stretching"]),
-            allCount(DiaryOutingKind.allCases)
+            allCount(DiaryOutingKind.allCases), exampleHeading, exercisesHeading, otherExercisesHeading
         ]
         // Every shape of example a task's sheet can open on.
         let sample = DiaryEvidence(sets: [], bodyMass: { _ in

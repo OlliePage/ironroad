@@ -174,7 +174,7 @@ public enum DiaryBook {
                     let advancingIDs = advancement[task.id].map { $0.sorted() }
                     return DiaryTaskPayload(id: task.id, text: task.text, detail: task.detail,
                                             completedAt: nil, evidence: nil, progress: progress, strike: strike,
-                                            advancingTemplateIDs: advancingIDs)
+                                            advancingTemplateIDs: advancingIDs, guide: guides[task.id])
                 }
                 let completed = taskPayloads.filter(\.isComplete).count
                 let claim = claimed[key(definition.id, tier)]
