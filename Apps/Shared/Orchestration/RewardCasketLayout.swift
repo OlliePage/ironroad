@@ -23,7 +23,11 @@ public struct RewardCasketLayout: Sendable {
         itemWidth = min(104, self.width / Double(columns))
         itemsHeight = Double(max(1, (self.itemCount + columns - 1) / columns)) * 128
         let roomy = min(self.width * 0.68, 260)
-        chestSize = height.map { min(roomy, max(Self.smallestChest, $0 - itemsHeight)) } ?? roomy
+        if let height {
+            chestSize = min(roomy, max(Self.smallestChest, height - itemsHeight))
+        } else {
+            chestSize = roomy
+        }
     }
 
     public func itemCentre(index: Int) -> (x: Double, y: Double) {

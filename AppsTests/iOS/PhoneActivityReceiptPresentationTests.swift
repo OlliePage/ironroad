@@ -313,7 +313,7 @@ final class PhoneActivityReceiptPresentationTests: XCTestCase {
         let unsettledHost = try WorkoutViewHost(receiptHost(unsettled))
         defer { unsettledHost.close() }
         let unsettledText = try unsettledHost.renderedText(test: self, name: "activity-receipt-finds-pending")
-        XCTAssertTrue(unsettledText.contains("finds for this activity are decided"), unsettledText)
+        XCTAssertTrue(unsettledText.contains("still being decided"), unsettledText)
 
         let settledNoFinds = Self.rowingReceipt(question: nil, settled: true, finds: [])
         let noFindsHost = try WorkoutViewHost(receiptHost(settledNoFinds))
@@ -326,7 +326,7 @@ final class PhoneActivityReceiptPresentationTests: XCTestCase {
         let findHost = try WorkoutViewHost(receiptHost(settledWithFind))
         defer { findHost.close() }
         let findText = try findHost.renderedText(test: self, name: "activity-receipt-has-finds")
-        XCTAssertFalse(findText.contains("finds for this activity are decided"), findText)
+        XCTAssertFalse(findText.contains("still being decided"), findText)
         XCTAssertFalse(findText.contains("no finds this time"), findText)
     }
 
