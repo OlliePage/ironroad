@@ -829,8 +829,8 @@
         "https://github.com/OlliePage/ironroad/pull/333 (brief only; no code yet)"
       ],
       "updated": "2026-12-22",
-      "branch": "claude/qa-audit-closeout-final",
-      "session": "claude/qa-audit-closeout-final — Short workout titles on the Energy page and removing the last hard-coded multipliers"
+      "branch": "claude/tf-october-reports",
+      "session": "claude/tf-october-reports — Energy words corrected; suites running"
     },
     {
       "id": "en-multiplier-on",
@@ -1564,7 +1564,7 @@
       "title": "The equipment ladder",
       "status": "designed",
       "size": "L",
-      "summary": "A full tier ladder on the five heavy slots (torso, legs, head, hands, feet) and a smaller set of distinctive pieces on the six light ones, sixty to seventy items authored one tier per region; per-skill wear requirements stay, judged by best-ever level (EP5 and EP13 replaced that part of decision 32). Reforging is cut. Decision 32. Ollie 24 Sep: first cut is the 38 no-new-rules concept items plus the Blued-Steel, Star-Iron and Lodestone Barbells; mixing (it-mixing) is built first; prayer armour may require Prayer; gear for a Health-tracked skill drops only from its own kind of workout; level-99 capes are awarded at 99; chalk makes heavy weapons hit harder; newcomers accept the wait for a first wearable; the legendary rate stays at 1 in 15,000. Ollie approved the Armoury draft's numbers on 14 October. Four of the 38 are live (Stack-Pin Dirk, Plate Flail, Braemar Hammer, Fellrunner's Spear); thirty have only a concept drawing and proposed numbers.",
+      "summary": "A full tier ladder on the five heavy slots (torso, legs, head, hands, feet) and a smaller set of distinctive pieces on the six light ones, sixty to seventy items authored one tier per region; per-skill wear requirements stay, judged by best-ever level (EP5 and EP13 replaced that part of decision 32). Reforging is cut. Decision 32. Ollie 24 Sep: first cut is the 38 no-new-rules concept items plus the Blued-Steel, Star-Iron and Lodestone Barbells; mixing (it-mixing) is built first; prayer armour may require Prayer; gear for a Health-tracked skill drops only from its own kind of workout; level-99 capes are awarded at 99; chalk makes heavy weapons hit harder; newcomers accept the wait for a first wearable; the legendary rate stays at 1 in 15,000. Ollie approved the Armoury draft's numbers on 14 October. Four of the 38 are live (Stack-Pin Dirk, Plate Flail, Braemar Hammer, Fellrunner's Spear); thirty have only a concept drawing and proposed numbers. The gear engine (it-progression-contracts) also needs four full lifting outfits from here: head, body, legs, hands and feet in each of four grades, every piece asking for a level in any lifting skill. The content file cannot say that yet, and Next to wear only lists items that name a skill.",
       "depends": [
         "it-catalogue",
         "wd-region-tiers",
@@ -3850,7 +3850,8 @@
         "tf-energy-v3-release",
         "tf-new-best-where",
         "tf-forecast-day-done",
-        "pr-hold-jump"
+        "pr-hold-jump",
+        "in-activity-loot"
       ],
       "evidence": [],
       "updated": "2026-12-22"
@@ -4058,7 +4059,8 @@
         "nt-watch-stat-complications",
         "qa-audit-closeout",
         "en-multiplier-on",
-        "ch-row-picture-fix"
+        "ch-row-picture-fix",
+        "sh-small-faults-dec"
       ],
       "evidence": [],
       "updated": "2026-12-22"
@@ -4851,8 +4853,8 @@
         "docs/superpowers/plans/2026-09-09-watch-visual-delivery.md"
       ],
       "updated": "2026-12-22",
-      "branch": "claude/sh-watch-skill-receipts",
-      "session": "claude/sh-watch-skill-receipts — XP earned today and this week on each Watch skill page, and the full 28-item inventory proof"
+      "branch": "claude/tf-october-reports",
+      "session": "claude/tf-october-reports — Watch skill page carries the week's XP; Watch suites running"
     },
     {
       "id": "sh-watch-equipment-art",
@@ -4926,7 +4928,7 @@
       "id": "sh-watch-activity-trends",
       "area": "shell",
       "title": "Watch date-grouped receipts and XP trends",
-      "status": "paused",
+      "status": "active",
       "size": "M",
       "summary": "Date-grouped real receipts and complete-window weekly XP summaries once their data contract exists; no bounded-list estimates or consecutive-day streak.",
       "depends": [
@@ -4939,9 +4941,9 @@
         "docs/product/2026-09-09-watch-visual-contract.md",
         "docs/superpowers/plans/2026-09-09-watch-visual-delivery.md"
       ],
-      "updated": "2026-09-09",
-      "branch": "codex/watch-native-master",
-      "pauseReason": "Native date-grouped recent history built; complete-window weekly aggregate remains open."
+      "updated": "2026-12-22",
+      "branch": "claude/tf-october-reports",
+      "session": "claude/tf-october-reports — Taken over from the paused Watch branch: each skill's page on the Watch now draws its last twelve London weeks and its three newest rows, from the skill history it already reads. One total across skills stays open as question 48."
     },
     {
       "id": "sh-watch-next-unlock",
@@ -5901,7 +5903,7 @@
       "title": "Versioned equipment XP and workout loot",
       "status": "designed",
       "size": "L",
-      "summary": "E2: apply prior gear to future workouts and loot with atomic versioned outcomes and preserved historical draws; include the separate Health award path.",
+      "summary": "E2: what the gear engine does not cover yet. The lifting half (gear counts for the next workout, one saved roll per workout, history kept) is built in it-progression-contracts, switched off. Left here: gear and finds for Endurance, Conditioning, Flexibility and Prayer, the separate Health award path, and the new pet rule (EP2: level 99 never guarantees a pet).",
       "depends": [
         "it-progression-contracts"
       ],
@@ -5914,9 +5916,9 @@
       "id": "it-progression-contracts",
       "area": "items",
       "title": "Shared progression equipment contracts",
-      "status": "designed",
+      "status": "branch",
       "size": "L",
-      "summary": "E1: select measured rules, unify workout/generic ownership, version effects and define restricted Watch item authority before runtime fan-out. Best-ever wear levels, item rows, the two-handed rule and stored rolls have shipped. Only the numbers wait for Ollie's gear pick (A, B or C); the engine can be built switched off.",
+      "summary": "E1: the gear engine's rules, built and switched off. Option B (decision 40, EP15): a lifting set pays a quarter of today's XP with a smaller level bonus, a full outfit multiplies lifting XP by 1.5 to 7, and each workout rolls once for an outfit piece. The gear worn and the roll are saved with the workout, so edits, deletions and replays never change them. Switched off, nothing changes. Still to settle before it goes on: what existing players start with, the four lifting outfits (it-equipment-ladder) and the skills option B left out.",
       "depends": [
         "pr-xp-pacing-calibration",
         "pr-gear-grade-options",
@@ -5924,11 +5926,15 @@
         "it-repeat-drops"
       ],
       "evidence": [
+        "Tests/IronroadCalibrationTests/GearEngineCareerTests.swift",
+        "Tests/IronroadPersistenceTests/GearEngineTests.swift",
         "docs/product/2026-09-06-grill-session-decisions.md#40-gear-is-the-engine-across-the-late-gaps-pacing-is-counted-in-workouts",
         "docs/product/2026-09-10-equipment-led-progression-and-loot.md",
-        "docs/superpowers/plans/2026-09-10-equipment-led-progression.md"
+        "docs/superpowers/plans/2026-09-10-equipment-led-progression.md",
+        "docs/superpowers/specs/2026-12-22-gear-engine-design.md"
       ],
-      "updated": "2026-12-22"
+      "updated": "2026-12-22",
+      "branch": "claude/keen-dirac-1qeos2"
     },
     {
       "id": "fi-progression-loot-sources",
@@ -6175,7 +6181,7 @@
       "title": "Native Watch reward and equipment actions",
       "status": "designed",
       "size": "L",
-      "summary": "E4: automatic narrow-capability provisioning, direct Watch open/equip, scoped offline state and existing Ironroad honeycomb/visual system.",
+      "summary": "E4: automatic narrow-capability provisioning, direct Watch open/equip, scoped offline state and existing Ironroad honeycomb/visual system. Includes defining the Watch's own narrow write key, which E1 left for here.",
       "depends": [
         "it-progression-contracts"
       ],
@@ -7953,8 +7959,8 @@
         "https://github.com/OlliePage/ironroad/pull/335 (brief only; no code yet)"
       ],
       "updated": "2026-12-22",
-      "branch": "claude/qa-audit-closeout-final",
-      "session": "claude/qa-audit-closeout-final — Fixing the last cut-off title and tall history rows, and writing the checks that are missing before the audit closes"
+      "branch": "claude/tf-october-reports",
+      "session": "claude/tf-october-reports — Closing findings with a test and a picture each"
     },
     {
       "id": "qa-activity-receipt-demo-placement",
@@ -10540,7 +10546,7 @@
         "docs/superpowers/specs/2026-10-05-sh-detail-screens.md"
       ],
       "updated": "2026-12-22",
-      "session": "claude/sh-detail-screens — Casket reveal in the bag and Log, Collections as one screen of items and pets, item and pet details inside the panel"
+      "session": "claude/tf-october-reports — Casket, Collections and item pages written; every suite and the simulator pictures running"
     },
     {
       "id": "sh-connection-setup",
@@ -11155,21 +11161,22 @@
       "id": "pr-gear-grade-options",
       "area": "progression",
       "title": "How far gear carries the climb: measured options",
-      "status": "paused",
+      "status": "branch",
       "size": "M",
-      "summary": "Three measured options, waiting for Ollie to pick one (B recommended). Each brings a hard trainee to their first level 99 in 260 to 365 workouts with gear on; they differ in how much the automatic level bonus and gear each carry, and so in what happens without gear. Also found: today's rules are faster than that before any gear, and the approved lifting outfits ask for Endurance and Flexibility, so someone who only lifts cannot wear them. Offline only: no scoring, items or player data change.",
+      "summary": "Three measured options; Ollie picked B on 22 December, in which levels and gear share the climb. The same sets pay a quarter of today's XP, the automatic bonus grows to ×5 at level 99 instead of ×10, and a full outfit gives up to ×7, so a hard trainee with gear reaches their first 99 in about 323 workouts. Still to settle: what existing players start with, lifting outfits that ask for lifting levels, and the skills that are not lifting. Offline only: no scoring, items or player data change.",
       "depends": [
         "pr-xp-pacing-calibration"
       ],
       "evidence": [
         "Tests/IronroadCalibrationTests/GearPacingTests.swift",
         "docs/analysis/2026-12-22-gear-grade-options.md",
+        "docs/product/2026-09-06-grill-session-decisions.md",
+        "docs/product/2026-09-10-equipment-led-progression-and-loot.md",
         "https://github.com/OlliePage/ironroad/pull/428",
         "qa/calibration/gear-grades/report.md"
       ],
       "updated": "2026-12-22",
-      "branch": "claude/keen-dirac-1qeos2",
-      "pauseReason": "Measured and tested on PR 428. Waiting for Ollie to pick gear option A, B or C (B recommended), set out in docs/analysis/2026-12-22-gear-grade-options.md. Next: record the choice, then it-progression-contracts can start."
+      "branch": "claude/keen-dirac-1qeos2"
     },
     {
       "id": "pr-hold-jump",
@@ -11864,6 +11871,51 @@
       "depends": [
         "pr-health-activity",
         "in-activity-identity"
+      ],
+      "evidence": [],
+      "updated": "2026-12-22"
+    },
+    {
+      "id": "qa-linux-suite-speed",
+      "area": "quality",
+      "title": "The Linux tests finish in about two minutes",
+      "status": "branch",
+      "size": "S",
+      "summary": "The full test suite takes ten to thirteen minutes on a four-core cloud machine, because over a thousand tests each replay the whole database history and queue for one lock inside SQLite. Build one migrated database and copy it for each test.",
+      "depends": [
+        "pl-linux-server-build"
+      ],
+      "evidence": [
+        "Sources/IronroadPersistence/Database.swift",
+        "Tests/IronroadPersistenceTests/DatabaseTests.swift"
+      ],
+      "updated": "2026-12-22",
+      "branch": "claude/keen-dirac-1qeos2"
+    },
+    {
+      "id": "in-activity-loot",
+      "area": "ingest",
+      "title": "Activities hand over the loot they win",
+      "status": "active",
+      "size": "M",
+      "summary": "A recorded activity rolls for loot when it settles, but the replay skipped activities, so no chest was ever written, for an Apple Health run or for cardio inside a Hevy workout. Each now gets its chest, past ones included, on the Log entry that holds it. An entry stays in the Log until its chest is opened, however old the workout is.",
+      "session": "claude/tf-october-reports — Written; every package test running",
+      "depends": [
+        "in-activity-identity"
+      ],
+      "evidence": [],
+      "updated": "2026-12-22"
+    },
+    {
+      "id": "sh-small-faults-dec",
+      "area": "shell",
+      "title": "Small faults seen while fixing the October reports",
+      "status": "active",
+      "size": "S",
+      "summary": "A forecast that cannot be read says it is switched off, a planned session nobody could estimate reads as worth nothing, a finished achievement page may flash its last frame first, banners may fly in from a screen away, and the finds line describes a rule that has gone.",
+      "session": "claude/tf-october-reports — Written; suites running",
+      "depends": [
+        "sh-audit-punchcards"
       ],
       "evidence": [],
       "updated": "2026-12-22"
