@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-12-21",
+    "asOf": "2026-12-22",
     "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -375,7 +375,7 @@
       "id": "in-backfill",
       "area": "ingest",
       "title": "One backfilled session",
-      "status": "paused",
+      "status": "live",
       "size": "S",
       "summary": "On connect, the most recent Hevy workout within fourteen days is fetched and scored as the first session; nothing older is imported. Decision 7.",
       "depends": [
@@ -383,12 +383,13 @@
         "in-ledger"
       ],
       "evidence": [
+        "docs/operations/2026-09-09-workout-slice-release.md",
         "docs/product/2026-09-06-grill-session-decisions.md#7-everyone-starts-at-level-1-with-a-prologue-and-one-backfilled-session",
-        "docs/roadmap/2026-09-09-active-work-audit.md"
+        "docs/roadmap/2026-09-09-active-work-audit.md",
+        "https://github.com/OlliePage/ironroad/pull/57",
+        "teardown 2026-12-22: kept resources — Corrected from a cloud session; build output or worktrees on Ollie's Macs are not visible from here"
       ],
-      "updated": "2026-09-09",
-      "branch": "codex/workout-import-recovery",
-      "pauseReason": "Bootstrap backend is committed in draft PR #57 with macOS evidence. Await reviewed chronological replay and integrated release gates; resume this branch for review, not a fresh import implementation."
+      "updated": "2026-12-22"
     },
     {
       "id": "in-missed-workout-recovery",
@@ -676,7 +677,7 @@
       "id": "pr-cardio-attribution",
       "area": "progression",
       "title": "Cardio attributes to muscle groups",
-      "status": "designed",
+      "status": "merged",
       "size": "M",
       "summary": "An authored modality map: running feeds endurance at 100 per cent and conditioning, calves, quads and hamstrings at 33; cycling quads and glutes; swimming back, shoulders and core; rowing back, hamstrings and core (walking and hiking: endurance 100, calves, quads and glutes 33, Assumption A4). The rate is 50 XP per MyZone point, flat, with no level multiplier, and a test pins the cardio and lifting arcs within a stated tolerance. The ascent token goes. The derived-award route accepts attributed lifting XP from the four cardio sources only. Decisions 17 and 28.",
       "depends": [
@@ -685,10 +686,12 @@
         "pr-derived-awards"
       ],
       "evidence": [
+        "Sources/IronroadCore/ActivityScoringRules.swift",
         "docs/product/2026-09-06-grill-session-decisions.md#17-cardio-attributes-to-muscle-groups-the-rate-drops",
-        "docs/product/2026-09-06-grill-session-decisions.md#28-cardio-rises-to-50-xp-per-myzone-point-and-is-pinned-by-a-test"
+        "docs/product/2026-09-06-grill-session-decisions.md#28-cardio-rises-to-50-xp-per-myzone-point-and-is-pinned-by-a-test",
+        "teardown 2026-12-22: kept resources — Corrected from a cloud session; build output or worktrees on Ollie's Macs are not visible from here"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-12-22"
     },
     {
       "id": "en-ledger",
@@ -2740,7 +2743,7 @@
       "id": "fi-hit-points",
       "area": "fights",
       "title": "Hit points from lifting and body mass",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "hitPoints = base + perLevel × mean(lifting) × (bodyMass / 80 kg)^0.5 (Assumption A7; base 20, perLevel 4, mass clamped 40 to 160 kg), body mass the seven-day average; fitness level reads nothing in combat. Decisions 19 and 35.",
       "depends": [
@@ -2751,10 +2754,11 @@
         "Tests/IronroadCoreTests/CombatStatisticsTests.swift",
         "Tests/IronroadServerTests/FightRouteTests.swift",
         "docs/product/2026-09-06-grill-session-decisions.md#19-hit-points-come-from-lifting-and-body-mass",
-        "docs/superpowers/specs/2026-10-14-fi-hit-points-design.md"
+        "docs/superpowers/specs/2026-10-14-fi-hit-points-design.md",
+        "https://github.com/OlliePage/ironroad/pull/391",
+        "teardown 2026-12-22: kept resources — Corrected from a cloud session; build output or worktrees on Ollie's Macs are not visible from here"
       ],
-      "updated": "2026-10-14",
-      "branch": "claude/fi-hit-points"
+      "updated": "2026-12-22"
     },
     {
       "id": "fi-prayer-effects",
@@ -3360,7 +3364,7 @@
       "id": "pl-dev-server",
       "area": "platform",
       "title": "The dev server",
-      "status": "designed",
+      "status": "live",
       "size": "L",
       "summary": "A second hosted server Ollie can break. Production forwards each workout it has already fetched from Hevy into the dev server's fixture stash and drives its ingest, so the dev server needs no Hevy key and the isolation gate is untouched. Chosen 2026-09-06 over pointing Hevy at two servers, which would rest on an unverified Hevy capability. The receiving half already exists as POST /dev/hevy/workouts and GET /dev/ingest/:workoutID.",
       "depends": [
@@ -3368,9 +3372,11 @@
         "pl-fly"
       ],
       "evidence": [
-        "docs/superpowers/specs/2026-09-06-dev-server-design.md"
+        "docs/operations/dev-server.md",
+        "docs/superpowers/specs/2026-09-06-dev-server-design.md",
+        "teardown 2026-12-22: kept resources — Corrected from a cloud session; build output or worktrees on Ollie's Macs are not visible from here"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-12-22"
     },
     {
       "id": "pl-dev-forwarder",
@@ -9175,17 +9181,18 @@
       "id": "ui-log-back",
       "area": "shell",
       "title": "Back returns from a lift record to its parent log",
-      "status": "blocked",
+      "status": "merged",
       "size": "S",
       "summary": "Fix stacked sibling lift navigation in the phone Log and cover parent Back behaviour.",
       "depends": [
         "sh-log-lifts"
       ],
       "evidence": [
-        "docs/qa/2026-09-28-log-back.md"
+        "docs/qa/2026-09-28-log-back.md",
+        "https://github.com/OlliePage/ironroad/pull/252",
+        "teardown 2026-12-22: kept resources — Corrected from a cloud session; build output or worktrees on Ollie's Macs are not visible from here"
       ],
-      "updated": "2026-09-28",
-      "blocker": "Codex/ui-log-back PR 252: Back regression passes; integrated diary-suite retry needed after accessibility-query timeout"
+      "updated": "2026-12-22"
     },
     {
       "id": "sh-inventory-log-placement",
@@ -9212,18 +9219,18 @@
       "id": "pl-ssd-1tb-paths",
       "area": "platform",
       "title": "1 TB SSD path compliance",
-      "status": "branch",
+      "status": "out",
       "size": "S",
       "summary": "Point active tools, storage guards, tests and instructions at the replacement 1TB_SSD_Storage volume (UUID F4A058E2) after the 2 TB drive was retired on 25 September 2026.",
       "depends": [
         "pl-ssd-mount-rename"
       ],
       "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/248 (closed: superseded by the 2 TB storage instructions)",
         "tools/roadmap/storage.py"
       ],
-      "updated": "2026-09-28",
-      "releaseExemption": "Developer storage infrastructure repair requested by Ollie on 28 September after the 2 TB SSD was replaced; no gameplay or production release change.",
-      "branch": "claude/ssd-1tb-paths"
+      "updated": "2026-12-22",
+      "releaseExemption": "Developer storage infrastructure repair requested by Ollie on 28 September after the 2 TB SSD was replaced; no gameplay or production release change."
     },
     {
       "id": "sh-log-tab-blur",
@@ -10372,15 +10379,19 @@
       "id": "pl-linux-server-build",
       "area": "platform",
       "title": "The server builds on Linux again",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Since PR #411 (15 October) the Dockerfile's pinned Swift 6.2.4 image refuses one long comparison in SQLiteEnergyHistoryReaders.swift, so master could be neither tested nor deployed from Linux. Split the comparison into typed steps with the same meaning, then pass the full suite and the Release server build on the pinned image.",
-      "session": "claude/compassionate-meitner-1sjk5z — splitting the comparison and running the full Linux suite",
       "depends": [
         "pl-fly"
       ],
-      "evidence": [],
-      "updated": "2026-12-21"
+      "evidence": [
+        "Pinned Swift 6.2.4 image, 22 Dec 2026: 4,186 tests in 492 suites pass; Release ironroad-server builds",
+        "Sources/IronroadPersistence/SQLiteEnergyHistoryReaders.swift",
+        "Tests/IronroadPersistenceTests/SQLiteEnergyCheckHistoryTests.swift"
+      ],
+      "updated": "2026-12-22",
+      "branch": "claude/compassionate-meitner-1sjk5z"
     },
     {
       "id": "sh-welcome-frames",
@@ -11270,7 +11281,7 @@
       "id": "tf-coin-pouch-size",
       "area": "items",
       "title": "Kinetics pouch back to full size beside its count",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "TestFlight 13 Oct (build 3596): the coin pouch shrank to a bottom strip after the 7 Oct centring. Ollie chose the pre-7 Oct look on 14 Oct: large pouch beside the count, no dark box behind the number. Phone and Watch.",
       "depends": [
@@ -11279,10 +11290,11 @@
       "evidence": [
         "Simulator capture 14 Oct: IronroadInventoryNotificationTests/testInventoryHasNoFindsCatalogueLink passed, pouch beside its count",
         "Tests/IronroadAppOrchestrationTests/KineticsPouchSizeTests.swift",
-        "Tests/IronroadCoreTests/InventoryBadgeLayoutTests.swift"
+        "Tests/IronroadCoreTests/InventoryBadgeLayoutTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/388",
+        "teardown 2026-12-22: kept resources — Corrected from a cloud session; build output or worktrees on Ollie's Macs are not visible from here"
       ],
-      "updated": "2026-10-14",
-      "branch": "claude/tf-coin-pouch-size"
+      "updated": "2026-12-22"
     },
     {
       "id": "it-mixing-mechanics",
