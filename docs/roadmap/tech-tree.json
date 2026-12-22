@@ -2657,7 +2657,7 @@
       "id": "fi-bosses",
       "area": "fights",
       "title": "Boss encounters",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "The region's boss at its furthest node, campfires kept far from it, the heaviest move's tell the turn before, the compendium revealing its meaning at killed-n-times. A weakness may name a skill since decision 1. A boss win opens the next region (decision 9). Ollie 22 Dec: a beaten boss stays dead, and one kill reveals everything about it. Built 22 Dec: a beaten boss stays dead in that region and is fully known after one kill; the phone says so. Left to other cards: a beaten look for its marker (Ollie's art), the three-stop campfire gap for later regions (generator 1.1.0, world contract 4.10) and a win opening the next region (wd-region-tiers).",
       "depends": [
@@ -2665,10 +2665,12 @@
         "wd-nodes"
       ],
       "evidence": [
+        "Tests/IronroadPersistenceTests/SQLiteBeatenBossTests.swift",
+        "docs/product/2026-09-03-fights-monsters-and-loot.md",
         "docs/product/2026-09-03-fights-monsters-and-loot.md#bosses"
       ],
       "updated": "2026-12-22",
-      "session": "claude/compassionate-meitner-1sjk5z — a beaten boss stays dead and is fully known after one kill"
+      "branch": "claude/compassionate-meitner-1sjk5z"
     },
     {
       "id": "fi-wild-encounters",
@@ -4930,19 +4932,21 @@
       "id": "sh-watch-next-unlock",
       "area": "shell",
       "title": "Watch upcoming real unlock",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Show an actual next catalogue/world requirement or honest absence. Requires authoritative lookup; no advanced-lift instructions or invented carry/XP rewards.",
       "depends": [
         "sh-watch-skill-receipts"
       ],
       "evidence": [
-        "docs/product/2026-09-09-watch-visual-contract.md",
+        "Tests/IronroadAppOrchestrationTests/NextWearablePresentationTests.swift",
+        "Tests/IronroadCoreTests/NextWearableTests.swift",
         "docs/art/2026-09-09-watch-assets.md",
+        "docs/product/2026-09-09-watch-visual-contract.md",
         "docs/superpowers/plans/2026-09-09-watch-visual-delivery.md"
       ],
       "updated": "2026-12-22",
-      "session": "claude/compassionate-meitner-1sjk5z — what a skill lets you wear next, on the Watch skill page"
+      "branch": "claude/compassionate-meitner-1sjk5z"
     },
     {
       "id": "ch-runtime-proof",
@@ -9844,7 +9848,7 @@
       "id": "nt-push-registration-recovery",
       "area": "outcomes",
       "title": "iPhone re-registers for notifications the server dropped",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "The iPhone checks its notification registration with the server on launch and re-registers when the server has switched it off, and the server records why it switched one off.",
       "depends": [
@@ -9852,10 +9856,12 @@
         "nt-outbox",
         "nt-registration-retry-ui"
       ],
-      "evidence": [],
+      "evidence": [
+        "Tests/IronroadPersistenceTests/SQLiteDevicePushRegistrationStoreTests.swift",
+        "docs/operations/push-notifications.md"
+      ],
       "updated": "2026-12-22",
-      "branch": "claude/compassionate-meitner-1sjk5z",
-      "session": "claude/compassionate-meitner-1sjk5z — record why a registration was switched off, and let the device read it back"
+      "branch": "claude/compassionate-meitner-1sjk5z"
     },
     {
       "id": "pr-xp-forecast",
