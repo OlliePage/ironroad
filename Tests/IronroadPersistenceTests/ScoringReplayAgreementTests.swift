@@ -947,6 +947,58 @@ struct ScoringReplayAgreementTests {
         expectSame(checked, try await snapshot(database))
     }
 
+    /// Cardio keeps its own time when an edit moves its workout's end later, but
+    /// it takes the workout's Energy, so its rows have to be rewritten as well.
+    @Test("Energy known after a workout's end moved later still grades the run logged in it, as a full replay does",
+          arguments: [ScoringVersion.v7, .v8], [false, true])
+    func energyAfterALaterEndRegradesTheCardio(_ version: ScoringVersion, _ legacyPending: Bool) async throws {
+        let database = try IronroadDatabase.inMemory(), id = "f00dcafe-0000-4000-8000-000000000001"
+        let run = HevyExerciseTemplate(id: "AC1BB830", title: "Running", type: "distance_duration",
+                                       primaryMuscleGroup: .cardio, secondaryMuscleGroups: [], isCustom: false)
+        // Ten lifting skills at 60, so quads' line is level 49, and quads 2,000 XP short of it.
+        let awards = SQLiteDerivedAwardStore(database: database, dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }, pilotDropRoll: { 0.999 })
+        let short = Double(LevelCurve.xp(forLevel: 49)) - 2_000
+        for (index, skill) in Skill.lifting.enumerated() {
+            let at = date.addingTimeInterval(Double(index - 400) * 3_600)
+            _ = try await awards.record(
+                DerivedAwardRequest(awardID: "past-\(skill.rawValue)", source: "healthkit.workout.endurance", skill: skill,
+                                    xp: skill == .quads ? short : Double(LevelCurve.xp(forLevel: 60)), occurredAt: at, formulaVersion: 1),
+                source: try #require(DerivedAwardSources.source(id: "healthkit.workout.endurance")), receivedAt: at,
+                scoringVersion: 1, for: .owner)
+        }
+        func processor(endedAt: Date, legacyPending: Bool = false) -> ScoringWorkoutProcessor {
+            let formatter = ISO8601DateFormatter()
+            let workout = HevyWorkout(
+                id: id, title: "A run", startTime: formatter.string(from: date.addingTimeInterval(-5_400)),
+                endTime: formatter.string(from: endedAt), exercises: [HevyExercise(title: "Running", exerciseTemplateID: "AC1BB830",
+                    sets: [HevySet(type: .normal, distanceMeters: 10_000, durationSeconds: 3_300)])])
+            return ScoringWorkoutProcessor(
+                fetchWorkout: { _ in workout }, templates: AgreementTemplates(values: ["AC1BB830": run]),
+                scoreStore: legacyPending ? LegacyPendingEnergyScoreStore(database: database, committedAt: date) as any WorkoutScoreStore
+                    : SQLiteWorkoutScoreStore(database: database, bodyMassResolver: { _, _, _ in 80 },
+                        workoutXPFinalizationPolicy: .energyEvidence, now: { date }, user: .owner, pilotDropRoll: { 0.999 }),
+                configuration: BodyweightConfiguration(bodyMassKilograms: 80), scoringVersion: version,
+                dropRoll: { 0.999 }, gearRoll: { _ in 0.999 })
+        }
+        try await processor(endedAt: date, legacyPending: legacyPending).process(workoutID: id)
+        // The player had stopped the timer half an hour early.
+        #expect(try await processor(endedAt: date.addingTimeInterval(1_800))
+            .reingest(workoutID: id, causeKey: "hevy-revision:1", at: date.addingTimeInterval(3_600)) != nil)
+
+        let now = date.addingTimeInterval(7_200)
+        let store = SQLiteRecoveryEnergyXPStore(database: database, bodyMassResolver: { _, _, _ in 80 }, now: { now })
+        let challenge = try #require(try await store.pendingChallenges(limit: 50, for: .owner).challenges.first { $0.workoutID == id })
+        let result = try await store.apply(RecoveryEnergyXPAttestationPayload(
+            formulaVersion: 1, evidenceVersion: 1, workoutID: id, challenge: challenge.challenge, preWorkoutBalance: 7,
+            energyRulesVersion: 1, storeInstanceID: "phone", ledgerRevision: 1, workoutCursor: challenge.requiredDebitCursor,
+            computedAt: date, evidenceStatus: .complete), for: .owner)
+        guard case .applied = result else { Issue.record("The reading was not used: \(result)"); return }
+        let checked = try await earnedQuads(database) - short
+        try await replayEverything(database)
+        let full = try await earnedQuads(database) - short
+        #expect(checked > 0 && abs(checked - full) < 1e-6, "stored \(checked), a full replay gives \(full)")
+    }
+
     /// Which part is graded first can matter more than this where it lifts the
     /// average past a whole number, and with it the line the other part finds.
     @Test("Squats and a run in one workout close quads' gap in either order: never less than under v7, and here no further apart")

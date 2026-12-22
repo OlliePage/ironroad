@@ -15,13 +15,14 @@ private struct OneTemplate: ExerciseTemplateProviding {
 }
 
 /// Version 8 lets a custom template earn XP, and earning XP is all it does.
-/// The collection log, the diaries, the strength standards and the canonical
-/// lift records read Hevy's own library (decision 21 of
-/// `docs/product/2026-09-06-grill-session-decisions.md`; the spec's *Collection
-/// log*), so a scored custom set reaches none of them. Each reads the template
-/// cache's own custom flag, never whether a set scored, which is why the same
-/// lift is run through all four twice here: once as Hevy's own barbell bench,
-/// to prove each of them would have counted it, and once as a custom.
+/// The collection log, the diaries and the strength standards read Hevy's own
+/// library (decision 21 of `docs/product/2026-09-06-grill-session-decisions.md`;
+/// the spec's *Collection log*), so a scored custom set reaches none of them. In
+/// the lift records a custom has a line of its own, unless it shares its name
+/// with exactly one Hevy lift (`CanonicalLiftRecordsTests`). Each reads the
+/// template cache's own custom flag, never whether a set scored, which is why
+/// the same lift is run through all four twice here: once as Hevy's own barbell
+/// bench, to prove each of them would have counted it, and once as a custom.
 @Suite("A scored custom template stays out of the library's records")
 struct CustomTemplateConsumerTests {
     private static let templateID = "79D0BB3A"
@@ -101,8 +102,8 @@ struct CustomTemplateConsumerTests {
         #expect(custom.xp == (try await standing(isCustom: false)).xp)
         #expect(custom.log.filled == 0 && custom.log.total == 0 && custom.log.customTemplatesExcluded == 1)
         #expect(!custom.standard.achieved && custom.standard.qualifyingLift == nil)
-        // It keeps the row of its own that it has always had, under its title,
-        // and never claims the catalogue's movement.
+        // Hevy's own bench is not in this library, so the custom keeps the row
+        // it has always had under its title, not the catalogue's movement.
         #expect(custom.lifts.lifts.map(\.key) == ["bench press"])
         #expect(custom.lifts.lifts.map(\.sessions) == [1])
         #expect(!custom.diaryTaskComplete)

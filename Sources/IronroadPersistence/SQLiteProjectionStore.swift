@@ -122,12 +122,23 @@ func projectionState(before entry: ProjectionEntry, at date: Date, in db: Databa
                                  evaluateDecayThrough: date, decayPauses: pauses)
 }
 
+/// Where a replay starts when a workout's Energy becomes known or changes: the
+/// earlier of its end and any cardio logged in it. That cardio takes the same
+/// Energy but keeps its own time when an edit moves the workout's end later.
+func energyReplayStart(workoutID: String, in db: Database, for user: UserID) throws -> Date? {
+    guard let endedAt = try Double.fetchOne(db, sql: "SELECT ended_at FROM workout_log WHERE user_id = ? AND workout_id = ?",
+                                            arguments: [user.rawValue, workoutID]) else { return nil }
+    let cardio = try Double.fetchOne(db, sql: "SELECT MIN(occurred_at) FROM activity WHERE user_id = ? AND energy_workout_id = ?",
+                                     arguments: [user.rawValue, workoutID])
+    return Date(timeIntervalSince1970: min(endedAt, cardio ?? endedAt))
+}
+
 /// Legacy W1-only histories retain their timeout behavior. Once this row or
 /// any later row is recomputable, Energy changes must update that causal
 /// suffix atomically; missing historical adaptation refuses the transaction.
 func replayAfterEnergyFinalization(workoutID: String, at now: Date, in db: Database, for user: UserID,
                                   bodyMassResolver: ProjectionBodyMassResolver, beforeTotals: [SkillTotals]? = nil) throws {
-    guard let endedAt = try Double.fetchOne(db, sql: "SELECT ended_at FROM workout_log WHERE user_id = ? AND workout_id = ?", arguments: [user.rawValue, workoutID]) else {
+    guard let anchor = try energyReplayStart(workoutID: workoutID, in: db, for: user) else {
         throw SQLiteRecoveryEnergyXPError.invalidStoredOutcome(workoutID: workoutID)
     }
     let needsReplay = try Bool.fetchOne(db, sql: """
@@ -139,9 +150,9 @@ func replayAfterEnergyFinalization(workoutID: String, at now: Date, in db: Datab
                    OR EXISTS (SELECT 1 FROM derived_award award
                               WHERE award.user_id = log.user_id AND award.award_id = log.workout_id))
         )
-        """, arguments: [user.rawValue, endedAt]) ?? false
+        """, arguments: [user.rawValue, anchor.timeIntervalSince1970]) ?? false
     guard needsReplay else { return }
-    try performReplay(anchor: Date(timeIntervalSince1970: endedAt), reason: .energyFinalized, now: now,
+    try performReplay(anchor: anchor, reason: .energyFinalized, now: now,
                       in: db, for: user, bodyMassResolver: bodyMassResolver, beforeTotals: beforeTotals,
                       causeKey: "energy-finalized:\(workoutID)")
 }
