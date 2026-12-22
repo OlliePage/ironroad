@@ -1,0 +1,10 @@
+origin: generated
+tool: Codex CLI built-in image_gen (codex exec --image)
+date: 2026-10-04
+subject: pixel traveller concept
+status: identity reference only (face, beard, palette); its build and kit are superseded by AD-040
+reference 1: design/concepts/celebrations/2026-10-03/05-welcome-back-away.png
+reference 2: design/concepts/celebrations/2026-10-03/06b-welcome-back-return-wordless.png
+reference 3: design/concepts/celebrations/2026-10-03/07b-welcome-back-road-wordless.png
+reference 4: design/concepts/celebrations/2026-10-03/04-large-ninety-nine.png
+prompt: Images 1 to 4 are Ollie's approved camp concepts; the man in them is the canonical traveller. THE TRAVELLER (Ollie's approved character, exactly as in the reference camp frames): an adult man, bald head, short dark beard, warm tan skin, athletic build; sleeveless off-white linen tunic; dark iron scale cuirass with brown leather shoulder straps and buckles; wide brown leather belt with a brass buckle; dark grey knee breeches; brown leather bracers; brown lace-up boots; an iron war hammer with a wooden haft. Old School RuneScape-inspired square-pixel art with dark outlines and stepped shading, warm palette, never photographic, never painterly. Make a clean CHARACTER MODEL SHEET of this one man for artists, landscape 2400 x 1350, plain warm near-black background, no scenery. Four full-body views in a row at identical scale, standing relaxed with the hammer held in the right hand, feet on a thin shadow line: front, three-quarter front, side profile, back. Beneath them, a row of three head close-ups (front, three-quarter, profile) and a small palette strip of eight colour swatches taken from his kit. A short title at the top in pixel lettering: "THE TRAVELLER". Small labels under the four views: "FRONT", "3/4", "SIDE", "BACK". No other text. Use your image generation tool to create exactly one image. Then copy the generated PNG to ./out/00-character-sheet.png in the current directory. Do not create, edit or delete any other file. Reply with the output path only.
