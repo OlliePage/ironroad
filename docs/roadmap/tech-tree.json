@@ -3759,7 +3759,8 @@
         "qa-watch-viewplan-build",
         "qa-item-menu-cancel-hittable",
         "qa-native-suites-green-oct",
-        "qa-older-drafts-settled"
+        "qa-older-drafts-settled",
+        "in-activity-delete-xp"
       ],
       "evidence": [],
       "updated": "2026-12-22"
@@ -10446,7 +10447,7 @@
       "id": "sh-detail-screens",
       "area": "shell",
       "title": "Detail screens in the game's own look: the bag casket, Collections, strength standards in the diaries",
-      "status": "designed",
+      "status": "active",
       "size": "L",
       "summary": "Audit card PC6: a casket opened from the bag uses the loot-box screen and reveal, Collections becomes more than two links, strength standards fold into the diaries' tiers.",
       "depends": [
@@ -10456,7 +10457,8 @@
       "evidence": [
         "docs/superpowers/specs/2026-10-05-sh-detail-screens.md"
       ],
-      "updated": "2026-10-07"
+      "updated": "2026-12-22",
+      "session": "claude/sh-detail-screens — Casket reveal in the bag and Log, Collections as one screen of items and pets, item and pet details inside the panel"
     },
     {
       "id": "sh-connection-setup",
@@ -11701,6 +11703,20 @@
       ],
       "updated": "2026-12-22",
       "branch": "claude/compassionate-meitner-1sjk5z"
+    },
+    {
+      "id": "in-activity-delete-xp",
+      "area": "ingest",
+      "title": "Deleting a recorded activity takes its XP back",
+      "status": "active",
+      "size": "S",
+      "summary": "Deleting a Health or Hevy cardio activity from the Adventure Log hides its row but leaves its XP and levels, because the replay reads every activity without checking for deletion. Ollie's rule of 15 Oct is that a real duplicate is deleted from the Log. Its XP goes with it, and a later copy of the session counts on its own.",
+      "session": "claude/tf-october-reports — Taking a deleted Health workout's XP back",
+      "depends": [
+        "in-activity-identity"
+      ],
+      "evidence": [],
+      "updated": "2026-12-22"
     }
   ],
   "branches": [
