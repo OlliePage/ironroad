@@ -185,6 +185,41 @@ struct LiftRecordsTests {
         #expect(LiftLoadKind(templateType: "bodyweight_assisted") == .assisted)
         #expect(LiftLoadKind(templateType: "weight_reps") == .load)
     }
+
+    @Test("A lift's history marks the entries that raised its best, once the older history is fully counted")
+    func sessionHistoryMarksNewBests() throws {
+        let observations = [
+            set("w1", 1, "BB", 0, 0, kg: 80, reps: 1), set("w2", 2, "BB", 0, 0, kg: 90, reps: 1),
+            set("w3", 3, "DB", 0, 0, kg: 85, reps: 1), set("w4", 4, "BB", 0, 0, kg: 90, reps: 5),
+        ]
+        func entries(_ history: LiftHistoryStatusPayload?, divisor: Double = 30) throws -> [LiftSessionPayload] {
+            try #require(LiftRecords.liftSessions(skill: .chest, key: "bench press", templates: templates,
+                observations: observations, history: history, epleyRepetitionDivisor: divisor)).sessions
+        }
+        let counted = try entries(noHistory)
+        #expect(counted.map(\.workoutID) == ["w4", "w3", "w2", "w1"])
+        #expect(counted.map { $0.newBest?.previousEstimatedOneRepMaxKilograms } == [90, nil, 80, nil])
+        #expect(counted.map { $0.newBest?.estimatedOneRepMaxKilograms } == [105, nil, 90, nil])
+        #expect(try entries(noHistory, divisor: 10).first?.newBest?.estimatedOneRepMaxKilograms == 135,
+                "the caller's divisor, as the workout page uses")
+        // The same fact the workout's own page shows.
+        let bests = LiftRecords.newBests(templates: templates, observations: observations, history: noHistory)
+        #expect(counted.first?.newBest == bests["w4"]?.first)
+
+        #expect(try entries(nil).allSatisfy { $0.newBest == nil })
+        for state in [LiftHistoryState.waiting, .counting, .failed, .disabled] {
+            let partial = try entries(.init(state: state, workoutsCounted: 4, countedFrom: nil))
+            #expect(partial.count == 4 && partial.allSatisfy { $0.newBest == nil }, "\(state)")
+        }
+
+        // An older server sends no such key, and an older phone never sees one it cannot read.
+        let encoded = try JSONEncoder().encode(#require(counted.first))
+        #expect(try JSONDecoder().decode(LiftSessionPayload.self, from: encoded) == counted.first)
+        var fields = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        fields.removeValue(forKey: "newBest")
+        let older = try JSONDecoder().decode(LiftSessionPayload.self, from: JSONSerialization.data(withJSONObject: fields))
+        #expect(older.newBest == nil && older.sets == counted.first?.sets)
+    }
 }
 
 
@@ -325,6 +360,14 @@ extension CanonicalLiftRecordsTests {
             skill: .glutes, key: conventional.key, templates: library, observations: observations))
         #expect(freshLink.sessions.map(\.workoutID) == ["bar-only", "shared"])
         #expect(freshLink.sessions.flatMap(\.sets).count == 2)
+
+        // The old link holds two lifts with a record each, so it marks no best; the lift's own link does.
+        let markedLink = LiftRecords.liftSessions(skill: .glutes, key: conventional.key, templates: library,
+                                                  observations: observations, history: noHistory)
+        #expect(markedLink?.sessions.map { $0.newBest?.weightKilograms } == [110, nil])
+        let markedOldLink = LiftRecords.liftSessions(skill: .glutes, key: "deadlift", templates: library,
+                                                     observations: observations, history: noHistory)
+        #expect(markedOldLink == oldLink)
     }
 }
 

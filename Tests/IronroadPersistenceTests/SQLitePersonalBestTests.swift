@@ -1,6 +1,9 @@
 import Foundation
 import GRDB
+import Hummingbird
+import HummingbirdTesting
 import IronroadCore
+import IronroadServer
 import Testing
 @testable import IronroadPersistence
 
@@ -73,5 +76,139 @@ import Testing
         }
         #expect(try await store.newBests(workoutIDs: ["new"], historyEnabled: true, for: .owner).isEmpty)
         #expect(try await store.workoutCounts(workoutID: "old", historyEnabled: true, for: .owner) == nil)
+    }
+
+    /// The lift's own page, the Log row and the workout page read one record.
+    @Test func theLiftPageMarksTheSameEntryAndOnlyWhileTheHistoryIsComplete() async throws {
+        let database = try await fixture()
+        let store = SQLiteLiftRecordsStore(database: database)
+        let importer = SQLiteLiftHistoryImportStore(database: database)
+        func marks(_ enabled: Bool = true, _ user: UserID = .owner) async throws -> [String: WorkoutNewBestPayload?] {
+            let page = try #require(try await store.liftSessions(.chest, key: "bench press", historyEnabled: enabled, for: user))
+            return Dictionary(uniqueKeysWithValues: page.sessions.map { ($0.workoutID, $0.newBest) })
+        }
+        #expect(try await marks() == ["old": nil, "new": nil], "older history not counted yet")
+        try await importer.complete(at: Date(timeIntervalSince1970: 10), for: .owner)
+        let best = try #require(try await store.newBests(workoutIDs: ["new"], historyEnabled: true, for: .owner)["new"]?.first)
+        #expect(try await marks() == ["old": nil, "new": best])
+        #expect(try await marks(false) == ["old": nil, "new": nil])
+        #expect(try await marks(true, UserID("other")) == ["other-old": nil, "other-new": nil])
+        try await importer.beginRescan(at: Date(timeIntervalSince1970: 20), for: .owner)
+        #expect(try await marks() == ["old": nil, "new": nil], "a rescan may still find an earlier, heavier set")
+        try await importer.complete(at: Date(timeIntervalSince1970: 30), for: .owner)
+        #expect(try await marks() == ["old": nil, "new": best])
+        try await importer.recordFailure("provider", at: Date(timeIntervalSince1970: 40), for: .owner)
+        #expect(try await marks() == ["old": nil, "new": nil])
+        // The server's own divisor, not the default: 90 kg for 5 is 105 kg over 30 and 135 kg over 10.
+        try await database.writer.write { db in
+            try db.execute(sql: "UPDATE workout_set SET repetitions = 5 WHERE workout_id = 'new'")
+        }
+        try await importer.complete(at: Date(timeIntervalSince1970: 50), for: .owner)
+        var constants = LiftingXP.Constants.default
+        constants.epleyRepetitionDivisor = 10
+        let tuned = SQLiteLiftRecordsStore(database: database, liftingConstants: constants)
+        let tunedPage = try await tuned.liftSessions(.chest, key: "bench press", historyEnabled: true, for: .owner)
+        #expect(tunedPage?.sessions.first?.newBest?.estimatedOneRepMaxKilograms == 135)
+    }
+}
+
+private struct PersonalBestRouteNoProcessor: WorkoutProcessor {
+    func process(workoutID: String) async throws {}
+}
+
+/// A rosette on the Log is a promise that the page behind it says which lift.
+@Suite struct SQLiteRowAndPageAgreeOnNewBestsTests {
+    /// The row's flag and what the phone would draw on the page it opens, both read over the real routes.
+    private func rowAndPage(_ id: String, _ database: IronroadDatabase) async throws -> (row: Bool, page: [PresentableNewBest]) {
+        let readKey = "personal-best-agreement-read-key-for-testing"
+        let ingest = WebhookIngestService(
+            authenticator: WebhookAuthenticator(expectedHeader: "test-webhook"),
+            ledger: InMemoryIngestLedger(), processor: PersonalBestRouteNoProcessor(),
+            archive: InMemoryRawBodyArchive(), runner: ImmediateBackgroundRunner())
+        let app = Application(router: WebhookRouter.build(
+            ingest: ingest, webhookPath: "/webhooks/hevy", xpStore: InMemorySkillXPStore(), readAPIKey: readKey,
+            workoutHistory: SQLiteWorkoutHistoryStore(database: database),
+            liftRecords: SQLiteLiftRecordsStore(database: database), liftHistoryEnabled: true))
+        return try await app.test(.router) { client in
+            let list = try await client.execute(uri: "/workouts", method: .get, headers: [.authorization: readKey])
+            let rows = try JSONDecoder().decode(WorkoutListPayload.self, from: Data(buffer: list.body)).workouts
+            let page = try await client.execute(uri: "/workouts/" + id, method: .get, headers: [.authorization: readKey])
+            #expect(list.status == .ok && page.status == .ok)
+            let row = try #require(rows.first { $0.id == id })
+            return (row.hasNewBest, try JSONDecoder().decode(WorkoutDetailPayload.self, from: Data(buffer: page.body)).presentableNewBests)
+        }
+    }
+
+    private func seedTemplate(_ id: String, isCustom: Bool, in database: IronroadDatabase) async throws {
+        try await database.writer.write { db in
+            try db.execute(sql: """
+                INSERT INTO exercise_template (id,title,type,primary_muscle_group,secondary_muscle_groups,is_custom,fetched_at)
+                VALUES (?,'Bench Press (Barbell)','weight_reps','chest','[]',?,0)
+                """, arguments: [id, isCustom])
+        }
+    }
+
+    @Test func aCustomExerciseBestIsOnTheRowAndOnThePage() async throws {
+        let database = try await SQLitePersonalBestTests().fixture()
+        try await database.writer.write { db in
+            // What the scorer leaves for a custom exercise: every set stored, none of them scored.
+            try db.execute(sql: "UPDATE exercise_template SET is_custom = 1 WHERE id = 'BB'")
+            try db.execute(sql: "UPDATE workout_set SET is_scored = 0, message = ?", arguments: [IngestCopy.customExerciseNotScored.message])
+        }
+        try await SQLiteLiftHistoryImportStore(database: database).complete(at: Date(timeIntervalSince1970: 10), for: .owner)
+        let new = try await rowAndPage("new", database)
+        #expect(new.row)
+        #expect(new.page.map(\.set.weightKilograms) == [90])
+        #expect(new.page.map(\.gainKilograms) == [10])
+        let old = try await rowAndPage("old", database)
+        #expect(!old.row && old.page.isEmpty)
+    }
+
+    /// An award from before exercises were kept opens a page with none on it,
+    /// though the imported history still counts what was lifted.
+    @Test func aWorkoutWithNoStoredExercisesShowsNoBestInEitherPlace() async throws {
+        let database = try await SQLitePersonalBestTests().fixture()
+        try await database.writer.write { db in
+            for table in ["workout_set", "workout_exercise", "workout_log"] {
+                try db.execute(sql: "DELETE FROM \(table) WHERE workout_id = 'new'")
+            }
+            try db.execute(sql: "INSERT INTO lift_history_workout (user_id,workout_id,ended_at,imported_at) VALUES ('owner','new',2,10)")
+            try db.execute(sql: "INSERT INTO lift_history_exercise (user_id,workout_id,exercise_index,title,template_id) VALUES ('owner','new',0,'Bench','BB')")
+            try db.execute(sql: "INSERT INTO lift_history_set (user_id,workout_id,exercise_index,set_index,set_type,weight_kg,repetitions) VALUES ('owner','new',0,0,'normal',90,1)")
+        }
+        try await SQLiteLiftHistoryImportStore(database: database).complete(at: Date(timeIntervalSince1970: 10), for: .owner)
+        #expect(try await SQLiteLiftRecordsStore(database: database)
+            .newBests(workoutIDs: ["new"], historyEnabled: true, for: .owner)["new"]?.count == 1)
+        let new = try await rowAndPage("new", database)
+        #expect(!new.row)
+        #expect(new.page.isEmpty)
+    }
+
+    /// Every edit below makes the page show the workout as it was scored, with
+    /// no best. The first leaves it alone, so an answer of "never" fails too.
+    @Test(arguments: [
+        (nil, true),
+        ("UPDATE workout_set SET rpe = 9 WHERE workout_id = 'checked'", false),
+        ("UPDATE workout_set SET weight_kg = 101 WHERE workout_id = 'checked'", false),
+        ("UPDATE workout_set SET is_scored = 0 WHERE workout_id = 'checked'", false),
+        ("UPDATE workout_log SET title = 'Renamed' WHERE workout_id = 'checked'", false),
+        ("UPDATE workout_log SET ended_at = ended_at + 1 WHERE workout_id = 'checked'", false),
+    ] as [(String?, Bool)])
+    func anEditedWorkoutShowsNoBestInEitherPlace(edit: String?, shows: Bool) async throws {
+        let database = try await SQLiteEnergyCheckTests().fixture(balance: 22)
+        try await seedTemplate("bench", isCustom: false, in: database)
+        try await database.writer.write { db in
+            try db.execute(sql: "INSERT INTO lift_history_workout (user_id,workout_id,ended_at,imported_at) VALUES ('owner','before',1,10)")
+            try db.execute(sql: "INSERT INTO lift_history_exercise (user_id,workout_id,exercise_index,title,template_id) VALUES ('owner','before',0,'Bench','bench')")
+            try db.execute(sql: "INSERT INTO lift_history_set (user_id,workout_id,exercise_index,set_index,set_type,weight_kg,repetitions) VALUES ('owner','before',0,0,'normal',80,1)")
+            if let edit { try db.execute(sql: edit) }
+        }
+        try await SQLiteLiftHistoryImportStore(database: database).complete(at: Date(timeIntervalSince1970: 10), for: .owner)
+        #expect(try await SQLiteLiftRecordsStore(database: database)
+            .newBests(workoutIDs: ["checked"], historyEnabled: true, for: .owner)["checked"]?.count == 1,
+            "the record itself still counts the live sets")
+        let checked = try await rowAndPage("checked", database)
+        #expect(checked.row == shows)
+        #expect(checked.page.map(\.set.weightKilograms) == (shows ? [100] : []))
     }
 }

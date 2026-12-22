@@ -7,15 +7,7 @@ enum PhoneNewBestPresentation {
     static let approvedArtworkAvailable = true
 
     static func evidence(in detail: WorkoutDetailPayload, for exercise: WorkoutExercisePayload) -> WorkoutNewBestPayload? {
-        guard detail.detailsAvailable, detail.frozenOriginal != true, detail.sourceRemoved != true else { return nil }
-        return detail.newBests?.first { evidence in
-            evidence.isPresentationEligible && evidence.exerciseIndex == exercise.index
-                && evidence.templateID == exercise.templateID
-                && exercise.sets.contains { set in
-                    set.index == evidence.setIndex && set.isScored && set.type != "warmup"
-                        && set.weightKilograms == evidence.weightKilograms && set.repetitions == evidence.repetitions
-                }
-        }
+        detail.presentableNewBest(forExercise: exercise.index)?.best
     }
 }
 
@@ -41,17 +33,108 @@ struct PhoneNewBestEvidenceLine: View {
     var candidateImage: Image?
     var body: some View {
         if evidence.isPresentationEligible && (PhoneNewBestPresentation.approvedArtworkAvailable || candidateImage != nil) {
-            HStack(spacing: 5) {
-                PhoneNewBestRosette(image: candidateImage)
-                IronroadStyle.numberText("New best · \(estimate(evidence.previousEstimatedOneRepMaxKilograms)) → \(estimate(evidence.estimatedOneRepMaxKilograms)) kg estimated 1RM", size: 11)
-                    .foregroundStyle(IronroadStyle.header)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("phone.personal-best.evidence")
+            PhoneNewBestSentence(text: SkillLiftsPresentation.newBestLine(evidence), image: candidateImage)
+        }
+    }
+}
+
+/// The rosette and `SkillLiftsPresentation.newBestLine`, on an exercise and on
+/// the entry that set the best in a lift's own history.
+struct PhoneNewBestSentence: View {
+    let text: String
+    var image: Image?
+    var body: some View {
+        HStack(spacing: 5) {
+            PhoneNewBestRosette(image: image)
+            IronroadStyle.numberText(text, size: 14)
+                .foregroundStyle(IronroadStyle.cream)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("phone.personal-best.evidence")
+        }
+    }
+}
+
+/// The lifts that set a new best, named near the top of a workout's page. Each
+/// opens its exercise, where the set that made it is marked.
+struct PhoneWorkoutNewBests: View {
+    let detail: WorkoutDetailPayload
+    /// Where the pages it opens sit in the shell stack.
+    let depth: Int
+
+    var body: some View {
+        let bests = detail.presentableNewBests
+        if !bests.isEmpty {
+            let receipts = ActivityReceiptLookup.byExerciseIndex(in: detail)
+            PhoneLogSectionTitle(title: LiftRecordCopy.newBestHeading(bests.count), detail: LiftRecordCopy.newBestHint)
+            ForEach(bests) { item in
+                NavigationLink {
+                    PhoneExerciseDetailScreen(
+                        exercise: item.exercise,
+                        activityReceipt: receipts[item.exercise.index],
+                        workout: detail,
+                        depth: depth
+                    )
+                    .phoneShellNavigationDepth(depth)
+                } label: {
+                    // Past three, one line each, so the XP stays within reach.
+                    PhoneNewBestCard(item: item, opensExercise: true, isCompact: bests.count > 3)
+                }
+                .buttonStyle(.plain)
+                .phoneLinkIndicatorHidden()
+                .accessibilityIdentifier("phone.workout.new-best.\(item.exercise.index)")
             }
         }
     }
-    private func estimate(_ value: Double) -> String {
-        value.formatted(.number.precision(.fractionLength(0...1)))
+}
+
+/// One new best: the lift, the set that made it and how much it added. The
+/// exercise's and the set's own pages already name the lift above it.
+struct PhoneNewBestCard: View {
+    let item: PresentableNewBest
+    var opensExercise = false
+    var isCompact = false
+
+    private var estimate: String {
+        LiftRecordCopy.newBestEstimate(
+            previous: SkillLiftsPresentation.kilograms(item.best.previousEstimatedOneRepMaxKilograms),
+            new: SkillLiftsPresentation.kilograms(item.best.estimatedOneRepMaxKilograms)
+        )
+    }
+
+    var body: some View {
+        HStack(alignment: isCompact ? .center : .top, spacing: 11) {
+            PhoneNewBestRosette(size: isCompact ? 24 : 32)
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 8) {
+                    Text(opensExercise ? item.exercise.title : LiftRecordCopy.newBestMark)
+                        .font(IronroadStyle.gameFont(size: 19))
+                        .lineLimit(2)
+                        .foregroundStyle(IronroadStyle.cream)
+                        .multilineTextAlignment(.leading)
+                    Spacer(minLength: 6)
+                    IronroadStyle.numberText(
+                        LiftRecordCopy.newBestGain(kilograms: SkillLiftsPresentation.kilograms(item.gainKilograms)), size: 19
+                    )
+                    .foregroundStyle(IronroadStyle.figure)
+                    .lineLimit(1)
+                    .fixedSize()
+                    if opensExercise { PhoneLinkChevron().foregroundStyle(IronroadStyle.header) }
+                }
+                if !isCompact {
+                    IronroadStyle.numberText(PhoneLogFormat.primaryMetric(item.set), size: 15)
+                        .foregroundStyle(IronroadStyle.muted)
+                    IronroadStyle.numberText(estimate, size: 14)
+                        .foregroundStyle(IronroadStyle.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, isCompact ? 8 : 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .stoneSurface(IronroadStyle.phoneRail, border: IronroadStyle.phoneBronze, cornerRadius: 5,
+                      seed: UInt64(3_410 + max(0, item.exercise.index)))
+        .contentShape(Rectangle())
     }
 }
 
