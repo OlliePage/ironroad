@@ -147,6 +147,35 @@ struct SQLiteJourneyKnockOutTests {
         #expect(row["cost"] == 4)
     }
 
+    /// A knock-out uses no ordinal, so a phone that has not heard of one sends
+    /// the right ordinal from the wrong leg. The answer is the one that makes
+    /// it read again, even where the purse or the leg would have refused the
+    /// walk anyway.
+    @Test("A walk priced from a leg the traveller has left is refused, and nothing is written", arguments: [
+        (8, 9, 50), (8, 9, 9), (0, 1, 50)
+    ])
+    func walkPricedFromTheWrongLeg(fromLeg: Int, toLeg: Int, movePoints: Int) async throws {
+        let world = try await makeWorld(movePoints: movePoints)
+        try await walk(world, to: 8, ordinal: 1, at: Self.minute(1))
+        try await knockOut(world, at: Self.minute(2))
+        let fallen = try await world.journey.state(for: .owner)
+        try #require(fallen.position == 2)
+        let written = try await rowsEverWritten(world)
+
+        #expect(try await world.journey.spend(
+            regionID: "lowlands", fromLeg: fromLeg, toLeg: toLeg, ordinal: 2, at: Self.minute(3), for: .owner
+        ) == .wrongOrdinal)
+        #expect(try await rowsEverWritten(world) == written)
+        #expect(try await world.journey.state(for: .owner) == fallen)
+
+        // Priced again from the campfire, the same ordinal pays what its card says.
+        guard case .spent(let onward) = try await world.journey.spend(
+            regionID: "lowlands", fromLeg: 2, toLeg: 3, ordinal: 2, at: Self.minute(4), for: .owner
+        ) else { throw UnexpectedAnswer(answer: "the walk from the campfire was refused") }
+        #expect(onward.arrivals.map(\.leg) == [3])
+        #expect(onward.balance == fallen.balance - 1)
+    }
+
     /// Treasure and the event pay once per leg for good. A gather pays once
     /// per arrival (invariant 38 of the fights design), so walking back to one
     /// is a new arrival under a new ordinal, and the first one's row stands.
@@ -361,7 +390,8 @@ struct SQLiteJourneyKnockOutTests {
     // MARK: Helpers
 
     /// A walk that must land, and that the next read must agree with: the
-    /// spend's own answer and `GET /journey` are the same fold.
+    /// spend's own answer and `GET /journey` are the same fold. It does not
+    /// say which leg it was priced from, as an older phone does not.
     @discardableResult
     private func walk(
         _ world: World, to leg: Int, ordinal: Int64, at date: Date,
@@ -379,6 +409,11 @@ struct SQLiteJourneyKnockOutTests {
             #expect(JourneySpendResponsePayload(state: read, arrivals: response.arrivals) == response)
         }
         return response
+    }
+
+    /// Every row the connection has inserted, updated or deleted so far.
+    private func rowsEverWritten(_ world: World) async throws -> Int? {
+        try await world.database.writer.read { try Int.fetchOne($0, sql: "SELECT total_changes()") }
     }
 
     /// A real fight the character cannot survive.

@@ -80,12 +80,12 @@ struct JourneyWalkTests {
 
     // MARK: The ordinal
 
-    @Test("A fresh spend carries one past the server's last ordinal")
+    @Test("A fresh spend carries one past the server's last ordinal, and the leg its card was priced from")
     func freshOrdinalFollowsTheServer() throws {
         let read = state(position: 2, spendable: 9, lastSpendOrdinal: 6)
         let plan = JourneyWalkPlan(fromLeg: 2, destination: try node(4), cost: 2)
         #expect(JourneySpendOrdinal.request(for: plan, state: read, pending: nil)
-            == JourneySpendRequest(regionID: "lowlands", toLeg: 4, ordinal: 7))
+            == JourneySpendRequest(regionID: "lowlands", fromLeg: 2, toLeg: 4, ordinal: 7))
     }
 
     @Test("An unanswered spend's ordinal is reused, whatever the destination, until a read shows it landed")
@@ -294,7 +294,7 @@ struct JourneyWalkTests {
             JourneyWalkPlan(fromLeg: 2, destination: try node(4), cost: 2), state: sentBack, region: region, store: store,
             send: { sent.append($0); return self.spent(position: 4) }, read: { sentBack }
         )
-        #expect(sent == [JourneySpendRequest(regionID: "lowlands", toLeg: 4, ordinal: 7)])
+        #expect(sent == [JourneySpendRequest(regionID: "lowlands", fromLeg: 2, toLeg: 4, ordinal: 7)])
         #expect(store.pendingSpend == nil)
     }
 
@@ -310,13 +310,48 @@ struct JourneyWalkTests {
         )
         guard case .refused = outcome else { Issue.record("expected a refusal, got \(outcome)"); return }
         #expect(store.pendingSpend == pending, "the unanswered spend may still have landed, so its ordinal stays held")
+    }
 
-        // From further on than the plan started, the walk is only shorter.
+    @Test("A walk priced from a leg the avatar has left pays nothing, and the next card is priced from where it stands",
+          arguments: [
+            (8, 8, 2), // Knocked out since, and this phone has not heard: it still has the avatar at the den.
+            (7, 8, 8)  // Walked on since the card was shown: the card's price is too high now.
+          ])
+    func walkPricedFromALegTheAvatarHasLeft(pricedFrom: Int, known: Int, real: Int) async throws {
+        let store = MemoryPendingStore()
+        let truth = state(position: real, spendable: 9, lastSpendOrdinal: 6)
+        var sent: [JourneySpendRequest] = []
+        // The server takes a walk only from the leg the avatar stands on, or
+        // from a phone that does not say.
+        func answer(_ request: JourneySpendRequest) -> JourneySpendReply {
+            sent.append(request)
+            return (request.fromLeg ?? real) == real ? spent(position: request.toLeg) : .wrongOrdinal
+        }
+
+        let outcome = await JourneySpender.walk(
+            JourneyWalkPlan(fromLeg: pricedFrom, destination: try node(9), cost: 9 - pricedFrom),
+            state: state(position: known, spendable: 9, lastSpendOrdinal: 6), region: region, store: store,
+            send: { answer($0) }, read: { truth }
+        )
+        guard case .alreadySettled(let landed, let after, let steps) = outcome else {
+            Issue.record("expected nothing paid, got \(outcome)"); return
+        }
+        #expect(!landed)
+        #expect(after == truth)
+        #expect(steps.isEmpty)
+        #expect(store.pendingSpend == nil)
+
+        guard case .walk(let next) = JourneyWalkPlanner.decide(
+            tapped: try node(real + 1), state: after, region: region
+        ) else { Issue.record("the road from leg \(real) should be walkable"); return }
+        #expect(next.cost == 1)
         guard case .walked = await JourneySpender.walk(
-            JourneyWalkPlan(fromLeg: 7, destination: try node(9), cost: 2),
-            state: state(position: 8, spendable: 9, lastSpendOrdinal: 6), region: region, store: store,
-            send: { _ in self.spent(position: 9) }, read: { throw Unreachable() }
-        ) else { Issue.record("a shorter walk should still go out"); return }
+            next, state: after, region: region, store: store, send: { answer($0) }, read: { truth }
+        ) else { Issue.record("a walk from where the avatar stands should be taken"); return }
+        #expect(sent == [
+            JourneySpendRequest(regionID: "lowlands", fromLeg: pricedFrom, toLeg: 9, ordinal: 7),
+            JourneySpendRequest(regionID: "lowlands", fromLeg: real, toLeg: real + 1, ordinal: 7)
+        ])
     }
 
     @Test("The spend's answer is read from the status and, for the two 409s, the error code")

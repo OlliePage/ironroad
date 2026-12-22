@@ -534,6 +534,8 @@ public enum JourneySpendResult: Sendable, Equatable {
     case spent(JourneySpendResponsePayload)
     /// `ordinal` was not exactly one past the log's last entry: either a
     /// retry of an already-recorded spend, or a client got out of sequence.
+    /// Or `fromLeg` was not where the traveller stands: the client has not
+    /// heard of a knock-out.
     case wrongOrdinal
     case insufficientMovePoints
     case unknownRegion
@@ -550,8 +552,11 @@ public enum JourneySpendResult: Sendable, Equatable {
 public protocol JourneyStore: Sendable {
     func state(for user: UserID) async throws -> JourneyStatePayload
 
+    /// `fromLeg` is the leg the client priced the walk from, or nil from one
+    /// that does not say.
     func spend(
         regionID: String,
+        fromLeg: Int?,
         toLeg: Int,
         ordinal: Int64,
         at date: Date,

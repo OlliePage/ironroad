@@ -72,7 +72,9 @@ public enum JourneySpendOrdinal {
     /// whatever the new destination, because it may still have landed; only
     /// once a read shows it did does the next ordinal follow the server's
     /// last. Nil when the server does not report its last ordinal (an older
-    /// server): a guess could collide with a spend made elsewhere.
+    /// server): a guess could collide with a spend made elsewhere. The leg the
+    /// plan was priced from goes too, so the server can refuse a walk from
+    /// before a knock-out this phone has not heard of.
     public static func request(
         for plan: JourneyWalkPlan,
         state: JourneyStatePayload,
@@ -85,7 +87,9 @@ public enum JourneySpendOrdinal {
             guard let last = state.lastSpendOrdinal else { return nil }
             ordinal = last + 1
         }
-        return JourneySpendRequest(regionID: state.regionID, toLeg: plan.toLeg, ordinal: ordinal)
+        return JourneySpendRequest(
+            regionID: state.regionID, fromLeg: plan.fromLeg, toLeg: plan.toLeg, ordinal: ordinal
+        )
     }
 
     /// Whether the server's log has reached the pending spend's ordinal:
@@ -102,7 +106,8 @@ public enum JourneySpendOrdinal {
 public enum JourneySpendReply: Sendable, Equatable {
     case spent(JourneySpendResponsePayload)
     /// The ordinal was already used: the spend landed earlier, or another
-    /// device spent first. Nothing new was written.
+    /// device spent first. Or the avatar no longer stands where the walk was
+    /// priced from. Nothing new was written.
     case wrongOrdinal
     case insufficientMovePoints
     /// An unknown region or an unreachable leg. Nothing was written.
@@ -225,11 +230,12 @@ public enum JourneySpendOutcome {
     /// An unknown region or an unreachable leg, or a walk agreed to before a
     /// knock-out moved the avatar back; nothing was written.
     case refused
-    /// The ordinal had been used already. `landed` says whether by this
-    /// spend (its answer was lost) or by another device. Either way the
-    /// avatar walks the legs between where it stood and where the server
-    /// says it is, so a den passed on the way still offers its card. Knocked
-    /// out since, it is further back, and there is nothing to walk again.
+    /// The ordinal had been used already, or the avatar no longer stood where
+    /// the walk was priced from. `landed` says whether it was this spend that
+    /// used the ordinal (its answer was lost). Either way the avatar walks the
+    /// legs between where it stood and where the server says it is, so a den
+    /// passed on the way still offers its card. Knocked out since, it is
+    /// further back, and there is nothing to walk again.
     case alreadySettled(landed: Bool, JourneyStatePayload, [JourneyArrivalStep])
     /// The server does not report its last ordinal (an older server).
     case olderServer
@@ -255,6 +261,8 @@ public enum JourneySpender {
     ) async -> JourneySpendOutcome {
         // A knock-out can move the avatar back after the plan was shown. The
         // same walk is then longer, and costs more than the player agreed to.
+        // For a knock-out this phone has not heard of, the server checks the
+        // same thing by `fromLeg`.
         guard state.position >= plan.fromLeg else { return .refused }
         guard let request = JourneySpendOrdinal.request(for: plan, state: state, pending: store.pendingSpend) else {
             return .olderServer

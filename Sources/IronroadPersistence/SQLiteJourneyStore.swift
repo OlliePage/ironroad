@@ -78,6 +78,7 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
 
     public func spend(
         regionID: String,
+        fromLeg: Int? = nil,
         toLeg: Int,
         ordinal: Int64,
         at date: Date,
@@ -100,6 +101,10 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
             let lastOrdinal = spends.map(\.ordinal).max() ?? 0
 
             guard ordinal == lastOrdinal + 1 else { return .wrongOrdinal }
+            // A knock-out moves the traveller without using an ordinal, so a
+            // walk priced from before one would cost more than its card said.
+            // It gets the answer that makes the phone read again.
+            guard fromLeg == nil || fromLeg == position else { return .wrongOrdinal }
             // Legs are indexed from 0, so the furthest reachable leg is legCount - 1.
             guard toLeg > position, toLeg < legCount else { return .invalidLeg }
 

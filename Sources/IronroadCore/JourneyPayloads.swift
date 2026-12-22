@@ -63,11 +63,18 @@ public struct JourneyStatePayload: Codable, Sendable, Equatable {
 /// than spent twice.
 public struct JourneySpendRequest: Codable, Sendable, Equatable {
     public let regionID: String
+    /// The leg the walk was priced from. A knock-out moves the traveller
+    /// without using an ordinal, so only this tells the server that a phone
+    /// has not heard of one: from any other leg the walk is refused as
+    /// `wrong_ordinal` and nothing is paid. Optional on the wire: an older
+    /// phone sends none, and pays from wherever the traveller stands.
+    public let fromLeg: Int?
     public let toLeg: Int
     public let ordinal: Int64
 
-    public init(regionID: String, toLeg: Int, ordinal: Int64) {
+    public init(regionID: String, fromLeg: Int? = nil, toLeg: Int, ordinal: Int64) {
         self.regionID = regionID
+        self.fromLeg = fromLeg
         self.toLeg = toLeg
         self.ordinal = ordinal
     }
