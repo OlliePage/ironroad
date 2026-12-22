@@ -35,6 +35,17 @@ public enum BagDrinkPresentation {
         return lastResult ?? waiting
     }
 
+    /// What is left of the last result once the bag's waiting drinks have
+    /// changed. With the boost used, a result that promised it goes; with one
+    /// waiting, a drink that couldn't be confirmed has been. Anything else
+    /// stays: a mix's own answer can be the first to show the boost was used.
+    public static func lastResult(_ result: String?, nowWaiting drinks: [ItemID]) -> String? {
+        guard let result else { return nil }
+        let outOfDate = ItemDrinking.waitingMessage(for: drinks) == nil
+            ? ItemDrinking.promisesBoost(result) : result == ItemDrinking.unconfirmedMessage
+        return outOfDate ? nil : result
+    }
+
     /// How a request came back.
     public enum Answer: Sendable, Equatable {
         case reply(ItemDrinkResponse)
@@ -61,9 +72,10 @@ public enum BagDrinkPresentation {
         case .reply(let reply):
             guard reply.itemID == request.itemID, (try? BagInventoryProjection.rows(reply.bag)) != nil else { return .unconfirmed }
             guard reply.duplicate else { return .drunk(reply.bag, notice: reply.message) }
-            // The first answer's promise may have been kept since, so a replay repeats only what still waits.
-            let notice = [ItemDrinking.landedMessage, ItemDrinking.waitingMessage(for: reply.bag.waitingDrinks)]
-            return .drunk(reply.bag, notice: notice.compactMap { $0 }.joined(separator: " "))
+            // The first answer's promise may have been kept since. A player who takes a replay
+            // for a new drink would then go without the boost, so it says which this is.
+            let now = ItemDrinking.waitingMessage(for: reply.bag.waitingDrinks) ?? ItemDrinking.spentMessage
+            return .drunk(reply.bag, notice: "\(ItemDrinking.landedMessage) \(now)")
         }
     }
 }
@@ -101,4 +113,7 @@ public struct BagDrinkPendingRequests: Sendable, Equatable {
     public mutating func settle(waiting drinks: [ItemID]) {
         for itemID in drinks { byItem[itemID] = nil }
     }
+
+    /// Whether nothing has settled this request yet.
+    public func isUnanswered(_ request: ItemDrinkRequest) -> Bool { byItem[request.itemID] == request }
 }

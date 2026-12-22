@@ -52,19 +52,44 @@ struct BagDrinkPresentationTests {
         #expect(BagDrinkPresentation.footer(lastResult: ItemDrinking.unconfirmedMessage, waitingDrinks: [shake]) == waitingLine)
     }
 
+    @Test("Once the boost is used, a result that promised it goes, and a mix's own result stays", arguments: [
+        ("You drink the creatine shake. Your next lifting XP is 10% higher.", nil),
+        ("Your earlier drink had landed. Your next lifting XP is 10% higher.", nil),
+        ("Your next lifting XP is already 10% higher, so this one stays in your bag.", nil),
+        ("Your next lifting XP is 10% higher.", nil), (nil, nil),
+        ("You stir the salts into the whey shake.", "You stir the salts into the whey shake."),
+        ("Nothing interesting happens.", "Nothing interesting happens."),
+        // The bag still showed an older boost when this answer was lost, so nothing has confirmed it.
+        (ItemDrinking.unconfirmedMessage, ItemDrinking.unconfirmedMessage)
+    ] as [(String?, String?)])
+    func resultOnceTheBoostIsUsed(result: String?, kept: String?) {
+        #expect(BagDrinkPresentation.lastResult(result, nowWaiting: []) == kept)
+        // Something this build cannot speak for may still wait; the shake's boost has gone all the same.
+        #expect(BagDrinkPresentation.lastResult(result, nowWaiting: ["no_such_item"]) == kept)
+    }
+
+    @Test("Once a boost waits, only a drink that couldn't be confirmed goes: the bag has confirmed it")
+    func resultOnceABoostWaits() {
+        #expect(BagDrinkPresentation.lastResult(ItemDrinking.unconfirmedMessage, nowWaiting: [shake]) == nil)
+        #expect(BagDrinkPresentation.lastResult(nil, nowWaiting: [shake]) == nil)
+        for kept in ["You drink the creatine shake. " + waitingLine, "Nothing interesting happens."] {
+            #expect(BagDrinkPresentation.lastResult(kept, nowWaiting: [shake]) == kept)
+        }
+    }
+
     @Test("The first answer is shown in the server's words, with its bag")
     func firstAnswer() {
         let drunk = bag(1, waiting: [shake])
         #expect(BagDrinkPresentation.outcome(of: request, reply(drunk)) == .drunk(drunk, notice: "You drink the creatine shake. " + waitingLine))
     }
 
-    @Test("A replay says the earlier drink had landed, and promises only what still waits")
+    @Test("A replay says the earlier drink had landed, then that its boost waits or that it has been used")
     func replay() {
         let waiting = bag(1, waiting: [shake]), spent = bag(1)
         #expect(BagDrinkPresentation.outcome(of: request, reply(waiting, duplicate: true))
             == .drunk(waiting, notice: "Your earlier drink had landed. " + waitingLine))
         #expect(BagDrinkPresentation.outcome(of: request, reply(spent, duplicate: true))
-            == .drunk(spent, notice: "Your earlier drink had landed."))
+            == .drunk(spent, notice: "Your earlier drink had landed. It has been used, and nothing was drunk this time."))
     }
 
     @Test("A refusal is told in the server's own sentence", arguments: [
@@ -109,8 +134,9 @@ struct BagDrinkPresentationTests {
         let lost = pending.request(for: shake, newRequestID: next)
         pending.settle(waiting: [])
         pending.settle(waiting: ["fortified_creatine_shake"])
-        #expect(pending.request(for: shake, newRequestID: next) == lost)
+        #expect(pending.request(for: shake, newRequestID: next) == lost && pending.isUnanswered(lost))
         pending.settle(waiting: [shake])
+        #expect(!pending.isUnanswered(lost))
         #expect(pending.request(for: shake, newRequestID: next).requestID == "id2")
     }
 

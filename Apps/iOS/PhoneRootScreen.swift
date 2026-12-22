@@ -505,6 +505,8 @@ struct PhoneRootScreen: View {
         }
         .onChange(of: shell.openDestination) { old, destination in
             if destination != .skills { widgetDefersRandomEvent = false }
+            // The strip under the bag drops its last result on leaving; a refused mix's is kept here.
+            if old == .inventory { bagStore.forgetMixRefusal() }
             if destination == .inventory, runsLiveRefreshes {
                 Task {
                     async let bag: Void = bagStore.refresh()

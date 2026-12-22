@@ -290,6 +290,13 @@ final class PhoneBagStore: ObservableObject {
         }
     }
 
+    /// Clears a mix's refusal once it has had its say, so that it cannot hide
+    /// a later result or a waiting boost. A mix still to be retried keeps its
+    /// message, and so does saved recovery that couldn't be read.
+    func forgetMixRefusal() {
+        if pendingMix == nil, !mixStorageFailed { mixErrorMessage = nil }
+    }
+
     /// Drinks one of `itemID` and returns the sentence to show: the server's
     /// own, or what a lost answer means (`BagDrinkPresentation`). Nil when
     /// nothing was sent, or when the answer was discarded because the account
@@ -312,8 +319,7 @@ final class PhoneBagStore: ObservableObject {
         isLoading = false
         isUpdating = true
         updatingConfigurationVersion = configurationVersion
-        // An old mixing refusal must not hide this drink's result.
-        if pendingMix == nil { mixErrorMessage = nil }
+        forgetMixRefusal()
         defer { if generation == owner { endUpdating() } }
         let request = pendingDrinks.request(for: itemID)
         let answer: BagDrinkPresentation.Answer
@@ -324,23 +330,27 @@ final class PhoneBagStore: ObservableObject {
         } catch {
             answer = .lost
         }
+        // Answered is answered, even when nobody is left on screen to be told: the request must not
+        // go out again for a later shake, once a workout has used this one's boost.
+        let outcome = BagDrinkPresentation.outcome(of: request, answer)
+        if outcome != .unconfirmed { pendingDrinks.settle(request) }
         guard accepts(owner, scope: scope, configurationVersion: configurationVersion),
               settings.configuration?.url == read.url, settings.configuration?.key == read.key,
               settings.writeConfiguration?.url == write.url, settings.writeConfiguration?.key == write.key
         else { return nil }
-        switch BagDrinkPresentation.outcome(of: request, answer) {
+        switch outcome {
         case .drunk(let bag, let notice):
-            pendingDrinks.settle(request)
             // `outcome` has already refused a bag that `accept` would.
             try? accept(bag, scope: scope, startedAt: requestStartedAt)
             return notice
         case .refused(let notice):
-            pendingDrinks.settle(request)
             return notice
         case .unconfirmed:
             endUpdating()
             await refresh()
-            return ItemDrinking.unconfirmedMessage
+            // A read that shows this drink waiting has settled it. The waiting line then goes when the boost does.
+            return pendingDrinks.isUnanswered(request)
+                ? ItemDrinking.unconfirmedMessage : ItemDrinking.waitingMessage(for: waitingDrinks)
         }
     }
 

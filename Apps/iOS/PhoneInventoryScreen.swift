@@ -308,8 +308,8 @@ struct PhoneInventoryScreen: View {
             }
         }
         .onChange(of: mixingAvailable) { _, available in if !available { mixingFrom = nil } }
-        // A workout used the boost with the bag left open: the last result must not go on promising it.
-        .onChange(of: waitingDrinks) { _, waiting in if waiting.isEmpty { mixNotice = nil } }
+        // A workout can use the boost with the bag left open: the last result must not go on promising it.
+        .onChange(of: waitingDrinks) { _, waiting in mixNotice = BagDrinkPresentation.lastResult(mixNotice, nowWaiting: waiting) }
         .onChange(of: settings.configurationVersion) { _, _ in
             mixingFrom = nil; mixNotice = nil; mixIsUpdating = false; mixGeneration = UUID()
             examinedCopyID = nil

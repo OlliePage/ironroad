@@ -41,6 +41,13 @@ public enum ItemDrinking {
         "Couldn't confirm the drink. Trying again is safe: the same one is never drunk twice."
     /// The line a player reads when trying again finds the first try had worked.
     public static let landedMessage = "Your earlier drink had landed."
+    /// What follows it when a workout has already used that drink.
+    public static let spentMessage = "It has been used, and nothing was drunk this time."
+
+    /// Whether a line a player has been shown says a boost is waiting.
+    public static func promisesBoost(_ line: String) -> Bool {
+        line.contains(boostPromise) || line == alreadyWaitingMessage
+    }
 
     /// The Log's line for a drink a workout used: its name, and the factor that
     /// workout was paid. Nil for an item this build does not know.
@@ -54,7 +61,7 @@ public enum ItemDrinking {
         let drinks = ItemCatalog.all.map(\.id).filter(boostingItemIDs.contains)
         return drinks.compactMap(message)
             + drinks.compactMap { usedLine(for: WorkoutDrinkPayload(itemID: $0, multiplier: boostMultiplier))?.effect }
-            + [boostPromise, alreadyWaitingMessage, menuVerb, unconfirmedMessage, landedMessage]
+            + [boostPromise, alreadyWaitingMessage, menuVerb, unconfirmedMessage, landedMessage, spentMessage]
     }
 }
 

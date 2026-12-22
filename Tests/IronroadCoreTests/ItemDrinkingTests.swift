@@ -30,6 +30,7 @@ struct ItemDrinkingTests {
             "Your next lifting XP is 10% higher.",
             "Couldn't confirm the drink. Trying again is safe: the same one is never drunk twice.",
             "Your earlier drink had landed.",
+            "It has been used, and nothing was drunk this time.",
             "1.1× lifting XP"
         ])
     }
@@ -43,6 +44,23 @@ struct ItemDrinkingTests {
         // A newer server may let something else wait; this build cannot say what that does.
         #expect(ItemDrinking.waitingMessage(for: ["whey_shake", "no_such_item"]) == nil)
         #expect(ItemDrinking.waitingMessage(for: ["no_such_item", "creatine_shake"]) == "Your next lifting XP is 10% higher.")
+    }
+
+    @Test("Only a line that says the boost is waiting promises it")
+    func promises() throws {
+        let landed = ItemDrinking.landedMessage
+        for drink in ["creatine_shake", "fortified_creatine_shake"] as [ItemID] {
+            #expect(ItemDrinking.promisesBoost(try #require(ItemDrinking.message(for: drink))))
+            let waiting = try #require(ItemDrinking.waitingMessage(for: [drink]))
+            #expect(ItemDrinking.promisesBoost(waiting) && ItemDrinking.promisesBoost("\(landed) \(waiting)"))
+        }
+        #expect(ItemDrinking.promisesBoost(ItemDrinking.alreadyWaitingMessage))
+        for line in ItemRecipeBook.builtIn.recipes.map(\.message) + [
+            landed, "\(landed) \(ItemDrinking.spentMessage)", ItemDrinking.unconfirmedMessage,
+            "Nothing interesting happens.", "Your bag does not hold that drink."
+        ] {
+            #expect(!ItemDrinking.promisesBoost(line), "\(line)")
+        }
     }
 
     @Test("The Log names the drink and the factor that workout was paid, not today's")
