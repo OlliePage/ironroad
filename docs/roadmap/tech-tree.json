@@ -11082,10 +11082,11 @@
       "evidence": [
         "Tests/IronroadCalibrationTests/GearPacingTests.swift",
         "docs/analysis/2026-12-22-gear-grade-options.md",
+        "https://github.com/OlliePage/ironroad/pull/428",
         "qa/calibration/gear-grades/report.md"
       ],
       "updated": "2026-12-22",
-      "blocker": "Ollie: pick gear option A, B or C (B recommended), set out in docs/analysis/2026-12-22-gear-grade-options.md"
+      "blocker": "Ollie: pick gear option A, B or C (B recommended), set out in docs/analysis/2026-12-22-gear-grade-options.md on PR 428"
     },
     {
       "id": "tf-energy-receipt-multiplier",
