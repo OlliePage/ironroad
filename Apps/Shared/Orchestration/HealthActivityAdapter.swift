@@ -62,3 +62,33 @@ public enum HealthActivityAdapter {
         }
     }
 }
+
+/// One more try for an outing the server refused because its active time read
+/// a rounding past its own window, before `HealthActivities` allowed for that.
+/// The phone had given each of them up for good.
+public enum HealthActivitySecondTry {
+    /// Saved with every activity the server refuses. It does not say why:
+    /// `wasRefusedForRounding` works that out again.
+    public static let refusalNote = "The server rejected this workout's XP claim."
+
+    /// Whether a saved workout is a refused activity not yet looked at again.
+    /// One skipped for any other reason never is.
+    public static func isDue(
+        savedAwardID: String?, workoutID: String, isSkipped: Bool, note: String?, hadSecondTry: Bool?
+    ) -> Bool {
+        isSkipped && note == refusalNote && hadSecondTry != true
+            && CardioWorkoutScoring.isValidWorkoutID(workoutID)
+            && savedAwardID == ActivityAwards.healthRecordID(workoutUUID: workoutID)
+    }
+
+    /// Whether the times as sent, in whole milliseconds, leave this workout's
+    /// window short of its active time by no more than is now allowed.
+    public static func wasRefusedForRounding(_ workout: RecordedCardioWorkout) -> Bool {
+        guard let active = workout.activeSeconds,
+              let body = try? APIJSONCoding.encode([workout.start, workout.end]),
+              let sent = try? APIJSONCoding.decode([Date].self, from: body)
+        else { return false }
+        let window = sent[1].timeIntervalSince(sent[0])
+        return active > window && HealthActivities.activeSeconds(active, within: window) != nil
+    }
+}

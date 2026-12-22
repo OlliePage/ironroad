@@ -99,6 +99,7 @@ struct CardioAwardWorkoutRecord: Codable, Sendable, Equatable {
         // Keep the shipped document key; intensityBasis identifies its scale.
         case medianIntensityPercent = "medianPercentOfMaximum"
         case maximumHeartRate, bandMinutes, intensityBasis, restingHeartRate
+        case hadSecondTry
     }
 
     var state: CardioAwardWorkoutState
@@ -126,6 +127,9 @@ struct CardioAwardWorkoutRecord: Codable, Sendable, Equatable {
     /// the kilocalorie path.
     var intensityBasis: CardioXP.IntensityBasis? = nil
     var restingHeartRate: Double? = nil
+    /// Set once a refused activity has been looked at again
+    /// (`HealthActivitySecondTry`), so that a second refusal stands.
+    var hadSecondTry: Bool? = nil
 }
 
 /// A queued `POST /awards/derived`, with the exact bytes that will be sent.

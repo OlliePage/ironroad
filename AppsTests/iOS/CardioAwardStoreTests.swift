@@ -675,6 +675,40 @@ struct CardioAwardStoreTests {
         }
     }
 
+    @Test("An outing the server refused over a rounding is sent again once, and no other refusal is")
+    func refusedOutingIsSentAgainOnce() async throws {
+        // Unpaused. With times finer than the wire's milliseconds, the window
+        // the server is sent falls short of the active time.
+        for (fraction, secondAnswer) in [
+            (0.0004, nil), (0.0004, .invalidRequest), (0, nil),
+        ] as [(TimeInterval, SkillsAPIError?)] {
+            let harness = Harness(version: .current)
+            defer { harness.tearDown() }
+            let end = harness.clock.now.addingTimeInterval(-600 + fraction)
+            let start = harness.clock.now.addingTimeInterval(-3_600)
+            let outing = RecordedCardioWorkout(
+                id: workoutID, activity: .walking, start: start, end: end,
+                heartRateSamples: [], activeEnergyKilocalories: nil, distanceMetres: 4_000,
+                activityType: .walking, activeSeconds: end.timeIntervalSince(start))
+            harness.health.queued = [outing]
+            harness.health.reread = [outing]
+            harness.activitySubmissions.fail(with: .invalidRequest)
+            await harness.store.start()
+            await harness.store.setEnabled(true)
+            #expect(harness.activitySubmissions.bodies.count == 1)
+            #expect(harness.store.pendingWorkoutCount == 0)
+
+            harness.activitySubmissions.fail(with: secondAnswer)
+            for _ in 0..<3 { await harness.store.refresh() }
+            let bodies = harness.activitySubmissions.bodies
+            #expect(bodies.count == (fraction > 0 ? 2 : 1))
+            #expect(Set(bodies).count == 1)
+            #expect(harness.store.pendingWorkoutCount == 0)
+            #expect(harness.store.acceptedRandomEventAwardIDs
+                == (fraction > 0 && secondAnswer == nil ? ["derived-" + workoutID] : []))
+        }
+    }
+
     @Test("An indoor ride is submitted without the bike's own distance")
     func indoorRideSubmitsNoDistance() async throws {
         let harness = Harness(version: .current)

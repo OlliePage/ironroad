@@ -171,3 +171,85 @@ struct HealthActivityAdapterTests {
         }
     }
 }
+
+@Suite("A second try for a refused outing")
+struct HealthActivitySecondTryTests {
+    private let id = "8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2"
+    private let whole = 1_789_400_000.0
+
+    private func walk(from start: Double, to end: Double, activeSeconds: Double?) -> RecordedCardioWorkout {
+        RecordedCardioWorkout(
+            id: id, activity: .walking, start: Date(timeIntervalSince1970: start),
+            end: Date(timeIntervalSince1970: end), heartRateSamples: [], activeEnergyKilocalories: nil,
+            distanceMetres: 2_500, activityType: .walking, activeSeconds: activeSeconds)
+    }
+
+    private func isDue(
+        savedAwardID: String?, isSkipped: Bool = true,
+        note: String? = HealthActivitySecondTry.refusalNote, hadSecondTry: Bool? = nil
+    ) -> Bool {
+        HealthActivitySecondTry.isDue(
+            savedAwardID: savedAwardID, workoutID: id, isSkipped: isSkipped, note: note, hadSecondTry: hadSecondTry)
+    }
+
+    @Test("A refused activity is due once, and a second refusal stays refused")
+    func aRefusedActivityIsDueOnce() {
+        #expect(isDue(savedAwardID: "health-" + id))
+        #expect(isDue(savedAwardID: "health-" + id, hadSecondTry: false))
+        #expect(!isDue(savedAwardID: "health-" + id, hadSecondTry: true))
+    }
+
+    @Test("Nothing skipped for another reason, and nothing not refused, is due")
+    func nothingElseIsDue() {
+        for note in [
+            nil, "Removed from Apple Health before it was scored.", "No longer readable from Apple Health.",
+            "No heart-rate or energy data arrived for this workout.", "This workout couldn't be scored.",
+            "Already recorded by the server with a different figure.",
+        ] {
+            #expect(!isDue(savedAwardID: "health-" + id, note: note))
+        }
+        #expect(!isDue(savedAwardID: "health-" + id, isSkipped: false))
+        // The older award, another workout's id, and none at all.
+        for saved in ["derived-" + id, "health-11111111-1111-1111-1111-111111111111", id, nil] {
+            #expect(!isDue(savedAwardID: saved))
+        }
+    }
+
+    @Test("Only a rounding between the times sent and the active time is this fault")
+    func onlyARoundingIsThisFault() {
+        let fault = walk(from: whole + 0.0001, to: whole + 1_800.0004, activeSeconds: 1_800.0003)
+        #expect(HealthActivitySecondTry.wasRefusedForRounding(fault))
+        for other in [
+            walk(from: whole, to: whole + 1_800, activeSeconds: 1_800),
+            walk(from: whole + 0.0001, to: whole + 1_800.0004, activeSeconds: 1_700),
+            walk(from: whole + 0.0001, to: whole + 1_800.0004, activeSeconds: nil),
+            walk(from: whole, to: whole + 1_800, activeSeconds: 1_801.5),
+            walk(from: .infinity, to: whole, activeSeconds: 1_800),
+        ] {
+            #expect(!HealthActivitySecondTry.wasRefusedForRounding(other))
+        }
+    }
+
+    /// The check the server made until it allowed for a rounding, on the
+    /// summary exactly as it arrived.
+    @Test("It finds every outing the server refused, and the server takes them all now")
+    func itFindsEveryOutingTheServerRefused() throws {
+        var refused = 0
+        for step in 0..<100 {
+            let start = whole + Double(step / 10) / 10_000, end = whole + 1_800 + Double(step % 10) / 10_000
+            let window = Date(timeIntervalSince1970: end).timeIntervalSince(Date(timeIntervalSince1970: start))
+            let walk = walk(from: start, to: end, activeSeconds: window)
+            guard case .submit(let sent, _) = try HealthActivityAdapter.outcome(
+                for: walk, maximumHeartRate: nil, restingHeartRate: nil, version: .current,
+                now: Date(timeIntervalSince1970: end))
+            else { Issue.record("not sent"); return }
+            let received = try APIJSONCoding.decode(HealthActivitySubmission.self, from: APIJSONCoding.encode(sent))
+            let wasRefused = try #require(received.activeSeconds)
+                > received.endedAt.timeIntervalSince(received.startedAt)
+            #expect(HealthActivitySecondTry.wasRefusedForRounding(walk) == wasRefused)
+            refused += wasRefused ? 1 : 0
+            _ = try HealthActivities.validate(received, now: Date(timeIntervalSince1970: end))
+        }
+        #expect((30...70).contains(refused))
+    }
+}

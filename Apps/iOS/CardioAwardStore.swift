@@ -487,10 +487,11 @@ final class CardioAwardStore: ObservableObject {
     }
 
     /// Score every workout still awaiting evidence, queueing an exact
-    /// request for each that can be scored.
+    /// request for each that can be scored. A refused activity due its second
+    /// try goes with them.
     private func scorePendingWorkouts() async {
         let pendingIDs = document.workoutsByID
-            .filter { $0.value.state == .awaitingEvidence }
+            .filter { $0.value.state == .awaitingEvidence || isDueSecondTry($0.value, workoutID: $0.key) }
             .keys
             .sorted()
         guard !pendingIDs.isEmpty else { return }
@@ -537,6 +538,18 @@ final class CardioAwardStore: ObservableObject {
                     candidate.workoutsByID[id] = record
                 }
                 continue
+            }
+            if record.state == .skipped {
+                // A second try. The mark is saved with whatever comes of it,
+                // so nothing is sent a third time.
+                record.hadSecondTry = true
+                guard HealthActivitySecondTry.wasRefusedForRounding(workout) else {
+                    record.updatedAt = instant
+                    candidate.workoutsByID[id] = record
+                    freshWorkoutsByID.removeValue(forKey: id)
+                    continue
+                }
+                record.state = .awaitingEvidence
             }
             do {
                 // A resting rate at or above the maximum leaves no reserve;
@@ -640,6 +653,13 @@ final class CardioAwardStore: ObservableObject {
         } catch {
             setError("Recorded workouts couldn't be saved locally. Existing XP is unchanged.")
         }
+    }
+
+    private func isDueSecondTry(_ record: CardioAwardWorkoutRecord, workoutID: String) -> Bool {
+        version.activity != nil && HealthActivitySecondTry.isDue(
+            savedAwardID: record.awardID, workoutID: workoutID, isSkipped: record.state == .skipped,
+            note: record.note, hadSecondTry: record.hadSecondTry
+        )
     }
 
     /// The denominator for the bands: a figure set by hand first; else the
@@ -835,7 +855,7 @@ final class CardioAwardStore: ObservableObject {
                     )
                 case .invalidRequest:
                     try? await dropActivityFromOutbox(
-                        submissionID: submissionID, note: "The server rejected this workout's XP claim."
+                        submissionID: submissionID, note: HealthActivitySecondTry.refusalNote
                     )
                 case .notConfigured, .writeNotConfigured, .unauthorised:
                     setError("Cardio XP couldn't authenticate: \(error.errorDescription ?? "check Settings")")
