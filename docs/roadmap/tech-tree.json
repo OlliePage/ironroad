@@ -5913,7 +5913,7 @@
       "title": "Shared progression equipment contracts",
       "status": "designed",
       "size": "L",
-      "summary": "E1: select measured rules, unify workout/generic ownership, version effects and define restricted Watch item authority before runtime fan-out. Best-ever wear levels, item rows, the two-handed rule and stored rolls have shipped. Only the numbers wait for Ollie's gear pick (A, B or C); the engine can be built switched off.",
+      "summary": "E1: select measured rules, unify workout/generic ownership, version effects and define restricted Watch item authority before runtime fan-out. Best-ever wear levels, item rows, the two-handed rule and stored rolls have shipped. Ollie picked gear option B on 22 December, which sets the lifting numbers. The engine can be built switched off.",
       "depends": [
         "pr-xp-pacing-calibration",
         "pr-gear-grade-options",
@@ -11138,21 +11138,22 @@
       "id": "pr-gear-grade-options",
       "area": "progression",
       "title": "How far gear carries the climb: measured options",
-      "status": "paused",
+      "status": "branch",
       "size": "M",
-      "summary": "Three measured options, waiting for Ollie to pick one (B recommended). Each brings a hard trainee to their first level 99 in 260 to 365 workouts with gear on; they differ in how much the automatic level bonus and gear each carry, and so in what happens without gear. Also found: today's rules are faster than that before any gear, and the approved lifting outfits ask for Endurance and Flexibility, so someone who only lifts cannot wear them. Offline only: no scoring, items or player data change.",
+      "summary": "Three measured options; Ollie picked B on 22 December, in which levels and gear share the climb. The same sets pay a quarter of today's XP, the automatic bonus grows to ×5 at level 99 instead of ×10, and a full outfit gives up to ×7, so a hard trainee with gear reaches their first 99 in about 323 workouts. Still to settle: what existing players start with, lifting outfits that ask for lifting levels, and the skills that are not lifting. Offline only: no scoring, items or player data change.",
       "depends": [
         "pr-xp-pacing-calibration"
       ],
       "evidence": [
         "Tests/IronroadCalibrationTests/GearPacingTests.swift",
         "docs/analysis/2026-12-22-gear-grade-options.md",
+        "docs/product/2026-09-06-grill-session-decisions.md",
+        "docs/product/2026-09-10-equipment-led-progression-and-loot.md",
         "https://github.com/OlliePage/ironroad/pull/428",
         "qa/calibration/gear-grades/report.md"
       ],
       "updated": "2026-12-22",
-      "branch": "claude/keen-dirac-1qeos2",
-      "pauseReason": "Measured and tested on PR 428. Waiting for Ollie to pick gear option A, B or C (B recommended), set out in docs/analysis/2026-12-22-gear-grade-options.md. Next: record the choice, then it-progression-contracts can start."
+      "branch": "claude/keen-dirac-1qeos2"
     },
     {
       "id": "pr-hold-jump",
