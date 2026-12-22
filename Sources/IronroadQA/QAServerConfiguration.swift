@@ -197,6 +197,8 @@ public struct QAServerConfiguration: Sendable, Equatable {
     /// Roadwarden arrivals and proof completion require explicit server opt-in.
     /// The phone capability gate still applies independently.
     public let roadwardenEnabled: Bool
+    /// Ingredient drops, mixing and drinking: off until asked for, as in production.
+    public let mixingEnabled: Bool
     /// Defaults on here as well: `ScoringVersion.current` carries activity
     /// rules, and `ServerComposition.build` refuses to boot when they are
     /// ahead of this flag.
@@ -231,6 +233,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
         xpForecastEnabled: Bool = false,
         liftingVisitorsEnabled: Bool = false,
         roadwardenEnabled: Bool = false,
+        mixingEnabled: Bool = false,
         activityScoringEnabled: Bool = false,
         host: String,
         port: Int,
@@ -258,6 +261,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
         self.xpForecastEnabled = xpForecastEnabled
         self.liftingVisitorsEnabled = liftingVisitorsEnabled
         self.roadwardenEnabled = roadwardenEnabled
+        self.mixingEnabled = mixingEnabled
         self.activityScoringEnabled = activityScoringEnabled
         self.host = host
         self.port = port
@@ -453,6 +457,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
             xpForecastEnabled: base.xpForecastEnabled,
             liftingVisitorsEnabled: base.liftingVisitorsEnabled,
             roadwardenEnabled: base.roadwardenEnabled,
+            mixingEnabled: base.mixingEnabled,
             activityScoringEnabled: base.activityScoringEnabled,
             host: base.host,
             port: base.port,

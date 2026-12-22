@@ -119,6 +119,27 @@ struct QAServerConfigurationTests {
         expectSameErrorAsProduction(["LIFTING_VISITORS_ENABLED": "yes"])
     }
 
+    /// Without it nobody could mix or drink on a dev server before production does.
+    @Test("QA mixing and drinking follow the production flag and default to off, and the entrypoint passes it to both its takers")
+    func itemMixingGate() throws {
+        #expect(try QAServerConfiguration.fromEnvironment(environment(), fileExists: alwaysExists).mixingEnabled == false)
+        for (raw, expected) in [("true", true), ("1", true), ("false", false), ("0", false)] {
+            let configuration = try QAServerConfiguration.fromEnvironment(
+                environment(extra: ["IRONROAD_ITEM_MIXING": raw]), fileExists: alwaysExists)
+            #expect(configuration.mixingEnabled == expected)
+        }
+        expectSameErrorAsProduction(["IRONROAD_ITEM_MIXING": "yes"])
+
+        // The stores drop the ingredients and spend the boost; the composition serves the routes.
+        let entrypoint = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("Sources/ironroad-qa-server/Entrypoint.swift")
+        let source = try String(contentsOf: entrypoint, encoding: .utf8)
+        #expect(source.components(separatedBy: "mixingEnabled: configuration.mixingEnabled").count == 3)
+    }
+
     @Test("QA rejects ambiguous digest opt-in through production validation")
     func invalidDecayDigestGate() {
         expectSameErrorAsProduction(["DECAY_DIGEST_ENABLED": "yes"])

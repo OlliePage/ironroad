@@ -286,6 +286,7 @@ struct Entrypoint {
             liftingVisitorsEnabled: configuration.liftingVisitorsEnabled,
             projectionBodyMassResolver: { _, _, user in configuration.bodyMassKilograms(for: user) },
             diariesEnabled: configuration.diariesEnabled,
+            mixingEnabled: configuration.mixingEnabled,
             refreshExerciseTemplates: stash.refreshExerciseTemplates
         )
         ServerConfiguration.logContentFallback(storeSet.contentFallback, logger: logger)
@@ -317,6 +318,7 @@ struct Entrypoint {
                     now: now,
                     bonusWeekends: storeSet.bonusWeekends),
                 xpForecastEnabled: configuration.xpForecastEnabled,
+                mixingEnabled: configuration.mixingEnabled,
                 logger: logger
             )
         } catch {
