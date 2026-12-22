@@ -301,7 +301,7 @@
       "id": "in-custom-templates",
       "area": "ingest",
       "title": "Custom Hevy templates",
-      "status": "open",
+      "status": "active",
       "size": "S",
       "summary": "Thirteen custom templates on the live account are surfaced and skipped because scoring covers the standard library only. A mapping rule is needed before they can earn XP.",
       "depends": [
@@ -310,7 +310,8 @@
       "evidence": [
         "HANDOVER.md#hevy-api"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-12-22",
+      "session": "claude/compassionate-meitner-1sjk5z — scoring version 8: custom Hevy exercises earn XP; registered, not switched on"
     },
     {
       "id": "in-scoring-version",
@@ -598,7 +599,7 @@
       "id": "pr-comeback-neglect",
       "area": "progression",
       "title": "Comeback and neglect bonuses",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "The comeback bonus (2× on the first session after seven idle days) and the neglect bonus (a skill more than ten levels below the lifting average earns at the average's P), both permitted by decision 1 and stacking multiplicatively by decision 2. Neglect needs P.",
       "depends": [
@@ -609,7 +610,8 @@
       "evidence": [
         "ironroad-app-spec.md"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-12-22",
+      "session": "claude/compassionate-meitner-1sjk5z — neglect in scoring version 8 and an off-by-default comeback bonus"
     },
     {
       "id": "pr-level-multiplier",
@@ -1861,7 +1863,7 @@
       "id": "wd-region-lifecycle",
       "area": "world",
       "title": "Region lifecycle",
-      "status": "designed",
+      "status": "active",
       "size": "S",
       "summary": "Settled 2026-09-06: the road runs one way, in the Slay the Spire shape. Campfires and killed bosses are the checkpoints that move the save forward; everything behind the last checkpoint archives and is never regenerated. A region whose checkpoint is not yet reached persists, and a death returns you to its beginning.",
       "depends": [
@@ -1871,7 +1873,8 @@
       "evidence": [
         "docs/product/2026-09-02-world-map-and-journey-progression.md#death"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-12-22",
+      "session": "claude/compassionate-meitner-1sjk5z — a knock-out returns the traveller to the last campfire"
     },
     {
       "id": "wd-move-points-projection",
@@ -3301,7 +3304,7 @@
       "id": "pl-data-deletion",
       "area": "platform",
       "title": "Export and deletion",
-      "status": "open",
+      "status": "active",
       "size": "M",
       "summary": "A user-facing export and deletion path for the ledger, the privacy audit's blocker; on the road since decision 26 put a second person on the server.",
       "depends": [
@@ -3310,7 +3313,8 @@
       "evidence": [
         "docs/product/2026-09-02-privacy-manifest-audit.md"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-12-22",
+      "session": "claude/compassionate-meitner-1sjk5z — operator export and erase for one account"
     },
     {
       "id": "pl-auth",
@@ -5088,7 +5092,7 @@
       "id": "qa-session-recovery",
       "area": "quality",
       "title": "Interrupted and offline play recovery",
-      "status": "open",
+      "status": "active",
       "size": "M",
       "summary": "Fault-inject timeout after server commit, duplicate taps, network loss, background kill and restart during spends, fights, drops and equipping. Restore authoritative state without rerolls, double awards/spends or lost gear; distinguish cached from confirmed state. Reinstall recovers server-owned progress.",
       "depends": [
@@ -5101,8 +5105,9 @@
       "evidence": [
         "docs/roadmap/2026-09-08-full-game-audit.md"
       ],
-      "updated": "2026-09-28",
-      "releaseRequired": true
+      "updated": "2026-12-22",
+      "releaseRequired": true,
+      "session": "claude/compassionate-meitner-1sjk5z — a repeated fight submission returns its stored result"
     },
     {
       "id": "qa-economy-balance",
@@ -5900,7 +5905,7 @@
       "id": "fi-aura-sight",
       "area": "fights",
       "title": "Aura sight: Prayer reads a monster before you fight it",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Ollie, 24 Sep: yes. A high enough Prayer level reveals a monster before the first fight: its weakness at Prayer 40, strengths and resistances at 60, what its warning moves mean at 80. Never predicted damage (intent-only combat). The Book of the Dead counts as 20 extra Prayer levels for it.",
       "depends": [
@@ -5910,7 +5915,8 @@
       "evidence": [
         "docs/product/2026-09-23-item-concepts-and-drop-table.md"
       ],
-      "updated": "2026-09-24"
+      "updated": "2026-12-22",
+      "session": "claude/compassionate-meitner-1sjk5z — Prayer 40, 60 and 80 reveal weakness, resistances and warning moves"
     },
     {
       "id": "fi-fight-reference-cleanup",
@@ -9792,7 +9798,7 @@
       "id": "nt-push-registration-recovery",
       "area": "outcomes",
       "title": "iPhone re-registers for notifications the server dropped",
-      "status": "paused",
+      "status": "active",
       "size": "M",
       "summary": "The iPhone checks its notification registration with the server on launch and re-registers when the server has switched it off, and the server records why it switched one off.",
       "depends": [
@@ -9801,9 +9807,9 @@
         "nt-registration-retry-ui"
       ],
       "evidence": [],
-      "updated": "2026-10-15",
-      "branch": "claude/push-registration-recovery",
-      "pauseReason": "Diagnosis, server status/disable reasons and physical APNs/TestFlight remain parent follow-ups; completed bounded explicit Retry and Settings UI are separate child."
+      "updated": "2026-12-22",
+      "branch": "claude/compassionate-meitner-1sjk5z",
+      "session": "claude/compassionate-meitner-1sjk5z — record why a registration was switched off, and let the device read it back"
     },
     {
       "id": "pr-xp-forecast",
@@ -11140,7 +11146,7 @@
       "id": "tf-sleep-setting-survives-update",
       "area": "energy",
       "title": "Sleep recovery stays on across app updates",
-      "status": "branch",
+      "status": "active",
       "size": "S",
       "summary": "TestFlight 14 Oct: every app update switches Sleep recovery off, so sleep stops restoring Energy. Reproduce with install-over-install, fix, guard with a UI test.",
       "depends": [
@@ -11150,8 +11156,9 @@
         "Apps/Shared/releases.json",
         "AppsTests/iOS/PhoneEnergyLifecycleTests.swift"
       ],
-      "updated": "2026-10-14",
-      "branch": "claude/tf-sleep-setting-survives-update"
+      "updated": "2026-12-22",
+      "branch": "claude/compassionate-meitner-1sjk5z",
+      "session": "claude/compassionate-meitner-1sjk5z — keep the Sleep recovery choice when the Energy file is missing or damaged"
     },
     {
       "id": "tf-energy-v3-release",
