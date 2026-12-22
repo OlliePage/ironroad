@@ -448,7 +448,9 @@ public enum ContentChecker {
 
     private static func itemProblems(_ document: ContentDocument) -> [ContentProblem] {
         var problems: [ContentProblem] = []
-        let wonItemIDs = Set(document.gearDrops.map(\.itemID) + document.rewards.map(\.itemID))
+        let droppedIDs = Set(document.gearDrops.map(\.itemID))
+        let wonItemIDs = droppedIDs.union(document.rewards.map(\.itemID))
+        let obtainable = NextWearable.obtainable(gearDrops: document.gearDrops.map { ItemID(rawValue: $0.itemID) })
         // The log fills its pets from the skills, so an item cannot be one.
         let logGroups = ItemLogGroup.allCases.filter { $0 != .pets }.map(\.rawValue)
         var seenIDs: Set<String> = []
@@ -482,6 +484,11 @@ public enum ContentChecker {
                 if WornSlot(rawValue: slot) == nil {
                     let slots = WornSlot.allCases.map(\.rawValue).joined(separator: ", ")
                     problems.append(problem("item", id, "slot \"\(slot)\" must be one of \(slots), or blank"))
+                } else if kind == .weapon, slot != WornSlot.weapon.rawValue {
+                    problems.append(problem("item", id, "slot \"\(slot)\" must be weapon when kind is weapon"))
+                } else if let kind, kind != .weapon, slot == WornSlot.weapon.rawValue {
+                    // No fight opens while anything else is worn there.
+                    problems.append(problem("item", id, "slot \"weapon\" is only for weapons, and kind is \(kind.rawValue)"))
                 }
             } else if kind == .weapon || kind == .armour {
                 problems.append(problem("item", id, "slot is blank; weapons and armour must have one"))
@@ -490,10 +497,16 @@ public enum ContentChecker {
             let skill = row.requirementSkill.flatMap { isBlank($0) ? nil : $0 }
             switch (skill, row.requirementLevel) {
             case (nil, nil):
-                break
+                if kind == .weapon {
+                    problems.append(problem("item", id, "requirement_skill is blank; a weapon must ask for a lifting skill and a level"))
+                }
             case let (skill?, level?):
+                let allowed = kind == .weapon ? Skill.lifting : kind == .armour ? ItemCatalog.armourRequirementSkills : Skill.allCases
                 if Skill(rawValue: skill) == nil {
                     problems.append(problem("item", id, "requirement_skill \"\(skill)\" is not a skill"))
+                } else if !allowed.map(\.rawValue).contains(skill) {
+                    let skills = allowed.map(\.rawValue).joined(separator: ", ")
+                    problems.append(problem("item", id, "requirement_skill \"\(skill)\" must be one of \(skills) when kind is \(row.kind)"))
                 }
                 if !(1...99).contains(level) {
                     problems.append(problem("item", id, "requirement_level must be between 1 and 99"))
@@ -507,6 +520,14 @@ public enum ContentChecker {
             for (column, value) in [("defence", row.defence), ("heals", row.heals),
                                     ("potion_percent", row.potionPercent), ("sell_price", row.sellPrice)] where value < 0 {
                 problems.append(problem("item", id, "\(column) must be 0 or more"))
+            }
+            if kind == .armour, row.defence == 0 {
+                problems.append(problem("item", id, "defence is 0; armour must block something"))
+            }
+            // "Found, not bought", in the item design of 14 October 2026: a
+            // rarity means nothing if the shop sells the item.
+            if row.soldInShop, droppedIDs.contains(id), kind == .weapon || kind == .armour {
+                problems.append(problem("item", id, "sold_in_shop is 1; gear with a gear_drop row is found, not bought, so it must be 0"))
             }
             if let potion = row.potion, PotionEffect(rawValue: potion) == nil {
                 problems.append(problem("item", id, "potion \"\(potion)\" must be strength, accuracy or defence, or blank"))
@@ -533,6 +554,12 @@ public enum ContentChecker {
             if let group = row.logGroup {
                 if !logGroups.contains(group) {
                     problems.append(problem("item", id, "log_group \"\(group)\" must be one of \(logGroups.joined(separator: ", ")), or blank"))
+                } else if skill != nil, group != ItemLogGroup.monsters.rawValue, !row.logWhenFound,
+                          !obtainable.contains(ItemID(rawValue: id)) {
+                    // The log would promise it to everybody, while the "Next
+                    // to wear" panel knew of no way to come by it.
+                    problems.append(problem("item", id, "requirement_skill is filled but the item has no gear_drop row; add one, "
+                        + (kind == .weapon ? "" : "ask for no level, ") + "or set log_when_found to 1 if nobody can win it any more"))
                 }
             } else if wonItemIDs.contains(id) {
                 problems.append(problem("item", id, "log_group is blank; an item with a gear_drop or diary_reward row must have one"))
@@ -555,6 +582,8 @@ public enum ContentChecker {
     private static func itemMoveProblems(_ document: ContentDocument) -> [ContentProblem] {
         var problems: [ContentProblem] = []
         let kindByItem = Dictionary(document.items.map { ($0.id, $0.kind) }, uniquingKeysWith: { first, _ in first })
+        let firstTypeByItem = Dictionary(document.itemMoves.filter { $0.position == 1 }.map { ($0.itemID, $0.damageType) },
+                                         uniquingKeysWith: { first, _ in first })
         var positionsByItem: [String: [Int]] = [:]
         var weaponsWithBadPosition: Set<String> = []
         for row in document.itemMoves {
@@ -579,12 +608,16 @@ public enum ContentChecker {
             if DamageType(rawValue: row.damageType) == nil {
                 let types = DamageType.allCases.map(\.rawValue).joined(separator: ", ")
                 problems.append(problem("item_move", key, "damage_type \"\(row.damageType)\" must be one of \(types)"))
+            } else if row.position == 2, let first = firstTypeByItem[row.itemID], DamageType(rawValue: first) != nil,
+                      row.damageType != first {
+                problems.append(problem("item_move", key, "damage_type \"\(row.damageType)\" must match the first attack's, \"\(first)\""))
             }
             if !(1...99).contains(row.power) {
                 problems.append(problem("item_move", key, "power must be between 1 and 99"))
             }
-            if !(1...2).contains(row.staminaCost) {
-                problems.append(problem("item_move", key, "stamina_cost must be 1 or 2"))
+            let cost = row.position == 1 ? ItemCatalog.firstMoveStaminaCost : ItemCatalog.secondMoveStaminaCost
+            if (1...2).contains(row.position), row.staminaCost != cost {
+                problems.append(problem("item_move", key, "stamina_cost must be \(cost) at position \(row.position)"))
             }
             if !(0...100).contains(row.staggerPercent) {
                 problems.append(problem("item_move", key, "stagger_percent must be between 0 and 100"))

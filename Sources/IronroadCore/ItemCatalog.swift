@@ -3,14 +3,18 @@ import Foundation
 /// The item content, read from the compiled content file
 /// (`content/ironroad-content.sqlite`; edit it there, not here). Weapons name
 /// a lifting skill because they feed max hit; armour names endurance or
-/// flexibility because it feeds defence. That is RuneScape's own mapping, and
-/// `ItemCatalogTests` holds both it and the spread rule.
+/// flexibility because it feeds defence. That is RuneScape's own mapping, plus
+/// Prayer for some armour. `ContentChecker` and `ItemCatalogTests` both hold it;
+/// the spread rule is in the tests alone.
 public enum ItemCatalog {
     public static let coins: ItemID = "coins"
     public static let maximumWeaponRequirementSharePercent = 25
     /// A weapon's first attack is its cheap one and its second its dear one.
     public static let firstMoveStaminaCost = 1
     public static let secondMoveStaminaCost = 2
+    /// What armour may ask for. Prayer is the exception Ollie allowed on
+    /// 24 September 2026, for the prayer outfits and the holy books.
+    static let armourRequirementSkills: [Skill] = [.endurance, .flexibility, .prayer]
 
     // Rationale the old Swift list carried, now that its values are rows:
     // - Lamps and ledger-side potions sell for 0: a lamp is XP, not coins, so

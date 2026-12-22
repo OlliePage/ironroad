@@ -375,30 +375,33 @@ struct ContentCheckerTests {
         potion: String? = nil, potionPercent: Int = 0, sellPrice: Int = 20, ledgerSide: Bool = false,
         assetName: String = "Item_test_sword", name: String = "Test item",
         damageSkills: String? = "back|shoulders", logGroup: String? = "workouts",
-        examine: String? = nil, rarity: String? = nil
+        examine: String? = nil, rarity: String? = nil, soldInShop: Bool = false
     ) -> ItemRow {
         ItemRow(id: id, position: position, name: name, kind: kind, slot: slot,
                 requirementSkill: requirementSkill, requirementLevel: requirementLevel, defence: defence,
                 heals: heals, potion: potion, potionPercent: potionPercent, sellPrice: sellPrice,
-                ledgerSide: ledgerSide, assetName: assetName, damageSkills: damageSkills, logGroup: logGroup,
-                examine: examine, rarity: rarity)
+                ledgerSide: ledgerSide, soldInShop: soldInShop, assetName: assetName,
+                damageSkills: damageSkills, logGroup: logGroup, examine: examine, rarity: rarity)
     }
 
-    private static func helm(id: String = "test_helm", position: Int = 20, damageSkills: String? = nil,
+    private static func helm(id: String = "test_helm", position: Int = 20, slot: String = "head",
+                              requirementSkill: String? = nil, defence: Int = 3, damageSkills: String? = nil,
                               logGroup: String? = "workouts") -> ItemRow {
-        item(id: id, position: position, kind: "armour", slot: "head", requirementSkill: nil,
-             requirementLevel: nil, defence: 3, assetName: "Item_test_helm", damageSkills: damageSkills,
-             logGroup: logGroup)
+        item(id: id, position: position, kind: "armour", slot: slot, requirementSkill: requirementSkill,
+             requirementLevel: requirementSkill == nil ? nil : 5, defence: defence, assetName: "Item_test_helm",
+             damageSkills: damageSkills, logGroup: logGroup)
     }
 
+    /// A first attack costs 1 and a second 2 unless a test says otherwise.
     private static func move(itemID: String = "test_sword", position: Int, name: String = "Cut", power: Int = 10,
-                              damageType: String = "slash", staminaCost: Int = 1,
+                              damageType: String = "slash", staminaCost: Int? = nil,
                               staggerPercent: Int = 0) -> ItemMoveRow {
         ItemMoveRow(itemID: itemID, position: position, name: name, power: power, damageType: damageType,
-                    staminaCost: staminaCost, staggerPercent: staggerPercent)
+                    staminaCost: staminaCost ?? (position == 1 ? 1 : 2), staggerPercent: staggerPercent)
     }
 
-    private static let swordMoves = [move(position: 1), move(position: 2, staminaCost: 2)]
+    private static let swordMoves = [move(position: 1), move(position: 2)]
+    private static let swordDrop = GearDropRow(itemID: "test_sword", oneIn: 40)
 
     private static func itemDocument(
         items: [ItemRow]? = nil, moves: [ItemMoveRow]? = nil, drops: [GearDropRow]? = nil,
@@ -408,7 +411,7 @@ struct ContentCheckerTests {
             diaries: [Self.diary()], movements: [Self.movement()], tasks: [Self.task()],
             rewards: rewards ?? [Self.reward(itemID: "test_helm")],
             items: items ?? [Self.item(), Self.helm()], itemMoves: moves ?? Self.swordMoves,
-            gearDrops: drops ?? [GearDropRow(itemID: "test_sword", oneIn: 40)])
+            gearDrops: drops ?? [Self.swordDrop])
     }
 
     @Test("A small valid item document has no problems")
@@ -425,7 +428,7 @@ struct ContentCheckerTests {
                 requirementLevel: item.requirement?.level, setID: item.setID, defence: item.defence,
                 heals: item.heals, potion: item.potion?.rawValue, potionPercent: item.potionPercent,
                 sellPrice: item.sellPrice, ledgerSide: item.ledgerSide, twoHanded: item.twoHanded,
-                soldInShop: true, assetName: item.assetName,
+                soldInShop: item.soldInShop, assetName: item.assetName,
                 damageSkills: DamageSkills.byWeapon[item.id]?.map(\.rawValue).joined(separator: "|"),
                 logGroup: ItemLogCatalogue.slot(withID: item.id.rawValue)?.group.rawValue,
                 examine: ItemExamine.text(for: item.id), rarity: ItemCatalog.rarity(of: item.id)?.rawValue)
@@ -437,9 +440,11 @@ struct ContentCheckerTests {
                             staggerPercent: move.staggerPercent)
             }
         }
+        let drops = GearDropTable.builtIn.entries.map { GearDropRow(itemID: $0.itemID.rawValue, oneIn: $0.oneIn) }
         let doc = ContentDocument(diaries: [Self.diary()], movements: [Self.movement()], tasks: [Self.task()],
-                                  rewards: [Self.reward(itemID: items[0].id)], items: items, itemMoves: moves)
-        #expect(Self.problems(doc).isEmpty)
+                                  rewards: [Self.reward(itemID: items[0].id)], items: items, itemMoves: moves,
+                                  gearDrops: drops)
+        #expect(Self.problems(doc) == [])
     }
 
     @Test("A diary reward naming an item absent from the document's items is refused")
@@ -484,8 +489,20 @@ struct ContentCheckerTests {
 
         let missingWeapon = Self.itemDocument(items: [Self.item(slot: nil), Self.helm()])
         #expect(Self.problems(missingWeapon) == ["item test_sword: slot is blank; weapons and armour must have one"])
-        let missingArmour = Self.itemDocument(items: [Self.item(), ItemRow(id: "test_helm", position: 20, name: "Helm", kind: "armour", sellPrice: 1, assetName: "Item_test_helm", logGroup: "workouts")])
+        let missingArmour = Self.itemDocument(items: [Self.item(), ItemRow(id: "test_helm", position: 20, name: "Helm", kind: "armour", defence: 3, sellPrice: 1, assetName: "Item_test_helm", logGroup: "workouts")])
         #expect(Self.problems(missingArmour) == ["item test_helm: slot is blank; weapons and armour must have one"])
+    }
+
+    /// No fight opens while the weapon slot holds something that is not one.
+    @Test("A weapon goes in the weapon slot, and nothing else does")
+    func weaponSlot() {
+        let worn = Self.itemDocument(items: [Self.item(slot: "head"), Self.helm()])
+        #expect(Self.problems(worn) == ["item test_sword: slot \"head\" must be weapon when kind is weapon"])
+        let held = Self.itemDocument(items: [Self.item(), Self.helm(slot: "weapon")])
+        #expect(Self.problems(held) == ["item test_helm: slot \"weapon\" is only for weapons, and kind is armour"])
+        let banner = ItemRow(id: "test_banner", position: 30, name: "Banner", kind: "cosmetic", slot: "weapon", sellPrice: 0, assetName: "Item_test_banner")
+        #expect(Self.problems(Self.itemDocument(items: [Self.item(), Self.helm(), banner]))
+            == ["item test_banner: slot \"weapon\" is only for weapons, and kind is cosmetic"])
     }
 
     @Test("A food or cosmetic with no slot is fine, and an item with no requirement is fine")
@@ -507,6 +524,59 @@ struct ContentCheckerTests {
             let badLevel = Self.itemDocument(items: [Self.item(requirementLevel: level), Self.helm()])
             #expect(Self.problems(badLevel) == ["item test_sword: requirement_level must be between 1 and 99"])
         }
+    }
+
+    @Test("A weapon must ask for a lifting skill and a level")
+    func weaponRequirement() {
+        let free = Self.itemDocument(items: [Self.item(requirementSkill: nil, requirementLevel: nil), Self.helm()])
+        #expect(Self.problems(free) == ["item test_sword: requirement_skill is blank; a weapon must ask for a lifting skill and a level"])
+        let lifting = "chest, back, shoulders, biceps, triceps, forearms, quads, hamstrings, glutes, calves, core"
+        for skill in ["endurance", "prayer"] {
+            let doc = Self.itemDocument(items: [Self.item(requirementSkill: skill), Self.helm()])
+            #expect(Self.problems(doc) == ["item test_sword: requirement_skill \"\(skill)\" must be one of \(lifting) when kind is weapon"])
+        }
+    }
+
+    /// Prayer is Ollie's exception of 24 September 2026.
+    @Test("Armour asks for Endurance, Flexibility or Prayer, or for nothing")
+    func armourRequirement() {
+        func asking(for skill: String?) -> [String] {
+            Self.problems(Self.itemDocument(items: [Self.item(), Self.helm(requirementSkill: skill)],
+                                            drops: [Self.swordDrop, GearDropRow(itemID: "test_helm", oneIn: 40)]))
+        }
+        for skill in [nil, "endurance", "flexibility", "prayer"] { #expect(asking(for: skill) == [], "\(skill ?? "nothing")") }
+        for skill in ["chest", "conditioning"] {
+            #expect(asking(for: skill) == ["item test_helm: requirement_skill \"\(skill)\" must be one of endurance, flexibility, prayer when kind is armour"])
+        }
+    }
+
+    /// The rule `NextWearableTests.sourcesAgreeWithTheItemLog` holds the
+    /// shipped items to: the log and the "Next to wear" panel both promise
+    /// that such a piece can be found.
+    @Test("An item the log lists for everybody may ask for a level only if workouts drop it")
+    func requirementNeedsADrop() {
+        #expect(Self.problems(Self.itemDocument(drops: []))
+            == ["item test_sword: requirement_skill is filled but the item has no gear_drop row; add one, or set log_when_found to 1 if nobody can win it any more"])
+        let prize = Self.itemDocument(items: [Self.item(), Self.helm(requirementSkill: "endurance")],
+                                      rewards: [Self.reward(itemID: "test_helm")])
+        #expect(Self.problems(prize)
+            == ["item test_helm: requirement_skill is filled but the item has no gear_drop row; add one, ask for no level, or set log_when_found to 1 if nobody can win it any more"])
+
+        var retired = Self.itemDocument(drops: [])
+        retired.items[0].logWhenFound = true
+        #expect(Self.problems(retired) == [])
+        // A creature drops it, which is Swift's business and not a row's.
+        #expect(Self.problems(Self.itemDocument(items: [Self.item(logGroup: "monsters"), Self.helm()], drops: [])) == [])
+        // The Equipment Pilot pays this one, so it needs no row either.
+        let axe = Self.item(id: "wood_axe", logGroup: "workouts")
+        let moves = [Self.move(itemID: "wood_axe", position: 1), Self.move(itemID: "wood_axe", position: 2)]
+        #expect(Self.problems(Self.itemDocument(items: [axe, Self.helm()], moves: moves, drops: [])) == [])
+    }
+
+    @Test("A piece of armour blocks something")
+    func armourDefence() {
+        let doc = Self.itemDocument(items: [Self.item(), Self.helm(defence: 0)])
+        #expect(Self.problems(doc) == ["item test_helm: defence is 0; armour must block something"])
     }
 
     @Test("Defence, heals, potion percent and sell price may not be negative")
@@ -548,10 +618,20 @@ struct ContentCheckerTests {
         #expect(broken(Self.move(position: 2, damageType: "frost"))[0].hasPrefix("item_move test_sword.2: damage_type \"frost\" must be one of crush"))
         #expect(broken(Self.move(position: 2, power: 0)) == ["item_move test_sword.2: power must be between 1 and 99"])
         #expect(broken(Self.move(position: 2, power: 100)) == ["item_move test_sword.2: power must be between 1 and 99"])
-        #expect(broken(Self.move(position: 2, staminaCost: 0)) == ["item_move test_sword.2: stamina_cost must be 1 or 2"])
-        #expect(broken(Self.move(position: 2, staminaCost: 3)) == ["item_move test_sword.2: stamina_cost must be 1 or 2"])
+        for cost in [0, 1, 3] {
+            #expect(broken(Self.move(position: 2, staminaCost: cost)) == ["item_move test_sword.2: stamina_cost must be 2 at position 2"])
+        }
         #expect(broken(Self.move(position: 2, staggerPercent: -1)) == ["item_move test_sword.2: stagger_percent must be between 0 and 100"])
         #expect(broken(Self.move(position: 2, staggerPercent: 101)) == ["item_move test_sword.2: stagger_percent must be between 0 and 100"])
+    }
+
+    @Test("A weapon's first attack is its cheap one, and both do one type of damage")
+    func attacksBelongTogether() {
+        let dearFirst = Self.itemDocument(moves: [Self.move(position: 1, staminaCost: 2), Self.move(position: 2, staminaCost: 1)])
+        #expect(Self.problems(dearFirst) == ["item_move test_sword.1: stamina_cost must be 1 at position 1",
+                                             "item_move test_sword.2: stamina_cost must be 2 at position 2"])
+        let mixed = Self.itemDocument(moves: [Self.move(position: 1), Self.move(position: 2, damageType: "crush")])
+        #expect(Self.problems(mixed) == ["item_move test_sword.2: damage_type \"crush\" must match the first attack's, \"slash\""])
     }
 
     @Test("Every weapon has exactly the moves at positions 1 and 2")
@@ -566,13 +646,22 @@ struct ContentCheckerTests {
 
     @Test("A gear drop must name a droppable weapon or armour that is not ledger-side")
     func gearDropItem() {
-        let unknown = Self.itemDocument(drops: [GearDropRow(itemID: "ghost", oneIn: 10)])
+        let unknown = Self.itemDocument(drops: [Self.swordDrop, GearDropRow(itemID: "ghost", oneIn: 10)])
         #expect(Self.problems(unknown) == ["gear_drop ghost: item_id \"ghost\" is not an item"])
         let food = ItemRow(id: "test_bread", position: 30, name: "Bread", kind: "food", heals: 3, sellPrice: 2, assetName: "Item_test_bread", logGroup: "workouts")
-        let notGear = Self.itemDocument(items: [Self.item(), Self.helm(), food], drops: [GearDropRow(itemID: "test_bread", oneIn: 10)])
+        let notGear = Self.itemDocument(items: [Self.item(), Self.helm(), food], drops: [Self.swordDrop, GearDropRow(itemID: "test_bread", oneIn: 10)])
         #expect(Self.problems(notGear) == ["gear_drop test_bread: item_id \"test_bread\" has kind food, and only weapons, armour and mixing ingredients can drop"])
         let ledger = Self.itemDocument(items: [Self.item(ledgerSide: true), Self.helm()])
         #expect(Self.problems(ledger) == ["gear_drop test_sword: item_id \"test_sword\" is ledger-side, so it cannot drop into the bag"])
+    }
+
+    @Test("Gear that workouts drop is never on sale")
+    func gearDropIsNotSold() {
+        let sold = Self.itemDocument(items: [Self.item(soldInShop: true), Self.helm()])
+        #expect(Self.problems(sold) == ["item test_sword: sold_in_shop is 1; gear with a gear_drop row is found, not bought, so it must be 0"])
+        // What only creatures drop is on sale too, as the older gear is.
+        let older = Self.item(logGroup: "monsters", soldInShop: true)
+        #expect(Self.problems(Self.itemDocument(items: [older, Self.helm()], drops: [])) == [])
     }
 
     /// Two ingredients that make a brew, laid out like the real shakes: all
@@ -587,7 +676,7 @@ struct ContentCheckerTests {
         var document = Self.itemDocument(items: [
             Self.item(), Self.helm(), brewItem("test_powder", position: 30, kind: "ingredient"),
             brewItem("test_shake", position: 40, kind: "potion"), brewItem("test_brew", position: 50, kind: "potion")
-        ] + extra, drops: drops)
+        ] + extra, drops: [Self.swordDrop] + drops)
         document.recipes = [ItemRecipe(id: "brew", inputs: inputs.map { ItemStack(itemID: $0, quantity: 1) },
                                        outputID: "test_brew", message: "You stir it.")]
         return document
@@ -596,8 +685,7 @@ struct ContentCheckerTests {
     @Test("An ingredient a recipe needs and none makes may drop, although it is ledger-side")
     func gearDropIngredient() {
         let doc = Self.brewDocument(drops: [
-            GearDropRow(itemID: "test_sword", oneIn: 40), GearDropRow(itemID: "test_powder", oneIn: 40),
-            GearDropRow(itemID: "test_shake", oneIn: 15)
+            GearDropRow(itemID: "test_powder", oneIn: 40), GearDropRow(itemID: "test_shake", oneIn: 15)
         ])
         #expect(Self.problems(doc) == [])
         // The odds are held to the same rule as a weapon's.

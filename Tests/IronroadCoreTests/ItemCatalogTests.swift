@@ -28,12 +28,12 @@ struct ItemCatalogTests {
         }
     }
 
-    @Test("Every armour piece has defence and a worn slot; requirements, when present, name endurance or flexibility")
+    @Test("Every armour piece has defence and a worn slot; requirements, when present, name endurance, flexibility or prayer")
     func armourIsWellFormed() {
         for piece in Self.armour {
             #expect(piece.defence > 0, "\(piece.id.rawValue)")
             if let requirement = piece.requirement {
-                #expect([Skill.endurance, .flexibility].contains(requirement.skill), "\(piece.id.rawValue)")
+                #expect(ItemCatalog.armourRequirementSkills.contains(requirement.skill), "\(piece.id.rawValue)")
             }
             #expect(piece.slot != nil && piece.slot != .weapon)
         }

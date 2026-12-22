@@ -23,11 +23,15 @@ public struct NextWearable: Sendable, Equatable {
     /// - The shop (`ShopStock`): it has refused every sale since coins went.
     /// - Visitors and diaries: they award cosmetics, which ask for no level.
     /// - Mixing (`ItemRecipeBook`): nothing it makes can be worn.
-    static let obtainable: Set<ItemID> = Set(
-        EquipmentDropTable.default.entries.map { ItemID(rawValue: $0.itemID.rawValue) }
+    static let obtainable: Set<ItemID> = obtainable(gearDrops: GearDropTable.builtIn.entries.map(\.itemID))
+
+    /// The same list for a content file that is still being edited, so that
+    /// `ContentChecker` can hold new rows to it before they are compiled.
+    static func obtainable(gearDrops: [ItemID]) -> Set<ItemID> {
+        Set(EquipmentDropTable.default.entries.map { ItemID(rawValue: $0.itemID.rawValue) }
             + EquipmentPilotCatalog.all.map(\.itemID)
-            + GearDropTable.builtIn.entries.map(\.itemID)
-    )
+            + gearDrops)
+    }
 
     /// Nil when no obtainable gear asks for more of `skill` than `peakLevel`,
     /// the best level the skill ever reached. Wearing is judged on that level

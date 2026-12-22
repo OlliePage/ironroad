@@ -119,8 +119,10 @@ struct NextWearableTests {
         // piece with two sources once, under Monsters.
         #expect(NextWearable.obtainable.intersection(monsters) == ["wood_axe", "leather_hood", "plate_cuirass"])
         // Everything filed elsewhere, visitors' and diaries' awards included,
-        // is either listed or asks for no level.
-        let elsewhere = ItemLogCatalogue.all.filter { $0.group != .monsters }.compactMap(\.itemID)
+        // is either listed or asks for no level. What the log hides until it
+        // is found is left out: a retired piece keeps its level, and no
+        // source pays it any more.
+        let elsewhere = ItemLogCatalogue.all.filter { $0.group != .monsters && !$0.hiddenUntilFound }.compactMap(\.itemID)
         let missed = elsewhere.filter { ItemCatalog.item($0)?.requirement != nil && !NextWearable.obtainable.contains($0) }
         #expect(missed.isEmpty, "\(missed.map(\.rawValue)) asks for a level but is not listed as obtainable")
     }

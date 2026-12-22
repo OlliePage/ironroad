@@ -69,9 +69,9 @@ public struct ItemLogSlot: Sendable, Equatable {
 
 /// The manifest: every loggable slot, in catalogue order within its group.
 /// An item's group is its `log_group` in the content file, and the content
-/// check refuses an item players can win that has none. `ItemLogTests` holds
-/// the shape rules (every skill has exactly one pet slot, no id repeats,
-/// coins is absent).
+/// check refuses an item with a `gear_drop` or `diary_reward` row that has
+/// none. `ItemLogTests` holds the shape rules (every skill has exactly one pet
+/// slot, no id repeats, coins is absent).
 ///
 /// What each group holds:
 /// - monsters: the fight drop table (`SpeciesRegistry`/`fight_drop`), so
