@@ -65,7 +65,8 @@ private struct PlayerHistory {
         sets = evidence.sets.filter { rules.isWorking($0) && rules.isSound($0) }.sorted {
             ($0.occurredAt, $0.exerciseIndex, $0.setIndex) > ($1.occurredAt, $1.exerciseIndex, $1.setIndex)
         }
-        outings = (DiaryOutings.fromHevy(sets: evidence.sets, rules: rules) + evidence.healthOutings)
+        outings = DiaryOutings.markingIndoorCopies(
+            DiaryOutings.fromHevy(sets: evidence.sets, rules: rules) + evidence.healthOutings, rules: rules)
             .filter { DiaryOutings.isUsable($0) && rules.isPlausible($0) }
             .sorted { $0.endedAt > $1.endedAt }
         lastDone = Dictionary(sets.compactMap { set in set.templateID.map { ($0, set.occurredAt) } },
@@ -376,7 +377,8 @@ private struct GuideBuilder {
 
     /// The speed beyond which the judge treats an outing as misrecorded.
     private func fastest(_ kinds: Set<DiaryOutingKind>) -> Double {
-        kinds.isSubset(of: DiaryOutingKind.water) ? rules.maximumWaterMetresPerSecond : rules.maximumOnFootMetresPerSecond
+        if kinds.contains(.cycling) { return rules.maximumCyclingMetresPerSecond }
+        return kinds.isSubset(of: DiaryOutingKind.water) ? rules.maximumWaterMetresPerSecond : rules.maximumOnFootMetresPerSecond
     }
 }
 

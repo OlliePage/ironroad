@@ -83,6 +83,20 @@ enum TestTasks {
                   .weeksInARow(DiaryOutingKind.mobility, weeks: 12, minimumSecondsPerWeek: 600))
     ]
 
+    /// A handful of Cycling-shaped tasks: one that any ride ticks, then one
+    /// each of the kinds only a ride outdoors can.
+    static let rideSample: [DiaryTask] = [
+        DiaryTask("test.ride.log", "cycling", .easy, "Log a ride.", .logOuting([.cycling, .indoorCycling])),
+        DiaryTask("test.ride.distance", "cycling", .easy, "Ride 10 km in one outing.",
+                  .outingDistance([.cycling], metres: 10_000)),
+        DiaryTask("test.ride.total", "cycling", .easy, "Cover 100 km by bike in all.",
+                  .totalDistance([.cycling], metres: 100_000)),
+        DiaryTask("test.ride.pace", "cycling", .easy, "Ride 20 km in one hour or less.",
+                  .outingPace([.cycling], metres: 20_000, seconds: 3_600)),
+        DiaryTask("test.ride.climb", "cycling", .medium, "Climb 500 m on one ride.",
+                  .outingAscent([.cycling], metres: 500))
+    ]
+
     static let marathon = DiaryTask("test.road.marathon", "road", .elite, "Run a marathon in one outing.",
                                     .outingDistance([.running], metres: 42_195))
 }

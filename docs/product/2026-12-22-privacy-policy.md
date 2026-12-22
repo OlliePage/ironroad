@@ -42,7 +42,7 @@ could give me a rough idea of how long and how well you slept.
 **Switching on also looks back:**
 
 - **Recorded workouts:** 14 days. The game's diaries (its lists of goals) can look further back for walks, runs,
-  swims, yoga and similar: to the first session that earned you XP, or 30 days if there is none yet.
+  rides, swims, yoga and similar: to the first session that earned you XP, or 30 days if there is none yet.
 - **Weigh-ins:** 14 days. **Mindfulness:** not at all.
 - **On your iPhone only:** Recorded workouts reads your heart rate during the past year's workouts, to find your
   highest. Sleep recovery reads your sleep since the day you first connected your iPhone.

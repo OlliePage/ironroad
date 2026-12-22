@@ -25,8 +25,8 @@ whole number, not "2.5"`).
 
 ## The four tables
 
-- **`diary`** — one row per diary (eight today: Barbell, Dumbbell, Calisthenics, Core, Road, Hills,
-  Water, Mobility). `id` is the short lowercase name used everywhere else (`barbell`, `road`, …); `position` sets
+- **`diary`** — one row per diary (ten today: Barbell, Dumbbell, Calisthenics, Core, Road, Hills,
+  Water, Mobility, Cycling, Prayer). `id` is the short lowercase name used everywhere else (`barbell`, `road`, …); `position` sets
   left-to-right order on the phone; `name` and `motto` are what Achievements shows; `icon` picks one of
   the app's built-in pictures (see "What still needs code" for an icon name the app doesn't recognise).
 - **`movement`** — one row per barbell, dumbbell or bodyweight lift a diary task can recognise in a Hevy
@@ -300,9 +300,13 @@ normal pull request:
 - **A new kind of check.** The 22 in the table above are everything the judge currently understands; a
   task needing a twenty-third kind of rule needs that rule built into the judge first.
 - **A new activity kind.** Today's set is running, walking, hiking, swimming, rowing, paddling, yoga,
-  pilates, stretching and mindAndBody; a genuinely new one needs the same kind of work.
+  pilates, stretching, mindAndBody, cycling, indoorCycling and mindful; a genuinely new one needs the same
+  kind of work. An indoor bike's own distance and climb are never counted. Once Health marks a ride as
+  indoor, every other copy of that ride, such as Hevy's, is treated the same way. So a distance, pace or
+  climb task should name `cycling` alone.
 - **A new icon picture.** A diary's `icon` can only name a picture the app already carries (the diaries' own
-  icons, plus four spares: star, flame, shield, compass). Typing a name the app doesn't have
+  icons, plus two spares: flame and shield). Cycling's compass and Prayer's star have no drawing of their own
+  yet, so the phone shows the shield for both, as it does for Core and Mobility. Typing a name the app doesn't have
   doesn't break anything — `check` warns about it, and the phone just shows a plain book — but a real new
   picture needs an app update.
 
@@ -326,3 +330,25 @@ require an unweighted working set. Existing tasks, completions and tier reward
 claims are retained; no old tier is paid again. An achievement shown by the old
 standards screen from more than ten repetitions is not imported as completion
 of a new task: the new task is evaluated from its qualifying evidence.
+
+### The Cycling and Prayer diaries: rollout order
+
+Players see nothing until the last step, and the order matters.
+
+1. **Deploy the server.** An older one refuses a ride, and a phone sets aside anything the server refuses
+   and never sends it again. So the server goes first, and once the new app is out it is not rolled back to
+   a build from before these diaries. (Shown the new list, such a build serves the eight diaries compiled
+   into it.)
+2. **Release the app build** that reads rides from Apple Health, then open Achievements on the phone once.
+   It sends every ride Health still holds since your first recorded workout, 50 at a time. Mindful time needs
+   nothing from the phone: the server works it out from the Prayer awards it already holds.
+3. **Publish** with `python3 tools/content/content.py publish`, test server first. The next workout, mindful
+   sitting or look at Achievements judges your whole history against the new list. Each new diary sends one
+   lock-screen notice at most, for the highest tier already finished, and every finished tier's lamp is
+   there to claim.
+
+If the list is published before the rides have arrived, each batch of 50 is judged as it lands, so a long
+history can send more than one Cycling notice.
+
+To take both diaries away again, publish the older file (see "Rollback"). Rewards already claimed stay
+claimed, and publishing the newer file later never pays one twice.

@@ -358,6 +358,36 @@ struct DiaryGuideTests {
         #expect(start.stepped(1, .down)?.stepped(0, .up)?.numbers.map(\.value) == [5_500, 1_650])
     }
 
+    @Test("A ride's clock steps down to the fastest ride the judge accepts, not the fastest run",
+          arguments: ["cycling.easy.20km-1h", "cycling.elite.40km-1h05"])
+    func rideClockGoesAsFastAsARide(id: String) throws {
+        let task = try #require(DiaryCatalogue.builtIn.task(id))
+        let example = try #require(Self.guides([task], Self.evidence(), library: [])[id]?.example)
+        let distance = try #require(example.numbers.first), clock = try #require(example.numbers.last)
+        let fastest = clock.minimum
+        #expect(distance.value / fastest > DiaryRules.default.maximumOnFootMetresPerSecond)
+        for (seconds, counts) in [(fastest, true), (fastest - 1, false)] {
+            let ride = Self.outing("ride", .cycling, daysAgo: 1, seconds: seconds, metres: distance.value)
+            let standing = DiaryJudge.evaluate(Self.evidence(outings: [ride]), tasks: [task])[0]
+            #expect((standing.completion != nil) == counts, "\(seconds) seconds")
+        }
+    }
+
+    @Test("A ride marked as indoor lends a sheet no distance, whichever copy of it holds one")
+    func indoorRideLendsNoDistance() throws {
+        let task = try #require(DiaryCatalogue.builtIn.task("cycling.easy.total-100km"))
+        func opensOn(_ outings: [DiaryOutingEvidence]) throws -> Double {
+            let example = try #require(Self.guides([task], Self.evidence(outings: outings), library: [])[task.id]?.example)
+            return try #require(Self.value(example, .kilometres))
+        }
+        let unmarked = Self.outing("bike", .cycling, daysAgo: 1, seconds: 3_600, metres: 27_000)
+        let marked = Self.outing("watch", .indoorCycling, daysAgo: 1, seconds: 3_600)
+        #expect(try opensOn([unmarked]) == 27_000)
+        #expect(try opensOn([unmarked, marked]) == opensOn([]))
+        // The sheet must not promise that an indoor ride counts.
+        #expect(Self.guides([task], Self.evidence(), library: [])[task.id]?.note == "100 km to go. Outdoor rides all count.")
+    }
+
     @Test("Three lifts that add up still add up when one is stepped")
     func totalKeepsAddingUp() throws {
         let library = try Self.library()

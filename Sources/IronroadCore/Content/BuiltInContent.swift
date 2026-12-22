@@ -14822,6 +14822,13 @@ enum BuiltInContent {
           "position" : 4
         },
         {
+          "icon" : "compass",
+          "id" : "cycling",
+          "motto" : "Two wheels, open road.",
+          "name" : "Cycling",
+          "position" : 9
+        },
+        {
           "icon" : "dumbbell",
           "id" : "dumbbell",
           "motto" : "Two bells, two sides.",
@@ -14841,6 +14848,13 @@ enum BuiltInContent {
           "motto" : "Supple joints, steady practice.",
           "name" : "Mobility",
           "position" : 8
+        },
+        {
+          "icon" : "star",
+          "id" : "prayer",
+          "motto" : "Sit still a while.",
+          "name" : "Prayer",
+          "position" : 10
         },
         {
           "icon" : "road",
@@ -16031,7 +16045,7 @@ enum BuiltInContent {
           "id" : "knurled_tabard",
           "kind" : "cosmetic",
           "ledgerSide" : false,
-          "name" : "Knurled Tabard",
+          "name" : "Barbell Vest",
           "position" : 490,
           "potionPercent" : 0,
           "sellPrice" : 3,
@@ -16046,7 +16060,7 @@ enum BuiltInContent {
           "id" : "twinbell_bracers",
           "kind" : "cosmetic",
           "ledgerSide" : false,
-          "name" : "Twinbell Bracers",
+          "name" : "Twin Bell Gloves",
           "position" : 500,
           "potionPercent" : 0,
           "sellPrice" : 3,
@@ -16061,7 +16075,7 @@ enum BuiltInContent {
           "id" : "chalked_cape",
           "kind" : "cosmetic",
           "ledgerSide" : false,
-          "name" : "Chalked Cape",
+          "name" : "Chalk Cape",
           "position" : 510,
           "potionPercent" : 0,
           "sellPrice" : 3,
@@ -16076,7 +16090,7 @@ enum BuiltInContent {
           "id" : "mile_eaters_leggings",
           "kind" : "cosmetic",
           "ledgerSide" : false,
-          "name" : "Mile-Eater's Leggings",
+          "name" : "Marathon Leggings",
           "position" : 520,
           "potionPercent" : 0,
           "sellPrice" : 3,
@@ -16091,7 +16105,7 @@ enum BuiltInContent {
           "id" : "summit_hood",
           "kind" : "cosmetic",
           "ledgerSide" : false,
-          "name" : "Summit Hood",
+          "name" : "Mountain Hood",
           "position" : 530,
           "potionPercent" : 0,
           "sellPrice" : 3,
@@ -16106,7 +16120,7 @@ enum BuiltInContent {
           "id" : "tidewater_amulet",
           "kind" : "cosmetic",
           "ledgerSide" : false,
-          "name" : "Tidewater Amulet",
+          "name" : "Sea Glass Necklace",
           "position" : 540,
           "potionPercent" : 0,
           "sellPrice" : 3,
@@ -16121,7 +16135,7 @@ enum BuiltInContent {
           "id" : "lotus_band",
           "kind" : "cosmetic",
           "ledgerSide" : false,
-          "name" : "Lotus Band",
+          "name" : "Lotus Ring",
           "position" : 550,
           "potionPercent" : 0,
           "sellPrice" : 3,
@@ -16623,6 +16637,30 @@ enum BuiltInContent {
           "tier" : "medium"
         },
         {
+          "diaryID" : "cycling",
+          "itemID" : "lamp_lesser",
+          "quantity" : 1,
+          "tier" : "easy"
+        },
+        {
+          "diaryID" : "cycling",
+          "itemID" : "lamp_radiant",
+          "quantity" : 1,
+          "tier" : "elite"
+        },
+        {
+          "diaryID" : "cycling",
+          "itemID" : "lamp_greater",
+          "quantity" : 1,
+          "tier" : "hard"
+        },
+        {
+          "diaryID" : "cycling",
+          "itemID" : "lamp_standard",
+          "quantity" : 1,
+          "tier" : "medium"
+        },
+        {
           "diaryID" : "dumbbell",
           "itemID" : "lamp_lesser",
           "quantity" : 1,
@@ -16708,6 +16746,30 @@ enum BuiltInContent {
         },
         {
           "diaryID" : "mobility",
+          "itemID" : "lamp_standard",
+          "quantity" : 1,
+          "tier" : "medium"
+        },
+        {
+          "diaryID" : "prayer",
+          "itemID" : "lamp_lesser",
+          "quantity" : 1,
+          "tier" : "easy"
+        },
+        {
+          "diaryID" : "prayer",
+          "itemID" : "lamp_radiant",
+          "quantity" : 1,
+          "tier" : "elite"
+        },
+        {
+          "diaryID" : "prayer",
+          "itemID" : "lamp_greater",
+          "quantity" : 1,
+          "tier" : "hard"
+        },
+        {
+          "diaryID" : "prayer",
           "itemID" : "lamp_standard",
           "quantity" : 1,
           "tier" : "medium"
@@ -17515,6 +17577,186 @@ enum BuiltInContent {
           "tier" : "medium"
         },
         {
+          "activities" : "cycling",
+          "checkKind" : "activity_pace",
+          "detail" : "Judged on the average pace of an outing at least that long.",
+          "diaryID" : "cycling",
+          "id" : "cycling.easy.20km-1h",
+          "metres" : 20000,
+          "minutes" : 60,
+          "position" : 4,
+          "text" : "Ride 20 km in one hour or less.",
+          "tier" : "easy"
+        },
+        {
+          "activities" : "cycling|indoorCycling",
+          "checkKind" : "log_activity",
+          "diaryID" : "cycling",
+          "id" : "cycling.easy.ride",
+          "position" : 1,
+          "text" : "Log a ride.",
+          "tier" : "easy"
+        },
+        {
+          "activities" : "cycling",
+          "checkKind" : "activity_distance",
+          "diaryID" : "cycling",
+          "id" : "cycling.easy.ride-10km",
+          "metres" : 10000,
+          "position" : 2,
+          "text" : "Ride 10 km in one outing.",
+          "tier" : "easy"
+        },
+        {
+          "activities" : "cycling",
+          "checkKind" : "total_distance",
+          "diaryID" : "cycling",
+          "id" : "cycling.easy.total-100km",
+          "metres" : 100000,
+          "position" : 3,
+          "text" : "Cover 100 km by bike in all.",
+          "tier" : "easy"
+        },
+        {
+          "activities" : "cycling",
+          "checkKind" : "activity_pace",
+          "detail" : "Judged on the average pace of an outing at least that long.",
+          "diaryID" : "cycling",
+          "id" : "cycling.elite.40km-1h05",
+          "metres" : 40000,
+          "minutes" : 65,
+          "position" : 3,
+          "text" : "Ride 40 km in 1 hour 5 minutes or less.",
+          "tier" : "elite"
+        },
+        {
+          "activities" : "cycling",
+          "checkKind" : "activity_climb",
+          "detail" : "Elevation gain recorded by Apple Health on a ride.",
+          "diaryID" : "cycling",
+          "id" : "cycling.elite.climb-3000m",
+          "metres" : 3000,
+          "position" : 2,
+          "text" : "Climb 3,000 m on one ride.",
+          "tier" : "elite"
+        },
+        {
+          "activities" : "cycling",
+          "checkKind" : "activity_distance",
+          "diaryID" : "cycling",
+          "id" : "cycling.elite.ride-200km",
+          "metres" : 200000,
+          "position" : 1,
+          "text" : "Ride 200 km in one outing.",
+          "tier" : "elite"
+        },
+        {
+          "activities" : "cycling",
+          "checkKind" : "total_distance",
+          "diaryID" : "cycling",
+          "id" : "cycling.elite.total-20000km",
+          "metres" : 20000000,
+          "position" : 4,
+          "text" : "Cover 20,000 km by bike in all.",
+          "tier" : "elite"
+        },
+        {
+          "activities" : "cycling",
+          "checkKind" : "activity_pace",
+          "detail" : "Judged on the average pace of an outing at least that long.",
+          "diaryID" : "cycling",
+          "id" : "cycling.hard.40km-1h20",
+          "metres" : 40000,
+          "minutes" : 80,
+          "position" : 4,
+          "text" : "Ride 40 km in 1 hour 20 minutes or less.",
+          "tier" : "hard"
+        },
+        {
+          "activities" : "cycling",
+          "checkKind" : "activity_climb",
+          "detail" : "Elevation gain recorded by Apple Health on a ride.",
+          "diaryID" : "cycling",
+          "id" : "cycling.hard.climb-1500m",
+          "metres" : 1500,
+          "position" : 2,
+          "text" : "Climb 1,500 m on one ride.",
+          "tier" : "hard"
+        },
+        {
+          "activities" : "cycling",
+          "checkKind" : "activity_distance",
+          "diaryID" : "cycling",
+          "id" : "cycling.hard.ride-160km",
+          "metres" : 160000,
+          "position" : 1,
+          "text" : "Ride 160 km (an imperial century) in one outing.",
+          "tier" : "hard"
+        },
+        {
+          "activities" : "cycling",
+          "checkKind" : "total_distance",
+          "diaryID" : "cycling",
+          "id" : "cycling.hard.total-5000km",
+          "metres" : 5000000,
+          "position" : 3,
+          "text" : "Cover 5,000 km by bike in all.",
+          "tier" : "hard"
+        },
+        {
+          "activities" : "cycling",
+          "checkKind" : "activity_pace",
+          "detail" : "Judged on the average pace of an outing at least that long.",
+          "diaryID" : "cycling",
+          "id" : "cycling.medium.40km-1h30",
+          "metres" : 40000,
+          "minutes" : 90,
+          "position" : 4,
+          "text" : "Ride 40 km in 1 hour 30 minutes or less.",
+          "tier" : "medium"
+        },
+        {
+          "activities" : "cycling",
+          "checkKind" : "activity_climb",
+          "detail" : "Elevation gain recorded by Apple Health on a ride.",
+          "diaryID" : "cycling",
+          "id" : "cycling.medium.climb-500m",
+          "metres" : 500,
+          "position" : 2,
+          "text" : "Climb 500 m on one ride.",
+          "tier" : "medium"
+        },
+        {
+          "activities" : "cycling",
+          "checkKind" : "activity_distance",
+          "diaryID" : "cycling",
+          "id" : "cycling.medium.ride-100km",
+          "metres" : 100000,
+          "position" : 5,
+          "text" : "Ride 100 km in one outing.",
+          "tier" : "medium"
+        },
+        {
+          "activities" : "cycling",
+          "checkKind" : "activity_distance",
+          "diaryID" : "cycling",
+          "id" : "cycling.medium.ride-50km",
+          "metres" : 50000,
+          "position" : 1,
+          "text" : "Ride 50 km in one outing.",
+          "tier" : "medium"
+        },
+        {
+          "activities" : "cycling",
+          "checkKind" : "total_distance",
+          "diaryID" : "cycling",
+          "id" : "cycling.medium.total-1000km",
+          "metres" : 1000000,
+          "position" : 3,
+          "text" : "Cover 1,000 km by bike in all.",
+          "tier" : "medium"
+        },
+        {
           "checkKind" : "log_lift",
           "diaryID" : "dumbbell",
           "id" : "dumbbell.easy.bench-press",
@@ -18107,6 +18349,179 @@ enum BuiltInContent {
           "id" : "mobility.medium.yoga-pilates-stretching",
           "position" : 1,
           "text" : "Log yoga, Pilates and stretching.",
+          "tier" : "medium"
+        },
+        {
+          "activities" : "mindful",
+          "checkKind" : "log_activity",
+          "diaryID" : "prayer",
+          "id" : "prayer.easy.mindful-time",
+          "position" : 1,
+          "text" : "Log some mindful time.",
+          "tier" : "easy"
+        },
+        {
+          "activities" : "mindful",
+          "checkKind" : "total_duration",
+          "diaryID" : "prayer",
+          "id" : "prayer.easy.one-hour",
+          "minutes" : 60,
+          "position" : 4,
+          "text" : "Do one hour of mindful time in all.",
+          "tier" : "easy"
+        },
+        {
+          "activities" : "mindful",
+          "checkKind" : "activity_duration",
+          "diaryID" : "prayer",
+          "id" : "prayer.easy.ten-minutes",
+          "minutes" : 10,
+          "position" : 2,
+          "text" : "Do ten minutes of mindful time in one sitting.",
+          "tier" : "easy"
+        },
+        {
+          "activities" : "mindful",
+          "checkKind" : "activity_duration",
+          "diaryID" : "prayer",
+          "id" : "prayer.easy.twenty-minutes",
+          "minutes" : 20,
+          "position" : 5,
+          "text" : "Do 20 minutes of mindful time in one sitting.",
+          "tier" : "easy"
+        },
+        {
+          "activities" : "mindful",
+          "checkKind" : "weeks_in_a_row",
+          "detail" : "Ten minutes or more in each Monday-to-Sunday week. Any week inside a decay pause is skipped.",
+          "diaryID" : "prayer",
+          "id" : "prayer.easy.two-weeks",
+          "minutes" : 10,
+          "position" : 3,
+          "text" : "Do mindful time in two weeks in a row.",
+          "tier" : "easy",
+          "weeks" : 2
+        },
+        {
+          "activities" : "mindful",
+          "checkKind" : "weeks_in_a_row",
+          "detail" : "Ten minutes or more in each Monday-to-Sunday week. Any week inside a decay pause is skipped.",
+          "diaryID" : "prayer",
+          "id" : "prayer.elite.fifty-two-weeks",
+          "minutes" : 10,
+          "position" : 1,
+          "text" : "Do mindful time in 52 weeks in a row.",
+          "tier" : "elite",
+          "weeks" : 52
+        },
+        {
+          "activities" : "mindful",
+          "checkKind" : "weeks_in_a_row",
+          "detail" : "An hour or more in each Monday-to-Sunday week. Any week inside a decay pause is skipped.",
+          "diaryID" : "prayer",
+          "id" : "prayer.elite.hour-a-week-26-weeks",
+          "minutes" : 60,
+          "position" : 3,
+          "text" : "Do an hour of mindful time in each of 26 weeks in a row.",
+          "tier" : "elite",
+          "weeks" : 26
+        },
+        {
+          "activities" : "mindful",
+          "checkKind" : "total_duration",
+          "diaryID" : "prayer",
+          "id" : "prayer.elite.two-hundred-hours",
+          "minutes" : 12000,
+          "position" : 2,
+          "text" : "Do 200 hours of mindful time in all.",
+          "tier" : "elite"
+        },
+        {
+          "activities" : "mindful",
+          "checkKind" : "total_duration",
+          "diaryID" : "prayer",
+          "id" : "prayer.hard.fifty-hours",
+          "minutes" : 3000,
+          "position" : 2,
+          "text" : "Do 50 hours of mindful time in all.",
+          "tier" : "hard"
+        },
+        {
+          "activities" : "mindful",
+          "checkKind" : "activity_duration",
+          "diaryID" : "prayer",
+          "id" : "prayer.hard.forty-five-minutes",
+          "minutes" : 45,
+          "position" : 3,
+          "text" : "Do 45 minutes of mindful time in one sitting.",
+          "tier" : "hard"
+        },
+        {
+          "activities" : "mindful",
+          "checkKind" : "weeks_in_a_row",
+          "detail" : "An hour or more in each Monday-to-Sunday week. Any week inside a decay pause is skipped.",
+          "diaryID" : "prayer",
+          "id" : "prayer.hard.hour-a-week-12-weeks",
+          "minutes" : 60,
+          "position" : 4,
+          "text" : "Do an hour of mindful time in each of twelve weeks in a row.",
+          "tier" : "hard",
+          "weeks" : 12
+        },
+        {
+          "activities" : "mindful",
+          "checkKind" : "weeks_in_a_row",
+          "detail" : "Ten minutes or more in each Monday-to-Sunday week. Any week inside a decay pause is skipped.",
+          "diaryID" : "prayer",
+          "id" : "prayer.hard.twenty-six-weeks",
+          "minutes" : 10,
+          "position" : 1,
+          "text" : "Do mindful time in 26 weeks in a row.",
+          "tier" : "hard",
+          "weeks" : 26
+        },
+        {
+          "activities" : "mindful",
+          "checkKind" : "weeks_in_a_row",
+          "detail" : "An hour or more in each Monday-to-Sunday week. Any week inside a decay pause is skipped.",
+          "diaryID" : "prayer",
+          "id" : "prayer.medium.hour-a-week-4-weeks",
+          "minutes" : 60,
+          "position" : 4,
+          "text" : "Do an hour of mindful time in each of four weeks in a row.",
+          "tier" : "medium",
+          "weeks" : 4
+        },
+        {
+          "activities" : "mindful",
+          "checkKind" : "weeks_in_a_row",
+          "detail" : "Ten minutes or more in each Monday-to-Sunday week. Any week inside a decay pause is skipped.",
+          "diaryID" : "prayer",
+          "id" : "prayer.medium.six-weeks",
+          "minutes" : 10,
+          "position" : 1,
+          "text" : "Do mindful time in six weeks in a row.",
+          "tier" : "medium",
+          "weeks" : 6
+        },
+        {
+          "activities" : "mindful",
+          "checkKind" : "total_duration",
+          "diaryID" : "prayer",
+          "id" : "prayer.medium.ten-hours",
+          "minutes" : 600,
+          "position" : 2,
+          "text" : "Do ten hours of mindful time in all.",
+          "tier" : "medium"
+        },
+        {
+          "activities" : "mindful",
+          "checkKind" : "activity_duration",
+          "diaryID" : "prayer",
+          "id" : "prayer.medium.thirty-minutes",
+          "minutes" : 30,
+          "position" : 3,
+          "text" : "Do 30 minutes of mindful time in one sitting.",
           "tier" : "medium"
         },
         {

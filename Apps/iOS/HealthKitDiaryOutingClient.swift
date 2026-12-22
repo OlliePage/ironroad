@@ -17,9 +17,9 @@ protocol DiaryOutingHealthReading: Sendable {
     func outings(since: Date, until: Date) async throws -> [DiaryOutingPayload]
 }
 
-/// Reads recorded Health workouts as diary outings: the Hills, Water and
-/// Mobility diaries' only evidence beyond what Hevy derives (spec §4, plan
-/// Task 9 as amended — `DiaryOutingKind`, not the fixed `CardioActivity`
+/// Reads recorded Health workouts as diary outings: the Hills, Water,
+/// Mobility and Cycling diaries' only evidence beyond what Hevy derives (spec
+/// §4, plan Task 9 as amended — `DiaryOutingKind`, not the fixed `CardioActivity`
 /// cardio scoring reads, since diaries distinguish paddling, yoga, pilates,
 /// stretching and mind-and-body sessions cardio scoring deliberately
 /// collapses or excludes). Raw `HKWorkout` samples never leave this file:
@@ -32,9 +32,10 @@ final class HealthKitDiaryOutingClient: DiaryOutingHealthReading, @unchecked Sen
     }
 
     /// `nil` for a workout type diaries have no use for (strength work is
-    /// Hevy's; cycling, HIIT and the rest score nothing here) — widen this
-    /// table, with a test, rather than guess at a mapping.
-    static func kind(for type: HKWorkoutActivityType) -> DiaryOutingKind? {
+    /// Hevy's; HIIT and the rest score nothing here) — widen this table, with
+    /// a test, rather than guess at a mapping. `isIndoor` is Health's own
+    /// mark, and only a ride reads it: an indoor bike's distance is no measure.
+    static func kind(for type: HKWorkoutActivityType, isIndoor: Bool = false) -> DiaryOutingKind? {
         switch type {
         case .running, .trackAndField: .running
         case .walking: .walking
@@ -46,6 +47,7 @@ final class HealthKitDiaryOutingClient: DiaryOutingHealthReading, @unchecked Sen
         case .pilates: .pilates
         case .flexibility, .cooldown: .stretching
         case .mindAndBody, .taiChi: .mindAndBody
+        case .cycling, .handCycling: isIndoor ? .indoorCycling : .cycling
         default: nil
         }
     }
@@ -53,10 +55,10 @@ final class HealthKitDiaryOutingClient: DiaryOutingHealthReading, @unchecked Sen
     /// `nil` for an unmapped type or a non-positive duration — the route
     /// would refuse either anyway, so this never even sends them.
     static func payload(
-        uuid: UUID, type: HKWorkoutActivityType, start: Date, end: Date,
+        uuid: UUID, type: HKWorkoutActivityType, isIndoor: Bool = false, start: Date, end: Date,
         duration: TimeInterval, distanceMetres: Double?, ascentMetres: Double?
     ) -> DiaryOutingPayload? {
-        guard let kind = kind(for: type), duration.isFinite, duration > 0 else { return nil }
+        guard let kind = kind(for: type, isIndoor: isIndoor), duration.isFinite, duration > 0 else { return nil }
         return DiaryOutingPayload(
             id: uuid.uuidString.lowercased(), kind: kind, startedAt: start, endedAt: end,
             durationSeconds: duration, distanceMetres: distanceMetres, ascentMetres: ascentMetres
@@ -128,8 +130,9 @@ final class HealthKitDiaryOutingClient: DiaryOutingHealthReading, @unchecked Sen
             let ascent = (workout.metadata?[HKMetadataKeyElevationAscended] as? HKQuantity)?
                 .doubleValue(for: .meter())
             return Self.payload(
-                uuid: workout.uuid, type: workout.workoutActivityType, start: workout.startDate,
-                end: workout.endDate, duration: workout.duration,
+                uuid: workout.uuid, type: workout.workoutActivityType,
+                isIndoor: workout.metadata?[HKMetadataKeyIndoorWorkout] as? Bool ?? false,
+                start: workout.startDate, end: workout.endDate, duration: workout.duration,
                 distanceMetres: workout.totalDistance?.doubleValue(for: .meter()), ascentMetres: ascent
             )
         }

@@ -219,6 +219,9 @@ struct SQLiteItemLogStoreTests {
         let cosmetic = payload.groups.first { $0.group == .workouts }!.entries.first { $0.id == "knurled_tabard" }!
         let lamp = payload.groups.first { $0.group == .workouts }!.entries.first { $0.id == "lamp_radiant" }!
         #expect(cosmetic.obtained && cosmetic.timesFound == 1)
+        // Claimed before the reward was renamed: the stored row keeps the old
+        // name, and the log shows today's.
+        #expect(cosmetic.name == "Barbell Vest")
         #expect(lamp.obtained && lamp.timesFound == 1)
     }
 
