@@ -11913,16 +11913,19 @@
       "id": "in-health-outings-paid",
       "area": "ingest",
       "title": "Every Apple Health outing is paid",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Since 2 October the server has refused an unpaused Apple Health outing whose length reads a fraction of a millisecond over its own start and end, and the iPhone then dropped it without a word. No Health outing could finish the Roadwarden's errand either, and a measured run waited for ever on a phone with no known maximum heart rate.",
-      "session": "claude/compassionate-meitner-1sjk5z — accept outings the server wrongly refuses, send the refused ones again once, and let them finish the Roadwarden's errand",
       "depends": [
         "pr-health-activity",
         "in-activity-identity"
       ],
-      "evidence": [],
-      "updated": "2026-12-22"
+      "evidence": [
+        "Apps/Shared/Orchestration/HealthActivityAdapter.swift",
+        "Tests/IronroadAppOrchestrationTests/HealthActivityAdapterTests.swift"
+      ],
+      "updated": "2026-12-22",
+      "branch": "claude/compassionate-meitner-1sjk5z"
     },
     {
       "id": "qa-linux-suite-speed",

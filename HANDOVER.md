@@ -1,5 +1,49 @@
 # Ironroad — handover
 
+**HEALTH OUTINGS PAID, 2026-12-22 (`in-health-outings-paid`).**
+Three faults had been live since the iPhone began sending activities on
+2 October.
+
+1. The server refused nearly half of the outings that had no pause, because
+   dates cross the wire to the millisecond and active time in full. The iPhone
+   then dropped them for good. `HealthActivities.validate` now accepts active
+   time up to one second past the window and trims it to the window. The new
+   app also never sends more than the times beside it, so an older server
+   takes its outings too.
+2. With no maximum heart rate the iPhone sent nothing, and a Watch workout
+   read before its heart rate was paid half for good. `HealthActivityAdapter`
+   (`Apps/Shared/Orchestration`) now decides: a maximum is needed only when
+   heart rate is the measure, and a Watch workout known by its length alone
+   waits up to an hour.
+3. No outing could finish the Roadwarden's errand: outings are filed as
+   `health-<uuid>` and the iPhone looked only for `derived-<uuid>`.
+   `RandomEventHealthProof.claimID` now turns one into the other, and the
+   server checks the outing's own start against his arrival.
+
+Known behaviour:
+- Outings already refused go back once each (`HealthActivitySecondTry`), and
+  keep that try while Health shows nothing.
+- An outing with an open "Same activity?" question is asked about again at
+  each refresh, so it can finish the errand once answered, even after he has
+  left. Until then his card shows the distance covered.
+- A Health result made a day or more after the session ended is finished in
+  full, but sends no push and shows no banner on the iPhone. It waits unread
+  in the inbox, and `GET /outcomes` hands it over after newer results, so it
+  never hides one. At the next launch one such result opens by itself, two or
+  three raise the usual workout updates banner, and four or more open the
+  inbox. The day is `WorkoutOutcomeNotices.lifeSeconds`, the life a workout
+  push already has. This is an exception to Ollie's decision B of 22 September
+  (the same notification whatever app recorded it): a Hevy workout that arrives
+  late is still announced. Decided for Ollie as D39.
+- The extra sports were left out, because an anchor reset or turning the
+  connection off and on would score old workouts.
+
+**Deploy the server before an app with this goes out.** It can go out alone. The
+XP no longer depends on the order, but the limit on pushes does: against an
+older server the app brings a burst of notices for old outings (218 pushes for
+twenty outings on two devices in a test). Before building it, regenerate the
+Xcode project for `HealthActivityAdapter.swift` and run the native tests.
+
 **THE REHEARSAL TRIES THE WAY BACK, 2026-12-22 (`pl-rehearsal-rollback`).**
 After the release image has started twice on a copy of the snapshot, the boot
 check starts the image production runs today on a copy of the result, offline

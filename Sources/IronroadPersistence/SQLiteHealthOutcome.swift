@@ -84,6 +84,11 @@ func openAndFinishHealthOutcome(
     try insertPendingHealthOutcomeShell(eventID: eventID, workoutID: awardID, workoutTitle: title,
                                         occurredAt: occurredAt, createdAt: receivedAt, to: db, for: user)
     let energy = try neutralHealthOutcomeEnergy(workoutID: awardID, for: user, in: db)
+    // Old news is finished in full and announced to nobody.
+    var finalizer = finalizer
+    if WorkoutOutcomeNotices.isTooLate(source: .healthKit, occurredAt: occurredAt, finalizedAt: finalizedAt) {
+        finalizer.deliveryCreationEnabled = false
+    }
     guard let outcome = try finalizer.finalizeOutcome(source: .healthKit, workoutID: awardID, terminalEnergy: energy,
             finalizedAt: finalizedAt, for: user, in: db, beforeTotals: beforeTotals) else {
         throw SQLiteWorkoutOutcomeFinalizerError.invalidEvent(workoutID: awardID)

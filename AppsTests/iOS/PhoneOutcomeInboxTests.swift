@@ -362,6 +362,56 @@ struct PhoneOutcomeInboxTests {
         #expect(await api.markedEventIDs().isEmpty)
     }
 
+    @Test("An Apple Health result that arrives a day late waits unread in the inbox, without a banner")
+    func lateHealthResultWaitsWithoutABanner() async throws {
+        func result(_ index: Int, secondsLate: TimeInterval, source: WorkoutOutcomeSource = .healthKit) throws -> WorkoutOutcomePayload {
+            let result = try phoneOutcomeFixture(id: phoneEventID(index),
+                finalizedAt: Date(timeIntervalSince1970: 100 + secondsLate), source: source)
+            #expect(result.finalizedAt.timeIntervalSince(result.occurredAt) == secondsLate)
+            return result
+        }
+        let late = try [result(1, secondsLate: 86_400), result(2, secondsLate: 6_912_000)]
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0))
+        let inbox = PhoneOutcomeInbox(clientProvider: { api })
+        await inbox.refresh(evaluateLaunchRule: true)
+        await api.setUnseen(try phoneOutcomeList(late, unseenCount: 2))
+        await inbox.refresh()
+        #expect(inbox.banner == nil)
+        #expect(inbox.outcomes == late)
+        #expect(inbox.unreadNotificationCount == 2)
+
+        // One that comes the same day is announced, and so is any Hevy workout.
+        let prompt = try result(3, secondsLate: 86_399), hevy = try result(4, secondsLate: 6_912_001, source: .hevy)
+        await api.setUnseen(try phoneOutcomeList([prompt] + late + [hevy], unseenCount: 4))
+        await inbox.refresh()
+        #expect(inbox.banner == .canonical(prompt))
+        inbox.dismissBanner(eventID: prompt.id)
+        #expect(inbox.banner == .canonical(hevy))
+        inbox.dismissBanner(eventID: hevy.id)
+        #expect(inbox.banner == nil)
+        #expect(await api.markedEventIDs().isEmpty)
+    }
+
+    @Test("Old results waiting at launch do not silence today's")
+    func lateBacklogDoesNotSilenceTodaysResult() async throws {
+        let late = try (1...4).map {
+            try phoneOutcomeFixture(id: phoneEventID($0), finalizedAt: Date(timeIntervalSince1970: 6_912_100 + Double($0)),
+                                    source: .healthKit)
+        }
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList(late, unseenCount: 4))
+        let inbox = PhoneOutcomeInbox(clientProvider: { api })
+        await inbox.refresh(evaluateLaunchRule: true)
+        #expect(inbox.launchRule == .openInbox(count: 4))
+        inbox.isShowingInbox = false
+        #expect(inbox.banner == nil)
+
+        let today = try phoneOutcomeFixture(id: phoneEventID(5), finalizedAt: Date(timeIntervalSince1970: 6_912_200))
+        await api.setUnseen(try phoneOutcomeList(late + [today], unseenCount: 5))
+        await inbox.refresh()
+        #expect(inbox.banner == .canonical(today))
+        #expect(inbox.outcomes == late + [today])
+    }
+
     @Test("Launch intent survives a failed first read and a plain retry")
     func launchRulesSurviveInitialFailure() async throws {
         for count in [0, 1, 2, 3, 4] {
@@ -1573,11 +1623,12 @@ func phoneOutcomeFixture(
         route: .workoutOutcome
     ),
     seenAt: Date? = nil,
-    kinetics: KineticsForgeReceipt? = nil
+    kinetics: KineticsForgeReceipt? = nil,
+    source: WorkoutOutcomeSource = .hevy
 ) throws -> WorkoutOutcomePayload {
     try WorkoutOutcomePayload(
         id: id,
-        source: .hevy,
+        source: source,
         sourceWorkoutID: "workout-1",
         workoutID: "workout-1",
         workoutTitle: "Bench Day",

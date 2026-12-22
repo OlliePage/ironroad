@@ -23,6 +23,8 @@ what is different this time.
 | The server can call an outside heartbeat service, which emails when the calls stop | none | `HEALTH_HEARTBEAT_URL`, a secret, not set |
 | A page of Hevy's edits and deletions that cannot be read fails that check and is asked for again, instead of passing for an empty page | none | none |
 | Apple's sign-in note can be checked, which nothing uses yet | none | none |
+| Apple Health outings that read a moment longer than their own times are accepted, not refused | none | none; it helps the app people already have |
+| An Apple Health result that comes a day or more late sends no notice, and is handed to the apps after newer ones | none | none |
 | Indoor bike rides score by effort | none | none; rides already recorded keep their XP |
 | An operator can export or erase one account | none | none; two commands run by hand, never over HTTP |
 | `grant-item` and `list-users` refuse a database that is not there | none | none |
@@ -37,9 +39,11 @@ what is different this time.
    `Apps/iOS/Fight/PhoneFightCoordinator.swift`, `Apps/iOS/WorldMap/WorldMapView.swift`,
    `Apps/iOS/WorldMap/PhoneParchmentMapScreen.swift`, `Apps/Shared/SkillsAPIClient.swift`,
    `Apps/watchOS/WatchSkillDetailScreen.swift`, `Apps/watchOS/WatchMasterProof.swift`,
-   `Apps/watchOS/IronroadWatchApp.swift`, the Watch face stats, and both apps' notification
-   coordinators.
-3. Run these native suites: `CardioAwardStoreTests`, `PhoneFightCoordinatorTests`,
+   `Apps/watchOS/IronroadWatchApp.swift`, `Apps/iOS/CardioAwardPersistence.swift`,
+   `Apps/iOS/PhoneOutcomeInbox.swift`, `Apps/iOS/PhoneRandomEventStore.swift`, the Watch face
+   stats, and both apps' notification coordinators.
+3. Run these native suites: `CardioAwardStoreTests`, `CardioAwardMedianCompatibilityTests`,
+   `HealthKitWorkoutClientTests`, `PhoneRandomEventStoreTests`, `PhoneFightCoordinatorTests`,
    `FightEncounterClientTests`, `PhoneNotificationCoordinatorTests`, `PhoneOutcomeInboxTests`,
    `NotificationInstallationTests`, `WorkoutOutcomeClientTests`, `PhoneNotificationRetryUITests`,
    `WatchNotificationCoordinatorTests`, `WatchComplicationTests`, `WatchSkillComplicationTests`
@@ -57,7 +61,8 @@ what is different this time.
    Optional: to have the email when the server stops from this release on, do steps 1 to 4 of "Turn the
    email on" in the runbook's section 9 before the deploy. One deploy then covers both.
 3. **Deploy the server first.** The new phone build sends two things an older server refuses: the leg
-   a walk was priced from, and the question about its notifications.
+   a walk was priced from, and the question about its notifications. It also sends back the outings
+   refused since 2 October, and only the new server knows not to send a notice for each one.
    While the migration rehearsal's copy of the production database is at hand, run `account-export`
    and a dry run of `account-erase` on that copy for `owner`. Neither has met real data yet, and both
    refuse a database whose tables differ from their list. Delete the copy once step 4 has passed, not

@@ -20,23 +20,28 @@ public struct SQLiteGameEventStore: WorkoutOutcomeStore {
         }
         return try await database.writer.read { db in
             let selection = """
-                SELECT 'outcome' AS kind, event.event_id, event.finalized_at
+                SELECT 'outcome' AS kind, event.event_id, event.finalized_at,
+                    event.source = 'healthKit' AND event.finalized_at - event.occurred_at >= \(WorkoutOutcomeNotices.lifeSeconds) AS is_old_news
                 FROM game_event event
                 JOIN event_receipt receipt ON receipt.event_id = event.event_id
                     AND receipt.user_id = event.user_id
                 WHERE event.user_id = ? AND event.state = 'terminal' AND receipt.seen_at IS NULL
                 UNION ALL
-                SELECT 'correction' AS kind, event_id, finalized_at
+                SELECT 'correction' AS kind, event_id, finalized_at, 0 AS is_old_news
                 FROM correction_event WHERE user_id = ? AND seen_at IS NULL
                 UNION ALL
-                SELECT 'decay_digest' AS kind, event_id, finalized_at
+                SELECT 'decay_digest' AS kind, event_id, finalized_at, 0 AS is_old_news
                 FROM decay_digest_event WHERE user_id = ? AND seen_at IS NULL AND ? = 1
                 """
             let unseenCount = try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM (\(selection))",
                                                arguments: [user.rawValue, user.rawValue, user.rawValue, includeDecayDigests]) ?? 0
-            let rows = try Row.fetchAll(db, sql: selection + " ORDER BY finalized_at ASC, event_id ASC LIMIT ?",
-                                       arguments: [user.rawValue, user.rawValue, user.rawValue, includeDecayDigests, limit + 1])
-            let items = try rows.prefix(limit).map { row -> ProgressionInboxItem in
+            // Old news waits unread, so by age alone a page of it would keep
+            // today's results from the apps. It fills what they leave, and the
+            // page keeps the oldest-first order the apps insist on.
+            let choice = "SELECT * FROM (\(selection)) ORDER BY is_old_news, finalized_at, event_id LIMIT ?"
+            let rows = try Row.fetchAll(db, sql: "SELECT * FROM (\(choice)) ORDER BY finalized_at, event_id",
+                                       arguments: [user.rawValue, user.rawValue, user.rawValue, includeDecayDigests, limit])
+            let items = try rows.map { row -> ProgressionInboxItem in
                 let eventID: String = row["event_id"]
                 switch row["kind"] as String {
                 case "outcome": return .outcome(try requireStoredOutcome(eventID: eventID, for: user, from: db))
@@ -53,7 +58,7 @@ public struct SQLiteGameEventStore: WorkoutOutcomeStore {
                 default: throw WorkoutOutcomeStoreError.corruption
                 }
             }
-            return WorkoutOutcomePage(items: items, unseenCount: unseenCount, hasMore: rows.count > limit)
+            return WorkoutOutcomePage(items: items, unseenCount: unseenCount, hasMore: unseenCount > rows.count)
         }
     }
 

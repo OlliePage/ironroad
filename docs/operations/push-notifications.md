@@ -35,6 +35,10 @@ The production boundary is deliberate:
   actually increased, one final-level congratulations notice. When enabled, each
   notice has its own delivery per active registration. A 1→30 jump produces only
   the level-30 message; another skill gets a distinct notification.
+- An Apple Health result made a day or more after the session ended is
+  finished in full but never creates a delivery (`WorkoutOutcomeNotices`), so
+  a missing push for an old one is not a fault. It waits unread in the inbox,
+  and `GET /outcomes` hands it over after newer results.
 - Schema-2 workout receipts distinguish raw XP from signed current Stats
   changes. Corrections from edits, deletions, dated mass or named rescoring
   share the existing inbox and seen boundary, with neutral “Stats updated”

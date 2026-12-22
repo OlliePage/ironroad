@@ -141,6 +141,12 @@ from how you did the workout or the activity. The notification should be the sam
 Health session sends the same result push and the same per-skill congratulations,
 governed by the same preference switches.
 
+*Exception, 22 December 2026, decided for Ollie as
+[D39](../../product/2026-12-22-decisions-made-for-ollie.md):* a Health result finished a day or
+more after the session ended sends no push and raises no banner of its own
+(`WorkoutOutcomeNotices`). Apple Health can hand over twenty old walks at once; a late Hevy
+workout comes singly and is still announced.
+
 ## Out of scope
 
 Energy for Health sessions (whether a meditation should cost or restore Energy);

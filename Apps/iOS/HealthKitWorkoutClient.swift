@@ -394,6 +394,7 @@ final class HealthKitWorkoutClient: CardioHealthReading {
         let activeSeconds: Double?
         let averageWatts: Double?
         let isIndoor: Bool
+        let isFromWatch: Bool
     }
 
     private struct AnchoredWorkoutPage: Sendable {
@@ -431,6 +432,9 @@ final class HealthKitWorkoutClient: CardioHealthReading {
                 .averageQuantity()?
                 .doubleValue(for: .watt())
             : nil
+        let productType = workout.sourceRevision.productType ?? ""
+        let isFromWatch = productType.localizedCaseInsensitiveContains("watch")
+            || workout.sourceRevision.source.name.localizedCaseInsensitiveContains("watch")
         return WorkoutStub(
             id: workout.uuid.uuidString.lowercased(),
             activity: activity,
@@ -441,7 +445,8 @@ final class HealthKitWorkoutClient: CardioHealthReading {
             activityType: mappedActivityType,
             activeSeconds: workout.duration,
             averageWatts: averageWatts,
-            isIndoor: workout.metadata?[HKMetadataKeyIndoorWorkout] as? Bool ?? false
+            isIndoor: workout.metadata?[HKMetadataKeyIndoorWorkout] as? Bool ?? false,
+            isFromWatch: isFromWatch
         )
     }
 
@@ -458,7 +463,8 @@ final class HealthKitWorkoutClient: CardioHealthReading {
             activityType: stub.activityType,
             activeSeconds: stub.activeSeconds,
             averageWatts: stub.averageWatts,
-            isIndoor: stub.isIndoor
+            isIndoor: stub.isIndoor,
+            isFromWatch: stub.isFromWatch
         )
     }
 
@@ -578,15 +584,6 @@ final class HealthKitWorkoutClient: CardioHealthReading {
 enum HealthKitWorkoutClientError: Error {
     case healthDataUnavailable
     case invalidSavedAnchor
-}
-
-/// Named in this file only, which `HealthKitWorkoutClientTests
-/// .noUnscopedHeartRateQueryExists` exempts by filename: a caller elsewhere
-/// under `Apps/` that wrote `.heartRateFallback` directly would otherwise
-/// read to that scan as a new heart-rate *query*, when it is only checking
-/// which scoring method a `HealthActivitySubmission` carries for audit.
-func isHeartRateFallbackMethod(_ method: ActivityScoreMethod) -> Bool {
-    method == .heartRateFallback
 }
 
 /// HealthKit's legacy observer completion closure predates Swift concurrency.
