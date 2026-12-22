@@ -177,7 +177,10 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                     """,
                 arguments: [user.rawValue, boundedLimit] + StatementArguments(waiting)
             )
-            let workoutIDs: [String] = rows.map { $0["workout_id"] }
+            // An entry with a stored original shows that; the figures below are
+            // for those scored before originals were stored.
+            let stored = try StoredEnergyHistory(in: db, for: user)
+            let workoutIDs = rows.map { $0["workout_id"] as String }.filter { stored.award($0) == nil }
             let attributions = try readWorkoutAttributions(
                 workoutIDs: workoutIDs,
                 for: user,
@@ -191,18 +194,20 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
             // contradicts its own detail screen.
             let activityCredit = try readHevyWorkoutActivityCredit(
                 workoutIDs: workoutIDs,
+                stored: stored,
                 for: user,
                 from: db
             )
             let energyXP = try readRecoveryEnergyXPOutcomes(
                 workoutIDs: workoutIDs,
+                stored: stored,
                 for: user,
                 from: db
             )
 
             return try rows.map { row in
                 let workoutID: String = row["workout_id"]
-                if let original = try readFrozenWorkout(id: workoutID, in: db, for: user) {
+                if let original = try readFrozenWorkout(id: workoutID, stored: stored, in: db, for: user) {
                     return WorkoutSummaryPayload(id: original.id, title: original.title, startedAt: original.startedAt,
                         endedAt: original.endedAt, exerciseCount: original.exercises.count,
                         attributions: mergeAttributions(original.attributions, (original.activities ?? []).flatMap(\.credited)),
@@ -237,7 +242,7 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                     recoveryEnergyXP: energyXP[workoutID],
                     bonusWeekend: try readBonusWeekend(workoutID: workoutID, in: db, for: user),
                     comeback: try readComeback(sourceID: workoutID, in: db, for: user),
-                    bonusAttributions: try readHistoricalBonus(id: workoutID, in: db, for: user)
+                    bonusAttributions: try readHistoricalBonus(id: workoutID, stored: stored, in: db, for: user)
                 )
             }
         }
@@ -256,7 +261,8 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
 
     public func workout(id: String, frozenOriginal: Bool, for user: UserID) async throws -> WorkoutDetailPayload? {
         try await database.writer.read { db in
-            if frozenOriginal { return try readFrozenWorkout(id: id, in: db, for: user) }
+            let stored = try StoredEnergyHistory(in: db, for: user)
+            if frozenOriginal { return try readFrozenWorkout(id: id, stored: stored, in: db, for: user) }
             let effective = try EffectiveDebitCostSQL(in: db)
             guard let row = try Row.fetchOne(
                 db,
@@ -288,7 +294,7 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
             ) else { return nil }
 
             let workoutID: String = row["workout_id"]
-            if let original = try readFrozenWorkout(id: workoutID, in: db, for: user,
+            if let original = try readFrozenWorkout(id: workoutID, stored: stored, in: db, for: user,
                                                    classifyCurrentSource: true) { return original }
             let occurredAt: Double = row["occurred_at"]
             let endedAt: Double? = row["ended_at"]
@@ -352,10 +358,10 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
             var activities: [ActivityReceiptPayload]?
             if ActivityAwards.isActivityAwardID(workoutID) {
                 if try !activityHasAHevyRecord(activityID: workoutID, in: db, for: user) {
-                    activity = try readActivityReceipt(activityID: workoutID, in: db, for: user, historical: true)
+                    activity = try readActivityReceipt(activityID: workoutID, stored: stored, in: db, for: user)
                 }
             } else if !DerivedAwards.isDerivedAwardID(workoutID) {
-                let receipts = try readHistoricalActivityReceiptsForWorkout(id: workoutID, in: db, for: user)
+                let receipts = try readHistoricalActivityReceiptsForWorkout(id: workoutID, stored: stored, in: db, for: user)
                 if !receipts.isEmpty { activities = receipts }
             }
             let detail = WorkoutDetailPayload(
@@ -373,7 +379,7 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                 comeback: try readComeback(sourceID: workoutID, in: db, for: user),
                 activity: activity,
                 activities: activities,
-                bonusAttributions: try readHistoricalBonus(id: workoutID, in: db, for: user)
+                bonusAttributions: try readHistoricalBonus(id: workoutID, stored: stored, in: db, for: user)
             )
             if !isDerivedAward {
                 try validateReconciliation(detail, constants: constants)
@@ -657,11 +663,12 @@ private func readWorkoutAttributions(
 /// list row.
 private func readHevyWorkoutActivityCredit(
     workoutIDs: [String],
+    stored: StoredEnergyHistory,
     for user: UserID,
     from db: Database
 ) throws -> [String: [WorkoutXPAttributionPayload]] {
     try Dictionary(uniqueKeysWithValues: workoutIDs.map { id in
-        let receipts = try readHistoricalActivityReceiptsForWorkout(id: id, in: db, for: user)
+        let receipts = try readHistoricalActivityReceiptsForWorkout(id: id, stored: stored, in: db, for: user)
         return (id, mergeAttributions([], receipts.flatMap(\.credited)))
     })
 }

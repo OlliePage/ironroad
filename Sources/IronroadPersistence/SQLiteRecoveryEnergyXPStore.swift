@@ -654,6 +654,7 @@ func readRecoveryEnergyXPOutcome(
 
 func readHistoricalRecoveryEnergyXPOutcome(
     workoutID: String,
+    stored: StoredEnergyHistory,
     for user: UserID,
     from db: Database
 ) throws -> RecoveryEnergyXPOutcomePayload? {
@@ -707,13 +708,12 @@ func readHistoricalRecoveryEnergyXPOutcome(
         numerator: multiplierNumerator,
         denominator: multiplierDenominator
     )
-    let frozen = try readHistoricalEnergySources(in: db, for: user).first { $0.kind == "award" && $0.id == workoutID }
     let awardedXP: Double
-    if let frozen {
+    if let frozen = stored.award(workoutID) {
         awardedXP = try energyHistorySum(frozen.attributions(component: "earned").map(\.xp))
         baseXP = awardedXP * Double(multiplier.denominator) / Double(multiplier.numerator)
     } else { awardedXP = multiplier.applying(to: baseXP) }
-    let checks = try readHistoricalEnergyChecks(in: db, for: user).filter { $0.workoutID == workoutID }.map(\.payload)
+    let checks = try readHistoricalEnergyChecks(in: db, for: user, workoutID: workoutID).map(\.payload)
     let outcome = RecoveryEnergyXPOutcomePayload(
         status: status,
         preWorkoutBalance: row["pre_workout_balance"],
@@ -738,12 +738,14 @@ func readHistoricalRecoveryEnergyXPOutcome(
 
 func readRecoveryEnergyXPOutcomes(
     workoutIDs: [String],
+    stored: StoredEnergyHistory,
     for user: UserID,
     from db: Database
 ) throws -> [String: RecoveryEnergyXPOutcomePayload] {
     try workoutIDs.reduce(into: [:]) { result, workoutID in
         if let outcome = try readHistoricalRecoveryEnergyXPOutcome(
             workoutID: workoutID,
+            stored: stored,
             for: user,
             from: db
         ) {

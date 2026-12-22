@@ -11,7 +11,10 @@ import Logging
 /// the skills actually received after the level multiplier P, not the
 /// pre-multiplier base share (`receiptSurfacesAgree`). `basis` only explains
 /// it, and is left out unless it comes to exactly those figures.
-func readActivityReceipt(activityID: String, in db: Database, for user: UserID, historical: Bool = false) throws -> ActivityReceiptPayload? {
+/// Given the stored originals, an entry that has one shows what it was saved with.
+func readActivityReceipt(
+    activityID: String, stored: StoredEnergyHistory? = nil, in db: Database, for user: UserID
+) throws -> ActivityReceiptPayload? {
     guard let activityRow = try Row.fetchOne(db, sql: """
         SELECT activity_type, method, explanation, speed_factor, scored_record_id, rules_version, scoring_version
         FROM activity WHERE user_id = ? AND activity_id = ?
@@ -108,11 +111,8 @@ func readActivityReceipt(activityID: String, in db: Database, for user: UserID, 
         }
     }
 
-    var frozen: StoredEnergyHistorySource?
-    if historical {
-        let entry = try readHistoricalEnergySources(in: db, for: user).first { $0.kind == "award" && $0.id == activityID }
-        if entry?.display.activity != nil { frozen = entry }
-    }
+    let entry = stored?.award(activityID)
+    let frozen = entry?.display.activity == nil ? nil : entry
     // A frozen entry keeps the XP of the recording it was saved with,
     // whichever recording has paid since.
     let paidUntil = frozen?.capturedAt ?? .distantFuture
