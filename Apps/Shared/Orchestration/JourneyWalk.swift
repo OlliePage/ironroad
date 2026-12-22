@@ -222,12 +222,14 @@ public enum JourneySpendOutcome {
     case walked(JourneyStatePayload, [JourneyArrivalStep])
     /// Too few Move Points after all, with a fresh read when one came back.
     case cannotAfford(JourneyStatePayload?)
-    /// An unknown region or an unreachable leg; nothing was written.
+    /// An unknown region or an unreachable leg, or a walk agreed to before a
+    /// knock-out moved the avatar back; nothing was written.
     case refused
     /// The ordinal had been used already. `landed` says whether by this
     /// spend (its answer was lost) or by another device. Either way the
     /// avatar walks the legs between where it stood and where the server
-    /// says it is, so a den passed on the way still offers its card.
+    /// says it is, so a den passed on the way still offers its card. Knocked
+    /// out since, it is further back, and there is nothing to walk again.
     case alreadySettled(landed: Bool, JourneyStatePayload, [JourneyArrivalStep])
     /// The server does not report its last ordinal (an older server).
     case olderServer
@@ -251,6 +253,9 @@ public enum JourneySpender {
         read: () async throws -> JourneyStatePayload,
         isolation: isolated (any Actor)? = #isolation
     ) async -> JourneySpendOutcome {
+        // A knock-out can move the avatar back after the plan was shown. The
+        // same walk is then longer, and costs more than the player agreed to.
+        guard state.position >= plan.fromLeg else { return .refused }
         guard let request = JourneySpendOrdinal.request(for: plan, state: state, pending: store.pendingSpend) else {
             return .olderServer
         }
@@ -297,10 +302,13 @@ public enum JourneySpender {
 
     /// Whether a read may replace the state already held. A read that
     /// started before a spend can arrive after it; one whose last ordinal is
-    /// behind the known one is older and would walk the avatar backwards.
+    /// behind the known one is older and would undo the walk. Between two
+    /// spends only a knock-out moves the avatar, and only back, so of two
+    /// reads with the same last ordinal the one further on is the older.
     public static func isCurrent(_ read: JourneyStatePayload, comparedWith known: JourneyStatePayload?) -> Bool {
-        guard let knownOrdinal = known?.lastSpendOrdinal, let readOrdinal = read.lastSpendOrdinal else { return true }
-        return readOrdinal >= knownOrdinal
+        guard let known, let knownOrdinal = known.lastSpendOrdinal, let readOrdinal = read.lastSpendOrdinal
+        else { return true }
+        return readOrdinal > knownOrdinal || (readOrdinal == knownOrdinal && read.position <= known.position)
     }
 
     /// A tap decided on a state that may be stale deserves a fresh read
