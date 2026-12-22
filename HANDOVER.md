@@ -2192,6 +2192,18 @@ background delivery and paired-Watch convergence remain open; do not describe
 the feature as production-live until those separate steps pass and deployment
 is authorised.
 
+Two ways the phone could lose the Sleep recovery setting are closed in code. A
+missing or damaged Energy file still restarts at 100 but keeps that account's
+last on/off tap, and the Settings switch holds a tap until it is saved
+(`SleepRecoverySettingPolicy`); if the save fails, the words say which way it
+is still set. The saved choice is used only where iOS has already asked for
+sleep access on that phone, so a new phone, even one set up from a backup,
+starts with Sleep recovery off and counts standard nights until the player
+switches it on once. Someone whose setting is already off after the October
+update must also switch it on once more, because the app can't tell a wrong off
+from a chosen one. Still open: what happened on the tester's phone, an Xcode
+build, and an install-over-install check on a real phone.
+
 ---
 
 ## Wave two, in flight

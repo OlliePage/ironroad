@@ -23,7 +23,7 @@ network route, or persistence feature.
 
 | Target | Category | Reason | Concrete use |
 |---|---|---|---|
-| iOS | `NSPrivacyAccessedAPICategoryUserDefaults` | `CA92.1` | App-private connection-profile migration flags and presentation cache in `ConnectionSettings`; the app-private sleep-recovery enabled flag in `HealthKitSleepClient`. |
+| iOS | `NSPrivacyAccessedAPICategoryUserDefaults` | `CA92.1` | App-private connection-profile migration flags and presentation cache in `ConnectionSettings`; each account's saved Sleep recovery choice in `SleepRecoverySettingPolicy`. |
 | watchOS | `NSPrivacyAccessedAPICategoryUserDefaults` | `CA92.1` | App-private connection-profile migration flags and presentation cache in the shared `ConnectionSettings`. |
 
 The audit found no direct use in either app target of Apple's current file
