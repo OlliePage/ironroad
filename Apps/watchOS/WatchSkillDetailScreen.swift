@@ -96,7 +96,7 @@ struct WatchSkillXPPanel: View {
                 IronroadStyle.numberText(XPFormat.signed(entry.xp), size: 15).foregroundStyle(WatchMasterStyle.gold)
                     .fixedSize()
             }
-            Text(entry.occurredAt.formatted(.dateTime.day().month(.abbreviated)))
+            Text(entry.occurredAt.formatted(.dateTime.day().month(.abbreviated).year()))
                 .ironroadText(.body, size: 13).foregroundStyle(WatchMasterStyle.muted)
         }
     }

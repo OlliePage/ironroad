@@ -11,8 +11,7 @@ struct XPForecastHomeBlock: View {
     /// planned the block takes the quieter stone surface with WEEK and MONTH
     /// in its header row.
     private var isPlanned: Bool {
-        guard let model = store.weekModel else { return !store.plans.isEmpty }
-        return model.hasPlan || store.weekOffset != 0 || !store.plans.isEmpty
+        store.weekModel.hasPlan || store.weekOffset != 0 || !store.plans.isEmpty
     }
 
     var body: some View {
@@ -47,14 +46,7 @@ struct XPForecastHomeBlock: View {
             if store.isHomeBlockOpen {
                 Rectangle().fill(IronroadStyle.phoneBronze).frame(height: 2)
                 Group {
-                    if let week = store.week {
-                        teaser(week)
-                    } else if let message = store.weekLoad.failureMessage {
-                        XPForecastStateView(title: "FORECAST UNAVAILABLE", message: message,
-                                            retry: { Task { await store.refreshWeek() } })
-                    } else {
-                        XPForecastStateView(title: "WORKING IT OUT...", message: "Reading your plan.", showsProgress: true)
-                    }
+                    if let week = store.week { teaser(week) } else { unread }
                 }
                 .padding(.horizontal, 12)
                 .padding(.top, 14)
@@ -68,19 +60,23 @@ struct XPForecastHomeBlock: View {
         VStack(alignment: .leading, spacing: 10) {
             if store.isHomeBlockOpen {
                 openHeader
-                if let model = store.weekModel {
-                    planned(model)
-                } else if let message = store.weekLoad.failureMessage {
-                    XPForecastStateView(title: "FORECAST UNAVAILABLE", message: message,
-                                        retry: { Task { await store.refreshWeek() } })
-                } else {
-                    XPForecastStateView(title: "WORKING IT OUT...", message: "Reading your plan.", showsProgress: true)
-                }
+                planned(store.weekModel)
             } else {
                 closedHeader
             }
         }
         .phoneFoldSurface(seed: 4_150)
+    }
+
+    /// In place of the figures of a week that has not been read.
+    @ViewBuilder
+    private var unread: some View {
+        if let message = store.weekLoad.failureMessage {
+            XPForecastStateView(title: "FORECAST UNAVAILABLE", message: message,
+                                retry: { Task { await store.refreshWeek() } })
+        } else {
+            XPForecastStateView(title: "WORKING IT OUT...", message: "Reading your plan.", showsProgress: true)
+        }
     }
 
     private func toggle() {
@@ -229,6 +225,11 @@ struct XPForecastHomeBlock: View {
             store.selectedDay = tile.day.start
         }
 
+        if let week = store.week { figures(of: week, model) } else { unread }
+    }
+
+    @ViewBuilder
+    private func figures(of week: XPForecastPayload, _ model: XPForecastWeekModel) -> some View {
         if let tile = store.selectedTile {
             XPForecastDayPanel(store: store, tile: tile)
         }
@@ -244,7 +245,7 @@ struct XPForecastHomeBlock: View {
         }
 
         // A week that is over has no plan left to set against a rest.
-        if let week = store.week, !week.isOver {
+        if !week.isOver {
             NavigationLink {
                 XPForecastCompareScreen(payload: week, calendar: store.calendar)
                     .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)

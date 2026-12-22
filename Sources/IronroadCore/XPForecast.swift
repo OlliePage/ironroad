@@ -488,8 +488,9 @@ public enum XPForecast {
     // MARK: - The calculation
 
     /// Forecasts `sessions` from `state` through `horizon`, beside no
-    /// training over the same period. Sessions after `horizon` are ignored,
-    /// so one plan serves the week, the month and the comparison screen.
+    /// training over the same period. Sessions after `horizon` earn nothing,
+    /// so one plan serves the week, the month and the comparison screen; they
+    /// only help to tell which session the comeback bonus is for.
     public static func forecast(
         state: State,
         sessions: [PlannedSession],
@@ -517,7 +518,7 @@ public enum XPForecast {
         var forged: Int64 = 0
         var results: [SessionForecast] = []
 
-        let comebackID = comebackSessionID(in: ordered, asOf: state.asOf, gapStartedAt: state.comebackGapStartedAt, paidGaps: state.paidComebackGaps)
+        let comebackID = comebackSessionID(in: sessions, asOf: state.asOf, gapStartedAt: state.comebackGapStartedAt, paidGaps: state.paidComebackGaps)
 
         for session in ordered {
             let comeback = session.id == comebackID ? Comeback.multiplier : 1
@@ -785,20 +786,19 @@ public enum XPForecast {
 
     /// The one planned session the comeback bonus doubles: the first after a
     /// long enough gap that has not been paid for, measured from the last
-    /// recorded session and then from the latest plan before it. `ordered` must
-    /// hold every planned session, not just some of them. One whose time has
-    /// passed is measured as if it began now, not at the end of the day where
-    /// it waits, so it can begin before a session listed ahead of it.
-    static func comebackSessionID(in ordered: [PlannedSession], asOf: Date, gapStartedAt: Date?, paidGaps: [Comeback.PaidGap]) -> String? {
-        guard let gapStartedAt, let first = ordered.first else { return nil }
+    /// recorded session and then from the plan before it. `sessions` must hold
+    /// every planned session, not just some of them. One whose time has passed
+    /// is measured as if it began now, so it comes before those still ahead,
+    /// although it waits at the end of the day.
+    static func comebackSessionID(in sessions: [PlannedSession], asOf: Date, gapStartedAt: Date?, paidGaps: [Comeback.PaidGap]) -> String? {
+        guard let gapStartedAt else { return nil }
         func start(_ session: PlannedSession) -> Date { max(session.startsAt, asOf) }
+        let byStart = sessions.sorted { (start($0), entryID($0.id)) < (start($1), entryID($1.id)) }
+        guard let first = byStart.first else { return nil }
         if Comeback.earned(start: start(first), previousEnd: gapStartedAt, paidGaps: paidGaps) != nil { return first.id }
-        var latest = start(first)
-        for session in ordered.dropFirst() {
-            if start(session).timeIntervalSince(latest) > Comeback.minimumGap + plannedSessionAllowance { return session.id }
-            latest = max(latest, start(session))
-        }
-        return nil
+        return zip(byStart, byStart.dropFirst()).first { previous, session in
+            start(session).timeIntervalSince(start(previous)) > Comeback.minimumGap + plannedSessionAllowance
+        }?.1.id
     }
 
     static func entryID(_ sessionID: String, activity key: String? = nil) -> String {

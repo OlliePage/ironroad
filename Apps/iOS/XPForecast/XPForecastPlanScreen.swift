@@ -9,6 +9,7 @@ struct XPForecastPlanScreen: View {
     @State private var pickerDay: PickerDay?
     @State private var showsReveal = false
     @State private var detailPlanID: String?
+    @State private var hasOpened = false
     @Environment(\.dismiss) private var dismiss
 
     private struct PickerDay: Identifiable {
@@ -18,17 +19,18 @@ struct XPForecastPlanScreen: View {
 
     var body: some View {
         XPForecastScreen(title: "Plan your week", identifier: "phone.forecast.plan") {
-            if let model = store.weekModel {
-                XPForecastPeriodNavigator(
-                    label: model.label, isCurrent: store.weekOffset == 0, canGoBack: store.weekOffset > 0,
-                    back: { Task { await store.showWeek(offset: store.weekOffset - 1) } },
-                    forward: { Task { await store.showWeek(offset: store.weekOffset + 1) } },
-                    home: { Task { await store.showWeek(offset: 0) } },
-                    identifier: "phone.forecast.plan.week")
-                XPForecastWeekStrip(model: model, selected: store.selectedTile?.day.start, identifier: "phone.forecast.plan.day") { tile in
-                    store.selectedDay = tile.day.start
-                }
-                if let tile = store.selectedTile { day(tile) }
+            let model = store.weekModel
+            XPForecastPeriodNavigator(
+                label: model.label, isCurrent: store.weekOffset == 0, canGoBack: store.weekOffset > 0,
+                back: { Task { await store.showWeek(offset: store.weekOffset - 1) } },
+                forward: { Task { await store.showWeek(offset: store.weekOffset + 1) } },
+                home: { Task { await store.showWeek(offset: 0) } },
+                identifier: "phone.forecast.plan.week")
+            XPForecastWeekStrip(model: model, selected: store.selectedTile?.day.start, identifier: "phone.forecast.plan.day") { tile in
+                store.selectedDay = tile.day.start
+            }
+            if store.week != nil, let tile = store.selectedTile {
+                day(tile)
                 footer
             } else if let message = store.weekLoad.failureMessage {
                 XPForecastStateView(title: "FORECAST UNAVAILABLE", message: message,
@@ -38,12 +40,17 @@ struct XPForecastPlanScreen: View {
             }
         }
         .task {
+            // Back from a page it opened, the strip stays where it was left.
+            guard !hasOpened else { return }
+            hasOpened = true
             // A week that is over cannot be planned, so this week opens instead.
             let offset = store.calendar.weekOffset(of: initialDay, from: store.today)
+            let day = offset < 0 ? store.today : initialDay
             if max(0, offset) != store.weekOffset || store.week == nil {
-                await store.showWeek(offset: max(0, offset))
+                await store.showWeek(offset: max(0, offset), selecting: day)
+            } else {
+                store.selectedDay = day
             }
-            store.selectedDay = offset < 0 ? store.today : initialDay
         }
         .sheet(item: $pickerDay) { day in
             XPForecastRoutinePicker(store: store, day: day.start) { pickerDay = nil }
@@ -376,7 +383,8 @@ struct XPForecastRoutinePicker: View {
             Spacer(minLength: 4)
             if let weekXP = estimate.weekXP {
                 VStack(alignment: .trailing, spacing: 4) {
-                    Text("THIS WEEK").font(IronroadStyle.font(.label, size: 13)).tracking(1.6).foregroundStyle(IronroadStyle.muted)
+                    Text(store.calendar.weekOffset(of: day, from: store.today) == 0 ? "THIS WEEK" : "THAT WEEK")
+                        .font(IronroadStyle.font(.label, size: 13)).tracking(1.6).foregroundStyle(IronroadStyle.muted)
                     IronroadStyle.numberText(XPForecastText.estimate(weekXP), size: 17).foregroundStyle(IronroadStyle.cream)
                     if let kinetics = estimate.weekKinetics { XPForecastKinetics(text: "+\(kinetics)", size: 16) }
                 }

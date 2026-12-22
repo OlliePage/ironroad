@@ -278,23 +278,31 @@ public struct XPForecastWeekModel: Sendable, Equatable {
     public let againstRest: String
     public let hasPlan: Bool
 
-    public init(payload: XPForecastPayload, weekOffset: Int, today: Date, calendar: XPForecastCalendar) {
+    /// Without a payload this is a week that has not been read: only its name
+    /// and its days, drawn like days gone by, with nothing to plan on them.
+    public init(payload: XPForecastPayload?, weekOffset: Int, today: Date, calendar: XPForecastCalendar) {
         let days = calendar.week(containing: today, offset: weekOffset)
-        let sessionsByDay = Dictionary(grouping: payload.sessions, by: \.day)
-        let actualByDay = Dictionary(uniqueKeysWithValues: payload.actualDays.map { ($0.day, $0) })
+        let sessionsByDay = Dictionary(grouping: payload?.sessions ?? [], by: \.day)
+        let actualByDay = Dictionary(uniqueKeysWithValues: (payload?.actualDays ?? []).map { ($0.day, $0) })
         tiles = days.map { day in
             let key = String(format: "%04d-%02d-%02d", day.year, day.month, day.day)
             let actual = actualByDay[key]
             let planned = sessionsByDay[key] ?? []
-            let state = calendar.state(of: day, today: today, hasActual: actual != nil, plannedCount: planned.count)
+            let state = payload == nil ? .past
+                : calendar.state(of: day, today: today, hasActual: actual != nil, plannedCount: planned.count)
             // An answer read before midnight can still list a session on a
             // day that has since passed.
             return Tile(day: day, weekday: calendar.shortWeekday(day).uppercased(), state: state,
-                        isToday: calendar.isToday(day, today: today), canPlan: calendar.canPlan(day, today: today),
+                        isToday: calendar.isToday(day, today: today),
+                        canPlan: payload != nil && calendar.canPlan(day, today: today),
                         sessions: state == .done ? [] : planned, actual: actual)
         }
         label = calendar.weekLabel(days, today: today)
         self.weekOffset = weekOffset
+        guard let payload else {
+            (totalLevel, levels, kinetics, againstRest, hasPlan) = ("", "", "", "", false)
+            return
+        }
         totalLevel = "\(payload.periodStart.totalLevel) › \(payload.plan.end.totalLevel)"
         let soFar = payload.levelsSoFar
         let byEnd = payload.levelsByEnd
@@ -397,7 +405,9 @@ public struct XPForecastMonthModel: Sendable, Equatable {
     public let showsEndFigures: Bool
     public let milestone: String?
 
-    public init(payload: XPForecastPayload, monthOffset: Int, today: Date, calendar: XPForecastCalendar) {
+    /// Without a payload this is a month that has not been read: only its name
+    /// and its days, drawn like days gone by.
+    public init(payload: XPForecastPayload?, monthOffset: Int, today: Date, calendar: XPForecastCalendar) {
         let days = calendar.month(containing: today, offset: monthOffset)
         let first = days.first!
         let leading = calendar.week(containing: first.start)
@@ -405,22 +415,23 @@ public struct XPForecastMonthModel: Sendable, Equatable {
         let trailing = calendar.week(containing: last.start)
         var grid: [XPForecastCalendar.Day] = leading.filter { $0.start < first.start } + days
         grid += trailing.filter { $0.start > last.start }
-        let sessionsByDay = Dictionary(grouping: payload.sessions, by: \.day)
-        let actualByDay = Dictionary(uniqueKeysWithValues: payload.actualDays.map { ($0.day, $0) })
+        let sessionsByDay = Dictionary(grouping: payload?.sessions ?? [], by: \.day)
+        let actualByDay = Dictionary(uniqueKeysWithValues: (payload?.actualDays ?? []).map { ($0.day, $0) })
         cells = grid.map { day in
             let key = String(format: "%04d-%02d-%02d", day.year, day.month, day.day)
             let inMonth = day.month == first.month
             let actual = inMonth ? actualByDay[key] : nil
             let planned = inMonth ? (sessionsByDay[key] ?? []) : []
-            let state = calendar.state(of: day, today: today, hasActual: actual != nil, plannedCount: planned.count)
+            let state = payload == nil ? .past
+                : calendar.state(of: day, today: today, hasActual: actual != nil, plannedCount: planned.count)
             return Cell(day: day, inMonth: inMonth, state: state, isToday: calendar.isToday(day, today: today),
                         sessions: state == .done ? [] : planned, actual: actual)
         }
         label = calendar.monthLabel(days, today: today)
         self.monthOffset = monthOffset
-        endPower = payload.plan.end.power
-        endTotalLevel = payload.plan.end.totalLevel
-        showsEndFigures = monthOffset <= 3
-        milestone = payload.milestone.map { XPForecastText.milestone($0, calendar: calendar) }
+        endPower = payload?.plan.end.power ?? 0
+        endTotalLevel = payload?.plan.end.totalLevel ?? 0
+        showsEndFigures = payload != nil && monthOffset <= 3
+        milestone = payload?.milestone.map { XPForecastText.milestone($0, calendar: calendar) }
     }
 }

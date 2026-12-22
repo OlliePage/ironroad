@@ -598,6 +598,19 @@ struct XPForecastPhoneStoreRereadTests {
         #expect(subject.week == nil && subject.weekLoad.failureMessage != nil)
     }
 
+    @Test("The day a screen opens on is chosen while its week is still on the way")
+    func theChosenDayComesFirst() async throws {
+        let server = DrivenServer()
+        let subject = store(server)
+        await server.holdNext()
+        let opening = Task { await subject.showWeek(offset: 1, selecting: date("2026-10-14T12:00:00Z")) }
+        try await server.waitForReads(1)
+        #expect(subject.week == nil && subject.selectedTile?.day.day == 14)
+        await server.release(1)
+        await opening.value
+        #expect(subject.week?.from == date(nextWeek) && subject.selectedTile?.day.day == 14)
+    }
+
     /// From last week, from next week, or asked for again while it is on show.
     @Test("This week's figures are there at once, whatever becomes of the read", arguments: [-1, 0, 1], [false, true])
     func backToThisWeek(from offset: Int, isCancelled: Bool) async throws {

@@ -57,6 +57,7 @@ final class XPForecastPhoneStore {
     // The week strip, on Home and on the planning screen.
     var weekOffset = 0
     var selectedDay: Date?
+    /// The week on show, or nil until it has been read.
     private(set) var week: XPForecastPayload?
     private(set) var weekLoad: Load = .idle
     /// The current week, kept while the strip pages elsewhere, so Your
@@ -167,20 +168,20 @@ final class XPForecastPhoneStore {
 
     var weekDays: [XPForecastCalendar.Day] { calendar.week(containing: today, offset: weekOffset) }
     private var thisMonday: Date { calendar.week(containing: today)[0].start }
-    var weekModel: XPForecastWeekModel? {
-        week.map { XPForecastWeekModel(payload: $0, weekOffset: weekOffset, today: today, calendar: calendar) }
+    var weekModel: XPForecastWeekModel {
+        XPForecastWeekModel(payload: week, weekOffset: weekOffset, today: today, calendar: calendar)
     }
     var homeModel: XPForecastHomeModel? {
         thisWeek.map { XPForecastHomeModel(payload: $0, today: today, calendar: calendar) }
     }
-    var monthModel: XPForecastMonthModel? {
-        month.map { XPForecastMonthModel(payload: $0, monthOffset: monthOffset, today: today, calendar: calendar) }
+    var monthModel: XPForecastMonthModel {
+        XPForecastMonthModel(payload: month, monthOffset: monthOffset, today: today, calendar: calendar)
     }
 
     /// The selected tile, defaulting to today in this week or the first
     /// planned day in another.
     var selectedTile: XPForecastWeekModel.Tile? {
-        guard let model = weekModel else { return nil }
+        let model = weekModel
         if let selectedDay, let tile = model.tiles.first(where: { $0.day.start == calendar.day(containing: selectedDay).start }) {
             return tile
         }
@@ -209,11 +210,12 @@ final class XPForecastPhoneStore {
               let day = calendar.calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
         else { return }
         isHomeBlockOpen = true
-        await showWeek(offset: calendar.weekOffset(of: day, from: today))
-        selectedDay = day
+        // A page an earlier nudge opened may be of another week.
+        nudgeDestination = nil
+        await showWeek(offset: calendar.weekOffset(of: day, from: today), selecting: day)
         switch nudge.nudge {
         case .weekAhead:
-            nudgeDestination = nil
+            break
         case .trainingDay, .powerDay:
             nudgeDestination = nudge.planID.flatMap { id in
                 week?.sessions.contains { $0.planID == id } == true ? .session(planID: id) : nil
@@ -223,9 +225,9 @@ final class XPForecastPhoneStore {
         }
     }
 
-    func showWeek(offset: Int) async {
+    func showWeek(offset: Int, selecting day: Date? = nil) async {
         weekOffset = offset
-        selectedDay = nil
+        selectedDay = day
         await refreshWeek()
     }
 
@@ -246,6 +248,8 @@ final class XPForecastPhoneStore {
     private func readWeek() async -> Bool {
         let days = weekDays
         guard let first = days.first, let last = days.last else { return false }
+        // Another week's answer has no place under this one's name.
+        if week?.from != first.start { week = thisWeek?.from == first.start ? thisWeek : nil }
         countedFrom = thisMonday
         let stamp = generation
         let isUpToDate = await load(from: first.start, to: calendar.end(of: last), into: \.week, state: \.weekLoad,
@@ -266,6 +270,7 @@ final class XPForecastPhoneStore {
     func refreshMonth() async {
         let days = calendar.month(containing: today, offset: monthOffset)
         guard let first = days.first, let last = days.last else { return }
+        if month?.from != first.start { month = nil }
         await load(from: first.start, to: calendar.end(of: last), into: \.month, state: \.monthLoad,
                    current: { [weak self] in
                        guard let self else { return nil }
@@ -344,7 +349,7 @@ final class XPForecastPhoneStore {
            week?.sessions.contains(where: { $0.planID == planID }) != true {
             nudgeDestination = nil
         }
-        if everything, month != nil { await refreshMonth() }
+        if everything, monthLoad != .idle { await refreshMonth() }
     }
 
     /// Whether `answer` was worked out before the one held for its period.

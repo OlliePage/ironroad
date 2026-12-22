@@ -79,6 +79,16 @@ struct XPForecastPresentationTests {
         #expect(model.tiles.allSatisfy { $0.state == .free })
     }
 
+    @Test("A week not read yet has its name and its days, with nothing to plan on them and no figures")
+    func unreadWeek() {
+        let model = XPForecastWeekModel(payload: nil, weekOffset: 1, today: today, calendar: calendar)
+        #expect(model.label == "Next week · 12–18 Oct")
+        #expect(model.tiles.map(\.day.day) == Array(12...18))
+        #expect(model.tiles.allSatisfy { $0.state == .past && $0.icon == .blank && !$0.canPlan })
+        #expect([model.totalLevel, model.levels, model.kinetics, model.againstRest] == ["", "", "", ""])
+        #expect(!model.hasPlan)
+    }
+
     /// The plan runs from now, so by the end of a later week it has also done
     /// this week's sessions: here seven Kinetics, three of them next week's.
     @Test("A week ahead counts its own sessions, not the ones before it")
@@ -323,6 +333,15 @@ struct XPForecastPresentationTests {
         #expect(model.endPower == 36)
         let far = XPForecastMonthModel(payload: payload(sessions: []), monthOffset: 5, today: today, calendar: calendar)
         #expect(!far.showsEndFigures)
+    }
+
+    @Test("A month not read yet has its name and its days, none of them free, and no end figures")
+    func unreadMonth() {
+        let model = XPForecastMonthModel(payload: nil, monthOffset: 1, today: today, calendar: calendar)
+        #expect(model.label == "November 2026")
+        #expect(model.cells.filter(\.inMonth).count == 30)
+        #expect(model.cells.allSatisfy { $0.state == .past && !$0.isFree })
+        #expect(!model.showsEndFigures && model.milestone == nil)
     }
 }
 

@@ -162,7 +162,8 @@ struct SkillsAPIClient: Sendable {
         }
     }
 
-    func ledger(for skill: Skill, after: String? = nil, limit: Int = 100) async throws -> SkillLedgerPayload {
+    func ledger(for skill: Skill, after: String? = nil, limit: Int = 100,
+                includesDecay: Bool = true) async throws -> SkillLedgerPayload {
         var request = readRequest(path: [
             "skills", skill.rawValue, "ledger"
         ])
@@ -172,7 +173,7 @@ struct SkillsAPIClient: Sendable {
         if let after { request.url = request.url?.appending(queryItems: [URLQueryItem(name: "after", value: after)]) }
         // This build renders Atrophy rows correctly (`nt-decay-warning-ux`,
         // blocker fix), so it opts in to receiving them.
-        request.setValue("1", forHTTPHeaderField: "X-Ironroad-Decay-Ledger")
+        if includesDecay { request.setValue("1", forHTTPHeaderField: "X-Ironroad-Decay-Ledger") }
         return try await send(request, as: SkillLedgerPayload.self)
     }
 

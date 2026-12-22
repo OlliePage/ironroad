@@ -210,15 +210,16 @@ struct XPForecastRevealScreen: View {
         let tiles = model.tiles
         let lit = Set(training.prefix(step).map(\.day.start))
         let powerShown = step > training.count
-        let powerDay = model.tiles.first(where: \.raisesPower)?.day.start
+        let rise = payload.sessions.first(where: \.raisesPower)
+        let powerDay = rise.map { calendar.day(containing: $0.plannedAt).start }
         VStack(spacing: 0) {
             XPForecastBand()
             Rectangle().fill(IronroadStyle.phoneBronze).frame(height: 2)
             VStack(spacing: 14) {
                 XPForecastPowerMedallion(
-                    from: payload.now.power, to: powerShown ? payload.plan.end.power : nil,
-                    caption: powerShown ? payload.nextPower?.reachedAt.map {
-                        "Power, \(XPForecastText.when($0, today: payload.asOf, calendar: calendar))"
+                    from: payload.powerBeforePlan, to: powerShown ? payload.plan.end.power : nil,
+                    caption: powerShown ? rise.map {
+                        "Power, \(XPForecastText.when($0.plannedAt, today: payload.asOf, calendar: calendar))"
                     } : nil)
                     .scaleEffect(step == training.count + 1 ? 1.08 : 1)
                 HStack(spacing: 4) {

@@ -471,21 +471,25 @@ struct XPForecastMonthScreen: View {
 
     var body: some View {
         XPForecastScreen(title: "XP Forecast", identifier: "phone.forecast.month") {
-            if let model = store.monthModel {
-                XPForecastPeriodNavigator(
-                    label: model.label, isCurrent: store.monthOffset == 0, canGoBack: store.monthOffset > 0,
-                    back: { Task { await store.showMonth(offset: store.monthOffset - 1) } },
-                    forward: { Task { await store.showMonth(offset: store.monthOffset + 1) } },
-                    home: { Task { await store.showMonth(offset: 0) } },
-                    identifier: "phone.forecast.month.period")
-                grid(model)
-                legend
-                endCard(model)
-                if let selected, let cell = model.cells.first(where: { $0.day.start == selected }) { detail(cell) }
-            } else if let message = store.monthLoad.failureMessage {
-                XPForecastStateView(title: "FORECAST UNAVAILABLE", message: message,
+            let model = store.monthModel
+            let failure = store.month == nil ? store.monthLoad.failureMessage : nil
+            XPForecastPeriodNavigator(
+                label: model.label, isCurrent: store.monthOffset == 0, canGoBack: store.monthOffset > 0,
+                back: { Task { await store.showMonth(offset: store.monthOffset - 1) } },
+                forward: { Task { await store.showMonth(offset: store.monthOffset + 1) } },
+                home: { Task { await store.showMonth(offset: 0) } },
+                identifier: "phone.forecast.month.period")
+            // Above the grid: below it a short screen would not show it.
+            if let failure {
+                XPForecastStateView(title: "FORECAST UNAVAILABLE", message: failure,
                                     retry: { Task { await store.refreshMonth() } })
-            } else {
+            }
+            grid(model)
+            legend
+            if store.month != nil {
+                endCard(model)
+                if let selected, let cell = model.cells.first(where: { $0.inMonth && $0.day.start == selected }) { detail(cell) }
+            } else if failure == nil {
                 XPForecastStateView(title: "WORKING IT OUT...", message: "Reading your month.", showsProgress: true)
             }
         }

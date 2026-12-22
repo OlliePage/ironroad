@@ -131,6 +131,7 @@ Change:
 - What only Apple Health recorded settles a plan to do the same activity again, and no other. A planned swim can only be finished that way, but a walk to work should not cancel an evening session.
 - A finished today can still take another session.
 - A day is done only when something finished on it and nothing is still ahead. A day with both shows what was earned first, then each session ahead, on the week strip, Home, the planning screen and the month.
+- A week or month still being read, or one that cannot be read, shows its name and its days, and nothing of the one before it.
 - Nudges keep their own reading and still leave out a session whose time has passed.
 - One reading of the clock serves a whole request, so a week that ends while it is being answered no longer fails.
 

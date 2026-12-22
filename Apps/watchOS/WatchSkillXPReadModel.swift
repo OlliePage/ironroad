@@ -71,11 +71,12 @@ final class WatchSkillXPReadModel: ObservableObject {
     private var observation: AnyCancellable?
 
     /// The totals come with every page of the skill's history. Ten awards hold
-    /// three that earned XP unless nights of decay or corrections crowd them out.
+    /// three that earned XP unless corrections crowd them out. Each night of
+    /// decay would be one of the ten, so it is left out.
     init(skill: Skill, settings: ConnectionSettings, rootURL: URL? = nil,
          now: @escaping @Sendable () -> Date = Date.init,
          request: @escaping @Sendable (URL, String, Skill) async throws -> SkillLedgerPayload = {
-             try await SkillsAPIClient(baseURL: $0, readKey: $1).ledger(for: $2, limit: 10)
+             try await SkillsAPIClient(baseURL: $0, readKey: $1).ledger(for: $2, limit: 10, includesDecay: false)
          }) {
         self.skill = skill
         self.settings = settings
