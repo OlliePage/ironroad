@@ -6,9 +6,8 @@ import SwiftUI
 /// next, Power, and each exercise's XP.
 struct XPForecastSessionScreen: View {
     @Bindable var store: XPForecastPhoneStore
-    /// The session the page was opened for, as last read. The link behind it
-    /// goes on to the next one once this is done, and must not take the page
-    /// along.
+    /// The session the page was opened for. The link behind it goes on to the
+    /// next one once this is done, and must not take the page along.
     @State private var opened: XPForecastSessionPayload
 
     init(store: XPForecastPhoneStore, session: XPForecastSessionPayload) {
@@ -23,7 +22,7 @@ struct XPForecastSessionScreen: View {
         XPForecastScreen(title: session.title, subtitle: dateLine, identifier: "phone.forecast.session") {
             // Once a change to it was saved, what the page opened with is out
             // of date, and stays so for as long as it cannot be read again.
-            if store.session(planID: opened.planID) == nil, let unread = store.unread {
+            if !store.holds(planID: opened.planID), let unread = store.unread {
                 if let failure = unread.load.failureMessage {
                     XPForecastStateView(title: "FORECAST UNAVAILABLE", message: failure, retry: { Task { await unread.retry() } })
                 } else {
@@ -33,8 +32,6 @@ struct XPForecastSessionScreen: View {
                 figures
             }
         }
-        // No forecast holds it once it is done.
-        .onChange(of: store.session(planID: opened.planID)) { _, read in if let read { opened = read } }
     }
 
     @ViewBuilder
@@ -185,8 +182,11 @@ struct XPForecastSetScreen: View {
     @State private var editingWeight = true
     @Environment(\.scenePhase) private var scenePhase
 
-    private var context: XPForecastScoringContextPayload? { session.scoringContext }
-    private var exercise: XPForecastExercisePayload? { session.exercises.first { $0.exerciseID == exerciseID } }
+    /// As last read. The link that opened the page may be gone by then, with
+    /// the notice that this exercise has no weight yet.
+    private var current: XPForecastSessionPayload { store.session(planID: session.planID) ?? session }
+    private var context: XPForecastScoringContextPayload? { current.scoringContext }
+    private var exercise: XPForecastExercisePayload? { current.exercises.first { $0.exerciseID == exerciseID } }
     private var plannedSets: [XPForecastScoringContextPayload.SetInput] {
         context?.exercises.first { $0.id == exerciseID }?.sets ?? []
     }
@@ -195,7 +195,7 @@ struct XPForecastSetScreen: View {
     private var editsWeight: Bool { editingWeight && exercise?.usesBodyMass != true }
 
     var body: some View {
-        XPForecastScreen(title: session.title, identifier: "phone.forecast.sets") {
+        XPForecastScreen(title: current.title, identifier: "phone.forecast.sets") {
             if let exercise, let context {
                 let scored = score(sets)
                 let planned = score(edit?.opened ?? [])

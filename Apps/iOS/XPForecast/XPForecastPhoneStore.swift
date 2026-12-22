@@ -81,6 +81,10 @@ final class XPForecastPhoneStore {
     /// What was read before the last change was saved, and not since. It
     /// stands until it is read again, and goes if it cannot be.
     @ObservationIgnored private var outdated: Set<PartialKeyPath<XPForecastPhoneStore>> = []
+    /// Each planned session in the newest forecast that had it. A page open on
+    /// one stays with those figures once it is done, and is never taken back to
+    /// an older forecast's.
+    private var lastReads: [String: (session: XPForecastSessionPayload, asOf: Date)] = [:]
     /// The last change sent. The next one waits for it.
     @ObservationIgnored private var lastChange: Task<Bool, Never>?
 
@@ -151,6 +155,7 @@ final class XPForecastPhoneStore {
         pastSessions = nil
         pickedPastSessionIDs = []
         outdated = []
+        lastReads = [:]
         weekLoad = .idle
         thisWeekLoad = .idle
         monthLoad = .idle
@@ -433,6 +438,9 @@ final class XPForecastPhoneStore {
             guard current() == from, payload.from == from else { return false }
             if Self.isOutdated(payload, by: self[keyPath: target]) { return true }
             self[keyPath: target] = payload
+            for session in payload.sessions where lastReads[session.planID].map({ $0.asOf <= payload.asOf }) ?? true {
+                lastReads[session.planID] = (session, payload.asOf)
+            }
             self[keyPath: state] = .ready
             outdated.remove(target)
             return true
@@ -659,8 +667,10 @@ final class XPForecastPhoneStore {
                 apply(&plans)
                 return true
             } catch {
+                let isRefusal = Self.isRefusal(error)
+                if isRefusal { whenAnswered(false) }
                 guard stamp == generation, connection == self.connection else { return false }
-                actionMessage = "That change \(Self.isRefusal(error) ? "wasn't" : "may not have been") saved. " + Self.message(error)
+                actionMessage = "That change \(isRefusal ? "wasn't" : "may not have been") saved. " + Self.message(error)
                 return false
             }
         }
@@ -711,10 +721,13 @@ final class XPForecastPhoneStore {
 
     func plan(id: String) -> XPForecastPlanPayload? { plans.first { $0.id == id } }
 
-    /// A planned session as the forecast last read it.
-    func session(planID: String) -> XPForecastSessionPayload? {
-        [week, thisWeek, month].compactMap { $0 }.sorted { $0.asOf > $1.asOf }
-            .lazy.compactMap { $0.sessions.first { $0.planID == planID } }.first
+    /// A planned session as last read, in whichever forecast that was. No
+    /// forecast holds it any more once it is done.
+    func session(planID: String) -> XPForecastSessionPayload? { lastReads[planID]?.session }
+
+    /// Whether a forecast on hand has the planned session in it.
+    func holds(planID: String) -> Bool {
+        [week, thisWeek, month].contains { $0?.sessions.contains { $0.planID == planID } == true }
     }
 
     /// A period that was asked for and is not held: how reading it goes, and

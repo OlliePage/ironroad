@@ -225,6 +225,7 @@ struct PhoneHomeScreen: View {
                     ViewThatFits(in: .horizontal) {
                         fitnessRouteRows(size: 15)
                         fitnessRouteRows(size: 13)
+                        fitnessRouteRows(size: 13, figureBelow: true)
                     }
                 }
             } else {
@@ -244,18 +245,26 @@ struct PhoneHomeScreen: View {
         }
     }
 
-    /// Where even the smaller size is too wide, the name gives way: part of a
-    /// figure reads as another figure.
-    private func fitnessRouteRows(size: CGFloat) -> some View {
+    /// Where even the smaller size is too wide, the figure goes under the
+    /// name: cut short, it would read as another figure.
+    private func fitnessRouteRows(size: CGFloat, figureBelow: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             ForEach(fitnessGuide.routes.prefix(3)) { route in
-                HStack(spacing: 0) {
-                    SkillIcon(skill: route.skill).frame(width: 19, height: 19).padding(.trailing, 5)
+                let name = HStack(spacing: 5) {
+                    SkillIcon(skill: route.skill).frame(width: 19, height: 19)
                     Text(route.skill.displayName).foregroundStyle(IronroadStyle.cream)
-                    Spacer(minLength: 4)
+                }
+                let figure = HStack(spacing: 5) {
                     IronroadStyle.numberText("\(XPFormat.whole(route.xpNeeded)) XP", size: 12)
-                        .foregroundStyle(IronroadStyle.muted).layoutPriority(1)
-                    Text("+\(route.gain)").foregroundStyle(IronroadStyle.figure).padding(.leading, 5).layoutPriority(1)
+                        .foregroundStyle(IronroadStyle.muted)
+                    Text("+\(route.gain)").foregroundStyle(IronroadStyle.figure)
+                }
+                Group {
+                    if figureBelow {
+                        VStack(alignment: .leading, spacing: 0) { name; figure }
+                    } else {
+                        HStack(spacing: 0) { name; Spacer(minLength: 4); figure }
+                    }
                 }
                 .lineLimit(1)
                 .font(IronroadStyle.gameFont(size: size))

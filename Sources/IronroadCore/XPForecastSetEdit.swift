@@ -12,9 +12,10 @@ public struct XPForecastSetEdit: Sendable, Equatable {
     public var sets: [SetInput]
     /// The sets as the plan has them now: as found, until a change is saved.
     private var saved: [SetInput]
-    /// The sets whose change has gone out and not been confirmed. The plan may
-    /// have it, so they are not settled by going back to what it had before.
-    private var unconfirmed: Set<Int> = []
+    /// The sets whose change has gone out and got no answer, by the save that
+    /// sent it. The plan may have it, so they are not settled by going back to
+    /// what it had before.
+    private var unanswered: [Int: Set<Int>] = [:]
     private var saves = 0
     private var resets = 0
     private var savedResets = 0
@@ -30,15 +31,15 @@ public struct XPForecastSetEdit: Sendable, Equatable {
     public mutating func reset() {
         sets = opened
         saved = opened
-        unconfirmed = []
+        unanswered = [:]
         resets += 1
     }
 
     /// What there is to save, if anything. From here on the plan may have it.
     public mutating func sending() -> Self? {
         guard !isUntouched else { return nil }
-        unconfirmed.formUnion(sets.indices.filter(isChanged))
         saves += 1
+        unanswered[saves] = Set(sets.indices.filter(isChanged))
         return self
     }
 
@@ -49,23 +50,29 @@ public struct XPForecastSetEdit: Sendable, Equatable {
         saved = sent.sets
         savedResets = sent.resets
         // One that went out later may still change them.
-        if sent.saves == saves { unconfirmed = [] }
+        unanswered = unanswered.filter { $0.key > sent.saves }
     }
 
     /// The server has answered that it took nothing of `sent`.
-    public mutating func wasRefused(_ sent: Self) {}
+    public mutating func wasRefused(_ sent: Self) { unanswered[sent.saves] = nil }
 
     /// The visit once the forecast has been read again: one that has nothing
     /// to save goes on from the sets as they are now. What it saved itself
     /// comes back too, and changes nothing.
     public func readAgain(_ exercise: XPForecastExercisePayload, sets planned: [SetInput]) -> Self {
-        isUntouched && planned != sets ? Self(exercise, sets: planned) : self
+        isUntouched && !planned.elementsEqual(sets, by: Self.isSame) ? Self(exercise, sets: planned) : self
+    }
+
+    /// A hold's reps are its seconds over the tempo, and come back a hair off.
+    private static func isSame(_ one: SetInput, _ other: SetInput) -> Bool {
+        one.kind == other.kind && abs(one.weightKilograms - other.weightKilograms) < 0.001
+            && abs(one.repetitions - other.repetitions) < 0.001
     }
 
     private var wasReset: Bool { resets > savedResets }
 
     private func isChanged(_ index: Int) -> Bool {
-        unconfirmed.contains(index) || index >= saved.count || saved[index] != sets[index]
+        unanswered.values.contains { $0.contains(index) } || index >= saved.count || saved[index] != sets[index]
     }
 
     /// Whether there is nothing to save.

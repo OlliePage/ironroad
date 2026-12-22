@@ -1376,7 +1376,7 @@ final class XPForecastSetPageTests: XCTestCase {
         XCTAssertTrue(changed.contains("950"), changed)
         await server.finishWorkout()
         await subject.refreshShown()
-        XCTAssertNil(subject.session(planID: "plan-today"))
+        XCTAssertFalse(subject.holds(planID: "plan-today"))
         let after = try await shown("forecast-session-finished", "950")
         XCTAssertTrue(after.contains("950") && !after.contains("900"), after)
     }
