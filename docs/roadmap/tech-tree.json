@@ -3298,7 +3298,7 @@
       "id": "pl-alerting",
       "area": "platform",
       "title": "Alerting",
-      "status": "open",
+      "status": "active",
       "size": "S",
       "summary": "An external monitor polling GET /health/report that pages on 503, so a silent Hevy failure is noticed in days, not a fortnight. The gate's 'an alert fires when Hevy deliveries stop'.",
       "depends": [
@@ -3307,7 +3307,8 @@
       "evidence": [
         "docs/operations/production-runbook.md"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-12-22",
+      "session": "claude/compassionate-meitner-1sjk5z — the health report stops counting workouts from before the Hevy connection, and a heartbeat can email when the server stops"
     },
     {
       "id": "pl-data-deletion",
@@ -5312,12 +5313,13 @@
         "go-companions",
         "go-living-world",
         "go-friends",
-        "pl-teardown-gate"
+        "pl-teardown-gate",
+        "pl-rehearsal-rollback"
       ],
       "evidence": [
         "docs/roadmap/2026-09-08-full-game-audit.md"
       ],
-      "updated": "2026-09-28",
+      "updated": "2026-12-22",
       "releaseRequired": true
     },
     {
@@ -6936,13 +6938,14 @@
       "summary": "Phases 2 to 4 of the activity-scoring plan, built in five stages to Ollie's signed-off calibration: pr-activity-scorer, in-hevy-activity, pr-health-activity, in-activity-identity and sh-activity-receipts. Complete when all five are live.",
       "depends": [
         "pr-activity-calibration",
-        "sh-activity-receipts"
+        "sh-activity-receipts",
+        "in-health-outings-paid"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-09-19-source-agnostic-activity-scoring.md",
         "docs/superpowers/plans/2026-09-22-activity-scoring-stage1-shared-scorer.md"
       ],
-      "updated": "2026-09-22"
+      "updated": "2026-12-22"
     },
     {
       "id": "qa-pr105-qualification",
@@ -11721,6 +11724,21 @@
       "branch": "claude/compassionate-meitner-1sjk5z"
     },
     {
+      "id": "pl-rehearsal-rollback",
+      "area": "platform",
+      "title": "The rehearsal proves the way back",
+      "status": "active",
+      "size": "S",
+      "summary": "The release rehearsal starts only the new server image, so nobody knows before a deploy whether going back to the previous one would work. It will also start the image production runs today on the upgraded copy, and say plainly whether the way back is proven.",
+      "session": "claude/compassionate-meitner-1sjk5z — the rehearsal also starts today's server on the upgraded copy, and the runbook matches how releases are really done",
+      "depends": [
+        "pl-rehearsal-speed",
+        "pl-bootcheck-flags"
+      ],
+      "evidence": [],
+      "updated": "2026-12-22"
+    },
+    {
       "id": "nt-outcome-extra-fields",
       "area": "outcomes",
       "title": "A pet win or bonus weekend no longer blocks workout results",
@@ -11796,6 +11814,21 @@
       ],
       "updated": "2026-12-22",
       "branch": "claude/compassionate-meitner-1sjk5z"
+    },
+    {
+      "id": "in-health-outings-paid",
+      "area": "ingest",
+      "title": "Every Apple Health outing is paid",
+      "status": "active",
+      "size": "M",
+      "summary": "Since 2 October the server has refused an unpaused Apple Health outing whose length reads a fraction of a millisecond over its own start and end, and the iPhone then dropped it without a word. No Health outing could finish the Roadwarden's errand either, and a measured run waited for ever on a phone with no known maximum heart rate.",
+      "session": "claude/compassionate-meitner-1sjk5z — accept outings the server wrongly refuses, send the refused ones again once, and let them finish the Roadwarden's errand",
+      "depends": [
+        "pr-health-activity",
+        "in-activity-identity"
+      ],
+      "evidence": [],
+      "updated": "2026-12-22"
     }
   ],
   "branches": [
