@@ -256,6 +256,10 @@ public enum Journey {
     /// the position outright, so only the last walk and whether a knock-out
     /// followed it can still matter, and the fold is written as just that.
     ///
+    /// A campfire passed on the last walk counts even if the lost fight was at
+    /// a den short of it: the player paid for the whole walk, and 8.3 goes by
+    /// time (decided 22 December 2026 by Claude, Ollie may overrule).
+    ///
     /// Walks and rests are ordered by their ledger, the spend ordinal (a walk
     /// rests in leg order), never by the clock. Time alone orders a knock-out
     /// against a walk, and at the same instant the knock-out comes second: a
