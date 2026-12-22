@@ -64,6 +64,57 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
         XCTAssertFalse(text.contains("0 min"), text)
     }
 
+    /// An activity takes a row of its own once its Hevy workout is deleted, and
+    /// that row must not credit Apple Health with Hevy's recording.
+    func testARowNamesTheAppThatRecordedItsActivity() async throws {
+        let rows = [("activity-hevy-w-4", "Rowing"), ("activity-health-ride", "Cycling")].map { id, title in
+            WorkoutSummaryPayload(id: id, title: title, startedAt: nil, endedAt: Date(timeIntervalSince1970: 1_792_068_900),
+                exerciseCount: 0, attributions: [.init(skill: .conditioning, xp: 701)], detailsAvailable: true)
+        }
+        let settings = ConnectionSettings.preview()
+        settings.serverURLString = "https://recorded-by.invalid"
+        settings.readKey = "recorded-by"
+        let viewModel = PhoneAdventureLogViewModel(settings: settings, request: { _, _ in WorkoutListPayload(workouts: rows) })
+        let host = try WorkoutViewHost(PhoneAdventureLogScreen(settings: settings, unseenOutcomeCount: 0,
+            openOutcomeInbox: {}, viewModel: viewModel))
+        defer { host.close() }
+        await viewModel.refresh()
+        let text = try await host.renderedText(test: self, name: "log-rows-name-their-app", until: {
+            $0.contains("rowing") && $0.contains("cycling")
+        })
+        XCTAssertEqual(text.components(separatedBy: "recorded in hevy").count - 1, 1, text)
+        XCTAssertEqual(text.components(separatedBy: "recorded in apple health").count - 1, 1, text)
+    }
+
+    /// An older Apple Health award stores one moment as both its ends, so its
+    /// page must give no length rather than "0 MIN".
+    func testAPageHeaderLeavesOutALengthUnderAMinute() async throws {
+        let ended = Date(timeIntervalSince1970: 1_792_068_900)
+        XCTAssertNil(PhoneLogFormat.workoutDuration(startedAt: ended, endedAt: ended))
+        XCTAssertNil(PhoneLogFormat.workoutDuration(startedAt: ended.addingTimeInterval(-59), endedAt: ended))
+        XCTAssertEqual(PhoneLogFormat.workoutDuration(startedAt: ended.addingTimeInterval(-60), endedAt: ended), "1 min")
+
+        func header(_ id: String, from started: Date) async throws -> String {
+            let xp: [WorkoutXPAttributionPayload] = [.init(skill: .endurance, xp: 3_210)]
+            let detail = WorkoutDetailPayload(id: id, title: "Cycling", startedAt: started, endedAt: ended,
+                attributions: xp, exercises: [], detailsAvailable: false, detailMessage: nil)
+            let host = try WorkoutViewHost(NavigationStack {
+                PhoneWorkoutDetailScreen(
+                    summary: .init(id: id, title: "Cycling", startedAt: started, endedAt: ended, exerciseCount: 0,
+                                   attributions: xp, detailsAvailable: false),
+                    settings: Self.adjustmentSettings(), xpFinalizationRevision: 0, detailRequest: { _, _, _ in detail })
+            })
+            defer { host.close() }
+            return try await host.renderedText(test: self, name: "page-header-\(id)",
+                until: { $0.contains("cycling") && $0.contains("2026") })
+        }
+        let ride = try await header("activity-health-ride", from: ended.addingTimeInterval(-900))
+        XCTAssertTrue(ride.contains("15 min"), ride)
+        let older = try await header("derived-8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2", from: ended)
+        XCTAssertTrue(older.contains("2026"), older)
+        XCTAssertNil(older.range(of: #"\b[0o] ?min\b"#, options: .regularExpression), older)
+    }
+
     private static func adjustmentFixtures() -> (WorkoutSummaryPayload, WorkoutDetailPayload) {
         let at = Date(timeIntervalSince1970: 1_791_615_480)
         let adjustments = [("projection", 69.0), ("award", 700), ("decay", -14)].enumerated().map { i, item in

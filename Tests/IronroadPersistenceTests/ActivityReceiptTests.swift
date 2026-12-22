@@ -410,6 +410,48 @@ struct ActivityReceiptTests {
         #expect(detail.activity == nil)
     }
 
+    /// Its page has no exercise and no receipt to draw on, live or saved, so the
+    /// award itself must come to what its tile shows.
+    @Test func anOlderHealthAwardsTileOpensAPageThatAddsUp() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let source = try #require(DerivedAwardSources.source(id: "healthkit.workout.endurance"))
+        let request = DerivedAwardRequest(awardID: "derived-8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2", source: source.id,
+                                          skill: .endurance, xp: 100, occurredAt: t0, formulaVersion: 1)
+        _ = try await SQLiteDerivedAwardStore(database: database, pilotDropRoll: { 0.999 })
+            .record(request, source: source, receivedAt: t0, for: .owner)
+        let store = SQLiteWorkoutHistoryStore(database: database)
+        for frozen in [false, true] {
+            if frozen { try freeze(request.awardID, at: t0, database) }
+            let detail = try #require(try await store.workout(id: request.awardID, for: .owner))
+            let figures = WorkoutSkillTileFigure.figures(attributions: detail.attributions, bonus: detail.bonusAttributions)
+            let tile = try #require(figures.first { $0.attribution.skill == Skill.endurance.rawValue }, "frozen: \(frozen)")
+            #expect(WorkoutSkillXPSources.hasSources(detail: detail, skill: .endurance), "frozen: \(frozen)")
+            #expect(WorkoutSkillXPSources(detail: detail, skill: .endurance).totalXP == tile.attribution.xp, "frozen: \(frozen)")
+        }
+    }
+
+    /// A list row carries no sources, so it names the app from its id. Both
+    /// kinds of activity with a row of their own must name the one their page
+    /// does, including Hevy's once its workout is deleted.
+    @Test func aRowNamesTheAppItsPageDoes() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try seedHevyWorkout("w", database)
+        try arrive(hevyRow(), database)
+        try arrive(fastRide, database)
+        try await database.writer.write { db in
+            try db.execute(sql: "UPDATE workout_log SET deleted_at = ? WHERE workout_id = 'w'",
+                           arguments: [t0.addingTimeInterval(90_000).timeIntervalSince1970])
+        }
+        let store = SQLiteWorkoutHistoryStore(database: database)
+        let rows = try await store.recentWorkouts(limit: 10, for: .owner)
+        #expect(Set(rows.map(\.id)) == ["activity-hevy-w-4", "activity-health-ride"])
+        for row in rows {
+            let app = try #require(ActivityReceipts.recordingApp(entryID: row.id))
+            let page = try await store.workout(id: row.id, for: .owner)
+            #expect(page?.activity?.sourcesLine == ActivityReceipts.recordedLine(for: app), "\(row.id)")
+        }
+    }
+
     @Test func theReceiptCarriesWhatItsRecordingMeasured() async throws {
         let database = try IronroadDatabase.inMemory()
         try arrive(healthRow("health-ride", activity: .cycling, active: 900, metres: 6_250, watts: 187, duration: 1_500), database)

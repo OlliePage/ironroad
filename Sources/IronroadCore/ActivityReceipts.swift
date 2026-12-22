@@ -9,6 +9,7 @@ import Foundation
 public enum ActivityReceiptCopy: String, Sendable, CaseIterable {
     case measured, estimated
     case recordedInHevy, recordedInHealth, recordedInBoth
+    case hevy, appleHealth
     case revisedLinked, revisedConfirmedSame, revisedSeparated, revisedCorrection, revisedAfterDeletion
     case questionPrompt, questionDetail, answerSame, answerSeparate, questionWaitingOnWatch
     case findsPending, noFinds
@@ -24,6 +25,8 @@ public enum ActivityReceiptCopy: String, Sendable, CaseIterable {
         case .recordedInHevy: "Recorded in Hevy"
         case .recordedInHealth: "Recorded in Apple Health"
         case .recordedInBoth: "Recorded in Hevy and Apple Health, and counted once"
+        case .hevy: "Hevy"
+        case .appleHealth: "Apple Health"
         case .revisedLinked: "Updated when the other app's recording of this activity arrived"
         case .revisedConfirmedSame: "Updated after you confirmed these were the same activity"
         case .revisedSeparated: "Counted on its own after you said these were separate"
@@ -262,6 +265,32 @@ public enum ActivityReceipts {
         // always has a founding record), but a source line must still
         // resolve to something rather than trap.
         return ActivityReceiptCopy.recordedInHevy.message
+    }
+
+    /// The app that recorded an entry with no Hevy workout behind it: an
+    /// activity with a row of its own (the first of the two, if both did), or
+    /// an Apple Health award from before activities were scored. Read from the
+    /// id, because a list row carries no sources. Nil for a workout, whose row
+    /// counts its exercises instead.
+    public static func recordingApp(entryID: String) -> ActivitySource? {
+        if DerivedAwards.isDerivedAwardID(entryID) { return .health }
+        guard ActivityAwards.isActivityAwardID(entryID) else { return nil }
+        return entryID.hasPrefix(ActivityAwards.idPrefix + "hevy-") ? .hevy : .health
+    }
+
+    public static func recordedLine(for app: ActivitySource) -> String {
+        switch app {
+        case .hevy: ActivityReceiptCopy.recordedInHevy.message
+        case .health: ActivityReceiptCopy.recordedInHealth.message
+        }
+    }
+
+    /// The app's name alone, for a row too narrow for `recordedLine`.
+    public static func appName(for app: ActivitySource) -> String {
+        switch app {
+        case .hevy: ActivityReceiptCopy.hevy.message
+        case .health: ActivityReceiptCopy.appleHealth.message
+        }
     }
 
     /// The revision's reason sentence; `nil` for the founding revision,

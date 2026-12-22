@@ -851,6 +851,32 @@ struct CardioAwardMedianCompatibilityTests {
 
 @MainActor
 final class CardioSettingsPresentationTests: XCTestCase {
+    /// The page must say everything that leaves the phone, and the sentence must
+    /// read to its last word on the narrowest ones.
+    func testWhatLeavesThePhoneReadsToItsEndOnNarrowPhones() async throws {
+        let harness = Harness()
+        defer { harness.tearDown() }
+        harness.health.queued = [ride(endingAt: harness.clock.now.addingTimeInterval(-600))]
+        await harness.store.start()
+        await harness.store.setEnabled(true)
+        XCTAssertEqual(harness.store.state.detail,
+            "Heart-rate readings stay on this iPhone. Your server gets the type, times, distance, climb and power, plus one XP figure if heart rate is used.")
+        for width: CGFloat in [375, 320] {
+            let host = try WorkoutViewHost(PhoneSettingsPage(title: "Workouts from Health", identifier: "cardio-test") {
+                SettingsCardioSection(store: harness.store)
+            }.frame(width: width).preferredColorScheme(.dark))
+            defer { host.close() }
+            _ = try await host.renderedText(test: self, name: "cardio-page-\(Int(width))") {
+                $0.contains("maximum heart rate")
+            }
+            try host.scrollMainContentToBottom()
+            let text = try await host.renderedText(test: self, name: "cardio-what-leaves-the-phone-\(Int(width))") {
+                $0.contains("climb") && $0.contains("if heart rate is used")
+            }
+            XCTAssertTrue(text.contains("climb") && text.contains("if heart rate is used"), text)
+        }
+    }
+
     func testRestingRateSourcesAndRecordedReserveWorkingRender() async throws {
         let harness = Harness()
         defer { harness.tearDown() }

@@ -937,7 +937,7 @@ struct SettingsCardioSection: View {
             Text("Cardio").font(IronroadStyle.gameFont(size: 17))
         } footer: {
             VStack(alignment: .leading, spacing: 6) {
-                Text(store.state.detail).lineLimit(3, reservesSpace: true)
+                Text(store.state.detail).lineLimit(3...)
                 Text(
                     "A workout recorded in Apple Health earns XP from its distance, power, heart rate or time, depending on the workout. Its page in your Log shows which."
                 )

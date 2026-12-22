@@ -139,6 +139,37 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
         XCTAssertNotNil(text.range(of: #"226[,.\s]*857"#, options: .regularExpression), text)
     }
 
+    /// An entry from Apple Health has no exercises to count and is missing
+    /// nothing, so Home's card reads as its Log row does.
+    func testHomeSaysWhereAnAppleHealthEntryWasRecorded() async throws {
+        let fixture = WorkoutReadFixture()
+        defer { fixture.removeCache() }
+        let ended = Date(timeIntervalSince1970: 1_792_068_900)
+        let ride = WorkoutSummaryPayload(id: "activity-health-ride", title: "Cycling",
+            startedAt: ended.addingTimeInterval(-900), endedAt: ended, exerciseCount: 0,
+            attributions: [.init(skill: .endurance, xp: 3_210)], detailsAvailable: false)
+        let history = fixture.history(api: ControlledWorkoutRead(.init(workouts: [ride])))
+        await history.refresh()
+        let sync = PhoneWorkoutSyncStatusViewModel(settings: fixture.settings,
+            cache: .syncStatus(rootURL: fixture.directory),
+            request: { _, _ in WorkoutSyncPayload(configured: true).withLivePolicy(.immediateNeutral) })
+        let host = try WorkoutViewHost(NavigationStack {
+            PhoneHomeScreen(viewModel: .preview(), settings: fixture.settings, energyStore: .preview(snapshot: .initial()),
+                history: history, syncStatus: sync, unseenOutcomeCount: 0, openOutcomeInbox: {}, refreshWorkoutProgress: {})
+        })
+        defer { host.close() }
+        _ = try await host.renderedText(test: self, name: "home-above-an-apple-health-entry",
+            until: { $0.contains("your progress") })
+        try host.scrollMainContentToBottom()
+        let text = try await host.renderedText(test: self, name: "home-latest-from-apple-health",
+            until: { $0.contains("cycling") })
+        // The line wraps beside the XP figure, so its words are read one by one.
+        XCTAssertTrue(text.contains("recorded") && text.contains("apple"), text)
+        XCTAssertTrue(text.filter { !$0.isWhitespace }.contains("15m"), text)
+        XCTAssertFalse(text.contains("exercises"), text)
+        XCTAssertFalse(text.contains("summary only"), text)
+    }
+
     func testDiaryTaskSheetRendersActualDumbbellExclusionProgress() async throws {
         let catalogue = DiaryCatalogue.builtIn
         let task = try XCTUnwrap(catalogue.tasks.first { $0.id == "barbell.medium.standard-bench-100pc" })

@@ -32,6 +32,23 @@ struct ActivityReceiptsTests {
         #expect(ActivityReceipts.sourcesLine(for: pending) == ActivityReceiptCopy.recordedInHevy.message)
     }
 
+    /// A list row carries an id and no sources, so the id has to name the app.
+    @Test func anEntrysIDSaysWhichAppRecordedIt() {
+        let health = ActivityAwards.healthRecordID(workoutUUID: "8F2B41C0-7E9D-4A65-83BA-1E7C9D05F3A2")
+        let hevy = ActivityAwards.hevyRecordID(workoutID: "w", exerciseIndex: 4)
+        #expect(ActivityReceipts.recordingApp(entryID: ActivityAwards.activityID(foundingRecordID: health)) == .health)
+        #expect(ActivityReceipts.recordingApp(entryID: ActivityAwards.activityID(foundingRecordID: hevy)) == .hevy)
+        #expect(ActivityReceipts.recordingApp(entryID: "derived-8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2") == .health)
+        #expect(ActivityReceipts.recordingApp(entryID: "8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2") == nil)
+    }
+
+    @Test func aRowAndItsOwnPageNameTheSameApp() {
+        for app in ActivitySource.allCases {
+            let founding = ActivitySourcePayload(source: app, state: .founding, isPaying: true)
+            #expect(ActivityReceipts.recordedLine(for: app) == ActivityReceipts.sourcesLine(for: [founding]), "\(app)")
+        }
+    }
+
     @Test func revisionReasonsCoverEveryCauseButTheFirst() {
         #expect(ActivityReceipts.reason(for: .initial) == nil)
         for cause in ActivityRevisionCause.allCases where cause != .initial {
