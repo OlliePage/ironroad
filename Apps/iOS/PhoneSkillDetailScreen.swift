@@ -776,7 +776,7 @@ struct PhoneSkillLedgerEntryRow: View {
                     )
 
                 VStack(alignment: .leading, spacing: 2) {
-                    IronroadStyle.numberText(entryTitle.uppercased(), size: 18)
+                    IronroadStyle.numberText(entry.headline(for: skill).uppercased(), size: 18)
                         .lineLimit(2)
                         .foregroundStyle(IronroadStyle.cream)
                         .multilineTextAlignment(.leading)
@@ -892,31 +892,7 @@ struct PhoneSkillLedgerEntryRow: View {
             .foregroundStyle(IronroadStyle.muted)
     }
 
-    private var entryTitle: String {
-        if let exerciseTitle = entry.exerciseTitle { return exerciseTitle }
-        if entry.energyCheck != nil { return "Energy check" }
-        if [SkillLedgerEntryKind.muscleMemory, SkillLedgerEntryKind.projectionAdjustment,
-            SkillLedgerEntryKind.awardAdjustment, SkillLedgerEntryKind.decayAdjustment,
-            SkillLedgerEntryKind.balanceAdjustment].contains(awardKind) { return entry.workoutTitle }
-        if isDecayEntry { return "Decay" }
-        if awardKind == "granted" { return "Granted XP" }
-        // Stage 5, Task 3: a Hevy-held activity's headline is its own name
-        // (already `entry.workoutTitle` — the subtitle line instead shows
-        // the parent workout via `entrySubtitle`); a Health-only activity,
-        // which has no Hevy record and so nothing else to name it by, reads
-        // "Recorded activity" (owner decision 6).
-        if isActivity {
-            return entry.parentWorkoutID != nil ? entry.workoutTitle : "Recorded activity"
-        }
-        switch healthAwardKind {
-        case .mindfulSession: return "Mindful session"
-        case .mobilitySession: return "Mobility session"
-        case .recordedWorkout: return "Health workout"
-        case nil: return "Workout XP"
-        }
-    }
-
-    /// The subtitle line under `entryTitle`: the Hevy workout that holds a
+    /// The subtitle line under the headline: the Hevy workout that holds a
     /// parented activity's receipt, or the entry's own workout title for
     /// everything else (unchanged behaviour).
     private var entrySubtitle: String {
@@ -1004,12 +980,7 @@ struct PhoneSkillLedgerEntryRow: View {
         }
     }
 
-    /// Only an earned award without an exercise can be a Health award; the
-    /// row's own skill is the one the award paid.
-    private var healthAwardKind: HealthAwardKind? {
-        guard entry.exerciseIndex == nil, awardKind == "earned" else { return nil }
-        return DerivedAwards.healthAwardKind(awardID: entry.workoutID, skills: [skill])
-    }
+    private var healthAwardKind: HealthAwardKind? { entry.healthAwardKind(for: skill) }
 
     @ViewBuilder
     private var entryMarkerView: some View {

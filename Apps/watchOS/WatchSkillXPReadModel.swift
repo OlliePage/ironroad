@@ -11,8 +11,9 @@ private struct WatchSkillXPReading: Codable, Sendable {
 }
 
 /// Training XP earned today and this week, for the one skill whose page is
-/// open. Both figures are the server's own dated totals, and each is given only
-/// inside the London day or week it is for, so a saved one never outlives it.
+/// open, with the twelve weeks and the newest rows behind them. Every total is
+/// the server's own, and is given only inside the London day or week it is for,
+/// so a saved one never outlives it.
 @MainActor
 final class WatchSkillXPReadModel: ObservableObject {
     /// nil is unknown. A day or a week without training is a known zero.
@@ -28,10 +29,16 @@ final class WatchSkillXPReadModel: ObservableObject {
     }
     /// The twelve London weeks that end with this one, oldest first. nil unless
     /// the server sent every one of them.
-    var weeks: [WeeklyXPPayload]? { nil }
+    var weeks: [WeeklyXPPayload]? {
+        guard let weeks = read.value?.answer.weeklyXP,
+              weeks.map(\.weekStart) == SkillWeeklyXP.weekStarts(containing: now()) else { return nil }
+        return weeks
+    }
     /// The newest rows of the skill's history that earned XP. Each is dated, so
     /// a saved one stays true.
-    var recent: [SkillLedgerEntryPayload] { [] }
+    var recent: [SkillLedgerEntryPayload] {
+        Array((read.value?.answer.entries ?? []).filter { $0.kind == "earned" && $0.sourceRemoved != true }.prefix(3))
+    }
     /// A page that has not asked yet is about to.
     var isReading: Bool { read.isLoading || !isOpen }
     var failure: WatchReadFailure? { read.failure }
@@ -47,27 +54,30 @@ final class WatchSkillXPReadModel: ObservableObject {
     /// What the panel says under its two figures.
     var notes: [String] {
         let known = [today, thisWeek].compactMap { $0 }.count
+        let showsAnswer = known > 0 || !recent.isEmpty
         var notes = isReading && known < 2 ? [WatchSkillXPCopy.reading] : []
         if let failure {
             notes.append(failure.message)
-            if known > 0 { notes.append(WatchSkillXPCopy.saved) }
+            if showsAnswer { notes.append(WatchSkillXPCopy.saved) }
         }
-        if known > 0, let date = read.lastSuccessfulUpdate { notes.append(WatchSkillXPCopy.updated(date)) }
+        if showsAnswer, let date = read.lastSuccessfulUpdate { notes.append(WatchSkillXPCopy.updated(date)) }
         return notes
     }
+    let skill: Skill
     private let settings: ConnectionSettings
     private let now: @Sendable () -> Date
     private let read: WatchScopedRead<WatchSkillXPReading>
     private var isOpen = false
     private var observation: AnyCancellable?
 
-    /// The totals come with every page of the skill's history, so this asks for
-    /// the smallest page the route serves.
+    /// The totals come with every page of the skill's history. Ten awards hold
+    /// three that earned XP unless nights of decay or corrections crowd them out.
     init(skill: Skill, settings: ConnectionSettings, rootURL: URL? = nil,
          now: @escaping @Sendable () -> Date = Date.init,
          request: @escaping @Sendable (URL, String, Skill) async throws -> SkillLedgerPayload = {
-             try await SkillsAPIClient(baseURL: $0, readKey: $1).ledger(for: $2, limit: 1)
+             try await SkillsAPIClient(baseURL: $0, readKey: $1).ledger(for: $2, limit: 10)
          }) {
+        self.skill = skill
         self.settings = settings
         self.now = now
         let validate: @Sendable (WatchSkillXPReading) throws -> Void = { reading in
@@ -110,6 +120,8 @@ enum WatchSkillXPCopy {
     static let title = "XP earned"
     static let today = "Today"
     static let thisWeek = "This week"
+    static let weeks = "Last 12 weeks"
+    static let recent = "Recent"
     static let reading = "Reading your XP…"
     static let saved = "Showing saved XP."
     static let unavailable = "Unavailable"
@@ -126,7 +138,7 @@ enum WatchSkillXPCopy {
 
     static func registerDisplayStrings() {
         DisplayCopyRegistry.register(context: "watchSkillXP") {
-            [title, today, thisWeek, reading, saved, unavailable]
+            [title, today, thisWeek, weeks, recent, reading, saved, unavailable]
         }
     }
 }

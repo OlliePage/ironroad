@@ -63,7 +63,8 @@ struct WatchSkillDetailScreen: View {
     }
 }
 
-/// What this skill earned today and this week.
+/// What this skill earned today and this week, the weeks before, and its newest
+/// rows. The rows are named and dated as on the iPhone's XP history.
 struct WatchSkillXPPanel: View {
     @ObservedObject var xp: WatchSkillXPReadModel
 
@@ -72,10 +73,31 @@ struct WatchSkillXPPanel: View {
             Text(WatchSkillXPCopy.title).ironroadText(.body).foregroundStyle(WatchMasterStyle.gold)
             row(WatchSkillXPCopy.today, xp.today)
             row(WatchSkillXPCopy.thisWeek, xp.thisWeek)
+            if let weeks = xp.weeks {
+                Text(WatchSkillXPCopy.weeks).ironroadText(.body, size: 13).foregroundStyle(WatchMasterStyle.muted)
+                WatchSkillWeeks(weeks: weeks)
+            }
+            if !xp.recent.isEmpty {
+                Text(WatchSkillXPCopy.recent).ironroadText(.body).foregroundStyle(WatchMasterStyle.gold)
+                ForEach(xp.recent) { contribution($0) }
+            }
             ForEach(xp.notes, id: \.self) { note in
                 Text(note).ironroadText(.body, size: 13).foregroundStyle(WatchMasterStyle.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
+        }
+    }
+
+    private func contribution(_ entry: SkillLedgerEntryPayload) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(entry.headline(for: xp.skill)).ironroadText(.body).lineLimit(2)
+                Spacer()
+                IronroadStyle.numberText(XPFormat.signed(entry.xp), size: 15).foregroundStyle(WatchMasterStyle.gold)
+                    .fixedSize()
+            }
+            Text(entry.occurredAt.formatted(.dateTime.day().month(.abbreviated)))
+                .ironroadText(.body, size: 13).foregroundStyle(WatchMasterStyle.muted)
         }
     }
 
@@ -86,5 +108,23 @@ struct WatchSkillXPPanel: View {
             IronroadStyle.numberText(WatchSkillXPCopy.figure(earned, isReading: xp.isReading), size: 15)
                 .foregroundStyle(earned == nil ? WatchMasterStyle.muted : WatchMasterStyle.gold)
         }
+    }
+}
+
+/// A bar for each week, this one last and brightest. A week without training
+/// keeps its place as a thin line.
+private struct WatchSkillWeeks: View {
+    let weeks: [WeeklyXPPayload]
+
+    var body: some View {
+        let most = max(1, weeks.map(\.xp).max() ?? 1)
+        HStack(alignment: .bottom, spacing: 2) {
+            ForEach(weeks, id: \.weekStart) { week in
+                Rectangle()
+                    .fill(WatchMasterStyle.gold.opacity(week.weekStart == weeks.last?.weekStart ? 1 : 0.55))
+                    .frame(height: max(2, 36 * week.xp / most))
+            }
+        }
+        .frame(height: 36, alignment: .bottom)
     }
 }
