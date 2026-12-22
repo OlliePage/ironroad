@@ -363,6 +363,13 @@ transaction. Repeating a grant adds again, by owner direction on 4 October
 2026, so stacking can be tested; the operation name labels the audit row and
 never blocks a repeat. Grant only to the owner's own account.
 
+## Exporting or erasing one account
+
+`account-export` copies one account's data into a file and is **READ-ONLY** for
+the database. `account-erase --apply` is a **PRODUCTION MUTATION** that only a
+snapshot can undo. Follow [account-data.md](account-data.md), which lists what to
+stop first and what neither command reaches.
+
 ## 1. Release preflight
 
 Do this from the repository root. Stop if any gate fails.
@@ -1209,8 +1216,11 @@ selected snapshot.
    Confirm from `fly machine status --display-config` that exactly the restored
    volume is mounted at `/data`; stop immediately if Fly also created or
    attached an empty volume.
-6. Validate Machine status, logs and local health through Fly's private access.
-   After sign-off, promote that same replacement by updating it with
+6. **PRODUCTION MUTATION:** the snapshot has brought back every account erased
+   since it was taken. Before anything else, run `account-erase` on the recovery
+   Machine again for each of them ([how](account-data.md#after-restoring-a-backup)).
+   Then validate Machine status, logs and local health through Fly's private
+   access. After sign-off, promote that same replacement by updating it with
    `--skip-dns-registration=false`; do not start the stopped old writer.
 7. Verify all endpoints, Hevy delivery and the physical phone before declaring
    recovery. Keep the stopped old Machine/volume and forensic snapshot until
@@ -1236,6 +1246,10 @@ off.
 Record snapshot/backup ID, creation time, source release, byte size, integrity
 result and latest included workout ID. Never record keys or raw workout bodies.
 
+Keep the erase record beside it, off the server: the account ID and date of every
+[erase](account-data.md#erase), and nothing else. A snapshot or backup made
+before that date still holds the account, so restoring it means erasing it again.
+
 ### Capacity thresholds
 
 **READ-ONLY**, weekly and before a deploy:
@@ -1259,10 +1273,12 @@ fly volumes extend <literal-volume-id> -a ironroad --size <literal-gigabytes>
 ```
 
 The webhook archive contains only allowlisted `content-type`/`user-agent`
-headers, never Authorization, but its body may identify a workout. Any new file
-is an incident signal. Retain it until the payload shape is understood and the
-workout is recovered, then retain for 30 more days. Reviewed archive deletion
-is deliberately not automated here.
+headers, never Authorization, but its body is whatever Hevy sent, so it may
+identify a workout or the player. Any new file is an incident signal. Retain it
+until the payload shape is understood and the workout is recovered, then retain
+for 30 more days. An erase request overrides both waits: read the files and
+delete that player's straight away. Reviewed archive deletion is deliberately
+not automated here.
 
 ## 9. Monitoring and alert policy
 

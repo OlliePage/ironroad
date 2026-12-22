@@ -66,8 +66,7 @@ struct Entrypoint {
         }
         if command == .listUsers {
             do {
-                let store = SQLiteOperatorItemGrantStore(database: try IronroadDatabase(path: operatorDatabasePath()))
-                for known in try store.knownUsers() {
+                for known in try SQLiteOperatorItemGrantStore.knownUsers(databasePath: operatorDatabasePath()) {
                     print("\(known.user)\tbag items: \(known.bagItems)\ttables: \(known.tables)")
                 }
                 return
@@ -88,7 +87,7 @@ struct Entrypoint {
         }
         if case let .grantItem(userID, itemID, quantity, operationID) = command {
             do {
-                let store = SQLiteOperatorItemGrantStore(database: try IronroadDatabase(path: operatorDatabasePath()))
+                let store = try SQLiteOperatorItemGrantStore(databasePath: operatorDatabasePath())
                 let grant = try store.grant(item: ItemID(rawValue: itemID), quantity: quantity, operationID: operationID,
                                             at: Date(), for: try UserID(userID))
                 let encoder = JSONEncoder()
@@ -103,6 +102,42 @@ struct Entrypoint {
                 exit(65)
             } catch {
                 FileHandle.standardError.write(Data("grant-item did not complete; nothing was granted: \(error)\n".utf8))
+                exit(74)
+            }
+        }
+        if case let .accountExport(userID, path) = command {
+            do {
+                let user = try UserID(userID)
+                let database = try IronroadDatabase.existing(path: operatorDatabasePath(), readOnly: true)
+                let summary = try SQLiteAccountExport(database: database).write(for: user, to: path, at: Date())
+                print(SQLiteAccountExport.text(summary, user: user, path: path))
+                return
+            } catch let refusal as SQLiteAccountExport.ExportError {
+                FileHandle.standardError.write(Data("\(refusal)\n".utf8))
+                exit(65)
+            } catch {
+                FileHandle.standardError.write(Data("account-export did not complete; no file was kept: \(error)\n".utf8))
+                exit(74)
+            }
+        }
+        if case let .accountErase(userID, apply, includingOwner) = command {
+            do {
+                let user = try UserID(userID)
+                let erasure = SQLiteAccountErasure(
+                    database: try IronroadDatabase.existing(path: operatorDatabasePath(), readOnly: !apply))
+                guard apply else {
+                    print(SQLiteAccountErasure.previewText(try erasure.preview(for: user)))
+                    return
+                }
+                let (erased, cleanUp) = try erasure.erase(user, includingOwner: includingOwner)
+                print(SQLiteAccountErasure.erasedText(erased, cleanUp: cleanUp))
+                exit(SQLiteAccountErasure.exitCode(erased, cleanUp: cleanUp))
+            } catch let refusal as SQLiteAccountErasure.ErasureError {
+                FileHandle.standardError.write(Data("\(refusal)\n".utf8))
+                if case .rolledBack = refusal { exit(74) }
+                exit(65)
+            } catch {
+                FileHandle.standardError.write(Data("account-erase did not start; nothing was erased: \(error)\n".utf8))
                 exit(74)
             }
         }

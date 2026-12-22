@@ -40,6 +40,12 @@ public struct SQLiteOperatorItemGrantStore: Sendable {
         self.database = database
     }
 
+    /// `grant-item`: a database that is already there. A mistyped path must
+    /// not end in "granted", with the item in a new, empty database.
+    public init(databasePath: String) throws {
+        self.init(database: try IronroadDatabase.existing(path: databasePath, readOnly: false))
+    }
+
     public func grant(item: ItemID, quantity: Int, operationID: String, at date: Date, for user: UserID) throws -> Grant {
         guard ItemCatalog.item(item) != nil else {
             throw GrantError.unknownItem(suggestions: Self.closeMatches(to: item.rawValue))
@@ -82,6 +88,12 @@ public struct SQLiteOperatorItemGrantStore: Sendable {
                 return KnownUser(user: user, bagItems: bagItems, tables: tableCounts[user] ?? 0)
             }
         }
+    }
+
+    /// `list-users`, which only looks: it refuses a database that is not there
+    /// and reads an older one without migrating it.
+    public static func knownUsers(databasePath: String) throws -> [KnownUser] {
+        try SQLiteOperatorItemGrantStore(database: IronroadDatabase.existing(path: databasePath, readOnly: true)).knownUsers()
     }
 
     /// Catalogue ids containing the typed text, or else the nearest few by

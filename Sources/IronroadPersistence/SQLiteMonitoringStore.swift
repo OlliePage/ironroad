@@ -160,15 +160,14 @@ public struct SQLiteMonitoringStore: MonitoringStore {
                     """,
                 arguments: [user.rawValue]
             ) ?? 0
+            // Every kind's queue, from the outbox's own list, so a kind added
+            // later is counted too.
+            let queues = SQLiteNotificationEventKind.allCases
+                .map { "SELECT state, created_at FROM \($0.deliveryTable)" }
+                .joined(separator: " UNION ALL ")
             let deadLetterPushes = try Int.fetchOne(
                 db,
-                sql: """
-                    SELECT COUNT(*) FROM (
-                        SELECT state, created_at FROM push_delivery
-                        UNION ALL SELECT state, created_at FROM level_up_push_delivery
-                        UNION ALL SELECT state, created_at FROM correction_push_delivery
-                    ) WHERE state = 'dead_letter' AND created_at >= ?
-                    """,
+                sql: "SELECT COUNT(*) FROM (\(queues)) WHERE state = 'dead_letter' AND created_at >= ?",
                 arguments: [deadLetterCutoff]
             ) ?? 0
 
