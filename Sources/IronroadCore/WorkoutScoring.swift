@@ -119,7 +119,8 @@ public enum WorkoutScoring {
                 }
                 let set = exercise.sets[row.setIndex]
                 let estimate = try LiftingXP.estimatedOneRepMax(
-                    weightKilograms: set.weightKilograms, repetitions: set.repetitions,
+                    weightKilograms: set.weightKilograms,
+                    repetitions: LiftingXP.countedRepetitions(of: set, rollingBest: exercise.rollingBest, constants: version.lifting),
                     constants: version.lifting
                 )
                 return pow(estimate / mass, exponent)

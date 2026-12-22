@@ -43,6 +43,12 @@ public enum LiftingXP {
         /// `ScoringVersion.v8`, whose stamped workouts replay unchanged
         /// (roadmap node `in-custom-templates`).
         public var scoresCustomTemplates: Bool
+        /// When true, one set counts as only so many repetitions, so a single
+        /// set far beyond the best no longer pays tens of thousands
+        /// (`LiftingXP.countedRepetitions`). False before `ScoringVersion.v8`,
+        /// whose stamped workouts replay unchanged (roadmap node
+        /// `pr-hold-jump`).
+        public var capsCountedRepetitions: Bool
 
         public init(
             epleyRepetitionDivisor: Double = 30,
@@ -58,7 +64,8 @@ public enum LiftingXP {
             secondsPerDay: Double = 86_400,
             holdSecondsPerRepetition: Double? = nil,
             scoresAgainstPreSessionBest: Bool = false,
-            scoresCustomTemplates: Bool = false
+            scoresCustomTemplates: Bool = false,
+            capsCountedRepetitions: Bool = false
         ) {
             self.epleyRepetitionDivisor = epleyRepetitionDivisor
             self.workingSetScale = workingSetScale
@@ -74,6 +81,7 @@ public enum LiftingXP {
             self.holdSecondsPerRepetition = holdSecondsPerRepetition
             self.scoresAgainstPreSessionBest = scoresAgainstPreSessionBest
             self.scoresCustomTemplates = scoresCustomTemplates
+            self.capsCountedRepetitions = capsCountedRepetitions
         }
 
         public static let `default` = Constants()
@@ -306,6 +314,37 @@ public enum LiftingXP {
         return seconds / secondsPerRepetition
     }
 
+    /// How many repetitions a set counts as, for its XP here and for the
+    /// strength term in `WorkoutScoring.calculate`. All of them, unless
+    /// `Constants.capsCountedRepetitions` (v8 onwards), when:
+    ///
+    /// - A warm-up counts as at most 30 (`epleyRepetitionDivisor`, a 90-second
+    ///   hold), whatever the exercise's history.
+    /// - A working set counts as at most 30, or as many as the best ever
+    ///   already predicted at that load, whichever is more. Repetitions past
+    ///   that pay the same, not less.
+    /// - A working set in an exercise with no history counts in full. It is its
+    ///   own best, so more repetitions already lower its intensity.
+    ///
+    /// The best ever is `RollingBest.peak`, not the value that fades with time
+    /// away, so a break never lowers the cap. The rolling best still records
+    /// the set as it was done, so the next session is measured against all of
+    /// it. Call it with a set `calculate` accepts: it validates nothing itself.
+    public static func countedRepetitions(of set: Set, rollingBest: RollingBest?, constants: Constants) -> Double {
+        guard constants.capsCountedRepetitions else { return set.repetitions }
+        let atLeast = constants.epleyRepetitionDivisor
+        switch set.kind {
+        case .warmup:
+            return min(set.repetitions, atLeast)
+        case .normal, .dropSet, .failure:
+            guard let peak = rollingBest?.peak else { return set.repetitions }
+            let predicted = constants.epleyRepetitionDivisor * (peak / set.weightKilograms - 1)
+            return min(set.repetitions, max(atLeast, predicted))
+        case .unrecognised:
+            return set.repetitions
+        }
+    }
+
     /// Calculate one session. No state is read or written outside the values
     /// passed in and returned.
     ///
@@ -323,6 +362,9 @@ public enum LiftingXP {
     /// new best is still recorded in `rollingBestsByExerciseID`, so it becomes
     /// the yardstick from the next session. An exercise with no history keeps
     /// the session's own best as its denominator.
+    ///
+    /// With `Constants.capsCountedRepetitions` (v8 onwards), a set far beyond
+    /// the best is paid for `countedRepetitions` instead of all it has.
     ///
     /// Pure: a planned session (the XP forecast) can be scored with exactly
     /// the rule a logged one is, and nothing is persisted.
@@ -450,7 +492,7 @@ public enum LiftingXP {
                         : set.weightKilograms / denominator
                 }
 
-                var setXP = set.repetitions
+                var setXP = countedRepetitions(of: set, rollingBest: exercise.rollingBest, constants: constants)
                     * constants.workingSetScale
                     * pow(intensity, constants.intensityExponent)
                 if set.kind == .failure {

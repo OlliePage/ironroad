@@ -12,8 +12,10 @@ import Foundation
 /// bands onto heart-rate reserve and gives cardio the level multiplier; `v5`
 /// carries decision 8's prayer half-rate curve; `v6` adds recorded
 /// activities; `v7` scores lifting sets against the pre-session best. New
-/// ingests stamp v7. `v8` adds the neglect bonus and scores the exercises a
-/// player made in Hevy; it is registered but not yet current.
+/// ingests stamp v7. `v8` adds the neglect bonus, scores the exercises a
+/// player made in Hevy and caps the repetitions one set counts as; it is
+/// registered but not yet current, and a server stamps it on new workouts only
+/// when `IRONROAD_SCORING_VERSION` is 8.
 public struct ScoringVersion: Sendable, Equatable {
     public let id: Int
     public let lifting: LiftingXP.Constants
@@ -209,6 +211,8 @@ public struct ScoringVersion: Sendable, Equatable {
     /// New ingests stamp v7 (roadmap node `pr-presession-best`): lifting
     /// sets score against the pre-session best. Workouts already stamped
     /// v1-v6 keep their stamp and replay unchanged.
+    /// On a server, `IRONROAD_SCORING_VERSION` decides what new Hevy workouts
+    /// are stamped with: 7 unless it says 8. The phone always stamps this one.
     public static var current: ScoringVersion { v7 }
 
     /// v5 plus the recorded-activity rules Ollie signed off on
@@ -242,18 +246,25 @@ public struct ScoringVersion: Sendable, Equatable {
         activity: v6.activity
     )
 
-    /// v7 with two more recorded rules: a muscle more than ten levels below the
-    /// lifting average earns at the average's `P` until it closes the gap
-    /// (`NeglectBonus`), and the exercises a player made in Hevy can earn XP
-    /// (`LiftingXP.Constants.scoresCustomTemplates`). Every other constant is
-    /// v7's. Registered so the server can replay it before anything stamps it;
-    /// `current` moves to v8 only when Ollie switches it on. Decision 5: v7 is
-    /// frozen, so sessions already stamped v1-v7 are not re-scored.
+    /// v7 with three more recorded rules: a muscle more than ten levels below
+    /// the lifting average earns at the average's `P` until it closes the gap
+    /// (`NeglectBonus`), the exercises a player made in Hevy can earn XP
+    /// (`LiftingXP.Constants.scoresCustomTemplates`), and one set counts as
+    /// only so many repetitions (`LiftingXP.countedRepetitions`). Each is a
+    /// plain field, so a later version keeps all three by copying this one.
+    /// Every other constant is v7's. Decision 5: v7 is frozen, so sessions
+    /// already stamped v1-v7 are not re-scored.
+    ///
+    /// It goes live only when Ollie switches it on: `IRONROAD_SCORING_VERSION`
+    /// set to 8 on the server, 7 until then. Its rules can change until that
+    /// day and are frozen from it. `current`, which is what the phone stamps on
+    /// Apple Health activities, moves to v8 in an app build made after it.
     public static let v8 = ScoringVersion(
         id: 8,
         lifting: {
             var lifting = ScoringVersion.v7.lifting
             lifting.scoresCustomTemplates = true
+            lifting.capsCountedRepetitions = true
             return lifting
         }(),
         levelMultiplierCoefficient: v7.levelMultiplierCoefficient,

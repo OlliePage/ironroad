@@ -101,6 +101,15 @@ best, per-set XP peaks around 90 s (1,877) and eases after it (120 s: 1,838;
 repetition count the set itself supplies. A 40-rep push-up set behaves the same
 way today. It cannot be farmed: a 10-minute wall sit pays 845.
 
+**Update, 22 December 2026:** that shape holds only while a set can be its own
+best: in an exercise's first session, and in any session scored under version 6
+or earlier. From version 7 a set is measured against the best from before the
+session, so a longer hold no longer lowers its own intensity: after a best of
+30 s, a 300 s plank pays 25,351.5 and an hour pays 935,764. Version 8 counts a set
+as at most 30 repetitions (90 s), or as many as the best ever already predicted at
+that load, whichever is more. Both holds then pay 5,166.9, and one past that point
+pays the same, not more, until the next session (`LiftingXP.countedRepetitions`).
+
 **Tempo sensitivity** for the 41 s first-session set: 2 s per repetition pays
 1,810, 3 s pays 1,614, 4 s pays 1,425. Three seconds is the ordinary controlled
 rep (a 2-0-1 or 1-0-2 tempo) and the usual time-under-tension equivalence of a
