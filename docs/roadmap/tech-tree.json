@@ -1474,7 +1474,8 @@
       "summary": "What is left of cosmetics: a skill-grid border at 100 per cent of a diary, which needs a drawing and a phone screen, and simpler names for the seven Elite diary rewards, which Ollie asked for on 24 September. Tile frames, alternative icons and palettes bought with fragments were rejected on 3 October, and Ollie parked fragments on 4 October; what fragments are for is question 44. Pure prestige.",
       "depends": [
         "it-drop-table",
-        "it-diaries"
+        "it-diaries",
+        "it-diary-reward-names"
       ],
       "evidence": [
         "ironroad-app-spec.md#rewards",
@@ -7134,7 +7135,8 @@
         "it-diaries",
         "pr-strength-standards",
         "sh-skill-records",
-        "it-strength-achievements"
+        "it-strength-achievements",
+        "it-diaries-cycling-prayer"
       ],
       "evidence": [
         "docs/product/2026-09-22-collections-achievements-and-quests.md",
@@ -11509,6 +11511,34 @@
       "depends": [
         "tf-diary-plain-wording",
         "it-diaries-live"
+      ],
+      "evidence": [],
+      "updated": "2026-12-22"
+    },
+    {
+      "id": "it-diaries-cycling-prayer",
+      "area": "items",
+      "title": "A Cycling diary and a Prayer diary",
+      "status": "active",
+      "size": "M",
+      "summary": "Two more diaries, exactly as written down on 28 September: 17 Cycling tasks fed by rides from Hevy and Apple Health, and 16 Prayer tasks fed by the mindful time the server already holds. Players see nothing until the new list is published, after the server deploy and the app update that sends rides.",
+      "session": "claude/compassionate-meitner-1sjk5z — the 33 tasks written down on 28 September, counted from rides and from the Prayer awards the server already holds",
+      "depends": [
+        "it-diaries"
+      ],
+      "evidence": [],
+      "updated": "2026-12-22"
+    },
+    {
+      "id": "it-diary-reward-names",
+      "area": "items",
+      "title": "Simpler names for the seven Elite diary rewards",
+      "status": "active",
+      "size": "S",
+      "summary": "Ollie asked on 24 September for simpler names that are still interesting. The seven worn rewards for finishing a diary get new names; what they are, how they look and who has won them stay the same.",
+      "session": "claude/compassionate-meitner-1sjk5z — seven new names in the catalogue; ids, slots, prices and pictures stay",
+      "depends": [
+        "it-diaries"
       ],
       "evidence": [],
       "updated": "2026-12-22"
