@@ -312,13 +312,15 @@ struct PhoneRootScreen: View {
                                             onSelectNode: { node in
                                                 guard shell.isShowingJourney, journey.phase == .idle,
                                                       fight.phase == .idle else { return }
-                                                if node.legIndex == journey.displayedLeg, let speciesID = node.speciesID {
+                                                if node.legIndex == journey.displayedLeg,
+                                                   let speciesID = node.speciesToFight(bossDefeated: journey.state?.bossDefeated) {
                                                     Task { await fight.beginEncounter(speciesID: speciesID) }
                                                 } else {
                                                     Task { await journey.tap(node) }
                                                 }
                                             },
                                             allowsWalking: journey.phase == .idle && fight.phase == .idle,
+                                            bossDefeated: journey.state?.bossDefeated,
                                             avatarPresentation: avatarDirector.presentation,
                                             avatarBake: isBakedAvatarEnabled ? avatarBake : nil,
                                             avatarWalkDuration: avatarDirector.walkDuration,
@@ -1104,7 +1106,10 @@ struct PhoneRootScreen: View {
         switch destination {
         case .map:
             if Self.previewsWorld {
-                PhoneParchmentMapScreen(region: .lowlands, avatarLegIndex: journey.displayedLeg)
+                PhoneParchmentMapScreen(
+                    region: .lowlands, avatarLegIndex: journey.displayedLeg,
+                    bossDefeated: journey.state?.bossDefeated
+                )
             } else {
                 PhoneClosedWorldView()
             }
@@ -1566,13 +1571,15 @@ private struct PhoneJourneyWalkBridge: ViewModifier {
                 guard phase == .idle, journey.waitingEncounter != nil else { return }
                 Task { await journey.encounterClosed() }
             }
-            // A knock-out moves the avatar on the server, so the journey is read
-            // again while the ending still covers the map. A result whose answer
-            // was lost may have been recorded all the same.
+            // A knock-out moves the avatar on the server and a win can close the
+            // region's boss, so the journey is read again while the ending still
+            // covers the map. A result whose answer was lost may have been
+            // recorded all the same. Closing the card reads once more, because
+            // the connection that lost the answer may have lost that read too.
             .onChange(of: fight.phase) { _, phase in
                 guard readsJourney else { return }
                 switch phase {
-                case .ended, .submitFailed: Task { await journey.refresh() }
+                case .ended, .submitFailed, .idle: Task { await journey.refresh() }
                 default: break
                 }
             }

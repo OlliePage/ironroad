@@ -312,7 +312,8 @@ plays, and the server replays the submitted plays through the same engine
 a lost answer returns the first result and pays nothing twice. A fight is an encounter
 (decision 10): while one is open a second `POST /fights` answers
 `409 encounter_open`, `GET /fights/open` returns the same seed and board to
-resume it, and it ends only by a win, a death or a Flee. The encounter card
+resume it, and it ends only by a win, a death or a Flee. A boss already
+beaten in that region answers `410 boss_defeated` instead. The encounter card
 reads `GET /fights/preview/:speciesID`, which carries no seed, so walking on
 opens nothing and pressing Fight is what issues the seed. Fighting never
 writes XP. The bag
@@ -408,7 +409,8 @@ terminal figure appears exactly once. The server exposes the read model
 ordinal. The request may also carry `fromLeg`, the leg its card was priced
 from: when the traveller no longer stands there, because of a knock-out the
 phone has not heard of, the answer is 409 `wrong_ordinal` and nothing is
-written. The phone
+written. Both answers say whether the region's boss has been beaten
+(`bossDefeated`). The phone
 (`SkillsAPIClient`, the map's avatar leg) is not wired here — that is
 Xcode-gated. See `docs/product/2026-09-02-world-map-and-journey-progression.md`.
 

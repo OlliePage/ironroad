@@ -1573,6 +1573,30 @@ repeated pile recovery answers an empty pile. The phone holds a finished,
 unanswered fight only in memory, so closing the app before the retry still
 loses the ending, though never the bag.
 
+**A beaten boss stays dead (`fi-bosses`, 2026-12-22).** One win over a boss
+ends it for that player in that region, and one kill reveals everything about
+it (`Compendium.build`); every other creature still takes five. Nothing new is
+stored. `fightBossDefeated` reads the win from `fight` and its region from the
+walk log: the last walk made by the time the fight was opened.
+`SQLiteFightStore.open` refuses inside its write transaction, and `POST
+/fights` answers `410 boss_defeated`, not 409, because installed phones read
+every 409 there as an open encounter to resume. An encounter already open is
+still handed back first and can be finished. `GET /journey` and a spend's
+answer carry an optional `bossDefeated` from the same function, so the two
+cannot disagree. `Journey.Constants.regionBosses` names each region's boss,
+pinned to the map by `WorldMapRegionTests.journeyMirrorsTheBoss`.
+`WorldMapNode.speciesToFight(bossDefeated:)` is the one place that decides
+whether a node offers a fight, for a walk, a lost answer, a tap and whether the
+stop is a button at all. The opened map says "Boss beaten". The phone reads the
+journey again when a fight ends, when its answer is lost and when its card
+closes, and answers the 410 with "You have already beaten this boss." Those
+phone edits are not yet compiled. Not built: a beaten look for the boss's
+marker. The Lowlands campfire stays two legs from the boss (D14). QA
+affordance: the QA server runs the real routes, so beating the Anvil there
+closes it, and `ironroad-qa reset` stands it up again. Proved by
+`SQLiteBeatenBossTests`, `LostAnswerRetryTests`, `JourneyWalkTests`,
+`ParchmentMapProjectionTests` and `FightPayloadsTests`.
+
 **Fight rules v3: damage from the weapon's lifting skills (decision 18,
 `fi-damage-skills`, 2026-09-23).** Each attack scales by the mean of the
 lifting skills `DamageSkills` names for it: a maul back and shoulders, a blade
@@ -1879,9 +1903,9 @@ the leg `GET /journey` reports, which now also carries `lastSpendOrdinal` and
 legs and Move Points; the spend goes out under one past the server's last
 ordinal, and an unanswered spend's ordinal is kept in `UserDefaults` and
 reused until a read shows it landed, so a lost answer can never pay twice.
-The avatar then steps through every node walked through, in leg order: a den
-or boss opens its encounter card (no seed until Fight), every other outcome
-shows a notice, and the walk carries on after each. Too few Move Points, or a
+The avatar then steps through every node walked through, in leg order: a den,
+or a boss not yet beaten, opens its encounter card (no seed until Fight), every
+other outcome shows a notice, and the walk carries on after each. Too few Move Points, or a
 negative balance, is a refusal with no walk. `IRONROAD_DEMO_LEG` is retired;
 UI tests without a journey server launch with
 `--ironroad-demo-journey-leg=<n>`, a DEBUG-only local journey that records

@@ -16,7 +16,8 @@ approved. Anything listed as still open was not part of what he saw, so it is no
    Confirms that a boss cannot be fought again (`2026-09-03-fights-monsters-and-loot.md`, "Bosses") and changes
    how bosses are revealed: what its warning moves mean and its full drop table now show after one kill, not five.
    Other creatures keep the existing steps. Built under `fi-bosses`.
-   *Still open:* the Lowlands campfire that stands too close to the boss (question 39).
+   *Since settled by Claude (D14):* the Lowlands campfire stays where it is, two stops from the boss
+   (question 39).
 
 3. **"Whey Shake and Lump of Whey each drop 1 in 15, and Creatine Salts 1 in 40."**
    The missing odds for `it-mixing`. They come from the "Workouts (full-size)" column of the concept table, so they

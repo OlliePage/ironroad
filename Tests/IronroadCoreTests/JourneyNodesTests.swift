@@ -275,6 +275,58 @@ struct JourneyNodesTests {
         }
     }
 
+    // MARK: The region's boss (fi-bosses)
+
+    @Test("The default constants name the lowlands' boss, and an unknown region has none")
+    func namesTheRegionsBoss() {
+        #expect(Journey.Constants.default.regionBoss(for: "lowlands") == "anvil")
+        #expect(Journey.Constants.default.regionBoss(for: "nowhere") == nil)
+    }
+
+    @Test("A boss leg in a region that names no boss is rejected")
+    func missingBossIsRejected() {
+        let constants = Journey.Constants(regionBosses: [:])
+        #expect(throws: Journey.Constants.ValidationError.missingBoss(regionID: "lowlands")) {
+            try constants.validate()
+        }
+    }
+
+    @Test("A region's boss must be one of the registry's bosses", arguments: ["nobody", "moor_bandit"] as [SpeciesID])
+    func unknownBossIsRejected(speciesID: SpeciesID) {
+        let constants = Journey.Constants(regionBosses: ["lowlands": speciesID])
+        #expect(throws: Journey.Constants.ValidationError.unknownBoss(regionID: "lowlands", speciesID: speciesID)) {
+            try constants.validate()
+        }
+    }
+
+    @Test("A spend's answer says about the boss what the journey says, and both leave it out when there is nothing to say",
+          arguments: [nil, false, true] as [Bool?])
+    func bossDefeatedIsCarried(value: Bool?) throws {
+        let state = JourneyStatePayload(
+            balance: 1, position: 11, regionID: "lowlands", spendable: 1, bossDefeated: value)
+        let answer = JourneySpendResponsePayload(state: state, arrivals: [])
+        #expect(answer.bossDefeated == value)
+
+        let stateJSON = try APIJSONCoding.encode(state)
+        let answerJSON = try APIJSONCoding.encode(answer)
+        #expect(try APIJSONCoding.decode(JourneyStatePayload.self, from: stateJSON) == state)
+        #expect(try APIJSONCoding.decode(JourneySpendResponsePayload.self, from: answerJSON) == answer)
+        for json in [stateJSON, answerJSON] {
+            #expect(String(decoding: json, as: UTF8.self).contains("bossDefeated") == (value != nil))
+        }
+    }
+
+    @Test("Bodies from before bossDefeated existed still decode, as nil")
+    func journeyDecodesWithoutBossDefeated() throws {
+        let state = #"{"balance":10,"position":11,"regionID":"lowlands","spendable":10,"nodeKind":"boss","lastSpendOrdinal":3}"#
+        let decoded = try APIJSONCoding.decode(JourneyStatePayload.self, from: Data(state.utf8))
+        #expect(decoded.position == 11 && decoded.lastSpendOrdinal == 3)
+        #expect(decoded.bossDefeated == nil)
+
+        let answer = #"{"balance":10,"position":11,"regionID":"lowlands","spendable":10,"nodeKind":"boss","arrivals":[]}"#
+        #expect(try APIJSONCoding.decode(JourneySpendResponsePayload.self, from: Data(answer.utf8)).bossDefeated == nil)
+    }
+
     // MARK: JourneyStatePayload.nodeKind is optional (fixer pass L4)
 
     @Test("A response body from before nodeKind existed still decodes, as nil")

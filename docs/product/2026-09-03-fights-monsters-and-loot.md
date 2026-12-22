@@ -514,16 +514,22 @@ region. It cannot be grinded, because it is dead. The regeneration-between-
 attempts rule goes, since a fight is a single sitting; a boss the character flees
 from or dies to simply resets.
 
+**A beaten boss stays dead** (Ollie, 2026-12-22). The server opens no new fight
+with it for that player in that region, and its node is then only somewhere to
+stand or walk past. If another region ends at the same boss, that one still has
+to be beaten.
+
 ### The compendium
 
 The living world document's four reveal states apply to every species.
 *Undiscovered* is a silhouette. *Encountered* shows art, name, lean and
 weakness. *Killed* shows the drops seen. *Killed n times* shows the full drop
 table with rates and, for every move that has one, what its tell means: *draws
-back before Slam.* The compendium counts species, and dens make the kill counts
-real numbers. The tell reveal is what turns a fight you lost blind into a fight
-you can read, which is the die, learn, return loop the compendium was built
-for.
+back before Slam.* A boss skips the steps between: it dies once, so one kill
+shows everything about it (Ollie, 2026-12-22). The compendium counts species,
+and dens make the kill counts real numbers. The tell reveal is what turns a
+fight you lost blind into a fight you can read, which is the die, learn, return
+loop the compendium was built for.
 
 What a species card shows, mapped from the model cards of Baldur's Gate 3:
 
@@ -976,7 +982,9 @@ None of these has evidence behind it and all must be configurable.
 - Run is locked below threshold with the level shown, and succeeds at a rate
   monotone in escape above it.
 - The compendium reveals lean and weakness on first encounter and the drop
-  table after n kills, from the registry with no second copy.
+  table after n kills, or one for a boss, from the registry with no second copy.
+- A boss that has been beaten cannot be fought again in that region, and the
+  journey says it is beaten.
 - Every generated region places its boss at least `boss_camp_gap_min` legs from
   any campfire on every path.
 - All fight copy passes the banned-vocabulary scan.

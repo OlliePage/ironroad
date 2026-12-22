@@ -359,6 +359,15 @@ struct WorldMapRegionTests {
         )
     }
 
+    @Test("The server's journey constants mirror the authored region's boss")
+    func journeyMirrorsTheBoss() throws {
+        // Same reasoning as `journeyMirrorsTheNodeKinds`: the server decides
+        // which boss `bossDefeated` speaks of from its own copy.
+        let boss = try #require(WorldMapRegion.lowlands.nodes.first { $0.kind == .boss })
+        let mirrored = Journey.Constants.default.regionBoss(for: WorldMapRegion.lowlands.id)
+        #expect(mirrored?.rawValue == boss.speciesID)
+    }
+
     @Test("Eight node kinds, the den and the gather among them")
     func denKindExists() {
         #expect(WorldMapNode.Kind.allCases.count == 8)

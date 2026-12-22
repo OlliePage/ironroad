@@ -40,6 +40,14 @@ public struct WorldMapNode: Sendable, Equatable, Codable, Identifiable {
         self.speciesID = speciesID
         self.gatherTableID = gatherTableID
     }
+
+    /// The species this node offers a fight with. A den's creature comes back;
+    /// a boss the player has beaten does not (`fi-bosses`), so its node is
+    /// then only somewhere to stand. `bossDefeated` is the journey's own
+    /// answer, nil from a server too old to give one.
+    public func speciesToFight(bossDefeated: Bool?) -> String? {
+        kind == .boss && bossDefeated == true ? nil : speciesID
+    }
 }
 
 /// An authored stretch of the world with one boss at its end.

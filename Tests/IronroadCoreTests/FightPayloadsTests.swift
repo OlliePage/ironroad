@@ -94,26 +94,44 @@ struct FightPayloadsTests {
         ])
         let anvil = merged.records.first { $0.speciesID == "anvil" }!
         #expect(anvil.fought == 3 && anvil.killed == 1 && anvil.killedYou == 1)
-        #expect(anvil.revealState == .killed)
+        #expect(anvil.revealState == .killedRepeatedly)
         #expect(anvil.card?.dropsSeen == ["coins"])
 
         #expect(compendium.records.map(\.speciesID) == SpeciesRegistry.all.map(\.id.rawValue))
         #expect(record("bog_zombie").card?.moves.allSatisfy { $0.tell == nil } == true)
     }
 
-    @Test("Compendium.build resolves each reveal state from counts alone",
+    @Test("Compendium.build resolves each reveal state from counts alone; a boss skips the steps after its first kill",
           arguments: [
-            (fought: 0, killed: 0, expected: RevealState.undiscovered),
-            (fought: 3, killed: 0, expected: .encountered),
-            (fought: 3, killed: 1, expected: .killed),
-            (fought: 9, killed: CombatRules.default.killedRepeatedlyThreshold, expected: .killedRepeatedly)
-          ])
-    func revealStatePerCount(fought: Int, killed: Int, expected: RevealState) {
-        let compendium = Compendium.build(records: [
-            SpeciesRecordCounts(speciesID: "anvil", fought: fought, killed: killed, killedYou: 0, dropsSeen: [])
-        ])
-        let anvil = compendium.records.first { $0.speciesID == "anvil" }!
-        #expect(anvil.revealState == expected)
+            (id: "moor_bandit", fought: 0, killed: 0, expected: .undiscovered),
+            (id: "moor_bandit", fought: 3, killed: 0, expected: .encountered),
+            (id: "moor_bandit", fought: 3, killed: 1, expected: .killed),
+            (id: "moor_bandit", fought: 9, killed: 4, expected: .killed),
+            (id: "moor_bandit", fought: 9, killed: 5, expected: .killedRepeatedly),
+            (id: "anvil", fought: 0, killed: 0, expected: .undiscovered),
+            (id: "anvil", fought: 3, killed: 0, expected: .encountered),
+            (id: "anvil", fought: 3, killed: 1, expected: .killedRepeatedly)
+          ] as [(id: SpeciesID, fought: Int, killed: Int, expected: RevealState)])
+    func revealStatePerCount(id: SpeciesID, fought: Int, killed: Int, expected: RevealState) {
+        #expect(Self.record(fought: fought, killed: killed, for: id).revealState == expected)
+    }
+
+    /// Ollie, 22 December 2026: a beaten boss cannot be fought again, so the
+    /// one kill it can give has to teach everything.
+    @Test("What a move means, how hard it hits and the full drop table show after five kills, and after one for a boss",
+          arguments: SpeciesRegistry.all.map(\.id))
+    func everythingIsKnown(id: SpeciesID) throws {
+        let species = try #require(SpeciesRegistry.species(id))
+        try #require(species.moves.contains { $0.tell != nil })
+        for killed in [0, 1, 4, 5] {
+            let known = killed >= (species.isBoss ? 1 : 5)
+            let card = try #require(Self.record(fought: 5, killed: killed, for: id).card)
+            #expect(card.moves.map(\.tell) == species.moves.map { known ? $0.tell : nil }, "\(killed) kills")
+            #expect(card.moves.map(\.ceiling) == species.moves.map {
+                known ? MaxHit.ceiling(of: $0, species: species) : nil
+            }, "\(killed) kills")
+            #expect(card.dropTable == (known ? species.drops : nil), "\(killed) kills")
+        }
     }
 
     @Test("SpeciesCardPayload round-trips with its optionals populated and empty")
@@ -148,8 +166,12 @@ struct FightPayloadsTests {
         case .killed: (1, 1)
         case .killedRepeatedly: (9, CombatRules.default.killedRepeatedlyThreshold)
         }
+        return record(fought: counts.fought, killed: counts.killed, for: id)
+    }
+
+    static func record(fought: Int, killed: Int, for id: SpeciesID) -> SpeciesRecordPayload {
         let payload = Compendium.build(records: [
-            SpeciesRecordCounts(speciesID: id, fought: counts.fought, killed: counts.killed, killedYou: 0, dropsSeen: [])
+            SpeciesRecordCounts(speciesID: id, fought: fought, killed: killed, killedYou: 0, dropsSeen: [])
         ])
         return payload.records.first { $0.speciesID == id.rawValue }!
     }
@@ -161,7 +183,8 @@ struct FightPayloadsTests {
             let moves = species.moves.map { MaxHit.ceiling(of: $0, species: species) }
 
             #expect(Self.record(.undiscovered, for: species.id).card == nil)
-            for state in [RevealState.encountered, .killed] {
+            // A boss has no killed-once step: its one kill teaches it all.
+            for state in species.isBoss ? [RevealState.encountered] : [.encountered, .killed] {
                 let card = try #require(Self.record(state, for: species.id).card)
                 #expect(card.ceiling == creature, "\(species.id.rawValue) \(state)")
                 #expect(card.moves.allSatisfy { $0.ceiling == nil }, "\(species.id.rawValue) \(state)")
