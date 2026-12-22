@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-12-21",
+    "asOf": "2026-12-22",
     "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -11479,15 +11479,18 @@
       "id": "nt-level-up-push-siblings",
       "area": "outcomes",
       "title": "Every level-up push can restore the ones that never arrived",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Each iPhone level-up push lists every notice of its workout, and the notification service extension posts any that do not arrive, under the same identities.",
-      "session": "claude/tf-level-up-push-siblings — level-up push siblings for a TestFlight report",
       "depends": [
         "nt-per-skill-level-up-delivery"
       ],
-      "evidence": [],
-      "updated": "2026-12-21"
+      "evidence": [
+        "AppsTests/iOS/LevelUpNotificationServiceTests.swift",
+        "Tests/IronroadCoreTests/LevelUpNoticeListTests.swift"
+      ],
+      "updated": "2026-12-22",
+      "branch": "claude/tf-level-up-push-siblings"
     }
   ],
   "branches": [
