@@ -200,6 +200,15 @@ expect_status \
 expect_status \
     "registration mutation rejects app-write scope" 401 PUT \
     "$registration_path" "$app_header" "$invalid_registration"
+expect_status \
+    "registration status of an unknown device" 404 GET \
+    "$registration_path?platform=ios" "$notification_header"
+expect_status \
+    "registration status rejects read scope" 401 GET \
+    "$registration_path?platform=ios" "$read_header"
+expect_status \
+    "registration status rejects app-write scope" 401 GET \
+    "$registration_path?platform=ios" "$app_header"
 
 printf '%s\n' \
     'Notification API verification passed. No server state or APNs token was changed.'

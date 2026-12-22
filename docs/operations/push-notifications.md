@@ -506,6 +506,20 @@ before decode); record only the names. Prove `appWriteKey` and any token field
 are absent. The automated boundary is also pinned by
 `NotificationInstallationTests.testWatchNotificationProfileExcludesAppWriteKeyAndTokens`.
 
+If a device has no active row, look for one that was switched off and why:
+
+```sh
+fly ssh console --app ironroad --command \
+  "sqlite3 -readonly /data/ironroad.sqlite \"SELECT platform, environment, revision, disabled_reason, datetime(updated_at, 'unixepoch') AS updated_utc FROM device_push_registration WHERE enabled = 0 ORDER BY updated_at DESC;\""
+```
+
+`disabled_reason` is `apns_invalid_token` (Apple rejected the token),
+`token_reassigned` (another installation registered the same token) or
+`app_request` (the app asked, because notifications are off on that device).
+Empty means the row was switched off before migration v80 began recording it.
+`GET /devices/{installationID}/push?platform=ios|watchos` gives one device the
+same facts under the notification-write key, and never its token.
+
 ## 7. Redacted delivery and dead-letter inspection
 
 Provider logs deliberately contain event/delivery IDs but no credentials,

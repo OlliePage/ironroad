@@ -2593,6 +2593,19 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v79-random-event-progress") { db in
             try migrateRandomEventProgress(in: db)
         }
+        // `nt-push-registration-recovery`: why a registration was switched
+        // off, so the device can read it back and register again. Added in
+        // place, because every push delivery table references this one. No
+        // CHECK, which an added column cannot carry portably
+        // (MigrationPortabilityTests): `PushDisabledReason` is the only thing
+        // ever written here. Rows switched off before this keep NULL, which
+        // means "not recorded".
+        migrator.registerMigration("v80-push-disabled-reason") { db in
+            try db.execute(sql: """
+                ALTER TABLE device_push_registration
+                ADD COLUMN disabled_reason TEXT
+                """)
+        }
         return migrator
     }
 }
