@@ -135,9 +135,12 @@ func writeWorkoutCalculationReceipt(workout: WorkoutDetailPayload, scoringInput:
     encoder.outputFormatting = [.sortedKeys]
     encoder.dateEncodingStrategy = .secondsSince1970
     var sourceData = try encoder.encode(workout)
-    if let weekend = try readBonusWeekend(workoutID: id, in: db, for: user) {
+    let weekend = try readBonusWeekend(workoutID: id, in: db, for: user)
+    let comeback = try readComeback(sourceID: id, in: db, for: user)
+    if weekend != nil || comeback != nil {
         var object = try JSONSerialization.jsonObject(with: sourceData) as! [String: Any]
-        object["bonusWeekend"] = try JSONSerialization.jsonObject(with: encoder.encode(weekend))
+        if let weekend { object["bonusWeekend"] = try JSONSerialization.jsonObject(with: encoder.encode(weekend)) }
+        if let comeback { object["comeback"] = try JSONSerialization.jsonObject(with: encoder.encode(comeback)) }
         sourceData = try JSONSerialization.data(withJSONObject: object, options: [.sortedKeys])
     }
     let source = String(decoding: sourceData, as: UTF8.self)
@@ -209,6 +212,8 @@ private func calculationContext(_ trace: WorkoutCalculationTrace) -> [String: An
             "attribution": exercise.attribution.map { ["skill": $0.skill.rawValue,"share": $0.share] as [String: Any] },
             "sets": exercise.sets.map { ["effective_load_kilograms": $0.weightKilograms,"repetitions": $0.repetitions,"kind": String(describing: $0.kind)] as [String: Any] }]
     }
+    // Named only when there was one, so every other receipt reads as before.
+    let comeback: [String: Any] = trace.workout.comebackMultiplier == 1 ? [:] : ["comeback_multiplier": trace.workout.comebackMultiplier]
     return ["schema_version": 1,"scoring_version": trace.workout.scoringVersion,
         "training_multiplier": trace.workout.trainingMultiplier,
         "body_mass_kilograms": trace.workout.bodyMassKilograms as Any? ?? NSNull(),
@@ -217,5 +222,5 @@ private func calculationContext(_ trace: WorkoutCalculationTrace) -> [String: An
         "modifiers_by_exercise_id": trace.workout.modifiersByExerciseID.mapValues(amounts),
         "unmodified": result(trace.result.unmodified),"base_before_level_multiplier": result(trace.result.baseBeforeP),
         "progression_before_energy": result(trace.result.progressionBeforeEnergy),
-        "raw_muscle_memory_bonus": amounts(trace.result.rawMuscleMemoryBonus)]
+        "raw_muscle_memory_bonus": amounts(trace.result.rawMuscleMemoryBonus)].merging(comeback) { _, new in new }
 }

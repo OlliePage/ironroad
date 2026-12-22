@@ -138,7 +138,8 @@ func readActivityReceipt(activityID: String, in db: Database, for user: UserID, 
         credited: original?.credited ?? credited, sources: sources, sourcesLine: ActivityReceipts.sourcesLine(for: sources),
         revisions: revisions, question: question, settled: settled, finds: finds,
         hevyExerciseIndex: original?.hevyExerciseIndex ?? hevyExerciseIndex,
-        bonusWeekend: try readBonusWeekend(workoutID: activityID, in: db, for: user)
+        bonusWeekend: try readBonusWeekend(workoutID: activityID, in: db, for: user),
+        comeback: try readComeback(sourceID: activityID, in: db, for: user)
     )
 }
 

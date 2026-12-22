@@ -45,7 +45,8 @@ public struct SQLiteXPForecastStore: XPForecastStore {
                 bodyMassKilograms: try resolver(db, date, user),
                 equippedItemIDs: Array(try readEquipmentState(from: db, includePending: true, for: user).equippedItemIDs),
                 titlesByEntryID: titles,
-                kineticsForgedByEntryID: forged)
+                kineticsForgedByEntryID: forged,
+                comebackGapStartedAt: try readOpenComebackGap(in: db, for: user))
         }
     }
 

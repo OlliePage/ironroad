@@ -188,6 +188,42 @@ struct XPForecastServiceTests {
         #expect(abs(try context.creditedXP().total - session.xp) < 1e-6)
     }
 
+    @Test("With the comeback bonus on, the first session back forecasts the double it will pay, and the next does not")
+    func comebackParityWithIngest() async throws {
+        let database = try await seededDatabase()
+        let bonus = SQLiteComebackStore(database: database)
+        let source = LibrarySource(routines: [routine("push", title: "Push A", template: "BENCH", weight: 80)])
+        let forecast = service(database, source: source)
+        _ = try await forecast.refreshLibrary(plannedAt: nil, weekStart: nil, weekEnd: nil, timeZone: london, energy: nil, for: .owner)
+        // The last session ended two days ago.
+        let planned = [days(8), days(10)]
+        for date in planned { _ = try await forecast.createPlan(.init(routineID: "push", plannedAt: date, timeZone: london), for: .owner) }
+        func sessions() async throws -> [XPForecastSessionPayload] {
+            try await forecast.forecast(from: days(-2), to: days(12), timeZone: london, energy: .normal, for: .owner).sessions
+        }
+        let normal = try await sessions()
+        try await bonus.configure(enabled: false, at: days(-1))
+        #expect(try await sessions() == normal)
+        #expect(!String(decoding: try APIJSONCoding.encode(normal), as: UTF8.self).contains("comeback"))
+        try await bonus.configure(enabled: true, at: days(-1))
+        let back = try await sessions()
+        try #require(normal.count == 2 && back.count == 2)
+        #expect(abs(back[0].xp - normal[0].xp * 2) < 1e-6)
+        #expect(back.map(\.scoringContext?.comebackMultiplier) == [2, nil])
+
+        for (index, date) in planned.enumerated() {
+            try await score(database, workout("real-\(index)", template: "BENCH", weight: 80, at: date, reps: 8), at: date)
+            let credited = try await database.writer.read { db in
+                try Double.fetchOne(db, sql: """
+                    SELECT COALESCE((SELECT SUM(xp) FROM xp_event WHERE workout_id = ? AND kind = 'earned'), 0)
+                         + COALESCE((SELECT SUM(xp_bonus) FROM muscle_memory_event WHERE workout_id = ?), 0)
+                    """, arguments: ["real-\(index)", "real-\(index)"])!
+            }
+            #expect(abs(back[index].xp - credited) < 1e-6, "Session \(index)")
+            #expect(abs(try #require(back[index].scoringContext).creditedXP().total - credited) < 1e-6, "Session \(index)")
+        }
+    }
+
     @Test("Low Energy and the week's done days: actuals only for days already done")
     func actualsAndEnergy() async throws {
         let database = try await seededDatabase()
