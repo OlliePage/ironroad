@@ -435,6 +435,7 @@
 		9FA45CA4A7DEDF5F8D96CF16 /* ServerWorldTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E51289EE5ADAA8601B924F91 /* ServerWorldTests.swift */; };
 		9FA7CCB6D8AED4331366BF13 /* FightSpoilsProjection.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABED29106899AED462346AFD /* FightSpoilsProjection.swift */; };
 		A0B5309485FABE2CA147CB1E /* SkillsWidgetSharedContainer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 744B7707B416BEF87E621A22 /* SkillsWidgetSharedContainer.swift */; };
+		A1E80FD7BBABD353779E1F7C /* PhoneDiaryTaskSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74C56DDBDFA5F567A5B3FC85 /* PhoneDiaryTaskSheet.swift */; };
 		A22D52FBA86CAB0BF8761523 /* SkillIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 867255EF548316995810D2FD /* SkillIcon.swift */; };
 		A293B18B6919D88819A865A8 /* SkillIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 867255EF548316995810D2FD /* SkillIcon.swift */; };
 		A2CA326EF18CC9277881BED3 /* WatchLampRitualScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0D7D837F0B3E570AEF59E1F /* WatchLampRitualScreen.swift */; };
@@ -1029,6 +1030,7 @@
 		744B7707B416BEF87E621A22 /* SkillsWidgetSharedContainer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillsWidgetSharedContainer.swift; sourceTree = "<group>"; };
 		74A27DC95521109E832214FE /* WatchComplicationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchComplicationView.swift; sourceTree = "<group>"; };
 		74C233F40DAE7760391DD301 /* PhoneDiaryRewardChestLayoutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneDiaryRewardChestLayoutTests.swift; sourceTree = "<group>"; };
+		74C56DDBDFA5F567A5B3FC85 /* PhoneDiaryTaskSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneDiaryTaskSheet.swift; sourceTree = "<group>"; };
 		7593B1BEC9E27BA8BBB57B2E /* LevelUpNotificationContentController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LevelUpNotificationContentController.swift; sourceTree = "<group>"; };
 		75945A6FC23B4DA3F31EB07B /* LevelUpParchment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LevelUpParchment.swift; sourceTree = "<group>"; };
 		75E6BFE39876781FC81073D5 /* PhoneCurtainFold.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = PhoneCurtainFold.metal; sourceTree = "<group>"; };
@@ -1912,6 +1914,7 @@
 				FB39A955660D92720185CFB6 /* PhoneDiaryReviewScreen.swift */,
 				DF9316F78EC2F137BED6751F /* PhoneDiaryRewardChestScreen.swift */,
 				2084D90DEA9714465AC75DEC /* PhoneDiaryStore.swift */,
+				74C56DDBDFA5F567A5B3FC85 /* PhoneDiaryTaskSheet.swift */,
 				4F4429E717C2A9005D5781CB /* PhoneDiaryViews.swift */,
 				8954EDC22AB0403550753179 /* PhoneEnergyCard.swift */,
 				7353DA7AC51471B1B749BD1F /* PhoneEnergyDetailScreen.swift */,
@@ -3072,6 +3075,7 @@
 				5BF82AB792B2978D0BD0193A /* PhoneDiaryReviewScreen.swift in Sources */,
 				C2E2E082142D799C4F06B229 /* PhoneDiaryRewardChestScreen.swift in Sources */,
 				754A7DB37DFED1D83320D3CC /* PhoneDiaryStore.swift in Sources */,
+				A1E80FD7BBABD353779E1F7C /* PhoneDiaryTaskSheet.swift in Sources */,
 				23360641F6C7674B2CC84CD0 /* PhoneDiaryViews.swift in Sources */,
 				4F43BB5E84B25309C1D52622 /* PhoneEnergyCard.swift in Sources */,
 				54EE851DBF3B9FE2F9910315 /* PhoneEnergyDetailScreen.swift in Sources */,
