@@ -50,6 +50,37 @@ struct SQLiteHealthActivityStoreTests {
         #expect(counts.0 == 1 && counts.1 > 0)
     }
 
+    /// An outing whose active time reads past its window is trimmed the same
+    /// way every time it is sent, so a retry finds its own row, and it is paid
+    /// exactly what the window alone would pay.
+    @Test func anOutingTrimmedToItsWindowIsStillADuplicateWhenSentAgain() async throws {
+        let body = try APIJSONCoding.encode(HealthActivitySubmission(
+            submissionID: "health-\(uuid)", workoutUUID: uuid, sourceRevision: 1, activity: .running,
+            startedAt: now.addingTimeInterval(-1_860), endedAt: now.addingTimeInterval(-60),
+            activeSeconds: 1_800.0006, distanceMetres: 5_000, averageWatts: nil,
+            method: .performanceDistance, heartRateBaseXP: nil, formulaVersion: 6))
+        func send(to database: IronroadDatabase) async throws -> HealthActivityRecordResult {
+            let submission = try APIJSONCoding.decode(HealthActivitySubmission.self, from: body)
+            return try await store(database).record(
+                submission, record: HealthActivities.validate(submission, now: now), receivedAt: now, for: .owner)
+        }
+        let database = try IronroadDatabase.inMemory()
+        guard case .recorded(let first) = try await send(to: database) else { Issue.record("not recorded"); return }
+        guard case .duplicate(let second) = try await send(to: database) else { Issue.record("expected duplicate"); return }
+        #expect(second.baseXP == first.baseXP)
+
+        let exact = try IronroadDatabase.inMemory()
+        let (submission, record) = run()
+        guard case .recorded(let window) = try await store(exact).record(submission, record: record, receivedAt: now, for: .owner)
+        else { Issue.record("not recorded"); return }
+        #expect(first.baseXP == window.baseXP)
+
+        let trimmed = try await database.writer.read { db in
+            try Bool.fetchOne(db, sql: "SELECT active_seconds = elapsed_seconds FROM activity_record")
+        }
+        #expect(trimmed == true)
+    }
+
     @Test func changedBodyIsConflict() async throws {
         let database = try IronroadDatabase.inMemory()
         let (first, firstRecord) = run()
