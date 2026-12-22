@@ -2602,6 +2602,13 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v81-fight-submission-result") { db in
             try db.execute(sql: "ALTER TABLE fight ADD COLUMN result_json TEXT")
         }
+        // `it-potions`: which session drop table a workout was rolled on, so
+        // that new odds never re-judge a stored workout. Everything stored
+        // before this was rolled on table 1. Additive column, no CHECK; see
+        // `MigrationPortabilityTests`.
+        migrator.registerMigration("v84-drop-table-version-and-drinking") { db in
+            try db.execute(sql: "ALTER TABLE session_drop_roll ADD COLUMN table_version INTEGER NOT NULL DEFAULT 1")
+        }
         return migrator
     }
 }

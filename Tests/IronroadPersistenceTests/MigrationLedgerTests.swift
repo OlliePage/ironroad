@@ -96,7 +96,8 @@ struct MigrationLedgerTests {
         "v77-item-mixing",
         "v78-bonus-weekends",
         "v79-random-event-progress",
-        "v81-fight-submission-result"
+        "v81-fight-submission-result",
+        "v84-drop-table-version-and-drinking"
     ]
 
     @Test func energyChecksMigrationPreservesPopulatedV70() throws {

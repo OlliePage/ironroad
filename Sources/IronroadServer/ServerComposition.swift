@@ -290,6 +290,7 @@ public struct ServerComposition {
                 return reading.kilograms
             },
             clueScrollRules: settings.clueScrollRules,
+            mixingEnabled: mixingEnabled,
             logger: logger,
             diaryMaterialise: diaryMaterialise
         )

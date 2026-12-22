@@ -568,15 +568,25 @@ public enum ContentChecker {
 
     // MARK: - Gear drops
 
+    /// Weapons and armour, and the mixing ingredients. Everything else is
+    /// refused because these rows are edited by hand: most ledger-side items
+    /// turn into XP when used, and one that another workout roll already pays
+    /// would drop more often than its approved odds. An ingredient does
+    /// nothing until it is mixed. It counts as one only if a recipe needs it,
+    /// none makes it, and no other roll pays it.
     private static func gearDropProblems(_ document: ContentDocument) -> [ContentProblem] {
         var problems: [ContentProblem] = []
         let itemsByID = Dictionary(document.items.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let ingredientIDs = ItemRecipeBook(recipes: document.recipes).rawIngredientIDs
+            .subtracting(SessionDropTable.default.entries.compactMap(\.itemID))
+            .subtracting(FragmentSets.all.map(\.itemID))
         for row in document.gearDrops {
             let id = row.itemID
             if let item = itemsByID[id] {
-                if item.kind != ItemKind.weapon.rawValue && item.kind != ItemKind.armour.rawValue {
+                let isIngredient = ingredientIDs.contains(ItemID(rawValue: id))
+                if !isIngredient && item.kind != ItemKind.weapon.rawValue && item.kind != ItemKind.armour.rawValue {
                     problems.append(problem("gear_drop", id, "item_id \"\(id)\" has kind \(item.kind), and only weapons and armour drop as gear"))
-                } else if item.ledgerSide {
+                } else if !isIngredient && item.ledgerSide {
                     problems.append(problem("gear_drop", id, "item_id \"\(id)\" is ledger-side, so it cannot drop into the bag"))
                 }
             } else {

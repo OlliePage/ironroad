@@ -34,15 +34,61 @@ struct SessionDropsTests {
         }
     }
 
-    @Test("A roll of 0 on every unit wins the whole table at 1,250 XP")
+    @Test("A roll of 0 on every unit wins everything that still drops at 1,250 XP")
     func dropsEverything() {
         let unitRolls = [Double](repeating: 0, count: Self.entries.count + 1)
         let drops = SessionDropTable.default.roll(baseWorkoutXP: 1_250, unitRolls: unitRolls)
-        #expect(drops.count == Self.entries.count)
+        #expect(drops.map(\.itemID) == [
+            FragmentSets.ironFrame.itemID, "bonus_xp_potion",
+            "lamp_lesser", "lamp_standard", "lamp_greater", "lamp_radiant"
+        ])
         #expect(drops.allSatisfy { $0.quantity == 1 })
         // The fragment entry (index 0) picked FragmentSets.all[0] because the
         // set-pick roll (the extra, final unit roll) is also 0.
         #expect(drops[0].itemID == FragmentSets.ironFrame.itemID)
+    }
+
+    @Test("No roll wins a Preservation Potion, however big the session", arguments: [1.0, 1_250, 100_000])
+    func preservationPotionNeverDrops(_ baseWorkoutXP: Double) {
+        let unitRolls = [Double](repeating: 0, count: Self.entries.count + 1)
+        let drops = SessionDropTable.default.roll(baseWorkoutXP: baseWorkoutXP, unitRolls: unitRolls)
+        #expect(!drops.isEmpty)
+        #expect(!drops.contains { $0.itemID == "preservation_potion" })
+    }
+
+    @Test("The original table keeps the odds it shipped with, row for row")
+    func originalTableIsFrozen() {
+        // Every workout stored before 22 December 2026 is judged by these.
+        #expect(SessionDropTable.original == SessionDropTable(version: 1, entries: [
+            SessionDropEntry(itemID: nil, kind: .fragment, maximumChance: 0.50, baseXPPerUnitChance: 2_500),
+            SessionDropEntry(itemID: "preservation_potion", kind: .potion, maximumChance: 0.10, baseXPPerUnitChance: 12_500),
+            SessionDropEntry(itemID: "bonus_xp_potion", kind: .potion, maximumChance: 0.10, baseXPPerUnitChance: 12_500),
+            SessionDropEntry(itemID: "lamp_lesser", kind: .lamp, maximumChance: 0.20, baseXPPerUnitChance: 6_250),
+            SessionDropEntry(itemID: "lamp_standard", kind: .lamp, maximumChance: 0.08, baseXPPerUnitChance: 15_625),
+            SessionDropEntry(itemID: "lamp_greater", kind: .lamp, maximumChance: 0.03, baseXPPerUnitChance: 41_667),
+            SessionDropEntry(itemID: "lamp_radiant", kind: .lamp, maximumChance: 0.005, baseXPPerUnitChance: 250_000)
+        ]))
+        #expect(SessionDropTable.supported(version: 1) == .original)
+        #expect(SessionDropTable.supported(version: 2) == .default)
+        #expect(SessionDropTable.supported(version: 0) == nil)
+        #expect(SessionDropTable.supported(version: 3) == nil)
+    }
+
+    @Test("Dropping the potion moves no other row: the same rolls pay everything else exactly as before")
+    func onlyThePotionChanges() {
+        var stream = SeededStream(seed: 6, name: "preservation-potion")
+        var potions = 0
+        var moved = 0
+        for _ in 0..<20_000 {
+            let unitRolls = (0...Self.entries.count).map { _ in stream.nextUnit() }
+            let baseWorkoutXP = stream.nextUnit() * 2_500
+            let before = SessionDropTable.original.roll(baseWorkoutXP: baseWorkoutXP, unitRolls: unitRolls)
+            let after = SessionDropTable.default.roll(baseWorkoutXP: baseWorkoutXP, unitRolls: unitRolls)
+            if after != before.filter({ $0.itemID != "preservation_potion" }) { moved += 1 }
+            potions += before.count - after.count
+        }
+        #expect(moved == 0)
+        #expect(potions > 0)
     }
 
     @Test("A roll of just under the cap on every unit wins nothing")

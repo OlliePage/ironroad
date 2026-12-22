@@ -174,6 +174,73 @@ struct SQLiteStoreSetTests {
         #expect(count == 1)
     }
 
+    @Test("One mixing switch reaches every store that rolls loot", arguments: [false, true])
+    func mixingSwitchReachesEveryLootRoll(mixingEnabled: Bool) async throws {
+        let rowing = HevyExerciseTemplate(id: "0222DB42", title: "Rowing Machine", type: "distance_duration",
+                                          primaryMuscleGroup: .cardio, secondaryMuscleGroups: [], isCustom: false)
+        let mixed = HevyWorkout(id: "bench-and-row", startTime: "2027-01-14T06:00:00Z", endTime: "2027-01-14T07:00:00Z",
+            exercises: (Self.benchWorkout.exercises ?? []) + [HevyExercise(title: "Rowing Machine", exerciseTemplateID: rowing.id,
+                sets: [HevySet(type: .normal, distanceMeters: 1_000, durationSeconds: 300)])])
+        let database = try IronroadDatabase.inMemory()
+        let set = SQLiteStoreSet(
+            database: database, user: .owner, energyXPDeadlinePolicy: .default,
+            workoutXPFinalizationPolicy: .immediateNeutral, now: { Self.instant },
+            projectionBodyMassResolver: { _, _, _ in 80 }, mixingEnabled: mixingEnabled,
+            refreshExerciseTemplates: { [Self.benchTemplate, rowing] }
+        )
+        let settings = ServerSettings(webhookSecret: "webhook", webhookPath: "/webhook", readAPIKey: "read", appWriteAPIKey: "write",
+            bodyMassKilograms: 80, failedIngestRetryInterval: .seconds(60), energyXPDeadlinePolicy: .default,
+            archiveDirectory: FileManager.default.temporaryDirectory.appendingPathComponent("mixing-\(UUID().uuidString)"),
+            activityScoringEnabled: true)
+        defer { try? FileManager.default.removeItem(at: settings.archiveDirectory) }
+
+        // A Hevy workout through the composed server: its lifting, and the
+        // row settled inside the same commit.
+        let composition = try await ServerComposition.build(stores: set.stores, settings: settings,
+            fetchWorkout: { _ in mixed }, currentUser: SingleOwnerUserResolver(), now: { Self.instant },
+            mixingEnabled: mixingEnabled, logger: .init(label: "test.mixing-switch"))
+        try await Application(router: composition.router).test(.router) { client in
+            try await client.execute(uri: "/webhook", method: .post, headers: [.authorization: "webhook"],
+                body: ByteBuffer(string: #"{"workoutId":"bench-and-row"}"#)) { #expect($0.status == .ok) }
+        }
+        await composition.runner.drain()
+
+        // The two Health routes.
+        let source = HealthSessionTestSupport.endurance
+        _ = try await set.derivedAwards.record(
+            DerivedAwardRequest(awardID: "derived", source: source.id, skill: .endurance, xp: 1_250, occurredAt: Self.instant, formulaVersion: 1),
+            source: source, receivedAt: Self.instant, for: .owner)
+        let uuid = "8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2"
+        let submission = HealthActivitySubmission(submissionID: "health-\(uuid)", workoutUUID: uuid, sourceRevision: 1,
+            activity: .running, startedAt: Self.instant.addingTimeInterval(-1_860), endedAt: Self.instant.addingTimeInterval(-60),
+            activeSeconds: 1_800, distanceMetres: 5_000, averageWatts: nil, method: .performanceDistance,
+            heartRateBaseXP: nil, formulaVersion: 6)
+        _ = try await set.healthActivities.record(submission, record: HealthActivities.validate(submission, now: Self.instant),
+                                                  receivedAt: Self.instant, for: .owner)
+
+        // An answered question, and an activity left for the sweep.
+        try await database.writer.write { db in
+            for request in [hevyRow(), healthRow(metres: 800), healthRow("health-late", start: 40_000)] {
+                _ = try resolveActivity(request, causeKey: "test:\(request.record.recordID)", recordedAt: request.record.occurredAt,
+                                        settleImmediately: false, bodyMassResolver: { _, _, _ in 80 }, in: db, for: .owner)
+            }
+        }
+        guard case .answered = try await set.activityAnswers.answer(
+            recordID: "health-a", ActivityAnswerRequest(answer: .same), answeredAt: Self.instant, for: .owner) else {
+            Issue.record("Expected the question to be answered"); return
+        }
+        #expect(try await set.activitySettlement.settleDue(now: Self.instant, for: .owner) == 1)
+
+        let rolled = try await database.writer.read { db in
+            try Row.fetchAll(db, sql: "SELECT workout_id, item_id FROM gear_drop_roll ORDER BY item_id")
+                .reduce(into: [String: [String]]()) { $0[$1["workout_id"] as String, default: []].append($1["item_id"]) }
+        }
+        #expect(Set(rolled.keys) == ["bench-and-row", "activity-hevy-bench-and-row-1", "derived", "activity-health-\(uuid)",
+                                     "activity-hevy-w-4", "activity-health-late"])
+        let expected = (mixingEnabled ? GearDropTable.builtInWithIngredients : .builtIn).entries.map(\.itemID.rawValue)
+        for (source, items) in rolled { #expect(items == expected, "\(source)") }
+    }
+
     @Test("With no bodyMass argument, strength standards report no body mass known rather than a fabricated zero")
     func unconfiguredBodyMassIsUnknownRatherThanZero() async throws {
         let database = try IronroadDatabase.inMemory()

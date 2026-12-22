@@ -337,6 +337,7 @@ public struct SQLiteActivityAnswerStore: ActivityAnswerStore {
     private let content: any WorkoutOutcomeContentProviding
     private let deliveryCreationEnabled: Bool
     private let clueScrollRules: ClueScrollRules
+    private let mixingEnabled: Bool
     // Review blocker 2: no default. See `settleActivity`'s own doc comment.
     private let bodyMassResolver: ProjectionBodyMassResolver
 
@@ -347,6 +348,7 @@ public struct SQLiteActivityAnswerStore: ActivityAnswerStore {
         content: any WorkoutOutcomeContentProviding = EnglishWorkoutOutcomeContentV1(),
         deliveryCreationEnabled: Bool = false,
         clueScrollRules: ClueScrollRules = .default,
+        mixingEnabled: Bool = false,
         bodyMassResolver: @escaping ProjectionBodyMassResolver
     ) {
         self.database = database
@@ -355,6 +357,7 @@ public struct SQLiteActivityAnswerStore: ActivityAnswerStore {
         self.content = content
         self.deliveryCreationEnabled = deliveryCreationEnabled
         self.clueScrollRules = clueScrollRules
+        self.mixingEnabled = mixingEnabled
         self.bodyMassResolver = bodyMassResolver
     }
 
@@ -366,7 +369,8 @@ public struct SQLiteActivityAnswerStore: ActivityAnswerStore {
             let outcome = try answerActivityQuestion(
                 recordID: recordID, answer: request.answer, answeredAt: answeredAt,
                 settlementRules: HealthSessionRewardRules(clueScrollRules: clueScrollRules,
-                    randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules),
+                    randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,
+                    mixingEnabled: mixingEnabled),
                 settlementFinalizer: SQLiteWorkoutOutcomeFinalizer(content: content, deliveryCreationEnabled: deliveryCreationEnabled),
                 bodyMassResolver: bodyMassResolver,
                 in: db, for: user

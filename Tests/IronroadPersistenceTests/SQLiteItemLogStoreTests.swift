@@ -444,7 +444,8 @@ struct SQLiteItemLogStoreTests {
         let database = try IronroadDatabase.inMemory()
         let payload = try await SQLiteItemLogStore(database: database).itemLog(for: .owner)
         #expect(payload.obtainedCount == 0)
-        #expect(payload.totalCount == ItemLogCatalogue.all.count)
+        // Every slot but the Preservation Potion's, which nothing drops any more.
+        #expect(payload.totalCount == ItemLogCatalogue.all.count - 1)
         #expect(payload.groups.allSatisfy { $0.obtainedCount == 0 })
     }
 }

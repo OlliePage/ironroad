@@ -79,7 +79,7 @@ struct DatabaseTests {
         #expect(derivedAwardVersion["dflt_value"] as String? == "1")
     }
 
-    @Test("v23-scoring-version's three new tables carry the plan's exact columns")
+    @Test("v23-scoring-version's three new tables carry the plan's exact columns, plus v84's table version")
     func v23NewTablesHaveExpectedColumns() throws {
         let database = try IronroadDatabase.inMemory()
         let expectedColumns: [String: [String]] = [
@@ -87,7 +87,7 @@ struct DatabaseTests {
                 "user_id", "workout_id", "exercise_index", "skill", "share"
             ],
             "session_drop_roll": [
-                "user_id", "workout_id", "entry_index", "roll"
+                "user_id", "workout_id", "entry_index", "roll", "table_version"
             ],
             "projection_run": [
                 "id", "user_id", "reason", "from_workout_id", "started_at",

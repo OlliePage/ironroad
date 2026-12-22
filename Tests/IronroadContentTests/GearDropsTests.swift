@@ -47,6 +47,41 @@ struct GearDropsTests {
         #expect(odds == ["braemar_hammer:1000", "fellrunners_spear:4000", "plate_flail:400", "stack_pin_dirk:150"])
     }
 
+    @Test("Mixing adds its three ingredients at their approved odds, and changes no weapon's")
+    func ingredientRows() {
+        let added = GearDropTable.builtInWithIngredients.entries.filter { !GearDropTable.builtIn.entries.contains($0) }
+        #expect(added.map { "\($0.itemID.rawValue):\($0.oneIn)" } == ["creatine_salts:40.0", "whey_lump:15.0", "whey_shake:15.0"])
+        #expect(GearDropTable.builtInWithIngredients.entries.count == GearDropTable.builtIn.entries.count + added.count)
+        #expect(Set(added.map(\.itemID)) == ItemRecipeBook.builtIn.rawIngredientIDs)
+    }
+
+    /// Fragments are left out: their one chance is shared between the sets.
+    @Test("200,000 full-size sessions pay every item at its approved rate, and no Preservation Potion")
+    func measuredRates() {
+        let sessions = 200_000
+        var stream = SeededStream(seed: 84, name: "session-drop-rates")
+        var wins: [ItemID: Int] = [:]
+        for _ in 0..<sessions {
+            let draws = SessionRewardDraws.draw(
+                baseXPBySkill: [.chest: GearDropTable.fullSizeBaseXP], occurredAt: Date(timeIntervalSince1970: 0),
+                clueScrollRules: .default, mixingEnabled: true,
+                dropRoll: { stream.nextUnit() }, gearRoll: { _ in stream.nextUnit() })
+            for drop in draws.sessionDrops { wins[drop.itemID, default: 0] += 1 }
+            for gear in draws.gearRolls where gear.won { wins[gear.itemID, default: 0] += 1 }
+        }
+        let approved: [ItemID: Double] = [
+            "whey_shake": 1.0 / 15, "whey_lump": 1.0 / 15, "creatine_salts": 1.0 / 40,
+            "stack_pin_dirk": 1.0 / 150, "plate_flail": 1.0 / 400, "braemar_hammer": 1.0 / 1_000, "fellrunners_spear": 1.0 / 4_000,
+            "bonus_xp_potion": 0.10, "lamp_lesser": 0.20, "lamp_standard": 0.08, "lamp_greater": 0.03, "lamp_radiant": 0.005
+        ]
+        for (item, chance) in approved {
+            let expected = Double(sessions) * chance
+            let spread = (expected * (1 - chance)).squareRoot()
+            #expect(abs(Double(wins[item] ?? 0) - expected) <= 4 * spread, "\(item.rawValue): \(wins[item] ?? 0), expected \(expected)")
+        }
+        #expect(wins["preservation_potion"] == nil)
+    }
+
     @Test("200,000 full-size draws win the Dirk about one time in 150")
     func dirkRate() throws {
         var stream = SeededStream(seed: 7, name: "gear-drop-rate")
