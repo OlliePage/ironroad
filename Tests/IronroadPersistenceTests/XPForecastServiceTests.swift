@@ -263,6 +263,10 @@ struct XPForecastServiceTests {
         try #require(normal.count == 2 && back.count == 2)
         #expect(abs(back[0].xp - normal[0].xp * 2) < 1e-6)
         #expect(back.map(\.scoringContext?.comebackMultiplier) == [2, nil])
+        // The doubled one says so, and nothing else about either has changed.
+        let line = XPForecast.Assumption.comebackBonus.copy
+        #expect(back.map(\.assumptions) == [normal[0].assumptions + [line], normal[1].assumptions])
+        #expect(!normal.flatMap(\.assumptions).contains(line))
 
         for (index, date) in planned.enumerated() {
             try await score(database, workout("real-\(index)", template: "BENCH", weight: 80, at: date, reps: 8), at: date)
@@ -746,6 +750,115 @@ private struct TodayFixture {
         let figures = [try #require(library.weekXP), try #require(push?.estimate?.xp),
                        try #require(bench?.estimate?.xp), try #require(detail.session?.xp)]
         return figures.map { ($0 * 1_000).rounded() / 1_000 }
+    }
+
+    /// What the picker reads for a session at `time`: its rows, and the pages
+    /// that a routine's and a past workout's rows open.
+    func picker(for time: String, from: String, to: String) async throws -> Picker {
+        let day = instant(time), from = instant(from), to = instant(to)
+        return Picker(
+            library: try await forecasts.library(plannedAt: day, weekStart: from, weekEnd: to, timeZone: london, energy: .normal, for: .owner),
+            past: try await forecasts.pastSessions(plannedAt: day, weekStart: from, weekEnd: to, timeZone: london, energy: .normal, for: .owner),
+            pages: [
+                try await forecasts.routineDetail(routineID: "push", planID: nil, plannedAt: day, timeZone: london, energy: .normal, for: .owner),
+                try await forecasts.routineDetail(routineID: nil, planID: nil, pastSessionID: "workout:bench-2", plannedAt: day,
+                                                  timeZone: london, energy: .normal, for: .owner)
+            ])
+    }
+
+    struct Picker: Encodable {
+        let library: XPForecastRoutineLibraryPayload
+        let past: XPForecastPastSessionListPayload
+        let pages: [XPForecastRoutineDetailPayload]
+    }
+}
+
+/// Planning for next week with the comeback bonus on: the last session of
+/// `seededDatabase` ended on Monday 5 October, so the first one is a return.
+@Suite("XP forecast: the picker and the comeback bonus")
+struct XPForecastPickerComebackTests {
+    private static let monday = "2026-10-11T23:00:00Z", sunday = "2026-10-18T23:00:00Z"
+    private static let tuesday = "2026-10-13T17:00:00Z", thursday = "2026-10-15T17:00:00Z"
+    private static let line = XPForecast.Assumption.comebackBonus.copy
+
+    /// Nil leaves the bonus as a new database has it: never set up.
+    private func fixture(bonus: Bool?) async throws -> TodayFixture {
+        let fixture = try await TodayFixture()
+        if let bonus { try await SQLiteComebackStore(database: fixture.database).configure(enabled: bonus, at: days(-1)) }
+        return fixture
+    }
+
+    private func picker(_ fixture: TodayFixture) async throws -> TodayFixture.Picker {
+        try await fixture.picker(for: Self.thursday, from: Self.monday, to: Self.sunday)
+    }
+
+    private func sessions(_ fixture: TodayFixture) async throws -> [XPForecastSessionPayload] {
+        try await fixture.week(at: "2026-10-07T08:00:00Z", from: Self.monday, to: Self.sunday).sessions
+    }
+
+    /// As the app receives them. The server adds up a session's skills in no
+    /// fixed order, which can move the last digit of a figure.
+    private func same<Value: Encodable>(_ first: Value, _ second: Value) throws -> Bool {
+        func sent(_ value: Value) throws -> Any { try JSONSerialization.jsonObject(with: APIJSONCoding.encode(value)) }
+        return matches(try sent(first), try sent(second))
+    }
+
+    /// Any row could be the session that ends the gap, and two can be ticked at
+    /// once, so each shows its own XP and leaves the double to the saved plan.
+    @Test("Every routine, past session and page in the picker shows what it would with the bonus off")
+    func thePickerShowsEachSessionsOwnXP() async throws {
+        let off = try await fixture(bonus: false), on = try await fixture(bonus: true)
+        let plain = try await picker(off)
+        let figures = plain.library.folders.flatMap(\.routines).map(\.estimate?.xp) + plain.past.sessions.map(\.estimate?.xp)
+        #expect(plain.library.folders.flatMap(\.routines).count == 4 && plain.past.sessions.count > 1)
+        #expect(figures.allSatisfy { ($0 ?? 0) > 0 } && plain.pages.allSatisfy { ($0.session?.xp ?? 0) > 0 })
+        #expect(try same(try await picker(on), plain))
+
+        // Beside a session already saved for Tuesday, which takes the double.
+        _ = try await off.plan("legs", at: Self.tuesday)
+        let planID = try await on.plan("legs", at: Self.tuesday)
+        let plainBeside = try await picker(off), beside = try await picker(on)
+        #expect(try same(beside.library.folders, plainBeside.library.folders))
+        #expect(try same(beside.past, plainBeside.past))
+        #expect(try same(beside.pages, plainBeside.pages))
+
+        // The week still holds that double, and so does the saved session's own page.
+        let own = try #require(try await sessions(off).first).xp
+        #expect(abs(try #require(beside.library.weekXP) - (try #require(plainBeside.library.weekXP) + own)) < 1e-6)
+        let page = try #require(try await on.forecasts.routineDetail(routineID: nil, planID: planID, plannedAt: nil, timeZone: london,
+                                                                     energy: .normal, for: .owner).session)
+        #expect(abs(page.xp - own * 2) < 1e-6)
+        #expect(page.scoringContext?.comebackMultiplier == 2)
+        #expect(page.assumptions.contains(Self.line))
+    }
+
+    @Test("Two sessions ticked together are doubled once when they are saved, and the doubled one says so")
+    func twoTickedSessionsAreDoubledOnce() async throws {
+        let off = try await fixture(bonus: false), on = try await fixture(bonus: true)
+        for fixture in [off, on] {
+            // The app saves every ticked session at the same time of day.
+            for routine in ["push", "legs"] { _ = try await fixture.plan(routine, at: Self.thursday) }
+        }
+        let plain = try await sessions(off), planned = try await sessions(on)
+        #expect(plain.map(\.scoringContext?.comebackMultiplier) == [nil, nil])
+        #expect(planned.map(\.scoringContext?.comebackMultiplier) == [2, nil])
+        #expect(planned.map { $0.assumptions.contains(Self.line) } == [true, false])
+        // Plan ids are random, so either routine can come first.
+        for (session, factor) in zip(planned, [2.0, 1.0]) {
+            let own = try #require(plain.first { $0.title == session.title }).xp
+            #expect(abs(session.xp - own * factor) < 1e-6, "\(session.title)")
+        }
+    }
+
+    @Test("Switched off, the picker sends what it sends when the bonus has never been set up")
+    func switchedOffNothingChanges() async throws {
+        let off = try await fixture(bonus: false), never = try await fixture(bonus: nil)
+        for planned in [false, true] {
+            if planned { for fixture in [off, never] { _ = try await fixture.plan("legs", at: Self.tuesday) } }
+            let sent = try await picker(off)
+            #expect(try same(sent, try await picker(never)), "planned: \(planned)")
+            #expect(!String(decoding: try APIJSONCoding.encode(sent), as: UTF8.self).lowercased().contains("comeback"))
+        }
     }
 }
 
