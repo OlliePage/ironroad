@@ -305,6 +305,11 @@ public struct XPForecastWeekModel: Sendable, Equatable {
         againstRest = XPForecastText.levels(max(0, payload.plan.end.totalLevel - payload.rest.end.totalLevel))
         hasPlan = !payload.sessions.isEmpty
     }
+
+    /// The week the payload covers, as it stood when it was read.
+    public init(payload: XPForecastPayload, calendar: XPForecastCalendar) {
+        self.init(payload: payload, weekOffset: 0, today: payload.asOf, calendar: calendar)
+    }
 }
 
 /// Home's Your progress, once a plan exists, and the folded summary row.

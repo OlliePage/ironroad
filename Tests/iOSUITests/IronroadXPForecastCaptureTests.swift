@@ -181,6 +181,28 @@ final class IronroadXPForecastCaptureTests: XCTestCase {
         XCTAssertTrue(element("phone.forecast.picker").waitForExistence(timeout: 10))
     }
 
+    /// A finished week can be looked at but not planned, so from one the pencil
+    /// opens this week, and there is no plan to set against a rest.
+    func testThePencilOnAPastWeekPlansThisOne() {
+        launch("mid")
+        tap("phone.home.forecast.toggle")
+        XCTAssertTrue(element("phone.home.forecast.compare").waitForExistence(timeout: 10))
+        tap("phone.home.forecast.week.previous")
+        XCTAssertTrue(element("phone.forecast.day.28").waitForExistence(timeout: 10))
+        XCTAssertFalse(element("phone.home.forecast.compare").exists)
+        capture("4f · Home, last week")
+        tap("phone.home.forecast.edit")
+        XCTAssertTrue(element("phone.forecast.plan").waitForExistence(timeout: 10))
+        XCTAssertTrue(element("phone.forecast.plan.day.7").waitForExistence(timeout: 10))
+        capture("2g · Plan, opened from last week")
+        tap("phone.forecast.plan.week.next")
+        XCTAssertTrue(element("phone.forecast.plan.day.12").waitForExistence(timeout: 10))
+        capture("2h · Plan: next week")
+        tap("phone.forecast.plan.compare")
+        XCTAssertTrue(element("phone.forecast.compare").waitForExistence(timeout: 10))
+        capture("3b · Next week's plan beside a rest")
+    }
+
     func testTwoWorkoutDayHasOneBreakdownButton() {
         launch("mid")
         tap("phone.home.forecast.toggle")

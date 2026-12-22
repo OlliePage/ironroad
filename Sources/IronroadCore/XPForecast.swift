@@ -230,9 +230,10 @@ public enum XPForecast {
         public let id: String
         public let title: String
         public let plannedAt: Date
-        /// When the player meant to do it. `plannedAt` is later only once that
-        /// has passed: the session then waits at the end of the day.
-        public let dueAt: Date
+        /// The soonest it can be done: `plannedAt`, or now once the player's
+        /// own time for it has passed. It then waits at the end of the day, but
+        /// a gap or a bonus is judged as if it began now.
+        public let startsAt: Date
         public let scoringVersion: Int
         /// Adapted lifting input, without rolling bests: the fold attaches
         /// the projected ones, so a second planned session sees the first.
@@ -268,12 +269,12 @@ public enum XPForecast {
             bodyMassExerciseIDs: Set<String> = [],
             unweightedExercises: [UnweightedExercise] = [],
             bonusWeekend: BonusWeekend? = nil,
-            dueAt: Date? = nil
+            startsAt: Date? = nil
         ) {
             self.id = id
             self.title = title
             self.plannedAt = plannedAt
-            self.dueAt = dueAt ?? plannedAt
+            self.startsAt = startsAt ?? plannedAt
             self.scoringVersion = scoringVersion
             self.exercises = exercises
             self.bodyMassKilograms = bodyMassKilograms
@@ -337,7 +338,7 @@ public enum XPForecast {
                 energyMultiplier: energyMultiplier, coverage: coverage, assumptions: assumptions,
                 exerciseTitles: exerciseTitles, sourceCoordinatesByExerciseID: sourceCoordinatesByExerciseID,
                 bodyMassExerciseIDs: bodyMassExerciseIDs, unweightedExercises: unweightedExercises, bonusWeekend: bonusWeekend,
-                dueAt: dueAt.addingTimeInterval(date.timeIntervalSince(plannedAt))
+                startsAt: startsAt.addingTimeInterval(date.timeIntervalSince(plannedAt))
             )
         }
     }
@@ -789,7 +790,7 @@ public enum XPForecast {
     /// measured as if it began now, not at the end of the day where it waits.
     static func comebackSessionID(in ordered: [PlannedSession], asOf: Date, gapStartedAt: Date?, paidGaps: [Comeback.PaidGap]) -> String? {
         guard let gapStartedAt, let first = ordered.first else { return nil }
-        func start(_ session: PlannedSession) -> Date { max(session.dueAt, asOf) }
+        func start(_ session: PlannedSession) -> Date { max(session.startsAt, asOf) }
         if Comeback.earned(start: start(first), previousEnd: gapStartedAt, paidGaps: paidGaps) != nil { return first.id }
         return zip(ordered, ordered.dropFirst()).first {
             start($1).timeIntervalSince(start($0)) > Comeback.minimumGap + plannedSessionAllowance

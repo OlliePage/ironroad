@@ -33,7 +33,7 @@ struct SkillLedgerHeadlineTests {
     @Test("An Energy check keeps its own name whatever kind the server gives it")
     func energyCheck() {
         let check = RecoveryEnergyCheckPayload(id: "c", checkedAt: .init(timeIntervalSince1970: 0), source: "phone",
-            fromTier: nil, toTier: .neutral, toBalance: 60, xpChange: 120, levelKept: false)
+            fromTier: nil, toTier: .normal, toBalance: 60, xpChange: 120, levelKept: false)
         #expect(row("w", kind: "earned", check: check).headline(for: .chest) == "Energy check")
     }
 }

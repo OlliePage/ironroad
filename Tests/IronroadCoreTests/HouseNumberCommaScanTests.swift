@@ -244,6 +244,20 @@ struct HouseNumberCommaScanTests {
         ])
     }
 
+    /// The helper sets the house face, so neither its `Text` nor the caller's
+    /// shows both halves of the fault: "Plan vs rest" drew "≈ 429,003" as
+    /// "≈ 429.003" that way.
+    @Test("No function takes a ready-made Text, whose figure this scan could not follow")
+    func noFunctionTakesAReadyMadeText() throws {
+        let parameter = try NSRegularExpression(pattern: #":\s*Text\s*[,)]"#)
+        let sites = try Self.scannedDirectories.flatMap { try SwiftLiteralMask.swiftFiles(under: $0) }.flatMap { file in
+            SwiftLiteralMask.maskedLines(file.source).enumerated()
+                .filter { Self.matches(parameter, $0.element) }
+                .map { "\(file.path):\($0.offset + 1)" }
+        }
+        #expect(sites == [])
+    }
+
     @Test("The scan reads the app's sources")
     func scanIsLive() throws {
         let files = try Self.scannedDirectories.flatMap { try SwiftLiteralMask.swiftFiles(under: $0) }

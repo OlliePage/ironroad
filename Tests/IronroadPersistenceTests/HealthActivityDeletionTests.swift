@@ -46,6 +46,15 @@ struct HealthActivityDeletionTests {
         _ = try await sweep(database)
     }
 
+    /// The player's answer about the Hevy row.
+    private func answer(_ reply: ActivityAnswer, hour: Double,
+                        _ database: IronroadDatabase) async throws -> IronroadPersistence.ActivityAnswerOutcome {
+        try await database.writer.write { db in
+            try answerActivityQuestion(recordID: "hevy-w-4", answer: reply, answeredAt: Self.evening.addingTimeInterval(hour * 3600),
+                                       bodyMassResolver: { _, _, _ in 80 }, in: db, for: .owner)
+        }
+    }
+
     private func sweep(_ database: IronroadDatabase, after hours: Double = 2) async throws -> Int {
         try await SQLiteActivitySettlementStore(database: database, deliveryCreationEnabled: true,
                                                 bodyMassResolver: { _, _, _ in 80 })
@@ -238,28 +247,50 @@ struct HealthActivityDeletionTests {
         try arrive(healthRow(metres: 800), database)
         try arrive(hevyRow(), database)
         try arrive(healthRow("health-b", start: 3010, metres: 800), database)
-        func answer(_ reply: ActivityAnswer, hour: Double) async throws -> IronroadPersistence.ActivityAnswerOutcome {
-            try await database.writer.write { db in
-                try answerActivityQuestion(recordID: "hevy-w-4", answer: reply, answeredAt: Self.evening.addingTimeInterval(hour * 3600),
-                                           bodyMassResolver: { _, _, _ in 80 }, in: db, for: .owner)
-            }
-        }
         func receipt(_ reply: ActivityAnswer, _ activityIDs: [String], repeated: Bool = false) -> ActivityAnswerReceiptPayload {
             .init(recordID: "hevy-w-4", answer: reply, activityIDs: activityIDs, duplicate: repeated)
         }
-        #expect(try await answer(.same, hour: 0) == .answered(receipt(.same, ["activity-health-a"])))
+        #expect(try await answer(.same, hour: 0, database) == .answered(receipt(.same, ["activity-health-a"])))
         try await delete("activity-health-a", from: database)
         try #require(try await count("activity_record WHERE activity_id = 'activity-health-b' AND link_state = 'pending'", database) == 1)
 
         let answered = ["activity-health-b"] + (reply == .separate ? ["activity-hevy-w-4"] : [])
-        #expect(try await answer(reply, hour: 2) == .answered(receipt(reply, answered)))
+        #expect(try await answer(reply, hour: 2, database) == .answered(receipt(reply, answered)))
         #expect(try await count("activity_record WHERE link_state = 'pending'", database) == 0)
 
         // Sent twice it is one answer, and it cannot be changed afterwards.
         let settled = try await totals(database)
-        #expect(try await answer(reply, hour: 3) == .duplicate(receipt(reply, answered, repeated: true)))
-        #expect(try await answer(reply == .same ? .separate : .same, hour: 3) == .conflict)
+        #expect(try await answer(reply, hour: 3, database) == .duplicate(receipt(reply, answered, repeated: true)))
+        #expect(try await answer(reply == .same ? .separate : .same, hour: 3, database) == .conflict)
         #expect(try await totals(database) == settled)
+    }
+
+    /// The deleted recording had the session's one reward roll. It may have
+    /// been the row's own by a sure match (990 m) or by the player's answer,
+    /// or the row was still waiting to be told (800 m).
+    @Test("Different, said to a question asked again after a deletion, wins no second reward roll",
+          arguments: [(990.0, false), (800.0, true), (800.0, false)])
+    func aQuestionAskedAgainWinsNoSecondRoll(firstMetres: Double, joinedByAnswer: Bool) async throws {
+        let database = try IronroadDatabase.inMemory()
+        try logHevyWorkout(in: database)
+        try arrive(healthRow(metres: firstMetres), database)
+        try arrive(hevyRow(), database)
+        try arrive(healthRow("health-b", start: 3010, metres: 800), database)
+        if joinedByAnswer { _ = try await answer(.same, hour: 0, database) }
+        let before = firstMetres == 990 || joinedByAnswer ? "linked" : "pending"
+        try #require(try await count("activity_record WHERE activity_id = 'activity-health-a' AND source = 'hevy' AND link_state = '\(before)'",
+                                     database) == 1)
+        try await delete("activity-health-a", from: database)
+        try #require(try await count("activity_record WHERE activity_id = 'activity-health-b' AND link_state = 'pending'", database) == 1)
+
+        _ = try await answer(.separate, hour: 2, database)
+        _ = try await sweep(database, after: 5)
+
+        #expect(try await count("activity_settlement WHERE activity_id = 'activity-hevy-w-4'", database) == 1)
+        #expect(try await count("activity_settlement WHERE activity_id = 'activity-hevy-w-4' AND cause = 'waived'", database) == 1)
+        #expect(try await count("session_drop_roll WHERE workout_id = 'activity-hevy-w-4'", database) == 0)
+        // The recording that stays keeps the roll it had.
+        #expect(try await count("activity_settlement WHERE activity_id = 'activity-health-b' AND cause != 'waived'", database) == 1)
     }
 
     /// The Hevy workout came first, so the Apple Health recording is the one

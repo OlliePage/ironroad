@@ -1,9 +1,9 @@
 import Foundation
 import Testing
 
-/// Two things about the XP forecast that only the app's own source can show,
-/// because the Core test target cannot run its screens: when the plan is read
-/// again, and how a session with no estimate is drawn.
+/// What only the app's own source can show about the XP forecast, because the
+/// Core test target cannot run its screens: when the plan is read again, and
+/// how training with no estimate is drawn.
 @Suite("XP forecast screens")
 struct XPForecastScreenScanTests {
     private static let rootScreen = "Apps/iOS/PhoneRootScreen.swift"
@@ -50,14 +50,29 @@ struct XPForecastScreenScanTests {
         }
     }
 
-    /// `XPForecastSessionEstimate` says "Not estimated" where the plain badge
-    /// would print "≈ 0", a session worth nothing.
-    @Test("A session's estimate is drawn by the view that knows when there is none")
-    func sessionsAreNotDrawnWithThePlainBadge() throws {
+    /// `XPForecastEstimate` says "Not estimated" where the plain badge would
+    /// print "≈ 0", a session or a week worth nothing. Only a figure already
+    /// known to be one goes straight to the badge: a day with an estimate, and
+    /// an exercise that has one.
+    @Test("An estimate is drawn by the view that knows when there is none")
+    func onlyKnownFiguresUseThePlainBadge() throws {
         let plain = try SwiftLiteralMask.swiftFiles(under: "Apps/iOS/XPForecast").flatMap { file in
-            SwiftCallChain.calls(named: "XPForecastEstimateBadge", in: file.source)
-                .filter { $0.arguments.contains("session.xp") }.map { _ in file.path }
+            SwiftCallChain.calls(named: "XPForecastEstimateBadge", in: file.source).map { call in
+                "\(file.path.split(separator: "/").last!): \(call.arguments.filter { !$0.isWhitespace })"
+            }
         }
-        #expect(plain == ["Apps/iOS/XPForecast/XPForecastComponents.swift"])
+        #expect(plain.sorted() == [
+            "XPForecastComponents.swift: xp:xp,size:size",
+            "XPForecastPlanScreen.swift: xp:tile.xp",
+            "XPForecastRoutineScreen.swift: xp:xp,size:15"
+        ])
+    }
+
+    /// `plan.xpEarned` runs from now, so for a later week it also holds the
+    /// sessions before it, and it is 0 when nothing could be estimated.
+    @Test("The screens take a period's XP from the payload, which knows what it covers")
+    func noScreenReadsThePlansOwnXP() throws {
+        let readers = try SwiftLiteralMask.swiftFiles(under: "Apps").filter { Self.bare($0.source).contains(".xpEarned") }
+        #expect(readers.map(\.path) == [])
     }
 }

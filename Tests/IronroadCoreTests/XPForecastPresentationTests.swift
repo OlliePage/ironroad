@@ -14,28 +14,29 @@ private func standing(power: Int, total: Int) -> XPForecastStandingPayload {
     .init(power: power, totalLevel: total, skills: [])
 }
 
-private func scenario(power: Int, total: Int, kinetics: Int64 = 0) -> XPForecastScenarioPayload {
-    .init(end: standing(power: power, total: total), xpEarned: 0, xpEarnedBySkill: [], atrophy: 0, atrophyBySkill: [],
+private func scenario(power: Int, total: Int, xp: Double = 0, kinetics: Int64 = 0) -> XPForecastScenarioPayload {
+    .init(end: standing(power: power, total: total), xpEarned: xp, xpEarnedBySkill: [], atrophy: 0, atrophyBySkill: [],
           kineticsForged: kinetics)
 }
 
 private func session(_ id: String, day: String, at: String, title: String, top: String, xp: Double, levels: Int,
-                     power: (Int, Int) = (35, 35), kinetics: Int64 = 2) -> XPForecastSessionPayload {
+                     power: (Int, Int) = (35, 35), kinetics: Int64 = 2, estimated: Int = 5) -> XPForecastSessionPayload {
     .init(planID: id, routineID: "r-\(id)", title: title, plannedAt: iso.date(from: at)!, day: day, xp: xp,
           skills: [.init(skill: top, xp: xp * 0.6), .init(skill: "triceps", xp: xp * 0.2)], muscleMemoryXP: 0,
           powerBefore: power.0, powerAfter: power.1, totalLevelBefore: 500, totalLevelAfter: 500 + levels,
           levelUps: [], nextLevels: [.init(skill: top, level: 43, xpRemaining: 1_000, repeats: 2)], kineticsForged: kinetics,
-          topSkill: top, coverage: .init(exerciseCount: 5, estimatedExerciseCount: 5, isComplete: true, notEstimated: []),
+          topSkill: top, coverage: .init(exerciseCount: 5, estimatedExerciseCount: estimated, isComplete: estimated == 5, notEstimated: []),
           assumptions: [], exercises: [], activities: [], scoringContext: nil)
 }
 
 private func payload(sessions: [XPForecastSessionPayload], actualDays: [XPForecastActualDayPayload] = [],
                      nextPower: XPForecastPowerDatePayload? = nil, nextLevelling: String? = nil,
                      milestone: XPForecastPowerDatePayload? = nil, start: Int = 495, now: Int = 495, end: Int = 506,
-                     rest: Int = 495) -> XPForecastPayload {
-    .init(asOf: today, from: iso.date(from: "2026-10-04T23:00:00Z")!, to: iso.date(from: "2026-10-11T23:00:00Z")!,
-          timeZone: "Europe/London", periodStart: standing(power: 35, total: start), now: standing(power: 35, total: now),
-          rest: scenario(power: 35, total: rest), plan: scenario(power: 36, total: end, kinetics: 7),
+                     rest: Int = 495, monday: String = "2026-10-04T23:00:00Z", startPower: Int = 35,
+                     planXP: Double = 0) -> XPForecastPayload {
+    .init(asOf: today, from: iso.date(from: monday)!, to: iso.date(from: monday)!.addingTimeInterval(7 * 86_400),
+          timeZone: "Europe/London", periodStart: standing(power: startPower, total: start), now: standing(power: 35, total: now),
+          rest: scenario(power: 35, total: rest), plan: scenario(power: 36, total: end, xp: planXP, kinetics: 7),
           sessions: sessions, actualDays: actualDays, nextPower: nextPower, nextLevellingPlanID: nextLevelling,
           milestone: milestone, assumptions: [], kineticsBalance: 3, kineticsRemainderXP: 1_200)
 }
@@ -49,7 +50,7 @@ struct XPForecastPresentationTests {
             skills: [.init(skill: "shoulders", xp: 6_000)], levelUps: [.init(skill: "chest", from: 41, to: 42),
             .init(skill: "shoulders", from: 34, to: 36)], powerBefore: 35, powerAfter: 35, topSkill: "shoulders", kineticsForged: 2)
         let thursday = session("p4", day: "2026-10-08", at: "2026-10-08T17:00:00Z", title: "Legs A", top: "quads",
-                               xp: 9_976, levels: 3, power: (35, 36))
+                               xp: 9_976, levels: 3, power: (35, 36), kinetics: 7)
         let model = XPForecastWeekModel(payload: payload(sessions: [thursday], actualDays: [monday], now: 498),
                                         weekOffset: 0, today: today, calendar: calendar)
         #expect(model.label == "This week · 5–11 Oct")
@@ -78,10 +79,57 @@ struct XPForecastPresentationTests {
         #expect(model.tiles.allSatisfy { $0.state == .free })
     }
 
+    /// The plan runs from now, so by the end of a later week it has also done
+    /// this week's sessions: here seven Kinetics, three of them next week's.
+    @Test("A week ahead counts its own sessions, not the ones before it")
+    func aWeekAheadCountsItsOwnSessions() {
+        let wednesday = session("n1", day: "2026-10-14", at: "2026-10-14T17:00:00Z", title: "Pull A", top: "back",
+                                xp: 5_000, levels: 1, kinetics: 3)
+        let ahead = payload(sessions: [wednesday], monday: "2026-10-11T23:00:00Z", startPower: 34, planXP: 14_976)
+        #expect(XPForecastWeekModel(payload: ahead, weekOffset: 1, today: today, calendar: calendar).kinetics == "+3")
+        #expect(ahead.plannedXP == 5_000 && ahead.plannedKinetics == 3 && ahead.powerBeforePlan == 34)
+        // Beside a rest from today, the whole plan counts.
+        #expect(ahead.planXP == 14_976)
+    }
+
+    @Test("Saving a plan for next week reveals next week")
+    func theRevealShowsTheWeekThatWasPlanned() {
+        let wednesday = session("n1", day: "2026-10-14", at: "2026-10-14T17:00:00Z", title: "Pull A", top: "back", xp: 5_000, levels: 1)
+        let model = XPForecastWeekModel(payload: payload(sessions: [wednesday], monday: "2026-10-11T23:00:00Z"), calendar: calendar)
+        #expect(model.label == "Next week · 12–18 Oct")
+        #expect(model.tiles.map(\.sessions.count) == [0, 0, 1, 0, 0, 0, 0])
+        #expect(XPForecastWeekModel(payload: payload(sessions: []), calendar: calendar).label == "This week · 5–11 Oct")
+    }
+
+    @Test("Sessions nothing could be estimated for have no figure: zero would read as worth nothing")
+    func aWeekNothingCouldBeEstimatedFor() {
+        let flow = session("m1", day: "2026-10-08", at: "2026-10-08T17:00:00Z", title: "Mobility", top: "chest", xp: 0, levels: 0,
+                           kinetics: 0, estimated: 0)
+        let push = session("p1", day: "2026-10-09", at: "2026-10-09T17:00:00Z", title: "Push A", top: "chest", xp: 900, levels: 0)
+        #expect(payload(sessions: [flow]).plannedXP == nil)
+        #expect(payload(sessions: [flow, push], planXP: 900).plannedXP == 900)
+        // Nothing planned really is worth nothing.
+        #expect(payload(sessions: []).plannedXP == 0)
+        // The plan beside a rest runs from today, so it may hold sessions that
+        // are not in this week.
+        #expect(payload(sessions: [flow]).planXP == nil)
+        #expect(payload(sessions: [flow], planXP: 9_976).planXP == 9_976)
+    }
+
+    @Test("This week's plan starts from now")
+    func thisWeeksPlan() {
+        let push = session("p1", day: "2026-10-09", at: "2026-10-09T17:00:00Z", title: "Push A", top: "chest", xp: 900, levels: 0, kinetics: 7)
+        let monday = XPForecastActualDayPayload(day: "2026-10-05", titles: ["Push A"], xp: 10_120, skills: [], levelUps: [],
+                                                powerBefore: 34, powerAfter: 35, topSkill: "chest", kineticsForged: 2)
+        let week = payload(sessions: [push], actualDays: [monday], startPower: 34, planXP: 900)
+        #expect(week.powerBeforePlan == 35 && week.plannedXP == 900 && week.plannedKinetics == 7 && week.kineticsByEnd == 9)
+        #expect(!week.isOver)
+    }
+
     @Test("Home: when Power next levels and the next session that levels skills")
     func home() {
         let monday = session("p1", day: "2026-10-12", at: "2026-10-12T17:00:00Z", title: "Push A", top: "shoulders",
-                             xp: 9_738, levels: 4)
+                             xp: 9_738, levels: 4, kinetics: 7)
         let saturday = iso.date(from: "2026-10-10T17:00:00Z")!
         let model = XPForecastHomeModel(
             payload: payload(sessions: [monday], nextPower: .init(power: 36, reachedAt: saturday, planID: "p4"), nextLevelling: "p1"),

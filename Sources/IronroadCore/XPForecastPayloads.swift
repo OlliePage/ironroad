@@ -651,8 +651,23 @@ public struct XPForecastPayload: Codable, Sendable, Equatable {
     /// Kinetics forged so far this period, from actual days only.
     public var kineticsSoFar: Int64 { actualDays.reduce(0) { $0 + $1.kineticsForged } }
 
+    /// What the sessions planned in this period should earn, or nil when there
+    /// are some and none of them could be estimated.
+    public var plannedXP: Double? { plan.xpEarned }
+    /// The Kinetics those sessions should forge.
+    public var plannedKinetics: Int64 { plan.kineticsForged }
+    /// What the whole plan should earn from now to the period's end, or nil
+    /// when nothing it is known to hold could be estimated.
+    public var planXP: Double? { plan.xpEarned }
+    /// Power as those sessions begin: now, or as a later period starts.
+    public var powerBeforePlan: Int { now.power }
+    /// Nothing in it is still to come.
+    public var isOver: Bool { false }
+
     /// Levels gained so far this period, from actual days only.
     public var levelsSoFar: Int { max(0, now.totalLevel - periodStart.totalLevel) }
+    /// Kinetics by the end of the period if the plan holds.
+    public var kineticsByEnd: Int64 { kineticsSoFar + plannedKinetics }
     /// Levels by the end of the period if the plan holds.
     public var levelsByEnd: Int { max(0, plan.end.totalLevel - periodStart.totalLevel) }
 }

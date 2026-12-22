@@ -672,10 +672,10 @@ public struct XPForecastService: Sendable {
         /// The latest real sets per exercise id, for "previous".
         let previous: [String: XPForecastPreviousPayload]
 
-        func adapterContext(sessionID: String, plannedAt: Date, dueAt: Date? = nil) -> RoutinePlanAdapter.Context {
+        func adapterContext(sessionID: String, plannedAt: Date, startsAt: Date? = nil) -> RoutinePlanAdapter.Context {
             .init(sessionID: sessionID, plannedAt: plannedAt, version: version, bodyMassKilograms: bodyMass,
                   energyMultiplier: energyMultiplier, energyAssumption: energyAssumption, equipmentBoosts: boosts, bonusWeekend: bonusWeekend,
-                  dueAt: dueAt)
+                  startsAt: startsAt)
         }
     }
 
@@ -774,7 +774,7 @@ public struct XPForecastService: Sendable {
         let templates = try await templatesFor(upcoming.map(\.plan.snapshot))
         return upcoming.map { next in
             let plan = next.plan
-            let adapterContext = context.adapterContext(sessionID: plan.id, plannedAt: next.doneAt, dueAt: plan.plannedAt)
+            let adapterContext = context.adapterContext(sessionID: plan.id, plannedAt: next.doneAt, startsAt: plan.plannedAt)
             if let activity = plan.pastSession?.activity {
                 return RoutinePlanAdapter.plannedSession(activity: activity.evidence(), title: activity.title, context: adapterContext)
             }

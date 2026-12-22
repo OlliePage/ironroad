@@ -56,14 +56,11 @@ struct WatchBagArtTests {
         }
     }
 
-    /// Every catalog item that can actually reach the bag as a canonical
-    /// `bag:`-prefixed stack with no owned-item record: no worn slot, and
-    /// ledger-side (`SessionDropTable.default`, `FragmentSets.all` — lamps,
-    /// fragments, the session table's two potions). This excludes the
-    /// Ironbound Barbell, the catalog's one other `ledgerSide` entry, which
-    /// has a worn slot and so a real `OwnedEquipmentItemPayload` instead.
+    /// Every catalogue item the bag can hold as a `bag:`-prefixed stack: all
+    /// but retired coins, which it never lists, and the Ironbound Barbell,
+    /// which has a real `OwnedEquipmentItemPayload` instead.
     private static var stackableItems: [ItemDefinition] {
-        ItemCatalog.all.filter { $0.ledgerSide && $0.slot == nil }
+        ItemCatalog.all.filter { ![ItemCatalog.coins, "ironbound_barbell"].contains($0.id) }
     }
 
     @Test("Every stackable bag item kind the phone can hold resolves to a real Watch image, not the empty reserved box",
@@ -77,6 +74,17 @@ struct WatchBagArtTests {
         } else {
             #expect(UIImage(named: entry.assetName) != nil, "\(entry.assetName)")
         }
+    }
+
+    /// Gear out of a loot box goes into the bag as a stack, with no owned
+    /// record. Two different finds used to be the same grey box here.
+    @Test("Gear from a loot box draws the picture the iPhone shows",
+          arguments: ["stack_pin_dirk", "leather_hood", "wayfarer_boots", "road_amulet"])
+    func foundGearDrawsItsPicture(id: String) throws {
+        let itemID = ItemID(rawValue: id)
+        let entry = try #require(WatchBagArt.entry(forUnownedBagID: BagInventoryProjection.Row.id(for: itemID)))
+        #expect(!entry.isSystemImage)
+        #expect(entry.assetName == ItemArtworkAsset.name(for: itemID, imageExists: { UIImage(named: $0) != nil }))
     }
 
     @Test("Every lamp grade draws its own compact Roadwarden icon, not a shared placeholder")
