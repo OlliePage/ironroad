@@ -3756,10 +3756,11 @@
         "qa-ui-suite-green-sep28",
         "qa-project-name-drift",
         "qa-watch-viewplan-build",
-        "qa-item-menu-cancel-hittable"
+        "qa-item-menu-cancel-hittable",
+        "qa-native-suites-green-oct"
       ],
       "evidence": [],
-      "updated": "2026-10-14"
+      "updated": "2026-12-22"
     },
     {
       "id": "go-progression",
@@ -11633,6 +11634,21 @@
       "depends": [
         "nt-celebration-foundations",
         "nt-source-neutral-outcomes"
+      ],
+      "evidence": [],
+      "updated": "2026-12-22"
+    },
+    {
+      "id": "qa-native-suites-green-oct",
+      "area": "quality",
+      "title": "iPhone test suites green again after the October changes",
+      "status": "active",
+      "size": "S",
+      "summary": "Eight iPhone tests fail on clean master since mid-October: two expect the old fight-rules number, three read banner and skill-history text that iOS 27 text recognition runs together, one diary celebration test asks isHittable of a working button, and two read the Total level line that now sits behind the floating bar. Root-cause each and repair it without weakening what it checks.",
+      "session": "claude/tf-october-reports — repairing the iPhone tests that fail on master since mid-October",
+      "depends": [
+        "qa-xcode27-ocr-tests",
+        "qa-ui-suite-green-sep28"
       ],
       "evidence": [],
       "updated": "2026-12-22"
