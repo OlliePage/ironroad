@@ -92,4 +92,20 @@ struct PhoneFightCoordinatorTests {
         await fight.fight()
         #expect(fight.phase == .encounter(.resuming(open), .undiscovered))
     }
+
+    @Test("A 410 at Fight says the boss is beaten, and closes like any other failure")
+    func aBeatenBossSaysSo() async throws {
+        let stub = FightServerStub()
+        await stub.reply("GET", "/fights/open", status: 404)
+        await stub.reply("GET", "/fights/preview/anvil", status: 200,
+                         body: try APIJSONCoding.encode(FightFixtures.preview(species: "anvil")))
+        await stub.reply("POST", "/fights", status: 410)
+        let fight = coordinator(stub)
+
+        await fight.beginEncounter(speciesID: "anvil")
+        await fight.fight()
+        #expect(fight.phase == .failed("You have already beaten this boss."))
+        fight.cancelEncounter()
+        #expect(fight.phase == .idle)
+    }
 }

@@ -46,6 +46,13 @@ public enum Journey {
         /// leg is fine; every `.gather` leg must have an entry, checked by
         /// `validate()`.
         public var regionGatherTables: [String: [Int: String]]
+        /// The boss at the end of each region's road, keyed by region: the
+        /// server's own mirror of the boss node's `speciesID` in
+        /// `WorldMapRegion.lowlands`, for the same reason `regionNodeKinds`
+        /// mirrors the node kinds. `WorldMapRegionTests.journeyMirrorsTheBoss`
+        /// pins the two together. A region with a `.boss` leg must have an
+        /// entry, checked by `validate()`.
+        public var regionBosses: [String: SpeciesID]
 
         public init(
             xpPerMovePoint: Double = 1_000,
@@ -60,13 +67,15 @@ public enum Journey {
             ],
             regionGatherTables: [String: [Int: String]] = [
                 "lowlands": [4: "orchard", 10: "spring"]
-            ]
+            ],
+            regionBosses: [String: SpeciesID] = ["lowlands": "anvil"]
         ) {
             self.xpPerMovePoint = xpPerMovePoint
             self.movePointsPerLeg = movePointsPerLeg
             self.regionLegCounts = regionLegCounts
             self.regionNodeKinds = regionNodeKinds
             self.regionGatherTables = regionGatherTables
+            self.regionBosses = regionBosses
         }
 
         public static let `default` = Constants()
@@ -87,6 +96,12 @@ public enum Journey {
             regionGatherTables[regionID]?[leg]
         }
 
+        /// The boss at the end of one region's road, or nil for a region this
+        /// mirror does not carry.
+        public func regionBoss(for regionID: String) -> SpeciesID? {
+            regionBosses[regionID]
+        }
+
         public enum ValidationError: Error, Sendable, Equatable {
             /// `regionLegCounts` and `regionNodeKinds` do not name the same
             /// set of regions — a region with a leg count but no node-kind
@@ -104,6 +119,11 @@ public enum Journey {
             /// `GatherTables.all` — a gather node whose roll can never
             /// succeed.
             case unknownGatherTable(regionID: String, leg: Int, tableID: String)
+            /// A region with a `.boss` leg names no entry in `regionBosses` —
+            /// a boss whose defeat could never be told.
+            case missingBoss(regionID: String)
+            /// A region's boss is not one of `SpeciesRegistry.bosses`.
+            case unknownBoss(regionID: String, speciesID: SpeciesID)
         }
 
         /// Every region `regionLegCounts` names must have a
@@ -130,6 +150,13 @@ public enum Journey {
                     guard GatherTables.table(tableID) != nil else {
                         throw .unknownGatherTable(regionID: regionID, leg: leg, tableID: tableID)
                     }
+                }
+                guard regionNodeKinds[regionID]?.values.contains(.boss) == true else { continue }
+                guard let boss = regionBoss(for: regionID) else {
+                    throw .missingBoss(regionID: regionID)
+                }
+                guard SpeciesRegistry.species(boss)?.isBoss == true else {
+                    throw .unknownBoss(regionID: regionID, speciesID: boss)
                 }
             }
         }

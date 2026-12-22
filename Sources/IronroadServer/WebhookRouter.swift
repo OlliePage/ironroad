@@ -2168,6 +2168,11 @@ public enum WebhookRouter {
                     }
                     return apiError(.conflict, code: "encounter_open",
                         message: "Finish the fight that is still open first.")
+                case .bossDefeated:
+                    // 410, not 409: this never clears, and installed phones
+                    // read any 409 here as an encounter to go and resume.
+                    return apiError(.gone, code: "boss_defeated",
+                        message: "You have already beaten this boss.")
                 }
             } catch StrictJSONError.tooLarge {
                 return apiError(.contentTooLarge, code: "payload_too_large",

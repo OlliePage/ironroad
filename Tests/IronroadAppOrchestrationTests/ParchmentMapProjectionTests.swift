@@ -26,6 +26,24 @@ struct ParchmentMapProjectionTests {
         #expect(later.detail(for: WorldMapRegion.lowlands.node(atLegIndex: 2)!) == "Campfire · 1 leg behind")
     }
 
+    @Test("The chart says when the region's boss is beaten, and nothing else changes")
+    func namesABeatenBoss() throws {
+        let region = WorldMapRegion.lowlands
+        let boss = try #require(region.nodes.first { $0.kind == .boss })
+        func detail(_ node: WorldMapNode, from leg: Int, beaten: Bool?) -> String {
+            ParchmentMapProjection(region: region, avatarLegIndex: leg, bossDefeated: beaten).detail(for: node)
+        }
+        #expect(detail(boss, from: boss.legIndex, beaten: true) == "You are here · Boss beaten")
+        #expect(detail(boss, from: boss.legIndex - 1, beaten: true) == "Boss beaten · 1 leg ahead")
+        for beaten in [false, nil] {
+            #expect(detail(boss, from: boss.legIndex, beaten: beaten) == "You are here · The Lowlands")
+            #expect(detail(boss, from: boss.legIndex - 1, beaten: beaten) == "Boss · 1 leg ahead")
+        }
+        for node in region.nodes where node.kind != .boss {
+            #expect(detail(node, from: 5, beaten: true) == detail(node, from: 5, beaten: false))
+        }
+    }
+
     @Test("An invalid position never invents a player marker", arguments: [-1, 12, Int.max])
     func invalidPosition(_ leg: Int) {
         let chart = ParchmentMapProjection(region: .lowlands, avatarLegIndex: leg)

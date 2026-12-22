@@ -56,4 +56,21 @@ struct AuraSightTests {
         }
         #expect(actual == expected)
     }
+
+    @Test("Beating a boss once shows what its moves mean at any Prayer level; one kill of anything else does not",
+          arguments: [
+            (id: "anvil", killed: 0, shown: ["WR-", "WR-", "WR-", "WR-", "WR-", "WRM"]),
+            (id: "anvil", killed: 1, shown: ["WRM", "WRM", "WRM", "WRM", "WRM", "WRM"]),
+            (id: "moor_bandit", killed: 1, shown: ["WR-", "WR-", "WR-", "WR-", "WR-", "WRM"])
+          ] as [(id: SpeciesID, killed: Int, shown: [String])])
+    func afterOneFight(id: SpeciesID, killed: Int, shown: [String]) throws {
+        let compendium = Compendium.build(records: [
+            SpeciesRecordCounts(speciesID: id, fought: 1, killed: killed, killedYou: 0, dropsSeen: [])
+        ])
+        let state = try #require(compendium.records.first { $0.speciesID == id.rawValue }).revealState
+        let actual = [39, 40, 59, 60, 79, 80].map {
+            Self.shown(AuraSight.sight(prayerLevel: $0, revealState: state))
+        }
+        #expect(actual == shown)
+    }
 }

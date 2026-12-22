@@ -71,6 +71,33 @@ struct LostAnswerRetryTests {
         #expect(sent.afterRestart == sent.lost)
     }
 
+    @Test("A win over a boss is still answered after its answer was lost, and that boss opens no new fight")
+    func bossWin() async throws {
+        let server = try Server()
+        defer { server.deleteFiles() }
+        guard case .opened(let ticket) = try await server.fights.open(
+            speciesID: "anvil", levelsBySkill: SQLiteFightStoreTests.uniform(99), seed: 8, at: Self.start, for: .owner
+        ) else { Issue.record("expected the fight to open"); return }
+        let win = try SQLiteBeatenBossTests.play(ticket, to: .won)
+
+        let sent = try await sendThreeTimes(
+            PhoneRequest(.post, "/fights/\(ticket.fightID)/plays",
+                         FightSubmitRequest(plays: win.plays, fingerprint: win.fingerprint)),
+            to: server)
+
+        #expect(sent.lost.status == .ok)
+        #expect(sent.retry == sent.lost && sent.afterRestart == sent.lost)
+        #expect(sent.before.journey.bossDefeated == false)
+        #expect(sent.after.journey.bossDefeated == true)
+        #expect(sent.after.records.map(\.killed) == [1])
+
+        let again = try await Server(path: server.path).answer(
+            to: PhoneRequest(.post, "/fights", FightOpenRequest(speciesID: "anvil")),
+            at: Self.start.addingTimeInterval(600))
+        #expect(again.status == .gone)
+        #expect(try again.errorCode() == "boss_defeated")
+    }
+
     @Test("Session loot reaches the bag once; the retry names the same items as a duplicate, none marked new")
     func sessionLoot() async throws {
         let server = try Server()

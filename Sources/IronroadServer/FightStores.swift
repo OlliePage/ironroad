@@ -33,6 +33,9 @@ public enum FightOpening: Sendable, Equatable {
     /// Refused: this encounter is still open. Carried so a caller can resume
     /// it with its original seed and board.
     case encounterOpen(FightTicket)
+    /// Refused: a boss this player has already beaten in the region they are
+    /// in. It stays dead (`fi-bosses`).
+    case bossDefeated
     case unknownSpecies
 }
 
@@ -62,8 +65,9 @@ public enum FightOpenError: Error, Equatable, Sendable {
 /// Opens a fight by snapshotting its inputs against a server-issued seed,
 /// replays a submission through the engine, and records what happened.
 public protocol FightStore: Sendable {
-    /// Opens an encounter under `rules` unless one is already open. The open
-    /// check and the insert share one write transaction. `bodyMassKilograms`
+    /// Opens an encounter under `rules` unless one is already open, or the
+    /// species is a boss the player has beaten in the region they are in. The
+    /// checks and the insert share one write transaction. `bodyMassKilograms`
     /// is the seven-day average v5 reads for hit points (decision 19); nil
     /// means the rules' reference mass.
     func open(

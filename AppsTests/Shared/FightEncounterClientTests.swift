@@ -37,6 +37,13 @@ struct FightEncounterClientTests {
         #expect(try APIJSONCoding.decode(FightOpenRequest.self, from: body) == FightOpenRequest(speciesID: "moor_bandit"))
     }
 
+    @Test("A 410 when opening is a boss already beaten, not a fight that cannot be finished")
+    func openFightReadsABeatenBoss() async throws {
+        let stub = FightServerStub()
+        await stub.reply("POST", "/api/fights", status: 410)
+        #expect(try await makeClient(stub).openFight(speciesID: "anvil") == .bossDefeated)
+    }
+
     @Test("The open encounter is read with the write key; 404 is nothing open; other failures still throw")
     func openEncounterReadsNotFoundAsNothing() async throws {
         let stub = FightServerStub()

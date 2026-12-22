@@ -182,13 +182,14 @@ public struct JourneyArrivalNotice: Sendable, Equatable {
 
 public enum JourneyArrivalSteps {
     /// Every node walked through, in leg order, each with what it shows.
+    /// `bossDefeated` is the journey's: a beaten boss is walked past in silence.
     public static func steps(
-        for arrivals: [JourneyArrivalPayload], region: WorldMapRegion
+        for arrivals: [JourneyArrivalPayload], region: WorldMapRegion, bossDefeated: Bool? = nil
     ) -> [JourneyArrivalStep] {
         let chart = ParchmentMapProjection(region: region, avatarLegIndex: 0)
         return arrivals.sorted { $0.leg < $1.leg }.map { arrival in
             let node = region.node(atLegIndex: arrival.leg)
-            if let speciesID = node?.speciesID {
+            if let speciesID = node?.speciesToFight(bossDefeated: bossDefeated) {
                 return JourneyArrivalStep(leg: arrival.leg, show: .encounter(speciesID: speciesID))
             }
             guard let outcome = arrival.outcome,
@@ -204,12 +205,14 @@ public enum JourneyArrivalSteps {
 
     /// A walk with nothing reported: the demo journey, or a spend whose
     /// answer was lost after it landed. Every leg is walked through; only
-    /// the nodes with a species still stop the walk.
-    public static func passThrough(from fromLeg: Int, to toLeg: Int, region: WorldMapRegion) -> [JourneyArrivalStep] {
+    /// the nodes with a species to fight still stop the walk.
+    public static func passThrough(
+        from fromLeg: Int, to toLeg: Int, region: WorldMapRegion, bossDefeated: Bool? = nil
+    ) -> [JourneyArrivalStep] {
         guard toLeg > fromLeg else { return [] }
         return steps(
             for: ((fromLeg + 1)...toLeg).map { JourneyArrivalPayload(leg: $0, kind: "waypoint") },
-            region: region
+            region: region, bossDefeated: bossDefeated
         )
     }
 }
@@ -282,9 +285,11 @@ public enum JourneySpender {
                 balance: response.balance, position: response.position, regionID: response.regionID,
                 spendable: response.spendable, respawnLeg: response.respawnLeg, nodeKind: response.nodeKind,
                 recentGathers: state.recentGathers, lastSpendOrdinal: request.ordinal,
-                movePointsPerLeg: state.movePointsPerLeg
+                movePointsPerLeg: state.movePointsPerLeg, bossDefeated: response.bossDefeated ?? state.bossDefeated
             )
-            return .walked(after, JourneyArrivalSteps.steps(for: response.arrivals, region: region))
+            return .walked(after, JourneyArrivalSteps.steps(
+                for: response.arrivals, region: region, bossDefeated: after.bossDefeated
+            ))
         case .insufficientMovePoints:
             store.pendingSpend = nil
             return .cannotAfford(try? await read())
@@ -303,7 +308,9 @@ public enum JourneySpender {
             store.pendingSpend = nil
             return .alreadySettled(
                 landed: landed, after,
-                JourneyArrivalSteps.passThrough(from: state.position, to: after.position, region: region)
+                JourneyArrivalSteps.passThrough(
+                    from: state.position, to: after.position, region: region, bossDefeated: after.bossDefeated
+                )
             )
         }
     }

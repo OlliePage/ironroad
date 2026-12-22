@@ -56,6 +56,10 @@ public struct SQLiteFightStore: FightStore, Sendable {
             if let open = try fightOpenEncounter(db, for: user) {
                 return .encounterOpen(open)
             }
+            if species.isBoss {
+                let regionID = try fightRegionID(db, at: date.timeIntervalSince1970, for: user)
+                if try fightBossDefeated(db, boss: speciesID, regionID: regionID, for: user) { return .bossDefeated }
+            }
             let input = try snapshotInput(db, speciesID: speciesID, levelsBySkill: levelsBySkill,
                                           bodyMassKilograms: bodyMassKilograms, seed: seed, rules: rules, for: user)
             if let reason = Self.unplayableReason(weapon: input.weapon, character: input.character, rules: rules) {
@@ -582,6 +586,34 @@ func bagAdjust(_ db: Database, item: ItemID, by delta: Int, at date: Date, for u
 /// encounter's board still counts on.
 func fightOpenEncounter(_ db: Database, for user: UserID) throws -> FightTicket? {
     try openFightRows(db, for: user).lazy.compactMap(resumableTicket).first
+}
+
+/// Whether the player has beaten `boss` in `regionID` (`fi-bosses`): a win in
+/// the fight log, opened in that region. A knock-out or a Flee is no win, so
+/// it leaves the boss standing. Shared with `SQLiteJourneyStore`, so what the
+/// journey says and what `open` refuses cannot disagree.
+func fightBossDefeated(_ db: Database, boss: SpeciesID, regionID: String, for user: UserID) throws -> Bool {
+    let wins = try Double.fetchAll(
+        db,
+        sql: "SELECT opened_at FROM fight WHERE user_id = ? AND species_id = ? AND outcome = 'won'",
+        arguments: [user.rawValue, boss.rawValue]
+    )
+    return try wins.contains { try fightRegionID(db, at: $0, for: user) == regionID }
+}
+
+/// The region a fight opened at `time` belongs to: the one the player's
+/// latest walk had taken them into by then, or the first region before any
+/// walk. `fight` keeps no region of its own; the walk log already tells it.
+func fightRegionID(_ db: Database, at time: Double, for user: UserID) throws -> String {
+    try String.fetchOne(
+        db,
+        sql: """
+            SELECT region_id FROM journey_spend
+            WHERE user_id = ? AND spent_at <= ?
+            ORDER BY ordinal DESC LIMIT 1
+            """,
+        arguments: [user.rawValue, time]
+    ) ?? SQLiteJourneyStore.currentRegionID
 }
 
 private func openFightRows(_ db: Database, for user: UserID) throws -> [Row] {
