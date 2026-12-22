@@ -197,6 +197,14 @@ final class IronroadFloatingResourceTests: XCTestCase {
             XCTAssertTrue(element("phone.shell.overlay").exists)
         }
         for _ in 0..<5 { page.swipeUp(); XCTAssertTrue(element("phone.shell.overlay").exists) }
+        // F49 of the 3 October audit. A swipe can also start on the lit tab, where a tap
+        // closes the panel, or on the pill, where a tap opens another page.
+        for id in ["phone.navigation.settings", "phone.resources.RecoveryEnergyBoot"] {
+            let start = app.buttons[id].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -300)))
+            XCTAssertTrue(element("phone.shell.overlay").exists && page.exists,
+                          "An upward swipe from \(id) must leave the page open")
+        }
         capture("PC5-settings-after-swipes")
     }
 
