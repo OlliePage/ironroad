@@ -9,6 +9,8 @@ import SwiftUI
 /// here is recomputed on-device.
 struct PhoneActivityReceiptView: View {
     let receipt: ActivityReceiptPayload
+    var bonus: [WorkoutXPAttributionPayload]? = nil
+    var workingOpen = false
     let answer: (ActivityAnswer) async -> Void
     @State private var isAnswering = false
 

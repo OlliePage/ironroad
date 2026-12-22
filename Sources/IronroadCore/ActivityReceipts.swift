@@ -35,6 +35,12 @@ public enum ActivityReceiptCopy: String, Sendable, CaseIterable {
     }
 }
 
+extension ActivityReceiptCopy {
+    /// Every line of a receipt that carries a figure, with sample values, for
+    /// `DisplayCopyRegistry` to hold to the same rules as the fixed ones above.
+    public static func sampleStrings() -> [String] { [] }
+}
+
 /// One source's contribution to the activity's receipt, in `sources` order
 /// (founding, linked, pending — never separated: that record founds its own
 /// activity instead). `isPaying` is true for `founding`/`linked`/`separated`
@@ -124,6 +130,12 @@ public struct ActivityReceiptPayload: Codable, Sendable, Equatable {
     /// dropped this activity's receipt from its exercise row.
     public let bonusWeekend: BonusWeekend?
     public let hevyExerciseIndex: Int?
+    /// What the paying recording measured. Nil from a server that does not
+    /// send it yet.
+    public let measurements: ActivityMeasurementsPayload?
+    /// The sum behind `credited`. Nil when it could not be worked back out
+    /// exactly from what was stored: the receipt then shows no sum at all.
+    public let basis: ActivityXPBasisPayload?
 
     public init(
         activityID: String, activity: ActivityType, title: String,
@@ -131,7 +143,8 @@ public struct ActivityReceiptPayload: Codable, Sendable, Equatable {
         speedFactor: Double?, credited: [WorkoutXPAttributionPayload],
         sources: [ActivitySourcePayload], sourcesLine: String,
         revisions: [ActivityRevisionPayload], question: ActivityQuestionPayload?,
-        settled: Bool, finds: [SessionDropItemPayload], hevyExerciseIndex: Int? = nil, bonusWeekend: BonusWeekend? = nil
+        settled: Bool, finds: [SessionDropItemPayload], hevyExerciseIndex: Int? = nil, bonusWeekend: BonusWeekend? = nil,
+        measurements: ActivityMeasurementsPayload? = nil, basis: ActivityXPBasisPayload? = nil
     ) {
         self.activityID = activityID
         self.activity = activity
@@ -149,6 +162,8 @@ public struct ActivityReceiptPayload: Codable, Sendable, Equatable {
         self.question = question
         self.settled = settled
         self.finds = finds
+        self.measurements = measurements
+        self.basis = basis
     }
 }
 

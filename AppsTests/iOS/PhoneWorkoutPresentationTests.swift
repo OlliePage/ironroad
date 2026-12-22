@@ -36,6 +36,34 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
         XCTAssertFalse(text.contains("justment"), "Adjustment lines are folded away from Log rows: \(text)")
     }
 
+    /// An activity recorded in Apple Health says how long it was. An award from
+    /// before activities were scored stores one moment as both its ends, which
+    /// must not read as "0 min".
+    func testAppleHealthRowsShowTheirMinutes() async throws {
+        let ended = Date(timeIntervalSince1970: 1_792_068_900)
+        func row(_ id: String, _ title: String, from started: Date) -> WorkoutSummaryPayload {
+            WorkoutSummaryPayload(id: id, title: title, startedAt: started, endedAt: ended, exerciseCount: 0,
+                attributions: [.init(skill: .endurance, xp: 3_210)], detailsAvailable: false)
+        }
+        let rows = [row("activity-health-ride", "Cycling", from: ended.addingTimeInterval(-900)),
+                    row("derived-8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2", "Older award", from: ended)]
+        let settings = ConnectionSettings.preview()
+        settings.serverURLString = "https://health-row.invalid"
+        settings.readKey = "health-row"
+        let viewModel = PhoneAdventureLogViewModel(settings: settings, request: { _, _ in WorkoutListPayload(workouts: rows) })
+        let host = try WorkoutViewHost(PhoneAdventureLogScreen(settings: settings, unseenOutcomeCount: 0,
+            openOutcomeInbox: {}, viewModel: viewModel))
+        defer { host.close() }
+        await viewModel.refresh()
+        let text = try await host.renderedText(test: self, name: "log-rows-from-apple-health", until: {
+            $0.contains("cycling") && $0.contains("older award")
+        })
+        XCTAssertTrue(text.contains("cycling") && text.contains("older award"), text)
+        XCTAssertEqual(text.components(separatedBy: "recorded in apple health").count - 1, 2, text)
+        XCTAssertTrue(text.contains("15 min"), text)
+        XCTAssertFalse(text.contains("0 min"), text)
+    }
+
     private static func adjustmentFixtures() -> (WorkoutSummaryPayload, WorkoutDetailPayload) {
         let at = Date(timeIntervalSince1970: 1_791_615_480)
         let adjustments = [("projection", 69.0), ("award", 700), ("decay", -14)].enumerated().map { i, item in

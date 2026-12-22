@@ -9,6 +9,7 @@ import SwiftUI
 /// (Task 3's review-focus item 3).
 struct WatchActivityReceiptView: View {
     let receipt: ActivityReceiptPayload
+    var bonus: [WorkoutXPAttributionPayload]? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {

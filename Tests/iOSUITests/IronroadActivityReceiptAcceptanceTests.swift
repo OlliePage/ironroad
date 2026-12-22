@@ -79,15 +79,50 @@ final class IronroadActivityReceiptAcceptanceTests: XCTestCase {
 
         let walkingRow = rowLabelled("Walking")
         XCTAssertTrue(walkingRow.waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(walkingRow.label.contains("33 min"), walkingRow.label)
         walkingRow.tap()
 
         let explanation = element("activity-receipt-explanation")
         XCTAssertTrue(explanation.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertEqual(element("activity-receipt-fact-time").label, "33:20")
+        XCTAssertEqual(element("activity-receipt-fact-distance").label, "2.8 km")
+        XCTAssertEqual(element("activity-receipt-fact-averagePace").label, "11:54 per km")
         let sources = element("activity-receipt-sources")
         XCTAssertTrue(sources.waitForExistence(timeout: 5))
         XCTAssertEqual(sources.label, "Recorded in Apple Health")
+
+        // The sum is open on an activity's own entry, and can be put away.
+        let total = element("activity-receipt-working-total")
+        XCTAssertTrue(total.waitForExistence(timeout: 5), app.debugDescription)
+        let fold = button("activity-receipt-working")
+        scrollIntoView(fold)
+        capture("health-only-activity-worked-out")
+        fold.tap()
+        XCTAssertTrue(total.waitForNonExistence(timeout: 5), "The fold must close.")
+        fold.tap()
+        XCTAssertTrue(total.waitForExistence(timeout: 5), "The fold must open again.")
+
         scrollIntoView(sources)
         capture("health-only-activity-receipt")
+    }
+
+    /// An activity with its own entry has no exercises, so its skill pages list
+    /// the activity itself.
+    func testAHealthOnlyActivitysTilesOpenTheirSources() throws {
+        button("phone.navigation.adventure-log").tap()
+        XCTAssertTrue(element("phone.adventure-log.screen").waitForExistence(timeout: 10))
+        let walkingRow = rowLabelled("Walking")
+        XCTAssertTrue(walkingRow.waitForExistence(timeout: 10), app.debugDescription)
+        walkingRow.tap()
+
+        let tile = button("phone.workout.skill-tile.endurance")
+        XCTAssertTrue(tile.waitForExistence(timeout: 5), app.debugDescription)
+        tile.tap()
+        XCTAssertTrue(element("phone.workout.skill-sources").waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(app.staticTexts["FROM THIS ACTIVITY"].exists, app.debugDescription)
+        XCTAssertTrue(element("phone.workout.skill-source.activity-activity-health-demo-morning-walk").exists, app.debugDescription)
+        XCTAssertTrue(element("phone.workout.skill-source.muscle-memory").exists, app.debugDescription)
+        capture("health-only-activity-skill-sources")
     }
 
     /// `700 × (1 + 9 × (1/99)²)`, rounded to the nearest whole XP — the same
