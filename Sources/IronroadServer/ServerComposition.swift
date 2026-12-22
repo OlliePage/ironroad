@@ -417,7 +417,6 @@ public struct ServerComposition {
             activityAnswers: stores.activityAnswers,
             skillPets: stores.skillPets,
             sessionDrops: stores.sessionDrops,
-            currentUser: currentUser,
             workoutEnergyDebits: stores.workoutEnergyDebits,
             workoutEnergyCostRevisions: stores.workoutEnergyCostRevisions,
             workoutEnergyXP: stores.workoutEnergyXP,

@@ -91,10 +91,9 @@ public enum WebhookRouter {
         // without it — every composition before `it-drop-table` — serves
         // both routes as 503.
         sessionDrops: (any SessionDropStore)? = nil,
-        // The one place a request's account is decided. Defaulted because
-        // there is exactly one resolver today; when accounts exist this
-        // becomes a required argument rather than a new code path.
-        currentUser: any CurrentUserResolving = SingleOwnerUserResolver(),
+        // Who is asking, for every player route. Nil means the shared keys
+        // above answer, and whoever holds one is `owner`.
+        callers: (any CallerIdentifying)? = nil,
         workoutEnergyDebits: (any WorkoutEnergyDebitStore)? = nil,
         workoutEnergyDebitConstants: WorkoutEnergyDebitConstants = .default,
         // `GET /energy/workout-cost-revisions` (rules v3). A router built
@@ -207,15 +206,11 @@ public enum WebhookRouter {
             notificationWriteAPIKey: notificationWriteAPIKey,
             contentPublishAPIKey: contentPublishAPIKey
         )
-        registerXPForecastRoutes(
-            on: router, service: xpForecast, enabled: xpForecastEnabled, authenticator: appAuthenticator,
-            writeConfigured: appWriteAPIKey != nil, currentUser: currentUser, logger: logger)
-        router.get("/sync") { request, _ -> Response in
-            guard appAuthenticator.verify(scope: .read, header: request.headers[.authorization]) == .authenticated else {
-                return Response(status: .unauthorized)
-            }
+        let players = PlayerRoutes(router: router, callers: callers ?? SharedKeyCallers(authenticator: appAuthenticator))
+        registerXPForecastRoutes(on: players, service: xpForecast, enabled: xpForecastEnabled, logger: logger)
+        players.get("/sync", .read, refusal: .bare) { _, _, caller -> Response in
             do {
-                let user = try currentUser.user(origin: .apiRequest)
+                let user = caller.user
                 let payload: WorkoutSyncPayload
                 if let workoutImport {
                     payload = try await workoutImport.status(configured: workoutImportConfigured, for: user)
@@ -231,14 +226,9 @@ public enum WebhookRouter {
             }
         }
 
-        router.get("/skills") { request, _ -> Response in
-            guard appAuthenticator.verify(scope: .read, header: request.headers[.authorization]) == .authenticated else {
-                return Response(status: .unauthorized)
-            }
-
-            let payload: SkillsPayload
+        players.get("/skills", .read, refusal: .bare) { request, _, caller -> Response in
             do {
-                let user = try currentUser.user(origin: .apiRequest)
+                let user = caller.user
                 let snapshot: DecaySkillSnapshot?
                 if request.headers[.init("X-Ironroad-Decay-Forecast")!] == "1" {
                     snapshot = try await decayDigest?.skillsSnapshot(at: now(), for: user)
@@ -249,28 +239,24 @@ public enum WebhookRouter {
                 if let snapshot { totals = snapshot.totals }
                 else { totals = try await xpStore.totals(for: user) }
                 let wallet = try await kinetics?.wallet(for: user)
-                payload = SkillsPayload(totals: totals, kinetics: wallet, decayForecast: snapshot?.forecast, bonusWeekend: try await bonusWeekends?.live(at: now()), decayStartsAt: snapshot?.decayStartsAt)
+                let payload = SkillsPayload(totals: totals, kinetics: wallet, decayForecast: snapshot?.forecast, bonusWeekend: try await bonusWeekends?.live(at: now()), decayStartsAt: snapshot?.decayStartsAt)
                 try payload.validateDecayForecast()
+                var buffer = ByteBuffer()
+                try buffer.writeJSONEncodable(payload)
+                return Response(
+                    status: .ok,
+                    headers: [.contentType: "application/json"],
+                    body: .init(byteBuffer: buffer)
+                )
             } catch {
                 logger.error("Could not read skill totals", metadata: [
                     "error": .string(String(describing: error))
                 ])
                 return Response(status: .serviceUnavailable)
             }
-
-            var buffer = ByteBuffer()
-            try buffer.writeJSONEncodable(payload)
-            return Response(
-                status: .ok,
-                headers: [.contentType: "application/json"],
-                body: .init(byteBuffer: buffer)
-            )
         }
 
-        router.get("/skills/:skill/ledger") { request, context -> Response in
-            guard appAuthenticator.verify(scope: .read, header: request.headers[.authorization]) == .authenticated else {
-                return Response(status: .unauthorized)
-            }
+        players.get("/skills/:skill/ledger", .read, refusal: .bare) { request, context, caller -> Response in
             guard let rawSkill = context.parameters.get("skill"),
                   let skill = Skill(rawValue: rawSkill)
             else {
@@ -302,11 +288,11 @@ public enum WebhookRouter {
                     awardLimit: requestedLimit,
                     includeDecayEvents: includeDecayEvents,
                     after: request.uri.queryParameters["after"].map(String.init),
-                    user: try currentUser.user(origin: .apiRequest)
+                    user: caller.user
                 )
                 let activeEffects: [SkillActiveEffectPayload]
                 if let equipment {
-                    let state = try await equipment.state(for: currentUser.user(origin: .apiRequest))
+                    let state = try await equipment.state(for: caller.user)
                     activeEffects = EquipmentCatalog.activeEffects(
                         for: skill,
                         equippedItemIDs: state.equippedItemIDs
@@ -339,16 +325,13 @@ public enum WebhookRouter {
             }
         }
 
-        router.get("/workouts") { request, _ -> Response in
-            guard appAuthenticator.verify(scope: .read, header: request.headers[.authorization]) == .authenticated else {
-                return Response(status: .unauthorized)
-            }
+        players.get("/workouts", .read, refusal: .bare) { _, _, caller -> Response in
             guard let workoutHistory else {
                 return Response(status: .serviceUnavailable)
             }
 
             do {
-                let user = try currentUser.user(origin: .apiRequest)
+                let user = caller.user
                 var workouts = try await workoutHistory.recentWorkouts(
                     limit: workoutHistoryConstants.recentWorkoutLimit,
                     for: user
@@ -372,17 +355,14 @@ public enum WebhookRouter {
             }
         }
 
-        router.delete("/workouts/:workoutID") { request, context -> Response in
-            guard appAuthenticator.verify(scope: .appWrite, header: request.headers[.authorization]) == .authenticated else {
-                return Response(status: .unauthorized)
-            }
+        players.delete("/workouts/:workoutID", .appWrite, refusal: .bare) { _, context, caller -> Response in
             guard let workoutHistory else { return Response(status: .serviceUnavailable) }
             guard let id = context.parameters.get("workoutID"), !id.isEmpty,
                   id.utf8.count <= workoutHistoryConstants.maximumWorkoutIDLength else {
                 return Response(status: .badRequest)
             }
             do {
-                guard try await workoutHistory.removeWorkout(id: id, for: currentUser.user(origin: .apiRequest)) else {
+                guard try await workoutHistory.removeWorkout(id: id, for: caller.user) else {
                     return Response(status: .notFound)
                 }
                 return Response(status: .noContent)
@@ -392,10 +372,7 @@ public enum WebhookRouter {
             }
         }
 
-        router.get("/workouts/:workoutID") { request, context -> Response in
-            guard appAuthenticator.verify(scope: .read, header: request.headers[.authorization]) == .authenticated else {
-                return Response(status: .unauthorized)
-            }
+        players.get("/workouts/:workoutID", .read, refusal: .bare) { request, context, caller -> Response in
             guard let workoutHistory else {
                 return Response(status: .serviceUnavailable)
             }
@@ -408,7 +385,7 @@ public enum WebhookRouter {
 
             if let mode = request.uri.queryParameters["history"], mode != "original" { return Response(status: .badRequest) }
             do {
-                let user = try currentUser.user(origin: .apiRequest)
+                let user = caller.user
                 guard var workout = try await workoutHistory.workout(
                     id: workoutID,
                     frozenOriginal: request.uri.queryParameters["history"] == "original",
@@ -445,13 +422,7 @@ public enum WebhookRouter {
         // workout trace only: a read here never touches the Hevy key, which
         // is why an unrefreshed cache answers 200 with empty groups rather
         // than fetching the library on demand.
-        router.get("/collection-log") { request, _ -> Response in
-            guard appAuthenticator.verify(
-                scope: .read,
-                header: request.headers[.authorization]
-            ) == .authenticated else {
-                return Response(status: .unauthorized)
-            }
+        players.get("/collection-log", .read, refusal: .bare) { _, _, caller -> Response in
             guard let collectionLog else {
                 return Response(status: .serviceUnavailable)
             }
@@ -459,7 +430,7 @@ public enum WebhookRouter {
                 var buffer = ByteBuffer()
                 try buffer.writeJSONEncodable(
                     try await collectionLog.collectionLog(
-                        for: currentUser.user(origin: .apiRequest)
+                        for: caller.user
                     )
                 )
                 return Response(
@@ -480,13 +451,7 @@ public enum WebhookRouter {
         // and the counting-only Hevy history, gated by the read key. 404 for
         // an unknown or non-lifting skill, since only `Skill.lifting` has a
         // lifts page.
-        router.get("/skills/:skill/lifts") { request, context -> Response in
-            guard appAuthenticator.verify(
-                scope: .read,
-                header: request.headers[.authorization]
-            ) == .authenticated else {
-                return Response(status: .unauthorized)
-            }
+        players.get("/skills/:skill/lifts", .read, refusal: .bare) { _, context, caller -> Response in
             guard let rawSkill = context.parameters.get("skill"),
                   let skill = Skill(rawValue: rawSkill),
                   Skill.lifting.contains(skill)
@@ -501,7 +466,7 @@ public enum WebhookRouter {
                 try buffer.writeJSONEncodable(
                     try await liftRecords.skillLifts(
                         skill, historyEnabled: liftHistoryEnabled,
-                        for: currentUser.user(origin: .apiRequest)
+                        for: caller.user
                     )
                 )
                 return Response(
@@ -522,13 +487,7 @@ public enum WebhookRouter {
         // hold every set of every lift in the skill. The lift key is a
         // lower-cased name with spaces ("drag curl"), so it travels as a
         // query item rather than a path segment.
-        router.get("/skills/:skill/lifts/sessions") { request, context -> Response in
-            guard appAuthenticator.verify(
-                scope: .read,
-                header: request.headers[.authorization]
-            ) == .authenticated else {
-                return Response(status: .unauthorized)
-            }
+        players.get("/skills/:skill/lifts/sessions", .read, refusal: .bare) { request, context, caller -> Response in
             guard let rawSkill = context.parameters.get("skill"),
                   let skill = Skill(rawValue: rawSkill),
                   Skill.lifting.contains(skill)
@@ -546,7 +505,7 @@ public enum WebhookRouter {
             do {
                 guard let sessions = try await liftRecords.liftSessions(
                     skill, key: key, historyEnabled: liftHistoryEnabled,
-                    for: currentUser.user(origin: .apiRequest)
+                    for: caller.user
                 ) else {
                     return Response(status: .notFound)
                 }
@@ -567,13 +526,7 @@ public enum WebhookRouter {
 
         // The OSRS-style count lines for one workout (plan 2026-09-27,
         // decision D2). Same workout ID validation as `GET /workouts/:workoutID`.
-        router.get("/workouts/:workoutID/counts") { request, context -> Response in
-            guard appAuthenticator.verify(
-                scope: .read,
-                header: request.headers[.authorization]
-            ) == .authenticated else {
-                return Response(status: .unauthorized)
-            }
+        players.get("/workouts/:workoutID/counts", .read, refusal: .bare) { _, context, caller -> Response in
             guard let liftRecords else {
                 return Response(status: .serviceUnavailable)
             }
@@ -585,7 +538,7 @@ public enum WebhookRouter {
             }
             do {
                 guard let counts = try await liftRecords.workoutCounts(
-                    workoutID: workoutID, historyEnabled: liftHistoryEnabled, for: currentUser.user(origin: .apiRequest)
+                    workoutID: workoutID, historyEnabled: liftHistoryEnabled, for: caller.user
                 ) else {
                     return Response(status: .notFound)
                 }
@@ -606,13 +559,7 @@ public enum WebhookRouter {
 
         // Same shape as /collection-log: a read-only projection over the
         // template cache and the immutable trace, gated by the read key.
-        router.get("/strength-standards") { request, _ -> Response in
-            guard appAuthenticator.verify(
-                scope: .read,
-                header: request.headers[.authorization]
-            ) == .authenticated else {
-                return Response(status: .unauthorized)
-            }
+        players.get("/strength-standards", .read, refusal: .bare) { _, _, caller -> Response in
             guard let strengthStandards else {
                 return Response(status: .serviceUnavailable)
             }
@@ -620,7 +567,7 @@ public enum WebhookRouter {
                 var buffer = ByteBuffer()
                 try buffer.writeJSONEncodable(
                     try await strengthStandards.strengthStandards(
-                        for: currentUser.user(origin: .apiRequest)
+                        for: caller.user
                     )
                 )
                 return Response(
@@ -639,20 +586,14 @@ public enum WebhookRouter {
         // Same shape again: a read-only projection, gated by the read key,
         // 503 when the server was composed without the store. Pets have no
         // mechanical effect, so unlike equipment there is nothing to equip.
-        router.get("/pets") { request, _ -> Response in
-            guard appAuthenticator.verify(
-                scope: .read,
-                header: request.headers[.authorization]
-            ) == .authenticated else {
-                return Response(status: .unauthorized)
-            }
+        players.get("/pets", .read, refusal: .bare) { _, _, caller -> Response in
             guard let skillPets else {
                 return Response(status: .serviceUnavailable)
             }
             do {
                 var buffer = ByteBuffer()
                 try buffer.writeJSONEncodable(
-                    try await skillPets.pets(for: currentUser.user(origin: .apiRequest))
+                    try await skillPets.pets(for: caller.user)
                 )
                 return Response(
                     status: .ok,
@@ -670,20 +611,14 @@ public enum WebhookRouter {
         // Same shape as `/pets`: a read-only projection, gated by the read
         // key, 503 when the server was composed without the store. An item,
         // once found, is never un-found, so there is no write side.
-        router.get("/item-log") { request, _ -> Response in
-            guard appAuthenticator.verify(
-                scope: .read,
-                header: request.headers[.authorization]
-            ) == .authenticated else {
-                return Response(status: .unauthorized)
-            }
+        players.get("/item-log", .read, refusal: .bare) { _, _, caller -> Response in
             guard let itemLog else {
                 return Response(status: .serviceUnavailable)
             }
             do {
                 var buffer = ByteBuffer()
                 try buffer.writeJSONEncodable(
-                    try await itemLog.itemLog(for: currentUser.user(origin: .apiRequest))
+                    try await itemLog.itemLog(for: caller.user)
                 )
                 return Response(
                     status: .ok,
@@ -705,17 +640,11 @@ public enum WebhookRouter {
 
         // `it-drop-table`'s read side: every workout that rolled at least one
         // session drop, plus fragment set progress.
-        router.get("/drops") { request, _ -> Response in
-            guard appAuthenticator.verify(
-                scope: .read, header: request.headers[.authorization]
-            ) == .authenticated else {
-                return apiError(.unauthorized, code: "unauthorized",
-                    message: "The supplied credential is not authorised for this route.")
-            }
+        players.get("/drops", .read) { _, _, caller -> Response in
             guard let sessionDrops else { return sessionDropsUnavailable() }
             do {
                 return try apiJSONResponse(
-                    .ok, try await sessionDrops.list(for: try currentUser.user(origin: .apiRequest))
+                    .ok, try await sessionDrops.list(for: caller.user)
                 )
             } catch {
                 logger.error("Could not read session drops", metadata: [
@@ -728,20 +657,14 @@ public enum WebhookRouter {
         // Credits one workout's session drop bundle to the bag. Idempotent:
         // a repeat call answers 200 with `duplicate: true` and the same
         // items, rather than crediting twice.
-        router.post("/drops/:workoutID/open") { request, context -> Response in
-            guard appWriteAPIKey != nil, let sessionDrops else { return sessionDropsUnavailable() }
-            guard appAuthenticator.verify(
-                scope: .appWrite, header: request.headers[.authorization]
-            ) == .authenticated else {
-                return apiError(.unauthorized, code: "unauthorized",
-                    message: "The supplied credential is not authorised for this route.")
-            }
+        players.post("/drops/:workoutID/open", .appWrite) { _, context, caller -> Response in
+            guard let sessionDrops else { return sessionDropsUnavailable() }
             guard let workoutID = context.parameters.get("workoutID") else {
                 return apiError(.notFound, code: "unknown_workout", message: "No such workout.")
             }
             do {
                 switch try await sessionDrops.open(
-                    workoutID: workoutID, at: now(), for: try currentUser.user(origin: .apiRequest)
+                    workoutID: workoutID, at: now(), for: caller.user
                 ) {
                 case .opened(let response):
                     return try apiJSONResponse(.ok, response)
@@ -771,25 +694,19 @@ public enum WebhookRouter {
                 return apiError(.serviceUnavailable, code: "service_unavailable", message: "Visitors are temporarily unavailable.")
             }
         }
-        router.get("/events") { request, _ -> Response in
-            guard appAuthenticator.verify(scope: .read, header: request.headers[.authorization]) == .authenticated else {
-                return apiError(.unauthorized, code: "unauthorized", message: "The supplied credential is not authorised for this route.")
-            }
+        players.get("/events", .read) { _, _, caller -> Response in
             guard let randomEvents else { return eventFailure(RandomEventStoreError.unavailable) }
             do {
                 return try apiJSONResponse(.ok, try await randomEvents.events(at: now(),
-                    for: try currentUser.user(origin: .apiRequest)))
+                    for: caller.user))
             } catch { return eventFailure(error) }
         }
-        router.post("/events/capability") { request, _ -> Response in
-            guard appWriteAPIKey != nil, let randomEvents else { return eventFailure(RandomEventStoreError.unavailable) }
-            guard appAuthenticator.verify(scope: .appWrite, header: request.headers[.authorization]) == .authenticated else {
-                return apiError(.unauthorized, code: "unauthorized", message: "The supplied credential is not authorised for this route.")
-            }
+        players.post("/events/capability", .appWrite) { request, _, caller -> Response in
+            guard let randomEvents else { return eventFailure(RandomEventStoreError.unavailable) }
             do {
                 let data = try await collectDerivedAwardBody(request, constants: .default)
                 let capability = try decodeExactJSON(RandomEventCapabilityRequest.self, from: data, keys: ["roadwardenHealth"])
-                let user = try currentUser.user(origin: .apiRequest)
+                let user = caller.user
                 let date = now()
                 try await randomEvents.setCapability(capability, at: date, for: user)
                 return try apiJSONResponse(.ok, try await randomEvents.events(at: date, for: user))
@@ -799,11 +716,8 @@ public enum WebhookRouter {
                 return apiError(.badRequest, code: "invalid_request", message: "The request does not match the visitor contract.")
             } catch { return eventFailure(error) }
         }
-        router.post("/events/:eventID/complete") { request, context -> Response in
-            guard appWriteAPIKey != nil, let randomEvents else { return eventFailure(RandomEventStoreError.unavailable) }
-            guard appAuthenticator.verify(scope: .appWrite, header: request.headers[.authorization]) == .authenticated else {
-                return apiError(.unauthorized, code: "unauthorized", message: "The supplied credential is not authorised for this route.")
-            }
+        players.post("/events/:eventID/complete", .appWrite) { request, context, caller -> Response in
+            guard let randomEvents else { return eventFailure(RandomEventStoreError.unavailable) }
             guard let rawID = context.parameters.get("eventID"), let eventID = Int64(rawID), eventID > 0 else {
                 return apiError(.badRequest, code: "invalid_request", message: "The visitor ID is invalid.")
             }
@@ -812,7 +726,7 @@ public enum WebhookRouter {
                 let proof = try decodeExactJSON(RandomEventCompletionRequest.self, from: data,
                     keys: ["awardID", "startedAt", "endedAt", "formulaVersion", "satisfied"])
                 return try apiJSONResponse(.ok, try await randomEvents.complete(eventID: eventID,
-                    request: proof, at: now(), for: try currentUser.user(origin: .apiRequest)))
+                    request: proof, at: now(), for: caller.user))
             } catch StrictJSONError.tooLarge {
                 return apiError(.contentTooLarge, code: "payload_too_large", message: "The visitor request is too large.")
             } catch is DecodingError, StrictJSONError.invalid {
@@ -854,15 +768,11 @@ public enum WebhookRouter {
         }
 
         // `GET /diaries`: read scope only, as `/events` is.
-        router.get("/diaries") { request, _ -> Response in
-            guard appAuthenticator.verify(scope: .read, header: request.headers[.authorization]) == .authenticated else {
-                return apiError(.unauthorized, code: "unauthorized",
-                    message: "The supplied credential is not authorised for this route.")
-            }
+        players.get("/diaries", .read) { _, _, caller -> Response in
             guard let diaries else { return diaryFailure(DiaryStoreError.unavailable) }
             do {
                 return try apiJSONResponse(.ok, try await diaries.diaries(
-                    at: now(), for: try currentUser.user(origin: .apiRequest)))
+                    at: now(), for: caller.user))
             } catch { return diaryFailure(error) }
         }
 
@@ -873,12 +783,8 @@ public enum WebhookRouter {
         // outing object, or a repeated top-level `outings` key — the same
         // fight choice-list precedent leaves those alone, since only an
         // authenticated app-write caller can send one.
-        router.post("/diaries/outings") { request, _ -> Response in
-            guard appWriteAPIKey != nil, let diaries else { return diaryFailure(DiaryStoreError.unavailable) }
-            guard appAuthenticator.verify(scope: .appWrite, header: request.headers[.authorization]) == .authenticated else {
-                return apiError(.unauthorized, code: "unauthorized",
-                    message: "The supplied credential is not authorised for this route.")
-            }
+        players.post("/diaries/outings", .appWrite) { request, _, caller -> Response in
+            guard let diaries else { return diaryFailure(DiaryStoreError.unavailable) }
             do {
                 let data = try await collectDiaryBody(request, limit: WebhookRouter.maximumDiaryOutingsBodyBytes)
                 let submission = try decodeFightJSON(DiaryOutingSubmission.self, from: data, keys: ["outings"])
@@ -895,7 +801,7 @@ public enum WebhookRouter {
                         throw StrictJSONError.invalid
                     }
                 }
-                let user = try currentUser.user(origin: .apiRequest)
+                let user = caller.user
                 return try apiJSONResponse(.ok, try await diaries.recordOutings(submission, at: now(), for: user))
             } catch StrictJSONError.tooLarge {
                 return apiError(.contentTooLarge, code: "payload_too_large",
@@ -906,16 +812,12 @@ public enum WebhookRouter {
             } catch { return diaryFailure(error) }
         }
 
-        router.post("/diaries/seen") { request, _ -> Response in
-            guard appWriteAPIKey != nil, let diaries else { return diaryFailure(DiaryStoreError.unavailable) }
-            guard appAuthenticator.verify(scope: .appWrite, header: request.headers[.authorization]) == .authenticated else {
-                return apiError(.unauthorized, code: "unauthorized",
-                    message: "The supplied credential is not authorised for this route.")
-            }
+        players.post("/diaries/seen", .appWrite) { request, _, caller -> Response in
+            guard let diaries else { return diaryFailure(DiaryStoreError.unavailable) }
             do {
                 let data = try await collectDiaryBody(request, limit: WebhookRouter.maximumDiarySeenBodyBytes)
                 let acknowledgement = try decodeExactJSON(DiaryAcknowledgement.self, from: data, keys: ["taskIDs"])
-                let user = try currentUser.user(origin: .apiRequest)
+                let user = caller.user
                 return try apiJSONResponse(.ok, try await diaries.acknowledge(acknowledgement, at: now(), for: user))
             } catch StrictJSONError.tooLarge {
                 return apiError(.contentTooLarge, code: "payload_too_large",
@@ -926,12 +828,8 @@ public enum WebhookRouter {
             } catch { return diaryFailure(error) }
         }
 
-        router.post("/diaries/:diary/:tier/claim") { request, context -> Response in
-            guard appWriteAPIKey != nil, let diaries else { return diaryFailure(DiaryStoreError.unavailable) }
-            guard appAuthenticator.verify(scope: .appWrite, header: request.headers[.authorization]) == .authenticated else {
-                return apiError(.unauthorized, code: "unauthorized",
-                    message: "The supplied credential is not authorised for this route.")
-            }
+        players.post("/diaries/:diary/:tier/claim", .appWrite) { request, context, caller -> Response in
+            guard let diaries else { return diaryFailure(DiaryStoreError.unavailable) }
             guard let diary = context.parameters.get("diary").flatMap(DiaryID.init(rawValue:)),
                   let tier = context.parameters.get("tier").flatMap(DiaryTier.init(rawValue:)) else {
                 return diaryFailure(DiaryStoreError.notFound)
@@ -941,7 +839,7 @@ public enum WebhookRouter {
                 // No wire type: the route accepts nothing to decode, only
                 // the two shapes an empty-bodied claim can arrive in.
                 guard data.isEmpty || data == Data("{}".utf8) else { throw StrictJSONError.invalid }
-                let user = try currentUser.user(origin: .apiRequest)
+                let user = caller.user
                 return try apiJSONResponse(.ok, try await diaries.claimReward(
                     diary: diary, tier: tier, at: now(), for: user))
             } catch StrictJSONError.tooLarge {
@@ -953,12 +851,8 @@ public enum WebhookRouter {
             } catch { return diaryFailure(error) }
         }
 
-        router.post("/diaries/tasks/:taskID/strike") { request, context -> Response in
-            guard appWriteAPIKey != nil, let diaries else { return diaryFailure(DiaryStoreError.unavailable) }
-            guard appAuthenticator.verify(scope: .appWrite, header: request.headers[.authorization]) == .authenticated else {
-                return apiError(.unauthorized, code: "unauthorized",
-                    message: "The supplied credential is not authorised for this route.")
-            }
+        players.post("/diaries/tasks/:taskID/strike", .appWrite) { request, context, caller -> Response in
+            guard let diaries else { return diaryFailure(DiaryStoreError.unavailable) }
             guard let taskID = context.parameters.get("taskID") else {
                 return diaryTaskFailure(DiaryStoreError.notFound)
             }
@@ -966,7 +860,7 @@ public enum WebhookRouter {
                 let data = try await collectDiaryBody(request, limit: WebhookRouter.maximumDiaryTaskActionBodyBytes)
                 // Same empty-bodied shape as claim: nothing to decode.
                 guard data.isEmpty || data == Data("{}".utf8) else { throw StrictJSONError.invalid }
-                let user = try currentUser.user(origin: .apiRequest)
+                let user = caller.user
                 return try apiJSONResponse(.ok, try await diaries.strike(taskID: taskID, at: now(), for: user))
             } catch StrictJSONError.tooLarge {
                 return apiError(.contentTooLarge, code: "payload_too_large",
@@ -977,19 +871,15 @@ public enum WebhookRouter {
             } catch { return diaryTaskFailure(error) }
         }
 
-        router.post("/diaries/tasks/:taskID/restore") { request, context -> Response in
-            guard appWriteAPIKey != nil, let diaries else { return diaryFailure(DiaryStoreError.unavailable) }
-            guard appAuthenticator.verify(scope: .appWrite, header: request.headers[.authorization]) == .authenticated else {
-                return apiError(.unauthorized, code: "unauthorized",
-                    message: "The supplied credential is not authorised for this route.")
-            }
+        players.post("/diaries/tasks/:taskID/restore", .appWrite) { request, context, caller -> Response in
+            guard let diaries else { return diaryFailure(DiaryStoreError.unavailable) }
             guard let taskID = context.parameters.get("taskID") else {
                 return diaryTaskFailure(DiaryStoreError.notFound)
             }
             do {
                 let data = try await collectDiaryBody(request, limit: WebhookRouter.maximumDiaryTaskActionBodyBytes)
                 guard data.isEmpty || data == Data("{}".utf8) else { throw StrictJSONError.invalid }
-                let user = try currentUser.user(origin: .apiRequest)
+                let user = caller.user
                 return try apiJSONResponse(.ok, try await diaries.restore(taskID: taskID, at: now(), for: user))
             } catch StrictJSONError.tooLarge {
                 return apiError(.contentTooLarge, code: "payload_too_large",
@@ -1001,10 +891,9 @@ public enum WebhookRouter {
         }
 
         // `POST /content` (Task 7): Ollie's `content.py publish`, never the
-        // phone. Availability is checked before the credential, same
-        // convention as every diary route above — a caller with no
-        // credential at all learns only that the route exists, exactly as
-        // it would from `diaries_unavailable`.
+        // phone, so it checks its own key and asks for no player.
+        // Availability is checked before the credential — a caller with no
+        // credential at all learns only that the route exists.
         router.post("/content") { request, _ -> Response in
             guard contentPublishAPIKey != nil, let content else {
                 return apiError(.serviceUnavailable, code: "content_publishing_unavailable",
@@ -1044,19 +933,13 @@ public enum WebhookRouter {
         // `it-quests`'s read side: every active and completed clue scroll.
         // Nothing here issues or judges a scroll — that happens inside the
         // score commit; this only reads what it wrote.
-        router.get("/quests") { request, _ -> Response in
-            guard appAuthenticator.verify(
-                scope: .read, header: request.headers[.authorization]
-            ) == .authenticated else {
-                return apiError(.unauthorized, code: "unauthorized",
-                    message: "The supplied credential is not authorised for this route.")
-            }
+        players.get("/quests", .read) { _, _, caller -> Response in
             guard let clueScrolls else { return clueScrollsUnavailable() }
             do {
                 return try apiJSONResponse(
                     .ok,
                     try await clueScrolls.quests(
-                        at: now(), for: try currentUser.user(origin: .apiRequest)
+                        at: now(), for: caller.user
                     )
                 )
             } catch {
@@ -1085,7 +968,7 @@ public enum WebhookRouter {
             }
             do {
                 return try apiJSONResponse(
-                    .ok, try await reconciliation.list(for: currentUser.user(origin: .apiRequest))
+                    .ok, try await reconciliation.list(for: .owner)
                 )
             } catch {
                 logger.error("Could not read workout reconciliation", metadata: [
@@ -1119,25 +1002,19 @@ public enum WebhookRouter {
                     message: "Monitoring is temporarily unavailable."))
             }
 
-            let report = await monitoring.report(at: now(), for: try currentUser.user(origin: .apiRequest))
+            let report = await monitoring.report(at: now(), for: .owner)
             let status: HTTPResponse.Status = report.status == .critical ? .serviceUnavailable : .ok
             return uncached(try apiJSONResponse(status, report))
         }
 
-        router.get("/equipment") { request, _ -> Response in
-            guard appAuthenticator.verify(
-                scope: .read,
-                header: request.headers[.authorization]
-            ) == .authenticated else {
-                return Response(status: .unauthorized)
-            }
+        players.get("/equipment", .read, refusal: .bare) { _, _, caller -> Response in
             guard let equipment else {
                 return Response(status: .serviceUnavailable)
             }
             do {
                 var buffer = ByteBuffer()
                 try buffer.writeJSONEncodable(
-                    try await equipment.state(for: currentUser.user(origin: .apiRequest))
+                    try await equipment.state(for: caller.user)
                 )
                 return Response(
                     status: .ok,
@@ -1152,15 +1029,9 @@ public enum WebhookRouter {
             }
         }
 
-        router.put("/equipment/slots/:slot") { request, context -> Response in
-            guard appWriteAPIKey != nil, let equipment else {
+        players.put("/equipment/slots/:slot", .appWrite, refusal: .bare) { request, context, caller -> Response in
+            guard let equipment else {
                 return Response(status: .serviceUnavailable)
-            }
-            guard appAuthenticator.verify(
-                scope: .appWrite,
-                header: request.headers[.authorization]
-            ) == .authenticated else {
-                return Response(status: .unauthorized)
             }
             guard let rawSlot = context.parameters.get("slot"),
                   let slot = EquipmentSlot(rawValue: rawSlot) else {
@@ -1189,7 +1060,7 @@ public enum WebhookRouter {
                     itemID: update.itemID,
                     copyID: update.copyID,
                     at: now(),
-                    for: currentUser.user(origin: .apiRequest)
+                    for: caller.user
                 ) {
                 case .updated(let state):
                     var buffer = ByteBuffer()
@@ -1213,15 +1084,9 @@ public enum WebhookRouter {
             }
         }
 
-        router.post("/equipment/copies/:copyID/discard") { request, context -> Response in
-            guard appWriteAPIKey != nil, let equipment else {
+        players.post("/equipment/copies/:copyID/discard", .appWrite, refusal: .bare) { _, context, caller -> Response in
+            guard let equipment else {
                 return Response(status: .serviceUnavailable)
-            }
-            guard appAuthenticator.verify(
-                scope: .appWrite,
-                header: request.headers[.authorization]
-            ) == .authenticated else {
-                return Response(status: .unauthorized)
             }
             guard let copyID = context.parameters.get("copyID") else {
                 return Response(status: .notFound)
@@ -1231,7 +1096,7 @@ public enum WebhookRouter {
                 switch try await equipment.discard(
                     copyID: copyID,
                     at: now(),
-                    for: currentUser.user(origin: .apiRequest)
+                    for: caller.user
                 ) {
                 case .discarded(let state):
                     var buffer = ByteBuffer()
@@ -1253,11 +1118,7 @@ public enum WebhookRouter {
             }
         }
 
-        router.get("/energy/workout-debits") { request, _ -> Response in
-            guard appAuthenticator.verify(scope: .read, header: request.headers[.authorization]) == .authenticated else {
-                return Response(status: .unauthorized)
-            }
-
+        players.get("/energy/workout-debits", .read, refusal: .bare) { request, _, caller -> Response in
             let query = request.uri.queryParameters
             guard query.allSatisfy({ item in
                 item.key == "after" || item.key == "limit"
@@ -1298,7 +1159,7 @@ public enum WebhookRouter {
                 let payload = try await workoutEnergyDebits.debits(
                     after: after,
                     limit: limit,
-                    for: try currentUser.user(origin: .apiRequest)
+                    for: caller.user
                 )
                 try payload.validated(after: after)
                 var buffer = ByteBuffer()
@@ -1318,10 +1179,7 @@ public enum WebhookRouter {
 
         // Rules v3: re-priced workouts, in revision order. A separate feed so
         // the debit feed older phones decode strictly never changes.
-        router.get("/energy/workout-cost-revisions") { request, _ -> Response in
-            guard appAuthenticator.verify(scope: .read, header: request.headers[.authorization]) == .authenticated else {
-                return Response(status: .unauthorized)
-            }
+        players.get("/energy/workout-cost-revisions", .read, refusal: .bare) { request, _, caller -> Response in
             let query = request.uri.queryParameters
             guard query.allSatisfy({ $0.key == "after" || $0.key == "limit" }),
                   query[values: "after"].count <= 1, query[values: "limit"].count <= 1 else {
@@ -1342,7 +1200,7 @@ public enum WebhookRouter {
             guard let workoutEnergyCostRevisions else { return Response(status: .serviceUnavailable) }
             do {
                 let payload = try await workoutEnergyCostRevisions.revisions(
-                    after: after, limit: limit, for: try currentUser.user(origin: .apiRequest))
+                    after: after, limit: limit, for: caller.user)
                 try payload.validated(after: after)
                 var buffer = ByteBuffer()
                 try buffer.writeJSONEncodable(payload)
@@ -1355,13 +1213,7 @@ public enum WebhookRouter {
             }
         }
 
-        router.get("/energy/xp-challenges") { request, _ -> Response in
-            guard appAuthenticator.verify(
-                scope: .read,
-                header: request.headers[.authorization]
-            ) == .authenticated else {
-                return Response(status: .unauthorized)
-            }
+        players.get("/energy/xp-challenges", .read, refusal: .bare) { request, _, caller -> Response in
             let query = request.uri.queryParameters
             guard query.allSatisfy({ $0.key == "limit" }),
                   query[values: "limit"].count <= 1 else {
@@ -1384,7 +1236,7 @@ public enum WebhookRouter {
             do {
                 let payload = try await workoutEnergyXP.pendingChallenges(
                     limit: limit,
-                    for: try currentUser.user(origin: .apiRequest)
+                    for: caller.user
                 )
                 try payload.validated()
                 var buffer = ByteBuffer()
@@ -1402,11 +1254,8 @@ public enum WebhookRouter {
             }
         }
 
-        router.put("/energy/snapshots/:snapshotID") { request, context -> Response in
-            guard appWriteAPIKey != nil, let energySnapshots else { return Response(status: .serviceUnavailable) }
-            guard appAuthenticator.verify(scope: .appWrite, header: request.headers[.authorization]) == .authenticated else {
-                return Response(status: .unauthorized)
-            }
+        players.put("/energy/snapshots/:snapshotID", .appWrite, refusal: .bare) { request, context, caller -> Response in
+            guard let energySnapshots else { return Response(status: .serviceUnavailable) }
             let body: Data
             do { body = Data(try await request.body.collect(upTo: 4 * 1024).readableBytesView) }
             catch {
@@ -1445,7 +1294,7 @@ public enum WebhookRouter {
             }
             do {
                 let result = try await energySnapshots.store(payload, body: body, receivedAt: now(),
-                    for: try currentUser.user(origin: .apiRequest))
+                    for: caller.user)
                 switch result {
                 case .stored(let receipt), .duplicate(let receipt):
                     return Response(status: .ok, headers: [.contentType: "application/json"],
@@ -1462,15 +1311,9 @@ public enum WebhookRouter {
             }
         }
 
-        router.put("/energy/workouts/:workoutID/xp-finalisation") { request, context -> Response in
-            guard appWriteAPIKey != nil, let workoutEnergyXP else {
+        players.put("/energy/workouts/:workoutID/xp-finalisation", .appWrite, refusal: .bare) { request, context, caller -> Response in
+            guard let workoutEnergyXP else {
                 return Response(status: .serviceUnavailable)
-            }
-            guard appAuthenticator.verify(
-                scope: .appWrite,
-                header: request.headers[.authorization]
-            ) == .authenticated else {
-                return Response(status: .unauthorized)
             }
             guard let workoutID = context.parameters.get("workoutID"),
                   !workoutID.isEmpty,
@@ -1503,7 +1346,7 @@ public enum WebhookRouter {
             do {
                 let result = try await workoutEnergyXP.apply(
                     attestation,
-                    for: try currentUser.user(origin: .apiRequest)
+                    for: caller.user
                 )
                 switch result {
                 case .applied(let outcome), .duplicate(let outcome),
@@ -1537,14 +1380,7 @@ public enum WebhookRouter {
             }
         }
 
-        router.get("/outcomes") { request, _ -> Response in
-            guard appAuthenticator.verify(
-                scope: .read,
-                header: request.headers[.authorization]
-            ) == .authenticated else {
-                return apiError(.unauthorized, code: "unauthorized",
-                    message: "The supplied credential is not authorised for this route.")
-            }
+        players.get("/outcomes", .read) { request, _, caller -> Response in
             let query = request.uri.queryParameters
             guard query.allSatisfy({ $0.key == "state" || $0.key == "limit" }),
                   query[values: "state"].count == 1,
@@ -1574,7 +1410,7 @@ public enum WebhookRouter {
                         page: try await workoutOutcomes.unseen(
                             limit: limit,
                             includeDecayDigests: request.headers[.init("X-Ironroad-Decay-Digest")!] == "1",
-                            for: try currentUser.user(origin: .apiRequest)
+                            for: caller.user
                         )
                     ), kinetics: request.headers[.init("X-Ironroad-Kinetics")!] == "1"
                 )
@@ -1585,14 +1421,7 @@ public enum WebhookRouter {
             }
         }
 
-        router.get("/outcomes/:eventID") { request, context -> Response in
-            guard appAuthenticator.verify(
-                scope: .read,
-                header: request.headers[.authorization]
-            ) == .authenticated else {
-                return apiError(.unauthorized, code: "unauthorized",
-                    message: "The supplied credential is not authorised for this route.")
-            }
+        players.get("/outcomes/:eventID", .read) { request, context, caller -> Response in
             guard let eventID = context.parameters.get("eventID"),
                   WorkoutOutcomeIdentifiers.isValidEventID(eventID) else {
                 return apiError(.badRequest, code: "invalid_event_id",
@@ -1603,7 +1432,7 @@ public enum WebhookRouter {
                     message: "The outcome service is temporarily unavailable.")
             }
             do {
-                let user = try currentUser.user(origin: .apiRequest)
+                let user = caller.user
                 if let outcome = try await workoutOutcomes.outcome(eventID: eventID, for: user) {
                     return try apiJSONResponse(.ok, outcome, kinetics: request.headers[.init("X-Ironroad-Kinetics")!] == "1")
                 }
@@ -1624,20 +1453,10 @@ public enum WebhookRouter {
             }
         }
 
-        router.post("/outcomes/:eventID/seen") { request, context -> Response in
-            // Unconfigured before authenticated: an operator who forgot to
-            // set the notification-write key must see 503, never a caller's
-            // credential reported as wrong.
-            guard notificationWriteAPIKey != nil, let workoutOutcomes else {
+        players.post("/outcomes/:eventID/seen", .notificationWrite) { request, context, caller -> Response in
+            guard let workoutOutcomes else {
                 return apiError(.serviceUnavailable, code: "service_unavailable",
                     message: "The outcome service is temporarily unavailable.")
-            }
-            guard appAuthenticator.verify(
-                scope: .notificationWrite,
-                header: request.headers[.authorization]
-            ) == .authenticated else {
-                return apiError(.unauthorized, code: "unauthorized",
-                    message: "The supplied credential is not authorised for this route.")
             }
             guard let eventID = context.parameters.get("eventID"),
                   WorkoutOutcomeIdentifiers.isValidEventID(eventID) else {
@@ -1652,7 +1471,7 @@ public enum WebhookRouter {
                     keys: ["schemaVersion"]
                 )
                 guard seen.schemaVersion == 1 else { throw StrictJSONError.invalid }
-                let user = try currentUser.user(origin: .apiRequest)
+                let user = caller.user
                 let seenAt = now()
                 if let outcome = try await workoutOutcomes.markSeen(eventID: eventID, at: seenAt, for: user) {
                     return try apiJSONResponse(.ok, outcome, kinetics: request.headers[.init("X-Ironroad-Kinetics")!] == "1")
@@ -1682,14 +1501,7 @@ public enum WebhookRouter {
             }
         }
 
-        router.get("/notification-preferences") { request, _ -> Response in
-            guard appAuthenticator.verify(
-                scope: .read,
-                header: request.headers[.authorization]
-            ) == .authenticated else {
-                return apiError(.unauthorized, code: "unauthorized",
-                    message: "The supplied credential is not authorised for this route.")
-            }
+        players.get("/notification-preferences", .read) { _, _, caller -> Response in
             guard let notificationPreferences else {
                 return apiError(.serviceUnavailable, code: "service_unavailable",
                     message: "Notification preferences are temporarily unavailable.")
@@ -1698,7 +1510,7 @@ public enum WebhookRouter {
                 return try apiJSONResponse(
                     .ok,
                     try await notificationPreferences.current(
-                        for: try currentUser.user(origin: .apiRequest)
+                        for: caller.user
                     )
                 )
             } catch {
@@ -1708,17 +1520,10 @@ public enum WebhookRouter {
             }
         }
 
-        router.put("/notification-preferences") { request, _ -> Response in
-            guard appWriteAPIKey != nil, let notificationPreferences else {
+        players.put("/notification-preferences", .appWrite) { request, _, caller -> Response in
+            guard let notificationPreferences else {
                 return apiError(.serviceUnavailable, code: "service_unavailable",
                     message: "Notification preferences are temporarily unavailable.")
-            }
-            guard appAuthenticator.verify(
-                scope: .appWrite,
-                header: request.headers[.authorization]
-            ) == .authenticated else {
-                return apiError(.unauthorized, code: "unauthorized",
-                    message: "The supplied credential is not authorised for this route.")
             }
             do {
                 let data = try await collectAppMutationBody(request)
@@ -1735,7 +1540,7 @@ public enum WebhookRouter {
                     update.preferences,
                     expectedRevision: update.expectedRevision,
                     at: now(),
-                    for: try currentUser.user(origin: .apiRequest)
+                    for: caller.user
                 ) {
                 case .updated(let value):
                     return try apiJSONResponse(.ok, value)
@@ -1760,17 +1565,10 @@ public enum WebhookRouter {
         // token moves to another installation), so an app that believes it is
         // registered asks here. A read: it never moves `revision`, which
         // would cancel the device's queued notifications.
-        router.get("/devices/:installationID/push") { request, context -> Response in
-            guard notificationWriteAPIKey != nil, let devicePushRegistrations else {
+        players.get("/devices/:installationID/push", .notificationWrite) { request, context, caller -> Response in
+            guard let devicePushRegistrations else {
                 return apiError(.serviceUnavailable, code: "service_unavailable",
                     message: "Device registration is temporarily unavailable.")
-            }
-            guard appAuthenticator.verify(
-                scope: .notificationWrite,
-                header: request.headers[.authorization]
-            ) == .authenticated else {
-                return apiError(.unauthorized, code: "unauthorized",
-                    message: "The supplied credential is not authorised for this route.")
             }
             guard let installationID = context.parameters.get("installationID"),
                   isCanonicalInstallationID(installationID) else {
@@ -1787,7 +1585,7 @@ public enum WebhookRouter {
                 guard let status = try await devicePushRegistrations.status(
                     installationID: installationID,
                     platform: platform,
-                    for: try currentUser.user(origin: .apiRequest)
+                    for: caller.user
                 ) else {
                     return apiError(.notFound, code: "registration_not_found",
                         message: "The device registration was not found.")
@@ -1802,17 +1600,10 @@ public enum WebhookRouter {
             }
         }
 
-        router.put("/devices/:installationID/push") { request, context -> Response in
-            guard notificationWriteAPIKey != nil, let devicePushRegistrations else {
+        players.put("/devices/:installationID/push", .notificationWrite) { request, context, caller -> Response in
+            guard let devicePushRegistrations else {
                 return apiError(.serviceUnavailable, code: "service_unavailable",
                     message: "Device registration is temporarily unavailable.")
-            }
-            guard appAuthenticator.verify(
-                scope: .notificationWrite,
-                header: request.headers[.authorization]
-            ) == .authenticated else {
-                return apiError(.unauthorized, code: "unauthorized",
-                    message: "The supplied credential is not authorised for this route.")
             }
             guard let installationID = context.parameters.get("installationID"),
                   isCanonicalInstallationID(installationID) else {
@@ -1842,7 +1633,7 @@ public enum WebhookRouter {
                     expectedRevision: update.expectedRevision,
                     appVersion: update.appVersion,
                     at: now(),
-                    for: try currentUser.user(origin: .apiRequest)
+                    for: caller.user
                 )
                 switch result {
                 case .updated(let registration):
@@ -1873,17 +1664,10 @@ public enum WebhookRouter {
             }
         }
 
-        router.delete("/devices/:installationID/push") { request, context -> Response in
-            guard notificationWriteAPIKey != nil, let devicePushRegistrations else {
+        players.delete("/devices/:installationID/push", .notificationWrite) { request, context, caller -> Response in
+            guard let devicePushRegistrations else {
                 return apiError(.serviceUnavailable, code: "service_unavailable",
                     message: "Device registration is temporarily unavailable.")
-            }
-            guard appAuthenticator.verify(
-                scope: .notificationWrite,
-                header: request.headers[.authorization]
-            ) == .authenticated else {
-                return apiError(.unauthorized, code: "unauthorized",
-                    message: "The supplied credential is not authorised for this route.")
             }
             guard let installationID = context.parameters.get("installationID"),
                   isCanonicalInstallationID(installationID) else {
@@ -1907,7 +1691,7 @@ public enum WebhookRouter {
                     token: token,
                     expectedRevision: update.expectedRevision,
                     at: now(),
-                    for: try currentUser.user(origin: .apiRequest)
+                    for: caller.user
                 ) {
                 case .disabled:
                     return Response(status: .noContent)
@@ -1946,17 +1730,10 @@ public enum WebhookRouter {
         // than it rotates its push token, so folding it into `register`
         // would cancel in-flight decay warnings and workout results as a
         // side effect of the phone merely saying where it is.
-        router.put("/devices/:installationID/timezone") { request, context -> Response in
-            guard notificationWriteAPIKey != nil, let devicePushRegistrations else {
+        players.put("/devices/:installationID/timezone", .notificationWrite) { request, context, caller -> Response in
+            guard let devicePushRegistrations else {
                 return apiError(.serviceUnavailable, code: "service_unavailable",
                     message: "Device registration is temporarily unavailable.")
-            }
-            guard appAuthenticator.verify(
-                scope: .notificationWrite,
-                header: request.headers[.authorization]
-            ) == .authenticated else {
-                return apiError(.unauthorized, code: "unauthorized",
-                    message: "The supplied credential is not authorised for this route.")
             }
             guard let installationID = context.parameters.get("installationID"),
                   isCanonicalInstallationID(installationID) else {
@@ -1976,7 +1753,7 @@ public enum WebhookRouter {
                     platform: update.platform,
                     timeZoneIdentifier: update.timeZone,
                     at: now(),
-                    for: try currentUser.user(origin: .apiRequest)
+                    for: caller.user
                 ) {
                 case .updated:
                     return Response(status: .noContent)
@@ -2023,12 +1800,9 @@ public enum WebhookRouter {
             return Dictionary(uniqueKeysWithValues: totals.map { ($0.skill, $0.peakLevel) })
         }
 
-        router.get("/watch/character") { request, _ -> Response in
-            guard appAuthenticator.verify(scope: .read, header: request.headers[.authorization]) == .authenticated else {
-                return apiError(.unauthorized, code: "unauthorized", message: "Read authentication required.")
-            }
+        players.get("/watch/character", .read, refusal: .saying("Read authentication required.")) { _, _, caller -> Response in
             do {
-                let user = try currentUser.user(origin: .apiRequest)
+                let user = caller.user
                 let values = try await levels(for: user)
                 let maximum = CombatStatistics.project(
                     levelsBySkill: values, weapon: nil, bodyMassKilograms: try await fightBodyMass(for: user)
@@ -2062,22 +1836,16 @@ public enum WebhookRouter {
                 message: "This app cannot play the fight rules this server supports. Update the app.")
         }
 
-        router.post("/fights") { request, _ -> Response in
-            guard appWriteAPIKey != nil, let fights else {
+        players.post("/fights", .appWrite) { request, _, caller -> Response in
+            guard let fights else {
                 return apiError(.serviceUnavailable, code: "service_unavailable",
                     message: "Fights are temporarily unavailable.")
-            }
-            guard appAuthenticator.verify(
-                scope: .appWrite, header: request.headers[.authorization]
-            ) == .authenticated else {
-                return apiError(.unauthorized, code: "unauthorized",
-                    message: "The supplied credential is not authorised for this route.")
             }
             guard let rules = clientFightRules(request) else { return rulesUnsupported() }
             do {
                 let data = try await collectFightBody(request)
                 let open = try decodeExactJSON(FightOpenRequest.self, from: data, keys: ["speciesID"])
-                let user = try currentUser.user(origin: .apiRequest)
+                let user = caller.user
                 switch try await fights.open(
                     speciesID: SpeciesID(rawValue: open.speciesID),
                     levelsBySkill: try await levels(for: user),
@@ -2123,16 +1891,10 @@ public enum WebhookRouter {
             }
         }
 
-        router.post("/fights/:fightID/plays") { request, context -> Response in
-            guard appWriteAPIKey != nil, let fights else {
+        players.post("/fights/:fightID/plays", .appWrite) { request, context, caller -> Response in
+            guard let fights else {
                 return apiError(.serviceUnavailable, code: "service_unavailable",
                     message: "Fights are temporarily unavailable.")
-            }
-            guard appAuthenticator.verify(
-                scope: .appWrite, header: request.headers[.authorization]
-            ) == .authenticated else {
-                return apiError(.unauthorized, code: "unauthorized",
-                    message: "The supplied credential is not authorised for this route.")
             }
             guard let fightID = context.parameters.get("fightID").flatMap({ Int64($0) }) else {
                 return apiError(.notFound, code: "fight_not_found", message: "No such fight.")
@@ -2144,7 +1906,7 @@ public enum WebhookRouter {
                 let submit = try decodeFightJSON(
                     FightSubmitRequest.self, from: data, keys: ["plays", "fingerprint"]
                 )
-                let user = try currentUser.user(origin: .apiRequest)
+                let user = caller.user
                 switch try await fights.submit(
                     fightID: fightID, plays: submit.plays, fingerprint: submit.fingerprint,
                     at: now(), for: user
@@ -2185,20 +1947,14 @@ public enum WebhookRouter {
         // The ticket `POST /fights` issued, to resume an unresolved encounter
         // with its original seed and board. The write key, like the route that
         // issued it: only a client that can submit the plays needs the seed.
-        router.get("/fights/open") { request, _ -> Response in
-            guard appWriteAPIKey != nil, let fights else {
+        players.get("/fights/open", .appWrite) { _, _, caller -> Response in
+            guard let fights else {
                 return apiError(.serviceUnavailable, code: "service_unavailable",
                     message: "Fights are temporarily unavailable.")
             }
-            guard appAuthenticator.verify(
-                scope: .appWrite, header: request.headers[.authorization]
-            ) == .authenticated else {
-                return apiError(.unauthorized, code: "unauthorized",
-                    message: "The supplied credential is not authorised for this route.")
-            }
             do {
                 guard let ticket = try await fights.openEncounter(
-                    for: try currentUser.user(origin: .apiRequest)
+                    for: caller.user
                 ) else {
                     return apiError(.notFound, code: "no_open_encounter", message: "No fight is open.")
                 }
@@ -2211,13 +1967,7 @@ public enum WebhookRouter {
         }
 
         // The encounter card before the player commits: no seed, nothing written.
-        router.get("/fights/preview/:speciesID") { request, context -> Response in
-            guard appAuthenticator.verify(
-                scope: .read, header: request.headers[.authorization]
-            ) == .authenticated else {
-                return apiError(.unauthorized, code: "unauthorized",
-                    message: "The supplied credential is not authorised for this route.")
-            }
+        players.get("/fights/preview/:speciesID", .read) { request, context, caller -> Response in
             guard let fights else {
                 return apiError(.serviceUnavailable, code: "service_unavailable",
                     message: "Fights are temporarily unavailable.")
@@ -2227,7 +1977,7 @@ public enum WebhookRouter {
             }
             guard let rules = clientFightRules(request) else { return rulesUnsupported() }
             do {
-                let user = try currentUser.user(origin: .apiRequest)
+                let user = caller.user
                 guard let preview = try await fights.preview(
                     speciesID: SpeciesID(rawValue: speciesID),
                     levelsBySkill: try await levels(for: user),
@@ -2243,19 +1993,13 @@ public enum WebhookRouter {
             }
         }
 
-        router.get("/fights/records") { request, _ -> Response in
-            guard appAuthenticator.verify(
-                scope: .read, header: request.headers[.authorization]
-            ) == .authenticated else {
-                return apiError(.unauthorized, code: "unauthorized",
-                    message: "The supplied credential is not authorised for this route.")
-            }
+        players.get("/fights/records", .read) { _, _, caller -> Response in
             guard let fights else {
                 return apiError(.serviceUnavailable, code: "service_unavailable",
                     message: "Fights are temporarily unavailable.")
             }
             do {
-                let records = try await fights.records(for: try currentUser.user(origin: .apiRequest))
+                let records = try await fights.records(for: caller.user)
                 return try apiJSONResponse(.ok, Compendium.build(records: records))
             } catch {
                 logger.error("Could not read fight records", metadata: ["error": .string(String(describing: error))])
@@ -2271,11 +2015,8 @@ public enum WebhookRouter {
 
         let canMix = mixingEnabled && mixing != nil
             && ItemRecipeBook.builtIn.available(workoutItemIDs: mixingWorkoutItemIDs)
-        router.post("/bag/mix") { request, _ -> Response in
-            guard appAuthenticator.verify(scope: .appWrite, header: request.headers[.authorization]) == .authenticated else {
-                return apiError(.unauthorized, code: "unauthorized", message: "Item write access is required.")
-            }
-            guard appWriteAPIKey != nil, canMix, let mixing else {
+        players.post("/bag/mix", .appWrite, refusal: .saying("Item write access is required.")) { request, _, caller -> Response in
+            guard canMix, let mixing else {
                 return apiError(.serviceUnavailable, code: "mixing_unavailable", message: "Mixing is not available yet.")
             }
             do {
@@ -2286,7 +2027,7 @@ public enum WebhookRouter {
                     [action.firstItemID, action.secondItemID].allSatisfy({ !$0.rawValue.isEmpty && $0.rawValue.utf8.count <= 128 }) else {
                     return apiError(.badRequest, code: "invalid_request", message: "The mixing request is invalid.")
                 }
-                switch try await mixing.mix(action, at: now(), for: currentUser.user(origin: .apiRequest)) {
+                switch try await mixing.mix(action, at: now(), for: caller.user) {
                 case .mixed(let reply):
                     return try apiJSONResponse(.ok, ItemMixResponse(bag: reply.bag.withMixingAvailable(true),
                         recipeID: reply.recipeID, output: reply.output, message: reply.message, duplicate: reply.duplicate))
@@ -2305,11 +2046,8 @@ public enum WebhookRouter {
             }
         }
 
-        router.post("/bag/drink") { request, _ -> Response in
-            guard appAuthenticator.verify(scope: .appWrite, header: request.headers[.authorization]) == .authenticated else {
-                return apiError(.unauthorized, code: "unauthorized", message: "Item write access is required.")
-            }
-            guard appWriteAPIKey != nil, canMix, let drinking else {
+        players.post("/bag/drink", .appWrite, refusal: .saying("Item write access is required.")) { request, _, caller -> Response in
+            guard canMix, let drinking else {
                 return apiError(.serviceUnavailable, code: "drinking_unavailable", message: "Drinking is not available yet.")
             }
             do {
@@ -2319,7 +2057,7 @@ public enum WebhookRouter {
                     !action.itemID.rawValue.isEmpty, action.itemID.rawValue.utf8.count <= 128 else {
                     return apiError(.badRequest, code: "invalid_request", message: "The drinking request is invalid.")
                 }
-                switch try await drinking.drink(action, at: now(), for: currentUser.user(origin: .apiRequest)) {
+                switch try await drinking.drink(action, at: now(), for: caller.user) {
                 case .drunk(let reply):
                     return try apiJSONResponse(.ok, ItemDrinkResponse(bag: reply.bag.withMixingAvailable(true),
                         itemID: reply.itemID, message: reply.message, duplicate: reply.duplicate))
@@ -2343,33 +2081,25 @@ public enum WebhookRouter {
             }
         }
 
-        router.get("/bag") { request, _ -> Response in
-            guard appAuthenticator.verify(scope: .read, header: request.headers[.authorization]) == .authenticated else {
-                return apiError(.unauthorized, code: "unauthorized",
-                    message: "The supplied credential is not authorised for this route.")
-            }
+        players.get("/bag", .read) { _, _, caller -> Response in
             guard let bag else { return bagUnavailable() }
             do {
-                return try apiJSONResponse(.ok, try await bag.bag(for: try currentUser.user(origin: .apiRequest)).withMixingAvailable(canMix))
+                return try apiJSONResponse(.ok, try await bag.bag(for: caller.user).withMixingAvailable(canMix))
             } catch {
                 logger.error("Could not read the bag", metadata: ["error": .string(String(describing: error))])
                 return bagUnavailable()
             }
         }
 
-        router.put("/bag/worn/:slot") { request, context -> Response in
-            guard appWriteAPIKey != nil, let bag else { return bagUnavailable() }
-            guard appAuthenticator.verify(scope: .appWrite, header: request.headers[.authorization]) == .authenticated else {
-                return apiError(.unauthorized, code: "unauthorized",
-                    message: "The supplied credential is not authorised for this route.")
-            }
+        players.put("/bag/worn/:slot", .appWrite) { request, context, caller -> Response in
+            guard let bag else { return bagUnavailable() }
             guard let slot = context.parameters.get("slot").flatMap(WornSlot.init(rawValue:)) else {
                 return apiError(.notFound, code: "slot_not_found", message: "No such slot.")
             }
             do {
                 let data = try await collectAppMutationBody(request)
                 let update = try decodeExactJSON(WornSlotUpdateRequest.self, from: data, keys: ["itemID"])
-                let user = try currentUser.user(origin: .apiRequest)
+                let user = caller.user
                 let levelsBySkill = try await wearLevels(for: user)
                 switch try await bag.wear(
                     itemID: update.itemID.map { ItemID(rawValue: $0) }, slot: slot,
@@ -2401,10 +2131,7 @@ public enum WebhookRouter {
 
         // Saved equipment finds: reads cannot roll or grant anything. Actions
         // use the existing phone write authority; Watch requests relay via phone.
-        router.get("/equipment-discoveries") { request, _ -> Response in
-            guard appAuthenticator.verify(scope: .read, header: request.headers[.authorization]) == .authenticated else {
-                return apiError(.unauthorized, code: "unauthorized", message: "Read access is required.")
-            }
+        players.get("/equipment-discoveries", .read, refusal: .saying("Read access is required.")) { request, _, caller -> Response in
             guard let equipmentDiscoveries else { return bagUnavailable() }
             let rawLimit = request.uri.queryParameters["limit"] ?? "50"
             let rawUnseen = request.uri.queryParameters["unseen"] ?? "false"
@@ -2417,22 +2144,19 @@ public enum WebhookRouter {
             do {
                 return try apiJSONResponse(.ok, try await equipmentDiscoveries.list(
                     workoutID: workoutID, unseenOnly: rawUnseen == "true", limit: limit,
-                    for: currentUser.user(origin: .apiRequest)))
+                    for: caller.user))
             } catch {
                 logger.error("Could not read equipment finds", metadata: ["error": .string(String(describing: error))])
                 return bagUnavailable()
             }
         }
-        router.get("/equipment-discoveries/:id") { request, context -> Response in
-            guard appAuthenticator.verify(scope: .read, header: request.headers[.authorization]) == .authenticated else {
-                return apiError(.unauthorized, code: "unauthorized", message: "Read access is required.")
-            }
+        players.get("/equipment-discoveries/:id", .read, refusal: .saying("Read access is required.")) { _, context, caller -> Response in
             guard let equipmentDiscoveries else { return bagUnavailable() }
             guard let id = context.parameters.get("id"), WorkoutOutcomeIdentifiers.isValidEventID(id) else {
                 return apiError(.badRequest, code: "invalid_request", message: "The find identifier is invalid.")
             }
             do {
-                guard let find = try await equipmentDiscoveries.discovery(id: id, for: currentUser.user(origin: .apiRequest)) else {
+                guard let find = try await equipmentDiscoveries.discovery(id: id, for: caller.user) else {
                     return apiError(.notFound, code: "find_not_found", message: "This find is unavailable.")
                 }
                 return try apiJSONResponse(.ok, find)
@@ -2441,10 +2165,8 @@ public enum WebhookRouter {
                 return bagUnavailable()
             }
         }
-        router.post("/equipment-discoveries/:id/action") { request, context -> Response in
-            guard appAuthenticator.verify(scope: .appWrite, header: request.headers[.authorization]) == .authenticated else {
-                return apiError(.unauthorized, code: "unauthorized", message: "Item write access is required.")
-            }
+        players.post("/equipment-discoveries/:id/action", .appWrite,
+                     refusal: .saying("Item write access is required.")) { request, context, caller -> Response in
             guard let equipmentDiscoveries else { return bagUnavailable() }
             guard let id = context.parameters.get("id"), WorkoutOutcomeIdentifiers.isValidEventID(id) else {
                 return apiError(.badRequest, code: "invalid_request", message: "The find identifier is invalid.")
@@ -2458,7 +2180,7 @@ public enum WebhookRouter {
                       action.expectedEquipmentStateToken.utf8.count <= 4096 else {
                     return apiError(.badRequest, code: "invalid_request", message: "The action identifier is invalid.")
                 }
-                let user = try currentUser.user(origin: .apiRequest)
+                let user = caller.user
                 let levelsBySkill = try await wearLevels(for: user)
                 switch try await equipmentDiscoveries.act(id: id, request: action,
                     levelsBySkill: levelsBySkill, at: now(), for: user) {
@@ -2482,28 +2204,20 @@ public enum WebhookRouter {
             }
         }
 
-        router.get("/pile") { request, _ -> Response in
-            guard appAuthenticator.verify(scope: .read, header: request.headers[.authorization]) == .authenticated else {
-                return apiError(.unauthorized, code: "unauthorized",
-                    message: "The supplied credential is not authorised for this route.")
-            }
+        players.get("/pile", .read) { _, _, caller -> Response in
             guard let bag else { return bagUnavailable() }
             do {
-                return try apiJSONResponse(.ok, try await bag.pile(at: now(), for: try currentUser.user(origin: .apiRequest)))
+                return try apiJSONResponse(.ok, try await bag.pile(at: now(), for: caller.user))
             } catch {
                 logger.error("Could not read the pile", metadata: ["error": .string(String(describing: error))])
                 return bagUnavailable()
             }
         }
 
-        router.post("/pile/recover") { request, _ -> Response in
-            guard appWriteAPIKey != nil, let bag else { return bagUnavailable() }
-            guard appAuthenticator.verify(scope: .appWrite, header: request.headers[.authorization]) == .authenticated else {
-                return apiError(.unauthorized, code: "unauthorized",
-                    message: "The supplied credential is not authorised for this route.")
-            }
+        players.post("/pile/recover", .appWrite) { _, _, caller -> Response in
+            guard let bag else { return bagUnavailable() }
             do {
-                return try apiJSONResponse(.ok, try await bag.recoverPile(at: now(), for: try currentUser.user(origin: .apiRequest)))
+                return try apiJSONResponse(.ok, try await bag.recoverPile(at: now(), for: caller.user))
             } catch {
                 logger.error("Could not recover the pile", metadata: ["error": .string(String(describing: error))])
                 return bagUnavailable()
@@ -2518,12 +2232,8 @@ public enum WebhookRouter {
         // Rubbing lamps (`it-lamps`). The shop's idempotency contract: the
         // same `requestID` and body replays `200` with `duplicate: true`; the
         // same id under a different body is `409 lamp_request_conflict`.
-        router.post("/bag/lamps/spend") { request, _ -> Response in
-            guard appWriteAPIKey != nil, let lamps else { return lampsUnavailable() }
-            guard appAuthenticator.verify(scope: .appWrite, header: request.headers[.authorization]) == .authenticated else {
-                return apiError(.unauthorized, code: "unauthorized",
-                    message: "The supplied credential is not authorised for this route.")
-            }
+        players.post("/bag/lamps/spend", .appWrite) { request, _, caller -> Response in
+            guard let lamps else { return lampsUnavailable() }
             do {
                 let data = try await collectAppMutationBody(request)
                 let spend = try decodeExactJSON(
@@ -2533,7 +2243,7 @@ public enum WebhookRouter {
                     return apiError(.badRequest, code: "lamp_request_invalid",
                         message: "requestID must be a lowercase UUID prefixed with 'lamp-'.", reason: "requestID")
                 }
-                switch try await lamps.spend(spend, at: now(), for: try currentUser.user(origin: .apiRequest)) {
+                switch try await lamps.spend(spend, at: now(), for: caller.user) {
                 case .recorded(let response), .duplicate(let response):
                     return try apiJSONResponse(.ok, response)
                 case .conflict:
@@ -2569,15 +2279,11 @@ public enum WebhookRouter {
                 message: "The journey is temporarily unavailable.")
         }
 
-        router.get("/journey") { request, _ -> Response in
-            guard appAuthenticator.verify(scope: .read, header: request.headers[.authorization]) == .authenticated else {
-                return apiError(.unauthorized, code: "unauthorized",
-                    message: "The supplied credential is not authorised for this route.")
-            }
+        players.get("/journey", .read) { _, _, caller -> Response in
             guard let journey else { return journeyUnavailable() }
             do {
                 return try apiJSONResponse(
-                    .ok, try await journey.state(for: try currentUser.user(origin: .apiRequest))
+                    .ok, try await journey.state(for: caller.user)
                 )
             } catch {
                 logger.error("Could not read the journey", metadata: ["error": .string(String(describing: error))])
@@ -2585,21 +2291,15 @@ public enum WebhookRouter {
             }
         }
 
-        router.post("/journey/spend") { request, _ -> Response in
-            guard appWriteAPIKey != nil, let journey else { return journeyUnavailable() }
-            guard appAuthenticator.verify(
-                scope: .appWrite, header: request.headers[.authorization]
-            ) == .authenticated else {
-                return apiError(.unauthorized, code: "unauthorized",
-                    message: "The supplied credential is not authorised for this route.")
-            }
+        players.post("/journey/spend", .appWrite) { request, _, caller -> Response in
+            guard let journey else { return journeyUnavailable() }
             do {
                 let data = try await collectAppMutationBody(request)
                 let spend = try decodeExactJSON(
                     JourneySpendRequest.self, from: data,
                     keys: ["regionID", "toLeg", "ordinal"], optionalKeys: ["fromLeg"]
                 )
-                let user = try currentUser.user(origin: .apiRequest)
+                let user = caller.user
                 switch try await journey.spend(
                     regionID: spend.regionID, fromLeg: spend.fromLeg, toLeg: spend.toLeg,
                     ordinal: spend.ordinal, at: now(), for: user
@@ -2636,14 +2336,10 @@ public enum WebhookRouter {
                      message: "Body-mass readings are temporarily unavailable.")
         }
 
-        router.get("/body-mass") { request, _ -> Response in
-            guard appAuthenticator.verify(scope: .read, header: request.headers[.authorization]) == .authenticated else {
-                return apiError(.unauthorized, code: "unauthorized",
-                                message: "The supplied credential is not authorised for this route.")
-            }
+        players.get("/body-mass", .read) { _, _, caller -> Response in
             guard let bodyMass else { return bodyMassUnavailable() }
             do {
-                let user = try currentUser.user(origin: .apiRequest)
+                let user = caller.user
                 return try await apiJSONResponse(.ok, bodyMass.state(at: now(), for: user))
             } catch {
                 logger.error("Could not read body-mass state")
@@ -2651,19 +2347,15 @@ public enum WebhookRouter {
             }
         }
 
-        router.post("/body-mass") { request, _ -> Response in
-            guard appWriteAPIKey != nil, let bodyMass else { return bodyMassUnavailable() }
-            guard appAuthenticator.verify(scope: .appWrite, header: request.headers[.authorization]) == .authenticated else {
-                return apiError(.unauthorized, code: "unauthorized",
-                                message: "The supplied credential is not authorised for this route.")
-            }
+        players.post("/body-mass", .appWrite) { request, _, caller -> Response in
+            guard let bodyMass else { return bodyMassUnavailable() }
             let receivedAt = now()
             do {
                 let data = try await collectBodyMassBody(request)
                 let reading = try decodeExactJSON(BodyMassReadingRequest.self, from: data,
                                                  keys: ["readingID", "kilograms", "measuredAt", "source"])
                 try BodyMassReadings.validate(reading, now: receivedAt)
-                let user = try currentUser.user(origin: .apiRequest)
+                let user = caller.user
                 switch try await bodyMass.record(reading, receivedAt: receivedAt, for: user) {
                 case .recorded(let receipt), .duplicate(let receipt):
                     return try apiJSONResponse(.ok, receipt)
@@ -2694,14 +2386,10 @@ public enum WebhookRouter {
                      message: "Decay pause is temporarily unavailable.")
         }
 
-        router.get("/decay/pause") { request, _ -> Response in
-            guard appAuthenticator.verify(scope: .read, header: request.headers[.authorization]) == .authenticated else {
-                return apiError(.unauthorized, code: "unauthorized",
-                                message: "The supplied credential is not authorised for this route.")
-            }
+        players.get("/decay/pause", .read) { _, _, caller -> Response in
             guard let decayPause else { return decayPauseUnavailable() }
             do {
-                let user = try currentUser.user(origin: .apiRequest)
+                let user = caller.user
                 return try await apiJSONResponse(.ok, decayPause.state(at: now(), for: user))
             } catch {
                 logger.error("Could not read decay pause state")
@@ -2709,14 +2397,10 @@ public enum WebhookRouter {
             }
         }
 
-        router.post("/decay/pause") { request, _ -> Response in
-            guard appWriteAPIKey != nil, let decayPause else { return decayPauseUnavailable() }
-            guard appAuthenticator.verify(scope: .appWrite, header: request.headers[.authorization]) == .authenticated else {
-                return apiError(.unauthorized, code: "unauthorized",
-                                message: "The supplied credential is not authorised for this route.")
-            }
+        players.post("/decay/pause", .appWrite) { _, _, caller -> Response in
+            guard let decayPause else { return decayPauseUnavailable() }
             do {
-                let user = try currentUser.user(origin: .apiRequest)
+                let user = caller.user
                 return try await apiJSONResponse(.ok, decayPause.start(at: now(), for: user))
             } catch let error as DecayPauseError {
                 switch error {
@@ -2730,14 +2414,10 @@ public enum WebhookRouter {
             }
         }
 
-        router.post("/decay/pause/end") { request, _ -> Response in
-            guard appWriteAPIKey != nil, let decayPause else { return decayPauseUnavailable() }
-            guard appAuthenticator.verify(scope: .appWrite, header: request.headers[.authorization]) == .authenticated else {
-                return apiError(.unauthorized, code: "unauthorized",
-                                message: "The supplied credential is not authorised for this route.")
-            }
+        players.post("/decay/pause/end", .appWrite) { _, _, caller -> Response in
+            guard let decayPause else { return decayPauseUnavailable() }
             do {
-                let user = try currentUser.user(origin: .apiRequest)
+                let user = caller.user
                 return try await apiJSONResponse(.ok, decayPause.end(at: now(), for: user))
             } catch {
                 logger.error("Could not end a decay pause")
@@ -2750,16 +2430,10 @@ public enum WebhookRouter {
         // submits the finished figure, idempotent on its own `awardID`.
         // `DerivedAwards.validate` is the one gate — registry, bounds and
         // skew — before the store ever sees the request.
-        router.post("/awards/derived") { request, _ -> Response in
-            guard appWriteAPIKey != nil, let derivedAwards else {
+        players.post("/awards/derived", .appWrite) { request, _, caller -> Response in
+            guard let derivedAwards else {
                 return apiError(.serviceUnavailable, code: "service_unavailable",
                     message: "Derived awards are temporarily unavailable.")
-            }
-            guard appAuthenticator.verify(
-                scope: .appWrite, header: request.headers[.authorization]
-            ) == .authenticated else {
-                return apiError(.unauthorized, code: "unauthorized",
-                    message: "The supplied credential is not authorised for this route.")
             }
             // Read once and reuse for both the validation clock and
             // `receivedAt`: two separate `now()` calls could straddle a
@@ -2783,7 +2457,7 @@ public enum WebhookRouter {
                         message: derivedAwardInvalidMessage(reason),
                         reason: derivedAwardInvalidReason(reason))
                 }
-                let user = try currentUser.user(origin: .apiRequest)
+                let user = caller.user
                 func receipt(duplicate: Bool, totals: SkillTotals) -> DerivedAwardReceiptPayload {
                     DerivedAwardReceiptPayload(
                         awardID: award.awardID, source: award.source, skill: award.skill,
@@ -2839,15 +2513,9 @@ public enum WebhookRouter {
         // `ACTIVITY_SCORING_ENABLED` and the store are present, entirely
         // independent of the phone's own `ScoringVersion.current.activity`
         // gate — the phone stays on `/awards/derived` at v5 regardless.
-        router.post("/activities/health") { request, _ -> Response in
-            guard activityScoringEnabled, let healthActivities, appWriteAPIKey != nil else {
+        players.post("/activities/health", .appWrite) { request, _, caller -> Response in
+            guard activityScoringEnabled, let healthActivities else {
                 return healthActivityUnavailable()
-            }
-            guard appAuthenticator.verify(
-                scope: .appWrite, header: request.headers[.authorization]
-            ) == .authenticated else {
-                return apiError(.unauthorized, code: "unauthorized",
-                    message: "The supplied credential is not authorised for this route.")
             }
             let receivedAt = now()
             do {
@@ -2863,7 +2531,7 @@ public enum WebhookRouter {
                         message: healthActivityInvalidMessage(reason),
                         reason: healthActivityInvalidReason(reason))
                 }
-                let user = try currentUser.user(origin: .apiRequest)
+                let user = caller.user
                 switch try await healthActivities.record(submission, record: record, receivedAt: receivedAt, for: user) {
                 case .recorded(let receipt):
                     return try apiJSONResponse(.ok, receipt)
@@ -2893,15 +2561,9 @@ public enum WebhookRouter {
         // Stage 4 (D4 Task 7): answers "Same activity?" for a doubtful
         // candidate. Off unless both `ACTIVITY_SCORING_ENABLED` and the store
         // are present, exactly like `/activities/health` above.
-        router.post("/activities/questions/:recordID/answer") { request, context -> Response in
-            guard activityScoringEnabled, let activityAnswers, appWriteAPIKey != nil else {
+        players.post("/activities/questions/:recordID/answer", .appWrite) { request, context, caller -> Response in
+            guard activityScoringEnabled, let activityAnswers else {
                 return activityAnswerUnavailable()
-            }
-            guard appAuthenticator.verify(
-                scope: .appWrite, header: request.headers[.authorization]
-            ) == .authenticated else {
-                return apiError(.unauthorized, code: "unauthorized",
-                    message: "The supplied credential is not authorised for this route.")
             }
             guard let recordID = context.parameters.get("recordID"), !recordID.isEmpty else {
                 return apiError(.notFound, code: "activity_question_not_found", message: "No such activity question.")
@@ -2909,7 +2571,7 @@ public enum WebhookRouter {
             do {
                 let data = try await collectAppMutationBody(request)
                 let answerRequest = try decodeExactJSON(ActivityAnswerRequest.self, from: data, keys: ["answer"])
-                let user = try currentUser.user(origin: .apiRequest)
+                let user = caller.user
                 switch try await activityAnswers.answer(recordID: recordID, answerRequest, answeredAt: now(), for: user) {
                 case .answered(let receipt):
                     return try apiJSONResponse(.ok, receipt)
@@ -2937,15 +2599,11 @@ public enum WebhookRouter {
                 message: "The shop is temporarily unavailable.")
         }
 
-        router.get("/shop") { request, _ -> Response in
-            guard appAuthenticator.verify(scope: .read, header: request.headers[.authorization]) == .authenticated else {
-                return apiError(.unauthorized, code: "unauthorized",
-                    message: "The supplied credential is not authorised for this route.")
-            }
+        players.get("/shop", .read) { _, _, caller -> Response in
             guard let shop else { return shopUnavailable() }
             do {
                 return try apiJSONResponse(
-                    .ok, try await shop.stock(at: now(), for: try currentUser.user(origin: .apiRequest))
+                    .ok, try await shop.stock(at: now(), for: caller.user)
                 )
             } catch {
                 logger.error("Could not read the shop", metadata: ["error": .string(String(describing: error))])
@@ -2961,14 +2619,8 @@ public enum WebhookRouter {
         // shop_transaction_conflict`. Only the refusal-code mapping differs
         // between the two verbs (Decisions 3 and 4), so that alone is split
         // into `sellRefusalResponse`/`buyRefusalResponse` below.
-        router.post("/shop/sell") { request, _ -> Response in
-            guard appWriteAPIKey != nil, let shop else { return shopUnavailable() }
-            guard appAuthenticator.verify(
-                scope: .appWrite, header: request.headers[.authorization]
-            ) == .authenticated else {
-                return apiError(.unauthorized, code: "unauthorized",
-                    message: "The supplied credential is not authorised for this route.")
-            }
+        players.post("/shop/sell", .appWrite) { request, _, caller -> Response in
+            guard let shop else { return shopUnavailable() }
             do {
                 let data = try await collectShopBody(request)
                 let transaction = try decodeExactJSON(
@@ -2981,7 +2633,7 @@ public enum WebhookRouter {
                         reason: "transactionID")
                 }
                 switch try await shop.sell(
-                    transaction, at: now(), for: try currentUser.user(origin: .apiRequest)
+                    transaction, at: now(), for: caller.user
                 ) {
                 case .recorded(let response):
                     return try apiJSONResponse(.ok, response)
@@ -3005,14 +2657,8 @@ public enum WebhookRouter {
             }
         }
 
-        router.post("/shop/buy") { request, _ -> Response in
-            guard appWriteAPIKey != nil, let shop else { return shopUnavailable() }
-            guard appAuthenticator.verify(
-                scope: .appWrite, header: request.headers[.authorization]
-            ) == .authenticated else {
-                return apiError(.unauthorized, code: "unauthorized",
-                    message: "The supplied credential is not authorised for this route.")
-            }
+        players.post("/shop/buy", .appWrite) { request, _, caller -> Response in
+            guard let shop else { return shopUnavailable() }
             do {
                 let data = try await collectShopBody(request)
                 let transaction = try decodeExactJSON(
@@ -3025,7 +2671,7 @@ public enum WebhookRouter {
                         reason: "transactionID")
                 }
                 switch try await shop.buy(
-                    transaction, at: now(), for: try currentUser.user(origin: .apiRequest)
+                    transaction, at: now(), for: caller.user
                 ) {
                 case .recorded(let response):
                     return try apiJSONResponse(.ok, response)

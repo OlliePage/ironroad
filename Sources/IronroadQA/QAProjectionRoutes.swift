@@ -9,7 +9,7 @@ enum QAProjectionRoutes {
         on router: Router<BasicRequestContext>, pathPrefix: String,
         authenticator: WebhookAuthenticator, clock: QAClock,
         projection: (any ProjectionStore)?, processor: ScoringWorkoutProcessor?,
-        history: (any WorkoutHistoryStore)?, currentUser: any CurrentUserResolving,
+        history: (any WorkoutHistoryStore)?,
         maximumBodyBytes: Int, logger: Logger
     ) {
         @Sendable func response<T: Encodable>(for payload: T) throws -> Response {
@@ -36,7 +36,7 @@ enum QAProjectionRoutes {
                 }
             } catch { return Response(status: .badRequest) }
             do {
-                let user = try currentUser.user(origin: .apiRequest)
+                let user = UserID.owner
                 let anchor: Date?
                 if let workoutID = input.fromWorkoutID {
                     guard let workout = try await history.workout(id: workoutID, for: user) else {

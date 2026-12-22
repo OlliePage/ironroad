@@ -122,7 +122,7 @@ public enum QADevRoutes {
 
         QAProjectionRoutes.mount(on: router, pathPrefix: constants.pathPrefix,
             authenticator: authenticator, clock: clock, projection: projection,
-            processor: scoringProcessor, history: workoutHistory, currentUser: currentUser,
+            processor: scoringProcessor, history: workoutHistory,
             maximumBodyBytes: constants.maximumProjectionBodyBytes, logger: logger)
 
         router.post(RouterPath(constants.pathPrefix + "/sync")) { request, _ -> Response in
