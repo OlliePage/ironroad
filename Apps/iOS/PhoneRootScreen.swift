@@ -1565,6 +1565,16 @@ private struct PhoneJourneyWalkBridge: ViewModifier {
                 guard phase == .idle, journey.waitingEncounter != nil else { return }
                 Task { await journey.encounterClosed() }
             }
+            // A knock-out moves the avatar on the server, so the journey is read
+            // again while the ending still covers the map. A result whose answer
+            // was lost may have been recorded all the same.
+            .onChange(of: fight.phase) { _, phase in
+                guard readsJourney else { return }
+                switch phase {
+                case .ended, .submitFailed: Task { await journey.refresh() }
+                default: break
+                }
+            }
             .task {
                 if readsJourney { await journey.refresh() }
             }
