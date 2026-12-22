@@ -7,6 +7,8 @@ struct PhoneInventoryScreen: View {
     @ObservedObject var settings: ConnectionSettings
     @ObservedObject var lampSpends: PhoneLampSpendBook
     @ObservedObject var clueScrolls: PhoneClueScrollStore
+    /// Marks first finds in an opened casket; refreshed after each opening.
+    var itemLog: PhoneItemLogStore?
     var isActive = true
     var bagItems: [ItemStack] = []
     var bagReady = true
@@ -42,10 +44,8 @@ struct PhoneInventoryScreen: View {
     @State private var menuIndex: Int?
     @State private var pendingDrop: OwnedEquipmentItemPayload?
     @State private var readingClueID: String?
+    @State private var casket: PhoneSealedRewardDetail?
     @State private var wearNotice: String?
-    @Environment(\.scenePhase) private var scenePhase
-    @State private var isInventoryVisible = false
-    @State private var cluePresentationGeneration = 0
 
     private var balance: Int64 { skills.kinetics?.balance ?? 0 }
     private var items: [OwnedEquipmentItemPayload] { viewModel.inventoryReady ? viewModel.state.items.filter { !$0.isEquipped } : [] }
@@ -139,7 +139,7 @@ struct PhoneInventoryScreen: View {
                 }
             }
             // A refusal comes in the server's words and would be lost on the next
-            // read, so it is held here until dismissed, as the casket's is.
+            // read, so it is held here until dismissed.
             .alert("Kit not changed", isPresented: Binding(
                 get: { wearNotice != nil },
                 set: { if !$0 { wearNotice = nil } })) {
@@ -186,17 +186,6 @@ struct PhoneInventoryScreen: View {
                     PhoneClueScrollParchment(scroll: entry.scroll) { self.readingClueID = nil }
                 }
             }
-            // Kept off the outer view, which already carries two sheets.
-            .sheet(item: $clueScrolls.openedCasket) { opened in
-                PhoneWorkoutDropResultSheet(opened: opened, workoutTitle: "Clue scroll", eyebrow: "CLUE CASKET",
-                    casket: .clue, freshOpenID: clueScrolls.openedCasketCelebrationID,
-                    configurationVersion: settings.configurationVersion)
-            }
-            .alert("Casket not opened", isPresented: Binding(
-                get: { clueScrolls.casketErrorMessage != nil },
-                set: { if !$0 { clueScrolls.casketErrorMessage = nil } })) {
-                    Button("OK", role: .cancel) { clueScrolls.casketErrorMessage = nil }
-                } message: { Text(clueScrolls.casketErrorMessage ?? "") }
         }
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 0) {
@@ -219,6 +208,9 @@ struct PhoneInventoryScreen: View {
                 }
             }
         }
+        // Over the buttons above too: the whole panel is the casket's.
+        .sealedRewardDetail($casket, identifier: "phone.inventory.casket", isActive: isActive,
+                            settings: settings, itemLog: itemLog)
         .sheet(isPresented: $showsLampRecovery) {
             NavigationStack {
                 ScrollView { PhoneLampRecoveryPanel(book: lampSpends, onRecovered: onBagChanged).padding() }
@@ -285,6 +277,9 @@ struct PhoneInventoryScreen: View {
         .onChange(of: bagReady) { _, _ in reconcile() }
         .onChange(of: clueScrolls.bag) { _, bag in
             if let readingClueID, bag.entry(for: readingClueID)?.kind != .scroll { self.readingClueID = nil }
+            // Opened from the workout's result or its row in the Log instead.
+            if let chest = casket?.chest.reveal, chest.isShut,
+               !bag.entries.contains(where: { $0.kind == .casket(workoutID: chest.dropID) }) { casket = nil }
             reconcile()
         }
         .onChange(of: bagIsLoading) { _, loading in if !loading { reconcile() } }
@@ -296,13 +291,11 @@ struct PhoneInventoryScreen: View {
         .onChange(of: fingerIsDown) { _, down in if !down { cancelDrag() } }
         .onChange(of: isActive) { _, active in
             if !active {
-                cluePresentationGeneration &+= 1
                 cancelDrag(); menuIndex = nil; pendingDrop = nil; readingClueID = nil; mixingFrom = nil
+                // An opening one stays, so its items are there to come back to.
+                if casket?.chest.reveal.isShut == true { casket = nil }
             }
         }
-        .onAppear { isInventoryVisible = true }
-        .onDisappear { isInventoryVisible = false; cluePresentationGeneration &+= 1 }
-        .onChange(of: scenePhase) { _, phase in if phase != .active { cluePresentationGeneration &+= 1 } }
         .onChange(of: mixingAvailable) { _, available in if !available { mixingFrom = nil } }
         .onChange(of: settings.configurationVersion) { _, _ in
             mixingFrom = nil; mixNotice = nil; mixIsUpdating = false; mixGeneration = UUID()
@@ -440,19 +433,12 @@ struct PhoneInventoryScreen: View {
         pendingDrop = item
     }
 
-    /// A scroll is laid open to read; a casket is opened straight away, as
-    /// OSRS's Open does.
+    /// A scroll is laid open to read; a casket is shown sealed, and opens on
+    /// the next tap.
     private func use(_ clue: ClueScrollBag.Entry) {
         switch clue.kind {
         case .scroll: readingClueID = clue.id
-        case .casket:
-            let generation = cluePresentationGeneration
-            Task {
-                if await clueScrolls.openCasket(clue.id, mayCelebrate: {
-                    isInventoryVisible && isActive && scenePhase == .active
-                        && generation == cluePresentationGeneration
-                }) { await onBagChanged() }
-            }
+        case .casket: casket = clueScrolls.sealedReward(for: clue.id, opened: onBagChanged)
         }
     }
 

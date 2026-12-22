@@ -67,19 +67,7 @@ private struct PhonePanelNavigation: ViewModifier {
     func body(content: Content) -> some View {
         if isOverlay && depth > PhoneShellNavigationDepth.root {
             VStack(spacing: 0) {
-                HStack {
-                    Button { dismiss() } label: {
-                        Label("Back", systemImage: "chevron.left")
-                            .font(IronroadStyle.gameFont(size: 18))
-                            .frame(minWidth: 64, minHeight: 44, alignment: .leading)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(IronroadStyle.figure)
-                    .accessibilityIdentifier("phone.panel.back")
-                    Spacer()
-                }
-                .padding(.horizontal, 12)
+                PhonePanelBackRow { dismiss() }
                 // A page that does not fill the height stays centred below
                 // Back, as it was inside the inset, rather than pulling Back
                 // down to the middle of the panel.
@@ -89,6 +77,76 @@ private struct PhonePanelNavigation: ViewModifier {
             .containerBackground(.clear, for: .navigation)
             .toolbar(.hidden, for: .navigationBar)
         } else { content }
+    }
+}
+
+/// The panel's own Back, above a pushed page and above a detail shown in place.
+struct PhonePanelBackRow: View {
+    let action: () -> Void
+
+    var body: some View {
+        HStack {
+            Button(action: action) {
+                Label("Back", systemImage: "chevron.left")
+                    .font(IronroadStyle.gameFont(size: 18))
+                    .frame(minWidth: 64, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(IronroadStyle.figure)
+            .accessibilityIdentifier("phone.panel.back")
+            Spacer()
+        }
+        .padding(.horizontal, 12)
+    }
+}
+
+extension View {
+    /// Shows `item` in place of this page, inside the panel it was opened
+    /// from: the panel's Back, the item's title, then `detail` from the top
+    /// down. For a chest, an item or a pet, which lead nowhere further; a page
+    /// that does belongs on the NavigationStack. The title keeps its own case:
+    /// a drop's is the player's name for the workout.
+    func inFrameDetail<Item, Detail: View>(
+        item: Binding<Item?>, identifier: String, title: @escaping (Item) -> String,
+        @ViewBuilder detail: @escaping (Item) -> Detail
+    ) -> some View {
+        modifier(InFrameDetail(item: item, identifier: identifier, title: title, detail: detail))
+    }
+}
+
+/// The page underneath stays mounted, so it keeps its scroll position and
+/// whatever it was loading, but it is hidden as well as untouchable: the
+/// panel's material is translucent, and the two would show through each other.
+private struct InFrameDetail<Item, Detail: View>: ViewModifier {
+    @Binding var item: Item?
+    let identifier: String
+    let title: (Item) -> String
+    let detail: (Item) -> Detail
+
+    func body(content: Content) -> some View {
+        ZStack(alignment: .top) {
+            content
+                .opacity(item == nil ? 1 : 0)
+                .allowsHitTesting(item == nil)
+            if let shown = item {
+                VStack(alignment: .leading, spacing: 4) {
+                    PhonePanelBackRow { item = nil }
+                    Text(title(shown))
+                        .font(IronroadStyle.gameFont(size: 20))
+                        .foregroundStyle(IronroadStyle.figure)
+                        .lineLimit(2).minimumScaleFactor(0.8)
+                        .padding(.horizontal, 12)
+                    detail(shown)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .background { PhoneDestinationBackground() }
+                .containerIdentifier(identifier)
+                .preference(key: PhoneShellNavigationDepthPreferenceKey.self,
+                            value: PhoneShellNavigationDepth.firstPush)
+            }
+        }
     }
 }
 

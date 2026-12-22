@@ -11070,20 +11070,6 @@
       "updated": "2026-12-22"
     },
     {
-      "id": "pr-gear-grade-options",
-      "area": "progression",
-      "title": "How far gear carries the climb: measured options",
-      "status": "active",
-      "size": "M",
-      "summary": "The numbers it-progression-contracts needs before it can start, measured the way decision 40 asks: four grades of gear, everything counted in workouts logged, and several play styles instead of one schedule. Compares lower early XP and weaker automatic level bonuses with today's rules, then offers Ollie a short list to pick from. Offline only: no scoring, items or player data change.",
-      "session": "claude/keen-dirac-1qeos2 — measuring how far gear can carry the climb, in workouts, with options for Ollie to choose from",
-      "depends": [
-        "pr-xp-pacing-calibration"
-      ],
-      "evidence": [],
-      "updated": "2026-12-22"
-    },
-    {
       "id": "tf-energy-receipt-multiplier",
       "area": "energy",
       "title": "Workout Energy shows only its XP multiplier",
@@ -11304,18 +11290,19 @@
       "updated": "2026-10-15"
     },
     {
-      "id": "qa-testflight-reports-20261222",
+      "id": "qa-native-suites-green-oct",
       "area": "quality",
-      "title": "TestFlight reports written up, 22 December",
-      "status": "branch",
+      "title": "iPhone test suites green again after the October changes",
+      "status": "active",
       "size": "S",
-      "summary": "The seven open TestFlight reports, all from builds 3604 and 3605, written up for sessions that cannot reach App Store Connect: the tester's words, the screen and source file, where each fix belongs and how to reproduce it. No fixes here.",
-      "depends": [],
-      "evidence": [
-        "docs/qa/2026-12-22-testflight-reports.md"
+      "summary": "Eight iPhone tests fail on clean master since mid-October: two expect the old fight-rules number, three read banner and skill-history text that iOS 27 text recognition runs together, one diary celebration test asks isHittable of a working button, and two read the Total level line that now sits behind the floating bar. Root-cause each and repair it without weakening what it checks.",
+      "session": "claude/tf-october-reports — repairing the iPhone tests that fail on master since mid-October",
+      "depends": [
+        "qa-xcode27-ocr-tests",
+        "qa-ui-suite-green-sep28"
       ],
-      "updated": "2026-12-22",
-      "branch": "claude/testflight-reports-2026-12-22"
+      "evidence": [],
+      "updated": "2026-12-22"
     },
     {
       "id": "tf-coin-pouch-size",
@@ -11404,6 +11391,20 @@
         "teardown 2026-10-15: kept resources — Built in a cloud session with no SSD; no MacOffload Scratch or worktree was ever created for this node"
       ],
       "updated": "2026-10-15"
+    },
+    {
+      "id": "in-activity-delete-xp",
+      "area": "ingest",
+      "title": "Deleting a recorded activity takes its XP back",
+      "status": "active",
+      "size": "S",
+      "summary": "Deleting a Health or Hevy cardio activity from the Adventure Log hides its row but leaves its XP and levels, because the replay reads every activity without checking for deletion. Ollie's rule of 15 Oct is that a real duplicate is deleted from the Log. Its XP goes with it, and a later copy of the session counts on its own.",
+      "session": "claude/tf-october-reports — Taking a deleted Health workout's XP back",
+      "depends": [
+        "in-activity-identity"
+      ],
+      "evidence": [],
+      "updated": "2026-12-22"
     },
     {
       "id": "sh-energy-deadline-copy",
@@ -11527,22 +11528,6 @@
       "pauseReason": "No progress since 25 October 2026 and its branch never reached GitHub. The eight pictures went into the app on 22 December (AD-047), so this is now an improvement, not a gap."
     },
     {
-      "id": "ch-approved-lift-art-8",
-      "area": "character",
-      "title": "Adopt the eight approved pictures that a drawing check held back",
-      "status": "branch",
-      "size": "S",
-      "summary": "Ollie approved eight more lift pictures on 19 October 2026. An agent's rule kept them out for small drawing faults, so those lifts still show a plain weight. They go in now and can be redrawn later, as Ollie allowed for the first 198 on 28 September.",
-      "depends": [
-        "ch-approved-lift-art-2"
-      ],
-      "evidence": [
-        "docs/art/2026-12-22-approved-eight-lift-art.json"
-      ],
-      "updated": "2026-12-22",
-      "branch": "claude/compassionate-meitner-1sjk5z"
-    },
-    {
       "id": "nt-workout-xp-toast",
       "area": "outcomes",
       "title": "Confirmed workout XP in the approved small toast",
@@ -11641,6 +11626,21 @@
       "updated": "2026-12-22"
     },
     {
+      "id": "nt-outcome-extra-fields",
+      "area": "outcomes",
+      "title": "A pet win or bonus weekend no longer blocks workout results",
+      "status": "active",
+      "size": "S",
+      "summary": "Since 15 October the server adds a pet win (and, when one runs, a bonus weekend) to a workout result. The iPhone and Watch accept only an exact list of fields, so one such result makes the whole unseen list unreadable. New builds accept both fields and say so in a request header; the server leaves them out for builds that do not.",
+      "session": "claude/tf-october-reports — reading pet wins and bonus weekends in workout results, and keeping them from installed apps that cannot",
+      "depends": [
+        "nt-celebration-foundations",
+        "nt-source-neutral-outcomes"
+      ],
+      "evidence": [],
+      "updated": "2026-12-22"
+    },
+    {
       "id": "pl-linux-server-build",
       "area": "platform",
       "title": "The server builds on Linux again",
@@ -11659,34 +11659,48 @@
       "branch": "claude/compassionate-meitner-1sjk5z"
     },
     {
-      "id": "nt-outcome-extra-fields",
-      "area": "outcomes",
-      "title": "A pet win or bonus weekend no longer blocks workout results",
+      "id": "pr-gear-grade-options",
+      "area": "progression",
+      "title": "How far gear carries the climb: measured options",
       "status": "active",
-      "size": "S",
-      "summary": "Since 15 October the server adds a pet win (and, when one runs, a bonus weekend) to a workout result. The iPhone and Watch accept only an exact list of fields, so one such result makes the whole unseen list unreadable. New builds accept both fields and say so in a request header; the server leaves them out for builds that do not.",
-      "session": "claude/tf-october-reports — reading pet wins and bonus weekends in workout results, and keeping them from installed apps that cannot",
+      "size": "M",
+      "summary": "The numbers it-progression-contracts needs before it can start, measured the way decision 40 asks: four grades of gear, everything counted in workouts logged, and several play styles instead of one schedule. Compares lower early XP and weaker automatic level bonuses with today's rules, then offers Ollie a short list to pick from. Offline only: no scoring, items or player data change.",
+      "session": "claude/keen-dirac-1qeos2 — measuring how far gear can carry the climb, in workouts, with options for Ollie to choose from",
       "depends": [
-        "nt-celebration-foundations",
-        "nt-source-neutral-outcomes"
+        "pr-xp-pacing-calibration"
       ],
       "evidence": [],
       "updated": "2026-12-22"
     },
     {
-      "id": "qa-native-suites-green-oct",
+      "id": "qa-testflight-reports-20261222",
       "area": "quality",
-      "title": "iPhone test suites green again after the October changes",
-      "status": "active",
+      "title": "TestFlight reports written up, 22 December",
+      "status": "branch",
       "size": "S",
-      "summary": "Eight iPhone tests fail on clean master since mid-October: two expect the old fight-rules number, three read banner and skill-history text that iOS 27 text recognition runs together, one diary celebration test asks isHittable of a working button, and two read the Total level line that now sits behind the floating bar. Root-cause each and repair it without weakening what it checks.",
-      "session": "claude/tf-october-reports — repairing the iPhone tests that fail on master since mid-October",
-      "depends": [
-        "qa-xcode27-ocr-tests",
-        "qa-ui-suite-green-sep28"
+      "summary": "The seven open TestFlight reports, all from builds 3604 and 3605, written up for sessions that cannot reach App Store Connect: the tester's words, the screen and source file, where each fix belongs and how to reproduce it. No fixes here.",
+      "depends": [],
+      "evidence": [
+        "docs/qa/2026-12-22-testflight-reports.md"
       ],
-      "evidence": [],
-      "updated": "2026-12-22"
+      "updated": "2026-12-22",
+      "branch": "claude/testflight-reports-2026-12-22"
+    },
+    {
+      "id": "ch-approved-lift-art-8",
+      "area": "character",
+      "title": "Adopt the eight approved pictures that a drawing check held back",
+      "status": "branch",
+      "size": "S",
+      "summary": "Ollie approved eight more lift pictures on 19 October 2026. An agent's rule kept them out for small drawing faults, so those lifts still show a plain weight. They go in now and can be redrawn later, as Ollie allowed for the first 198 on 28 September.",
+      "depends": [
+        "ch-approved-lift-art-2"
+      ],
+      "evidence": [
+        "docs/art/2026-12-22-approved-eight-lift-art.json"
+      ],
+      "updated": "2026-12-22",
+      "branch": "claude/compassionate-meitner-1sjk5z"
     },
     {
       "id": "qa-older-drafts-settled",
@@ -11703,20 +11717,6 @@
       ],
       "updated": "2026-12-22",
       "branch": "claude/compassionate-meitner-1sjk5z"
-    },
-    {
-      "id": "in-activity-delete-xp",
-      "area": "ingest",
-      "title": "Deleting a recorded activity takes its XP back",
-      "status": "active",
-      "size": "S",
-      "summary": "Deleting a Health or Hevy cardio activity from the Adventure Log hides its row but leaves its XP and levels, because the replay reads every activity without checking for deletion. Ollie's rule of 15 Oct is that a real duplicate is deleted from the Log. Its XP goes with it, and a later copy of the session counts on its own.",
-      "session": "claude/tf-october-reports — Taking a deleted Health workout's XP back",
-      "depends": [
-        "in-activity-identity"
-      ],
-      "evidence": [],
-      "updated": "2026-12-22"
     }
   ],
   "branches": [
