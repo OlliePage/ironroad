@@ -365,7 +365,7 @@ struct XPForecastRoutinePicker: View {
     }
 
     private var tally: some View {
-        let estimate = store.pickedEstimate
+        let estimate = store.pickedEstimate(for: day)
         return HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("SELECTED").font(IronroadStyle.font(.label, size: 13)).tracking(1.6).foregroundStyle(IronroadStyle.muted)

@@ -465,7 +465,7 @@ final class XPForecastPhoneStore {
 
     /// The picker's tally: what the ticked routines and past sessions add,
     /// and the week with them.
-    var pickedEstimate: (xp: Double, notEstimated: Int, weekXP: Double?, weekKinetics: Int64?) {
+    func pickedEstimate(for day: Date) -> (xp: Double, notEstimated: Int, weekXP: Double?, weekKinetics: Int64?) {
         let routines = (library?.folders ?? []).flatMap(\.routines).filter { pickedRoutineIDs.contains($0.id) }.map(\.estimate)
         let past = (pastSessions?.sessions ?? []).filter { pickedPastSessionIDs.contains($0.id) }.map(\.estimate)
         let estimates = routines + past
@@ -529,9 +529,9 @@ final class XPForecastPhoneStore {
     }
 
     /// Saves set changes for this plan only; the routine itself never changes.
-    func saveOverrides(planID: String, _ overrides: [XPForecastOverridePayload]) async {
+    func save(_ edit: XPForecastSetEdit, planID: String) async {
         guard let plan = plans.first(where: { $0.id == planID }) else { return }
-        await update(plan, plannedAt: plan.plannedAt, overrides: overrides, refreshSource: false)
+        await update(plan, plannedAt: plan.plannedAt, overrides: edit.applied(to: plan.overrides), refreshSource: false)
     }
 
     /// Takes the routine's newer version into the plan ("Update").

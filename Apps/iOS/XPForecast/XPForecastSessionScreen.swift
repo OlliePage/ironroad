@@ -154,6 +154,7 @@ struct XPForecastSetScreen: View {
     @State private var selected: Int?
     @State private var editingWeight = true
     @State private var dirty = false
+    @State private var wasReset = false
 
     private var context: XPForecastScoringContextPayload? { session.scoringContext }
     private var exercise: XPForecastExercisePayload? { session.exercises.first { $0.exerciseID == exerciseID } }
@@ -205,6 +206,7 @@ struct XPForecastSetScreen: View {
                     sets = plannedSets
                     selected = nil
                     dirty = true
+                    wasReset = true
                 }
                 .font(IronroadStyle.gameFont(size: 15))
                 .foregroundStyle(IronroadStyle.muted)
@@ -384,29 +386,12 @@ struct XPForecastSetScreen: View {
         dirty = true
     }
 
-    /// Writes the changes to the plan as overrides; the routine is untouched.
-    /// Each set maps back to its own routine position; added sets go after
-    /// the last set of the exercise's last occurrence.
+    /// Writes the changes to the plan; the routine is untouched.
     private func save() {
-        guard dirty, let exercise else { return }
-        let positions = exercise.sets.compactMap { set in set.exerciseIndex.map { ($0, set.setIndex) } }
-        guard let last = positions.max(by: { $0 < $1 }) else { return }
-        let touched = Set(positions.map(\.0))
-        let planned = plannedSets
-        let bodyMass = exercise.usesBodyMass
-        var overrides = store.plan(id: session.planID)?.overrides.filter { !touched.contains($0.exerciseIndex) } ?? []
-        for (index, set) in sets.enumerated() {
-            let position = index < positions.count ? positions[index] : (last.0, last.1 + 1 + (index - positions.count))
-            if index < planned.count, planned[index] == set { continue }
-            // A bodyweight set's load includes body mass; only its reps and
-            // type are the plan's to change.
-            overrides.append(.init(exerciseIndex: position.0, setIndex: position.1,
-                                   weightKilograms: bodyMass ? nil : set.weightKilograms,
-                                   repetitions: set.repetitions, kind: set.kind))
-        }
+        guard dirty, let exercise, exercise.sets.contains(where: { $0.exerciseIndex != nil }) else { return }
+        let edit = XPForecastSetEdit(exercise: exercise, planned: plannedSets, edited: sets, wasReset: wasReset)
         let planID = session.planID
-        let saved = overrides
-        Task { await store.saveOverrides(planID: planID, saved) }
+        Task { await store.save(edit, planID: planID) }
     }
 
     // MARK: Copy and colours

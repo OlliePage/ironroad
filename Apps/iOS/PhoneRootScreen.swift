@@ -632,7 +632,7 @@ struct PhoneRootScreen: View {
                 openDestination(.home)
                 await xpForecast.open(nudge)
             }
-            forecastNudgeRouter.pending = nil
+            forecastNudgeRouter.finish(nudge)
         }
         .overlay(alignment: .top) {
             if announcesRandomEvent {

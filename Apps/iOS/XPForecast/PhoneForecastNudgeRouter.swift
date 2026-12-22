@@ -10,5 +10,6 @@ final class PhoneForecastNudgeRouter: ObservableObject {
 
     @Published var pending: XPForecastNudgePushPayload?
 
-    private init() {}
+    /// `nudge` has been opened.
+    func finish(_ nudge: XPForecastNudgePushPayload) { pending = nil }
 }
