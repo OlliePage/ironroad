@@ -68,7 +68,10 @@ public enum ItemCatalog {
                 }
                 let requirement: EquipRequirement? = {
                     guard let skill = row.requirementSkill, let level = row.requirementLevel else { return nil }
-                    return EquipRequirement(skill: decoded(skill, "requirement skill", as: Skill.self), level: level)
+                    guard let requirement = EquipRequirement(contentSkill: skill, level: level) else {
+                        preconditionFailure("ItemCatalog: item '\(row.id)' has an unknown requirement skill '\(skill)'")
+                    }
+                    return requirement
                 }()
                 let itemMoves = (movesByItem[row.id] ?? []).sorted { $0.position < $1.position }.map { move in
                     guard let type = DamageType(rawValue: move.damageType) else {

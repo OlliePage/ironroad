@@ -63,11 +63,14 @@ public enum ContentChecker {
         problems += gearDropProblems(document)
         // Only form definitions once their enum/reference checks have passed;
         // malformed editable content reports problems rather than trapping.
-        if !document.recipes.isEmpty, itemProblems(document).isEmpty, itemMoveProblems(document).isEmpty {
+        if itemProblems(document).isEmpty, itemMoveProblems(document).isEmpty {
             let definitions = ItemCatalog.definitions(items: document.items, moves: document.itemMoves)
-            problems += ItemRecipeBook(recipes: document.recipes).problems(items: definitions).map {
-                ContentProblem(table: "item_recipe", row: "", message: $0)
+            if !document.recipes.isEmpty {
+                problems += ItemRecipeBook(recipes: document.recipes).problems(items: definitions).map {
+                    ContentProblem(table: "item_recipe", row: "", message: $0)
+                }
             }
+            problems += outfitProblems(definitions)
         }
         problems += emptyDiaryProblems(document)
         problems += attributionProblems(document)
@@ -485,8 +488,8 @@ public enum ContentChecker {
             case (nil, nil):
                 break
             case let (skill?, level?):
-                if Skill(rawValue: skill) == nil {
-                    problems.append(problem("item", id, "requirement_skill \"\(skill)\" is not a skill"))
+                if EquipRequirement(contentSkill: skill, level: level) == nil {
+                    problems.append(problem("item", id, "requirement_skill \"\(skill)\" is not a skill or any_lifting"))
                 }
                 if !(1...99).contains(level) {
                     problems.append(problem("item", id, "requirement_level must be between 1 and 99"))
@@ -509,6 +512,29 @@ public enum ContentChecker {
             }
         }
         return problems
+    }
+
+    /// A broken lifting outfit would stop the server starting, so the rules
+    /// `OutfitLadder` enforces are checked here first.
+    private static func outfitProblems(_ items: [ItemDefinition]) -> [ContentProblem] {
+        let outfits = OutfitLadder.liveIDs
+        guard items.contains(where: { item in outfits.values.contains { $0.contains(item.id) } }) else { return [] }
+        do {
+            _ = try OutfitLadder(liveFrom: items)
+            return []
+        } catch OutfitLadder.Error.needsAnyLiftingLevel(let id) {
+            return [problem("item", id.rawValue, "a lifting outfit piece must have requirement_skill any_lifting")]
+        } catch OutfitLadder.Error.wrongEasiestLevel(let grade) {
+            let level = OutfitRules.v1.grades[grade]!.opensAtLevel
+            return [problem("item", outfits[grade]![0].rawValue,
+                "the easiest piece of this outfit must need level \(level), where workouts start finding it")]
+        } catch OutfitLadder.Error.needsOnePieceForEachSlot(let grade) {
+            let ids = outfits[grade]!.map(\.rawValue)
+            return [problem("item", ids[0], "this outfit needs \(ids.joined(separator: ", ")), "
+                + "one each for \(OutfitLadder.slots.map(\.rawValue).joined(separator: ", "))")]
+        } catch {
+            return [problem("item", "", "the lifting outfits do not fit together: \(error)")]
+        }
     }
 
     // MARK: - Item moves

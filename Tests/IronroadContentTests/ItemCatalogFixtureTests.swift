@@ -4,13 +4,23 @@ import Testing
 
 /// Items moved from a Swift literal into the content file on 14 Oct 2026.
 /// This proves the move lost nothing: the catalogue equals the frozen copy,
-/// apart from items added since, which must be listed here by name.
+/// apart from items added since and outfit pieces that changed what they ask
+/// for, all of which must be listed here by name.
 @Suite("Item catalogue matches its frozen copy")
 struct ItemCatalogFixtureTests {
     static let addedSinceFreeze: Set<String> = [
         "stack_pin_dirk", "plate_flail", "braemar_hammer", "fellrunners_spear",
         "whey_shake", "creatine_shake", "whey_lump", "creatine_salts",
-        "fortified_whey_shake", "fortified_creatine_shake"
+        "fortified_whey_shake", "fortified_creatine_shake",
+        "leather_palm_guards", "plate_gauntlets", "plate_sabatons",
+        "ironbound_headguard", "strongmans_harness", "quilted_knee_wraps", "knurled_gauntlets", "wooden_heeled_boots",
+        "blackiron_helm", "blackiron_cuirass", "blackiron_greaves", "blackiron_gauntlets", "blackiron_sabatons"
+    ]
+    /// They asked for Endurance, Flexibility or nothing. Lifting outfits ask
+    /// for the same level in any lifting skill (EP15).
+    static let nowAskForAnyLifting: Set<String> = [
+        "leather_hood", "leather_jerkin", "leather_leggings", "wayfarer_boots",
+        "plate_helm", "plate_cuirass", "plate_greaves"
     ]
 
     @Test func catalogueMatchesFrozenCopy() throws {
@@ -18,7 +28,15 @@ struct ItemCatalogFixtureTests {
             .appendingPathComponent("Fixtures/item-catalog-2026-10-14.json")
         let frozen = try JSONDecoder().decode([ItemDefinition].self, from: Data(contentsOf: url))
         let current = ItemCatalog.all.filter { !Self.addedSinceFreeze.contains($0.id.rawValue) }
-        #expect(current == frozen)
+        #expect(current == frozen.map { item in
+            guard Self.nowAskForAnyLifting.contains(item.id.rawValue) else { return item }
+            return ItemDefinition(
+                id: item.id, name: item.name, kind: item.kind, slot: item.slot,
+                requirement: .anyLifting(level: item.requirement?.level ?? 1), setID: item.setID, moves: item.moves,
+                defence: item.defence, heals: item.heals, potion: item.potion, potionPercent: item.potionPercent,
+                sellPrice: item.sellPrice, ledgerSide: item.ledgerSide, assetName: item.assetName,
+                twoHanded: item.twoHanded, soldInShop: item.soldInShop)
+        })
     }
 }
 
@@ -45,6 +63,12 @@ struct ItemCatalogRowTests {
         #expect(built[1].moves.map(\.name) == ["Chop", "Cleave"])
         #expect(built[1].moves[1].staggerPercent == 25)
         #expect(!built[1].soldInShop)
+    }
+
+    @Test func aRowCanAskForAnyLiftingSkill() {
+        let item = ItemRow(id: "outfit", position: 1, name: "Outfit", kind: "armour", slot: "head",
+                           requirementSkill: "any_lifting", requirementLevel: 20, sellPrice: 1, assetName: "Item_outfit")
+        #expect(ItemCatalog.definitions(items: [item], moves: [])[0].requirement == .anyLifting(level: 20))
     }
 
     @Test func halfARequirementIsNoRequirement() {

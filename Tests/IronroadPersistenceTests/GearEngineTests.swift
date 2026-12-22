@@ -182,25 +182,20 @@ struct GearEngineTests {
 
     // MARK: The switch
 
-    @Test("The switch is off unless asked for, and the server refuses to start with it on and no outfits in the game")
+    @Test("The engine runs on the four real outfits unless it is turned off")
     func configuration() throws {
-        func read(_ value: String?, live: OutfitLadder?) throws -> OutfitLadder? {
+        func read(_ value: String?) throws -> OutfitLadder? {
             let long = "0123456789abcdef0123456789abcdef"
             var environment = ["HEVY_API_KEY": "hevy", "BODY_MASS_KG": "80", "HEVY_WEBHOOK_SECRET": "hook-\(long)",
                                "READ_API_KEY": "read-\(long)", "APP_WRITE_API_KEY": "write-\(long)",
                                "NOTIFICATION_WRITE_API_KEY": "notify-\(long)"]
             environment["IRONROAD_GEAR_ENGINE"] = value
-            return try ServerConfiguration.fromEnvironment(environment, liveOutfits: live).outfits
+            return try ServerConfiguration.fromEnvironment(environment).outfits
         }
-        for value in [nil, "false", "0"] { #expect(try read(value, live: outfits) == nil) }
-        for value in ["true", "1"] { #expect(try read(value, live: outfits) == outfits) }
+        for value in [nil, "true", "1"] { #expect(try read(value) == .live) }
+        for value in ["false", "0"] { #expect(try read(value) == nil) }
         #expect(throws: ServerConfiguration.ConfigurationError.invalid(
-            variable: "IRONROAD_GEAR_ENGINE", reason: "Use true, false, 1 or 0.")) { try read("yes", live: outfits) }
-        #expect(OutfitLadder.live == nil, "The outfits exist now: check the engine is ready to switch on, then update this test.")
-        #expect(throws: ServerConfiguration.ConfigurationError.invalid(
-            variable: "IRONROAD_GEAR_ENGINE", reason: "It needs the four lifting outfits, and they are not in the game yet.")) {
-            try read("true", live: nil)
-        }
+            variable: "IRONROAD_GEAR_ENGINE", reason: "Use true, false, 1 or 0.")) { try read("yes") }
     }
 
     @Test("Switched off, a workout keeps today's scoring version and saves no outfit")

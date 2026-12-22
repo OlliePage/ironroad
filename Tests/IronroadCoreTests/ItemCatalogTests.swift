@@ -28,12 +28,12 @@ struct ItemCatalogTests {
         }
     }
 
-    @Test("Every armour piece has defence and a worn slot; requirements, when present, name endurance or flexibility")
+    @Test("Every armour piece has defence and a worn slot; it asks for endurance, flexibility, any lifting skill or nothing")
     func armourIsWellFormed() {
         for piece in Self.armour {
             #expect(piece.defence > 0, "\(piece.id.rawValue)")
             if let requirement = piece.requirement {
-                #expect([Skill.endurance, .flexibility].contains { $0 == requirement.skill }, "\(piece.id.rawValue)")
+                #expect([Skill.endurance, .flexibility, nil].contains(requirement.skill), "\(piece.id.rawValue)")
             }
             #expect(piece.slot != nil && piece.slot != .weapon)
         }
@@ -51,11 +51,12 @@ struct ItemCatalogTests {
         }
     }
 
-    @Test("No armour set asks one skill for every piece")
+    @Test("No armour set asks one skill for every piece; a lifting outfit asks for any of them")
     func setsSpread() {
         let sets = Dictionary(grouping: Self.armour.filter { $0.setID != nil }, by: { $0.setID! })
         #expect(!sets.isEmpty)
         for (setID, pieces) in sets {
+            if pieces.allSatisfy({ $0.requirement != nil && $0.requirement?.skill == nil }) { continue }
             let skills = Set(pieces.compactMap { $0.requirement?.skill })
             #expect(skills.count >= 2, "set \(setID) names only \(skills)")
         }

@@ -416,7 +416,7 @@ struct ContentCheckerTests {
         let items = ItemCatalog.all.enumerated().map { index, item in
             ItemRow(
                 id: item.id.rawValue, position: (index + 1) * 10, name: item.name, kind: item.kind.rawValue,
-                slot: item.slot?.rawValue, requirementSkill: item.requirement?.skill?.rawValue,
+                slot: item.slot?.rawValue, requirementSkill: item.requirement.map { $0.skill?.rawValue ?? "any_lifting" },
                 requirementLevel: item.requirement?.level, setID: item.setID, defence: item.defence,
                 heals: item.heals, potion: item.potion?.rawValue, potionPercent: item.potionPercent,
                 sellPrice: item.sellPrice, ledgerSide: item.ledgerSide, twoHanded: item.twoHanded,
@@ -493,12 +493,36 @@ struct ContentCheckerTests {
         #expect(Self.problems(levelOnly) == ["item test_sword: requirement_level is filled but requirement_skill is blank; fill both or neither"])
         let skillOnly = Self.itemDocument(items: [Self.item(requirementLevel: nil), Self.helm()])
         #expect(Self.problems(skillOnly) == ["item test_sword: requirement_skill is filled but requirement_level is blank; fill both or neither"])
+        #expect(Self.problems(Self.itemDocument(items: [Self.item(requirementSkill: "any_lifting"), Self.helm()])).isEmpty)
         let badSkill = Self.itemDocument(items: [Self.item(requirementSkill: "swimming"), Self.helm()])
-        #expect(Self.problems(badSkill) == ["item test_sword: requirement_skill \"swimming\" is not a skill"])
+        #expect(Self.problems(badSkill) == ["item test_sword: requirement_skill \"swimming\" is not a skill or any_lifting"])
         for level in [0, 100] {
             let badLevel = Self.itemDocument(items: [Self.item(requirementLevel: level), Self.helm()])
             #expect(Self.problems(badLevel) == ["item test_sword: requirement_level must be between 1 and 99"])
         }
+    }
+
+    @Test("A broken lifting outfit is refused here, not when the server starts")
+    func outfitRows() throws {
+        let content = try JSONDecoder().decode(ContentDocument.self, from: Data(BuiltInContent.json.utf8))
+        let pieces = OutfitLadder.liveIDs.values.joined().map(\.rawValue)
+        let rows = content.items.filter { pieces.contains($0.id) }
+        #expect(rows.count == 20)
+        func problems(changing id: String, _ edit: (inout ItemRow) -> Void) -> [String] {
+            Self.problems(Self.itemDocument(items: [Self.item(id: "test_sword", position: 1), Self.helm(position: 2)] + rows.map { row in
+                var row = row
+                if row.id == id { edit(&row) }
+                return row
+            }))
+        }
+        #expect(problems(changing: "") { _ in }.isEmpty)
+        #expect(problems(changing: "plate_cuirass") { $0.requirementSkill = "endurance" }
+            == ["item plate_cuirass: a lifting outfit piece must have requirement_skill any_lifting"])
+        #expect(problems(changing: "ironbound_headguard") { $0.requirementLevel = 21 }
+            == ["item ironbound_headguard: the easiest piece of this outfit must need level 20, where workouts start finding it"])
+        #expect(problems(changing: "plate_sabatons") { $0.slot = "ring" }
+            == ["item plate_helm: this outfit needs plate_helm, plate_cuirass, plate_greaves, plate_gauntlets, plate_sabatons, "
+                + "one each for head, body, legs, hands, feet"])
     }
 
     @Test("Defence, heals, potion percent and sell price may not be negative")

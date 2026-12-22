@@ -16,13 +16,9 @@ reeve_hammer
 hart_spear
 abbot_blade
 ash_king_brand
-leather_jerkin
-leather_leggings
 chain_hauberk
 chain_coif
 chain_leggings
-plate_helm
-plate_greaves
 bread
 stew
 pie

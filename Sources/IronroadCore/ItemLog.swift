@@ -85,8 +85,8 @@ public enum ItemLogCatalogue {
     ].map { slot($0, .monsters) }
 
     // Everything a workout itself pays: the Barbell's own roll, the four
-    // Armoury weapons that drop from sessions, the Equipment Pilot's three
-    // exclusive slots, the session-drop table's lamps and ledger potions,
+    // Armoury weapons that drop from sessions, the lifting outfit pieces only
+    // a workout finds, the Equipment Pilot's three exclusive slots, the session-drop table's lamps and ledger potions,
     // and every diary's Elite cosmetic — a diary
     // tracks a training regimen, so its one-off reward reads as a workout
     // reward too [ASSUMPTION: the product doc's five groups name no
@@ -94,6 +94,9 @@ public enum ItemLogCatalogue {
     private static let workoutSlots: [ItemLogSlot] = [
         "ironbound_barbell",
         "stack_pin_dirk", "plate_flail", "braemar_hammer", "fellrunners_spear",
+        "leather_palm_guards", "plate_gauntlets", "plate_sabatons",
+        "ironbound_headguard", "strongmans_harness", "quilted_knee_wraps", "knurled_gauntlets", "wooden_heeled_boots",
+        "blackiron_helm", "blackiron_cuirass", "blackiron_greaves", "blackiron_gauntlets", "blackiron_sabatons",
         "wayfarer_boots", "wayfarer_shield", "road_amulet",
         "preservation_potion", "bonus_xp_potion",
         "lamp_lesser", "lamp_standard", "lamp_greater", "lamp_radiant",

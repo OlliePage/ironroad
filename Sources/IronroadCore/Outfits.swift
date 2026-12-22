@@ -164,13 +164,32 @@ public struct OutfitLadder: Sendable, Equatable {
 
     public static let slots: [WornSlot] = [.head, .body, .legs, .hands, .feet]
 
-    /// The outfits in the game. Nil until all four exist
-    /// (`it-equipment-ladder`), and the gear engine cannot run without them.
-    public static let live: OutfitLadder? = nil
+    /// The outfits in the game: Leather, Ironbound, Plate and Blackiron.
+    /// Their levels and names are rows in the content file.
+    public static let live: OutfitLadder = {
+        do {
+            return try OutfitLadder(liveFrom: ItemCatalog.all)
+        } catch {
+            preconditionFailure("OutfitLadder.live: \(error)")
+        }
+    }()
+
+    static let liveIDs: [OutfitGrade: [ItemID]] = [
+        .early: ["leather_hood", "leather_jerkin", "leather_leggings", "leather_palm_guards", "wayfarer_boots"],
+        .mid: ["ironbound_headguard", "strongmans_harness", "quilted_knee_wraps", "knurled_gauntlets", "wooden_heeled_boots"],
+        .late: ["plate_helm", "plate_cuirass", "plate_greaves", "plate_gauntlets", "plate_sabatons"],
+        .end: ["blackiron_helm", "blackiron_cuirass", "blackiron_greaves", "blackiron_gauntlets", "blackiron_sabatons"]
+    ]
+
+    init(liveFrom items: [ItemDefinition]) throws {
+        try self.init(itemsByGrade: Self.liveIDs.mapValues { ids in ids.compactMap { id in items.first { $0.id == id } } })
+    }
 
     public let rules: OutfitRules
-    /// Each grade's pieces in `slots` order.
-    private let pieces: [OutfitGrade: [ItemDefinition]]
+    private let piecesByGrade: [OutfitGrade: [ItemDefinition]]
+
+    /// A grade's five pieces, in `slots` order.
+    public func pieces(in grade: OutfitGrade) -> [ItemDefinition] { piecesByGrade[grade] ?? [] }
 
     public init(itemsByGrade: [OutfitGrade: [ItemDefinition]], rules: OutfitRules = .v1) throws {
         var ordered: [OutfitGrade: [ItemDefinition]] = [:]
@@ -192,7 +211,7 @@ public struct OutfitLadder: Sendable, Equatable {
             ordered[grade] = inOrder
         }
         self.rules = rules
-        pieces = ordered
+        piecesByGrade = ordered
     }
 
     /// The worn pieces that count: outfit pieces in their own slot that the
@@ -200,7 +219,7 @@ public struct OutfitLadder: Sendable, Equatable {
     /// on that is out of reach again; it stays worn and adds nothing (EP5, EP13).
     public func wornPieces(_ worn: [WornSlot: ItemID], levelsBySkill: [Skill: Int]) -> [WornOutfitPiece] {
         Self.slots.compactMap { slot in
-            for (grade, items) in pieces {
+            for (grade, items) in piecesByGrade {
                 guard let item = items.first(where: { $0.slot == slot && $0.id == worn[slot] }) else { continue }
                 guard ItemCatalog.canEquip(item, levelsBySkill: levelsBySkill), let rules = rules.grades[grade] else { return nil }
                 return WornOutfitPiece(itemID: item.id, multiplier: rules.pieceMultiplier)
@@ -213,6 +232,6 @@ public struct OutfitLadder: Sendable, Equatable {
     public func draw(findRoll: Double, gradeRoll: Double, pickRoll: Double) -> OutfitDraw {
         let slot = min(Self.slots.count - 1, Int(pickRoll * Double(Self.slots.count)))
         return OutfitDraw(rulesID: rules.id, findRoll: findRoll, gradeRoll: gradeRoll,
-                          itemIDs: OutfitGrade.allCases.compactMap { pieces[$0]?[slot].id })
+                          itemIDs: OutfitGrade.allCases.map { pieces(in: $0)[slot].id })
     }
 }

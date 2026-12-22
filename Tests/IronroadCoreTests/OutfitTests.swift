@@ -3,7 +3,7 @@ import Testing
 
 @testable import IronroadCore
 
-/// A made-up ladder: the four real outfits are a later job. Levels by slot
+/// A made-up ladder, so these rules hold whatever the real outfits ask. Levels by slot
 /// (head, body, legs, hands, feet) are the ones option B was measured with.
 private let ladderLevels: [OutfitGrade: [Int]] = [
     .early: [5, 10, 10, 5, 1], .mid: [20, 35, 25, 30, 40], .late: [50, 60, 55, 50, 55], .end: [75, 80, 85, 75, 80]
@@ -107,6 +107,35 @@ struct OutfitTests {
             items[.end]![0] = ItemDefinition(id: early.id, name: early.name, kind: .armour, slot: .head,
                                              requirement: .anyLifting(level: 75), sellPrice: 1, assetName: "")
             return try OutfitLadder(itemsByGrade: items)
+        }
+    }
+
+    /// Names, levels and defence are the approved Armoury's where it has them. Plate's
+    /// gauntlets and sabatons are new, set between the grades either side.
+    @Test("The four outfits in the game")
+    func liveOutfits() {
+        let expected: [(OutfitGrade, [(ItemID, String, Int, Int)])] = [
+            (.early, [("leather_hood", "Leather Hood", 1, 3), ("leather_jerkin", "Leather Jerkin", 1, 6),
+                      ("leather_leggings", "Leather Leggings", 5, 4), ("leather_palm_guards", "Leather Grips", 5, 2),
+                      ("wayfarer_boots", "Wayfarer's Boots", 1, 2)]),
+            (.mid, [("ironbound_headguard", "Ironbound Headguard", 20, 6), ("strongmans_harness", "Ironbound Harness", 35, 12),
+                    ("quilted_knee_wraps", "Ironbound Knee-Wraps", 25, 7), ("knurled_gauntlets", "Knurled Gauntlets", 30, 4),
+                    ("wooden_heeled_boots", "Wooden-Heeled Boots", 40, 4)]),
+            (.late, [("plate_helm", "Plate Helm", 50, 12), ("plate_cuirass", "Plate Cuirass", 55, 24),
+                     ("plate_greaves", "Plate Greaves", 60, 18), ("plate_gauntlets", "Plate Gauntlets", 50, 5),
+                     ("plate_sabatons", "Plate Sabatons", 55, 5)]),
+            (.end, [("blackiron_helm", "Blackiron Helm", 75, 16), ("blackiron_cuirass", "Blackiron Cuirass", 80, 32),
+                    ("blackiron_greaves", "Blackiron Greaves", 85, 24), ("blackiron_gauntlets", "Blackiron Gauntlets", 75, 6),
+                    ("blackiron_sabatons", "Blackiron Sabatons", 80, 6)])
+        ]
+        #expect(expected.map(\.0) == OutfitGrade.allCases)
+        for (grade, rows) in expected {
+            let pieces = OutfitLadder.live.pieces(in: grade)
+            #expect(pieces.map(\.id) == rows.map(\.0), "\(grade)")
+            #expect(pieces.map(\.name) == rows.map(\.1), "\(grade)")
+            #expect(pieces.map(\.requirement) == rows.map { .anyLifting(level: $0.2) }, "\(grade)")
+            #expect(pieces.map(\.defence) == rows.map(\.3), "\(grade)")
+            #expect(pieces.allSatisfy { ItemCatalog.item($0.id) == $0 }, "\(grade)")
         }
     }
 
@@ -254,7 +283,15 @@ struct OutfitTests {
         encoder.outputFormatting = .sortedKeys
         #expect(String(decoding: try encoder.encode(EquipRequirement(skill: .chest, level: 1)), as: UTF8.self)
             == #"{"level":1,"skill":"chest"}"#)
+    }
+
+    @Test("An app from before outfits can still read a piece that takes any lifting skill")
+    func anyLiftingOnOlderApps() throws {
+        struct BeforeOutfits: Decodable { let skill: Skill; let level: Int }
         let any = EquipRequirement.anyLifting(level: 20)
-        #expect(try JSONDecoder().decode(EquipRequirement.self, from: encoder.encode(any)) == any)
+        let sent = try JSONEncoder().encode(any)
+        #expect(try JSONDecoder().decode(EquipRequirement.self, from: sent) == any)
+        let old = try JSONDecoder().decode(BeforeOutfits.self, from: sent)
+        #expect(old.skill.isLifting && old.level == 20)
     }
 }
