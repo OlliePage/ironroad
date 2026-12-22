@@ -842,22 +842,31 @@ final class WorkoutViewHost {
     /// assertion fails with what was actually on screen rather than with a timeout.
     /// A fixed sleep before `renderedText(test:name:)` races the first frame on a
     /// cold simulator and any opening animation; this waits for the frame itself.
-    func renderedText(test: XCTestCase, name: String, timeout: Duration = .seconds(5),
+    ///
+    /// Vision can lose a thin "1", or the "!" after a word, from a picture of one
+    /// size and read it in another, so each try reads the next size along. Every
+    /// size gets a try, and the last one starts after the wait is over: on a busy
+    /// Mac a single read can outlast the wait.
+    func renderedText(test: XCTestCase, name: String, timeout: Duration = .seconds(10),
                       until condition: (String) -> Bool) async throws -> String {
         let clock = ContinuousClock()
         let deadline = clock.now.advanced(by: timeout)
+        let scales: [CGFloat] = [1, 1.25, 1.5, 2]
+        var tries = 0
         while true {
-            let (image, text) = try recognizedText()
-            if condition(text) || clock.now >= deadline {
+            let isLast = tries >= scales.count - 1 && clock.now >= deadline
+            let (image, text) = try recognizedText(coarseScale: scales[tries % scales.count])
+            if condition(text) || isLast {
                 attach(image, to: test, name: name)
                 return text
             }
+            tries += 1
             try await Task.sleep(for: .milliseconds(50))
         }
     }
 
-    private func recognizedText() throws -> (image: UIImage, text: String) {
-        let (image, lines) = try recognizedWindowLines(window)
+    private func recognizedText(coarseScale: CGFloat = 1) throws -> (image: UIImage, text: String) {
+        let (image, lines) = try recognizedWindowLines(window, coarseScale: coarseScale)
         return (image, lines.map(\.text).joined(separator: " "))
     }
 
@@ -872,9 +881,11 @@ final class WorkoutViewHost {
 /// attaching. Both pictures are taken before either is read, so a running
 /// animation is caught at one moment rather than two.
 @MainActor
-func recognizedWindowLines(_ window: UIWindow) throws -> (image: UIImage, lines: [(text: String, box: CGRect)]) {
+func recognizedWindowLines(
+    _ window: UIWindow, coarseScale: CGFloat = 1
+) throws -> (image: UIImage, lines: [(text: String, box: CGRect)]) {
     let screen = windowSnapshot(window, scale: window.traitCollection.displayScale)
-    let coarse = windowSnapshot(window, scale: 1)
+    let coarse = windowSnapshot(window, scale: coarseScale)
     return (screen, try recognizedLines(fine: screen, coarse: coarse, height: window.bounds.height))
 }
 

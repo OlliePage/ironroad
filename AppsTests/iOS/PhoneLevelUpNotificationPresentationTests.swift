@@ -38,13 +38,16 @@ final class PhoneLevelUpNotificationPresentationTests: XCTestCase {
         defer { host.close() }
         try await Task.sleep(for: .milliseconds(250))
         XCTAssertLessThan(try notificationPaperFraction(in: host.window), 0.015)
-        let text = try host.renderedText(test: self, name: "phone-parchment-level-up-inbox")
+        let chestGain = #"1\s*[^0-9\s]+\s*4"#, tricepsGain = #"1\s*[^0-9\s]+\s*2"#
+        let text = try await host.renderedText(test: self, name: "phone-parchment-level-up-inbox", until: { text in
+            [chestGain, tricepsGain].allSatisfy { text.range(of: $0, options: .regularExpression) != nil }
+        })
         XCTAssertFalse(text.contains("levels gained") || text.contains("stored workout result"),
                        "The stored level-count aggregate is not shown in the tray: \(text)")
         XCTAssertTrue(text.contains("congratulations!"), text)
         XCTAssertTrue(text.contains("chest") && text.contains("triceps"), text)
-        XCTAssertNotNil(text.range(of: #"1\s*[^0-9\s]+\s*4"#, options: .regularExpression), text)
-        XCTAssertNotNil(text.range(of: #"1\s*[^0-9\s]+\s*2"#, options: .regularExpression), text)
+        XCTAssertNotNil(text.range(of: chestGain, options: .regularExpression), text)
+        XCTAssertNotNil(text.range(of: tricepsGain, options: .regularExpression), text)
         XCTAssertTrue(text.contains("notifications"), text)
         let marked = await api.markedEventIDs()
         XCTAssertTrue(marked.isEmpty, "A list row must not acknowledge a receipt.")

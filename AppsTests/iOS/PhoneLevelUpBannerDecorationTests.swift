@@ -146,7 +146,8 @@ final class PhoneLevelUpBannerDecorationCaptureTests: XCTestCase {
                 .background(IronroadStyle.background))
             defer { host.close() }
             try await Task.sleep(for: .milliseconds(100))
-            let text = try host.renderedText(test: self, name: "phone-banner-02b-\(elapsed < 1 ? "peak" : "rest")")
+            let text = try await host.renderedText(test: self, name: "phone-banner-02b-\(elapsed < 1 ? "peak" : "rest")",
+                until: { $0.contains("congratulations!") && $0.contains("your chest level is now 4") })
             XCTAssertTrue(text.contains("congratulations!"), text)
             XCTAssertTrue(text.contains("your chest level is now 4"), text)
             XCTAssertFalse(text.contains("61") || text.contains("triceps") || text.contains("xp"), text)
