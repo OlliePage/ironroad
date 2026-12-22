@@ -450,6 +450,33 @@ struct SQLiteWornGearRecordTests {
         #expect(try await wardrobe.record().last == Entry(hour: 6, worn: ["feet": "wayfarer_boots"]))
     }
 
+    /// The same, for an account that wore nothing at the upgrade. With no row to
+    /// compare with, kit that is already on must not pass for no change.
+    @Test("Kit an older server put on where there was no row is recorded by the next thing used, or by choosing it again")
+    func olderServerBeforeTheFirstRow() async throws {
+        func recorded(_ name: String, _ older: String, _ worn: [String: String],
+                      by next: (Wardrobe) async throws -> Void) async throws {
+            let wardrobe = try Wardrobe()
+            try await wardrobe.win()
+            try await wardrobe.own("bread", "bread", "bread")
+            // While nothing is worn, using something needs no row.
+            try await wardrobe.use("bread", at: 1)
+            #expect(try await wardrobe.record() == [], "\(name)")
+            try await wardrobe.onOlderServer(older)
+            for _ in 1...2 { try await next(wardrobe) }
+            let record = try await wardrobe.record()
+            #expect(record == [Entry(hour: 2, worn: worn)], "\(name)")
+        }
+        let boots = "UPDATE bag_item SET worn_slot = 'feet' WHERE item_id = 'wayfarer_boots'"
+        try await recorded("bread used", boots, ["feet": "wayfarer_boots"]) { try await $0.use("bread", at: 2) }
+        try await recorded("boots chosen again", boots, ["feet": "wayfarer_boots"]) {
+            try await $0.wear("wayfarer_boots", .feet, at: 2)
+        }
+        try await recorded("Barbell chosen again", "UPDATE equipment_drop SET equipped_at = 1", ["weapon": wonBarbell]) {
+            try await $0.hold(.ironboundBarbell, at: 2)
+        }
+    }
+
     // MARK: The words
 
     @Test("The token a phone sends back keeps its exact text, and the record keeps the same words")

@@ -56,16 +56,19 @@ func migrateWornGearRecord(in db: Database) throws {
 
 /// Adds what `user` wears now, unless the last row already says so. Whatever
 /// changes what is worn calls this in the same transaction, after its last
-/// update. `wornBefore` is the `equipmentStateJSON` from before the change, and
-/// stands in for the last row where there is none: an account that has never
-/// worn anything gets no row for changing nothing, and one whose gear was put
-/// on by a server from before v83 still gets one when it takes it all off.
+/// update. `wornBefore` is the `equipmentStateJSON` from before the change.
+///
+/// Where there is no row, one is added unless nothing is worn now and nothing
+/// was before. An account that has never worn anything needs none, but one
+/// whose gear was put on by a server from before v83 does, whether this change
+/// leaves it on or takes it all off.
 func recordWornGear(changedFrom wornBefore: String, at date: Date, in db: Database, for user: UserID) throws {
     let worn = try equipmentStateJSON(in: db, for: user)
     let last = try String.fetchOne(db, sql: """
         SELECT worn_json FROM worn_gear_record WHERE user_id = ? ORDER BY id DESC LIMIT 1
         """, arguments: [user.rawValue])
-    guard worn != last ?? wornBefore else { return }
+    let nothing = String(decoding: try APIJSONCoding.encode(EquipmentStateSnapshot(generic: [], legacy: [])), as: UTF8.self)
+    guard worn != last, last != nil || worn != nothing || wornBefore != nothing else { return }
     try db.execute(sql: "INSERT INTO worn_gear_record (user_id, worn_json, recorded_at) VALUES (?, ?, ?)",
                    arguments: [user.rawValue, worn, date.timeIntervalSince1970])
 }
@@ -74,6 +77,10 @@ func recordWornGear(changedFrom wornBefore: String, at date: Date, in db: Databa
 /// nothing had been. Before v83 ran, nil says nothing about what was worn;
 /// after it, nothing had been worn since. An empty set says it was all taken
 /// off.
+///
+/// A server from before v83 adds no rows. From a spell on one until the next
+/// choice of what to wear, or the next thing used from the bag, either answer
+/// can be wrong.
 ///
 /// The last row by insertion, not by date. Several changes can share an
 /// instant, and a clock that went back must not bring back an older set.
