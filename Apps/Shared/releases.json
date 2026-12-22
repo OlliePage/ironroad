@@ -2,6 +2,12 @@
   "version": 1,
   "releases": [
     {
+      "date": "2026-12-22",
+      "notes": [
+        "Diary reward lamps are now a proper size above the chest, whichever lamp you earn."
+      ]
+    },
+    {
       "date": "2026-10-19",
       "notes": [
         "Calf Press and Deadlift High Pull now have exercise pictures."
