@@ -95,7 +95,7 @@ struct XPForecastPresentationTests {
         #expect(model.summaryTotal == "495 › 506")
     }
 
-    @Test("A done day never draws the plus of an empty one: with no top skill it is ticked")
+    @Test("Only an empty day draws a plus: with no top skill a done day is ticked and a planned one left plain")
     func tileIcons() {
         func done(_ day: String) -> XPForecastActualDayPayload {
             .init(day: day, titles: ["My Own Flow"], xp: 0, skills: [], levelUps: [], powerBefore: 35, powerAfter: 35, topSkill: nil)
@@ -107,7 +107,7 @@ struct XPForecastPresentationTests {
             weekOffset: 0, today: today, calendar: calendar)
         // Monday and today are done, Tuesday passed with nothing on it, and
         // Friday's session has no estimate yet.
-        #expect(model.tiles.map(\.icon) == [.done, .blank, .done, .skill(.quads), .add, .add, .add])
+        #expect(model.tiles.map(\.icon) == [.done, .blank, .done, .skill(.quads), .blank, .add, .add])
     }
 
     // A swim today, and this evening's session. Endurance leads the swim and

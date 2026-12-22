@@ -1,6 +1,6 @@
 # Detail screens in the game's own look: the bag casket, Collections, strength standards in the diaries
 
-**Status:** Not built. Brief written 5 October 2026 so this is picked up in due course. This draft PR is its tracking home: build it on this branch (roadmap node `sh-detail-screens`), tick the checklist, then mark the PR ready.
+**Status:** Built, 22 December 2026 (roadmap node `sh-detail-screens`). The strength standards went into the diaries in October; the casket and Collections follow in December. What was built differs from this brief in three places, noted beside the checklist.
 
 ## Summary
 
@@ -122,12 +122,13 @@ Work:
 
 ## Checklist
 
-- [ ] Claim the node (`python3 tools/roadmap/claim.py sh-detail-screens "..."`) and check the state of #317, #318 and `nt-celebrations`.
-- [ ] Extract the shared open-and-reveal sequence from `PhoneWorkoutOutcomeScreen.openReward(of:)`; split `PhoneClueScrollStore.openCasket` so the screen drives it; test the clue-casket state machine.
-- [ ] Present the reward screen from the inventory and the Log in-panel; delete `PhoneWorkoutDropResultSheet` and its two `.sheet` calls.
-- [ ] Rebuild Collections as one screen of two sections, independent of each other; move the item-log detail sheet in-panel; update the UI test.
+- [x] Claim the node (`python3 tools/roadmap/claim.py sh-detail-screens "..."`) and check the state of #317, #318 and `nt-celebrations`.
+- [x] Extract the shared open-and-reveal sequence from `PhoneWorkoutOutcomeScreen.openReward(of:)`; split `PhoneClueScrollStore.openCasket` so the screen drives it; test the clue-casket state machine. (`SealedRewardOpening`, `SealedRewardOpeningTests`. A failure now stands under the chest; there is no alert.)
+- [x] Present the reward screen from the inventory and the Log in-panel; delete `PhoneWorkoutDropResultSheet` and its two `.sheet` calls. (Leaving while the chest opens keeps what was found and says nothing more.)
+- [x] Rebuild Collections as one screen of two sections, independent of each other; move the item-log detail sheet in-panel; update the UI test. (Pets' detail moved in-panel too.)
 - [x] Add five diary tasks to `content/ironroad-content.sqlite` and regenerate `BuiltInContent.swift`; claimed-tier regression tests added (execution recorded in the issue-10 QA receipt).
 - [x] Remove the standards screen, store and wiring; retain the read API and its compatibility tests.
-- [ ] Add `PresentationScanTests` with a shrinking allowlist; update the register statuses for F30, F33, F45, F47.
+- [x] Add `PresentationScanTests` with a shrinking allowlist.
+- [ ] Update the register statuses for F30, F33, F45, F47, with the captures below.
 - [ ] Take the after captures into `design/reviews/2026-10-03-app-audit/after/PC6/`.
 - [ ] Add the release-log lines, ship a TestFlight build, update the audit canvas, release the roadmap node.

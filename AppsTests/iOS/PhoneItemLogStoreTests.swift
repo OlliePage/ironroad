@@ -109,6 +109,37 @@ struct PhoneItemLogStoreTests {
         #expect(store.payload == nil)
     }
 
+    @Test("Collections is told what the item log is doing, and keeps the last read through a failure")
+    func readingForCollections() async throws {
+        let unconnected = PhoneItemLogStore(settings: .preview(), cache: isolatedCache(),
+                                            fetchItemLog: { _, _ in throw SkillsAPIError.transport })
+        await unconnected.refresh()
+        #expect(unconnected.reading == .notConnected)
+
+        let api = ControlledWorkoutRead(ItemLogBook.payload(counts: ["lamp_lesser": 2]))
+        let store = PhoneItemLogStore(settings: settings(), cache: isolatedCache(),
+                                      fetchItemLog: { _, _ in try await api.read() })
+        await api.fail(.transport)
+        await store.refresh()
+        #expect(store.reading == .failed("Your item log couldn't be loaded. Check the connection and try again."))
+
+        await api.succeed(ItemLogBook.payload(counts: ["lamp_lesser": 2]))
+        await api.holdNext()
+        let read = Task { await store.refresh() }
+        do { try await api.waitForCalls(2) } catch { await api.releaseAll(); await read.value; throw error }
+        #expect(store.reading == .loading)
+        await api.release(2)
+        await read.value
+        #expect(store.reading == .loaded(nil))
+
+        await api.fail(.transport)
+        await store.refresh()
+        #expect(store.reading == .loaded("Your item log couldn't refresh. Showing the last one read."))
+        await api.fail(.server(status: 404))
+        await store.refresh()
+        #expect(store.reading == .notServed)
+    }
+
     @Test("Duplicate entry ids and duplicate groups are rejected before caching or revealing")
     func duplicatePayloadsAreRejected() async throws {
         let entry = ItemLogEntryPayload(id: "lamp_lesser", name: "Lamp", assetName: "", obtained: true, timesFound: 1)

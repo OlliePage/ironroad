@@ -54,13 +54,13 @@ How the 29 "before" captures were taken, so each punchcard can retake its own sc
     | `19-challenges-scrolled` | On Challenges, slow drag upwards one screen |
     | `20-inventory` | Top rail Inventory (200, 100) |
     | `21-inventory-barbell-menu` | Tap the first barbell slot (156, 240) to open its menu |
-    | `22-inventory-casket-menu` | Dismiss the menu, tap the casket slot (156, 487) to open its menu |
+    | `22-inventory-casket-menu` | Dismiss the menu, tap the casket slot (156, 487), then Open. The casket stands sealed on the panel; tap it for the reveal, and wait for the items to settle |
     | `23-equipment` | Top rail Equipment (276, 100) |
     | `24-wiki` | Top rail Wiki (352, 100) |
     | `25-log` | Bottom rail Log (248, 800) |
     | `26-log-lifts` | Bottom rail Log (248, 800), then LIFTS (200, 237) |
     | `27-log-collections` | In the Log, tap COLLECTIONS (317, 237) |
-    | `28-item-collection` | On Collections, tap Item collection (200, 300) |
+    | `28-item-collection` | On Collections, tap a collected item. Its details open inside the panel; Back returns to the page. Scroll to the end for Pets |
 
     Nine of the 29 captures exist only as full-resolution PNGs on the SSD, in `Development/Scratch/ironroad/design-audit/captures/`, and have no JPEG in `before/`: `02-settings-top`, `03-settings-lower`, `06-settings-access-details`, `09-diary-visit-1of3`, `11-diary-visit-3of3`, `12-after-diary`, `18-challenges`, `24-wiki` and `26-log-lifts`. The register cites none of them as a capture today. A card that needs one as its "before" reads the PNG from that folder.
 

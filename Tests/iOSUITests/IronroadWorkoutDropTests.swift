@@ -39,15 +39,28 @@ final class IronroadWorkoutDropTests: XCTestCase {
         capture("01-unopened-drop-on-row")
 
         drop.tap()
-        let result = app.descendants(matching: .any).matching(identifier: "phone.workout.drop.result").firstMatch
-        XCTAssertTrue(result.waitForExistence(timeout: 5), "Tapping the strip must open the drop, not the row.")
+        let page = app.descendants(matching: .any).matching(identifier: "phone.adventure-log.drop").firstMatch
+        let open = app.buttons["phone.outcome.sealed-reward.open"]
+        XCTAssertTrue(page.waitForExistence(timeout: 5), "Tapping the strip must show the drop, not the row.")
+        XCTAssertTrue(open.waitForExistence(timeout: 5), "The drop arrives sealed.")
+        XCTAssertFalse(app.staticTexts["LESSER LAMP"].exists, "A sealed drop must not name what is inside.")
+        XCTAssertFalse(drop.isHittable, "The log under the panel takes no touches.")
+        capture("02-sealed-drop-in-panel")
+
+        app.buttons["phone.panel.back"].tap()
+        XCTAssertTrue(page.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(drop.isHittable, "Looking at a sealed drop does not open it.")
+
+        drop.tap()
+        XCTAssertTrue(open.waitForExistence(timeout: 5))
+        open.tap()
         XCTAssertTrue(app.staticTexts["LESSER LAMP"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["IRON FRAME FRAGMENT"].exists)
         XCTAssertTrue(app.staticTexts["Added to your inventory."].exists)
-        capture("02-opened-drop-sheet")
+        capture("03-opened-drop-in-panel")
 
-        app.buttons["phone.workout.drop.result.done"].tap()
-        XCTAssertTrue(result.waitForNonExistence(timeout: 5))
+        app.buttons["phone.outcome.reward-done"].tap()
+        XCTAssertTrue(page.waitForNonExistence(timeout: 5))
         XCTAssertFalse(app.buttons["phone.workout.drop.demo-legs"].exists,
                        "An opened drop leaves its row.")
 

@@ -38,6 +38,8 @@ struct WatchInventoryScreen: View {
         }
         return result.projected(hidingIDs: hidden)
     }
+    /// What each space holds, in the order they are drawn.
+    var slots: [String?] { arrangement.slots }
 
     var body: some View {
         GeometryReader { proxy in
@@ -46,7 +48,7 @@ struct WatchInventoryScreen: View {
                     Text("Inventory").font(IronroadStyle.gameFont(size: 19))
                         .foregroundStyle(WatchMasterStyle.gold)
                     Spacer()
-                    Text("\(arrangement.slots.compactMap { $0 }.count) / 28")
+                    Text("\(slots.compactMap { $0 }.count) / 28")
                         .foregroundStyle(WatchMasterStyle.muted)
                 }
                 if movingID != nil {
@@ -125,7 +127,7 @@ struct WatchInventoryScreen: View {
     }
 
     @ViewBuilder private func slot(_ index: Int) -> some View {
-        let id = arrangement.slots[index]
+        let id = slots[index]
         let item = bagItems.first { $0.id == id }
         // The clue scroll (and its casket) live in the bag without an owned
         // equipment record (PR #149, `it-quests-ui`), so `item` above is

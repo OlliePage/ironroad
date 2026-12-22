@@ -23,6 +23,21 @@ struct XPForecastEstimateBadge: View {
     }
 }
 
+/// What a planned session is worth. When nothing in it could be estimated it
+/// says so: "≈ 0" would read as a session worth nothing.
+struct XPForecastSessionEstimate: View {
+    let session: XPForecastSessionPayload
+    var size: CGFloat = 17
+
+    var body: some View {
+        if session.coverage.estimatedExerciseCount == 0 {
+            Text("Not estimated").font(IronroadStyle.font(.body, size: 16)).foregroundStyle(IronroadStyle.lagging)
+        } else {
+            XPForecastEstimateBadge(xp: session.xp, size: size)
+        }
+    }
+}
+
 /// XP already earned: "+9,214" in a solid green box.
 struct XPForecastEarnedBadge: View {
     let xp: Double

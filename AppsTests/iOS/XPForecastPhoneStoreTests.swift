@@ -1,6 +1,7 @@
 import Foundation
 import IronroadCore
 import Testing
+import XCTest
 @testable import Ironroad
 
 private let london = TimeZone(identifier: "Europe/London")!
@@ -633,5 +634,38 @@ struct XPForecastPhoneStoreRereadTests {
         await fixture.coordinator.refresh()
         for _ in 0..<100 { await Task.yield() }
         #expect(await server.reads.count == 3)
+    }
+}
+
+@MainActor
+final class XPForecastWordsTests: XCTestCase {
+    /// The server answers 503 while the forecast is off and also whenever it
+    /// is in trouble, so the words have to be true of both.
+    func testAServerThatCannotAnswerIsNotCalledSwitchedOff() {
+        XCTAssertEqual(XPForecastPhoneStore.message(SkillsAPIError.server(status: 503)),
+                       "The XP forecast isn't available right now. Try again shortly.")
+    }
+
+    func testASessionWithNothingEstimatedSaysSoInsteadOfShowingANought() async throws {
+        let known = try WorkoutViewHost(XPForecastSessionEstimate(session: session(xp: 900, estimated: 1), size: 30))
+        defer { known.close() }
+        let figure = try await known.renderedText(test: self, name: "forecast-estimate-known", until: { $0.contains("900") })
+        XCTAssertTrue(figure.contains("900"), figure)
+        XCTAssertFalse(figure.contains("estimated"), figure)
+
+        let unknown = try WorkoutViewHost(XPForecastSessionEstimate(session: session(xp: 0, estimated: 0), size: 30))
+        defer { unknown.close() }
+        let words = try await unknown.renderedText(test: self, name: "forecast-estimate-unknown", until: { $0.contains("not estimated") })
+        XCTAssertTrue(words.contains("not estimated"), words)
+        XCTAssertFalse(words.contains("0"), words)
+    }
+
+    private func session(xp: Double, estimated: Int) -> XPForecastSessionPayload {
+        XPForecastSessionPayload(
+            planID: "plan", routineID: "mobility", title: "Mobility", plannedAt: fixedNow, day: "2026-10-07",
+            xp: xp, skills: [], muscleMemoryXP: 0, powerBefore: 35, powerAfter: 35, totalLevelBefore: 500, totalLevelAfter: 500,
+            levelUps: [], nextLevels: [], kineticsForged: 0, topSkill: nil,
+            coverage: .init(exerciseCount: 1, estimatedExerciseCount: estimated, isComplete: estimated == 1, notEstimated: []),
+            assumptions: [], exercises: [], activities: [], scoringContext: nil)
     }
 }

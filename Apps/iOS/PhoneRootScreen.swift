@@ -272,8 +272,14 @@ struct PhoneRootScreen: View {
         let scroll = ClueScrollPayload(id: "review-scroll", template: "workouts", conditionText: "Complete 3 workouts",
             skill: nil, target: 3, progress: 1, issuedAt: Date(timeIntervalSince1970: 1_788_000_000),
             completedAt: nil, completedWorkoutID: nil, reward: [])
-        return try! ClueScrollBag(quests: QuestsPayload(active: [scroll], completed: []),
-                                  drops: SessionDropsPayload(bundles: [], fragmentSets: []))
+        let ended = Date(timeIntervalSince1970: 1_788_000_000)
+        let finished = ClueScrollPayload(id: "review-casket", template: "workouts", conditionText: "Complete 3 workouts",
+            skill: nil, target: 3, progress: 3, issuedAt: ended,
+            completedAt: ended, completedWorkoutID: "review-workout", reward: [])
+        let bundle = SessionDropBundlePayload(workoutID: "review-workout", occurredAt: ended, state: .unopened,
+            items: [SessionDropItemPayload(itemID: "lamp_standard", quantity: 1)])
+        return try! ClueScrollBag(quests: QuestsPayload(active: [scroll], completed: [finished]),
+                                  drops: SessionDropsPayload(bundles: [bundle], fragmentSets: []))
     }
     #endif
 
@@ -457,7 +463,8 @@ struct PhoneRootScreen: View {
                 PhoneWorkoutOutcomeBanner(inbox: outcomeInbox, inFight: fight.isInFight)
                 .padding(.horizontal, 15)
                 .padding(.top, 8)
-                .transition(.move(edge: .top).combined(with: .opacity))
+                // Its frame fills the screen, so a move from the edge would start a whole screen away.
+                .transition(.offset(y: -160).combined(with: .opacity))
                 .zIndex(5)
             } else if case .waiting(let count) = outcomeInbox.launchRule {
                 PhoneOutcomeWaitingBanner(count: count) {
@@ -1211,7 +1218,8 @@ struct PhoneRootScreen: View {
                 activityAnswerRequest: activityAnswerRequest,
                 diaries: diaries,
                 pets: petStore,
-                itemLog: itemLogStore
+                itemLog: itemLogStore,
+                isActive: shell.openDestination == .adventureLog
             )
         case .quests:
             PhoneNoticeBoardScreen(diaries: diaries,
@@ -1243,7 +1251,7 @@ struct PhoneRootScreen: View {
         case .inventory:
             NavigationStack {
                 PhoneInventoryScreen(viewModel: equipmentModel, skills: viewModel, settings: settings,
-                    lampSpends: lampSpends, clueScrolls: clueScrolls,
+                    lampSpends: lampSpends, clueScrolls: clueScrolls, itemLog: itemLogStore,
                     isActive: shell.openDestination == .inventory, bagItems: bagStore.items,
                     bagReady: bagStore.ready, bagReadStartedAt: bagStore.lastSuccessfulReadStartedAt,
                     bagIsLoading: bagStore.isLoading,

@@ -127,6 +127,16 @@ enum WatchMasterProof {
                     exercises: [], detailsAvailable: false, detailMessage: "Saved workout XP. Detailed sets are unavailable for this receipt.")
             })
     }
+    /// The proof workout is today's only one; the week had others.
+    static func skillXP(_ skill: Skill, settings: ConnectionSettings) -> WatchSkillXPReadModel {
+        WatchSkillXPReadModel(skill: skill, settings: settings,
+            rootURL: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString),
+            now: { date }, request: { _, _, skill in
+                .init(skill: skill.rawValue, displayName: skill.displayName, activeEffects: [], entries: [], hasMore: false,
+                    weeklyXP: SkillWeeklyXP.weekStarts(containing: date).map { WeeklyXPPayload(weekStart: $0, xp: 2_312) },
+                    todayXP: 831)
+            })
+    }
     static var notificationPreview: LevelUpNotificationPreview? {
         guard let notice = try? LevelUpNotificationContent.make(
             eventID: "evt_00000000000000000000000000000081", skill: .chest, finalLevel: 30) else { return nil }

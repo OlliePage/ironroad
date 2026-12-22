@@ -342,7 +342,7 @@ final class PhoneSkillLedgerViewModel: ObservableObject {
             payload = SkillLedgerPayload(skill: current.skill, displayName: current.displayName,
                 activeEffects: response.activeEffects, entries: current.entries + response.entries.filter { !known.contains($0.id) },
                 hasMore: response.hasMore, nextCursor: response.nextCursor,
-                weeklyXP: response.weeklyXP ?? current.weeklyXP)
+                weeklyXP: response.weeklyXP ?? current.weeklyXP, todayXP: response.todayXP ?? current.todayXP)
             errorMessage = nil
         } catch { if generation == refreshGeneration { errorMessage = "Older history could not be loaded. Try again." } }
     }
@@ -764,7 +764,7 @@ struct PhoneSkillLedgerEntryRow: View {
     var showsHealthDisclosure = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .top, spacing: 10) {
                 entryMarkerView
                     .foregroundStyle(IronroadStyle.figure)
@@ -781,17 +781,15 @@ struct PhoneSkillLedgerEntryRow: View {
                         .foregroundStyle(IronroadStyle.cream)
                         .multilineTextAlignment(.leading)
 
-                    Text(entrySubtitle.uppercased())
-                        .font(IronroadStyle.font(.label, size: 12))
-                        .lineLimit(1)
-                        .tracking(0.35)
-                        .foregroundStyle(IronroadStyle.header)
-                        .multilineTextAlignment(.leading)
-
-                    Text(PhoneSkillDetailFormat.ledgerDate(entry.occurredAt))
-                        .font(IronroadStyle.font(.body, size: 14))
-                        .lineLimit(1)
-                        .foregroundStyle(IronroadStyle.muted)
+                    // The whole title where it fits beside the day, else the short
+                    // one Energy uses; a title too long for that keeps its own line.
+                    let shortRoutine = WorkoutDisplayTitle.make(entrySubtitle)
+                    ViewThatFits(in: .horizontal) {
+                        routineBesideDay(entrySubtitle)
+                        routineBesideDay(shortRoutine)
+                        routineAboveDay(entrySubtitle)
+                        routineAboveDay(shortRoutine)
+                    }
                 }
 
                 Spacer(minLength: 6)
@@ -855,6 +853,40 @@ struct PhoneSkillLedgerEntryRow: View {
             cornerRadius: 4,
             seed: PhoneSkillDetailFormat.seed(for: entry.id)
         )
+    }
+
+    private func routineBesideDay(_ routine: String) -> some View {
+        HStack(spacing: 6) {
+            routineLabel(routine)
+
+            Rectangle()
+                .fill(IronroadStyle.phoneBronze.opacity(0.6))
+                .frame(width: 1, height: 10)
+
+            dayLabel
+        }
+    }
+
+    private func routineAboveDay(_ routine: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            routineLabel(routine)
+            dayLabel
+        }
+    }
+
+    private func routineLabel(_ routine: String) -> some View {
+        Text(routine.uppercased())
+            .font(IronroadStyle.font(.label, size: 12))
+            .lineLimit(1)
+            .tracking(0.35)
+            .foregroundStyle(IronroadStyle.header)
+    }
+
+    private var dayLabel: some View {
+        Text(PhoneSkillDetailFormat.ledgerDay(entry.occurredAt))
+            .font(IronroadStyle.font(.body, size: 12))
+            .lineLimit(1)
+            .foregroundStyle(IronroadStyle.muted)
     }
 
     private var entryTitle: String {
@@ -1715,6 +1747,11 @@ private enum PhoneSkillDetailFormat {
                 .hour()
                 .minute()
         ).uppercased()
+    }
+
+    /// The day alone, for a row in the history list.
+    static func ledgerDay(_ date: Date) -> String {
+        date.formatted(.dateTime.day().month(.abbreviated).year()).uppercased()
     }
 
     static func shortDate(_ date: Date) -> String {

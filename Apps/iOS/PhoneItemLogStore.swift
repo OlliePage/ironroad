@@ -43,6 +43,14 @@ final class PhoneItemLogStore: ObservableObject {
 
     var isConfigured: Bool { currentScope != "unconfigured" && settings.configuration != nil }
 
+    /// How this store stands, for its own section of Collections.
+    var reading: LogCollectionsPresentation.Reading {
+        if payload != nil { return .loaded(errorMessage) }
+        if !isConfigured { return .notConnected }
+        if !isAvailable { return .notServed }
+        return isLoading ? .loading : .failed(errorMessage)
+    }
+
     /// Only the server's transaction can prove this grant was a first find.
     /// Old servers omit the metadata; a duplicate, malformed or stale-account
     /// response never manufactures a NEW badge from an incomplete local log.

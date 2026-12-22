@@ -3,6 +3,14 @@ import SwiftUI
 
 struct WatchSkillDetailScreen: View {
     let snapshot: SkillSnapshot
+    @StateObject private var xp: WatchSkillXPReadModel
+    @Environment(\.scenePhase) private var scenePhase
+
+    init(snapshot: SkillSnapshot, settings: ConnectionSettings, readModel: WatchSkillXPReadModel? = nil) {
+        self.snapshot = snapshot
+        _xp = StateObject(wrappedValue: readModel ?? WatchSkillXPReadModel(skill: snapshot.skill, settings: settings))
+    }
+
     var body: some View {
         WatchMasterScreen(title: snapshot.skill.displayName) {
             HStack(spacing: 8) {
@@ -20,6 +28,7 @@ struct WatchSkillDetailScreen: View {
             Text(snapshot.isAtMaximumLevel ? "Mastered · XP still accumulates"
                  : "To level \(snapshot.level + 1): \(XPFormat.whole(snapshot.xpToNextLevel ?? 0)) XP")
                 .foregroundStyle(WatchMasterStyle.muted).fixedSize(horizontal: false, vertical: true)
+            WatchSkillXPPanel(xp: xp).accessibilityIdentifier("watch.skill.\(snapshot.skill.rawValue).xp-recent")
             WatchMasterPanel {
                 HStack { WatchMasterIcon(name: "NavSkills"); Text("XP history").foregroundStyle(WatchMasterStyle.gold) }
                 HStack { Text("Earned"); Spacer(); Text(XPFormat.whole(snapshot.earnedXP)) }
@@ -40,5 +49,35 @@ struct WatchSkillDetailScreen: View {
                 WatchMasterRow(icon: "NavLog", title: "Recent workouts")
             }.buttonStyle(.plain)
         }.accessibilityIdentifier("watch.skill.\(snapshot.skill.rawValue).detail")
+            .task(id: xp.requestIdentity) { await xp.open() }
+            .refreshable { await xp.refresh() }
+            .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await xp.refresh() } } }
+            .onDisappear { xp.close() }
+    }
+}
+
+/// What this skill earned today and this week.
+struct WatchSkillXPPanel: View {
+    @ObservedObject var xp: WatchSkillXPReadModel
+
+    var body: some View {
+        WatchMasterPanel {
+            Text(WatchSkillXPCopy.title).ironroadText(.body).foregroundStyle(WatchMasterStyle.gold)
+            row(WatchSkillXPCopy.today, xp.today)
+            row(WatchSkillXPCopy.thisWeek, xp.thisWeek)
+            ForEach(xp.notes, id: \.self) { note in
+                Text(note).ironroadText(.body, size: 13).foregroundStyle(WatchMasterStyle.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private func row(_ title: String, _ earned: Double?) -> some View {
+        HStack {
+            Text(title).ironroadText(.body)
+            Spacer()
+            IronroadStyle.numberText(WatchSkillXPCopy.figure(earned, isReading: xp.isReading), size: 15)
+                .foregroundStyle(earned == nil ? WatchMasterStyle.muted : WatchMasterStyle.gold)
+        }
     }
 }

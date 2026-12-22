@@ -49,6 +49,31 @@ struct WorkoutLogDropsTests {
         #expect(drops.unopened(for: "w2") != nil)
     }
 
+    @Test func aRowsDropArrivesSealedOrAlreadyOpen() throws {
+        let inside: [SessionDropItemPayload] = [.init(itemID: "fragment_iron_frame", quantity: 1),
+                                                .init(itemID: "lamp_lesser", quantity: 2)]
+        var drops = try WorkoutLogDrops(SessionDropsPayload(bundles: [
+            bundle("w-unopened", .unopened, inside), bundle("w-opened", .opened, inside), bundle("w-pending", .pending)
+        ], fragmentSets: []))
+        let sealed = try #require(drops.reveal(for: "w-unopened"), "An unopened drop has a chest to show.")
+        #expect(sealed.dropID == "w-unopened")
+        #expect(sealed.casket == .loot)
+        #expect(sealed.state == .sealed, "The chest must not know what is inside before it is opened.")
+
+        let items: [ItemStack] = [.init(itemID: "fragment_iron_frame", quantity: 1), .init(itemID: "lamp_lesser", quantity: 2)]
+        let earlier = try #require(drops.reveal(for: "w-opened"), "A drop opened before still has a chest to show.")
+        #expect(earlier.state == .opened(.init(workoutID: "w-opened", items: items, alreadyOpened: true)))
+        #expect(OpenedDropCelebration.event(for: earlier) == nil)
+
+        drops.markOpened("w-unopened")
+        let since = try #require(drops.reveal(for: "w-unopened"))
+        #expect(since.state == .opened(.init(workoutID: "w-unopened", items: items, alreadyOpened: true)))
+        #expect(drops.unopened(for: "w-unopened") == nil)
+
+        #expect(drops.reveal(for: "w-pending") == nil)
+        #expect(drops.reveal(for: "w-not-listed") == nil)
+    }
+
     @Test func anOpenResponseMustAnswerTheWorkoutThatWasTapped() throws {
         let response = OpenDropsResponse(workoutID: "w1", items: [
             .init(itemID: "lamp_lesser", quantity: 1), .init(itemID: "preservation_potion", quantity: 1)
