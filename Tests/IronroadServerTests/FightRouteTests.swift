@@ -103,7 +103,9 @@ struct FightRouteTests {
         }
     }
 
-    private func makeApplication(fights: (any FightStore)?, bodyMass: (any BodyMassStore)? = nil) -> some ApplicationProtocol {
+    private func makeApplication(
+        fights: (any FightStore)?, bodyMass: (any BodyMassStore)? = nil, xpStore: any SkillXPStore = InMemorySkillXPStore()
+    ) -> some ApplicationProtocol {
         let ingest = WebhookIngestService(
             authenticator: WebhookAuthenticator(expectedHeader: Self.webhookSecret),
             ledger: InMemoryIngestLedger(),
@@ -114,7 +116,7 @@ struct FightRouteTests {
         return Application(router: WebhookRouter.build(
             ingest: ingest,
             webhookPath: "/webhooks/hevy",
-            xpStore: InMemorySkillXPStore(),
+            xpStore: xpStore,
             readAPIKey: Self.readKey,
             appWriteAPIKey: Self.writeKey,
             bodyMass: bodyMass,
@@ -571,10 +573,13 @@ struct FightRouteTests {
         return SQLiteFightStore(database: database, equipment: SQLiteEquipmentStore(database: database))
     }
 
+    /// The first attack while Stamina allows, after every prayer that would do something.
     private static func submitBody(for ticket: FightTicketPayload) throws -> ByteBuffer {
         var state = try FightState(input: ticket.input)
         while !state.isOver {
-            if state.stamina >= state.attackMoves[0].staminaCost {
+            if let prayer = state.hand.first(where: { $0.kind == .chi && state.prayerRefusal($0.id) == nil }) {
+                try state.apply(.play(prayer.id))
+            } else if state.stamina >= state.attackMoves[0].staminaCost {
                 try state.apply(.play(.attack(0)))
             } else {
                 try state.apply(.endTurn)
@@ -679,6 +684,45 @@ struct FightRouteTests {
                                      headers: [.authorization: Self.writeKey]) { response in
                 #expect(response.status == .notFound)
             }
+        }
+    }
+
+    @Test("A v6 fight from open to result: the phone closes and gets the same one back, an older phone does not, and all five prayers replay")
+    func prayersEndToEnd() async throws {
+        // One lift far above the rest, so that Iron Grip has something to read.
+        let levels = Dictionary(uniqueKeysWithValues: Skill.allCases.map { ($0, 45) })
+            .merging([.back: 80, .prayer: 99]) { $1 }
+        let xpStore = InMemorySkillXPStore()
+        try await xpStore.append(workoutID: "levels", xpBySkill: levels.mapValues { Double(LevelCurve.xp(forLevel: $0)) },
+                                 kind: .earned, occurredAt: Self.instant, for: .owner)
+        try await makeApplication(fights: try Self.sqliteFights(), xpStore: xpStore).test(.router) { client in
+            func send(_ method: HTTPRequest.Method, _ uri: String, rules: Int, body: ByteBuffer? = nil) async throws -> TestResponse {
+                var headers = Self.encounterAware
+                headers[.init(CombatRules.clientVersionHeader)!] = String(rules)
+                return try await client.execute(uri: uri, method: method, headers: headers, body: body)
+            }
+            let opened = try await send(.post, "/fights", rules: 6, body: ByteBuffer(string: #"{"speciesID":"drowned_knight"}"#))
+            #expect(opened.status == .created)
+            let ticket = try Self.decode(opened.body, as: FightTicketPayload.self)
+            #expect(ticket.input.rulesVersion == 6 && ticket.input.character.highestLifting == 80)
+            #expect(ticket.input.prayersUnlocked == ["stone_skin", "iron_grip", "second_wind", "quickening", "temper"])
+
+            #expect(try await send(.get, "/fights/open", rules: 5).status == .badRequest)
+            let resumed = try await send(.get, "/fights/open", rules: 6)
+            #expect(try Self.decode(resumed.body, as: FightTicketPayload.self) == ticket)
+
+            let submission = try Self.submitBody(for: ticket)
+            let sent = String(buffer: submission)
+            for card in [#"{"prayer":{"_0":"stone_skin"}}"#, #"{"prayer":{"_0":"iron_grip"}}"#,
+                         #"{"prayer":{"_0":"second_wind"}}"#, #"{"prayer":{"_0":"quickening"}}"#,
+                         #"{"temper":{"_0":"staminaToChi"}}"#] {
+                #expect(sent.contains(#"{"play":{"_0":\#(card)}}"#), "\(card)")
+            }
+            let first = try await send(.post, "/fights/\(ticket.fightID)/plays", rules: 6, body: submission)
+            #expect(first.status == .ok)
+            let again = try await send(.post, "/fights/\(ticket.fightID)/plays", rules: 6, body: submission)
+            #expect(again.status == .ok && again.body == first.body)
+            #expect(try await send(.get, "/fights/open", rules: 6).status == .notFound)
         }
     }
 }
