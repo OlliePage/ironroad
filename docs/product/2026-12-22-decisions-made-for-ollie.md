@@ -46,6 +46,11 @@ Ollie can overrule any of them by number. What Ollie decided in person is in
 | D37 | A Watch workout known only by its length waits up to an hour for its heart rate before it is scored. | Length alone pays half, and the first score stands. | `HealthActivityAdapter.heartRateWaitSeconds` |
 | D38 | Outings refused since 2 October are sent once more. Visits from the Roadwarden missed meanwhile stay missed. | The XP was earned, and the fault was ours. | It cannot be undone once an outing is scored. To stop it before then, leave `HealthActivitySecondTry` out of the app. |
 | D39 | An Apple Health result that comes a day or more after the session ended sends no notice and shows no banner. It waits unread, behind newer results. | Twenty old walks can arrive at once, each with its own notices. This is an exception to Ollie's decision of 22 September that results are the same whatever app recorded them: a late Hevy workout is still announced. | `WorkoutOutcomeNotices` |
+| D40 | The seven Elite diary rewards are Barbell Vest, Twin Bell Gloves, Chalk Cape, Marathon Leggings, Mountain Hood, Sea Glass Necklace and Lotus Ring. | Ollie asked on 24 September for simpler names that are still interesting. | `item.name` in `content/ironroad-content.sqlite` |
+| D41 | In the diaries an indoor ride ticks "Log a ride." and nothing else. When Apple Health marks a ride as indoor, other copies of it are treated the same. | An indoor bike's own distance is no measure (D4). | `DiaryOutings.markingIndoorCopies` |
+| D42 | A ride averaging over 60 km/h does not count in the diaries. | It is more likely a drive or a bad recording. | `DiaryRules.maximumCyclingMetresPerSecond` |
+| D43 | The Prayer diary counts the minutes a sitting was paid for: a day's first hour in full, the next half hour at half, nothing after that. | The server holds the XP of each sitting, not its length. | `DiaryOutings.mindfulSitting` |
+| D44 | When several tiers of one diary finish together, the lock screen gets one notice, for the highest. This holds for every diary. | Publishing a new list judges all history at once. | `enqueueDiaryTierPushes` |
 
 ## From the October TestFlight reports
 

@@ -392,7 +392,8 @@ Body mass is an input to lifting XP through the strength term, to hit points and
 
 > **Fleshed out 2026-09-22.** `docs/product/2026-09-22-diaries.md` gives the
 > 125 tasks, how each is judged from Hevy and Health, the tier rewards and the
-> Achievements tab inside Quests; the domains and examples below are unchanged.
+> Achievements tab inside Quests; the first seven domains and the
+> examples below are unchanged.
 
 Grouped by domain rather than region, Easy through Elite:
 
@@ -403,6 +404,9 @@ Grouped by domain rather than region, Easy through Elite:
 - **Hills** — cumulative ascent, single-hike ascent
 - **Water** — swim, row, paddle
 - **Mobility** — flexibility streak weeks, session length
+- **Core** — planks, holds and hanging leg raises (added 28 September 2026)
+- **Cycling** — distance, pace and climbing on a bike (added 22 December 2026)
+- **Prayer** — mindful minutes and weeks in a row (added 22 December 2026)
 
 Example Easy: log a swim, a row and a paddle. Example Elite: row 2k under 7:30.
 
@@ -854,7 +858,7 @@ separate destination; this correction does not move them into Inventory.
 
 **Pets (Log → Collections).** Fifteen slots, obtained and unobtained. An obtained pet is a piece of art with a border, presented like a Pokémon card — its own creature, not a reskinned skill icon. One can be set active and appears in the header, and optionally on the complication.
 
-**Diaries tab.** Seven domains, four tiers each, every tier a checklist that ticks automatically. All tiers visible and completable in any order — nothing gates behind a lower tier. Completing a tier unlocks a cosmetic; completing all four in a domain unlocks something better.
+**Diaries tab.** Ten domains, four tiers each, every tier a checklist that ticks automatically. All tiers visible and completable in any order — nothing gates behind a lower tier. Completing a tier unlocks a cosmetic; completing all four in a domain unlocks something better.
 
 **Collection log (Log → Collections).** Records obtainable items and pet discoveries, grouped by source, with obtained/total counts and missing entries shown as silhouettes. Obtained entries show their discovery record. Per-lift history remains under Log → Lifts; pet selection remains on the Pets screen.
 

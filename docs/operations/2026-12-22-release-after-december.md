@@ -11,16 +11,30 @@ gives the go-ahead for it separately. Each piece adds its line below in the chan
 |---|---|---|
 | The release checks have a key of their own, and one call answers them (`GET /operator/summary`) | none | `OPERATOR_API_KEY`, a secret, not set. Make it once, before the deploy, with section 4 of the [runbook](production-runbook.md) |
 | Every player's route asks in one place who is calling. There is one player, so nothing changes for them | none | none |
+| Two diaries, Cycling and Prayer. Rides count, and mindful time is read from Prayer awards already held | none | none; players see neither diary until the list is published |
+| In every diary, minutes and hours round down, and one judging pass sends one notice at most | none | none; from the deploy |
+| The seven Elite diary rewards have simpler names. Rewards already claimed still count | none | none |
 
 ## Order
 
 1. The December release is live, and its checks have passed.
 2. Merge, then follow sections 1 to 5 of the runbook on the merged commit. Stage
    `OPERATOR_API_KEY` in section 4: the live checks in section 5 use it.
-3. Deploy the server before uploading the app, as in December.
+3. Deploy the server before uploading the app, as in December. This time it also decides whether
+   bike rides count: an older server refuses each ride the new app sends, and the phone never sends
+   a refused ride again. So once this app build is out, December's server is no way back, whatever
+   the rehearsal says.
 4. Once the comeback bonus or mixing has been on, a server older than December's is no way back:
    when it works XP out afresh, it takes the extra off again. Turn the switch off instead, which
    changes nothing already paid.
+5. Publish the new diaries last. Open Achievements once on the new app, so that past rides are sent
+   first. Then run `python3 tools/content/content.py publish`, test server first
+   ([the order, and how to take the diaries away again](content.md#the-cycling-and-prayer-diaries-rollout-order)).
+   Add this line to What's new that day: "Two new diaries, Cycling and Prayer, each with a lamp for
+   every tier you finish."
+6. Lines for this release sit in `Apps/Shared/releases.json` under 22 December, the day they were
+   written. Move them to an entry for the day it goes out, so that players who already have December's
+   notes see them as new: the simpler reward names, and the mobility goal that read as met.
 
 ## Built and switched off
 

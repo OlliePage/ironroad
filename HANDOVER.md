@@ -1,5 +1,42 @@
 # Ironroad — handover
 
+**CYCLING AND PRAYER DIARIES BUILT, WAITING FOR A PUBLISH, 2026-12-22 (`it-diaries-cycling-prayer`).**
+The 33 tasks written down on 28 September are in `content/ironroad-content.sqlite`,
+with a lamp for every tier. Players see neither diary until the list is published,
+and the order matters: server, then app build, then `content.py publish`
+(`docs/operations/content.md`, *The Cycling and Prayer diaries: rollout order*).
+An older server refuses a ride and the phone never sends it again, so once the
+app build is out the server does not go back.
+- Rides come from Apple Health and from Hevy's Cycling, Recumbent Bike and
+  Spinning. An indoor ride ticks "Log a ride." and nothing else: its distance and
+  climb are dropped in `DiaryOutingEvidence.init`. When Health marks a ride as
+  indoor, every other copy of it is read as indoor too
+  (`DiaryOutings.markingIndoorCopies`), and the achievement sheet's examples
+  follow the same rule. Only Health's mark does this, and only where it covers at
+  least half of that copy's riding time; a ride logged without a time is given the
+  least time its distance could have taken. Until the phone has sent the marked
+  copy, Hevy's can tick a distance task, and the tick goes when it arrives. A ride
+  averaging over 60 km/h does not count.
+- Mindful time needs nothing from the phone. `DiaryOutings.mindfulSitting` turns
+  each Prayer award back into minutes with the award's `formula_version`. Never
+  use `scoring_version`, which a rescore rewrites. Past a day's first hour these
+  are credited minutes, so a later sitting reads shorter than it was. A mindful
+  award is answered first, and the diaries are judged behind it in the background.
+- The diaries round minutes and hours down, so a goal set in minutes or hours
+  never reads as met while it is open. Pace, climb and total distance still round
+  to the nearest.
+- One judging pass sends each diary at most one lock-screen notice, for the
+  highest tier it finished. Every tier's reward stays claimable.
+- Conditioning, the third diary in `docs/product/2026-09-28-diary-rebalance.md`,
+  is not built.
+
+**THE SEVEN ELITE DIARY REWARDS HAVE PLAINER NAMES, 2026-12-22 (`it-diary-reward-names`).**
+Barbell Vest, Twin Bell Gloves, Chalk Cape, Marathon Leggings, Mountain Hood, Sea
+Glass Necklace and Lotus Ring. Only `item.name` changed; the ids still spell the
+old names. A claim stored earlier keeps the old name in its row and still counts,
+because claims are read by id. Claude chose the names for Ollie, who can change
+any of them (D40).
+
 **THE SEVEN TESTFLIGHT REPORTS OF OCTOBER, 2026-12-22 (`claude/tf-october-reports`).**
 All seven open reports are fixed on one branch; nothing is deployed or uploaded.
 The full account, with the cause of each, is in
@@ -38,7 +75,7 @@ later change must keep:
   still shut; `GET /drops` leaves opened chests out before shut ones.
 - **Only qualifying sets are ever shown for an achievement.** `DiaryGuide`
   works each example out from the rules that tick the task, and
-  `DiaryGuideTests` asks the judge about all 167 built-in tasks.
+  `DiaryGuideTests` asks the judge about every built-in task.
 - **A day on the forecast is done once a gym workout has finished on it and
   nothing is still ahead on it.** A plan saved after that workout is still ahead,
   and the day then shows what was earned and what is to come. Nudges keep their
