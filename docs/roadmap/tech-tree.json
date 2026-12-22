@@ -11288,6 +11288,20 @@
       "updated": "2026-10-15"
     },
     {
+      "id": "qa-testflight-reports-20261222",
+      "area": "quality",
+      "title": "TestFlight reports written up, 22 December",
+      "status": "branch",
+      "size": "S",
+      "summary": "The seven open TestFlight reports, all from builds 3604 and 3605, written up for sessions that cannot reach App Store Connect: the tester's words, the screen and source file, where each fix belongs and how to reproduce it. No fixes here.",
+      "depends": [],
+      "evidence": [
+        "docs/qa/2026-12-22-testflight-reports.md"
+      ],
+      "updated": "2026-12-22",
+      "branch": "claude/testflight-reports-2026-12-22"
+    },
+    {
       "id": "tf-coin-pouch-size",
       "area": "items",
       "title": "Kinetics pouch back to full size beside its count",
