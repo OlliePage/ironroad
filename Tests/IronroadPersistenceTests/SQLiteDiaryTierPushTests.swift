@@ -197,6 +197,43 @@ struct SQLiteDiaryTierPushTests {
         }
     }
 
+    @Test("Each renamed Elite reward has its new name on the diary's page, in the notice, on the claim and in the item log",
+          arguments: [
+            ("knurled_tabard", "Barbell Vest"), ("twinbell_bracers", "Twin Bell Gloves"), ("chalked_cape", "Chalk Cape"),
+            ("mile_eaters_leggings", "Marathon Leggings"), ("summit_hood", "Mountain Hood"),
+            ("tidewater_amulet", "Sea Glass Necklace"), ("lotus_band", "Lotus Ring")
+          ])
+    func renamedRewards(itemID: String, name: String) async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await registerDevice(database)
+        var document = try notifyCatalogue().document
+        document.rewards.removeAll { $0.itemID == "tattered_cape" }
+        document.rewards.append(DiaryRewardRow(diaryID: "notify", tier: "elite", itemID: itemID))
+        let store = SQLiteDiaryStore(database: database, bodyMass: SQLiteBodyMassProvider(database: database),
+            source: DiaryCatalogueSource(version: 1, catalogue: try DiaryCatalogue(document: document)),
+            enabled: true, pushEnabled: true, deliveryCreationEnabled: true)
+        let date = Date(timeIntervalSince1970: 1_788_267_600)
+        _ = try await store.diaries(at: date, for: .owner)
+        _ = try await store.recordOutings(
+            .init(outings: [outing(id: "11111111-1111-4111-8111-111111111111", metres: 1_500, endedAt: date)]),
+            at: date, for: .owner)
+
+        let page = try await store.diaries(at: date, for: .owner)
+        let elite = try #require(page.diaries.first?.tiers.first { $0.tier == .elite })
+        #expect(elite.reward.items.map(\.name) == ["Radiant Lamp", name])
+        let claims = try await SQLiteNotificationOutbox(database: database, leaseIDGenerator: UUID.init, kind: .diaryTier)
+            .claimDue(at: date, limit: 10, leaseTTL: 60)
+        #expect(claims.map(\.presentation.body) == [
+            "Congratulations! You have completed all of the elite tasks in the Notify Diary. "
+                + "Your Radiant Lamp and \(name) are ready to claim."
+        ])
+        let receipt = try await store.claimReward(diary: "notify", tier: .elite, at: date, for: .owner)
+        #expect(receipt.items.map(\.name) == ["Radiant Lamp", name])
+        let log = try await SQLiteItemLogStore(database: database).itemLog(for: .owner)
+        let entry = try #require(log.groups.flatMap(\.entries).first { $0.id == itemID })
+        #expect(entry.name == name && entry.obtained)
+    }
+
     @Test("A tier completed out of order still gets its own push when it is the one that finishes the diary")
     func outOfOrderCompletionStillFindsTheRightCarrier() async throws {
         let database = try IronroadDatabase.inMemory()

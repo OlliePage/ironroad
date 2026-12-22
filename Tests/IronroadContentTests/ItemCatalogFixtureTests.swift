@@ -4,7 +4,7 @@ import Testing
 
 /// Items moved from a Swift literal into the content file on 14 Oct 2026.
 /// This proves the move lost nothing: the catalogue equals the frozen copy,
-/// apart from items added since, which must be listed here by name.
+/// apart from items added since and names changed since, listed here by id.
 @Suite("Item catalogue matches its frozen copy")
 struct ItemCatalogFixtureTests {
     static let addedSinceFreeze: Set<String> = [
@@ -13,12 +13,45 @@ struct ItemCatalogFixtureTests {
         "fortified_whey_shake", "fortified_creatine_shake"
     ]
 
-    @Test func catalogueMatchesFrozenCopy() throws {
+    /// The seven diary rewards given plainer names on 22 Dec 2026. Only the
+    /// name moved, so every other field of theirs is still held to the copy.
+    static let renamedSinceFreeze = [
+        "knurled_tabard": "Barbell Vest", "twinbell_bracers": "Twin Bell Gloves", "chalked_cape": "Chalk Cape",
+        "mile_eaters_leggings": "Marathon Leggings", "summit_hood": "Mountain Hood",
+        "tidewater_amulet": "Sea Glass Necklace", "lotus_band": "Lotus Ring"
+    ]
+
+    private static func frozenRows() throws -> [[String: Any]] {
         let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .appendingPathComponent("Fixtures/item-catalog-2026-10-14.json")
-        let frozen = try JSONDecoder().decode([ItemDefinition].self, from: Data(contentsOf: url))
+        return try #require(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [[String: Any]])
+    }
+
+    @Test func catalogueMatchesFrozenCopy() throws {
+        let renamed = try Self.frozenRows().map { row in
+            guard let id = row["id"] as? String, let name = Self.renamedSinceFreeze[id] else { return row }
+            return row.merging(["name": name]) { $1 }
+        }
+        let frozen = try JSONDecoder().decode(
+            [ItemDefinition].self, from: JSONSerialization.data(withJSONObject: renamed))
         let current = ItemCatalog.all.filter { !Self.addedSinceFreeze.contains($0.id.rawValue) }
         #expect(current == frozen)
+    }
+
+    @Test("Every renamed item has left its old name behind, shares its new one with nothing, and passes both word lists")
+    func renamedItems() throws {
+        let names = ItemCatalog.all.map { $0.name.lowercased() }
+        #expect(Set(names).count == names.count)
+
+        let old = try Self.frozenRows().filter { Self.renamedSinceFreeze[$0["id"] as? String ?? ""] != nil }
+            .compactMap { ($0["name"] as? String)?.lowercased() }
+        #expect(old.count == Self.renamedSinceFreeze.count)
+        #expect(old.filter(names.contains) == [])
+
+        for name in Self.renamedSinceFreeze.values {
+            #expect(DisplayCopyPolicy.violations(in: name, tier: .instruction) == [])
+            #expect(FightSurfaceStyle.violations(in: name) == [])
+        }
     }
 }
 

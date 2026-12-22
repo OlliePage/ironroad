@@ -168,7 +168,7 @@ struct PhoneDiaryRewardChestScreen: View {
     }
 
     /// The reveal's own art for a lamp; the celebration's pixel hood for the
-    /// Summit Hood, which has no inventory art yet; otherwise the
+    /// Mountain Hood, which has no inventory art yet; otherwise the
     /// inventory's art.
     @ViewBuilder
     private func rewardArt(_ item: DiaryRewardItemPayload) -> some View {

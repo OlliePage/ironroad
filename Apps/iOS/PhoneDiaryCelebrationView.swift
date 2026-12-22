@@ -895,7 +895,7 @@ struct PhoneDiaryCelebrationView: View {
     }
 
     /// The reward's pixel sprite: the prototype's lamp for every tier lamp,
-    /// its hood for the Summit Hood. The other Elite cosmetics have no
+    /// its hood for the Mountain Hood. The other Elite cosmetics have no
     /// prototype sprite yet, so they show their inventory art.
     @ViewBuilder
     private func rewardSprite(_ item: DiaryRewardItemPayload, cosmetic: Bool) -> some View {
