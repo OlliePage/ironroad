@@ -139,7 +139,7 @@ override only the webhook-secret check locally.
 | `BODY_MASS_KG` | *required* | Positive configured fallback when no dated reading precedes a workout. The shared dated provider resolves both bodyweight loads and relative strength. |
 | `READ_API_KEY` | *required* | Separate credential sent by the app to authenticated read endpoints |
 | `APP_WRITE_API_KEY` | *required* | iPhone-only credential for body-mass readings, Energy finalisation and existing app mutations |
-| `NOTIFICATION_WRITE_API_KEY` | *required* | Scoped iPhone/Watch credential accepted only for push registration/disable and seen receipts |
+| `NOTIFICATION_WRITE_API_KEY` | *required* | Scoped iPhone/Watch credential accepted only for push registration/disable, reading that registration back, the device's time zone, and seen receipts |
 | `CONTENT_PUBLISH_API_KEY` | *unset* | Optional. Accepted only by `POST /content` (`tools/content/content.py publish`). Unset means publishing answers `503 content_publishing_unavailable`; the diary list still serves whatever was last published, or the built-in list. |
 | `DATABASE_PATH` | `./ironroad.sqlite` | SQLite database; set to `/data/ironroad.sqlite` on Fly |
 | `FAILED_INGEST_RETRY_INTERVAL_SECONDS` | `300` | How often failed post-acknowledgement workout jobs are retried; accepted range 30–86,400 seconds |
@@ -841,8 +841,9 @@ registration. Pending Energy is deliberately invisible: it creates no public
 outcome, badge, banner, receipt or push.
 
 `GET /outcomes?state=unseen&limit=20` and `GET /outcomes/{eventID}` use
-`READ_API_KEY`. `POST /outcomes/{eventID}/seen` and `PUT`/`DELETE`
-`/devices/{installationID}/push` use only `NOTIFICATION_WRITE_API_KEY`.
+`READ_API_KEY`. `POST /outcomes/{eventID}/seen`, `GET`/`PUT`/`DELETE`
+`/devices/{installationID}/push` and `PUT /devices/{installationID}/timezone`
+use only `NOTIFICATION_WRITE_API_KEY`.
 `GET /notification-preferences` uses the read key; its revision-checked `PUT`
 uses the iPhone-only app-write key. Six independent preferences keep content
 replaceable without moving authority into either client.

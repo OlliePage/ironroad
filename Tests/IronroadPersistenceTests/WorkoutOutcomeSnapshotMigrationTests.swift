@@ -47,7 +47,8 @@ struct WorkoutOutcomeSnapshotMigrationTests {
         // is asserted directly, below, rather than folded into the
         // byte-for-byte comparison every other column still gets.
         let columnsAddedAfterV35: [String: Set<String>] = [
-            "device_push_registration": ["time_zone"],
+            // v80-push-disabled-reason (NULL on a row that predates it).
+            "device_push_registration": ["time_zone", "disabled_reason"],
             "game_event_skill_award": ["muscle_memory_bonus_xp"],
             "push_delivery": ["silent_sent"],
             // v73-energy-rules-v2 (effort audit columns, NULL on old debits).
@@ -79,6 +80,11 @@ struct WorkoutOutcomeSnapshotMigrationTests {
                     arguments: ["33333333-3333-3333-3333-333333333333"]
                 )
                 #expect(timeZone == "Europe/London")
+                let disabledReason: String? = try String.fetchOne(
+                    db, sql: "SELECT disabled_reason FROM device_push_registration WHERE installation_id = ?",
+                    arguments: ["33333333-3333-3333-3333-333333333333"]
+                )
+                #expect(disabledReason == nil)
                 let silentSent: Int? = try Int.fetchOne(
                     db, sql: "SELECT silent_sent FROM push_delivery WHERE delivery_id = ?",
                     arguments: ["accepted-before-v36"]

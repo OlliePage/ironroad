@@ -360,11 +360,12 @@ public struct SQLiteNotificationOutbox: NotificationOutbox {
                     sql: """
                         UPDATE device_push_registration
                         SET enabled = 0, revision = revision + 1,
-                            updated_at = ?
+                            disabled_reason = ?, updated_at = ?
                         WHERE installation_id = ? AND platform = ?
                           AND revision = ? AND token = ?
                     """,
                     arguments: [
+                        PushDisabledReason.apnsInvalidToken.rawValue,
                         at.timeIntervalSince1970,
                         claim.installationID,
                         claim.platform.rawValue,

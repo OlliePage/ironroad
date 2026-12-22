@@ -1257,6 +1257,13 @@ actor PhoneOutcomeAPIFake: PhoneWorkoutOutcomeAPI {
     private var heldTimeZone: CheckedContinuation<Void, Never>?
     private var timeZoneWaiters: [CheckedContinuation<Void, Never>] = []
     private var registerFailuresRemaining = 0
+    private var registerNotFoundRemaining = 0
+    private var serverRegistration: PushServerRegistration<NotificationPushEnvironment>?
+    private var registrationReads = 0
+    private var registrationReadFailuresRemaining = 0
+    private var holdRegistrationRead = false
+    private var heldRegistrationRead: CheckedContinuation<Void, Never>?
+    private var registrationReadWaiters: [CheckedContinuation<Void, Never>] = []
     private var preferencePayload = NotificationPreferencesPayload(
         revision: 1,
         preferences: .defaults
@@ -1411,6 +1418,10 @@ actor PhoneOutcomeAPIFake: PhoneWorkoutOutcomeAPI {
             registerFailuresRemaining -= 1
             throw WorkoutOutcomeClientError.transport
         }
+        if registerNotFoundRemaining > 0 {
+            registerNotFoundRemaining -= 1
+            return .notFound
+        }
         return .updated(try phoneRegistrationPayload(
             installationID: installationID,
             platform: platform,
@@ -1463,12 +1474,55 @@ actor PhoneOutcomeAPIFake: PhoneWorkoutOutcomeAPI {
         return true
     }
 
+    /// Until a test says what it holds, this is a server without the route.
+    func pushRegistration(
+        installationID: String,
+        platform: NotificationPushPlatform
+    ) async throws -> PushServerRegistration<NotificationPushEnvironment> {
+        registrationReads += 1
+        let held = serverRegistration
+        if holdRegistrationRead {
+            holdRegistrationRead = false
+            await withCheckedContinuation { continuation in
+                heldRegistrationRead = continuation
+                registrationReadWaiters.forEach { $0.resume() }
+                registrationReadWaiters.removeAll()
+            }
+        }
+        if registrationReadFailuresRemaining > 0 {
+            registrationReadFailuresRemaining -= 1
+            throw WorkoutOutcomeClientError.transport
+        }
+        guard let held else { throw WorkoutOutcomeClientError.notFound }
+        return held
+    }
+
+    func setServerRegistration(_ registration: PushServerRegistration<NotificationPushEnvironment>) {
+        serverRegistration = registration
+    }
+    func registrationReadCount() -> Int { registrationReads }
+    func setRegistrationReadFailures(_ count: Int) { registrationReadFailuresRemaining = count }
+    func holdNextRegistrationRead() { holdRegistrationRead = true }
+    func waitUntilRegistrationReadHeld() async {
+        if heldRegistrationRead != nil { return }
+        await withCheckedContinuation { registrationReadWaiters.append($0) }
+    }
+    func releaseRegistrationRead() {
+        heldRegistrationRead?.resume()
+        heldRegistrationRead = nil
+    }
+
     func setTimeZoneNotFound(_ count: Int) {
         timeZoneNotFoundRemaining = count
     }
 
     func setRegisterFailures(_ count: Int) {
         registerFailuresRemaining = count
+    }
+
+    /// The server's own "no registration" to the next `count` uploads.
+    func setRegisterNotFound(_ count: Int) {
+        registerNotFoundRemaining = count
     }
 
     func setTimeZoneFailures(_ count: Int) {

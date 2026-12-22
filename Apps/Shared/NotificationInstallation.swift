@@ -322,8 +322,18 @@ actor NotificationInstallation {
             throw NotificationInstallationError.invalidRevision
         }
         let current = try await loadOrCreate()
-        guard current.registeredToken == token,
-              current.registeredRevision == expectedRevision else {
+        guard current.registeredToken == token else { return snapshot(for: current) }
+        return try await forgetRevision(expectedRevision)
+    }
+
+    /// The server holds no registration at this revision, so the current token
+    /// is pending as a new one. Which token was registered does not matter: the
+    /// upload that found this out may have carried a newer one.
+    @discardableResult
+    func forgetRevision(_ revision: Int?) async throws
+        -> NotificationInstallationSnapshot {
+        let current = try await loadOrCreate()
+        guard let revision, current.registeredRevision == revision else {
             return snapshot(for: current)
         }
         let next = PersistedState(
@@ -338,6 +348,38 @@ actor NotificationInstallation {
         )
         try await commit(next)
         return snapshot(for: next)
+    }
+
+    /// Makes the current token pending again when the server holds something
+    /// else for this device, and returns whether it did. Judged against the
+    /// record as it is now, not as it was when the server was asked: a token
+    /// or permission change that arrived meanwhile is already pending, and wins.
+    func reconcile(
+        with server: PushServerRegistration<NotificationPushEnvironment>,
+        environment: NotificationPushEnvironment
+    ) async throws -> Bool {
+        let current = try await snapshot()
+        guard current.pendingAction == .none,
+              let token = current.currentToken,
+              let revision = current.registeredRevision,
+              case .register(let serverRevision) = PushRegistrationRecovery.decide(
+                  device: PushDeviceRegistration(
+                      revision: revision,
+                      environment: environment,
+                      wantsNotifications: current.notificationsDesired,
+                      hasToken: true
+                  ),
+                  server: server
+              ) else { return false }
+        if let serverRevision {
+            var enabled = false
+            if case .enabled = server { enabled = true }
+            try await adoptServerRevision(serverRevision, enabled: enabled, tokenForRetry: token)
+        } else {
+            // Nothing to adopt: forget the old revision and create afresh.
+            try await markDisabled(token: token, expectedRevision: revision)
+        }
+        return true
     }
 
     /// Records that `identifier` was just reported to the server, so the

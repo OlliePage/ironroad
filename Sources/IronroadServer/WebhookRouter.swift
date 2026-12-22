@@ -1824,6 +1824,53 @@ public enum WebhookRouter {
             }
         }
 
+        // `nt-push-registration-recovery`: the server can switch a device off
+        // without the device hearing of it (Apple rejects its token, or the
+        // token moves to another installation), so an app that believes it is
+        // registered asks here. A read: it never moves `revision`, which
+        // would cancel the device's queued notifications.
+        router.get("/devices/:installationID/push") { request, context -> Response in
+            guard notificationWriteAPIKey != nil, let devicePushRegistrations else {
+                return apiError(.serviceUnavailable, code: "service_unavailable",
+                    message: "Device registration is temporarily unavailable.")
+            }
+            guard appAuthenticator.verify(
+                scope: .notificationWrite,
+                header: request.headers[.authorization]
+            ) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                    message: "The supplied credential is not authorised for this route.")
+            }
+            guard let installationID = context.parameters.get("installationID"),
+                  isCanonicalInstallationID(installationID) else {
+                return apiError(.badRequest, code: "invalid_installation_id",
+                    message: "The installation ID is invalid.")
+            }
+            let query = request.uri.queryParameters
+            guard query.count == 1,
+                  let platform = query["platform"].flatMap({ PushPlatform(rawValue: String($0)) }) else {
+                return apiError(.badRequest, code: "invalid_request",
+                    message: "The request does not match the schema-v1 contract.")
+            }
+            do {
+                guard let status = try await devicePushRegistrations.status(
+                    installationID: installationID,
+                    platform: platform,
+                    for: try currentUser.user(origin: .apiRequest)
+                ) else {
+                    return apiError(.notFound, code: "registration_not_found",
+                        message: "The device registration was not found.")
+                }
+                return try apiJSONResponse(.ok, status)
+            } catch {
+                logger.error("Could not read device push registration", metadata: [
+                    "installationID": .string(installationID)
+                ])
+                return apiError(.serviceUnavailable, code: "service_unavailable",
+                    message: "Device registration is temporarily unavailable.")
+            }
+        }
+
         router.put("/devices/:installationID/push") { request, context -> Response in
             guard notificationWriteAPIKey != nil, let devicePushRegistrations else {
                 return apiError(.serviceUnavailable, code: "service_unavailable",

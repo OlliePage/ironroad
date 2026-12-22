@@ -1,5 +1,29 @@
 # The iPhone re-registers for notifications the server dropped
 
+**Status, 22 December 2026:** steps 2 to 5 are built, and step 1 in part. The
+server records why it switched a registration off (migration v80) and answers
+`GET /devices/{installationID}/push`. While the iPhone or Watch app is open, it
+asks the server what it holds for that device, once per foreground and again on
+Retry in Settings. It registers again when the registration is missing,
+switched off, at another revision or in another environment. A missing
+registration is registered as new, not through `adoptServerRevision` as step 4
+says, because that needs a revision. An app running in the background neither
+asks nor counts as the answer. If the reply is lost on the way, the next
+refresh asks again. If an upload names a revision the server does not hold, the
+app forgets that revision and registers as new, within the existing limit of
+one retry.
+
+For step 1, `python3 scripts/update_push.py --list-installations` now also
+lists switched-off devices with environment, revision, time and reason. A
+device switched off before v80 shows `not-recorded`, and the list has no
+delivery history. The cause of the October report can therefore only come from
+`push_delivery`, read on a copy of the database.
+
+The package tests pass on Linux. So do the apps' notification tests that can
+run there, against stand-ins for Apple's frameworks. Still open: regenerating
+the Xcode project on a Mac with a native build and tests, running the list on
+production, and the on-device acceptance below.
+
 Status, 15 October 2026: this PR delivers the bounded explicit-Retry repair and
 reachable Phone/Watch Settings action. Phone 27 native/UI and Watch 41 native
 tests passed; actual Watch Settings render was captured, but its simulator tap

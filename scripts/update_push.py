@@ -116,9 +116,10 @@ def send(directory, platform, device_identifier, version, build_number, revision
 
 
 if __name__ == "__main__":
-    # Non-secret registration IDs for operator setup, never tokens.
+    # Never tokens: which devices are on, for operator setup, and why others were switched off.
     if sys.argv[1:] != ["--list-installations"]:
-        raise SystemExit("Use --list-installations for one-time device mapping; the updater sends notices itself.")
+        raise SystemExit("Use --list-installations for one-time device mapping, or to see why a device was "
+                         "switched off; the updater sends notices itself.")
     from update_apps import state_directory
     directory = state_directory()
     print(lookup(directory, configuration(directory)))

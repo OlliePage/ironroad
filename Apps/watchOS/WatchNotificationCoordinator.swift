@@ -259,6 +259,10 @@ protocol WatchWorkoutOutcomeAPI: Sendable {
         platform: NotificationPushPlatform,
         timeZone: String
     ) async throws -> Bool
+    func pushRegistration(
+        installationID: String,
+        platform: NotificationPushPlatform
+    ) async throws -> PushServerRegistration<NotificationPushEnvironment>
 }
 
 extension WorkoutOutcomeClient: WatchWorkoutOutcomeAPI {}
@@ -272,6 +276,9 @@ protocol WatchNotificationCenterClient: AnyObject {
 
 @MainActor
 protocol WatchRemoteNotificationApplication: AnyObject {
+    /// True while the app runs unseen, such as when the system starts it for
+    /// work in the background.
+    var isInBackground: Bool { get }
     func registerForRemoteNotifications()
 }
 
@@ -344,6 +351,8 @@ final class SystemWatchNotificationCenter: WatchNotificationCenterClient {
 final class SystemWatchRemoteNotificationApplication:
     WatchRemoteNotificationApplication
 {
+    var isInBackground: Bool { WKApplication.shared().applicationState == .background }
+
     func registerForRemoteNotifications() {
         WKApplication.shared().registerForRemoteNotifications()
     }
@@ -446,11 +455,12 @@ final class WatchNotificationCoordinator: ObservableObject {
     /// pending even when an older request is still in flight.
     private var registrationRetryRequested = false
     /// Once per launch the report goes out even when the zone is unchanged:
-    /// it is the only round trip that tells this device whether the server
-    /// still holds an enabled registration for it (the server disables one
-    /// silently when Apple rejects its token).
+    /// a 404 tells this device that the server no longer holds an enabled
+    /// registration for it (the server disables one silently when Apple
+    /// rejects its token). `serverCheck` covers the rest.
     private var hasProbedServerThisLaunch = false
     private var hasRecoveredRegistrationThisLaunch = false
+    private var serverCheck = PushRegistrationCheck()
 
     private struct PendingDelivery {
         let userInfo: [AnyHashable: Any]
@@ -592,12 +602,18 @@ final class WatchNotificationCoordinator: ObservableObject {
         statusMessage = "Apple notification registration needs another try."
     }
 
+    /// The next foreground may ask the server again what it holds.
+    func didEnterBackground() {
+        serverCheck.renew()
+    }
+
     func retryRegistration() async {
         guard authorizationState.permitsDelivery else {
             await refreshAuthorizationAndRegistration()
             return
         }
         registrationRetryRequested = true
+        serverCheck.renew()
         application.registerForRemoteNotifications()
         await synchronizeInstallation()
     }
@@ -852,6 +868,7 @@ final class WatchNotificationCoordinator: ObservableObject {
             synchronizationRequested = false
             await synchronizeInstallationPass(conflictRetries: 1)
             await reportTimeZoneIfNeeded()
+            await checkServerRegistrationIfNeeded()
         } while synchronizationRequested
         isSynchronizing = false
     }
@@ -909,6 +926,39 @@ final class WatchNotificationCoordinator: ObservableObject {
         }
     }
 
+    /// See `PhoneNotificationCoordinator.checkServerRegistrationIfNeeded`,
+    /// which this mirrors.
+    private func checkServerRegistrationIfNeeded() async {
+        guard let client = clientProvider(), let environment = environmentProvider() else { return }
+        let expectedGeneration = generation
+        do {
+            let snapshot = try await installation.snapshot()
+            guard expectedGeneration == generation,
+                  snapshot.registeredRevision != nil,
+                  snapshot.notificationsDesired,
+                  snapshot.pendingAction == .none,
+                  !application.isInBackground,
+                  serverCheck.claim() else { return }
+            let server = try await client.pushRegistration(
+                installationID: snapshot.installationID,
+                platform: .watchos
+            )
+            guard expectedGeneration == generation else { return }
+            if try await installation.reconcile(with: server, environment: environment) {
+                // One recovery is enough: if the server still says no, the
+                // report's own 404 must not register a second time.
+                hasRecoveredRegistrationThisLaunch = true
+                synchronizationRequested = true
+            }
+        } catch WorkoutOutcomeClientError.transport {
+            // No answer came back, so the next refresh asks again. This one
+            // does not: a failure never asks for another pass.
+            serverCheck.renew()
+        } catch {
+            // Silent by design; see the doc comment above.
+        }
+    }
+
     private func synchronizeInstallationPass(conflictRetries: Int) async {
         do {
             let snapshot = try await installation.snapshot()
@@ -947,6 +997,7 @@ final class WatchNotificationCoordinator: ObservableObject {
                         token: token,
                         revision: registration.revision
                     )
+                    if !application.isInBackground { serverCheck.settle() }
                     registrationState = .registered
                     statusMessage = nil
                     // D4 (quiet hours): the zone itself is reported by
@@ -962,6 +1013,18 @@ final class WatchNotificationCoordinator: ObservableObject {
                         tokenForRetry: token
                     )
                     guard conflictRetries > 0 else {
+                        registrationState = .retryRequired
+                        statusMessage = "Registration changed elsewhere; retry it."
+                        return
+                    }
+                    await synchronizeInstallationPass(
+                        conflictRetries: conflictRetries - 1
+                    )
+                case .notFound:
+                    // No revision can match a registration the server does not
+                    // hold: forget the saved one and register as new.
+                    _ = try await installation.forgetRevision(expectedRevision)
+                    guard conflictRetries > 0, expectedRevision != nil else {
                         registrationState = .retryRequired
                         statusMessage = "Registration changed elsewhere; retry it."
                         return
