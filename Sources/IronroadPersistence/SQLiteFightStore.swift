@@ -307,6 +307,13 @@ public struct SQLiteFightStore: FightStore, Sendable {
                 fightID: fightID, outcome: responseOutcome, turns: log.turns, fingerprint: computed,
                 kept: kept, dropped: dropped, bag: try readBag(db, for: user)
             )
+            // Only time orders a knock-out against a walk, and at the same
+            // instant the knock-out comes last (`Journey.standing`). Never
+            // stamped before the latest walk on record, so a clock that went
+            // back cannot leave the traveller where they fell.
+            let latestWalk = try Double.fetchOne(
+                db, sql: "SELECT MAX(spent_at) FROM journey_spend WHERE user_id = ?", arguments: [user.rawValue]
+            )
             // `choices_json` keeps its v11 name; it holds the plays.
             try db.execute(
                 sql: """
@@ -314,7 +321,7 @@ public struct SQLiteFightStore: FightStore, Sendable {
                     WHERE id = ? AND user_id = ?
                     """,
                 arguments: [
-                    date.timeIntervalSince1970,
+                    max(date.timeIntervalSince1970, latestWalk ?? -.infinity),
                     String(decoding: try APIJSONCoding.encode(plays), as: UTF8.self),
                     outcomeName, computed,
                     String(decoding: try APIJSONCoding.encode(result), as: UTF8.self),

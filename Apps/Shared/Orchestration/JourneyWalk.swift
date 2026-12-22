@@ -341,7 +341,7 @@ public enum JourneyWalkCopy {
     public static let cannotWalkYet = "Not enough Move Points to walk yet."
     public static let olderServer = "This server cannot take walks from the phone yet."
     public static let landedEarlier = "Your earlier walk had already landed."
-    public static let movedOn = "The road had moved on before this walk arrived. Nothing was paid twice; look again and choose."
+    public static let movedOn = "The road had moved on before this walk arrived. Nothing more was paid; look again and choose."
     public static let unreachable = "Couldn't reach the server. Trying again is safe: a walk is never paid for twice."
     public static let writeKey = ConnectionCopy.needsFullAccess(to: "walk")
     public static let failed = "The server couldn't take this walk. Trying again is safe: a walk is never paid for twice."

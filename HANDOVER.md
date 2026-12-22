@@ -1798,8 +1798,20 @@ to a lamp when the seam declines (capped, or nothing eligible) is unchanged.
 projection, following `RecoveryEnergy`'s precedent: `movePoints(...)` converts
 a session's base XP (before the level multiplier `P`, after the Energy
 multiplier) into Move Points at `JourneyConstants.xpPerMovePoint` (default
-1,000), and `balance(awards:spends:)`/`position(spends:)` fold every finalised
-award and every append-only spend into a balance and a leg index reached. A
+1,000), and
+`balance(awards:spends:)` folds every finalised award and every append-only
+spend into a balance. The position is `standing(in:spends:rests:knockOuts:)`:
+the world contract's left fold (8.3) over one region's walks, campfire rests
+and knock-outs. A walk puts the traveller on its `to_leg`; a knock-out puts
+them at the last campfire rested at, or at leg 0. A campfire passed on a walk
+counts as reached, even if a fight met earlier on that walk is then lost
+([D15](docs/product/2026-12-22-decisions-made-for-ollie.md)). Knock-outs are
+read from `fight` (`outcome = 'knocked_out'`, `submitted_at`). That table
+records no region, so `SQLiteJourneyStore.readKnockOuts` counts them all for
+the current one: a second region needs a region column on `fight` first.
+Only time orders walks against knock-outs, so each is stamped after the other's
+latest: `spend` at least a millisecond past the last knock-out, and
+`SQLiteFightStore.submit` no earlier than the last walk. A
 workout whose Energy outcome is still `pending` produces no award at all — not
 a zero-valued one — which is how the terminal-only rule is enforced. The only
 new persisted state is `journey_spend` (migration `v13-journey-spend-log`,
@@ -1807,8 +1819,16 @@ new persisted state is `journey_spend` (migration `v13-journey-spend-log`,
 themselves are never stored, only recomputed live from `workout_set_xp` joined
 to each workout's current `recovery_energy_xp_outcome`. Routes: `GET /journey`
 (`{balance, position, regionID, spendable}`) and `POST /journey/spend`
-(`{regionID, toLeg, ordinal}`, answering `409` on an insufficient balance or a
-wrong ordinal, `400` on an unknown region). `JourneyConstants.movePointsPerLeg`
+(`{regionID, toLeg, ordinal}`,
+answering `409` on an insufficient balance or a wrong ordinal, `400` on an
+unknown region). The body may also carry `fromLeg`, the leg the phone priced
+the walk from. A knock-out moves the traveller without using an ordinal, so
+when `fromLeg` is not where they stand the answer is `409 wrong_ordinal`,
+nothing is written, and the phone reads the journey again. A phone that does
+not send it pays from wherever the traveller stands, as before. **Deploy the
+server before installing a phone build that sends it:** an older server answers
+`400` to the extra key, and the phone then says "That walk can't be taken from
+here. Nothing was spent." `JourneyConstants.movePointsPerLeg`
 (default 1) and `regionLegCounts` (one entry, `lowlands`) are both named,
 configurable fields, per the plan's constant rule.
 
@@ -1828,6 +1848,26 @@ nothing. The map itself is still reached only in a DEBUG
 `--ironroad-demo-world` launch. The decisions live in
 `Apps/Shared/Orchestration/JourneyWalk.swift` and are tested by
 `JourneyWalkTests`.
+
+**The phone after a knock-out (`wd-region-lifecycle`, 2026-12-22).** Every walk
+goes out with the leg its card was priced from, and the journey is read again
+when a fight ends or its result gets no answer (`PhoneJourneyWalkBridge` in
+`Apps/iOS/PhoneRootScreen.swift`, edited on Linux and not yet built in Xcode).
+Still needed before the world opens:
+
+1. If the fight interrupted a walk, drop the steps still queued
+   (`PhoneJourneyStore.continueWalk`), or the avatar walks on before jumping
+   back. The stops beyond the den still count and their finds are paid out, so
+   keep those notices.
+2. Cut to the campfire instead of sliding backwards along the road
+   (`WorldMapView.swift:115`). The slide still shows when a walk stopped at the
+   den, or when the read comes back late.
+3. Keep ground already reached on the chart (world contract §7, step 5). The
+   reveal is worked out from the avatar's leg, and `GET /journey` does not send
+   the furthest leg reached.
+4. Show where the pile lies, which needs the fight's leg to be recorded.
+5. `FightEndingView.swift:108` says "You wake at the last campfire." even when
+   no campfire has been rested at. It should name the entrance then.
 
 **Deliberately absent.** Cardio sessions contribute nothing until cardio XP
 exists — `workout_set_xp` today holds only lifting sets. Shortcuts (a leg
@@ -1877,11 +1917,10 @@ outcome}]`, where `outcome` is `{rest: true}`, `{item: {itemID, quantity}}`,
 `{clueScroll: ref}`, `{shop: true}` or absent, and a repeated treasure or
 event arrival reports `{alreadyClaimed: true}` instead of rolling again.
 Every new field is optional on the wire, so the phone's decoder — not yet
-wired to either route — is unaffected either way. **Death does not yet use
-the respawn point**: the walk back to it, on a knock-out or a flee, is
-`fi-death`'s deliberately absent piece; this plan exists only to give that
-future work the persisted leg number it will need, and nothing here changes
-where a fight leaves the avatar.
+wired to either route — is unaffected either way. **A knock-out uses the respawn point** (`wd-region-lifecycle`, first piece):
+the next `GET /journey` and `POST /journey/spend` start from `respawnLeg`, or
+from leg 0 before any rest. Winning and fleeing move nobody; a flight leaves
+the character at the node.
 
 **Gathering nodes (`fi-gathering`).** A second new node kind, `gather`,
 following `wd-nodes`'s own shape: `WorldMapNode.Kind` and `JourneyNodeKind`

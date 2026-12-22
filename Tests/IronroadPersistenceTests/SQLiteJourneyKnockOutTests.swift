@@ -295,6 +295,35 @@ struct SQLiteJourneyKnockOutTests {
     /// Before this rule a walk carried straight on from where the traveller
     /// fell. Its row says where it went, and that still stands: only a
     /// knock-out nobody has walked on from moves anyone back.
+    @Test("A fight lost after a walk sends the traveller back, even if the clock stopped or went back between them",
+          arguments: [0.0, -0.004, -2.0, -3600.0])
+    func aLaterKnockOutStands(clockStep: TimeInterval) async throws {
+        let world = try await makeWorld()
+        let arrived = Self.minute(60)
+        try await walk(world, to: 8, ordinal: 1, at: arrived)
+        try await knockOut(world, at: arrived.addingTimeInterval(clockStep))
+        #expect(try await world.journey.state(for: .owner).position == 2)
+
+        // The walk back is stamped by the same slow clock, and still stands.
+        let back = try await walk(world, to: 4, ordinal: 2, at: arrived.addingTimeInterval(clockStep))
+        #expect(back.position == 4)
+        #expect(try await world.journey.state(for: .owner).position == 4)
+    }
+
+    @Test("Another user's later walk never moves the time a fight is stamped with")
+    func aKnockOutIsStampedAfterItsOwnWalksOnly() async throws {
+        let neighbour = try UserID("neighbour")
+        let world = try await makeWorld(users: [.owner, neighbour])
+        try await walk(world, to: 8, ordinal: 1, at: Self.minute(1))
+        try await walk(world, to: 8, ordinal: 1, at: Self.minute(90), for: neighbour)
+        try await knockOut(world, at: Self.minute(2))
+
+        let stamped = try await world.database.writer.read { db in
+            try Double.fetchOne(db, sql: "SELECT submitted_at FROM fight WHERE user_id = 'owner'")
+        }
+        #expect(stamped == Self.minute(2).timeIntervalSince1970)
+    }
+
     @Test("An old knock-out already walked on from moves nobody")
     func alreadyWalkedOnFrom() async throws {
         let world = try await makeWorld()

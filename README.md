@@ -396,12 +396,19 @@ does. See `docs/superpowers/plans/2026-09-23-it-lamps.md`.
 The world map's one derived number lives in `IronroadCore` (`Journey`) and is
 pure: `movePoints(baseSessionXP:multiplier:constants:)` converts a session's
 XP — before the level multiplier `P`, after the Energy multiplier — into Move
-Points, and `balance(awards:spends:)`/`position(spends:)` fold the immutable
-award history and the append-only spend log into a balance and a leg index.
+Points, and
+`balance(awards:spends:)` folds the immutable award history and the
+append-only spend log into a balance. `standing(in:spends:rests:knockOuts:)`
+folds one region's walks, campfire rests and knock-outs into the leg the
+traveller stands on and the campfire a knock-out would send them back to (the
+world contract's 8.3).
 A workout whose Energy outcome is still pending grants no Move Points; the
 terminal figure appears exactly once. The server exposes the read model
-(`GET /journey`) and the spend log (`POST /journey/spend`), which appends one
-row and answers 409 on an insufficient balance or a wrong ordinal. The phone
+(`GET /journey`) and the spend log (`POST /journey/spend`), which appends one row and answers 409 on an insufficient balance or a wrong
+ordinal. The request may also carry `fromLeg`, the leg its card was priced
+from: when the traveller no longer stands there, because of a knock-out the
+phone has not heard of, the answer is 409 `wrong_ordinal` and nothing is
+written. The phone
 (`SkillsAPIClient`, the map's avatar leg) is not wired here — that is
 Xcode-gated. See `docs/product/2026-09-02-world-map-and-journey-progression.md`.
 
@@ -432,9 +439,9 @@ unique index on `(user_id, region_id, leg, kind) WHERE kind IN ('treasure',
 rested at) and `nodeKind`; `POST /journey/spend`'s success shape
 (`JourneySpendResponsePayload`, every existing field kept) gains `arrivals:
 [{leg, kind, outcome}]`, where a repeated treasure or event reports
-`{alreadyClaimed: true}`. Death does not yet use the respawn point — the walk
-back to it is `fi-death`'s deliberately absent piece; this plan only gives it
-the persisted number it will need.
+`{alreadyClaimed: true}`. A knock-out puts the traveller back at
+`respawnLeg`, or at the entrance before any rest. It costs no Move Points, and
+the walk back is paid for again (`wd-region-lifecycle`, first piece).
 
 **Gathering nodes (`fi-gathering`).** `WorldMapNode.Kind` and `JourneyNodeKind`
 both gain `gather`; the lowlands' leg 4 (`crossing`) and leg 10 (`causeway`),

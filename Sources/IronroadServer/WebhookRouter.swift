@@ -2587,7 +2587,8 @@ public enum WebhookRouter {
                     return try apiJSONResponse(.ok, state)
                 case .wrongOrdinal:
                     return apiError(.conflict, code: "wrong_ordinal",
-                        message: "This spend is out of order, or was already recorded.")
+                        message: "This spend is out of order, was already recorded, or was priced from "
+                            + "a leg the traveller has left. Nothing was written.")
                 case .insufficientMovePoints:
                     return apiError(.conflict, code: "insufficient_move_points",
                         message: "Not enough Move Points for this leg.")
