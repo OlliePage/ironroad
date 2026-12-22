@@ -15,6 +15,11 @@ ironroad-rehearsals/<label>/, mode 0700 directories and 0600 files, never in
 the working tree. Every download, rehearsal attempt and boot check gets its
 own numbered folder, copy and log; an earlier attempt's copy is never reused.
 
+The boot check starts the release image twice on a copy of the snapshot, then
+starts the image production runs now on a copy of the result, to show whether
+the release could be undone. `report` and `predeploy` say how that went. It
+never stops a deploy, and the command to go back is only ever printed.
+
     python3 scripts/snapshot_rehearsal.py all            # every rehearsal step, in order
     python3 scripts/snapshot_rehearsal.py status         # what has been done
     python3 scripts/snapshot_rehearsal.py <step>         # inventory | snapshot | restore |
@@ -330,9 +335,9 @@ def rehearsal_base():
     return (ROOT / common).resolve() / "ironroad-rehearsals"
 
 
-def unfinished_labels(base):
-    """Rehearsal folders whose release has not been verified after deploy,
-    most recently touched first."""
+def unfinished_labels(base, verified_too=False):
+    """Rehearsal folders whose release has not been verified after deploy, or
+    with `verified_too` every one, most recently touched first."""
     if not base.exists():
         return []
     found = []
@@ -344,7 +349,7 @@ def unfinished_labels(base):
             values = json.loads(receipt.read_text())
         except (OSError, json.JSONDecodeError):
             continue
-        if not values.get("post_deploy_verified_at"):
+        if verified_too or not values.get("post_deploy_verified_at"):
             found.append((receipt.stat().st_mtime, path.name))
     return [name for _, name in sorted(found, reverse=True)]
 
@@ -1011,7 +1016,7 @@ def record_snapshot(state, key, found):
         f"\nSnapshot {found.get('id')} is complete (created {found.get('created_at')}, "
         f"retention {found.get('retention_days') or 'not shown'} days). "
         + (
-            "It is the rollback point for this deploy."
+            "It is the rollback point for a deploy made after it, not for one made before."
             if key == "predeploy_snapshot"
             else "It is not a tested backup until the rehearsal passes."
         )
@@ -1046,6 +1051,24 @@ def newest_snapshot(state):
         if parse_time(item.get("created_at"))
     ]
     return max(dated) if dated else (None, None)
+
+
+def snapshot_before_deploy(state):
+    """The snapshot to restore if the deploy cannot be undone any other way:
+    the newest one `predeploy` saw while production was still on the old
+    release. One taken since may already hold the upgraded database. Until
+    `predeploy` has looked, the newest, or, if production has changed by then,
+    the rehearsal's own: the only one sure to be from before."""
+    seen = [
+        check["snapshot"]["id"]
+        for check in state["predeploy_checks"] or []
+        if check.get("snapshot")
+    ]
+    if seen:
+        return seen[-1]
+    if production_has_changed(state):
+        return state["snapshot_id"]
+    return newest_snapshot(state)[1]
 
 
 def rehearsal_volume_name(state):
@@ -1861,8 +1884,113 @@ def refuse_after_production_change(state):
         )
 
 
+def pull_for_amd64(state, options, tag_ref, which):
+    """Log Docker in and pull one image for production's platform. Returns the
+    registry digests Docker then knows it by."""
+    confirm(
+        f"log Docker in to registry.fly.io and pull {which} for linux/amd64. This writes a "
+        "registry credential to ~/.docker/config.json and downloads the image into Docker's disk:\n"
+        f"  {FLY} auth docker\n  {DOCKER} pull --platform linux/amd64 {tag_ref}",
+        kind="LOCAL CHANGE",
+        state=state,
+        preapprove=options.preapprove_rehearsal,
+        preapprovable=True,
+    )
+    run([FLY, "auth", "docker"])
+    run([DOCKER, "pull", "--platform", "linux/amd64", tag_ref], timeout=1800)
+    inspected = json_output([DOCKER, "image", "inspect", tag_ref])
+    info = inspected[0] if isinstance(inspected, list) and inspected else {}
+    if info.get("Architecture") != "amd64" or info.get("Os") != "linux":
+        raise RehearsalError(
+            f"The pulled image is {info.get('Os')}/{info.get('Architecture')}, not linux/amd64 like production."
+        )
+    return sorted(
+        {
+            d
+            for d in info.get("RepoDigests") or []
+            if d.startswith(f"registry.fly.io/{APP}@sha256:")
+        }
+    )
+
+
+# No network, and only an image already pulled for production's platform.
+ISOLATED = ("--platform", "linux/amd64", "--pull", "never", "--network", "none")
+
+
+def boot_on_copy(image, name, data, log_path, record, expected):
+    """Start one server image on a copy of the snapshot, wait until it
+    listens, stop it, then read what it left behind."""
+    tables, before = record["protected_tables"], record["fingerprints_before"]
+    run(
+        [
+            DOCKER,
+            "run",
+            "-d",
+            "--name",
+            name,
+            *ISOLATED,
+            # The host user owns the private copy; running as that user keeps
+            # it at mode 0600 instead of opening it to the image's UID 10001.
+            "--user",
+            f"{os.getuid()}:{os.getgid()}",
+            "--env-file",
+            Path(record["directory"]) / "boot.env",
+            "--mount",
+            f"type=bind,source={data},target=/data",
+            image,
+        ]
+    )
+    listened = False
+    deadline = time.monotonic() + 900
+    while time.monotonic() < deadline:
+        logs = run([DOCKER, "logs", name], echo=False, check=False)
+        if LISTENING in logs.stdout + logs.stderr:
+            listened = True
+            break
+        running = run(
+            [DOCKER, "inspect", "--format", "{{.State.Running}}", name],
+            echo=False,
+            check=False,
+        )
+        if running.stdout.strip() != "true":
+            break
+        time.sleep(POLL_SECONDS)
+    run([DOCKER, "stop", "--time", "120", name], timeout=300, check=False)
+    exit_code = run(
+        [DOCKER, "inspect", "--format", "{{.State.ExitCode}}", name], echo=False
+    ).stdout.strip()
+    logs = run([DOCKER, "logs", name], echo=False, check=False)
+    private_file(log_path, logs.stdout + logs.stderr)
+    integrity = sqlite(data / DATABASE, "PRAGMA integrity_check;").strip()
+    foreign = sqlite(data / DATABASE, "PRAGMA foreign_key_check;").strip()
+    after_ledger = ledger(data / DATABASE)
+    after = fingerprints(data / DATABASE, tables)
+    changed = {
+        table: [before[table], after[table]]
+        for table in tables
+        if before[table] != "absent" and before[table] != after[table]
+    }
+    return {
+        "container": name,
+        "log": str(log_path),
+        "exit_code": exit_code,
+        "checks": {
+            "listened": listened,
+            "exit_code_0": exit_code == "0",
+            "shut_down_cleanly": CLEAN_SHUTDOWN in logs.stdout + logs.stderr,
+            "integrity_ok": integrity == "ok",
+            "foreign_keys_ok": foreign == "",
+            "ledger_matches_rehearsal": after_ledger == expected,
+            "protected_tables_unchanged": not changed,
+        },
+        "changed_tables": changed,
+        "ledger_last": after_ledger[-1:] or None,
+    }
+
+
 def bootcheck(state, options):
-    """Boot the exact amd64 release image twice on a copy of the snapshot."""
+    """Boot the exact amd64 release image twice on a copy of the snapshot,
+    then see whether the image it would replace still starts on the result."""
     refuse_after_production_change(state)
     if options.skip_bootcheck:
         state.update(
@@ -1890,6 +2018,7 @@ def bootcheck(state, options):
         print(
             f"Boot check passed at {previous.get('finished_at')} for attempt {previous.get('attempt')}; skipping."
         )
+        check_previous_image(state, options)
         return
     head, _, registered = check_git_tree()
     if head != state["rehearsal_source"]:
@@ -1977,30 +2106,7 @@ def bootcheck(state, options):
         state.update(release_image_pushed_at=now())
     tag_ref = state["release_image_tag_ref"]
     if not state["release_image_digest_ref"]:
-        confirm(
-            "log Docker in to registry.fly.io and pull the release image for linux/amd64. This writes a "
-            "registry credential to ~/.docker/config.json and downloads the image into Docker's disk:\n"
-            f"  {FLY} auth docker\n  {DOCKER} pull --platform linux/amd64 {tag_ref}",
-            kind="LOCAL CHANGE",
-            state=state,
-            preapprove=options.preapprove_rehearsal,
-            preapprovable=True,
-        )
-        run([FLY, "auth", "docker"])
-        run([DOCKER, "pull", "--platform", "linux/amd64", tag_ref], timeout=1800)
-        inspected = json_output([DOCKER, "image", "inspect", tag_ref])
-        info = inspected[0] if isinstance(inspected, list) and inspected else {}
-        if info.get("Architecture") != "amd64" or info.get("Os") != "linux":
-            raise RehearsalError(
-                f"The pulled image is {info.get('Os')}/{info.get('Architecture')}, not linux/amd64 like production."
-            )
-        digests = sorted(
-            {
-                d
-                for d in info.get("RepoDigests") or []
-                if d.startswith(f"registry.fly.io/{APP}@sha256:")
-            }
-        )
+        digests = pull_for_amd64(state, options, tag_ref, "the release image")
         if len(digests) != 1:
             raise RehearsalError(
                 f"Expected one registry.fly.io digest for {tag_ref}, found {digests}."
@@ -2028,14 +2134,13 @@ def bootcheck(state, options):
     }
     state.update(bootcheck=record)
     prefix = f"ironroad-bootcheck-{state['label']}-{number}"
-    isolated = ["--platform", "linux/amd64", "--pull", "never", "--network", "none"]
     printed = run(
         [
             DOCKER,
             "run",
             "--name",
             f"{prefix}-ledger",
-            *isolated,
+            *ISOLATED,
             image,
             "./ironroad-server",
             "--print-migrations",
@@ -2070,84 +2175,17 @@ def bootcheck(state, options):
     record.update(protected_tables=tables, fingerprints_before=before)
     expected = state["rehearsed_ledger"]
     for boot in (1, 2):
-        name = f"{prefix}-boot{boot}"
-        run(
-            [
-                DOCKER,
-                "run",
-                "-d",
-                "--name",
-                name,
-                *isolated,
-                # The host user owns the private copy; running as that user keeps
-                # it at mode 0600 instead of opening it to the image's UID 10001.
-                "--user",
-                f"{os.getuid()}:{os.getgid()}",
-                "--env-file",
-                environment,
-                "--mount",
-                f"type=bind,source={data},target=/data",
-                image,
-            ]
-        )
-        listened = False
-        deadline = time.monotonic() + 900
-        while time.monotonic() < deadline:
-            logs = run([DOCKER, "logs", name], echo=False, check=False)
-            if LISTENING in logs.stdout + logs.stderr:
-                listened = True
-                break
-            running = run(
-                [DOCKER, "inspect", "--format", "{{.State.Running}}", name],
-                echo=False,
-                check=False,
-            )
-            if running.stdout.strip() != "true":
-                break
-            time.sleep(POLL_SECONDS)
-        run([DOCKER, "stop", "--time", "120", name], timeout=300, check=False)
-        exit_code = run(
-            [DOCKER, "inspect", "--format", "{{.State.ExitCode}}", name], echo=False
-        ).stdout.strip()
-        logs = run([DOCKER, "logs", name], echo=False, check=False)
         log_path = directory / f"boot{boot}.log"
-        private_file(log_path, logs.stdout + logs.stderr)
-        integrity = sqlite(data / DATABASE, "PRAGMA integrity_check;").strip()
-        foreign = sqlite(data / DATABASE, "PRAGMA foreign_key_check;").strip()
-        after_ledger = ledger(data / DATABASE)
-        after = fingerprints(data / DATABASE, tables)
+        result = boot_on_copy(image, f"{prefix}-boot{boot}", data, log_path, record, expected)
         record["pending_outcome_count_after_boot"] = pending_outcome_count(data / DATABASE)
-        changed = {
-            table: [before[table], after[table]]
-            for table in tables
-            if before[table] != "absent" and before[table] != after[table]
-        }
-        checks = {
-            "listened": listened,
-            "exit_code_0": exit_code == "0",
-            "shut_down_cleanly": CLEAN_SHUTDOWN in logs.stdout + logs.stderr,
-            "integrity_ok": integrity == "ok",
-            "foreign_keys_ok": foreign == "",
-            "ledger_matches_rehearsal": after_ledger == expected,
-            "protected_tables_unchanged": not changed,
-        }
-        record["boots"].append(
-            {
-                "boot": boot,
-                "container": name,
-                "log": str(log_path),
-                "exit_code": exit_code,
-                "checks": checks,
-                "changed_tables": changed,
-                "ledger_last": after_ledger[-1:] or None,
-            }
-        )
+        record["boots"].append({"boot": boot, **result})
         state.update(bootcheck=record)
-        for check, ok in checks.items():
+        for check, ok in result["checks"].items():
             print(f"  boot {boot}: {check:<28} {'pass' if ok else 'FAIL'}")
-        if not all(checks.values()):
+        if not all(result["checks"].values()):
             record.update(status="failed", finished_at=now())
             state.update(bootcheck=record)
+            changed = result["changed_tables"]
             detail = f" Changed: {changed}." if changed else ""
             raise RehearsalError(
                 f"Boot {boot} of the release image failed a check; do not deploy. Log: {log_path}.{detail}"
@@ -2156,9 +2194,141 @@ def bootcheck(state, options):
     state.update(bootcheck=record)
     print(
         f"\nThe release image {image} booted twice on a copy of the snapshot, applied the ledger through "
-        f"{expected[-1] if expected else '(none)'}, and left the protected tables unchanged. "
-        f"The containers {prefix}-* are kept, not removed. When you are done with Docker, run "
-        "`docker logout registry.fly.io` to remove the registry login and quit Docker before deploying."
+        f"{expected[-1] if expected else '(none)'}, and left the protected tables unchanged."
+    )
+    check_previous_image(state, options)
+
+
+def gone_from(boot):
+    """What starting the previous image needs from a passed boot check and no
+    longer finds, or None. Private copies are cleared away in the end."""
+    directory = Path(boot.get("directory") or "")
+    for needed in (directory / "data" / DATABASE, directory / "boot.env"):
+        if not needed.exists():
+            return needed
+    return None
+
+
+def start_previous_image(state, options):
+    """Start the image production ran at inventory on a copy of the database
+    the release image has upgraded, with the same settings: `fly deploy
+    --image` would take them from this checkout's fly.toml too. Returns what
+    to record."""
+    if inventory_digest(state) == boot_checked_digest(state):
+        return {
+            "status": "same image",
+            "reason": "production already runs this exact image",
+        }
+    record = state["bootcheck"]
+    gone = gone_from(record)
+    if gone:
+        # Without its database the server would make an empty one, and be
+        # judged on that.
+        raise RehearsalError(f"{gone} is no longer there.")
+    if run(
+        [DOCKER, "version", "--format", "{{.Server.Version}}"], check=False, timeout=60
+    ).returncode:
+        raise RehearsalError("Docker is not running here.")
+    # Pulled by the tag the command to go back must name (see
+    # `deploy_command`), which has to be the very image production ran.
+    image = state["image_digest_ref"]
+    tag_ref = rehearsal_run_image(state)
+    digests = pull_for_amd64(
+        state,
+        options,
+        tag_ref,
+        f"the image of release v{state['release_version']}, which production ran at inventory,",
+    )
+    if image not in digests:
+        raise RehearsalError(
+            f"{tag_ref} now names {digests}, not the image of release v{state['release_version']}, {image}."
+        )
+    prefix = f"ironroad-bootcheck-{state['label']}-{record['number']}-previous"
+    upgraded = Path(record["directory"])
+    number = next_numbered(upgraded, "previous")
+    if number > 1:
+        # An interrupted check can leave its server running.
+        run(
+            [DOCKER, "stop", "--time", "120", f"{prefix}{number - 1}"],
+            timeout=300,
+            check=False,
+        )
+    directory = private_directory(upgraded / f"previous-{number}")
+    data, log_path = directory / "data", directory / "boot.log"
+    # The whole folder, as it would find its volume, and its own, so that
+    # another try never starts from what this one leaves behind.
+    shutil.copytree(upgraded / "data", data)
+    try:
+        result = boot_on_copy(
+            image, f"{prefix}{number}", data, log_path, record, state["rehearsed_ledger"]
+        )
+    except CommandFailed as error:
+        # sqlite3 exits with SQLite's own code. Only a damaged file (CORRUPT,
+        # NOTADB) is this server's doing; any other failure says nothing of it.
+        if error.result.returncode not in (11, 26):
+            raise
+        return {
+            "status": "failed",
+            "reason": f"the copy cannot be read after its image ran: {error}".rstrip("."),
+            "log": str(log_path),
+        }
+    failed = [check for check, ok in result["checks"].items() if not ok]
+    if not failed:
+        return {"status": "passed", **result}
+    if result["checks"]["listened"]:
+        reason = "its image starts on the upgraded copy but fails " + ", ".join(failed)
+    else:
+        reason = f"its image does not start on the upgraded copy (exit code {result['exit_code']})"
+    return {"status": "failed", "reason": reason, **result}
+
+
+def check_previous_image(state, options):
+    """Could the server this release replaces be started again afterwards?
+    Recorded and said, never enforced: a release may rightly be one-way, so
+    nothing here fails the boot check or `predeploy`."""
+    record = state["bootcheck"]
+    last = record.get("previous_image") or {}
+    if last.get("status") in ("passed", "same image"):
+        print(way_back(state))
+        return
+    previous = {
+        "status": "running",
+        "release_version": state["release_version"],
+        "image": state["image_digest_ref"],
+        "started_at": now(),
+    }
+    print(
+        f"\nChecking whether the server of release v{state['release_version']} could be started "
+        "again after this release."
+    )
+    # A failure can be this Mac's, such as Docker running out of memory, so
+    # it is tested again. It stands until there is a new answer.
+    retrying = last.get("status") == "failed"
+    if retrying:
+        print(f"Last time it did not work: {last['reason']}.")
+        previous["failed_before"] = last
+    else:
+        record["previous_image"] = previous
+        state.update(bootcheck=record)
+    try:
+        previous.update(start_previous_image(state, options))
+    except (RehearsalError, OSError) as error:
+        previous.update(status="not run", reason=str(error))
+    previous.update(finished_at=now())
+    if retrying and previous["status"] == "not run":
+        print(f"\nNot tested again: {previous['reason']}")
+    else:
+        record["previous_image"] = previous
+        state.update(bootcheck=record)
+    for check, ok in previous.get("checks", {}).items():
+        print(
+            f"  release v{state['release_version']}: {check:<28} {'pass' if ok else 'FAIL'}"
+        )
+    print(
+        f"\n{way_back(state)}\n\n"
+        f"The containers ironroad-bootcheck-{state['label']}-{record['number']}-* are kept, not removed. "
+        "When you are done with Docker, run `docker logout registry.fly.io` to remove the registry login "
+        "and quit Docker before deploying."
     )
 
 
@@ -2183,7 +2353,7 @@ def flyctl_supports_only_machines():
     return "--only-machines" in text
 
 
-def deploy_command(state, only_machines=True):
+def deploy_command(state, only_machines=True, image=None):
     # --only-machines follows the 9 September precedent: only the serving
     # Machine is updated, so no other Machine can be touched by the deploy.
     # The tag, not the digest reference: flyctl appends the resolved digest,
@@ -2196,11 +2366,85 @@ def deploy_command(state, only_machines=True):
         "-a",
         APP,
         "--image",
-        state["release_image_tag_ref"] or state["release_image_digest_ref"],
+        image or state["release_image_tag_ref"] or state["release_image_digest_ref"],
     ]
     if only_machines:
         arguments += ["--only-machines", state["serving_machine"]]
     return shlex.join(arguments + ["--ha=false", "--strategy", "immediate"])
+
+
+def production_has_changed(state):
+    """Has a step seen another release or image than inventory did?"""
+    return bool(state["build_changed_production"]) or any(
+        check.get("phase") == "after deploy"
+        for check in state["predeploy_checks"] or []
+    )
+
+
+def way_back(state):
+    """What this rehearsal showed about undoing the release by starting the
+    image production ran at inventory. The command is printed, never run."""
+    version = state["release_version"]
+    release = f"release v{version}" if version else "the previous release"
+    boot = state["bootcheck"] or {}
+    passed = (
+        boot.get("status") == "passed"
+        and boot.get("attempt") == state["rehearsal_passed_attempt"]
+    )
+    previous = (boot.get("previous_image") if passed else None) or {}
+    status = previous.get("status")
+    tested = f"on snapshot {state['snapshot_id']} (rehearsal {state['label']})"
+    if status == "passed":
+        failed_before = previous.get("failed_before")
+        earlier = f" An earlier try failed: {failed_before['reason']}." if failed_before else ""
+        # As `predeploy` found this flyctl the last time it looked, or assumed
+        # until it has; it does not look again after a deploy.
+        found = [
+            check["flyctl_only_machines"]
+            for check in state["predeploy_checks"] or []
+            if "flyctl_only_machines" in check
+        ]
+        return (
+            f"Going back to {release} is PROVEN {tested}: its image starts on the upgraded copy "
+            f"and leaves workouts, XP and events as they were.{earlier} Only to undo the new server, "
+            f"quit Docker and run this "
+            f"from this checkout at {boot['source'][:12]}:"
+            # A line to itself only once there is a deploy to undo. Until then
+            # it is too easily taken for the command to deploy.
+            + ("\n  " if production_has_changed(state) else " ")
+            + deploy_command(
+                state,
+                only_machines=found[-1:] != [False],
+                image=rehearsal_run_image(state),
+            )
+        )
+    reason = (previous.get("reason") or "the boot check has not got that far").rstrip(".")
+    if status == "same image":
+        return f"Going back to {release} was NOT TESTED: {reason}."
+    snapshot_id = snapshot_before_deploy(state)
+    snapshot = f"snapshot {snapshot_id}" if snapshot_id else "a snapshot"
+    again = " again" if status == "failed" else ""
+    if state["build_changed_production"]:
+        how = (
+            "This rehearsal can no longer test it: its build-only push may have changed production."
+        )
+    elif passed and gone_from(boot):
+        how = (
+            f"This rehearsal no longer has the files to test it{again}. Before a deploy, a new "
+            "one with a new --label can."
+        )
+    else:
+        how = f"To test it{again}, start Docker and run `{command(state, 'bootcheck')}`."
+    if status == "failed":
+        return (
+            f"Going back to {release} does NOT WORK {tested}: {reason}. Prefer a forward fix. The "
+            f"only way back is {snapshot} (section 7 of the production runbook), and everything "
+            f"recorded after it would be lost. {how} Log: {previous.get('log')}"
+        )
+    return (
+        f"Going back to {release} was NOT TESTED: {reason}. Until it has been tested, count only "
+        f"on {snapshot}: everything recorded after it would be lost. {how}"
+    )
 
 
 def release_carries_image(release, digest, tag_ref):
@@ -2446,6 +2690,11 @@ def predeploy(state, options):
         )
     if problems:
         raise RehearsalError(f"Not ready ({phase}): " + "; ".join(problems) + ".")
+    print(
+        "\n"
+        + ("" if after_deploy else "LATER, ONLY TO UNDO THE DEPLOY\n")
+        + f"{way_back(state)}\n"
+    )
     if after_deploy:
         last_migration = (state["rehearsed_ledger"] or ["(unknown)"])[-1]
         state.update(post_deploy_verified_at=now())
@@ -2458,6 +2707,7 @@ def predeploy(state, options):
             "live file, so this is the read-only proof available."
         )
     else:
+        print("TO DEPLOY NOW")
         only = record.get("flyctl_only_machines")
         if only is False:
             print(
@@ -2503,11 +2753,17 @@ def report(state, options):
         )
         + f". {boot_line}. Receipt: {state.path}"
     )
-    ready = passed and boot.get("status") == "passed" and current
+    changed = production_has_changed(state)
+    ready = passed and boot.get("status") == "passed" and current and not changed
     print("Workout XP policy: " + str(boot.get("workout_xp_finalization_policy", "not yet measured")))
     print("Pending workout outcomes: " + str(boot.get("pending_outcome_count", "not yet measured")) + " (before boot)")
     print("Pending workout outcomes after boot: " + str(boot.get("pending_outcome_count_after_boot", "not yet measured")))
-    print("Ready to deploy: " + ("yes, once `predeploy` passes" if ready else "no"))
+    print(way_back(state))
+    print(
+        "Ready to deploy: "
+        + ("yes, once `predeploy` passes" if ready else "no")
+        + (", production has changed since the inventory" if changed else "")
+    )
     if ready:
         print(
             "Next:\n"
@@ -2564,7 +2820,8 @@ def parse_arguments(argv):
     parser.add_argument(
         "--label",
         help="rehearsal folder name: 1-10 of a-z, 0-9 and '-'. Default: the most recently "
-        "used rehearsal not yet verified after deploy, otherwise today's date",
+        "used rehearsal not yet verified after deploy (for `report`, verified or not), "
+        "otherwise today's date",
     )
     parser.add_argument(
         "--build-work-root",
@@ -2613,6 +2870,17 @@ def main(argv):
     parser, options = parse_arguments(argv)
     base = rehearsal_base()
     unfinished = unfinished_labels(base)
+    if options.label is None and options.step == "report":
+        # It resumes nothing, and after a deploy it is what says how to go
+        # back, so a rehearsal that has been verified counts as well.
+        used = unfinished_labels(base, verified_too=True)
+        if used:
+            options.label = used[0]
+            age = rehearsal_age(base / options.label)
+            print(
+                f"Using --label {options.label}, the most recently used rehearsal, started "
+                f"{format_age(age)} ago. For another one, pass --label <name>."
+            )
     if options.label is None:
         # Resuming after midnight must not start a second snapshot, volume
         # and Machine under a new date.

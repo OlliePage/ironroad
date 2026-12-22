@@ -1,5 +1,21 @@
 # Ironroad — handover
 
+**THE REHEARSAL TRIES THE WAY BACK, 2026-12-22 (`pl-rehearsal-rollback`).**
+After the release image has started twice on a copy of the snapshot, the boot
+check starts the image production runs today on a copy of the result, offline
+and with the same settings. A passing `predeploy` then says whether going back
+is PROVEN (with the exact command, which is only ever printed), does NOT WORK
+or was NOT TESTED. For the last two it names the snapshot to count on: the
+newest one `predeploy` saw before the deploy. `report` says the same; give it
+the `--label` of the rehearsal you deployed. The answer is saved under
+`bootcheck.previous_image` and never stops a deploy. PROVEN is final. A failed
+or missing answer is tried again each time `bootcheck` runs, on a fresh copy,
+because the fault can be the Mac's. Section 7 of the production runbook says
+what PROVEN does not show. The runbook also no longer names v10 as the live
+release, lists the migrations by hand, builds a fresh image at deploy or says
+to keep push off. Only stand-ins for Docker and Fly have run the new step; its
+first real run is the next rehearsal on the Mac.
+
 **WORN GEAR IS REMEMBERED FROM v83 ON, 2026-12-22 (`fi-worn-gear-record`).**
 Every change to what a traveller wears adds a dated row to `worn_gear_record`,
 in the transaction that made the change, so that a former self can one day wear

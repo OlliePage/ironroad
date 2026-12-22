@@ -11785,16 +11785,19 @@
       "id": "pl-rehearsal-rollback",
       "area": "platform",
       "title": "The rehearsal proves the way back",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "The release rehearsal starts only the new server image, so nobody knows before a deploy whether going back to the previous one would work. It will also start the image production runs today on the upgraded copy, and say plainly whether the way back is proven.",
-      "session": "claude/compassionate-meitner-1sjk5z — the rehearsal also starts today's server on the upgraded copy, and the runbook matches how releases are really done",
       "depends": [
         "pl-rehearsal-speed",
         "pl-bootcheck-flags"
       ],
-      "evidence": [],
-      "updated": "2026-12-22"
+      "evidence": [
+        "docs/operations/production-runbook.md",
+        "scripts/tests/test_snapshot_rehearsal_bootcheck.py"
+      ],
+      "updated": "2026-12-22",
+      "branch": "claude/compassionate-meitner-1sjk5z"
     },
     {
       "id": "nt-outcome-extra-fields",

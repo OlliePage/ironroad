@@ -15,9 +15,9 @@ The original notification release added `v10-workout-outcomes-and-push`; the
 workout slice extends it through the current registered migrations, including
 v36 per-skill deliveries. Its mandatory deployment delta is
 `docs/operations/push-notifications.md`: the server now requires a distinct
-`NOTIFICATION_WRITE_API_KEY` even with push disabled. Keep `PUSH_ENABLED=false`
-until physical registration and APNs preflight pass. Read both runbooks before
-operating this tree.
+`NOTIFICATION_WRITE_API_KEY` even with push disabled. Push has been on since
+9 September 2026, so leave `PUSH_ENABLED` as `fly.toml` has it: `false` stops
+every notification. Read both runbooks before operating this tree.
 
 Commands are labelled as follows:
 
@@ -31,38 +31,46 @@ argument, a screenshot, or a log. `fly secrets list` displays names and digests
 and is safe to retain; `env`, `printenv`, shell tracing and raw HTTP headers are
 not.
 
-## 0. Current deployment and completed legacy retirement
+## 0. What is running, and where past releases are recorded
 
-**Checked 2026-09-13.** Ironroad is live as Fly release **v10**, created at
-09:54:51 UTC, on serving Machine `7811d23eb2e278` in `lhr`. Its encrypted
-1 GB canonical volume is `vol_re1edo289g9k26l4` (`ironroad_data`), mounted at
-`/data`; the database remains `/data/ironroad.sqlite`. The deployed image is
-`registry.fly.io/ironroad@sha256:5fd07d3967299b56a560d07ab65805ce2a775f31db9ae50e6bd06d5308a03948`.
-`WORKOUT_XP_FINALIZATION_POLICY=immediateNeutral`,
-`IRONROAD_IMPORT_INTERVAL_SECONDS=300` and `PUSH_ENABLED=true` were read from
-the serving Machine. Two additional Machines are stopped rehearsals on separate
-volumes; there is still exactly one serving writer.
+This page does not name the live release, because that goes stale. Fly is the
+only authority (**READ-ONLY**):
 
-Public `/health` and authenticated `/skills` return 200; a missing read key
-returns 401. The skills read shows fifteen skills and total level 196. `/sync`
-reports a fresh source check and no queued, processing or failed imports.
-Authenticated `/health/report` returns **503**, with six `unscoredWorkouts`;
-all eight other signals pass. The liveness check does not establish full
-operational health. The [retirement audit](2026-09-13-legacy-deployment-retirement.md)
-records the exact check and its limits.
+```sh
+fly releases -a ironroad --image
+fly status -a ironroad
+fly machine list -a ironroad
+```
 
-The September 3 cutover deliberately began with an empty database. The current
-service has since recorded real workouts and progress: that old R&D decision is
-not permission to reset today's canonical data. The separate pre-cutover
-deployment was stopped at 21:59 UTC on September 13 and permanently removed
-with explicit owner approval at 22:18 UTC. The app and associated cloud resources
-are gone; an independently verified database backup remains in protected local
-storage. Post-removal checks confirm unchanged current Machine, volume, image
-and complete skills data with working discovery. The existing historical
-monitoring caveat above is unchanged. The removed environment cannot serve as a
-rollback of current Ironroad data. Exact action and verification belong in the
-[retirement receipt](2026-09-13-legacy-deployment-retirement.md); saved callback
-and full original-container restoration remain unproved, disclosed limitations.
+The first gives each release number with its image. An image tagged
+`rehearsed-<commit>` was built from that commit by the rehearsal's boot check;
+one tagged `deployment-…` was built by `fly deploy` itself. The other two show
+the serving Machine and every other Machine, stopped rehearsals included. The
+settings are `[env]` in `fly.toml` at the deployed commit, unless a Fly secret
+of the same name overrides one (`fly secrets list -a ironroad` shows the names).
+Section 3 shows how to ask an image for its migrations.
+
+Up to October 2026 the serving Machine was `7811d23eb2e278` in `lhr`, on the
+canonical volume `vol_re1edo289g9k26l4` (`ironroad_data`, encrypted, 1 GB,
+mounted at `/data`). If Fly shows a different one, find out why before changing
+anything.
+
+Past releases are recorded in three places:
+
+- a dated page in this folder, `<date>-<what>-release.md`, with the image, the
+  snapshot, what was checked and how to go back. Not every release has one:
+  v35 to v37, for example, are only evidence lines on their roadmap cards
+  (search `docs/roadmap/tech-tree.json` for `release v37`);
+- the rehearsal's own receipt, on the Mac that ran it.
+  `python3 scripts/snapshot_rehearsal.py report --label <label>` prints it from
+  `.git/ironroad-rehearsals/<label>/state.json`;
+- `Apps/Shared/releases.json`, where a day with a server release can carry the
+  label players see, such as `Server v37`.
+
+The 3 September cutover began with an empty database. That old R&D decision is
+not permission to reset today's data. The server it replaced was permanently
+removed on 13 September 2026 and cannot serve as a rollback; see the
+[retirement receipt](2026-09-13-legacy-deployment-retirement.md).
 
 ### Proven setup and remaining checks
 
@@ -494,55 +502,34 @@ ironroad`; do not assume the update succeeded.
 
 ## 3. Rehearse the current migration ledger on a copy
 
-The current registration order, also the applied order on a fresh database, is
-pinned by
-`Tests/IronroadPersistenceTests/MigrationLedgerTests.swift`, which both this
-list and `scripts/rehearse-sqlite-migrations.sh` are read from, not repeated
-into, at `IronroadDatabase.registeredMigrationIdentifiers`:
+The registration order, also the applied order on a fresh database, has one
+source: `IronroadDatabase.registeredMigrationIdentifiers`, pinned by
+`Tests/IronroadPersistenceTests/MigrationLedgerTests.swift`. It is not copied
+here, because a copy goes stale. Ask `ironroad-server` for it (**READ-ONLY**: it
+prints one name per line, and exits before it reads a setting or opens a
+database):
 
-1. `v1`
-2. `v2-workout-history`
-3. `v3-skill-ledger-index`
-4. `v4-recovery-energy-workout-debits`
-5. `v5-recovery-energy-xp`
-6. `v6-recovery-energy-xp-deadline`
-7. `v7-recovery-energy-xp-evidence-version`
-8. `v8-equipment-drops`
-9. `v9-user-scoping`
-10. `v10-workout-outcomes-and-push`
-11. `v11-fights`
-12. `v12-skill-decay`
-13. `v13-journey-spend-log`
-14. `v14-muscle-memory`
-15. `v15-derived-awards`
-16. `v16-skill-pets`
-17. `v17-session-drop`
-18. `v18-shop-transaction`
-19. `v19-workout-reconciliation`
-20. `v20-journey-node-event`
-21. `v21-clue-scroll`
-22. `v22-journey-gather`
-23. `v23-scoring-version`
-24. `v33-workout-xp-policy`
-25. `v29-scroll-rules`
-26. `v34-scoring-replay-inputs`
-27. `v24-correction-event`
-28. `v25-body-mass`
-29. `v35-workout-import-recovery`
-30. `v36-per-skill-level-up-notifications`
-31. `v37-kinetics-forge`
-32. `v38-fitness-level-notices`
+```sh
+# What this checkout would apply
+swift run ironroad-server --print-migrations
+# What an image would apply; the boot check asks the release image this
+docker run --rm --platform linux/amd64 --network none <image> \
+  ./ironroad-server --print-migrations
+# What the running server knows
+fly ssh console -a ironroad --machine <literal-machine-id> \
+  --command '/app/ironroad-server --print-migrations'
+```
 
 The registration order follows already shipped migrations and foreign-key
 dependencies, rather than sorting reserved numbers. S1 owns v23/v24/v34, S2
 owns v25, scroll rules owns v29, W1 owns v33 and import recovery owns v35;
-per-skill notifications owns v36, Kinetics forging owns v37, Fitness level notices own v38, and unstarted F1 account work starts at v39. Kinetics records its activation instant without backfilling historical workouts.
+per-skill notifications owns v36, Kinetics forging owns v37 and Fitness level notices own v38. From v39 the numbers run in registration order, with gaps. Kinetics records its activation instant without backfilling historical workouts.
 The additive v33 column
 `recovery_energy_xp_outcome.finalization_policy` defaults existing rows to
 `energyEvidence`; it changes no XP, challenge, deadline, receipt or presentation.
 
 An existing database keeps its original applied prefix and appends only missing
-registrations in the order above. For example, an already-shipped W1 database
+registrations in that order. For example, an already-shipped W1 database
 retains v33 before the subsequently added v23. Do not reorder that history or
 mistake it for a failed upgrade. The rehearsal requires exactly the old prefix
 plus missing registrations, with no duplicate or unknown identifier; it checks
@@ -735,7 +722,8 @@ and on resume it adopts an existing matching snapshot, volume or Machine instead
 another. It confirms the isolated Machine's mounts, services and deploy metadata from
 `fly machine list --json` before every use. Every rehearsal attempt uses a fresh copy of
 the download, with its own log. Its `bootcheck` step boots the exact amd64 release image
-twice against a second copy, offline, as 19 September did. Its `predeploy` step is run
+twice against a second copy, offline, as 19 September did, then starts the image that
+production runs now on a copy of the result (section 7 says why). Its `predeploy` step is run
 before and after `fly deploy`; before, it fails if the newest snapshot is over 30 minutes
 old (`freshsnapshot` takes a new one each time), and after, it fails unless production
 runs the boot-checked image. The release note
@@ -950,17 +938,37 @@ server schema/read compatibility first, then the iPhone writer, then Watch.
    access from `stat` alone. Re-running the exact ownership transition is safe
    for this dedicated single-app volume, but it is not a normal per-deploy step.
 
-4. **PRODUCTION MUTATION:** deploy the reviewed commit with one-Machine
-   semantics. `immediate` accepts a brief outage and avoids trying to run two
-   servers against one SQLite volume.
+4. **PRODUCTION MUTATION:** deploy exactly the image the boot check started, to
+   the one serving Machine. A bare `fly deploy` builds a fresh image that nobody
+   has rehearsed, so copy the command `predeploy` prints instead of typing one:
 
    ```sh
-   fly deploy -a ironroad --ha=false --strategy immediate
+   python3 scripts/snapshot_rehearsal.py predeploy
    ```
 
-   At startup the server atomically applies the current registered ledger as needed. Keep
-   `PUSH_ENABLED=false` for this first migration. Do not add a separate
+   With Docker quit and the snapshot under 30 minutes old, it prints this under
+   `TO DEPLOY NOW`:
+
+   ```sh
+   fly deploy -a ironroad --image registry.fly.io/ironroad:rehearsed-<commit> \
+     --only-machines <literal-serving-machine-id> --ha=false --strategy immediate
+   ```
+
+   Above it, `LATER, ONLY TO UNDO THE DEPLOY` says whether the previous server
+   could be started again (section 7). If that paragraph holds a `fly deploy`
+   command, it is not the one to paste now: it would release the old server once
+   more, and `predeploy` would fail until the release image is running. If that
+   happens, run the command under `TO DEPLOY NOW`, within the time limit printed
+   with it, then `predeploy` again.
+
+   `immediate` accepts a brief outage and avoids trying to run two servers
+   against one SQLite volume. At startup the server atomically applies the
+   current registered ledger as needed. Leave `PUSH_ENABLED` as `fly.toml` has
+   it: `false` would switch off every notification. Do not add a separate
    migration command and do not scale to two.
+
+   Then run `predeploy` again until it passes. Only then is production known to
+   run that image.
 
 5. Run all server checks in the next section. If any fail, execute the rollback
    decision tree before installing a new client.
@@ -1096,6 +1104,57 @@ manually appending XP.
 
 ## 7. Rollback decision tree
 
+### Going back to the previous server image
+
+The rehearsal tries this before every deploy. Once the release image has
+upgraded a copy of the snapshot, the boot check starts the image production was
+running on a copy of the result, offline and with the same settings, then stops
+it and checks the file. A passing `predeploy` says how that went, and so does
+this, on the Mac that ran the rehearsal:
+
+```sh
+python3 scripts/snapshot_rehearsal.py report --label <label>
+```
+
+`<label>` is the rehearsal you deployed; the commands `predeploy` prints carry
+it. Without one, `report` answers for the rehearsal used last, and names it. The
+answer never stops a deploy: a release may rightly be one-way.
+
+- **PROVEN:** the old server starts on the upgraded database, stops cleanly, and
+  leaves the migration ledger and the protected tables as they were. The exact
+  command is printed. It is a **PRODUCTION MUTATION**: run it from the rehearsed
+  checkout, whose `fly.toml` it uses, with Docker quit. Then repeat section 5.
+  `predeploy` fails from then on, because production no longer runs the
+  boot-checked image; that is expected.
+- **does NOT WORK:** the old server does not start, or it harms the copy. Deploy
+  a forward fix. The only way back is the snapshot the line names ("Bad data or
+  SQLite corruption is proven" below), which loses everything recorded after it.
+  The fault can also be the Mac's, such as Docker running short of memory:
+  `bootcheck` with the same label tests it again, on a fresh copy.
+- **NOT TESTED:** treat it as not working. The line says why, how to test it,
+  and which snapshot to count on until then.
+
+PROVEN and does NOT WORK first name the snapshot the old server was tried on.
+The one to go back to is the newest that `predeploy` saw before the deploy. A
+snapshot taken since then may hold the upgraded database: keep it as evidence,
+but it is not a way back.
+
+PROVEN is an answer about one snapshot. It does not show:
+
+- that items, Energy, decay, outings and diaries are as they were: only
+  workouts, XP and events are compared;
+- how the old server would score later workouts, so check what the release
+  changed in scoring first;
+- anything switched off in the offline copy: Hevy, notifications and most timed
+  jobs;
+- whether the old server can read what the new one has written since the deploy.
+  On [11 October](2026-10-11-energy-rules-v2-release.md), for example, a server
+  from before Energy rules v2 could not read a v2 debit or a negative balance;
+- how a newer phone or Watch build gets on with the old server.
+
+It counts for most in the first minutes after a deploy, and for less the longer
+the new server has been running.
+
 ### Cached Energy rollback levers
 
 Use the smallest applicable lever; these preserve the database:
@@ -1131,8 +1190,9 @@ Once the canonical migration ledger contains `v8-equipment-drops`, or once any
 workout has an Energy debit/outcome, **never attach a pre-Energy image to that
 canonical volume**. Once it contains `v10-workout-outcomes-and-push`, never
 attach a pre-v10 image: it could accept a new workout without its required
-event shell. The normal recovery is a forward-fix image that understands
-through v16 — v12 to v16 are additive append-only logs (`skill_decay_event`,
+event shell. The normal recovery is a forward-fix image that knows every
+migration in the ledger (section 3 shows how to ask an image for its list).
+v12 to v16 are additive append-only logs (`skill_decay_event`,
 `journey_spend`, `muscle_memory_event`, `derived_award`, `skill_pet`) beside
 existing tables, so they do not reopen the v8/v10 boundaries above, but a
 current image is still the target rather than one pinned at v11; an image
@@ -1203,8 +1263,9 @@ selected snapshot.
    restore drill from section 3. Confirm integrity, migrations, baseline XP and
    the latest expected workout.
 4. Select an image that is compatible with the restored snapshot's migration
-   ledger. A v9 snapshot may move forward through v16; a v10 snapshot requires
-   a v1-through-v16 image. Never pair either with the pre-Energy image.
+   ledger: `--print-migrations` (section 3) must list every migration in it. An
+   image that lists more applies those when it starts. Never pair the snapshot
+   with the pre-Energy image.
 5. **PRODUCTION MUTATION:** clone the stopped source configuration while
    explicitly attaching the tested restored volume. Keep it out of service
    discovery during validation:
@@ -1560,9 +1621,10 @@ Serving Machine ID:
 Canonical volume ID / size / use:
 Volume ownership 10001:10001 / permissions-ok proof:
 Pre-deploy snapshot ID / timestamp:
-Rehearsal volume + isolated Machine IDs:
-Migration ledger v1...v16 verified:
+Rehearsal label, volume + isolated Machine IDs:
+Migration ledger verified, last migration:
 integrity_check / foreign_key_check:
+Going back to the previous image (PROVEN / does NOT WORK / NOT TESTED):
 Baseline total level / latest workout ID:
 Post-deploy total level / latest workout ID:
 Public 200 + negative 401 checks:

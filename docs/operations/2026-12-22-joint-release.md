@@ -54,7 +54,10 @@ what is different this time.
    a walk was priced from, and the question about its notifications.
    While the migration rehearsal's copy of the production database is at hand, run `account-export`
    and a dry run of `account-erase` on that copy for `owner`. Neither has met real data yet, and both
-   refuse a database whose tables differ from their list. Then delete the copy.
+   refuse a database whose tables differ from their list. Delete the copy once step 4 has passed, not
+   before: until then the rehearsal can still use it to test the way back.
+   Deploy with the exact command `predeploy` prints under `TO DEPLOY NOW`, which releases the image
+   that was rehearsed. Never a bare `fly deploy`, which builds a new one nobody has tested.
 4. Check the server: section 5 of the runbook and `scripts/verify-notifications.sh`, which now
    tests the new route.
 5. Upload the TestFlight build with `make update`.
@@ -70,7 +73,23 @@ what is different this time.
 
 ## If something goes wrong
 
-Follow the runbook's section 7. The new migrations only add tables and columns, but nobody has yet
-started the previous server image on a database that has them, so do not count on rolling back until
-the rehearsal has shown it. An installed phone build cannot be rolled back quickly, which is the
-other reason the server goes first.
+Follow the runbook's section 7. The new migrations only add to the database, so the previous server
+should be able to open it, but nobody has seen it do so yet. The rehearsal now tries it: once the
+release image has upgraded a copy of the snapshot, the boot check starts today's production image on
+a copy of the result. A passing `predeploy` then says one of three things, and so does
+`python3 scripts/snapshot_rehearsal.py report --label <label>`, where `<label>` is the rehearsal you
+are deploying. Read that line before you deploy:
+
+- **PROVEN:** going back works on the snapshot it names, and the exact command is printed. Run it
+  only to undo the new server, from the same checkout with Docker quit. The command to deploy with
+  is the other one, under `TO DEPLOY NOW`.
+- **does NOT WORK** or **NOT TESTED:** count only on the snapshot the line says to count on, which
+  is the newest one `predeploy` saw before the deploy. Everything recorded after it would be lost.
+  A snapshot taken after a bad deploy may hold the upgraded database, so it is not a way back.
+
+PROVEN shows that the old server starts and leaves workouts, XP and events as they were. It does not
+compare items, Energy, decay, outings or diaries. Nor does it show how that server would score later
+workouts, or whether it can read what the new one has written since. If you can, go back before the
+TestFlight build is out: the new phone build sends two things an older server refuses (step 3 of the
+order above), and an installed build cannot be rolled back quickly. That is the other reason the
+server goes first.
