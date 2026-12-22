@@ -809,6 +809,7 @@ public struct XPForecastService: Sendable {
         var estimates: [String: XPForecastRoutineEstimatePayload] = [:]
         var weekXP: Double?
         var weekKinetics: Int64?
+        var weekKineticsRemainderXP: Double?
         let asOf = now()
         if let plannedAt, plannedAt >= asOf {
             let calendar = XPForecastCalendar(timeZone: try Self.zone(timeZone))
@@ -823,6 +824,7 @@ public struct XPForecastService: Sendable {
             weekXP = context.credits.reduce(0) { $0 + $1.xpBySkill.values.reduce(0, +) } + ahead.reduce(0) { $0 + $1.xp }
             weekKinetics = context.credits.reduce(0) { $0 + (context.kineticsForged[$1.entryID] ?? 0) }
                 + ahead.reduce(0) { $0 + $1.kineticsForged }
+            weekKineticsRemainderXP = base.plan.kineticsWallet.progressXP
             let routines = library.folders.flatMap(\.routines)
             let templates = try await templatesFor(routines)
             for routine in routines {
@@ -843,7 +845,7 @@ public struct XPForecastService: Sendable {
                         exerciseCount: routine.exercises?.count ?? 0, estimate: estimates[id])
                 })
             },
-            weekXP: weekXP, weekKinetics: weekKinetics)
+            weekXP: weekXP, weekKinetics: weekKinetics, weekKineticsRemainderXP: weekKineticsRemainderXP)
     }
 
     /// `repeating` is when a repeated past session was done, so its

@@ -471,7 +471,7 @@ final class XPForecastPhoneStore {
         let estimates = routines + past
         let xp = estimates.reduce(0) { $0 + ($1?.xp ?? 0) }
         let gaps = estimates.filter { !($0?.coverage.isComplete ?? false) }.count
-        return (xp, gaps, library?.weekXP.map { $0 + xp }, library?.weekKinetics)
+        return (xp, gaps, library?.weekXP.map { $0 + xp }, library?.weekKinetics(adding: xp))
     }
 
     /// Saves one plan per ticked routine and past session on `day`. Returns

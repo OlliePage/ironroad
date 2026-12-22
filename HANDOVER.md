@@ -76,6 +76,9 @@ Before switching it on:
   doubled it: `ActivityXPBasisPayload` has no factor for the bonus yet.
 - The phone and Watch receipts need a line that names the bonus, as they have
   for a bonus weekend.
+- The forecast's picker prices each routine as if it were the return, so two
+  ticks, or one tick before a return already saved, count the double twice in
+  SELECTED and THIS WEEK (`XPForecastPhoneStore.pickedEstimate`).
 
 **NO SETTLEMENT WINDOW, 2026-10-15 (`in-activity-instant-settle`).** Ollie
 answered owner question 10: an activity settles the moment it is recorded,

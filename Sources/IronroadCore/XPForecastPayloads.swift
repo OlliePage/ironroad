@@ -914,8 +914,15 @@ public struct XPForecastRoutineLibraryPayload: Codable, Sendable, Equatable {
 
     public var isEmpty: Bool { folders.allSatisfy { $0.routines.isEmpty } }
 
-    /// The week's Kinetics with `xp` more in it.
-    public func weekKinetics(adding xp: Double) -> Int64? { weekKinetics }
+    /// The week's Kinetics with `xp` more in it. Nil when an older server does
+    /// not say how far off the next one is.
+    public func weekKinetics(adding xp: Double) -> Int64? {
+        guard xp > 0 else { return weekKinetics }
+        guard let weekKinetics, let weekKineticsRemainderXP,
+              let banked = try? Kinetics.units(forXP: weekKineticsRemainderXP),
+              let added = try? Kinetics.forge(xp: xp, bankedUnits: banked) else { return nil }
+        return weekKinetics + added.forged
+    }
 }
 
 // MARK: - Past sessions
