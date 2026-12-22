@@ -56,6 +56,7 @@ private enum WatchConnectionStatus {
 
 struct WatchSkillGridScreen: View {
     @ObservedObject var viewModel: SkillGridViewModel
+    let settings: ConnectionSettings
     let configurationVersion: Int
     var refresh: (() async -> Void)? = nil
     @Environment(\.scenePhase) private var scenePhase
@@ -85,7 +86,7 @@ struct WatchSkillGridScreen: View {
                             GridRow {
                                 ForEach(row) { snapshot in
                                     NavigationLink {
-                                        WatchSkillDetailScreen(snapshot: snapshot)
+                                        WatchSkillDetailScreen(snapshot: snapshot, settings: settings)
                                     } label: {
                                         WatchSkillTile(snapshot: snapshot)
                                     }
@@ -1279,14 +1280,14 @@ enum WatchOSRSStyle {
 
     #Preview("Apple Watch 46 mm") {
         NavigationStack {
-            WatchSkillGridScreen(viewModel: .preview(), configurationVersion: 0)
+            WatchSkillGridScreen(viewModel: .preview(), settings: .preview(), configurationVersion: 0)
         }
             .previewDevice(PreviewDevice(rawValue: "Apple Watch Series 10 (46mm)"))
     }
 
     #Preview("Skill detail") {
         NavigationStack {
-            WatchSkillDetailScreen(snapshot: PreviewSkillState.skills[0])
+            WatchSkillDetailScreen(snapshot: PreviewSkillState.skills[0], settings: .preview())
         }
         .previewDevice(PreviewDevice(rawValue: "Apple Watch Series 10 (46mm)"))
     }

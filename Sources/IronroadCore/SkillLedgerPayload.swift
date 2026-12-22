@@ -135,7 +135,7 @@ public struct SkillLedgerPayload: Codable, Sendable, Equatable {
     /// Training XP of the London calendar day that held the server's clock,
     /// from the same awards as `weeklyXP`. nil means an older server did not
     /// supply it; a day without training is a known zero.
-    public var todayXP: Double? { nil }
+    public let todayXP: Double?
 
     public init(
         skill: String,
@@ -154,5 +154,6 @@ public struct SkillLedgerPayload: Codable, Sendable, Equatable {
         self.hasMore = hasMore
         self.nextCursor = nextCursor
         self.weeklyXP = weeklyXP
+        self.todayXP = todayXP
     }
 }
