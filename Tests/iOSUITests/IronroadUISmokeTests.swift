@@ -827,6 +827,7 @@ final class IronroadDetailScreenTests: XCTestCase {
         launch("--ironroad-demo-item-log")
         let item = app.buttons["phone.item-log.ironbound_barbell"]
         XCTAssertTrue(item.waitForExistence(timeout: 10))
+        capture("collections-items-first")
         item.tap()
         let detail = element("phone.adventure-log.collection.detail")
         XCTAssertTrue(detail.waitForExistence(timeout: 5), "The item opens inside the panel, not in a sheet.")

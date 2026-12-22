@@ -143,6 +143,33 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
         XCTAssertNotNil(text.range(of: #"226[,.\s]*857"#, options: .regularExpression), text)
     }
 
+    /// The three suggested routes, with the longest skill name among them, at the
+    /// 348 points the panel leaves on a 402-point phone and the 321 on a 375-point one.
+    func testHomeShowsEveryRoutesFigureWholeBesideTheLongestSkillName() async throws {
+        let snapshots = SkillGridViewModel.preview().snapshots
+        let routes = FitnessLevelGuide(
+            levelsBySkill: Dictionary(uniqueKeysWithValues: snapshots.map { ($0.skill, $0.level) }),
+            totalXPBySkill: Dictionary(uniqueKeysWithValues: snapshots.map { ($0.skill, $0.totalXP) })).routes.prefix(3)
+        XCTAssertTrue(routes.contains { $0.skill == .conditioning && $0.xpNeeded > 9_999 }, "\(routes)")
+        // Vision reads the house face's pixel comma as a stop, a space or nothing.
+        let figures = routes.map {
+            XPFormat.whole(Double($0.xpNeeded)).replacingOccurrences(of: ",", with: #"[,.\s]*"#) + #"\s*xp"#
+        }
+        let now = RecoveryEnergyPreviewFixtures.now
+        let workout = WorkoutSummaryPayload(id: "home-routes", title: "Legs A", startedAt: now.addingTimeInterval(-3600),
+            endedAt: now, exerciseCount: 1, attributions: [.init(skill: .quads, xp: 900)], detailsAvailable: true)
+        for width in [348, 321] as [CGFloat] {
+            let fixture = WorkoutReadFixture()
+            defer { fixture.removeCache() }
+            let host = try await homeHost(fixture, workout: workout, energy: RecoveryEnergyPreviewFixtures.noHistory, width: width)
+            defer { host.close() }
+            func isWhole(_ figure: String, in text: String) -> Bool { text.range(of: figure, options: .regularExpression) != nil }
+            let text = try await host.renderedText(test: self, name: "home-suggested-routes-\(Int(width))",
+                until: { text in figures.allSatisfy { isWhole($0, in: text) } })
+            for figure in figures { XCTAssertTrue(isWhole(figure, in: text), "\(figure) at \(width) points: \(text)") }
+        }
+    }
+
     /// An entry from Apple Health has no exercises to count and is missing
     /// nothing, so Home's card reads as its Log row does. 266 points is what a
     /// 320-point phone leaves the panel.
