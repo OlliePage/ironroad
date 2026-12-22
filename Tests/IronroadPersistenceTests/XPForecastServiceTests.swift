@@ -108,11 +108,12 @@ private func processor(_ database: IronroadDatabase, _ workout: HevyWorkout, at 
     )
 }
 
-/// Three weeks of push and leg sessions up to Monday 5 October.
-private func seededDatabase() async throws -> IronroadDatabase {
+/// Three weeks of push and leg sessions up to Monday 5 October, or up to the
+/// Monday that many weeks after it.
+private func seededDatabase(weeksLater: Double = 0) async throws -> IronroadDatabase {
     let database = try IronroadDatabase.inMemory()
     for week in 0..<3 {
-        let monday = days(-2 - Double(2 - week) * 7)
+        let monday = days(weeksLater * 7 - 2 - Double(2 - week) * 7)
         try await score(database, workout("bench-\(week)", template: "BENCH", weight: 75 + Double(week) * 2.5, at: monday), at: monday)
         let tuesday = monday.addingTimeInterval(86_400)
         if week < 2 {
@@ -976,7 +977,7 @@ struct XPForecastDayRuleTests {
     /// second is an hour short of seven days after the first.
     @Test("The milestone keeps its day through a week the clocks change in")
     func milestoneKeepsItsDayWhenTheClocksChange() async throws {
-        let fixture = try await TodayFixture()
+        let fixture = try await TodayFixture(try await seededDatabase(weeksLater: 24))
         fixture.clock.set(instant("2027-03-24T12:00:00Z"))
         for time in ["2027-03-24T18:00:00Z", "2027-03-31T17:00:00Z"] { _ = try await fixture.plan("both", at: time) }
         let monday = "2027-03-22T00:00:00Z", next = "2027-03-28T23:00:00Z"

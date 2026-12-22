@@ -483,8 +483,11 @@ private func answer(_ recordID: String, _ answer: ActivityAnswer, _ database: Ir
         let (off, on) = try await offAndOn { database in
             try await score(gym("before", ends: day(-20)), database)
             try await database.writer.write { db throws in
+                let lampAt = day(-11).timeIntervalSince1970
+                try db.execute(sql: "INSERT INTO xp_award (user_id, workout_id, kind, occurred_at) VALUES ('owner', 'lamp', 'granted', ?)",
+                               arguments: [lampAt])
                 try db.execute(sql: "INSERT INTO xp_event (user_id, workout_id, skill, xp, kind, occurred_at) VALUES ('owner', 'lamp', 'conditioning', ?, 'granted', ?)",
-                               arguments: [Double(LevelCurve.xp(forLevel: 66)), day(-11).timeIntervalSince1970])
+                               arguments: [Double(LevelCurve.xp(forLevel: 66)), lampAt])
             }
             try await watch(1, .tennis, from: day(-10), database)
         }
