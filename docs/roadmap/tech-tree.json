@@ -5917,7 +5917,8 @@
       "size": "L",
       "summary": "E2: what the gear engine does not cover yet. The lifting half (gear counts for the next workout, one saved roll per workout, history kept) is built in it-progression-contracts, switched off. Left here: gear and finds for Endurance, Conditioning, Flexibility and Prayer, the separate Health award path, and the new pet rule (EP2: level 99 never guarantees a pet).",
       "depends": [
-        "it-progression-contracts"
+        "it-progression-contracts",
+        "it-lifting-outfits"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-09-10-equipment-led-progression.md"
@@ -6183,7 +6184,8 @@
       "depends": [
         "it-progression-contracts",
         "sh-bag-item-menu",
-        "sh-bag-menu-placement"
+        "sh-bag-menu-placement",
+        "it-lifting-outfits"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-09-10-equipment-led-progression.md"
@@ -11968,6 +11970,21 @@
       "session": "claude/tf-october-reports — Written; suites running",
       "depends": [
         "sh-audit-punchcards"
+      ],
+      "evidence": [],
+      "updated": "2026-12-22"
+    },
+    {
+      "id": "it-lifting-outfits",
+      "area": "items",
+      "title": "Lifting outfits, and gear counts for XP",
+      "status": "active",
+      "size": "L",
+      "summary": "The gear engine goes on by default (Ollie, 22 December: something built and switched off is forgotten). Four full lifting outfits become real items: Leather, Ironbound, Plate and Blackiron, each piece asking for a level in any lifting skill, with its XP bonus shown in the app. Existing players start with nothing on. Runs, rows and rides pay leg, back and core skills at the same quarter rate as sets, so they keep today's worth beside lifting. A lost fight never takes an outfit piece. Players feel it once this is merged and deployed.",
+      "session": "claude/keen-dirac-1qeos2 — Making the four outfits real items, then switching the gear engine on",
+      "depends": [
+        "it-progression-contracts",
+        "it-catalogue"
       ],
       "evidence": [],
       "updated": "2026-12-22"
