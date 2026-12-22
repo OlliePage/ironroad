@@ -239,7 +239,8 @@ final class PhonePersonalBestPresentationTests: XCTestCase {
     }
 
     /// Up to three bests show their set and estimate. Past that each takes one
-    /// line, so a big day does not push the XP out of reach.
+    /// line, so a big day does not push the XP out of reach, and the heading
+    /// says what the kilograms are.
     func testManyBestsTakeOneLineEachAndLeaveTheXPOnTheFirstScreen() async throws {
         let fixture = WorkoutReadFixture(); defer { fixture.removeCache() }
         func firstScreen(bests count: Int) async throws -> String {
@@ -258,8 +259,10 @@ final class PhonePersonalBestPresentationTests: XCTestCase {
                 until: { $0.contains("\(count) new bests") })
         }
         let three = try await firstScreen(bests: 3), four = try await firstScreen(bests: 4)
-        XCTAssertTrue(three.contains("3 new bests") && three.contains("rep max"), three)
-        XCTAssertTrue(four.contains("4 new bests") && !four.contains("rep max"), four)
+        // Every card names its estimate; the short rows leave that to the heading.
+        func estimates(_ text: String) -> Int { text.components(separatedBy: "rep max").count - 1 }
+        XCTAssertEqual(estimates(three), 3, three)
+        XCTAssertEqual(estimates(four), 1, four)
         for title in ["squat", "hip thrust", "barbell row", "hammer curl", "xp gained"] {
             XCTAssertTrue(four.contains(title), "\(title): \(four)")
         }

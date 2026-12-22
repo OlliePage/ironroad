@@ -123,6 +123,9 @@ public enum LiftRecordCopy {
     }
 
     public static let newBestHint = "TAP A LIFT"
+    /// Past three bests each lift shows only its gain, so the heading says what
+    /// the kilograms measure.
+    public static let newBestMeasure = "ESTIMATED ONE-REP MAX"
     public static let newBestMark = "NEW BEST"
 
     /// `kilograms` is already formatted by the caller, unit included.

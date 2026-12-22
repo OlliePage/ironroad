@@ -37,6 +37,7 @@ struct LiftRecordCopyTests {
             (LiftRecordCopy.newBestHeading(1), "NEW BEST"),
             (LiftRecordCopy.newBestHeading(3), "3 NEW BESTS"),
             (LiftRecordCopy.newBestHint, "TAP A LIFT"),
+            (LiftRecordCopy.newBestMeasure, "ESTIMATED ONE-REP MAX"),
             (LiftRecordCopy.newBestMark, "NEW BEST"),
             (LiftRecordCopy.newBestGain(kilograms: "6.7 kg"), "+6.7 kg"),
             (LiftRecordCopy.newBestEstimate(previous: "110 kg", new: "116.7 kg"),
