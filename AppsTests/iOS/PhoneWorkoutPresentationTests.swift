@@ -262,9 +262,11 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
         defer { host.close() }
         try await settle()
         let text = try host.renderedText(test: self, name: "unified-root-seed-stats")
-        assertRenderedTotal(15, in: text)
         XCTAssertTrue(text.contains("chest") && text.contains("prayer"), text)
         XCTAssertFalse(fixture.coordinator.isActive)
+        // The resource bar rests over the list's last line until it is scrolled.
+        try host.scrollMainContentToBottom()
+        assertRenderedTotal(15, in: try host.renderedText(test: self, name: "unified-root-seed-total"))
 
         // Keep the same mounted root. A separate root-owned Stats model
         // would leave its rendered level at 15 after this real fixture read.
@@ -628,9 +630,10 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
         try await settle()
         XCTAssertTrue(fixture.coordinator.history.workouts.isEmpty)
         let text = try host.renderedText(test: self, name: "workout-new-account-awaiting-first-read")
-        assertRenderedTotal(15, in: text)
         XCTAssertFalse(text.contains("waiting for your workout progress"), text)
         XCTAssertFalse(text.contains("last updated"), text)
+        try host.scrollMainContentToBottom()
+        assertRenderedTotal(15, in: try host.renderedText(test: self, name: "workout-new-account-total"))
         await fixture.skillsAPI.release(2)
         await fixture.historyAPI.release(2)
         try await waitForWorkoutRefresh(fixture.coordinator)

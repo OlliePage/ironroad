@@ -62,12 +62,14 @@ final class PhoneDiaryCelebrationUITests: XCTestCase {
         app.launch()
         let proceed = app.descendants(matching: .any)["phone.diary.celebration.continue"]
         XCTAssertTrue(proceed.waitForExistence(timeout: 15), "Continue should appear once the tier has played")
-        let hittable = NSPredicate(format: "isHittable == true")
-        expectation(for: hittable, evaluatedWith: proceed)
-        waitForExpectations(timeout: 10)
-        proceed.tap()
+        // Continue is drawn before it answers, and `isHittable` calls it
+        // covered when it is not. A tap before then only skips the opening.
         let open = app.descendants(matching: .any)["phone.diary.chest.open"]
-        XCTAssertTrue(open.waitForExistence(timeout: 10), "the chest screen should offer Open chest")
+        for _ in 0..<6 where proceed.exists && !open.exists {
+            proceed.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            _ = open.waitForExistence(timeout: 3)
+        }
+        XCTAssertTrue(open.exists, "Continue should lead to the chest screen's Open chest")
         open.tap()
         let added = app.descendants(matching: .any)["phone.diary.chest.added"]
         XCTAssertTrue(added.waitForExistence(timeout: 10), "the rewards should come out and be added to the inventory")
