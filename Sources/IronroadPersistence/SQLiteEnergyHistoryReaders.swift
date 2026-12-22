@@ -19,6 +19,10 @@ struct StoredEnergyHistorySource {
             return amounts[key].map { WorkoutXPAttributionPayload(skill: skill, xp: $0) }
         }
     }
+
+    /// `occurredAt` is the time of the workout's XP. A workout that earned none
+    /// has the moment it was scored there, so its end comes from its Energy cost.
+    func endedAt(debitedAt: Date?) -> Date { amounts.isEmpty ? debitedAt ?? occurredAt : occurredAt }
 }
 
 func readHistoricalEnergySources(in db: Database, for user: UserID) throws -> [StoredEnergyHistorySource] {
@@ -149,7 +153,7 @@ func readFrozenWorkout(id: String, in db: Database, for user: UserID,
     // the displayed source current, after comparing its complete physical trace.
     // Explicit original, ledger and list reads retain their historical marker.
     let isCurrent = try classifyCurrentSource
-        && isCurrentWorkoutSource(source, debitStartedAt: debit?.startedAt, in: db, for: user)
+        && isCurrentWorkoutSource(source, debitStartedAt: debit?.startedAt, debitedAt: debit?.occurredAt, in: db, for: user)
     let activity = source.display.activity != nil ? try readActivityReceipt(activityID: id, in: db, for: user, historical: true) : nil
     let children = try readHistoricalActivityReceiptsForWorkout(id: id, in: db, for: user)
     // An activity from Apple Health costs no Energy, so its start is only in its own entry.
@@ -157,7 +161,8 @@ func readFrozenWorkout(id: String, in db: Database, for user: UserID,
         SELECT started_at FROM workout_log WHERE user_id = ? AND workout_id = ?
         """, arguments: [user.rawValue, id])
     let startedAt = debit?.startedAt ?? activityStart.map(Date.init(timeIntervalSince1970:))
-    return WorkoutDetailPayload(id: id, title: source.display.title, startedAt: startedAt, endedAt: source.occurredAt,
+    return WorkoutDetailPayload(id: id, title: source.display.title, startedAt: startedAt,
+        endedAt: source.endedAt(debitedAt: debit?.occurredAt),
         attributions: source.attributions(component: "earned"), exercises: source.display.exercises,
         detailsAvailable: !source.display.exercises.isEmpty,
         detailMessage: source.removed ? "This entry was removed. Its original result is preserved here." : nil,
@@ -175,11 +180,13 @@ func readFrozenWorkoutIDs(among ids: [String], in db: Database, for user: UserID
     guard !requested.isEmpty else { return [] }
     var frozen = Set<String>()
     for source in try readHistoricalEnergySources(in: db, for: user) where source.kind == "award" && requested.contains(source.id) {
-        let startedAt = try Double.fetchOne(db, sql: """
-            SELECT started_at FROM recovery_energy_workout_debit WHERE user_id = ? AND workout_id = ?
+        let debit = try Row.fetchOne(db, sql: """
+            SELECT started_at, occurred_at FROM recovery_energy_workout_debit WHERE user_id = ? AND workout_id = ?
             """, arguments: [user.rawValue, source.id])
+        let startedAt = debit.flatMap { $0["started_at"] as Double? }, debitedAt = debit.map { $0["occurred_at"] as Double }
         let isCurrent = try isCurrentWorkoutSource(
-            source, debitStartedAt: startedAt.map(Date.init(timeIntervalSince1970:)), in: db, for: user)
+            source, debitStartedAt: startedAt.map(Date.init(timeIntervalSince1970:)),
+            debitedAt: debitedAt.map(Date.init(timeIntervalSince1970:)), in: db, for: user)
         if !isCurrent { frozen.insert(source.id) }
     }
     return frozen
@@ -187,7 +194,7 @@ func readFrozenWorkoutIDs(among ids: [String], in db: Database, for user: UserID
 
 /// Whether the live workout still matches what was stored when it was scored.
 private func isCurrentWorkoutSource(
-    _ source: StoredEnergyHistorySource, debitStartedAt: Date?, in db: Database, for user: UserID
+    _ source: StoredEnergyHistorySource, debitStartedAt: Date?, debitedAt: Date?, in db: Database, for user: UserID
 ) throws -> Bool {
     guard !source.removed, source.display.version == 1, !source.display.exercises.isEmpty,
           let current = try Row.fetchOne(db, sql: """
@@ -202,7 +209,7 @@ private func isCurrentWorkoutSource(
     guard let title, let endedAt, !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
           title == source.display.title, endedAt.isFinite, startedAt?.isFinite != false,
           startedAt == debitStartedAt?.timeIntervalSince1970,
-          endedAt == source.occurredAt.timeIntervalSince1970 else { return false }
+          endedAt == source.endedAt(debitedAt: debitedAt).timeIntervalSince1970 else { return false }
     let live = try readEnergyHistoryExercises(workoutID: source.id, for: user, from: db, includeAttributions: false)
     return sameWorkoutSourceTrace(source.display.exercises, live)
 }
