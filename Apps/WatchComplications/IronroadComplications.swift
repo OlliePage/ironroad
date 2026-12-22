@@ -89,9 +89,11 @@ struct IronroadSkillComplicationIntent: WidgetConfigurationIntent {
     static let title: LocalizedStringResource = "Stat"
     static let description = IntentDescription("Choose Power, Hitpoints, Energy, Kinetics, Total level or a skill.")
 
-    // Power leads new slots; an existing slot keeps its saved choice.
-    // Keep the intent and parameter identifiers unchanged.
-    @Parameter(title: "Show", default: .power)
+    // Unchanged on purpose. The spec rejects a complication fixed to the lowest
+    // skill, Power already has one of its own, and a slot placed before the
+    // other stats arrived must keep showing what it showed. A literal, for the
+    // same metadata reason.
+    @Parameter(title: "Show", default: .totalLevel)
     var choice: WatchSkillComplicationChoice
 
     init() {}
@@ -105,8 +107,8 @@ struct IronroadSkillComplicationEntry: TimelineEntry {
 }
 
 struct IronroadSkillComplicationProvider: AppIntentTimelineProvider {
-    // Empty recommendations enable native configuration from watchOS 26.
-    // Keep legacy presets for earlier systems and every saved intent intact.
+    // From watchOS 26 an empty list turns on the face editor's own picker;
+    // earlier versions need one preset per choice.
     func recommendations() -> [AppIntentRecommendation<IronroadSkillComplicationIntent>] {
         WatchSkillComplicationChoice.galleryRecommendationChoices(
             watchOSMajorVersion: ProcessInfo.processInfo.operatingSystemVersion.majorVersion).map {
@@ -114,7 +116,7 @@ struct IronroadSkillComplicationProvider: AppIntentTimelineProvider {
         }
     }
 
-    func placeholder(in context: Context) -> IronroadSkillComplicationEntry { sample(.power) }
+    func placeholder(in context: Context) -> IronroadSkillComplicationEntry { sample(.totalLevel) }
 
     func snapshot(for configuration: IronroadSkillComplicationIntent, in context: Context) async -> IronroadSkillComplicationEntry {
         if context.isPreview { return sample(configuration.choice) }

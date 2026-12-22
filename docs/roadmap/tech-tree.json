@@ -10088,7 +10088,7 @@
       "id": "nt-watch-stat-complications",
       "area": "outcomes",
       "title": "Watch complications for whichever stat the player wants",
-      "status": "paused",
+      "status": "active",
       "size": "M",
       "summary": "Ollie, 4 Oct: keep headlines consistent (Power leads), but let the player choose a Watch complication showing Total level or any other stat, so there can be many complications.",
       "depends": [
@@ -10096,12 +10096,13 @@
       ],
       "evidence": [
         "design/reviews/2026-10-15-watch-stat-complications/README.md",
+        "docs/superpowers/specs/2026-10-05-nt-watch-stat-complications.md",
         "docs/qa/2026-10-15-watch-draft-integration.json",
-        "https://github.com/OlliePage/ironroad/pull/326 (brief only; no code yet)"
+        "https://github.com/OlliePage/ironroad/pull/326 (first version; contained in #426)"
       ],
-      "updated": "2026-10-15",
-      "branch": "claude/nt-watch-stat-complications",
-      "pauseReason": "Source and current-main generic build/focused tests pass; owner explicitly deferred physical picker, simultaneous-stat, route, account parity and tinted/Always On qualification while other PRs proceed. Keep PR326 draft."
+      "updated": "2026-12-22",
+      "branch": "claude/compassionate-meitner-1sjk5z",
+      "session": "claude/compassionate-meitner-1sjk5z — code finished on PR 426; needs a Mac build, the native Watch tests and a look on Ollie's Watch"
     },
     {
       "id": "nt-inbox-skill-tiles",

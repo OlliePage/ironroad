@@ -19,14 +19,17 @@ struct WatchStatComplicationTests {
               readKey: "fixture-read", readings: [:], character: character)
     }
 
-    @Test("watchOS 26 exposes the full native stat picker instead of legacy presets")
-    func nativeGalleryConfiguration() {
+    @Test("watchOS 26 offers every stat in its own picker; older versions keep the presets they had")
+    func galleryChoices() {
         for version in [26, 27] {
             #expect(WatchSkillComplicationChoice.galleryRecommendationChoices(watchOSMajorVersion: version).isEmpty)
         }
+        // Face editors have shown only the first fifteen presets, so nothing
+        // may push an existing one down the list.
         for version in [11, 25] {
             #expect(WatchSkillComplicationChoice.galleryRecommendationChoices(watchOSMajorVersion: version)
-                == WatchSkillComplicationChoice.allCases)
+                == [.totalLevel, .lowestSkill] + Skill.allCases.compactMap { WatchSkillComplicationChoice(rawValue: $0.rawValue) }
+                    + [.hitpoints])
         }
     }
 
@@ -79,8 +82,10 @@ struct WatchStatComplicationTests {
             .energy: .init(value: -10, progress: 0, updatedAt: date),
             .kinetics: .init(value: 8, progress: 0.4, updatedAt: date)]
         let snapshot = stored
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let reader = WatchComplicationReader(load: { snapshot }, request: { _, _ in throw URLError(.notConnectedToInternet) },
-            cache: .skills(rootURL: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)))
+            cache: .skills(rootURL: root), characterRequest: { _, _ in throw URLError(.notConnectedToInternet) },
+            characterCache: .character(rootURL: root))
         for (choice, metric) in [(WatchSkillComplicationChoice.power, WatchComplicationMetric.fitness),
                                  (.energy, .energy), (.kinetics, .kinetics)] {
             let generic = try #require(await reader.statReading(for: choice, at: date))
@@ -98,38 +103,126 @@ struct WatchStatComplicationTests {
         #expect(obsolete.storedStatReading(for: .power) == nil)
     }
 
-    @Test("HP and Energy do not trigger a skills read and missing data never becomes a seed")
+    @Test("Energy never asks the server, Hitpoints never asks for skills, and missing data never becomes a number")
     func noUnrelatedReads() async {
         let stored = context()
         let reader = WatchComplicationReader(load: { stored }, request: { _, _ in
-            Issue.record("Replica-only stat unexpectedly requested skills")
+            Issue.record("A stat that skills cannot answer asked for them")
             throw SkillsAPIError.transport
-        })
+        }, characterRequest: { _, _ in throw SkillsAPIError.transport },
+            characterCache: .character(rootURL: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)))
         #expect(await reader.statReading(for: .hitpoints, at: date) == nil)
         #expect(await reader.statReading(for: .energy, at: date) == nil)
         let unconfigured = WatchComplicationReader(load: { nil })
         #expect(await unconfigured.statReading(for: .power, at: date) == nil)
+        #expect(await unconfigured.statReading(for: .hitpoints, at: date) == nil)
     }
 
-    @Test("A resource response held across an account switch is discarded and HP follows the new scope")
+    private func reader(_ stored: WatchComplicationContext, root: URL,
+                        character: @escaping @Sendable () throws -> WatchCharacterPayload) -> WatchComplicationReader {
+        .init(load: { stored }, request: { _, _ in throw SkillsAPIError.transport }, cache: .skills(rootURL: root),
+              characterRequest: { url, key in
+                  #expect(url == stored.serverURL)
+                  #expect(key == stored.readKey)
+                  return try character()
+              }, characterCache: .character(rootURL: root))
+    }
+
+    @Test("Hitpoints refreshes itself while the Watch app is closed, and keeps that number offline")
+    func hitpointsReadsItsOwnNumber() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        // The app last published two hours ago: that number alone would be old.
+        let stored = context(character: .init(currentHitPoints: 80, maximumHitPoints: 80, combatLevel: 20,
+                                              sampledAt: date.addingTimeInterval(-7_200)))
+        let sampled = date.addingTimeInterval(-1)
+        let online = reader(stored, root: root) {
+            .init(currentHitPoints: 88, maximumHitPoints: 88, combatLevel: 21, sampledAt: sampled)
+        }
+        let fresh = try #require(await online.statReading(for: .hitpoints, at: date))
+        #expect(fresh.value == 88)
+        #expect(fresh.progress == 1)
+        #expect(fresh.updatedAt == sampled)
+        #expect(!fresh.isStale(at: date))
+
+        let offline = reader(stored, root: root) { throw SkillsAPIError.transport }
+        let later = date.addingTimeInterval(3_600)
+        let kept = try #require(await offline.statReading(for: .hitpoints, at: later))
+        #expect(kept.value == 88)
+        #expect(kept.updatedAt == sampled)
+        #expect(kept.isStale(at: later))
+        // Another connection never sees it.
+        let other = WatchComplicationContext(generation: UUID(), scope: "fixture-b", serverURL: stored.serverURL,
+                                             readKey: stored.readKey, readings: [:])
+        #expect(await reader(other, root: root) { throw SkillsAPIError.transport }.statReading(for: .hitpoints, at: later) == nil)
+    }
+
+    @Test("A number the app published later beats an older one the face kept")
+    func newerPublishedHitpointsWins() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        try ReadSnapshotCache<WatchCharacterPayload>.character(rootURL: root).save(
+            .init(currentHitPoints: 80, maximumHitPoints: 80, combatLevel: 20, sampledAt: date.addingTimeInterval(-600)),
+            at: date.addingTimeInterval(-600), scope: "fixture-a")
+        let stored = context(character: .init(currentHitPoints: 88, maximumHitPoints: 88, combatLevel: 21,
+                                              sampledAt: date.addingTimeInterval(-60)))
+        let offline = reader(stored, root: root) { throw SkillsAPIError.transport }
+        #expect(await offline.statReading(for: .hitpoints, at: date)?.value == 88)
+    }
+
+    @Test("An open fight clears Hitpoints, and the older number does not come back offline")
+    func openFightClearsHitpoints() async {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let stored = context(character: .init(currentHitPoints: 80, maximumHitPoints: 80, combatLevel: 20,
+                                              sampledAt: date.addingTimeInterval(-60)))
+        let now = date
+        let fighting = reader(stored, root: root) {
+            .init(currentHitPoints: nil, maximumHitPoints: 80, combatLevel: 20, sampledAt: now)
+        }
+        #expect(await fighting.statReading(for: .hitpoints, at: date) == nil)
+        let offline = reader(stored, root: root) { throw SkillsAPIError.transport }
+        #expect(await offline.statReading(for: .hitpoints, at: date.addingTimeInterval(60)) == nil)
+    }
+
+    @Test("An impossible answer is ignored and never kept")
+    func impossibleHitpoints() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let stored = context(character: .init(currentHitPoints: 80, maximumHitPoints: 80, combatLevel: 20, sampledAt: date))
+        let now = date
+        let broken = reader(stored, root: root) {
+            .init(currentHitPoints: 81, maximumHitPoints: 80, combatLevel: 20, sampledAt: now)
+        }
+        #expect(await broken.statReading(for: .hitpoints, at: date)?.value == 80)
+        #expect(try ReadSnapshotCache<WatchCharacterPayload>.character(rootURL: root).load(scope: stored.scope) == nil)
+    }
+
+    @Test("A response held across an account switch is discarded, for skills and Hitpoints alike")
     func accountSwitchDiscardsHeldResponse() async throws {
         let old = context(character: .init(currentHitPoints: 30, maximumHitPoints: 80, combatLevel: 20, sampledAt: date))
         let next = WatchComplicationContext(generation: UUID(), scope: "fixture-b",
             serverURL: URL(string: "https://other.invalid")!, readKey: "other-read", readings: [:])
-        let box = StatContextBox(old)
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
         let payload = SkillsPayload(skills: Skill.allCases.map {
             .init(skill: $0.rawValue, displayName: $0.displayName, level: 30,
                   earnedXP: 500, grantedXP: 0, totalXP: 500, xpToNextLevel: 100, progress: 0.5)
         }, totalLevel: 450)
-        let reader = WatchComplicationReader(load: { box.load() }, request: { _, _ in
-            box.set(next)
-            return payload
-        }, cache: .skills(rootURL: root))
-        #expect(await reader.statReading(for: .power, at: date) == nil)
-        #expect(await reader.statReading(for: .hitpoints, at: date) == nil)
+        let now = date
+        for choice in [WatchSkillComplicationChoice.power, .hitpoints] {
+            let box = StatContextBox(old)
+            let reader = WatchComplicationReader(load: { box.load() }, request: { _, _ in
+                box.set(next)
+                return payload
+            }, cache: .skills(rootURL: root), characterRequest: { _, _ in
+                box.set(next)
+                return .init(currentHitPoints: 80, maximumHitPoints: 80, combatLevel: 20, sampledAt: now)
+            }, characterCache: .character(rootURL: root))
+            #expect(await reader.statReading(for: choice, at: date) == nil)
+        }
         #expect(try ReadSnapshotCache<SkillsPayload>.skills(rootURL: root).load(scope: old.scope) == nil)
+        #expect(try ReadSnapshotCache<WatchCharacterPayload>.character(rootURL: root).load(scope: old.scope) == nil)
     }
 
     @Test("Configurable Power uses the fresh canonical headline rather than the total or stored value")

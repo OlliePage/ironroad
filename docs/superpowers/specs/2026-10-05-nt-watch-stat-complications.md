@@ -1,6 +1,13 @@
 # Watch complications for whichever stat the player wants
 
-**Status:** Not built. Brief written 5 October 2026 so this is picked up in due course. This draft PR is its tracking home: build it on this branch (roadmap node `nt-watch-stat-complications`), tick the checklist, then mark the PR ready.
+**Status (22 December 2026):** Built. The first version was made on PR #326 on 15 October, and PR #426 contains and finishes it. It still needs a Mac build and a look on a real Watch: see "What is left" at the end. The brief below is kept as it was written on 5 October.
+
+**Choices made on 22 December, by Claude under Ollie's instruction to use initiative; Ollie may overrule:**
+
+1. Hitpoints is included. Ollie asked for "whatever stat the user wants", and it is one of the four numbers in the resource bar. It is always the full figure, or a dash during an open fight, so it changes only with lifting levels or body weight.
+2. One list, called Stats, offers everything. The separate Power, Energy and Kinetics complications stay.
+3. Those three look and open the same whichever way they are added.
+4. A new Stats slot starts on Total level, as before.
 
 ## Summary
 
@@ -97,3 +104,16 @@ There are no audit captures for this. Canvas artboard: none; [ASSUMPTION] add on
 The owner explicitly deferred further physical-device checks while other PRs continue. The normal current-main integration preserves the new stat picker policy and existing notification/connection/Mixing changes. The generic iPhone and embedded Watch simulator build passed; the focused production-source harness passed 10 tests. See `docs/qa/2026-10-15-watch-draft-integration.json` for the exact build/checkpoint revisions and log hashes. The only app change after that build restores historical release-note byte formatting. No device action or installation was performed for this integration check.
 
 Keep this PR draft. The native face picker after the watchOS 26 recommendation fix, simultaneous choices, preserved routes, live account/resource parity, unknown/stale Hitpoints, tinted and Always On widget-host acceptance still need physical qualification. The earlier installed candidate and colour-sheet evidence do not establish these gates. Welcome artwork remains outside this PR.
+
+## What is left, 22 December 2026
+
+On a Mac: regenerate the Xcode project, build both apps, run the three Watch complication test files, and redraw the sample sheets.
+
+On Ollie's Watch:
+
+1. All 21 choices appear under Stats, Flexibility and Prayer included.
+2. A slot placed before the update still shows the same stat.
+3. Three different stats on one face match the app.
+4. Tinted and Always On faces are readable.
+5. A tap opens the right screen.
+6. With the iPhone away, the numbers stay, and a clock appears when they are old.

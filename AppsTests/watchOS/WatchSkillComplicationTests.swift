@@ -98,7 +98,7 @@ struct WatchSkillComplicationTests {
         // tests would pass even if the extension lost its catalogues.
         let bundle = try complicationExtension()
         let assets = Skill.allCases.map(\.assetName) + [WatchSkillComplicationChoice.totalLevelAsset]
-            + WatchComplicationMetric.allCases.map(\.asset) + ["WatchHitPoints"]
+            + [WatchSkillComplicationChoice.hitpointsAsset] + WatchComplicationMetric.allCases.map(\.asset)
         for asset in assets {
             #expect(UIImage(named: asset, in: bundle, with: nil) != nil, "\(asset)")
         }
@@ -354,7 +354,8 @@ struct WatchSkillComplicationTests {
     @Test("Every choice's art is a small, nonempty bitmap and each skill has its own")
     func boundedArt() throws {
         var colour: [String: Data] = [:]
-        let assets = Skill.allCases.map(\.assetName) + [WatchSkillComplicationChoice.totalLevelAsset]
+        let assets = Skill.allCases.map(\.assetName) + [WatchSkillComplicationChoice.totalLevelAsset,
+                                                       WatchSkillComplicationChoice.hitpointsAsset]
         for asset in assets {
             for monochrome in [false, true] {
                 let image = try #require(WatchComplicationArtwork.image(asset: asset, monochrome: monochrome), "\(asset)")
@@ -400,6 +401,33 @@ struct WatchSkillComplicationTests {
                     != pixels(view(.lowestSkill, .chest, 4), mode: mode, dimmed: dimmed), "\(label)")
                 #expect(try pixels(view(.chest, .chest, 1), mode: mode, dimmed: dimmed)
                     != pixels(view(.chest, .chest, nil), mode: mode, dimmed: dimmed), "\(label)")
+            }
+        }
+    }
+
+    @Test("Power, Energy and Kinetics look the same in Stats as in their own complications")
+    func sharedStatsMatchTheirOwnComplication() throws {
+        for (choice, metric, value) in [(WatchSkillComplicationChoice.power, WatchComplicationMetric.fitness, Int64(24)),
+                                        (.energy, .energy, -10), (.kinetics, .kinetics, 12)] {
+            for mode in [WidgetRenderingMode.fullColor, .accented] {
+                let stats = WatchSkillComplicationView(choice: choice, reading: .init(skill: nil, value: value,
+                    progress: 0.4, updatedAt: date, staleInterval: metric.staleInterval), date: date, family: .accessoryCircular)
+                let own = WatchComplicationView(metric: metric, reading: .init(value: value, progress: 0.4, updatedAt: date),
+                    date: date, family: .accessoryCircular)
+                #expect(try pixels(stats, mode: mode, dimmed: false) == pixels(own, mode: mode, dimmed: false), "\(choice) \(mode)")
+            }
+        }
+    }
+
+    @Test("The heart has no backing square on a tinted face")
+    func heartHasNoBackingSquare() throws {
+        for monochrome in [false, true] {
+            let image = try #require(WatchComplicationArtwork.image(asset: WatchSkillComplicationChoice.hitpointsAsset,
+                                                                    monochrome: monochrome))
+            let data = try #require(image.dataProvider?.data)
+            let bytes = try #require(CFDataGetBytePtr(data))
+            for (x, y) in [(0, 0), (image.width - 1, 0), (0, image.height - 1), (image.width - 1, image.height - 1)] {
+                #expect(bytes[y * image.bytesPerRow + x * 4 + 3] == 0, "corner \(x),\(y), monochrome \(monochrome)")
             }
         }
     }

@@ -2,8 +2,10 @@ import IronroadCore
 import SwiftUI
 import WidgetKit
 
-/// A chosen skill, total level or the current lowest skill, drawn with the
-/// same token, art bounds and tint handling as the Power complication.
+/// A chosen skill, total level, the current lowest skill or Hitpoints, drawn
+/// with the same token, art bounds and tint handling as the Power complication.
+/// Power, Energy and Kinetics are drawn, and open, exactly as their own
+/// complications do.
 struct WatchSkillComplicationView: View {
     let choice: WatchSkillComplicationChoice
     let reading: WatchSkillComplicationReading?
@@ -15,24 +17,40 @@ struct WatchSkillComplicationView: View {
     private var stale: Bool { reading?.isStale(at: date) ?? false }
     /// Lowest skill shows whichever skill is lowest in the reading.
     private var skill: Skill? { reading?.skill ?? choice.skill }
-    private var asset: String { choice.resourceAsset ?? skill?.assetName ?? WatchSkillComplicationChoice.totalLevelAsset }
-    private var valueColour: Color { choice == .energy && (reading?.value ?? 0) < 0 ? WatchComplicationStyle.decay : .white }
+    private var asset: String {
+        choice == .hitpoints ? WatchSkillComplicationChoice.hitpointsAsset
+            : skill?.assetName ?? WatchSkillComplicationChoice.totalLevelAsset
+    }
 
     private var symbol: String {
-        if let symbol = choice.resourceSymbol { return symbol }
-        return switch choice {
+        switch choice {
         case .totalLevel: "sum"
         case .lowestSkill: "arrow.down"
+        case .hitpoints: "heart.fill"
         default: "chart.bar.fill"
         }
     }
 
     /// Inline slots cannot show the skill art, so they carry a short name.
     private var inlineName: String {
-        choice == .totalLevel ? "Total" : choice == .hitpoints ? "HP" : skill?.displayName ?? choice.title
+        switch choice {
+        case .totalLevel: "Total"
+        case .hitpoints: "HP"
+        default: skill?.displayName ?? choice.title
+        }
     }
 
     var body: some View {
+        if let metric = choice.metric {
+            WatchComplicationView(metric: metric, reading: reading.map {
+                .init(value: $0.value, progress: $0.progress, updatedAt: $0.updatedAt)
+            }, date: date, family: family)
+        } else {
+            token
+        }
+    }
+
+    private var token: some View {
         Group {
             switch family {
             case .accessoryInline:
@@ -43,19 +61,19 @@ struct WatchSkillComplicationView: View {
                     }
                 } icon: {
                     Image(systemName: symbol)
-                }.foregroundStyle(valueColour).widgetAccentable()
+                }.foregroundStyle(.white).widgetAccentable()
             case .accessoryRectangular:
                 HStack(spacing: 12) {
                     icon.frame(width: 32, height: 32)
                     Text(value).font(.system(size: 34, weight: .bold, design: .rounded))
-                        .lineLimit(1).minimumScaleFactor(0.55).foregroundStyle(valueColour).widgetAccentable()
+                        .lineLimit(1).minimumScaleFactor(0.55).foregroundStyle(.white).widgetAccentable()
                     if let progress = reading?.progress {
                         ProgressView(value: progress).tint(WatchComplicationStyle.gold).widgetAccentable()
                     }
                 }.frame(maxWidth: .infinity, alignment: .leading)
             default:
                 WatchComplicationSlot { side in
-                    WatchComplicationIconValue(side: side, value: value, valueColour: valueColour) { icon }
+                    WatchComplicationIconValue(side: side, value: value) { icon }
                 }
             }
         }

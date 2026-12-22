@@ -75,7 +75,7 @@ final class WatchComplicationPublisher {
             context = .init(generation: generation, scope: current.scope,
                 serverURL: configuration.url, readKey: configuration.key, readings: readings,
                 skillLevels: skillLevels,
-                character: character?.value.flatMap { WatchComplicationContext.validCharacter($0) ? $0 : nil })
+                character: character?.value)
         }
         guard !hasPublished || context != previous else { return }
         guard save(context) else { return }

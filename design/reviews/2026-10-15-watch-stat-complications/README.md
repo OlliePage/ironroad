@@ -1,5 +1,24 @@
 # Watch stat picker — PR #326
 
+> **Update, 22 December 2026.** Finished on PR #426, which contains this branch. What changed
+> after the notes below were written:
+>
+> - **Hitpoints reads its own number** from the server, as Power does, so its slot no longer
+>   shows the old-reading clock an hour after the Watch app was last open. It keeps the last
+>   number offline, and an open fight still shows a dash.
+> - **Power, Energy and Kinetics** picked from Stats use the drawing and the link of their own
+>   complications: Kinetics is the struck coin, Power has no bar, and a tap opens that stat.
+> - **The heart's black background is gone.** It showed as a square on tinted faces.
+> - **A new Stats slot still starts on Total level**, not Power. Power has its own complication,
+>   and leaving the default alone means a slot placed earlier cannot change.
+> - **Before watchOS 26** the presets keep their old order, with Hitpoints added at the end.
+>
+> The sample sheets here show the 15 October drawing and need redrawing on a Mac. The tinted
+> sheet does show every number and bar; the note below that says otherwise is wrong. The Always
+> On sheet is the same picture as the tinted one, so Always On has not been shown separately.
+> Fourteen data tests pass on Linux. The Watch app, its extension and the native tests have not
+> been built since these changes.
+
 Authority: `docs/superpowers/specs/2026-10-05-nt-watch-stat-complications.md` and
 Ollie's 15 October 2026 answers in the parent backlog session: add Hitpoints
 and every existing resource stat to one configurable picker, retaining existing

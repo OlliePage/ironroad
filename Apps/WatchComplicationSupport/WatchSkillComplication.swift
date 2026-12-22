@@ -1,7 +1,7 @@
 import Foundation
 import IronroadCore
 
-/// What one placed Skills complication shows. Each watch face stores its own
+/// What one placed Stats complication shows. Each watch face stores its own
 /// choice by raw value, so renaming a case would silently reset that slot.
 /// Skill cases reuse `Skill`'s raw values and fixed grid order.
 enum WatchSkillComplicationChoice: String, CaseIterable, Codable, Sendable {
@@ -17,11 +17,14 @@ enum WatchSkillComplicationChoice: String, CaseIterable, Codable, Sendable {
     static let staleInterval = WatchComplicationMetric.fitness.staleInterval
     /// The Watch STATS card's art for total level; the skills use their own tiles.
     static let totalLevelAsset = "NavSkills"
+    static let hitpointsAsset = "WatchHitPoints"
 
-    /// watchOS 26 opts into the native parameter picker with no presets.
-    /// Earlier versions still require preconfigured recommendations.
+    /// From watchOS 26 an empty list turns on the face editor's own picker,
+    /// which holds every stat. Earlier versions need a preset for each choice
+    /// and have shown only the first fifteen, so theirs keeps its old order
+    /// and leaves out the stats that have a complication of their own.
     static func galleryRecommendationChoices(watchOSMajorVersion: Int) -> [Self] {
-        watchOSMajorVersion >= 26 ? [] : allCases
+        watchOSMajorVersion >= 26 ? [] : allCases.filter { $0.metric == nil }
     }
 
     var skill: Skill? { Skill(rawValue: rawValue) }
@@ -38,6 +41,7 @@ enum WatchSkillComplicationChoice: String, CaseIterable, Codable, Sendable {
         }
     }
 
+    /// The stats that also have a complication of their own.
     var metric: WatchComplicationMetric? {
         switch self {
         case .power: .fitness
@@ -48,8 +52,6 @@ enum WatchSkillComplicationChoice: String, CaseIterable, Codable, Sendable {
     }
 
     var freshnessInterval: TimeInterval { metric?.staleInterval ?? Self.staleInterval }
-    var resourceAsset: String? { self == .hitpoints ? "WatchHitPoints" : metric?.asset }
-    var resourceSymbol: String? { self == .hitpoints ? "heart.fill" : metric?.symbol }
 
     static func isLink(_ url: URL) -> Bool { url.absoluteString == Self.url.absoluteString }
 }
@@ -89,7 +91,7 @@ struct WatchSkillLevels: Codable, Equatable, Sendable {
     }
 
     func reading(for choice: WatchSkillComplicationChoice) -> WatchSkillComplicationReading? {
-        // Resource choices require their own source; never substitute a skill.
+        // The other stats come from their own source; never stand a skill in.
         guard choice == .totalLevel || choice == .lowestSkill || choice.skill != nil else { return nil }
         let levelsBySkill = Dictionary(levels.map { ($0.skill, $0.level) }) { first, _ in first }
         if choice == .totalLevel {
@@ -105,7 +107,7 @@ struct WatchSkillLevels: Codable, Equatable, Sendable {
 
 struct WatchSkillComplicationReading: Equatable, Sendable {
     /// The skill whose level is shown: the chosen one, or whichever is lowest.
-    /// Absent for total level.
+    /// Absent for total level and for stats that are not a skill.
     let skill: Skill?
     let value: Int64
     let progress: Double?
@@ -114,5 +116,13 @@ struct WatchSkillComplicationReading: Equatable, Sendable {
 
     func isStale(at date: Date) -> Bool {
         date.timeIntervalSince(updatedAt) >= staleInterval
+    }
+
+    /// Nothing during an open fight: only the device playing it knows the number.
+    static func hitpoints(_ character: WatchCharacterPayload) -> Self? {
+        character.currentHitPoints.map {
+            .init(skill: nil, value: Int64($0), progress: Double($0) / Double(character.maximumHitPoints),
+                  updatedAt: character.sampledAt)
+        }
     }
 }
