@@ -79,7 +79,7 @@ struct PhoneDiaryTaskSheet: View {
     private var exercises: some View {
         VStack(alignment: .leading, spacing: 6) {
             SectionLabel(sheet.exercisesHeading)
-            ForEach(sheet.exercises) { line($0.title) }
+            ForEach(sheet.exercises, id: \.self) { line($0) }
             if let more = sheet.moreExercises { line(more, IronroadStyle.muted) }
         }
     }

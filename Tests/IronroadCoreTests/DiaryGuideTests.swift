@@ -62,9 +62,9 @@ struct DiaryGuideTests {
     /// The evidence of a player who did exactly what the sheet shows.
     private static func proof(_ guide: DiaryGuidePayload, _ requirement: DiaryRequirement,
                               library: [DiaryLibraryTemplate]) throws -> (sets: [DiarySetEvidence], outings: [DiaryOutingEvidence]) {
-        func template(_ exercise: DiaryGuideExercisePayload?) throws -> DiaryLibraryTemplate {
-            let exercise = try #require(exercise)
-            return try #require(library.first { $0.id == exercise.templateID })
+        func template(_ exercise: String?) throws -> DiaryLibraryTemplate {
+            let title = try #require(exercise)
+            return try #require(library.first { $0.title == title })
         }
         func kind(_ kinds: Set<DiaryOutingKind>) throws -> DiaryOutingKind {
             try #require(DiaryOutingKind.allCases.first(where: kinds.contains))
@@ -332,9 +332,9 @@ struct DiaryGuideTests {
             Self.set(try template("Bench Press (Dumbbell)"), workout: "b", daysAgo: 3, exercise: 1, kilograms: 30, repetitions: 5)
         ])
         let guide = try #require(Self.guides([task], evidence, library: library)[task.id])
-        #expect(guide.exercises.prefix(2).map(\.title) == ["Bench Press (Barbell)", "Squat (Barbell)"])
+        #expect(guide.exercises.prefix(2) == ["Bench Press (Barbell)", "Squat (Barbell)"])
         #expect(guide.exercises.count == DiaryGuides.maximumExercises)
-        let rest = guide.exercises.dropFirst(2).map(\.title)
+        let rest = Array(guide.exercises.dropFirst(2))
         #expect(rest == rest.sorted())
         let matching = library.filter { template in
             guard case .lifetimeVolume(let matcher, _) = task.requirement else { return false }
@@ -354,7 +354,7 @@ struct DiaryGuideTests {
         ]), library: library)[task.id])
         #expect(guide.example == nil)
         #expect(!guide.exercises.isEmpty)
-        #expect(guide.exercises.allSatisfy { LiftMovement.parse(title: $0.title, templateType: "weight_reps").name != "Squat" })
+        #expect(guide.exercises.allSatisfy { LiftMovement.parse(title: $0, templateType: "weight_reps").name != "Squat" })
         #expect(guide.note?.contains("4 more") == true)
     }
 
@@ -365,7 +365,7 @@ struct DiaryGuideTests {
         let guide = try #require(Self.guides([task], Self.evidence(bodyMass: nil), library: library)[task.id])
         #expect(guide.example == nil)
         #expect(guide.note == "Add your body weight in Settings to count this")
-        #expect(guide.exercises.map(\.title).contains("Bench Press (Barbell)"))
+        #expect(guide.exercises.contains("Bench Press (Barbell)"))
     }
 
     @Test("A body weight too old to count is treated as none")
@@ -448,7 +448,7 @@ struct DiaryGuideTests {
             let guides = Self.guides(tasks, Self.evidence(bodyMass: bodyMass), library: library)
             #expect(guides.count == tasks.count)
             for (id, guide) in guides {
-                for text in [guide.note, guide.example?.sentence].compactMap({ $0 }) + guide.exercises.map(\.title) {
+                for text in [guide.note, guide.example?.sentence].compactMap({ $0 }) + guide.exercises {
                     #expect(!text.isEmpty)
                     #expect(DisplayCopyPolicy.violations(in: text, context: "diaries").isEmpty, "\(id): \(text)")
                 }

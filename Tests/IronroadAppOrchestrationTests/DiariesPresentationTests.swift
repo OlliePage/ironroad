@@ -134,10 +134,7 @@ struct DiariesPresentationTests {
         })
     }
 
-    private static let lifts = [
-        DiaryGuideExercisePayload(templateID: "a", title: "Bench Press (Barbell)"),
-        DiaryGuideExercisePayload(templateID: "b", title: "Bench Press (Dumbbell)")
-    ]
+    private static let lifts = ["Bench Press (Barbell)", "Bench Press (Dumbbell)"]
 
     @Test("The example names the first exercise that counts, and the rest follow it with how many more there are")
     func sheetShowsItsGuide() throws {

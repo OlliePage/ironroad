@@ -156,7 +156,7 @@ public struct DiaryTaskSheet: Identifiable, Equatable, Sendable {
     public let exampleExercise: String?
     public let note: String?
     public let exercisesHeading: String
-    public let exercises: [DiaryGuideExercisePayload]
+    public let exercises: [String]
     /// "and 4 more".
     public let moreExercises: String?
 }
@@ -295,7 +295,7 @@ public enum DiariesPresentation {
         return DiaryTaskSheet(
             id: task.id, text: task.text, detail: task.detail,
             progressFraction: task.progress?.fraction, progressText: task.progress?.text,
-            countedLine: countedLine(task.progress), example: example, exampleExercise: shown?.title, note: note,
+            countedLine: countedLine(task.progress), example: example, exampleExercise: shown, note: note,
             exercisesHeading: shown == nil ? DiaryCopy.exercisesHeading : DiaryCopy.otherExercisesHeading,
             exercises: Array(exercises.dropFirst(shown == nil ? 0 : 1)),
             moreExercises: guide.flatMap { $0.moreExercises > 0 ? DiaryCopy.andMoreNote($0.moreExercises) : nil })

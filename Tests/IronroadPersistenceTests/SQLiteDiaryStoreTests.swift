@@ -411,7 +411,7 @@ struct SQLiteDiaryStoreTests {
         let guide = try #require(task(try await store.diaries(at: now, for: .owner), "test.medium.press-ratio")?.guide)
 
         #expect(guide.example?.sentence == "60 kg × 5 in one set")
-        #expect(guide.exercises.map(\.title) == ["Press B", "Press A"])
+        #expect(guide.exercises == ["Press B", "Press A"])
     }
 
     @Test("A ticked task has no guide, and unticking it brings one back")
@@ -423,7 +423,7 @@ struct SQLiteDiaryStoreTests {
 
         #expect(task(try await store.diaries(at: now, for: .owner), "test.easy.lift-a")?.guide == nil)
         let struck = task(try await store.strike(taskID: "test.easy.lift-a", at: now, for: .owner), "test.easy.lift-a")
-        #expect(struck?.guide?.exercises.map(\.title) == ["Press"])
+        #expect(struck?.guide?.exercises == ["Press"])
     }
 
     @Test("A soft-deleted workout drops out of evidence: the next read shows the task it ticked as unticked")

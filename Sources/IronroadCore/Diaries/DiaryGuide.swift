@@ -9,30 +9,19 @@ public struct DiaryGuidePayload: Codable, Sendable, Equatable {
     public let example: DiaryExample?
     /// What counts, in record-tier words.
     public let note: String?
-    /// Library exercises that count, the player's own most recent first.
-    public let exercises: [DiaryGuideExercisePayload]
+    /// The names of library exercises that count, the player's own most
+    /// recent first.
+    public let exercises: [String]
     /// How many more count beyond `exercises`.
     public let moreExercises: Int
 
-    public init(example: DiaryExample?, note: String?, exercises: [DiaryGuideExercisePayload] = [],
+    public init(example: DiaryExample?, note: String?, exercises: [String] = [],
                 moreExercises: Int = 0) {
         self.example = example
         self.note = note
         self.exercises = exercises
         self.moreExercises = moreExercises
     }
-}
-
-public struct DiaryGuideExercisePayload: Codable, Sendable, Equatable, Identifiable {
-    public let templateID: String
-    public let title: String
-
-    public init(templateID: String, title: String) {
-        self.templateID = templateID
-        self.title = title
-    }
-
-    public var id: String { templateID }
 }
 
 /// Builds each open task's guide from the evidence the judge reads.
@@ -120,9 +109,7 @@ private struct GuideBuilder {
         let listed = exercises
         return DiaryGuidePayload(
             example: example, note: note,
-            exercises: listed.prefix(DiaryGuides.maximumExercises).map {
-                DiaryGuideExercisePayload(templateID: $0.id, title: $0.title)
-            },
+            exercises: listed.prefix(DiaryGuides.maximumExercises).map(\.title),
             moreExercises: max(0, listed.count - DiaryGuides.maximumExercises))
     }
 
