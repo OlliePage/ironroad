@@ -79,7 +79,7 @@ final class IronroadDiariesPolishTests: XCTestCase {
     /// TestFlight AKSrT0o4n0Z_iKlVtxNlBf0: a task's sheet opens on a set that
     /// would earn it, and stepping the repetitions works the weight out again.
     func testAWeightTaskShowsASetThatWouldEarnItAndStepsIt() {
-        openTask("barbell.hard.bench-125pc", in: "barbell")
+        openTask("barbell.hard.bench-150pc", in: "barbell")
         let example = app.staticTexts["notice-board.diary-sheet.example"]
         XCTAssertTrue(example.exists)
         let opening = example.label
@@ -91,6 +91,19 @@ final class IronroadDiariesPolishTests: XCTestCase {
         XCTAssertNotEqual(example.label.components(separatedBy: " kg").first, opening.components(separatedBy: " kg").first,
                           "one more repetition should need less weight")
         capture("diary-sheet-weight-task-stepped")
+    }
+
+    /// The number of weeks in a row is the task's own, so only the minutes
+    /// can be stepped.
+    func testANumberThatCannotMoveHasNoButtons() {
+        openTask("mobility.medium.six-weeks", in: "mobility")
+        let example = app.staticTexts["notice-board.diary-sheet.example"]
+        XCTAssertTrue(example.exists)
+        XCTAssertTrue(example.label.contains("6 weeks in a row"), example.label)
+        capture("diary-sheet-fixed-number")
+        XCTAssertTrue(app.buttons["notice-board.diary-sheet.more.0"].exists, "the minutes can be stepped")
+        XCTAssertFalse(app.buttons["notice-board.diary-sheet.less.1"].exists, "the weeks cannot")
+        XCTAssertFalse(app.buttons["notice-board.diary-sheet.more.1"].exists, "the weeks cannot")
     }
 
     /// An unticked task's row swipes aside to offer Restore. The tap that
