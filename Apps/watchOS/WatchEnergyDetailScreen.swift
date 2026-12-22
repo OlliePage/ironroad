@@ -41,15 +41,16 @@ struct WatchEnergyDetailScreen: View {
     }
 }
 
-/// One change to the Energy balance.
+/// One change to the Energy balance, a workout by the short title the iPhone uses.
 struct WatchEnergyChangePanel: View {
     let entry: RecoveryEnergyLedgerEntry
+    private var title: String { entry.kind == .workout ? WorkoutDisplayTitle.make(entry.title) : entry.title }
 
     var body: some View {
         WatchMasterPanel {
             HStack(spacing: 6) {
                 RecoveryEnergySourceIcon(kind: entry.kind).frame(width: 24, height: 24)
-                Text(entry.title).fixedSize(horizontal: false, vertical: true)
+                Text(title).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
                 Text(entry.signedAppliedChange).foregroundStyle(WatchMasterStyle.gold)
             }

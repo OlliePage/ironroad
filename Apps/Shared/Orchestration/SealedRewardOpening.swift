@@ -34,7 +34,10 @@ public final class SealedRewardOpening {
     /// - Parameters:
     ///   - connection: Who is being asked. An answer or an error that arrives
     ///     for anyone else is dropped whole.
-    ///   - isOnScreen: Read when the answer arrives, never at the tap.
+    ///   - isOnScreen: Read when the answer arrives, never at the tap, and
+    ///     before `answered`.
+    ///   - answered: Runs once the answer, or the refusal, can be shown. A screen
+    ///     the player has left may come back for it, without a celebration.
     ///   - opened: Runs for every opened drop, new or not, so whatever offered
     ///     it can let go of it.
     ///   - refreshItemLog: Runs last, after a failure too.
@@ -67,9 +70,11 @@ public final class SealedRewardOpening {
                 guard !Task.isCancelled, connection() == owner else { return }
                 reveal.fail(message: failureMessage(error))
             }
+            let watching = visit == self.visit && isOnScreen()
+            answered()
             // Only an open the server just performed; an already-opened or
             // empty answer is not a new reward.
-            if visit == self.visit, isOnScreen(), let event = OpenedDropCelebration.event(for: reveal) {
+            if watching, let event = OpenedDropCelebration.event(for: reveal) {
                 freshOpenID = dropID
                 celebrate(event.size)
             }

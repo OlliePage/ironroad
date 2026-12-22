@@ -17,6 +17,9 @@ struct PhoneInventoryScreen: View {
     /// Re-reads the bag (and the skills) after lamps are rubbed or a clue
     /// casket is opened.
     var onBagChanged: @MainActor () async -> Void = {}
+    /// The workout whose clue casket has just been opened here: its row in the
+    /// Log offers the same drop.
+    var onCasketOpened: @MainActor (String) -> Void = { _ in }
     /// Puts a bag item on in its slot; returns the sentence to show when it
     /// did not happen (the server's own words for a refusal), nil otherwise.
     var onWear: @MainActor (ItemID, WornSlot) async -> String? = { _, _ in nil }
@@ -438,7 +441,11 @@ struct PhoneInventoryScreen: View {
     private func use(_ clue: ClueScrollBag.Entry) {
         switch clue.kind {
         case .scroll: readingClueID = clue.id
-        case .casket: casket = clueScrolls.sealedReward(for: clue.id, opened: { _ in await onBagChanged() })
+        case .casket:
+            casket = clueScrolls.sealedReward(for: clue.id, opened: { workoutID in
+                onCasketOpened(workoutID)
+                await onBagChanged()
+            })
         }
     }
 

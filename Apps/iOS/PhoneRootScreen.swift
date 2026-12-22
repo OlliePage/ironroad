@@ -699,7 +699,7 @@ struct PhoneRootScreen: View {
     }
 
     private func floatingResources(in well: CGRect) -> some View {
-        let size = CGSize(width: min(370, max(0, well.width - 44)), height: 44)
+        let size = CGSize(width: min(370, max(0, well.width - 44)), height: PhoneShellOverlayLayout.resourceHeight)
         let saved = FloatingResourcePosition(horizontal: resourceHorizontal, vertical: resourceVertical)
         let origin = saved.frame(in: well, size: size)
         let moved = FloatingResourcePosition(
@@ -715,7 +715,8 @@ struct PhoneRootScreen: View {
             .contentShape(Capsule())
             .fitnessAnchor("island")
             .position(x: moved.midX, y: moved.midY)
-            .simultaneousGesture(DragGesture(minimumDistance: 12)
+            // High priority, or a drag by one of its numbers also presses it.
+            .highPriorityGesture(DragGesture(minimumDistance: 12)
                 .onChanged { resourceDrag = $0.translation }
                 .onEnded { value in
                     let dropped = FloatingResourcePosition(
@@ -1272,6 +1273,7 @@ struct PhoneRootScreen: View {
                         async let skills: Void = viewModel.refresh()
                         _ = await (bag, skills)
                     },
+                    onCasketOpened: { workoutHistory.dropWasOpened(workoutID: $0) },
                     // Putting a weapon or shield on can take the Barbell (or
                     // another held piece) off server-side, so the equipment
                     // read follows, whatever the wear's outcome.

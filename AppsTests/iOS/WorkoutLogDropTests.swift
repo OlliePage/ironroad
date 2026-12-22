@@ -269,6 +269,9 @@ extension WorkoutLogDropPresentationTests {
                 }
                 let foot = (1 - label.box.minY) * host.window.bounds.height
                 XCTAssertLessThanOrEqual(foot, size.height - 24, "\(name): the button is under the bar.")
+                if size.height > 500 {
+                    XCTAssertTrue(lines.contains { $0.text.contains("loot box") }, "\(name): the whole page fits. \(lines.map(\.text))")
+                }
             }
         }
     }

@@ -30,20 +30,23 @@ final class WatchSkillXPReadModel: ObservableObject {
     var isReading: Bool { read.isLoading || !isOpen }
     var failure: WatchReadFailure? { read.failure }
     var requestIdentity: ReadRequestIdentity { .current(settings) }
+    /// When to ask: once for each connection, and again whenever the skill's earned
+    /// total moves. That total comes from another read, and a workout scored or
+    /// deleted while the page is open changes both.
     struct Occasion: Equatable {
         let connection: ReadRequestIdentity
         let earnedXP: Double
     }
-    func occasion(earnedXP: Double) -> Occasion { .init(connection: requestIdentity, earnedXP: 0) }
+    func occasion(earnedXP: Double) -> Occasion { .init(connection: requestIdentity, earnedXP: earnedXP) }
     /// What the panel says under its two figures.
     var notes: [String] {
         let known = [today, thisWeek].compactMap { $0 }.count
         var notes = isReading && known < 2 ? [WatchSkillXPCopy.reading] : []
-        guard let failure else { return notes }
-        notes.append(failure.message)
-        if known > 0, let date = read.lastSuccessfulUpdate {
-            notes += [WatchSkillXPCopy.saved, WatchSkillXPCopy.updated(date)]
+        if let failure {
+            notes.append(failure.message)
+            if known > 0 { notes.append(WatchSkillXPCopy.saved) }
         }
+        if known > 0, let date = read.lastSuccessfulUpdate { notes.append(WatchSkillXPCopy.updated(date)) }
         return notes
     }
     private let settings: ConnectionSettings

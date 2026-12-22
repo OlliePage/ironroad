@@ -882,8 +882,11 @@ struct PhoneSkillLedgerEntryRow: View {
             .foregroundStyle(IronroadStyle.header)
     }
 
+    /// With the time where no page behind the row can say it: two walks on one
+    /// day would otherwise read the same.
     private var dayLabel: some View {
-        Text(PhoneSkillDetailFormat.ledgerDay(entry.occurredAt))
+        Text(showsSetDisclosure || showsHealthDisclosure ? PhoneSkillDetailFormat.ledgerDay(entry.occurredAt)
+             : PhoneSkillDetailFormat.ledgerDayAndTime(entry.occurredAt))
             .font(IronroadStyle.font(.body, size: 12))
             .lineLimit(1)
             .foregroundStyle(IronroadStyle.muted)
@@ -1752,6 +1755,10 @@ private enum PhoneSkillDetailFormat {
     /// The day alone, for a row in the history list.
     static func ledgerDay(_ date: Date) -> String {
         date.formatted(.dateTime.day().month(.abbreviated).year()).uppercased()
+    }
+
+    static func ledgerDayAndTime(_ date: Date) -> String {
+        date.formatted(.dateTime.day().month(.abbreviated).year().hour().minute()).uppercased()
     }
 
     static func shortDate(_ date: Date) -> String {

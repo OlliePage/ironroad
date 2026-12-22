@@ -9,6 +9,7 @@ extension SealedRewardOpening {
               feedback: any CelebrationFeedbackPlaying,
               isOnScreen: @escaping @MainActor () -> Bool,
               request: @escaping PhoneWorkoutOutcomeScreen.SealedRewardOpener,
+              answered: @escaping @MainActor () -> Void = {},
               opened: @escaping @MainActor () async -> Void = {}) -> Task<Void, Never>? {
         let dropID = reveal.dropID
         return open(
@@ -21,6 +22,7 @@ extension SealedRewardOpening {
             },
             isOnScreen: isOnScreen,
             celebrate: feedback.celebrate,
+            answered: answered,
             opened: opened,
             refreshItemLog: { await itemLog?.refresh() }
         )
@@ -79,7 +81,16 @@ private struct PhoneSealedRewardPanel: ViewModifier {
     private func open(_ shown: PhoneSealedRewardDetail) {
         shown.chest.open(settings: settings, itemLog: itemLog, feedback: feedback,
                          isOnScreen: { isVisible && detail?.chest === shown.chest },
-                         request: shown.request, opened: shown.opened)
+                         request: shown.request,
+                         answered: { returnIfOpened(shown) },
+                         opened: shown.opened)
+    }
+
+    /// Back does not stop an opening that has been sent, and whatever offered the
+    /// drop is about to let go of it: this is the only look at what was inside.
+    /// A refusal leaves the drop where it was, to be tried again.
+    private func returnIfOpened(_ shown: PhoneSealedRewardDetail) {
+        if detail == nil, !shown.chest.reveal.isShut { detail = shown }
     }
 }
 
@@ -90,17 +101,50 @@ private struct PhoneSealedRewardPage: View {
     let open: () -> Void
     let takeAll: () -> Void
 
+    /// Everyday items are listed without a chest.
+    private var showsChest: Bool {
+        guard case .opened(let opened) = chest.reveal.state else { return true }
+        return OpenedDropCelebration.size(for: opened, casket: chest.reveal.casket) != .small
+    }
+
+    /// The chest shrinks until the button beneath it is on show. Where even the
+    /// smallest is too tall, on the smallest phones or above a great many items,
+    /// the page scrolls and starts at the button.
     var body: some View {
-        ScrollView {
-            PhoneSealedRewardView(reveal: chest.reveal, canOpen: true, open: open, newItemIDs: chest.newItemIDs,
-                                  takeAll: takeAll, freshOpenID: chest.freshOpenID,
-                                  configurationVersion: configurationVersion)
-                .id(ObjectIdentifier(chest))
-                .frame(maxWidth: 620)
-                .frame(maxWidth: .infinity)
+        GeometryReader { proxy in
+            ScrollView {
+                OfferedHeight(height: showsChest ? proxy.size.height : nil) {
+                    PhoneSealedRewardView(reveal: chest.reveal, canOpen: true, open: open,
+                                          newItemIDs: chest.newItemIDs, takeAll: takeAll,
+                                          freshOpenID: chest.freshOpenID,
+                                          configurationVersion: configurationVersion, fitsHeight: true)
+                        .id(ObjectIdentifier(chest))
+                        .frame(maxWidth: 620)
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            .contentMargins(.bottom, 0, for: .scrollContent)
+            .defaultScrollAnchor(showsChest ? .bottom : .top, for: .initialOffset)
+            .defaultScrollAnchor(showsChest ? .bottom : .top, for: .sizeChanges)
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollIndicators(.hidden)
         }
-        .scrollBounceBehavior(.basedOnSize)
-        .scrollIndicators(.hidden)
+        // Clear of the bar of levels, which floats over the foot of every panel.
+        .padding(.bottom, PhoneShellOverlayLayout.resourceOverlap + 8)
         .modifier(PhoneRewardToastRail())
+    }
+}
+
+/// Offers its one view a height, which a ScrollView never does, and takes
+/// whatever height the view then needs.
+private struct OfferedHeight: Layout {
+    let height: CGFloat?
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        subviews.first?.sizeThatFits(.init(width: proposal.width, height: height)) ?? .zero
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: .init(width: bounds.width, height: height))
     }
 }

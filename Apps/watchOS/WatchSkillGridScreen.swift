@@ -65,6 +65,10 @@ struct WatchSkillGridScreen: View {
         WKInterfaceDevice.current().screenBounds.width < 185 ? 2 : 3
     }
 
+    private func refreshSkills() async {
+        if let refresh { await refresh() } else { await viewModel.refresh() }
+    }
+
     // Rows for an eager Grid. Fifteen tiles need no laziness, and an eager grid
     // lays every tile out once rather than as it scrolls into view.
     private var rows: [[SkillSnapshot]] {
@@ -86,7 +90,7 @@ struct WatchSkillGridScreen: View {
                             GridRow {
                                 ForEach(row) { snapshot in
                                     NavigationLink {
-                                        WatchSkillDetailScreen(snapshot: snapshot, settings: settings)
+                                        WatchSkillDetailScreen(snapshot: snapshot, settings: settings, refresh: refreshSkills)
                                     } label: {
                                         WatchSkillTile(snapshot: snapshot)
                                     }
@@ -106,7 +110,7 @@ struct WatchSkillGridScreen: View {
                 .padding(.horizontal, 2)
             }
             .scrollIndicators(.hidden)
-            .refreshable { if let refresh { await refresh() } else { await viewModel.refresh() } }
+            .refreshable { await refreshSkills() }
         }
         .preferredColorScheme(.dark)
         .navigationTitle("Skills")

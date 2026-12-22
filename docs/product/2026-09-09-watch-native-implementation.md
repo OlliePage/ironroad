@@ -115,9 +115,9 @@ the score. The final captures incorporate contrast, value spacing, large-text
 layout, glow and resource-density fixes. The older generic character rubric's
 shaved head was not silently substituted for the selected Watch illustration.
 
-Training-driven body variants and complete Today/week data remain programme
-work. Physical taps, Crown navigation, VoiceOver, paired
-WatchConnectivity and APNs delivery remain device acceptance. The repository's
+Training-driven body variants remain programme work. Physical taps, Crown
+navigation, VoiceOver, paired WatchConnectivity and APNs delivery remain device
+acceptance. The repository's
 16 pre-existing art-validator breaches are unchanged; new Watch assets add none.
 Those remaining data and device gates are not claimed complete by visual acceptance.
 

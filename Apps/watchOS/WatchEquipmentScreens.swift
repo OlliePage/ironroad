@@ -40,7 +40,13 @@ struct WatchInventoryScreen: View {
     }
     /// What each space holds, in the order they are drawn.
     var slots: [String?] { arrangement.slots }
-    var overflow: [String] { [] }
+    /// Held, but with no space left. The saved order decides who has one, so this
+    /// is the newest find as a rule, not the last by id.
+    var overflow: [String] {
+        guard model.hasLoadedOnce, skills.kinetics != nil else { return [] }
+        let placed = Set(slots.compactMap { $0 })
+        return availableIDs.filter { !placed.contains($0) }
+    }
 
     var body: some View {
         GeometryReader { proxy in
@@ -72,6 +78,21 @@ struct WatchInventoryScreen: View {
                             .position(x: drag.location.x + drag.offset.width,
                                       y: drag.location.y + drag.offset.height)
                             .allowsHitTesting(false)
+                    }
+                }
+                if !overflow.isEmpty {
+                    Text("More items (\(overflow.count))").foregroundStyle(WatchMasterStyle.gold)
+                        .accessibilityIdentifier("watch.inventory.overflow")
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4),
+                                              count: columnCount(width: proxy.size.width)), spacing: 4) {
+                        ForEach(Array(overflow.enumerated()), id: \.element) { index, id in
+                            cell(id: id, index: InventoryArrangement.capacity + index)
+                                .contentShape(Rectangle())
+                                .onTapGesture {
+                                    if movingID == nil { selectedItem = bagItems.first { $0.id == id }?.id }
+                                }
+                                .accessibilityIdentifier("watch.inventory.overflow.\(index)")
+                        }
                     }
                 }
                 Text("Drag items to arrange. Hold an item for Move item, then scroll to any slot.")

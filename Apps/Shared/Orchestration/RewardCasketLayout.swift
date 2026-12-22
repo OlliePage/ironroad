@@ -11,15 +11,19 @@ public struct RewardCasketLayout: Sendable {
     public let chestSize: Double
     public var stageHeight: Double { itemsHeight + chestSize }
 
+    /// The smallest chest that still reads as one, and is easy to tap.
     public static let smallestChest = 96.0
 
+    /// `height` is all a panel has for the stage. The items keep their rows and
+    /// the chest takes the rest; without a height the chest has its full size.
     public init(width: Double, itemCount: Int, height: Double? = nil) {
         self.width = max(1, width.isFinite ? width : 1)
         self.itemCount = max(0, itemCount)
         columns = itemCount <= 3 ? max(1, itemCount) : (itemCount <= 6 ? 3 : 4)
         itemWidth = min(104, self.width / Double(columns))
         itemsHeight = Double(max(1, (self.itemCount + columns - 1) / columns)) * 128
-        chestSize = min(self.width * 0.68, 260)
+        let roomy = min(self.width * 0.68, 260)
+        chestSize = height.map { min(roomy, max(Self.smallestChest, $0 - itemsHeight)) } ?? roomy
     }
 
     public func itemCentre(index: Int) -> (x: Double, y: Double) {

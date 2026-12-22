@@ -3,11 +3,15 @@ import SwiftUI
 
 struct WatchSkillDetailScreen: View {
     let snapshot: SkillSnapshot
+    /// Reads the skills again, which own every figure outside the panel.
+    let refresh: () async -> Void
     @StateObject private var xp: WatchSkillXPReadModel
     @Environment(\.scenePhase) private var scenePhase
 
-    init(snapshot: SkillSnapshot, settings: ConnectionSettings, readModel: WatchSkillXPReadModel? = nil) {
+    init(snapshot: SkillSnapshot, settings: ConnectionSettings, readModel: WatchSkillXPReadModel? = nil,
+         refresh: @escaping () async -> Void = {}) {
         self.snapshot = snapshot
+        self.refresh = refresh
         _xp = StateObject(wrappedValue: readModel ?? WatchSkillXPReadModel(skill: snapshot.skill, settings: settings))
     }
 
@@ -49,8 +53,11 @@ struct WatchSkillDetailScreen: View {
                 WatchMasterRow(icon: "NavLog", title: "Recent workouts")
             }.buttonStyle(.plain)
         }.accessibilityIdentifier("watch.skill.\(snapshot.skill.rawValue).detail")
-            .task(id: xp.requestIdentity) { await xp.open() }
-            .refreshable { await xp.refresh() }
+            .task(id: xp.occasion(earnedXP: snapshot.earnedXP)) { await xp.open() }
+            .refreshable {
+                await refresh()
+                await xp.refresh()
+            }
             .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await xp.refresh() } } }
             .onDisappear { xp.close() }
     }

@@ -22,7 +22,9 @@
         "The Log's Collections tab now opens straight onto your items, with your pets below.",
         "Each skill's page on the Watch now shows the XP you earned today and this week.",
         "Home shows your latest workout's full name, and a skill's XP history fits more on screen.",
-        "A planned workout that can't be estimated now says so on the XP forecast, instead of 0 XP."
+        "A planned workout that can't be estimated now says so on the XP forecast, instead of 0 XP.",
+        "Dragging the floating level bar no longer opens the page of the number you dragged it by.",
+        "Your Watch's Inventory now lists anything that no longer fits its 28 spaces."
       ]
     },
     {

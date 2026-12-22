@@ -581,7 +581,11 @@ private struct Context {
         let progress: String
         switch kind {
         case .distance: progress = "\(DiaryFormat.distance(metres: sum)) of \(DiaryFormat.distance(metres: target))"
-        case .duration: progress = "\(DiaryFormat.hours(seconds: sum)) of \(DiaryFormat.hoursWord(seconds: target))"
+        case .duration:
+            // Down to a tenth of an hour, so that a goal still open never reads as
+            // met, but not to nothing: a few minutes have counted too.
+            let shown = sum > 0 ? max(360, (sum / 360).rounded(.down) * 360) : 0
+            progress = "\(DiaryFormat.hours(seconds: shown)) of \(DiaryFormat.hoursWord(seconds: target))"
         case .ascent: progress = "\(DiaryFormat.metres(sum)) of \(DiaryFormat.metres(target))"
         }
         return (nil, DiaryProgress(fraction: sum / target, text: progress, achieved: sum))

@@ -168,6 +168,13 @@ struct PhoneAdventureLogScreen: View {
                 showDrop(chest.dropID)
             }
         }
+        // The Log opens on its list. A chest that is opening or open stays, so
+        // its items are there to come back to.
+        .onChange(of: isActive) { _, active in
+            guard !active else { return }
+            collectionDetail = nil
+            if drop?.chest.reveal.isShut == true { drop = nil }
+        }
         .onAppear {
             guard managesLifecycle else { return }
             isMounted = true
@@ -246,7 +253,8 @@ struct PhoneAdventureLogScreen: View {
         }
         .scrollIndicators(.hidden)
         .hidingTopScrollEdgeEffect()
-        .task { await refreshCollections() }
+        // The shell keeps the Log mounted, so appearing happens only once.
+        .task(id: isActive) { if isActive { await refreshCollections() } }
         .refreshable { await refreshCollections() }
     }
 
@@ -480,8 +488,7 @@ struct PhoneWorkoutRow: View {
             // A Health award never had exercises to record; "summary only"
             // would suggest something is missing. An activity with no Hevy
             // record (stage 5, Task 3) is the same shape.
-            if !workout.detailsAvailable, !DerivedAwards.isDerivedAwardID(workout.id),
-               !ActivityAwards.isActivityAwardID(workout.id) {
+            if !workout.detailsAvailable, ActivityReceipts.recordingApp(entryID: workout.id) == nil {
                 PhoneLogRecordFlag(
                     title: "SUMMARY ONLY",
                     colour: IronroadStyle.lagging
@@ -743,7 +750,7 @@ struct PhoneWorkoutDetailScreen: View {
                     }
                 }
             }
-        } else if !summary.detailsAvailable {
+        } else if !summary.detailsAvailable, ActivityReceipts.recordingApp(entryID: summary.id) == nil {
             if viewModel.isLoading {
                 PhoneLogLoadingPanel(label: "OPENING SAVED SUMMARY...")
             }

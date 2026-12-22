@@ -81,7 +81,7 @@ final class PhoneClueScrollStore: ObservableObject {
 
     /// A completed scroll's casket, still sealed, for the bag to show. Nil
     /// while it is being opened, and for anything that is not a casket.
-    /// `opened` runs once the casket has left the bag.
+    /// `opened` runs once the casket has left the bag, with its workout's id.
     func sealedReward(for id: String, opened: @escaping @MainActor (String) async -> Void = { _ in }) -> PhoneSealedRewardDetail? {
         guard !openingIDs.contains(id), case .casket(let workoutID)? = bag.entry(for: id)?.kind,
               let reveal = SealedRewardReveal(reward: .sealed(dropID: workoutID, clueCasket: true)) else { return nil }
@@ -91,7 +91,7 @@ final class PhoneClueScrollStore: ObservableObject {
             request: { _ in try await self.requestCasket(id) },
             opened: {
                 self.casketWasOpened(id)
-                await opened("")
+                await opened(workoutID)
             }
         )
     }
