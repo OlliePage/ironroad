@@ -87,24 +87,42 @@ struct BestiaryPresentationTests {
 
     // MARK: The book
 
-    @Test("One slot for each creature in the order sent, and a count of those met")
+    @Test("One slot for each creature, and a count of those met")
     func slots() throws {
         let sent = Compendium.build(records: [
             Self.counts("fell_wolf", fought: 1, won: 0), Self.counts("anvil", fought: 2, won: 1)
         ])
         let book = try BestiaryPresentation(payload: sent)
         #expect(BestiaryPresentation.title == "Bestiary")
-        #expect(book.slots.map(\.id) == sent.records.map(\.speciesID))
-        #expect(book.slots.map(\.art) == sent.records.map(\.art))
-        #expect(book.slots.filter { $0.card != nil }.map(\.id) == ["anvil", "fell_wolf"])
+        #expect(book.slots.count == sent.records.count)
+        #expect(Set(book.slots.map { [$0.id, $0.art] }) == Set(sent.records.map { [$0.speciesID, $0.art] }))
+        #expect(Set(book.slots.filter { $0.card != nil }.map(\.id)) == ["anvil", "fell_wolf"])
         #expect(book.metCount == 2)
         #expect(book.metText == "2 / \(SpeciesRegistry.all.count) MET")
+    }
 
+    /// The server lists the bosses first and the rest by tier. In that order
+    /// every silhouette between The Anvil and a Moor Bandit is a boss and none
+    /// after the bandit is, and each creature met makes that plainer.
+    @Test("A creature keeps one place whatever order is sent, and the place does not say it is a boss")
+    func places() throws {
+        let sent = Compendium.build(records: [])
+        let book = try BestiaryPresentation(payload: sent)
         let turned = CompendiumPayload(
             records: sent.records.reversed(), speciesCount: sent.speciesCount, encounteredCount: sent.encounteredCount,
             killedCount: sent.killedCount, killedRepeatedlyThreshold: sent.killedRepeatedlyThreshold
         )
-        #expect(try BestiaryPresentation(payload: turned).slots == book.slots.reversed())
+        #expect(try BestiaryPresentation(payload: turned) == book)
+        // Worked out outside the app, so an order that changed at each launch
+        // would show.
+        let some = ["moor_bandit", "reeve", "anvil", "moss_witch", "fell_wolf"]
+        #expect(book.slots.map(\.id).filter(some.contains) == some)
+
+        // Going down the book, one block of bosses would change over twice at
+        // most.
+        let bosses = Set(SpeciesRegistry.bosses.map(\.id.rawValue))
+        let isBoss = book.slots.map { bosses.contains($0.id) }
+        #expect(zip(isBoss, isBoss.dropFirst()).filter { $0 != $1 }.count > 2)
     }
 
     @Test("A slot not yet met is its drawing and nothing else", arguments: SpeciesRegistry.all.map(\.id))
@@ -375,6 +393,18 @@ struct BestiaryPresentationTests {
         }
         #expect(throws: BestiaryPresentation.InvalidPayload.self, "\(what)") {
             try BestiaryPresentation(payload: Self.payload(records))
+        }
+    }
+
+    /// Shown, these would read "0%", "-2.-5%", "100.1%", "0 to 1" and "3 to 1".
+    @Test("One drop that could not happen refuses the book", arguments: [
+        DropEntry(itemID: "stew", perMille: 0), DropEntry(itemID: "stew", perMille: -25),
+        DropEntry(itemID: "stew", perMille: 1_001), DropEntry(itemID: "stew", minimum: 0, perMille: 500),
+        DropEntry(itemID: "stew", minimum: 3, maximum: 1, perMille: 500)
+    ])
+    func impossibleDrop(entry: DropEntry) {
+        #expect(throws: BestiaryPresentation.InvalidPayload.self) {
+            try Self.shown(.killedRepeatedly, won: 5, table: [DropEntry(itemID: "bread", perMille: 300), entry])
         }
     }
 

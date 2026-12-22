@@ -19,8 +19,8 @@ public struct BestiaryPresentation: Sendable, Equatable {
         public let id: String
         public let art: String
         /// Nil until the creature is met: the slot is then a silhouette that
-        /// does not open, and nothing beside it says more, not even that it is
-        /// a boss.
+        /// does not open, and neither what is beside it nor where it stands
+        /// says more, not even that it is a boss.
         public let card: Card?
 
         init(_ record: SpeciesRecordPayload, winsNeeded: Int) {
@@ -191,19 +191,21 @@ public struct BestiaryPresentation: Sendable, Equatable {
         var visibleText: [String] { [name] + [quantity, rate].compactMap { $0 } }
     }
 
-    /// One for each creature, in the order the server sends them.
+    /// One for each creature, in the book's own order: see `place(of:)`.
     public let slots: [Slot]
 
     public var metCount: Int { slots.filter { $0.card != nil }.count }
     public var metText: String { "\(metCount) / \(slots.count) MET" }
 
     /// Rejects what the server never sends and the book could not show
-    /// honestly: a creature listed twice, or a card that holds more or less
-    /// than its state has earned. A Max Hit is no reason to reject one: an
-    /// older server sends none, and when they start is a fight rule.
+    /// honestly: a creature listed twice, a card that holds more or less than
+    /// its state has earned, or a drop that could not happen. A Max Hit is no
+    /// reason to reject one: an older server sends none, and when they start
+    /// is a fight rule.
     public static func validate(_ payload: CompendiumPayload) throws {
         guard Set(payload.records.map(\.speciesID)).count == payload.records.count,
-              payload.records.allSatisfy(cardMatchesState)
+              payload.records.allSatisfy(cardMatchesState),
+              payload.records.allSatisfy({ $0.card?.dropTable?.entries.allSatisfy(canHappen) ?? true })
         else { throw InvalidPayload() }
     }
 
@@ -217,9 +219,25 @@ public struct BestiaryPresentation: Sendable, Equatable {
             && (card.dropTable != nil) == known
     }
 
+    /// The limits every drop in the registry keeps.
+    private static func canHappen(_ drop: DropEntry) -> Bool {
+        (1...1_000).contains(drop.perMille) && drop.minimum >= 1 && drop.minimum <= drop.maximum
+    }
+
     public init(payload: CompendiumPayload) throws {
         try Self.validate(payload)
-        slots = payload.records.map { Slot($0, winsNeeded: payload.killedRepeatedlyThreshold) }
+        slots = payload.records
+            .sorted { Self.place(of: $0) < Self.place(of: $1) }
+            .map { Slot($0, winsNeeded: payload.killedRepeatedlyThreshold) }
+    }
+
+    /// Where a creature stands in the book: a hash of its id, so it keeps one
+    /// place and the place says nothing about it. The server lists the bosses
+    /// first and the rest by tier; in that order the creatures already met
+    /// would show which silhouettes are bosses. A name or an id would give
+    /// away a first letter, and every boss's drawing key starts "boss_".
+    private static func place(of record: SpeciesRecordPayload) -> UInt64 {
+        FNV1a64.hash(record.speciesID.utf8)
     }
 
     /// For drawing the screen without a server: a creature in each state and a
