@@ -402,9 +402,10 @@ struct SQLiteDiaryStoreTests {
             ("press-b", "Press B", "weight_reps", "chest", false)
         ])
         // Too light to tick 0.75 x body weight, and done at a lighter one:
-        // only a reading taken since says 80 kg.
+        // only a reading taken since says 80 kg. The older one is outside
+        // the week the server averages.
         try await seedWorkout(database, id: "w1", endedAt: firstDay, exercises: [("press-b", [(40, 5, "normal")])])
-        try await seedBodyMassReading(database, kilograms: 70, measuredAt: firstDay.addingTimeInterval(-86_400))
+        try await seedBodyMassReading(database, kilograms: 70, measuredAt: now.addingTimeInterval(-9 * 86_400))
         try await seedBodyMassReading(database, kilograms: 80, measuredAt: now.addingTimeInterval(-3_600))
         let store = makeStore(database, source: try makeSource())
 
