@@ -224,6 +224,71 @@ struct NeglectBonusTests {
         #expect(version.neglect == nil)
     }
 
+    // MARK: - What the skill page says
+
+    @Test("The skill page says how much more a neglected muscle earns and when it stops")
+    func skillPageRow() {
+        #expect(NeglectBonus.activeEffect(for: .quads, totals: standing(quads: 40, others: ten(at: 95)), version: .v8) == .init(
+            id: "neglect:quads", title: "Neglect bonus",
+            detail: "+242% Quads XP from lifting until it is within 10 levels of your lifting average",
+            sourceKind: "bonus", effectKind: "neglect_xp_multiplier", expiresAt: nil
+        ))
+        // `workedTable`'s other two rows, 1.96× and 5.36×.
+        for (quads, others, percentage) in [
+            (60, ten(at: 93), "+96%"), (25, Array(repeating: 96, count: 5) + Array(repeating: 97, count: 5), "+436%")
+        ] {
+            let row = NeglectBonus.activeEffect(for: .quads, totals: standing(quads: quads, others: others), version: .v8)
+            #expect(row?.detail.hasPrefix("\(percentage) Quads XP") == true, "\(String(describing: row?.detail))")
+        }
+        // Quads earned level 39 against an average of 540 / 11 = 49.09, and a
+        // lamp has carried them to level 49, so the bonus is worth 0.3%.
+        var nearly = standing(quads: 39, others: Array(repeating: 50, count: 9) + [51])
+        nearly[.quads] = nearly[.quads]!.adding(granted: Double(LevelCurve.xp(forLevel: 49) - LevelCurve.xp(forLevel: 39)))
+        #expect(nearly[.quads]!.level == 49)
+        #expect(NeglectBonus.activeEffect(for: .quads, totals: nearly, version: .v8)?.detail.hasPrefix("+1% Quads XP") == true)
+    }
+
+    @Test("There is no row under v7, at exactly ten levels behind, once a lamp pays better, or for cardio")
+    func noSkillPageRow() {
+        let behind = standing(quads: 40, others: ten(at: 95))
+        for version in [ScoringVersion.v1, .v2, .v3, .v4, .v5, .v6, .v7] {
+            for skill in Skill.allCases {
+                #expect(NeglectBonus.activeEffect(for: skill, totals: behind, version: version) == nil, "v\(version.id) \(skill)")
+            }
+        }
+        // Everything but quads is where it should be, cardio at level 1 included.
+        for skill in Skill.allCases where skill != .quads {
+            #expect(NeglectBonus.activeEffect(for: skill, totals: behind, version: .v8) == nil, "\(skill)")
+        }
+        // The average is exactly 49 (`boundary`), and then 47.27 with quads
+        // earned at 20 but standing at 70 (`ownMultiplierIsAFloor`).
+        #expect(NeglectBonus.activeEffect(for: .quads, totals: standing(quads: 39, others: ten(at: 50)), version: .v8) == nil)
+        var lifted = standing(quads: 20, others: ten(at: 50))
+        lifted[.quads] = lifted[.quads]!.adding(granted: Double(LevelCurve.xp(forLevel: 70) - LevelCurve.xp(forLevel: 20)))
+        #expect(NeglectBonus.activeEffect(for: .quads, totals: lifted, version: .v8) == nil)
+        #expect(NeglectBonus.activeEffect(for: .quads, totals: [:], version: .v8) == nil)
+    }
+
+    @Test("The row is there exactly when the next session would be paid the bonus")
+    func skillPageRowMatchesTheGrade() throws {
+        var paid = 0
+        for quads in stride(from: 1, through: 99, by: 7) {
+            for others in stride(from: 1, through: 99, by: 7) {
+                for lamp in [0.0, 30_000, 3_000_000] {
+                    var totals = standing(quads: quads, others: ten(at: others))
+                    totals[.quads] = totals[.quads]!.adding(granted: lamp)
+                    let atAverage = try #require(try graded(totals).neglect).baseXPAtAverage
+                    for skill in Skill.allCases {
+                        let row = NeglectBonus.activeEffect(for: skill, totals: totals, version: .v8)
+                        #expect((row != nil) == (atAverage[skill] != nil), "\(skill) at \(quads) against \(others) with \(lamp)")
+                    }
+                    paid += atAverage.count
+                }
+            }
+        }
+        #expect(paid > 50, "The bonus must be exercised")
+    }
+
     // MARK: - Through a real session
 
     /// The other ten lifting skills at `others` and quads at `quads`, set by an

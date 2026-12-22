@@ -174,6 +174,80 @@ struct SQLiteStoreSetTests {
         #expect(count == 1)
     }
 
+    @Test("IRONROAD_SCORING_VERSION decides what a new workout is stamped with and paid, and what its skill page says")
+    func scoringVersionReachesTheWorkoutAndTheSkillPage() async throws {
+        /// One bench session, and one run from the phone, by a player whose
+        /// other lifting skills are all at level 50.
+        func session(_ extra: [String: String]) async throws -> (stamp: Int?, runStamp: Int?, chestXP: Double, effects: [String]) {
+            let directory = FileManager.default.temporaryDirectory.appendingPathComponent("scoring-version-\(UUID().uuidString)")
+            defer { try? FileManager.default.removeItem(at: directory) }
+            let configuration = try ServerConfiguration.fromEnvironment([
+                "HEVY_API_KEY": "hevy-test-key", "BODY_MASS_KG": "80",
+                "HEVY_WEBHOOK_SECRET": "Bearer 6f2a9c31d84b47e5af0c8b1e5d3746a29e7c05b8",
+                "READ_API_KEY": "read-key-8f2b41c07e9d4a6583ba1e7c9d05f3a2",
+                "APP_WRITE_API_KEY": "write-key-4f9c61a3e28d47b6a05e2c7d91f84b30",
+                "NOTIFICATION_WRITE_API_KEY": "notify-key-5a7d82c4f19e46b308d7c2a91e64f8b3",
+                "WEBHOOK_ARCHIVE_DIR": directory.path
+            ].merging(extra) { _, new in new })
+            let database = try IronroadDatabase.inMemory()
+            let set = SQLiteStoreSet(database: database, user: .owner, energyXPDeadlinePolicy: .default,
+                workoutXPFinalizationPolicy: .immediateNeutral, now: { Self.instant },
+                projectionBodyMassResolver: { _, _, _ in 80 }, refreshExerciseTemplates: { [Self.benchTemplate] })
+            // Under v1, which has no level bonus, so the levels are exact.
+            let awards = SQLiteDerivedAwardStore(database: database, dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }, pilotDropRoll: { 0.999 })
+            for (index, skill) in Skill.lifting.filter({ $0 != .chest }).enumerated() {
+                let at = Date(timeIntervalSince1970: 1_788_000_000 + Double(index) * 3_600)
+                _ = try await awards.record(
+                    DerivedAwardRequest(awardID: "derived-past-\(skill.rawValue)", source: "healthkit.workout.endurance", skill: skill,
+                                        xp: Double(LevelCurve.xp(forLevel: 50)), occurredAt: at, formulaVersion: 1),
+                    source: HealthSessionTestSupport.endurance, receivedAt: at, scoringVersion: 1, for: .owner)
+            }
+            let settings = ServerSettings(webhookSecret: configuration.webhookSecret, webhookPath: configuration.webhookPath,
+                readAPIKey: configuration.readAPIKey, appWriteAPIKey: configuration.appWriteAPIKey, bodyMassKilograms: 80,
+                failedIngestRetryInterval: .seconds(60), energyXPDeadlinePolicy: .default,
+                archiveDirectory: configuration.archiveDirectory, activityScoringEnabled: true,
+                scoringVersion: configuration.scoringVersion)
+            let composition = try await ServerComposition.build(stores: set.stores, settings: settings,
+                fetchWorkout: { _ in Self.benchWorkout }, currentUser: SingleOwnerUserResolver(), now: { Self.instant },
+                logger: .init(label: "test.scoring-version"))
+            let runner = composition.runner
+            let uuid = "8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2"
+            let run = HealthActivitySubmission(submissionID: "health-\(uuid)", workoutUUID: uuid, sourceRevision: 1,
+                activity: .running, startedAt: Self.instant.addingTimeInterval(-1_860), endedAt: Self.instant.addingTimeInterval(-60),
+                activeSeconds: 1_800, distanceMetres: 5_000, averageWatts: nil, method: .performanceDistance,
+                heartRateBaseXP: nil, formulaVersion: ScoringVersion.current.id)
+            let effects = try await Application(router: composition.router).test(.router) { client in
+                try await client.execute(uri: configuration.webhookPath, method: .post,
+                    headers: [.authorization: configuration.webhookSecret],
+                    body: ByteBuffer(string: #"{"workoutId":"realistic-bench-workout"}"#)) { #expect($0.status == .ok) }
+                await runner.drain()
+                try await client.execute(uri: "/activities/health", method: .post,
+                    headers: [.authorization: configuration.appWriteAPIKey, .contentType: "application/json"],
+                    body: ByteBuffer(data: APIJSONCoding.encode(run))) { #expect($0.status == .ok) }
+                return try await client.execute(uri: "/skills/chest/ledger", method: .get,
+                    headers: [.authorization: configuration.readAPIKey]) { response in
+                    try JSONDecoder().decode(SkillLedgerPayload.self, from: Data(buffer: response.body)).activeEffects.map(\.id)
+                }
+            }
+            return try await database.writer.read { db in
+                (try Int.fetchOne(db, sql: "SELECT scoring_version FROM workout_log WHERE workout_id = 'realistic-bench-workout'"),
+                 try Int.fetchOne(db, sql: "SELECT scoring_version FROM activity"),
+                 try Double.fetchOne(db, sql: "SELECT SUM(xp) FROM xp_event WHERE skill = 'chest'") ?? 0, effects)
+            }
+        }
+        let unset = try await session([:]), seven = try await session(["IRONROAD_SCORING_VERSION": "7"])
+        let eight = try await session(["IRONROAD_SCORING_VERSION": "8"])
+        #expect(unset.stamp == 7 && unset.effects.isEmpty)
+        #expect(seven.stamp == 7 && seven.effects.isEmpty)
+        #expect(seven.chestXP > 0 && seven.chestXP == unset.chestXP)
+        #expect(eight.stamp == 8 && eight.effects == ["neglect:chest"])
+        // Chest earned level 1 against an average of (10 × 50 + 1) / 11 = 45.5,
+        // so P(45.5) over P(1).
+        #expect(abs(eight.chestXP / seven.chestXP - (1_089 + pow(501.0 / 11, 2)) / 1_090) < 1e-9)
+        // The run keeps the version the phone sent, whatever the server is on.
+        #expect([unset.runStamp, seven.runStamp, eight.runStamp] == [7, 7, 7])
+    }
+
     @Test("One mixing switch reaches every store that rolls loot, and the one that spends a drink", arguments: [false, true])
     func mixingSwitchReachesEveryStoreItChanges(mixingEnabled: Bool) async throws {
         let rowing = HevyExerciseTemplate(id: "0222DB42", title: "Rowing Machine", type: "distance_duration",

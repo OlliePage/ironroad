@@ -1100,8 +1100,8 @@ Both shares are tunable via `MuscleGroupAttribution.Constants`.
   `distance_duration`, `bodyweight_weighted`, `short_distance_weight`,
   `bodyweight_assisted`, `steps_duration` and `floors_duration`. Unknown values
   remain unscored. The live account also contains 13 custom templates. Up to
-  scoring version 7 they are surfaced and skipped. Version 8 (registered, not
-  current) scores the seven that train a muscle, while the six stretches and
+  scoring version 7 they are surfaced and skipped. Version 8 (off until
+  `IRONROAD_SCORING_VERSION` is 8) scores the seven that train a muscle, while the six stretches and
   warm-ups still score nothing. A custom with no row in the attribution table
   scores at most its weighted sets; `docs/operations/content.md` has the exact
   rule.

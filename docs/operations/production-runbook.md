@@ -879,6 +879,50 @@ same decayed totals as Stats. Energy `baseXP`/`awardedXP` and workout set detail
 continue to describe the set trace; the separate bonus explains any difference
 from the progression receipt. Existing frozen receipts retain their old copy.
 
+### Scoring version
+
+`IRONROAD_SCORING_VERSION` accepts exactly `7` (default) or `8`; blank and every
+other value, `9` included, fail boot. It chooses the rules a new Hevy workout is
+scored under. A workout already scored keeps the version stamped on it, through
+edits and replays too, so changing the setting never moves XP already earned.
+Apple Health activities are scored under the version the phone sends, which is 7
+until an app build changes it.
+
+An outing recorded in both Hevy and Apple Health is one activity, and it keeps the
+version of whichever record reached the server first. So while the setting is 8 and
+the phone still sends 7, an outing that also feeds a muscle far behind (a run,
+walk, hike, ride, row or swim) earns the neglect bonus only when Hevy's record came
+first. Neither order pays less than version 7 would. The forecast prices one
+planned from Hevy as if Hevy's record will be first, so it can promise more than is
+paid. All of this ends once the phone sends 8 too, for as long as the setting stays
+at 8.
+
+Version 8 adds three rules to version 7:
+
+- a muscle more than ten levels below the lifting average earns at the average's
+  rate until it catches up, and its page says so on a "Neglect bonus" line;
+- exercises a player made in Hevy can earn XP;
+- one set counts as at most 30 repetitions (a 90-second hold), or as many as the
+  best ever already predicted at that weight, whichever is more. A warm-up counts
+  as at most 30. Working sets in an exercise with no history are not limited.
+
+Version 8's rules are frozen from the first workout stamped 8. Before then, Ollie
+must have seen what the limit costs: the best still records the whole set, so going
+past the limit pays nothing more that day and less in the sessions after it. The
+[holds design](../superpowers/specs/2026-09-14-timed-holds-design.md), under
+"Update, 22 December 2026", has the figures and the other choice.
+
+Switch it on only once the iPhone has the December 2026 build or a later one: an
+earlier one does not know version 8, and its what-if editor would show 0 XP. The
+December build knows version 8 without the limit. Until the next app build its
+what-if editor shows too much for a set past both 30 repetitions and the best:
+25,351.5 instead of 5,166.9, before the level bonus, for a 300-second hold after a
+best of 30 seconds. The XP paid and the server's own forecast are right. Set
+`IRONROAD_SCORING_VERSION = "8"` in `fly.toml`, deploy through the sequence below
+and read it back with `fly config show -a ironroad`. The page of a muscle that is
+far enough behind then shows the line at once, before any new workout. The way
+back is in section 7, "Going back from scoring version 8".
+
 ### Existing deployment sequence
 
 Use a short no-workout maintenance window. The correct mixed-version order is
@@ -1246,6 +1290,22 @@ exercised here and should not be assumed safe without checking. The only
 older-image recovery is a maintenance restoration of a tested snapshot from
 before that compatibility boundary, with explicit acceptance that every
 canonical change after the snapshot will be lost.
+
+### Going back from scoring version 8
+
+Set `IRONROAD_SCORING_VERSION = "7"` in `fly.toml` and deploy it with the image
+that is already running, through the authorised release process. New workouts are
+scored under version 7 from then on. Workouts already stamped 8 keep their
+version and their XP, and the "Neglect bonus" lines go.
+
+The setting does not reach Apple Health activities. Once an app build sends 8, they
+stay on version 8, with its neglect bonus, until a build sends 7 again.
+
+Once any workout is stamped 8, **never go back to the server image of the
+[December 2026 joint release](2026-12-22-joint-release.md)**, even where the
+rehearsal says PROVEN. Its version 8 does not limit repetitions, so an edit or a
+replay of such a workout would score it under different rules. An image older than
+that does not know version 8 at all and cannot replay the workout.
 
 ### Server is unhealthy before migration completes
 

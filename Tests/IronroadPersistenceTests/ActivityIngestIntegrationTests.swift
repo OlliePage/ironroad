@@ -127,7 +127,7 @@ struct ActivityIngestIntegrationTests {
 
     private func processWithRealResolver(
         _ workout: HevyWorkout, database: IronroadDatabase, resolver: @escaping ProjectionBodyMassResolver, now: Date,
-        policy: WorkoutXPFinalizationPolicy = .immediateNeutral, user: UserID = .owner
+        policy: WorkoutXPFinalizationPolicy = .immediateNeutral, version: ScoringVersion = .v6, user: UserID = .owner
     ) async throws {
         try await ScoringWorkoutProcessor(
             fetchWorkout: { _ in workout },
@@ -135,7 +135,7 @@ struct ActivityIngestIntegrationTests {
             scoreStore: SQLiteWorkoutScoreStore(database: database, bodyMassResolver: resolver,
                 workoutXPFinalizationPolicy: policy, now: { now }, user: user, pilotDropRoll: { 0.999 }),
             configuration: BodyweightConfiguration(bodyMassKilograms: 80),
-            scoringVersion: .v6, dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }
+            scoringVersion: version, dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }
         ).process(workoutID: workout.id!)
     }
 
@@ -179,12 +179,13 @@ struct ActivityIngestIntegrationTests {
         }
     }
 
-    private func recordEnergyHistoryHealth(_ database: IronroadDatabase, uuid: String, start: String, end: String) async throws -> String {
+    private func recordEnergyHistoryHealth(_ database: IronroadDatabase, uuid: String, start: String, end: String,
+                                           version: ScoringVersion = .v6) async throws -> String {
         let startedAt = HevyTimestamp.parse(start)!, endedAt = HevyTimestamp.parse(end)!
         let submission = HealthActivitySubmission(submissionID: "health-" + uuid, workoutUUID: uuid,
             sourceRevision: 1, activity: .rowing, startedAt: startedAt, endedAt: endedAt,
             activeSeconds: 300, distanceMetres: 1000, averageWatts: nil, method: .performanceDistance,
-            heartRateBaseXP: nil, formulaVersion: 6)
+            heartRateBaseXP: nil, formulaVersion: version.id)
         let receivedAt = endedAt.addingTimeInterval(60)
         let record = try HealthActivities.validate(submission, now: receivedAt)
         let store = SQLiteHealthActivityStore(database: database, bodyMassResolver: { _, _, _ in 80 }, dropRoll: { 0.999 }, pilotDropRoll: { 0.999 })
@@ -241,6 +242,54 @@ struct ActivityIngestIntegrationTests {
             #expect(try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM energy_history_source WHERE source_id = ?", arguments: [activityID]) == original)
             #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM activity_settlement WHERE activity_id = ?", arguments: [activityID]) == 1)
         }
+    }
+
+    @Test("An outing in both Hevy and Apple Health is paid under the version of whichever record arrived first",
+          arguments: [ScoringVersion.v7, .v8])
+    func activityKeepsTheVersionOfItsFirstRecord(_ server: ScoringVersion) async throws {
+        let start = "2026-09-22T06:00:00Z", end = "2026-09-22T06:05:00Z"
+        let now = HevyTimestamp.parse("2026-09-22T06:10:00Z")!
+        /// A 1,000 m row that also feeds back, which is untouched while the
+        /// other ten lifting skills stand at level 50. The phone still sends v7.
+        func row(hevyFirst: Bool) async throws -> (stamp: Int?, backXP: Double) {
+            let database = try IronroadDatabase.inMemory()
+            // Under v1, which has no level bonus, so the levels are exact.
+            let awards = SQLiteDerivedAwardStore(database: database, dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }, pilotDropRoll: { 0.999 })
+            for (index, skill) in Skill.lifting.filter({ $0 != .back }).enumerated() {
+                let at = now.addingTimeInterval(-10 * 86_400 + Double(index) * 3_600)
+                _ = try await awards.record(
+                    DerivedAwardRequest(awardID: "derived-past-\(skill.rawValue)", source: "healthkit.workout.endurance", skill: skill,
+                                        xp: Double(LevelCurve.xp(forLevel: 50)), occurredAt: at, formulaVersion: 1),
+                    source: try #require(DerivedAwardSources.source(id: "healthkit.workout.endurance")), receivedAt: at,
+                    scoringVersion: 1, for: .owner)
+            }
+            func hevy() async throws {
+                try await processWithRealResolver(cardioWorkout(id: "row", start: start, end: end), database: database,
+                                                  resolver: { _, _, _ in 80 }, now: now, version: server)
+            }
+            if hevyFirst { try await hevy() }
+            _ = try await recordEnergyHistoryHealth(database, uuid: "8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2", start: start, end: end, version: .v7)
+            if !hevyFirst { try await hevy() }
+            func stored() async throws -> (stamp: Int?, backXP: Double) {
+                try await database.writer.read { db in
+                    #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM activity") == 1)
+                    #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM activity_record WHERE link_state IN ('founding', 'linked')") == 2)
+                    return (try Int.fetchOne(db, sql: "SELECT scoring_version FROM activity"),
+                            try Double.fetchOne(db, sql: "SELECT SUM(xp) FROM xp_event WHERE skill = 'back'") ?? 0)
+                }
+            }
+            let scored = try await stored()
+            _ = try await SQLiteProjectionStore(database: database, bodyMassResolver: { _, _, _ in 80 })
+                .replay(fromDate: nil, reason: .devReplay, now: now, for: .owner)
+            let replayed = try await stored()
+            #expect(replayed.stamp == scored.stamp && abs(replayed.backXP - scored.backXP) < 1e-9)
+            return scored
+        }
+        // 231 base XP at P(1), or at the average's P(45.5) with the neglect bonus.
+        let plain = 231 * (1 + 1 / 1_089.0), neglected = 231 * (1 + pow(501.0 / 11, 2) / 1_089)
+        let healthFirst = try await row(hevyFirst: false), hevyFirst = try await row(hevyFirst: true)
+        #expect(healthFirst.stamp == 7 && abs(healthFirst.backXP - plain) < 1e-6, "\(healthFirst)")
+        #expect(hevyFirst.stamp == server.id && abs(hevyFirst.backXP - (server == .v8 ? neglected : plain)) < 1e-6, "\(hevyFirst)")
     }
 
     @Test(arguments: [false, true])

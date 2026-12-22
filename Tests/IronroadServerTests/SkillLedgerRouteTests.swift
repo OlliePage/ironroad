@@ -42,7 +42,9 @@ struct SkillLedgerRouteTests {
 
     private func makeApplication(
         ledger: (any SkillLedgerStore)?,
-        constants: SkillLedgerConstants = .default
+        constants: SkillLedgerConstants = .default,
+        xpStore: InMemorySkillXPStore = InMemorySkillXPStore(),
+        scoringVersion: ScoringVersion = .current
     ) -> some ApplicationProtocol {
         let ingest = WebhookIngestService(
             authenticator: WebhookAuthenticator(expectedHeader: Self.webhookSecret),
@@ -54,10 +56,11 @@ struct SkillLedgerRouteTests {
         return Application(router: WebhookRouter.build(
             ingest: ingest,
             webhookPath: "/webhooks/hevy",
-            xpStore: InMemorySkillXPStore(),
+            xpStore: xpStore,
             readAPIKey: Self.readKey,
             skillLedger: ledger,
-            skillLedgerConstants: constants
+            skillLedgerConstants: constants,
+            scoringVersion: scoringVersion
         ))
     }
 
@@ -152,6 +155,59 @@ struct SkillLedgerRouteTests {
         let call = try #require(await ledger.lastCall())
         #expect(call.skill == .biceps)
         #expect(call.limit == SkillLedgerConstants.default.defaultAwardLimit)
+    }
+
+    /// Quads earned level 40 and every other lifting skill 95, so the average
+    /// is 90 and the bonus multiplies quads' own rate by 3.42.
+    private func neglectedQuads() async throws -> InMemorySkillXPStore {
+        let store = InMemorySkillXPStore()
+        try await store.append(workoutID: "past", xpBySkill: Dictionary(uniqueKeysWithValues: Skill.lifting.map {
+            ($0, Double(LevelCurve.xp(forLevel: $0 == .quads ? 40 : 95)))
+        }), kind: .earned, occurredAt: Self.date, for: .owner)
+        return store
+    }
+
+    @Test("Under v8 a neglected skill's page says why it earns more, and no other page changes")
+    func neglectBonusRow() async throws {
+        let ledger = RecordingLedger(page: SkillLedgerPage(entries: [Self.fixture()], hasMore: false))
+        for version in [ScoringVersion.v7, .v8] {
+            try await makeApplication(ledger: ledger, xpStore: try await neglectedQuads(), scoringVersion: version).test(.router) { client in
+                for skill in Skill.allCases {
+                    try await client.execute(uri: "/skills/\(skill.rawValue)/ledger", method: .get,
+                                             headers: [.authorization: Self.readKey]) { response in
+                        #expect(response.status == .ok)
+                        let payload = try JSONDecoder().decode(SkillLedgerPayload.self, from: Data(buffer: response.body))
+                        #expect(payload.entries == [Self.fixture()])
+                        #expect(payload.activeEffects == (version == .v8 && skill == .quads ? [SkillActiveEffectPayload(
+                            id: "neglect:quads", title: "Neglect bonus",
+                            detail: "+242% Quads XP from lifting until it is within 10 levels of your lifting average",
+                            sourceKind: "bonus", effectKind: "neglect_xp_multiplier", expiresAt: nil
+                        )] : []), "v\(version.id) \(skill)")
+                    }
+                }
+            }
+        }
+    }
+
+    private static func canonicalJSON(_ data: Data) throws -> String {
+        String(decoding: try JSONSerialization.data(withJSONObject: JSONSerialization.jsonObject(with: data), options: .sortedKeys), as: UTF8.self)
+    }
+
+    @Test("Under v7 a neglected skill's page is the answer it always was, key for key")
+    func ledgerIsUnchangedUnderV7() async throws {
+        let before = """
+        {"activeEffects":[],"displayName":"Quads","entries":[{"detailsAvailable":true,"exerciseIndex":0,
+        "exerciseTitle":"Barbell Curl","id":"xp-1-exercise-0","kind":"earned","occurredAt":809962800,"setCount":3,
+        "workoutID":"w1","workoutTitle":"Arms Day","xp":125}],"hasMore":false,"skill":"quads"}
+        """
+        let ledger = RecordingLedger(page: SkillLedgerPage(entries: [Self.fixture()], hasMore: false))
+        try await makeApplication(ledger: ledger, xpStore: try await neglectedQuads()).test(.router) { client in
+            try await client.execute(uri: "/skills/quads/ledger", method: .get, headers: [.authorization: Self.readKey]) { response in
+                let answer = try Self.canonicalJSON(Data(buffer: response.body))
+                let expected = try Self.canonicalJSON(Data(before.utf8))
+                #expect(answer == expected)
+            }
+        }
     }
 
     @Test("Atrophy rows are gated behind the opt-in capability header (nt-decay-warning-ux, blocker fix)")

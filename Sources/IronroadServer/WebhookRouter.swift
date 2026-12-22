@@ -159,6 +159,9 @@ public enum WebhookRouter {
         workoutImport: (any WorkoutImportStore)? = nil,
         workoutImportConfigured: Bool = false,
         workoutXPFinalizationPolicy: WorkoutXPFinalizationPolicy = .immediateNeutral,
+        // The version new workouts are scored under, so a skill's page lists
+        // the neglect bonus only while the next one would earn it.
+        scoringVersion: ScoringVersion = .current,
         // The XP Forecast (`pr-xp-forecast-api`). Nil, or `xpForecastEnabled`
         // false, serves every `/forecast` route as 503.
         xpForecast: XPForecastService? = nil,
@@ -303,7 +306,7 @@ public enum WebhookRouter {
                     after: request.uri.queryParameters["after"].map(String.init),
                     user: caller.user
                 )
-                let activeEffects: [SkillActiveEffectPayload]
+                var activeEffects: [SkillActiveEffectPayload]
                 if let equipment {
                     let state = try await equipment.state(for: caller.user)
                     activeEffects = EquipmentCatalog.activeEffects(
@@ -312,6 +315,14 @@ public enum WebhookRouter {
                     )
                 } else {
                     activeEffects = []
+                }
+                if scoringVersion.neglect != nil {
+                    let totals = try await xpStore.totals(for: caller.user)
+                    if let effect = NeglectBonus.activeEffect(
+                        for: skill,
+                        totals: Dictionary(uniqueKeysWithValues: totals.map { ($0.skill, $0) }),
+                        version: scoringVersion
+                    ) { activeEffects.append(effect) }
                 }
                 let payload = SkillLedgerPayload(
                     skill: skill.rawValue,

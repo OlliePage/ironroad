@@ -297,12 +297,11 @@ public struct XPForecastService: Sendable {
                                                 calendar: XPForecastCalendar(timeZone: zone), for: user)
             let context = try await planningContext(asOf: asOf, energy: energy, for: user)
             let others = try await plannedSessions(upcoming, context: context)
-            let candidateContext = context.adapterContext(sessionID: sessionID, plannedAt: date)
             let candidate = if let activity {
-                RoutinePlanAdapter.plannedSession(activity: activity.evidence(), title: activity.title, context: candidateContext)
+                context.plannedSession(repeating: activity, sessionID: sessionID, plannedAt: date)
             } else {
-                RoutinePlanAdapter.plannedSession(routine: routine, templates: try await templatesFor([routine]),
-                                                  overrides: overrides, context: candidateContext)
+                RoutinePlanAdapter.plannedSession(routine: routine, templates: try await templatesFor([routine]), overrides: overrides,
+                                                  context: context.adapterContext(sessionID: sessionID, plannedAt: date))
             }
             // The page a row of the picker opens agrees with that row.
             let state = planID == nil ? context.pickerState : context.state
@@ -441,12 +440,12 @@ public struct XPForecastService: Sendable {
                 return nil
             })
             for past in sessions {
-                let candidateContext = context.adapterContext(sessionID: "candidate", plannedAt: plannedAt)
                 let candidate = switch past.content {
                 case .workout(let routine):
-                    RoutinePlanAdapter.plannedSession(routine: routine, templates: templates, context: candidateContext)
+                    RoutinePlanAdapter.plannedSession(routine: routine, templates: templates,
+                                                      context: context.adapterContext(sessionID: "candidate", plannedAt: plannedAt))
                 case .activity(let activity):
-                    RoutinePlanAdapter.plannedSession(activity: activity.evidence(), title: activity.title, context: candidateContext)
+                    context.plannedSession(repeating: activity, sessionID: "candidate", plannedAt: plannedAt)
                 }
                 estimates[past.id] = try estimate(candidate, beside: saved, context: context)
             }
@@ -686,10 +685,20 @@ public struct XPForecastService: Sendable {
             return state
         }
 
-        func adapterContext(sessionID: String, plannedAt: Date, startsAt: Date? = nil) -> RoutinePlanAdapter.Context {
-            .init(sessionID: sessionID, plannedAt: plannedAt, version: version, bodyMassKilograms: bodyMass,
+        func adapterContext(sessionID: String, plannedAt: Date, startsAt: Date? = nil,
+                            version: ScoringVersion? = nil) -> RoutinePlanAdapter.Context {
+            .init(sessionID: sessionID, plannedAt: plannedAt, version: version ?? self.version, bodyMassKilograms: bodyMass,
                   energyMultiplier: energyMultiplier, energyAssumption: energyAssumption, equipmentBoosts: boosts, bonusWeekend: bonusWeekend,
                   startsAt: startsAt)
+        }
+
+        /// The same activity again. The phone sends the real one under its own
+        /// version, `ScoringVersion.current`, whatever this server scores
+        /// workouts under, so the forecast prices it there too.
+        func plannedSession(repeating activity: XPForecastPastActivity, sessionID: String, plannedAt: Date,
+                            startsAt: Date? = nil) -> XPForecast.PlannedSession {
+            RoutinePlanAdapter.plannedSession(activity: activity.evidence(), title: activity.title,
+                                              context: adapterContext(sessionID: sessionID, plannedAt: plannedAt, startsAt: startsAt, version: .current))
         }
     }
 
@@ -790,13 +799,12 @@ public struct XPForecastService: Sendable {
             let plan = next.plan
             // A session whose time has passed would begin now, so it is in the
             // bonus weekend that is open now, not in one it was planned for.
-            let adapterContext = context.adapterContext(sessionID: plan.id, plannedAt: next.doneAt,
-                                                        startsAt: max(plan.plannedAt, context.state.asOf))
+            let startsAt = max(plan.plannedAt, context.state.asOf)
             if let activity = plan.pastSession?.activity {
-                return RoutinePlanAdapter.plannedSession(activity: activity.evidence(), title: activity.title, context: adapterContext)
+                return context.plannedSession(repeating: activity, sessionID: plan.id, plannedAt: next.doneAt, startsAt: startsAt)
             }
             return RoutinePlanAdapter.plannedSession(routine: plan.snapshot, templates: templates, overrides: plan.overrides,
-                                                     context: adapterContext)
+                                                     context: context.adapterContext(sessionID: plan.id, plannedAt: next.doneAt, startsAt: startsAt))
         }
     }
 

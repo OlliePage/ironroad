@@ -1,5 +1,56 @@
 # Ironroad — handover
 
+**SCORING VERSION 8 FINISHED, OFF BY DEFAULT, 2026-12-22 (`pr-hold-jump`,
+`in-custom-templates`, `pr-comeback-neglect`).**
+`IRONROAD_SCORING_VERSION` decides the rules a new Hevy workout is scored under:
+7, which is the default and what `fly.toml` says, or 8. Anything else refuses to
+boot. Version 8 is version 7 with three more rules, each a plain field that a
+later version can copy:
+- a muscle more than ten levels behind earns at the lifting average's rate
+  (`NeglectBonus`), and its skill page says so while the bonus would pay;
+- the exercises a player made in Hevy can earn XP;
+- one set counts as at most 30 repetitions (a 90-second hold), or as many as the
+  best ever already predicted at that load, whichever is more
+  (`LiftingXP.countedRepetitions`). A warm-up counts as at most 30. Working sets
+  in an exercise with no history are not limited. Under version 7 a 300-second
+  hold after a best of 30 seconds pays 25,351.5 XP before the level bonus; under
+  version 8 it pays 5,166.9.
+
+Known behaviour:
+- A workout keeps the version it was first scored under, through edits and
+  replays, whichever way the setting moves.
+- The best still records the whole set, so going past the limit pays nothing more
+  that day and less in the sessions after it. After a 30-second hold, three holds
+  of 90 seconds bring the four sessions to 10,323 XP before the level bonus; one
+  of 300 and two of 90 bring them to 7,116.
+- Apple Health activities are scored under the version the phone sends, 7, so
+  they earn no neglect bonus yet. The forecast prices a repeated one the same way.
+- An outing in both Hevy and Apple Health keeps the version of whichever record
+  arrived first. Until the phone sends 8, one that feeds a muscle far behind earns
+  the bonus only when Hevy's came first. Neither order pays less than version 7.
+- The December build's version 8 does not limit repetitions. Until the next app
+  build, its what-if editor shows too much for a set that is past both 30
+  repetitions and the best.
+- From the next app build, the what-if editor says "Update the app to try changes
+  here." when it does not know the server's version. Builds from before December
+  show 0 XP.
+
+Switching it on:
+- Ollie was given the totals above on 22 December. The rules can change until the
+  first workout is stamped 8; after that a change needs a new version. The other choice is in the
+  holds design (`docs/superpowers/specs/2026-09-14-timed-holds-design.md`, "Update,
+  22 December 2026").
+- The server with this work must be live and the iPhone must have the December 2026
+  build or a later one. Then set it to 8 (runbook, section 4, "Scoring version").
+  The way back is 7 on the same image (section 7), never the December server image,
+  whose version 8 does not limit repetitions.
+- Afterwards, move `ScoringVersion.current` to `v8` in the next app build, so that
+  Apple Health activities take the same rules.
+
+Numbering: 8 is this. 9 is the gear engine, on its own branch. It copies version 7
+today, so whichever branch joins second rebuilds it from 8, points its comparison
+test at 8 and measures its simulated careers again. 10 is the next free number.
+
 **CYCLING AND PRAYER DIARIES BUILT, WAITING FOR A PUBLISH, 2026-12-22 (`it-diaries-cycling-prayer`).**
 The 33 tasks written down on 28 September are in `content/ironroad-content.sqlite`,
 with a lamp for every tier. Players see neither diary until the list is published,
@@ -2826,7 +2877,8 @@ transient ledger fault never stops `FailedWorkoutRetryService` or
    (`IRONROAD_COMEBACK_BONUS`, migration `v82-comeback-source`); decision 2
    settled that it stacks with muscle memory; the **neglect bonus** was left
    out here too and has since been built in scoring version 8 (`NeglectBonus`,
-   applied by `WorkoutScoring.grade`), which is registered but not current; the
+   applied by `WorkoutScoring.grade`), off until `IRONROAD_SCORING_VERSION` is
+   8; the
    outcome finaliser's level transition (`readEffectiveSkillTotals` in
    `SQLiteWorkoutOutcomeFinalizer.swift`) reads `xp_event` only, exactly as it
    already does for decay, so a level-up notification and the grid can
@@ -2836,9 +2888,10 @@ transient ledger fault never stops `FailedWorkoutRetryService` or
 3. **Comeback/neglect bonuses, bonus weekends** — decision 2 settled the
    stacking. Bonus weekends and the comeback bonus are built and off by
    default (`IRONROAD_BONUS_WEEKENDS`, `IRONROAD_COMEBACK_BONUS`). The neglect
-   bonus is built in scoring version 8, which is registered but not current, so
-   nothing earns it yet. Before version 8 becomes current, ship apps that know
-   it: an older one shows 0 XP in the forecast's what-if editor.
+   bonus is part of scoring version 8, off until `IRONROAD_SCORING_VERSION` is
+   8, so nothing earns it yet. Set it only once the iPhone has the December 2026
+   build or a later one: an earlier one shows 0 XP in the forecast's what-if
+   editor.
 4. **HealthKit reads for XP** — cardio is live (see *Cardio from Apple
    Health* at the top; the maximum-heart-rate follow-up is on
    `claude/vibrant-wright-vjn826`); mindfulness and flexibility remain
@@ -3425,7 +3478,7 @@ These cost real time to establish. Don't rediscover them.
   unrecognised rather than being guessed.
 - The account has **13 custom templates**: eight `reps_only` and five
   `weight_reps`. Up to scoring version 7 the adapter reports and skips them.
-  Version 8 (registered, not current) scores them through the authored table,
+  Version 8 (off until `IRONROAD_SCORING_VERSION` is 8) scores them through the authored table,
   where all 13 have a row: seven earn XP and the six stretches and warm-ups
   earn none. A custom with no row has not been reviewed, so under version 8 only
   its loaded work scores: Hevy's type is weight and reps or weighted bodyweight,

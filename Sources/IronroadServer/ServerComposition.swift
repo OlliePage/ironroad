@@ -85,6 +85,10 @@ public struct ServerSettings: Sendable, Equatable {
     /// the router's `liftHistoryEnabled`, so a disabled importer also hides
     /// any rows a previous run left behind.
     public let liftHistoryImportEnabled: Bool
+    /// `IRONROAD_SCORING_VERSION`: the version new workouts are scored under.
+    /// One value for the workout processor, the boot gate below and the skill
+    /// page's active effects, so none of the three can disagree.
+    public let scoringVersion: ScoringVersion
 
     public init(
         webhookSecret: String,
@@ -114,7 +118,8 @@ public struct ServerSettings: Sendable, Equatable {
         activitySettlementInterval: Duration = .seconds(
             ServerConfiguration.Constants.default.defaultActivitySettlementIntervalSeconds
         ),
-        liftHistoryImportEnabled: Bool = true
+        liftHistoryImportEnabled: Bool = true,
+        scoringVersion: ScoringVersion = .current
     ) {
         self.webhookSecret = webhookSecret
         self.webhookPath = webhookPath
@@ -140,6 +145,7 @@ public struct ServerSettings: Sendable, Equatable {
         self.activityScoringEnabled = activityScoringEnabled
         self.activitySettlementInterval = activitySettlementInterval
         self.liftHistoryImportEnabled = liftHistoryImportEnabled
+        self.scoringVersion = scoringVersion
     }
 }
 
@@ -151,29 +157,30 @@ public struct ServerSettings: Sendable, Equatable {
 /// `Application` is deliberately not here: address and TLS belong to each
 /// entrypoint, not to the composition they both share.
 ///
-/// Review finding 15 (PR #187, 28 Sep 2026): Hevy founding is gated by
-/// `ScoringVersion.current.activity` (the phone's own scoring-version
-/// switch); the settlement sweep, the Health route and the answer route are
-/// gated by the independent `ACTIVITY_SCORING_ENABLED` environment flag. A
-/// release that moves `current` to a version with activity rules before the
-/// flag is set would found and credit Hevy activities with no way to
-/// settle, answer or sweep them.
+/// Review finding 15 (PR #187, 28 Sep 2026): Hevy founding is gated by the
+/// activity rules of the version new workouts are scored under
+/// (`ServerSettings.scoringVersion`); the settlement sweep, the Health route
+/// and the answer route are gated by the independent
+/// `ACTIVITY_SCORING_ENABLED` environment flag. A server on a version with
+/// activity rules without the flag would found and credit Hevy activities with
+/// no way to settle, answer or sweep them.
 public enum ServerCompositionError: Error, Equatable {
     case activityScoringVersionAheadOfFlag
 }
 
 extension ServerSettings {
     /// The boot gate `ServerComposition.build` applies (review finding 15):
-    /// refuses settings whose `activityScoringEnabled` is false while
-    /// `scoringVersion` carries activity rules. A named function rather than
+    /// refuses settings whose `activityScoringEnabled` is false while the
+    /// version they score under carries activity rules (`scoringVersion` asks
+    /// about another one, for a test). A named function rather than
     /// an inline guard so each entrypoint's settings can be checked by a
     /// test against the very rule boot applies, without composing a server
     /// (`QAServerConfigurationTests.activityScoringGate`: the QA server once
     /// dropped this flag and could not start on master).
     public func validateActivityScoringGate(
-        scoringVersion: ScoringVersion = .current
+        scoringVersion: ScoringVersion? = nil
     ) throws {
-        guard scoringVersion.activity == nil || activityScoringEnabled else {
+        guard (scoringVersion ?? self.scoringVersion).activity == nil || activityScoringEnabled else {
             throw ServerCompositionError.activityScoringVersionAheadOfFlag
         }
     }
@@ -311,6 +318,7 @@ public struct ServerComposition {
             configuration: BodyweightConfiguration(
                 bodyMassKilograms: settings.bodyMassKilograms
             ),
+            scoringVersion: settings.scoringVersion,
             bodyMassKilogramsAt: { date in
                 guard let provider = stores.bodyMassProvider else { return settings.bodyMassKilograms }
                 let user = try currentUser.user(origin: .webhookDelivery)
@@ -472,6 +480,7 @@ public struct ServerComposition {
             workoutImport: stores.workoutImport,
             workoutImportConfigured: importConfigured,
             workoutXPFinalizationPolicy: settings.workoutXPFinalizationPolicy,
+            scoringVersion: settings.scoringVersion,
             xpForecast: xpForecast,
             xpForecastEnabled: xpForecastEnabled,
             now: now,

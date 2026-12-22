@@ -81,6 +81,38 @@ public enum NeglectBonus {
         return Double(LevelCurve.xp(forLevel: line)) - (totals[skill]?.earned ?? 0)
     }
 
+    /// What the skill page says while the bonus is paying, so a player can see
+    /// why a muscle earns more and when that stops. Nil exactly when
+    /// `WorkoutScoring.grade` would pay the next session nothing extra: a
+    /// version without the rule, a skill that is not neglected, or one a lamp
+    /// has already carried to a rate as good as the average's.
+    ///
+    /// "From lifting", because an Apple Health activity is graded under the
+    /// version the phone sends, and no phone sends one with the rule yet. An outing
+    /// logged in Hevy that feeds a lifting skill (a run, a ride, a row) does earn
+    /// the bonus, unless Apple Health's record of the same outing arrived first:
+    /// an activity keeps the version of the record that founded it.
+    public static func activeEffect(
+        for skill: Skill, totals: [Skill: SkillTotals], version: ScoringVersion
+    ) -> SkillActiveEffectPayload? {
+        guard let rules = version.neglect, version.skillsTakingLevelMultiplier.contains(skill) else { return nil }
+        let average = liftingAverage(totals: totals)
+        let own = version.levelMultiplier(forLevel: totals[skill]?.level ?? LevelCurve.minimumLevel)
+        let atAverage = version.levelMultiplier(forAverageLevel: average)
+        guard isNeglected(skill, totals: totals, liftingAverage: average, rules: rules), atAverage > own else { return nil }
+        // Never "+0%": beside a lamp the bonus can be worth less than half of one.
+        let percentage = max(1, Int(((atAverage / own - 1) * 100).rounded()))
+        return SkillActiveEffectPayload(
+            id: "neglect:\(skill.rawValue)",
+            title: "Neglect bonus",
+            detail: "+\(percentage)% \(skill.displayName) XP from lifting until it is within "
+                + "\(Int(rules.levelsBelowAverage)) levels of your lifting average",
+            sourceKind: "bonus",
+            effectKind: "neglect_xp_multiplier",
+            expiresAt: nil
+        )
+    }
+
     private static func earnedLevel(of skill: Skill, totals: [Skill: SkillTotals]) -> Int {
         totals[skill]?.earnedLevel ?? LevelCurve.minimumLevel
     }

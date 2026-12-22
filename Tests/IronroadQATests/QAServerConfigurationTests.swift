@@ -217,6 +217,18 @@ struct QAServerConfigurationTests {
         #expect(!source.contains("ServerSettings("))
     }
 
+    @Test("QA scores new workouts under production's own switch: 7 unless it says 8, and never anything else")
+    func scoringVersionSwitch() throws {
+        for (extra, version) in [([:], ScoringVersion.v7), (["IRONROAD_SCORING_VERSION": "7"], .v7), (["IRONROAD_SCORING_VERSION": "8"], .v8)] {
+            let configuration = try QAServerConfiguration.fromEnvironment(environment(extra: extra), fileExists: alwaysExists)
+            #expect(configuration.scoringVersion == version)
+            let settings = configuration.serverSettings(for: .owner, energyXPDeadlinePolicy: .default)
+            #expect(settings.scoringVersion == version)
+            #expect(throws: Never.self) { try settings.validateActivityScoringGate() }
+        }
+        for raw in ["6", "9", "v8", ""] { expectSameErrorAsProduction(["IRONROAD_SCORING_VERSION": raw]) }
+    }
+
     @Test("QA rejects ambiguous diaries opt-in through production validation")
     func invalidDiariesGate() {
         expectSameErrorAsProduction(["DIARIES_ENABLED": "yes"])

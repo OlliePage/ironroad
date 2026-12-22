@@ -265,6 +265,17 @@ public struct ServerConfiguration: Sendable, Equatable {
     /// Rules v2 (10 Oct 2026). Deploy only after the iPhone build that
     /// understands v2 is installed; `ENERGY_RULES_VERSION=1` holds v1.
     public static let defaultEnergyRulesVersion = 2
+    /// `IRONROAD_SCORING_VERSION`: the rules new workouts are scored under and
+    /// stamped with. A workout already scored keeps its own, so setting 7 again
+    /// takes nothing away. Apple Health activities are graded under the version
+    /// the phone sends.
+    public let scoringVersion: ScoringVersion
+    /// 8 adds the neglect bonus, the exercises a player made in Hevy and the
+    /// repetition cap. Set it only once the iPhone has a build that knows it.
+    public static let defaultScoringVersion = 7
+    /// Written out, not read from `ScoringVersion.registry`: a version that is
+    /// only registered still refuses to boot.
+    public static let scoringVersionRange = 7...8
 
     /// Cadence for `WorkoutReconciliationService`'s pass against
     /// `/v1/workouts/events`. `0` disables the service.
@@ -330,6 +341,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         energyXPGracePeriodSeconds: Int,
         workoutXPFinalizationPolicy: WorkoutXPFinalizationPolicy = .default,
         energyRulesVersion: Int = ServerConfiguration.defaultEnergyRulesVersion,
+        scoringVersion: ScoringVersion = .current,
         energyChecksEnabled: Bool = true,
         energyCheckIntervalSeconds: Int = 300,
         workoutReconciliationIntervalSeconds: Int = Constants.default.defaultWorkoutReconciliationIntervalSeconds,
@@ -377,6 +389,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         self.energyXPGracePeriodSeconds = energyXPGracePeriodSeconds
         self.workoutXPFinalizationPolicy = workoutXPFinalizationPolicy
         self.energyRulesVersion = energyRulesVersion
+        self.scoringVersion = scoringVersion
         self.energyChecksEnabled = energyChecksEnabled
         self.energyCheckIntervalSeconds = energyCheckIntervalSeconds
         self.workoutReconciliationIntervalSeconds = workoutReconciliationIntervalSeconds
@@ -788,6 +801,18 @@ public struct ServerConfiguration: Sendable, Equatable {
             )
         }
 
+        let scoringVersionID = try boundedInt(
+            "IRONROAD_SCORING_VERSION",
+            default: Self.defaultScoringVersion,
+            range: Self.scoringVersionRange
+        )
+        guard let scoringVersion = ScoringVersion.supported(id: scoringVersionID) else {
+            throw ConfigurationError.invalid(
+                variable: "IRONROAD_SCORING_VERSION",
+                reason: "is not a registered scoring version"
+            )
+        }
+
         let energyXPGraceRaw = environment["ENERGY_XP_GRACE_PERIOD_SECONDS"]
             ?? String(constants.defaultEnergyXPGracePeriodSeconds)
         guard let energyXPGrace = Int(energyXPGraceRaw),
@@ -926,6 +951,7 @@ public struct ServerConfiguration: Sendable, Equatable {
             energyXPGracePeriodSeconds: energyXPGrace,
             workoutXPFinalizationPolicy: workoutXPPolicy,
             energyRulesVersion: energyRulesVersion,
+            scoringVersion: scoringVersion,
             energyChecksEnabled: energyChecksEnabled,
             energyCheckIntervalSeconds: energyCheckInterval,
             workoutReconciliationIntervalSeconds: reconciliationInterval,

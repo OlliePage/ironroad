@@ -177,7 +177,8 @@ private func makeTemporaryDirectory() throws -> URL {
     return url
 }
 
-private func makeSettings(archiveDirectory: URL, energyChecksEnabled: Bool = true, energyCheckIntervalSeconds: Int = 300) -> ServerSettings {
+private func makeSettings(archiveDirectory: URL, energyChecksEnabled: Bool = true, energyCheckIntervalSeconds: Int = 300,
+                          activityScoringEnabled: Bool = true, scoringVersion: ScoringVersion = .current) -> ServerSettings {
     ServerSettings(
         webhookSecret: webhookSecret,
         webhookPath: webhookPath,
@@ -193,7 +194,8 @@ private func makeSettings(archiveDirectory: URL, energyChecksEnabled: Bool = tru
         // rules, and ServerComposition.build refuses to boot that mismatched
         // against the flag (review finding 15) — matches production's own
         // fly.toml post switch-on.
-        activityScoringEnabled: true
+        activityScoringEnabled: activityScoringEnabled,
+        scoringVersion: scoringVersion
     )
 }
 
@@ -290,6 +292,27 @@ struct ServerCompositionTests {
                 fetchWorkout: { id in benchWorkout(id: id) }, currentUser: SingleOwnerUserResolver(),
                 logger: Logger(label: "test.energy-check-composition"))
             #expect(composition.services.contains { $0 is RecoveryEnergyCheckService } == (enabled && seconds > 0))
+        }
+    }
+
+    @Test("The boot check asks for activity scoring under the version the settings carry, whichever is current")
+    func activityGateReadsTheSettingsVersion() async throws {
+        let archiveDirectory = try makeTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: archiveDirectory) }
+        func build(_ version: ScoringVersion, activityScoringEnabled: Bool) async throws {
+            _ = try await ServerComposition.build(
+                stores: makeStores(),
+                settings: makeSettings(archiveDirectory: archiveDirectory, activityScoringEnabled: activityScoringEnabled, scoringVersion: version),
+                fetchWorkout: { id in benchWorkout(id: id) }, currentUser: SingleOwnerUserResolver(),
+                logger: Logger(label: "test.activity-gate-composition"))
+        }
+        // v5 is the last version with no activity rules, so it needs no flag.
+        try await build(.v5, activityScoringEnabled: false)
+        for version in [ScoringVersion.v7, .v8] {
+            try await build(version, activityScoringEnabled: true)
+            await #expect(throws: ServerCompositionError.activityScoringVersionAheadOfFlag) {
+                try await build(version, activityScoringEnabled: false)
+            }
         }
     }
 

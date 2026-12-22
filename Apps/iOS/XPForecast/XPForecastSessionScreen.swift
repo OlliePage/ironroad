@@ -154,7 +154,7 @@ struct XPForecastSetScreen: View {
     @State private var selected: Int?
     @State private var editingWeight = true
 
-    private var context: XPForecastScoringContextPayload? { session.scoringContext }
+    private var context: XPForecastScoringContextPayload? { session.whatIfContext }
     private var exercise: XPForecastExercisePayload? { session.exercises.first { $0.exerciseID == exerciseID } }
     private var plannedSets: [XPForecastScoringContextPayload.SetInput] {
         context?.exercises.first { $0.id == exerciseID }?.sets ?? []
@@ -211,7 +211,7 @@ struct XPForecastSetScreen: View {
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .accessibilityIdentifier("phone.forecast.sets.reset")
             } else {
-                XPForecastStateView(title: "NOT ESTIMATED", message: "This exercise has no sets that can be estimated.")
+                XPForecastStateView(title: "NOT ESTIMATED", message: session.whatIfEmptyMessage)
             }
         }
         .onAppear {

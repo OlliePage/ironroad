@@ -144,6 +144,18 @@ never lifting XP; it is cardio's, from Health. Versions 1 and 2 skip holds, so
 their stamped workouts replay as before
 ([design](docs/superpowers/specs/2026-09-14-timed-holds-design.md)).
 
+**A set far beyond the best** counts as only so many repetitions from scoring
+version 8, which is off until `IRONROAD_SCORING_VERSION` is 8. Since version 7 a
+set is measured against the best from before the session, so without a limit one
+freak set could pay tens of thousands. A working set in an exercise with history
+counts as at most 30 repetitions (a 90-second hold), or as many as the best ever
+already predicted at that load, `30 × (best / weight − 1)`, whichever is more. A
+warm-up counts as at most 30. A working set in an exercise with no history is its
+own best and counts in full. The limit applies to `reps` and to the `e1RM` inside
+`S`. The rolling best still records the set as it was done and is the yardstick
+from the next session, so going past the limit pays nothing more that day and less
+in the sessions after it.
+
 Session XP for a muscle group is the sum of its attributed set XP.
 
 > **One multiplier is applied after this, and it is shipped.** The Energy
@@ -281,8 +293,13 @@ product pitch. Endurance itself and existing cardio scoring remain in scope.
   with the size of the gap: against an average of 90, 3.42× catch-up at a
   50-level deficit, 1.96× at 30, 5.36× at 65.
 
-  Built in scoring version 8, which is registered but not current. The average
-  is the plain mean of the eleven lifting skills' earned levels, never rounded.
+  Built in scoring version 8, off until `IRONROAD_SCORING_VERSION` is 8. The
+  average is the plain mean of the eleven lifting skills' earned levels, never
+  rounded. While the bonus would pay, the muscle's skill page says how much more
+  it earns and when that stops. An activity earns it when it is scored under
+  version 8. The phone still sends version 7, so for
+  now that means an outing logged in Hevy, unless Apple Health's record of it
+  arrived first.
 
   It is also the more honest mechanic. Your body is systemically trained; the
   lagging muscle is the only thing that has not caught up, which is the same

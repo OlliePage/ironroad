@@ -203,6 +203,9 @@ public struct QAServerConfiguration: Sendable, Equatable {
     /// rules, and `ServerComposition.build` refuses to boot when they are
     /// ahead of this flag.
     public let activityScoringEnabled: Bool
+    /// Production's own `IRONROAD_SCORING_VERSION`, 7 unless it says 8, so the
+    /// next version can be rehearsed here before production is switched to it.
+    public let scoringVersion: ScoringVersion
     public let host: String
     public let port: Int
     public let webhookPath: String
@@ -235,6 +238,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
         roadwardenEnabled: Bool = false,
         mixingEnabled: Bool = false,
         activityScoringEnabled: Bool = false,
+        scoringVersion: ScoringVersion = .current,
         host: String,
         port: Int,
         webhookPath: String,
@@ -263,6 +267,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
         self.roadwardenEnabled = roadwardenEnabled
         self.mixingEnabled = mixingEnabled
         self.activityScoringEnabled = activityScoringEnabled
+        self.scoringVersion = scoringVersion
         self.host = host
         self.port = port
         self.webhookPath = webhookPath
@@ -336,7 +341,8 @@ public struct QAServerConfiguration: Sendable, Equatable {
             energyCheckIntervalSeconds: energyCheckIntervalSeconds,
             archiveDirectory: archiveDirectory,
             workoutImportIntervalSeconds: workoutImportIntervalSeconds,
-            activityScoringEnabled: activityScoringEnabled
+            activityScoringEnabled: activityScoringEnabled,
+            scoringVersion: scoringVersion
         )
     }
 
@@ -459,6 +465,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
             roadwardenEnabled: base.roadwardenEnabled,
             mixingEnabled: base.mixingEnabled,
             activityScoringEnabled: base.activityScoringEnabled,
+            scoringVersion: base.scoringVersion,
             host: base.host,
             port: base.port,
             webhookPath: base.webhookPath,
