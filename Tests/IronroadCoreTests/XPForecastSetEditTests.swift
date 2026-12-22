@@ -21,9 +21,11 @@ struct XPForecastSetEditTests {
             XPForecastPlannedSetPayload(exerciseIndex: 1, setIndex: index, weightKilograms: set.weightKilograms,
                                         repetitions: set.repetitions, kind: set.kind, xp: 100, isScored: true, message: nil)
         }
-        return .init(exercise: .init(exerciseID: "bench", title: "Bench Press", xp: 300, skills: [], sets: sets, previous: nil,
-                                     usesBodyMass: usesBodyMass),
-                     planned: planned, edited: edited, wasReset: wasReset)
+        var visit = XPForecastSetEdit(.init(exerciseID: "bench", title: "Bench Press", xp: 300, skills: [], sets: sets, previous: nil,
+                                            usesBodyMass: usesBodyMass), sets: planned)
+        if wasReset { visit.reset() }
+        visit.sets = edited
+        return visit
     }
 
     /// In order of the set they change.
@@ -68,6 +70,20 @@ struct XPForecastSetEditTests {
         #expect(result(visit(from: planned, to: planned, wasReset: true), on: saved).isEmpty)
         let changed = visit(from: planned, to: [set(62.5), set(65), set(50, 12)], wasReset: true)
         #expect(result(changed, on: saved) == [change(1, 65)])
+    }
+
+    @Test("A visit that changed nothing in the end has nothing to save")
+    func untouched() {
+        var visit = visit(from: [set(60), set(60)], to: [set(60), set(60)])
+        #expect(visit.isUntouched)
+        visit.sets[1] = set(62.5)
+        #expect(!visit.isUntouched)
+        visit.sets[1] = set(60)
+        #expect(visit.isUntouched)
+        visit.sets.append(set(60))
+        #expect(!visit.isUntouched)
+        visit.reset()
+        #expect(visit.sets == [set(60), set(60)] && !visit.isUntouched)
     }
 
     @Test("Another exercise's changes are left alone", arguments: [false, true])

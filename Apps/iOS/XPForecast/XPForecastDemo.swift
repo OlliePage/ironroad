@@ -48,6 +48,10 @@ enum XPForecastDemo {
 
     static var isEnabled: Bool { scenario() != nil }
 
+    /// With this too, every change to the plan is answered as a server in
+    /// trouble would answer it.
+    static let refusalArgument = "--ironroad-xp-forecast-refuses-changes"
+
     static let nudgeArgument = "--ironroad-xp-forecast-nudge"
 
     /// `--ironroad-xp-forecast-nudge=trainingDay:2026-10-05:plan-01` acts as
@@ -104,6 +108,9 @@ enum XPForecastDemo {
             (data, HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: nil)!)
         }
         let path = parts.joined(separator: "/")
+        if method != "GET", path != "forecast/routines/refresh", ProcessInfo.processInfo.arguments.contains(refusalArgument) {
+            return reply(500)
+        }
         if method == "GET", path == "forecast" {
             return file("forecast-\(query["from"] ?? "")").map { reply(200, $0) } ?? reply(404)
         }

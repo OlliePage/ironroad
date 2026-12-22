@@ -921,8 +921,10 @@ struct XPForecastPhoneStoreChangeTests {
         func set(_ kilograms: Double) -> XPForecastSetEdit.SetInput { .init(weightKilograms: kilograms, repetitions: 8, kind: "normal") }
         let planned = XPForecastPlannedSetPayload(exerciseIndex: index, setIndex: 0, weightKilograms: 60, repetitions: 8, kind: "normal",
                                                   xp: 100, isScored: true, message: nil)
-        return .init(exercise: .init(exerciseID: "exercise-\(index)", title: "Press", xp: 100, skills: [], sets: [planned], previous: nil),
-                     planned: [set(60)], edited: [set(kilograms)], wasReset: false)
+        var visit = XPForecastSetEdit(.init(exerciseID: "exercise-\(index)", title: "Press", xp: 100, skills: [], sets: [planned],
+                                            previous: nil), sets: [set(60)])
+        visit.sets = [set(kilograms)]
+        return visit
     }
 
     @Test("Two exercises changed one straight after the other both keep their changes")
@@ -982,7 +984,7 @@ struct XPForecastPhoneStoreChangeTests {
         await server.fail(thisWeek)
         await subject.remove(planID: "plan-today")
         #expect(subject.week == nil && subject.thisWeek == nil)
-        #expect(subject.weekLoad.failureMessage != nil)
+        #expect(subject.weekLoad.failureMessage == "Your plan was saved, but the week could not be read again.")
         await server.recover()
         await subject.refreshWeek()
         #expect(subject.week != nil && subject.thisWeek != nil)
@@ -1010,6 +1012,34 @@ struct XPForecastPhoneStoreChangeTests {
         try await server.waitForReads(4)
         #expect(await server.reads == [thisWeek, nextWeek, nextWeek, thisWeek])
         #expect(subject.weekOffset == 1 && subject.week?.from == date(nextWeek))
+    }
+
+    @Test("A change is worked into the month too, once it has been opened", arguments: [false, true])
+    func changeInTheMonth(fails: Bool) async throws {
+        let server = DrivenServer()
+        let subject = store(server)
+        await subject.refreshWeek()
+        await subject.refreshMonth()
+        if fails { await server.fail(october) }
+        await subject.save(visit(exercise: 0, kilograms: 62.5), planID: "plan-today")
+        try await server.waitForReads(4)
+        #expect(await server.reads == [thisWeek, october, thisWeek, october])
+        let deadline = ContinuousClock.now + workoutTestWaitLimit
+        while subject.month?.asOf == fixedNow.addingTimeInterval(2), ContinuousClock.now < deadline { await Task.yield() }
+        // Read again, or gone: never the month as it was before the change.
+        #expect(subject.month?.asOf == (fails ? nil : fixedNow.addingTimeInterval(4)))
+    }
+
+    @Test("A diary push tapped while another opens is still waiting once that one has")
+    func diaryRouter() {
+        let router = PhoneDiaryPushRouter()
+        let first = DiaryTierPushPayload(diary: "legs", tier: .easy, diaryComplete: false)
+        let second = DiaryTierPushPayload(diary: "cardio", tier: .medium, diaryComplete: false)
+        router.pendingPush = second
+        router.finish(first)
+        #expect(router.pendingPush == second)
+        router.finish(second)
+        #expect(router.pendingPush == nil)
     }
 }
 
@@ -1076,19 +1106,6 @@ final class XPForecastWordsTests: XCTestCase {
         XCTAssertFalse(words.contains("0"), words)
     }
 
-    /// Sets are changed on a page above a session's, wherever that was opened from.
-    func testAChangeThatDidNotSaveIsSaidOnTheSessionsPage() async throws {
-        let subject = store(DrivenServer())
-        let host = try WorkoutViewHost(NavigationStack { XPForecastSessionScreen(store: subject, session: session(xp: 900, estimated: 1)) })
-        defer { host.close() }
-        subject.actionMessage = "That change could not be saved."
-        let deadline = ContinuousClock.now + workoutTestWaitLimit
-        while host.window.rootViewController?.presentedViewController == nil, ContinuousClock.now < deadline {
-            try await Task.sleep(for: .milliseconds(20))
-        }
-        XCTAssertEqual(host.window.rootViewController?.presentedViewController?.title, "That change could not be saved.")
-    }
-
     private func session(xp: Double, estimated: Int) -> XPForecastSessionPayload {
         XPForecastSessionPayload(
             planID: "plan", routineID: "mobility", title: "Mobility", plannedAt: fixedNow, day: "2026-10-07",
@@ -1096,6 +1113,54 @@ final class XPForecastWordsTests: XCTestCase {
             levelUps: [], nextLevels: [], kineticsForged: 0, topSkill: nil,
             coverage: .init(exerciseCount: 1, estimatedExerciseCount: estimated, isComplete: estimated == 1, notEstimated: []),
             assumptions: [], exercises: [], activities: [], scoringContext: nil)
+    }
+}
+
+/// The page an exercise's sets are changed on.
+@MainActor
+final class XPForecastSetPageTests: XCTestCase {
+    @Observable
+    final class Shown {
+        var session: XPForecastSessionPayload
+        init(_ session: XPForecastSessionPayload) { self.session = session }
+    }
+
+    private struct Page: View {
+        let store: XPForecastPhoneStore
+        let shown: Shown
+        var body: some View {
+            NavigationStack { XPForecastSetScreen(store: store, session: shown.session, exerciseID: "bench") }
+        }
+    }
+
+    /// Opened again before the last change had been worked out, it shows the change once it has.
+    func testAPageLeftAloneFollowsThePlan() async throws {
+        let shown = Shown(try session(kilograms: 60))
+        let host = try WorkoutViewHost(Page(store: store(DrivenServer()), shown: shown))
+        defer { host.close() }
+        let before = try await host.renderedText(test: self, name: "forecast-sets-before", until: { $0.contains("60") })
+        XCTAssertTrue(before.contains("60") && !before.contains("85"), before)
+        shown.session = try session(kilograms: 85)
+        let after = try await host.renderedText(test: self, name: "forecast-sets-after", until: { $0.contains("85") })
+        XCTAssertTrue(after.contains("85"), after)
+    }
+
+    private func session(kilograms: Double) throws -> XPForecastSessionPayload {
+        let context = """
+        {"scoringVersion": 7, "occurredAt": "2026-10-07T17:00:00.000Z", "bodyMassKilograms": 80, "energyMultiplier": 1,
+         "totalsBefore": [], "rollingBests": [], "modifiers": [],
+         "exercises": [{"id": "bench", "attribution": [{"skill": "chest", "share": 1}],
+                        "sets": [{"weightKilograms": \(kilograms), "repetitions": 8, "kind": "normal"}]}]}
+        """
+        let set = XPForecastPlannedSetPayload(exerciseIndex: 0, setIndex: 0, weightKilograms: kilograms, repetitions: 8, kind: "normal",
+                                              xp: 0, isScored: true, message: nil)
+        return XPForecastSessionPayload(
+            planID: "plan-today", routineID: "push", title: "Push A", plannedAt: fixedNow, day: "2026-10-07",
+            xp: 0, skills: [], muscleMemoryXP: 0, powerBefore: 35, powerAfter: 35, totalLevelBefore: 500, totalLevelAfter: 500,
+            levelUps: [], nextLevels: [], kineticsForged: 0, topSkill: nil,
+            coverage: .init(exerciseCount: 1, estimatedExerciseCount: 1, isComplete: true, notEstimated: []), assumptions: [],
+            exercises: [.init(exerciseID: "bench", title: "Bench Press", xp: 0, skills: [], sets: [set], previous: nil)],
+            activities: [], scoringContext: try APIJSONCoding.decode(XPForecastScoringContextPayload.self, from: Data(context.utf8)))
     }
 }
 

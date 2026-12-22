@@ -613,7 +613,7 @@ struct PhoneRootScreen: View {
             case .ignored:
                 break
             }
-            diaryPushRouter.pendingPush = nil
+            diaryPushRouter.finish(push)
         }
         // pr-xp-forecast-nudges: a tapped planner nudge opens Home's
         // forecast on the week, day and screen it names. Cleared only after

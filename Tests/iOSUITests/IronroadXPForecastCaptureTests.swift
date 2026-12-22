@@ -314,12 +314,37 @@ final class IronroadXPForecastCaptureTests: XCTestCase {
         capture("9 · Seated Cable Row, 20 kg on every set: XP up")
     }
 
-    private func launchTapped(_ scenario: String, nudge: String) {
+    /// Sets are changed three pages into Home and a routine is added from a
+    /// sheet. Either way the player is told at once that it was not saved.
+    func testAChangeTheServerRefusesIsSaidAtOnce() {
+        launchTapped("mid", nudge: "trainingDay:2026-10-08:plan-03", with: "--ironroad-xp-forecast-refuses-changes")
+        XCTAssertTrue(element("phone.forecast.session").waitForExistence(timeout: 10))
+        tapFirst(prefix: "phone.forecast.session.exercise.")
+        XCTAssertTrue(element("phone.forecast.sets").waitForExistence(timeout: 10))
+        tap("phone.forecast.sets.reps.0")
+        tap("phone.forecast.sets.more")
+        tap("phone.panel.back")
+        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 10))
+        capture("5a · A set change that was not saved")
+        app.alerts.buttons["OK"].tap()
+        tap("phone.panel.back")
+        tap("phone.home.forecast.edit")
+        XCTAssertTrue(element("phone.forecast.plan").waitForExistence(timeout: 10))
+        tap("phone.forecast.plan.add-another")
+        XCTAssertTrue(element("phone.forecast.picker").waitForExistence(timeout: 10))
+        openFolder("f2", showing: "r-hills")
+        tap("phone.forecast.picker.routine.r-hills")
+        app.buttons["Add"].tap()
+        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 10))
+        capture("2g · A routine that was not added")
+    }
+
+    private func launchTapped(_ scenario: String, nudge: String, with extra: String...) {
         app = XCUIApplication()
         app.launchArguments = [
             "--ironroad-ui-smoke", "--ironroad-demo-world",
             "--ironroad-xp-forecast-demo=\(scenario)", "--ironroad-xp-forecast-nudge=\(nudge)"
-        ]
+        ] + extra
         app.launch()
     }
 

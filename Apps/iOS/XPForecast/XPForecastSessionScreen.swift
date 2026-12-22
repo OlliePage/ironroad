@@ -151,23 +151,22 @@ struct XPForecastSetScreen: View {
     @Bindable var store: XPForecastPhoneStore
     let session: XPForecastSessionPayload
     let exerciseID: String
-    @State private var sets: [XPForecastScoringContextPayload.SetInput] = []
+    @State private var edit: XPForecastSetEdit?
     @State private var selected: Int?
     @State private var editingWeight = true
-    @State private var dirty = false
-    @State private var wasReset = false
 
     private var context: XPForecastScoringContextPayload? { session.scoringContext }
     private var exercise: XPForecastExercisePayload? { session.exercises.first { $0.exerciseID == exerciseID } }
     private var plannedSets: [XPForecastScoringContextPayload.SetInput] {
         context?.exercises.first { $0.id == exerciseID }?.sets ?? []
     }
+    private var sets: [XPForecastScoringContextPayload.SetInput] { edit?.sets ?? [] }
 
     var body: some View {
         XPForecastScreen(title: session.title, identifier: "phone.forecast.sets") {
             if let exercise, let context {
                 let scored = score(sets)
-                let planned = score(plannedSets)
+                let planned = score(edit?.opened ?? [])
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(alignment: .firstTextBaseline) {
                         Text(exercise.title).font(IronroadStyle.gameFont(size: 22)).foregroundStyle(IronroadStyle.cream)
@@ -204,10 +203,8 @@ struct XPForecastSetScreen: View {
                 .accessibilityIdentifier("phone.forecast.sets.add")
 
                 Button("Reset") {
-                    sets = plannedSets
+                    edit?.reset()
                     selected = nil
-                    dirty = true
-                    wasReset = true
                 }
                 .font(IronroadStyle.gameFont(size: 15))
                 .foregroundStyle(IronroadStyle.muted)
@@ -219,10 +216,10 @@ struct XPForecastSetScreen: View {
             }
         }
         .onAppear {
-            if sets.isEmpty {
-                sets = plannedSets
+            if edit == nil, let exercise {
+                edit = XPForecastSetEdit(exercise, sets: plannedSets)
                 // A set with no weight yet opens its empty weight field first; nothing is pre-filled.
-                if exercise?.usesBodyMass != true, let empty = sets.firstIndex(where: { $0.weightKilograms <= 0 }) {
+                if !exercise.usesBodyMass, let empty = plannedSets.firstIndex(where: { $0.weightKilograms <= 0 }) {
                     selected = empty
                     editingWeight = true
                 }
@@ -298,7 +295,7 @@ struct XPForecastSetScreen: View {
         let current = score(sets).exercise
         return VStack(spacing: 8) {
             HStack(spacing: 8) {
-                stepButton(editingWeight ? "−2.5 kg" : "−1 rep", delta: score(less).exercise - current) { sets = less; dirty = true }
+                stepButton(editingWeight ? "−2.5 kg" : "−1 rep", delta: score(less).exercise - current) { edit?.sets = less }
                     .accessibilityIdentifier("phone.forecast.sets.less")
                 VStack(spacing: 0) {
                     Text(editingWeight && sets[index].weightKilograms <= 0
@@ -307,17 +304,14 @@ struct XPForecastSetScreen: View {
                     Text(editingWeight ? "KG" : "REPS").font(IronroadStyle.font(.label, size: 13)).foregroundStyle(IronroadStyle.muted)
                 }
                 .frame(maxWidth: .infinity)
-                stepButton(editingWeight ? "+2.5 kg" : "+1 rep", delta: score(more).exercise - current) { sets = more; dirty = true }
+                stepButton(editingWeight ? "+2.5 kg" : "+1 rep", delta: score(more).exercise - current) { edit?.sets = more }
                     .accessibilityIdentifier("phone.forecast.sets.more")
             }
             HStack(spacing: 6) {
                 ForEach([("warmup", "Warm-up"), ("normal", "Normal"), ("failure", "Failure"), ("dropset", "Drop")], id: \.0) { kind, label in
                     let changed = change(index) { .init(weightKilograms: $0.weightKilograms, repetitions: $0.repetitions, kind: kind) }
                     let on = sets[index].kind == kind
-                    Button {
-                        sets = changed
-                        dirty = true
-                    } label: {
+                    Button { edit?.sets = changed } label: {
                         VStack(spacing: 1) {
                             IronroadStyle.numberText(label, size: 16)
                             IronroadStyle.numberText(on ? "now" : "(\(signed(score(changed).exercise - current)))", size: 13)
@@ -382,15 +376,13 @@ struct XPForecastSetScreen: View {
     }
 
     private func addSet() {
-        sets.append(nextSet)
+        edit?.sets.append(nextSet)
         selected = sets.count - 1
-        dirty = true
     }
 
     /// Writes the changes to the plan; the routine is untouched.
     private func save() {
-        guard dirty, let exercise, exercise.sets.contains(where: { $0.exerciseIndex != nil }) else { return }
-        let edit = XPForecastSetEdit(exercise: exercise, planned: plannedSets, edited: sets, wasReset: wasReset)
+        guard let edit, !edit.isUntouched else { return }
         let planID = session.planID
         Task { await store.save(edit, planID: planID) }
     }
