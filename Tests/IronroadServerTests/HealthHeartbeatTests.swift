@@ -226,20 +226,24 @@ struct HealthHeartbeatAddressTests {
         #expect(logs.lines.isEmpty)
     }
 
-    @Test("An https address is used as given, without the line break a paste can add")
-    func goodAddress() {
+    @Test("An https address is used as given, without the line break a paste can add",
+          arguments: [address, "https://ping.example.com:65535/made-up-check"])
+    func goodAddress(value: String) {
         let logs = LogCapture()
         let url = ServerConfiguration.healthHeartbeatURL(
-            ["HEALTH_HEARTBEAT_URL": " \(address)\n"], logger: logs.logger
+            ["HEALTH_HEARTBEAT_URL": " \(value)\n"], logger: logs.logger
         )
-        #expect(url?.absoluteString == address)
+        #expect(url?.absoluteString == value)
         #expect(logs.lines.isEmpty)
     }
 
     @Test("Anything else is off with one error, which names the setting and never repeats it", arguments: [
         "http://ping.example.com/made-up-check", "ping.example.com/made-up-check", "https://",
         "https:///made-up-check", "https://ping.example.com/made up check",
-        "\"https://ping.example.com/made-up-check\"", "HEALTH_HEARTBEAT_URL=https://ping.example.com/made-up-check"
+        "\"https://ping.example.com/made-up-check\"", "HEALTH_HEARTBEAT_URL=https://ping.example.com/made-up-check",
+        // Calling a numeric host with an impossible port, or an empty one, would crash the server.
+        "https://127.0.0.1:99999/made-up-check", "https://[::1]:99999/made-up-check", "https://[]/made-up-check",
+        "https://ping.example.com:0/made-up-check"
     ])
     func malformedIsOffAndSaysSo(value: String) throws {
         let logs = LogCapture()
@@ -248,5 +252,16 @@ struct HealthHeartbeatAddressTests {
         let line = try #require(logs.lines.first)
         #expect(line.hasPrefix("error") && line.contains("HEALTH_HEARTBEAT_URL"))
         #expect(!line.contains(value) && !line.contains("example.com") && !line.contains("made"))
+    }
+
+    /// Read off disk because the client is in the executable, which no test
+    /// can import.
+    @Test("The call never follows a redirect, which would make a wrong address look like a call that got through")
+    func redirectsAreNotFollowed() throws {
+        let entrypoint = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Sources/ironroad-server/Entrypoint.swift")
+        let source = try String(contentsOf: entrypoint, encoding: .utf8)
+        #expect(source.contains("redirectConfiguration: .disallow"))
     }
 }

@@ -25,11 +25,14 @@ struct Entrypoint {
 
     /// Not `.shared`, which keeps an idle connection for ten minutes: every
     /// call would go out on the one left open five minutes before, and when
-    /// that had died unnoticed a healthy server would look stopped. It lives as
-    /// long as the process, so it needs no shutdown either.
-    private static let healthHeartbeatClient = HTTPClient(
-        configuration: .init(connectionPool: .init(idleTimeout: .seconds(healthHeartbeatTimeLimitSeconds)))
-    )
+    /// that had died unnoticed a healthy server would look stopped. A redirect
+    /// is a failure and not followed: a wrong address can lead to a page that
+    /// answers 200, and the call would look as if it had got through. It lives
+    /// as long as the process, so it needs no shutdown either.
+    private static let healthHeartbeatClient = HTTPClient(configuration: .init(
+        redirectConfiguration: .disallow,
+        connectionPool: .init(idleTimeout: .seconds(healthHeartbeatTimeLimitSeconds))
+    ))
 
     /// One GET with no key, no body and nothing about a player in it. The
     /// client is given no logger, because the address is a secret.

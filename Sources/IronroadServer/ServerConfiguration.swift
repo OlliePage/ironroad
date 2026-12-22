@@ -973,11 +973,13 @@ extension ServerConfiguration {
     ) -> URL? {
         let value = environment["HEALTH_HEARTBEAT_URL"]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         guard !value.isEmpty else { return nil }
-        // `URL` would quietly encode a space inside a mangled paste.
+        // `URL` would quietly encode a space inside a mangled paste, and takes
+        // a port no machine has, which crashes the client on a numeric host.
         guard !value.contains(where: \.isWhitespace),
               let url = URL(string: value),
               url.scheme?.lowercased() == "https",
-              url.host?.isEmpty == false
+              url.host?.isEmpty == false,
+              (1...65_535).contains(url.port ?? 443)
         else {
             logger.error("HEALTH_HEARTBEAT_URL is not a complete https address, so no heartbeat will be sent")
             return nil

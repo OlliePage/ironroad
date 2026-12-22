@@ -1333,20 +1333,25 @@ a workout in it.
    straight after the `=`, press Return, then Ctrl-D. Afterwards
    `fly secrets list -a ironroad` shows the name and a digest, never the address.
 5. `--stage` leaves the running server alone, and the next release picks the
-   address up. To have it sooner, deploy the image that is already serving to
-   the serving Machine again, as the
-   [10 October receipt](2026-10-10-calculation-receipts-release.md#addendum-content-publishing-enabled-and-catalogue-published-server-v32)
-   did for another secret. The full command is higher up on that page.
+   address up. To have it sooner, run the command below, a **PRODUCTION
+   MUTATION**. It restarts the running server with the image it already has, so
+   expect a short outage. It also puts every other waiting secret live: if the
+   list in step 4 shows another name as `Staged`, wait for the release instead.
+
+   ```sh
+   fly secrets deploy -a ironroad
+   ```
 
 ### Check that it works
 
-1. About six minutes after that release the check goes from **New** to **Up**.
-   If it does not, `fly logs -a ironroad` says why:
+1. About six minutes after the server restarts with the address, the check goes
+   from **New** to **Up**. If it does not, `fly logs -a ironroad` says why:
    - `HEALTH_HEARTBEAT_URL is not a complete https address`: the paste went
      wrong. The server runs normally without it. Repeat steps 3 to 5 above.
    - `Health heartbeat did not get through`: the reason is beside it. `status
-     404` means no check has that address, so repeat steps 3 to 5 above. Logged
-     once every six hours at most.
+     404` means no check has that address. `status 302` means you copied the
+     address of the check's own page, not the one under **How To Ping**. For
+     either, repeat steps 3 to 5 above. Logged once every six hours at most.
    - `Monitoring report is critical`: the calls are being held back, as they
      should be. Put right the signal it names.
 2. Prove the email arrives, without touching the server. Paste the check's
@@ -1362,8 +1367,8 @@ a workout in it.
 
 Remove the check first (**Remove**, on its page), or it will email you when the
 calls stop. Then take the address away. This is a **PRODUCTION MUTATION**, and
-it too waits for the next release; until then the log shows calls that did not
-get through, which does no harm:
+it too waits for the next release or the command in step 5; until then the log
+shows calls that did not get through, which does no harm:
 
 ```sh
 fly secrets unset HEALTH_HEARTBEAT_URL --stage -a ironroad
