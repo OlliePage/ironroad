@@ -3872,7 +3872,8 @@
         "tf-energy-receipt-multiplier",
         "tf-exercise-xp-audit",
         "tf-skill-tile-breakdown",
-        "tf-activity-result-levels"
+        "tf-activity-result-levels",
+        "nt-outcome-extra-fields"
       ],
       "evidence": [],
       "updated": "2026-12-22"
@@ -11585,6 +11586,21 @@
       "depends": [
         "in-activity-instant-settle",
         "pr-health-activity"
+      ],
+      "evidence": [],
+      "updated": "2026-12-22"
+    },
+    {
+      "id": "nt-outcome-extra-fields",
+      "area": "outcomes",
+      "title": "A pet win or bonus weekend no longer blocks workout results",
+      "status": "active",
+      "size": "S",
+      "summary": "Since 15 October the server adds a pet win (and, when one runs, a bonus weekend) to a workout result. The iPhone and Watch accept only an exact list of fields, so one such result makes the whole unseen list unreadable. New builds accept both fields and say so in a request header; the server leaves them out for builds that do not.",
+      "session": "claude/tf-october-reports — reading pet wins and bonus weekends in workout results, and keeping them from installed apps that cannot",
+      "depends": [
+        "nt-celebration-foundations",
+        "nt-source-neutral-outcomes"
       ],
       "evidence": [],
       "updated": "2026-12-22"
