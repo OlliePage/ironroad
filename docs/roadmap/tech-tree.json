@@ -491,7 +491,7 @@
       "title": "Bonus XP events",
       "status": "merged",
       "size": "M",
-      "summary": "Six shared surprise bonus weekends per year, at least four weeks apart, with one start notification and 1.5 times workout/cardio training XP; lamps excluded, no advance announcement, replay stamped. Finished and switched off: it waits for the December app on the phone and Watch, then for Ollie's word.",
+      "summary": "Six shared surprise bonus weekends per year, at least four weeks apart, with one start notification and 1.5 times workout/cardio training XP; lamps excluded, no advance announcement, replay stamped. Finished. Ollie gave the word on 22 December, so it goes live with the lifting outfits, in the release after December's.",
       "depends": [
         "pr-skills"
       ],
@@ -3874,7 +3874,8 @@
         "tf-new-best-where",
         "tf-forecast-day-done",
         "pr-hold-jump",
-        "in-activity-loot"
+        "in-activity-loot",
+        "pr-bonus-weekends-on"
       ],
       "evidence": [],
       "updated": "2026-12-22"
@@ -12033,6 +12034,26 @@
         "design/items/approved/lifting-outfits-v1/README.md",
         "docs/art/decision-log.md",
         "docs/superpowers/specs/2026-12-22-gear-engine-design.md"
+      ],
+      "updated": "2026-12-22",
+      "branch": "claude/keen-dirac-1qeos2"
+    },
+    {
+      "id": "pr-bonus-weekends-on",
+      "area": "progression",
+      "title": "Bonus weekends switched on",
+      "status": "branch",
+      "size": "S",
+      "summary": "Ollie gave the word on 22 December: surprise bonus weekends go live in the release after December's, together with the lifting outfits. Six weekends a year, shared by everyone and never announced beforehand, pay one and a half times the XP for workouts and recorded activities, on top of any outfit worn. December's release has to come first, because it stops older apps failing to read a workout result that carries a bonus weekend.",
+      "depends": [
+        "pr-bonus-events",
+        "nt-outcome-extra-fields"
+      ],
+      "evidence": [
+        "Tests/IronroadPersistenceTests/GearEngineTests.swift",
+        "Tests/IronroadServerTests/ServerConfigurationTests.swift",
+        "docs/operations/production-runbook.md",
+        "fly.toml"
       ],
       "updated": "2026-12-22",
       "branch": "claude/keen-dirac-1qeos2"
