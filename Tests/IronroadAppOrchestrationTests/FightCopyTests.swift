@@ -82,6 +82,12 @@ struct FightCopyTests {
         #expect(FightSurfaceStyle.violations(in: FightCopy.needsNewerApp).isEmpty)
     }
 
+    @Test("A finished fight the server cannot read says that nothing was recorded")
+    func notRecorded() {
+        #expect(FightCopy.notRecorded == "The server could not read this fight, so nothing was recorded.")
+        #expect(FightSurfaceStyle.violations(in: FightCopy.notRecorded).isEmpty)
+    }
+
     @Test("The intent panel names the kind at every state, and the move only once it is learned")
     func intentText() {
         let unknown = FightCopy.intentText(for: .unknown(kind: .heavy, tell: "The Anvil rears up."))
@@ -254,7 +260,7 @@ struct FightCopyTests {
         #expect(entries.map(\.text).contains("Your Chi runs dry. Every seal goes out."))
         for line in ["Ward lit.", "Stone Skin lit.", "Quickening put out.", "Hammerfall does nothing.",
                      "Second Wind. +10.", "Temper. Chi +2.", "Temper. Stamina +2.", "Quickening. You act again.",
-                     FightCopy.needsNewerApp] {
+                     FightCopy.needsNewerApp, FightCopy.notRecorded] {
             #expect(entries.map(\.text).contains(line), "\(line)")
         }
         #expect(entries.map(\.text).contains("Hits hard"))

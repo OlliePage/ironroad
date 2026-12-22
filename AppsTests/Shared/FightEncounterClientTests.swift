@@ -76,6 +76,17 @@ struct FightEncounterClientTests {
         }
     }
 
+    @Test("A 400 to a finished fight says it was not recorded, not that an Energy claim was refused")
+    func submittedFightTheServerCannotRead() async throws {
+        let stub = FightServerStub()
+        await stub.reply("POST", "/api/fights/7/plays", status: 400)
+        let client = makeClient(stub)
+        await #expect(throws: FightNotRecorded()) {
+            try await client.submitFight(fightID: 7, plays: [.run], fingerprint: "synthetic")
+        }
+        #expect(FightNotRecorded().localizedDescription == FightCopy.notRecorded)
+    }
+
     @Test("The preview is a read-key GET for one species")
     func previewIsARead() async throws {
         let stub = FightServerStub()

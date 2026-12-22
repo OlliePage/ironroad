@@ -107,6 +107,13 @@ struct FightNeedsNewerApp: Error, Equatable, LocalizedError {
     var errorDescription: String? { FightCopy.needsNewerApp }
 }
 
+/// `POST /fights/{id}/plays` answers 400 when it cannot read the plays, as a
+/// server put back to before one of them existed does. Its own type for the
+/// same reason.
+struct FightNotRecorded: Error, Equatable, LocalizedError {
+    var errorDescription: String? { FightCopy.notRecorded }
+}
+
 struct SkillsAPIClient: Sendable {
     typealias Transport = @Sendable (URLRequest) async throws -> (Data, URLResponse)
     private let baseURL: URL
@@ -283,13 +290,15 @@ struct SkillsAPIClient: Sendable {
     static let playableFightRules = String(CombatRules.default.schemaVersion)
 
     func submitFight(fightID: Int64, plays: [FightPlay], fingerprint: String) async throws -> FightResultPayload {
-        try await sendAPI(
-            try writeRequest(
-                path: ["fights", String(fightID), "plays"], method: "POST",
-                body: FightSubmitRequest(plays: plays, fingerprint: fingerprint)
-            ),
-            as: FightResultPayload.self
+        let request = try writeRequest(
+            path: ["fights", String(fightID), "plays"], method: "POST",
+            body: FightSubmitRequest(plays: plays, fingerprint: fingerprint)
         )
+        do {
+            return try await sendAPI(request, as: FightResultPayload.self)
+        } catch SkillsAPIError.invalidRequest {
+            throw FightNotRecorded()
+        }
     }
 
     func fightRecords() async throws -> CompendiumPayload {

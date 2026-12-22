@@ -36,6 +36,10 @@ public enum FightCopy {
     public static let needsNewerApp =
         "Your open fight was started in a newer version of Ironroad. Update the app to finish it."
 
+    /// Shown when the server cannot read a finished fight, as one from before a
+    /// play this build knows cannot.
+    public static let notRecorded = "The server could not read this fight, so nothing was recorded."
+
     /// What the intent panel says once fights or aura sight have shown what the
     /// move means.
     public static func gloss(for kind: FightSession.AttackKind) -> String {
@@ -273,6 +277,7 @@ public enum FightCopy {
         }
         samples += FightSession.AttackKind.allCases.map { gloss(for: $0) }
         samples.append(needsNewerApp)
+        samples.append(notRecorded)
         return samples
     }
 }
