@@ -25,8 +25,8 @@ func migrateComebackSource(in db: Database) throws {
         CREATE TABLE comeback_state (id INTEGER PRIMARY KEY CHECK(id = 1), enabled INTEGER NOT NULL,
             activated_at DOUBLE);
         CREATE TABLE comeback_source (user_id TEXT NOT NULL, source_id TEXT NOT NULL, previous_ended_at DOUBLE,
-            factor DOUBLE NOT NULL DEFAULT 1 CHECK(factor IN (1, 2)), PRIMARY KEY(user_id, source_id),
-            CHECK(factor = 1 OR previous_ended_at IS NOT NULL));
+            started_at DOUBLE, factor DOUBLE NOT NULL DEFAULT 1 CHECK(factor IN (1, 2)), PRIMARY KEY(user_id, source_id),
+            CHECK(factor = 1 OR (previous_ended_at IS NOT NULL AND started_at IS NOT NULL)));
         INSERT INTO comeback_source(user_id, source_id) SELECT user_id, workout_id FROM workout_log;
         INSERT INTO comeback_source(user_id, source_id)
             SELECT user_id, 'activity-record:' || record_id FROM activity_record;
@@ -54,8 +54,7 @@ func stampComebackWorkout(workoutID: String, startedAt: Date?, occurredAt: Date,
     let founded = activities(.founding)
     let shared = try activities(.linked).compactMap { try readComebackStamp(sourceID: $0, in: db, for: user) }
     let stamp = try shared.max { $0.factor < $1.factor }
-        ?? decideComeback(sourceID: workoutID, start: startedAt, occurredAt: occurredAt,
-                          ownIDs: Set(founded + [workoutID]), in: db, for: user)
+        ?? decideComeback(start: startedAt, occurredAt: occurredAt, ownIDs: Set(founded + [workoutID]), in: db, for: user)
     try insertComebackStamp(stamp, sourceID: workoutID, in: db, for: user)
     for id in founded + rows.map({ comebackRecordID($0["record_id"]) }) {
         try copyComebackStamp(from: workoutID, to: id, in: db, for: user)
@@ -71,7 +70,7 @@ func stampComebackActivity(_ activityID: String, foundedBy record: ActivityRecor
     if record.source == .hevy {
         return try copyComebackStamp(from: record.sourceWorkoutID, to: activityID, in: db, for: user)
     }
-    let stamp = try decideComeback(sourceID: activityID, start: record.windowStart, occurredAt: record.occurredAt, in: db, for: user)
+    let stamp = try decideComeback(start: record.windowStart, occurredAt: record.occurredAt, in: db, for: user)
     try insertComebackStamp(stamp, sourceID: activityID, in: db, for: user)
 }
 
@@ -109,36 +108,41 @@ func readComeback(sourceID: String, in db: Database, for user: UserID) throws ->
     return Comeback(gapStartedAt: previousEnd, multiplier: stamp.factor)
 }
 
-/// When the gap now running began, for a forecast: the end of the last
-/// session. Nil while the bonus is off, or before any session.
-func readOpenComebackGap(in db: Database, for user: UserID) throws -> Date? {
-    guard try comebackActivatedAt(in: db) != nil else { return nil }
-    return try previousSessionEnd(startedBy: .distantFuture, in: db, for: user)
+/// The gap now running, for a forecast: when the last session ended, and the
+/// gaps that have already paid. Nil while the bonus is off, or before any
+/// session.
+func readOpenComebackGap(in db: Database, for user: UserID) throws -> (startedAt: Date, paidGaps: [Comeback.PaidGap])? {
+    guard try comebackActivatedAt(in: db) != nil,
+          let startedAt = try previousSessionEnd(startedBy: .distantFuture, in: db, for: user) else { return nil }
+    return (startedAt, try paidComebackGaps(in: db, for: user))
 }
 
 // MARK: Private
 
 /// Neutral decisions are stamped too, with the gap they were judged on when
-/// there was one to judge.
+/// there was one to judge. Both its ends stay as they were then, because an
+/// edit can move either session and must not move what has been paid for.
 private struct ComebackStamp {
     let previousEnd: Date?
+    let start: Date?
     let factor: Double
-    static let neutral = ComebackStamp(previousEnd: nil, factor: 1)
+    static let neutral = ComebackStamp(previousEnd: nil, start: nil, factor: 1)
 }
 
 private func readComebackStamp(sourceID: String, in db: Database, for user: UserID) throws -> ComebackStamp? {
     guard try db.tableExists("comeback_source") else { return nil }
-    return try Row.fetchOne(db, sql: "SELECT previous_ended_at, factor FROM comeback_source WHERE user_id = ? AND source_id = ?",
+    return try Row.fetchOne(db, sql: "SELECT previous_ended_at, started_at, factor FROM comeback_source WHERE user_id = ? AND source_id = ?",
                             arguments: [user.rawValue, sourceID]).map {
-        ComebackStamp(previousEnd: ($0["previous_ended_at"] as Double?).map(Date.init(timeIntervalSince1970:)), factor: $0["factor"])
+        ComebackStamp(previousEnd: ($0["previous_ended_at"] as Double?).map(Date.init(timeIntervalSince1970:)),
+                      start: ($0["started_at"] as Double?).map(Date.init(timeIntervalSince1970:)), factor: $0["factor"])
     }
 }
 
 private func insertComebackStamp(_ stamp: ComebackStamp, sourceID: String, in db: Database, for user: UserID) throws {
     try db.execute(sql: """
-        INSERT INTO comeback_source(user_id, source_id, previous_ended_at, factor) VALUES (?, ?, ?, ?)
+        INSERT INTO comeback_source(user_id, source_id, previous_ended_at, started_at, factor) VALUES (?, ?, ?, ?, ?)
         ON CONFLICT(user_id, source_id) DO NOTHING
-        """, arguments: [user.rawValue, sourceID, stamp.previousEnd?.timeIntervalSince1970, stamp.factor])
+        """, arguments: [user.rawValue, sourceID, stamp.previousEnd?.timeIntervalSince1970, stamp.start?.timeIntervalSince1970, stamp.factor])
 }
 
 private func comebackActivatedAt(in db: Database) throws -> Date? {
@@ -149,33 +153,49 @@ private func comebackActivatedAt(in db: Database) throws -> Date? {
 
 /// A session with no recorded start has no gap to measure, and one that
 /// finished before the bonus was switched on earns nothing.
-private func decideComeback(sourceID: String, start: Date?, occurredAt: Date, ownIDs: Set<String> = [],
+private func decideComeback(start: Date?, occurredAt: Date, ownIDs: Set<String> = [],
                             in db: Database, for user: UserID) throws -> ComebackStamp {
-    guard Comeback.countsAsSession(sourceID: sourceID), let start,
-          let activatedAt = try comebackActivatedAt(in: db), occurredAt >= activatedAt else { return .neutral }
+    guard let start, let activatedAt = try comebackActivatedAt(in: db), occurredAt >= activatedAt else { return .neutral }
     let previousEnd = try previousSessionEnd(startedBy: start, ownIDs: ownIDs, in: db, for: user)
-    let paidGaps = try Row.fetchAll(db, sql: """
-        SELECT source.previous_ended_at AS gap_started_at, COALESCE(log.started_at, log.ended_at) AS gap_ended_at
-        FROM comeback_source source
-        JOIN workout_log log ON log.user_id = source.user_id AND log.workout_id = source.source_id AND log.deleted_at IS NULL
-        WHERE source.user_id = ? AND source.factor > 1
+    let comeback = Comeback.earned(start: start, previousEnd: previousEnd, paidGaps: try paidComebackGaps(in: db, for: user))
+    return ComebackStamp(previousEnd: previousEnd, start: start, factor: comeback?.multiplier ?? 1)
+}
+
+/// A recording counts for as long as its XP stands. Deleting a gym workout,
+/// or an award the phone scored itself, takes its XP back, so it no longer
+/// ends a gap or holds one as paid. Deleting a recorded activity only hides
+/// it: its XP stays, so it still does both.
+///
+/// Both queries below call `workout_log` `log` and leave deletion to this. If
+/// deleting an activity comes to take its XP back as well, this is the one
+/// place to change, to `log.deleted_at IS NULL`.
+private let xpStandsSQL = """
+    (log.deleted_at IS NULL OR EXISTS
+        (SELECT 1 FROM activity WHERE activity.user_id = log.user_id AND activity.activity_id = log.workout_id))
+    """
+
+/// The gaps that have already paid.
+private func paidComebackGaps(in db: Database, for user: UserID) throws -> [Comeback.PaidGap] {
+    try Row.fetchAll(db, sql: """
+        SELECT source.previous_ended_at, source.started_at FROM comeback_source source
+        JOIN workout_log log ON log.user_id = source.user_id AND log.workout_id = source.source_id
+        WHERE source.user_id = ? AND source.factor > 1 AND \(xpStandsSQL)
         """, arguments: [user.rawValue]).map {
-        Comeback.PaidGap(startedAt: Date(timeIntervalSince1970: $0["gap_started_at"]), endedAt: Date(timeIntervalSince1970: $0["gap_ended_at"]))
+        Comeback.PaidGap(startedAt: Date(timeIntervalSince1970: $0["previous_ended_at"]), endedAt: Date(timeIntervalSince1970: $0["started_at"]))
     }
-    return ComebackStamp(previousEnd: previousEnd,
-                         factor: Comeback.earned(start: start, previousEnd: previousEnd, paidGaps: paidGaps)?.multiplier ?? 1)
 }
 
 /// The end of the latest session that had begun by `start`, leaving out the
 /// one being judged. A session with no recorded start stands at its end.
 private func previousSessionEnd(startedBy start: Date, ownIDs: Set<String> = [], in db: Database, for user: UserID) throws -> Date? {
     let sessions = try Row.fetchCursor(db, sql: """
-        SELECT workout_id, ended_at FROM workout_log
-        WHERE user_id = ? AND deleted_at IS NULL AND COALESCE(started_at, ended_at) <= ? ORDER BY ended_at DESC
+        SELECT log.workout_id, log.ended_at, award.source FROM workout_log log
+        LEFT JOIN derived_award award ON award.user_id = log.user_id AND award.award_id = log.workout_id
+        WHERE log.user_id = ? AND \(xpStandsSQL) AND COALESCE(log.started_at, log.ended_at) <= ? ORDER BY log.ended_at DESC
         """, arguments: [user.rawValue, start.timeIntervalSince1970])
     while let row = try sessions.next() {
         let id: String = row["workout_id"]
-        if !ownIDs.contains(id), Comeback.countsAsSession(sourceID: id) { return Date(timeIntervalSince1970: row["ended_at"]) }
+        if !ownIDs.contains(id), Comeback.countsAsSession(derivedAwardSource: row["source"]) { return Date(timeIntervalSince1970: row["ended_at"]) }
     }
     return nil
 }

@@ -56,19 +56,23 @@ private func replay(_ stream: [ProjectionEntry], through date: Date = now) throw
         // changed: a late arrival, an edit or a removal moved the last end.
         #expect(Comeback.earned(start: day(-6), previousEnd: day(-14), paidGaps: [paid]) == nil)
         #expect(Comeback.earned(start: day(-6), previousEnd: day(-40), paidGaps: [paid]) == nil)
-        // Nor when an edit has since moved the doubled session to before it.
-        let moved = Comeback.PaidGap(startedAt: day(-20), endedAt: day(-25))
-        #expect(Comeback.earned(start: day(-6), previousEnd: day(-20), paidGaps: [moved]) == nil)
-        // A later gap is its own gap, and so is an earlier one.
+        // One that starts inside it and runs on past it, however far: an edit
+        // has since moved the session it doubled to an earlier date.
+        #expect(Comeback.earned(start: day(-4), previousEnd: day(-19), paidGaps: [paid]) == nil)
+        #expect(Comeback.earned(start: day(90), previousEnd: day(-5.1), paidGaps: [paid]) == nil)
+        // A later gap is its own gap, even straight after a session with no
+        // length, and so is an earlier one.
         #expect(Comeback.earned(start: day(3), previousEnd: day(-4.9), paidGaps: [paid]) != nil)
+        #expect(Comeback.earned(start: day(3), previousEnd: day(-5), paidGaps: [paid]) != nil)
         #expect(Comeback.earned(start: day(-21), previousEnd: day(-40), paidGaps: [paid]) != nil)
     }
 
-    @Test func gymWorkoutsAndRecordedActivitiesAreSessionsAndDerivedAwardsAreNot() {
-        #expect(Comeback.countsAsSession(sourceID: "3f9c1a70-gym"))
-        #expect(Comeback.countsAsSession(sourceID: "activity-health-8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2"))
-        #expect(Comeback.countsAsSession(sourceID: "activity-hevy-w-1"))
-        #expect(!Comeback.countsAsSession(sourceID: "derived-8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2"))
+    /// Naming the sources makes a new one fail here until someone decides.
+    @Test func everythingButMindfulMinutesCountsAsTraining() {
+        // A gym workout or a recorded activity.
+        #expect(Comeback.countsAsSession(derivedAwardSource: nil))
+        #expect(DerivedAwardSources.all.map(\.id).filter { Comeback.countsAsSession(derivedAwardSource: $0) }
+                == ["healthkit.workout.endurance", "healthkit.workout.conditioning", "healthkit.flexibility"])
     }
 
     // MARK: The projection
@@ -135,10 +139,12 @@ private func replay(_ stream: [ProjectionEntry], through date: Date = now) throw
 
     private static let history = (0..<6).map { workout("h\($0)", at: day(-40 + Double($0) * 4)) }
 
-    private func state(lastSessionEnded: Date? = nil, history: [ProjectionEntry] = ComebackTests.history) throws -> XPForecast.State {
+    private func state(lastSessionEnded: Date? = nil, paidGaps: [Comeback.PaidGap] = [],
+                       history: [ProjectionEntry] = ComebackTests.history) throws -> XPForecast.State {
         var state = try XPForecast.fold(stream: history, versions: ScoringVersion.registry, asOf: now,
                                         kineticsWallet: .init(balance: 0, remainderUnits: 0)).state
         state.comebackGapStartedAt = lastSessionEnded
+        state.paidComebackGaps = paidGaps
         return state
     }
 
@@ -148,8 +154,8 @@ private func replay(_ stream: [ProjectionEntry], through date: Date = now) throw
               coverage: .init(exerciseCount: 2, estimatedExerciseCount: 2, notEstimated: []))
     }
 
-    private func factors(_ plans: [XPForecast.PlannedSession], lastSessionEnded: Date?) throws -> [Double] {
-        try XPForecast.forecast(state: try state(lastSessionEnded: lastSessionEnded), sessions: plans, horizon: day(90))
+    private func factors(_ plans: [XPForecast.PlannedSession], lastSessionEnded: Date?, paidGaps: [Comeback.PaidGap] = []) throws -> [Double] {
+        try XPForecast.forecast(state: try state(lastSessionEnded: lastSessionEnded, paidGaps: paidGaps), sessions: plans, horizon: day(90))
             .sessions.map(\.comebackMultiplier)
     }
 
@@ -206,6 +212,9 @@ private func replay(_ stream: [ProjectionEntry], through date: Date = now) throw
     @Test func onlyTheFirstReturnInAPlanIsDoubled() throws {
         #expect(try factors([plan(1), plan(12), plan(30)], lastSessionEnded: day(-1)) == [1, 2, 1])
         #expect(try factors([plan(1), plan(30)], lastSessionEnded: day(-10)) == [2, 1])
+        // The gap now running has paid, so the first return is a later one.
+        let paid = Comeback.PaidGap(startedAt: day(-20), endedAt: day(-2))
+        #expect(try factors([plan(1), plan(12)], lastSessionEnded: day(-10), paidGaps: [paid]) == [1, 2])
     }
 
     @Test func theWhatIfScorerAgreesWithADoubledForecast() throws {
@@ -235,6 +244,9 @@ private func replay(_ stream: [ProjectionEntry], through date: Date = now) throw
         }
         #expect(try date(power, back) == session.plannedAt)
         #expect(try #require(try date(power, empty)) > session.plannedAt)
+        // A gap that has already paid brings nothing forward.
+        let paid = Comeback.PaidGap(startedAt: day(-20), endedAt: day(-2))
+        #expect(try date(power, try state(lastSessionEnded: day(-10), paidGaps: [paid], history: [])) == date(power, empty))
         // Three weeks on, the doubled week is still the only difference.
         let weeks = [session] + (1...3).map { session.moved(to: day(1 + Double($0) * 7), id: "week-\($0)") }
         let after = try XPForecast.forecast(state: back, sessions: weeks, horizon: day(22)).plan.end.power

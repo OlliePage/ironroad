@@ -37,6 +37,7 @@ public struct SQLiteXPForecastStore: XPForecastStore {
                                         arguments: [user.rawValue]) {
                 forged[row["workout_id"]] = row["forged"]
             }
+            let comebackGap = try readOpenComebackGap(in: db, for: user)
             return XPForecastInputs(
                 stream: stream,
                 rawDecayPauses: try rawPauseIntervals(in: db, for: user),
@@ -46,7 +47,8 @@ public struct SQLiteXPForecastStore: XPForecastStore {
                 equippedItemIDs: Array(try readEquipmentState(from: db, includePending: true, for: user).equippedItemIDs),
                 titlesByEntryID: titles,
                 kineticsForgedByEntryID: forged,
-                comebackGapStartedAt: try readOpenComebackGap(in: db, for: user))
+                comebackGapStartedAt: comebackGap?.startedAt,
+                paidComebackGaps: comebackGap?.paidGaps ?? [])
         }
     }
 

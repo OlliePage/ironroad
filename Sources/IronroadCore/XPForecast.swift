@@ -52,14 +52,18 @@ public enum XPForecast {
         /// When the last recorded session ended, while the comeback bonus is
         /// on. Nil when it is off, or nothing has been recorded yet.
         public var comebackGapStartedAt: Date?
+        /// The gaps the comeback bonus has already paid for.
+        public var paidComebackGaps: [Comeback.PaidGap]
 
         public init(accumulator: Projection.Accumulator, asOf: Date, kineticsWallet: KineticsWallet,
-                    assumedPendingEnergy: Bool = false, comebackGapStartedAt: Date? = nil) {
+                    assumedPendingEnergy: Bool = false, comebackGapStartedAt: Date? = nil,
+                    paidComebackGaps: [Comeback.PaidGap] = []) {
             self.accumulator = accumulator
             self.asOf = asOf
             self.kineticsWallet = kineticsWallet
             self.assumedPendingEnergy = assumedPendingEnergy
             self.comebackGapStartedAt = comebackGapStartedAt
+            self.paidComebackGaps = paidComebackGaps
         }
     }
 
@@ -506,7 +510,7 @@ public enum XPForecast {
         var forged: Int64 = 0
         var results: [SessionForecast] = []
 
-        let comebackID = comebackSessionID(in: ordered, gapStartedAt: state.comebackGapStartedAt)
+        let comebackID = comebackSessionID(in: ordered, gapStartedAt: state.comebackGapStartedAt, paidGaps: state.paidComebackGaps)
 
         for session in ordered {
             let comeback = session.id == comebackID ? Comeback.multiplier : 1
@@ -601,7 +605,7 @@ public enum XPForecast {
                 return session.moved(to: date, id: "\(session.id)#\(index)")
             }
         })
-        let comebackID = comebackSessionID(in: repeats, gapStartedAt: state.comebackGapStartedAt)
+        let comebackID = comebackSessionID(in: repeats, gapStartedAt: state.comebackGapStartedAt, paidGaps: state.paidComebackGaps)
         for session in repeats {
             let comeback = session.id == comebackID ? Comeback.multiplier : 1
             for entry in entries(for: session, comebackMultiplier: comeback) { try accumulator.append(entry) }
@@ -773,12 +777,12 @@ public enum XPForecast {
     static let plannedSessionAllowance: TimeInterval = 3_600
 
     /// The one planned session the comeback bonus doubles: the first after a
-    /// long enough gap, measured from the last recorded session and then
-    /// from plan to plan. `ordered` must hold every planned session, not
-    /// just some of them.
-    static func comebackSessionID(in ordered: [PlannedSession], gapStartedAt: Date?) -> String? {
+    /// long enough gap that has not been paid for, measured from the last
+    /// recorded session and then from plan to plan. `ordered` must hold every
+    /// planned session, not just some of them.
+    static func comebackSessionID(in ordered: [PlannedSession], gapStartedAt: Date?, paidGaps: [Comeback.PaidGap]) -> String? {
         guard let gapStartedAt, let first = ordered.first else { return nil }
-        if Comeback.earned(start: first.plannedAt, previousEnd: gapStartedAt) != nil { return first.id }
+        if Comeback.earned(start: first.plannedAt, previousEnd: gapStartedAt, paidGaps: paidGaps) != nil { return first.id }
         return zip(ordered, ordered.dropFirst()).first {
             $1.plannedAt.timeIntervalSince($0.plannedAt) > Comeback.minimumGap + plannedSessionAllowance
         }?.1.id

@@ -19,12 +19,16 @@ public struct XPForecastInputs: Sendable {
     public let kineticsForgedByEntryID: [String: Int64]
     /// When the last recorded session ended, while the comeback bonus is on.
     public let comebackGapStartedAt: Date?
+    /// The gaps the comeback bonus has already paid for.
+    public let paidComebackGaps: [Comeback.PaidGap]
 
     public init(stream: [ProjectionEntry], rawDecayPauses: [SkillDecay.PauseInterval], kineticsWallet: KineticsWallet,
                 bodyMassKilograms: Double?, equippedItemIDs: [EquipmentItemID], titlesByEntryID: [String: String],
-                kineticsForgedByEntryID: [String: Int64] = [:], comebackGapStartedAt: Date? = nil) {
+                kineticsForgedByEntryID: [String: Int64] = [:], comebackGapStartedAt: Date? = nil,
+                paidComebackGaps: [Comeback.PaidGap] = []) {
         self.kineticsForgedByEntryID = kineticsForgedByEntryID
         self.comebackGapStartedAt = comebackGapStartedAt
+        self.paidComebackGaps = paidComebackGaps
         self.stream = stream
         self.rawDecayPauses = rawDecayPauses
         self.kineticsWallet = kineticsWallet
@@ -652,6 +656,7 @@ public struct XPForecastService: Sendable {
             checkpoints: checkpoints, creditsFrom: creditsFrom)
         var state = folded.state
         state.comebackGapStartedAt = inputs.comebackGapStartedAt
+        state.paidComebackGaps = inputs.paidComebackGaps
         var assumptions: [String] = []
         if folded.state.assumedPendingEnergy { assumptions.append(XPForecast.Assumption.pendingEnergyAtTodaysTier.copy) }
         if inputs.rawDecayPauses.contains(where: { $0.end == nil }) { assumptions.append(XPForecast.Assumption.pauseStaysOn.copy) }

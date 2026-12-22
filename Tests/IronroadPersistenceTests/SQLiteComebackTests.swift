@@ -123,6 +123,23 @@ private func remove(_ id: String, _ database: IronroadDatabase, at date: Date = 
         .markDeleted(workoutID: id, causeKey: "removed:\(id)", at: date)
 }
 
+/// What Delete in the Adventure Log does, to a gym workout and a recording alike.
+private func removeFromLog(_ id: String, _ database: IronroadDatabase, at date: Date) async throws {
+    let log = SQLiteWorkoutHistoryStore(database: database, bodyMassResolver: mass, now: { date })
+    #expect(try await log.recentWorkouts(limit: 50, for: .owner).contains { $0.id == id }, "\(id) is not on the log")
+    #expect(try await log.removeWorkout(id: id, for: .owner))
+    #expect(try await !log.recentWorkouts(limit: 50, for: .owner).contains { $0.id == id })
+}
+
+/// Records an award the phone scored itself, as every build once did.
+private func award(_ sourceID: String, xp: Double, at date: Date, _ database: IronroadDatabase) async throws {
+    let source = try #require(DerivedAwardSources.source(id: sourceID))
+    _ = try await SQLiteDerivedAwardStore(database: database, bodyMassResolver: mass, dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }, pilotDropRoll: { 0.999 })
+        .record(DerivedAwardRequest(awardID: awardID, source: source.id, skill: source.skills.first!, xp: xp, occurredAt: date, formulaVersion: 1),
+                source: source, receivedAt: date, for: .owner)
+}
+private let awardID = "derived-8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2"
+
 private func answer(_ recordID: String, _ answer: ActivityAnswer, _ database: IronroadDatabase, at date: Date = day(1)) async throws {
     let outcome = try await database.writer.write { db throws in
         try answerActivityQuestion(recordID: recordID, answer: answer, answeredAt: date, bodyMassResolver: mass, in: db, for: .owner)
@@ -383,6 +400,64 @@ private func answer(_ recordID: String, _ answer: ActivityAnswer, _ database: Ir
         #expect(try await stamps(kept)["next"] == Stamp(factor: 2, previousEnd: day(-10)))
     }
 
+    @Test func oneGapPaysOnceWhenEachRecordingIsRemovedFromTheLog() async throws {
+        let on = try await scored { database in
+            try await score(gym("before", ends: day(-30)), database)
+            for (number, start) in [(1, -10.0), (2, -9.0), (3, -8.0)] {
+                try await watch(number, from: day(start), database)
+                let paid = try await xp(watchActivity(number), database)
+                try await removeFromLog(watchActivity(number), database, at: day(start + 0.5))
+                // Its XP stays on the account.
+                #expect(try await xp(watchActivity(number), database) == paid)
+            }
+        }
+        let stamped = try await stamps(on)
+        #expect([1, 2, 3].map { stamped[watchActivity($0)]?.factor } == [2, 1, 1])
+    }
+
+    @Test func aDeletedWorkoutsCardioRowRemovedFromTheLogKeepsItsGapPaid() async throws {
+        let on = try await scored { database in
+            try await score(gym("before", ends: day(-30)), database)
+            try await score(gym("back", ends: day(-10), row: true), database)
+            let paid = try await xp("activity-hevy-back-1", database)
+            try await remove("back", database, at: day(-9.9))
+            try await removeFromLog("activity-hevy-back-1", database, at: day(-9.8))
+            #expect(try await xp("activity-hevy-back-1", database) == paid)
+            try await score(gym("next", ends: day(-9)), database)
+        }
+        #expect(try await stamps(on)["next"]?.factor == 1)
+    }
+
+    @Test func aRemovedRecordingThatKeepsItsXPStillEndsAGap() async throws {
+        let on = try await scored { database in
+            try await score(gym("before", ends: day(-20)), database)
+            try await watch(1, from: day(-15), database)
+            let paid = try await xp(watchActivity(1), database)
+            try await removeFromLog(watchActivity(1), database, at: day(-14.5))
+            #expect(try await xp(watchActivity(1), database) == paid)
+            // Five days after the run, ten after the gym workout.
+            try await score(gym("next", ends: day(-10)), database)
+        }
+        #expect(try await stamps(on)["next"] == Stamp(factor: 1, previousEnd: day(-15).addingTimeInterval(1800)))
+    }
+
+    /// A corrected date keeps the double already paid, for the gap already paid.
+    @Test func movingADoubledWorkoutToAnEarlierDateDoesNotReopenItsGap() async throws {
+        let on = try await scored { database in
+            try await score(gym("before", ends: day(-30)), database)
+            try await score(gym("back", ends: day(-10)), database)
+            _ = try await processor(gym("back", ends: day(-29)), database, receivedAt: day(-9.5))
+                .reingest(workoutID: "back", causeKey: "edit", at: day(-9.5))
+            try await score(gym("next", ends: day(-9)), database)
+            // The next real gap pays.
+            try await score(gym("again", ends: day(-1)), database)
+        }
+        let stamped = try await stamps(on)
+        #expect(stamped["back"] == Stamp(factor: 2, previousEnd: day(-30)))
+        #expect(stamped["next"] == Stamp(factor: 1, previousEnd: day(-29)))
+        #expect(stamped["again"] == Stamp(factor: 2, previousEnd: day(-9)))
+    }
+
     // MARK: What is one session
 
     /// Logged afterwards, a workout can start and end at the same moment.
@@ -496,17 +571,34 @@ private func answer(_ recordID: String, _ answer: ActivityAnswer, _ database: Ir
     }
 
     @Test func mindfulMinutesNeitherEndAGapNorEarnIt() async throws {
-        let award = "derived-8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2", mindful = HealthSessionTestSupport.mindful
         let (off, on) = try await offAndOn { database in
             try await score(gym("before", ends: day(-20)), database)
-            _ = try await SQLiteDerivedAwardStore(database: database, bodyMassResolver: mass, dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }, pilotDropRoll: { 0.999 })
-                .record(DerivedAwardRequest(awardID: award, source: mindful.id, skill: mindful.skills.first!, xp: 100, occurredAt: day(-5), formulaVersion: 1),
-                        source: mindful, receivedAt: day(-5), for: .owner)
+            try await award("healthkit.mindful-minutes", xp: 100, at: day(-5), database)
             try await score(gym("back", ends: day(-4)), database)
         }
-        #expect(try await xp(award, on) == xp(award, off))
-        #expect(try await stamps(on)[award] == nil)
+        #expect(try await xp(awardID, on) == xp(awardID, off))
+        #expect(try await stamps(on)[awardID] == nil)
         #expect(try await stamps(on)["back"] == Stamp(factor: 2, previousEnd: day(-20)))
+    }
+
+    /// It says when the session ended and not when it began, so there is no
+    /// gap to double it for.
+    @Test(arguments: ["healthkit.workout.endurance", "healthkit.workout.conditioning", "healthkit.flexibility"], [false, true])
+    func everyOtherDerivedAwardEndsAGapWhileItsXPStandsAndIsNeverDoubled(sourceID: String, removed: Bool) async throws {
+        let (off, on) = try await offAndOn { database in
+            try await score(gym("before", ends: day(-20)), database)
+            try await award(sourceID, xp: 300, at: day(-12), database)
+        }
+        #expect(try await xp(awardID, on) == xp(awardID, off))
+        if removed {
+            // Unlike a recorded activity, it loses its XP with its place on the log.
+            try await removeFromLog(awardID, on, at: day(-11))
+            let left = try await on.writer.read { db throws in try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM xp_event WHERE workout_id = ?", arguments: [awardID]) }
+            #expect(left == 0)
+        }
+        // Six days after the recording, fourteen after the gym workout.
+        try await score(gym("next", ends: day(-6)), on)
+        #expect(try await stamps(on)["next"] == (removed ? Stamp(factor: 2, previousEnd: day(-20)) : Stamp(factor: 1, previousEnd: day(-12))))
     }
 
     @Test func aWorkoutWithNoStartIsNeverDoubledButEndsAGap() async throws {
@@ -540,12 +632,18 @@ private func answer(_ recordID: String, _ answer: ActivityAnswer, _ database: Ir
     @Test func aStampCannotBeChangedOrInvented() async throws {
         let database = try IronroadDatabase.inMemory()
         try await score(gym("before", ends: day(-20)), database)
-        let refused = ["UPDATE comeback_source SET factor = 2, previous_ended_at = 1"]
-            + ["2, NULL", "3, 1", "1.5, 1", "0, 1"].map { "INSERT INTO comeback_source(user_id, source_id, factor, previous_ended_at) VALUES ('owner', 'x', \($0))" }
+        func insert(_ values: String) -> String {
+            "INSERT INTO comeback_source(user_id, source_id, factor, previous_ended_at, started_at) VALUES ('owner', 'x', \(values))"
+        }
+        // A double holds both ends of the gap it paid for.
+        let allowed = insert("2, 1, 2")
+        let refused = ["UPDATE comeback_source SET factor = 2, previous_ended_at = 1, started_at = 2"]
+            + ["2, NULL, 2", "2, 1, NULL", "3, 1, 2", "1.5, 1, 2", "0, 1, 2"].map(insert)
         for sql in refused {
             await #expect(throws: (any Error).self, "\(sql)") { try await database.writer.write { db in try db.execute(sql: sql) } }
         }
         #expect(try await stamps(database) == ["before": Stamp(factor: 1, previousEnd: nil)])
+        try await database.writer.write { db in try db.execute(sql: allowed) }
     }
 
     @Test func historyFromBeforeTheMigrationIsNeverRepriced() async throws {
