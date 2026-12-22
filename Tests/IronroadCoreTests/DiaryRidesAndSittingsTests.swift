@@ -12,14 +12,15 @@ struct DiaryRidesAndSittingsTests {
 
     private func hevyRide(
         _ title: String = "Cycling", type: String = "distance_duration", workout: String = "w1",
-        minutes: Double, metres: Double?
+        minutes: Double, metres: Double?, timed: Bool = true
     ) -> DiarySetEvidence {
         DiarySetEvidence(
             workoutID: workout, startedAt: Self.morning,
             occurredAt: Self.morning.addingTimeInterval(minutes * 60),
             exerciseIndex: 0, setIndex: 0, templateID: "t-\(title)", title: title, templateType: type,
             primaryMuscleGroup: "cardio", isCustom: false, setType: "normal",
-            weightKilograms: nil, repetitions: nil, durationSeconds: minutes * 60, distanceMetres: metres)
+            weightKilograms: nil, repetitions: nil, durationSeconds: timed ? minutes * 60 : nil,
+            distanceMetres: metres)
     }
 
     private func outing(
@@ -93,6 +94,64 @@ struct DiaryRidesAndSittingsTests {
             == ["test.ride.log"])
     }
 
+    @Test("A ride Health marks as indoor is indoor in every copy of it, whichever app wrote the copy")
+    func indoorMarkReachesEveryCopy() {
+        // Hevy's Cycling cannot say where the bike stood, and the second app
+        // left Health's mark off. Either copy alone ticks what a road would.
+        let logged = hevyRide(minutes: 240, metres: 120_000)
+        let watch = outing("watch", .indoorCycling, startMinutes: 1, minutes: 238, metres: 110_000, ascent: 1_500)
+        let app = outing("app", .cycling, startMinutes: 1, minutes: 239, metres: 120_000, ascent: 1_500)
+        #expect(ticked(sets: [logged]).count == 4)
+        #expect(ticked(health: [app]).count == 5)
+
+        #expect(ticked(sets: [logged], health: [watch]) == ["test.ride.log"])
+        #expect(ticked(health: [app, watch]) == ["test.ride.log"])
+        #expect(ticked(sets: [logged], health: [watch, app]) == ["test.ride.log"])
+
+        // A ride the Watch recorded in two halves, neither of them most of it.
+        let halves = [
+            outing("first", .indoorCycling, minutes: 115), outing("second", .indoorCycling, startMinutes: 120, minutes: 115)
+        ]
+        #expect(ticked(sets: [logged], health: halves) == ["test.ride.log"])
+
+        // A distance and no time, in a session three times as long as the ride.
+        let untimed = hevyRide(minutes: 240, metres: 120_000, timed: false)
+        #expect(ticked(sets: [untimed]).count == 3)
+        #expect(ticked(sets: [untimed], health: [outing("watch", .indoorCycling, minutes: 80)]) == ["test.ride.log"])
+    }
+
+    @Test("An indoor mark takes nothing from another ride, nor from a long one it covers only a little of")
+    func indoorMarkStaysWithItsOwnRide() {
+        let road = outing("road", .cycling, minutes: 240, metres: 120_000, ascent: 1_500)
+        let all = TestTasks.rideSample.map(\.id)
+        for other in [
+            // The evening's spin after the day's ride.
+            outing("spin", .indoorCycling, startMinutes: 300, minutes: 45),
+            // The wrong kind picked on the Watch, and put right two minutes in.
+            outing("slip", .indoorCycling, startMinutes: 3, minutes: 2)
+        ] {
+            #expect(ticked(health: [road, other]) == all, "\(other.id)")
+        }
+
+        // Two apps marked the same 70 minutes of it, which are not 140.
+        let twice = ["watch", "app"].map { outing($0, .indoorCycling, minutes: 70) }
+        #expect(ticked(health: [road] + twice) == all)
+
+        // A distance and no time has nothing to cover, whatever was ridden another day.
+        let untimed = hevyRide(minutes: 240, metres: 120_000, timed: false)
+        let anotherDay = outing("spin", .indoorCycling, startMinutes: 3_000, minutes: 45)
+        #expect(ticked(sets: [untimed], health: [anotherDay]).count == 3)
+
+        // One Hevy session with a warm-up on the gym's bike and a ride on the road.
+        let warmUp = outing("warm-up", .indoorCycling, minutes: 10)
+        #expect(ticked(sets: [hevyRide(minutes: 240, metres: 120_000)], health: [warmUp]).count == 4)
+
+        // Hevy's own indoor bikes say nothing of a ride Health calls a road
+        // one: a session left open covers the ride home as well.
+        let spinning = hevyRide("Spinning", type: "duration", minutes: 240, metres: nil)
+        #expect(ticked(sets: [spinning], health: [road]) == all)
+    }
+
     @Test("A ride averaging over 60 km/h is refused by either app's route, and one at 60 or under counts",
           arguments: [(59.0, true), (60.0, true), (61.0, false)])
     func rideSpeedLimit(kilometresPerHour: Double, counts: Bool) {
@@ -101,10 +160,13 @@ struct DiaryRidesAndSittingsTests {
         #expect(ticked(sets: [hevyRide(minutes: 60, metres: metres)]).isEmpty != counts)
     }
 
-    @Test("An indoor bike's own distance is no measure: it neither refuses the ride nor is quoted for it")
+    @Test("An indoor bike's own distance and climb are no measure: they neither refuse the ride nor are quoted for it")
     func indoorBikeDistanceIsIgnored() {
         // 45 km in half an hour is a bike's display, not a speed.
-        let watch = standings(TestTasks.rideSample, health: [outing("watch", .indoorCycling, minutes: 30, metres: 45_000)])
+        let bike = outing("watch", .indoorCycling, minutes: 30, metres: 45_000, ascent: 600)
+        #expect(bike.distanceMetres == nil)
+        #expect(bike.ascentMetres == nil)
+        let watch = standings(TestTasks.rideSample, health: [bike])
         #expect(watch.first?.completion?.summary == "Indoor ride for 30 minutes")
         let hevy = standings(TestTasks.rideSample, sets: [hevyRide("Recumbent Bike", minutes: 30, metres: 45_000)])
         #expect(hevy.first?.completion?.summary == "Indoor ride for 30 minutes")
@@ -165,6 +227,45 @@ struct DiaryRidesAndSittingsTests {
         #expect(try starts.contains { try PrayerCredit.awardXP(
             sessionMinutes: 10, dayMinutesBefore: $0, constants: ScoringVersion.current.cardio) < 1_360 })
         #expect(try starts.filter { try sitting(minutes: 10, after: $0)?.durationSeconds != 600 } == [])
+    }
+
+    private static let sittingTasks = [
+        DiaryTask("test.sitting.log", "prayer", .easy, "Log mindful time.", .logOuting([.mindful])),
+        DiaryTask("test.sitting.ten", "prayer", .easy, "Do ten minutes of mindful time in one sitting.",
+                  .outingDuration([.mindful], seconds: 600)),
+        DiaryTask("test.sitting.hour", "prayer", .easy, "Do one hour of mindful time in all.",
+                  .totalDuration([.mindful], seconds: 3_600))
+    ]
+
+    /// Each of `sittingTasks`' own line: what ticked it, or how far it has got.
+    private func lines(sittingSeconds seconds: Double) throws -> [String?] {
+        let sitting = try #require(try sitting(minutes: seconds / 60))
+        #expect(sitting.durationSeconds == seconds)
+        return standings(Self.sittingTasks, health: [sitting]).map { $0.completion?.summary ?? $0.progress?.text }
+    }
+
+    @Test("A sitting just short of its task never reads as the whole of it, nor the line beside it as longer",
+          arguments: [(330.0, "5"), (540, "9"), (571, "9"), (580, "9"), (598, "9"), (599.999, "9")])
+    func shortSittingReadsShort(seconds: Double, minutes: String) throws {
+        let shown = try lines(sittingSeconds: seconds)
+        #expect(shown[0] == "Mindful time for \(minutes) minutes")
+        #expect(shown[1] == "best \(minutes) of 10 minutes")
+    }
+
+    @Test("Mindful time just short of an hour never reads as the hour")
+    func shortHourReadsShort() throws {
+        let short = try lines(sittingSeconds: 3_420)
+        #expect(short[2] == "0.9 of 1 hour")
+        let whole = try lines(sittingSeconds: 3_600)
+        #expect(whole[2] == "1 hour in all")
+    }
+
+    @Test("A sitting of less than a minute says so, never that it lasted 0 minutes",
+          arguments: [(0.4, "under a minute"), (6, "under a minute"), (20, "under a minute"), (29, "under a minute"),
+                      (59.999, "under a minute"), (60, "1 minute"), (119, "1 minute")])
+    func briefSitting(seconds: Double, words: String) throws {
+        let shown = try lines(sittingSeconds: seconds)
+        #expect(shown[0] == "Mindful time for \(words)")
     }
 
     @Test("An award with no XP, no usable number or a version nobody registered is no sitting")

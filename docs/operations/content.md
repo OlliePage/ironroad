@@ -299,8 +299,9 @@ normal pull request:
   task needing a twenty-third kind of rule needs that rule built into the judge first.
 - **A new activity kind.** Today's set is running, walking, hiking, swimming, rowing, paddling, yoga,
   pilates, stretching, mindAndBody, cycling, indoorCycling and mindful; a genuinely new one needs the same
-  kind of work. An indoor bike's own distance is never counted, so a distance, pace or climb task should
-  name `cycling` alone.
+  kind of work. An indoor bike's own distance and climb are never counted. Once Health marks a ride as
+  indoor, every other copy of that ride, such as Hevy's, is treated the same way. So a distance, pace or
+  climb task should name `cycling` alone.
 - **A new icon picture.** A diary's `icon` can only name a picture the app already carries (the diaries' own
   icons, plus two spares: flame and shield). Cycling's compass and Prayer's star have no drawing of their own
   yet, so the phone shows the shield for both, as it does for Core and Mobility. Typing a name the app doesn't have

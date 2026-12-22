@@ -134,6 +134,40 @@ public enum DiaryOutings {
         }
     }
 
+    /// Every copy of a ride Health marks as indoor, read as an indoor ride.
+    /// Hevy's Cycling cannot say where the bike stood, and a second app may
+    /// leave Health's mark off, so an unmarked copy would bring back the very
+    /// distance and climb the marked one drops. Copy by copy, before anything
+    /// is judged or grouped. A copy keeps its id, so a strike on it holds.
+    ///
+    /// Two outings are copies as they are anywhere here (`isDuplicate`), and
+    /// the marked records must also cover `duplicateOverlapFraction` of the
+    /// copy's own riding time: a stored outing is never taken back, so a
+    /// minute recorded as indoor by mistake must not strip a whole ride on
+    /// the road. Only Health's mark counts. A Hevy entry spans its workout,
+    /// so a gym bike in it says nothing about the ride home.
+    static func markingIndoorCopies(_ outings: [DiaryOutingEvidence], rules: DiaryRules) -> [DiaryOutingEvidence] {
+        let indoors = outings.filter { $0.source == .health && $0.kind == .indoorCycling && isUsable($0) }
+            .sorted { $0.startedAt < $1.startedAt }
+        guard !indoors.isEmpty else { return outings }
+        return outings.map { ride in
+            guard ride.kind == .cycling else { return ride }
+            // The time covered, not the records added up: two apps may each
+            // have marked the same hour.
+            var covered = 0.0
+            var reached = ride.startedAt
+            for indoor in indoors where isDuplicate(indoor, ride, rules: rules) {
+                covered += max(0, min(indoor.endedAt, ride.endedAt).timeIntervalSince(max(indoor.startedAt, reached)))
+                reached = max(reached, indoor.endedAt)
+            }
+            guard covered > 0, covered >= rules.duplicateOverlapFraction * ride.durationSeconds else { return ride }
+            return DiaryOutingEvidence(
+                id: ride.id, source: ride.source, kind: .indoorCycling,
+                startedAt: ride.startedAt, endedAt: ride.endedAt,
+                durationSeconds: ride.durationSeconds, distanceMetres: nil, ascentMetres: nil)
+        }
+    }
+
     /// Duplicates only matter when outings are added together (R1 ruling,
     /// it-diaries, 2026-09-23, replacing F1's merge). A presence or
     /// single-outing requirement reads every recorded outing raw, with no

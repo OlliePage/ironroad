@@ -266,7 +266,7 @@ public enum DiaryCopy {
                 id: "sample", source: .health, kind: kind, startedAt: hour.start, endedAt: hour.end,
                 durationSeconds: hour.duration, distanceMetres: kind == .mindful ? nil : 24_000, ascentMetres: nil)
         }
-        strings += ridesAndSitting.map(DiaryJudge.summary(of:))
+        strings += ridesAndSitting.map(DiaryJudge.summary(of:)) + ["Mindful time for under a minute"]
         strings += [
             DiaryJudge.summary(of: bench), DiaryJudge.summary(of: run), DiaryJudge.summary(of: yoga),
             "Pull Up, 12 repetitions", "Handstand Hold, 31 seconds", "10 different lifts",

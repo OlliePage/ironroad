@@ -242,12 +242,12 @@ public struct DiaryOutingEvidence: Sendable, Equatable {
         self.startedAt = startedAt
         self.endedAt = endedAt
         self.durationSeconds = durationSeconds
-        // An indoor bike's own distance is no measure (decided 22 December
-        // 2026, as in `ActivityScoring.scoredDistance`). Dropped here, the
-        // one way in for Hevy and Health alike, so nothing later can add it
-        // up, quote it or hold it to a speed limit.
+        // An indoor bike's own distance and climb are no measure (decided 22
+        // December 2026, as in `ActivityScoring.scoredDistance`). Dropped
+        // here, the one way in for Hevy and Health alike, so nothing later
+        // can add them up, quote them or hold them to a speed limit.
         self.distanceMetres = kind == .indoorCycling ? nil : distanceMetres
-        self.ascentMetres = ascentMetres
+        self.ascentMetres = kind == .indoorCycling ? nil : ascentMetres
     }
 }
 

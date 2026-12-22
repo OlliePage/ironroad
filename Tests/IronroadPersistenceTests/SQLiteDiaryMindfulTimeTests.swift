@@ -166,7 +166,7 @@ struct SQLiteDiaryMindfulTimeTests {
         let store = try Self.makeStore(database)
         let both = try await store.diaries(at: Self.now, for: .owner)
         #expect(Self.task(both, "sit.easy.any")?.completedAt == Self.morning.addingTimeInterval(7_200))
-        #expect(Self.task(both, "sit.easy.total")?.progress?.text == "0.2 of 2 hours")
+        #expect(Self.task(both, "sit.easy.total")?.progress?.text == "0.1 of 2 hours")
 
         try await database.writer.write { db in
             try db.execute(sql: "UPDATE workout_log SET deleted_at = ? WHERE workout_id = ?",

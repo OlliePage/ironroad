@@ -128,7 +128,7 @@ extension DiaryJudge {
         return set.title
     }
 
-    /// "Run 5.02 km in 24:31", "Yoga for 45 minutes".
+    /// "Run 5.02 km in 24:31", "Yoga for 45 minutes", "Yoga for under a minute".
     static func summary(of outing: DiaryOutingEvidence) -> String {
         let name = outing.kind.summaryName
         if let metres = outing.distanceMetres, metres.isFinite, metres > 0 {
@@ -137,6 +137,7 @@ extension DiaryJudge {
         }
         // A bike logged in Hevy by its distance alone leaves nothing to quote.
         guard outing.durationSeconds > 0 else { return name }
+        guard outing.durationSeconds >= 60 else { return "\(name) for under a minute" }
         return "\(name) for \(DiaryFormat.minutesWord(seconds: outing.durationSeconds))"
     }
 }
@@ -170,7 +171,7 @@ private struct Context {
             return $0.setIndex < $1.setIndex
         }
         let hevy = DiaryOutings.fromHevy(sets: evidence.sets, rules: rules)
-        self.rawOutings = (hevy + evidence.healthOutings)
+        self.rawOutings = DiaryOutings.markingIndoorCopies(hevy + evidence.healthOutings, rules: rules)
             .filter(DiaryOutings.isUsable)
             .filter(rules.isPlausible)
             .sorted { $0.endedAt != $1.endedAt ? $0.endedAt < $1.endedAt : $0.id < $1.id }
@@ -583,7 +584,11 @@ private struct Context {
         let progress: String
         switch kind {
         case .distance: progress = "\(DiaryFormat.distance(metres: sum)) of \(DiaryFormat.distance(metres: target))"
-        case .duration: progress = "\(DiaryFormat.hours(seconds: sum)) of \(DiaryFormat.hoursWord(seconds: target))"
+        case .duration:
+            // Down to a tenth of an hour, so that a goal still open never reads as
+            // met, but not to nothing: a few minutes have counted too.
+            let shown = sum > 0 ? max(360, (sum / 360).rounded(.down) * 360) : 0
+            progress = "\(DiaryFormat.hours(seconds: shown)) of \(DiaryFormat.hoursWord(seconds: target))"
         case .ascent: progress = "\(DiaryFormat.metres(sum)) of \(DiaryFormat.metres(target))"
         }
         return (nil, DiaryProgress(fraction: sum / target, text: progress))
