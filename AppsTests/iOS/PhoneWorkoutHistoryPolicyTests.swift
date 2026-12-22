@@ -42,6 +42,23 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
         XCTAssertGreaterThan(boost.box.midY, 0.5, "The actual boost row must be visible in the upper half before the figure")
     }
 
+    /// F34 of the 3 October audit: only the weapon slot could ever fill. The boots are
+    /// the one brown thing in the middle of the page and the shield the one on the
+    /// right; empty slots, rails and stone are grey.
+    func testEquipmentDrawsTheBootsAndShieldWornFromTheBag() async throws {
+        let worn: [WornSlot: ItemID] = [.feet: "wayfarer_boots", .shield: "wayfarer_shield"]
+        let defence = WornLoadout(equipment: nil, bagWorn: worn).totalDefence
+        let host = try WorkoutViewHost(PhoneEquipmentScreen(viewModel: .preview(), bagWorn: worn))
+        defer { host.close() }
+        let text = try await host.renderedText(test: self, name: "PC10-component-equipment-worn-from-bag",
+            until: { $0.contains("defence \(defence)") })
+        XCTAssertTrue(text.contains("defence \(defence)"), text)
+        let brown = try brownPixelsBelowHeadings(in: recognizedWindowLines(host.window).image)
+        XCTAssertEqual(brown[0], 0, "Nothing is worn on the left, so an empty slot must not count as art")
+        XCTAssertGreaterThan(brown[1], 500, "The feet slot must show the boots")
+        XCTAssertGreaterThan(brown[2], 500, "The shield slot must show the shield")
+    }
+
     func testHomeAndScrolledHomeKeepCurrentForecastAndSavedOutcomeDistinct() async throws {
         let fixture = WorkoutReadFixture()
         defer { fixture.removeCache() }
@@ -159,6 +176,9 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
                 XCTAssertEqual(text.contains("1.00"), status == .neutralUnavailable, text)
                 XCTAssertFalse(text.contains("verif") || text.contains("recovery details"), text)
                 XCTAssertFalse(text.contains("workout xp recorded"), text)
+                // F42 of the 3 October audit: a small "ENERGY UNAVAILABLE · BASE XP" note
+                // sat beside the Energy the same receipt had just taken.
+                XCTAssertFalse(text.contains("unavailable"), text)
                 if status == .pending {
                     let pattern = try NSRegularExpression(pattern: #"base\s*xp\s*is\s*recorded"#)
                     XCTAssertEqual(pattern.numberOfMatches(in: text, range: NSRange(text.startIndex..., in: text)), 1,
@@ -390,6 +410,27 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
             occurredAt: RecoveryEnergyPreviewFixtures.now, exerciseIndex: 0, exerciseTitle: "Bench Press (Dumbbell)",
             setCount: 5, xp: 16_435, kind: "earned", detailsAvailable: true), skill: .chest, showsSetDisclosure: true)
             .frame(width: 319)
+    }
+
+    /// Leather and wood pixels in the left, middle and right thirds of the window,
+    /// leaving out its top third, where the amber headings are.
+    private func brownPixelsBelowHeadings(in image: UIImage) throws -> [Int] {
+        let cg = try XCTUnwrap(image.cgImage)
+        let width = cg.width, height = cg.height
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        let context = try XCTUnwrap(CGContext(data: &pixels, width: width, height: height, bitsPerComponent: 8,
+            bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.draw(cg, in: CGRect(x: 0, y: 0, width: width, height: height))
+        var thirds = [0, 0, 0]
+        for y in (height / 3)..<height {
+            for x in 0..<width {
+                let i = (y * width + x) * 4
+                let red = Int(pixels[i]), green = Int(pixels[i + 1]), blue = Int(pixels[i + 2])
+                if red > green + 30, green > blue + 10 { thirds[x * 3 / width] += 1 }
+            }
+        }
+        return thirds
     }
 
     private func decodedOutcome(source: String?, status: RecoveryEnergyXPStatus,
