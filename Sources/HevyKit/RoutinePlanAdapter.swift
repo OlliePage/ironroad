@@ -228,8 +228,13 @@ public enum RoutinePlanAdapter {
             scoringVersion: context.version.id,
             exercises: adapted.exercises,
             bodyMassKilograms: context.bodyMassKilograms,
-            modifiersByExerciseID: EquipmentExerciseTags.modifiers(
-                boosts: context.equipmentBoosts, outfit: context.outfit, templatesByID: templates),
+            modifiersByExerciseID: OutfitAtIngest.modifiers(
+                worn: context.outfit,
+                exercises: adapted.exercises + unweightedExercises.map { .init(id: $0.id, sets: [], attribution: $0.attribution) },
+                over: EquipmentXPModifier.modifiers(
+                    boosts: context.equipmentBoosts,
+                    taggedExerciseIDs: EquipmentExerciseTags.taggedExerciseIDs(templatesByID: templates)),
+                version: context.version),
             activities: activities,
             energyMultiplier: context.energyMultiplier,
             coverage: .init(exerciseCount: routineExercises.count, estimatedExerciseCount: estimatedIndices.count,

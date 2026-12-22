@@ -134,15 +134,19 @@ public struct OutfitAtIngest: Codable, Sendable, Equatable {
     }
 
     /// `modifiers` with the worn pieces multiplied into every lifting skill
-    /// each exercise trains.
+    /// each exercise trains. Only a gear-led version counts them, so rescoring
+    /// to an earlier one takes the outfit off too. Worked out at every scoring
+    /// instead of saved, so it still fits an exercise that is credited to other
+    /// skills later on.
     public static func modifiers(
-        worn: [WornOutfitPiece], skillsByExerciseID: [String: Set<Skill>], over modifiers: [String: [Skill: Double]]
+        worn: [WornOutfitPiece], exercises: [LiftingXP.Exercise], over modifiers: [String: [Skill: Double]],
+        version: ScoringVersion
     ) -> [String: [Skill: Double]] {
-        guard !worn.isEmpty else { return modifiers }
+        guard version.gearLed != nil, !worn.isEmpty else { return modifiers }
         let outfit = worn.reduce(1) { $0 * $1.multiplier }
-        return skillsByExerciseID.reduce(into: modifiers) { result, exercise in
-            for skill in exercise.value where skill.isLifting {
-                result[exercise.key, default: [:]][skill, default: 1] *= outfit
+        return exercises.reduce(into: modifiers) { result, exercise in
+            for skill in exercise.attribution.map(\.skill) where skill.isLifting {
+                result[exercise.id, default: [:]][skill] = (modifiers[exercise.id]?[skill] ?? 1) * outfit
             }
         }
     }

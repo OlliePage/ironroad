@@ -62,9 +62,9 @@ saved data.
   engine is off, so saved data is unchanged. It holds the worn pieces with their
   strengths, both rolls and the piece each grade would give, so later catalogue
   changes cannot rewrite old luck.
-- Worn pieces become the per-exercise multipliers that replays, edits and
-  forecasts already carry, through one function that live scoring and the
-  forecast share.
+- The outfit is multiplied in each time a workout is scored, by one function
+  that live scoring, replays and the forecast share. So a lift that is credited
+  to other skills later keeps its outfit, and only version 9 counts one.
 - The replay judges the find from the XP and best-ever level it has just
   calculated, then hands it to the code that already re-judges unopened chests.
 - The switch is one optional value, the outfits the engine runs on, handed to
@@ -106,7 +106,11 @@ saved data.
 3. Switch on.
 
 Switching off again is safe: workouts already scored under version 9 stay as they
-are, and new ones score as before.
+are, and new ones score as before. `ironroad-server rescore` goes further and puts
+a player's whole history on one version. Going back to an earlier version drops
+the outfit bonus and any unopened find with the quarter rate. Going to version 9
+would cut every older workout to a quarter, so leave that alone until point 1
+above is settled.
 
 ## Proof
 
@@ -116,5 +120,6 @@ are, and new ones score as before.
 - `GearEngineTests` runs real workouts through the server's own scorer and
   database: arrivals, edits, deletions, replays, the forecast and the switch.
 - Fifteen faults planted one at a time each made a test fail.
-- With the switch off, a run of 120 workouts with edits, deletions, chests and a
-  forecast must save exactly what master saves.
+- With the switch off, a run of 120 workouts with edits, deletions, opened
+  chests, a full replay and a forecast saves exactly what master saves, in every
+  table. Only random IDs and one clock reading are left out of the comparison.

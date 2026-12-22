@@ -140,16 +140,21 @@ struct OutfitTests {
 
     @Test("Worn pieces multiply every lifting skill an exercise trains, on top of other gear")
     func modifiers() {
-        let skills: [String: Set<Skill>] = ["press": [.chest, .triceps], "squat": [.quads], "run": [.endurance]]
+        func exercise(_ id: String, _ skills: Skill...) -> LiftingXP.Exercise {
+            .init(id: id, sets: [], attribution: skills.map { .init(skill: $0, share: 1) })
+        }
+        // A plan can list an exercise twice; the outfit still counts once.
+        let exercises = [exercise("press", .chest, .triceps), exercise("squat", .quads), exercise("run", .endurance), exercise("squat", .quads)]
         let barbell: [String: [Skill: Double]] = ["press": [.chest: 1.05]]
         let worn = [WornOutfitPiece(itemID: "a", multiplier: 1.5), .init(itemID: "b", multiplier: 2)]
-        let result = OutfitAtIngest.modifiers(worn: worn, skillsByExerciseID: skills, over: barbell)
+        let result = OutfitAtIngest.modifiers(worn: worn, exercises: exercises, over: barbell, version: .v9)
         #expect(result.keys.sorted() == ["press", "squat"])
         #expect(result["press"]?.count == 2)
         #expect(abs((result["press"]?[.chest] ?? 0) - 3.15) < 1e-12)
         #expect(result["press"]?[.triceps] == 3)
         #expect(result["squat"] == [.quads: 3])
-        #expect(OutfitAtIngest.modifiers(worn: [], skillsByExerciseID: skills, over: barbell) == barbell)
+        #expect(OutfitAtIngest.modifiers(worn: [], exercises: exercises, over: barbell, version: .v9) == barbell)
+        #expect(OutfitAtIngest.modifiers(worn: worn, exercises: exercises, over: barbell, version: .v7) == barbell)
     }
 
     // MARK: Finds

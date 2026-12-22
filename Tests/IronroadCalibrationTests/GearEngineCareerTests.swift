@@ -39,13 +39,12 @@ struct GearEngineCareerTests {
             let outfit = OutfitAtIngest(
                 worn: ladder.wornPieces(worn, levelsBySkill: levels),
                 draw: ladder.draw(findRoll: luck.nextUnit(), gradeRoll: luck.nextUnit(), pickRoll: luck.nextUnit()))
+            let exercises = lifts.map { $0.exercise(after: index) }
             try fold.append(.workout(.init(
                 id: "workout-\(index)", occurredAt: Date(timeIntervalSince1970: 1_790_000_000 + Double(index) * style.daysBetween * 86_400),
-                scoringVersion: ScoringVersion.v9.id, exercises: lifts.map { $0.exercise(after: index) }, energyMultiplier: 1,
+                scoringVersion: ScoringVersion.v9.id, exercises: exercises, energyMultiplier: 1,
                 bodyMassKilograms: GearPacing.bodyMassKilograms, deleted: false,
-                modifiersByExerciseID: OutfitAtIngest.modifiers(
-                    worn: outfit.worn, skillsByExerciseID: Dictionary(uniqueKeysWithValues: lifts.map { ($0.id, Set($0.shares.map(\.skill))) }),
-                    over: [:]))))
+                modifiersByExerciseID: OutfitAtIngest.modifiers(worn: outfit.worn, exercises: exercises, over: [:], version: .v9))))
 
             let basis = try #require(fold.lastBaseAward?.outfitFindBasis)
             if let find = outfit.draw.find(on: basis) {

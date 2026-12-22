@@ -863,19 +863,22 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         else { equipmentState = .empty }
         let historicalBoosts = revision?.context.originalInput.equipmentBoostsAtIngest
             ?? equipmentState.equippedItemIDs.sorted(by: { $0.rawValue < $1.rawValue }).flatMap { EquipmentCatalog.item($0).xpBoosts }
+        var modifiers = EquipmentXPModifier.modifiers(
+            boosts: historicalBoosts,
+            taggedExerciseIDs: taggedExerciseIDs(templatesByID: templatesByID)
+        )
+        if let revision { modifiers.merge(revision.context.modifiersByTemplateID) { _, recorded in recorded } }
         // An edit keeps the outfit and the find the workout first arrived
         // with, or the lack of them. Only a new workout reads and rolls.
         var outfit = revision?.context.originalInput.outfit
         if revision == nil, let outfits {
             outfit = OutfitAtIngest(worn: try await scoreStore.wornOutfit(from: outfits), draw: drawOutfit(outfits))
         }
-        var modifiers = EquipmentExerciseTags.modifiers(
-            boosts: historicalBoosts, outfit: outfit?.worn ?? [], templatesByID: templatesByID
-        )
-        if let revision { modifiers.merge(revision.context.modifiersByTemplateID) { _, recorded in recorded } }
         let scoring = try WorkoutScoring.calculate(
             exercises: exercises, at: occurredAt, version: stampedScoringVersion,
-            totalsBefore: context.totals, bodyMassKilograms: mass, modifiersByExerciseID: modifiers
+            totalsBefore: context.totals, bodyMassKilograms: mass,
+            modifiersByExerciseID: OutfitAtIngest.modifiers(
+                worn: outfit?.worn ?? [], exercises: exercises, over: modifiers, version: stampedScoringVersion)
         )
         let baseResult = scoring.unmodified
         let result = scoring.progressionBeforeEnergy
@@ -1096,6 +1099,15 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
                                 ])
                              }, modifiersBySkill: modifiers[id] ?? [:])
             }, equipmentBoostsAtIngest: equipmentBoosts, outfit: outfit)
+    }
+
+    /// Hevy exposes no equipment field. Its standard template title is the
+    /// narrowest honest signal for "barbell", so the item refuses to guess when
+    /// that word, a Chest primary group, or weighted-repetition type is absent.
+    private func taggedExerciseIDs(
+        templatesByID: [String: HevyExerciseTemplate]
+    ) -> [String: Set<String>] {
+        EquipmentExerciseTags.taggedExerciseIDs(templatesByID: templatesByID)
     }
 
     private func makeWorkoutHistory(

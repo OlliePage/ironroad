@@ -94,8 +94,8 @@ private struct Player {
         try await processor(workout, ladder: ladder, find: find, pick: 0, dropRoll: dropRoll).process(workoutID: workout.id!)
     }
 
-    func edit(_ workout: HevyWorkout, find: Double = 0.999) async throws {
-        _ = try #require(try await processor(workout, ladder: outfits, find: find, pick: 0.99, dropRoll: 0.999)
+    func edit(_ workout: HevyWorkout, ladder: OutfitLadder? = outfits, find: Double = 0.999) async throws {
+        _ = try #require(try await processor(workout, ladder: ladder, find: find, pick: 0.99, dropRoll: 0.999)
             .reingest(workoutID: workout.id!, causeKey: UUID().uuidString, at: today))
     }
 
@@ -108,9 +108,29 @@ private struct Player {
         _ = try await SQLiteSessionDropStore(database: database).open(workoutID: id, at: today, for: .owner)
     }
 
-    func replay() async throws {
-        _ = try await SQLiteProjectionStore(database: database, bodyMassResolver: { _, _, _ in 80 })
-            .replay(fromDate: nil, reason: .devReplay, now: today, for: .owner)
+    private func projection(bodyMass: Double = 80) -> SQLiteProjectionStore {
+        SQLiteProjectionStore(database: database, bodyMassResolver: { _, _, _ in bodyMass })
+    }
+
+    func replay(bodyMass: Double = 80) async throws {
+        _ = try await projection(bodyMass: bodyMass).replay(fromDate: nil, reason: .devReplay, now: today, for: .owner)
+    }
+
+    /// The operator command that scores a player's whole history under one version.
+    func rescore(to version: ScoringVersion) async throws {
+        _ = try await projection().rescore(toScoringVersion: version.id, operationID: "to-\(version.id)", now: today, for: .owner)
+    }
+
+    /// The operator command that corrects which skills an exercise trains, past workouts included.
+    func credit(_ template: String, to shares: [Skill: Double]) async throws {
+        try await database.writer.write { db in
+            try db.execute(sql: """
+                INSERT INTO exercise_template (id, title, type, primary_muscle_group, secondary_muscle_groups, is_custom, fetched_at)
+                VALUES (?, ?, 'weight_reps', 'chest', '[]', 0, 0)
+                """, arguments: [template, template])
+        }
+        _ = try await projection().reattributeLifting(
+            operationID: "credit", now: today, dryRun: false, for: .owner, attribution: { _ in shares })
     }
 
     func xp(_ id: String) async throws -> [String: Double] {
@@ -241,6 +261,29 @@ struct GearEngineTests {
         expectRatio(1, try await player.xp("w"), over: try await untouched.xp("w"))
     }
 
+    @Test("Rescoring back to today's version undoes the engine: full XP, no outfit bonus and no find, even after an edit")
+    func rescoredBack() async throws {
+        let off = try await Player(backLevel: 50), on = try await Player(backLevel: 50)
+        try await on.wear(.mid)
+        try await off.finish(workout("w"), ladder: nil)
+        try await on.finish(workout("w"), find: 0)
+        let geared = try await on.xp("w")
+
+        try await on.rescore(to: .current)
+        #expect(try await on.chest("w").isEmpty)
+        expectRatio(1, try await on.xp("w"), over: try await off.xp("w"))
+
+        let longer = workout("w", [Lift(sets: 5)])
+        try await off.edit(longer, ladder: nil)
+        try await on.edit(longer)
+        expectRatio(1, try await on.xp("w"), over: try await off.xp("w"))
+
+        try await on.edit(workout("w"))
+        try await on.rescore(to: .v9)
+        #expect(try await on.chest("w") == ["late_head"])
+        expectRatio(1, try await on.xp("w"), over: geared)
+    }
+
     // MARK: Worn outfits
 
     @Test("A worn outfit multiplies every lifting skill the workout trains")
@@ -280,15 +323,28 @@ struct GearEngineTests {
         #expect(try await player.saved("w").input.outfit?.worn == [])
     }
 
-    @Test("An exercise too light to score today keeps the outfit, in case a later weigh-in makes it count")
-    func unscoredExerciseKeepsTheOutfit() async throws {
-        let player = try await Player(backLevel: 50)
-        try await player.wear(.mid)
-        try await player.finish(workout("w", [Lift(template: "assisted", weight: 200)]))
-        let exercise = try #require(try await player.saved("w").input.exercises.first)
-        #expect(exercise.sets.allSatisfy { $0.effectiveLoadAtIngest == nil })
-        #expect(exercise.modifiersBySkill.keys.map(\.rawValue).sorted() == ["back", "biceps"])
-        #expect(exercise.modifiersBySkill.values.allSatisfy { abs($0 - 2.5) < 1e-9 })
+    @Test("A lift that only a later weigh-in makes count still gets the outfit it was done in")
+    func laterWeighIn() async throws {
+        let bare = try await Player(backLevel: 50), dressed = try await Player(backLevel: 50)
+        try await dressed.wear(.mid)
+        for player in [bare, dressed] {
+            try await player.finish(workout("w", [Lift(template: "assisted", weight: 200)]))
+            #expect(try await player.xp("w").isEmpty)
+            try await player.replay(bodyMass: 230)
+        }
+        expectRatio(2.5, try await dressed.xp("w"), over: try await bare.xp("w"))
+    }
+
+    @Test("An exercise later credited to another skill pays that skill with the outfit too")
+    func laterReattribution() async throws {
+        let bare = try await Player(backLevel: 50), dressed = try await Player(backLevel: 50)
+        try await dressed.wear(.mid)
+        for player in [bare, dressed] {
+            try await player.finish(workout("w"))
+            try await player.credit("bench", to: [.chest: 1, .forearms: 0.5])
+        }
+        #expect(try await bare.xp("w").keys.sorted() == ["chest", "forearms"])
+        expectRatio(2.5, try await dressed.xp("w"), over: try await bare.xp("w"))
     }
 
     // MARK: Finds
@@ -323,23 +379,22 @@ struct GearEngineTests {
 
     // MARK: Edits, deletions and replays
 
-    @Test("An edit keeps the outfit and the roll the workout arrived with, and dresses an added exercise the same")
-    func editKeepsOutfitAndRoll() async throws {
-        let player = try await Player(backLevel: 50)
+    @Test("An edit keeps the outfit and the roll the workout arrived with, and dresses an added exercise the same", arguments: [true, false])
+    func editKeepsOutfitAndRoll(engineStillOn: Bool) async throws {
+        let bare = try await Player(backLevel: 50), player = try await Player(backLevel: 50)
+        let longer = workout("w", [Lift(), Lift(template: "squat", weight: 100)])
+        try await bare.finish(longer)
         try await player.wear(.mid)
         try await player.finish(workout("w"), find: 0)
         let arrived = try #require(try await player.saved("w").input.outfit)
-        #expect(arrived.worn.count == 5)
 
         try await player.undress()
-        try await player.edit(workout("w", [Lift(), Lift(template: "squat", weight: 100)]), find: 0.999)
+        try await player.edit(longer, ladder: engineStillOn ? outfits : nil, find: 0.999)
 
         let edited = try await player.saved("w")
         #expect(edited.version == 9 && edited.input.outfit == arrived)
         #expect(try await player.chest("w") == ["late_head"])
-        #expect(edited.input.exercises.map { $0.modifiersBySkill.keys.map(\.rawValue).sorted() }
-            == [["chest", "shoulders", "triceps"], ["glutes", "quads"]])
-        #expect(edited.input.exercises.allSatisfy { $0.modifiersBySkill.values.allSatisfy { abs($0 - 2.5) < 1e-9 } })
+        expectRatio(2.5, try await player.xp("w"), over: try await bare.xp("w"))
     }
 
     @Test("Shrinking a workout loses an unopened find, and undoing the edit brings the same one back")
