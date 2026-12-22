@@ -1057,13 +1057,18 @@ def snapshot_before_deploy(state):
     """The snapshot to restore if the deploy cannot be undone any other way:
     the newest one `predeploy` saw while production was still on the old
     release. One taken since may already hold the upgraded database. Until
-    `predeploy` has looked, the newest."""
+    `predeploy` has looked, the newest, or, if production has changed by then,
+    the rehearsal's own: the only one sure to be from before."""
     seen = [
         check["snapshot"]["id"]
         for check in state["predeploy_checks"] or []
         if check.get("snapshot")
     ]
-    return seen[-1] if seen else newest_snapshot(state)[1]
+    if seen:
+        return seen[-1]
+    if production_has_changed(state):
+        return state["snapshot_id"]
+    return newest_snapshot(state)[1]
 
 
 def rehearsal_volume_name(state):
@@ -2369,8 +2374,8 @@ def deploy_command(state, only_machines=True, image=None):
 
 
 def production_has_changed(state):
-    """Has `predeploy` seen another release or image than inventory did?"""
-    return any(
+    """Has a step seen another release or image than inventory did?"""
+    return bool(state["build_changed_production"]) or any(
         check.get("phase") == "after deploy"
         for check in state["predeploy_checks"] or []
     )
@@ -2401,7 +2406,8 @@ def way_back(state):
         ]
         return (
             f"Going back to {release} is PROVEN {tested}: its image starts on the upgraded copy "
-            f"and keeps the data.{earlier} Only to undo the new server, quit Docker and run this "
+            f"and leaves workouts, XP and events as they were.{earlier} Only to undo the new server, "
+            f"quit Docker and run this "
             f"from this checkout at {boot['source'][:12]}:"
             # A line to itself only once there is a deploy to undo. Until then
             # it is too easily taken for the command to deploy.
@@ -2418,7 +2424,11 @@ def way_back(state):
     snapshot_id = snapshot_before_deploy(state)
     snapshot = f"snapshot {snapshot_id}" if snapshot_id else "a snapshot"
     again = " again" if status == "failed" else ""
-    if passed and gone_from(boot):
+    if state["build_changed_production"]:
+        how = (
+            "This rehearsal can no longer test it: its build-only push may have changed production."
+        )
+    elif passed and gone_from(boot):
         how = (
             f"This rehearsal no longer has the files to test it{again}. Before a deploy, a new "
             "one with a new --label can."

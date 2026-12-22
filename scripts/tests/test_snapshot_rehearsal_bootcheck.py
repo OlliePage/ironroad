@@ -933,6 +933,56 @@ class WhichRehearsalTests(BootCheckCase):
         self.assertIn("does NOT WORK on snapshot vs_rehearsal (rehearsal second)", answer)
 
 
+class DeployNobodyPlannedTests(BootCheckCase):
+    """Production changed before `predeploy` ever looked, so nothing recorded
+    which snapshot was the newest from before."""
+
+    def push_that_reaches_production(self):
+        rehearsal.State("test").update(
+            release_image_source=None, release_image_pushed_at=None, release_image_tag_ref=None
+        )
+        fly = self.host.fly
+
+        def fly_that_deploys(arguments):
+            if arguments[:2] == ["deploy", "--build-only"]:
+                self.deploy()
+                return 0, ""
+            return fly(arguments)
+
+        self.host.fly = fly_that_deploys
+        with redirect_stdout(io.StringIO()) as output, redirect_stderr(output):
+            code = rehearsal.main(["bootcheck", "--label", "test"])
+        self.assertNotEqual(code, 0)
+        self.assertIn("A DEPLOY MAY HAVE HAPPENED", output.getvalue())
+        self.assertIn("with the rehearsal snapshot", output.getvalue())
+        # Section 7: take another snapshot before any recovery.
+        self.main("freshsnapshot", "--label", "test")
+
+    def test_the_rehearsal_snapshot_is_the_way_back_after_a_push_went_too_far(self):
+        self.push_that_reaches_production()
+        answer = self.answer_in(self.main("report", "--label", "test"))
+        self.assertIn("count only on snapshot vs_rehearsal", answer)
+        self.assertNotIn("vs_fresh1", answer)
+
+    def test_it_does_not_advise_a_boot_check_that_would_refuse_to_run(self):
+        self.push_that_reaches_production()
+        answer = self.answer_in(self.main("report", "--label", "test"))
+        self.assertNotIn("start Docker and run", answer)
+        self.assertIn("can no longer test it", answer)
+
+    def test_the_rehearsal_snapshot_is_the_way_back_after_a_deploy_by_hand(self):
+        self.host.servers[OLD_DIGEST] = server_that_exits
+        self.main("bootcheck", "--label", "test")
+        self.deploy()
+        self.host.docker_running = False
+        # Its first look is already after the deploy.
+        with redirect_stdout(io.StringIO()) as output, redirect_stderr(output):
+            rehearsal.main(["predeploy", "--label", "test"])
+        self.main("freshsnapshot", "--label", "test")
+        answer = self.answer_in(self.main("report", "--label", "test"))
+        self.assertIn("way back is snapshot vs_rehearsal", answer)
+
+
 class RunbookTests(unittest.TestCase):
     runbook = (rehearsal.ROOT / "docs/operations/production-runbook.md").read_text()
 

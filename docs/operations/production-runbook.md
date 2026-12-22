@@ -950,9 +950,11 @@ server schema/read compatibility first, then the iPhone writer, then Watch.
    ```
 
    Above it, `LATER, ONLY TO UNDO THE DEPLOY` says whether the previous server
-   could be started again (section 7). If that paragraph holds a command, it is
-   not the one to paste now: it would release the old server once more, and
-   `predeploy` would then refuse this rehearsal for good.
+   could be started again (section 7). If that paragraph holds a `fly deploy`
+   command, it is not the one to paste now: it would release the old server once
+   more, and `predeploy` would fail until the release image is running. If that
+   happens, run the command under `TO DEPLOY NOW`, within the time limit printed
+   with it, then `predeploy` again.
 
    `immediate` accepts a brief outage and avoids trying to run two servers
    against one SQLite volume. At startup the server atomically applies the
@@ -1134,6 +1136,8 @@ but it is not a way back.
 
 PROVEN is an answer about one snapshot. It does not show:
 
+- that items, Energy, decay, outings and diaries are as they were: only
+  workouts, XP and events are compared;
 - how the old server would score later workouts, so check what the release
   changed in scoring first;
 - anything switched off in the offline copy: Hevy, notifications and most timed
