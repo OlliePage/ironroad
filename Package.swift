@@ -14,6 +14,10 @@ let package = Package(
         .package(url: "https://github.com/swift-server/async-http-client.git", from: "1.21.0"),
         .package(url: "https://github.com/groue/GRDB.swift.git", from: "7.0.0"),
         .package(url: "https://github.com/hummingbird-project/hummingbird.git", from: "2.0.0"),
+        // Checks Apple's signed note. Already in the graph through APNSwift;
+        // 4.5.2 is the first release that refuses an RSA key under 2,048 bits
+        // when it is given as plain numbers, which is how Apple publishes its own.
+        .package(url: "https://github.com/apple/swift-crypto.git", from: "4.5.2"),
         .package(url: "https://github.com/apple/swift-log.git", from: "1.5.0"),
         .package(url: "https://github.com/swift-server/swift-service-lifecycle.git", from: "2.0.0")
     ],
@@ -64,6 +68,8 @@ let package = Package(
             dependencies: [
                 "IronroadCore",
                 "HevyKit",
+                .product(name: "Crypto", package: "swift-crypto"),
+                .product(name: "CryptoExtras", package: "swift-crypto"),
                 .product(name: "Hummingbird", package: "hummingbird"),
                 .product(name: "Logging", package: "swift-log"),
                 .product(name: "ServiceLifecycle", package: "swift-service-lifecycle")
@@ -210,6 +216,9 @@ let package = Package(
                 // (`SQLiteShopStore.perform`), so that one test wires the
                 // production store into the router over an in-memory database.
                 "IronroadPersistence",
+                // The sign-in tests make a key pair to stand in for Apple's.
+                .product(name: "Crypto", package: "swift-crypto"),
+                .product(name: "CryptoExtras", package: "swift-crypto"),
                 .product(name: "HummingbirdTesting", package: "hummingbird")
             ]
         ),

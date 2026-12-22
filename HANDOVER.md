@@ -1226,9 +1226,12 @@ for earned XP and muscle memory. The database still has globally unique
 workout IDs; this does not add authentication or a composite-key migration.
 See [the account-isolation evidence](docs/operations/2026-09-15-workout-history-scoping.md).
 
-**Accounts are decided (decision 26) and need a technical design.** Friends
-see the grid and are ranked on total level. Authentication, per-user Hevy
-keys, webhook routing by secret, push tokens per user, deletion and a
+**Accounts are decided (decision 26) and designed** in
+`docs/superpowers/specs/2026-12-22-sign-in-design.md`. Its step 5, checking
+Apple's signed note, is built in `SignInTickets.swift`, `ApplePublicKeys.swift`
+and `AppleNoteCheck.swift` in `Sources/IronroadServer`; no route calls it yet.
+Friends see the grid and are ranked on total level. Authentication, per-user
+Hevy keys, webhook routing by secret, push tokens per user, deletion and a
 privacy policy are the nodes `pl-auth`, `pl-hevy-per-user`, `sh-friends`,
 `sh-leaderboard`, `pl-privacy-policy`, `pl-data-deletion`. The resolver stays
 the only place that decides identity.

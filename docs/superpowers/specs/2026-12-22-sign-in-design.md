@@ -2,8 +2,8 @@
 
 **Date:** 2026-12-22 · **Status:** adopted by Claude on Ollie's behalf, after
 Ollie asked for initiative to be used; Ollie may overrule any choice
-([D6](../../product/2026-12-22-decisions-made-for-ollie.md)). Nothing is built
-yet · **Roadmap node:** `pl-auth`
+([D6](../../product/2026-12-22-decisions-made-for-ollie.md)). Built so far: step 5
+of section 12, which nothing calls yet · **Roadmap node:** `pl-auth`
 
 The first part is for Ollie; the appendix is for whoever builds it. Facts about
 Apple are from its own pages, read on 22 December. "To confirm" marks what they
@@ -243,10 +243,13 @@ built-in addresses, or to nothing, when it means production. Deleting an account
 uses the same checks (section 8).
 
 **Apple's public keys** come from `GET https://appleid.apple.com/auth/keys`:
-fixed address, no redirects, five-second limit, 64 KB limit. Keep only RSA
+fixed address, no redirects, five seconds for the whole answer, 64 KB limit. Keep only RSA
 signing keys of at least 2,048 bits.
 
-- Refresh daily, one fetch at a time, and wait 30 seconds after a failed one.
+- Replace a set more than a day old when someone next asks for a ticket or signs
+  in, one fetch at a time, and wait 30 seconds after a failed one. An answer
+  that is not all here after five seconds counts as failed, and nobody waits for
+  a call that will not stop. Nothing fetches keys on a timer.
 - Replace the set only when the new one has at least one usable key. An empty or
   unreadable list counts as Apple being unreachable.
 - On an unknown `kid`, fetch again, at most once every five minutes. While that
@@ -273,7 +276,8 @@ an email address, an IP address, or a key in readable form. The Apple identifier
 is stored, because it is how a player is recognised, but never logged. It is not
 a secret: on its own it opens nothing. The log does get one line per attempt: the
 result, which check failed, and the account id once it is known. Refusals stop at
-30 lines a minute; after that one line gives the count.
+  30 lines a minute. When that minute ends, one line gives the count of the rest
+  and the time the minute began.
 
 **Library.** `Crypto` and `CryptoExtras` from swift-crypto 4.5.2:
 `_RSA.Signing.PublicKey(n:e:)` and `isValidSignature` with `.insecurePKCS1v1_5`
@@ -845,7 +849,7 @@ in where Apple's key set would be. They cover:
 - **The commands in section 5.** Its image holds only `ironroad-qa-server`, which
   reads no commands today, and may never hold code that names Hevy's address. So
   keep the commands in a shared library and offer them from both programs.
-- **An HTTP client** for Apple's one address.
+- **An HTTP client** for Apple's one address, set up as step 6 in section 12 says.
 - **The real clock** for `exp` (section 1).
 
 The two-player run there covers Health activities, Energy, items and queued
@@ -890,8 +894,8 @@ the three shared ones are deleted. Section 7 of the
 | 2 | Operator key | New scope for the health report, reconciliation and the new summary. Move the outside monitor and the runbook's live checks to it (section 14). The shared read key opens the first two as well, until the shared keys are turned off. | `OPERATOR_API_KEY` | No |
 | 3 | Accounts | `account` and `join_request`, the `owner` row at start-up, `account-list`, the grant tool's list of players, manifest lines | v86 | No |
 | 4 | Personal keys | Make, look up and end keys; limits per player; the last use of a shared key; the daily pass; two settings. Nothing hands a key out yet. | v90, `IRONROAD_SIGN_IN` (off), `IRONROAD_SHARED_KEYS` (on) | No |
-| 5 | Checking Apple's note | The checks and the key set, with a local key pair. Not connected to a route. | – | No |
-| 6 | Sign-in routes | Tickets, sign-in, sign-out, waiting list | `IRONROAD_PUBLIC_URL`; behind `IRONROAD_SIGN_IN` | No |
+| 5 | Checking Apple's note | Tickets, the checks and the key set, with a local key pair. Not connected to a route. Built as `SignInTickets`, `ApplePublicKeys` and `AppleNoteCheck` in `Sources/IronroadServer`. | – | No |
+| 6 | Sign-in routes | The ticket route, sign-in, sign-out, waiting list. The sign-in route checks the request body (413 or 400), writes the log line for a good note, and takes the ticket's mark back if it then answers 503. The call to Apple has an HTTP client of its own with redirects turned off, shut down with the server: the shared client follows redirects, and that is a setting of the client, not of one call. The call reads at most 64 KB and stops when cancelled. `ApplePublicKeys` enforces the five seconds. | `IRONROAD_PUBLIC_URL`; behind `IRONROAD_SIGN_IN` | No |
 | 7 | Letting people in | The other commands, the guided script, `docs/operations/player-accounts.md` and the restore steps in the runbook | – | No |
 | 8 | Test server ready | The four things in section 11, and the two-player run | – | No |
 | 9 | Stable file names | `accountTag` everywhere in section 7, unused until there are personal keys | – | Yes |
