@@ -11546,30 +11546,6 @@
       "updated": "2026-12-22"
     },
     {
-      "id": "it-lifting-outfits",
-      "area": "items",
-      "title": "Lifting outfits, and gear counts for XP",
-      "status": "branch",
-      "size": "L",
-      "summary": "The gear engine goes on by default (Ollie, 22 December: something built and switched off is forgotten). Four full lifting outfits become real items: Leather, Ironbound, Plate and Blackiron, each piece asking for a level in any lifting skill, with its XP bonus shown in the app and explained in the guide. Existing players start with nothing on (Ollie). Runs, rows and rides pay leg, back and core skills at the same quarter rate as sets, so they keep today's worth beside lifting. A lost fight never takes an outfit piece. Players feel it once this is merged and deployed, which comes after the December release. Before that it needs a build in Xcode, and Ollie's yes to six recoloured pictures.",
-      "depends": [
-        "it-progression-contracts",
-        "it-catalogue"
-      ],
-      "evidence": [
-        "Sources/IronroadCore/OutfitCopy.swift",
-        "Sources/IronroadCore/Outfits.swift",
-        "Tests/IronroadCalibrationTests/GearEngineCareerTests.swift",
-        "Tests/IronroadCoreTests/OutfitCopyTests.swift",
-        "Tests/IronroadCoreTests/OutfitTests.swift",
-        "Tests/IronroadPersistenceTests/GearEngineTests.swift",
-        "design/items/candidates/lifting-outfits-v1/README.md",
-        "docs/superpowers/specs/2026-12-22-gear-engine-design.md"
-      ],
-      "updated": "2026-12-22",
-      "branch": "claude/keen-dirac-1qeos2"
-    },
-    {
       "id": "in-activity-instant-settle",
       "area": "ingest",
       "title": "Workout rewards arrive the moment a workout lands",
@@ -11939,16 +11915,19 @@
       "id": "in-health-outings-paid",
       "area": "ingest",
       "title": "Every Apple Health outing is paid",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Since 2 October the server has refused an unpaused Apple Health outing whose length reads a fraction of a millisecond over its own start and end, and the iPhone then dropped it without a word. No Health outing could finish the Roadwarden's errand either, and a measured run waited for ever on a phone with no known maximum heart rate.",
-      "session": "claude/compassionate-meitner-1sjk5z — accept outings the server wrongly refuses, send the refused ones again once, and let them finish the Roadwarden's errand",
       "depends": [
         "pr-health-activity",
         "in-activity-identity"
       ],
-      "evidence": [],
-      "updated": "2026-12-22"
+      "evidence": [
+        "Apps/Shared/Orchestration/HealthActivityAdapter.swift",
+        "Tests/IronroadAppOrchestrationTests/HealthActivityAdapterTests.swift"
+      ],
+      "updated": "2026-12-22",
+      "branch": "claude/compassionate-meitner-1sjk5z"
     },
     {
       "id": "qa-linux-suite-speed",
@@ -11994,6 +11973,30 @@
       ],
       "evidence": [],
       "updated": "2026-12-22"
+    },
+    {
+      "id": "it-lifting-outfits",
+      "area": "items",
+      "title": "Lifting outfits, and gear counts for XP",
+      "status": "branch",
+      "size": "L",
+      "summary": "The gear engine goes on by default (Ollie, 22 December: something built and switched off is forgotten). Four full lifting outfits become real items: Leather, Ironbound, Plate and Blackiron, each piece asking for a level in any lifting skill, with its XP bonus shown in the app and explained in the guide. Existing players start with nothing on (Ollie). Runs, rows and rides pay leg, back and core skills at the same quarter rate as sets, so they keep today's worth beside lifting. A lost fight never takes an outfit piece. Players feel it once this is merged and deployed, which comes after the December release. Before that it needs a build in Xcode, and Ollie's yes to six recoloured pictures.",
+      "depends": [
+        "it-progression-contracts",
+        "it-catalogue"
+      ],
+      "evidence": [
+        "Sources/IronroadCore/OutfitCopy.swift",
+        "Sources/IronroadCore/Outfits.swift",
+        "Tests/IronroadCalibrationTests/GearEngineCareerTests.swift",
+        "Tests/IronroadCoreTests/OutfitCopyTests.swift",
+        "Tests/IronroadCoreTests/OutfitTests.swift",
+        "Tests/IronroadPersistenceTests/GearEngineTests.swift",
+        "design/items/candidates/lifting-outfits-v1/README.md",
+        "docs/superpowers/specs/2026-12-22-gear-engine-design.md"
+      ],
+      "updated": "2026-12-22",
+      "branch": "claude/keen-dirac-1qeos2"
     }
   ],
   "branches": [
