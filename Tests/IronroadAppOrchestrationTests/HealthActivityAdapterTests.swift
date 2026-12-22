@@ -170,6 +170,44 @@ struct HealthActivityAdapterTests {
             #expect(try ActivityScoring.score(record.evidence(), version: .current).method == .performanceDistance)
         }
     }
+
+    /// The check the server made until it allowed for a rounding, on the
+    /// summary exactly as it arrives. An app can meet a server that still
+    /// makes it, and there a refusal costs the outing its XP.
+    @Test("No outing is sent longer than its own start and end, and one that already fitted is sent as before")
+    func noOutingIsSentLongerThanItsOwnTimes() throws {
+        var cutBack = 0
+        for step in 0..<100 {
+            let start = end.addingTimeInterval(-1_800 + Double(step / 10) / 10_000)
+            let finish = end.addingTimeInterval(Double(step % 10) / 10_000)
+            let samples = stride(from: 5.0, to: 1_800, by: 5).map {
+                HeartRateSample(at: start.addingTimeInterval($0), beatsPerMinute: 150)
+            }
+            for (activity, metres, watts) in [
+                (.walking, 2_500, nil), (.cycling, nil, 160), (.tennis, nil, nil), (.yoga, nil, nil),
+            ] as [(ActivityType, Double?, Double?)] {
+                let outing = RecordedCardioWorkout(
+                    id: "8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2", activity: .other, start: start, end: finish,
+                    heartRateSamples: samples, activeEnergyKilocalories: nil, distanceMetres: metres,
+                    activityType: activity, activeSeconds: finish.timeIntervalSince(start), averageWatts: watts)
+                let sent = try APIJSONCoding.encode(try #require(submission(try outcome(outing))))
+                let before = try shipped(outing, resting: 50, version: .current)
+                let received = try APIJSONCoding.decode(HealthActivitySubmission.self, from: sent)
+                let window = received.endedAt.timeIntervalSince(received.startedAt)
+                let active = try #require(received.activeSeconds)
+                #expect(active <= window)
+                if outing.duration <= window {
+                    #expect(try sent == APIJSONCoding.encode(before))
+                } else {
+                    cutBack += 1
+                    // A thousandth of a second, and nothing else.
+                    #expect(window - active < 0.0011)
+                    #expect(received.method == before.method && received.heartRateBaseXP == before.heartRateBaseXP)
+                }
+            }
+        }
+        #expect((120...280).contains(cutBack))
+    }
 }
 
 @Suite("A second try for a refused outing")
@@ -231,8 +269,8 @@ struct HealthActivitySecondTryTests {
     }
 
     /// The check the server made until it allowed for a rounding, on the
-    /// summary exactly as it arrived.
-    @Test("It finds every outing the server refused, and the server takes them all now")
+    /// times exactly as they arrived.
+    @Test("It finds every outing the server refused, and any server takes them all now")
     func itFindsEveryOutingTheServerRefused() throws {
         var refused = 0
         for step in 0..<100 {
@@ -244,10 +282,13 @@ struct HealthActivitySecondTryTests {
                 now: Date(timeIntervalSince1970: end))
             else { Issue.record("not sent"); return }
             let received = try APIJSONCoding.decode(HealthActivitySubmission.self, from: APIJSONCoding.encode(sent))
-            let wasRefused = try #require(received.activeSeconds)
-                > received.endedAt.timeIntervalSince(received.startedAt)
+            let windowAsSent = received.endedAt.timeIntervalSince(received.startedAt)
+            // The app that was refused sent the active time whole.
+            let wasRefused = window > windowAsSent
             #expect(HealthActivitySecondTry.wasRefusedForRounding(walk) == wasRefused)
             refused += wasRefused ? 1 : 0
+            // Its one second try is not wasted on a server that still checks so.
+            #expect(try #require(received.activeSeconds) <= windowAsSent)
             _ = try HealthActivities.validate(received, now: Date(timeIntervalSince1970: end))
         }
         #expect((30...70).contains(refused))

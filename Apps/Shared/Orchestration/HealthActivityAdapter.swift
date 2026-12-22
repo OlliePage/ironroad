@@ -22,14 +22,31 @@ public enum HealthActivityAdapter {
     /// stays at half pay however soon the readings follow.
     public static let heartRateWaitSeconds: TimeInterval = 3_600
 
+    /// Dates cross the wire in whole milliseconds, and active time in full.
+    private static let wireStepSeconds: TimeInterval = 0.001
+
+    /// How long a workout reads from start to end once it has been sent.
+    static func windowAsSent(_ workout: RecordedCardioWorkout) -> TimeInterval? {
+        guard let body = try? APIJSONCoding.encode([workout.start, workout.end]),
+              let sent = try? APIJSONCoding.decode([Date].self, from: body) else { return nil }
+        return sent[1].timeIntervalSince(sent[0])
+    }
+
     public static func outcome(
         for workout: RecordedCardioWorkout, maximumHeartRate: Double?, restingHeartRate: Double?,
         version: ScoringVersion, now: Date
     ) throws -> HealthActivityOutcome {
         guard let activity = workout.activityType else { return .cannotBeScored }
         let segments = CardioWorkoutScoring.segments(for: workout)
-        // More than a rounding over is passed on whole, for the scorer to refuse.
-        let active = workout.activeSeconds.map { HealthActivities.activeSeconds($0, within: workout.duration) ?? $0 }
+        let active = workout.activeSeconds.map { seconds in
+            // More than a rounding over is passed on whole, for the scorer to refuse.
+            guard let within = HealthActivities.activeSeconds(seconds, within: workout.duration) else { return seconds }
+            // A server without the allowance in `HealthActivities` refuses any
+            // more than the times beside it, so what runs past those stops a
+            // step inside them.
+            guard let window = windowAsSent(workout), within > window else { return within }
+            return max(0, window - wireStepSeconds)
+        }
         let reference = maximumHeartRate.map { maximum in
             // A resting rate at or above the maximum leaves no reserve; the
             // version's assumed rate stands in for it.
@@ -84,11 +101,8 @@ public enum HealthActivitySecondTry {
     /// Whether the times as sent, in whole milliseconds, leave this workout's
     /// window short of its active time by no more than is now allowed.
     public static func wasRefusedForRounding(_ workout: RecordedCardioWorkout) -> Bool {
-        guard let active = workout.activeSeconds,
-              let body = try? APIJSONCoding.encode([workout.start, workout.end]),
-              let sent = try? APIJSONCoding.decode([Date].self, from: body)
+        guard let active = workout.activeSeconds, let window = HealthActivityAdapter.windowAsSent(workout)
         else { return false }
-        let window = sent[1].timeIntervalSince(sent[0])
         return active > window && HealthActivities.activeSeconds(active, within: window) != nil
     }
 }
