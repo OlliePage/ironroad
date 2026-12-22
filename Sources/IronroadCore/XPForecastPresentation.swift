@@ -357,6 +357,9 @@ public struct XPForecastMonthModel: Sendable, Equatable {
         public let actual: XPForecastActualDayPayload?
 
         public var id: Date { day.start }
+        public var topSkill: Skill? {
+            (actual?.topSkill ?? sessions.first?.topSkill).flatMap(Skill.init(rawValue:))
+        }
         public var levels: Int { actual?.levelsGained ?? sessions.reduce(0) { $0 + $1.levelsGained } }
         public var raisesPower: Bool { actual.map { $0.powerAfter > $0.powerBefore } ?? sessions.contains { $0.raisesPower } }
         /// A future day with nothing on it: dashed, "Free".

@@ -450,4 +450,16 @@ struct XPForecastCalendarTests {
         #expect(calendar.state(of: week[3], today: today, hasActual: false, plannedCount: 2) == .planned)
         #expect(calendar.isToday(week[2], today: today))
     }
+
+    @Test("Today is done once something finished on it and nothing is still ahead")
+    func doneNeedsNothingAhead() {
+        let day = calendar.week(containing: today)[2]
+        func state(hasActual: Bool, plannedCount: Int) -> XPForecastCalendar.DayState {
+            calendar.state(of: day, today: today, hasActual: hasActual, plannedCount: plannedCount)
+        }
+        #expect(state(hasActual: true, plannedCount: 0) == .done)
+        #expect(state(hasActual: true, plannedCount: 1) == .planned)
+        #expect(state(hasActual: false, plannedCount: 1) == .planned)
+        #expect(state(hasActual: false, plannedCount: 0) == .free)
+    }
 }

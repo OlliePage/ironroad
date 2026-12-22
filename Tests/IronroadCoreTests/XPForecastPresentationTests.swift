@@ -110,6 +110,93 @@ struct XPForecastPresentationTests {
         #expect(model.tiles.map(\.icon) == [.done, .blank, .done, .skill(.quads), .add, .add, .add])
     }
 
+    // A swim today, and this evening's session. Endurance leads the swim and
+    // quads the session, but together they gain most in triceps.
+    private let swim = XPForecastActualDayPayload(
+        day: "2026-10-07", titles: ["Swimming"], xp: 1_900,
+        skills: [.init(skill: "endurance", xp: 1_000), .init(skill: "triceps", xp: 900)],
+        levelUps: [.init(skill: "endurance", from: 20, to: 22)], powerBefore: 35, powerAfter: 35, topSkill: "endurance",
+        kineticsForged: 1)
+    private let legs = session("p3", day: "2026-10-07", at: "2026-10-07T17:00:00Z", title: "Legs A", top: "quads", xp: 1_000,
+                               levels: 3, power: (35, 36))
+
+    /// Wednesday 7 October on the strip and in the month.
+    private func wednesday(_ answer: XPForecastPayload, seenOn date: Date = today) throws
+        -> (tile: XPForecastWeekModel.Tile, cell: XPForecastMonthModel.Cell) {
+        let week = XPForecastWeekModel(payload: answer, weekOffset: 0, today: date, calendar: calendar)
+        let month = XPForecastMonthModel(payload: answer, monthOffset: 0, today: date, calendar: calendar)
+        return (week.tiles[2], try #require(month.cells.first { $0.inMonth && $0.day.day == 7 }))
+    }
+
+    @Test("A day with something earned and a session still ahead is not done, and its figures cover both")
+    func mixedDay() throws {
+        let (tile, cell) = try wednesday(payload(sessions: [legs], actualDays: [swim]))
+        #expect(tile.state == .planned)
+        #expect(tile.actual == swim)
+        #expect(tile.sessions == [legs])
+        #expect(tile.icon == .skill(.triceps))
+        #expect(tile.levels == 5)
+        #expect(tile.raisesPower)
+        #expect(tile.xp == 2_900)
+        #expect(tile.kinetics == 3)
+        #expect(cell.state == .planned)
+        #expect(cell.topSkill == .triceps)
+        #expect(cell.levels == 5)
+        #expect(cell.raisesPower)
+    }
+
+    @Test("Power rises on a day with both when what was earned raised it")
+    func mixedDayPowerAlreadyRaised() throws {
+        let raised = XPForecastActualDayPayload(day: "2026-10-07", titles: ["Swimming"], xp: 1_900, skills: [], levelUps: [],
+                                                powerBefore: 34, powerAfter: 35, topSkill: nil)
+        let steady = session("p3", day: "2026-10-07", at: "2026-10-07T17:00:00Z", title: "Legs A", top: "quads", xp: 1_000, levels: 3)
+        let (tile, cell) = try wednesday(payload(sessions: [steady], actualDays: [raised]))
+        #expect(tile.raisesPower)
+        #expect(cell.raisesPower)
+    }
+
+    @Test("The tick is for done days: with a session still ahead and no top skill, today keeps a planned day's icon")
+    func mixedDayIsNotTicked() throws {
+        let unpaid = XPForecastActualDayPayload(day: "2026-10-07", titles: ["My Own Flow"], xp: 0, skills: [], levelUps: [],
+                                                powerBefore: 35, powerAfter: 35, topSkill: nil)
+        let unweighed = session("p3", day: "2026-10-07", at: "2026-10-07T17:00:00Z", title: "Mobility", top: "chest", xp: 0, levels: 0)
+        let planned = try wednesday(payload(sessions: [unweighed])).tile
+        let both = try wednesday(payload(sessions: [unweighed], actualDays: [unpaid])).tile
+        #expect(both.icon == planned.icon)
+    }
+
+    @Test("A day with only what was earned, or only sessions ahead, reads from that alone")
+    func unmixedDays() throws {
+        let earned = try wednesday(payload(sessions: [], actualDays: [swim]))
+        #expect(earned.tile.state == .done && earned.cell.state == .done)
+        #expect(earned.tile.icon == .skill(.endurance) && earned.cell.topSkill == .endurance)
+        #expect(earned.tile.levels == 2 && earned.cell.levels == 2)
+        #expect(!earned.tile.raisesPower && !earned.cell.raisesPower)
+        #expect(earned.tile.xp == 1_900 && earned.tile.kinetics == 1)
+
+        let push = session("p4", day: "2026-10-07", at: "2026-10-07T18:00:00Z", title: "Push A", top: "chest", xp: 2_000, levels: 4)
+        let planned = try wednesday(payload(sessions: [legs, push]))
+        #expect(planned.tile.state == .planned && planned.cell.state == .planned)
+        // The strip draws the day's top skill, the month its first session's.
+        #expect(planned.tile.icon == .skill(.chest) && planned.cell.topSkill == .quads)
+        #expect(planned.tile.levels == 7 && planned.cell.levels == 7)
+        #expect(planned.tile.raisesPower && planned.cell.raisesPower)
+        #expect(planned.tile.xp == 3_000 && planned.tile.kinetics == 4)
+    }
+
+    @Test("Once midnight has passed, a day that had both is done and shows only what was earned")
+    func passedMixedDay() throws {
+        // The answer read on Wednesday is on show until Thursday's is in.
+        let (tile, cell) = try wednesday(payload(sessions: [legs], actualDays: [swim]),
+                                         seenOn: iso.date(from: "2026-10-07T23:30:00Z")!)
+        #expect(tile.state == .done && cell.state == .done)
+        #expect(tile.sessions.isEmpty && cell.sessions.isEmpty)
+        #expect(tile.icon == .skill(.endurance) && cell.topSkill == .endurance)
+        #expect(tile.levels == 2 && cell.levels == 2)
+        #expect(!tile.raisesPower && !cell.raisesPower)
+        #expect(tile.xp == 1_900 && tile.kinetics == 1)
+    }
+
     @Test("The folded row keeps its figures when only done days are left in the week")
     func foldedRowWithOnlyDoneDays() {
         let monday = XPForecastActualDayPayload(day: "2026-10-05", titles: ["Push A"], xp: 900, skills: [], levelUps: [],
