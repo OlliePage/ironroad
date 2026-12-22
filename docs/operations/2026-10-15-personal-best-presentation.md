@@ -1,5 +1,38 @@
 # Owner-approved rosette presentation — 15 October 2026
 
+## Where a best shows now (22 December 2026)
+
+A tester saw the rosette on a Log row and could not find which lift had earned
+it. The artwork, the sheen, the record rule and the XP are as approved in
+October; what changed is where a best is named and when the row claims one. The
+October captures below show the earlier layout.
+
+- **The workout's page names it near the top**, under View result and before
+  Energy and the XP tiles, outside any fold: the exercise, the set, the estimate
+  before and after, and the gain ("+6.7 kg"). Each one opens its exercise. Past
+  three bests each takes a single line, so the XP is not pushed far down.
+- **The exact place is marked too:** the exercise's row and page, the set's row
+  and page, the exercise's card on a skill's XP page, and the entry in the
+  lift's own history.
+- **One rule decides what a page may show:** `WorkoutDetailPayload.presentableNewBests`.
+  The best must be eligible and must match an exercise, template, set, weight and
+  repetitions on the page, on a set that is not a warm-up. A preserved original,
+  a removed entry or a page without exercises shows none.
+- **The set no longer has to be a scored one.** Custom exercises never score, yet
+  their lifts are counted and can set a best. The row wore a rosette for them
+  while the page said nothing.
+- **The Log row wears the rosette only when its page would show a best.** `GET
+  /workouts` leaves the flag off when the workout has no stored exercises, when
+  no best is eligible, or when `WorkoutHistoryStore.frozenWorkoutIDs` says the
+  page shows the preserved original. Both ask the same source classification.
+- **A lift's history carries an optional `newBest` per entry**, only while the
+  older history is fully counted, and never under an old link that covers several
+  lifts. It is worked out from the sets that page lists, so a workout edited
+  after it was scored can be marked there and still show no best on its own page.
+
+No stored row, XP rule or schema changed. The row's stricter flag and the lift
+history need the new server; with an older one they stay as they were.
+
 ## Final verified outcome
 
 The exact owner-approved rosette is enabled in the actual Log, with a finite,
@@ -53,7 +86,7 @@ Owner decision: “Approve the rosette artwork”. AD-044 records the exact 721,
 
 ## Initial source checkpoint
 
-The presentation eligibility guard rejects unknown rules/provenance, non-lifting metrics, invalid source indices, non-finite/non-positive observations and baseline/tied display estimates. Detail evidence must match the actual scored, non-warm-up source set. No award, XP calculation, schema or server write changes.
+The presentation eligibility guard rejects unknown rules/provenance, non-lifting metrics, invalid source indices, non-finite/non-positive observations and baseline/tied display estimates. Detail evidence must match the actual scored, non-warm-up source set (since 22 December 2026 it need not be scored; see the top of this page). No award, XP calculation, schema or server write changes.
 
 Focused host RED after correcting one invalid test enum spelling failed on the missing eligibility API (`core-red2.log`). GREEN: 40 tests in 5 suites passed in 0.153 seconds (`host-green.log`), including canonical bests, baseline/ties/unsupported metrics, account isolation, read-only persistence and frozen-original route behavior. Art and branding checks and whitespace checks pass. The first art check correctly rejected the raw prompt lacking the contract field; a separate `prompt-record.txt` wrapper adds `prompt:` before the exact retained original bytes. Original prompt and pixels stay unchanged.
 
@@ -164,7 +197,8 @@ checks/adjustments are unchanged. Source classification skips live XP SQL; an
 unknown live skill cannot make a readable protected receipt fail. Explicit
 `history=original`, ledger/list defaults, edited/removed/mismatched traces and
 account isolation retain their existing protection. Router and phone frozen
-guards are unchanged. No historical database rows, XP rules or schema change.
+guards are unchanged. (Since 22 December 2026 the list's rosette flag asks this
+same question; the rest of the list read keeps the historical marker.) No historical database rows, XP rules or schema change.
 
 RED `red-current-source001.log` contains 17 expected classification assertion
 failures plus two separately identified fixture FK errors. Dependent fixture

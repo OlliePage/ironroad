@@ -368,7 +368,18 @@ public enum WebhookRouter {
                 )
                 if let liftRecords {
                     let bests = try await liftRecords.newBests(workoutIDs: workouts.map(\.id), historyEnabled: liftHistoryEnabled, for: user)
-                    for index in workouts.indices { workouts[index].hasNewBest = !(bests[workouts[index].id] ?? []).isEmpty }
+                    // A row claims a best only when its page would show one:
+                    // a page with exercises on it, evidence the phone accepts,
+                    // and not a workout shown as it was before a later edit.
+                    let claims = workouts.filter { workout in
+                        guard workout.detailsAvailable, let found = bests[workout.id] else { return false }
+                        return found.contains(where: \.isPresentationEligible)
+                    }.map(\.id)
+                    if !claims.isEmpty {
+                        let frozen = try await workoutHistory.frozenWorkoutIDs(among: claims, for: user)
+                        let shown = Set(claims).subtracting(frozen)
+                        for index in workouts.indices { workouts[index].hasNewBest = shown.contains(workouts[index].id) }
+                    }
                 }
                 var buffer = ByteBuffer()
                 try buffer.writeJSONEncodable(WorkoutListPayload(workouts: workouts))

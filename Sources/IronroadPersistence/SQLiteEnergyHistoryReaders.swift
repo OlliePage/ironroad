@@ -146,26 +146,8 @@ func readFrozenWorkout(id: String, in db: Database, for user: UserID,
     // Preserve all original XP/receipt facts. Only normal detail reads may call
     // the displayed source current, after comparing its complete physical trace.
     // Explicit original, ledger and list reads retain their historical marker.
-    var frozenOriginal = true
-    if classifyCurrentSource, !source.removed, source.display.version == 1,
-       !source.display.exercises.isEmpty,
-       let current = try Row.fetchOne(db, sql: """
-            SELECT title, started_at, ended_at FROM workout_log
-            WHERE user_id = ? AND workout_id = ? AND deleted_at IS NULL
-            """, arguments: [user.rawValue, id]) {
-        let title: String? = current["title"]
-        let startedAt: Double? = current["started_at"]
-        let endedAt: Double? = current["ended_at"]
-        // The stored display has no independent archived start. Compare only
-        // the available receipt/debit anchor; never describe it as an archive.
-        if let title, let endedAt, !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-           title == source.display.title, endedAt.isFinite, startedAt?.isFinite != false,
-           startedAt == debit?.startedAt?.timeIntervalSince1970,
-           endedAt == source.occurredAt.timeIntervalSince1970 {
-            let live = try readEnergyHistoryExercises(workoutID: id, for: user, from: db, includeAttributions: false)
-            frozenOriginal = !sameWorkoutSourceTrace(source.display.exercises, live)
-        }
-    }
+    let isCurrent = try classifyCurrentSource
+        && isCurrentWorkoutSource(source, debitStartedAt: debit?.startedAt, in: db, for: user)
     let activity = source.display.activity != nil ? try readActivityReceipt(activityID: id, in: db, for: user, historical: true) : nil
     let children = try readHistoricalActivityReceiptsForWorkout(id: id, in: db, for: user)
     return WorkoutDetailPayload(id: id, title: source.display.title, startedAt: debit?.startedAt, endedAt: source.occurredAt,
@@ -176,7 +158,46 @@ func readFrozenWorkout(id: String, in db: Database, for user: UserID,
         bonusWeekend: try readBonusWeekend(workoutID: id, in: db, for: user),
         activity: activity, activities: children.isEmpty ? nil : children,
         bonusAttributions: source.attributions(component: "muscleMemory"),
-        historyAdjustments: try readHistoricalWorkoutAdjustments(id: id, in: db, for: user), frozenOriginal: frozenOriginal, sourceRemoved: source.removed)
+        historyAdjustments: try readHistoricalWorkoutAdjustments(id: id, in: db, for: user), frozenOriginal: !isCurrent, sourceRemoved: source.removed)
+}
+
+/// Those of `ids` whose normal detail read shows the preserved original instead
+/// of the workout as it stands now, so a list can agree with the page it opens.
+func readFrozenWorkoutIDs(among ids: [String], in db: Database, for user: UserID) throws -> Set<String> {
+    let requested = Set(ids)
+    guard !requested.isEmpty else { return [] }
+    var frozen = Set<String>()
+    for source in try readHistoricalEnergySources(in: db, for: user) where source.kind == "award" && requested.contains(source.id) {
+        let startedAt = try Double.fetchOne(db, sql: """
+            SELECT started_at FROM recovery_energy_workout_debit WHERE user_id = ? AND workout_id = ?
+            """, arguments: [user.rawValue, source.id])
+        let isCurrent = try isCurrentWorkoutSource(
+            source, debitStartedAt: startedAt.map(Date.init(timeIntervalSince1970:)), in: db, for: user)
+        if !isCurrent { frozen.insert(source.id) }
+    }
+    return frozen
+}
+
+/// Whether the live workout still matches what was stored when it was scored.
+private func isCurrentWorkoutSource(
+    _ source: StoredEnergyHistorySource, debitStartedAt: Date?, in db: Database, for user: UserID
+) throws -> Bool {
+    guard !source.removed, source.display.version == 1, !source.display.exercises.isEmpty,
+          let current = try Row.fetchOne(db, sql: """
+            SELECT title, started_at, ended_at FROM workout_log
+            WHERE user_id = ? AND workout_id = ? AND deleted_at IS NULL
+            """, arguments: [user.rawValue, source.id]) else { return false }
+    let title: String? = current["title"]
+    let startedAt: Double? = current["started_at"]
+    let endedAt: Double? = current["ended_at"]
+    // The stored display has no independent archived start. Compare only
+    // the available receipt/debit anchor; never describe it as an archive.
+    guard let title, let endedAt, !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+          title == source.display.title, endedAt.isFinite, startedAt?.isFinite != false,
+          startedAt == debitStartedAt?.timeIntervalSince1970,
+          endedAt == source.occurredAt.timeIntervalSince1970 else { return false }
+    let live = try readEnergyHistoryExercises(workoutID: source.id, for: user, from: db, includeAttributions: false)
+    return sameWorkoutSourceTrace(source.display.exercises, live)
 }
 
 func readHistoricalActivityReceiptsForWorkout(id: String, in db: Database, for user: UserID) throws -> [ActivityReceiptPayload] {

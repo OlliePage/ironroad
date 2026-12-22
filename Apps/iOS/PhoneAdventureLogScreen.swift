@@ -683,6 +683,8 @@ struct PhoneWorkoutDetailScreen: View {
                 )
             }
 
+            PhoneWorkoutNewBests(detail: detail, depth: depth + 1)
+
             PhoneWorkoutXPContext(debit: detail.recoveryEnergyDebit ?? summary.recoveryEnergyDebit,
                                   outcome: detail.recoveryEnergyXP ?? summary.recoveryEnergyXP,
                                   bonusWeekend: detail.bonusWeekend ?? summary.bonusWeekend)
@@ -1163,7 +1165,7 @@ private struct PhoneExerciseRow: View {
         return displayXP > 0 ? .awarded : .noAward
     }
 
-    var body: some View {
+    private var summary: some View {
         HStack(spacing: 11) {
             PhoneLogIcon.exercise(templateID: exercise.templateID)
                 .frame(width: 42, height: 42)
@@ -1175,8 +1177,6 @@ private struct PhoneExerciseRow: View {
                     .foregroundStyle(IronroadStyle.figure)
                     .shadow(color: .black, radius: 0, x: 1, y: 1)
                     .multilineTextAlignment(.leading)
-
-                if PhoneNewBestPresentation.approvedArtworkAvailable, let newBest { PhoneNewBestEvidenceLine(evidence: newBest) }
 
                 let setCount = exercise.sets.count
                 let scoredCount = exercise.sets.filter(\.isScored).count
@@ -1190,6 +1190,13 @@ private struct PhoneExerciseRow: View {
             PhoneLinkChevron()
                 .foregroundStyle(IronroadStyle.header)
         }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            summary
+            if let newBest { PhoneNewBestEvidenceLine(evidence: newBest) }
+        }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .phoneLogSurface(
@@ -1201,7 +1208,7 @@ private struct PhoneExerciseRow: View {
     }
 }
 
-private struct PhoneExerciseDetailScreen: View {
+struct PhoneExerciseDetailScreen: View {
     let exercise: WorkoutExercisePayload
     var activityReceipt: ActivityReceiptPayload?
     /// The workout it belongs to: its skill figures then match the cards on
@@ -1211,6 +1218,8 @@ private struct PhoneExerciseDetailScreen: View {
     var depth = PhoneShellNavigationDepth.secondPush
 
     private var setDepth: Int { depth + 1 }
+
+    private var newBest: PresentableNewBest? { workout?.presentableNewBest(forExercise: exercise.index) }
 
     private var displayXP: Double {
         if workout != nil { return displayAttributions.reduce(0) { $0 + $1.xp } }
@@ -1239,6 +1248,7 @@ private struct PhoneExerciseDetailScreen: View {
                         icon: .exercise(templateID: exercise.templateID),
                         seed: UInt64(3_600 + max(0, exercise.index))
                     )
+                    if let newBest { PhoneNewBestCard(item: newBest) }
 
                     PhoneLogSectionTitle(title: "XP GAINED", detail: "SKILL SPLIT")
                     PhoneAttributionPanel(
@@ -1263,15 +1273,17 @@ private struct PhoneExerciseDetailScreen: View {
                         )
                     } else {
                         ForEach(exercise.sets.sorted(by: { $0.index < $1.index })) { set in
+                            let setBest = newBest?.set.index == set.index ? newBest : nil
                             NavigationLink {
                                 PhoneSetDetailScreen(
                                     set: set,
                                     exerciseTitle: exercise.title,
-                                    exerciseTemplateID: exercise.templateID
+                                    exerciseTemplateID: exercise.templateID,
+                                    newBest: setBest
                                 )
                                 .phoneShellNavigationDepth(setDepth)
                             } label: {
-                                PhoneSetRow(set: set)
+                                PhoneSetRow(set: set, isNewBest: setBest != nil)
                             }
                             .buttonStyle(.plain)
                             .phoneLinkIndicatorHidden()
@@ -1294,7 +1306,7 @@ private struct PhoneExerciseDetailScreen: View {
 
 /// Where one skill tile on a workout came from: the exercises (and any
 /// activity or muscle-memory bonus) whose XP adds up to the tile, largest first.
-private struct PhoneWorkoutSkillSourcesScreen: View {
+struct PhoneWorkoutSkillSourcesScreen: View {
     let detail: WorkoutDetailPayload
     let skill: Skill
     /// This page's depth in the shell stack; an exercise it opens goes one deeper.
@@ -1333,7 +1345,8 @@ private struct PhoneWorkoutSkillSourcesScreen: View {
                                 )
                                 .phoneShellNavigationDepth(depth + 1)
                             } label: {
-                                PhoneSkillSourceCard(line: line, skill: skill, templateID: exercise.templateID)
+                                PhoneSkillSourceCard(line: line, skill: skill, templateID: exercise.templateID,
+                                                     isNewBest: detail.presentableNewBest(forExercise: index) != nil)
                             }
                             .buttonStyle(.plain)
                             .phoneLinkIndicatorHidden()
@@ -1366,6 +1379,7 @@ private struct PhoneSkillSourceCard: View {
     let line: WorkoutSkillXPSource
     let skill: Skill
     let templateID: String?
+    var isNewBest = false
 
     private var isExercise: Bool {
         if case .exercise = line.kind { true } else { false }
@@ -1392,11 +1406,14 @@ private struct PhoneSkillSourceCard: View {
                 .frame(width: 42, height: 42)
 
             VStack(alignment: .leading, spacing: 3) {
-                Text(line.title)
-                    .font(IronroadStyle.gameFont(size: 19))
-                    .lineLimit(2)
-                    .foregroundStyle(IronroadStyle.cream)
-                    .multilineTextAlignment(.leading)
+                HStack(spacing: 6) {
+                    Text(line.title)
+                        .font(IronroadStyle.gameFont(size: 19))
+                        .lineLimit(2)
+                        .foregroundStyle(IronroadStyle.cream)
+                        .multilineTextAlignment(.leading)
+                    if isNewBest { PhoneNewBestRosette(size: 20) }
+                }
 
                 Text(detailLine)
                     .font(IronroadStyle.font(.label, size: 12))
@@ -1434,6 +1451,7 @@ private struct PhoneSkillSourceCard: View {
 
 private struct PhoneSetRow: View {
     let set: WorkoutSetPayload
+    var isNewBest = false
 
     var body: some View {
         HStack(spacing: 11) {
@@ -1446,15 +1464,25 @@ private struct PhoneSetRow: View {
                 }
 
             VStack(alignment: .leading, spacing: 3) {
-                IronroadStyle.numberText(PhoneLogFormat.primaryMetric(set), size: 18)
-                    .foregroundStyle(IronroadStyle.cream)
-                    .multilineTextAlignment(.leading)
+                HStack(spacing: 6) {
+                    IronroadStyle.numberText(PhoneLogFormat.primaryMetric(set), size: 18)
+                        .foregroundStyle(IronroadStyle.cream)
+                        .multilineTextAlignment(.leading)
+                    if isNewBest { PhoneNewBestRosette(size: 20) }
+                }
 
-                Text(set.type.replacingOccurrences(of: "_", with: " ").uppercased())
-                    .font(IronroadStyle.font(.label, size: 12))
-                    .lineLimit(1)
-                    .tracking(0.45)
-                    .foregroundStyle(IronroadStyle.header)
+                HStack(spacing: 8) {
+                    Text(set.type.replacingOccurrences(of: "_", with: " ").uppercased())
+                        .foregroundStyle(IronroadStyle.header)
+                    if isNewBest {
+                        Text(LiftRecordCopy.newBestMark)
+                            .foregroundStyle(IronroadStyle.figure)
+                            .accessibilityIdentifier("phone.workout.set.\(set.index).new-best")
+                    }
+                }
+                .font(IronroadStyle.font(.label, size: 12))
+                .lineLimit(1)
+                .tracking(0.45)
             }
 
             Spacer(minLength: 6)
@@ -1484,6 +1512,8 @@ struct PhoneSetDetailScreen: View {
     let set: WorkoutSetPayload
     let exerciseTitle: String
     var exerciseTemplateID: String?
+    /// The best this set made, when it made one.
+    var newBest: PresentableNewBest?
 
     var body: some View {
         ZStack {
@@ -1502,6 +1532,7 @@ struct PhoneSetDetailScreen: View {
                         icon: .exercise(templateID: exerciseTemplateID),
                         seed: UInt64(3_800 + max(0, set.index))
                     )
+                    if let newBest { PhoneNewBestCard(item: newBest) }
 
                     PhoneLogSectionTitle(title: "SET METRICS", detail: "AS RECORDED")
                     PhoneSetMetricPanel(set: set)
@@ -1848,7 +1879,7 @@ private struct PhoneAttributionTile: View {
     }
 }
 
-private struct PhoneLogSectionTitle: View {
+struct PhoneLogSectionTitle: View {
     let title: String
     let detail: String
 

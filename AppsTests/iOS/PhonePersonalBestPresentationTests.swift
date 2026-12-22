@@ -178,6 +178,193 @@ final class PhonePersonalBestPresentationTests: XCTestCase {
         XCTAssertEqual(model.workouts.first?.totalXP, 120)
     }
 
+    /// Seven exercises, so the sixth one's own row starts well below the first
+    /// screen. Its second set, 100 kg for 5, set the best. A custom exercise is
+    /// stored the same way except that none of its sets is scored.
+    private static func longWorkout(best: Bool = true, scored: Bool = true) -> WorkoutDetailPayload {
+        let lifts: [(String, Skill)] = [("Squat", .quads), ("Hip thrust", .glutes), ("Barbell row", .back),
+            ("Hammer curl", .biceps), ("Cable fly", .chest), ("Bench press", .chest), ("Calf raise", .calves)]
+        var exercises: [WorkoutExercisePayload] = []
+        var totals: [Skill: Double] = [:]
+        for (index, lift) in lifts.enumerated() {
+            let isBest = index == 5
+            let isScored = scored || !isBest
+            let loads: [(Double, Double)] = isBest ? [(60, 8), (100, 5), (105, 1)] : [(40, 10)]
+            var sets: [WorkoutSetPayload] = []
+            for (position, load) in loads.enumerated() {
+                let xp = Double(40 + index)
+                if isScored { totals[lift.1, default: 0] += xp }
+                sets.append(.init(index: position, type: "normal", weightKilograms: load.0, repetitions: load.1,
+                    distanceMetres: nil, durationSeconds: nil, rpe: nil,
+                    attributions: isScored ? [.init(skill: lift.1, xp: xp)] : [], isScored: isScored,
+                    message: isScored ? nil : IngestCopy.customExerciseNotScored.message))
+            }
+            exercises.append(.init(index: index, title: lift.0, templateID: "template-\(index)", sets: sets))
+        }
+        let split = totals.sorted { $0.key.rawValue < $1.key.rawValue }
+        var detail = WorkoutDetailPayload(id: "same-workout", title: "Full body", startedAt: nil,
+            endedAt: Date(timeIntervalSince1970: 1_800_000_000),
+            attributions: split.map { .init(skill: $0.key, xp: $0.value) },
+            exercises: exercises, detailsAvailable: true, detailMessage: nil)
+        guard best else { return detail }
+        detail.newBests = [.init(key: "bench press", name: "Bench Press", skill: .chest, templateID: "template-5",
+            exerciseIndex: 5, setIndex: 1, weightKilograms: 100, repetitions: 5,
+            previousEstimatedOneRepMaxKilograms: 110, estimatedOneRepMaxKilograms: 116.7)]
+        return detail
+    }
+
+    /// The Log showed a blue rosette, and the page behind it only said which
+    /// lift in small print far down the exercise list; for a custom exercise it
+    /// never said at all (TestFlight, October 2026).
+    func testAWorkoutNamesItsBestLiftAndTheGainBeforeAnyScrolling() async throws {
+        let fixture = WorkoutReadFixture(); defer { fixture.removeCache() }
+        func firstScreen(_ detail: WorkoutDetailPayload, _ name: String) async throws -> String {
+            let host = try WorkoutViewHost(ShellPage(content: PhoneWorkoutDetailScreen(
+                summary: Self.summary(best: true), settings: fixture.settings, xpFinalizationRevision: 0,
+                detailRequest: { _, _, _ in detail })))
+            defer { host.close() }
+            return try await host.renderedText(test: self, name: name, until: { $0.contains("xp gained") })
+        }
+        for (detail, name) in [(Self.longWorkout(), "personal-best-first-screen"),
+                               (Self.longWorkout(scored: false), "personal-best-first-screen-custom-exercise")] {
+            let text = try await firstScreen(detail, name)
+            XCTAssertTrue(text.contains("new best") && text.contains("bench press"), text)
+            XCTAssertTrue(text.contains("110") && text.contains("116"), text)
+            XCTAssertNotNil(text.range(of: #"\+ ?6.?7"#, options: .regularExpression), text)
+        }
+        let without = try await firstScreen(Self.longWorkout(best: false), "personal-best-first-screen-without")
+        XCTAssertTrue(without.contains("xp gained"), without)
+        XCTAssertFalse(without.contains("new best") || without.contains("bench press"),
+                       "The exercise's own row must be off this first screen, or the checks above prove nothing: \(without)")
+    }
+
+    /// Up to three bests show their set and estimate. Past that each takes one
+    /// line, so a big day does not push the XP out of reach.
+    func testManyBestsTakeOneLineEachAndLeaveTheXPOnTheFirstScreen() async throws {
+        let fixture = WorkoutReadFixture(); defer { fixture.removeCache() }
+        func firstScreen(bests count: Int) async throws -> String {
+            var workout = Self.longWorkout(best: false)
+            workout.newBests = (0..<count).map { index in
+                WorkoutNewBestPayload(key: "lift \(index)", name: "Lift", skill: .quads, templateID: "template-\(index)",
+                    exerciseIndex: index, setIndex: 0, weightKilograms: 40, repetitions: 10,
+                    previousEstimatedOneRepMaxKilograms: 50, estimatedOneRepMaxKilograms: 53.3)
+            }
+            let detail = workout
+            let host = try WorkoutViewHost(ShellPage(content: PhoneWorkoutDetailScreen(
+                summary: Self.summary(best: true), settings: fixture.settings, xpFinalizationRevision: 0,
+                detailRequest: { _, _, _ in detail })))
+            defer { host.close() }
+            return try await host.renderedText(test: self, name: "personal-best-first-screen-\(count)-bests",
+                until: { $0.contains("\(count) new bests") })
+        }
+        let three = try await firstScreen(bests: 3), four = try await firstScreen(bests: 4)
+        XCTAssertTrue(three.contains("3 new bests") && three.contains("rep max"), three)
+        XCTAssertTrue(four.contains("4 new bests") && !four.contains("rep max"), four)
+        for title in ["squat", "hip thrust", "barbell row", "hammer curl", "xp gained"] {
+            XCTAssertTrue(four.contains(title), "\(title): \(four)")
+        }
+    }
+
+    func testTheExerciseAndTheExactSetCarryTheBest() async throws {
+        let detail = Self.longWorkout()
+        let exercise = try XCTUnwrap(detail.exercises.first { $0.index == 5 })
+        let host = try WorkoutViewHost(NavigationStack { PhoneExerciseDetailScreen(exercise: exercise, workout: detail) })
+        defer { host.close() }
+        _ = try await host.renderedText(test: self, name: "personal-best-exercise-page",
+            until: { $0.contains("xp gained") && $0.contains("105") })
+        let (image, lines) = try recognizedWindowLines(host.window)
+        let text = lines.map(\.text).joined(separator: " | ")
+        // Vision's boxes start at the bottom left: lower on screen is a smaller midY.
+        func row(_ weight: String) throws -> CGRect {
+            try XCTUnwrap(lines.filter { $0.text.replacingOccurrences(of: " ", with: "").contains(weight) }
+                .map(\.box).min { $0.midY < $1.midY }, "\(weight): \(text)")
+        }
+        let first = try row("60kg"), best = try row("100kg"), last = try row("105kg")
+        XCTAssertTrue(first.midY > best.midY && best.midY > last.midY, text)
+        let marks = lines.filter { $0.text.contains("new best") }.map(\.box.midY)
+        let xpHeading = try XCTUnwrap(lines.first { $0.text.contains("xp gained") }, text).box.midY
+        XCTAssertEqual(marks.filter { $0 > xpHeading }.count, 1, "The page says it under its title: \(text)")
+        let onSets = marks.filter { $0 < first.midY }
+        XCTAssertEqual(onSets.count, 1, text)
+        XCTAssertTrue(onSets.allSatisfy { $0 < best.midY && $0 > last.midY }, "100 kg for 5 made it, not its neighbours: \(text)")
+        XCTAssertGreaterThan(try rosettePixels(in: image, beside: best), 60)
+        XCTAssertEqual(try rosettePixels(in: image, beside: first), 0)
+        XCTAssertEqual(try rosettePixels(in: image, beside: last), 0)
+
+        for marked in [true, false] {
+            let set = try WorkoutViewHost(NavigationStack {
+                PhoneSetDetailScreen(set: exercise.sets[1], exerciseTitle: exercise.title,
+                                     newBest: marked ? detail.presentableNewBest(forExercise: 5) : nil)
+            })
+            defer { set.close() }
+            let page = try await set.renderedText(test: self, name: "personal-best-set-page-\(marked)",
+                until: { $0.contains("set metrics") })
+            XCTAssertTrue(page.contains("set metrics"), page)
+            XCTAssertEqual(page.contains("new best"), marked, page)
+            XCTAssertEqual(page.contains("116"), marked, page)
+        }
+    }
+
+    func testASkillPageMarksTheExerciseThatSetTheBest() async throws {
+        let host = try WorkoutViewHost(NavigationStack {
+            PhoneWorkoutSkillSourcesScreen(detail: Self.longWorkout(), skill: .chest, depth: PhoneShellNavigationDepth.secondPush)
+        })
+        defer { host.close() }
+        let text = try await host.renderedText(test: self, name: "personal-best-skill-page",
+            until: { $0.contains("bench press") && $0.contains("cable fly") })
+        let (image, lines) = try recognizedWindowLines(host.window)
+        let best = try XCTUnwrap(lines.first { $0.text.contains("bench press") }, text).box
+        let other = try XCTUnwrap(lines.first { $0.text.contains("cable fly") }, text).box
+        XCTAssertGreaterThan(try rosettePixels(in: image, beside: best), 60, text)
+        XCTAssertEqual(try rosettePixels(in: image, beside: other), 0, text)
+    }
+
+    func testTheLiftRecordMarksTheEntryThatSetTheBest() async throws {
+        let fixture = WorkoutReadFixture(); defer { fixture.removeCache() }
+        let set = LiftSessionSetPayload(mark: nil, loadKind: .load, weightKilograms: 100, repetitions: 5)
+        let newer = Date(timeIntervalSince1970: 1_789_405_200), older = Date(timeIntervalSince1970: 1_701_266_400)
+        let host = try WorkoutViewHost(NavigationStack {
+            PhoneLiftRecordScreen(record: LiftHistoryReviewSamples.record, skill: .biceps,
+                reviewHistory: .init(skill: .biceps, key: "drag curl", name: "Drag Curl", sessions: [
+                    .init(workoutID: "newer", endedAt: newer, sets: [set], newBest: Self.best),
+                    .init(workoutID: "older", endedAt: older, sets: [set]),
+                ]))
+        }.environmentObject(fixture.settings))
+        defer { host.close() }
+        let text = try await host.renderedText(test: self, name: "personal-best-lift-record",
+            until: { $0.contains("2026") && $0.contains("2023") })
+        let (_, lines) = try recognizedWindowLines(host.window)
+        let marks = lines.filter { $0.text.contains("new best") }
+        XCTAssertEqual(marks.count, 1, text)
+        XCTAssertTrue(text.contains("110") && text.contains("116"), text)
+        // The record's own first date is further up, so the lowest 2023 is the older entry.
+        let newerEntry = try XCTUnwrap(lines.first { $0.text.contains("2026") }, text).box
+        let olderEntry = try XCTUnwrap(lines.filter { $0.text.contains("2023") }.map(\.box).min { $0.midY < $1.midY }, text)
+        XCTAssertTrue(marks.allSatisfy { $0.box.midY < newerEntry.midY && $0.box.midY > olderEntry.midY }, text)
+    }
+
+    /// Pixels of the rosette's blue level with a line of text, across the whole
+    /// screen. Nothing else drawn on these pages is blue.
+    private func rosettePixels(in image: UIImage, beside line: CGRect) throws -> Int {
+        let cg = try XCTUnwrap(image.cgImage)
+        let width = cg.width, height = cg.height
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        let context = try XCTUnwrap(CGContext(data: &pixels, width: width, height: height, bitsPerComponent: 8,
+            bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.draw(cg, in: CGRect(x: 0, y: 0, width: width, height: height))
+        let centre = Int((1 - line.midY) * CGFloat(height)), reach = Int(12 * image.scale)
+        var found = 0
+        for y in max(0, centre - reach)..<min(height, centre + reach) {
+            for x in 0..<width {
+                let i = (y * width + x) * 4
+                let red = Int(pixels[i]), green = Int(pixels[i + 1]), blue = Int(pixels[i + 2])
+                if blue > 110, blue > red + 50, blue > green + 25 { found += 1 }
+            }
+        }
+        return found
+    }
+
     func testActualCachedRowGainsOneSheenThenDoesNotReplayAfterRemount() async throws {
         let (defaults, _) = try isolatedDefaults()
         let store = PhonePersonalBestSheenStore(defaults: defaults, key: Self.key)
@@ -283,6 +470,19 @@ final class PhonePersonalBestPresentationTests: XCTestCase {
         let attachment = XCTAttachment(image: image)
         attachment.name = name; attachment.lifetime = .keepAlways; add(attachment)
         return try XCTUnwrap(image.pngData())
+    }
+
+    /// What the shell leaves a pushed page: its panel, less the border, the
+    /// title row and the padding. Anything drawn in here needs no scrolling.
+    private struct ShellPage<Content: View>: View {
+        let content: Content
+        var body: some View {
+            GeometryReader { proxy in
+                let well = PhoneShellOverlayLayout.wellFrame(in: proxy.size, inFight: false)
+                let page = well.height - 2 * PhoneShellOverlayLayout.verticalInset - 24 - 44 - 8
+                NavigationStack { content }.frame(width: well.width, height: page)
+            }
+        }
     }
 
     @MainActor private final class RosetteRowState: ObservableObject {
