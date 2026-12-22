@@ -8900,9 +8900,9 @@
       "evidence": [
         "design/reviews/2026-10-16-lift-support-corrections/README.md"
       ],
-      "updated": "2026-10-15",
+      "updated": "2026-12-22",
       "branch": "codex/lift-support-corrections-20261015",
-      "pauseReason": "HighPull mechanics ready for owner selection with camera caveat; CleanPull shrug/Jerk lockout/front-rack still held; earlier4choices pending; no adoption"
+      "pauseReason": "Seven of the eight have a picture in the app: the three burpees and Clean and Press (AD-045), Deadlift High Pull (AD-046), Clean Pull and Clean and Jerk (AD-047). Clean still needs a new drawing: ch-clean-front-rack-correction. Draft PR 218 is closed."
     },
     {
       "id": "ch-lift-art-batch-26",
@@ -8920,9 +8920,9 @@
       "evidence": [
         "design/reviews/2026-10-16-lift-support-corrections/README.md"
       ],
-      "updated": "2026-10-25",
+      "updated": "2026-12-22",
       "branch": "codex/lift-support-corrections-20261015",
-      "pauseReason": "CalfPress mechanics ready for owner selection; wristpair and calfextension support held; earlier4choices pending; no adoption/native pass"
+      "pauseReason": "All eight lifts have a picture in the app: Wrist Roller, Ball Slams, Bear Crawl and Seated Calf Raise (AD-045), Calf Press (AD-046), and Seated Wrist Curl, Seated Wrist Extension and Calf Extension (AD-047). Only better drawings are left, on ch-lift-mechanics-controlled. Draft PR 219 is closed."
     },
     {
       "id": "ch-lift-art-batch-28",
@@ -8939,9 +8939,9 @@
       "evidence": [
         "design/reviews/2026-10-16-lift-support-corrections/README.md"
       ],
-      "updated": "2026-10-15",
+      "updated": "2026-12-22",
       "branch": "codex/lift-support-corrections-20261015",
-      "pauseReason": "Two-shoulder lever and overhead Snatch attempts preserved but support/lockout held;4earlierchoices pending; no adoption/native pass"
+      "pauseReason": "Seven of the eight have a picture in the app: Downward Dog, Farmers Walk, Handstand Hold and Dumbbell Snatch (AD-045), Front Lever Hold, Front Lever Raise and Hang Snatch (AD-047). Hang Clean still needs a new drawing: ch-clean-front-rack-correction. Draft PR 220 is closed."
     },
     {
       "id": "ch-lift-art-approved-integration",
@@ -10003,12 +10003,13 @@
         "sh-audit-punchcards",
         "ch-exercise-art-coverage-tooling",
         "ch-approved-lift-art-12",
-        "ch-approved-lift-art-2"
+        "ch-approved-lift-art-2",
+        "ch-approved-lift-art-8"
       ],
       "evidence": [
         "https://github.com/OlliePage/ironroad/pull/324 (brief only; no code yet)"
       ],
-      "updated": "2026-10-19",
+      "updated": "2026-12-22",
       "branch": "claude/ch-exercise-picture-coverage",
       "pauseReason": "Missing artwork, authorised production census and app acceptance remain in parent; completed operator tooling is separate child."
     },
@@ -10698,15 +10699,15 @@
     {
       "id": "ch-clean-front-rack-correction",
       "area": "character",
-      "title": "Clean supported front-rack correction candidate",
+      "title": "Clean and Hang Clean: a supported front rack",
       "status": "paused",
       "size": "S",
-      "summary": "Correct low elbows and unsupported hands in the existing exercise illustration without changing its identity or style; candidate only, no runtime/adoption or anatomy acceptance before review.",
+      "summary": "Clean and Hang Clean are the two lifts of the September batches still without a picture. Both need a drawing with high elbows and the bar resting on the shoulders. Candidate only until Ollie has seen it.",
       "depends": [
         "ch-held-lift-source-preservation"
       ],
       "evidence": [],
-      "updated": "2026-10-15",
+      "updated": "2026-12-22",
       "branch": "codex/clean-front-rack-correction-20261015",
       "pauseReason": "Four directed front-rack artwork edits failed independent high-forward elbow and shoulder-support review. Exact five images and prompts4478428bytes hash-preserved in external Scratch/ch-clean-front-rack-correction/attempts, artifact-receipt.json; no adoption. Next reliable pose reference or joint/support blockout, then technical review before owner verdict. Source worktree is clean; welcome artwork and physical devices stay deferred."
     },
@@ -11510,16 +11511,33 @@
       "id": "ch-lift-mechanics-controlled",
       "area": "character",
       "title": "Correct held lift poses with final controlled geometry",
-      "status": "active",
+      "status": "paused",
       "size": "M",
-      "summary": "Final layered artwork with measurable pose/contact constraints; lever pilot first; all other work parked",
-      "session": "codex/lift-mechanics-controlled-20261025 — Owner reopened lift mechanics only; qualify final controlled geometry",
+      "summary": "Redraw eight lifts that are already in the app with small faults: Seated Wrist Curl, Seated Wrist Extension, Calf Extension, Clean Pull, Front Lever Hold, Front Lever Raise, Clean and Jerk, and Hang Snatch. The faults are listed in docs/art/2026-12-22-approved-eight-lift-art.json. Measured poses, front levers first.",
       "depends": [
         "ch-held-lift-technical-review",
         "ch-held-lift-source-preservation"
       ],
       "evidence": [],
-      "updated": "2026-10-25"
+      "updated": "2026-12-22",
+      "branch": "codex/lift-mechanics-controlled-20261025",
+      "pauseReason": "No progress since 25 October 2026 and its branch never reached GitHub. The eight pictures went into the app on 22 December (AD-047), so this is now an improvement, not a gap."
+    },
+    {
+      "id": "ch-approved-lift-art-8",
+      "area": "character",
+      "title": "Adopt the eight approved pictures that a drawing check held back",
+      "status": "branch",
+      "size": "S",
+      "summary": "Ollie approved eight more lift pictures on 19 October 2026. An agent's rule kept them out for small drawing faults, so those lifts still show a plain weight. They go in now and can be redrawn later, as Ollie allowed for the first 198 on 28 September.",
+      "depends": [
+        "ch-approved-lift-art-2"
+      ],
+      "evidence": [
+        "docs/art/2026-12-22-approved-eight-lift-art.json"
+      ],
+      "updated": "2026-12-22",
+      "branch": "claude/compassionate-meitner-1sjk5z"
     },
     {
       "id": "nt-workout-xp-toast",
