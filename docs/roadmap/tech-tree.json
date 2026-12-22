@@ -826,8 +826,8 @@
         "https://github.com/OlliePage/ironroad/pull/333 (brief only; no code yet)"
       ],
       "updated": "2026-12-22",
-      "branch": "claude/qa-audit-closeout-final",
-      "session": "claude/qa-audit-closeout-final — Short workout titles on the Energy page and removing the last hard-coded multipliers"
+      "branch": "claude/tf-october-reports",
+      "session": "claude/tf-october-reports — Energy words corrected; suites running"
     },
     {
       "id": "en-multiplier-on",
@@ -3846,7 +3846,8 @@
         "tf-energy-v3-release",
         "tf-new-best-where",
         "tf-forecast-day-done",
-        "pr-hold-jump"
+        "pr-hold-jump",
+        "in-activity-loot"
       ],
       "evidence": [],
       "updated": "2026-12-22"
@@ -4848,8 +4849,8 @@
         "docs/superpowers/plans/2026-09-09-watch-visual-delivery.md"
       ],
       "updated": "2026-12-22",
-      "branch": "claude/sh-watch-skill-receipts",
-      "session": "claude/sh-watch-skill-receipts — XP earned today and this week on each Watch skill page, and the full 28-item inventory proof"
+      "branch": "claude/tf-october-reports",
+      "session": "claude/tf-october-reports — Watch skill page carries the week's XP; Watch suites running"
     },
     {
       "id": "sh-watch-equipment-art",
@@ -7935,8 +7936,8 @@
         "https://github.com/OlliePage/ironroad/pull/335 (brief only; no code yet)"
       ],
       "updated": "2026-12-22",
-      "branch": "claude/qa-audit-closeout-final",
-      "session": "claude/qa-audit-closeout-final — Fixing the last cut-off title and tall history rows, and writing the checks that are missing before the audit closes"
+      "branch": "claude/tf-october-reports",
+      "session": "claude/tf-october-reports — Closing findings with a test and a picture each"
     },
     {
       "id": "qa-activity-receipt-demo-placement",
@@ -10522,7 +10523,7 @@
         "docs/superpowers/specs/2026-10-05-sh-detail-screens.md"
       ],
       "updated": "2026-12-22",
-      "session": "claude/sh-detail-screens — Casket reveal in the bag and Log, Collections as one screen of items and pets, item and pet details inside the panel"
+      "session": "claude/tf-october-reports — Casket, Collections and item pages written; every suite and the simulator pictures running"
     },
     {
       "id": "sh-connection-setup",
@@ -11849,13 +11850,27 @@
       "updated": "2026-12-22"
     },
     {
+      "id": "in-activity-loot",
+      "area": "ingest",
+      "title": "Activities hand over the loot they win",
+      "status": "active",
+      "size": "M",
+      "summary": "A recorded activity rolls for loot when it settles, but the replay skipped activities, so no chest was ever written, for an Apple Health run or for cardio inside a Hevy workout. Each now gets its chest, past ones included, on the Log entry that holds it. An entry stays in the Log until its chest is opened, however old the workout is.",
+      "session": "claude/tf-october-reports — Written; every package test running",
+      "depends": [
+        "in-activity-identity"
+      ],
+      "evidence": [],
+      "updated": "2026-12-22"
+    },
+    {
       "id": "sh-small-faults-dec",
       "area": "shell",
       "title": "Small faults seen while fixing the October reports",
       "status": "active",
       "size": "S",
       "summary": "A forecast that cannot be read says it is switched off, a planned session nobody could estimate reads as worth nothing, a finished achievement page may flash its last frame first, banners may fly in from a screen away, and the finds line describes a rule that has gone.",
-      "session": "claude/sh-small-faults — Tests written; fixing the forecast's words, the celebration's first frame, the banner's entrance and the finds line",
+      "session": "claude/tf-october-reports — Written; suites running",
       "depends": [
         "sh-audit-punchcards"
       ],
