@@ -122,12 +122,64 @@ struct ActivityXPBasisTests {
         #expect(basis.skills.map(\.levelBefore) == [21, 42, 48])
     }
 
-    @Test func everyLevelIsReadBackExactly() throws {
+    @Test func aComebackIsTakenOutBeforeTheLevelIsReadToo() throws {
+        for (weekend, energy) in [(1.0, 1.0), (1.5, 0.75)] {
+            var ride = ActivityAwardSample.fastRide
+            ride.weekend = weekend
+            ride.comeback = 2
+            ride.energy = energy
+            let basis = try #require(try ride.basis())
+            #expect(basis.weekendMultiplier == weekend)
+            #expect(basis.comebackMultiplier == 2)
+            #expect(basis.energyMultiplier == energy)
+            #expect(isClose(basis.baseXP, 11_578.3668))
+            #expect(basis.skills.map(\.levelBefore) == [21, 42, 48])
+            #expect(isClose(basis.skills.first?.earnedXP, 32_534.253818 * weekend * energy, within: 1e-5))
+        }
+    }
+
+    @Test(arguments: [(1, nil, 1), (1, 2, 1), (1.5, 2, 0.75)] as [(Double, Double?, Double)])
+    func everyLevelIsReadBackExactly(weekend: Double, comeback: Double?, energy: Double) throws {
         for level in LevelCurve.minimumLevel...LevelCurve.maximumLevel {
             var ride = ActivityAwardSample.referenceRide
             ride.levels = [.endurance: level, .quads: level, .glutes: level]
+            ride.weekend = weekend
+            ride.comeback = comeback
+            ride.energy = energy
             #expect(try ride.basis()?.skills.map(\.levelBefore) == [level, level, level], "level \(level)")
         }
+    }
+
+    /// Twice what level 66 pays is exactly what level 99 pays, so a sum that
+    /// was never told of the comeback would still come out, and name a level
+    /// the player never held.
+    @Test func doubledXPFromLevel66IsNotReadAs99() throws {
+        var ride = ActivityAwardSample.referenceRide
+        ride.levels = [.endurance: 66, .quads: 66, .glutes: 66]
+        ride.comeback = 2
+        #expect(try ride.basis()?.skills.map(\.levelBefore) == [66, 66, 66])
+
+        let score = try ride.score()
+        let untold = ActivityXPBasisPayload.workingOut(
+            record: ride.record, method: score.method, rules: .v7, grading: .v7, baseXP: score.skillShares,
+            earned: ride.earned(from: score.skillShares), muscleMemory: [:], weekendMultiplier: 1, energyMultiplier: 1)
+        #expect(untold?.skills.map(\.levelBefore) == [99, 99, 99])
+    }
+
+    @Test func aSumWithNoComebackIsSentExactlyAsItWasBefore() throws {
+        func sent(_ ride: ActivityAwardSample) throws -> [String: Any] {
+            let basis = try #require(try ride.basis())
+            #expect(try APIJSONCoding.decode(ActivityXPBasisPayload.self, from: APIJSONCoding.encode(basis)).comebackMultiplier == ride.comeback)
+            return try #require(try JSONSerialization.jsonObject(with: APIJSONCoding.encode(basis)) as? [String: Any])
+        }
+        var ride = ActivityAwardSample.fastRide
+        let keys: Set = ["scoringVersion", "minuteXP", "referenceSpeedMetresPerSecond", "creditedMinutes", "measuredPaceFactor",
+                         "paceFactor", "baseXP", "weekendMultiplier", "energyMultiplier", "skills"]
+        #expect(Set(try sent(ride).keys) == keys)
+        ride.comeback = 2
+        let doubled = try sent(ride)
+        #expect(Set(doubled.keys) == keys.union(["comebackMultiplier"]))
+        #expect(doubled["comebackMultiplier"] as? Double == 2)
     }
 
     // MARK: - No sum rather than a wrong one

@@ -382,6 +382,7 @@ struct WatchWorkoutDetailScreen: View {
                         xpText: XPFormat.whole(displayTotalXP)
                     )
                     }
+                    WatchSessionBonusLines(bonuses: viewModel.detail?.bonuses ?? [])
 
                     detailContent
                     if let resultID {

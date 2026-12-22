@@ -14,7 +14,7 @@ public enum ActivityReceiptCopy: String, Sendable, CaseIterable {
     case questionPrompt, questionDetail, answerSame, answerSeparate, questionWaitingOnWatch
     case findsPending, findsSealed, noFinds
     case time, totalTime, distance, averageSpeed, averagePace, averagePower
-    case workingTitle, workingTotal, bonusWeekend, energyMultiplier, fromHeartRate, flexibilityCurve
+    case workingTitle, workingTotal, energyMultiplier, fromHeartRate, flexibilityCurve
     case levelsHeldBefore, energyLeavesHealthAlone, figuresRounded
     case fromThisActivity
 
@@ -48,7 +48,6 @@ public enum ActivityReceiptCopy: String, Sendable, CaseIterable {
         case .averagePower: "Average power"
         case .workingTitle: "How this XP was worked out"
         case .workingTotal: "Total"
-        case .bonusWeekend: "Bonus weekend"
         case .energyMultiplier: "Energy multiplier"
         case .fromHeartRate: "Scored from heart rate on your iPhone"
         case .flexibilityCurve: "Minutes practised, on the Flexibility curve"

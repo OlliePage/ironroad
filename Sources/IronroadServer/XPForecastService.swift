@@ -304,7 +304,9 @@ public struct XPForecastService: Sendable {
                 RoutinePlanAdapter.plannedSession(routine: routine, templates: try await templatesFor([routine]),
                                                   overrides: overrides, context: candidateContext)
             }
-            let forecast = try XPForecast.forecast(state: context.state, sessions: others + [candidate], horizon: date)
+            // The page a row of the picker opens agrees with that row.
+            let state = planID == nil ? context.pickerState : context.state
+            let forecast = try XPForecast.forecast(state: state, sessions: others + [candidate], horizon: date)
             if let result = forecast.sessions.first(where: { $0.id == sessionID }) {
                 session = sessionPayload(result, planned: candidate, routineID: routine.id, zone: zone, previous: context.previous,
                                          repeating: repeated)
@@ -477,10 +479,10 @@ public struct XPForecastService: Sendable {
         return past
     }
 
-    /// What `candidate` adds on its day beside the saved plan.
+    /// What `candidate` adds on its day beside the saved plan, for the picker.
     private func estimate(_ candidate: XPForecast.PlannedSession, beside saved: [XPForecast.PlannedSession],
                           context: PlanningContext) throws -> XPForecastRoutineEstimatePayload? {
-        let result = try XPForecast.forecast(state: context.state, sessions: saved + [candidate], horizon: candidate.plannedAt)
+        let result = try XPForecast.forecast(state: context.pickerState, sessions: saved + [candidate], horizon: candidate.plannedAt)
         guard let session = result.sessions.first(where: { $0.id == candidate.id }) else { return nil }
         return XPForecastRoutineEstimatePayload(xp: session.xp, coverage: .init(session.coverage),
                                                 topSkill: session.topSkill?.rawValue)
@@ -673,6 +675,16 @@ public struct XPForecastService: Sendable {
         let assumptions: [String]
         /// The latest real sets per exercise id, for "previous".
         let previous: [String: XPForecastPreviousPayload]
+
+        /// `state` with no comeback bonus in it, for the picker. Any session it
+        /// offers could be the one that is doubled, and the app adds up all that
+        /// are ticked, so each is worth its own XP there and the saved plan is
+        /// what counts the double, once.
+        var pickerState: XPForecast.State {
+            var state = state
+            state.comebackGapStartedAt = nil
+            return state
+        }
 
         func adapterContext(sessionID: String, plannedAt: Date, startsAt: Date? = nil) -> RoutinePlanAdapter.Context {
             .init(sessionID: sessionID, plannedAt: plannedAt, version: version, bodyMassKilograms: bodyMass,

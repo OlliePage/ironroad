@@ -200,6 +200,33 @@ struct ActivityReceiptWorkingTests {
         #expect(!working.notes.contains("Energy does not change XP from Apple Health."))
     }
 
+    @Test func aComebackIsAStepBetweenTheWeekendAndEnergy() throws {
+        var row = ActivityAwardSample(activity: .rowing, source: .hevy, active: 300, metres: 1_000, levels: [:])
+        row.weekend = 1.5
+        row.comeback = 2
+        row.energy = 0.75
+        #expect(try printed(#require(try row.receipt().working(bonus: nil)).steps) == [
+            "1,000 m at the 2:30 per 500 m reference takes 5 minutes", "5 minutes at 140 XP a minute = 700",
+            "Bonus weekend, × 1.5 = 1050", "Comeback bonus, × 2 = 2100", "Energy multiplier, × 0.75 = 1575"
+        ])
+    }
+
+    /// Each skill's share is a share of the doubled XP the steps come to.
+    @Test func aDoubledRideIsWorkedOutToItsHeadlineTotal() throws {
+        var ride = ActivityAwardSample.referenceRide
+        ride.comeback = 2
+        let working = try #require(try ride.receipt().working(bonus: []))
+        #expect(printed(working.steps) == [
+            "6.25 km at the 25 km/h reference takes 15 minutes", "15 minutes at 210 XP a minute = 3150", "Comeback bonus, × 2 = 6300"
+        ])
+        #expect(printed(working.credits) == [
+            "Endurance: all of it, × 1.405 for level 21 = 8851",
+            "Quads: 33% (2,079 XP), × 2.62 for level 42 = 5447",
+            "Glutes: 33% (2,079 XP), × 3.116 for level 48 = 6477"
+        ])
+        #expect(working.total == 20_775)
+    }
+
     @Test func aSingleMinuteIsNotAPlural() throws {
         let minute = ActivityAwardSample(activity: .walking, active: 60, levels: [:])
         #expect(try printed(#require(try minute.receipt().working(bonus: [])).steps).first == "1 minute at 70 XP a minute = 70")
@@ -211,6 +238,7 @@ struct ActivityReceiptWorkingTests {
             ride.metres = 1_200 + Double(step) * 37.77
             ride.levels = [.endurance: 1 + step % 99, .quads: 1 + (step * 7) % 99, .glutes: 1 + (step * 13) % 99]
             ride.muscleMemory = [.endurance: Double(step) * 0.77, .glutes: Double(step % 9) * 1.13]
+            ride.comeback = step % 2 == 0 ? nil : 2
             let receipt = try ride.receipt()
             let working = try #require(try ride.receipt().working(bonus: ride.bonus), "step \(step)")
             let headline = receipt.credited.reduce(0) { $0 + $1.xp }
@@ -275,11 +303,32 @@ struct ActivityReceiptWorkingTests {
         #expect(paying(1, pace: 1.4).working(bonus: nil) == nil, "the minutes do not come to the base")
     }
 
+    /// An app installed before the comeback had a line does not know the factor
+    /// the server now sends. The figures it can show fall short of the rows, so
+    /// it goes on showing the activity with no sum.
+    @Test func anAppThatDoesNotKnowTheComebackShowsNoSum() throws {
+        var ride = ActivityAwardSample.fastRide
+        ride.comeback = 2
+        let receipt = try ride.receipt()
+        #expect(receipt.working(bonus: ride.bonus) != nil)
+
+        var sent = try #require(try JSONSerialization.jsonObject(with: APIJSONCoding.encode(receipt)) as? [String: Any])
+        var basis = try #require(sent["basis"] as? [String: Any])
+        #expect(basis.removeValue(forKey: "comebackMultiplier") != nil)
+        sent["basis"] = basis
+        let older = try APIJSONCoding.decode(ActivityReceiptPayload.self, from: JSONSerialization.data(withJSONObject: sent))
+        #expect(older.basis != nil)
+        #expect(older.working(bonus: ride.bonus) == nil)
+        #expect(older.facts == receipt.facts)
+        #expect(older.credits(bonus: ride.bonus) == receipt.credits(bonus: ride.bonus))
+    }
+
     /// Every line a receipt can print is held to the rules its fixed strings
     /// are, and a line of its own never repeats the explanation's phrase.
     @Test func everyLineKeepsToTheAppsOwnWords() throws {
         var bonusRow = ActivityAwardSample(activity: .rowing, source: .hevy, active: 290, metres: 1_000, levels: [.back: 12])
         bonusRow.weekend = 1.5
+        bonusRow.comeback = 2
         bonusRow.energy = 1.1
         let samples: [ActivityAwardSample] = [
             .fastRide, .referenceRide, bonusRow,

@@ -192,6 +192,8 @@ public enum XPForecast {
         /// heart-rate figure, since the samples never leave the phone. The
         /// service names the session's date in place of this copy.
         case heartRateEffortRepeated
+        /// The planned session is the first back after a gap, so it is doubled.
+        case comebackBonus
 
         public var copy: String {
             switch self {
@@ -206,6 +208,8 @@ public enum XPForecast {
             case .pendingEnergyAtTodaysTier: "Recent sessions still settling count at today's Energy."
             case .pauseStaysOn: "Assumes your decay pause stays on."
             case .heartRateEffortRepeated: "Repeats the heart-rate effort of your earlier session."
+            case .comebackBonus:
+                "Includes a comeback bonus, \(SessionBonus(kind: .comeback, multiplier: Comeback.multiplier).figure)."
             }
         }
     }
@@ -567,7 +571,7 @@ public enum XPForecast {
                 exercises: exerciseForecasts(lifting, session: session, comebackMultiplier: comeback),
                 activities: session.activities,
                 kineticsForged: receipt?.forged ?? 0, kineticsWalletAfter: wallet,
-                coverage: session.coverage, assumptions: session.assumptions,
+                coverage: session.coverage, assumptions: session.assumptions + (comeback > 1 ? [.comebackBonus] : []),
                 comebackMultiplier: comeback,
                 // Repeats of a return are not returns, so they count at the normal rate.
                 nextLevels: nextLevels(after: afterStanding, xp: xp.mapValues { $0 / comeback }),

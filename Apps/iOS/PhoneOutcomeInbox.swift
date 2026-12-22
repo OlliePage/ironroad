@@ -401,7 +401,7 @@ final class PhoneOutcomeInbox: ObservableObject {
             && lhs.sourceWorkoutID == rhs.sourceWorkoutID && lhs.workoutID == rhs.workoutID
             && lhs.workoutTitle == rhs.workoutTitle && lhs.occurredAt == rhs.occurredAt
             && lhs.finalizedAt == rhs.finalizedAt && lhs.energyXP == rhs.energyXP
-            && lhs.bonusWeekend == rhs.bonusWeekend && lhs.totalXP == rhs.totalXP
+            && lhs.bonusWeekend == rhs.bonusWeekend && lhs.comeback == rhs.comeback && lhs.totalXP == rhs.totalXP
             && lhs.totalLevelBefore == rhs.totalLevelBefore && lhs.totalLevelAfter == rhs.totalLevelAfter
             && lhs.skillAwards == rhs.skillAwards && lhs.progression == rhs.progression
             && lhs.reward == rhs.reward && lhs.presentation == rhs.presentation

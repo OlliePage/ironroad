@@ -225,10 +225,26 @@ private func replay(_ stream: [ProjectionEntry], through date: Date = now) throw
         // Begun now it is an hour short of a return, and this evening's is no
         // return after it.
         #expect(try factors(today, lastSessionEnded: day(-7).addingTimeInterval(3_600)) == [1, 1])
-        // The picker and a routine's page price this evening's up to its own
-        // time, where the late one, listed after it, is not reached.
+        // This evening's own page prices it up to its own time, where the late
+        // one, listed after it, is not reached.
         let alone = try XPForecast.forecast(state: try state(lastSessionEnded: day(-10)), sessions: today, horizon: day(0.2))
         #expect(alone.sessions.map(\.comebackMultiplier) == [1])
+    }
+
+    /// The figure alone would look like a mistake beside the next one.
+    @Test func onlyTheDoubledSessionSaysItIncludesAComebackBonus() throws {
+        let push = XPForecast.PlannedSession(id: "push", title: "Push", plannedAt: day(1), scoringVersion: current.id, exercises: [bench],
+            bodyMassKilograms: 80, energyMultiplier: 1, coverage: .init(exerciseCount: 1, estimatedExerciseCount: 1, notEstimated: []),
+            assumptions: [.repRangeFromBottom, .latestBodyMass])
+        func assumptions(lastSessionEnded: Date?) throws -> [[XPForecast.Assumption]] {
+            try XPForecast.forecast(state: try state(lastSessionEnded: lastSessionEnded), sessions: [push, push.moved(to: day(3), id: "next")],
+                                    horizon: day(5)).sessions.map(\.assumptions)
+        }
+        #expect(try assumptions(lastSessionEnded: day(-10)) == [push.assumptions + [.comebackBonus], push.assumptions])
+        // A recent session, and the bonus switched off.
+        #expect(try assumptions(lastSessionEnded: day(-1)) == [push.assumptions, push.assumptions])
+        #expect(try assumptions(lastSessionEnded: nil) == [push.assumptions, push.assumptions])
+        #expect(XPForecast.Assumption.comebackBonus.copy == "Includes a comeback bonus, 2× XP.")
     }
 
     @Test func onlyTheFirstReturnInAPlanIsDoubled() throws {

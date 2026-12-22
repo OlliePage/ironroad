@@ -53,7 +53,7 @@ struct DisplayCopyRegistryTests {
             "species", "prayers", "items", "cards", "outcomeContent", "clueScrolls",
             "gatherTables", "fragmentSets", "strengthStandards", "derivedAwards", "ingest",
             "equipment", "correctionContent", "decayDigestContent", "randomEvents", "randomEventVisitors",
-            "diaries", "diaryNotices", "skillRecords", "drinks", "itemDescriptions"
+            "diaries", "diaryNotices", "skillRecords", "drinks", "itemDescriptions", "sessionBonuses"
         ]
         let registeredContexts = DisplayCopyRegistry.registeredContexts()
         #expect(

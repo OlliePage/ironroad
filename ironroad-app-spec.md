@@ -820,6 +820,11 @@ The freedom is close to free, because the two mechanics that need honest numbers
 
 Every skill tracks two totals: **earned XP** from training and **granted XP** from lamps, potions and bonus events. Level is the sum, and the level is what the game runs on.
 
+> **Bonuses on a session's own XP count as earned (22 December 2026).** A bonus weekend, the
+> comeback bonus and a creatine shake multiply what training paid, and the result is earned XP. The
+> weekend was built that way in October; the rest follow it (D47 in
+> `docs/product/2026-12-22-decisions-made-for-ollie.md`).
+
 The second column serves the founding goal — spotting that your legs are twelve levels behind your chest — so the neglect bonus reads earned XP only, as does the pet curve. One extra integer per skill; changes nothing about how the game plays.
 
 Skill detail shows both. Decay applies to the total — atrophy doesn't care where the XP came from.

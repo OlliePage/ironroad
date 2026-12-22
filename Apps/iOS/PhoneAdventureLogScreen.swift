@@ -496,7 +496,7 @@ struct PhoneWorkoutRow: View {
             }
 
             PhoneWorkoutXPContext(debit: workout.recoveryEnergyDebit,
-                                  outcome: workout.recoveryEnergyXP, bonusWeekend: workout.bonusWeekend)
+                                  outcome: workout.recoveryEnergyXP, bonuses: workout.bonuses)
 
             // Ollie, 10 Oct 2026: replay adjustment lines never show on a
             // row; the workout detail keeps them inside a fold.
@@ -652,7 +652,7 @@ struct PhoneWorkoutDetailScreen: View {
 
             PhoneWorkoutXPContext(debit: detail.recoveryEnergyDebit ?? summary.recoveryEnergyDebit,
                                   outcome: detail.recoveryEnergyXP ?? summary.recoveryEnergyXP,
-                                  bonusWeekend: detail.bonusWeekend ?? summary.bonusWeekend)
+                                  bonuses: detail.bonuses)
 
             if detail.sourceRemoved == true {
                 Text(detail.detailMessage ?? "This entry was removed. Its original result is preserved here.")
@@ -849,10 +849,10 @@ private struct PhoneWorkoutResultButton: View {
 struct PhoneWorkoutXPContext: View {
     let debit: RecoveryEnergyWorkoutDebit?
     let outcome: RecoveryEnergyXPOutcomePayload?
-    var bonusWeekend: BonusWeekend? = nil
+    var bonuses: [SessionBonus] = []
 
     var body: some View {
-        if bonusWeekend != nil { PhoneBonusWeekendReceiptLine() }
+        ForEach(bonuses) { PhoneBonusWeekendReceiptLine(bonus: $0) }
         VStack(alignment: .leading, spacing: 6) {
             if let outcome, outcome.finalizationPolicy == .immediateNeutral {
                 // The row's own processing line covers an immediate award.

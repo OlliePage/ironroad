@@ -186,17 +186,31 @@ Known behaviour:
 - A deleted session did not happen, whatever recorded it: its XP goes back, so
   it neither ends a gap nor holds one as paid.
 
-Before switching it on:
-- Everyone needs a build that can read `comeback` in a workout result, the
-  first to send `X-Ironroad-Outcome-Extras`. An older build still gets the
-  result, without a word about the bonus.
-- An activity's receipt keeps its facts but loses its sum when a comeback
-  doubled it: `ActivityXPBasisPayload` has no factor for the bonus yet.
-- The phone and Watch receipts need a line that names the bonus, as they have
-  for a bonus weekend.
-- The forecast's picker prices each routine as if it were the return, so two
-  ticks, or one tick before a return already saved, count the double twice in
-  SELECTED and THIS WEEK (`XPForecastPhoneStore.pickedEstimate`).
+What a doubled session says: "Comeback bonus" and "2× XP", in the strip a bonus
+weekend uses, and under it when both paid. The phone shows it on the result, in
+the Log, on the workout's page and on an activity's receipt; the Watch on the
+result, the workout's page and the receipt. The Watch's result and workout page
+now name a bonus weekend too. An activity's sum has a line for it
+(`comebackMultiplier` in `ActivityXPBasisPayload`); an app without that field
+hides the sum. A planned session that would be doubled says "Includes a comeback
+bonus, 2× XP." The picker shows each session's own XP, so two ticks no longer
+count the double twice, and the saved plan adds it once. Beside a return already
+saved, a later row in the picker can read up to 11 per cent low until it is saved.
+`SessionBonus` in Core is the one list of these lines. The iPhone and Watch files
+were written without Xcode: build both apps and run their tests before relying on
+them. One native test is still to write, in `PhoneOutcomeInboxTests`: two results
+that differ only in `comeback` must not share a small-XP notice.
+
+The extra XP counts as earned, as a bonus weekend's does, so pets and the neglect
+bonus count it (D47). After the first double a change would move figures people
+have seen.
+
+Before switching it on (`docs/operations/comeback-bonus.md` has the steps):
+- The live server, and the builds on Ollie's iPhone and Watch, must all have
+  those lines. An older build still gets the result, without a word about the
+  bonus, and shows no sum for a doubled run, ride or swim.
+- After the first double, no server from before `v82-comeback-source` may run:
+  it would pay that session once.
 
 **NO SETTLEMENT WINDOW, 2026-10-15 (`in-activity-instant-settle`).** Ollie
 answered owner question 10: an activity settles the moment it is recorded,

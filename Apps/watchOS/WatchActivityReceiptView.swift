@@ -39,10 +39,7 @@ struct WatchActivityReceiptView: View {
                 .tracking(0.4)
                 .foregroundStyle(IronroadStyle.header)
 
-            if receipt.bonusWeekend != nil {
-                Text("BONUS WEEKEND · 1.5× XP").font(IronroadStyle.gameFont(size: 10))
-                    .foregroundStyle(IronroadStyle.header)
-            }
+            WatchSessionBonusLines(bonuses: receipt.bonuses)
             ForEach(receipt.credits(bonus: bonus)) { credit in
                 HStack(spacing: 5) {
                     if let skill = Skill(rawValue: credit.skill) {
@@ -82,6 +79,20 @@ struct WatchActivityReceiptView: View {
             seed: WatchActivityReceiptSeed.value(for: receipt.activityID)
         )
         .containerIdentifier("watch-activity-receipt")
+    }
+}
+
+/// Why a session paid more XP than its own, under the XP itself.
+struct WatchSessionBonusLines: View {
+    let bonuses: [SessionBonus]
+
+    var body: some View {
+        ForEach(bonuses) { bonus in
+            Text("\(bonus.name.uppercased()) · \(bonus.figure)")
+                .font(IronroadStyle.gameFont(size: 10))
+                .lineLimit(2)
+                .foregroundStyle(IronroadStyle.header)
+        }
     }
 }
 

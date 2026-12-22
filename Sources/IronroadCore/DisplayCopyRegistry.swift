@@ -194,6 +194,10 @@ public enum DisplayCopyRegistry {
         registerLocked(context: "itemDescriptions") {
             ItemCatalog.all.map { ItemExamine.text(for: $0.id) }
         }
+        registerLocked(context: "sessionBonuses") {
+            SessionBonus.earned(weekend: BonusWeekend(startsAt: .distantPast), comeback: Comeback(gapStartedAt: .distantPast))
+                .flatMap { [$0.name, $0.figure] } + [XPForecast.Assumption.comebackBonus.copy]
+        }
     }
 
     /// `EnglishWorkoutOutcomeContentV1`'s rendered title, body and action
