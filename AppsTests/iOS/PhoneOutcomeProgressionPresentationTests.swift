@@ -105,6 +105,37 @@ final class PhoneOutcomeProgressionPresentationTests: XCTestCase {
         // The TOTAL LEVEL tile left the result on 10 Oct 2026.
         XCTAssertFalse(text.contains("total level") || text.contains("17 → 18"), text)
     }
+
+    func testAFadingSkillThatLostUnderOneXPIsNotListed() async throws {
+        let outcome = try phoneProgressionOutcomeFixture()
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: APIJSONCoding.encode(outcome)) as? [String: Any])
+        var progression = try XCTUnwrap(json["progression"] as? [String: Any])
+        var rows = try XCTUnwrap(progression["skills"] as? [[String: Any]])
+        let prayer = try XCTUnwrap(rows.firstIndex { $0["skill"] as? String == "prayer" })
+        rows[prayer]["totalXPBefore"] = 60.4
+        rows[prayer]["totalXPAfter"] = 60.2
+        progression["skills"] = rows
+        json["progression"] = progression
+        let fading = try APIJSONCoding.decode(WorkoutOutcomePayload.self, from: JSONSerialization.data(withJSONObject: json))
+        let host = try WorkoutViewHost(PhoneWorkoutOutcomeScreen(detail: .canonical(fading), inbox: PhoneOutcomeInbox(),
+            performStoredAction: { _ in }, openAdventureLog: {}, revealImmediately: true, detailsExpandedInitially: true))
+        defer { host.close() }
+        // Triceps' 0 → 174 is the row directly above the one Prayer would have.
+        let text = try await host.renderedText(test: self, name: "fading-skill-not-listed") { $0.contains("+174") }
+        XCTAssertTrue(text.contains("+174"), text)
+        XCTAssertFalse(text.contains("prayer"), text)
+    }
+
+    func testAResultIsDatedByItsWorkoutNotByWhenItWasScored() async throws {
+        // The workout ended on 1 January; its result was only recorded in July.
+        let outcome = try phoneOutcomeFixture(finalizedAt: Date(timeIntervalSince1970: 200 * 86_400))
+        let host = try WorkoutViewHost(PhoneWorkoutOutcomeScreen(detail: .canonical(outcome), inbox: PhoneOutcomeInbox(),
+            performStoredAction: { _ in }, openAdventureLog: {}, revealImmediately: true))
+        defer { host.close() }
+        let text = try await host.renderedText(test: self, name: "result-dated-by-its-workout") { $0.contains("1970") }
+        XCTAssertTrue(text.contains("jan"), text)
+        XCTAssertFalse(text.contains("jul"), text)
+    }
 }
 
 @MainActor

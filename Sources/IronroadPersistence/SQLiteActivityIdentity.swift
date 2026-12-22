@@ -214,9 +214,9 @@ func linkRecord(_ record: ActivityRecord, rulesVersion: Int, toActivity activity
 }
 
 /// Task 7: "Same activity?" — final and idempotent. Same links exactly as a
-/// sure match would (D4); Separate founds the record's own activity and
-/// leaves the original exactly as it was, never re-settling it (a Separate
-/// answer never completes anything: both sides stay single-source).
+/// sure match would (D4); Separate founds the record's own activity, settles
+/// it at once as any other founding does, and leaves the original exactly as
+/// it was.
 enum ActivityAnswerOutcome: Equatable {
     case answered(ActivityAnswerReceiptPayload)
     case duplicate(ActivityAnswerReceiptPayload)
@@ -318,11 +318,12 @@ func answerActivityQuestion(
                                   scoredRecordID: recordID, score: score, recordedAt: answeredAt,
                                   relatedActivityID: pendingActivityID, in: db, for: user)
         if failpoint == .afterRevisionRow { throw ActivityRevisionFailpointError.injected }
+        // The original is left alone: it settled when it was recorded, or it
+        // waits for its workout's Energy. So does this one if it is Hevy's.
+        try settleActivity(newActivityID, now: answeredAt, rules: settlementRules, finalizer: settlementFinalizer,
+                           eventIDGenerator: settlementEventID, bodyMassResolver: bodyMassResolver, in: db, for: user)
         try performReplay(anchor: record.occurredAt, reason: .activityRevision, now: answeredAt, in: db, for: user,
                           bodyMassResolver: bodyMassResolver)
-        // Neither side is settled here: a Separate answer never completes
-        // anything (both activities stay single-source), so both wait for
-        // their own deadline, exactly as a single-source activity always does.
         return .answered(ActivityAnswerReceiptPayload(recordID: recordID, answer: answer,
                                                        activityIDs: [pendingActivityID, newActivityID], duplicate: false))
     }

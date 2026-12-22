@@ -535,6 +535,7 @@ struct WorkoutOutcomeClient: Sendable {
         request.setValue(key, forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("1", forHTTPHeaderField: "X-Ironroad-Kinetics")
+        request.setValue("1", forHTTPHeaderField: "X-Ironroad-Outcome-Extras")
         request.setValue("1", forHTTPHeaderField: "X-Ironroad-Decay-Digest")
         return request
     }
@@ -560,6 +561,7 @@ struct WorkoutOutcomeClient: Sendable {
         request.setValue(key, forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("1", forHTTPHeaderField: "X-Ironroad-Kinetics")
+        request.setValue("1", forHTTPHeaderField: "X-Ironroad-Outcome-Extras")
         request.setValue("1", forHTTPHeaderField: "X-Ironroad-Decay-Digest")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = data
@@ -803,12 +805,24 @@ private struct StrictWorkoutOutcome: Decodable, Sendable {
             keys.insert("kinetics")
             _ = try container.decode(StrictKinetics.self, forKey: .kinetics)
         }
+        if container.contains(.petWins) {
+            keys.insert("petWins")
+            // Skills, their order and repeats are Core's to check; the server
+            // leaves the key out when no pet was won.
+            guard try !container.decode([Skill].self, forKey: .petWins).isEmpty else {
+                throw WorkoutOutcomeClientError.malformedResponse
+            }
+        }
+        if container.contains(.bonusWeekend) {
+            keys.insert("bonusWeekend")
+            _ = try container.decode(StrictBonusWeekend.self, forKey: .bonusWeekend)
+        }
         try requireExactOutcomeKeys(decoder, keys: keys)
         if version == 2 { _ = try container.decode(StrictProgression.self, forKey: .progression) }
         value = try WorkoutOutcomePayload(from: decoder)
     }
 
-    private enum Keys: String, CodingKey { case schemaVersion, progression, kinetics }
+    private enum Keys: String, CodingKey { case schemaVersion, progression, kinetics, petWins, bonusWeekend }
     private static let legacyKeys: Set<String> = [
         "schemaVersion", "id", "source", "sourceWorkoutID", "workoutID",
         "workoutTitle", "occurredAt", "finalizedAt", "energyXP", "totalXP",
@@ -821,6 +835,14 @@ private struct StrictKinetics: Decodable {
     init(from decoder: Decoder) throws {
         try requireExactOutcomeKeys(decoder, keys: ["eligibleUnits", "forged", "remainderBefore", "remainderAfter", "balanceAfter"])
         try KineticsForgeReceipt(from: decoder).validate()
+    }
+}
+
+private struct StrictBonusWeekend: Decodable {
+    init(from decoder: Decoder) throws {
+        try requireExactOutcomeKeys(decoder, keys: ["startsAt", "endsAt"])
+        let weekend = try BonusWeekend(from: decoder)
+        guard weekend.startsAt < weekend.endsAt else { throw WorkoutOutcomeClientError.malformedResponse }
     }
 }
 

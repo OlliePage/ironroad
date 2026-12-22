@@ -319,6 +319,8 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
         XCTAssertNotNil(text.range(of: "le[vy]el\\s*kept", options: .regularExpression), text)
         XCTAssertFalse(text.contains("+186") || text.contains("+42"), text)
         XCTAssertEqual(EnergyHistoryPresentation.signedXP(0), "0")
+        XCTAssertEqual(EnergyHistoryPresentation.signedXP(-0.2), "0")
+        XCTAssertEqual(EnergyHistoryPresentation.colour(-0.2), EnergyHistoryPresentation.colour(0))
     }
 
     func testEnergyHistoryCopyIsRegisteredAndPassesDisplayPolicy() {

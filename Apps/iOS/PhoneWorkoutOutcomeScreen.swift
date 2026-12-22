@@ -595,7 +595,7 @@ struct PhoneWorkoutOutcomeScreen: View {
             }
             Text(outcome.workoutTitle)
                 .font(.system(size: 13, weight: .semibold)).foregroundStyle(IronroadStyle.header)
-            Text(outcome.finalizedAt.formatted(date: .abbreviated, time: .shortened))
+            Text(outcome.occurredAt.formatted(date: .abbreviated, time: .shortened))
                 .font(.system(size: 12)).foregroundStyle(IronroadStyle.muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -605,7 +605,7 @@ struct PhoneWorkoutOutcomeScreen: View {
     private func progressionFacts(_ skills: [WorkoutOutcomeSkillProgression],
                                   awardedSkills: Set<Skill>, isForecast: Bool = false,
                                   forecastAt: Date? = nil) -> some View {
-        let rows = skills.filter { $0.xpChange != 0 || $0.levelChange != 0 || awardedSkills.contains($0.skill) }
+        let rows = skills.filter { $0.isVisibleChange || awardedSkills.contains($0.skill) }
         // D1: a definite deadline, not a hedged "projected" — "NOW → FRIDAY"
         // reads as a fact due by that day, not a maybe. Third review,
         // should-fix: reading the device's own calendar here (as an earlier
@@ -638,7 +638,7 @@ struct PhoneWorkoutOutcomeScreen: View {
                     }
                     Text(isForecast
                         ? "XP \(XPFormat.whole(row.totalXPBefore)) → \(XPFormat.whole(row.totalXPAfter))"
-                        : "Total XP \(XPFormat.whole(row.totalXPBefore)) → \(XPFormat.whole(row.totalXPAfter)) (\(signedXP(row.xpChange)))")
+                        : "Total XP \(XPFormat.whole(row.totalXPBefore)) → \(XPFormat.whole(row.totalXPAfter)) (\(XPFormat.signed(row.xpChange)))")
                         .font(.system(size: 12))
                         .foregroundStyle(IronroadStyle.muted)
                 }
@@ -647,10 +647,6 @@ struct PhoneWorkoutOutcomeScreen: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func signedXP(_ value: Double) -> String {
-        (value > 0 ? "+" : value < 0 ? "−" : "") + XPFormat.whole(abs(value))
     }
 
     private func fallback(

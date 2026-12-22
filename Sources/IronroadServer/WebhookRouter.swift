@@ -1656,7 +1656,8 @@ public enum WebhookRouter {
                             includeDecayDigests: request.headers[.init("X-Ironroad-Decay-Digest")!] == "1",
                             for: try currentUser.user(origin: .apiRequest)
                         )
-                    ), kinetics: request.headers[.init("X-Ironroad-Kinetics")!] == "1"
+                    ), kinetics: request.headers[.init("X-Ironroad-Kinetics")!] == "1",
+                    outcomeExtras: request.headers[.init("X-Ironroad-Outcome-Extras")!] == "1"
                 )
             } catch {
                 logger.error("Could not read unseen workout outcomes")
@@ -1685,7 +1686,9 @@ public enum WebhookRouter {
             do {
                 let user = try currentUser.user(origin: .apiRequest)
                 if let outcome = try await workoutOutcomes.outcome(eventID: eventID, for: user) {
-                    return try apiJSONResponse(.ok, outcome, kinetics: request.headers[.init("X-Ironroad-Kinetics")!] == "1")
+                    return try apiJSONResponse(.ok, outcome,
+                        kinetics: request.headers[.init("X-Ironroad-Kinetics")!] == "1",
+                        outcomeExtras: request.headers[.init("X-Ironroad-Outcome-Extras")!] == "1")
                 }
                 if let correction = try await workoutOutcomes.correction(eventID: eventID, for: user) {
                     return try apiJSONResponse(.ok, correction)
@@ -1735,7 +1738,9 @@ public enum WebhookRouter {
                 let user = try currentUser.user(origin: .apiRequest)
                 let seenAt = now()
                 if let outcome = try await workoutOutcomes.markSeen(eventID: eventID, at: seenAt, for: user) {
-                    return try apiJSONResponse(.ok, outcome, kinetics: request.headers[.init("X-Ironroad-Kinetics")!] == "1")
+                    return try apiJSONResponse(.ok, outcome,
+                        kinetics: request.headers[.init("X-Ironroad-Kinetics")!] == "1",
+                        outcomeExtras: request.headers[.init("X-Ironroad-Outcome-Extras")!] == "1")
                 }
                 if let correction = try await workoutOutcomes.markCorrectionSeen(eventID: eventID, at: seenAt, for: user) {
                     return try apiJSONResponse(.ok, correction)
@@ -3483,10 +3488,12 @@ private func isCanonicalInstallationID(_ value: String) -> Bool {
 func apiJSONResponse<Value: Encodable>(
     _ status: HTTPResponse.Status,
     _ value: Value,
-    kinetics: Bool = true
+    kinetics: Bool = true,
+    outcomeExtras: Bool = true
 ) throws -> Response {
     let encoder = APIJSONCoding.makeEncoder()
     encoder.userInfo[Kinetics.omitFromOutcomeEncoding] = !kinetics
+    encoder.userInfo[WorkoutOutcomePayload.omitExtrasFromEncoding] = !outcomeExtras
     return Response(
         status: status,
         headers: [.contentType: "application/json"],

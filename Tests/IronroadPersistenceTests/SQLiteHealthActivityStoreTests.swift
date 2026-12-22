@@ -8,10 +8,12 @@ import Testing
 private let now = Date(timeIntervalSince1970: 86_400 * 20_350 + 12 * 3600)
 private let uuid = "8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2"
 
-private func run(active: Double = 1800, distance: Double? = 5000, id: String = uuid) -> (HealthActivitySubmission, ActivityRecord) {
+private func run(active: Double = 1800, distance: Double? = 5000, id: String = uuid,
+                 daysAgo: Double = 0) -> (HealthActivitySubmission, ActivityRecord) {
+    let endedAt = now.addingTimeInterval(-60 - daysAgo * 86_400)
     let submission = HealthActivitySubmission(
         submissionID: "health-\(id)", workoutUUID: id, sourceRevision: 1, activity: .running,
-        startedAt: now.addingTimeInterval(-active - 60), endedAt: now.addingTimeInterval(-60),
+        startedAt: endedAt.addingTimeInterval(-active), endedAt: endedAt,
         activeSeconds: active, distanceMetres: distance, averageWatts: nil,
         method: distance == nil ? .durationEstimate : .performanceDistance, heartRateBaseXP: nil, formulaVersion: 6)
     return (submission, try! HealthActivities.validate(submission, now: now))
@@ -74,6 +76,19 @@ struct SQLiteHealthActivityStoreTests {
         #expect(counts[0] > 0)
         #expect(counts[1] == 1)
         #expect(counts[2] == 1)
+    }
+
+    /// An import settles before its own XP lands, so its result starts from the
+    /// totals the day before left behind and announces the levels it raised.
+    @Test func aSecondRunsResultStartsFromTheTotalsBeforeIt() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let (yesterday, yesterdayRecord) = run(id: "8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a1", daysAgo: 1)
+        _ = try await store(database).record(yesterday, record: yesterdayRecord,
+                                             receivedAt: now.addingTimeInterval(-86_400), for: .owner)
+        let (today, todayRecord) = run()
+        _ = try await store(database).record(today, record: todayRecord, receivedAt: now, for: .owner)
+        let outcome = try await expectResultMovedByItsOwnXP("activity-health-\(uuid)", database)
+        #expect(outcome.skillAwards.allSatisfy { $0.totalXPBefore > 0 })
     }
 
     @Test func roadwardenCompletesFromAHealthActivity() async throws {

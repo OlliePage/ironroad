@@ -126,6 +126,21 @@ struct WatchIndependentReadTests {
         #expect(store.items.isEmpty && restored.items.isEmpty)
     }
 
+    /// The Watch fetches unread results only, so a ride saved as if it had
+    /// changed nothing is put right from the Watch's own copy.
+    @Test("A flat ride saved earlier is read back with the levels it raised")
+    func savedFlatRideIsRestored() throws {
+        let fixture = WatchReadFixture()
+        defer { fixture.clean() }
+        let store = WatchResultStore(settings: fixture.settings, rootURL: fixture.root,
+            request: { _, _ in throw WorkoutOutcomeClientError.transport })
+        store.recordCanonical(.outcome(try watchFlatRideOutcome()), scope: ReadRequestIdentity.current(fixture.settings).scope)
+        let relaunched = WatchResultStore(settings: fixture.settings, rootURL: fixture.root,
+            request: { _, _ in throw WorkoutOutcomeClientError.transport })
+        let raised = try #require(relaunched.items.first?.workoutOutcome?.progression).levelIncreases
+        #expect(raised == [.init(skill: .endurance, totalXPBefore: 5_070, totalXPAfter: 21_614, levelBefore: 21, levelAfter: 34)])
+    }
+
     @Test("An older unread page cannot undo a confirmed seen result or assert a stale count")
     func heldUnreadPageCannotUndoCanonicalUpdate() async throws {
         let fixture = WatchReadFixture()
@@ -852,6 +867,12 @@ struct WatchOutcomeFactsTests {
         #expect(facts.revealsWorkout)
     }
 
+    @Test("A skill that faded by under one XP is not a change; an awarded skill is always listed")
+    func fadingBelowOneXPIsNotListed() throws {
+        let facts = WatchProgressionFacts(item: .outcome(try watchFlatRideOutcome()))
+        #expect(facts.stats.map(\.skill) == [.endurance])
+    }
+
     @Test("Decreases never trigger a level-up haptic even with a positive raw award")
     func decreasingStatsAreNotALevelUp() throws {
         let outcome = try watchCurrentStatsOutcome(collateralIncrease: false)
@@ -1385,6 +1406,38 @@ func watchCurrentStatsOutcome(
                             actionIdentifier: .viewWorkout, actionTitle: "View workout",
                             route: .workoutOutcome),
         seenAt: nil, progression: .init(asOf: Date(timeIntervalSince1970: 109), skills: rows)
+    ).validated()
+}
+
+/// An Apple Health ride stored after its own 16,544 Endurance XP had landed, so
+/// it claims no change. Prayer faded a fraction of an XP between the two reads.
+func watchFlatRideOutcome(id: String = watchEventID(40)) throws -> WorkoutOutcomePayload {
+    let finalizedAt = Date(timeIntervalSince1970: 109)
+    let rows = Skill.allCases.map { skill in
+        let after: Double = skill == .endurance ? 21_614 : (skill == .prayer ? 60.2 : 0)
+        let level = LevelCurve.level(forXP: Int(after))
+        return WorkoutOutcomeSkillProgression(skill: skill, totalXPBefore: skill == .prayer ? 60.4 : after,
+                                              totalXPAfter: after, levelBefore: level, levelAfter: level)
+    }
+    let totalLevel = rows.reduce(0) { $0 + $1.levelAfter }
+    return try WorkoutOutcomePayload(
+        schemaVersion: 2, id: id, source: .healthKit,
+        sourceWorkoutID: "activity-health-ride", workoutID: "activity-health-ride",
+        workoutTitle: "Cycling", occurredAt: Date(timeIntervalSince1970: 100), finalizedAt: finalizedAt,
+        energyXP: .init(status: .neutralUnavailable, tier: nil,
+                        multiplierNumerator: 1, multiplierDenominator: 1),
+        totalXP: 16_544, totalLevelBefore: totalLevel, totalLevelAfter: totalLevel,
+        skillAwards: rows.filter { $0.skill == .endurance }.map {
+            .init(skill: $0.skill, xpAwarded: 16_544, totalXPBefore: $0.totalXPBefore, totalXPAfter: $0.totalXPAfter,
+                  levelBefore: $0.levelBefore, levelAfter: $0.levelAfter)
+        },
+        reward: nil,
+        presentation: .init(contentVersion: 2, category: .workoutSummary,
+                            categoryIdentifier: .workoutSummary, title: "Workout scored",
+                            body: "16,544 XP earned from Cycling.", iconToken: .adventureLog,
+                            actionIdentifier: .viewWorkout, actionTitle: "View workout",
+                            route: .workoutOutcome),
+        seenAt: nil, progression: .init(asOf: finalizedAt, skills: rows)
     ).validated()
 }
 
