@@ -24,7 +24,8 @@ public struct XPForecastSetEdit: Sendable, Equatable {
         wasReset = true
     }
 
-    public var isUntouched: Bool { false }
+    /// Whether there is nothing to save.
+    public var isUntouched: Bool { !wasReset && sets == opened }
 
     /// The plan's changes with this visit's in them. A set the visit left
     /// alone keeps the change saved for it; only Reset takes those away.

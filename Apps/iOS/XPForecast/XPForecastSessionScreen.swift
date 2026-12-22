@@ -85,7 +85,6 @@ struct XPForecastSessionScreen: View {
                 }
             }
         }
-        .forecastActionAlert(store)
     }
 
     private var dateLine: String {
@@ -224,6 +223,10 @@ struct XPForecastSetScreen: View {
                     editingWeight = true
                 }
             }
+        }
+        .onChange(of: plannedSets) {
+            // Opened again before the last change had been worked out.
+            if let exercise, edit?.isUntouched == true { edit = XPForecastSetEdit(exercise, sets: plannedSets) }
         }
         .onDisappear { save() }
     }
@@ -477,7 +480,6 @@ struct XPForecastMonthScreen: View {
             }
         }
         .task { await store.refreshMonth() }
-        .forecastActionAlert(store)
     }
 
     private func grid(_ model: XPForecastMonthModel) -> some View {

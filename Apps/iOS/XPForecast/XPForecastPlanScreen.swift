@@ -86,7 +86,6 @@ struct XPForecastPlanScreen: View {
             let planned = store.week?.sessions.map(\.planID) ?? []
             if let shown = detailPlanID, !planned.contains(shown) { detailPlanID = nil }
         }
-        .forecastActionAlert(store)
     }
 
     @ViewBuilder

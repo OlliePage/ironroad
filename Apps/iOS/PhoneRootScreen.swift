@@ -1192,6 +1192,10 @@ struct PhoneRootScreen: View {
                 )
                     .toolbar(.hidden, for: .navigationBar)
             }
+            // The plan is changed on pages above Home, where an alert of Home's own would not show.
+            .alert(xpForecast.actionMessage ?? "", isPresented: Binding(
+                get: { xpForecast.actionMessage != nil }, set: { if !$0 { xpForecast.actionMessage = nil } }
+            )) { Button("OK", role: .cancel) {} }
             .id(settings.configurationVersion)
         case .skills:
             NavigationStack {

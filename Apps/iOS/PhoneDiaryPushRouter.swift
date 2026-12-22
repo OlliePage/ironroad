@@ -15,6 +15,8 @@ final class PhoneDiaryPushRouter: ObservableObject {
 
     @Published var pendingPush: DiaryTierPushPayload?
 
-    /// `push` has been opened.
-    func finish(_ push: DiaryTierPushPayload) { pendingPush = nil }
+    /// `push` has been opened. Another one tapped meanwhile is still waiting.
+    func finish(_ push: DiaryTierPushPayload) {
+        if pendingPush == push { pendingPush = nil }
+    }
 }

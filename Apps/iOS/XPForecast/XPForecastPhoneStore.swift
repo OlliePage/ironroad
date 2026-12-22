@@ -301,15 +301,16 @@ final class XPForecastPhoneStore {
 
     func refreshMonth() async { await Task { await readMonth() }.value }
 
-    private func readMonth() async {
+    @discardableResult
+    private func readMonth() async -> Bool {
         let days = calendar.month(containing: today, offset: monthOffset)
-        guard let first = days.first, let last = days.last else { return }
+        guard let first = days.first, let last = days.last else { return false }
         if month?.from != first.start { month = nil }
-        await load(from: first.start, to: calendar.end(of: last), into: \.month, state: \.monthLoad,
-                   current: { [weak self] in
-                       guard let self else { return nil }
-                       return self.calendar.month(containing: self.today, offset: self.monthOffset).first?.start
-                   })
+        return await load(from: first.start, to: calendar.end(of: last), into: \.month, state: \.monthLoad,
+                          current: { [weak self] in
+                              guard let self else { return nil }
+                              return self.calendar.month(containing: self.today, offset: self.monthOffset).first?.start
+                          })
     }
 
     // MARK: Reading again
@@ -614,22 +615,31 @@ final class XPForecastPhoneStore {
         await readAfterChange(isSaved: isSaved)
     }
 
-    /// Reads what a change to the plan did to the figures. If the week on
-    /// show cannot be read again it goes, since it shows the plan as it was
-    /// before the change; one that was not saved leaves it standing.
+    /// Reads what a change to the plan did to the figures. If the week or the
+    /// month cannot be read again it goes, since it shows the plan as it was
+    /// before the change; one that was not saved leaves them standing.
     private func readAfterChange(isSaved: Bool) async {
         let stamp = generation, offset = weekOffset
-        let isUpToDate = await readWeekOnShow()
-        guard stamp == generation, isSaved else { return }
-        if !isUpToDate, offset == weekOffset, weekLoad.failureMessage != nil {
+        let weekIsUpToDate = await readWeekOnShow()
+        guard stamp == generation else { return }
+        if isSaved, !weekIsUpToDate, offset == weekOffset, weekLoad.failureMessage != nil {
             week = nil
+            weekLoad = .failed("Your plan was saved, but the week could not be read again.")
             if offset == 0 {
                 thisWeek = nil
                 missesThisWeek = true
             }
         }
+        if monthLoad != .idle {
+            let monthIsUpToDate = await Task { await readMonth() }.value
+            guard stamp == generation else { return }
+            if isSaved, !monthIsUpToDate, monthLoad.failureMessage != nil {
+                month = nil
+                monthLoad = .failed("Your plan was saved, but the month could not be read again.")
+            }
+        }
         // Your progress speaks from this week, whichever is on show.
-        guard weekOffset != 0 else { return }
+        guard isSaved, weekOffset != 0 else { return }
         if rereading != nil { needsReread = true } else { _ = startPass() }
     }
 

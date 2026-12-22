@@ -21,7 +21,6 @@ struct XPForecastHomeBlock: View {
             if isPlanned { plannedBlock } else { firstUseBlock }
         }
         .task(id: store.connection?.scope) { await store.readWeekIfNeeded() }
-        .forecastActionAlert(store)
         .navigationDestination(item: $store.nudgeDestination) { destination in
             switch destination {
             case .session(let planID):
