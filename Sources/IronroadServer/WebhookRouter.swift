@@ -2575,12 +2575,13 @@ public enum WebhookRouter {
             do {
                 let data = try await collectAppMutationBody(request)
                 let spend = try decodeExactJSON(
-                    JourneySpendRequest.self, from: data, keys: ["regionID", "toLeg", "ordinal"]
+                    JourneySpendRequest.self, from: data,
+                    keys: ["regionID", "toLeg", "ordinal"], optionalKeys: ["fromLeg"]
                 )
                 let user = try currentUser.user(origin: .apiRequest)
                 switch try await journey.spend(
-                    regionID: spend.regionID, toLeg: spend.toLeg, ordinal: spend.ordinal,
-                    at: now(), for: user
+                    regionID: spend.regionID, fromLeg: spend.fromLeg, toLeg: spend.toLeg,
+                    ordinal: spend.ordinal, at: now(), for: user
                 ) {
                 case .spent(let state):
                     return try apiJSONResponse(.ok, state)
@@ -3386,14 +3387,17 @@ private func decodeFightJSON<Value: Decodable>(
     return try APIJSONCoding.decode(type, from: data)
 }
 
+/// `optionalKeys` may be there or not, for a field an older client does not
+/// send. Any other key still refuses.
 func decodeExactJSON<Value: Decodable>(
     _ type: Value.Type,
     from data: Data,
-    keys: Set<String>
+    keys: Set<String>,
+    optionalKeys: Set<String> = []
 ) throws -> Value {
     try validateJSONShape(data)
     guard let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
-          Set(object.keys) == keys else {
+          Set(object.keys).subtracting(optionalKeys) == keys else {
         throw StrictJSONError.invalid
     }
     return try APIJSONCoding.decode(type, from: data)

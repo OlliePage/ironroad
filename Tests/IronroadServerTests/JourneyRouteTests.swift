@@ -19,7 +19,7 @@ struct JourneyRouteTests {
 
     private actor RecordingJourneyStore: JourneyStore {
         private(set) var stateCalls: [UserID] = []
-        private(set) var spendCalls: [(regionID: String, toLeg: Int, ordinal: Int64, user: UserID)] = []
+        private(set) var spendCalls: [(regionID: String, fromLeg: Int?, toLeg: Int, ordinal: Int64, user: UserID)] = []
         var stateResult = JourneyStatePayload(balance: 10, position: 2, regionID: "lowlands", spendable: 10)
         var spendResult: JourneySpendResult = .spent(
             JourneySpendResponsePayload(
@@ -37,9 +37,9 @@ struct JourneyRouteTests {
         }
 
         func spend(
-            regionID: String, toLeg: Int, ordinal: Int64, at date: Date, for user: UserID
+            regionID: String, fromLeg: Int?, toLeg: Int, ordinal: Int64, at date: Date, for user: UserID
         ) async throws -> JourneySpendResult {
-            spendCalls.append((regionID, toLeg, ordinal, user))
+            spendCalls.append((regionID, fromLeg, toLeg, ordinal, user))
             return spendResult
         }
     }
@@ -195,6 +195,51 @@ struct JourneyRouteTests {
         #expect(calls.first?.toLeg == 3)
         #expect(calls.first?.ordinal == 1)
         #expect(calls.first?.user == .owner)
+    }
+
+    @Test("A spend may name the leg it was priced from, and an older phone's body without it still works")
+    func spendMayNameItsFromLeg() async throws {
+        let store = RecordingJourneyStore()
+        // The newer body is encoded as the phone encodes it.
+        let phone = try APIJSONCoding.encode(
+            JourneySpendRequest(regionID: "lowlands", fromLeg: 2, toLeg: 3, ordinal: 1)
+        )
+        let olderPhone = Data(#"{"regionID":"lowlands","toLeg":3,"ordinal":1}"#.utf8)
+        try await makeApplication(journey: store).test(.router) { client in
+            for body in [phone, olderPhone] {
+                try await client.execute(
+                    uri: "/journey/spend", method: .post,
+                    headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                    body: ByteBuffer(bytes: body)
+                ) { response in
+                    #expect(response.status == .ok)
+                }
+            }
+        }
+        let calls = await store.spendCalls
+        #expect(calls.map { $0.fromLeg } == [2, nil])
+    }
+
+    @Test("Any other key, a missing one or a malformed body is refused before the store", arguments: [
+        #"{"regionID":"lowlands","fromLeg":2,"toLeg":3,"ordinal":1,"cost":1}"#,
+        #"{"regionID":"lowlands","fromleg":2,"toLeg":3,"ordinal":1}"#,
+        #"{"regionID":"lowlands","fromLeg":2,"toLeg":3}"#,
+        #"{"regionID":"lowlands","fromLeg":2,"fromLeg":8,"toLeg":3,"ordinal":1}"#,
+        #"{"regionID":"lowlands","fromLeg":"2","toLeg":3,"ordinal":1}"#,
+        #"{"regionID":"lowlands","fromLeg":2,"toLeg":3,"ordinal":1} and more"#
+    ])
+    func otherSpendBodiesAreRefused(body: String) async throws {
+        let store = RecordingJourneyStore()
+        try await makeApplication(journey: store).test(.router) { client in
+            try await client.execute(
+                uri: "/journey/spend", method: .post,
+                headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                body: ByteBuffer(string: body)
+            ) { response in
+                #expect(response.status == .badRequest)
+            }
+        }
+        #expect(await store.spendCalls.isEmpty)
     }
 
     @Test("A spend's response carries the arrivals walked through, in order")

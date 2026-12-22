@@ -22,7 +22,9 @@ public enum SQLiteJourneyStoreError: Error, Equatable {
 /// `awards(for:)` recomputes every workout's Move Points live from its
 /// explicit pre-P base award (or the supported legacy trace) and recorded Energy
 /// outcome, exactly as `SQLiteStores.readTotals` projects XP totals. Nothing
-/// here writes to `xp_event`, `xp_award` or `workout_set_xp`.
+/// here writes to `xp_event`, `xp_award` or `workout_set_xp`. The position
+/// also folds in the knock-outs `SQLiteFightStore` records, read here and
+/// never written.
 ///
 /// `spend` also runs whatever behaviour every leg walked through has
 /// (Decisions 2–5 of `docs/superpowers/plans/2026-09-06-node-behaviours.md`)
@@ -62,17 +64,21 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
         try await database.writer.read { db in
             let awards = try self.readAwards(db, for: user)
             let spends = try self.readSpends(db, for: user)
-            let respawnLeg = try self.readRespawnLeg(db, regionID: Self.currentRegionID, for: user)
+            let standing = Journey.standing(
+                in: Self.currentRegionID, spends: spends,
+                rests: try self.readRests(db, for: user), knockOuts: try self.readKnockOuts(db, for: user)
+            )
             let recentGathers = try self.readRecentGathers(db, regionID: Self.currentRegionID, for: user)
             return self.state(
                 regionID: Self.currentRegionID, awards: awards, spends: spends,
-                respawnLeg: respawnLeg, recentGathers: recentGathers
+                standing: standing, recentGathers: recentGathers
             )
         }
     }
 
     public func spend(
         regionID: String,
+        fromLeg: Int? = nil,
         toLeg: Int,
         ordinal: Int64,
         at date: Date,
@@ -87,17 +93,29 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
         return try await database.writer.write { db in
             let awards = try self.readAwards(db, for: user)
             let spends = try self.readSpends(db, for: user)
-            let position = Journey.position(spends: spends)
+            let knockOuts = try self.readKnockOuts(db, for: user)
+            let position = Journey.standing(
+                in: regionID, spends: spends, rests: try self.readRests(db, for: user), knockOuts: knockOuts
+            ).position
             let balance = Journey.balance(awards: awards, spends: spends)
             let lastOrdinal = spends.map(\.ordinal).max() ?? 0
 
             guard ordinal == lastOrdinal + 1 else { return .wrongOrdinal }
+            // A knock-out moves the traveller without using an ordinal, so a
+            // walk priced from before one would cost more than its card said.
+            // It gets the answer that makes the phone read again.
+            guard fromLeg == nil || fromLeg == position else { return .wrongOrdinal }
             // Legs are indexed from 0, so the furthest reachable leg is legCount - 1.
             guard toLeg > position, toLeg < legCount else { return .invalidLeg }
 
             let cost = (toLeg - position) * constants.movePointsPerLeg
             guard cost <= balance else { return .insufficientMovePoints }
 
+            // Only time orders a walk against a knock-out, and this walk was
+            // paid for after every one on record. Stamped a millisecond past
+            // the last of them at the earliest, it can never read as undone,
+            // even if the clock stopped or went back in between.
+            let spentAt = knockOuts.map { $0.occurredAt.addingTimeInterval(0.001) }.reduce(date, max)
             try db.execute(
                 sql: """
                     INSERT INTO journey_spend
@@ -106,7 +124,7 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
                     """,
                 arguments: [
                     user.rawValue, ordinal, regionID, position, toLeg, cost,
-                    date.timeIntervalSince1970
+                    spentAt.timeIntervalSince1970
                 ]
             )
 
@@ -119,11 +137,13 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
             )
 
             let newSpends = spends + [
-                Journey.Spend(ordinal: ordinal, legs: toLeg - position, cost: cost)
+                Journey.Spend(ordinal: ordinal, regionID: regionID, toLeg: toLeg, cost: cost, spentAt: spentAt)
             ]
-            let respawnLeg = try self.readRespawnLeg(db, regionID: regionID, for: user)
+            let standing = Journey.standing(
+                in: regionID, spends: newSpends, rests: try self.readRests(db, for: user), knockOuts: knockOuts
+            )
             let state = self.state(
-                regionID: regionID, awards: awards, spends: newSpends, respawnLeg: respawnLeg
+                regionID: regionID, awards: awards, spends: newSpends, standing: standing
             )
             return .spent(JourneySpendResponsePayload(state: state, arrivals: arrivals))
         }
@@ -133,19 +153,18 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
         regionID: String,
         awards: [Journey.Award],
         spends: [Journey.Spend],
-        respawnLeg: Int?,
+        standing: Journey.Standing,
         recentGathers: [JourneyRecentGatherPayload]? = nil
     ) -> JourneyStatePayload {
         let balance = Journey.balance(awards: awards, spends: spends)
-        let position = Journey.position(spends: spends)
         let spendable = constants.movePointsPerLeg > 0
             ? max(0, balance) / constants.movePointsPerLeg
             : 0
-        let nodeKind = constants.nodeKind(regionID: regionID, leg: position)?.rawValue
+        let nodeKind = constants.nodeKind(regionID: regionID, leg: standing.position)?.rawValue
             ?? JourneyNodeKind.waypoint.rawValue
         return JourneyStatePayload(
-            balance: balance, position: position, regionID: regionID,
-            spendable: spendable, respawnLeg: respawnLeg, nodeKind: nodeKind,
+            balance: balance, position: standing.position, regionID: regionID,
+            spendable: spendable, respawnLeg: standing.respawnLeg, nodeKind: nodeKind,
             recentGathers: recentGathers,
             lastSpendOrdinal: spends.map(\.ordinal).max() ?? 0,
             movePointsPerLeg: constants.movePointsPerLeg
@@ -358,22 +377,34 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
         return count > 0
     }
 
-    /// The leg of the most recently recorded `rest` in `regionID`, in
-    /// insertion order — the respawn point. Nil until a campfire has ever
-    /// been rested at in that region. Filters `region_id` as well as
-    /// `user_id` (fixer pass L3): a second authored region's own rest rows
-    /// must never surface as the respawn leg for a region the player has
-    /// never rested in.
-    private func readRespawnLeg(_ db: Database, regionID: String, for user: UserID) throws -> Int? {
-        try Int.fetchOne(
+    /// Every campfire rest, in every region: `Journey.standing` picks out the
+    /// region it is asked about.
+    private func readRests(_ db: Database, for user: UserID) throws -> [Journey.Rest] {
+        try Row.fetchAll(
             db,
             sql: """
-                SELECT leg FROM journey_node_event
-                WHERE user_id = ? AND region_id = ? AND kind = 'rest'
-                ORDER BY id DESC LIMIT 1
+                SELECT spend_ordinal, region_id, leg FROM journey_node_event
+                WHERE user_id = ? AND kind = 'rest'
                 """,
-            arguments: [user.rawValue, regionID]
-        )
+            arguments: [user.rawValue]
+        ).map { row in
+            Journey.Rest(spendOrdinal: row["spend_ordinal"], regionID: row["region_id"], leg: row["leg"])
+        }
+    }
+
+    /// Every knock-out, from the rows `SQLiteFightStore.submit` writes. A
+    /// `fight` row records neither the region nor the leg it was fought at, so
+    /// this is the one place that says which region it happened in: the current
+    /// one, true while there is only one. A second region must have fights
+    /// record theirs first.
+    private func readKnockOuts(_ db: Database, for user: UserID) throws -> [Journey.KnockOut] {
+        try Double.fetchAll(
+            db,
+            sql: "SELECT submitted_at FROM fight WHERE user_id = ? AND outcome = 'knocked_out'",
+            arguments: [user.rawValue]
+        ).map {
+            Journey.KnockOut(regionID: Self.currentRegionID, occurredAt: Date(timeIntervalSince1970: $0))
+        }
     }
 
     /// The most recent gathers, newest first, bounded by
@@ -486,17 +517,16 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
         try Row.fetchAll(
             db,
             sql: """
-                SELECT ordinal, from_leg, to_leg, cost
+                SELECT ordinal, region_id, to_leg, cost, spent_at
                 FROM journey_spend
                 WHERE user_id = ?
                 ORDER BY ordinal ASC
                 """,
             arguments: [user.rawValue]
         ).map { row in
-            let fromLeg: Int = row["from_leg"]
-            let toLeg: Int = row["to_leg"]
-            return Journey.Spend(
-                ordinal: row["ordinal"], legs: toLeg - fromLeg, cost: row["cost"]
+            Journey.Spend(
+                ordinal: row["ordinal"], regionID: row["region_id"], toLeg: row["to_leg"],
+                cost: row["cost"], spentAt: Date(timeIntervalSince1970: row["spent_at"])
             )
         }
     }

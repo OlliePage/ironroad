@@ -164,12 +164,10 @@ struct SQLiteJourneyNodeTests {
     @Test("A treasure node already claimed reports alreadyClaimed and never double-credits")
     func treasureAlreadyClaimedNeverDoubleCredits() async throws {
         let (database, store) = try await makeFundedStore()
-        // Simulates the row a first visit would already have written.
-        // Nothing in today's store can move the position backward over a
-        // claimed leg to produce a genuine second visit — that is
-        // `fi-death`'s deliberately absent walk back to the respawn point —
-        // so this seeds the claim directly to pin the once-only check
-        // itself: `alreadyClaimed`, not a second credit.
+        // Simulates the row a first visit would already have written, to pin
+        // the once-only check itself: `alreadyClaimed`, not a second credit.
+        // A genuine second visit takes a knock-out and the walk back, which
+        // `SQLiteJourneyKnockOutTests` plays through.
         try await seedNodeEvent(
             database, kind: "treasure", leg: 5, itemID: "stew", quantity: 1
         )
@@ -508,9 +506,7 @@ struct SQLiteJourneyNodeTests {
     }
 
     /// Seeds a `journey_node_event` row directly, bypassing the store, to
-    /// simulate a claim that already exists — see the once-only tests
-    /// above for why a genuine second visit cannot yet be produced through
-    /// the store's own API.
+    /// simulate a claim that already exists.
     private func seedNodeEvent(
         _ database: IronroadDatabase, kind: String, leg: Int,
         itemID: String? = nil, quantity: Int? = nil, clueScrollRef: String? = nil,

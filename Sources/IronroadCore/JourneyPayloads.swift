@@ -9,9 +9,9 @@ public struct JourneyStatePayload: Codable, Sendable, Equatable {
     /// `balance / movePointsPerLeg`: the number of legs affordable right now,
     /// at the current region's leg cost.
     public let spendable: Int
-    /// The leg of the latest campfire rest — the respawn point a future
-    /// death will walk back to (`fi-death`, not built here) — nil until one
-    /// has happened. New field, optional on the wire: Decision 6 of
+    /// The leg of the latest campfire rest — where a knock-out puts the
+    /// traveller back (`Journey.standing`) — nil until one has happened,
+    /// when that is the entrance. New field, optional on the wire: Decision 6 of
     /// `docs/superpowers/plans/2026-09-06-node-behaviours.md`.
     public let respawnLeg: Int?
     /// `JourneyNodeKind`'s raw value at `position`. Optional on the wire in
@@ -63,11 +63,18 @@ public struct JourneyStatePayload: Codable, Sendable, Equatable {
 /// than spent twice.
 public struct JourneySpendRequest: Codable, Sendable, Equatable {
     public let regionID: String
+    /// The leg the walk was priced from. A knock-out moves the traveller
+    /// without using an ordinal, so only this tells the server that a phone
+    /// has not heard of one: from any other leg the walk is refused as
+    /// `wrong_ordinal` and nothing is paid. Optional on the wire: an older
+    /// phone sends none, and pays from wherever the traveller stands.
+    public let fromLeg: Int?
     public let toLeg: Int
     public let ordinal: Int64
 
-    public init(regionID: String, toLeg: Int, ordinal: Int64) {
+    public init(regionID: String, fromLeg: Int? = nil, toLeg: Int, ordinal: Int64) {
         self.regionID = regionID
+        self.fromLeg = fromLeg
         self.toLeg = toLeg
         self.ordinal = ordinal
     }

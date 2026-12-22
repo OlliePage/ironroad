@@ -1200,6 +1200,9 @@ The world is a projection over the ledger and the spend log (invariant 14):
   death moves the player to the respawn node with `spent = 0`. On a leg,
   `s = (arc_mm × spent) // cost_mp`; a fully spent leg ends exactly at the node's
   character mark (W-DET-04).
+- **A campfire passed on a walk counts as reached**, even if a fight met earlier
+  on that walk is then lost: the walk was paid for, and the fold goes by time
+  (decided 22 December 2026 by Claude, Ollie may overrule).
 - **Node states** (§2.10) derive from spends and the app's own records of
   interactions.
 - **Unlocks** derive from the ledger's peak-level projection (§2.2).

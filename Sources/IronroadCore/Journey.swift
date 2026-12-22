@@ -1,14 +1,16 @@
 import Foundation
 
-/// The world map's one derived number (Move Points) and the pure fold over
-/// the append-only spend log that turns it, plus every spend, into a balance
-/// and a position.
+/// The world map's one derived number (Move Points) and the pure folds over
+/// the append-only logs that turn it, plus every spend, campfire rest and
+/// knock-out, into a balance and a position.
 ///
 /// Dependency-free, following `RecoveryEnergy`'s precedent: both server and
 /// app can evaluate this without a database, and nothing here ever touches
 /// `xp_event`, `xp_award` or `workout_set_xp` — deleting the feature leaves
 /// every skill level exactly where it was.
 public enum Journey {
+    /// The leg every region starts from: its entrance.
+    public static let entranceLeg = 0
 
     /// Every calibrated number the movement mechanic depends on, named so a
     /// reviewer can find each one here and nowhere else.
@@ -151,21 +153,61 @@ public enum Journey {
         }
     }
 
-    /// One row of the append-only spend log, in the fold's terms.
+    /// One row of the append-only spend log, in the folds' terms: a walk that
+    /// ended on `toLeg` of `regionID`.
     ///
-    /// `legs` is the number of legs *this* spend advanced (`toLeg - fromLeg`
-    /// at the moment it was made), not an absolute position, so both
-    /// `position(spends:)` and `balance(awards:spends:)` are plain,
-    /// order-independent sums over the log.
+    /// `toLeg` is where the walk put the traveller, not how many legs it
+    /// crossed, so it means the same whatever happened before it. The ordinals
+    /// and the balance `cost` came out of are the account's, not the region's.
     public struct Spend: Sendable, Equatable {
         public let ordinal: Int64
-        public let legs: Int
+        public let regionID: String
+        public let toLeg: Int
         public let cost: Int
+        public let spentAt: Date
 
-        public init(ordinal: Int64, legs: Int, cost: Int) {
+        public init(ordinal: Int64, regionID: String, toLeg: Int, cost: Int, spentAt: Date) {
             self.ordinal = ordinal
-            self.legs = legs
+            self.regionID = regionID
+            self.toLeg = toLeg
             self.cost = cost
+            self.spentAt = spentAt
+        }
+    }
+
+    /// One rest at a campfire, on the walk `spendOrdinal` names.
+    public struct Rest: Sendable, Equatable {
+        public let spendOrdinal: Int64
+        public let regionID: String
+        public let leg: Int
+
+        public init(spendOrdinal: Int64, regionID: String, leg: Int) {
+            self.spendOrdinal = spendOrdinal
+            self.regionID = regionID
+            self.leg = leg
+        }
+    }
+
+    /// One fight lost in `regionID`.
+    public struct KnockOut: Sendable, Equatable {
+        public let regionID: String
+        public let occurredAt: Date
+
+        public init(regionID: String, occurredAt: Date) {
+            self.regionID = regionID
+            self.occurredAt = occurredAt
+        }
+    }
+
+    /// Where the traveller stands in one region, and the campfire a knock-out
+    /// there would wake them at: nil, before any rest, for the entrance.
+    public struct Standing: Sendable, Equatable {
+        public let position: Int
+        public let respawnLeg: Int?
+
+        public init(position: Int, respawnLeg: Int?) {
+            self.position = position
+            self.respawnLeg = respawnLeg
         }
     }
 
@@ -205,14 +247,37 @@ public enum Journey {
         return earned - spent
     }
 
-    /// The leg index reached, starting at 0: the sum of every spend's legs.
+    /// Where the traveller stands in `regionID`: the world contract's left
+    /// fold over walks and knock-outs (`docs/world/world-contract.md`, 8.3),
+    /// with every other region's rows left out.
     ///
-    /// Each spend's `legs` is already the increment from the position it was
-    /// made at, so summing them reconstructs the absolute position the
-    /// ordinal-ordered spend log was built up to, regardless of the order
-    /// the rows are folded in.
-    public static func position(spends: [Spend]) -> Int {
-        spends.reduce(0) { $0 + $1.legs }
+    /// A walk puts the traveller on its `toLeg`; a knock-out puts them back at
+    /// the last campfire rested at, or at the entrance before any. Each sets
+    /// the position outright, so only the last walk and whether a knock-out
+    /// followed it can still matter, and the fold is written as just that.
+    ///
+    /// A campfire passed on the last walk counts even if the lost fight was at
+    /// a den short of it: the player paid for the whole walk, and 8.3 goes by
+    /// time (decided 22 December 2026 by Claude, Ollie may overrule).
+    ///
+    /// Walks and rests are ordered by their ledger, the spend ordinal (a walk
+    /// rests in leg order), never by the clock. Time alone orders a knock-out
+    /// against a walk, and at the same instant the knock-out comes second: a
+    /// fight is met where a walk ends. The order the rows arrive in never
+    /// matters.
+    public static func standing(
+        in regionID: String, spends: [Spend], rests: [Rest], knockOuts: [KnockOut]
+    ) -> Standing {
+        let lastWalk = spends.filter { $0.regionID == regionID }.max { $0.ordinal < $1.ordinal }
+        let respawnLeg = rests.filter { $0.regionID == regionID }
+            .max { ($0.spendOrdinal, $0.leg) < ($1.spendOrdinal, $1.leg) }?.leg
+        let knockedOutSince = knockOuts.contains {
+            $0.regionID == regionID && $0.occurredAt >= (lastWalk?.spentAt ?? .distantPast)
+        }
+        return Standing(
+            position: (knockedOutSince ? respawnLeg : lastWalk?.toLeg) ?? entranceLeg,
+            respawnLeg: respawnLeg
+        )
     }
 
     /// Every leg a spend from `position` to `toLeg` walks through, in order:
