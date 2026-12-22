@@ -311,6 +311,79 @@ struct ServerCompositionTests {
         #expect(composition.services.contains { $0 is RecoveryEnergyXPTimeoutService })
     }
 
+    /// Accepts every award, so only the diaries' part of the route is seen.
+    private struct AcceptingDerivedAwardStore: DerivedAwardStore {
+        func record(_ request: DerivedAwardRequest, source: DerivedAwardSource, receivedAt: Date,
+                    for user: UserID) async throws -> DerivedAwardRecordResult {
+            .recorded(SkillTotals(skill: request.skill, earned: request.xp, granted: 0))
+        }
+    }
+
+    /// Counts reads; nothing in these tests writes a diary.
+    private actor CountingDiaryStore: DiaryStore {
+        private(set) var readers: [UserID] = []
+
+        func diaries(at date: Date, for user: UserID) async throws -> DiariesPayload {
+            readers.append(user)
+            return DiariesPayload(catalogueVersion: 1, evidenceSince: nil, diaries: [], notices: [])
+        }
+        func recordOutings(_ submission: DiaryOutingSubmission, at date: Date,
+                           for user: UserID) async throws -> DiaryOutingReceipt { throw DiaryStoreError.unavailable }
+        func acknowledge(_ request: DiaryAcknowledgement, at date: Date,
+                         for user: UserID) async throws -> DiaryAcknowledgementReceipt { throw DiaryStoreError.unavailable }
+        func claimReward(diary: DiaryID, tier: DiaryTier, at date: Date,
+                         for user: UserID) async throws -> DiaryRewardClaimReceipt { throw DiaryStoreError.unavailable }
+        func strike(taskID: String, at date: Date, for user: UserID) async throws -> DiariesPayload {
+            throw DiaryStoreError.unavailable
+        }
+        func restore(taskID: String, at date: Date, for user: UserID) async throws -> DiariesPayload {
+            throw DiaryStoreError.unavailable
+        }
+    }
+
+    @Test("A mindful award has the diaries judged as it arrives only when diaries and their push are both on",
+          arguments: [(true, true), (true, false), (false, true), (false, false)])
+    func mindfulAwardJudgesDiariesBehindBothFlags(diariesEnabled: Bool, diaryPushEnabled: Bool) async throws {
+        let archiveDirectory = try makeTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: archiveDirectory) }
+        let diaries = CountingDiaryStore()
+        let composition = try await ServerComposition.build(
+            stores: ServerStores(
+                ingestLedger: InMemoryIngestLedger(),
+                skillXP: InMemorySkillXPStore(),
+                workoutScores: RecordingScoreStore(),
+                exerciseTemplates: StubTemplates(),
+                workoutHistory: EmptyWorkoutHistoryStore(),
+                skillLedger: EmptySkillLedgerStore(),
+                equipment: EmptyEquipmentStore(),
+                workoutEnergyDebits: EmptyWorkoutEnergyDebitStore(),
+                workoutEnergyXP: EmptyWorkoutEnergyXPStore(),
+                workoutEnergyXPTimeouts: EmptyWorkoutEnergyXPTimeoutStore(),
+                derivedAwards: AcceptingDerivedAwardStore(),
+                diaries: diaries
+            ),
+            settings: makeSettings(archiveDirectory: archiveDirectory),
+            fetchWorkout: { id in benchWorkout(id: id) },
+            currentUser: SingleOwnerUserResolver(),
+            diariesEnabled: diariesEnabled,
+            diaryPushEnabled: diaryPushEnabled,
+            logger: Logger(label: "test.server-composition")
+        )
+        try await Application(router: composition.router).test(.router) { client in
+            try await client.execute(
+                uri: "/awards/derived", method: .post,
+                headers: [.authorization: appWriteAPIKey, .contentType: "application/json"],
+                body: ByteBuffer(string: """
+                    {"awardID":"derived-8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2","source":"healthkit.mindful-minutes",\
+                    "skill":"prayer","xp":1360,"occurredAt":"2026-09-05T06:39:00Z","formulaVersion":7}
+                    """)
+            ) { response in
+                #expect(response.status == .ok)
+            }
+        }
+        #expect(await diaries.readers == (diariesEnabled && diaryPushEnabled ? [.owner] : []))
+    }
+
     @Test("A decay store adds a third background service; without one, still just the two")
     func skillDecayServiceIsOptional() async throws {
         let archiveDirectory = try makeTemporaryDirectory()

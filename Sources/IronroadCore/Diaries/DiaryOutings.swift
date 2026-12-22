@@ -19,7 +19,10 @@ enum DiaryOutingTemplates {
         "rowing machine": (["distance_duration"], .fixed(.rowing)),
         "yoga": (["duration"], .fixed(.yoga)),
         "pilates": (["duration"], .fixed(.pilates)),
-        "stretching": (["duration"], .fixed(.stretching))
+        "stretching": (["duration"], .fixed(.stretching)),
+        "cycling": (["distance_duration"], .fixed(.cycling)),
+        "recumbent bike": (["distance_duration"], .fixed(.indoorCycling)),
+        "spinning": (["duration"], .fixed(.indoorCycling))
     ]
 
     static func kind(of set: DiarySetEvidence) -> Kind? {
@@ -32,6 +35,29 @@ enum DiaryOutingTemplates {
 }
 
 public enum DiaryOutings {
+
+    /// The sitting one mindful-minutes award was paid for. The phone sends
+    /// no minutes, only the XP it worked out from them, so they come back by
+    /// dividing by the rate of the version it priced them with. These are
+    /// credited minutes: exact for a day's first hour, fewer after it, never
+    /// more than the sitting lasted. Nil for an award with no XP to divide,
+    /// or priced by a version this build does not know.
+    public static func mindfulSitting(
+        awardID: String, xp: Double, endedAt: Date, formulaVersion: Int
+    ) -> DiaryOutingEvidence? {
+        guard DerivedAwards.isDerivedAwardID(awardID),
+              let version = ScoringVersion.supported(id: formulaVersion) else { return nil }
+        // To the millisecond: an award is the difference between two points
+        // on the day's curve, and the hair of rounding that leaves would turn
+        // a ten-minute sitting into 9 minutes 59.9999.
+        let seconds = (xp / version.cardio.prayerXPPerMinute * 60_000).rounded() / 1_000
+        guard seconds.isFinite, seconds > 0 else { return nil }
+        return DiaryOutingEvidence(
+            id: String(awardID.dropFirst(DerivedAwardConstants.awardIDPrefix.count)),
+            source: .health, kind: .mindful,
+            startedAt: endedAt.addingTimeInterval(-seconds), endedAt: endedAt,
+            durationSeconds: seconds, distanceMetres: nil, ascentMetres: nil)
+    }
 
     /// Hevy cardio exercises as outings: one per workout and kind, working
     /// sound sets only (`rules.isSound`, the same bound the lift sets use —

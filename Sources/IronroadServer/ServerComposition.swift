@@ -267,15 +267,22 @@ public struct ServerComposition {
         // local first, not written as a ternary directly in the call below:
         // the compiler cannot infer the closure's type through a ternary at
         // that call site.
+        //
+        // The second closure is the same hook for a mindful award, which
+        // arrives through the API rather than the webhook, so its route
+        // hands over the account it recorded the award for.
         let diaryMaterialise: (@Sendable (Date) async throws -> Void)?
+        let mindfulAwardMaterialise: (@Sendable (Date, UserID) async throws -> Void)?
         if diariesEnabled && diaryPushEnabled {
             diaryMaterialise = { date in
                 guard let diaries = stores.diaries else { return }
                 let user = try currentUser.user(origin: .webhookDelivery)
                 _ = try await diaries.diaries(at: date, for: user)
             }
+            mindfulAwardMaterialise = { date, user in _ = try await stores.diaries?.diaries(at: date, for: user) }
         } else {
             diaryMaterialise = nil
+            mindfulAwardMaterialise = nil
         }
 
         let processor = ScoringWorkoutProcessor(
@@ -440,6 +447,7 @@ public struct ServerComposition {
             clueScrolls: stores.clueScrolls,
             randomEvents: stores.randomEvents,
             diaries: stores.diaries,
+            diaryMaterialise: mindfulAwardMaterialise,
             content: stores.content,
             monitoring: monitoring,
             workoutImport: stores.workoutImport,

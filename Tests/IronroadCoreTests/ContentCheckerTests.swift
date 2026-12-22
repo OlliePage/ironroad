@@ -179,6 +179,18 @@ struct ContentCheckerTests {
         #expect(Self.problems(doc) == ["diary_task road.easy.outing: activity \"not_an_activity\" is not an activity kind"])
     }
 
+    @Test("Rides, indoor rides and mindful time are activity kinds a task may name")
+    func rideAndMindfulActivities() {
+        let doc = Self.document(tasks: [
+            Self.task(),
+            Self.task(id: "road.easy.ride", text: "Log a ride.", checkKind: "log_activity", movement: nil,
+                      activities: "cycling|indoorCycling"),
+            Self.task(id: "road.easy.mindful", text: "Log some mindful time.", checkKind: "log_activity", movement: nil,
+                      activities: "mindful")
+        ])
+        #expect(Self.problems(doc).isEmpty)
+    }
+
     @Test("A movement's Hevy type must be recognised, and its type list must not be empty")
     func hevyType() {
         let badType = Self.document(movements: [Self.movement(types: "not_a_type")])

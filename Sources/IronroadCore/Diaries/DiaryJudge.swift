@@ -135,6 +135,8 @@ extension DiaryJudge {
             guard outing.durationSeconds > 0 else { return "\(name) \(DiaryFormat.distance(metres: metres))" }
             return "\(name) \(DiaryFormat.distance(metres: metres)) in \(DiaryFormat.clock(seconds: outing.durationSeconds))"
         }
+        // A bike logged in Hevy by its distance alone leaves nothing to quote.
+        guard outing.durationSeconds > 0 else { return name }
         return "\(name) for \(DiaryFormat.minutesWord(seconds: outing.durationSeconds))"
     }
 }
