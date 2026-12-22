@@ -66,7 +66,8 @@ what is different this time.
    asking about its registration.
 3. Record an indoor bike ride and compare its XP with the minutes and effort, not the distance.
 4. Open the Log. Runs, rides and swims recorded since late September show a loot box if they won
-   something; a run logged in Hevy shows it on its workout's row.
+   something; a run logged in Hevy shows it on its workout's row. Entries older than the newest 50
+   are listed below them for as long as a loot box waits on them, and go once it is opened.
 
 ## If something goes wrong
 

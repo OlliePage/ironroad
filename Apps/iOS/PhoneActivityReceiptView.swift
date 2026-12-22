@@ -180,17 +180,9 @@ struct PhoneActivityReceiptView: View {
 
     private var findsSection: some View {
         VStack(alignment: .leading, spacing: 4) {
-            if !receipt.settled {
-                Text(ActivityReceiptCopy.findsPending.message)
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(IronroadStyle.muted)
-            } else if receipt.findsSealed == true {
-                Text(ActivityReceiptCopy.findsSealed.message)
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(IronroadStyle.muted)
-            } else if receipt.finds.isEmpty {
-                Text(ActivityReceiptCopy.noFinds.message)
-                    .font(.system(size: 10, weight: .medium))
+            if let words = findsWords {
+                Text(words.message)
+                    .ironroadText(.body)
                     .foregroundStyle(IronroadStyle.muted)
             } else {
                 ForEach(receipt.finds, id: \.itemID) { find in
@@ -201,6 +193,13 @@ struct PhoneActivityReceiptView: View {
             }
         }
         .accessibilityIdentifier("activity-receipt-finds")
+    }
+
+    /// What stands in for the finds while there are none to name.
+    private var findsWords: ActivityReceiptCopy? {
+        if !receipt.settled { return .findsPending }
+        if receipt.findsSealed == true { return .findsSealed }
+        return receipt.finds.isEmpty ? .noFinds : nil
     }
 
     private func questionCard(_ question: ActivityQuestionPayload) -> some View {

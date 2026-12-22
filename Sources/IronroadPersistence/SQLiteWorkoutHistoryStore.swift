@@ -97,10 +97,12 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                 ? "SELECT user_id, source_kind, source_id, display_json FROM energy_history_source"
                 : "SELECT NULL AS user_id, NULL AS source_kind, NULL AS source_id, NULL AS display_json WHERE 0"
             let effective = try EffectiveDebitCostSQL(in: db)
+            let waiting = try logEntriesWithAShutBundle(in: db, for: user)
             let rows = try Row.fetchAll(
                 db,
                 sql: """
-                    WITH historical_source AS (\(historySources))
+                    WITH historical_source AS (\(historySources)),
+                    entry AS (
                     SELECT
                         award.workout_id,
                         award.occurred_at,
@@ -120,7 +122,8 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                             FROM workout_exercise exercise
                             WHERE exercise.workout_id = award.workout_id
                               AND exercise.user_id = award.user_id
-                        ), 0) AS exercise_count
+                        ), 0) AS exercise_count,
+                        ROW_NUMBER() OVER (ORDER BY award.occurred_at DESC, award.workout_id ASC) AS place
                     FROM xp_award award
                     LEFT JOIN workout_log history
                         ON history.workout_id = award.workout_id AND history.user_id = award.user_id
@@ -167,10 +170,12 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                                   AND parent_workout.deleted_at IS NULL))
                           )
                       )
-                    ORDER BY award.occurred_at DESC, award.workout_id ASC
-                    LIMIT ?
+                    )
+                    SELECT * FROM entry
+                    WHERE place <= ? OR workout_id IN (\(waiting.map { _ in "?" }.joined(separator: ", ")))
+                    ORDER BY place
                     """,
-                arguments: [user.rawValue, boundedLimit]
+                arguments: [user.rawValue, boundedLimit] + StatementArguments(waiting)
             )
             let workoutIDs: [String] = rows.map { $0["workout_id"] }
             let attributions = try readWorkoutAttributions(

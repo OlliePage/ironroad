@@ -45,8 +45,6 @@ Apps/iOS/LampRitual/PhoneLampRitualResult.swift: .font(.subheadline).foregroundS
 Apps/iOS/LampRitual/PhoneLampRitualReveal.swift: Text(LampRitualCopy.pending).font(.system(size: 14)).foregroundStyle(IronroadStyle.cream)
 Apps/iOS/LampRitual/PhoneLampRitualScreen.swift: Text(LampRitualCopy.promptDetail(quantity: quantity)).font(.system(size: 13))
 Apps/iOS/PhoneActivityReceiptView.swift: .font(.system(size: 10, weight: .medium))
-Apps/iOS/PhoneActivityReceiptView.swift: .font(.system(size: 10, weight: .medium))
-Apps/iOS/PhoneActivityReceiptView.swift: .font(.system(size: 10, weight: .medium))
 Apps/iOS/PhoneActivityReceiptView.swift: .font(.system(size: 11, weight: .medium))
 Apps/iOS/PhoneActivityReceiptView.swift: .font(.system(size: 11, weight: .semibold))
 Apps/iOS/PhoneActivityReceiptView.swift: .font(.system(size: 11, weight: .semibold))

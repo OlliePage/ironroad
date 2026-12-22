@@ -4,8 +4,9 @@ import IronroadCore
 /// waiting to be opened. A `pending` bundle is withheld because the server
 /// keeps a roll out of the app until that workout's Energy result is final,
 /// and an `opened` one already lives in the bag, so only `unopened` bundles
-/// ever put a drop on a row. Rows older than the server's listing limit
-/// (`SessionDropConstants.maximumBundlesListed`) simply find nothing here.
+/// ever put a drop on a row. The server's listing has a limit
+/// (`SessionDropConstants.maximumBundlesListed`); a row it leaves out simply
+/// finds nothing here.
 ///
 /// An activity kept inside a workout has no row of its own, so its drop waits on
 /// that workout's. Everywhere else a drop goes by the id its bundle carries,

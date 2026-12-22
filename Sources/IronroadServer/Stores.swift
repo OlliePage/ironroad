@@ -198,6 +198,9 @@ public protocol StrengthStandardsStore: Sendable {
 }
 
 public protocol WorkoutHistoryStore: Sendable {
+    /// The newest `limit` entries, and after them every older one that still has
+    /// a drop bundle to open: a bundle never expires, and this list is where the
+    /// player opens it.
     func recentWorkouts(
         limit: Int,
         for user: UserID

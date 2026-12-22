@@ -72,7 +72,8 @@ public struct FragmentSetProgressPayload: Codable, Sendable, Equatable, Identifi
 }
 
 /// `GET /drops`: every workout that rolled at least one session drop, newest
-/// first, bounded by `SessionDropConstants.maximumBundlesListed`.
+/// first, bounded by `SessionDropConstants.maximumBundlesListed`, which leaves
+/// opened bundles out before any that is still shut.
 public struct SessionDropsPayload: Codable, Sendable, Equatable {
     public let bundles: [SessionDropBundlePayload]
     public let fragmentSets: [FragmentSetProgressPayload]

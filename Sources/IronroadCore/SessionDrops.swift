@@ -4,7 +4,8 @@ import Foundation
 /// odds themselves — `maximumChance` and `baseXPPerUnitChance` per entry —
 /// live on `SessionDropEntry` in `SessionDropTable.default`, not here.
 public enum SessionDropConstants {
-    /// `GET /drops` never reports more workouts than this, newest first.
+    /// `GET /drops` never reports more workouts than this, newest first. Opened
+    /// bundles give way to ones still shut.
     public static let maximumBundlesListed = 100
 }
 

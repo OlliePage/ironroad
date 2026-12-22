@@ -33,6 +33,9 @@ later change must keep:
   in `parentWorkoutID`; it is still opened by the activity's own id. A receipt
   says a loot box is waiting (`findsSealed`) and names nothing in it until it is
   open.
+- **A chest never expires, so its entry stays in the Log until it is opened.**
+  `GET /workouts` answers the newest 50 entries and any older one with a chest
+  still shut; `GET /drops` leaves opened chests out before shut ones.
 - **Only qualifying sets are ever shown for an achievement.** `DiaryGuide`
   works each example out from the rules that tick the task, and
   `DiaryGuideTests` asks the judge about all 167 built-in tasks.
