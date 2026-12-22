@@ -232,6 +232,18 @@ public struct XPForecastWeekModel: Sendable, Equatable {
             return Skill.allCases.filter { (totals[$0] ?? 0) > 0 }.max { (totals[$0] ?? 0) < (totals[$1] ?? 0) }
         }
 
+        public enum Icon: Sendable, Equatable {
+            case skill(Skill)
+            case done
+            case add
+            case blank
+        }
+
+        public var icon: Icon {
+            if let topSkill { return .skill(topSkill) }
+            return canPlan ? .add : .blank
+        }
+
         public var levels: Int {
             actual?.levelsGained ?? sessions.reduce(0) { $0 + $1.levelsGained }
         }

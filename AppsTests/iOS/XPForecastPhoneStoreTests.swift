@@ -264,3 +264,360 @@ struct XPForecastPhoneStorePastSessionTests {
         #expect(subject.pastSessions == nil)
     }
 }
+
+/// The phone's clock, moved by the test.
+private final class MovableClock {
+    var now: Date
+    init(_ now: Date) { self.now = now }
+}
+
+private func date(_ text: String) -> Date { ISO8601DateFormatter().date(from: text)! }
+
+/// The period's forecast as a server reads it at `asOf`: today holds one
+/// planned session, or that session done once it is trained.
+private func forecast(from: Date, to: Date, asOf: Date, trained: Bool) -> XPForecastPayload {
+    let scenario = XPForecastScenarioPayload(end: standing(500), xpEarned: 0, xpEarnedBySkill: [], atrophy: 0, atrophyBySkill: [],
+                                             kineticsForged: 0)
+    let planned = XPForecastSessionPayload(
+        planID: "plan-today", routineID: "push", title: "Push A", plannedAt: date("2026-10-07T17:00:00Z"), day: "2026-10-07",
+        xp: 900, skills: [.init(skill: "chest", xp: 900)], muscleMemoryXP: 0, powerBefore: 35, powerAfter: 35,
+        totalLevelBefore: 500, totalLevelAfter: 500, levelUps: [], nextLevels: [], kineticsForged: 0, topSkill: "chest",
+        coverage: .init(exerciseCount: 1, estimatedExerciseCount: 1, isComplete: true, notEstimated: []), assumptions: [],
+        exercises: [], activities: [], scoringContext: nil)
+    let done = XPForecastActualDayPayload(day: "2026-10-07", titles: ["Push A"], xp: 900, skills: [.init(skill: "chest", xp: 900)],
+                                          levelUps: [], powerBefore: 35, powerAfter: 35, topSkill: "chest")
+    let holdsToday = from <= fixedNow && fixedNow < to
+    return XPForecastPayload(asOf: asOf, from: from, to: to, timeZone: london.identifier, periodStart: standing(500),
+                             now: standing(500), rest: scenario, plan: scenario,
+                             sessions: holdsToday && !trained ? [planned] : [], actualDays: holdsToday && trained ? [done] : [],
+                             nextPower: nil, nextLevellingPlanID: nil, milestone: nil, assumptions: [],
+                             kineticsBalance: 0, kineticsRemainderXP: 0)
+}
+
+/// A forecast server the test drives: whether today is trained, which
+/// periods fail and which read waits. Each answer is fixed when its request
+/// arrives, and dated a second after the one before.
+private actor DrivenServer {
+    /// The start of the period each `/forecast` read asked for, in order.
+    private(set) var reads: [String] = []
+    private(set) var energies: [String?] = []
+    private(set) var planReads = 0
+    private var isTrained = false
+    private var failing: Set<String> = []
+    private var holdsNext = false
+    private var held: [Int: CheckedContinuation<Void, Never>] = [:]
+
+    func finishWorkout() { isTrained = true }
+    func fail(_ from: String) { failing.insert(from) }
+    func recover() { failing = [] }
+    func holdNext() { holdsNext = true }
+    func release(_ read: Int) { held.removeValue(forKey: read)?.resume() }
+
+    func waitForReads(_ expected: Int) async throws {
+        let deadline = ContinuousClock.now + workoutTestWaitLimit
+        while reads.count < expected {
+            guard ContinuousClock.now < deadline else { throw WorkoutReadTestError.timedOut }
+            await Task.yield()
+        }
+    }
+
+    func respond(_ request: URLRequest) async throws -> (Data, URLResponse) {
+        let components = URLComponents(url: request.url!, resolvingAgainstBaseURL: false)!
+        let query = Dictionary(uniqueKeysWithValues: (components.queryItems ?? []).map { ($0.name, $0.value ?? "") })
+        func reply(_ status: Int, _ data: Data) -> (Data, URLResponse) {
+            (data, HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!)
+        }
+        guard components.path == "/forecast" else {
+            planReads += 1
+            return reply(200, try APIJSONCoding.encode(XPForecastPlanListPayload(plans: [])))
+        }
+        let from = query["from"] ?? ""
+        reads.append(from)
+        energies.append(query["energy"])
+        let read = reads.count
+        let answer = try APIJSONCoding.encode(forecast(from: date(from), to: date(query["to"] ?? ""),
+                                                       asOf: fixedNow.addingTimeInterval(Double(read)), trained: isTrained))
+        let fails = failing.contains(from)
+        if holdsNext {
+            holdsNext = false
+            await withCheckedContinuation { held[read] = $0 }
+        }
+        // A cancelled request never delivers its answer.
+        try Task.checkCancellation()
+        return fails ? reply(500, Data()) : reply(200, answer)
+    }
+}
+
+@Suite("XP forecast phone store: reading again")
+@MainActor
+struct XPForecastPhoneStoreRereadTests {
+    private let thisWeek = "2026-10-04T23:00:00Z"
+    private let lastWeek = "2026-09-27T23:00:00Z"
+    private let october = "2026-09-30T23:00:00Z"
+
+    /// A connected store that has not read anything yet.
+    private func store(_ server: DrivenServer, clock: MovableClock = MovableClock(fixedNow)) -> XPForecastPhoneStore {
+        let subject = XPForecastPhoneStore(timeZone: london, defaults: freshDefaults(), now: { clock.now }, makeClient: { connection in
+            SkillsAPIClient(baseURL: connection.baseURL, readKey: connection.readKey, appWriteKey: connection.writeKey,
+                            transport: { try await server.respond($0) })
+        })
+        subject.configure(connection("player-a"))
+        return subject
+    }
+
+    private func wait(until condition: () -> Bool) async throws {
+        let deadline = ContinuousClock.now + workoutTestWaitLimit
+        while !condition() {
+            guard ContinuousClock.now < deadline else { throw WorkoutReadTestError.timedOut }
+            await Task.yield()
+        }
+    }
+
+    @Test("A finished workout marks today done without a relaunch")
+    func finishedWorkoutMarksTodayDone() async throws {
+        let server = DrivenServer()
+        let subject = store(server)
+        await subject.refreshWeek()
+        #expect(subject.selectedTile?.state == .planned)
+        await server.finishWorkout()
+        await subject.refreshShown()
+        #expect(subject.selectedTile?.state == .done)
+        #expect(await server.reads == [thisWeek, thisWeek])
+    }
+
+    @Test("An older answer that lands late never replaces a newer one")
+    func olderAnswerIsDropped() async throws {
+        let server = DrivenServer()
+        let subject = store(server)
+        await subject.refreshWeek()
+        await server.holdNext()
+        let slow = Task { await subject.refreshWeek() }
+        try await server.waitForReads(2)
+        await server.finishWorkout()
+        await subject.refreshWeek()
+        #expect(subject.selectedTile?.state == .done)
+        await server.release(2)
+        await slow.value
+        #expect(subject.selectedTile?.state == .done)
+        #expect(subject.thisWeek?.actualDays.map(\.day) == ["2026-10-07"])
+    }
+
+    @Test("Nothing asks for a forecast before Home's first read")
+    func nothingBeforeTheFirstRead() async throws {
+        let server = DrivenServer()
+        let subject = store(server)
+        subject.energy = .lowEnergy
+        await subject.refreshShown()
+        await subject.retryMissedRead()
+        for _ in 0..<100 { await Task.yield() }
+        #expect(await server.reads.isEmpty)
+        #expect(subject.weekLoad == .idle)
+    }
+
+    @Test("Past midnight on Sunday the new week takes over, whichever week was on show", arguments: [0, 1])
+    func sundayToMonday(offset: Int) async throws {
+        let clock = MovableClock(date("2026-10-11T22:59:00Z")) // Sunday 23:59 in London
+        let server = DrivenServer()
+        let subject = store(server, clock: clock)
+        await subject.refreshWeek()
+        if offset != 0 { await subject.showWeek(offset: offset) }
+        subject.selectedDay = date("2026-10-11T12:00:00Z")
+        clock.now = date("2026-10-11T23:01:00Z") // Monday 00:01
+        await subject.refreshShown()
+        #expect(subject.week?.from == date("2026-10-11T23:00:00Z"))
+        #expect(subject.weekOffset == 0)
+        #expect(subject.thisWeek?.from == date("2026-10-11T23:00:00Z"))
+        #expect(subject.selectedTile?.isToday == true)
+    }
+
+    @Test("A changed Energy tier reads again at that tier; setting the same one does not")
+    func energyTier() async throws {
+        let server = DrivenServer()
+        let subject = store(server)
+        subject.energy = .normal
+        await subject.refreshWeek()
+        subject.energy = .lowEnergy
+        try await server.waitForReads(2)
+        #expect(await server.energies == ["normal", "lowEnergy"])
+        try await wait { (subject.week?.asOf ?? fixedNow) > fixedNow.addingTimeInterval(1.5) }
+        subject.energy = .lowEnergy
+        for _ in 0..<100 { await Task.yield() }
+        #expect(await server.reads.count == 2)
+    }
+
+    @Test("A read that fails after a workout is not lost: it is tried again until today turns done")
+    func failedReadIsRetried() async throws {
+        let server = DrivenServer()
+        let subject = store(server)
+        await subject.refreshWeek()
+        await server.finishWorkout()
+        await server.fail(thisWeek)
+        await subject.refreshShown()
+        await subject.retryMissedRead()
+        #expect(await server.reads.count == 3)
+        #expect(subject.selectedTile?.state == .planned)
+        await server.recover()
+        await subject.retryMissedRead()
+        #expect(subject.selectedTile?.state == .done)
+        await subject.retryMissedRead()
+        #expect(await server.reads.count == 4)
+    }
+
+    @Test("A past week that fails is never tried again; only a missed read of this week is")
+    func failingPastWeek() async throws {
+        let server = DrivenServer()
+        let subject = store(server)
+        await subject.refreshWeek()
+        await server.fail(lastWeek)
+        await subject.showWeek(offset: -1)
+        await server.finishWorkout()
+        await subject.refreshShown()
+        #expect(await server.reads == [thisWeek, lastWeek, lastWeek, thisWeek])
+        await subject.retryMissedRead()
+        #expect(await server.reads.count == 4)
+        await server.fail(thisWeek)
+        await subject.refreshShown()
+        await subject.retryMissedRead()
+        #expect(await server.reads.dropFirst(4) == [lastWeek, thisWeek, thisWeek])
+        #expect(subject.weekOffset == -1)
+    }
+
+    @Test("A change while the first read is out queues exactly one more, whether that read lands or fails",
+          arguments: [false, true])
+    func changeDuringTheFirstRead(firstReadFails: Bool) async throws {
+        let server = DrivenServer()
+        let subject = store(server)
+        if firstReadFails { await server.fail(thisWeek) }
+        await server.holdNext()
+        let first = Task { await subject.refreshWeek() }
+        try await server.waitForReads(1)
+        await server.recover()
+        await server.finishWorkout()
+        await subject.refreshShown()
+        subject.energy = .lowEnergy
+        await server.release(1)
+        await first.value
+        #expect(subject.selectedTile?.state == .done)
+        #expect(await server.energies == [nil, "lowEnergy"])
+    }
+
+    @Test("Coming back and pulling to refresh each read once; asks that arrive during a read share the next one")
+    func asksShareAPass() async throws {
+        let server = DrivenServer()
+        let subject = store(server)
+        await subject.refreshWeek()
+        await subject.refreshShown()
+        await subject.refreshShown()
+        #expect(await server.reads.count == 3)
+        await server.holdNext()
+        let out = Task { await subject.refreshShown() }
+        try await server.waitForReads(4)
+        await server.finishWorkout()
+        var asked = 0
+        let during = (0..<2).map { _ in
+            Task {
+                asked += 1
+                await subject.refreshShown()
+            }
+        }
+        try await wait { asked == 2 }
+        await server.release(4)
+        await out.value
+        for ask in during { await ask.value }
+        #expect(subject.selectedTile?.state == .done)
+        #expect(await server.reads.count == 5)
+    }
+
+    @Test("An account switch during a read keeps nothing from the old account and asks nothing for the new one")
+    func accountSwitchDuringARead() async throws {
+        let server = DrivenServer()
+        let subject = store(server)
+        await subject.refreshWeek()
+        await server.holdNext()
+        let read = Task { await subject.refreshShown() }
+        try await server.waitForReads(2)
+        subject.energy = .lowEnergy // One more read is now waiting behind it.
+        subject.configure(connection("player-b"))
+        await server.release(2)
+        await read.value
+        #expect(subject.week == nil && subject.thisWeek == nil)
+        #expect(subject.weekLoad == .idle)
+        #expect(await server.reads.count == 2)
+        #expect(await server.planReads == 1)
+    }
+
+    @Test("A workout while a past week is on show updates this week behind it and leaves the strip alone")
+    func pastWeekOnShow() async throws {
+        let server = DrivenServer()
+        let subject = store(server)
+        await subject.refreshWeek()
+        await subject.showWeek(offset: -1)
+        let thursday = date("2026-10-01T12:00:00Z")
+        subject.selectedDay = thursday
+        await server.finishWorkout()
+        await subject.refreshShown()
+        #expect(subject.thisWeek?.actualDays.map(\.day) == ["2026-10-07"])
+        #expect(subject.weekOffset == -1)
+        #expect(subject.selectedDay == thursday)
+        #expect(subject.week?.from == date(lastWeek))
+    }
+
+    @Test("The month that has been opened is read again too")
+    func openedMonth() async throws {
+        let server = DrivenServer()
+        let subject = store(server)
+        await subject.refreshWeek()
+        await subject.refreshMonth()
+        await server.finishWorkout()
+        await subject.refreshShown()
+        #expect(subject.month?.actualDays.map(\.day) == ["2026-10-07"])
+        #expect(await server.reads == [thisWeek, october, thisWeek, october])
+    }
+
+    @Test("A nudge's session screen closes once its session is no longer planned")
+    func nudgeSessionCloses() async throws {
+        let server = DrivenServer()
+        let subject = store(server)
+        await subject.open(.init(nudge: .trainingDay, day: "2026-10-07", planID: "plan-today"))
+        #expect(subject.nudgeDestination == .session(planID: "plan-today"))
+        await server.finishWorkout()
+        await subject.refreshShown()
+        #expect(subject.nudgeDestination == nil)
+    }
+
+    @Test("A first read that is cancelled leaves Home ready to read, not failed")
+    func cancelledFirstRead() async throws {
+        let server = DrivenServer()
+        let subject = store(server)
+        await server.holdNext()
+        let first = Task { await subject.refreshWeek() }
+        try await server.waitForReads(1)
+        first.cancel()
+        await server.release(1)
+        await first.value
+        #expect(subject.weekLoad == .idle)
+    }
+
+    @Test("A read missed after a receipt is made up on the coordinator's next pass, and then never again")
+    func followsTheCoordinator() async throws {
+        let fixture = try WorkoutRefreshFixture()
+        defer { fixture.close() }
+        let server = DrivenServer()
+        let subject = store(server)
+        await subject.refreshWeek()
+        subject.follow(fixture.coordinator)
+        fixture.coordinator.setActive(true)
+        try await fixture.clock.waitForSleeps(1)
+        await server.finishWorkout()
+        await server.fail(thisWeek)
+        fixture.coordinator.progressionDidChange()
+        try await server.waitForReads(2)
+        try await wait { subject.missesThisWeek }
+        await server.recover()
+        await fixture.coordinator.refresh()
+        try await wait { subject.selectedTile?.state == .done }
+        await fixture.coordinator.refresh()
+        for _ in 0..<100 { await Task.yield() }
+        #expect(await server.reads.count == 3)
+    }
+}

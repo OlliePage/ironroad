@@ -5,6 +5,8 @@ import IronroadCore
 @MainActor
 final class PhoneWorkoutRefreshCoordinator: ObservableObject {
     var onNewWorkouts: (@MainActor (Set<String>) -> Void)?
+    var onProgressionChanged: (@MainActor () -> Void)?
+    var onCycleFinished: (@MainActor () -> Void)?
     private var seenWorkoutIDs: Set<String>?
 
     let skills: SkillGridViewModel

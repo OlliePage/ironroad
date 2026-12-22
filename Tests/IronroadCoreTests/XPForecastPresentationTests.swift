@@ -95,6 +95,31 @@ struct XPForecastPresentationTests {
         #expect(model.summaryTotal == "495 › 506")
     }
 
+    @Test("A done day never draws the plus of an empty one: with no top skill it is ticked")
+    func tileIcons() {
+        func done(_ day: String) -> XPForecastActualDayPayload {
+            .init(day: day, titles: ["My Own Flow"], xp: 0, skills: [], levelUps: [], powerBefore: 35, powerAfter: 35, topSkill: nil)
+        }
+        let thursday = session("p4", day: "2026-10-08", at: "2026-10-08T17:00:00Z", title: "Legs A", top: "quads", xp: 900, levels: 3)
+        let friday = session("p5", day: "2026-10-09", at: "2026-10-09T17:00:00Z", title: "Mobility", top: "chest", xp: 0, levels: 0)
+        let model = XPForecastWeekModel(
+            payload: payload(sessions: [thursday, friday], actualDays: [done("2026-10-05"), done("2026-10-07")]),
+            weekOffset: 0, today: today, calendar: calendar)
+        // Monday and today are done, Tuesday passed with nothing on it, and
+        // Friday's session has no estimate yet.
+        #expect(model.tiles.map(\.icon) == [.done, .blank, .done, .skill(.quads), .add, .add, .add])
+    }
+
+    @Test("The folded row keeps its figures when only done days are left in the week")
+    func foldedRowWithOnlyDoneDays() {
+        let monday = XPForecastActualDayPayload(day: "2026-10-05", titles: ["Push A"], xp: 900, skills: [], levelUps: [],
+                                                powerBefore: 35, powerAfter: 35, topSkill: nil)
+        let trained = XPForecastHomeModel(payload: payload(sessions: [], actualDays: [monday]), today: today, calendar: calendar)
+        #expect(trained.hasPlan)
+        let empty = XPForecastHomeModel(payload: payload(sessions: []), today: today, calendar: calendar)
+        #expect(!empty.hasPlan)
+    }
+
     @Test("Power progress fills exactly as Power ticks over")
     func powerProgress() {
         func standing(all level: Int, chest: Int? = nil) -> XPForecastStandingPayload {

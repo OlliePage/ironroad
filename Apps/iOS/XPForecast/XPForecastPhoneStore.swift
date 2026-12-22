@@ -232,6 +232,16 @@ final class XPForecastPhoneStore {
                    })
     }
 
+    // MARK: Reading again
+
+    private(set) var missesThisWeek = false
+
+    func refreshShown() async {}
+
+    func retryMissedRead() async {}
+
+    func follow(_ coordinator: PhoneWorkoutRefreshCoordinator) {}
+
     private func load(from: Date, to: Date, into target: ReferenceWritableKeyPath<XPForecastPhoneStore, XPForecastPayload?>,
                       state: ReferenceWritableKeyPath<XPForecastPhoneStore, Load>,
                       current: @escaping () -> Date?) async {
