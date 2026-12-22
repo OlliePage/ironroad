@@ -60,3 +60,33 @@ Change:
 The full rules are in `docs/operations/2026-10-15-personal-best-presentation.md`. No stored row, XP rule or schema changed. The stricter row flag and the lift history need the new server.
 
 Part of this report was already fixed on master and is waiting for a server deploy: `87470f32` stops an unchanged workout being treated as edited, which had hidden the sentence on its page.
+
+## Cardio results that showed no change
+
+Cause: a result compares each skill's total before and after the workout. An activity held back, by the old six-hour window or while its workout waited for Energy, was only settled after its XP had been credited, so both readings already held the XP and every skill read as unchanged. Answering "Separate" to "Same activity?" had the same gap, and left the result to a later sweep. No level was announced either.
+
+Change:
+- Settling takes the "before" totals without the activity's own XP (`totalsWithoutActivity`), however late it runs. A Separate answer now settles in the same write as the answer, unless the record came from a Hevy workout that still waits for its Energy.
+- Stored results are never rewritten. One stored with nothing raised is put right each time it is read, by the server, the phone's saved tray and the Watch's saved copy (`restoringProgressionBeforeAward`): before is after minus what was paid. The figures shown can therefore differ from the stored row. No old level-up is announced late.
+- A skill that only faded by under one XP between the readings is no longer listed as changed, and a change of nothing no longer reads "−0".
+- The result is dated by when the workout happened, not when it was settled.
+
+Limit: when two activities settle late for the same skill, each counts from the same total, so both can name the same level.
+
+## A pet win hid every result
+
+Found while tracing the report above (`nt-outcome-extra-fields`). The installed app refuses a result that carries a field it does not know. The server has sent two such fields, for pet wins and bonus weekends, since version 37, so one workout that wins a pet stops the whole results list from loading.
+
+Change: the new app says it can read them (`X-Ironroad-Outcome-Extras: 1`), and the server leaves them out for any app that does not. A server deploy alone cures the installed app; nobody has to update.
+
+## Apple Health workouts: what was measured and how the XP was worked out
+
+Cause: the server stored each activity's time, distance and power and never sent them. Its start time was lost once the entry was saved for Energy history. The page could only name the method.
+
+Change:
+- A receipt carries what its recording measured (`measurements`) and the sum behind its XP (`basis`), both optional. The phone lists time, distance and speed, pace or power, then the sum line by line: minutes at the reference speed, the XP a minute, the speed bonus, then what each skill took at the level it held.
+- The sum is worked back out from the stored record by the rules that priced it. When it does not come to exactly the XP shown, the page shows the facts and no sum.
+- The page's skill tiles open, its Log row says how long it was, and the Watch gives the facts one line.
+- Settings no longer says cardio XP is scored only from heart rate.
+
+Not changed: any rate, limit or stored XP. The report also says 38k for 15 minutes looks too much. That is a scoring decision for the owner, set out in the pull request.
