@@ -7,8 +7,9 @@ import GRDB
 /// as it is, because everything in a chest is opened together.
 ///
 /// Literal on purpose, the odds included: a migration must never follow later
-/// tables. They are `SessionDropTable`'s and `GearDropTable`'s on 22 December
-/// 2026.
+/// tables. They are `SessionDropTable.original`'s, the only table any activity
+/// here was rolled on because v84 ships in the same deploy, and
+/// `GearDropTable`'s on 22 December 2026.
 func migrateActivityChests(in db: Database) throws {
     let fragments = ["fragment_iron_frame", "fragment_ash_icons", "fragment_moor_palette"]
     let entries: [(item: String?, bestChance: Double, baseXPPerChance: Double)] = [
