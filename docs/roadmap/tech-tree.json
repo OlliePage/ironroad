@@ -6014,15 +6014,18 @@
       "id": "fi-worn-gear-record",
       "area": "fights",
       "title": "Remember what the traveller wore",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Worn gear is overwritten in place, so nobody can say what you wore on a past date. A small server record of every change, started now, lets a former self wear the right gear 90 days later. Nothing is shown to players.",
-      "session": "claude/compassionate-meitner-1sjk5z — a record of what the traveller wears, from now on",
       "depends": [
         "it-wear-armour"
       ],
-      "evidence": [],
-      "updated": "2026-12-22"
+      "evidence": [
+        "Sources/IronroadPersistence/SQLiteWornGearRecord.swift",
+        "Tests/IronroadPersistenceTests/SQLiteWornGearRecordTests.swift"
+      ],
+      "updated": "2026-12-22",
+      "branch": "claude/compassionate-meitner-1sjk5z"
     },
     {
       "id": "pl-equipment-progression-release",

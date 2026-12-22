@@ -13,6 +13,7 @@ what is different this time.
 | Why a device's notifications were switched off, and a way for it to ask | `v80-push-disabled-reason` | none |
 | A repeated fight submission gets its stored result | `v81-fight-submission-result` | none (fights are hidden from players) |
 | Comeback bonus | `v82-comeback-source` | `IRONROAD_COMEBACK_BONUS`, off |
+| A dated record of what each traveller wears, for a later boss | `v83-worn-gear-record` | none (nothing shows it) |
 | Preservation Potions stop dropping; workouts already scored keep what they won | `v84-drop-table-version-and-drinking` | none |
 | Whey and creatine drop, and a creatine shake can be drunk | `v84-drop-table-version-and-drinking` | `IRONROAD_ITEM_MIXING`, off; leave it off until the phone can drink |
 | A knock-out sends the traveller back to the last campfire | none | none (the world is hidden from players) |

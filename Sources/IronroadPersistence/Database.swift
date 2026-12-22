@@ -2635,6 +2635,9 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v82-comeback-source") { db in
             try migrateComebackSource(in: db)
         }
+        migrator.registerMigration("v83-worn-gear-record") { db in
+            try migrateWornGearRecord(in: db)
+        }
         // `it-potions`: which session drop table a workout was rolled on, so
         // that new odds never re-judge a stored workout. Everything stored
         // before this was rolled on table 1. Additive column, no CHECK; see

@@ -1,5 +1,26 @@
 # Ironroad — handover
 
+**WORN GEAR IS REMEMBERED FROM v83 ON, 2026-12-22 (`fi-worn-gear-record`).**
+Every change to what a traveller wears adds a dated row to `worn_gear_record`,
+in the transaction that made the change, so that a former self can one day wear
+the right gear. Migration `v83-worn-gear-record` writes the first row for each
+account that wears something. `readWornGear(at:in:for:)` in
+`SQLiteWornGearRecord.swift` gives the set worn at a date. Nothing calls it yet,
+and players see nothing.
+
+- Anything new that changes `bag_item` or `equipment_drop` must go through
+  `bagWear`, `bagAdjust` or `SQLiteEquipmentStore`. If it can't, it must call
+  `recordWornGear` itself and have its file named in `SQLiteWornGearRecordTests`,
+  which reads `Sources` and fails until then. The test does not check new SQL
+  inside `SQLiteFightStore.swift` or `SQLiteEquipmentStore.swift`, so a new
+  writer there needs its own `recordWornGear` call.
+- A spell on an older server leaves a gap, because that server adds no rows.
+  Once the newer one is back, the gap ends at the latest when the player next
+  chooses what to wear or uses something from the bag. Do not fill it by hand.
+- Outside such a gap, no row by a date after v83 ran means that nothing was worn
+  then. For a date before v83 ran, no row means that nobody knows. After the
+  deploy, write here when v83 ran.
+
 **COMEBACK BONUS BUILT, OFF BY DEFAULT, 2026-12-22 (`pr-comeback-neglect`).**
 The first session back after seven days or more without one can now pay
 double. Gym sessions and recorded activities count as training; mindful

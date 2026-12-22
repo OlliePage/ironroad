@@ -518,6 +518,7 @@ func bagWear(itemID: ItemID?, slot: WornSlot, levelsBySkill: [Skill: Int],
             return .requirementNotMet(requirement)
         }
     }
+    let wornBefore = try equipmentStateJSON(in: db, for: user)
     if itemID != nil && (slot == .weapon || slot == .shield) {
         try db.execute(sql: "UPDATE equipment_drop SET equipped_at = NULL WHERE user_id = ? AND equipped_at IS NOT NULL AND slot = 'weapon'",
                        arguments: [user.rawValue])
@@ -539,6 +540,7 @@ func bagWear(itemID: ItemID?, slot: WornSlot, levelsBySkill: [Skill: Int],
         try db.execute(sql: "UPDATE bag_item SET worn_slot = ?, updated_at = ? WHERE user_id = ? AND item_id = ?",
                        arguments: [slot.rawValue, date.timeIntervalSince1970, user.rawValue, itemID.rawValue])
     }
+    try recordWornGear(changedFrom: wornBefore, at: date, in: db, for: user)
     return .updated(try bagReadBag(db, for: user))
 }
 
@@ -567,6 +569,8 @@ func bagAdjust(_ db: Database, item: ItemID, by delta: Int, at date: Date, for u
             arguments: [user.rawValue, item.rawValue, delta, date.timeIntervalSince1970]
         )
     } else {
+        // Only a debit can change what is worn: a credit leaves the slot alone.
+        let wornBefore = try equipmentStateJSON(in: db, for: user)
         try db.execute(
             sql: """
                 UPDATE bag_item SET
@@ -577,6 +581,7 @@ func bagAdjust(_ db: Database, item: ItemID, by delta: Int, at date: Date, for u
                 """,
             arguments: [delta, delta, date.timeIntervalSince1970, user.rawValue, item.rawValue]
         )
+        try recordWornGear(changedFrom: wornBefore, at: date, in: db, for: user)
     }
 }
 

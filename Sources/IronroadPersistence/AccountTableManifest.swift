@@ -171,6 +171,7 @@ enum AccountTableManifest {
         .account("workout_scoring_input"),
         .account("workout_set"),
         .account("workout_set_xp"),
+        .account("worn_gear_record"),
         .account("xp_award"),
         .account("xp_event"),
         .account("xp_forecast_library"),

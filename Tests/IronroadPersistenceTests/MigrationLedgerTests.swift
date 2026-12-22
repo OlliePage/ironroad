@@ -99,6 +99,7 @@ struct MigrationLedgerTests {
         "v80-push-disabled-reason",
         "v81-fight-submission-result",
         "v82-comeback-source",
+        "v83-worn-gear-record",
         "v84-drop-table-version-and-drinking"
     ]
 
