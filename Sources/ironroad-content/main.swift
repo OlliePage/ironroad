@@ -20,13 +20,13 @@ func fileOption(_ arguments: [String]) -> String {
     return arguments[index + 1]
 }
 
-/// The checker's business-rule problems plus the local-only Hevy-library
-/// check (skipped, with one problem of its own, if the fixture cannot be
-/// read at all — never cascaded into "every movement matches nothing"),
-/// and separately its warnings. Loads the fixture at most once: `library`
-/// is returned too, so `check --movements` reuses it instead of loading it
-/// again. Read-time parse problems from `ContentFile.read` are each
-/// caller's own concern, folded in before this runs.
+/// The checker's business-rule problems plus the local-only picture and
+/// Hevy-library checks (each skipped, with one problem of its own, if what
+/// it reads cannot be read at all — never cascaded into "every movement
+/// matches nothing"), and separately its warnings. Loads the fixture at most
+/// once: `library` is returned too, so `check --movements` reuses it instead
+/// of loading it again. Read-time parse problems from `ContentFile.read` are
+/// each caller's own concern, folded in before this runs.
 struct Evaluation {
     let problems: [ContentProblem]
     let warnings: [ContentProblem]
@@ -35,6 +35,11 @@ struct Evaluation {
 
 func evaluate(_ document: ContentDocument) -> Evaluation {
     var problems = ContentChecker.problems(in: document)
+    do {
+        problems += try CatalogueArt.problems(items: document.items.map { ($0.id, $0.assetName) }, in: URL(fileURLWithPath: "."))
+    } catch {
+        problems.append(ContentProblem(table: "document", row: "", message: "could not read the item pictures: \(error)"))
+    }
     let library: [HevyLibraryTemplate]
     do {
         library = try HevyLibraryFixture.load(from: URL(fileURLWithPath: HevyLibraryFixture.defaultPath))
