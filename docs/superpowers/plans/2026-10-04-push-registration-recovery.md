@@ -9,20 +9,29 @@ switched off, at another revision or in another environment. A missing
 registration is registered as new, not through `adoptServerRevision` as step 4
 says, because that needs a revision. An app running in the background neither
 asks nor counts as the answer. If the reply is lost on the way, the next
-refresh asks again. If an upload names a revision the server does not hold, the
-app forgets that revision and registers as new, within the existing limit of
-one retry.
+refresh asks again. If an upload names a revision and the server holds no
+registration for the device, the app forgets that revision and registers as
+new. If the server holds another revision, the app takes that one. Either way
+it retries at most once.
 
 For step 1, `python3 scripts/update_push.py --list-installations` now also
 lists switched-off devices with environment, revision, time and reason. A
 device switched off before v80 shows `not-recorded`, and the list has no
-delivery history. The cause of the October report can therefore only come from
-`push_delivery`, read on a copy of the database.
+delivery history. To find the cause of the October report, look on a copy of
+the database for that phone's row with `failure_kind = 'invalid_token'`. It is
+in whichever queue sent the notice: `push_delivery`, `level_up_push_delivery`,
+`correction_push_delivery`, `decay_digest_push_delivery`,
+`random_event_push_delivery`, `equipment_discovery_push_delivery`,
+`diary_tier_push_delivery`, `xp_forecast_nudge_push_delivery` or
+`bonus_weekend_push_delivery`. If none has one, Apple did not cause it.
 
-The package tests pass on Linux. So do the apps' notification tests that can
-run there, against stand-ins for Apple's frameworks. Still open: regenerating
-the Xcode project on a Mac with a native build and tests, running the list on
-production, and the on-device acceptance below.
+Still open: regenerating the Xcode project on a Mac with a native build and
+tests, running the list on production, and the on-device acceptance below. Also
+check on a real Watch: let a notice arrive, look at it, then open the app and
+confirm that it asks the server. watchOS may start the app as "inactive" rather
+than "background" to show a notice, and looking at one would then use up that
+opening's question. The apps' notification tests that can run on Linux pass
+there, against stand-ins for Apple's frameworks.
 
 Status, 15 October 2026: this PR delivers the bounded explicit-Retry repair and
 reachable Phone/Watch Settings action. Phone 27 native/UI and Watch 41 native
