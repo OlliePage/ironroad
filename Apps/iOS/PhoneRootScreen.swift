@@ -1196,7 +1196,8 @@ struct PhoneRootScreen: View {
                 activityAnswerRequest: activityAnswerRequest,
                 diaries: diaries,
                 pets: petStore,
-                itemLog: itemLogStore
+                itemLog: itemLogStore,
+                isActive: shell.openDestination == .adventureLog
             )
         case .quests:
             PhoneNoticeBoardScreen(diaries: diaries,
@@ -1228,7 +1229,7 @@ struct PhoneRootScreen: View {
         case .inventory:
             NavigationStack {
                 PhoneInventoryScreen(viewModel: equipmentModel, skills: viewModel, settings: settings,
-                    lampSpends: lampSpends, clueScrolls: clueScrolls,
+                    lampSpends: lampSpends, clueScrolls: clueScrolls, itemLog: itemLogStore,
                     isActive: shell.openDestination == .inventory, bagItems: bagStore.items,
                     bagReady: bagStore.ready, bagReadStartedAt: bagStore.lastSuccessfulReadStartedAt,
                     bagIsLoading: bagStore.isLoading,

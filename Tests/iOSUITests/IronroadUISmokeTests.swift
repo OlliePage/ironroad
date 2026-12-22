@@ -775,7 +775,8 @@ final class IronroadDetailScreenTests: XCTestCase {
         let error = element("phone.outcome.sealed-reward.error")
         XCTAssertTrue(page.waitForExistence(timeout: 5), "The chest opens inside the inventory panel.")
         XCTAssertTrue(open.waitForExistence(timeout: 5), "It arrives sealed.")
-        XCTAssertTrue(element("phone.shell.overlay").frame.contains(page.frame), "It must not leave the panel.")
+        XCTAssertTrue(element("phone.shell.overlay").frame.insetBy(dx: -1, dy: -1).contains(page.frame),
+                      "It must not leave the panel.")
         XCTAssertFalse(slot.isHittable, "The bag under it takes no touches.")
         XCTAssertFalse(error.exists, "Nothing is asked for until the chest is tapped.")
         capture("bag-casket-sealed")

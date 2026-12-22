@@ -42,8 +42,12 @@ final class PhonePetStore: ObservableObject {
 
     var isConfigured: Bool { currentScope != "unconfigured" && settings.configuration != nil }
 
-    /// STUB for the failing tests.
-    var reading: LogCollectionsPresentation.Reading { .loading }
+    /// How this store stands, for its own section of Collections.
+    var reading: LogCollectionsPresentation.Reading {
+        if collection != nil { return .loaded(errorMessage) }
+        if !isConfigured { return .notConnected }
+        return isLoading ? .loading : .failed(errorMessage)
+    }
 
     /// Nil until a read (or a saved read) exists for the current account.
     var collection: PetCollection? {

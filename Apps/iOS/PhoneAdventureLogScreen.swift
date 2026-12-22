@@ -31,13 +31,15 @@ struct PhoneAdventureLogScreen: View {
     /// `PhoneWorkoutDetailScreen`'s own defaults reach the real API.
     private let detailRequest: (@Sendable (URL, String, String) async throws -> WorkoutDetailPayload)?
     private let activityAnswerRequest: (@Sendable (URL, String, String, String, ActivityAnswer) async throws -> ActivityAnswerReceiptPayload)?
+    /// False while the shell keeps the Log mounted behind another tab.
+    private let isActive: Bool
     @Environment(\.scenePhase) private var scenePhase
     @State private var isMounted = false
-    @State private var isDropScreenVisible = false
-    @State private var dropPresentationGeneration = 0
     @State private var managedRefreshTask: Task<Void, Never>?
     @State private var logTab: PhoneLogTab = .workouts
     @State private var selectedLift: LiftRecordPayload?
+    @State private var drop: PhoneSealedRewardDetail?
+    @State private var collectionDetail: PhoneCollectionDetail?
 
     init(
         settings: ConnectionSettings,
@@ -72,7 +74,8 @@ struct PhoneAdventureLogScreen: View {
         activityAnswerRequest: (@Sendable (URL, String, String, String, ActivityAnswer) async throws -> ActivityAnswerReceiptPayload)? = nil,
         diaries: PhoneDiaryStore? = nil,
         pets: PhonePetStore? = nil,
-        itemLog: PhoneItemLogStore? = nil
+        itemLog: PhoneItemLogStore? = nil,
+        isActive: Bool = true
     ) {
         self.settings = settings
         self.xpFinalizationRevision = xpFinalizationRevision
@@ -88,6 +91,7 @@ struct PhoneAdventureLogScreen: View {
         self.dropDidOpen = dropOpened ?? {}
         self.detailRequest = detailRequest
         self.activityAnswerRequest = activityAnswerRequest
+        self.isActive = isActive
         _viewModel = StateObject(wrappedValue: viewModel)
         _logLiftsViewModel = StateObject(wrappedValue: PhoneLogLiftsViewModel(settings: settings))
     }
@@ -104,52 +108,39 @@ struct PhoneAdventureLogScreen: View {
                     logTabSwitch
                         .padding(EdgeInsets(top: 5, leading: 2, bottom: 8, trailing: 2))
 
-                    List {
-                        switch logTab {
-                        case .workouts:
-                            content
-                                .listRowBackground(Color.clear)
-                                .listRowSeparator(.hidden)
-                                .listRowInsets(EdgeInsets(top: 5, leading: 2, bottom: 5, trailing: 2))
-                        case .lifts:
-                            PhoneLogLiftsSection(model: logLiftsViewModel,
-                                                 openLift: { selectedLift = $0 }, diaries: diaries)
-                                .listRowBackground(Color.clear)
-                                .listRowSeparator(.hidden)
-                                .listRowInsets(EdgeInsets(top: 5, leading: 2, bottom: 5, trailing: 2))
-                        case .collections:
-                            collectionLinks
-                                .listRowBackground(Color.clear)
-                                .listRowSeparator(.hidden)
-                                .listRowInsets(EdgeInsets(top: 5, leading: 2, bottom: 5, trailing: 2))
+                    if logTab == .collections {
+                        collections
+                    } else {
+                        List {
+                            if logTab == .workouts {
+                                content
+                                    .listRowBackground(Color.clear)
+                                    .listRowSeparator(.hidden)
+                                    .listRowInsets(EdgeInsets(top: 5, leading: 2, bottom: 5, trailing: 2))
+                            } else {
+                                PhoneLogLiftsSection(model: logLiftsViewModel,
+                                                     openLift: { selectedLift = $0 }, diaries: diaries)
+                                    .listRowBackground(Color.clear)
+                                    .listRowSeparator(.hidden)
+                                    .listRowInsets(EdgeInsets(top: 5, leading: 2, bottom: 5, trailing: 2))
+                            }
                         }
-                    }
-                    .listStyle(.plain)
-                    .scrollContentBackground(.hidden)
-                    .scrollIndicators(.hidden)
-                    .hidingTopScrollEdgeEffect()
-                    .refreshable {
-                        switch logTab {
-                        case .workouts, .lifts:
+                        .listStyle(.plain)
+                        .scrollContentBackground(.hidden)
+                        .scrollIndicators(.hidden)
+                        .hidingTopScrollEdgeEffect()
+                        .refreshable {
                             await beginRefresh()?.value
                             if logLiftsViewModel.hasLoadedOnce {
                                 await logLiftsViewModel.refresh()
                             }
-                        case .collections:
-                            async let petRefresh: Void? = pets?.refresh()
-                            async let itemRefresh: Void? = itemLog?.refresh()
-                            _ = await (petRefresh, itemRefresh)
                         }
                     }
-                    // Kept off the outer view: a second `.alert` beside the
-                    // removal alert on the same view would silence one of them.
-                    .alert("Drop not opened", isPresented: Binding(
-                        get: { viewModel.dropErrorMessage != nil },
-                        set: { if !$0 { viewModel.dropErrorMessage = nil } })) {
-                            Button("OK", role: .cancel) { viewModel.dropErrorMessage = nil }
-                        } message: { Text(viewModel.dropErrorMessage ?? "") }
                 }
             }
+            .collectionDetail($collectionDetail, pets: pets)
+            .sealedRewardDetail($drop, identifier: "phone.adventure-log.drop", isActive: isActive,
+                                settings: settings, itemLog: itemLog)
             .tint(IronroadStyle.figure)
             .containerBackground(.clear, for: .navigation)
             // The shell draws the header. Match the other root destinations:
@@ -168,30 +159,28 @@ struct PhoneAdventureLogScreen: View {
         }
         .id(settings.configurationVersion)
         .preferredColorScheme(.dark)
-        .sheet(item: $viewModel.openedDrop) { opened in
-            PhoneWorkoutDropResultSheet(
-                opened: opened,
-                workoutTitle: viewModel.workouts.first { $0.id == opened.workoutID }?.title ?? "Workout",
-                freshOpenID: viewModel.openedDropCelebrationID,
-                configurationVersion: settings.configurationVersion
-            )
+        // The same drop can be opened from the workout's result while its chest
+        // waits here, still sealed: show what the bag now holds.
+        .onChange(of: viewModel.drops) { _, drops in
+            if let chest = drop?.chest.reveal, chest.isShut, drops.unopened(for: chest.dropID) == nil {
+                showDrop(chest.dropID)
+            }
         }
         .onAppear {
-            isDropScreenVisible = true
             guard managesLifecycle else { return }
             isMounted = true
             viewModel.resumeRefresh()
             _ = beginRefresh()
         }
         .onDisappear {
-            isDropScreenVisible = false
-            dropPresentationGeneration &+= 1
             guard managesLifecycle else { return }
             isMounted = false
             stopManagedRefresh()
         }
         .onChange(of: settings.configurationVersion) { _, _ in
             selectedLift = nil
+            drop = nil
+            collectionDetail = nil
             guard managesLifecycle else { return }
             _ = beginRefresh()
             if logLiftsViewModel.hasLoadedOnce {
@@ -199,7 +188,6 @@ struct PhoneAdventureLogScreen: View {
             }
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase != .active { dropPresentationGeneration &+= 1 }
             guard managesLifecycle, isMounted else { return }
             if phase == .active {
                 viewModel.resumeRefresh()
@@ -225,7 +213,8 @@ struct PhoneAdventureLogScreen: View {
     /// changes for a player who never opens Lifts.
     private var logTabSwitch: some View {
         StoneTwoWaySwitch(
-            tabs: pets != nil && itemLog != nil ? PhoneLogTab.allCases : [.workouts, .lifts], selection: $logTab,
+            tabs: LogCollectionsPresentation.showsTab(hasItemLog: itemLog != nil, hasPets: pets != nil)
+                ? PhoneLogTab.allCases : [.workouts, .lifts], selection: $logTab,
             label: logTabLabel, identifier: { "phone.adventure-log.tab.\(logTabIdentifier($0))" }
         )
     }
@@ -246,46 +235,23 @@ struct PhoneAdventureLogScreen: View {
         }
     }
 
-    @ViewBuilder
-    private var collectionLinks: some View {
-        if let itemLog, let pets {
-            NavigationLink {
-                PhoneItemLogScreen(store: itemLog)
-                    .navigationTitle("Item collection")
-                    .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)
-            } label: {
-                collectionRow("ITEM COLLECTION", detail: "Items and pet drops you have found.", icon: .itemCollection)
-            }
-            .buttonStyle(.plain)
-            .phoneLinkIndicatorHidden()
-            .accessibilityIdentifier("phone.adventure-log.collection.items")
-
-            NavigationLink {
-                PhonePetsScreen(store: pets)
-                    .navigationTitle("Pets")
-                    .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)
-            } label: {
-                collectionRow("PETS", detail: "Your pet collection and the pet you show on Skills.", icon: .pets)
-            }
-            .buttonStyle(.plain)
-            .phoneLinkIndicatorHidden()
-            .accessibilityIdentifier("phone.adventure-log.collection.pets")
+    /// Not in the List: a lazy grid draws only the cards in sight, but not
+    /// inside a List row.
+    private var collections: some View {
+        ScrollView {
+            PhoneLogCollections(itemLog: itemLog, pets: pets, open: { collectionDetail = $0 })
+                .padding(EdgeInsets(top: 5, leading: 2, bottom: 5, trailing: 2))
         }
+        .scrollIndicators(.hidden)
+        .hidingTopScrollEdgeEffect()
+        .task { await refreshCollections() }
+        .refreshable { await refreshCollections() }
     }
 
-    private func collectionRow(_ title: String, detail: String, icon: IconAsset.Name) -> some View {
-        HStack(spacing: 12) {
-            IconAsset(icon).frame(width: 30, height: 30)
-            VStack(alignment: .leading, spacing: 5) {
-                Text(title).font(IronroadStyle.gameFont(size: 17))
-                Text(detail).ironroadText(.body, size: 14).foregroundStyle(IronroadStyle.muted)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            PhoneLinkChevron().foregroundStyle(.secondary)
-        }
-        .foregroundStyle(IronroadStyle.figure)
-        .padding(12)
-        .modifier(PhonePanelCell())
+    private func refreshCollections() async {
+        async let petRefresh: Void? = pets?.refresh()
+        async let itemRefresh: Void? = itemLog?.refresh()
+        _ = await (petRefresh, itemRefresh)
     }
 
     @ViewBuilder
@@ -358,15 +324,7 @@ struct PhoneAdventureLogScreen: View {
                         PhoneWorkoutDropButton(
                             workoutID: workout.id,
                             isOpening: viewModel.openingDropIDs.contains(workout.id)
-                        ) {
-                            let generation = dropPresentationGeneration
-                            Task {
-                                if await viewModel.openDrop(workoutID: workout.id, mayCelebrate: {
-                                    isDropScreenVisible && scenePhase == .active
-                                        && generation == dropPresentationGeneration
-                                }) { await dropDidOpen() }
-                            }
-                        }
+                        ) { showDrop(workout.id) }
                     }
                 }
                 .padding(12)
@@ -388,6 +346,12 @@ struct PhoneAdventureLogScreen: View {
                 }
             }
         }
+    }
+
+    /// Shows a workout's drop inside the panel: sealed until the player taps
+    /// it, or already open if the bag has its items.
+    private func showDrop(_ workoutID: String) {
+        drop = viewModel.sealedReward(for: workoutID, opened: dropDidOpen)
     }
 
     private func beginRefresh() -> Task<Void, Never>? {
@@ -2235,91 +2199,6 @@ struct PhoneDropCasketIcon: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .clipped()
     }
-}
-
-/// The same confirmed rarity policy as the canonical result, reached through
-/// the Adventure Log or bag. Neither this receipt nor its notice grants loot.
-struct PhoneWorkoutDropResultSheet: View {
-    let opened: OpenedWorkoutDrop
-    let workoutTitle: String
-    /// The bag's clue casket opens the same bundle under its own heading.
-    var eyebrow = "SESSION DROP"
-    var casket: SealedRewardReveal.Casket = .loot
-    var freshOpenID: String?
-    var configurationVersion = 0
-    @Environment(\.dismiss) private var dismiss
-    @Environment(\.celebrationFeedback) private var feedback
-    @Environment(\.scenePhase) private var scenePhase
-    @State private var attemptedFeedback = false
-
-    var body: some View {
-        NavigationStack {
-            ZStack {
-                PhoneDestinationBackground()
-
-                ScrollView {
-                    VStack(spacing: 10) {
-                        Text(workoutTitle)
-                            .font(IronroadStyle.gameFont(size: 22))
-                            .lineLimit(2)
-                            .foregroundStyle(IronroadStyle.header)
-                        Text(eyebrow)
-                            .font(IronroadStyle.gameFont(size: 15))
-                            .foregroundStyle(IronroadStyle.muted)
-
-                        if opened.items.isEmpty {
-                            PhoneLogMessagePanel(
-                                title: "NOTHING INSIDE",
-                                message: "This workout's drop was empty.",
-                                icon: .pixels(PhoneLogPixelArt.scroll),
-                                seed: 3_395
-                            )
-                        } else {
-                            PhoneSealedRewardView(reveal: .init(opened: opened, casket: casket),
-                                canOpen: false, open: {}, freshOpenID: freshOpenID,
-                                configurationVersion: configurationVersion)
-                        }
-
-                        if opened.items.isEmpty {
-                            Text(SealedRewardRevealCopy.result(for: opened))
-                                .font(IronroadStyle.gameFont(size: 18))
-                                .foregroundStyle(IronroadStyle.muted)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                    }
-                    .frame(maxWidth: 700)
-                    .padding(.horizontal, 12)
-                    .padding(.top, 8)
-                    .padding(.bottom, 28)
-                }
-                .scrollIndicators(.hidden)
-            }
-            .navigationTitle("Session drop")
-            .modifier(PhoneRewardToastRail())
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(IronroadStyle.background, for: .navigationBar)
-            .toolbarBackground(.visible, for: .navigationBar)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
-                        .accessibilityIdentifier("phone.workout.drop.result.done")
-                }
-            }
-        }
-        .tint(IronroadStyle.figure)
-        .preferredColorScheme(.dark)
-        .accessibilityIdentifier("phone.workout.drop.result")
-        .onAppear {
-            guard !attemptedFeedback else { return }
-            attemptedFeedback = true
-            if freshOpenID == opened.workoutID, scenePhase == .active,
-               let event = OpenedDropCelebration.event(for: .init(opened: opened, casket: casket)) {
-                feedback.celebrate(event.size)
-            }
-        }
-    }
-
-
 }
 
 struct PhoneDropItemRow: View {
