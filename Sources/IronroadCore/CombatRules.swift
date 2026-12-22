@@ -359,6 +359,10 @@ public struct CombatRules: Sendable, Equatable {
     /// What every phone built before v3 could play: those phones name no
     /// version when they open a fight.
     public static let legacyClientMaximumVersion = 2
+    /// What a phone that names no version when it asks for its open fight can
+    /// play. Every build before v6 left the header off that one request, so a
+    /// phone that is silent there may still be playing v5.
+    public static let legacyResumeMaximumVersion = 5
     /// The request header in which a phone names the newest rules version
     /// its engine can play, when it opens or previews a fight.
     public static let clientVersionHeader = "X-Ironroad-Fight-Rules"

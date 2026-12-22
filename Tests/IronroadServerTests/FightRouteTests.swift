@@ -370,7 +370,7 @@ struct FightRouteTests {
     @Test("While an encounter is open a second open answers 409 to this build and the open ticket to an older one")
     func openEncounterRefusesASecond() async throws {
         let store = RecordingFightStore()
-        let stillOpen = RecordingFightStore.ticket(fightID: 3, species: "moor_bandit", seed: 42)
+        let stillOpen = RecordingFightStore.ticket(fightID: 3, species: "moor_bandit", seed: 42, rules: .v5)
         await store.setStillOpen(stillOpen)
         try await makeApplication(fights: store).test(.router) { client in
             try await client.execute(uri: "/fights", method: .post, headers: Self.encounterAware,
@@ -433,7 +433,7 @@ struct FightRouteTests {
                 let actual = try Self.errorCode(response.body)
                 #expect(actual == "no_open_encounter")
             }
-            await store.setStillOpen(RecordingFightStore.ticket(fightID: 3, species: "moor_bandit", seed: 42))
+            await store.setStillOpen(RecordingFightStore.ticket(fightID: 3, species: "moor_bandit", seed: 42, rules: .v5))
             try await client.execute(uri: "/fights/open", method: .get,
                                      headers: [.authorization: Self.writeKey]) { response in
                 #expect(response.status == .ok)
@@ -441,6 +441,46 @@ struct FightRouteTests {
                 #expect(ticket.fightID == 3 && ticket.seed == "000000000000002a" && ticket.input.seed == 42)
             }
         }
+    }
+
+    /// Every build before rules v6 leaves the header off the open read, so a
+    /// phone that is silent there still gets anything up to v5.
+    @Test("An open encounter goes only to a phone that can play its rules: the open read, and a second open by an older build",
+          arguments: [
+            (rules: CombatRules.v5, header: String?.none, playable: true),
+            (rules: .v5, header: "5", playable: true),
+            (rules: .v5, header: "6", playable: true),
+            (rules: .v5, header: "9", playable: true),
+            (rules: .v5, header: "4", playable: false),
+            (rules: .v2, header: nil, playable: true),
+            (rules: .v6, header: nil, playable: false),
+            (rules: .v6, header: "5", playable: false),
+            (rules: .v6, header: "six", playable: false),
+            (rules: .v6, header: "6", playable: true),
+            (rules: .v6, header: "9", playable: true)
+          ])
+    func openEncounterNeedsItsRules(rules: CombatRules, header: String?, playable: Bool) async throws {
+        let store = RecordingFightStore()
+        let open = RecordingFightStore.ticket(fightID: 3, species: "moor_bandit", seed: 42, rules: rules)
+        await store.setStillOpen(open)
+        try await makeApplication(fights: store).test(.router) { client in
+            var headers: HTTPFields = [.authorization: Self.writeKey, .contentType: "application/json"]
+            if let header { headers[.init(CombatRules.clientVersionHeader)!] = header }
+            let read = try await client.execute(uri: "/fights/open", method: .get, headers: headers)
+            let second = try await client.execute(uri: "/fights", method: .post, headers: headers,
+                                                  body: ByteBuffer(string: #"{"speciesID":"anvil"}"#))
+            for response in [read, second] {
+                if playable {
+                    #expect(response.status == .ok)
+                    #expect(try Self.decode(response.body, as: FightTicketPayload.self).input == open.input)
+                } else {
+                    // The answer `POST /fights` gives a phone too old to play any rules.
+                    #expect(response.status == .badRequest)
+                    #expect(try Self.errorCode(response.body) == "rules_unsupported")
+                }
+            }
+        }
+        #expect(await store.opened.isEmpty)
     }
 
     @Test("The preview needs only the read key and carries no seed")

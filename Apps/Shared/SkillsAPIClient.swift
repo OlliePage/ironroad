@@ -249,10 +249,13 @@ struct SkillsAPIClient: Sendable {
     /// or nil when nothing is open. A server from before open encounters also
     /// answers 404 here, but it has no preview route either, so every den tap
     /// then fails: deploy the server before installing this phone build.
+    /// The header says which rules this build plays, because the server hands
+    /// back no fight the phone could not play.
     func openEncounter() async throws -> FightTicketPayload? {
+        var request = try writeRequest(path: ["fights", "open"], method: "GET", body: nil as Data?)
+        request.setValue(Self.playableFightRules, forHTTPHeaderField: CombatRules.clientVersionHeader)
         do {
-            return try await sendAPI(try writeRequest(path: ["fights", "open"], method: "GET", body: nil as Data?),
-                                     as: FightTicketPayload.self)
+            return try await sendAPI(request, as: FightTicketPayload.self)
         } catch SkillsAPIError.server(status: 404) {
             return nil
         }
