@@ -553,6 +553,34 @@ struct FightRouteTests {
         }
     }
 
+    @Test("The same submission again answers 200 with the first answer byte for byte; a different one answers 409")
+    func repeatedSubmission() async throws {
+        try await makeApplication(fights: try Self.sqliteFights()).test(.router) { client in
+            let opened = try await client.execute(uri: "/fights", method: .post, headers: Self.encounterAware,
+                                                  body: ByteBuffer(string: #"{"speciesID":"moor_bandit"}"#))
+            let ticket = try Self.decode(opened.body, as: FightTicketPayload.self)
+            let submission = try Self.submitBody(for: ticket)
+            func submit(_ body: ByteBuffer) async throws -> TestResponse {
+                try await client.execute(uri: "/fights/\(ticket.fightID)/plays", method: .post,
+                                         headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                                         body: body)
+            }
+
+            let first = try await submit(submission)
+            #expect(first.status == .ok)
+            let again = try await submit(submission)
+            #expect(again.status == .ok)
+            #expect(again.body == first.body)
+
+            let fingerprint = try Self.decode(first.body, as: FightResultPayload.self).fingerprint
+            let other = try await submit(ByteBuffer(data: try APIJSONCoding.encode(
+                FightSubmitRequest(plays: [.run], fingerprint: fingerprint))))
+            #expect(other.status == .conflict)
+            let code = try Self.errorCode(other.body)
+            #expect(code == "fight_already_submitted")
+        }
+    }
+
     @Test("resumeReturnsSameSeed: the open read returns the ticket exactly as it was issued")
     func resumeReturnsSameSeed() async throws {
         try await makeApplication(fights: try Self.sqliteFights()).test(.router) { client in

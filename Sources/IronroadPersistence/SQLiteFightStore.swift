@@ -192,15 +192,21 @@ public struct SQLiteFightStore: FightStore, Sendable {
             guard let row = try Row.fetchOne(
                 db,
                 sql: """
-                    SELECT input_json, submitted_at, rules_version, abandoned_at
+                    SELECT input_json, submitted_at, rules_version, abandoned_at,
+                        choices_json, fingerprint, result_json
                     FROM fight WHERE id = ? AND user_id = ?
                     """,
                 arguments: [fightID, user.rawValue]
             ) else {
                 return .rejected(.notFound)
             }
+            // Ahead of the rules check: a rules change between a lost answer
+            // and its retry must not cost the player the result.
             if (row["submitted_at"] as Double?) != nil {
-                return .rejected(.alreadySubmitted)
+                guard let result = storedResult(row, plays: plays, fingerprint: fingerprint) else {
+                    return .rejected(.alreadySubmitted)
+                }
+                return .accepted(result)
             }
             let rulesVersion: Int = row["rules_version"]
             guard let storedRules = CombatRules.supported(schemaVersion: rulesVersion) else {
@@ -297,23 +303,25 @@ public struct SQLiteFightStore: FightStore, Sendable {
                 outcomeName = "fled"
             }
 
-            // The column keeps its v11 name; it holds the plays.
+            let result = FightResultPayload(
+                fightID: fightID, outcome: responseOutcome, turns: log.turns, fingerprint: computed,
+                kept: kept, dropped: dropped, bag: try readBag(db, for: user)
+            )
+            // `choices_json` keeps its v11 name; it holds the plays.
             try db.execute(
                 sql: """
-                    UPDATE fight SET submitted_at = ?, choices_json = ?, outcome = ?, fingerprint = ?
+                    UPDATE fight SET submitted_at = ?, choices_json = ?, outcome = ?, fingerprint = ?, result_json = ?
                     WHERE id = ? AND user_id = ?
                     """,
                 arguments: [
                     date.timeIntervalSince1970,
                     String(decoding: try APIJSONCoding.encode(plays), as: UTF8.self),
-                    outcomeName, computed, fightID, user.rawValue
+                    outcomeName, computed,
+                    String(decoding: try APIJSONCoding.encode(result), as: UTF8.self),
+                    fightID, user.rawValue
                 ]
             )
-            let bag = try readBag(db, for: user)
-            return .accepted(FightResultPayload(
-                fightID: fightID, outcome: responseOutcome, turns: log.turns, fingerprint: computed,
-                kept: kept, dropped: dropped, bag: bag
-            ))
+            return .accepted(result)
         }
     }
 
@@ -587,6 +595,18 @@ private func resumableTicket(_ row: Row) -> FightTicket? {
           let input = try? APIJSONCoding.decode(FightInput.self, from: Data((row["input_json"] as String).utf8)),
           let species = SpeciesRegistry.species(input.speciesID) else { return nil }
     return FightTicket(fightID: row["id"], input: input, species: species)
+}
+
+/// What the accepted submission of a finished fight was answered with, when
+/// this is that submission again: the same plays and the same fingerprint.
+/// Nil for any other, and for a fight submitted before v81, which kept no
+/// answer. Never throws: a row that no longer reads is simply already played.
+private func storedResult(_ row: Row, plays: [FightPlay], fingerprint: String) -> FightResultPayload? {
+    guard (row["fingerprint"] as String?) == fingerprint,
+          let playsJSON = row["choices_json"] as String?,
+          (try? APIJSONCoding.decode([FightPlay].self, from: Data(playsJSON.utf8))) == plays,
+          let resultJSON = row["result_json"] as String? else { return nil }
+    return try? APIJSONCoding.decode(FightResultPayload.self, from: Data(resultJSON.utf8))
 }
 
 /// One `bag_item` row: `SQLiteFightStore.readStacks` and `SQLiteShopStore`'s
