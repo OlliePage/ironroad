@@ -75,6 +75,10 @@ sets every five days, so these are chest sessions, not whole workouts.
 lifters for each result. Every table and assumption is in
 [the report](../../qa/calibration/gear-grades/report.md).
 
+The lifters all do sets of ten. Someone who only trains in heavy fives needs about
+40% more workouts, today and under every option, because scoring pays by the
+repetition. That shifts the pace, not the choice.
+
 Three checks on it:
 
 - A separate calculation written without the game's code gave 239, 557 and 1,641

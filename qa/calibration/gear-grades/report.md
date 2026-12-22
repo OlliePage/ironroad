@@ -99,6 +99,7 @@ What the next workout pays, against today with no gear.
 - "First level 99" is the first lifting skill to get there, not all eleven.
 - How often someone trains does not matter while each skill is trained at least every three weeks. Beyond that they need slightly fewer workouts, because muscle memory repays a little more than fading takes.
 - Every style is sets of ten at 75% of the day's best, by an 80 kg lifter whose lifts grow from 60% to nearly 100% of their eventual strength over about 300 workouts. Energy is neutral, with no lamps, potions or bonus weekends.
+- Scoring pays by the repetition, so a heavy set of five earns about 70% of a set of ten. Someone who only trains in fives needs about 40% more workouts, today and under every option.
 - Options A to C need a complete lifting ladder: five pieces a grade, each asking for a best-ever lifting level (1 to 10, 20 to 40, 50 to 60 and 75 to 85). Lifting has approved outfits for mid and end only, and those ask for Endurance and Flexibility.
 - One roll a workout for some piece, at the live Ironbound Barbell's odds: 15% at 20,000 XP, rising to 20% at 40,000. The odds follow the work done, so the lower XP rates do not thin them, and XP added by gear counts (EP4). Four in five drops come from the grade the lifter has reached, most of the rest from the one below, and one in twenty from the one above (EP5). No pity (EP2).
 - The Barbell itself is left out of A to C. It keeps its own roll, and only adds 5% to barbell chest work.

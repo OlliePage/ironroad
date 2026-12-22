@@ -169,6 +169,8 @@ public enum GearPacingReport {
         need slightly fewer workouts, because muscle memory repays a little more than fading takes.
         - Every style is sets of ten at 75% of the day's best, by an 80 kg lifter whose lifts grow from 60% to nearly 100% of \
         their eventual strength over about 300 workouts. Energy is neutral, with no lamps, potions or bonus weekends.
+        - Scoring pays by the repetition, so a heavy set of five earns about 70% of a set of ten. Someone who only trains in \
+        fives needs about 40% more workouts, today and under every option.
         - Options A to C need a complete lifting ladder: five pieces a grade, each asking for a best-ever lifting level \
         (1 to 10, 20 to 40, 50 to 60 and 75 to 85). Lifting has approved outfits for mid and end only, and those ask for \
         Endurance and Flexibility.
