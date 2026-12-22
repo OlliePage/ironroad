@@ -35,10 +35,10 @@ final class IronroadDiariesPolishTests: XCTestCase {
         XCTAssertGreaterThan(counts.count, 0, "the row should carry the overall done/total count")
     }
 
-    /// Opens the review book on one diary page, scrolled to a task, and taps
-    /// that task's row. Reached the way `IronroadAchievementsTabTests`
-    /// reaches a diary page: the full shell, pushed straight to the diary.
-    private func openTask(_ id: String, in diary: String) -> XCUIElement {
+    /// Opens the review book on one diary page, scrolled to a task. Reached
+    /// the way `IronroadAchievementsTabTests` reaches a diary page: the full
+    /// shell, pushed straight to the diary.
+    private func showTask(_ id: String, in diary: String) -> XCUIElement {
         app = XCUIApplication()
         app.launchArguments = [
             "--ironroad-ui-smoke", "--ironroad-diaries-review-shell", "--ironroad-diaries-review-achievements"
@@ -48,8 +48,16 @@ final class IronroadDiariesPolishTests: XCTestCase {
 
         let row = app.descendants(matching: .any).matching(identifier: "notice-board.diary-task.\(id)").firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 10), "\(id) should be on the \(diary) page")
-        row.tap()
-        return app.descendants(matching: .any).matching(identifier: "notice-board.diary-sheet").firstMatch
+        return row
+    }
+
+    private var sheet: XCUIElement {
+        app.descendants(matching: .any).matching(identifier: "notice-board.diary-sheet").firstMatch
+    }
+
+    private func openTask(_ id: String, in diary: String) {
+        showTask(id, in: diary).tap()
+        XCTAssertTrue(sheet.waitForExistence(timeout: 5), "tapping an open task should open its sheet")
     }
 
     private func capture(_ name: String) {
@@ -61,8 +69,7 @@ final class IronroadDiariesPolishTests: XCTestCase {
     /// single-leg lifts") lists on its sheet which lifts already count, so
     /// the player knows which ones not to bother with.
     func testPartDoneCountingTaskListsWhatAlreadyCounts() {
-        let sheet = openTask("dumbbell.medium.four-one-side", in: "dumbbell")
-        XCTAssertTrue(sheet.waitForExistence(timeout: 5), "tapping an open task should open its sheet")
+        openTask("dumbbell.medium.four-one-side", in: "dumbbell")
         capture("diary-sheet-counting-task")
         let counted = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Counted:")).firstMatch
         XCTAssertTrue(counted.exists, "the sheet should show what already counts")
@@ -72,8 +79,7 @@ final class IronroadDiariesPolishTests: XCTestCase {
     /// TestFlight AKSrT0o4n0Z_iKlVtxNlBf0: a task's sheet opens on a set that
     /// would earn it, and stepping the repetitions works the weight out again.
     func testAWeightTaskShowsASetThatWouldEarnItAndStepsIt() {
-        let sheet = openTask("barbell.hard.bench-125pc", in: "barbell")
-        XCTAssertTrue(sheet.waitForExistence(timeout: 5), "tapping an open task should open its sheet")
+        openTask("barbell.hard.bench-125pc", in: "barbell")
         let example = app.staticTexts["notice-board.diary-sheet.example"]
         XCTAssertTrue(example.exists)
         let opening = example.label
@@ -85,6 +91,19 @@ final class IronroadDiariesPolishTests: XCTestCase {
         XCTAssertNotEqual(example.label.components(separatedBy: " kg").first, opening.components(separatedBy: " kg").first,
                           "one more repetition should need less weight")
         capture("diary-sheet-weight-task-stepped")
+    }
+
+    /// An unticked task's row swipes aside to offer Restore. The tap that
+    /// closes it again must not open the sheet as well.
+    func testClosingASwipedRowDoesNotOpenItsSheet() {
+        let row = showTask("barbell.medium.deadlift-125pc-x5", in: "barbell")
+        func point(_ x: CGFloat) -> XCUICoordinate { row.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.5)) }
+        point(0.35).press(forDuration: 0.05, thenDragTo: point(0.8))
+        capture("diary-row-swiped-open")
+        point(0.7).tap()
+        XCTAssertFalse(sheet.waitForExistence(timeout: 2), "this tap should only close the row")
+        point(0.7).tap()
+        XCTAssertTrue(sheet.waitForExistence(timeout: 5), "a closed row should open its sheet")
     }
 
     /// The Log tab's Lifts list marks a row where training it would advance
