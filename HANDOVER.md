@@ -1,5 +1,32 @@
 # Ironroad — handover
 
+**THE SEVEN TESTFLIGHT REPORTS OF OCTOBER, 2026-12-22 (`claude/tf-october-reports`).**
+All seven open reports are fixed on one branch; nothing is deployed or uploaded.
+The full account, with the cause of each, is in
+[the plan](docs/superpowers/plans/2026-12-22-tf-october-reports.md). Rules a
+later change must keep:
+- **Deploy the server before the phone build.** Every new field is optional, so
+  either side runs with an older partner, but the XP forecast's day rule, the
+  Log rosette, the achievement examples and the receipt's figures all come from
+  the server.
+- **A field added to a workout outcome needs an opt-in header.** Installed
+  builds refuse any key they do not know, and one refused result empties the
+  whole list. Pet wins and bonus weekends now go only to an app that sends
+  `X-Ironroad-Outcome-Extras: 1`; add the next field inside the same guard
+  (`WorkoutOutcomePayload.omitExtrasFromEncoding`) and to `StrictWorkoutOutcome`.
+- **"Before" never holds the activity's own XP.** `totalsWithoutActivity` gives
+  settlement its first reading however late it runs. Results stored flat before
+  this are put right when read, never in the table, so a figure on screen can
+  differ from its row.
+- **A deleted activity did not happen.** `activityIsDeletedSQL` is the one rule,
+  used by scoring, matching and the yoga and Pilates allowance. Kinetics already
+  forged and rewards already opened stand.
+- **Only qualifying sets are ever shown for an achievement.** `DiaryGuide`
+  works each example out from the rules that tick the task, and
+  `DiaryGuideTests` asks the judge about all 167 built-in tasks.
+- **A day on the forecast is done once any gym workout finishes on it.** A plan
+  saved after that workout is still ahead. Nudges keep their old rule.
+
 **NO SETTLEMENT WINDOW, 2026-10-15 (`in-activity-instant-settle`).** Ollie
 answered owner question 10: an activity settles the moment it is recorded,
 not six hours later. His first Watch ride under the old default logged its XP

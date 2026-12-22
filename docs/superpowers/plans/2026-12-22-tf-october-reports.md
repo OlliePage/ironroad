@@ -90,3 +90,16 @@ Change:
 - Settings no longer says cardio XP is scored only from heart rate.
 
 Not changed: any rate, limit or stored XP. The report also says 38k for 15 minutes looks too much. That is a scoring decision for the owner, set out in the pull request.
+
+## A finished workout marks its day done
+
+Cause: the phone read the week's forecast when Home first appeared and kept that copy until the app was opened afresh. The workout reached the server and the server marked the day done, but nothing told the phone to read the forecast again. Behind it sat a second fault: nothing told a plan that its day had been trained, so the plan stayed in the week's totals and on the Watch until its own hour passed.
+
+Change:
+- The phone reads the forecast again when the player's progress or Energy moves, on coming back from the background, on a pull to refresh and when the day changes. Nothing asks on a timer, because each forecast replays the whole history on the server. A read that fails is tried again after the next workout check.
+- On the server, today's plan stays ahead until the local day ends. A gym workout finished that day settles every plan for the day except one saved after it, whatever the workout was. A workout that earned nothing still makes its day done, with its title and 0 XP.
+- What only Apple Health recorded settles nothing: a walk to work should not cancel an evening session.
+- Nudges keep their own reading and still leave out a session whose time has passed.
+- One reading of the clock serves a whole request, so a week that ends while it is being answered no longer fails.
+
+Not changed: plans are not matched to workouts. The rule is written into `docs/product/2026-10-04-xp-forecast-hevy-routines-brief.md`.

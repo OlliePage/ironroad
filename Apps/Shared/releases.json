@@ -11,7 +11,8 @@
         "Workouts with a rosette now say at the top which lift set a new best, and by how much.",
         "Cardio results now show the levels your workout raised, instead of no change.",
         "Apple Health workouts now show time, distance and speed, and how their XP was worked out.",
-        "Workout results no longer stop loading after you win a skill pet."
+        "Workout results no longer stop loading after you win a skill pet.",
+        "Your XP forecast now marks today done when you finish any workout, planned or not."
       ]
     },
     {
