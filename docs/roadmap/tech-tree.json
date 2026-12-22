@@ -283,7 +283,7 @@
       "title": "Edited and deleted workouts",
       "status": "live",
       "size": "M",
-      "summary": "Hevy may not re-fire the webhook on an edit, so the original figure stands. WorkoutReconciliationService pages /v1/workouts/events every six hours and records edited, deleted and unscored workouts append-only (v19); GET /reconciliation lists them. Detection only: what to do about an edit is Ollie's call.",
+      "summary": "Hevy may not re-fire the webhook on an edit, so the original figure stands. WorkoutReconciliationService pages /v1/workouts/events every six hours and records edited, deleted and unscored workouts append-only (v19); GET /reconciliation lists them. An edited workout is now scored again and a deleted one gives its XP back.",
       "depends": [
         "in-webhook"
       ],
@@ -295,7 +295,7 @@
         "ironroad-app-spec.md#architecture",
         "master 288b5e2 (PR #21)"
       ],
-      "updated": "2026-10-14"
+      "updated": "2026-12-22"
     },
     {
       "id": "in-custom-templates",
@@ -415,16 +415,17 @@
       "id": "in-unopened-drop-replay",
       "area": "ingest",
       "title": "Preserve deterministic unopened rewards during replay",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Replay only unopened workout reward bundles using preserved rolls and causal base XP; opened rewards and other world state remain fixed.",
       "depends": [
         "in-projection"
       ],
       "evidence": [
+        "In the source of Fly v37 (c58f89f, 15 Oct 2026)",
         "Tests/IronroadPersistenceTests/SQLiteProjectedSessionDropTests.swift"
       ],
-      "updated": "2026-09-28"
+      "updated": "2026-12-22"
     },
     {
       "id": "pr-skills",
@@ -679,15 +680,16 @@
       "id": "pr-cardio-attribution",
       "area": "progression",
       "title": "Cardio attributes to muscle groups",
-      "status": "merged",
+      "status": "live",
       "size": "M",
-      "summary": "An authored modality map: running feeds endurance at 100 per cent and conditioning, calves, quads and hamstrings at 33; cycling quads and glutes; swimming back, shoulders and core; rowing back, hamstrings and core (walking and hiking: endurance 100, calves, quads and glutes 33, Assumption A4). The rate is 50 XP per MyZone point, flat, with no level multiplier, and a test pins the cardio and lifting arcs within a stated tolerance. The ascent token goes. The derived-award route accepts attributed lifting XP from the four cardio sources only. Decisions 17 and 28.",
+      "summary": "An authored modality map: running feeds endurance at 100 per cent and conditioning, calves, quads and hamstrings at 33; cycling quads and glutes; swimming back, shoulders and core; rowing back, hamstrings and core (walking and hiking: endurance 100, calves, quads and glutes 33, Assumption A4). The rate was 50 XP per MyZone point, flat; decision 39 made it 35 a point under the level multiplier, which is what version 7 pays. A test pins the cardio and lifting arcs within a stated tolerance. The ascent token goes. The derived-award route accepts attributed lifting XP from the four cardio sources only. Decisions 17 and 28.",
       "depends": [
         "pr-cardio",
         "in-scoring-version",
         "pr-derived-awards"
       ],
       "evidence": [
+        "Fly v23 (2 Oct 2026) switched activity scoring on; Fly v37 (15 Oct 2026) still ran it: ACTIVITY_SCORING_ENABLED = \"true\" in fly.toml",
         "Sources/IronroadCore/ActivityScoringRules.swift",
         "docs/product/2026-09-06-grill-session-decisions.md#17-cardio-attributes-to-muscle-groups-the-rate-drops",
         "docs/product/2026-09-06-grill-session-decisions.md#28-cardio-rises-to-50-xp-per-myzone-point-and-is-pinned-by-a-test",
@@ -1257,7 +1259,7 @@
       "title": "Lamps and lamp grades",
       "status": "live",
       "size": "M",
-      "summary": "Lamps in four grades, spent from the bag one at a time; a batch-spend control applies several sequentially under one confirmation; lamps never merge. Checked under decision 27: at level 94 the grade term gives 41,347 against the session term's 4,315. Decisions 3 and 27.",
+      "summary": "Lamps in four grades, spent from the bag one at a time; a batch-spend control applies several sequentially under one confirmation; lamps never merge. Checked under decision 27: at level 94 the grade term gives 41,347 (the session term was withdrawn on 23 September). Decisions 3 and 27.",
       "depends": [
         "it-drop-table"
       ],
@@ -1275,7 +1277,7 @@
         "docs/superpowers/plans/2026-09-23-it-lamps.md",
         "ironroad-app-spec.md#lamp-grades"
       ],
-      "updated": "2026-10-14"
+      "updated": "2026-12-22"
     },
     {
       "id": "it-collection-log",
@@ -1327,7 +1329,7 @@
       "title": "Quests and clue scrolls",
       "status": "live",
       "size": "M",
-      "summary": "Clue scrolls on the server (v21): four templates, a seven-day expiry, judged inside each later score commit, paid into the session-drop casket; GET /quests lists active, completed and perished. The tab is it-quests-ui; the completion push is nt-reward-reveal.",
+      "summary": "Clue scrolls on the server (v21): four templates, no expiry (decision 20), judged inside each later score commit, paid into the session-drop casket; GET /quests lists them. The tab is it-quests-ui; the completion push is nt-reward-reveal.",
       "depends": [
         "it-drop-table",
         "nt-outcomes"
@@ -1340,7 +1342,7 @@
         "ironroad-app-spec.md#screens",
         "master 2d8a42e (PR #22)"
       ],
-      "updated": "2026-10-14"
+      "updated": "2026-12-22"
     },
     {
       "id": "it-diaries",
@@ -1348,7 +1350,7 @@
       "title": "Diaries",
       "status": "live",
       "size": "M",
-      "summary": "Seven domains, four tiers each, every tier a checklist that ticks itself; cosmetics on completion.",
+      "summary": "Eight diaries with 167 tasks, four tiers each, every tier a checklist that ticks itself. Every tier pays a lamp, and seven of the eight Elite tiers give an item too.",
       "depends": [
         "pr-skills",
         "pl-content-pipeline"
@@ -1366,7 +1368,7 @@
         "docs/operations/2026-10-10-calculation-receipts-release.md",
         "ironroad-app-spec.md#diaries"
       ],
-      "updated": "2026-10-14"
+      "updated": "2026-12-22"
     },
     {
       "id": "it-collection-log-server",
@@ -1435,14 +1437,14 @@
       "title": "The Whetstone",
       "status": "designed",
       "size": "M",
-      "summary": "The late-game carrot, settled 2026-09-06: a Whetstone holds half a level of bonus XP and doubles earned XP only, so lamps and bonus events pass through untouched and burn no charge; one charge size whatever the rarity; no rarer 3x tier; the player picks the skill; rarity rises on the pet curve. Re-winnable, so the chase survives being caught.",
+      "summary": "The late-game carrot, settled 2026-09-06: a Whetstone holds half a level of bonus XP and doubles earned XP only, so lamps and bonus events pass through untouched and burn no charge; one charge size whatever the rarity; no rarer 3x tier; the player picks the skill; it is never guaranteed, because the 10 September plan withdrew every certain drop, so its odds are open (question 31). Re-winnable, so the chase survives being caught.",
       "depends": [
         "it-lamps"
       ],
       "evidence": [
         "ironroad-app-spec.md#the-whetstone-is-the-late-game-carrot"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-12-22"
     },
     {
       "id": "it-degradation",
@@ -1450,12 +1452,12 @@
       "title": "Gear degrades with use",
       "status": "open",
       "size": "M",
-      "summary": "Worn gear wears out, which is what a campfire repairs and what gives Move Points a sink besides walking. Nothing describes it yet: 'degradation' appears once in the spec, as an aside about OSRS charges. Needs the rule (what wears, how fast, what a worn item does at zero) before wd-campfire-services can be built.",
+      "summary": "Worn gear wears out, which is what a campfire repairs and what gives Move Points a sink besides walking. The record pulls both ways: the world map design takes gear out of the game through death alone, and its 6 September amendment has campfires repairing it. No rule says what wears, how fast or what a worn-out item does. Question 28 asks Ollie whether wear is still wanted; Claude suggests dropping it.",
       "depends": [
         "it-catalogue"
       ],
       "evidence": [],
-      "updated": "2026-09-06"
+      "updated": "2026-12-22"
     },
     {
       "id": "it-cosmetics",
@@ -1463,7 +1465,7 @@
       "title": "Cosmetics applied",
       "status": "designed",
       "size": "M",
-      "summary": "Fragment sets unlocking tile frames, alternative skill icons and grid palettes; a skill-grid border at 100 per cent of a diary; chosen and shown on the skill grid. Pure prestige.",
+      "summary": "What is left of cosmetics: a skill-grid border at 100 per cent of a diary, which needs a drawing and a phone screen, and simpler names for the seven Elite diary rewards, which Ollie asked for on 24 September. Tile frames, alternative icons and palettes bought with fragments were rejected on 3 October, and Ollie parked fragments on 4 October; what fragments are for is question 44. Pure prestige.",
       "depends": [
         "it-drop-table",
         "it-diaries"
@@ -1472,7 +1474,7 @@
         "ironroad-app-spec.md#rewards",
         "ironroad-app-spec.md#what-drops"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-12-22"
     },
     {
       "id": "it-quests-ui",
@@ -1559,7 +1561,7 @@
       "title": "The equipment ladder",
       "status": "designed",
       "size": "L",
-      "summary": "A full tier ladder on the five heavy slots (torso, legs, head, hands, feet) and a smaller set of distinctive pieces on the six light ones, sixty to seventy items authored one tier per region; per-skill wear requirements stay, judged by best-ever level (EP5 and EP13 replaced that part of decision 32). Reforging is cut. Decision 32. Ollie 24 Sep: first cut is the 38 no-new-rules concept items plus the Blued-Steel, Star-Iron and Lodestone Barbells; mixing (it-mixing) is built first; prayer armour may require Prayer; gear for a Health-tracked skill drops only from its own kind of workout; level-99 capes are awarded at 99; chalk makes heavy weapons hit harder; newcomers accept the wait for a first wearable; the legendary rate stays at 1 in 15,000. The Armoury stats draft is not yet approved.",
+      "summary": "A full tier ladder on the five heavy slots (torso, legs, head, hands, feet) and a smaller set of distinctive pieces on the six light ones, sixty to seventy items authored one tier per region; per-skill wear requirements stay, judged by best-ever level (EP5 and EP13 replaced that part of decision 32). Reforging is cut. Decision 32. Ollie 24 Sep: first cut is the 38 no-new-rules concept items plus the Blued-Steel, Star-Iron and Lodestone Barbells; mixing (it-mixing) is built first; prayer armour may require Prayer; gear for a Health-tracked skill drops only from its own kind of workout; level-99 capes are awarded at 99; chalk makes heavy weapons hit harder; newcomers accept the wait for a first wearable; the legendary rate stays at 1 in 15,000. Ollie approved the Armoury draft's numbers on 14 October. Four of the 38 are live (Stack-Pin Dirk, Plate Flail, Braemar Hammer, Fellrunner's Spear); thirty have only a concept drawing and proposed numbers.",
       "depends": [
         "it-catalogue",
         "wd-region-tiers",
@@ -1754,12 +1756,13 @@
       "size": "M",
       "summary": "A specific level opens a specific route, permanently; the gate may name the skill (Haul · Back 60) since decision 1. Deliberately late: it needs several regions before an unlock feels like anything.",
       "depends": [
-        "wd-generator-swift"
+        "wd-generator-swift",
+        "wd-region-tiers"
       ],
       "evidence": [
         "docs/product/2026-09-02-world-map-and-journey-progression.md#shortcuts"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-12-22"
     },
     {
       "id": "wd-coins-shop",
@@ -1820,7 +1823,7 @@
       "title": "The shop screen",
       "status": "designed",
       "size": "S",
-      "summary": "Merchant stall: today's stock, fixed-point Move Point balance/prices, sell and buy via shop routes. No coin stack; currency conversion is wd-move-point-economy. When it opens to players, add shop stock to NextWearable.obtainable so the Watch's Next to wear counts gear that can be bought.",
+      "summary": "Merchant stall: today's stock, the balance and prices in Kinetics, sell and buy via shop routes. No coin stack; currency conversion is wd-move-point-economy. When it opens to players, add shop stock to NextWearable.obtainable so the Watch's Next to wear counts gear that can be bought.",
       "depends": [
         "wd-coins-shop",
         "wd-move-point-economy"
@@ -1851,7 +1854,7 @@
       "title": "Campfire services",
       "status": "designed",
       "size": "S",
-      "summary": "Settled 2026-09-06: a campfire sets the respawn point and repairs degraded gear, priced in Move Points, so mending competes with walking. It does not restore Energy — Energy is a real-world cooldown and recovery is not the world's to write. Needs it-degradation, since nothing degrades yet.",
+      "summary": "Settled 2026-09-06: a campfire sets the respawn point and repairs degraded gear, priced in Move Points, so mending competes with walking. It does not restore Energy — Energy is a real-world cooldown and recovery is not the world's to write. The respawn half is built: a knock-out wakes at the last campfire. The repair half waits for question 28, whether gear should wear out at all.",
       "depends": [
         "it-degradation",
         "wd-nodes"
@@ -1859,7 +1862,7 @@
       "evidence": [
         "docs/product/2026-09-02-world-map-and-journey-progression.md#nodes"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-12-22"
     },
     {
       "id": "wd-region-lifecycle",
@@ -1887,7 +1890,7 @@
       "title": "Move Points as a projection",
       "status": "merged",
       "size": "M",
-      "summary": "The balance is the replayed award history minus the spend log plus recorded sales; after a correction it may go negative, and walking resumes only when training has brought it back above zero. Income rises 2.5× under decision 27 and spans 10× across a career. Decisions 4 and 27. Scope note 2026-09-28: item sales now pay Kinetics, not Move Points (wd-move-point-economy, Ollie 24 Sep), so the balance is replayed awards minus the spend log; the sales term is retired.",
+      "summary": "The balance is the replayed award history minus the spend log plus recorded sales; after a correction it may go negative, and walking resumes only when training has brought it back above zero. Income rises 2.5× under decision 27. It reads XP before the level multiplier, so it does not grow tenfold with level, as this card once said. Decisions 4 and 27. Scope note 2026-09-28: item sales now pay Kinetics, not Move Points (wd-move-point-economy, Ollie 24 Sep), so the balance is replayed awards minus the spend log; the sales term is retired.",
       "depends": [
         "in-projection",
         "wd-move-points"
@@ -1896,7 +1899,7 @@
         "Tests/IronroadCoreTests/JourneyTests.swift",
         "docs/product/2026-09-06-grill-session-decisions.md#4-xp-and-levels-are-a-projection-of-the-raw-ledger"
       ],
-      "updated": "2026-09-28"
+      "updated": "2026-12-22"
     },
     {
       "id": "wd-region-tiers",
@@ -1904,7 +1907,7 @@
       "title": "Regions tiered behind bosses",
       "status": "designed",
       "size": "L",
-      "summary": "Defeating a region's boss opens the next terrain, with harder species and a higher Move Point cost per leg; bosses gate the next tier and nothing else; the current region never runs dry. Region progression is world state and never replays. Leg costs must span the 10× career range decision 27 creates (still open). Decisions 9 and 27.",
+      "summary": "Defeating a region's boss opens the next terrain, with a higher Move Point cost per leg and harder species as the tier rises (every third region, in the world contract); bosses gate the next tier and nothing else; the current region never runs dry. Region progression is world state and never replays. Move Points do not grow with level, so the only price ladder on record, 1, 2, 4, 7 and 10 a leg, is a stand-in for Ollie to look at. Dens, gathering places and a fair walk back to the boss need generator 1.1.0. Decisions 9 and 27.",
       "depends": [
         "wd-move-points-projection",
         "wd-nodes",
@@ -1913,7 +1916,7 @@
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#9-regions-are-tiered-behind-bosses-and-the-current-region-never-runs-dry"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-12-22"
     },
     {
       "id": "wd-move-point-economy",
@@ -1921,7 +1924,7 @@
       "title": "Kinetics is the priced currency (Ollie, 24 Sep), superseding decision 22's Move Points pricing",
       "status": "designed",
       "size": "L",
-      "summary": "Coins are retired on a branch, not yet merged (see it-coins-removed, claude/remove-coins): the server's fight submission stops crediting coin drops to the bag, the shop closes every sell/buy with 409 shop_closed, and a migration deletes existing coin balances. What remains here: junk sells for fractional Kinetics by rarity (Assumption A8's shape carries over — common 0.25, uncommon 0.5, rare 1.0; gear 2, 4, 8 by tier — priced in Kinetics, not Move Points as decision 22 originally named), buying costs four times selling, the death pile is priced in Kinetics, and every figure is a fixed-point Int in thousandths, never a Double. Needs a Kinetics debit ledger as its own append-only table, kept outside SQLiteKineticsStore.reconcileKinetics's replay loop. Sales are world state and never replay. Reforging is cut. Decisions 22 and 32, currency renamed by Ollie's 24 Sep answer. Ollie 22 Dec: those sell prices and the four-times shop price stand in Kinetics.",
+      "summary": "Coins are gone (it-coins-removed, live since 14 October), and the shop refuses every sale and purchase until this is built. What remains here: junk sells for fractional Kinetics by rarity (Assumption A8's shape carries over — common 0.25, uncommon 0.5, rare 1.0; gear 2, 4, 8 by tier — priced in Kinetics, not Move Points as decision 22 originally named), buying costs four times selling, the death pile is priced in Kinetics, and every figure is a fixed-point Int in thousandths, never a Double. Needs a Kinetics debit ledger as its own append-only table, kept outside SQLiteKineticsStore.reconcileKinetics's replay loop. Sales are world state and never replay. Reforging is cut. Decisions 22 and 32, currency renamed by Ollie's 24 Sep answer. Ollie 22 Dec: those sell prices and the four-times shop price stand in Kinetics.",
       "depends": [
         "wd-coins-shop",
         "wd-move-points-projection",
@@ -1943,14 +1946,14 @@
       "summary": "generate(seed, levels[15]) becomes a function of the last ninety days of XP by skill rather than lifetime totals, so a maxed grid still has shape and a winter of swimming brings a coast; the app records the window vector and the document hash at region start. The compendium may say afterwards what a biome follows, never before. Decisions 33 and 34.",
       "depends": [
         "wd-generator-swift",
-        "wd-composer",
+        "wd-region-tiers",
         "in-projection"
       ],
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#33-the-world-generator-reads-a-rolling-90-day-window",
         "docs/product/2026-09-06-grill-session-decisions.md#34-the-world-may-explain-itself-retrospectively-never-prospectively"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-12-22"
     },
     {
       "id": "wd-hero-meshes",
@@ -2601,17 +2604,18 @@
       "id": "fi-compendium",
       "area": "fights",
       "title": "Compendium and bestiary cards",
-      "status": "open",
+      "status": "designed",
       "size": "M",
-      "summary": "Four reveal states derived from the registry, with creature idle/wind-up drawings as cards. Learned move information and true versioned Max Hit ceilings, not raw offensive scaling stats; retrospective biome explanation after discovery only.",
+      "summary": "Four reveal states derived from the registry, with creature idle/wind-up drawings as cards. Learned move information and true versioned Max Hit ceilings, not raw offensive scaling stats; retrospective biome explanation after discovery only. The server half is built: the states, the route, the phone's call and the true Max Hit; one kill reveals everything about a boss, five about anything else. Left: the shared words and the screen.",
       "depends": [
         "fi-core",
         "fi-bestiary-max-hit"
       ],
       "evidence": [
-        "Sources/IronroadCore/FightPayloads.swift"
+        "Sources/IronroadCore/FightPayloads.swift",
+        "docs/product/2026-09-03-fights-monsters-and-loot.md"
       ],
-      "updated": "2026-09-08"
+      "updated": "2026-12-22"
     },
     {
       "id": "fi-gathering",
@@ -2637,7 +2641,7 @@
       "title": "World contract amendments",
       "status": "merged",
       "size": "S",
-      "summary": "den and gather node kinds, the boss table becoming a species registry, den and gather placement and per-biome rates, boss_camp_gap_min. Owed to the world contract, not written.",
+      "summary": "den and gather node kinds, the boss table becoming a species registry, den and gather placement and per-biome rates, boss_camp_gap_min. Written into the world contract on 23 September (section 4.10). What is owed is generator 1.1.0, which places dens and gathers and keeps campfires far from the boss.",
       "depends": [
         "fi-design",
         "wd-contract"
@@ -2651,7 +2655,7 @@
         "tools/world/tests/test_foundations.py",
         "tools/world/tests/test_generate.py"
       ],
-      "updated": "2026-09-23"
+      "updated": "2026-12-22"
     },
     {
       "id": "fi-bosses",
@@ -2815,7 +2819,7 @@
       "title": "Two drawings per creature over a blockout",
       "status": "designed",
       "size": "L",
-      "summary": "Eighteen species and nine bosses, each an idle drawing and a wound-up drawing hand-drawn over a rough 3D blockout so perspective, proportion and line weight match the flat-rendered character; the same drawings serve as the bestiary cards. One painted backdrop per enemy family, recoloured. Fifty-four drawings, twenty-seven blockouts. Decision 36.",
+      "summary": "Eighteen creatures, nine of them bosses, each an idle drawing and a wound-up drawing hand-drawn over a rough 3D blockout so perspective, proportion and line weight match the flat-rendered character; the same drawings serve as the bestiary cards. One painted backdrop per enemy family, recoloured. Thirty-six drawings, eighteen blockouts. Decision 36.",
       "depends": [
         "ch-fight-treatment",
         "ch-style-anchor",
@@ -2825,7 +2829,7 @@
         "docs/product/2026-09-06-grill-session-decisions.md#36-fights-use-shunt-forward-motion-creatures-are-two-drawings-each",
         "research/art/ironroad-art-brief.md"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-12-22"
     },
     {
       "id": "fi-blockout-trial",
@@ -2833,13 +2837,13 @@
       "title": "One creature blockout, end to end",
       "status": "open",
       "size": "S",
-      "summary": "The go/no-go spike: one creature through the whole generated-mesh route — image, mesh, decimate, pose to the fight camera, drawn over — scored blind against the rubric before twenty-seven blockouts are commissioned. Decides whether the subscription is bought.",
+      "summary": "The go/no-go spike: one creature through the whole generated-mesh route — image, mesh, decimate, pose to the fight camera, drawn over — scored blind against the rubric before the other seventeen blockouts are commissioned. Decides whether the subscription is bought.",
       "depends": [
         "ch-mesh-inputs",
         "ch-style-anchor"
       ],
       "evidence": [],
-      "updated": "2026-09-07"
+      "updated": "2026-12-22"
     },
     {
       "id": "fi-fight-art-direction",
@@ -3126,7 +3130,7 @@
       "title": "Secrets and boot validation",
       "status": "live",
       "size": "S",
-      "summary": "Six required values with strength and distinctness checked at boot; staged from a mode-600 file, never in arguments. Four are installed; the two new ones are staged with the deploy.",
+      "summary": "Six required values with strength and distinctness checked at boot; staged from a mode-600 file, never in arguments. All six are installed, and a seventh, for publishing game content, is optional.",
       "depends": [
         "pl-fly"
       ],
@@ -3134,7 +3138,7 @@
         "Sources/IronroadServer/ServerConfiguration.swift",
         "README.md#running-the-webhook-receiver"
       ],
-      "updated": "2026-09-03"
+      "updated": "2026-12-22"
     },
     {
       "id": "pl-runbook",
@@ -3158,7 +3162,7 @@
       "title": "Deploy Energy, outcomes and push",
       "status": "live",
       "size": "M",
-      "summary": "The v10 migration and the new routes with PUSH_ENABLED=false, after staging APP_WRITE_API_KEY and NOTIFICATION_WRITE_API_KEY. Production still runs the pre-Energy build.",
+      "summary": "The v10 migration and the new routes, first with notifications off, then on. Production has run Energy, workout results and notifications since September.",
       "depends": [
         "en-finalisation",
         "nt-outbox",
@@ -3172,7 +3176,7 @@
         "docs/operations/production-runbook.md#4-energy-equipment-and-notification-deployment-order",
         "flyctl releases 2026-09-28: Fly v21 runs master e7288f2d with PUSH_ENABLED=true; APP_WRITE_API_KEY and NOTIFICATION_WRITE_API_KEY staged; pushes accepted on both devices since the 9 Sept rollout"
       ],
-      "updated": "2026-09-28"
+      "updated": "2026-12-22"
     },
     {
       "id": "pl-physical-devices",
@@ -3217,18 +3221,20 @@
       "id": "pl-monitoring",
       "area": "platform",
       "title": "Monitoring and alerts",
-      "status": "merged",
+      "status": "live",
       "size": "M",
-      "summary": "Runbook §9 states the policy. No alert is wired: a silent Hevy failure would still go a fortnight unnoticed, which is the one failure the spec forbids.",
+      "summary": "The health report measures the server's signals against limits held in code and answers 503 when one is critical. It has answered in production since September, always 503, because six workouts from before the Hevy connection can never be scored. Sending an alert is pl-alerting.",
       "depends": [
         "pl-fly"
       ],
       "evidence": [
+        "In the source of Fly v37 (c58f89f, 15 Oct 2026)",
         "Tests/IronroadServerTests/MonitoringEvaluatorTests.swift",
+        "docs/operations/2026-10-11-energy-rules-v2-release.md",
         "docs/operations/production-runbook.md#9-monitoring-and-alert-policy",
         "master 25fb06b (PR #23)"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-12-22"
     },
     {
       "id": "pl-user-seams",
@@ -3250,18 +3256,19 @@
       "id": "pl-notification-scoping",
       "area": "platform",
       "title": "Scope the five notification stores",
-      "status": "merged",
+      "status": "live",
       "size": "S",
-      "summary": "Five stores query v10 tables without a user_id predicate and rely on the column default. Correct with one account; leaks with two. No migration needed.",
+      "summary": "Five stores read their tables without naming the account, which was right with one player and would have leaked with two. Fixed, with a test that uses two players.",
       "depends": [
         "pl-user-seams",
         "nt-outbox"
       ],
       "evidence": [
         "HANDOVER.md#multi-user-seams",
+        "In the source of Fly v37 (c58f89f, 15 Oct 2026)",
         "Tests/IronroadPersistenceTests/MultiUserScopingTests.swift"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-12-22"
     },
     {
       "id": "pl-accounts",
@@ -3298,32 +3305,36 @@
       "id": "pl-alerting",
       "area": "platform",
       "title": "Alerting",
-      "status": "open",
+      "status": "active",
       "size": "S",
-      "summary": "An external monitor polling GET /health/report that pages on 503, so a silent Hevy failure is noticed in days, not a fortnight. The gate's 'an alert fires when Hevy deliveries stop'.",
+      "summary": "Ollie gets an email when something stops: the server calls a private address at a free heartbeat service every five minutes while it is well, and silence sends the email. No key leaves the server. First the health report has to go green, so workouts from before the Hevy connection stop counting against it. The gate's 'an alert fires when Hevy deliveries stop'.",
       "depends": [
         "pl-monitoring"
       ],
       "evidence": [
         "docs/operations/production-runbook.md"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-12-22",
+      "session": "claude/compassionate-meitner-1sjk5z — the health report stops counting workouts from before the Hevy connection, and a heartbeat can email when the server stops"
     },
     {
       "id": "pl-data-deletion",
       "area": "platform",
       "title": "Export and deletion",
-      "status": "active",
+      "status": "paused",
       "size": "M",
       "summary": "A user-facing export and deletion path for the ledger, the privacy audit's blocker; on the road since decision 26 put a second person on the server.",
       "depends": [
         "pl-privacy"
       ],
       "evidence": [
+        "Tests/IronroadPersistenceTests/SQLiteAccountErasureTests.swift",
+        "docs/operations/account-data.md",
         "docs/product/2026-09-02-privacy-manifest-audit.md"
       ],
       "updated": "2026-12-22",
-      "session": "claude/compassionate-meitner-1sjk5z — operator export and erase for one account"
+      "branch": "claude/compassionate-meitner-1sjk5z",
+      "pauseReason": "The operator's export and erase commands are built and tested. Neither has run on a copy of the production data yet. The button in the app comes with sign-in (steps 22 to 24 of the sign-in design)."
     },
     {
       "id": "pl-auth",
@@ -4057,7 +4068,7 @@
       "size": "L",
       "gate": true,
       "tier": 2,
-      "summary": "A region generated from the fifteen levels and composed, not painted: biomes, weather, light and music; the parchment route map, forks and skill-gated shortcuts; drawn props and monsters; a boss at the end, a merchant on the way, the compendium filling; skillcapes, the halo and a pet on the road. Never announced.",
+      "summary": "A region generated from the last ninety days of training (decision 33) and composed, not painted: biomes, weather, light and music; the parchment route map, forks and skill-gated shortcuts; drawn props and monsters; a boss at the end, a merchant on the way, the compendium filling; skillcapes, the halo and a pet on the road. Never announced.",
       "depends": [
         "wd-contract",
         "wd-generator",
@@ -4090,7 +4101,7 @@
         "fi-former-self"
       ],
       "evidence": [],
-      "updated": "2026-10-03"
+      "updated": "2026-12-22"
     },
     {
       "id": "go-friends",
@@ -5143,7 +5154,7 @@
       "title": "Full-career progression and economy rehearsal",
       "status": "open",
       "size": "M",
-      "summary": "Versioned simulations and playtest report for beginner, midgame, maxed, asymmetric and returning trainees: workout MP income vs terrain/shop/repair/death costs, bosses, encounter RNG, gear ladder, drops and dry streaks. Record tuning decisions; do not silently alter formulas or rewards.",
+      "summary": "Versioned simulations and playtest report for beginner, midgame, maxed, asymmetric and returning trainees: workout income against terrain (Move Points), the shop (Kinetics) and death costs, bosses, encounter RNG, gear ladder, drops and dry streaks. Record tuning decisions; do not silently alter formulas or rewards.",
       "depends": [
         "pr-level-multiplier",
         "in-strength-term",
@@ -5157,7 +5168,7 @@
       "evidence": [
         "docs/roadmap/2026-09-08-full-game-audit.md"
       ],
-      "updated": "2026-09-08",
+      "updated": "2026-12-22",
       "releaseRequired": true
     },
     {
@@ -5166,7 +5177,7 @@
       "title": "Shippable content inventory and rights",
       "status": "open",
       "size": "M",
-      "summary": "Inventory required biomes/stages, 18 species and 9 bosses (two frames each), gear/cosmetic/pet assets, cards/icons, sound/music and player text. Tie every shipped id to an asset and provenance/licence; no missing/placeholder content. Reconcile approved scope, including font redistribution before a friend receives a build.",
+      "summary": "Inventory required biomes/stages, 18 creatures, nine of them bosses (two frames each), gear/cosmetic/pet assets, cards/icons, sound/music and player text. Tie every shipped id to an asset and provenance/licence; no missing/placeholder content. Reconcile approved scope, including font redistribution before a friend receives a build.",
       "depends": [
         "fi-creature-art",
         "wd-hero-meshes",
@@ -5180,7 +5191,7 @@
       "evidence": [
         "docs/roadmap/2026-09-08-full-game-audit.md"
       ],
-      "updated": "2026-09-08",
+      "updated": "2026-12-22",
       "releaseRequired": true
     },
     {
@@ -5310,12 +5321,13 @@
         "go-companions",
         "go-living-world",
         "go-friends",
-        "pl-teardown-gate"
+        "pl-teardown-gate",
+        "pl-rehearsal-rollback"
       ],
       "evidence": [
         "docs/roadmap/2026-09-08-full-game-audit.md"
       ],
-      "updated": "2026-09-28",
+      "updated": "2026-12-22",
       "releaseRequired": true
     },
     {
@@ -5722,8 +5734,8 @@
       "area": "outcomes",
       "title": "Every activity app is a swappable plugin",
       "status": "designed",
-      "size": "L",
-      "summary": "Stage 2 of docs/superpowers/specs/2026-09-22-source-neutral-outcomes-design.md: each app (Hevy, Apple Health, future Strava or Garmin) becomes an adapter that reports a recorded activity with its evidence; one commit path replaces the Hevy and Health paths; rewards declare the evidence they need; workout wire names gain versioned activity aliases. Planned together with pr-activity-scoring phases 2 and 3 so the two do not build competing commit paths. Asked for by Ollie on 22 September 2026.",
+      "size": "S",
+      "summary": "Stage 2 of docs/superpowers/specs/2026-09-22-source-neutral-outcomes-design.md: each app (Hevy, Apple Health, future Strava or Garmin) becomes an adapter that reports a recorded activity with its evidence; one commit path replaces the Hevy and Health paths; rewards declare the evidence they need; workout wire names gain versioned activity aliases. Asked for by Ollie on 22 September 2026. The activity stages delivered the core of it: one activity record, an adapter for each app, one path that links and settles, and rewards that depend on evidence. What is left is renaming fields that installed apps read strictly, and merging the lifting path; neither gives a player anything.",
       "depends": [
         "nt-source-neutral-outcomes",
         "pr-activity-scoring"
@@ -5731,7 +5743,7 @@
       "evidence": [
         "docs/superpowers/specs/2026-09-22-source-neutral-outcomes-design.md"
       ],
-      "updated": "2026-09-23"
+      "updated": "2026-12-22"
     },
     {
       "id": "nt-diary-notices",
@@ -5901,7 +5913,7 @@
       "title": "Shared progression equipment contracts",
       "status": "designed",
       "size": "L",
-      "summary": "E1: select measured rules, unify workout/generic ownership, version effects and define restricted Watch item authority before runtime fan-out.",
+      "summary": "E1: select measured rules, unify workout/generic ownership, version effects and define restricted Watch item authority before runtime fan-out. Best-ever wear levels, item rows, the two-handed rule and stored rolls have shipped. Only the numbers wait for Ollie's gear pick (A, B or C); the engine can be built switched off.",
       "depends": [
         "pr-xp-pacing-calibration",
         "pr-gear-grade-options",
@@ -5913,7 +5925,7 @@
         "docs/product/2026-09-10-equipment-led-progression-and-loot.md",
         "docs/superpowers/plans/2026-09-10-equipment-led-progression.md"
       ],
-      "updated": "2026-09-15"
+      "updated": "2026-12-22"
     },
     {
       "id": "fi-progression-loot-sources",
@@ -5921,14 +5933,15 @@
       "title": "Fight and boss progression loot policy",
       "status": "designed",
       "size": "M",
-      "summary": "E6 later: normal fights and bosses are loot sources; decide future-workout-XP gear eligibility and encounter gating while retaining no direct combat XP. Ollie 24 Sep: monsters and bosses may drop gear that boosts workout XP, as well as workouts; this reverses the 4 Sep fight design's rule. Still no direct combat XP.",
+      "summary": "E6 later: normal fights and bosses are loot sources; decide future-workout-XP gear eligibility and encounter gating while retaining no direct combat XP. Ollie 24 Sep: monsters and bosses may drop gear that boosts workout XP, as well as workouts; this reverses the 4 Sep fight design's rule. Still no direct combat XP. The same answer asks for the fights and item documents to be amended first, and no kill odds are on record for gear that raises XP.",
       "depends": [
         "it-progression-contracts"
       ],
       "evidence": [
+        "docs/product/2026-09-24-owner-answers.md",
         "docs/superpowers/plans/2026-09-10-equipment-led-progression.md"
       ],
-      "updated": "2026-09-10"
+      "updated": "2026-12-22"
     },
     {
       "id": "fi-aura-sight",
@@ -5936,9 +5949,9 @@
       "title": "Aura sight: Prayer reads a monster before you fight it",
       "status": "branch",
       "size": "M",
-      "summary": "Ollie, 24 Sep: yes. A high enough Prayer level reveals a monster before the first fight: its weakness at Prayer 40, strengths and resistances at 60, what its warning moves mean at 80. Never predicted damage (intent-only combat). The Book of the Dead counts as 20 extra Prayer levels for it.",
+      "summary": "Ollie, 24 Sep: yes. A high enough Prayer level reveals a monster before the first fight: its weakness at Prayer 40, resistances at 60, what its warning moves mean at 80. Never predicted damage (intent-only combat). The Book of the Dead will count as 20 extra Prayer levels for it; that item is not in the game yet.",
       "depends": [
-        "fi-compendium",
+        "fi-core",
         "fi-bestiary-max-hit"
       ],
       "evidence": [
@@ -5974,7 +5987,7 @@
       "title": "Your former self: a boss built from your own record",
       "status": "open",
       "size": "M",
-      "summary": "Saved idea, approved in principle by Ollie on 3 October 2026. A boss on the road that is your own traveller as you were 90 days ago, built from your levels, gear and hit points on that date. Beating it is proof of progress drawn from your own record. It reads only the smoothed record of months, never a session, so it keeps the rest-day rule. Design still to do: what happens when you are weaker than 90 days ago (after a layoff), how often it appears, and its reward.",
+      "summary": "Saved idea, approved in principle by Ollie on 3 October 2026. A boss on the road that is your own traveller as you were 90 days ago, built from your levels, gear and hit points on that date. Beating it is proof of progress drawn from your own record. It reads only the smoothed record of months, never a session, so it keeps the rest-day rule. Levels can be worked out for a past date, but worn gear is overwritten in place, so a record of it has to start 90 days before the first one appears. Design still to do: what happens when you are weaker than 90 days ago (after a layoff), how often it appears, and its reward.",
       "depends": [
         "fi-e2e",
         "fi-bosses"
@@ -5982,7 +5995,7 @@
       "evidence": [
         "docs/product/2026-10-03-former-self-boss.md"
       ],
-      "updated": "2026-10-03"
+      "updated": "2026-12-22"
     },
     {
       "id": "pl-equipment-progression-release",
@@ -6679,7 +6692,7 @@
       "title": "Release Apple Health results parity to server and devices",
       "status": "blocked",
       "size": "S",
-      "summary": "Take a Fly snapshot, restore it to an isolated volume and non-serving Machine, download the database, rehearse migrations up to v42-health-outcome-source on a disposable copy, then deploy the server and update the phone and Watch. The rehearsal runs from Ollie's laptop (flyctl) through scripts/snapshot_rehearsal.py, which prints every command and confirms before each production mutation. Authorised by Ollie on 23 September 2026 (prepare the rehearsal); deployment still needs his go-ahead.",
+      "summary": "Take a Fly snapshot, restore it to an isolated volume and non-serving Machine, download the database, rehearse migrations up to v42-health-outcome-source on a disposable copy, then deploy the server and update the phone and Watch. The rehearsal runs from Ollie's laptop (flyctl) through scripts/snapshot_rehearsal.py, which prints every command and confirms before each production mutation. Authorised by Ollie on 23 September 2026 (prepare the rehearsal); deployment still needs his go-ahead. Later server releases have overtaken this one. What is left is one check: an Apple Health result shown on Ollie's Watch (question 9).",
       "depends": [
         "nt-source-neutral-outcomes",
         "pl-backups"
@@ -6689,7 +6702,7 @@
         "https://github.com/OlliePage/ironroad/pull/128",
         "scripts/snapshot_rehearsal.py"
       ],
-      "updated": "2026-09-25",
+      "updated": "2026-12-22",
       "releaseExemption": "Owner-specific rollout receipt for nt-source-neutral-outcomes; the feature and its production release path are tracked there.",
       "blocker": "Server released as Fly v12 on 25 Sep 2026 and the iPhone updated (pl-release-0925). Remaining: pair the Watch with the M5 Mac mini (connect it through the iPhone with Developer Mode on), then make update --only watch and a Health-session acceptance on the Watch."
     },
@@ -6738,7 +6751,7 @@
       "title": "Health visitors judged on the phone",
       "status": "designed",
       "size": "M",
-      "summary": "The Floating Llama, Roadwarden, Stoker and Willow judged on device from a Health workout's distance and duration or a mindful session's minutes, with completion submitted as an attested claim in the derived-award shape; raw Health data never leaves the phone. Switches the deviceHealth path on in the server's generator context.",
+      "summary": "The Roadwarden is live. Left are the Floating Llama, the Stoker and the Willow, judged on device from a Health workout's distance and duration or a mindful session's minutes, with completion submitted as an attested claim in the derived-award shape; raw Health data never leaves the phone. Switches the deviceHealth path on in the server's generator context.",
       "depends": [
         "it-random-events-server",
         "pr-cardio",
@@ -6747,7 +6760,7 @@
       "evidence": [
         "docs/product/2026-09-14-random-events.md"
       ],
-      "updated": "2026-09-14"
+      "updated": "2026-12-22"
     },
     {
       "id": "it-random-events-ui",
@@ -6882,17 +6895,18 @@
       "id": "pr-flexibility-xp",
       "area": "progression",
       "title": "Flexibility XP",
-      "status": "merged",
+      "status": "live",
       "size": "S",
-      "summary": "Flexibility earned from Health mobility work under the full level multiplier P (decision 29) with decision 8's daily curve (60 minutes full, 30 at half, nothing beyond 90). Ollie set the rate at 68 base XP a credited minute, half of Prayer's, on 2026-09-22 in the activity-scoring plan (D3): yoga feeds Flexibility, Pilates splits 50/50 with Core, and duration is the measurement, so there is no duration-only discount. Split from pr-flex-prayer on 2026-09-15 when the Prayer half merged in PR #105.",
+      "summary": "Flexibility earned from Health mobility work under the full level multiplier P (decision 29) with decision 8's daily curve (60 minutes full, 30 at half, nothing beyond 90). Ollie set the rate at 68 base XP a credited minute, half of Prayer's, on 2026-09-22 in the activity-scoring plan (D3): yoga feeds Flexibility, Pilates splits 50/50 with Core, and duration is the measurement, so there is no duration-only discount. Nothing else scores: Health's own flexibility, cool-down and mind-and-body workouts earn nothing. Split from pr-flex-prayer on 2026-09-15 when the Prayer half merged in PR #105.",
       "depends": [
         "pr-derived-awards"
       ],
       "evidence": [
+        "Fly v23 (2 Oct 2026) switched activity scoring on; Fly v37 (15 Oct 2026) still ran it: ACTIVITY_SCORING_ENABLED = \"true\" in fly.toml",
         "Tests/IronroadCoreTests/ActivityScoringTests.swift",
         "docs/superpowers/plans/2026-09-19-source-agnostic-activity-scoring.md"
       ],
-      "updated": "2026-09-28"
+      "updated": "2026-12-22"
     },
     {
       "id": "pr-cardio-source-agnostic-plan",
@@ -6931,16 +6945,17 @@
       "title": "Score activities the same from Hevy and Health",
       "status": "designed",
       "size": "L",
-      "summary": "Phases 2 to 4 of the activity-scoring plan, built in five stages to Ollie's signed-off calibration: pr-activity-scorer, in-hevy-activity, pr-health-activity, in-activity-identity and sh-activity-receipts. Complete when all five are live.",
+      "summary": "Phases 2 to 4 of the activity-scoring plan, built in five stages to Ollie's signed-off calibration: pr-activity-scorer, in-hevy-activity, pr-health-activity, in-activity-identity and sh-activity-receipts. All five have been live since 2 October. Left: in-health-outings-paid, and finding out whether the one 19 September correction was ever run (question 10).",
       "depends": [
         "pr-activity-calibration",
-        "sh-activity-receipts"
+        "sh-activity-receipts",
+        "in-health-outings-paid"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-09-19-source-agnostic-activity-scoring.md",
         "docs/superpowers/plans/2026-09-22-activity-scoring-stage1-shared-scorer.md"
       ],
-      "updated": "2026-09-22"
+      "updated": "2026-12-22"
     },
     {
       "id": "qa-pr105-qualification",
@@ -7038,16 +7053,19 @@
       "id": "it-self-serve-catalogue",
       "area": "items",
       "title": "Self-serve item catalogue",
-      "status": "open",
+      "status": "designed",
       "size": "L",
-      "summary": "Ollie, 2026-09-22: add items without spending tokens. Every item (name, slot, two-handed, stats, XP bonus, drop odds, sell price) becomes a row in a repository SQLite file he edits in DataGrip; art is a PNG dropped in a folder named by item id; a validator refuses bad odds, missing art, duplicate ids and unknown effect kinds; one publish command sends the list and art to the server and the phone downloads them, so no app rebuild. New effect kinds still need code once. Not the live database edited by hand: a tracked file keeps history and review. Builds on it-repeat-drops (odds as table rows) and serves it-equipment-ladder's sixty to seventy items.",
+      "summary": "Ollie, 2026-09-22: add items without spending tokens. Every item (name, slot, two-handed, stats, XP bonus, drop odds, sell price) becomes a row in a repository SQLite file he edits in DataGrip; art is a PNG dropped in a folder named by item id; a validator refuses bad odds, missing art, duplicate ids and unknown effect kinds; one publish command sends the list and art to the server and the phone downloads them, so no app rebuild. New effect kinds still need code once. Not the live database edited by hand: a tracked file keeps history and review. Live since 14 October: items, moves, odds and recipes are rows, and the check refuses bad ones. Left: a new item still needs four edits in Swift, three of which nothing notices when forgotten, and publishing a list and its pictures without an app build. Builds on it-repeat-drops (odds as table rows) and serves it-equipment-ladder's sixty to seventy items.",
       "depends": [
         "it-catalogue",
         "it-repeat-drops",
         "pl-content-pipeline"
       ],
-      "evidence": [],
-      "updated": "2026-09-22"
+      "evidence": [
+        "docs/superpowers/specs/2026-10-14-items-in-content-database-design.md",
+        "https://github.com/OlliePage/ironroad/pull/322"
+      ],
+      "updated": "2026-12-22"
     },
     {
       "id": "sh-skill-records",
@@ -7073,7 +7091,7 @@
       "title": "Achievements",
       "status": "designed",
       "size": "M",
-      "summary": "One permanent checklist answering 'which challenges have I beaten?', the counterpart of OSRS combat achievements: the diaries, the five strength standards and, once fights are live, fight tasks, each tiered Easy to Elite with points and unlocks. Lifetime-count milestones may appear here as tasks that read sh-skill-records' counts; the count itself stays a stat.",
+      "summary": "One permanent checklist answering 'which challenges have I beaten?', the counterpart of OSRS combat achievements: the diaries, which now hold the five strength standards, and, once fights are live, fight tasks, each tiered Easy to Elite. The Cycling and Prayer diaries are written out task by task and ready to build (docs/product/2026-09-28-diary-rebalance.md). Nothing on record says what points or unlocks would be (question 45). Lifetime-count milestones may appear here as tasks that read sh-skill-records' counts; the count itself stays a stat.",
       "depends": [
         "it-diaries",
         "pr-strength-standards",
@@ -7081,9 +7099,10 @@
         "it-strength-achievements"
       ],
       "evidence": [
-        "docs/product/2026-09-22-collections-achievements-and-quests.md"
+        "docs/product/2026-09-22-collections-achievements-and-quests.md",
+        "docs/product/2026-09-28-diary-rebalance.md"
       ],
-      "updated": "2026-09-28"
+      "updated": "2026-12-22"
     },
     {
       "id": "it-item-concepts",
@@ -7126,52 +7145,55 @@
       "id": "pr-activity-scorer",
       "area": "progression",
       "title": "Shared activity scorer and scoring version 6",
-      "status": "merged",
+      "status": "live",
       "size": "M",
-      "summary": "Stage 1: the signed-off rules in IronroadCore as ActivityScoring, carried by scoring version 6, registered but not current, with a test pinning Core to the signed-off calibration report. No live effect.",
+      "summary": "Stage 1: the signed-off rules in IronroadCore as ActivityScoring, with a test pinning Core to the signed-off calibration report. Registered as scoring version 6 and carried on by version 7, the live one.",
       "depends": [
         "pr-activity-calibration"
       ],
       "evidence": [
+        "Fly v23 (2 Oct 2026) switched activity scoring on; Fly v37 (15 Oct 2026) still ran it: ACTIVITY_SCORING_ENABLED = \"true\" in fly.toml",
         "Tests/IronroadCalibrationTests/ActivityScoringMatchesSignOffTests.swift",
         "docs/superpowers/plans/2026-09-22-activity-scoring-stage1-shared-scorer.md"
       ],
-      "updated": "2026-09-27"
+      "updated": "2026-12-22"
     },
     {
       "id": "in-hevy-activity",
       "area": "ingest",
       "title": "Score Hevy distance and duration rows",
-      "status": "merged",
+      "status": "live",
       "size": "M",
-      "summary": "Stage 2: Hevy cardio rows (distance/duration sets, skipped today) scored on the server through the shared scorer and kept in the replayable workout record, behind ACTIVITY_SCORING_ENABLED, off until linking exists.",
+      "summary": "Stage 2: Hevy cardio rows (distance/duration sets, skipped today) scored on the server through the shared scorer and kept in the replayable workout record, behind ACTIVITY_SCORING_ENABLED, on in production since 2 October.",
       "depends": [
         "pr-activity-scorer"
       ],
       "evidence": [
+        "Fly v23 (2 Oct 2026) switched activity scoring on; Fly v37 (15 Oct 2026) still ran it: ACTIVITY_SCORING_ENABLED = \"true\" in fly.toml",
         "Tests/IronroadPersistenceTests/ActivityIngestIntegrationTests.swift",
         "Tests/IronroadPersistenceTests/MigrationLedgerTests.swift",
         "docs/superpowers/plans/2026-09-19-source-agnostic-activity-scoring.md"
       ],
-      "updated": "2026-09-28"
+      "updated": "2026-12-22"
     },
     {
       "id": "pr-health-activity",
       "area": "progression",
       "title": "Score Health workouts through the shared scorer",
-      "status": "merged",
+      "status": "live",
       "size": "M",
-      "summary": "Stage 3: phone Health workouts scored through the shared scorer, awards that credit several skills, and the D6 workout summary on the wire; old clients keep working. Absorbs decision 17's muscle map from pr-cardio-attribution. Off until linking exists.",
+      "summary": "Stage 3: phone Health workouts scored through the shared scorer, awards that credit several skills, and the D6 workout summary on the wire; old clients keep working. Absorbs decision 17's muscle map from pr-cardio-attribution. On in production since 2 October. Two faults left from it are in-health-outings-paid.",
       "depends": [
         "pr-activity-scorer",
         "pr-cardio"
       ],
       "evidence": [
+        "Fly v23 (2 Oct 2026) switched activity scoring on; Fly v37 (15 Oct 2026) still ran it: ACTIVITY_SCORING_ENABLED = \"true\" in fly.toml",
         "Tests/IronroadPersistenceTests/MigrationLedgerTests.swift",
         "Tests/IronroadPersistenceTests/SQLiteHealthActivityStoreTests.swift",
         "docs/superpowers/plans/2026-09-19-source-agnostic-activity-scoring.md"
       ],
-      "updated": "2026-09-28"
+      "updated": "2026-12-22"
     },
     {
       "id": "pr-deadlift-standard-matcher",
@@ -7227,14 +7249,15 @@
       "id": "in-activity-identity",
       "area": "ingest",
       "title": "One award per real activity across Hevy and Health",
-      "status": "merged",
+      "status": "live",
       "size": "L",
-      "summary": "Stage 4: auto-link sure cross-source matches, 'Same activity?' candidates for doubtful ones, and audited revisions where the final figure wins and one-off rewards stand (decisions D4 and D5).",
+      "summary": "Stage 4: auto-link sure cross-source matches, 'Same activity?' candidates for doubtful ones, and audited revisions where the final figure wins and one-off rewards stand (decisions D4 and D5). Since 15 October an activity is settled as soon as it arrives.",
       "depends": [
         "in-hevy-activity",
         "pr-health-activity"
       ],
       "evidence": [
+        "Fly v23 (2 Oct 2026) switched activity scoring on; Fly v37 (15 Oct 2026) still ran it: ACTIVITY_SCORING_ENABLED = \"true\" in fly.toml",
         "HANDOVER.md",
         "Tests/IronroadPersistenceTests/ActivityIdentityTests.swift",
         "Tests/IronroadPersistenceTests/MigrationLedgerTests.swift",
@@ -7242,7 +7265,7 @@
         "Tests/IronroadServerTests/ActivityAnswerRouteTests.swift",
         "docs/superpowers/plans/2026-09-19-source-agnostic-activity-scoring.md"
       ],
-      "updated": "2026-09-28"
+      "updated": "2026-12-22"
     },
     {
       "id": "sh-activity-receipts",
@@ -8004,7 +8027,7 @@
       "title": "Coins removed; Kinetics is the one currency",
       "status": "live",
       "size": "M",
-      "summary": "Ollie, 24 Sep: \"just remove coins from the game now if it isnt already. we use kinetics here.\" Delivered, on this branch (not yet merged): DropRoll is unchanged (still rolls and logs a coins stack, so the fingerprint and every already-installed client's replay match exactly as before); SQLiteFightStore.submit is what actually retires coins, skipping them when crediting the bag, recording fight_drop, and building the response outcome; the phone's SPOILS screen filters its own local coins stack the same way (FightSpoilsProjection); the shop refuses every sell/buy with .coinsRetired (no client ever called it); a v54 migration deletes coin balances from bag_item and any still-open pile_item row without conversion; the phone bag never shows a leftover coins stack. ItemCatalog.coins itself stays, so old fight_drop/shop_transaction rows still resolve a name.",
+      "summary": "Ollie, 24 Sep: \"just remove coins from the game now if it isnt already. we use kinetics here.\" Delivered and live: DropRoll is unchanged (still rolls and logs a coins stack, so the fingerprint and every already-installed client's replay match exactly as before); SQLiteFightStore.submit is what actually retires coins, skipping them when crediting the bag, recording fight_drop, and building the response outcome; the phone's SPOILS screen filters its own local coins stack the same way (FightSpoilsProjection); the shop refuses every sell/buy with .coinsRetired (no client ever called it); a v54 migration deletes coin balances from bag_item and any still-open pile_item row without conversion; the phone bag never shows a leftover coins stack. ItemCatalog.coins itself stays, so old fight_drop/shop_transaction rows still resolve a name.",
       "depends": [],
       "evidence": [
         "Fifth round: merged origin/master again (roadmap-only, no conflicts in code); full ./scripts/test.sh 2,646 passed/0 failed across 8 targets; Xcode build-for-testing + real-simulator runs: IronroadTests 499 tests (93 XCTest + 406 swift-testing) on iPhone 17 Pro, 1 pre-existing unrelated failure (PhoneRoadwardenPresentationTests.testBagArtworkKeepsAliasesAndMissingImageFallback, caused by equipment-pilot-discovery registering wayfarer_boots on master, files untouched by this branch); IronroadWatchTests 120/120 passed on Apple Watch Series 11 (46mm), including the two Kinetics/coins complication tests",
@@ -8015,7 +8038,7 @@
         "docs/superpowers/plans/2026-09-24-it-coins-removed.md",
         "https://github.com/OlliePage/ironroad/pull/170"
       ],
-      "updated": "2026-10-14",
+      "updated": "2026-12-22",
       "releaseExemption": "The removal itself deletes a mechanic rather than gating one, so nothing on the path to go-prod-ready needs to depend on it. Only the Kinetics-priced shop (fractional pricing by rarity, the debit ledger) remains, carried by wd-move-point-economy."
     },
     {
@@ -8109,14 +8132,14 @@
       "title": "Roadwarden switched on",
       "status": "live",
       "size": "S",
-      "summary": "ROADWARDEN_ENABLED=true in fly.toml so the live server sends Roadwarden arrivals and completes their proofs; Ollie asked for it on 27 Sep 2026 after approving the redrawn lamps.",
+      "summary": "ROADWARDEN_ENABLED=true in fly.toml so the live server sends Roadwarden arrivals and completes their proofs; Ollie asked for it on 27 Sep 2026 after approving the redrawn lamps. Since 2 October no Apple Health outing has been able to finish his errand, because the phone looks for the older kind of record; in-health-outings-paid mends that.",
       "depends": [
         "it-roadwarden-native-acceptance"
       ],
       "evidence": [
         "fly.toml"
       ],
-      "updated": "2026-09-27"
+      "updated": "2026-12-22"
     },
     {
       "id": "it-diaries-live",
@@ -8204,7 +8227,7 @@
       "title": "Five strength standards in Achievements",
       "status": "merged",
       "size": "M",
-      "summary": "Show the server-calculated five strength standards beside achievement diaries, preserving server thresholds and clear missing/body-mass states.",
+      "summary": "Showed the five strength standards beside the diaries. Ollie ruled on 4 October that they should not be kept separate, and ui-strength-diary, now live, folded them into the diaries.",
       "depends": [
         "pr-strength-standards",
         "it-diaries"
@@ -8213,7 +8236,7 @@
         "docs/operations/2026-09-28-strength-achievements.md",
         "teardown 2026-09-28: kept resources — Shared native verification outputs and worktree retained for the active lamp integration and physical-device acceptance; owner current continuation session."
       ],
-      "updated": "2026-09-28"
+      "updated": "2026-12-22"
     },
     {
       "id": "sh-watch-muscle-memory-tag",
@@ -9149,10 +9172,10 @@
     {
       "id": "it-catalogue-drops-and-art",
       "area": "items",
-      "title": "All 48 approved items can drop, and every item shows its picture",
+      "title": "The first approved Armoury items can drop, and every item that drops shows its picture",
       "status": "live",
       "size": "L",
-      "summary": "Audit card PC10, catalogue half: the approved armoury is registered in the drop table so finds vary, every catalogue tile resolves real art through one lookup (the barbell tile is blank today). Feeds it-self-serve-catalogue. Fragment names (F32) parked by Ollie.",
+      "summary": "Audit card PC10, catalogue half: eight of the 48 approved Armoury items are registered and four of them drop from workouts, so finds vary, and art comes through one lookup. The other 40 wait in Tests/Allowlists/armoury-v1-deferred.txt, and 38 items without a picture are listed in catalogue-art-gaps.txt. Feeds it-self-serve-catalogue. Fragment names (F32) parked by Ollie.",
       "depends": [
         "sh-audit-punchcards",
         "it-armoury-art-exports"
@@ -9167,7 +9190,7 @@
         "teardown 2026-10-14: freed 0.0 GB; worktree kept (worktree is in use or process snapshot is untrusted)",
         "teardown 2026-10-14: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2026-10-14"
+      "updated": "2026-12-22"
     },
     {
       "id": "it-wear-armour",
@@ -9175,7 +9198,7 @@
       "title": "Boots, shields and other owned kit can be worn",
       "status": "live",
       "size": "L",
-      "summary": "Audit card PC10, equipment half: Equipment models more than the weapon slot, so owned boots and shields can be equipped from the bag; builds on it-progression-contracts.",
+      "summary": "Audit card PC10, equipment half: Equipment models more than the weapon slot, so owned boots and shields can be equipped from the bag; it went live without waiting for it-progression-contracts.",
       "depends": [
         "it-catalogue-drops-and-art"
       ],
@@ -9188,7 +9211,7 @@
         "https://github.com/OlliePage/ironroad/pull/323 (brief only; no code yet)",
         "teardown 2026-10-14: freed 1.9 GB; worktree removed"
       ],
-      "updated": "2026-10-14"
+      "updated": "2026-12-22"
     },
     {
       "id": "tf-log-item-images",
@@ -11131,6 +11154,19 @@
       "pauseReason": "Measured and tested on PR 428. Waiting for Ollie to pick gear option A, B or C (B recommended), set out in docs/analysis/2026-12-22-gear-grade-options.md. Next: record the choice, then it-progression-contracts can start."
     },
     {
+      "id": "pr-hold-jump",
+      "area": "progression",
+      "title": "Timed holds: a sudden long hold pays far too much",
+      "status": "open",
+      "size": "S",
+      "summary": "Found 22 Dec: a 30-second plank followed in a later session by a 300-second one pays 28,168 Core XP under the live scoring version 7, though the timed-holds design says holds cannot be farmed. Cap the jump in the next scoring version, before version 8 becomes the current one. Versions 1 to 7 stay as they are, so XP already earned does not move.",
+      "depends": [
+        "in-xp-engine"
+      ],
+      "evidence": [],
+      "updated": "2026-12-22"
+    },
+    {
       "id": "tf-energy-receipt-multiplier",
       "area": "energy",
       "title": "Workout Energy shows only its XP multiplier",
@@ -11484,20 +11520,6 @@
       "updated": "2026-12-22"
     },
     {
-      "id": "sh-small-faults-dec",
-      "area": "shell",
-      "title": "Small faults seen while fixing the October reports",
-      "status": "active",
-      "size": "S",
-      "summary": "A forecast that cannot be read says it is switched off, a planned session nobody could estimate reads as worth nothing, a finished achievement page may flash its last frame first, banners may fly in from a screen away, and the finds line describes a rule that has gone.",
-      "session": "claude/sh-small-faults — Tests written; fixing the forecast's words, the celebration's first frame, the banner's entrance and the finds line",
-      "depends": [
-        "sh-audit-punchcards"
-      ],
-      "evidence": [],
-      "updated": "2026-12-22"
-    },
-    {
       "id": "ch-traveller-neutral-material",
       "area": "character",
       "title": "Traveller v5 neutral material comparison candidate",
@@ -11720,6 +11742,21 @@
       "branch": "claude/compassionate-meitner-1sjk5z"
     },
     {
+      "id": "pl-rehearsal-rollback",
+      "area": "platform",
+      "title": "The rehearsal proves the way back",
+      "status": "active",
+      "size": "S",
+      "summary": "The release rehearsal starts only the new server image, so nobody knows before a deploy whether going back to the previous one would work. It will also start the image production runs today on the upgraded copy, and say plainly whether the way back is proven.",
+      "session": "claude/compassionate-meitner-1sjk5z — the rehearsal also starts today's server on the upgraded copy, and the runbook matches how releases are really done",
+      "depends": [
+        "pl-rehearsal-speed",
+        "pl-bootcheck-flags"
+      ],
+      "evidence": [],
+      "updated": "2026-12-22"
+    },
+    {
       "id": "nt-outcome-extra-fields",
       "area": "outcomes",
       "title": "A pet win or bonus weekend no longer blocks workout results",
@@ -11797,14 +11834,30 @@
       "branch": "claude/compassionate-meitner-1sjk5z"
     },
     {
-      "id": "pr-hold-jump",
-      "area": "progression",
-      "title": "Timed holds: a sudden long hold pays far too much",
-      "status": "open",
-      "size": "S",
-      "summary": "Found 22 Dec: a 30-second plank followed in a later session by a 300-second one pays 28,168 Core XP under the live scoring version 7, though the timed-holds design says holds cannot be farmed. Cap the jump in the next scoring version, before version 8 becomes the current one. Versions 1 to 7 stay as they are, so XP already earned does not move.",
+      "id": "in-health-outings-paid",
+      "area": "ingest",
+      "title": "Every Apple Health outing is paid",
+      "status": "active",
+      "size": "M",
+      "summary": "Since 2 October the server has refused an unpaused Apple Health outing whose length reads a fraction of a millisecond over its own start and end, and the iPhone then dropped it without a word. No Health outing could finish the Roadwarden's errand either, and a measured run waited for ever on a phone with no known maximum heart rate.",
+      "session": "claude/compassionate-meitner-1sjk5z — accept outings the server wrongly refuses, send the refused ones again once, and let them finish the Roadwarden's errand",
       "depends": [
-        "in-xp-engine"
+        "pr-health-activity",
+        "in-activity-identity"
+      ],
+      "evidence": [],
+      "updated": "2026-12-22"
+    },
+    {
+      "id": "sh-small-faults-dec",
+      "area": "shell",
+      "title": "Small faults seen while fixing the October reports",
+      "status": "active",
+      "size": "S",
+      "summary": "A forecast that cannot be read says it is switched off, a planned session nobody could estimate reads as worth nothing, a finished achievement page may flash its last frame first, banners may fly in from a screen away, and the finds line describes a rule that has gone.",
+      "session": "claude/sh-small-faults — Tests written; fixing the forecast's words, the celebration's first frame, the banner's entrance and the finds line",
+      "depends": [
+        "sh-audit-punchcards"
       ],
       "evidence": [],
       "updated": "2026-12-22"

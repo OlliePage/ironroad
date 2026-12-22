@@ -1179,17 +1179,21 @@ read key authenticates the deployment rather than a person. Migration
 Two mechanical checks keep the seam honest, and both now pass:
 
 ```sh
-# Four hits: the v9 backfill (Database.swift), a doc comment naming
-# SingleOwnerUserResolver's body (ironroad-qa-server/Entrypoint.swift), and
-# the two in-memory fakes' default seed key (InMemoryWorkoutOutcomeStore,
+# Seven hits: the v9 backfill (Database.swift), a doc comment naming
+# SingleOwnerUserResolver's body (ironroad-qa-server/Entrypoint.swift), the
+# two in-memory fakes' default seed key (InMemoryWorkoutOutcomeStore,
 # InMemoryNotificationPreferenceStore in WorkoutOutcomes.swift) - test
 # doubles, not a route or a store, so seeding them for the one account that
-# exists is not the seam leaking.
+# exists is not the seam leaking - and three in account-erase
+# (ServerCommandLine.swift once, SQLiteAccountErasure.swift twice), which
+# refuse to erase the server's own account without its flag. They protect an
+# account and never choose one for a request.
 grep -rn "\.owner\b" Sources/ --include="*.swift" \
     | grep -v CurrentUser.swift | grep -v UserID.swift
 
-# Exactly two files: the exercise template cache, shared by design, and
-# SQLiteStoreSet.swift, which holds no queries at all.
+# Exactly four files: the exercise template cache and SQLiteContentStore.swift,
+# shared by design, and SQLiteStoreSet.swift and
+# SQLiteProgressionNotificationOutbox.swift, which hold no queries at all.
 grep -L "user_id" Sources/IronroadPersistence/SQLite*.swift
 ```
 
@@ -1256,6 +1260,21 @@ keys, webhook routing by secret, push tokens per user, deletion and a
 privacy policy are the nodes `pl-auth`, `pl-hevy-per-user`, `sh-friends`,
 `sh-leaderboard`, `pl-privacy-policy`, `pl-data-deletion`. The resolver stays
 the only place that decides identity.
+
+**An operator can export or erase one account** (`pl-data-deletion`).
+`ironroad-server account-export` and `account-erase` are run by hand on the
+server machine. Nothing in the app or over HTTP reaches them, and neither has
+been run on production. **Every migration that adds a table must add one line
+to `AccountTableManifest.tables`, and one that adds a column to a shared or
+special table must name it on that table's line**: `AccountTableManifestTests`
+fails until it does, and both commands refuse to run. An erase happens at once
+and copies made by hand go within 30 days (D7), someone who comes back starts
+again (D8), and Ollie, or Claude for them, runs both commands until sign-in
+brings a button to the app (D9): see the [decisions made for
+Ollie](docs/product/2026-12-22-decisions-made-for-ollie.md). What disconnecting
+Hevy does without an erase is still Ollie's to decide. After restoring a
+backup, every erase made since has to be repeated. See [the
+runbook](docs/operations/account-data.md).
 
 ---
 

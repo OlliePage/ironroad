@@ -547,10 +547,12 @@ be copied. A copy shows the queues as they were when the snapshot was taken.
 Select only allowlisted columns. Never use `SELECT *` on
 `device_push_registration`, because its `token` column is secret.
 
-Inspect all three queues: `push_delivery` contains ordinary/legacy workout
-messages, `level_up_push_delivery` contains new per-skill congratulations, and
-`correction_push_delivery` contains neutral corrections. Monitoring's dead-letter
-signal includes all three. The per-skill queue freezes its independent APNs ID,
+There are nine queues, one for each kind of notification
+(`SQLiteNotificationEventKind.deliveryTable`), and monitoring's dead-letter
+signal counts all of them. Inspect the ones the failure could be in:
+`push_delivery` contains ordinary/legacy workout messages,
+`level_up_push_delivery` contains new per-skill congratulations, and
+`correction_push_delivery` contains neutral corrections. The per-skill queue freezes its independent APNs ID,
 collapse ID and preview at creation; retries do not recalculate copy from current
 Stats. Disabling level-up preferences preserves independently enabled summary
 fallback; it never sends both paths for the same new workout.

@@ -52,6 +52,32 @@ struct SQLiteMonitoringStoreTests {
         return try #require(report.signals.first { $0.id.rawValue == id })
     }
 
+    /// The queues are read from the schema, so a new one fails here until the
+    /// report counts it.
+    @Test("A push that failed for good is counted whichever queue it sat in")
+    func everyNotificationQueueIsCounted() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let createdAt = Self.now.addingTimeInterval(-3_600).timeIntervalSince1970
+        let queues = try await database.writer.writeWithoutTransaction { db in
+            // The rows only have to be countable, not deliverable.
+            try db.execute(sql: "PRAGMA foreign_keys = OFF; PRAGMA ignore_check_constraints = ON")
+            let queues = try String.fetchAll(db, sql: """
+                SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%push_delivery'
+                """)
+            for queue in queues {
+                let columns = try db.columns(in: queue).filter { $0.isNotNull && $0.defaultValueSQL == nil }.map(\.name)
+                let values = columns.map { ["state": "'dead_letter'", "created_at": "\(createdAt)"][$0] ?? "1" }
+                try db.execute(sql: """
+                    INSERT INTO \(queue) (\(columns.joined(separator: ", "))) VALUES (\(values.joined(separator: ", ")))
+                    """)
+            }
+            return queues
+        }
+        #expect(queues.count == 9)
+        let measured = try await SQLiteMonitoringStore(database: database).measure(at: Self.now, for: .owner)
+        #expect(measured.deadLetterPushes == queues.count)
+    }
+
     @Test("A newly received old reading keeps its evidence age at exact Energy boundaries")
     func snapshotEvidenceAgeBoundaries() async throws {
         for (age, expected): (Double, MonitoringSignalStatus) in [
