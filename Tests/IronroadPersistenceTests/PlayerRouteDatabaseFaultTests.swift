@@ -15,14 +15,15 @@ import Testing
 /// (`docs/superpowers/specs/2026-12-22-sign-in-design.md`, section 3), so a
 /// fault must never look like a key that is no good. Which key opens which
 /// route is `PlayerRouteAccessTests`'s business.
-@Suite("Player routes over a broken database")
+@Suite("Routes over a broken database")
 struct PlayerRouteDatabaseFaultTests {
     private static let instant = Date(timeIntervalSince1970: 1_800_000_000)
     private static let readKey = "read-key-8f2b41c07e9d4a6583ba1e7c9d05f3a2"
     private static let writeKey = "write-key-4f9c61a3e28d47b6a05e2c7d91f84b30"
     private static let notificationKey = "notify-key-5a7d82c4f19e46b308d7c2a91e64f8b3"
+    private static let operatorKey = "operator-key-2b7d90e4c81f45a6b39c06fd17e85a42"
 
-    @Test("Each route opens to one of the app's keys and says try later, never that the key is wrong")
+    @Test("Every route says try later to a key that opens it, never that the key is wrong")
     func aFaultIsNotTheCallersFault() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("route-fault-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -33,7 +34,7 @@ struct PlayerRouteDatabaseFaultTests {
             mixingEnabled: true, refreshExerciseTemplates: { [] })
         let settings = ServerSettings(webhookSecret: "Bearer 6f2a9c31d84b47e5af0c8b1e5d3746a29e7c05b8",
             webhookPath: "/webhooks/hevy", readAPIKey: Self.readKey, appWriteAPIKey: Self.writeKey,
-            notificationWriteAPIKey: Self.notificationKey, bodyMassKilograms: 80,
+            notificationWriteAPIKey: Self.notificationKey, operatorAPIKey: Self.operatorKey, bodyMassKilograms: 80,
             failedIngestRetryInterval: .seconds(300), energyXPDeadlinePolicy: .default,
             archiveDirectory: directory.appendingPathComponent("archive"), activityScoringEnabled: true)
         let router = try await ServerComposition.build(stores: set.stores, settings: settings,
@@ -51,12 +52,12 @@ struct PlayerRouteDatabaseFaultTests {
             for route in routes where !["health", "webhooks/hevy", "content"].contains(route.parts.joined(separator: "/")) {
                 let uri = "/" + route.parts.map { $0.hasPrefix("{") ? "test-value" : $0 }.joined(separator: "/")
                 var opened: [HTTPResponse.Status] = []
-                for key in [Self.readKey, Self.writeKey, Self.notificationKey] {
+                for key in [Self.readKey, Self.writeKey, Self.notificationKey, Self.operatorKey] {
                     let status = try await client.execute(uri: uri, method: route.method, headers: [.authorization: key],
                         body: route.method == .get ? nil : ByteBuffer(string: "{}")).status
                     if status != .unauthorized { opened.append(status) }
                 }
-                #expect(opened.count == 1, "\(route.method) \(uri)")
+                #expect(!opened.isEmpty, "\(route.method) \(uri)")
                 // A made-up address or an empty body may be refused before the
                 // database is asked. A plain read has nothing else to find
                 // fault with, except these two, which want a query.

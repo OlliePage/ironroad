@@ -19,12 +19,18 @@ struct PlayerRouteAccessTests {
         case appWrite = "write-key-4f9c61a3e28d47b6a05e2c7d91f84b30"
         case notificationWrite = "notify-key-5a7d82c4f19e46b308d7c2a91e64f8b3"
         case contentPublish = "publish-key-7c3a92d15e08b46f8ac1de70b95c4f21"
+        case `operator` = "operator-key-2b7d90e4c81f45a6b39c06fd17e85a42"
         case webhook = "Bearer 6f2a9c31d84b47e5af0c8b1e5d3746a29e7c05b8"
         case wrong = "wrong-key-0d3b8f1c6a2e49758b04c9d7e1f3a562"
     }
 
     private struct NoProcessor: WorkoutProcessor {
         func process(workoutID: String) async throws {}
+    }
+
+    /// Only here so that `/content` gets as far as looking at the key.
+    private struct NoContent: ContentStore {
+        func publish(_ document: ContentDocument, at date: Date) async throws -> ContentPublishReceipt { throw CancellationError() }
     }
 
     /// Makes the same thing of every key, as an identifier would whose
@@ -68,7 +74,7 @@ struct PlayerRouteAccessTests {
     /// what it lacks. Who is asking has to be settled before that.
     private static func router(
         appWriteAPIKey: String? = Key.appWrite.rawValue, notificationWriteAPIKey: String? = Key.notificationWrite.rawValue,
-        callers: (any CallerIdentifying)? = nil
+        operatorAPIKey: String? = Key.operator.rawValue, callers: (any CallerIdentifying)? = nil
     ) -> Router<BasicRequestContext> {
         let ingest = WebhookIngestService(
             authenticator: WebhookAuthenticator(expectedHeader: Key.webhook.rawValue),
@@ -78,16 +84,23 @@ struct PlayerRouteAccessTests {
             ingest: ingest, webhookPath: "/webhooks/hevy", xpStore: InMemorySkillXPStore(),
             readAPIKey: Key.read.rawValue, appWriteAPIKey: appWriteAPIKey,
             notificationWriteAPIKey: notificationWriteAPIKey, contentPublishAPIKey: Key.contentPublish.rawValue,
-            callers: callers)
+            operatorAPIKey: operatorAPIKey, callers: callers, content: NoContent())
     }
 
-    /// The routes that are nobody's as a player. Every other route is.
-    private static let otherRoutes: Set<String> = [
-        "GET /health", "POST /webhooks/hevy", "POST /content", "GET /health/report", "GET /reconciliation"
+    /// The routes that are nobody's as a player, and the keys that open each.
+    /// Every other route is a player's.
+    ///
+    /// The shared read key opens the two reports until the shared keys are
+    /// turned off. It never opened the summary, so nothing has to be taken
+    /// away from it there.
+    private static let otherRoutes: [String: Set<Key>] = [
+        "GET /health": Set(Key.allCases), "POST /webhooks/hevy": [.webhook], "POST /content": [.contentPublish],
+        "GET /health/report": [.operator, .read], "GET /reconciliation": [.operator, .read],
+        "GET /operator/summary": [.operator]
     ]
 
     private static func playerRoutes(of router: Router<BasicRequestContext>) -> [Route] {
-        router.routes.map(Route.init).filter { !otherRoutes.contains($0.description) }
+        router.routes.map(Route.init).filter { otherRoutes[$0.description] == nil }
     }
 
     /// The one key that opens a player's route: the read key to read, the app
@@ -122,6 +135,48 @@ struct PlayerRouteAccessTests {
                 let opened = try await answer(to: Self.key(for: route))
                 #expect(opened.status != .unauthorized, "\(route) with its own key")
                 #expect(!opened.isStored, "\(route) opened")
+            }
+        }
+    }
+
+    @Test("The operator's key opens the two reports and the summary, and no other key opens the summary")
+    func theOperatorsRoutes() async throws {
+        let router = Self.router()
+        let routes = router.routes.map(Route.init).filter { Self.otherRoutes[$0.description] != nil }
+        #expect(Set(routes.map(\.description)) == Set(Self.otherRoutes.keys))
+        try await Application(router: router).test(.router) { client in
+            for route in routes {
+                for key in Key.allCases {
+                    let answer = Answer(try await client.execute(uri: route.uri, method: route.method,
+                        headers: [.authorization: key.rawValue]))
+                    let opens = Self.otherRoutes[route.description]?.contains(key) == true
+                    #expect((answer.status != .unauthorized) == opens, "\(route) with the \(key) key")
+                }
+            }
+            for uri in ["/health/report", "/reconciliation", "/operator/summary"] {
+                #expect(try await client.execute(uri: uri, method: .get).status == .unauthorized, "\(uri) with no key")
+            }
+            // One player's record is in it, so nothing on the way may keep a copy.
+            for headers: HTTPFields in [[:], [.authorization: Key.operator.rawValue]] {
+                #expect(!Answer(try await client.execute(uri: "/operator/summary", method: .get, headers: headers)).isStored)
+            }
+        }
+    }
+
+    @Test("A server with no operator key says so, and its reports open to the read key as they always have")
+    func noOperatorKey() async throws {
+        try await Application(router: Self.router(operatorAPIKey: nil)).test(.router) { client in
+            for headers: HTTPFields in [[:], [.authorization: Key.operator.rawValue], [.authorization: Key.read.rawValue]] {
+                let answer = Answer(try await client.execute(uri: "/operator/summary", method: .get, headers: headers))
+                #expect(answer.status == .serviceUnavailable)
+                #expect(answer.body.contains(#""code":"operator_unavailable""#))
+                #expect(!answer.isStored)
+            }
+            for uri in ["/health/report", "/reconciliation"] {
+                #expect(try await client.execute(uri: uri, method: .get,
+                    headers: [.authorization: Key.read.rawValue]).status == .serviceUnavailable, "\(uri) opens, with no store to read")
+                #expect(try await client.execute(uri: uri, method: .get,
+                    headers: [.authorization: Key.operator.rawValue]).status == .unauthorized, "\(uri)")
             }
         }
     }

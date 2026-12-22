@@ -171,8 +171,9 @@ Webhooks, source discovery and retries share the same durable workout claim.
 Only startup recovery may reclaim an old in-flight job; a slow live request
 keeps its claim. Neither a queued ID nor a successful handoff proves an award.
 
-**READ-ONLY:** `GET /sync`, authenticated with the raw `READ_API_KEY` header,
-reports these distinct facts:
+**READ-ONLY:** the `sync` part of `GET /operator/summary`, which section 5 reads
+with `OPERATOR_API_KEY`, reports these distinct facts. They are the ones a phone
+gets from `GET /sync`:
 
 - `configured`: whether periodic source discovery is running in this composition.
 - `connectedAt`, `bootstrapCompletedAt`, `bootstrapWorkoutID`: the durable
@@ -433,27 +434,26 @@ Do this from the repository root. Stop if any gate fails.
    `READ_API_KEY`. The Energy/notification-capable image additionally requires
    distinct `APP_WRITE_API_KEY` and `NOTIFICATION_WRITE_API_KEY` values; they
    may be absent at this initial inventory, but section 4 and the notification
-   runbook must show them staged before deploy. Values must not be displayed.
+   runbook must show them staged before deploy. The server starts without
+   `OPERATOR_API_KEY`, but the checks in this runbook use it, so section 4 stages
+   it too. Values must not be displayed.
 
-4. **READ-ONLY:** take a redacted baseline. Read keys are entered silently and
-   sent through stdin so they do not appear in the process list.
+4. **READ-ONLY:** take a redacted baseline. The operator's key is entered
+   silently and sent through stdin so it does not appear in the process list.
 
    ```sh
    curl -fsS https://ironroad.fly.dev/health -o /dev/null
 
-   read -rsp 'READ_API_KEY: ' ops_read_key; printf '\n'
-   printf 'Authorization: %s\n' "$ops_read_key" \
-     | curl -fsS --header @- https://ironroad.fly.dev/skills \
-     | jq '{skillCount: (.skills | length), totalLevel}'
-   printf 'Authorization: %s\n' "$ops_read_key" \
-     | curl -fsS --header @- https://ironroad.fly.dev/workouts \
-     | jq '{workoutCount: (.workouts | length), latest: (.workouts[0] // null | {id, totalXP})}'
-   unset ops_read_key
+   read -rsp 'OPERATOR_API_KEY: ' ops_operator_key; printf '\n'
+   printf 'Authorization: %s\n' "$ops_operator_key" \
+     | curl -fsS --header @- https://ironroad.fly.dev/operator/summary \
+     | jq '{skillCount, totalLevel, latestWorkout, energyFeeds}'
+   unset ops_operator_key
    ```
 
-   Store only the redacted counts, total level, latest workout ID and release
-   ID. The list endpoint is bounded, so `workoutCount` is a comparison marker,
-   not the lifetime database row count.
+   Store only these counts, the total level, the latest workout ID and the
+   release ID. If the summary does not answer, section 5 says what to read
+   instead.
 
 5. Check that no workout is being completed during the window. Inspect recent
    logs for active ingest, failures or a restart loop.
@@ -829,12 +829,14 @@ isolated rehearsal, the no-pending-outcomes check and the first real workout's
 receipt/card/log agreement remain required. The original timing requirements
 below remain the reference for the recorded waiver.
 
-Before deployment, confirm `/health/report` has `overdueEnergy` and
-`energySnapshotStale` OK, and the rehearsal reports zero pending outcomes
-and `energyEvidence`. After deployment, read back the serving policy with
-`fly config show -a ironroad` and `/sync`; record the actual release and image,
-then observe the first real workout's tier receipt, cached-Energy log and
-matching Home card. Only that evidence supports a live acceptance claim.
+Before deployment, confirm with `OPERATOR_API_KEY` (section 5) that
+`/health/report` has `overdueEnergy` and `energySnapshotStale` OK, and that the
+rehearsal reports zero pending outcomes and `energyEvidence`. After deployment,
+read back the serving policy with `fly config show -a ironroad` and
+`sync.workoutXPFinalizationPolicy` in the operator's summary; record the actual
+release and image, then observe the first real workout's tier receipt,
+cached-Energy log and matching Home card. Only that evidence supports a live
+acceptance claim.
 The three rollback levers are recorded in **Cached Energy rollback levers**
 below; returning new scores to neutral alone does not stop later checks.
 
@@ -903,6 +905,23 @@ server schema/read compatibility first, then the iPhone writer, then Watch.
    This is a **PRODUCTION MUTATION**. The list must show the name as staged;
    only the digest is retained. Do not re-enable shell tracing in a terminal
    that still contains secret variables.
+
+   Stage `OPERATOR_API_KEY` once, the same way. It opens the operator's summary
+   and the two reports in section 9, and nothing else. It too must be a random
+   value of at least 32 characters, distinct from every other credential, or the
+   new server will not start:
+
+   ```sh
+   set +x
+   read -rsp 'New OPERATOR_API_KEY: ' ops_new_operator_key; printf '\n'
+   printf 'OPERATOR_API_KEY=%s\n' "$ops_new_operator_key" \
+     | fly secrets import --stage -a ironroad
+   unset ops_new_operator_key
+   fly secrets list -a ironroad
+   ```
+
+   No phone or Watch holds this key, so it can be changed before any deploy. An
+   image from before it ignores it.
 
 3. **First non-root image only:** the new container runs as numeric UID/GID
    `10001:10001`, while an existing Fly mount keeps its old ownership instead
@@ -1003,50 +1022,53 @@ curl -sS -o /dev/null -w 'equipment without key %{http_code}\n' \
   https://ironroad.fly.dev/equipment
 curl -sS -o /dev/null -w 'energy without key %{http_code}\n' \
   'https://ironroad.fly.dev/energy/workout-debits?after=0&limit=1'
+curl -sS -o /dev/null -w 'summary without key %{http_code}\n' \
+  https://ironroad.fly.dev/operator/summary
 ```
 
-Expected: `200`, then `401`, `401`, `401`. `/health` is liveness only and
+Expected: `200`, then `401` four times. `/health` is liveness only and
 deliberately does not call Hevy or inspect personal data.
 
 ### Authenticated read checks
 
-Enter the key silently and emit only summaries:
+Enter the operator's key silently. The summary only reads, and only `owner`'s
+record:
 
 ```sh
-read -rsp 'READ_API_KEY: ' ops_read_key; printf '\n'
+read -rsp 'OPERATOR_API_KEY: ' ops_operator_key; printf '\n'
 
-printf 'Authorization: %s\n' "$ops_read_key" \
-  | curl -fsS --header @- https://ironroad.fly.dev/skills \
-  | jq '{skillCount: (.skills | length), totalLevel}'
+printf 'Authorization: %s\n' "$ops_operator_key" \
+  | curl -fsS --header @- https://ironroad.fly.dev/operator/summary \
+  | jq .
 
-printf 'Authorization: %s\n' "$ops_read_key" \
-  | curl -fsS --header @- https://ironroad.fly.dev/equipment \
-  | jq '{items: [.items[] | {id: .item.id, equipped: .isEquipped}]}'
-
-printf 'Authorization: %s\n' "$ops_read_key" \
-  | curl -fsS --header @- \
-    'https://ironroad.fly.dev/energy/workout-debits?after=0&limit=1' \
-  | jq '{schemaVersion, debitCount: (.debits | length), nextCursor, hasMore}'
-
-printf 'Authorization: %s\n' "$ops_read_key" \
-  | curl -fsS --header @- \
-    'https://ironroad.fly.dev/energy/xp-challenges?limit=100' \
-  | jq '{schemaVersion, pendingCount: (.challenges | length), oldestDeadline: ([.challenges[].deadlineAt] | min // null)}'
-
-printf 'Authorization: %s\n' "$ops_read_key" \
+printf 'Authorization: %s\n' "$ops_operator_key" \
   | curl -sS --header @- -o /dev/null -w 'health report %{http_code}\n' \
     https://ironroad.fly.dev/health/report
 
-printf 'Authorization: %s\n' "$ops_read_key" \
+printf 'Authorization: %s\n' "$ops_operator_key" \
   | curl -sS --header @- https://ironroad.fly.dev/health/report \
   | jq '{status, signals: [.signals[] | select(.status != "ok" or .note) | {id, status, value, note}]}'
 
-unset ops_read_key
+unset ops_operator_key
 ```
 
-Expected: fifteen skills; total level no lower than baseline; valid JSON for
-equipment, debit feed and challenge feed. Inventory may be empty. A pending
-challenge during phone rollout is not itself a failure.
+Expected from the summary:
+
+- `skillCount` is 15 and `totalLevel` is no lower than baseline.
+- `latestWorkout` is the baseline's, unless one has come in since.
+- `equipment` lists what is owned and what is worn. It may be empty.
+- `energyFeeds` counts the workout debits, and the XP challenges up to 100. A
+  pending challenge during phone rollout is not itself a failure.
+- `sync.configured` is true, and `sync.workoutXPFinalizationPolicy` is
+  `WORKOUT_XP_FINALIZATION_POLICY` from `fly.toml`.
+- `writeStoresReady` is true. `false` means this release started without a store
+  that some write needs, so that write is answering `503`.
+
+`401` means this is not the key Fly holds. `404` is an image from before the
+summary. `503` is a server with no operator key (`fly secrets list` shows
+whether it has one), or one that could not read its record (the log says why).
+Until a server with the key is running, enter `READ_API_KEY` the same way and
+read `/skills`, `/workouts`, `/equipment`, `/sync` and `/health/report` instead.
 
 Expected from the report: `health report 200`. A `warn` still answers `200`;
 `503` means at least one signal is `critical`. The second command lists every
@@ -1057,9 +1079,11 @@ note, so `503` is no longer the usual answer.
 
 ### Non-mutating write-key proof
 
-There is no write-health endpoint. An authenticated, intentionally malformed
-equipment body is rejected with `400` before it reaches the store and therefore
-proves routing/authentication without equipping anything:
+Needed only when `APP_WRITE_API_KEY` is new or has changed (section 10), because
+`writeStoresReady` covers the routes at every release. An authenticated,
+intentionally malformed equipment body is rejected with `400` before it reaches
+the store and therefore proves routing/authentication without equipping
+anything:
 
 ```sh
 read -rsp 'APP_WRITE_API_KEY: ' ops_write_key; printf '\n'
@@ -1097,16 +1121,18 @@ fish for an equipment drop.
    `Bearer ` prefix. A Fly digest is an equality check, not a value to enter in
    Hevy. Use the verified production credential record; do not copy local `.env`
    or add/strip a prefix. Subscription success alone does not prove delivery.
-2. Record the redacted `/skills` and `/workouts` baseline.
+2. Record `totalLevel`, `latestWorkout` and `energyFeeds` from the operator's
+   summary (section 5).
 3. Log and finish one short, recognisable real workout in Hevy.
 4. Hevy should receive a prompt 2xx acknowledgement. Within normal processing
    time, `fly logs --no-tail` should contain `Workout scored` followed by
    `Workout ingested` for the same workout ID. Do not retain full logs publicly.
-5. The authenticated `/workouts` response should contain that ID once. Its
-   detail route must reconcile set → exercise → workout XP. `/energy/workout-
-   debits` must contain one debit. Under `immediateNeutral`, the terminal outcome
-   exists without the phone; an older `energyEvidence` workout instead follows
-   its retained evidence/deadline policy.
+5. In the summary, `latestWorkout` should now be that ID and
+   `energyFeeds.workoutDebits` one higher. The phone should show the workout
+   once, and its page must reconcile set → exercise → workout XP. Under
+   `immediateNeutral`, the terminal outcome exists without the phone; an older
+   `energyEvidence` workout instead follows its retained evidence/deadline
+   policy.
 6. If Hevy permits a test redelivery, redeliver the same event once. Otherwise,
    wait for a natural retry only; do not create one through raw SQL. Expected
    log: `Duplicate webhook delivery ignored`, with no new award, debit, set
@@ -1176,9 +1202,10 @@ Use the smallest applicable lever; these preserve the database:
 
 1. Return **new** workouts to `1.00×`: set
    `WORKOUT_XP_FINALIZATION_POLICY = "immediateNeutral"` in `fly.toml` and
-   deploy through the authorised release process. The phone card follows
-   the live `/sync` policy on its next poll. Previously cached workouts
-   retain their current tier and remain eligible for checks.
+   deploy through the authorised release process. Read it back as
+   `sync.workoutXPFinalizationPolicy` in the operator's summary (section 5);
+   the phone card follows the same policy on its next poll. Previously cached
+   workouts retain their current tier and remain eligible for checks.
 2. Stop corrections: set `ENERGY_CHECKS_ENABLED = "false"` and deploy.
    The sweep stops and cached/provisional challenges disappear. Previously
    applied checks and floor credits remain. Lever 1 alone does not stop
@@ -1471,6 +1498,10 @@ What the email cannot tell you:
   read-only shows within about a day, when `reconciliationStale` turns critical.
 
 ### Signals, and checks still made by hand
+
+`GET /health/report` and `GET /reconciliation` open to `OPERATOR_API_KEY`,
+entered as in section 5. The shared `READ_API_KEY` opens both as well until the
+shared keys are turned off.
 
 - `GET /health/report`: weekly, for `warn`. The checks marked **covered** below
   need making by hand only when the report itself cannot be reached.
@@ -1769,8 +1800,8 @@ Going back to the previous image (PROVEN / does NOT WORK / NOT TESTED):
 Baseline total level / latest workout ID:
 Post-deploy total level / latest workout ID:
 Public 200 + negative 401 checks:
-Authenticated skills/equipment/Energy checks:
-Write-key malformed-body 400 check:
+Operator's summary (skills, equipment, Energy feeds, sync, write stores):
+Write-key malformed-body 400 check, if that key is new or changed:
 Physical iPhone + paired Watch proof:
 Real Hevy workout + duplicate/idempotency proof:
 Recovery image / compatible migration ledger / snapshot selected:

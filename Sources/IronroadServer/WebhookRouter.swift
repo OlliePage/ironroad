@@ -44,6 +44,7 @@ public enum WebhookRouter {
         appWriteAPIKey: String? = nil,
         notificationWriteAPIKey: String? = nil,
         contentPublishAPIKey: String? = nil,
+        operatorAPIKey: String? = nil,
         workoutHistory: (any WorkoutHistoryStore)? = nil,
         workoutHistoryConstants: WorkoutHistoryConstants = .default,
         skillLedger: (any SkillLedgerStore)? = nil,
@@ -204,21 +205,26 @@ public enum WebhookRouter {
             readAPIKey: readAPIKey,
             appWriteAPIKey: appWriteAPIKey,
             notificationWriteAPIKey: notificationWriteAPIKey,
-            contentPublishAPIKey: contentPublishAPIKey
+            contentPublishAPIKey: contentPublishAPIKey,
+            operatorAPIKey: operatorAPIKey
         )
         let players = PlayerRoutes(router: router, callers: callers ?? SharedKeyCallers(authenticator: appAuthenticator))
         registerXPForecastRoutes(on: players, service: xpForecast, enabled: xpForecastEnabled, logger: logger)
+
+        // What `GET /sync` says, which the operator's summary repeats.
+        @Sendable func syncStatus(for user: UserID) async throws -> WorkoutSyncPayload {
+            let payload: WorkoutSyncPayload
+            if let workoutImport {
+                payload = try await workoutImport.status(configured: workoutImportConfigured, for: user)
+            } else {
+                payload = WorkoutSyncPayload(configured: false)
+            }
+            return payload.withLivePolicy(workoutXPFinalizationPolicy)
+        }
         players.get("/sync", .read, refusal: .bare) { _, _, caller -> Response in
             do {
-                let user = caller.user
-                let payload: WorkoutSyncPayload
-                if let workoutImport {
-                    payload = try await workoutImport.status(configured: workoutImportConfigured, for: user)
-                } else {
-                    payload = WorkoutSyncPayload(configured: false)
-                }
                 var buffer = ByteBuffer()
-                try buffer.writeJSONEncodable(payload.withLivePolicy(workoutXPFinalizationPolicy))
+                try buffer.writeJSONEncodable(try await syncStatus(for: caller.user))
                 return Response(status: .ok, headers: [.contentType: "application/json"], body: .init(byteBuffer: buffer))
             } catch {
                 logger.error("Could not read workout sync status")
@@ -950,15 +956,22 @@ public enum WebhookRouter {
             }
         }
 
+        // The operator's key opens the two reports below. The shared read key
+        // does too until the shared keys are turned off (step 17 of
+        // `docs/superpowers/specs/2026-12-22-sign-in-design.md`). A player's
+        // own key never will.
+        @Sendable func mayReadReports(_ request: Request) -> Bool {
+            let header = request.headers[.authorization]
+            return appAuthenticator.verify(scope: .operator, header: header) == .authenticated
+                || appAuthenticator.verify(scope: .read, header: header) == .authenticated
+        }
+
         // Detection, not correction: this route changes no XP. It surfaces
         // the drift `WorkoutReconciliationService` finds so a silent Hevy
         // failure is visible instead of quiet — the runbook's one failure
         // the spec forbids.
         router.get("/reconciliation") { request, _ -> Response in
-            guard appAuthenticator.verify(
-                scope: .read,
-                header: request.headers[.authorization]
-            ) == .authenticated else {
+            guard mayReadReports(request) else {
                 return apiError(.unauthorized, code: "unauthorized",
                     message: "The supplied credential is not authorised for this route.")
             }
@@ -979,21 +992,18 @@ public enum WebhookRouter {
             }
         }
 
+        @Sendable func uncached(_ response: Response) -> Response {
+            var response = response
+            response.headers[.cacheControl] = "no-store"
+            return response
+        }
+
         // `pl-monitoring`: one authenticated report an external monitor pages
         // on, evaluating every signal the runbook's §9 otherwise tells an
         // operator to check by hand. Never cached — a monitor must always see
         // this instant's state, never a stale one an intermediary held on to.
         router.get("/health/report") { request, _ -> Response in
-            func uncached(_ response: Response) -> Response {
-                var response = response
-                response.headers[.cacheControl] = "no-store"
-                return response
-            }
-
-            guard appAuthenticator.verify(
-                scope: .read,
-                header: request.headers[.authorization]
-            ) == .authenticated else {
+            guard mayReadReports(request) else {
                 return uncached(apiError(.unauthorized, code: "unauthorized",
                     message: "The supplied credential is not authorised for this route."))
             }
@@ -1005,6 +1015,71 @@ public enum WebhookRouter {
             let report = await monitoring.report(at: now(), for: .owner)
             let status: HTTPResponse.Status = report.status == .critical ? .serviceUnavailable : .ok
             return uncached(try apiJSONResponse(status, report))
+        }
+
+        // Every store a write route needs. A route without its store answers
+        // 503, so one a release forgot to wire shows here before a player
+        // meets it. `OperatorSummaryTests` holds this list to the routes.
+        let writeStores: [Any?] = [
+            workoutHistory, equipment, equipmentDiscoveries, bodyMass, decayPause, derivedAwards,
+            healthActivities, activityAnswers, sessionDrops, workoutEnergyXP, energySnapshots,
+            workoutOutcomes, notificationPreferences, devicePushRegistrations, fights, bag, mixing,
+            drinking, lamps, journey, shop, randomEvents, diaries, content
+        ]
+        let writeStoresReady = writeStores.allSatisfy { $0 != nil } && (xpForecast != nil || !xpForecastEnabled)
+
+        // The checks made of the live server at every release
+        // (`docs/operations/production-runbook.md`), in one answer. For the
+        // operator's key alone: it is `owner`'s record, and it only reads.
+        router.get("/operator/summary") { request, _ -> Response in
+            func unavailable() -> Response {
+                uncached(apiError(.serviceUnavailable, code: "service_unavailable",
+                    message: "The operator's summary is temporarily unavailable."))
+            }
+
+            switch appAuthenticator.verify(scope: .operator, header: request.headers[.authorization]) {
+            case .authenticated: break
+            case .missing, .mismatch:
+                return uncached(apiError(.unauthorized, code: "unauthorized",
+                    message: "The supplied credential is not authorised for this route."))
+            case .unavailable:
+                return uncached(apiError(.serviceUnavailable, code: "operator_unavailable",
+                    message: "This server has no operator key."))
+            }
+            guard let workoutHistory, let equipment, let workoutEnergyDebits, let workoutEnergyXP else {
+                return unavailable()
+            }
+            do {
+                let user = UserID.owner
+                let skills = SkillsPayload(totals: try await xpStore.totals(for: user))
+                let latest = try await workoutHistory.recentWorkouts(limit: 1, for: user).first
+                var debits = 0
+                var cursor: Int64 = 0
+                var page: RecoveryEnergyWorkoutDebitPagePayload
+                repeat {
+                    page = try await workoutEnergyDebits.debits(
+                        after: cursor, limit: workoutEnergyDebitConstants.maximumLimit, for: user).validated(after: cursor)
+                    debits += page.debits.count
+                    cursor = page.nextCursor
+                } while page.hasMore
+                let challenges = try await workoutEnergyXP.pendingChallenges(
+                    limit: workoutEnergyXPConstants.maximumLimit, for: user).challenges
+                return uncached(try apiJSONResponse(.ok, OperatorSummary(
+                    skillCount: skills.skills.count,
+                    totalLevel: skills.totalLevel,
+                    latestWorkout: latest.map { .init(id: $0.id, totalXP: $0.totalXP) },
+                    equipment: try await equipment.state(for: user).items.map {
+                        .init(id: $0.item.id.rawValue, isEquipped: $0.isEquipped)
+                    },
+                    energyFeeds: .init(workoutDebits: debits, xpChallenges: challenges.count),
+                    sync: try await syncStatus(for: user),
+                    writeStoresReady: writeStoresReady)))
+            } catch {
+                logger.error("Could not read the operator's summary", metadata: [
+                    "error": .string(String(describing: error))
+                ])
+                return unavailable()
+            }
         }
 
         players.get("/equipment", .read, refusal: .bare) { _, _, caller -> Response in

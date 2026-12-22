@@ -176,6 +176,9 @@ public struct QAServerConfiguration: Sendable, Equatable {
     /// `nil` when the operator has not set one, so a QA server can boot
     /// without it and serve the route as `content_publishing_unavailable`.
     public let contentPublishAPIKey: String?
+    /// Optional, as production's own is: without it nothing opens
+    /// `GET /operator/summary`.
+    public let operatorAPIKey: String?
     public let bodyMassKilograms: Double
     public let failedIngestRetryIntervalSeconds: Int
     public let workoutImportIntervalSeconds: Int
@@ -213,6 +216,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
         appWriteAPIKey: String,
         notificationWriteAPIKey: String,
         contentPublishAPIKey: String?,
+        operatorAPIKey: String?,
         bodyMassKilograms: Double,
         failedIngestRetryIntervalSeconds: Int,
         workoutImportIntervalSeconds: Int,
@@ -238,6 +242,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
         self.appWriteAPIKey = appWriteAPIKey
         self.notificationWriteAPIKey = notificationWriteAPIKey
         self.contentPublishAPIKey = contentPublishAPIKey
+        self.operatorAPIKey = operatorAPIKey
         self.bodyMassKilograms = bodyMassKilograms
         self.failedIngestRetryIntervalSeconds = failedIngestRetryIntervalSeconds
         self.workoutImportIntervalSeconds = workoutImportIntervalSeconds
@@ -314,6 +319,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
             appWriteAPIKey: appWriteAPIKey,
             notificationWriteAPIKey: notificationWriteAPIKey,
             contentPublishAPIKey: contentPublishAPIKey,
+            operatorAPIKey: operatorAPIKey,
             bodyMassKilograms: bodyMassKilograms(for: user),
             failedIngestRetryInterval: .seconds(failedIngestRetryIntervalSeconds),
             energyXPDeadlinePolicy: energyXPDeadlinePolicy,
@@ -428,6 +434,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
             appWriteAPIKey: base.appWriteAPIKey,
             notificationWriteAPIKey: base.notificationWriteAPIKey,
             contentPublishAPIKey: base.contentPublishAPIKey,
+            operatorAPIKey: base.operatorAPIKey,
             bodyMassKilograms: base.bodyMassKilograms,
             failedIngestRetryIntervalSeconds: base.failedIngestRetryIntervalSeconds,
             workoutImportIntervalSeconds: base.workoutImportIntervalSeconds,
