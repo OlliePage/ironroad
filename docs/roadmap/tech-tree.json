@@ -1723,12 +1723,13 @@
       "summary": "Framing trees, a focal landmark on the vanishing point, depth bands, weather by world day, light rigs by hour, and the node stages with their pedlar, pilgrim and sentry, all generated from the ninety-day skill vector and never announced in advance. Variety is not a hierarchy.",
       "depends": [
         "wd-generator-swift",
-        "wd-journey-view"
+        "wd-journey-view",
+        "wd-composer-swift"
       ],
       "evidence": [
         "docs/product/2026-09-03-journey-view-and-living-world.md#the-world-must-be-composed-procedurally"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-12-22"
     },
     {
       "id": "wd-props-2d",
@@ -6983,6 +6984,20 @@
         "https://github.com/OlliePage/ironroad/pull/129"
       ],
       "updated": "2026-09-23"
+    },
+    {
+      "id": "wd-composer-swift",
+      "area": "world",
+      "title": "World composer in Swift",
+      "status": "active",
+      "size": "L",
+      "summary": "Port the reference composer into IronroadCore, so the phone builds each scene of the journey exactly as the Python reference does: roadside props, the landmark ahead, ground, weather, light and what stands at each stop. Checked byte for byte against the six golden scenes and several hundred more. Rules only: nothing on screen changes until the journey view is built.",
+      "session": "claude/keen-dirac-1qeos2 — porting composer.py, terrain.py, stages.py and weather.py to Swift against the golden scenes",
+      "depends": [
+        "wd-generator-swift"
+      ],
+      "evidence": [],
+      "updated": "2026-12-22"
     },
     {
       "id": "it-repeat-drops",
