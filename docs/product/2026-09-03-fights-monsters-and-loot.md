@@ -165,10 +165,10 @@ top to bottom:
 
 | Band | What it holds |
 |---|---|
-| **Enemy plate** | Name, tier, hit points with numbers, and a trait line: lean, then weakness and resistances as the compendium reveals them |
+| **Enemy plate** | Name, tier, hit points with numbers, and a trait line: lean, then weakness and resistances as the compendium or aura sight reveals them |
 | **Turn counter** | Which turn this is |
 | **Stage** | The two figures, and the enemy's tell as animation |
-| **Intent panel** | The tell's line of prose. What it means fills in only once the compendium has revealed it |
+| **Intent panel** | The tell's line of prose. What it means fills in only once the compendium has revealed it, or from Prayer 80 (aura sight) |
 | **Your plate** | Hit points, Stamina and Chi, each a number over a maximum |
 | **The hand** | Every card you can play, as large cards showing cost, kind and one line of effect |
 | **End Turn and Run** | End Turn always; Run locked with the level it wants below the escape threshold |
@@ -315,6 +315,11 @@ around 30, the character keeps a fourth item on death, always, with nothing to
 press. It shows in the prayer row as a lit seal rather than a toggle, and on
 the death copy.
 
+**Aura sight is another perk of the prayer level.** From Prayer 40 a creature's
+weakness shows before the first fight, from 60 its resistances, and from 80 what
+its moves mean. Whichever shows more wins, the prayer level or the compendium,
+and neither ever says how hard a move will hit.
+
 A prayer never restores Chi. The world map document's one-blessing-per-region
 boost folds into these and goes.
 
@@ -394,7 +399,8 @@ a type; every species has one **weakness** and a set of **resistances** among
 crush, pierce, slash and fire. An attack of the weakness type is *super
 effective*; a resisted one is *not very effective*; the rest are neutral. The
 multipliers are calibration. The card reveals the weakness on first encounter,
-so the second fight is the one where reading it pays.
+so the second fight is the one where reading it pays. From Prayer 40, aura
+sight shows it before the first.
 
 ### The enemy's turn
 
@@ -411,9 +417,10 @@ flavour. *The Anvil draws back.* A tell is authored per species as part of its
 pattern; a boss's heaviest move always has one, and a lesser species may have
 none, so the grind stays quick and the boss is a puzzle. The intent panel shows
 the tell's prose and, for its meaning, a question mark. Nothing on screen says
-what the tell means or how hard the move hits until the compendium has revealed
-that move at the killed-n-times state, after which the panel names it and
-glosses it: *Heavy Blow. Big damage, unless blocked.* That is RuneScape's Jad
+what the tell means until the compendium has revealed that move at the
+killed-n-times state, or the prayer level is 80 (aura sight). The panel then
+names it and glosses it: *Heavy Blow. Big damage, unless blocked.* It never
+predicts how hard the move will hit. That is RuneScape's Jad
 rather than Slay the Spire's intent icon: the tell is visible from the first
 fight to anyone who looks, and it is the compendium that later says what it
 meant. Block is therefore a read of the species, and the first fight is where
@@ -975,7 +982,7 @@ None of these has evidence behind it and all must be configurable.
 - All fight copy passes the banned-vocabulary scan.
 - Every boss's heaviest move shows its tell the turn before it lands, the
   damage is shown only when it resolves, and the tell's meaning appears on the
-  card only at the killed-n-times state.
+  card once that boss has been beaten (`fi-bosses`) or from Prayer 80.
 - The QA CLI replays a fixture of seed plus plays through the real engine, and
   no dev route grants an item, a kill or a drop. Until the QA CLI lands on
   master, the route `POST /dev/fights/replay` is that affordance, and the CLI

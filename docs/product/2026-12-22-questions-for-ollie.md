@@ -8,6 +8,9 @@ by number.
 [Ollie's answers of 22 December](2026-12-22-owner-answers.md). Where the table below suggests more than that
 record quotes, the extra part is still only a suggestion.
 
+**Later that day Ollie asked Claude to use its initiative.** Questions Claude has settled since then are in
+[Decisions Claude made for Ollie](2026-12-22-decisions-made-for-ollie.md), and Ollie can overrule any of them.
+
 Collected by reading all 82 unfinished nodes on the tech tree against the code and the recorded
 decisions. Questions already waiting in
 [the 24 September record](2026-09-24-owner-answers.md#postponed-ask-again-another-day) stay there and

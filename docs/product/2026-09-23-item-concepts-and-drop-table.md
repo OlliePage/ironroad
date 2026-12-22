@@ -208,8 +208,10 @@ Actually adding any of this to the game is separate, later work (`it-item-concep
    first fight against it. Ollie answered "yes" without choosing between the two scheduling channels
    the working session's `decisions.json` offered — designed as part of the fight work, or built
    alongside the items — so that choice (item 4 above: "it belongs with the fight design as much as
-   with items") is left open. *Building:* `fi-aura-sight`
-   (designed).
+   with items") is left open. *Built:* `fi-aura-sight`,
+   as part of the fight work (`AuraSight` in `IronroadCore`). At 60 only the resistances are new,
+   because a creature's lean is already on every card (decided by Claude, Ollie may overrule). The
+   Book of the Dead's twenty extra levels wait for the item.
 5. **Boost gear naming the skill it boosts — answered.** Yes, the Prayer exception is allowed for
    the Abbey/Still-Hour outfits and the holy books.
 6. **Gear that rolls only on its own kind of day — answered.** Yes, Health-recorded-skill gear

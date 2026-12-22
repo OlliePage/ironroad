@@ -259,7 +259,7 @@ adding the items to the game is separate, later work (`it-item-concepts`, `it-eq
   `decisions.json`, fuller than what the page put to him. *Answer, quoted:* **"yes before fighting
   it if prayer level is high enough."** — yes, in his own words, overriding the page's "not now"
   default and without picking between the two "yes" channels `decisions.json` offered; that split
-  is left to whoever schedules the work. *Building:* `fi-aura-sight` (designed).
+  is left to whoever schedules the work. *Built:* `fi-aura-sight`.
 - **Prayer armour exception.** *Question:* every armour piece today requires Endurance or
   Flexibility — should the Abbey/Still-Hour outfits and holy books be allowed to require Prayer
   instead? *Answer:* **"allow it."** — yes, the Prayer exception is allowed.

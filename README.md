@@ -308,7 +308,8 @@ a day or Energy. The hand is derived from the worn weapon and the bag; a turn is
 any number of card plays on a Stamina budget, then End Turn; prayers light and
 drain Chi. The server opens a fight with a seed (`POST /fights`), the phone
 plays, and the server replays the submitted plays through the same engine
-(`POST /fights/:id/plays`) before paying out. A fight is an encounter
+(`POST /fights/:id/plays`) before paying out. Sending the same plays again after
+a lost answer returns the first result and pays nothing twice. A fight is an encounter
 (decision 10): while one is open a second `POST /fights` answers
 `409 encounter_open`, `GET /fights/open` returns the same seed and board to
 resume it, and it ends only by a win, a death or a Flee. The encounter card

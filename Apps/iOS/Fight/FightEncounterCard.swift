@@ -118,3 +118,23 @@ struct FightEncounterCard: View {
             : "Flee is open."
     }
 }
+
+#Preview("Aura sight, unmet creature") {
+    ScrollView {
+        VStack(spacing: 12) {
+            ForEach([39, 40, 60], id: \.self) { prayer in
+                let session = FightSession.preview(prayerLevel: prayer, revealState: .undiscovered)
+                FightEncounterCard(
+                    encounter: .preview(FightPreviewPayload(
+                        species: session.species, character: session.state.input.character,
+                        weapon: "wood_axe", rulesVersion: CombatRules.default.schemaVersion
+                    )),
+                    revealState: .undiscovered, fight: {}, walkOn: {}
+                )
+            }
+            FightIntentPanel(panel: FightSession.preview(prayerLevel: 80, revealState: .undiscovered).intentPanel)
+        }
+        .padding()
+    }
+    .background(IronroadStyle.background)
+}

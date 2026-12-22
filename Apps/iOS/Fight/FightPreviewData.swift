@@ -8,10 +8,11 @@ extension FightSession {
     static func preview(
         species: SpeciesID = "anvil",
         level: Int = 40,
+        prayerLevel: Int = 40,
         revealState: RevealState = .encountered
     ) -> FightSession {
         var levels = Dictionary(uniqueKeysWithValues: Skill.allCases.map { ($0, level) })
-        levels[.prayer] = 40
+        levels[.prayer] = prayerLevel
         let character = CombatStatistics.project(levelsBySkill: levels, weapon: nil)
         let input = FightInput(
             character: character, weapon: nil, armourDefence: 0,

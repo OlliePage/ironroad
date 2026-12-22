@@ -1512,6 +1512,26 @@ installing a phone build from this change:** the new phone reads the preview
 route on every den tap, and an older server answers 404 there. The plan's
 assumptions are in `docs/superpowers/plans/2026-09-23-fi-open-encounter.md`.
 
+**A lost answer (`qa-session-recovery`, 2026-12-22).** `fight.result_json`
+(v81) keeps what the server answered when it accepted a fight, written in the
+same transaction as the spoils or the pile. The same plays and fingerprint
+again answer 200 with that answer, byte for byte, and change nothing. The
+check stands before the retired-rules one, so a rules change between the two
+tries does not lose the result. Anything different, and any fight submitted
+before v81, is still `409 fight_already_submitted`. The bag inside a repeated
+answer is the bag as it stood at the first one: read `GET /bag` for the
+current one. Any field added to `FightResultPayload` later must be optional,
+or stored answers stop reading and the retry goes back to 409.
+`LostAnswerRetryTests` sends seven requests (walk, fight, loot, wear, pile,
+lamp, mix) three times each, the last after a restart. It pins three answers
+that say less the second time. A repeated walk answers `409 wrong_ordinal`,
+and what a chest or event on it gave is not named again (the server repeats an
+orchard's finds through `recentGathers`, but no screen shows them yet).
+Repeated loot has no new-item marks, so the phone skips the celebration. A
+repeated pile recovery answers an empty pile. The phone holds a finished,
+unanswered fight only in memory, so closing the app before the retry still
+loses the ending, though never the bag.
+
 **Fight rules v3: damage from the weapon's lifting skills (decision 18,
 `fi-damage-skills`, 2026-09-23).** Each attack scales by the mean of the
 lifting skills `DamageSkills` names for it: a maul back and shoulders, a blade
@@ -1527,7 +1547,29 @@ log still replays byte for byte (golden `ce361afe81335e0c`; v3 golden
 the newest it supports at or below that, and v2 for a build that sends no
 header, so the installed phone keeps playing until it updates. The encounter
 card's MAX HIT is now the true ceiling of your best attack against the
-creature (`MaxHit.playerCeiling`), neutral while it is undiscovered.
+creature (`MaxHit.playerCeiling`); it counts the creature's weakness and its
+resistances only once the trait line shows them (aura sight, below), so the
+number gives neither away.
+
+**Aura sight (`fi-aura-sight`).** A high enough Prayer level shows what fights
+would otherwise have to teach: a creature's weakness from Prayer 40, its
+resistances from 60 and what a pending move means from 80. `AuraSight` in
+`IronroadCore` holds the three levels and joins them with the compendium's
+`RevealState`; whichever shows more wins, so nothing earned is ever hidden. It
+reads the current Prayer level as snapshotted in the fight's
+`CombatStatistics`, the field Chi, the unlocked prayers and Protect Item
+already use, so decay can take it away but never part-way through a fight. It
+answers yes or no only and cannot carry a damage figure. `FightSession.sight`
+drives the trait line and the intent panel, the encounter card applies the same
+rule, and both write the trait line through `FightCopy.traitText`. The card's
+darkened silhouette and the compendium still follow fights alone. The Book of
+the Dead's twenty extra levels have an input (`bonusLevels`, 0 today) and no
+item yet; when it lands, pass them in both `FightSession` and
+`FightEncounterCard`. QA affordance: the preview in `FightEncounterCard.swift`
+shows an unmet creature at Prayer 39, 40, 60 and 80.
+The rule is proved by `AuraSightTests`, `MaxHitTests`, `FightSessionTests` and
+`FightCopyTests`; `FightEncounterCard` and `FightEnemyPlate` were edited on
+Linux and still need an Xcode build.
 
 **Calibration.** Every number lives in `CombatRules` or a registry, and the
 golden fingerprint in `FightEngineTests` moves whenever one of them does; a
