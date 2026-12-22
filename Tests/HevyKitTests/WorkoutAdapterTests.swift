@@ -216,6 +216,63 @@ struct WorkoutAdapterTests {
         #expect(result.skipped[0].reason.localizedCaseInsensitiveContains("custom"))
     }
 
+    /// One custom template under one scoring version's own constants.
+    private func adaptVariation(isCustom: Bool?, under version: ScoringVersion) -> AdaptedWorkout {
+        WorkoutAdapter.adapt(
+            workout: HevyWorkout(id: "w1", exercises: [
+                HevyExercise(
+                    title: "My Bench Variation",
+                    exerciseTemplateID: "custom-1",
+                    sets: [hevySet(60, 10, .warmup), hevySet(100, 5)]
+                )
+            ]),
+            templates: [
+                "custom-1": exerciseTemplate(
+                    id: "custom-1",
+                    type: "weight_reps",
+                    primary: .chest,
+                    secondary: [.triceps],
+                    isCustom: isCustom
+                )
+            ],
+            configuration: adapterConfiguration,
+            lifting: version.lifting
+        )
+    }
+
+    @Test("v1 to v7 skip a custom template, each saying so",
+          arguments: [ScoringVersion.v1, .v2, .v3, .v4, .v5, .v6, .v7])
+    func customTemplateSkippedBeforeV8(_ version: ScoringVersion) {
+        let result = adaptVariation(isCustom: true, under: version)
+        #expect(result.exercises.isEmpty)
+        #expect(result.skipped.map(\.reason) == [IngestCopy.customExerciseNotScored.message])
+        #expect(result.setSourcesByExerciseID.isEmpty)
+    }
+
+    @Test("v8 scores a custom template exactly as it would the same built-in one")
+    func customTemplateScoresUnderV8() throws {
+        let custom = adaptVariation(isCustom: true, under: .v8)
+        let exercise = try #require(custom.exercises.first)
+        #expect(exercise.id == "custom-1")
+        #expect(exercise.sets.map(\.weightKilograms) == [60, 100])
+        #expect(exercise.sets.map(\.kind) == [.warmup, .normal])
+        // No authored row, so Hevy's own tags: the main muscle in full and
+        // the supporting one at a third.
+        #expect(exercise.attribution.map(\.skill) == [.chest, .triceps])
+        #expect(exercise.attribution.map(\.share) == [1.0, 0.33])
+        #expect(custom.skipped.isEmpty)
+        #expect(custom == adaptVariation(isCustom: false, under: .v8))
+    }
+
+    @Test("A template that does not say whether it is custom is skipped under every version")
+    func missingCustomStatusSkippedUnderEveryVersion() {
+        for version in ScoringVersion.registry.values {
+            let result = adaptVariation(isCustom: nil, under: version)
+            #expect(result.exercises.isEmpty, "v\(version.id)")
+            #expect(result.skipped.map(\.reason) == [IngestCopy.customTemplateFlagMissing.message], "v\(version.id)")
+        }
+    }
+
     @Test("An exercise with no template is skipped, not guessed at")
     func missingTemplate() {
         let workout = HevyWorkout(id: "w1", exercises: [

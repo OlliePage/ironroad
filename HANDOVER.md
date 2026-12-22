@@ -2501,10 +2501,9 @@ transient ledger fault never stops `FailedWorkoutRetryService` or
    *Deliberately absent, each for a reason:* the **comeback bonus** was
    left out here and has since been built, off by default
    (`IRONROAD_COMEBACK_BONUS`, migration `v82-comeback-source`); decision 2
-   settled that it stacks with muscle memory; the **neglect bonus** (spec
-   line 232) is not built because it is defined through the level multiplier
-   `P`, which `LiftingXP.calculate` does not implement — levels are not an
-   input to it, and `JourneyTests.baseSetXPIsUnscaledByLevel` pins that; the
+   settled that it stacks with muscle memory; the **neglect bonus** was left
+   out here too and has since been built in scoring version 8 (`NeglectBonus`,
+   applied by `WorkoutScoring.grade`), which is registered but not current; the
    outcome finaliser's level transition (`readEffectiveSkillTotals` in
    `SQLiteWorkoutOutcomeFinalizer.swift`) reads `xp_event` only, exactly as it
    already does for decay, so a level-up notification and the grid can
@@ -2514,7 +2513,9 @@ transient ledger fault never stops `FailedWorkoutRetryService` or
 3. **Comeback/neglect bonuses, bonus weekends** — decision 2 settled the
    stacking. Bonus weekends and the comeback bonus are built and off by
    default (`IRONROAD_BONUS_WEEKENDS`, `IRONROAD_COMEBACK_BONUS`). The neglect
-   bonus is the other half of `pr-comeback-neglect`.
+   bonus is built in scoring version 8, which is registered but not current, so
+   nothing earns it yet. Before version 8 becomes current, ship apps that know
+   it: an older one shows 0 XP in the forecast's what-if editor.
 4. **HealthKit reads for XP** — cardio is live (see *Cardio from Apple
    Health* at the top; the maximum-heart-rate follow-up is on
    `claude/vibrant-wright-vjn826`); mindfulness and flexibility remain
@@ -3068,8 +3069,18 @@ These cost real time to establish. Don't rediscover them.
   `weighted_bodyweight` and `assisted_bodyweight` are not real values and remain
   unrecognised rather than being guessed.
 - The account has **13 custom templates**: eight `reps_only` and five
-  `weight_reps`. The adapter reports and skips them because the scoring contract
-  deliberately covers Hevy's standard library only.
+  `weight_reps`. Up to scoring version 7 the adapter reports and skips them.
+  Version 8 (registered, not current) scores them through the authored table,
+  where all 13 have a row: seven earn XP and the six stretches and warm-ups
+  earn none. A custom with no row has not been reviewed, so under version 8 only
+  its loaded work scores: Hevy's type is weight and reps or weighted bodyweight,
+  its main muscle has a skill, and the set carries a weight above zero. The rest
+  is skipped with a reason of its own until it gets a row
+  (`docs/operations/content.md`). A template that does not say whether it is
+  custom is skipped under every version. Customs never reach the collection log,
+  the diaries, the strength standards or the Barbell's boost. In the lift records
+  a custom normally has a line of its own, but one that shares its name with
+  exactly one Hevy lift, equipment aside, counts in that lift's record.
 - **Almost nothing is marked required by Hevy's schema.** Wire fields remain
   optional for forward-compatible decoding, but the scoring boundary rejects a
   missing/mismatched ID, absent exercises, or invalid timestamps before any

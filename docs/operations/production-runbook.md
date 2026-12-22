@@ -242,15 +242,20 @@ changed workout so its pages show the corrected split rather than a
 
    A dry run builds the full report and rolls everything back. Exit 65 means
    it refused: stderr lists every workout/exercise whose template is missing
-   from the cache or whose new split is empty. Nothing was written; refresh the
-   template cache rather than editing shares by hand.
+   from the cache or, for one of Hevy's own exercises, whose new split is empty.
+   Nothing was written; refresh the template cache rather than editing shares by
+   hand. A player's own (custom) exercise with no new split never refuses the run.
 2. Read the report (JSON on stdout): `skills` gives each skill's XP and level
    before and after; `workouts` lists every exercise's old and new shares;
    `rebasedWorkouts` lists redrawn display copies with their per-skill totals
    and Journey base before and after; `notRebased` names any workout an Energy
    check adjusted, which keeps its check record and shows an ordinary
-   adjustment line instead. Level drops produce a "Scoring was re-run"
-   correction (pushed only when `PUSH_ENABLED` is on).
+   adjustment line instead; `customsToReadAgain` names each custom exercise that
+   kept its old split because its player has since changed it in Hevy to
+   something with none. It stays so until its workout is read from Hevy again,
+   which any edit to the workout in Hevy brings about (a note is enough). Level
+   drops produce a "Scoring was re-run" correction (pushed only when
+   `PUSH_ENABLED` is on).
 3. Apply in the maintenance window with the same name and no `--dry-run`.
    Repeating the name returns the stored report without changing anything.
    `lifting_reattribution_operation` keeps the report and a `before_json`

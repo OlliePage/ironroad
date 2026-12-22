@@ -265,11 +265,24 @@ product pitch. Endurance itself and existing cardio scoring remain in scope.
   average earns at the `P` of that average rather than its own, until it closes
   the gap.
 
-  This replaces a flat 1.5×, which `P` broke outright. Under a quadratic `P` a
-  skill at level 40 earns 2.6× slower than one at 90, so a flat 1.5× left it at
-  a net 0.58× — still falling further behind, which is the exact opposite of the
-  bonus's purpose. Borrowing the average's `P` self-scales with the size of the
-  gap: 2.60× catch-up at a 50-level deficit, 1.77× at 30, 3.43× at 65.
+  Read exactly, inside a session as well as between sessions. The average and
+  the muscle's own level are taken as they stood before the session. The gap is
+  closed at the first level no longer more than 10 below that average. XP that
+  takes the muscle up to that level earns at the average's `P`; the rest of the
+  session earns at the muscle's own `P`. What counts is the XP credited, with
+  Energy and any bonus multiplier in it. The bonus never pays less than the
+  muscle's own `P` would. A workout and the cardio logged in it are graded one
+  after the other, each from the levels it finds.
+
+  This replaces a flat 1.5×, which `P` broke outright. Under a quadratic `P`
+  (coefficient 9) a skill at level 40 earns 3.4× slower than one at 90, so a
+  flat 1.5× left it at a net 0.44× — still falling further behind, which is the
+  exact opposite of the bonus's purpose. Borrowing the average's `P` self-scales
+  with the size of the gap: against an average of 90, 3.42× catch-up at a
+  50-level deficit, 1.96× at 30, 5.36× at 65.
+
+  Built in scoring version 8, which is registered but not current. The average
+  is the plain mean of the eleven lifting skills' earned levels, never rounded.
 
   It is also the more honest mechanic. Your body is systemically trained; the
   lagging muscle is the only thing that has not caught up, which is the same
@@ -512,9 +525,9 @@ accumulated progress with the gaming removed.
 
 **Known side effect.** A higher-level skill earns XP faster, which mildly
 favours your strongest skills. It cannot run away, because cost grows about
-10.4% per level while reward grows about 1%, and the existing neglect bonus
-(1.5x for any muscle group more than 10 levels below your lifting average)
-pushes the other way. Watch it rather than pre-emptively correcting it.
+10.4% per level while reward grows about 1%, and the neglect bonus (any muscle
+group more than 10 levels below your lifting average earns at that average's
+`P`) pushes the other way. Watch it rather than pre-emptively correcting it.
 
 ### Lamp grades
 

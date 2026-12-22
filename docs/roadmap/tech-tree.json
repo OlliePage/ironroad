@@ -301,17 +301,18 @@
       "id": "in-custom-templates",
       "area": "ingest",
       "title": "Custom Hevy templates",
-      "status": "active",
+      "status": "branch",
       "size": "S",
-      "summary": "Thirteen custom templates on the live account are surfaced and skipped because scoring covers the standard library only. A mapping rule is needed before they can earn XP.",
+      "summary": "Scoring version 8 lets a player's own Hevy exercises earn XP. All 13 on the live account have a row in the authored table: seven earn and six stretches and warm-ups do not. One with no row earns only for loaded sets. Version 8 is registered but not current, so nothing changes for players yet.",
       "depends": [
         "in-xp-engine"
       ],
       "evidence": [
-        "HANDOVER.md#hevy-api"
+        "HANDOVER.md#hevy-api",
+        "Tests/HevyKitTests/CustomTemplateScoringTests.swift"
       ],
       "updated": "2026-12-22",
-      "session": "claude/compassionate-meitner-1sjk5z — scoring version 8: custom Hevy exercises earn XP; registered, not switched on"
+      "branch": "claude/compassionate-meitner-1sjk5z"
     },
     {
       "id": "in-scoring-version",
@@ -600,19 +601,21 @@
       "id": "pr-comeback-neglect",
       "area": "progression",
       "title": "Comeback and neglect bonuses",
-      "status": "active",
+      "status": "branch",
       "size": "M",
-      "summary": "The comeback bonus (2× on the first session after seven idle days) and the neglect bonus (a skill more than ten levels below the lifting average earns at the average's P), both permitted by decision 1 and stacking multiplicatively by decision 2. Neglect needs P. Ollie 22 Dec: gym sessions and recorded activities break the seven-day gap; mindful minutes don't.",
+      "summary": "Both bonuses are built and neither is switched on. Comeback: double XP for the first session after seven idle days, behind IRONROAD_COMEBACK_BONUS. Neglect: a muscle more than ten levels behind the lifting average earns at the average's rate until the gap closes, in scoring version 8, which is not current. Ollie 22 Dec: gym sessions and recorded activities break the seven-day gap; mindful minutes don't.",
       "depends": [
         "pr-muscle-memory",
         "pr-bonus-events",
         "pr-level-multiplier"
       ],
       "evidence": [
+        "Tests/IronroadCoreTests/NeglectBonusTests.swift",
+        "Tests/IronroadPersistenceTests/SQLiteComebackTests.swift",
         "ironroad-app-spec.md"
       ],
       "updated": "2026-12-22",
-      "session": "claude/compassionate-meitner-1sjk5z — neglect in scoring version 8 and an off-by-default comeback bonus"
+      "branch": "claude/compassionate-meitner-1sjk5z"
     },
     {
       "id": "pr-level-multiplier",
@@ -11174,11 +11177,13 @@
       "title": "Timed holds: a sudden long hold pays far too much",
       "status": "open",
       "size": "S",
-      "summary": "Found 22 Dec: a 30-second plank followed in a later session by a 300-second one pays 28,168 Core XP under the live scoring version 7, though the timed-holds design says holds cannot be farmed. Cap the jump in the next scoring version, before version 8 becomes the current one. Versions 1 to 7 stay as they are, so XP already earned does not move.",
+      "summary": "A 30-second plank followed in a later session by a 300-second one pays 28,168 Core XP under the live scoring version 7, though the timed-holds design says holds cannot be farmed. Cause: from version 7 a set is measured only against the best from before the session, so a hold far longer than any earlier one keeps full intensity. Version 6's rule gives 1,479. Cap the jump in the next scoring version, before version 8 becomes current. Versions 1 to 7 stay as they are.",
       "depends": [
         "in-xp-engine"
       ],
-      "evidence": [],
+      "evidence": [
+        "Sources/IronroadCore/LiftingXP.swift"
+      ],
       "updated": "2026-12-22"
     },
     {
