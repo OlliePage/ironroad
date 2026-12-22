@@ -238,6 +238,33 @@ final class PhonePersonalBestPresentationTests: XCTestCase {
                        "The exercise's own row must be off this first screen, or the checks above prove nothing: \(without)")
     }
 
+    /// Up to three bests show their set and estimate. Past that each takes one
+    /// line, so a big day does not push the XP out of reach.
+    func testManyBestsTakeOneLineEachAndLeaveTheXPOnTheFirstScreen() async throws {
+        let fixture = WorkoutReadFixture(); defer { fixture.removeCache() }
+        func firstScreen(bests count: Int) async throws -> String {
+            var workout = Self.longWorkout(best: false)
+            workout.newBests = (0..<count).map { index in
+                WorkoutNewBestPayload(key: "lift \(index)", name: "Lift", skill: .quads, templateID: "template-\(index)",
+                    exerciseIndex: index, setIndex: 0, weightKilograms: 40, repetitions: 10,
+                    previousEstimatedOneRepMaxKilograms: 50, estimatedOneRepMaxKilograms: 53.3)
+            }
+            let detail = workout
+            let host = try WorkoutViewHost(ShellPage(content: PhoneWorkoutDetailScreen(
+                summary: Self.summary(best: true), settings: fixture.settings, xpFinalizationRevision: 0,
+                detailRequest: { _, _, _ in detail })))
+            defer { host.close() }
+            return try await host.renderedText(test: self, name: "personal-best-first-screen-\(count)-bests",
+                until: { $0.contains("\(count) new bests") })
+        }
+        let three = try await firstScreen(bests: 3), four = try await firstScreen(bests: 4)
+        XCTAssertTrue(three.contains("3 new bests") && three.contains("rep max"), three)
+        XCTAssertTrue(four.contains("4 new bests") && !four.contains("rep max"), four)
+        for title in ["squat", "hip thrust", "barbell row", "hammer curl", "xp gained"] {
+            XCTAssertTrue(four.contains(title), "\(title): \(four)")
+        }
+    }
+
     func testTheExerciseAndTheExactSetCarryTheBest() async throws {
         let detail = Self.longWorkout()
         let exercise = try XCTUnwrap(detail.exercises.first { $0.index == 5 })
