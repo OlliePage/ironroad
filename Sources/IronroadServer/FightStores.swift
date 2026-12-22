@@ -15,6 +15,8 @@ public struct FightTicket: Sendable, Equatable {
 
 public enum FightRejection: String, Sendable, Equatable {
     case notFound
+    /// Already over, and this is not the submission that ended it, or it
+    /// ended before v81, when no result was kept: see `FightStore.submit`.
     case alreadySubmitted
     case invalidPlays
     case replayMismatch
@@ -88,6 +90,9 @@ public protocol FightStore: Sendable {
         for user: UserID
     ) async throws -> FightPreviewPayload?
 
+    /// Replays the plays and pays what they earned, once. The same plays and
+    /// fingerprint again, which is what a phone sends when the answer was
+    /// lost, are accepted with the first result and change nothing.
     func submit(
         fightID: Int64,
         plays: [FightPlay],

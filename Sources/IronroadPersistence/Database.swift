@@ -2593,6 +2593,15 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v79-random-event-progress") { db in
             try migrateRandomEventProgress(in: db)
         }
+        // `qa-session-recovery`: what the server answered when it accepted a
+        // fight, so that a phone whose answer was lost can be told again. The
+        // plays and fingerprint that recognise the same submission are already
+        // on the row (`choices_json` and `fingerprint`, v11). NULL for a fight
+        // never submitted, or submitted before this migration. Additive
+        // column, no CHECK; see `MigrationPortabilityTests`.
+        migrator.registerMigration("v81-fight-submission-result") { db in
+            try db.execute(sql: "ALTER TABLE fight ADD COLUMN result_json TEXT")
+        }
         return migrator
     }
 }

@@ -49,4 +49,13 @@ struct SQLiteTestRowSnapshot: Equatable, Sendable {
                          arguments: StatementArguments = StatementArguments()) throws -> Self? {
         try Row.fetchOne(db, sql: sql, arguments: arguments).map(Self.init)
     }
+
+    /// Every row of every table, by table, for asserting that a call wrote
+    /// nothing at all.
+    static func fetchEveryTable(_ db: Database) throws -> [String: [Self]] {
+        let tables = try String.fetchAll(db, sql: "SELECT name FROM sqlite_master WHERE type = 'table'")
+        return try Dictionary(uniqueKeysWithValues: tables.map { table in
+            (table, try fetchAll(db, sql: "SELECT * FROM \"\(table)\""))
+        })
+    }
 }
