@@ -325,6 +325,7 @@ final class IronroadXPForecastCaptureTests: XCTestCase {
         tap("phone.forecast.sets.more")
         tap("phone.panel.back")
         XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.alerts.firstMatch.label.hasPrefix("That change wasn't saved."), app.alerts.firstMatch.label)
         capture("5a · A set change that was not saved")
         app.alerts.buttons["OK"].tap()
         tap("phone.panel.back")
@@ -336,6 +337,7 @@ final class IronroadXPForecastCaptureTests: XCTestCase {
         tap("phone.forecast.picker.routine.r-hills")
         app.buttons["Add"].tap()
         XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.alerts.firstMatch.label.hasPrefix("Nothing was added."), app.alerts.firstMatch.label)
         capture("2g · A routine that was not added")
     }
 
