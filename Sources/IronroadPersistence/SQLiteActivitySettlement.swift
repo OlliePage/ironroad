@@ -185,6 +185,7 @@ func dueActivityIDs(limit: Int = 500, in db: Database, for user: UserID) throws 
         SELECT a.activity_id FROM activity a
         WHERE a.user_id = ?
           AND NOT EXISTS (SELECT 1 FROM activity_settlement s WHERE s.user_id = a.user_id AND s.activity_id = a.activity_id)
+          AND NOT \(activityIsDeletedSQL("a"))
         ORDER BY a.settle_after ASC, a.activity_id ASC
         LIMIT ?
         """, arguments: [user.rawValue, limit])
@@ -225,23 +226,31 @@ func settleDueActivities(
 }
 
 /// Until December 2026 deleting an activity hid its Log entry and went on
-/// paying it. Replays from the earliest one still paying, which takes back
-/// every later one too, and returns whether there was one. The change goes in
-/// the inbox without an alert: it is this server's correction, not news.
+/// paying it. Puts right whatever that left, in one replay from the earliest
+/// change, and returns whether there was any. The change goes in the inbox
+/// without an alert: it is this server's correction, not news.
 func withdrawDeletedActivities(now: Date, bodyMassResolver: @escaping ProjectionBodyMassResolver,
                                in db: Database, for user: UserID) throws -> Bool {
-    guard let row = try Row.fetchOne(db, sql: """
+    let previouslyVisible = try visibleEnergyHistoryActivityIDs(in: db, for: user)
+    var changes = try [settleAroundDeletedActivities(at: now, in: db, for: user)]
+    if let row = try Row.fetchOne(db, sql: """
         SELECT log.workout_id, log.ended_at FROM workout_log log
         JOIN activity a ON a.user_id = log.user_id AND a.activity_id = log.workout_id
         WHERE log.user_id = ? AND log.deleted_at IS NOT NULL
           AND EXISTS (SELECT 1 FROM xp_event event WHERE event.user_id = log.user_id
                       AND event.workout_id = log.workout_id AND event.kind = 'earned')
         ORDER BY log.ended_at, log.workout_id LIMIT 1
-        """, arguments: [user.rawValue]) else { return false }
-    let id: String = row["workout_id"]
-    try performReplay(anchor: Date(timeIntervalSince1970: row["ended_at"]), reason: .hevyDelete, now: now,
-                      in: db, for: user, bodyMassResolver: bodyMassResolver,
-                      causeKey: "activity-withdrawn:\(id)", sourceWorkoutID: id)
+        """, arguments: [user.rawValue]) {
+        changes.append(.init(occurredAt: Date(timeIntervalSince1970: row["ended_at"]), deletedActivityID: row["workout_id"]))
+    }
+    guard let first = changes.compactMap({ $0 }).min(by: { $0.occurredAt < $1.occurredAt }) else { return false }
+    // Named for this pass, not for good: this release can be rolled back, and
+    // the older server pays a deleted activity again at its next replay.
+    try performReplay(anchor: first.occurredAt, reason: .hevyDelete, now: now, in: db, for: user,
+                      bodyMassResolver: bodyMassResolver,
+                      causeKey: "activity-withdrawn:\(first.deletedActivityID):\(now.timeIntervalSince1970)",
+                      sourceWorkoutID: first.deletedActivityID)
+    try capturePublishedActivityEnergyHistory(excluding: previouslyVisible, at: now, in: db, for: user)
     return true
 }
 
