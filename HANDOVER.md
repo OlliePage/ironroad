@@ -2378,7 +2378,10 @@ transient ledger fault never stops `FailedWorkoutRetryService` or
 - **Skills cap at 99.** Nothing beyond is in scope.
 - **The speech rule.** No screen names a training action: no exercise, load,
   rep count, frequency or session. The world may state requirements about
-  itself; the user draws the inference.
+  itself; the user draws the inference. One surface goes further because the
+  TestFlight report of 20 October 2026 asked for it: the sheet an open
+  achievement opens may show an exercise, weight, sets and reps that would
+  earn it. It still never says when or how often.
 - **Swift end to end, one artifact, Hummingbird 2, hosted on Fly.io.** Because XP
   is append-only, any drift between two implementations of the level curve or the
   decay maths is permanently baked into training history. One language removes
