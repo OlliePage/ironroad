@@ -316,6 +316,79 @@ struct WatchNotificationCoordinatorTests {
         #expect(try await reread.snapshot().pendingAction == .none)
     }
 
+    @Test("A Watch registration the server lost or changed after launch is registered again on the next foreground", arguments: [
+        (.missing, nil),
+        (.disabled(revision: 8, reason: .apnsInvalidToken), 8),
+        (.enabled(revision: 9, environment: .production), 9),
+        (.enabled(revision: 4, environment: .sandbox), 4)
+    ] as [(PushServerRegistration<NotificationPushEnvironment>, Int?)])
+    func watchServerDisagreementRegistersAgain(
+        server: PushServerRegistration<NotificationPushEnvironment>, expectedRevision: Int?
+    ) async throws {
+        let (coordinator, api, installation) = try await registeredRetryFixture()
+        await api.setServerRegistration(.enabled(revision: 4, environment: .production))
+        await coordinator.refreshAuthorizationAndRegistration()
+        #expect(await api.registrationCalls().isEmpty)
+
+        await api.setServerRegistration(server)
+        coordinator.didEnterBackground()
+        await coordinator.refreshAuthorizationAndRegistration()
+
+        let calls = await api.registrationCalls()
+        #expect(calls.map(\.token) == [Data([0x11, 0x22])])
+        #expect(calls.map(\.platform) == [.watchos])
+        #expect(calls.map(\.expectedRevision) == [expectedRevision])
+        #expect(coordinator.registrationState == .registered)
+        #expect(try await installation.snapshot().pendingAction == .none)
+    }
+
+    @Test("The Watch asks once per foreground, and recovers at most once in it", arguments: [false, true])
+    func watchAsksOncePerForeground(serverTurnsOff: Bool) async throws {
+        let (coordinator, api, _) = try await registeredRetryFixture()
+        await api.setServerRegistration(.enabled(revision: 4, environment: .production))
+        await coordinator.refreshAuthorizationAndRegistration()
+        if serverTurnsOff {
+            // A server that has switched this Watch off says so to both requests.
+            await api.setServerRegistration(.disabled(revision: 8, reason: .apnsInvalidToken))
+            await api.setTimeZoneNotFound(100)
+        }
+        for foreground in 1...2 {
+            coordinator.didEnterBackground()
+            await coordinator.refreshAuthorizationAndRegistration()
+            await coordinator.refreshAuthorizationAndRegistration()
+            #expect(await api.registrationReadCount() == foreground + 1)
+            #expect(await api.registrationCalls().count == (serverTurnsOff ? foreground : 0))
+        }
+    }
+
+    @Test("Retry on the Watch asks the server again without waiting for the next foreground")
+    func watchRetryForcesTheRegistrationRead() async throws {
+        let (coordinator, api, _) = try await registeredRetryFixture()
+        await api.setServerRegistration(.enabled(revision: 4, environment: .production))
+        await coordinator.refreshAuthorizationAndRegistration()
+        await api.setServerRegistration(.disabled(revision: 5, reason: .tokenReassigned))
+        await coordinator.retryRegistration()
+        #expect(await api.registrationReadCount() == 2)
+        #expect(await api.registrationCalls().map(\.expectedRevision) == [5])
+    }
+
+    @Test("An answer from the old account cannot register the Watch with the new one")
+    func watchOldAccountRegistrationAnswerIsDropped() async throws {
+        let (coordinator, oldAPI, installation) = try await registeredRetryFixture()
+        coordinator.configure(clientProvider: { oldAPI }, retryImmediately: false, connection: .init(readScope: "old-account", configurationVersion: 1))
+        await oldAPI.setServerRegistration(.missing)
+        await oldAPI.holdNextRegistrationRead()
+        let refresh = Task { await coordinator.refreshAuthorizationAndRegistration() }
+        await oldAPI.waitUntilRegistrationReadHeld()
+        let newAPI = WatchOutcomeAPIFake()
+        coordinator.configure(clientProvider: { newAPI }, retryImmediately: false, connection: .init(readScope: "new-account", configurationVersion: 2))
+        await oldAPI.releaseRegistrationRead()
+        await refresh.value
+        #expect(await oldAPI.registrationCalls().isEmpty)
+        #expect(await newAPI.registrationCalls().isEmpty)
+        #expect(try await installation.snapshot().registeredRevision == 4)
+    }
+
     @Test("A failed Watch time zone report is retried on the next refresh, never silently dropped")
     func watchTimeZoneReportRetriesAfterFailure() async throws {
         // Already registered, exactly like `alreadyRegisteredWatchReportsTimeZone`:
@@ -1043,6 +1116,11 @@ actor WatchOutcomeAPIFake: WatchWorkoutOutcomeAPI {
     private var holdTimeZone = false
     private var heldTimeZone: CheckedContinuation<Void, Never>?
     private var timeZoneWaiters: [CheckedContinuation<Void, Never>] = []
+    private var serverRegistration: PushServerRegistration<NotificationPushEnvironment>?
+    private var registrationReads = 0
+    private var holdRegistrationRead = false
+    private var heldRegistrationRead: CheckedContinuation<Void, Never>?
+    private var registrationReadWaiters: [CheckedContinuation<Void, Never>] = []
     private var holdOutcome: Bool
     private var heldOutcome: CheckedContinuation<Void, Never>?
     private var outcomeWaiters: [CheckedContinuation<Void, Never>] = []
@@ -1172,6 +1250,39 @@ actor WatchOutcomeAPIFake: WatchWorkoutOutcomeAPI {
             return false
         }
         return true
+    }
+
+    /// Until a test says what it holds, this is a server without the route.
+    func pushRegistration(
+        installationID: String,
+        platform: NotificationPushPlatform
+    ) async throws -> PushServerRegistration<NotificationPushEnvironment> {
+        registrationReads += 1
+        let held = serverRegistration
+        if holdRegistrationRead {
+            holdRegistrationRead = false
+            await withCheckedContinuation { continuation in
+                heldRegistrationRead = continuation
+                registrationReadWaiters.forEach { $0.resume() }
+                registrationReadWaiters.removeAll()
+            }
+        }
+        guard let held else { throw WorkoutOutcomeClientError.notFound }
+        return held
+    }
+
+    func setServerRegistration(_ registration: PushServerRegistration<NotificationPushEnvironment>) {
+        serverRegistration = registration
+    }
+    func registrationReadCount() -> Int { registrationReads }
+    func holdNextRegistrationRead() { holdRegistrationRead = true }
+    func waitUntilRegistrationReadHeld() async {
+        if heldRegistrationRead != nil { return }
+        await withCheckedContinuation { registrationReadWaiters.append($0) }
+    }
+    func releaseRegistrationRead() {
+        heldRegistrationRead?.resume()
+        heldRegistrationRead = nil
     }
 
     func setTimeZoneNotFound(_ count: Int) {

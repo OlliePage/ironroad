@@ -94,6 +94,10 @@ private final class PhoneNotificationRetryFixture: ObservableObject,
         checks += 1
         return !(losesRegistration && checks == 2)
     }
+    func pushRegistration(installationID: String, platform: NotificationPushPlatform)
+        async throws -> PushServerRegistration<NotificationPushEnvironment> {
+        throw WorkoutOutcomeClientError.notFound
+    }
 }
 
 private actor RetryProofStorage: NotificationInstallationStorage {

@@ -340,6 +340,38 @@ actor NotificationInstallation {
         return snapshot(for: next)
     }
 
+    /// Makes the current token pending again when the server holds something
+    /// else for this device, and returns whether it did. Judged against the
+    /// record as it is now, not as it was when the server was asked: a token
+    /// or permission change that arrived meanwhile is already pending, and wins.
+    func reconcile(
+        with server: PushServerRegistration<NotificationPushEnvironment>,
+        environment: NotificationPushEnvironment
+    ) async throws -> Bool {
+        let current = try await snapshot()
+        guard current.pendingAction == .none,
+              let token = current.currentToken,
+              let revision = current.registeredRevision,
+              case .register(let serverRevision) = PushRegistrationRecovery.decide(
+                  device: PushDeviceRegistration(
+                      revision: revision,
+                      environment: environment,
+                      wantsNotifications: current.notificationsDesired,
+                      hasToken: true
+                  ),
+                  server: server
+              ) else { return false }
+        if let serverRevision {
+            var enabled = false
+            if case .enabled = server { enabled = true }
+            try await adoptServerRevision(serverRevision, enabled: enabled, tokenForRetry: token)
+        } else {
+            // Nothing to adopt: forget the old revision and create afresh.
+            try await markDisabled(token: token, expectedRevision: revision)
+        }
+        return true
+    }
+
     /// Records that `identifier` was just reported to the server, so the
     /// next `snapshot()` no longer asks for it to be reported again unless
     /// the device's zone changes. Independent of registration on purpose

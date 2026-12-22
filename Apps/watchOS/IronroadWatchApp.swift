@@ -281,6 +281,7 @@ struct IronroadWatchApp: App {
             }
             .onChange(of: scenePhase) { _, phase in
                 workouts.setActive(phase == .active)
+                if phase == .background { notifications.didEnterBackground() }
                 if phase == .active {
                     #if DEBUG
                     if WatchMasterProof.screen != nil { return }

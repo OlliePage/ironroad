@@ -159,6 +159,62 @@ struct WorkoutOutcomeClientTests {
         } == .server(status: 503))
     }
 
+    @Test("Reading a registration back uses the notification key and carries no body or token")
+    func pushRegistrationRequestShape() async throws {
+        let recorder = HTTPRecorder(stubs: [.init(status: 200, data: Data(
+            #"{"enabled":true,"environment":"production","revision":3,"schemaVersion":1}"#.utf8))])
+
+        #expect(try await makeClient(recorder: recorder)
+            .pushRegistration(installationID: installationID, platform: .watchos)
+            == .enabled(revision: 3, environment: .production))
+
+        let request = try #require(await recorder.recordedRequests().first)
+        #expect(request.httpMethod == "GET")
+        #expect(request.httpBody == nil)
+        #expect(request.value(forHTTPHeaderField: "Authorization") == "notification-secret")
+        #expect(request.cachePolicy == .reloadIgnoringLocalCacheData)
+        #expect(request.url?.absoluteString
+            == "https://example.test/api/devices/\(installationID)/push?platform=watchos")
+    }
+
+    /// A server without the route answers 404 too, so only the server's own
+    /// "no registration" may count as missing: treating the other as missing
+    /// would make every healthy device register again on every foreground.
+    @Test("Each registration answer keeps its own meaning", arguments: [
+        (200, #"{"disabledReason":"apns_invalid_token","enabled":false,"environment":"production","revision":2,"schemaVersion":1}"#,
+         .success(.disabled(revision: 2, reason: .apnsInvalidToken))),
+        (200, #"{"enabled":false,"environment":"sandbox","revision":2,"schemaVersion":1}"#,
+         .success(.disabled(revision: 2, reason: nil))),
+        (200, #"{"disabledReason":"a_later_reason","enabled":false,"environment":"sandbox","revision":2,"schemaVersion":1}"#,
+         .success(.disabled(revision: 2, reason: nil))),
+        (404, #"{"error":{"code":"registration_not_found","message":"The device registration was not found."}}"#,
+         .success(.missing)),
+        (404, "", .failure(.notFound)),
+        (404, #"{"error":{"message":"Not Found"}}"#, .failure(.notFound)),
+        (401, "", .failure(.unauthorised)),
+        (503, "", .failure(.server(status: 503))),
+        (200, #"{"enabled":true,"environment":"production","revision":0,"schemaVersion":1}"#, .failure(.malformedResponse)),
+        (200, #"{"enabled":true,"environment":"production","revision":1,"schemaVersion":2}"#, .failure(.malformedResponse)),
+        (200, #"{"enabled":true,"environment":"staging","revision":1,"schemaVersion":1}"#, .failure(.malformedResponse))
+    ] as [(Int, String, Result<PushServerRegistration<NotificationPushEnvironment>, WorkoutOutcomeClientError>)])
+    func pushRegistrationAnswers(
+        status: Int, body: String,
+        expected: Result<PushServerRegistration<NotificationPushEnvironment>, WorkoutOutcomeClientError>
+    ) async {
+        let recorder = HTTPRecorder(stubs: [.init(status: status, data: Data(body.utf8))])
+        let answer: Result<PushServerRegistration<NotificationPushEnvironment>, WorkoutOutcomeClientError>
+        do {
+            answer = .success(try await makeClient(recorder: recorder)
+                .pushRegistration(installationID: installationID, platform: .ios))
+        } catch let error as WorkoutOutcomeClientError {
+            answer = .failure(error)
+        } catch {
+            Issue.record("Unexpected error: \(error)")
+            return
+        }
+        #expect(answer == expected)
+    }
+
     @Test("Preference replacement keeps the broader app-write boundary")
     func preferencesUseReadThenAppWriteKey() async throws {
         let current = NotificationPreferencesPayload(

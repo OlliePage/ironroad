@@ -1257,6 +1257,11 @@ actor PhoneOutcomeAPIFake: PhoneWorkoutOutcomeAPI {
     private var heldTimeZone: CheckedContinuation<Void, Never>?
     private var timeZoneWaiters: [CheckedContinuation<Void, Never>] = []
     private var registerFailuresRemaining = 0
+    private var serverRegistration: PushServerRegistration<NotificationPushEnvironment>?
+    private var registrationReads = 0
+    private var holdRegistrationRead = false
+    private var heldRegistrationRead: CheckedContinuation<Void, Never>?
+    private var registrationReadWaiters: [CheckedContinuation<Void, Never>] = []
     private var preferencePayload = NotificationPreferencesPayload(
         revision: 1,
         preferences: .defaults
@@ -1461,6 +1466,39 @@ actor PhoneOutcomeAPIFake: PhoneWorkoutOutcomeAPI {
             return false
         }
         return true
+    }
+
+    /// Until a test says what it holds, this is a server without the route.
+    func pushRegistration(
+        installationID: String,
+        platform: NotificationPushPlatform
+    ) async throws -> PushServerRegistration<NotificationPushEnvironment> {
+        registrationReads += 1
+        let held = serverRegistration
+        if holdRegistrationRead {
+            holdRegistrationRead = false
+            await withCheckedContinuation { continuation in
+                heldRegistrationRead = continuation
+                registrationReadWaiters.forEach { $0.resume() }
+                registrationReadWaiters.removeAll()
+            }
+        }
+        guard let held else { throw WorkoutOutcomeClientError.notFound }
+        return held
+    }
+
+    func setServerRegistration(_ registration: PushServerRegistration<NotificationPushEnvironment>) {
+        serverRegistration = registration
+    }
+    func registrationReadCount() -> Int { registrationReads }
+    func holdNextRegistrationRead() { holdRegistrationRead = true }
+    func waitUntilRegistrationReadHeld() async {
+        if heldRegistrationRead != nil { return }
+        await withCheckedContinuation { registrationReadWaiters.append($0) }
+    }
+    func releaseRegistrationRead() {
+        heldRegistrationRead?.resume()
+        heldRegistrationRead = nil
     }
 
     func setTimeZoneNotFound(_ count: Int) {

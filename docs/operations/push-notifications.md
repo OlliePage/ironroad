@@ -518,7 +518,9 @@ fly ssh console --app ironroad --command \
 `app_request` (the app asked, because notifications are off on that device).
 Empty means the row was switched off before migration v80 began recording it.
 `GET /devices/{installationID}/push?platform=ios|watchos` gives one device the
-same facts under the notification-write key, and never its token.
+same facts under the notification-write key, and never its token. The iPhone and
+Watch apps ask it once each time they come to the foreground, and again on Retry
+in Settings, and register again when the answer is not what they believe.
 
 ## 7. Redacted delivery and dead-letter inspection
 

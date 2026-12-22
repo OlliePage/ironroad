@@ -87,6 +87,11 @@ actor WatchCelebrationOutcomeAPI: WatchWorkoutOutcomeAPI {
         timeZone: String) async throws -> Bool {
         throw WorkoutOutcomeClientError.invalidRequest
     }
+
+    func pushRegistration(installationID: String, platform: NotificationPushPlatform)
+        async throws -> PushServerRegistration<NotificationPushEnvironment> {
+        throw WorkoutOutcomeClientError.invalidRequest
+    }
 }
 
 @MainActor

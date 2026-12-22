@@ -31,6 +31,10 @@ protocol PhoneWorkoutOutcomeAPI: Sendable {
         platform: NotificationPushPlatform,
         timeZone: String
     ) async throws -> Bool
+    func pushRegistration(
+        installationID: String,
+        platform: NotificationPushPlatform
+    ) async throws -> PushServerRegistration<NotificationPushEnvironment>
 }
 
 extension PhoneWorkoutOutcomeAPI {

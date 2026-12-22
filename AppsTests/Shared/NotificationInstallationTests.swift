@@ -170,6 +170,56 @@ struct NotificationInstallationTests {
         #expect(try await reopened.snapshot().pendingAction == conflict.pendingAction)
     }
 
+    @Test("A server answer that disagrees makes the current token pending again, at the server's revision", arguments: [
+        (.enabled(revision: 4, environment: .production), nil),
+        (.missing, .register(token: Data([1, 2]), expectedRevision: nil)),
+        (.disabled(revision: 8, reason: .apnsInvalidToken), .register(token: Data([1, 2]), expectedRevision: 8)),
+        (.enabled(revision: 9, environment: .production), .register(token: Data([1, 2]), expectedRevision: 9)),
+        (.enabled(revision: 4, environment: .sandbox), .register(token: Data([1, 2]), expectedRevision: 4))
+    ] as [(PushServerRegistration<NotificationPushEnvironment>, NotificationInstallationPendingAction?)])
+    func reconcilesWithServerAnswer(
+        server: PushServerRegistration<NotificationPushEnvironment>,
+        pending: NotificationInstallationPendingAction?
+    ) async throws {
+        let storage = MemoryInstallationStorage()
+        let installation = NotificationInstallation(platform: .ios, storage: storage, makeUUID: fixedUUID)
+        _ = try await installation.setNotificationsDesired(true)
+        _ = try await installation.recordAPNSToken(Data([1, 2]))
+        let before = try await installation.markRegistered(token: Data([1, 2]), revision: 4)
+        let writes = await storage.writeCount()
+
+        #expect(try await installation.reconcile(with: server, environment: .production) == (pending != nil))
+
+        // Persisted, so a crash before the upload still registers next time.
+        let reopened = NotificationInstallation(platform: .ios, storage: storage)
+        #expect(try await reopened.snapshot().pendingAction
+            == pending ?? NotificationInstallationPendingAction.none)
+        if pending == nil {
+            #expect(try await installation.snapshot() == before)
+            #expect(await storage.writeCount() == writes)
+        }
+    }
+
+    @Test("A token or permission change that arrives before the server's answer wins over it")
+    func reconcileNeverOverridesNewerChanges() async throws {
+        let installation = NotificationInstallation(
+            platform: .ios, storage: MemoryInstallationStorage(), makeUUID: fixedUUID)
+        _ = try await installation.setNotificationsDesired(true)
+        _ = try await installation.recordAPNSToken(Data([1]))
+        _ = try await installation.markRegistered(token: Data([1]), revision: 4)
+
+        let rotated = try await installation.recordAPNSToken(Data([2]))
+        #expect(try await installation.reconcile(with: .missing, environment: .production) == false)
+        #expect(try await installation.snapshot() == rotated)
+
+        _ = try await installation.markRegistered(token: Data([2]), revision: 5)
+        let declined = try await installation.setNotificationsDesired(false)
+        #expect(declined.pendingAction == .disable(token: Data([2]), expectedRevision: 5))
+        #expect(try await installation.reconcile(
+            with: .disabled(revision: 9, reason: .apnsInvalidToken), environment: .production) == false)
+        #expect(try await installation.snapshot() == declined)
+    }
+
     @Test("A failed Keychain write does not publish half-applied state")
     func failedPersistenceIsAtomic() async throws {
         let storage = MemoryInstallationStorage()

@@ -236,11 +236,12 @@ final class PhoneNotificationCoordinator: ObservableObject {
     /// pending even when an older request is still in flight.
     private var registrationRetryRequested = false
     /// Once per launch the report goes out even when the zone is unchanged:
-    /// it is the only round trip that tells this device whether the server
-    /// still holds an enabled registration for it (the server disables one
-    /// silently when Apple rejects its token).
+    /// a 404 tells this device that the server no longer holds an enabled
+    /// registration for it (the server disables one silently when Apple
+    /// rejects its token). `serverCheck` covers the rest.
     private var hasProbedServerThisLaunch = false
     private var hasRecoveredRegistrationThisLaunch = false
+    private var serverCheck = PushRegistrationCheck()
 
     private struct PendingDelivery {
         let userInfo: [AnyHashable: Any]
@@ -367,12 +368,18 @@ final class PhoneNotificationCoordinator: ObservableObject {
         registrationMessage = "Apple notification registration needs another try."
     }
 
+    /// The next foreground may ask the server again what it holds.
+    func didEnterBackground() {
+        serverCheck.renew()
+    }
+
     func retryRegistration() async {
         guard authorizationState.permitsDelivery else {
             await refreshAuthorizationAndRegistration()
             return
         }
         registrationRetryRequested = true
+        serverCheck.renew()
         application.registerForRemoteNotifications()
         await synchronizeInstallation()
     }
@@ -482,6 +489,7 @@ final class PhoneNotificationCoordinator: ObservableObject {
             synchronizationRequested = false
             await synchronizeInstallationPass(conflictRetries: conflictRetries)
             await reportTimeZoneIfNeeded()
+            await checkServerRegistrationIfNeeded()
         } while synchronizationRequested
         isSynchronizing = false
     }
@@ -560,6 +568,41 @@ final class PhoneNotificationCoordinator: ObservableObject {
         }
     }
 
+    /// Asks the server once per foreground what it holds for this device, and
+    /// registers again if that is not what the device believes. The time-zone
+    /// report above already notices a missing or disabled registration at
+    /// launch; this also notices one lost later in the same launch, and one
+    /// at another revision or in another environment.
+    ///
+    /// Runs last in the same loop, only when nothing is pending, and hands any
+    /// recovery to the next pass's ordinary `.register`. A failure is silent:
+    /// the next foreground, or Retry in Settings, asks again.
+    private func checkServerRegistrationIfNeeded() async {
+        guard let client = clientProvider(), let environment = environmentProvider() else { return }
+        let expectedConnection = registrationIdentityProvider()
+        do {
+            let snapshot = try await installation.snapshot()
+            guard expectedConnection == registrationIdentityProvider(),
+                  snapshot.registeredRevision != nil,
+                  snapshot.notificationsDesired,
+                  snapshot.pendingAction == .none,
+                  serverCheck.claim() else { return }
+            let server = try await client.pushRegistration(
+                installationID: snapshot.installationID,
+                platform: .ios
+            )
+            guard expectedConnection == registrationIdentityProvider() else { return }
+            if try await installation.reconcile(with: server, environment: environment) {
+                // One recovery is enough: if the server still says no, the
+                // report's own 404 must not register a second time.
+                hasRecoveredRegistrationThisLaunch = true
+                synchronizationRequested = true
+            }
+        } catch {
+            // Silent by design; see the doc comment above.
+        }
+    }
+
     private func synchronizeInstallationPass(conflictRetries: Int) async {
         do {
             let snapshot = try await installation.snapshot()
@@ -600,6 +643,7 @@ final class PhoneNotificationCoordinator: ObservableObject {
                         token: token,
                         revision: registration.revision
                     )
+                    serverCheck.settle()
                     registrationState = .registered
                     registrationMessage = nil
                     // D4 (quiet hours): the zone itself is reported by

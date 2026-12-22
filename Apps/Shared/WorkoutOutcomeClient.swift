@@ -508,6 +508,43 @@ struct WorkoutOutcomeClient: Sendable {
         }
     }
 
+    /// What the server holds for this device, so that a registration it has
+    /// switched off can be put right. Only the server's own "no registration"
+    /// is `.missing`: a server without this route answers 404 as well, and
+    /// taking that for missing would make every healthy device register again.
+    func pushRegistration(
+        installationID: String,
+        platform: NotificationPushPlatform
+    ) async throws -> PushServerRegistration<NotificationPushEnvironment> {
+        guard DevicePushRegistrationPayload.isCanonicalInstallationID(installationID) else {
+            throw WorkoutOutcomeClientError.invalidRequest
+        }
+        var request = try readRequest(
+            path: "devices/\(installationID)/push",
+            queryItems: [URLQueryItem(name: "platform", value: platform.rawValue)]
+        )
+        request.setValue(try requiredNotificationWriteKey(), forHTTPHeaderField: "Authorization")
+        let (data, response) = try await self.response(for: request)
+        switch response.statusCode {
+        case 200:
+            let status = try decode(PushStatusPayload.self, from: data)
+            guard status.schemaVersion == 1, status.revision >= 1 else {
+                throw WorkoutOutcomeClientError.malformedResponse
+            }
+            return status.enabled
+                ? .enabled(revision: status.revision, environment: status.environment)
+                : .disabled(
+                    revision: status.revision,
+                    reason: status.disabledReason.flatMap(PushDisabledReason.init(rawValue:))
+                )
+        case 404 where (try? decode(PushErrorEnvelope.self, from: data))?.error.code
+            == "registration_not_found":
+            return .missing
+        default:
+            throw map(response.statusCode)
+        }
+    }
+
     static func isValidTimeZoneIdentifier(_ value: String) -> Bool {
         (1...64).contains(value.utf8.count)
             && value.unicodeScalars.allSatisfy { (0x20...0x7e).contains($0.value) }
@@ -901,6 +938,21 @@ private struct TimeZoneRequest: Encodable {
     let schemaVersion: Int
     let platform: NotificationPushPlatform
     let timeZone: String
+}
+
+/// Reads only what it needs, so a field or a reason the server adds later
+/// cannot stop an older app from recovering.
+private struct PushStatusPayload: Decodable {
+    let schemaVersion: Int
+    let enabled: Bool
+    let revision: Int
+    let environment: NotificationPushEnvironment
+    let disabledReason: String?
+}
+
+private struct PushErrorEnvelope: Decodable {
+    struct Detail: Decodable { let code: String }
+    let error: Detail
 }
 
 private struct OutcomeClientCodingKey: CodingKey {
