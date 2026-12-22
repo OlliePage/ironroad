@@ -4924,7 +4924,7 @@
       "id": "sh-watch-activity-trends",
       "area": "shell",
       "title": "Watch date-grouped receipts and XP trends",
-      "status": "paused",
+      "status": "active",
       "size": "M",
       "summary": "Date-grouped real receipts and complete-window weekly XP summaries once their data contract exists; no bounded-list estimates or consecutive-day streak.",
       "depends": [
@@ -4937,9 +4937,9 @@
         "docs/product/2026-09-09-watch-visual-contract.md",
         "docs/superpowers/plans/2026-09-09-watch-visual-delivery.md"
       ],
-      "updated": "2026-09-09",
-      "branch": "codex/watch-native-master",
-      "pauseReason": "Native date-grouped recent history built; complete-window weekly aggregate remains open."
+      "updated": "2026-12-22",
+      "branch": "claude/tf-october-reports",
+      "session": "claude/tf-october-reports — Taken over from the paused Watch branch: each skill's page on the Watch now draws its last twelve London weeks and its three newest rows, from the skill history it already reads. One total across skills stays open as question 48."
     },
     {
       "id": "sh-watch-next-unlock",
