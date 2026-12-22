@@ -314,9 +314,7 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
     public func restoringProgressionBeforeAward() -> WorkoutOutcomePayload {
         guard schemaVersion == 2, source == .healthKit, ActivityAwards.isActivityAwardID(sourceWorkoutID),
               let progression, !skillAwards.isEmpty else { return self }
-        // Nothing it paid moved up. A skill past its grace period also fades
-        // between the two reads, so it can stand lower than it started.
-        let isFlat = skillAwards.allSatisfy { $0.totalXPAfter - $0.totalXPBefore < 1 }
+        let isFlat = skillAwards.allSatisfy { reconcilesOutcomeXP($0.totalXPBefore, $0.totalXPAfter) }
         // A total floored at zero cannot say what stood before the award.
         let isRecoverable = skillAwards.allSatisfy { $0.totalXPAfter >= $0.xpAwarded }
         guard isFlat, isRecoverable else { return self }
