@@ -26,19 +26,28 @@ struct ActivityLootTests {
         }
     }
 
-    @Test("It holds what the activity's stored rolls won", arguments: [ActivitySource.health, .hevy])
-    func chestHoldsWhatTheRollsWon(source: ActivitySource) throws {
+    /// One of these runs wins a clue scroll and, among the Apple Health ones, the
+    /// next completes it, which puts the clue's reward in that run's chest as well.
+    @Test("It holds what the activity's stored rolls won, beside the reward of a clue scroll it completed",
+          arguments: [(ActivitySource.health, 1), (.hevy, 0)])
+    func chestHoldsWhatTheRollsWon(source: ActivitySource, cluesCompleted: Int) throws {
         let database = try IronroadDatabase.inMemory()
         let runs = (0..<12).map { fullSizeRun($0, source: source) }
         for run in runs { try arrive(run, database) }
         for moment in ["as recorded", "after a replay"] {
-            var filled = 0
+            var filled = 0, clues = 0
             for run in runs {
-                let won = try lootWon(by: run.activityID, database)
-                #expect(try chest(of: run.activityID, database) == won, "\(run.activityID) \(moment)")
+                let won = try lootWon(by: run.activityID, database), held = try chest(of: run.activityID, database)
+                let completed = try database.writer.read { db in
+                    try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM clue_scroll WHERE completed_workout_id = ?", arguments: [run.activityID]) ?? 0
+                }
+                #expect(held.filter(won.contains) == won, "\(run.activityID) \(moment)")
+                #expect(held.count == won.count + completed, "\(run.activityID) \(moment)")
                 if !won.isEmpty { filled += 1 }
+                clues += completed
             }
             #expect(filled > 0, "none of these runs won anything, so nothing was compared")
+            #expect(clues == cluesCompleted)
             try replayEverything(database)
         }
     }
@@ -127,7 +136,7 @@ struct ActivityLootTests {
         let database = try IronroadDatabase.inMemory()
         let runs = laterRuns(12)
         for run in runs { try arrive(run, database) }
-        let won = try runs.map(\.activityID).filter { try !lootWon(by: $0, database).isEmpty }
+        let won = try runs.map(\.activityID).filter { try !chest(of: $0, database).isEmpty }
         let newest = runs.suffix(3).map(\.activityID)
         let listed = runs.map(\.activityID).filter { newest.contains($0) || won.contains($0) }
         try #require(listed.count > 3 && listed.count < 12, "one to keep and one to leave out, or this proves nothing")
