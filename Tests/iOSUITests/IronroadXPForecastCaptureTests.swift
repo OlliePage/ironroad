@@ -140,7 +140,7 @@ final class IronroadXPForecastCaptureTests: XCTestCase {
         capture("4a · Plan against rest")
         tap("phone.panel.back")
         tap("phone.home.forecast.month")
-        XCTAssertTrue(element("phone.forecast.month").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["END OF MONTH"].waitForExistence(timeout: 10))
         capture("7 · Month view")
         tap("phone.panel.back")
         tap("phone.home.forecast.edit")
@@ -189,7 +189,8 @@ final class IronroadXPForecastCaptureTests: XCTestCase {
         XCTAssertTrue(element("phone.home.forecast.compare").waitForExistence(timeout: 10))
         tap("phone.home.forecast.week.previous")
         XCTAssertTrue(element("phone.forecast.day.28").waitForExistence(timeout: 10))
-        XCTAssertFalse(element("phone.home.forecast.compare").exists)
+        XCTAssertTrue(app.staticTexts["WORKING IT OUT..."].waitForNonExistence(timeout: 10))
+        XCTAssertTrue(element("phone.home.forecast.compare").waitForNonExistence(timeout: 10))
         capture("4f · Home, last week")
         tap("phone.home.forecast.edit")
         XCTAssertTrue(element("phone.forecast.plan").waitForExistence(timeout: 10))
@@ -201,6 +202,39 @@ final class IronroadXPForecastCaptureTests: XCTestCase {
         tap("phone.forecast.plan.compare")
         XCTAssertTrue(element("phone.forecast.compare").waitForExistence(timeout: 10))
         capture("3b · Next week's plan beside a rest")
+        tap("phone.panel.back")
+        XCTAssertTrue(element("phone.forecast.plan.day.12").waitForExistence(timeout: 10))
+        XCTAssertFalse(element("phone.forecast.plan.day.12").waitForNonExistence(timeout: 3), "Back must not turn the page.")
+    }
+
+    /// The last of October, with a run planned on it, is also the first
+    /// Saturday drawn on November's page, which knows nothing about it.
+    func testTheNextMonthLeavesTheChosenDayBehind() {
+        launch("mid")
+        tap("phone.home.forecast.toggle")
+        tap("phone.home.forecast.month")
+        XCTAssertTrue(app.staticTexts["END OF MONTH"].waitForExistence(timeout: 10))
+        tap("phone.forecast.month.day.10-31")
+        XCTAssertTrue(element("phone.forecast.month.session").waitForExistence(timeout: 10))
+        tap("phone.forecast.month.period.next")
+        XCTAssertTrue(element("phone.forecast.month.day.11-30").waitForExistence(timeout: 10))
+        XCTAssertFalse(element("phone.forecast.month.add").waitForExistence(timeout: 3), "October's run is still planned.")
+    }
+
+    /// The link on an empty day goes from Home as soon as the strip is on
+    /// another week. The screen it opened stays.
+    func testPagingKeepsThePlanScreenThatADayOpened() {
+        launch("mid")
+        tap("phone.home.forecast.toggle")
+        XCTAssertTrue(element("phone.home.forecast.compare").waitForExistence(timeout: 10))
+        tap("phone.forecast.day.11")
+        tap("phone.home.forecast.add")
+        XCTAssertTrue(element("phone.forecast.plan.day.7").waitForExistence(timeout: 10))
+        tap("phone.forecast.plan.week.next")
+        XCTAssertTrue(element("phone.forecast.plan.day.12").waitForExistence(timeout: 10))
+        XCTAssertFalse(element("phone.forecast.plan.day.12").waitForNonExistence(timeout: 2))
+        tap("phone.forecast.plan.week.next")
+        XCTAssertTrue(element("phone.forecast.plan.day.19").waitForExistence(timeout: 10))
     }
 
     func testTwoWorkoutDayHasOneBreakdownButton() {

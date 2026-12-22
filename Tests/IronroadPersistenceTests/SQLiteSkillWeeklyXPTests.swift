@@ -219,6 +219,30 @@ struct SQLiteSkillWeeklyXPTests {
         #expect(second.todayXP == 10)
     }
 
+    /// The Watch's skill page asks for ten rows. Each night of decay is one of
+    /// them, so after a break they would be all that the page holds.
+    @Test("A short page without decay still reaches the last session after a long break")
+    func decayDoesNotCrowdOutTraining() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let now = instant("2026-10-15T12:00:00Z")
+        try await database.writer.write { db in
+            let trained = now.addingTimeInterval(-20 * 86_400)
+            try seedAward("last-session", xp: 1_000, at: trained, in: db)
+            try captureInitialEnergyHistory(source: .init(kind: "award", id: "last-session", capturedAt: trained,
+                requireReceiptAgreement: false), in: db, for: .owner)
+            for day in 4...15 {
+                try db.execute(sql: """
+                    INSERT INTO skill_decay_event(user_id,skill,evaluated_day,xp_removed,occurred_at) VALUES ('owner','chest',?,5,?)
+                    """, arguments: [String(format: "2026-10-%02d", day), now.addingTimeInterval(Double(day - 15) * 86_400).timeIntervalSince1970])
+            }
+        }
+        let store = SQLiteSkillLedgerStore(database: database, now: { now })
+        let withDecay = try await store.entries(for: .chest, awardLimit: 10, user: .owner)
+        #expect(withDecay.entries.map(\.kind) == Array(repeating: SkillLedgerEntryKind.decay, count: 10))
+        let without = try await store.entries(for: .chest, awardLimit: 10, includeDecayEvents: false, user: .owner)
+        #expect(without.entries.map(\.kind) == ["earned"])
+    }
+
     @Test("Modern provisional earned XP and its Energy check include Bonus once without rewriting frozen history")
     func canonicalEnergyBonusAndFrozenHistory() async throws {
         let database = try IronroadDatabase.inMemory()

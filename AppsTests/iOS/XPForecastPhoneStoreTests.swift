@@ -1,5 +1,6 @@
 import Foundation
 import IronroadCore
+import SwiftUI
 import Testing
 import XCTest
 @testable import Ironroad
@@ -349,22 +350,27 @@ private actor DrivenServer {
     }
 }
 
+/// A connected store that has not read anything yet.
+@MainActor
+private func store(_ server: DrivenServer, clock: MovableClock = MovableClock(fixedNow)) -> XPForecastPhoneStore {
+    let subject = XPForecastPhoneStore(timeZone: london, defaults: freshDefaults(), now: { clock.now }, makeClient: { connection in
+        SkillsAPIClient(baseURL: connection.baseURL, readKey: connection.readKey, appWriteKey: connection.writeKey,
+                        transport: { try await server.respond($0) })
+    })
+    subject.configure(connection("player-a"))
+    return subject
+}
+
+/// Where the periods the tests page through start.
+private let thisWeek = "2026-10-04T23:00:00Z"
+private let lastWeek = "2026-09-27T23:00:00Z"
+private let nextWeek = "2026-10-11T23:00:00Z"
+private let october = "2026-09-30T23:00:00Z"
+private let november = "2026-11-01T00:00:00Z"
+
 @Suite("XP forecast phone store: reading again")
 @MainActor
 struct XPForecastPhoneStoreRereadTests {
-    private let thisWeek = "2026-10-04T23:00:00Z"
-    private let lastWeek = "2026-09-27T23:00:00Z"
-    private let october = "2026-09-30T23:00:00Z"
-
-    /// A connected store that has not read anything yet.
-    private func store(_ server: DrivenServer, clock: MovableClock = MovableClock(fixedNow)) -> XPForecastPhoneStore {
-        let subject = XPForecastPhoneStore(timeZone: london, defaults: freshDefaults(), now: { clock.now }, makeClient: { connection in
-            SkillsAPIClient(baseURL: connection.baseURL, readKey: connection.readKey, appWriteKey: connection.writeKey,
-                            transport: { try await server.respond($0) })
-        })
-        subject.configure(connection("player-a"))
-        return subject
-    }
 
     private func wait(until condition: () -> Bool) async throws {
         let deadline = ContinuousClock.now + workoutTestWaitLimit
@@ -577,6 +583,72 @@ struct XPForecastPhoneStoreRereadTests {
         #expect(subject.week?.from == date(lastWeek))
     }
 
+    @Test("A week on its way, or one that cannot be read, shows none of another week's figures")
+    func nothingStandsInForAnotherWeek() async throws {
+        let server = DrivenServer()
+        let subject = store(server)
+        await subject.refreshWeek()
+        await server.fail(lastWeek)
+        await server.holdNext()
+        let paging = Task { await subject.showWeek(offset: -1) }
+        try await server.waitForReads(2)
+        #expect(subject.week == nil && subject.weekLoad == .loading)
+        await server.release(2)
+        await paging.value
+        #expect(subject.week == nil && subject.weekLoad.failureMessage != nil)
+    }
+
+    /// From last week, from next week, or asked for again while it is on show.
+    @Test("This week's figures are there at once, whatever becomes of the read", arguments: [-1, 0, 1], [false, true])
+    func backToThisWeek(from offset: Int, isCancelled: Bool) async throws {
+        let server = DrivenServer()
+        let subject = store(server)
+        await subject.refreshWeek()
+        if offset != 0 { await subject.showWeek(offset: offset) }
+        await server.fail(thisWeek)
+        await server.holdNext()
+        let read = offset == 0 ? 2 : 3
+        let back = Task { await subject.showWeek(offset: 0) }
+        try await server.waitForReads(read)
+        #expect(subject.week?.from == date(thisWeek))
+        if isCancelled { back.cancel() }
+        await server.release(read)
+        await back.value
+        #expect(subject.week?.from == date(thisWeek))
+    }
+
+    @Test("Past midnight on Sunday the week that has just ended is not shown as this one")
+    func theWeekThatEndedIsNotThisOne() async throws {
+        let clock = MovableClock(date("2026-10-11T22:59:00Z")) // Sunday 23:59 in London
+        let server = DrivenServer()
+        let subject = store(server, clock: clock)
+        await subject.refreshWeek()
+        await subject.showWeek(offset: -1)
+        clock.now = date("2026-10-11T23:01:00Z") // Monday 00:01
+        await server.holdNext()
+        let back = Task { await subject.showWeek(offset: 0) }
+        try await server.waitForReads(3)
+        #expect(subject.week == nil)
+        await server.release(3)
+        await back.value
+        #expect(subject.week?.from == date(nextWeek))
+    }
+
+    @Test("A month on its way, or one that cannot be read, shows none of another month's figures")
+    func nothingStandsInForAnotherMonth() async throws {
+        let server = DrivenServer()
+        let subject = store(server)
+        await subject.refreshMonth()
+        await server.fail(november)
+        await server.holdNext()
+        let paging = Task { await subject.showMonth(offset: 1) }
+        try await server.waitForReads(2)
+        #expect(subject.month == nil && subject.monthLoad == .loading)
+        await server.release(2)
+        await paging.value
+        #expect(subject.month == nil && subject.monthLoad.failureMessage != nil)
+    }
+
     @Test("The month that has been opened is read again too")
     func openedMonth() async throws {
         let server = DrivenServer()
@@ -589,6 +661,21 @@ struct XPForecastPhoneStoreRereadTests {
         #expect(await server.reads == [thisWeek, october, thisWeek, october])
     }
 
+    /// The one first opened, and one paged to.
+    @Test("A month that could not be read is read again with the rest", arguments: [0, 1])
+    func failedMonth(offset: Int) async throws {
+        let server = DrivenServer()
+        let subject = store(server)
+        await subject.refreshWeek()
+        if offset != 0 { await subject.refreshMonth() }
+        let month = [october, november][offset]
+        await server.fail(month)
+        await subject.showMonth(offset: offset)
+        await server.recover()
+        await subject.refreshShown()
+        #expect(subject.month?.from == date(month))
+    }
+
     @Test("A nudge's session screen closes once its session is no longer planned")
     func nudgeSessionCloses() async throws {
         let server = DrivenServer()
@@ -598,6 +685,21 @@ struct XPForecastPhoneStoreRereadTests {
         await server.finishWorkout()
         await subject.refreshShown()
         #expect(subject.nudgeDestination == nil)
+    }
+
+    @Test("A nudge for another week closes the page an earlier one opened")
+    func nudgeForAnotherWeek() async throws {
+        let server = DrivenServer()
+        let subject = store(server)
+        await subject.open(.init(nudge: .trainingDay, day: "2026-10-07", planID: "plan-today"))
+        try #require(subject.nudgeDestination != nil)
+        await server.holdNext()
+        let opening = Task { await subject.open(.init(nudge: .weekAhead, day: "2026-10-12", planID: nil)) }
+        try await server.waitForReads(2)
+        #expect(subject.nudgeDestination == nil)
+        await server.release(2)
+        await opening.value
+        #expect(subject.week?.from == date(nextWeek))
     }
 
     @Test("A first read that is cancelled leaves Home ready to read, not failed")
@@ -667,5 +769,90 @@ final class XPForecastWordsTests: XCTestCase {
             levelUps: [], nextLevels: [], kineticsForged: 0, topSkill: nil,
             coverage: .init(exerciseCount: 1, estimatedExerciseCount: estimated, isComplete: estimated == 1, notEstimated: []),
             assumptions: [], exercises: [], activities: [], scoringContext: nil)
+    }
+}
+
+/// What the screens say about a week or a month that is not this one.
+@MainActor
+final class XPForecastOtherPeriodTests: XCTestCase {
+    private let nextWednesday = date("2026-10-14T12:00:00Z")
+
+    // A period that cannot be read keeps its name, and with it the way to
+    // another one.
+
+    func testHomeKeepsTheNameOfAWeekItCannotRead() async throws {
+        let server = DrivenServer()
+        let subject = store(server)
+        subject.isHomeBlockOpen = true
+        await subject.refreshWeek()
+        await server.fail(lastWeek)
+        await subject.showWeek(offset: -1)
+        try await assertUnavailable(ScrollView { XPForecastHomeBlock(store: subject) }, "last week")
+    }
+
+    func testThePlanScreenKeepsTheNameOfAWeekItCannotRead() async throws {
+        let server = DrivenServer()
+        await server.fail(nextWeek)
+        try await assertUnavailable(XPForecastPlanScreen(store: store(server), initialDay: nextWednesday), "next week")
+    }
+
+    func testTheMonthScreenKeepsTheNameOfAMonthItCannotRead() async throws {
+        let server = DrivenServer()
+        let subject = store(server)
+        await server.fail(november)
+        await subject.showMonth(offset: 1)
+        try await assertUnavailable(XPForecastMonthScreen(store: subject), "november 2026")
+    }
+
+    private func assertUnavailable(_ screen: some View, _ period: String) async throws {
+        let host = try WorkoutViewHost(NavigationStack { screen })
+        defer { host.close() }
+        let text = try await host.renderedText(test: self, name: "forecast-unavailable-\(period)", until: {
+            $0.contains(period) && $0.contains("forecast unavailable")
+        })
+        XCTAssertTrue(text.contains(period), text)
+        XCTAssertTrue(text.contains("forecast unavailable"), text)
+    }
+
+    /// The picker opens on a day of the week being planned, and its figures are
+    /// that week's.
+    func testThePickerHeadsTheWeekByTheDayBeingPlanned() async throws {
+        for (day, heading) in [(fixedNow, "this week"), (nextWednesday, "that week")] {
+            let subject = planningStore(PlanningServer(knowsPastSessions: true))
+            subject.configure(connection("player-a"))
+            let host = try WorkoutViewHost(XPForecastRoutinePicker(store: subject, day: day) {})
+            defer { host.close() }
+            let text = try await host.renderedText(test: self, name: "forecast-picker-\(heading)", until: { $0.contains(heading) })
+            XCTAssertTrue(text.contains(heading), text)
+        }
+    }
+
+    /// This week's plan raises Power to 36 on Thursday, and next week's then
+    /// raises it to 37.
+    func testTheRevealTellsOfTheWeekThatWasPlanned() async throws {
+        func standing(_ power: Int, _ total: Int) -> XPForecastStandingPayload { .init(power: power, totalLevel: total, skills: []) }
+        func scenario(_ end: XPForecastStandingPayload) -> XPForecastScenarioPayload {
+            .init(end: end, xpEarned: 0, xpEarnedBySkill: [], atrophy: 0, atrophyBySkill: [], kineticsForged: 0)
+        }
+        let pull = XPForecastSessionPayload(
+            planID: "plan-pull", routineID: "pull", title: "Pull A", plannedAt: date("2026-10-14T17:00:00Z"), day: "2026-10-14",
+            xp: 900, skills: [.init(skill: "back", xp: 900)], muscleMemoryXP: 0, powerBefore: 36, powerAfter: 37,
+            totalLevelBefore: 505, totalLevelAfter: 509, levelUps: [], nextLevels: [], kineticsForged: 0, topSkill: "back",
+            coverage: .init(exerciseCount: 1, estimatedExerciseCount: 1, isComplete: true, notEstimated: []), assumptions: [],
+            exercises: [], activities: [], scoringContext: nil)
+        let payload = XPForecastPayload(
+            asOf: fixedNow, from: date(nextWeek), to: date("2026-10-18T23:00:00Z"), timeZone: london.identifier,
+            periodStart: standing(36, 505), now: standing(35, 500), rest: scenario(standing(35, 500)),
+            plan: scenario(standing(37, 509)), sessions: [pull], actualDays: [],
+            nextPower: .init(power: 36, reachedAt: date("2026-10-08T17:00:00Z"), planID: "plan-thursday"),
+            nextLevellingPlanID: nil, milestone: nil, assumptions: [], kineticsBalance: 0, kineticsRemainderXP: 0)
+        let host = try WorkoutViewHost(XPForecastRevealScreen(payload: payload, calendar: .init(timeZone: london), finish: {}))
+        defer { host.close() }
+        let text = try await host.renderedText(test: self, name: "forecast-reveal-next-week", until: {
+            $0.contains("next wednesday") && $0.contains("36") && $0.contains("37")
+        })
+        XCTAssertTrue(text.contains("power, next wednesday"), text)
+        XCTAssertTrue(text.contains("36") && text.contains("37"), text)
+        XCTAssertFalse(text.contains("35"), text)
     }
 }

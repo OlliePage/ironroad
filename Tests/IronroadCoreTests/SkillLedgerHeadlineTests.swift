@@ -16,6 +16,9 @@ struct SkillLedgerHeadlineTests {
         (row("night", title: "Nightly decay", kind: SkillLedgerEntryKind.decay), "Decay"),
         (row("w", title: "Muscle memory · Push", kind: SkillLedgerEntryKind.muscleMemory), "Muscle memory · Push"),
         (row("key", title: "Award adjustment", kind: SkillLedgerEntryKind.awardAdjustment), "Award adjustment"),
+        (row("key", title: "Progression adjustment", kind: SkillLedgerEntryKind.projectionAdjustment), "Progression adjustment"),
+        (row("key", title: "Decay adjustment", kind: SkillLedgerEntryKind.decayAdjustment), "Decay adjustment"),
+        (row("key", title: "Balance adjustment", kind: SkillLedgerEntryKind.balanceAdjustment), "Balance adjustment"),
         (row("w", title: "Push"), "Workout XP"),
     ])
     func names(_ entry: SkillLedgerEntryPayload, _ headline: String) {

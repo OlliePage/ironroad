@@ -57,7 +57,8 @@ struct XPForecastScreenScanTests {
     @Test("An estimate is drawn by the view that knows when there is none")
     func onlyKnownFiguresUseThePlainBadge() throws {
         let plain = try SwiftLiteralMask.swiftFiles(under: "Apps/iOS/XPForecast").flatMap { file in
-            SwiftCallChain.calls(named: "XPForecastEstimateBadge", in: file.source).map { call in
+            // The badge's own declaration is found too, without arguments.
+            SwiftCallChain.calls(named: "XPForecastEstimateBadge", in: file.source).filter { !$0.arguments.isEmpty }.map { call in
                 "\(file.path.split(separator: "/").last!): \(call.arguments.filter { !$0.isWhitespace })"
             }
         }
@@ -74,5 +75,21 @@ struct XPForecastScreenScanTests {
     func noScreenReadsThePlansOwnXP() throws {
         let readers = try SwiftLiteralMask.swiftFiles(under: "Apps").filter { Self.bare($0.source).contains(".xpEarned") }
         #expect(readers.map(\.path) == [])
+    }
+
+    /// `plan.kineticsForged` runs from now in the same way. Plan vs rest does
+    /// too, and its line of differences is the only one to read it.
+    @Test("The screens take a period's Kinetics from the payload as well")
+    func onlyPlanAgainstRestReadsThePlansOwnKinetics() throws {
+        let readers = try SwiftLiteralMask.swiftFiles(under: "Apps").flatMap { file in
+            Array(repeating: file.path, count: Self.bare(file.source).components(separatedBy: ".plan.kineticsForged").count - 1)
+        }
+        #expect(readers == ["Apps/iOS/XPForecast/XPForecastRoutineScreen.swift"])
+    }
+
+    @Test("The reveal lights up the days of the week that was planned")
+    func theRevealShowsItsOwnWeek() throws {
+        let screen = Self.bare(try SwiftLiteralMask.source("Apps/iOS/XPForecast/XPForecastRoutineScreen.swift"))
+        #expect(screen.contains("XPForecastWeekModel(payload:payload,calendar:calendar)"))
     }
 }

@@ -47,10 +47,10 @@ struct HealthActivityDeletionTests {
     }
 
     /// The player's answer about the Hevy row.
-    private func answer(_ reply: ActivityAnswer, hour: Double,
+    private func answer(_ reply: ActivityAnswer, for recordID: String = "hevy-w-4", hour: Double,
                         _ database: IronroadDatabase) async throws -> IronroadPersistence.ActivityAnswerOutcome {
         try await database.writer.write { db in
-            try answerActivityQuestion(recordID: "hevy-w-4", answer: reply, answeredAt: Self.evening.addingTimeInterval(hour * 3600),
+            try answerActivityQuestion(recordID: recordID, answer: reply, answeredAt: Self.evening.addingTimeInterval(hour * 3600),
                                        bodyMassResolver: { _, _, _ in 80 }, in: db, for: .owner)
         }
     }
@@ -291,6 +291,29 @@ struct HealthActivityDeletionTests {
         #expect(try await count("session_drop_roll WHERE workout_id = 'activity-hevy-w-4'", database) == 0)
         // The recording that stays keeps the roll it had.
         #expect(try await count("activity_settlement WHERE activity_id = 'activity-health-b' AND cause != 'waived'", database) == 1)
+    }
+
+    /// Here the Apple Health recording is the one that waited, first on one row
+    /// of a Hevy workout and then on another. It was never paid, so its roll is
+    /// still to come.
+    @Test("Different, said for a recording that was only ever asked about, still wins its own roll")
+    func aRecordingAskedAboutAgainKeepsItsRoll() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try logHevyWorkout(in: database)
+        for index in [3, 4] { try arrive(hevyRow(index), database) }
+        try arrive(healthRow(metres: 800), database)
+        func waits(on activityID: String) async throws -> Bool {
+            try await count("activity_record WHERE record_id = 'health-a' AND activity_id = '\(activityID)' AND link_state = 'pending'",
+                            database) == 1
+        }
+        try #require(try await waits(on: "activity-hevy-w-3"))
+        for id in ["w", "activity-hevy-w-3"] { try await delete(id, from: database) }
+        try #require(try await waits(on: "activity-hevy-w-4"))
+
+        _ = try await answer(.separate, for: "health-a", hour: 2, database)
+        _ = try await sweep(database, after: 5)
+
+        #expect(try await count("activity_settlement WHERE activity_id = 'activity-health-a' AND cause != 'waived'", database) == 1)
     }
 
     /// The Hevy workout came first, so the Apple Health recording is the one

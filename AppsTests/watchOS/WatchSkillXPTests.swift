@@ -24,6 +24,22 @@ struct WatchSkillXPTests {
         #expect(await server.requests == ["https://a.invalid read-a chest"])
     }
 
+    /// Each night of decay is a row of the skill's history. After a break they
+    /// would be all that ten rows hold, with nothing to show under Recent.
+    @Test("The page asks for the ten newest rows, without decay")
+    func whatThePageAsksFor() async throws {
+        let fixture = SkillXPFixture()
+        defer { fixture.clean() }
+        SentSkillXPRequests.all = []
+        URLProtocol.registerClass(SentSkillXPRequests.self)
+        defer { URLProtocol.unregisterClass(SentSkillXPRequests.self) }
+        await fixture.pageThatAsksTheServer(.chest).open()
+        try #require(SentSkillXPRequests.all.count == 1)
+        let request = SentSkillXPRequests.all[0]
+        #expect(request.url?.absoluteString == "https://a.invalid/skills/chest/ledger?limit=10")
+        #expect(request.value(forHTTPHeaderField: "X-Ironroad-Decay-Ledger") == nil)
+    }
+
     @Test("A known zero reads 0; a figure the server does not send reads Unavailable, never 0")
     func zeroIsNotMissing() async throws {
         let fixture = SkillXPFixture()
@@ -310,6 +326,11 @@ struct WatchSkillXPTests {
             ("recent", await fixture.opened(.forearms, [.success(earned(.forearms, today: 831, week: 2_312, at: now, entries: [
                 contribution("Farmer's Walk"), contribution("Wrist Curl (Barbell)"), contribution("Reverse Curl", xp: 95)
             ]))])),
+            // The same rows on the same day of the year before.
+            ("recent-year-before", await fixture.opened(.calves, [.success(earned(.calves, today: 831, week: 2_312, at: now, entries: [
+                contribution("Farmer's Walk", daysEarlier: 365), contribution("Wrist Curl (Barbell)", daysEarlier: 365),
+                contribution("Reverse Curl", xp: 95, daysEarlier: 365)
+            ]))])),
             ("zero", await fixture.opened(.biceps, [.success(earned(.biceps, today: 0, week: 0, before: 0, at: now))])),
             ("no-today", await fixture.opened(.triceps, [.success(earned(.triceps, today: nil, week: 2_312, at: now))])),
             ("saved", await fixture.opened(.shoulders, [
@@ -367,8 +388,9 @@ private func earned(_ skill: Skill = .chest, today: Double?, week: Double?, befo
 
 /// A row of the skill's history, named after its exercise.
 private func contribution(_ name: String, xp: Double = 277, kind: String = "earned",
-                          removed: Bool? = nil) -> SkillLedgerEntryPayload {
-    .init(id: name, workoutID: "w-" + name, workoutTitle: "Push", occurredAt: Date(timeIntervalSince1970: 1_788_938_400),
+                          removed: Bool? = nil, daysEarlier: Double = 0) -> SkillLedgerEntryPayload {
+    .init(id: name, workoutID: "w-" + name, workoutTitle: "Push",
+        occurredAt: Date(timeIntervalSince1970: 1_788_938_400 - daysEarlier * 86_400),
         exerciseIndex: 0, exerciseTitle: name, setCount: 3, xp: xp, kind: kind, detailsAvailable: true, sourceRemoved: removed)
 }
 
@@ -404,6 +426,12 @@ private struct SkillXPFixture {
         return WatchSkillXPReadModel(skill: skill, settings: settings, rootURL: root, now: { clock.now }, request: request)
     }
 
+    /// A page that sends its own request.
+    func pageThatAsksTheServer(_ skill: Skill) -> WatchSkillXPReadModel {
+        let clock = clock
+        return WatchSkillXPReadModel(skill: skill, settings: settings, rootURL: root, now: { clock.now })
+    }
+
     /// A page that has opened, and refreshed once for each answer after the first.
     func opened(_ skill: Skill, _ answers: [SkillXPAnswer]) async -> WatchSkillXPReadModel {
         let xp = page(skill, server: SkillXPServer(answers))
@@ -416,6 +444,19 @@ private struct SkillXPFixture {
         UserDefaults.standard.removePersistentDomain(forName: suite)
         try? FileManager.default.removeItem(at: root)
     }
+}
+
+/// Every request sent to the fixture's first account. None gets an answer.
+private final class SentSkillXPRequests: URLProtocol {
+    nonisolated(unsafe) static var all: [URLRequest] = []
+
+    override class func canInit(with request: URLRequest) -> Bool { request.url?.host == "a.invalid" }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func startLoading() {
+        Self.all.append(request)
+        client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
+    }
+    override func stopLoading() {}
 }
 
 /// A clock the test moves by hand.
