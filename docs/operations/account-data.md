@@ -11,7 +11,7 @@ Steps carry the labels of the [production runbook](production-runbook.md):
 This page describes two tools. It is not a privacy policy and promises players
 nothing. Release blocker 5 of the
 [privacy audit](../product/2026-09-02-privacy-manifest-audit.md) stays open
-until the questions at the end are answered.
+until the question left at the end is answered and the app has its own button.
 
 ## Before either command
 
@@ -27,9 +27,10 @@ empties the game.
 
 To rehearse, run the same commands on a
 [private copy](production-runbook.md#3-rehearse-the-current-migration-ledger-on-a-copy)
-with `DATABASE_PATH=<copy> ironroad-server …`. Both commands refuse a database
-that has not had exactly the migrations their own build knows, and never migrate
-one themselves.
+with `DATABASE_PATH=<copy> ironroad-server …`. None of the three commands makes
+a database that is not there, or migrates one. `account-export` and
+`account-erase` also refuse one that has not had exactly the migrations their own
+build knows.
 
 ## Export
 
@@ -80,19 +81,31 @@ unfinished file before you try again.
    - Hevy import: set `IRONROAD_IMPORT_INTERVAL_SECONDS=0`,
      `IRONROAD_LIFT_HISTORY_IMPORT=false` and
      `IRONROAD_RECONCILE_INTERVAL_SECONDS=0`.
+   - The player's Hevy key: if `HEVY_API_KEY` is theirs, put another player's key
+     in its place, or made-up text if nobody else uses Hevy. With their key the
+     server would fetch its exercise list again, the names they typed included. Ask
+     them to revoke the key at `hevy.com/settings?developer`.
    - The Energy check: set `ENERGY_CHECK_INTERVAL_SECONDS=0`. It keeps its place
      by row numbers that the clean-up can change.
    - The Hevy webhook: remove it at `hevy.com/settings?developer`.
    - The app on the player's iPhone and Watch: delete it. It would send Health
      activities, Energy and its notification token again.
 
-   The server reads its settings when it starts, so they need a deploy. It has to
-   keep running, because stopping it stops the machine you log in to.
+   Change `BODY_MASS_KG` at the same time, if it is this player's weight. Put a
+   neutral weight such as `80` in its place. The server also uses it for everyone
+   who has not given their own weight, so what their bodyweight exercises earn can
+   change.
+
+   The server reads its settings when it starts, so they need a deploy. It does not
+   start without a Hevy key and a weight. Both are secrets: enter them as
+   [credential rotation](production-runbook.md#10-credential-rotation) says, never
+   on a command line. The server has to keep running, because stopping it stops
+   the machine you log in to.
 
 2. **PRODUCTION MUTATION:** take a
    [snapshot](production-runbook.md#2-snapshot-before-every-production-migration).
-   Nothing else can undo an erase. The snapshot also keeps the erased data, so
-   write down when it should go (question 2).
+   Nothing else can undo an erase. The snapshot also keeps the erased data, so it
+   must be gone within 30 days.
 
 3. **READ-ONLY:** do a dry run. It prints how many rows would go from each table.
 
@@ -108,14 +121,35 @@ unfinished file before you try again.
      --command 'setpriv --reuid=10001 --regid=10001 --clear-groups /app/ironroad-server account-erase --user <user-id> --apply --confirm <user-id>'
    ```
 
-5. Check that the output says the database file was rebuilt, then put the
-   settings and the webhook back if anyone else needs them.
+   Check that the output says the database file was rebuilt.
+
+5. **READ-ONLY:** do the dry run of step 3 again. It must answer
+   `The database holds no rows for <user-id>`, with exit 65. If it lists rows
+   instead, either step 4 had a different id or something has sent data since. Put
+   that right and erase again.
+
+6. Add the account id and today's date to the erase record: a list kept off the
+   server, beside the [backup record](production-runbook.md#8-backup-retention-and-disk-monitoring).
+   Write nothing else about the player in it. It is what tells you whom to erase
+   again [after restoring a backup](#after-restoring-a-backup), so a line can go
+   once no backup from before its date is left.
+
+7. Work through [what neither command reaches](#what-neither-command-reaches).
+
+8. Do the dry run again. If it still finds nothing, put the settings and the
+   webhook back if anyone else needs them, but never the erased player's key or
+   weight.
+
+9. Do the dry run once more a day or two later. A phone or Watch that still has
+   the app can send what it had saved up. If there are rows, make sure the app is
+   gone and start again from step 1.
 
 The erase is one transaction: every row goes, or none does. Before it commits it
 checks that the account has no rows left, that every other account has as many as
-before, that no foreign key is broken, and that the tables and their triggers are
-exactly as they were. Workout receipts refuse every deletion by trigger, so all
-triggers step aside inside the transaction and are put back before it ends.
+before (with [one exception](#a-phone-that-two-accounts-have-used)), that no
+foreign key is broken, and that the tables and their triggers are exactly as they
+were. Workout receipts refuse every deletion by trigger, so all triggers step
+aside inside the transaction and are put back before it ends.
 
 It then rebuilds the file, because SQLite leaves deleted text in the pages it has
 not used again yet. That needs room for one copy of the database on the volume
@@ -130,13 +164,25 @@ machine will be slower.
 | Exit | What happened | What to do |
 | --- | --- | --- |
 | 64 | The command was malformed. | Nothing was read. Compare it with the usage text. |
-| 65 | It was refused: an unknown account, `owner` without its flag, or a database from another build. | Nothing changed. The message says why. |
-| 74, "Nothing was erased" or "nothing was erased" | The erase failed and was undone, or could not start. | Fix what the message names and run it again. |
-| 74, "The clean-up FAILED" | The rows are gone, but deleted text may still be in the file. | Run the same command again. With no rows left, it only does the clean-up. |
+| 65, "holds no rows for" | The database has nothing under that id. | After an erase this is the right answer. Before one, the id is wrong: `list-users` shows every account. |
+| 65, anything else | It was refused: `owner` without its flag, or a database from another build. | Nothing changed. The message says why. |
+| 74, "The clean-up FAILED" | The rows are gone, but deleted text may still be in the file. | Run the same command again. With no rows left it only does the clean-up, says that the file was rebuilt, and ends with exit 65. |
+| 74, anything else | The erase failed and was undone, or could not start. | Nothing was erased. Fix what the message names and run it again. |
 
 If the connection drops, do the dry run again. If it says the database holds no
 rows for the account, the erase went through: run the `--apply` command again to
-be sure of the clean-up. If it finds the same rows as before, nothing was erased.
+be sure of the clean-up. It must say that the file was rebuilt, and it ends with
+exit 65 because nothing is left to erase. If the dry run finds the same rows as
+before, nothing was erased.
+
+### A phone that two accounts have used
+
+A phone has one notification registration, which passes to whoever signs in on
+it. The records of notifications sent to it before, for another account, still
+point at it, and the database will not let the registration go while they do. An
+erase therefore deletes those records too. The dry run and the result say how
+many there are, and whose. The other account loses nothing else: the final check
+allows for exactly those records.
 
 ### Custom exercises
 
@@ -149,7 +195,8 @@ somebody typed. It does not record who.
   one that no stored workout uses. A name a player typed should not stay behind
   because nobody can say whose it was. One that another account uses stays.
 
-The list fills again from Hevy.
+The list fills again from Hevy the next time the server needs it, with whichever
+key is then in `HEVY_API_KEY`. That is why step 1 replaces the erased player's.
 
 ### Erasing `owner`
 
@@ -158,38 +205,60 @@ settings that every new database starts with. Until the app sends a Health
 activity, the server can then neither read those settings nor score a Hevy
 workout.
 
+## After restoring a backup
+
+A snapshot or backup made before an erase brings the player back, and nothing in
+it says that they were erased. After any restore, and before the server takes
+traffic, run `account-erase` again for every account in the erase record whose
+date is the day of the backup or later. Follow steps 1 to 6 above each time. Step
+6 matters again, because a backup made between the restore and the new erase also
+holds the account. All this is part of step 6 of
+[restoring the database](production-runbook.md#bad-data-or-sqlite-corruption-is-proven).
+
 ## What neither command reaches
+
+Only Fly's daily snapshots are known to go by themselves. Copies made by hand must
+be gone within 30 days of the erase.
 
 | Where | What to do |
 | --- | --- |
-| Webhook archive files in `/data/webhook-archive` | They can name a workout but never an account. Delete them by hand under the [archive rule](production-runbook.md#8-backup-retention-and-disk-monitoring). |
+| Webhook archive files in `/data/webhook-archive` (`WEBHOOK_ARCHIVE_DIR`) | Each file holds whatever Hevy sent, so it can name the player and what they did. Read them, and delete this player's straight away. An erase request overrides the 30 days of the [archive rule](production-runbook.md#8-backup-retention-and-disk-monitoring). |
+| The server's `HEVY_API_KEY` and `BODY_MASS_KG`, if they are this player's | Step 1 replaces both. The player should also revoke the key in Hevy. |
+| Copies of the database in `/data`, such as `/data/reattribute.rehearsal.sqlite` | List `/data` and delete each copy with its `-wal` and `-shm` files. Never delete `ironroad.sqlite` or its own two. |
 | Fly's daily volume snapshots | They go after 14 days. |
-| Manual snapshots, downloaded copies, and volumes left from rehearsals | They stay until someone deletes them. |
-| Extracts made with `scripts/analyst_export.py` | They stay until someone deletes them. |
-| Files made by `account-export` | They stay until someone deletes them. |
-| Any other server's database | The dev server has neither command. `ironroad-qa reset` [wipes all of its data](dev-server.md#its-credentials-are-its-own). |
-| The player's iPhone and Watch, and Apple Health | Only the player can clear these. |
+| Manual snapshots, the encrypted backup kept off Fly, downloaded copies such as `restore-drill/` or the one kept from the [deployment retired in September](2026-09-13-legacy-deployment-retirement.md), and volumes left from rehearsals and restores | Delete them within the 30 days. |
+| Extracts made with `scripts/analyst_export.py` | Delete them within the 30 days. |
+| Files made by `account-export` | Delete them within the 30 days, once the player has theirs. |
+| On an operator's computer: `.env` and `.git/ironroad-updates/push-config.json` in the checkout, and `~/.config/ironroad/last-grant.json` | They can hold the player's Hevy key, the ids of their iPhone and Watch, and their account id. Take the player out of each. |
+| Any other server's database and settings | The dev server and a QA server (`qa/data` in a checkout) have neither command. `ironroad-qa reset` [wipes all of a server's data](dev-server.md#its-credentials-are-its-own), but not its own `BODY_MASS_KG`. |
+| The source repository and its history | `qa/fixtures` and `qa/calibration/fixtures` hold real workouts of `owner`, and `HANDOVER.md` and some records under `docs/` quote that player's weight or results. [The fixtures' own page](../../qa/fixtures/README.md) says how to take them out. |
+| The player's iPhone and Watch, their device backups, and Apple Health | Only the player can clear these. Deleting the app can leave its Keychain entries behind: the server's address and keys, and the ids it uses for notifications. |
+| App Store Connect | It holds a TestFlight tester's details and feedback. Remove them there, and delete any copies saved from it. |
 | The player's Hevy account | Only the player can clear this. |
 | Server logs, which hold user, workout and device ids | How long they are kept is still to be checked: item 3 of the privacy audit. |
 
-## When a migration adds a table
+## When a migration adds a table or a column
 
-Add one line for it to `tables` in
-`Sources/IronroadPersistence/AccountTableManifest.swift`. Until then
+Add one line for a new table to `tables` in
+`Sources/IronroadPersistence/AccountTableManifest.swift`. A new column on a table
+listed there as shared or special goes on that table's line. Until then
 `AccountTableManifestTests` fails and says what to write, and both commands
 refuse to run.
 
-## Questions for Ollie
+## What is settled, and what is not
 
-1. **Grace period.** Should an erase wait some days, so that a player can change
-   their mind? Today it happens at once.
-2. **Backups.** How long may backups keep erased data? Today Fly's daily
-   snapshots keep it for 14 days. Manual snapshots and downloaded copies have no
-   end date.
-3. **Hevy afterwards.** What should happen when an erased player connects Hevy
-   again? Today the server treats them as new. It scores their latest workout
-   from the last 14 days and every later one, and copies older ones for counting
-   only, so the XP they had does not come back. What disconnecting Hevy should do
-   without an erase is not settled either.
-4. **Player access.** Should players get the export themselves? Today only an
-   operator can make one, and it is a raw copy of the tables.
+Claude settled these for Ollie on 22 December 2026. Ollie can overrule any of
+them by its number in the
+[decisions record](../product/2026-12-22-decisions-made-for-ollie.md).
+
+- **D7, grace period.** None: an erase happens at once.
+- **D7, backups.** The server's own snapshots go after 14 days, and any copy made
+  by hand within 30.
+- **D8, coming back.** Someone who returns after an erase starts again like any
+  new player. The server scores their latest workout from the last 14 days and
+  every later one, and copies older ones for counting only, so the XP they had
+  does not come back.
+- **D9, who runs these.** Ollie, or Claude for them, by command at first. The
+  button in the app comes with sign-in.
+
+Still a question for Ollie: what disconnecting Hevy should do without an erase.

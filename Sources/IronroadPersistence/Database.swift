@@ -27,8 +27,8 @@ public struct IronroadDatabase: Sendable {
         case notFound(String)
     }
 
-    /// Opens a server's database for an operator command that reads or erases
-    /// one account. Unlike `init(path:)` it never creates the file, so a
+    /// Opens a server's database for an operator command that only reads it, or
+    /// erases one account. Unlike `init(path:)` it never creates the file, so a
     /// mistyped path cannot pass for an empty server, and never migrates it,
     /// which is for the server to do when it starts. It waits for a lock that a
     /// running server holds instead of failing at once.

@@ -6,7 +6,8 @@ import IronroadCore
 /// know about nothing else, so a table missing here would be left out of an
 /// export and left behind by an erase.
 ///
-/// Every migration that adds a table adds one line to `tables`.
+/// Every migration that adds a table adds one line to `tables`, and one that
+/// adds a column to a shared or special table adds it to that table's line.
 /// `AccountTableManifestTests` fails until it does, and both commands refuse
 /// to run against a database that does not match.
 enum AccountTableManifest {
@@ -16,7 +17,8 @@ enum AccountTableManifest {
             case account
             /// The same for everyone. Nothing in it is about a player.
             case shared
-            /// Neither. The reason says what export and erase do with it.
+            /// Anything else, such as a table where only some rows belong to
+            /// an account. The reason says what export and erase do with it.
             case special
         }
 
@@ -24,10 +26,17 @@ enum AccountTableManifest {
         let holding: Holding
         /// Why the rows are not one account's. Empty for `.account`.
         let reason: String
+        /// Every column, so that a new one is looked at before an erase leaves
+        /// it behind. Empty for `.account`, whose rows go whole.
+        let columns: [String]
 
-        static func account(_ name: String) -> Table { Table(name: name, holding: .account, reason: "") }
-        static func shared(_ name: String, _ reason: String) -> Table { Table(name: name, holding: .shared, reason: reason) }
-        static func special(_ name: String, _ reason: String) -> Table { Table(name: name, holding: .special, reason: reason) }
+        static func account(_ name: String) -> Table { Table(name: name, holding: .account, reason: "", columns: []) }
+        static func shared(_ name: String, _ reason: String, columns: [String]) -> Table {
+            Table(name: name, holding: .shared, reason: reason, columns: columns)
+        }
+        static func special(_ name: String, _ reason: String, columns: [String]) -> Table {
+            Table(name: name, holding: .special, reason: reason, columns: columns)
+        }
     }
 
     /// A column that holds a credential, or something made from one. An export
@@ -50,11 +59,13 @@ enum AccountTableManifest {
         .account("body_mass_reading"),
         .account("bonus_weekend_notice"),
         .account("bonus_weekend_push_delivery"),
-        .shared("bonus_weekend_schedule", "When each bonus weekend starts."),
+        .shared("bonus_weekend_schedule", "When each bonus weekend starts.", columns: ["starts_at", "year"]),
         .account("bonus_weekend_source"),
-        .shared("bonus_weekend_state", "Whether bonus weekends are switched on, and the seed that places them."),
+        .shared("bonus_weekend_state", "Whether bonus weekends are switched on, and the seed that places them.",
+                columns: ["id", "enabled", "activated_at", "seed"]),
         .account("clue_scroll"),
-        .shared("content_version", "The game content the server has published."),
+        .shared("content_version", "The game content the server has published.",
+                columns: ["version", "published_at", "sha256", "body_json"]),
         .account("correction_event"),
         .account("correction_push_delivery"),
         .account("decay_digest_event"),
@@ -83,8 +94,8 @@ enum AccountTableManifest {
             A copy of Hevy's exercise list. It includes custom exercises, whose names somebody typed, and it does not \
             record who. An export copies the custom exercises the account's own rows use. An erase removes every custom \
             exercise that no other account's rows use: one of them could be this account's, and the server fetches the \
-            list from Hevy again when it needs it.
-            """),
+            list again when it needs it, with whichever Hevy key it then has.
+            """, columns: ["id", "title", "type", "primary_muscle_group", "secondary_muscle_groups", "is_custom", "fetched_at"]),
         .account("fight"),
         .account("fight_drop"),
         .account("game_event"),
@@ -93,14 +104,15 @@ enum AccountTableManifest {
         .account("game_event_reward"),
         .account("game_event_skill_award"),
         .account("gear_drop_roll"),
-        .special("grdb_migrations", "The migrations this database has had. An export names the last one; an erase leaves them all."),
+        .special("grdb_migrations", "The migrations this database has had. An export names the last one; an erase leaves them all.",
+                 columns: ["identifier"]),
         .account("ingest"),
         .account("item_mix_operation"),
         .account("journey_gather"),
         .account("journey_node_event"),
         .account("journey_spend"),
         .account("kinetics_forge"),
-        .shared("kinetics_policy", "When Kinetics was switched on for the server."),
+        .shared("kinetics_policy", "When Kinetics was switched on for the server.", columns: ["id", "enabled_at"]),
         .account("lamp_spend"),
         .account("level_up_push_delivery"),
         .account("lift_history_exercise"),
@@ -123,7 +135,8 @@ enum AccountTableManifest {
         .account("reconciliation_cursor"),
         .account("recovery_energy_check"),
         .account("recovery_energy_debit_revision"),
-        .shared("recovery_energy_rules_epoch", "Which Energy rules applied from when."),
+        .shared("recovery_energy_rules_epoch", "Which Energy rules applied from when.",
+                columns: ["effective_from", "schema_version", "recorded_at"]),
         .account("recovery_energy_snapshot"),
         .account("recovery_energy_workout_debit"),
         .account("recovery_energy_xp_outcome"),
@@ -137,7 +150,7 @@ enum AccountTableManifest {
         .special("sqlite_sequence", """
             SQLite's own count of the last row number used in each table. An erase leaves it, so a number is never used \
             twice: a phone may still hold the old one as its place in a list.
-            """),
+            """, columns: ["name", "seq"]),
         .account("workout_base_award"),
         .account("workout_calculation_receipt"),
         .account("workout_calculation_set"),
@@ -181,14 +194,39 @@ enum AccountTableManifest {
     ]
 
     /// Where else an account's data can be. Neither command reaches any of it.
+    /// An export gives a player this list, so it says where and not what to do:
+    /// that is in docs/operations/account-data.md.
     static let outOfReach: [String] = [
-        "Webhook archive files (WEBHOOK_ARCHIVE_DIR). They can name a workout but never an account, and are deleted by hand.",
+        """
+        Webhook archive files (WEBHOOK_ARCHIVE_DIR). Each holds whatever Hevy sent, so it can name the player. They are kept \
+        until the workout is recovered, and then for 30 days.
+        """,
+        """
+        The server's own settings, if they are this player's: HEVY_API_KEY, the key to their whole Hevy account, and \
+        BODY_MASS_KG, their weight.
+        """,
+        "Copies of the database in /data, the server's own volume, such as those made to rehearse a repair.",
         "Fly volume snapshots, which are kept for 14 days.",
-        "Manual snapshots, downloaded copies of the database, and volumes left from rehearsals.",
+        """
+        Manual snapshots, the encrypted backup kept off Fly, downloaded copies of the database, and volumes left from \
+        rehearsals and restores.
+        """,
         "Analyst extracts made with scripts/analyst_export.py.",
         "Files made by account-export.",
-        "The database of any other server, such as the dev server.",
-        "The player's iPhone and Watch: the app's own storage, and Apple Health.",
+        """
+        Files on an operator's computer: .env can hold the player's Hevy key, push-config.json names their devices, and \
+        last-grant.json their account.
+        """,
+        "The database and settings of any other server, such as the dev server or a QA server (qa/data).",
+        """
+        The source repository and its history, which can hold the player's workouts (qa/fixtures and qa/calibration/fixtures) \
+        and, in some documents, their weight and results.
+        """,
+        """
+        The player's iPhone and Watch: what the app stored there, its Keychain entries, which can outlive it, device \
+        backups, and Apple Health.
+        """,
+        "App Store Connect: a TestFlight tester's details and feedback, and any copies saved from there.",
         "The player's Hevy account.",
         "Server logs, which hold user, workout and device ids."
     ]
@@ -197,7 +235,7 @@ enum AccountTableManifest {
 
     /// Every way this list and a real database disagree, each with the change
     /// that puts it right. Empty when they agree.
-    static func problems(in db: Database) throws -> [String] {
+    static func problems(in db: Database, tables: [Table] = tables) throws -> [String] {
         // The schemas can only be compared once both have had the same
         // migrations. A newer one could also have added a credential column to
         // a listed table, which this build would export in full.
@@ -214,12 +252,14 @@ enum AccountTableManifest {
         let existing = try String.fetchSet(db, sql: "SELECT name FROM sqlite_master WHERE type = 'table'")
         var problems: [String] = []
         for name in existing.subtracting(tables.map(\.name)).sorted() {
+            let columns = try db.columns(in: name).map { "\"\($0.name)\"" }.joined(separator: ", ")
             problems.append("""
                 Table "\(name)" is not classified, so an export would leave it out and an erase would leave it behind. Add \
                 one line to `tables` in \(file), in alphabetical order. Use .account("\(name)") if every row belongs to the \
-                account in its `user_id` column. Use .shared("\(name)", "why it is the same for everyone") if no row is \
-                about a player. Otherwise use .special("\(name)", "what it holds, and what export and erase do with it"). \
-                If a column holds a credential, or something made from one, add it to `redactions` as well.
+                account in its `user_id` column. Use .shared("\(name)", "why it is the same for everyone", \
+                columns: [\(columns)]) if no row is about a player. Otherwise use .special("\(name)", "what it holds, and \
+                what export and erase do with it", columns: [\(columns)]). If a column holds a credential, or something made \
+                from one, add it to `redactions` as well.
                 """)
         }
         for table in tables {
@@ -230,28 +270,50 @@ enum AccountTableManifest {
                     """)
                 continue
             }
-            let user = try db.columns(in: table.name).first { $0.name == "user_id" }
-            if table.holding == .account, user?.isNotNull != true {
+            let columns = try db.columns(in: table.name)
+            let user = columns.first { $0.name == "user_id" }
+            if table.holding == .account {
+                guard user?.isNotNull != true else { continue }
                 problems.append("""
                     Table "\(table.name)" is listed as .account but can hold a row that names no account. Declare \
-                    `user_id TEXT NOT NULL` in the migration that creates it, or list it in \(file) as .shared or .special \
-                    with the reason.
+                    `user_id TEXT NOT NULL` in the migration that creates it. If only some rows belong to an account, list it \
+                    in \(file) as .special instead, or as .shared if none do.
+                    """)
+                continue
+            }
+            for column in columns.map(\.name) where column != "user_id" && !table.columns.contains(column) {
+                problems.append("""
+                    Column "\(table.name).\(column)" is not listed, so nobody has checked whether it is about a player. Add it \
+                    to `columns` on the table's line in \(file). If it is about a player, the table is .special, and its text \
+                    must say what export and erase do with the column.
                     """)
             }
-            if table.holding != .account, user != nil {
+            // Only the text can say what should happen to the rows that are an
+            // account's, when the rest are not.
+            let explained = table.holding == .special && table.columns.contains("user_id")
+                && table.reason.contains("user_id") && table.reason.contains("erase")
+            if user?.isNotNull == true {
                 problems.append("""
                     Table "\(table.name)" has a `user_id` column, so its rows belong to accounts. Change its line in \(file) \
                     to .account("\(table.name)").
                     """)
+            } else if user != nil, !explained {
+                problems.append("""
+                    Table "\(table.name)" has a `user_id` that can be empty, so some of its rows belong to an account. List it in \
+                    \(file) as .special, with "user_id" among its columns. An export copies the rows that name the account. Say \
+                    in its text what an erase does with the rows that have a user_id, and make it do that: it fails while one \
+                    still names the account.
+                    """)
             }
         }
-        let named = redactions.map { (list: "redactions", table: $0.table, column: $0.column) }
+        var named = redactions.map { (list: "redactions", table: $0.table, column: $0.column) }
             + exerciseReferences.map { (list: "exerciseReferences", table: $0.table, column: $0.column) }
+        for table in tables { named += table.columns.map { (list: "columns", table: table.name, column: $0) } }
         for (list, table, column) in named where existing.contains(table) {
             guard try !db.columns(in: table).contains(where: { $0.name == column }) else { continue }
             problems.append("""
                 Column "\(table).\(column)" is listed under `\(list)` in \(file) but does not exist. Give the name it has \
-                now, or remove the line if the column is gone.
+                now, or remove it if the column is gone.
                 """)
         }
         let circular = Set(accountTables).intersection(existing).subtracting(try deletionOrder(in: db)).sorted()
@@ -286,10 +348,17 @@ enum AccountTableManifest {
         }
     }
 
-    /// The account's rows in each account table, tables with none included.
+    /// Every table with a `user_id`: the account tables, and any special one
+    /// where only some rows are an account's.
+    static func tablesWithUser(in db: Database) throws -> [String] {
+        try tables.map(\.name).filter { try db.columns(in: $0).contains { $0.name == "user_id" } }
+    }
+
+    /// The account's rows in each table with a `user_id`, tables with none
+    /// included.
     static func rowCounts(for user: UserID, in db: Database) throws -> [String: Int] {
         var counts: [String: Int] = [:]
-        for table in accountTables {
+        for table in try tablesWithUser(in: db) {
             counts[table] = try Int.fetchOne(
                 db, sql: "SELECT COUNT(*) FROM \(table.quotedDatabaseIdentifier) WHERE user_id = ?", arguments: [user.rawValue])
         }

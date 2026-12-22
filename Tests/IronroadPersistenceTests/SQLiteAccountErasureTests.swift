@@ -1,6 +1,7 @@
 import Foundation
 import GRDB
 import IronroadCore
+import IronroadServer
 import Testing
 
 @testable import IronroadPersistence
@@ -22,6 +23,11 @@ struct SQLiteAccountErasureTests {
         let files = try [path, path + "-wal"].filter { FileManager.default.fileExists(atPath: $0) }
             .map { try Data(contentsOf: URL(fileURLWithPath: $0)) }
         return texts.filter { text in files.contains { $0.range(of: Data(text.utf8)) != nil } }
+    }
+
+    private static func repositoryFile(_ path: String) throws -> String {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        return try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
     }
 
     private func reason(_ body: () throws -> Void) -> String? {
@@ -166,6 +172,90 @@ struct SQLiteAccountErasureTests {
         }
     }
 
+    // MARK: One phone, two accounts
+
+    /// A phone has one registration, which passes to whoever signs in on it.
+    /// What was sent to it before still points there, and the foreign key
+    /// would keep the registration, and the account with it, for ever.
+    @Test("An account that signed in on a phone another account had used can still be erased")
+    func phoneUsedByTwoAccounts() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let devices = SQLiteDevicePushRegistrationStore(database: database)
+        func register(_ token: String, at date: Date, for user: UserID) async throws {
+            _ = try await devices.register(
+                installationID: "00000000-0000-4000-8000-000000000001", platform: .ios, environment: .sandbox,
+                token: PushToken(bytes: Data(token.utf8)), expectedRevision: nil, appVersion: "0.1.0", at: date, for: user)
+        }
+        try await register("first", at: Fixture.day(0), for: .owner)
+        let weekends = SQLiteBonusWeekendStore(database: database, pushEnabled: true)
+        try await weekends.configure(enabled: true, at: Fixture.day(0), seed: 42)
+        let start = try await database.writer.read { db in
+            try Double.fetchOne(db, sql: "SELECT MIN(starts_at) FROM bonus_weekend_schedule WHERE starts_at > ?",
+                                arguments: [Fixture.day(0).timeIntervalSince1970])
+        }
+        let weekend = Date(timeIntervalSince1970: try #require(start) + 60)
+        try await weekends.recordStart(at: weekend, for: .owner)
+        try await register("second", at: weekend.addingTimeInterval(60), for: Fixture.friend)
+        let before = try Fixture.rows(of: .owner, in: database)
+
+        let erasure = SQLiteAccountErasure(database: database)
+        let preview = try erasure.preview(for: Fixture.friend)
+        let erased = try erasure.erase(Fixture.friend).erased
+
+        #expect(erased == preview)
+        #expect(erased.deliveriesOfOthers == ["bonus_weekend_push_delivery of owner": 1])
+        #expect(try Fixture.rows(of: Fixture.friend, in: database).allSatisfy { $0.value.isEmpty })
+        #expect(try Fixture.differences(before, Fixture.rows(of: .owner, in: database)) == ["bonus_weekend_push_delivery"])
+        for text in [SQLiteAccountErasure.previewText(preview), SQLiteAccountErasure.erasedText(erased, cleanUp: .done)] {
+            #expect(text.contains("a phone that is now registered to friend"))
+            #expect(text.contains("1 in all:\n  bonus_weekend_push_delivery of owner: 1\n"))
+        }
+    }
+
+    /// Every table a notification is sent from but one: a level-up's foreign
+    /// key names the account, so the registration it points at cannot move.
+    @Test("Another account loses only its deliveries to this account's phones, and any further loss stops the erase")
+    func otherAccountsDeliveries() async throws {
+        try await onCopy { database, _ in
+            let tables = SQLiteNotificationEventKind.allCases.map(\.deliveryTable).filter { $0 != "level_up_push_delivery" }
+            let phones = try await database.writer.write { db in
+                for table in tables {
+                    try db.execute(sql: """
+                        UPDATE \(table) SET installation_id =
+                            (SELECT installation_id FROM device_push_registration WHERE user_id = 'friend' AND platform = \(table).platform)
+                        WHERE rowid = (SELECT MIN(rowid) FROM \(table) WHERE user_id = 'owner')
+                        """)
+                    #expect(db.changesCount == 1, "\(table)")
+                }
+                return try String.fetchAll(db, sql: "SELECT installation_id FROM device_push_registration WHERE user_id = 'friend'")
+            }
+            let before = try Fixture.rows(of: .owner, in: database)
+
+            let further = SQLiteAccountErasure(database: database, beforeChecks: {
+                try $0.execute(sql: "DELETE FROM push_delivery WHERE user_id = 'owner'")
+            })
+            let reason = reason { _ = try further.erase(Fixture.friend) }
+            #expect(reason?.contains("push_delivery of owner") == true, "\(reason ?? "none")")
+            #expect(try Fixture.differences(before, Fixture.rows(of: .owner, in: database)).isEmpty)
+
+            let erased = try SQLiteAccountErasure(database: database).erase(Fixture.friend).erased
+            #expect(erased.deliveriesOfOthers == Dictionary(uniqueKeysWithValues: tables.map { ("\($0) of owner", 1) }))
+            let kept = before.mapValues { $0.filter { row in !phones.contains { row.contains($0) } } }
+            #expect(try Fixture.differences(kept, Fixture.rows(of: .owner, in: database)).isEmpty)
+        }
+    }
+
+    /// An erase may take another account's rows out of these tables only.
+    @Test("Nothing but the tables a notification is sent from points at a phone's registration")
+    func tablesPointingAtAPhone() throws {
+        let pointing = try IronroadDatabase.inMemory().writer.read { db in
+            try AccountTableManifest.accountTables.filter { table in
+                try db.foreignKeys(on: table).contains { $0.destinationTable == "device_push_registration" }
+            }
+        }
+        #expect(Set(pointing) == Set(SQLiteNotificationEventKind.allCases.map(\.deliveryTable)))
+    }
+
     // MARK: Failure half way
 
     /// The workout tables' keys name a workout, not its account, so SQLite
@@ -194,6 +284,9 @@ struct SQLiteAccountErasureTests {
         ("DELETE FROM operator_item_grant WHERE user_id = 'owner'", ["operator_item_grant", "owner"]),
         ("UPDATE fight_drop SET fight_id = 'missing' WHERE user_id = 'owner'", ["fight_drop", "foreign key"]),
         ("DROP TRIGGER workout_calculation_receipt_no_delete", ["workout_calculation_receipt_no_delete"]),
+        // A special table where only some rows are an account's. None exists
+        // yet, so this one hides a real table for as long as the erase lasts.
+        ("CREATE TEMP TABLE exercise_template AS SELECT 'friend' AS user_id", ["exercise_template", "friend"]),
         ("SELECT * FROM no_such_table", ["no_such_table"])
     ])
     func finalChecks(fault: String, named: [String]) async throws {
@@ -288,6 +381,43 @@ struct SQLiteAccountErasureTests {
 
     // MARK: What the operator reads
 
+    /// It still cleans the file, which is how an erase that was cut short is
+    /// finished, but a mistyped id must not pass for an erased player.
+    @Test("An erase that finds nothing to delete says so, and ends as a dry run for an unknown account does")
+    func nothingToErase() async throws {
+        try await onCopy { database, _ in
+            let erasure = SQLiteAccountErasure(database: database)
+            let contents = try Fixture.contents(database)
+            let mistyped = try erasure.erase(UserID("freind"))
+            #expect(mistyped.cleanUp == .done)
+            #expect(try Fixture.differences(contents, Fixture.contents(database)).isEmpty)
+            #expect(SQLiteAccountErasure.exitCode(mistyped.erased, cleanUp: mistyped.cleanUp) == 65)
+            let text = SQLiteAccountErasure.erasedText(mistyped.erased, cleanUp: mistyped.cleanUp)
+            #expect(text.hasPrefix("Nothing was erased: the database holds no rows for freind. list-users "))
+
+            let real = try erasure.erase(Fixture.friend)
+            #expect(SQLiteAccountErasure.exitCode(real.erased, cleanUp: real.cleanUp) == 0)
+            for erased in [mistyped.erased, real.erased] {
+                #expect(SQLiteAccountErasure.exitCode(erased, cleanUp: .failed("database is locked")) == 74)
+            }
+
+            // The words the runbook tells an operator to look for afterwards.
+            let answer = "The database holds no rows for <user-id>"
+            #expect("\(SQLiteAccountErasure.ErasureError.unknownUser("<user-id>"))".hasPrefix(answer))
+            #expect(try Self.repositoryFile("docs/operations/account-data.md").contains(answer))
+        }
+    }
+
+    /// The command says where to look, and the runbook what to do there.
+    @Test("The command and the runbook both name each place an erase cannot reach", arguments: [
+        "WEBHOOK_ARCHIVE_DIR", "HEVY_API_KEY", "BODY_MASS_KG", "/data", "scripts/analyst_export.py", "account-export", ".env",
+        "push-config.json", "last-grant.json", "qa/data", "qa/fixtures", "qa/calibration/fixtures", "Keychain", "App Store Connect"
+    ])
+    func placesOutOfReach(place: String) throws {
+        #expect(AccountTableManifest.outOfReach.contains { $0.contains(place) })
+        #expect(try Self.repositoryFile("docs/operations/account-data.md").contains(place))
+    }
+
     @Test("The dry run says what would go, what it cannot reach, what to stop, and how to apply it")
     func previewText() async throws {
         try await onCopy { database, _ in
@@ -300,11 +430,13 @@ struct SQLiteAccountErasureTests {
             #expect(text.contains("custom exercises removed: 3\n"))
             #expect(text.contains("because another account uses them: 1\n"))
             for place in AccountTableManifest.outOfReach { #expect(text.contains(place), "\(place)") }
+            #expect(text.contains(SQLiteAccountErasure.byHand))
             for step in SQLiteAccountErasure.stopFirst { #expect(text.contains(step), "\(step)") }
             #expect(text.contains("account-erase --user friend --apply --confirm friend\n"))
             #expect(!text.contains("--erase-owner-account"))
             #expect(!text.contains(SQLiteAccountErasure.ownerNote))
             #expect(!text.contains("Typed by"), "Exercise names are the player's own words")
+            #expect(!text.contains("of owner:"), "No phone has changed hands")
 
             let owner = SQLiteAccountErasure.previewText(try erasure.preview(for: .owner))
             #expect(owner.contains("account-erase --user owner --apply --confirm owner --erase-owner-account\n"))
@@ -319,6 +451,7 @@ struct SQLiteAccountErasureTests {
             let done = SQLiteAccountErasure.erasedText(erased, cleanUp: .done)
             #expect(done.contains("Erased these rows of friend, \(erased.rows) in all"))
             for place in AccountTableManifest.outOfReach { #expect(done.contains(place), "\(place)") }
+            #expect(done.contains(SQLiteAccountErasure.byHand))
             let failed = SQLiteAccountErasure.erasedText(erased, cleanUp: .failed("database is locked"))
             #expect(failed.contains("Erased these rows of friend, \(erased.rows) in all"))
             #expect(failed.contains("database is locked"))
@@ -331,10 +464,9 @@ struct SQLiteAccountErasureTests {
 
     @Test("Every setting the text tells an operator to change is one the server reads")
     func settingsExist() throws {
-        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let configuration = try String(contentsOf: root.appendingPathComponent("Sources/IronroadServer/ServerConfiguration.swift"),
-                                       encoding: .utf8)
-        let names = Set((SQLiteAccountErasure.stopFirst + AccountTableManifest.outOfReach).flatMap {
+        let configuration = try Self.repositoryFile("Sources/IronroadServer/ServerConfiguration.swift")
+        let texts = SQLiteAccountErasure.stopFirst + AccountTableManifest.outOfReach + [SQLiteAccountErasure.byHand]
+        let names = Set(texts.flatMap {
             $0.matches(of: /[A-Z]+(_[A-Z]+)+/).map { String($0.output.0) }
         })
         #expect(names.count >= 5)

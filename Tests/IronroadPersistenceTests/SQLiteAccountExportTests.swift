@@ -116,10 +116,13 @@ struct SQLiteAccountExportTests {
             #expect(document["user"]?.string == "friend")
             #expect(document["exportedAt"]?.string == "2027-01-15T08:00:00Z")
             #expect(document["lastMigration"]?.string == IronroadDatabase.registeredMigrationIdentifiers.last)
-            // Someone reading the file learns what else exists about them.
+            // Someone reading the file learns what else exists about them, and
+            // is not told what only an operator can do about it.
             let left = document["notIncluded"]
             #expect(left?["tables"]?["content_version"]?.string?.isEmpty == false)
-            #expect(left?["elsewhere"]?.items.compactMap(\.string) == AccountTableManifest.outOfReach)
+            let elsewhere = left?["elsewhere"]?.items.compactMap(\.string) ?? []
+            #expect(elsewhere == AccountTableManifest.outOfReach)
+            for order in ["erase", "delete", "revoke"] { #expect(!elsewhere.contains { $0.contains(order) }, "\(order)") }
         }
     }
 

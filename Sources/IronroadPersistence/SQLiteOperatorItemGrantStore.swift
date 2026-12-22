@@ -84,6 +84,12 @@ public struct SQLiteOperatorItemGrantStore: Sendable {
         }
     }
 
+    /// `list-users`, which only looks: it refuses a database that is not there
+    /// and reads an older one without migrating it.
+    public static func knownUsers(databasePath: String) throws -> [KnownUser] {
+        try SQLiteOperatorItemGrantStore(database: IronroadDatabase.existing(path: databasePath, readOnly: true)).knownUsers()
+    }
+
     /// Catalogue ids containing the typed text, or else the nearest few by
     /// edit distance, so a typo such as `lamp_lessor` names `lamp_lesser`.
     public static func closeMatches(to typed: String, limit: Int = 5) -> [ItemID] {

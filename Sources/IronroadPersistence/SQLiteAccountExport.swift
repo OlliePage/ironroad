@@ -20,7 +20,8 @@ public struct SQLiteAccountExport: Sendable {
     }
 
     public struct Summary: Sendable, Equatable {
-        /// Every account table, those with no rows included.
+        /// Every table that can hold an account's rows, those with none
+        /// included.
         public let rowsByTable: [String: Int]
         public let customExercises: Int
     }
@@ -94,7 +95,7 @@ public struct SQLiteAccountExport: Sendable {
             try file.write(contentsOf: Data((index == 0 ? "\n" : ",\n").utf8) + json(row, of: "exercise_template"))
         }
         try file.write(contentsOf: Data("\n]},\n\"tables\": {".utf8))
-        for (index, table) in AccountTableManifest.accountTables.enumerated() {
+        for (index, table) in try AccountTableManifest.tablesWithUser(in: db).enumerated() {
             try beforeTable(table)
             try file.write(contentsOf: Data("\(index == 0 ? "\n" : ",\n")\(json(table)): [".utf8))
             let key = try db.primaryKey(table).columns.map(\.quotedDatabaseIdentifier).joined(separator: ", ")

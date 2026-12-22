@@ -5,9 +5,9 @@ import Testing
 @testable import IronroadPersistence
 
 /// Holds `AccountTableManifest` to the real schema. **This suite is meant to
-/// fail when a migration adds a table.** Its message says which line to add:
-/// a table missing from the manifest would be left out of an account's export
-/// and left behind by its erase.
+/// fail when a migration adds a table, or a column to a shared or special
+/// one.** Its message says what to write: a table missing from the manifest
+/// would be left out of an account's export and left behind by its erase.
 @Suite("Account table manifest")
 struct AccountTableManifestTests {
     /// The problems in a freshly migrated database after `change`.
@@ -49,6 +49,7 @@ struct AccountTableManifestTests {
         #expect(message.contains(#".account("pet_name")"#))
         #expect(message.contains(#".shared("pet_name", "#))
         #expect(message.contains(#".special("pet_name", "#))
+        #expect(message.contains(#"columns: ["user_id", "name"]"#))
         #expect(message.contains("redactions"))
     }
 
@@ -81,6 +82,50 @@ struct AccountTableManifestTests {
         }
         #expect(found.count == 1)
         #expect(found.first?.contains(#".account("\#(table)")"#) == true)
+    }
+
+    /// `user_id` is not the only name a column about a player can have.
+    @Test("A new column on a table listed as shared or special is refused by name", arguments: [
+        ("exercise_template", "typed_by"), ("bonus_weekend_schedule", "chosen_by_player"),
+        ("content_version", "published_by_email")
+    ])
+    func newColumnOnASharedTable(table: String, column: String) throws {
+        let found = try problems { db in try db.execute(sql: "ALTER TABLE \(table) ADD COLUMN \(column) TEXT") }
+        #expect(found.count == 1)
+        #expect(found.first?.contains("\(table).\(column)") == true)
+        #expect(found.first?.contains("Sources/IronroadPersistence/AccountTableManifest.swift") == true)
+    }
+
+    @Test("A listed column that a shared or special table no longer has is refused")
+    func missingColumnOnASharedTable() throws {
+        let found = try problems { db in try db.execute(sql: "ALTER TABLE bonus_weekend_schedule DROP COLUMN year") }
+        #expect(found.count == 1)
+        #expect(found.first?.contains("bonus_weekend_schedule.year") == true)
+    }
+
+    /// Whichever wrong line it starts from, the advice has to lead to the one
+    /// that is accepted.
+    @Test("A table where only some rows are an account's is special, and says what an erase does with them")
+    func mixedTable() throws {
+        func problems(_ line: AccountTableManifest.Table) throws -> [String] {
+            try IronroadDatabase.inMemory().writer.write { db in
+                try db.execute(sql: "CREATE TABLE road_song (id TEXT PRIMARY KEY, user_id TEXT)")
+                return try AccountTableManifest.problems(in: db, tables: AccountTableManifest.tables + [line])
+            }
+        }
+        let text = "Songs for the road, some asked for by a player. An erase deletes the ones with the account's user_id."
+        #expect(try problems(.special("road_song", text, columns: ["id", "user_id"])) == [])
+        for wrong: AccountTableManifest.Table in [
+            .account("road_song"),
+            .shared("road_song", text, columns: ["id", "user_id"]),
+            .special("road_song", text, columns: ["id"]),
+            .special("road_song", "Songs for the road.", columns: ["id", "user_id"])
+        ] {
+            let found = try problems(wrong)
+            #expect(found.count == 1)
+            #expect(found.first?.contains(".special") == true, "\(found)")
+            #expect(found.first?.contains(#".account("road_song")"#) == false, "\(found)")
+        }
     }
 
     /// A renamed credential column would otherwise go into the export in full.
@@ -142,6 +187,7 @@ struct AccountTableManifestTests {
         #expect(names == Set(names).sorted(), "Keep the list alphabetical with one line per table")
         for table in AccountTableManifest.tables {
             #expect((table.holding == .account) == table.reason.isEmpty, "\(table.name)")
+            #expect((table.holding == .account) == table.columns.isEmpty, "\(table.name)")
         }
         #expect(AccountTableManifest.redactions.allSatisfy { !$0.reason.isEmpty })
     }

@@ -66,8 +66,7 @@ struct Entrypoint {
         }
         if command == .listUsers {
             do {
-                let store = SQLiteOperatorItemGrantStore(database: try IronroadDatabase(path: operatorDatabasePath()))
-                for known in try store.knownUsers() {
+                for known in try SQLiteOperatorItemGrantStore.knownUsers(databasePath: operatorDatabasePath()) {
                     print("\(known.user)\tbag items: \(known.bagItems)\ttables: \(known.tables)")
                 }
                 return
@@ -132,8 +131,7 @@ struct Entrypoint {
                 }
                 let (erased, cleanUp) = try erasure.erase(user, includingOwner: includingOwner)
                 print(SQLiteAccountErasure.erasedText(erased, cleanUp: cleanUp))
-                guard cleanUp == .done else { exit(74) }
-                return
+                exit(SQLiteAccountErasure.exitCode(erased, cleanUp: cleanUp))
             } catch let refusal as SQLiteAccountErasure.ErasureError {
                 FileHandle.standardError.write(Data("\(refusal)\n".utf8))
                 if case .rolledBack = refusal { exit(74) }

@@ -3,7 +3,7 @@ import GRDB
 import IronroadCore
 import IronroadServer
 
-enum SQLiteNotificationEventKind: Sendable {
+enum SQLiteNotificationEventKind: CaseIterable, Sendable {
     case workout, correction, levelUp, decayDigest, visitorArrival, equipmentFound, diaryTier, planNudge, bonusWeekend
     var deliveryTable: String {
         switch self {
