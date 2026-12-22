@@ -52,20 +52,20 @@ The largest decision of all is how far early XP comes down so that gear carries 
 
 ## Accounts and friends
 
-16. Who may register: only people you invite, or anyone with the build? Suggested: only invited. (`pl-auth`)
-17. Is deletion immediate, or is there a grace period, and how long may backups keep deleted data? Fly keeps
+16. *Settled by Claude (D6).* Who may register: only people you invite, or anyone with the build? Suggested: only invited. (`pl-auth`)
+17. *Settled by Claude (D7).* Is deletion immediate, or is there a grace period, and how long may backups keep deleted data? Fly keeps
     14 days; manual copies have no expiry. (`pl-data-deletion`)
-18. After someone deletes their data or disconnects Hevy, does reconnecting start empty or import again?
+18. *Settled by Claude (D8).* After someone deletes their data or disconnects Hevy, does reconnecting start empty or import again?
     (`pl-data-deletion`)
-19. Do players download their own export, or do you run it for them at first? Suggested: you, at first.
+19. *Settled by Claude (D9).* Do players download their own export, or do you run it for them at first? Suggested: you, at first.
     (`pl-data-deletion`)
 20. Is a friendship always mutual, what name does a friend see, and do they see Power level as well as total
     level? (`sh-friends`)
 21. Does the leaderboard rank on current total level, which can fall, or the highest ever reached?
     (`sh-leaderboard`)
-22. Must a friend set up the Hevy webhook, or is their Hevy key with five-minute checks enough? Suggested: the
+22. *Settled by Claude (D10).* Must a friend set up the Hevy webhook, or is their Hevy key with five-minute checks enough? Suggested: the
     key is enough. (`pl-hevy-per-user`)
-23. Do friends join TestFlight as internal testers, or external ones, which needs Apple's review and a policy
+23. *Settled by Claude (D6).* Do friends join TestFlight as internal testers, or external ones, which needs Apple's review and a policy
     page? (`pl-friend-build`)
 24. Whose name and contact address go in the privacy policy, and where is it hosted? (`pl-privacy-policy`)
 
@@ -78,12 +78,12 @@ The largest decision of all is how far early XP comes down so that gear carries 
 27. Which XP gear may monsters and bosses drop, and at what odds? (`fi-progression-loot-sources`)
 28. Do you still want gear to wear out? If so: what wears it, how fast, and what happens at zero?
     (`it-degradation`, `wd-campfire-services`)
-29. Do the level-99 capes keep "halves skill decay"? It clashes with the 3 October ruling. (`it-equipment-ladder`)
+29. *Settled by Claude (D11).* Do the level-99 capes keep "halves skill decay"? It clashes with the 3 October ruling. (`it-equipment-ladder`)
 30. Sell prices for the 17 approved Armoury pieces that have none. (`it-equipment-ladder`)
 31. The Whetstone: drop odds, and whether "half a level" is fixed when it is won or used. (`it-charged-items`)
 32. Your former self: what happens when you are weaker than 90 days ago, how often it appears, and what beating
     it gives. (`fi-former-self`)
-33. Does the Bonus XP potion's "next session" mean only a gym session? Suggested: yes, so a short walk cannot
+33. *Settled by Claude (D12).* Does the Bonus XP potion's "next session" mean only a gym session? Suggested: yes, so a short walk cannot
     use it up. (`it-potions`)
 
 ## World
@@ -94,8 +94,8 @@ The largest decision of all is how far early XP comes down so that gear carries 
 36. May the shop open from the bag before the world opens? (`wd-shop-ui`)
 37. How does ninety days of training become the next region's shape: each skill's share of the total, or
     compared with your busiest skill? (`wd-generator-window`)
-38. The Lowlands has no recorded biome. Suggested: lowland moor, home of its Moor Bandit. (`fi-wild-encounters`)
-39. The campfire at stop 9 is only two stops from the boss; the rule says three. Move it? It is painted on the
+38. *Settled by Claude (D13).* The Lowlands has no recorded biome. Suggested: lowland moor, home of its Moor Bandit. (`fi-wild-encounters`)
+39. *Settled by Claude (D14).* The campfire at stop 9 is only two stops from the boss; the rule says three. Move it? It is painted on the
     map. (`fi-bosses`)
 40. Where does the bestiary live: the Log, Quests or the map? (`fi-compendium`)
 41. Where does the music come from, and does it play by default? (`wd-audio`)
@@ -108,7 +108,7 @@ The largest decision of all is how far early XP comes down so that gear carries 
 44. What are Skill Grid Fragments for, now that grid styles are rejected? Should they stop dropping? Also the
     Core diary's Elite cosmetic. (`it-cosmetics`)
 45. Are achievement points still wanted, now that diaries pay lamps? (`it-achievements`)
-46. Cardio workouts: are receipts enough, or do you want duration, distance and heart rate? (`sh-cardio-workout-details`)
+46. *Answered by a tester on 18 October: "It needs to show much more detail than this". Being built.* Cardio workouts: are receipts enough, or do you want duration, distance and heart rate? (`sh-cardio-workout-details`)
 47. Live cardio on the Watch: does Ironroad record the workout, or show XP for one recorded elsewhere?
     (`sh-watch-live-cardio`)
 48. Watch trend: per skill, or one total? (`sh-watch-activity-trends`)

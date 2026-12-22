@@ -3329,10 +3329,11 @@
         "pl-notification-scoping"
       ],
       "evidence": [
-        "docs/product/2026-09-06-grill-session-decisions.md#26-accounts-friends-see-the-grid-and-are-ranked-on-total-level"
+        "docs/product/2026-09-06-grill-session-decisions.md#26-accounts-friends-see-the-grid-and-are-ranked-on-total-level",
+        "docs/superpowers/specs/2026-12-22-sign-in-design.md"
       ],
       "updated": "2026-12-22",
-      "session": "claude/compassionate-meitner-1sjk5z — design for accounts with Sign in with Apple, for Ollie to approve; no code yet"
+      "session": "claude/compassionate-meitner-1sjk5z — claude/compassionate-meitner-1sjk5z — design adopted; building the server steps that need no Mac, switched off"
     },
     {
       "id": "pl-hevy-per-user",
