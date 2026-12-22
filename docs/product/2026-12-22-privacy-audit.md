@@ -427,8 +427,9 @@ the sign-in button, even if the server's switch is still off, because that switc
    there, give that extension the same file as the Watch face. The content extension lists its files one by
    one in `project.yml`, so it also needs a line there.
 
-`PrivacyManifestScanTests` fails when an app or extension's own code starts to use one of Apple's listed
-interfaces without saying why.
+`PrivacyManifestScanTests` fails when an app or extension's own code starts to use one of Apple's five kinds
+of listed interface without giving a reason. It looks for the names Swift code would use, not for the C calls
+`stat`, `fstat` and `lstat`.
 
 No warning from Apple about this is recorded in the repository. One would be an email mentioning
 `ITMS-91053`.

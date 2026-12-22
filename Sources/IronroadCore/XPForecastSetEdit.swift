@@ -12,6 +12,10 @@ public struct XPForecastSetEdit: Sendable, Equatable {
     public var sets: [SetInput]
     /// The sets as the plan has them now: as found, until a change is saved.
     private var saved: [SetInput]
+    /// The sets whose change has gone out and not been confirmed. The plan may
+    /// have it, so they are not settled by going back to what it had before.
+    private var unconfirmed: Set<Int> = []
+    private var saves = 0
     private var resets = 0
     private var savedResets = 0
 
@@ -26,11 +30,17 @@ public struct XPForecastSetEdit: Sendable, Equatable {
     public mutating func reset() {
         sets = opened
         saved = opened
+        unconfirmed = []
         resets += 1
     }
 
     /// What there is to save, if anything. From here on the plan may have it.
-    public mutating func sending() -> Self? { isUntouched ? nil : self }
+    public mutating func sending() -> Self? {
+        guard !isUntouched else { return nil }
+        unconfirmed.formUnion(sets.indices.filter(isChanged))
+        saves += 1
+        return self
+    }
 
     /// The plan has `sent` in it now, so what is left to save is what was
     /// done after it.
@@ -38,12 +48,18 @@ public struct XPForecastSetEdit: Sendable, Equatable {
         guard sent.resets == resets else { return }
         saved = sent.sets
         savedResets = sent.resets
+        // One that went out later may still change them.
+        if sent.saves == saves { unconfirmed = [] }
     }
 
     private var wasReset: Bool { resets > savedResets }
 
+    private func isChanged(_ index: Int) -> Bool {
+        unconfirmed.contains(index) || index >= saved.count || saved[index] != sets[index]
+    }
+
     /// Whether there is nothing to save.
-    public var isUntouched: Bool { !wasReset && sets == saved }
+    public var isUntouched: Bool { !wasReset && !sets.indices.contains(where: isChanged) }
 
     /// The plan's changes with this visit's in them. A set the visit left
     /// alone keeps the change saved for it; only Reset takes those away.
@@ -55,8 +71,7 @@ public struct XPForecastSetEdit: Sendable, Equatable {
             let occurrences = Set(positions.map(\.0))
             changes.removeAll { occurrences.contains($0.exerciseIndex) }
         }
-        for (index, set) in sets.enumerated() {
-            if index < saved.count, saved[index] == set { continue }
+        for (index, set) in sets.enumerated() where isChanged(index) {
             // Added sets go after the last set of the exercise's last occurrence.
             let position = index < positions.count ? positions[index] : (last.0, last.1 + 1 + (index - positions.count))
             changes.removeAll { ($0.exerciseIndex, $0.setIndex) == position }

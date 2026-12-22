@@ -45,12 +45,27 @@ struct PrivacyManifestScanTests {
     private static let interfaces = [
         "NSPrivacyAccessedAPICategoryUserDefaults": ["UserDefaults", "AppStorage"],
         "NSPrivacyAccessedAPICategorySystemBootTime": ["systemUptime", "mach_absolute_time"],
+        "NSPrivacyAccessedAPICategoryFileTimestamp": [".creationDate", "odificationDate", "getattrlist"],
+        "NSPrivacyAccessedAPICategoryDiskSpace": ["volumeAvailableCapacity", "volumeTotalCapacity", "systemFreeSize", "systemSize",
+                                                  "statfs", "statvfs"],
+        "NSPrivacyAccessedAPICategoryActiveKeyboards": ["activeInputModes"],
     ]
+
+    /// The kinds a manifest gives at least one reason for.
+    private func explained(by manifest: String) throws -> Set<String> {
+        let list = try PropertyListSerialization.propertyList(from: Data(manifest.utf8), format: nil) as? [String: Any]
+        let kinds = list?["NSPrivacyAccessedAPITypes"] as? [[String: Any]] ?? []
+        return Set(kinds.compactMap { kind in
+            let reasons = kind["NSPrivacyAccessedAPITypeReasons"] as? [String] ?? []
+            return reasons.isEmpty ? nil : kind["NSPrivacyAccessedAPIType"] as? String
+        })
+    }
 
     /// The kinds that `code` uses and no manifest gives a reason for.
     private func unexplained(in code: [String], by manifests: [String]) throws -> [String] {
-        Self.interfaces.filter { kind, names in
-            code.contains { text in names.contains(where: text.contains) } && !manifests.contains { $0.contains(kind) }
+        let explained = try Set(manifests.flatMap(explained(by:)))
+        return Self.interfaces.filter { kind, names in
+            !explained.contains(kind) && code.contains { text in names.contains(where: text.contains) }
         }.keys.sorted()
     }
 

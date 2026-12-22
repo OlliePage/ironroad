@@ -41,9 +41,10 @@ later change must keep:
   works each example out from the rules that tick the task, and
   `DiaryGuideTests` asks the judge about all 167 built-in tasks.
 - **A day on the forecast is done once a gym workout has finished on it and
-  nothing is still ahead on it.** A plan saved after that workout is still ahead,
-  and the day then shows what was earned and what is to come. Nudges keep their
-  old rule.
+  nothing is still ahead on it.** A plan added, or moved to that day, after that
+  workout is still ahead, and the day then shows what was earned and what is to
+  come. A later change to a plan's sets does not put it ahead again. Nudges keep
+  their old rule.
 
 **HEALTH OUTINGS PAID, 2026-12-22 (`in-health-outings-paid`).**
 Three faults had been live since the iPhone began sending activities on

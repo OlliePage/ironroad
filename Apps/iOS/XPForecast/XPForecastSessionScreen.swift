@@ -419,7 +419,7 @@ struct XPForecastSetScreen: View {
     /// Writes the changes to the plan; the routine is untouched. What could
     /// not be saved is sent again the next time.
     private func save() {
-        guard let sent = edit, !sent.isUntouched else { return }
+        guard let sent = edit?.sending() else { return }
         let time = BackgroundTime("Saving a set change")
         Task {
             await store.save(sent, planID: session.planID, for: owner) { edit?.wasSaved(sent) }
