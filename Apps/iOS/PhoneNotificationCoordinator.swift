@@ -133,6 +133,9 @@ protocol PhoneNotificationCenterClient: AnyObject {
 
 @MainActor
 protocol PhoneRemoteNotificationApplication: AnyObject {
+    /// True while the app runs unseen, such as when the system starts it for
+    /// work in the background.
+    var isInBackground: Bool { get }
     func registerForRemoteNotifications()
 }
 
@@ -185,6 +188,8 @@ final class SystemPhoneNotificationCenter: PhoneNotificationCenterClient {
 final class SystemPhoneRemoteNotificationApplication:
     PhoneRemoteNotificationApplication
 {
+    var isInBackground: Bool { UIApplication.shared.applicationState == .background }
+
     func registerForRemoteNotifications() {
         UIApplication.shared.registerForRemoteNotifications()
     }
@@ -574,9 +579,14 @@ final class PhoneNotificationCoordinator: ObservableObject {
     /// launch; this also notices one lost later in the same launch, and one
     /// at another revision or in another environment.
     ///
+    /// Never asks in the background, where Health data can start the app hours
+    /// before the player opens it: the first opening after that start would
+    /// find its question already used.
+    ///
     /// Runs last in the same loop, only when nothing is pending, and hands any
     /// recovery to the next pass's ordinary `.register`. A failure is silent:
-    /// the next foreground, or Retry in Settings, asks again.
+    /// the next foreground, or Retry in Settings, asks again. A reply that was
+    /// lost on the way does not wait that long: the next refresh asks again.
     private func checkServerRegistrationIfNeeded() async {
         guard let client = clientProvider(), let environment = environmentProvider() else { return }
         let expectedConnection = registrationIdentityProvider()
@@ -586,6 +596,7 @@ final class PhoneNotificationCoordinator: ObservableObject {
                   snapshot.registeredRevision != nil,
                   snapshot.notificationsDesired,
                   snapshot.pendingAction == .none,
+                  !application.isInBackground,
                   serverCheck.claim() else { return }
             let server = try await client.pushRegistration(
                 installationID: snapshot.installationID,
@@ -598,6 +609,10 @@ final class PhoneNotificationCoordinator: ObservableObject {
                 hasRecoveredRegistrationThisLaunch = true
                 synchronizationRequested = true
             }
+        } catch WorkoutOutcomeClientError.transport {
+            // No answer came back, so the next refresh asks again. This one
+            // does not: a failure never asks for another pass.
+            serverCheck.renew()
         } catch {
             // Silent by design; see the doc comment above.
         }
@@ -643,7 +658,7 @@ final class PhoneNotificationCoordinator: ObservableObject {
                         token: token,
                         revision: registration.revision
                     )
-                    serverCheck.settle()
+                    if !application.isInBackground { serverCheck.settle() }
                     registrationState = .registered
                     registrationMessage = nil
                     // D4 (quiet hours): the zone itself is reported by
@@ -662,6 +677,18 @@ final class PhoneNotificationCoordinator: ObservableObject {
                         tokenForRetry: token
                     )
                     guard conflictRetries > 0 else {
+                        registrationState = .retryRequired
+                        registrationMessage = "Registration changed elsewhere; retry to reconcile it."
+                        return
+                    }
+                    await synchronizeInstallationPass(
+                        conflictRetries: conflictRetries - 1
+                    )
+                case .notFound:
+                    // No revision can match a registration the server does not
+                    // hold: forget the saved one and register as new.
+                    _ = try await installation.forgetRevision(expectedRevision)
+                    guard conflictRetries > 0, expectedRevision != nil else {
                         registrationState = .retryRequired
                         registrationMessage = "Registration changed elsewhere; retry to reconcile it."
                         return

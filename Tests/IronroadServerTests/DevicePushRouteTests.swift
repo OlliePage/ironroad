@@ -2,6 +2,7 @@ import Foundation
 import Hummingbird
 import HummingbirdTesting
 import IronroadCore
+import IronroadPersistence
 import Testing
 
 @testable import IronroadServer
@@ -248,6 +249,29 @@ struct DevicePushRouteTests {
 
             try await mutate(.delete, #"{"schemaVersion":1,"platform":"ios","expectedRevision":3,"token":"aabbccdd"}"#, .noContent)
             try await expectStatus(.ok, #"{"disabledReason":"app_request","enabled":false,"environment":"sandbox","revision":4,"schemaVersion":1}"#)
+        }
+    }
+
+    /// Over the real store. The apps take this exact reply to mean that the
+    /// server holds nothing for them: they forget the revision they had saved
+    /// and register as new.
+    @Test("An upload that names a revision is told when the server holds no registration")
+    func uploadForARegistrationTheServerDoesNotHold() async throws {
+        let store = SQLiteDevicePushRegistrationStore(database: try IronroadDatabase.inMemory())
+        try await makeApplication(registrations: store).test(.router) { client in
+            func upload(expectedRevision: String) async throws -> (status: HTTPResponse.Status, body: String) {
+                try await client.execute(
+                    uri: "/devices/\(Self.installationID)/push",
+                    method: .put,
+                    headers: [.authorization: Self.notificationKey, .contentType: "application/json"],
+                    body: ByteBuffer(string: #"{"schemaVersion":1,"platform":"ios","environment":"production","token":"01020304","expectedRevision":\#(expectedRevision),"appVersion":"1.0"}"#)
+                ) { ($0.status, String(buffer: $0.body)) }
+            }
+            let refused = try await upload(expectedRevision: "5")
+            #expect(refused.status == .notFound)
+            #expect(refused.body
+                == #"{"error":{"code":"registration_not_found","message":"The device registration was not found."}}"#)
+            #expect(try await upload(expectedRevision: "null").status == .ok)
         }
     }
 

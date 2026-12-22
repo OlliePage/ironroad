@@ -322,8 +322,18 @@ actor NotificationInstallation {
             throw NotificationInstallationError.invalidRevision
         }
         let current = try await loadOrCreate()
-        guard current.registeredToken == token,
-              current.registeredRevision == expectedRevision else {
+        guard current.registeredToken == token else { return snapshot(for: current) }
+        return try await forgetRevision(expectedRevision)
+    }
+
+    /// The server holds no registration at this revision, so the current token
+    /// is pending as a new one. Which token was registered does not matter: the
+    /// upload that found this out may have carried a newer one.
+    @discardableResult
+    func forgetRevision(_ revision: Int?) async throws
+        -> NotificationInstallationSnapshot {
+        let current = try await loadOrCreate()
+        guard let revision, current.registeredRevision == revision else {
             return snapshot(for: current)
         }
         let next = PersistedState(

@@ -202,7 +202,9 @@ struct WatchNotificationCoordinatorTests {
     }
 
 
-    private func registeredRetryFixture() async throws -> (WatchNotificationCoordinator, WatchOutcomeAPIFake, NotificationInstallation) {
+    private func registeredRetryFixture(
+        application: WatchRemoteApplicationFake = WatchRemoteApplicationFake()
+    ) async throws -> (WatchNotificationCoordinator, WatchOutcomeAPIFake, NotificationInstallation) {
         let installation = NotificationInstallation(platform: .watchos, storage: WatchMemoryInstallationStorage(), makeUUID: fixedWatchUUID)
         _ = try await installation.setNotificationsDesired(true)
         let token = Data([0x11, 0x22])
@@ -211,7 +213,7 @@ struct WatchNotificationCoordinatorTests {
         _ = try await installation.recordReportedTimeZone(TimeZone.current.identifier)
         let api = WatchOutcomeAPIFake()
         let coordinator = WatchNotificationCoordinator(center: WatchNotificationCenterFake(state: .authorized),
-            application: WatchRemoteApplicationFake(), haptics: WatchHapticFake(), installation: installation,
+            application: application, haptics: WatchHapticFake(), installation: installation,
             environmentProvider: { .production }, appVersion: "1.0")
         coordinator.configure(clientProvider: { api }, retryImmediately: false)
         return (coordinator, api, installation)
@@ -398,6 +400,143 @@ struct WatchNotificationCoordinatorTests {
         #expect(await oldAPI.registrationCalls().isEmpty)
         #expect(await newAPI.registrationCalls().isEmpty)
         #expect(try await installation.snapshot().registeredRevision == 4)
+    }
+
+    @Test("The first opening of the Watch app after a background start notices a registration switched off since")
+    func watchOpeningAfterABackgroundStart() async throws {
+        let application = WatchRemoteApplicationFake()
+        application.isInBackground = true
+        let (coordinator, api, _) = try await registeredRetryFixture(application: application)
+        await api.setServerRegistration(.enabled(revision: 4, environment: .production))
+        // The system starts the app in the background: only the app delegate
+        // refreshes.
+        await coordinator.refreshAuthorizationAndRegistration()
+        #expect(await api.registrationReadCount() == 0)
+
+        await api.setServerRegistration(.disabled(revision: 5, reason: .apnsInvalidToken))
+        // The player opens it. The Watch app goes straight to active, so
+        // `didEnterBackground()` has not been called.
+        application.isInBackground = false
+        await coordinator.refreshAuthorizationAndRegistration()
+        #expect(await api.registrationReadCount() == 1)
+        #expect(await api.registrationCalls().map(\.expectedRevision) == [5])
+    }
+
+    @Test("An upload accepted in the background does not answer for the Watch app's next opening")
+    func watchUploadAcceptedInTheBackground() async throws {
+        let application = WatchRemoteApplicationFake()
+        application.isInBackground = true
+        let (coordinator, api, _) = try await registeredRetryFixture(application: application)
+        await coordinator.didRegisterForRemoteNotifications(deviceToken: Data([0x33]))
+        #expect(await api.registrationCalls().map(\.expectedRevision) == [4])
+
+        await api.setServerRegistration(.disabled(revision: 6, reason: .apnsInvalidToken))
+        application.isInBackground = false
+        await coordinator.refreshAuthorizationAndRegistration()
+        #expect(await api.registrationCalls().map(\.expectedRevision) == [4, 6])
+    }
+
+    @Test("A change of server after a lost upload still ends with the Watch registered")
+    func watchChangeOfServerAfterALostUpload() async throws {
+        let (coordinator, first, installation) = try await registeredRetryFixture()
+        await first.setServerRegistration(.disabled(revision: 5, reason: .apnsInvalidToken))
+        await first.setRegisterFailures(1)
+        await coordinator.refreshAuthorizationAndRegistration()
+        #expect(await first.registrationCalls().map(\.expectedRevision) == [5])
+
+        // The second server holds nothing for this Watch, so it refuses an
+        // upload that names a revision.
+        let second = WatchOutcomeAPIFake()
+        await second.setRegisterNotFound(1)
+        coordinator.configure(clientProvider: { second }, retryImmediately: false)
+        await coordinator.refreshAuthorizationAndRegistration()
+        #expect(await second.registrationCalls().map(\.expectedRevision) == [5, nil])
+        #expect(coordinator.registrationState == .registered)
+        #expect(try await installation.snapshot().pendingAction == .none)
+    }
+
+    /// Counted, because a refused upload, a 404 to the time-zone report and
+    /// the question can each start another attempt.
+    @Test("A server that always answers the Watch not found is never asked in a loop", arguments: [false, true])
+    func watchAlwaysNotFoundIsBounded(newToken: Bool) async throws {
+        let (coordinator, api, installation) = try await registeredRetryFixture()
+        await api.setServerRegistration(.missing)
+        await api.setTimeZoneNotFound(100)
+        await api.setRegisterNotFound(100)
+        if newToken { _ = try await installation.recordAPNSToken(Data([0x33])) }
+
+        await coordinator.refreshAuthorizationAndRegistration()
+        // A saved revision is refused once, then forgotten.
+        var uploads: [Int?] = newToken ? [4, nil] : [nil]
+        #expect(await api.registrationCalls().map(\.expectedRevision) == uploads)
+        #expect(coordinator.registrationState == .retryRequired)
+        for _ in 1...2 {
+            await coordinator.refreshAuthorizationAndRegistration()
+            await coordinator.retryRegistration()
+            uploads += [nil, nil]
+            #expect(await api.registrationCalls().map(\.expectedRevision) == uploads)
+        }
+        #expect(await api.timeZoneCalls().count == (newToken ? 0 : 1))
+        #expect(await api.registrationReadCount() == 0)
+
+        // Once it answers properly, the next refresh ends it.
+        await api.setRegisterNotFound(0)
+        await api.setTimeZoneNotFound(0)
+        await coordinator.refreshAuthorizationAndRegistration()
+        #expect(coordinator.registrationState == .registered)
+        #expect(await api.registrationCalls().count == uploads.count + 1)
+    }
+
+    @Test("A question from the Watch whose reply was lost is asked again by the next refresh")
+    func watchLostRegistrationReply() async throws {
+        let (coordinator, api, _) = try await registeredRetryFixture()
+        await api.setServerRegistration(.disabled(revision: 5, reason: .apnsInvalidToken))
+        await api.setRegistrationReadFailures(1)
+        await coordinator.refreshAuthorizationAndRegistration()
+        #expect(await api.registrationReadCount() == 1)
+        #expect(await api.registrationCalls().isEmpty)
+
+        // The signal is back, in the same foreground.
+        await coordinator.refreshAuthorizationAndRegistration()
+        #expect(await api.registrationReadCount() == 2)
+        #expect(await api.registrationCalls().map(\.expectedRevision) == [5])
+        #expect(coordinator.registrationState == .registered)
+    }
+
+    @Test("A server without the registration route is asked by the Watch once per foreground")
+    func watchServerWithoutRegistrationRoute() async throws {
+        let (coordinator, api, _) = try await registeredRetryFixture()
+        await coordinator.refreshAuthorizationAndRegistration()
+        // It did answer, so unlike a lost reply it is not asked again yet.
+        await coordinator.refreshAuthorizationAndRegistration()
+        #expect(await api.registrationReadCount() == 1)
+        #expect(await api.registrationCalls().isEmpty)
+    }
+
+    @Test("A server that never answers the Watch is asked once per refresh, never in a loop")
+    func watchNeverAnsweringIsBounded() async throws {
+        let (coordinator, api, _) = try await registeredRetryFixture()
+        await api.setTimeZoneFailures(100)
+        await api.setRegistrationReadFailures(100)
+        await api.setRegisterFailures(100)
+        for refresh in 1...3 {
+            await coordinator.refreshAuthorizationAndRegistration()
+            #expect(await api.registrationReadCount() == refresh)
+            #expect(await api.timeZoneCalls().count == refresh)
+        }
+        // Retry, and Apple handing back the same token, are one attempt each.
+        await coordinator.retryRegistration()
+        await coordinator.didRegisterForRemoteNotifications(deviceToken: Data([0x11, 0x22]))
+        #expect(await api.registrationReadCount() == 5)
+        #expect(await api.timeZoneCalls().count == 5)
+        #expect(await api.registrationCalls().isEmpty)
+
+        // A new token has to be uploaded, and is tried once each time.
+        await coordinator.didRegisterForRemoteNotifications(deviceToken: Data([0x33]))
+        await coordinator.refreshAuthorizationAndRegistration()
+        #expect(await api.registrationCalls().map(\.expectedRevision) == [4, 4])
+        #expect(await api.registrationReadCount() == 5)
+        #expect(coordinator.registrationState == .retryRequired)
     }
 
     @Test("A failed Watch time zone report is retried on the next refresh, never silently dropped")
@@ -1129,6 +1268,9 @@ actor WatchOutcomeAPIFake: WatchWorkoutOutcomeAPI {
     private var timeZoneWaiters: [CheckedContinuation<Void, Never>] = []
     private var serverRegistration: PushServerRegistration<NotificationPushEnvironment>?
     private var registrationReads = 0
+    private var registrationReadFailuresRemaining = 0
+    private var registerFailuresRemaining = 0
+    private var registerNotFoundRemaining = 0
     private var holdRegistrationRead = false
     private var heldRegistrationRead: CheckedContinuation<Void, Never>?
     private var registrationReadWaiters: [CheckedContinuation<Void, Never>] = []
@@ -1216,6 +1358,14 @@ actor WatchOutcomeAPIFake: WatchWorkoutOutcomeAPI {
             token: token,
             expectedRevision: expectedRevision
         ))
+        if registerFailuresRemaining > 0 {
+            registerFailuresRemaining -= 1
+            throw WorkoutOutcomeClientError.transport
+        }
+        if registerNotFoundRemaining > 0 {
+            registerNotFoundRemaining -= 1
+            return .notFound
+        }
         return .updated(try watchRegistrationPayload(
             installationID: installationID,
             platform: platform,
@@ -1278,6 +1428,10 @@ actor WatchOutcomeAPIFake: WatchWorkoutOutcomeAPI {
                 registrationReadWaiters.removeAll()
             }
         }
+        if registrationReadFailuresRemaining > 0 {
+            registrationReadFailuresRemaining -= 1
+            throw WorkoutOutcomeClientError.transport
+        }
         guard let held else { throw WorkoutOutcomeClientError.notFound }
         return held
     }
@@ -1286,6 +1440,7 @@ actor WatchOutcomeAPIFake: WatchWorkoutOutcomeAPI {
         serverRegistration = registration
     }
     func registrationReadCount() -> Int { registrationReads }
+    func setRegistrationReadFailures(_ count: Int) { registrationReadFailuresRemaining = count }
     func holdNextRegistrationRead() { holdRegistrationRead = true }
     func waitUntilRegistrationReadHeld() async {
         if heldRegistrationRead != nil { return }
@@ -1302,6 +1457,15 @@ actor WatchOutcomeAPIFake: WatchWorkoutOutcomeAPI {
 
     func setTimeZoneFailures(_ count: Int) {
         timeZoneFailuresRemaining = count
+    }
+
+    func setRegisterFailures(_ count: Int) {
+        registerFailuresRemaining = count
+    }
+
+    /// The server's own "no registration" to the next `count` uploads.
+    func setRegisterNotFound(_ count: Int) {
+        registerNotFoundRemaining = count
     }
 
     // Mirrors `holdOutcome`/`waitUntilOutcomeHeld`/`releaseOutcome` above:
@@ -1367,6 +1531,7 @@ final class WatchNotificationCenterFake: WatchNotificationCenterClient {
 
 @MainActor
 final class WatchRemoteApplicationFake: WatchRemoteNotificationApplication {
+    var isInBackground = false
     private(set) var registrationCount = 0
     func registerForRemoteNotifications() { registrationCount += 1 }
 }

@@ -101,6 +101,7 @@ private final class WatchCelebrationOutcomeServices: WatchNotificationCenterClie
     func registerPhaseOneCategories() {}
     func authorizationState() async -> WatchNotificationAuthorizationState { .notDetermined }
     func requestAuthorization() async throws -> Bool { throw WorkoutOutcomeClientError.invalidRequest }
+    let isInBackground = false
     func registerForRemoteNotifications() {
         preconditionFailure("Canonical outcome fixture must not register for remote notifications")
     }

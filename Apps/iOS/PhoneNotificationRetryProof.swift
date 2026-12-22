@@ -61,6 +61,7 @@ private final class PhoneNotificationRetryFixture: ObservableObject,
     func registerPhaseOneCategories() {}
     func authorizationState() async -> PhoneNotificationAuthorizationState { denied ? .denied : .authorized }
     func requestAuthorization() async throws -> Bool { false }
+    let isInBackground = false
     func registerForRemoteNotifications() {}
     func unseenOutcomes(limit: Int) async throws -> WorkoutOutcomeListPayload {
         try APIJSONCoding.decode(WorkoutOutcomeListPayload.self,

@@ -69,6 +69,7 @@ private final class WatchNotificationRetryFixture: ObservableObject,
     func registerPhaseOneCategories() {}
     func authorizationState() async -> WatchNotificationAuthorizationState { denied ? .denied : .authorized }
     func requestAuthorization() async throws -> Bool { false }
+    let isInBackground = false
     func registerForRemoteNotifications() {}
     func inboxItem(eventID: String) async throws -> ProgressionInboxItem { throw WorkoutOutcomeClientError.transport }
     func markItemSeen(eventID: String) async throws -> ProgressionInboxItem { throw WorkoutOutcomeClientError.transport }

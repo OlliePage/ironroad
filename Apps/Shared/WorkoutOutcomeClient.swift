@@ -188,6 +188,8 @@ struct DevicePushRegistrationPayload: Decodable, Sendable, Equatable {
 
 enum DevicePushRegistrationResult: Sendable, Equatable {
     case updated(DevicePushRegistrationPayload)
+    /// The upload named a revision, and the server holds no registration.
+    case notFound
     case conflict(current: DevicePushRegistrationPayload)
 }
 
@@ -417,6 +419,8 @@ struct WorkoutOutcomeClient: Sendable {
                 throw WorkoutOutcomeClientError.malformedResponse
             }
             return .conflict(current: current)
+        case 404 where isRegistrationNotFound(data):
+            return .notFound
         default:
             throw map(response.statusCode)
         }
@@ -537,12 +541,17 @@ struct WorkoutOutcomeClient: Sendable {
                     revision: status.revision,
                     reason: status.disabledReason.flatMap(PushDisabledReason.init(rawValue:))
                 )
-        case 404 where (try? decode(PushErrorEnvelope.self, from: data))?.error.code
-            == "registration_not_found":
+        case 404 where isRegistrationNotFound(data):
             return .missing
         default:
             throw map(response.statusCode)
         }
+    }
+
+    /// The server's own "no registration", as opposed to the 404 of a server
+    /// that does not have the route.
+    private func isRegistrationNotFound(_ data: Data) -> Bool {
+        (try? decode(PushErrorEnvelope.self, from: data))?.error.code == "registration_not_found"
     }
 
     static func isValidTimeZoneIdentifier(_ value: String) -> Bool {

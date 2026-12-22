@@ -1257,8 +1257,10 @@ actor PhoneOutcomeAPIFake: PhoneWorkoutOutcomeAPI {
     private var heldTimeZone: CheckedContinuation<Void, Never>?
     private var timeZoneWaiters: [CheckedContinuation<Void, Never>] = []
     private var registerFailuresRemaining = 0
+    private var registerNotFoundRemaining = 0
     private var serverRegistration: PushServerRegistration<NotificationPushEnvironment>?
     private var registrationReads = 0
+    private var registrationReadFailuresRemaining = 0
     private var holdRegistrationRead = false
     private var heldRegistrationRead: CheckedContinuation<Void, Never>?
     private var registrationReadWaiters: [CheckedContinuation<Void, Never>] = []
@@ -1416,6 +1418,10 @@ actor PhoneOutcomeAPIFake: PhoneWorkoutOutcomeAPI {
             registerFailuresRemaining -= 1
             throw WorkoutOutcomeClientError.transport
         }
+        if registerNotFoundRemaining > 0 {
+            registerNotFoundRemaining -= 1
+            return .notFound
+        }
         return .updated(try phoneRegistrationPayload(
             installationID: installationID,
             platform: platform,
@@ -1483,6 +1489,10 @@ actor PhoneOutcomeAPIFake: PhoneWorkoutOutcomeAPI {
                 registrationReadWaiters.removeAll()
             }
         }
+        if registrationReadFailuresRemaining > 0 {
+            registrationReadFailuresRemaining -= 1
+            throw WorkoutOutcomeClientError.transport
+        }
         guard let held else { throw WorkoutOutcomeClientError.notFound }
         return held
     }
@@ -1491,6 +1501,7 @@ actor PhoneOutcomeAPIFake: PhoneWorkoutOutcomeAPI {
         serverRegistration = registration
     }
     func registrationReadCount() -> Int { registrationReads }
+    func setRegistrationReadFailures(_ count: Int) { registrationReadFailuresRemaining = count }
     func holdNextRegistrationRead() { holdRegistrationRead = true }
     func waitUntilRegistrationReadHeld() async {
         if heldRegistrationRead != nil { return }
@@ -1507,6 +1518,11 @@ actor PhoneOutcomeAPIFake: PhoneWorkoutOutcomeAPI {
 
     func setRegisterFailures(_ count: Int) {
         registerFailuresRemaining = count
+    }
+
+    /// The server's own "no registration" to the next `count` uploads.
+    func setRegisterNotFound(_ count: Int) {
+        registerNotFoundRemaining = count
     }
 
     func setTimeZoneFailures(_ count: Int) {

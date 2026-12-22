@@ -70,9 +70,9 @@ public enum PushRegistrationRecovery: Sendable, Equatable {
     }
 }
 
-/// Keeps the question to the server to one per foreground. A recovery only
-/// ever follows an answer, so this is also what stops a server that keeps
-/// saying "off" from being registered with in a loop.
+/// Keeps the app to one answered question per foreground. A recovery only ever
+/// follows an answer, so this is also what stops a server that keeps saying
+/// "off" from being registered with in a loop.
 public struct PushRegistrationCheck: Sendable, Equatable {
     private var isDue = true
 
@@ -88,7 +88,7 @@ public struct PushRegistrationCheck: Sendable, Equatable {
     /// question: asking as well would only repeat it.
     public mutating func settle() { isDue = false }
 
-    /// Allows another question: the app has left the foreground, or the player
-    /// pressed Retry.
+    /// Allows another question: the app has left the foreground, the player
+    /// pressed Retry, or the last question's reply was lost.
     public mutating func renew() { isDue = true }
 }

@@ -51,6 +51,7 @@ enum WatchCelebrationNotificationProof {
 
 @MainActor
 private final class WatchCelebrationNoAPNsApplication: WatchRemoteNotificationApplication {
+    let isInBackground = false
     // Keep the actual permission flow without asking Apple for a device token.
     func registerForRemoteNotifications() {}
 }

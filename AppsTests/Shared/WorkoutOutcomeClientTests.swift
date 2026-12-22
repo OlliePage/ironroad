@@ -215,6 +215,28 @@ struct WorkoutOutcomeClientTests {
         #expect(answer == expected)
     }
 
+    /// As for the answers above: any other 404 must not make the app forget
+    /// the revision it holds.
+    @Test("An upload the server has no registration for is told apart from any other 404")
+    func registerPushNotFound() async throws {
+        let recorder = HTTPRecorder(stubs: [
+            .init(status: 404, data: Data(
+                #"{"error":{"code":"registration_not_found","message":"The device registration was not found."}}"#.utf8)),
+            .init(status: 404, data: Data()),
+            .init(status: 404, data: Data(#"{"error":{"message":"Not Found"}}"#.utf8))
+        ])
+        let client = makeClient(recorder: recorder)
+        let upload = {
+            try await client.registerPush(
+                installationID: installationID, platform: .ios, environment: .production,
+                token: Data([1, 2]), expectedRevision: 5, appVersion: "0.1.0")
+        }
+        #expect(try await upload() == .notFound)
+        for _ in 1...2 {
+            await #expect(throws: WorkoutOutcomeClientError.notFound) { try await upload() }
+        }
+    }
+
     @Test("Preference replacement keeps the broader app-write boundary")
     func preferencesUseReadThenAppWriteKey() async throws {
         let current = NotificationPreferencesPayload(

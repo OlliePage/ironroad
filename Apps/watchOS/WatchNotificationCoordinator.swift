@@ -276,6 +276,9 @@ protocol WatchNotificationCenterClient: AnyObject {
 
 @MainActor
 protocol WatchRemoteNotificationApplication: AnyObject {
+    /// True while the app runs unseen, such as when the system starts it for
+    /// work in the background.
+    var isInBackground: Bool { get }
     func registerForRemoteNotifications()
 }
 
@@ -348,6 +351,8 @@ final class SystemWatchNotificationCenter: WatchNotificationCenterClient {
 final class SystemWatchRemoteNotificationApplication:
     WatchRemoteNotificationApplication
 {
+    var isInBackground: Bool { WKApplication.shared().applicationState == .background }
+
     func registerForRemoteNotifications() {
         WKApplication.shared().registerForRemoteNotifications()
     }
@@ -932,6 +937,7 @@ final class WatchNotificationCoordinator: ObservableObject {
                   snapshot.registeredRevision != nil,
                   snapshot.notificationsDesired,
                   snapshot.pendingAction == .none,
+                  !application.isInBackground,
                   serverCheck.claim() else { return }
             let server = try await client.pushRegistration(
                 installationID: snapshot.installationID,
@@ -944,6 +950,10 @@ final class WatchNotificationCoordinator: ObservableObject {
                 hasRecoveredRegistrationThisLaunch = true
                 synchronizationRequested = true
             }
+        } catch WorkoutOutcomeClientError.transport {
+            // No answer came back, so the next refresh asks again. This one
+            // does not: a failure never asks for another pass.
+            serverCheck.renew()
         } catch {
             // Silent by design; see the doc comment above.
         }
@@ -987,7 +997,7 @@ final class WatchNotificationCoordinator: ObservableObject {
                         token: token,
                         revision: registration.revision
                     )
-                    serverCheck.settle()
+                    if !application.isInBackground { serverCheck.settle() }
                     registrationState = .registered
                     statusMessage = nil
                     // D4 (quiet hours): the zone itself is reported by
@@ -1003,6 +1013,18 @@ final class WatchNotificationCoordinator: ObservableObject {
                         tokenForRetry: token
                     )
                     guard conflictRetries > 0 else {
+                        registrationState = .retryRequired
+                        statusMessage = "Registration changed elsewhere; retry it."
+                        return
+                    }
+                    await synchronizeInstallationPass(
+                        conflictRetries: conflictRetries - 1
+                    )
+                case .notFound:
+                    // No revision can match a registration the server does not
+                    // hold: forget the saved one and register as new.
+                    _ = try await installation.forgetRevision(expectedRevision)
+                    guard conflictRetries > 0, expectedRevision != nil else {
                         registrationState = .retryRequired
                         statusMessage = "Registration changed elsewhere; retry it."
                         return

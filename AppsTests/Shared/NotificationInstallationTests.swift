@@ -228,6 +228,33 @@ struct NotificationInstallationTests {
         #expect(try await installation.snapshot() == declined)
     }
 
+    @Test("A revision the server does not hold is forgotten, whichever token it was registered with")
+    func forgetsARevisionTheServerDoesNotHold() async throws {
+        let storage = MemoryInstallationStorage()
+        let installation = NotificationInstallation(platform: .ios, storage: storage, makeUUID: fixedUUID)
+        _ = try await installation.setNotificationsDesired(true)
+        _ = try await installation.recordAPNSToken(Data([1]))
+        _ = try await installation.markRegistered(token: Data([1]), revision: 4)
+        _ = try await installation.recordReportedTimeZone("Europe/London")
+        let rotated = try await installation.recordAPNSToken(Data([2]))
+        #expect(rotated.pendingAction == .register(token: Data([2]), expectedRevision: 4))
+
+        // Only the revision that was refused.
+        #expect(try await installation.forgetRevision(3) == rotated)
+        #expect(try await installation.forgetRevision(nil) == rotated)
+        // Switching off names a token too, and it must be the registered one.
+        #expect(try await installation.markDisabled(token: Data([2]), expectedRevision: 4) == rotated)
+        _ = try await installation.forgetRevision(4)
+
+        // Persisted, so a crash before the next upload still registers as new.
+        let reopened = NotificationInstallation(platform: .ios, storage: storage)
+        let forgotten = try await reopened.snapshot()
+        #expect(forgotten.pendingAction == .register(token: Data([2]), expectedRevision: nil))
+        #expect(forgotten.lastReportedTimeZoneIdentifier == nil)
+        // The server holds nothing, so there is nothing to switch off.
+        #expect(try await reopened.setNotificationsDesired(false).pendingAction == .none)
+    }
+
     @Test("A failed Keychain write does not publish half-applied state")
     func failedPersistenceIsAtomic() async throws {
         let storage = MemoryInstallationStorage()
