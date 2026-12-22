@@ -392,7 +392,7 @@ The projection matrix additionally proves that workout, exercise, set, skill-led
 - sleep-recovery enabled preference;
 - archived HealthKit query anchor and a minimal local sleep-sample index.
 
-The document is written atomically under Application Support, excluded from backup, with complete-until-first-authentication data protection. A corrupt or unsupported document is quarantined and a new store starts at 100; it is never partially trusted. UI reads remain available from the last valid in-memory snapshot during a failed refresh.
+The document is written atomically under Application Support, excluded from backup, with complete-until-first-authentication data protection. A corrupt or unsupported document is quarantined and a new store starts at 100; it is never partially trusted. The player's last tap on Sleep recovery is also saved outside the document, for that scope only, and is what a new store starts with; a valid document's own setting always wins, and opening a document never saves a choice. UI reads remain available from the last valid in-memory snapshot during a failed refresh.
 
 The document's base path and credential identity are both part of its scope, so switching deployments or saved identities never applies one server's workout cursor or pending mutation outbox to another. Sleep and passive state belong to the active local profile. Changing either value selects or creates its own document rather than merging identities; the credential itself never enters the document or filename.
 

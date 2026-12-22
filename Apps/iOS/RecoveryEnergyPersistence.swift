@@ -80,6 +80,18 @@ struct RecoveryEnergyLocalDocument: Codable, Sendable, Equatable {
         serverServesCostRevisions = nil
     }
 
+    /// Sleep goes on: by the player's tap, or in a new document that keeps
+    /// their saved choice. With no anchor the next refresh reads everything
+    /// Health holds since `activationAt`. Each night has one event ID, so
+    /// reading a night again replaces its event and never adds another.
+    mutating func turnSleepRecoveryOn() {
+        sleepRecoveryEnabled = true
+        healthKitAnchor = nil
+        sleepAuthoritativeReadPending = true
+        lastSleepRefreshFailed = false
+        sleepPresentationState = .enabledNoData
+    }
+
     func validated() throws -> Self {
         guard schemaVersion == Self.currentSchemaVersion,
               !storeInstanceID.isEmpty,
@@ -212,6 +224,23 @@ actor RecoveryEnergyPersistence {
             to: url,
             options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]
         )
+    }
+
+    /// Whether any Energy file but this account's own has Sleep recovery on.
+    /// Throws when one can't be read to tell. Files set aside as invalid were
+    /// replaced when that happened, so they don't count.
+    func anotherFileHasSleepOn(besides scope: String) throws -> Bool {
+        let own = try fileURL(scope: scope)
+        let folder = own.deletingLastPathComponent()
+        guard fileManager.fileExists(atPath: folder.path) else { return false }
+        return try fileManager.contentsOfDirectory(atPath: folder.path).contains { name in
+            guard name.hasPrefix("energy-"), name.hasSuffix(".json"),
+                  !name.contains(".invalid-"), name != own.lastPathComponent
+            else { return false }
+            let data = try Data(contentsOf: folder.appendingPathComponent(name))
+            return try JSONDecoder().decode(RecoveryEnergyLocalDocument.self, from: data)
+                .sleepRecoveryEnabled
+        }
     }
 
     private func fileURL(scope: String) throws -> URL {
