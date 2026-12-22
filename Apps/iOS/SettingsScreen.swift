@@ -1105,8 +1105,13 @@ private struct PhoneKeyboardField: ViewModifier {
     }
 }
 
-private extension View {
+extension View {
+    /// Scrolls the field to the top of its settings page while it is typed in,
+    /// clear of the keyboard and of a "Done" button floating above it.
     func phoneKeyboardField(_ id: String) -> some View { modifier(PhoneKeyboardField(id: id)) }
+}
+
+private extension View {
     func settingsSurface() -> some View {
         background(IronroadStyle.inset.opacity(0.88))
             .overlay { RoundedRectangle(cornerRadius: 3).stroke(IronroadStyle.phoneBronze.opacity(0.5), lineWidth: 1) }
