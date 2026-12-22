@@ -14,9 +14,10 @@ struct ActivityAwardSample {
     var watts: Double?
     var heartRateBaseXP: Double?
     var levels: [Skill: Int]
-    /// As shown: already after the bonus weekend and Energy, like `earned`.
+    /// As shown: already after both bonuses and Energy, like `earned`.
     var muscleMemory: [Skill: Double] = [:]
     var weekend = 1.0
+    var comeback: Double?
     var energy = 1.0
 
     /// The ride an October report asked about: 38,459 XP for 15 minutes.
@@ -46,7 +47,7 @@ struct ActivityAwardSample {
 
     func earned(from base: [Skill: Double]) -> [Skill: Double] {
         Dictionary(uniqueKeysWithValues: base.map { skill, xp in
-            (skill, xp * ScoringVersion.v7.levelMultiplier(forLevel: levels[skill] ?? 1) * weekend * energy)
+            (skill, xp * ScoringVersion.v7.levelMultiplier(forLevel: levels[skill] ?? 1) * weekend * (comeback ?? 1) * energy)
         })
     }
 
@@ -55,7 +56,7 @@ struct ActivityAwardSample {
         return ActivityXPBasisPayload.workingOut(
             record: record, method: score.method, rules: .v7, grading: .v7, baseXP: score.skillShares,
             earned: earned(from: score.skillShares), muscleMemory: muscleMemory,
-            weekendMultiplier: weekend, energyMultiplier: energy)
+            weekendMultiplier: weekend, comebackMultiplier: comeback, energyMultiplier: energy)
     }
 
     /// The muscle memory as a workout's detail carries it beside its tiles.

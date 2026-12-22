@@ -23,7 +23,7 @@ struct PhoneBonusWeekendProof: View {
                         outcome: .init(status: .applied, preWorkoutBalance: 100, tier: .freshLegs,
                             multiplier: .init(numerator: 11, denominator: 10), formulaVersion: 1,
                             baseXP: 150, awardedXP: 165, finalizationPolicy: .energyEvidence),
-                        bonusWeekend: fixture.weekend)
+                        bonuses: SessionBonus.earned(weekend: fixture.weekend, comeback: nil))
                     Text("Your original bonus weekend result is kept with this workout.")
                         .font(IronroadStyle.font(.body, size: 14))
                     Spacer()

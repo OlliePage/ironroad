@@ -212,6 +212,11 @@ private func answer(_ recordID: String, _ answer: ActivityAnswer, _ database: Ir
         let detail = try #require(try await SQLiteWorkoutHistoryStore(database: on).workout(id: "back", for: .owner))
         #expect(detail.bonusWeekend?.startsAt == weekend && detail.comeback?.gapStartedAt == before)
         #expect(detail.activities?.map(\.comeback) == [Comeback(gapStartedAt: before)])
+        // The workout names both, and so does the receipt of the row inside it.
+        #expect(detail.bonuses.map(\.name) == ["Bonus weekend", "Comeback bonus"])
+        let row = try #require(detail.activities?.first)
+        #expect(row.bonuses == detail.bonuses)
+        #expect(row.basis?.weekendMultiplier == 1.5 && row.basis?.comebackMultiplier == 2)
 
         // The receipt names each factor, and says nothing when there is none.
         let receipts = try await on.writer.read { db throws in
@@ -477,9 +482,9 @@ private func answer(_ recordID: String, _ answer: ActivityAnswer, _ database: Ir
         #expect(try await xp(watchActivity(1), on) == xp(watchActivity(1), off) * 2)
     }
 
-    /// Twice what level 66 pays is exactly what level 99 pays, so the sum would
-    /// come out and name a level the player never held.
-    @Test func aDoubledActivityShowsNoSum() async throws {
+    /// Twice what level 66 pays is exactly what level 99 pays, so a sum that
+    /// left the comeback out would name a level the player never held.
+    @Test func aDoubledActivitysSumKeepsTheLevelHeldBeforeIt() async throws {
         let (off, on) = try await offAndOn { database in
             try await score(gym("before", ends: day(-20)), database)
             try await database.writer.write { db throws in
@@ -494,10 +499,56 @@ private func answer(_ recordID: String, _ answer: ActivityAnswer, _ database: Ir
         func receipt(_ database: IronroadDatabase) async throws -> ActivityReceiptPayload {
             try #require(try await SQLiteWorkoutHistoryStore(database: database).workout(id: watchActivity(1), for: .owner)?.activity)
         }
-        #expect(try await receipt(off).basis?.skills.map(\.levelBefore) == [66])
-        let doubled = try await receipt(on)
-        #expect(doubled.comeback != nil)
-        #expect(doubled.basis == nil)
+        let normal = try #require(try await receipt(off).basis), doubled = try #require(try await receipt(on).basis)
+        #expect(normal.skills.map(\.levelBefore) == [66] && normal.comebackMultiplier == nil)
+        #expect(doubled.skills.map(\.levelBefore) == [66] && doubled.comebackMultiplier == 2)
+        #expect(doubled.baseXP == normal.baseXP)
+    }
+
+    /// The total, the skill rows and the sum under them are one figure: on a
+    /// run's own page and in the Log, and for a row inside a gym workout, both
+    /// before and after the entry is saved.
+    @Test func theStepsRowsAndTotalOfADoubledActivityAgree() async throws {
+        let on = try await scored { database in
+            // Long enough ago to have faded, so there is muscle memory to double.
+            try await watch(9, from: day(-120), minutes: 180, metres: 36_000, database)
+            try await score(gym("before", ends: day(-20)), database)
+            try await score(gym("back", ends: day(-10), row: true), database)
+            try await watch(1, from: day(-2), database)
+        }
+        let run = watchActivity(1), log = SQLiteWorkoutHistoryStore(database: on)
+        func save(_ ids: [String]) async throws {
+            try await on.writer.write { db throws in
+                for id in ids { #expect(try captureInitialEnergyHistory(source: .init(kind: "award", id: id, capturedAt: day(-1)), in: db, for: .owner)) }
+            }
+        }
+        func lines(_ receipt: ActivityReceiptPayload?, bonus: [WorkoutXPAttributionPayload]?, total: Double) throws -> [String] {
+            let receipt = try #require(receipt), working = try #require(receipt.working(bonus: bonus))
+            #expect(receipt.bonuses.map(\.kind) == [.comeback])
+            #expect(working.steps.last?.text == "Comeback bonus, × 2")
+            #expect(working.credits.compactMap(\.xp).reduce(0, +) == working.total)
+            #expect(XPFormat.whole(working.total) == XPFormat.whole(receipt.credits(bonus: bonus).reduce(0) { $0 + $1.xp }))
+            #expect(XPFormat.whole(working.total) == XPFormat.whole(total))
+            return (working.steps + working.credits).map { "\($0.text) = \($0.xp ?? 0)" }
+        }
+
+        // The tiles carry muscle memory once any entry is saved.
+        try await save([watchActivity(9)])
+        var live: [String] = []
+        for saved in [false, true] {
+            if saved { try await save(["back", "activity-hevy-back-1", run]) }
+            let workout = try #require(try await log.workout(id: "back", for: .owner))
+            let row = try #require(workout.activities?.first)
+            #expect(workout.bonuses.map(\.kind) == [.comeback])
+            let page = try #require(try await log.workout(id: run, for: .owner))
+            let entry = try #require(try await log.recentWorkouts(limit: 10, for: .owner).first { $0.id == run })
+            #expect(page.bonuses.isEmpty && entry.bonuses.map(\.kind) == [.comeback])
+            #expect(entry.totalXPIncludingMuscleMemory > entry.totalXP + 1, "without muscle memory this proves less")
+
+            let read = try lines(row, bonus: nil, total: row.credited.reduce(0) { $0 + $1.xp })
+                + lines(page.activity, bonus: page.bonusAttributions, total: entry.totalXPIncludingMuscleMemory)
+            if saved { #expect(read == live) } else { live = read }
+        }
     }
 
     /// A corrected date keeps the double already paid, for the gap already paid.

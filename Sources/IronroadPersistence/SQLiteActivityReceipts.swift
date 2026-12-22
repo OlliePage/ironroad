@@ -156,16 +156,15 @@ func readActivityReceipt(
     let record = scored.flatMap { try? readActivityRecord(recordID: $0.recordID, in: db, for: user) }
     let comeback = try readComeback(sourceID: activityID, in: db, for: user)
     var basis: ActivityXPBasisPayload?
-    // The sum has no line for a comeback yet, and it would not always fail
-    // without one: twice what level 66 pays is what level 99 pays.
-    if comeback == nil, let record, let scored {
+    if let record, let scored {
         basis = try readActivityXPBasis(
             activityID: activityID, record: record, method: shownMethod, baseXPJSON: scored.baseXPJSON,
             rulesVersion: activityRow["rules_version"], scoringVersion: activityRow["scoring_version"],
-            credited: shownCredit, energyMultiplier: energyMultiplier, frozen: frozen, in: db, for: user)
+            credited: shownCredit, comebackMultiplier: comeback?.multiplier, energyMultiplier: energyMultiplier,
+            frozen: frozen, in: db, for: user)
     }
     let isMeasured = shownMethod == .performanceDistance || shownMethod == .performancePower
-    if basis == nil, comeback == nil, isMeasured, !shownCredit.isEmpty {
+    if basis == nil, isMeasured, !shownCredit.isEmpty {
         Logger(label: "ironroad.activity-receipts").notice("Activity XP could not be worked back out", metadata: [
             "user_id": .string(user.rawValue), "activity_id": .string(activityID)
         ])
@@ -188,7 +187,7 @@ func readActivityReceipt(
 private func readActivityXPBasis(
     activityID: String, record: ActivityRecord, method: ActivityScoreMethod, baseXPJSON: String,
     rulesVersion: Int, scoringVersion: Int, credited: [WorkoutXPAttributionPayload],
-    energyMultiplier: Double, frozen: StoredEnergyHistorySource?, in db: Database, for user: UserID
+    comebackMultiplier: Double?, energyMultiplier: Double, frozen: StoredEnergyHistorySource?, in db: Database, for user: UserID
 ) throws -> ActivityXPBasisPayload? {
     // A rescore moves `scoring_version`, but never the XP of an entry already saved.
     let gradingVersion = frozen == nil ? scoringVersion : rulesVersion
@@ -219,7 +218,8 @@ private func readActivityXPBasis(
     return ActivityXPBasisPayload.workingOut(
         record: record, method: method, rules: rules, grading: grading,
         baseXP: baseXP, earned: xpBySkill(credited), muscleMemory: muscleMemory,
-        weekendMultiplier: try readBonusWeekendFactor(workoutID: activityID, in: db, for: user), energyMultiplier: shownEnergy)
+        weekendMultiplier: try readBonusWeekendFactor(workoutID: activityID, in: db, for: user),
+        comebackMultiplier: comebackMultiplier, energyMultiplier: shownEnergy)
 }
 
 private func xpBySkill(_ attributions: [WorkoutXPAttributionPayload]) -> [Skill: Double] {

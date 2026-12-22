@@ -143,10 +143,11 @@ extension ActivityReceiptPayload {
     /// From what was measured to the XP every skill shares in.
     private func steps(_ basis: ActivityXPBasisPayload) -> [ActivityXPWorking.Line]? {
         guard var lines = pricing(basis) else { return nil }
+        let comeback = basis.comebackMultiplier ?? 1
         let afterWeekend = basis.baseXP * basis.weekendMultiplier
-        lines += step(ActivityReceiptCopy.bonusWeekend.message, times: basis.weekendMultiplier, makes: afterWeekend)
-        lines += step(ActivityReceiptCopy.energyMultiplier.message, times: basis.energyMultiplier,
-                      makes: afterWeekend * basis.energyMultiplier)
+        lines += step(SessionBonus.Kind.weekend.name, times: basis.weekendMultiplier, makes: afterWeekend)
+        lines += step(SessionBonus.Kind.comeback.name, times: comeback, makes: afterWeekend * comeback)
+        lines += step(ActivityReceiptCopy.energyMultiplier.message, times: basis.energyMultiplier, makes: basis.baseXP * basis.scale)
         return lines
     }
 
@@ -213,10 +214,9 @@ extension ActivityReceiptPayload {
 
     private func creditText(_ line: ActivitySkillXPBasisPayload, name: String, in basis: ActivityXPBasisPayload) -> String {
         let percent = percentText(line.share)
-        let shareXP = line.baseXP * basis.weekendMultiplier * basis.energyMultiplier
         let took = percent == "100%"
             ? ActivityReceiptCopy.wholeShare(skill: name)
-            : ActivityReceiptCopy.partShare(skill: name, percent: percent, xp: XPFormat.whole(shareXP))
+            : ActivityReceiptCopy.partShare(skill: name, percent: percent, xp: XPFormat.whole(line.baseXP * basis.scale))
         guard let level = line.levelBefore else { return took }
         return ActivityReceiptCopy.multiplied(took, by: multiplierText(line.levelMultiplier), forLevel: level)
     }
