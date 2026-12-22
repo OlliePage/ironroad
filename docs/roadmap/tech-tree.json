@@ -2790,7 +2790,7 @@
       "id": "fi-prayer-effects",
       "area": "fights",
       "title": "Five prayers that change kind and timing",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Stone Skin negates the telegraphed heavy move; Iron Grip makes the next attack read your highest lifting skill instead of the weapon's two; Second Wind turns Chi into hit points; Quickening takes the turn order; the fifth (Temper, a placeholder name) converts Stamina to Chi and back. No prayer changes a number: play chooses, it never multiplies. Replaces Ward, Strength, Eagle Eye, Steady and Redemption. Decision 31.",
       "depends": [
@@ -2801,7 +2801,8 @@
         "docs/product/2026-09-06-grill-session-decisions.md#31-the-five-prayers-change-kind-and-timing-never-magnitude",
         "research/art/ironroad-art-brief.md"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-12-22",
+      "session": "claude/compassionate-meitner-1sjk5z — five prayers played as cards, under fight rules v6; older apps keep today's five"
     },
     {
       "id": "fi-telegraph",
@@ -7094,7 +7095,7 @@
       "id": "it-self-serve-catalogue",
       "area": "items",
       "title": "Self-serve item catalogue",
-      "status": "designed",
+      "status": "active",
       "size": "L",
       "summary": "Ollie, 2026-09-22: add items without spending tokens. Every item (name, slot, two-handed, stats, XP bonus, drop odds, sell price) becomes a row in a repository SQLite file he edits in DataGrip; art is a PNG dropped in a folder named by item id; a validator refuses bad odds, missing art, duplicate ids and unknown effect kinds; one publish command sends the list and art to the server and the phone downloads them, so no app rebuild. New effect kinds still need code once. Not the live database edited by hand: a tracked file keeps history and review. Live since 14 October: items, moves, odds and recipes are rows, and the check refuses bad ones. Left: a new item still needs four edits in Swift, three of which nothing notices when forgotten, and publishing a list and its pictures without an app build. Builds on it-repeat-drops (odds as table rows) and serves it-equipment-ladder's sixty to seventy items.",
       "depends": [
@@ -7106,7 +7107,8 @@
         "docs/superpowers/specs/2026-10-14-items-in-content-database-design.md",
         "https://github.com/OlliePage/ironroad/pull/322"
       ],
-      "updated": "2026-12-22"
+      "updated": "2026-12-22",
+      "session": "claude/compassionate-meitner-1sjk5z — a new item takes rows and a picture, not Swift in four places"
     },
     {
       "id": "sh-skill-records",
