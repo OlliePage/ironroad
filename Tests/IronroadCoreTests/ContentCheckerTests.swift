@@ -562,7 +562,7 @@ struct ContentCheckerTests {
         #expect(Self.problems(unknown) == ["gear_drop ghost: item_id \"ghost\" is not an item"])
         let food = ItemRow(id: "test_bread", position: 30, name: "Bread", kind: "food", heals: 3, sellPrice: 2, assetName: "Item_test_bread")
         let notGear = Self.itemDocument(items: [Self.item(), Self.helm(), food], drops: [GearDropRow(itemID: "test_bread", oneIn: 10)])
-        #expect(Self.problems(notGear) == ["gear_drop test_bread: item_id \"test_bread\" has kind food, and only weapons and armour drop as gear"])
+        #expect(Self.problems(notGear) == ["gear_drop test_bread: item_id \"test_bread\" has kind food, and only weapons, armour and mixing ingredients can drop"])
         let ledger = Self.itemDocument(items: [Self.item(ledgerSide: true), Self.helm()])
         #expect(Self.problems(ledger) == ["gear_drop test_sword: item_id \"test_sword\" is ledger-side, so it cannot drop into the bag"])
     }
@@ -600,7 +600,7 @@ struct ContentCheckerTests {
     @Test("What a recipe makes may not drop")
     func gearDropBrew() {
         let doc = Self.brewDocument(drops: [GearDropRow(itemID: "test_brew", oneIn: 40)])
-        #expect(Self.problems(doc) == ["gear_drop test_brew: item_id \"test_brew\" has kind potion, and only weapons and armour drop as gear"])
+        #expect(Self.problems(doc) == ["gear_drop test_brew: item_id \"test_brew\" has kind potion, and only weapons, armour and mixing ingredients can drop"])
     }
 
     @Test("Being used in a recipe does not let in an item that workouts already pay another way",
@@ -611,7 +611,7 @@ struct ContentCheckerTests {
             drops: [GearDropRow(itemID: id, oneIn: 40)], inputs: ["test_powder", ItemID(rawValue: id)],
             items: [ItemRow(id: id, position: 60, name: "Paid already", kind: kind, sellPrice: 0, ledgerSide: true,
                             soldInShop: false, assetName: "Item_\(id)")])
-        #expect(Self.problems(doc) == ["gear_drop \(id): item_id \"\(id)\" has kind \(kind), and only weapons and armour drop as gear"])
+        #expect(Self.problems(doc) == ["gear_drop \(id): item_id \"\(id)\" has kind \(kind), and only weapons, armour and mixing ingredients can drop"])
     }
 
     @Test("A gear drop's one_in must be finite and at least 1")

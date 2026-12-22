@@ -585,7 +585,7 @@ public enum ContentChecker {
             if let item = itemsByID[id] {
                 let isIngredient = ingredientIDs.contains(ItemID(rawValue: id))
                 if !isIngredient && item.kind != ItemKind.weapon.rawValue && item.kind != ItemKind.armour.rawValue {
-                    problems.append(problem("gear_drop", id, "item_id \"\(id)\" has kind \(item.kind), and only weapons and armour drop as gear"))
+                    problems.append(problem("gear_drop", id, "item_id \"\(id)\" has kind \(item.kind), and only weapons, armour and mixing ingredients can drop"))
                 } else if !isIngredient && item.ledgerSide {
                     problems.append(problem("gear_drop", id, "item_id \"\(id)\" is ledger-side, so it cannot drop into the bag"))
                 }

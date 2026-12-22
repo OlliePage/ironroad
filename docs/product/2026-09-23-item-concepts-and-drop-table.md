@@ -399,3 +399,8 @@ workout; "(Prayer workouts only)" and the like mark the skill-gated rows.
 ### Shake decay ruling, 5 October 2026
 
 The earlier shake pause proposals are void. No item pauses or softens decay. Only the pause button in Settings pauses it and closes the curtains. The four approved recipes are implemented as mixing only; drinking and ingredient-drop activation remain separate.
+
+**Update, 22 December 2026:** the Preservation Potion no longer drops, so its "live today" odds above are
+history. Whey Shake, Lump of Whey and Creatine Salts now drop at the odds above, and a creatine shake can be
+drunk, all behind the mixing switch, which is still off. See
+[the mixing brief](../superpowers/specs/2026-10-05-it-mixing.md).
