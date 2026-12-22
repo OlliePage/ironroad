@@ -39,7 +39,9 @@ public struct SQLiteItemDrinkStore: ItemDrinkStore {
                 VALUES (?, ?, ?, ?, ?, ?)
                 """, arguments: [user.rawValue, operationID, request.itemID.rawValue, ItemDrinking.boostMultiplier, json,
                                  date.timeIntervalSince1970])
-            return .drunk(response)
+            // The bag above was read before this drink was waiting.
+            return .drunk(ItemDrinkResponse(bag: try bagReadBag(db, for: user), itemID: request.itemID,
+                                            message: message, duplicate: false))
         }
     }
 }
@@ -74,10 +76,17 @@ func migrateItemDrinking(in db: Database) throws {
 /// The drink no workout has used yet. `drink` never lets a second one wait.
 private func waitingDrink(in db: Database, for user: UserID) throws -> Row? {
     try Row.fetchOne(db, sql: """
-        SELECT request_id, factor FROM item_drink_operation AS operation
+        SELECT request_id, item_id, factor FROM item_drink_operation AS operation
         WHERE user_id = ? AND NOT EXISTS (SELECT 1 FROM item_drink_source AS source
             WHERE source.user_id = operation.user_id AND source.request_id = operation.request_id)
         """, arguments: [user.rawValue])
+}
+
+/// The waiting drink as every bag read shows it (`BagPayload.waitingDrinks`).
+func readWaitingDrinks(in db: Database, for user: UserID) throws -> [ItemID] {
+    // Migration suites still read bags on schemas older than v84.
+    guard try db.tableExists("item_drink_source"), let drink = try waitingDrink(in: db, for: user) else { return [] }
+    return [ItemID(rawValue: drink["item_id"])]
 }
 
 /// Pays the waiting drink, if there is one, into a workout being scored for
@@ -95,4 +104,17 @@ func readDrinkFactors(in db: Database, for user: UserID) throws -> [String: Doub
     guard try db.tableExists("item_drink_source") else { return [:] }
     return try Row.fetchAll(db, sql: "SELECT workout_id, factor FROM item_drink_source WHERE user_id = ?", arguments: [user.rawValue])
         .reduce(into: [:]) { $0[$1["workout_id"] as String] = $1["factor"] as Double }
+}
+
+/// The drinks one workout used, for its line in the Log; nil when it used none.
+func readUsedDrinks(workoutID: String, in db: Database, for user: UserID) throws -> [WorkoutDrinkPayload]? {
+    guard try db.tableExists("item_drink_source") else { return nil }
+    let drinks = try Row.fetchAll(db, sql: """
+        SELECT operation.item_id, source.factor FROM item_drink_source AS source
+        JOIN item_drink_operation AS operation
+            ON operation.user_id = source.user_id AND operation.request_id = source.request_id
+        WHERE source.user_id = ? AND source.workout_id = ?
+        """, arguments: [user.rawValue, workoutID])
+        .map { WorkoutDrinkPayload(itemID: ItemID(rawValue: $0["item_id"]), multiplier: $0["factor"]) }
+    return drinks.isEmpty ? nil : drinks
 }

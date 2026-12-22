@@ -682,7 +682,8 @@ func bagReadStacks(_ db: Database, for user: UserID) throws -> [BagStackRow] {
     }
 }
 
-/// The `BagPayload` projection of `bagReadStacks`, shared the same way.
+/// The `BagPayload` projection of `bagReadStacks`, shared the same way, with
+/// the drinks still waiting for a workout.
 func bagReadBag(_ db: Database, for user: UserID) throws -> BagPayload {
     let stacks = try bagReadStacks(db, for: user)
     return BagPayload(
@@ -690,6 +691,7 @@ func bagReadBag(_ db: Database, for user: UserID) throws -> BagPayload {
         worn: stacks.compactMap { stack in
             stack.wornSlot.map { WornItemPayload(slot: $0.rawValue, itemID: stack.itemID.rawValue) }
         },
-        coins: stacks.first { $0.itemID == ItemCatalog.coins }?.quantity ?? 0
+        coins: stacks.first { $0.itemID == ItemCatalog.coins }?.quantity ?? 0,
+        waitingDrinks: try readWaitingDrinks(in: db, for: user)
     )
 }

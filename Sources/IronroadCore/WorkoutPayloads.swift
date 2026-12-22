@@ -179,11 +179,13 @@ public struct WorkoutSummaryPayload: Codable, Sendable, Equatable, Identifiable 
     public let recoveryEnergyXP: RecoveryEnergyXPOutcomePayload?
     public let bonusWeekend: BonusWeekend?
     public let comeback: Comeback?
+    /// Drinks from the bag this workout used. Missing when it used none.
+    public let drinks: [WorkoutDrinkPayload]?
     public let bonusAttributions: [WorkoutXPAttributionPayload]?
     public let historyAdjustments: [WorkoutHistoryAdjustmentPayload]?
 
     private enum CodingKeys: String, CodingKey {
-        case id, title, startedAt, endedAt, totalXP, exerciseCount, attributions, detailsAvailable, recoveryEnergyDebit, recoveryEnergyXP, bonusWeekend, comeback, bonusAttributions, historyAdjustments
+        case id, title, startedAt, endedAt, totalXP, exerciseCount, attributions, detailsAvailable, recoveryEnergyDebit, recoveryEnergyXP, bonusWeekend, comeback, drinks, bonusAttributions, historyAdjustments
         case newBest = "hasNewBest"
     }
 
@@ -199,6 +201,7 @@ public struct WorkoutSummaryPayload: Codable, Sendable, Equatable, Identifiable 
         recoveryEnergyXP: RecoveryEnergyXPOutcomePayload? = nil,
         bonusWeekend: BonusWeekend? = nil,
         comeback: Comeback? = nil,
+        drinks: [WorkoutDrinkPayload]? = nil,
         bonusAttributions: [WorkoutXPAttributionPayload]? = nil,
         historyAdjustments: [WorkoutHistoryAdjustmentPayload]? = nil
     ) {
@@ -215,6 +218,7 @@ public struct WorkoutSummaryPayload: Codable, Sendable, Equatable, Identifiable 
         self.recoveryEnergyXP = recoveryEnergyXP
         self.bonusWeekend = bonusWeekend
         self.comeback = comeback
+        self.drinks = drinks
         self.bonusAttributions = bonusAttributions
         self.historyAdjustments = historyAdjustments
     }
@@ -249,6 +253,8 @@ public struct WorkoutDetailPayload: Codable, Sendable, Equatable, Identifiable {
     public let recoveryEnergyXP: RecoveryEnergyXPOutcomePayload?
     public let bonusWeekend: BonusWeekend?
     public let comeback: Comeback?
+    /// Drinks from the bag this workout used. Missing when it used none.
+    public let drinks: [WorkoutDrinkPayload]?
     public let bonusAttributions: [WorkoutXPAttributionPayload]?
     public let historyAdjustments: [WorkoutHistoryAdjustmentPayload]?
     /// Stage 5: set only on the detail of an activity with no Hevy record
@@ -277,6 +283,7 @@ public struct WorkoutDetailPayload: Codable, Sendable, Equatable, Identifiable {
         recoveryEnergyXP: RecoveryEnergyXPOutcomePayload? = nil,
         bonusWeekend: BonusWeekend? = nil,
         comeback: Comeback? = nil,
+        drinks: [WorkoutDrinkPayload]? = nil,
         activity: ActivityReceiptPayload? = nil,
         activities: [ActivityReceiptPayload]? = nil,
         bonusAttributions: [WorkoutXPAttributionPayload]? = nil,
@@ -297,6 +304,7 @@ public struct WorkoutDetailPayload: Codable, Sendable, Equatable, Identifiable {
         self.recoveryEnergyXP = recoveryEnergyXP
         self.bonusWeekend = bonusWeekend
         self.comeback = comeback
+        self.drinks = drinks
         self.bonusAttributions = bonusAttributions
         self.historyAdjustments = historyAdjustments
         self.activity = activity

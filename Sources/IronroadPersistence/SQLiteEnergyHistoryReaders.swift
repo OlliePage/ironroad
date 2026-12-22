@@ -190,6 +190,7 @@ func readFrozenWorkout(id: String, stored: StoredEnergyHistory, in db: Database,
         recoveryEnergyXP: try readHistoricalRecoveryEnergyXPOutcome(workoutID: id, stored: stored, for: user, from: db),
         bonusWeekend: try readBonusWeekend(workoutID: id, in: db, for: user),
         comeback: try readComeback(sourceID: id, in: db, for: user),
+        drinks: try readUsedDrinks(workoutID: id, in: db, for: user),
         activity: activity, activities: children.isEmpty ? nil : children,
         bonusAttributions: source.attributions(component: "muscleMemory"),
         historyAdjustments: try readHistoricalWorkoutAdjustments(id: id, stored: stored, in: db, for: user), frozenOriginal: !isCurrent, sourceRemoved: source.removed)

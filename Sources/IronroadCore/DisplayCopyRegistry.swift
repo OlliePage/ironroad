@@ -189,7 +189,7 @@ public enum DisplayCopyRegistry {
             LiftRecordCopy.sampleStrings()
         }
         registerLocked(context: "drinks") {
-            ItemCatalog.all.compactMap { ItemDrinking.message(for: $0.id) } + [ItemDrinking.alreadyWaitingMessage]
+            ItemDrinking.sampleStrings()
         }
     }
 
