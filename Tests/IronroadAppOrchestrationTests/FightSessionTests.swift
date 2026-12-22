@@ -163,13 +163,17 @@ struct FightSessionTests {
     }
 
     /// Every species and reveal state, one session per turn until each of the
-    /// species' moves has been the pending intent at least once.
+    /// species' moves has been the pending intent at least once. Prayer is low
+    /// unless a test asks for more, so only the reveal state decides what shows.
     static func everyPendingMove(
+        prayerLevel: Int = 1,
         _ body: (_ species: Species, _ state: RevealState, _ index: Int, _ session: FightSession) throws -> Void
     ) throws {
         for species in SpeciesRegistry.all {
             for state in RevealState.allCases {
-                var session = try FightSession(ticket: ticket(level: 99, species: species.id), revealState: state)
+                var session = try FightSession(
+                    ticket: ticket(level: 99, species: species.id, prayerLevel: prayerLevel), revealState: state
+                )
                 var seen = Set<Int>()
                 while seen.count < species.moves.count {
                     try #require(session.turn < 40, "\(species.id.rawValue) never showed every move")
@@ -206,6 +210,51 @@ struct FightSessionTests {
             let heavy = species.moves[species.heaviestMoveIndex]
             #expect(heavy.tell != nil, "\(species.id.rawValue)'s heavy attack has no tell")
         }
+    }
+
+    @Test("Aura sight fills in the trait line before any fight: the weakness from Prayer 40, the resistances from 60",
+          arguments: [
+            (prayer: 39, weakness: false, resistances: false),
+            (prayer: 40, weakness: true, resistances: false),
+            (prayer: 59, weakness: true, resistances: false),
+            (prayer: 60, weakness: true, resistances: true)
+          ])
+    func auraTraits(prayer: Int, weakness: Bool, resistances: Bool) throws {
+        for species in SpeciesRegistry.all {
+            // Every other level is 1, so only Prayer can be what shows more.
+            func traitLine(_ state: RevealState) throws -> FightSession.TraitLine {
+                try FightSession(
+                    ticket: Self.ticket(level: 1, species: species.id, prayerLevel: prayer), revealState: state
+                ).traitLine
+            }
+            let unmet = try traitLine(.undiscovered)
+            #expect(unmet.lean == FightCopy.lean(species.lean), "\(species.id.rawValue)")
+            #expect(unmet.weakness == (weakness ? species.weakness.cardLabel : nil), "\(species.id.rawValue)")
+            #expect(unmet.resistances == (resistances ? species.resistances.map(\.cardLabel) : nil),
+                    "\(species.id.rawValue)")
+            // One fight teaches both, and no Prayer level takes them back.
+            for state in RevealState.allCases where state != .undiscovered {
+                let met = try traitLine(state)
+                #expect(met.weakness == species.weakness.cardLabel, "\(species.id.rawValue) \(state)")
+                #expect(met.resistances == species.resistances.map(\.cardLabel), "\(species.id.rawValue) \(state)")
+            }
+        }
+    }
+
+    @Test("From Prayer 80 every pending move reads as it does once learned; at 79 only fights can teach it",
+          arguments: [79, 80])
+    func auraMoveMeanings(prayer: Int) throws {
+        var kinds = Set<FightSession.AttackKind>()
+        try Self.everyPendingMove(prayerLevel: prayer) { species, state, index, session in
+            let move = species.moves[index]
+            let kind: FightSession.AttackKind = index == species.heaviestMoveIndex ? .heavy : .strike
+            let expected: FightSession.IntentPanel = prayer >= 80 || state == .killedRepeatedly
+                ? .revealed(kind: kind, move: move.name, gloss: FightCopy.gloss(for: kind), tell: move.tell)
+                : .unknown(kind: kind, tell: move.tell)
+            #expect(session.intentPanel == expected, "\(species.id.rawValue) \(state) move \(index)")
+            kinds.insert(kind)
+        }
+        #expect(kinds == Set(FightSession.AttackKind.allCases))
     }
 
     @Test("The enemy winds up whatever it has chosen, reels while staggered and stands idle once the fight ends")
