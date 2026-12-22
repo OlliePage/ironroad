@@ -26,3 +26,18 @@ Ollie can overrule any of them by number. What Ollie decided in person is in
 | D17 | A win counts for good, even one from before this change. Whoever beat the Anvil while testing will find it dead once the server is updated. | Ollie's answer 2 has no exception, and a second kill would pay its loot twice. | `fightBossDefeated` |
 | D18 | A beaten boss's stop stops being a button, and the opened map says "Boss beaten". The marker keeps its look. | A stop that silently ignores a tap reads as a fault. New art waits for Ollie. | `ParchmentMapProjection.detail` |
 | D19 | If the same boss ends another region, it must be beaten there too. | Each region needs an ending of its own; the bestiary already knows the boss by then. | `Journey.Constants.regionBosses` |
+
+## From the October TestFlight reports
+
+Made by the session that fixed the reports, under the same instruction.
+
+| # | Choice | Why | To undo it |
+|---|---|---|---|
+| T1 | An achievement's sheet shows only sets that would earn it, opens at half height, and a finished row keeps the set beside its date. | The report asked what would earn it, not what falls short. | `DiaryGuide` |
+| T2 | Levels that older results missed show when the result is opened. No notification goes out about them now. | They were reached weeks ago. | `restoringProgressionBeforeAward` |
+| T3 | A walk recorded only in Apple Health does not finish a planned gym day. A swim finishes a planned swim. | A walk to work should not cancel an evening session. | `XPForecastService.settles` |
+| T4 | A finished today can still take another session, and shows both what was earned and what is ahead. | People train twice in a day. | `XPForecastWeekModel` |
+| T5 | Deleting an activity takes back its XP and any achievement it ticked. Kinetics already forged and loot boxes already opened stay. | Something already spent cannot be taken back fairly. | `activityIsDeletedSQL` |
+| T6 | A page about an activity says a loot box is waiting and does not name what is in it. | Naming it would spoil the opening. | `ActivityReceiptPayload.findsSealed` |
+| T7 | A loot box in the inventory opens into a sealed chest that needs one more tap, and the chest is drawn smaller inside a panel. | Nobody opens one by accident, and its buttons stay clear of the floating bar. | `PhoneSealedRewardPanel` |
+| T8 | An exercise the player added in Hevy can win a rosette, and the page then names it. Barbell, dumbbell and machine versions of one lift share a record. | A rosette with nothing to explain it was the fault reported. | `LiftRecords` |

@@ -117,6 +117,9 @@ were paid.
   under, which for cardio logged in Hevy is the workout's row.
 - The page about an activity says a loot box is waiting instead of naming what is
   in it.
+- An entry stays in the Log until its chest is opened. The Log answered its newest
+  50 entries and `GET /drops` its newest 100 chests, opened ones included, so one
+  left shut long enough could never be opened again.
 
 ## A finished workout marks its day done
 
