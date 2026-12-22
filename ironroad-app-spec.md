@@ -896,7 +896,7 @@ Webhook mechanics, confirmed:
 
 Two gaps to design around. Completion-only firing means no mid-workout XP, so the push lands when you hit finish, not per set. And edits made to a workout after completion may not re-fire the webhook — until reconciliation catches it, the projection has not replayed and the original figure stands. `/v1/workout-events` exposes update and delete events, so a periodic reconciliation pass against it is the fallback if editing turns out to matter.
 
-**HealthKit XP is computed on-device.** Health data never leaves the phone, so cardio, flexibility and prayer are calculated when the app or a background task runs, then written up to the shared store. Those skills won't push instantly the way lifting does — acceptable, since the gym is the case that needs to feel alive. Awards carry base XP; the projection applies `P` where a skill takes it (decision 29).
+**HealthKit XP is computed on-device.** Raw heart-rate readings, sleep samples and date of birth never leave the phone. A summary of each workout, weigh-ins, mindful XP and an Energy balance do, when the app or a background task runs. Those skills won't push instantly the way lifting does — acceptable, since the gym is the case that needs to feel alive. Awards carry base XP; the projection applies `P` where a skill takes it (decision 29).
 
 **Sync through the server's SQLite authority.** The Fly-hosted server owns
 the projected XP and the raw workout trace it is replayed from, drop

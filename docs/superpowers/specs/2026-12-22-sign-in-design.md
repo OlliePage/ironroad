@@ -868,7 +868,7 @@ gym sessions wait for `pl-hevy-per-user`.
 | One real note checked by hand: its `alg`, `aud`, lifetime and nonce | Real iPhone, at step 11. Never paste the note anywhere. |
 | The Watch mark with the phone off (section 7) | A private build from Xcode, on a real Watch |
 | External testers: builds that are not internal-only | `testFlightInternalTestingOnly` in `scripts/prepare_testflight.py`; belongs to `pl-friend-build` |
-| Privacy manifest and labels: User ID, and Device ID for the push identifiers | [Privacy audit](../../product/2026-09-02-privacy-manifest-audit.md); belongs to `pl-privacy-policy` |
+| Privacy manifest and labels: User ID, and Device ID for the push identifiers | [Privacy audit](../../product/2026-12-22-privacy-audit.md). Device ID is declared; User ID is still to add, in the first build that has the sign-in button, even while the server's switch is off; belongs to `pl-privacy-policy` |
 
 ## 12. Build order
 

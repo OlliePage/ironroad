@@ -1,5 +1,8 @@
 # Privacy manifest and App Store disclosure audit
 
+> **Superseded, 22 December 2026,** by [the December audit](2026-12-22-privacy-audit.md). The apps and server
+> now handle more than this page lists.
+
 **Audited:** 2 September 2026  
 **Targets:** `Ironroad` (iOS) and `IronroadWatch` (watchOS)
 

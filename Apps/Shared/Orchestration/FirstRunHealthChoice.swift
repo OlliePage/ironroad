@@ -7,13 +7,14 @@ public enum FirstRunHealthSource: CaseIterable, Sendable {
     public var needsWriteAccess: Bool { self != .sleep }
 }
 
+/// All four start off. Health information needs the player's own yes, and a
+/// switch that is already on when they see it does not count as one.
 public struct FirstRunHealthChoice: Sendable, Equatable {
     private let canWrite: Bool
-    public private(set) var chosen: Set<FirstRunHealthSource>
+    public private(set) var chosen: Set<FirstRunHealthSource> = []
 
     public init(canWrite: Bool) {
         self.canWrite = canWrite
-        chosen = Set(FirstRunHealthSource.allCases.filter { canWrite || !$0.needsWriteAccess })
     }
 
     public func isAvailable(_ source: FirstRunHealthSource) -> Bool {

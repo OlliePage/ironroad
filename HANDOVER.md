@@ -1265,12 +1265,20 @@ to `AccountTableManifest.tables`, and one that adds a column to a shared or
 special table must name it on that table's line**: `AccountTableManifestTests`
 fails until it does, and both commands refuse to run. An erase happens at once
 and copies made by hand go within 30 days (D7), someone who comes back starts
-again (D8), and Ollie, or Claude for them, runs both commands until sign-in
-brings a button to the app (D9): see the [decisions made for
+again (D8), and Ollie runs both commands until sign-in brings a button to the
+app; AI assistants never see friends' records (D9): see the [decisions made for
 Ollie](docs/product/2026-12-22-decisions-made-for-ollie.md). What disconnecting
 Hevy does without an erase is still Ollie's to decide. After restoring a
 backup, every erase made since has to be repeated. See [the
 runbook](docs/operations/account-data.md).
+
+**The privacy audit and draft policy are written** (`pl-privacy-policy`):
+`docs/product/2026-12-22-privacy-audit.md` and
+`docs/product/2026-12-22-privacy-policy.md`. Any change that reads, sends,
+keeps or logs something new about a person updates both, and the
+`PrivacyInfo.xcprivacy` of each app it touches. The policy is not published:
+Ollie has two blanks to fill in and a page to host. Correcting or deleting one
+kind of information, which it promises, still has to be built.
 
 ---
 

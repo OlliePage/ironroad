@@ -914,8 +914,10 @@ notification routes until a separate deployment is authorised and checked.
 Before any authorised deployment, follow
 `docs/operations/production-runbook.md`. It covers snapshot-backed migration
 rehearsal, deployment order, authentication/data checks, rollback and restore.
-The bundled iOS/watchOS privacy manifests and remaining operator decisions are
-audited in `docs/product/2026-09-02-privacy-manifest-audit.md`.
+The privacy manifests, everything the apps and server hold about a person, and
+what the owner still has to do are in
+`docs/product/2026-12-22-privacy-audit.md`. The draft policy is
+`docs/product/2026-12-22-privacy-policy.md`.
 
 Do not scale the app horizontally or allow it to scale to zero while SQLite is
 the canonical store: a single database file has one writer, and a cold start
