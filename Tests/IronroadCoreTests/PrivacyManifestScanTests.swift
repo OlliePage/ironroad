@@ -1,8 +1,8 @@
 import Foundation
 import Testing
 
-/// Apple asks each bundle that reads the player's defaults or the time since
-/// start-up to say why, in a privacy manifest of its own.
+/// Apple asks each bundle that uses one of five kinds of interface, such as the
+/// saved settings, to say why, in a privacy manifest of its own.
 @Suite("Privacy manifests")
 struct PrivacyManifestScanTests {
     private struct Target {
@@ -40,10 +40,46 @@ struct PrivacyManifestScanTests {
         }
     }
 
+    /// The kinds of interface that Apple wants a reason for, with names that
+    /// give each away.
+    private static let interfaces = [
+        "NSPrivacyAccessedAPICategoryUserDefaults": ["UserDefaults", "AppStorage"],
+        "NSPrivacyAccessedAPICategorySystemBootTime": ["systemUptime", "mach_absolute_time"],
+    ]
+
+    /// The kinds that `code` uses and no manifest gives a reason for.
+    private func unexplained(in code: [String], by manifests: [String]) throws -> [String] {
+        Self.interfaces.filter { kind, names in
+            code.contains { text in names.contains(where: text.contains) } && !manifests.contains { $0.contains(kind) }
+        }.keys.sorted()
+    }
+
+    @Test("Each kind of listed interface needs a reason of its own", arguments: [
+        ("UserDefaults", "@AppStorage(\"key\") private var isOpen = false"),
+        ("SystemBootTime", "let start = ProcessInfo.processInfo.systemUptime"),
+        ("FileTimestamp", "let values = try url.resourceValues(forKeys: [.contentModificationDateKey])"),
+        ("DiskSpace", "let values = try url.resourceValues(forKeys: [.volumeAvailableCapacityKey])"),
+        ("ActiveKeyboards", "let modes = UITextInputMode.activeInputModes"),
+    ])
+    func eachKindNeedsAReason(kind: String, code: String) throws {
+        let kind = "NSPrivacyAccessedAPICategory" + kind
+        func manifest(_ reasons: String) -> String {
+            """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <plist version="1.0"><dict><key>NSPrivacyAccessedAPITypes</key><array><dict>
+            <key>NSPrivacyAccessedAPIType</key><string>\(kind)</string>
+            <key>NSPrivacyAccessedAPITypeReasons</key><array>\(reasons)</array>
+            </dict></array></dict></plist>
+            """
+        }
+        #expect(try unexplained(in: [code], by: []) == [kind])
+        #expect(try unexplained(in: [code], by: [manifest("")]) == [kind])
+        #expect(try unexplained(in: [code], by: [manifest("<string>CA92.1</string>")]) == [])
+        #expect(try unexplained(in: ["let modes = 3"], by: []) == [])
+    }
+
     @Test("Every app and extension that uses one of Apple's listed interfaces says why")
     func eachBundleSaysWhy() throws {
-        let interfaces = [("NSPrivacyAccessedAPICategoryUserDefaults", ["UserDefaults", "AppStorage"]),
-                          ("NSPrivacyAccessedAPICategorySystemBootTime", ["systemUptime", "mach_absolute_time"])]
         let targets = try targets()
         #expect(targets.count == 6)
         var unsaid: [String] = []
@@ -54,9 +90,7 @@ struct PrivacyManifestScanTests {
             }
             #expect(!code.isEmpty, "\(target.name) has no code")
             let manifests = try files.filter { $0.hasSuffix("/PrivacyInfo.xcprivacy") }.map { try SwiftLiteralMask.source($0) }
-            for (category, names) in interfaces where code.contains(where: { text in names.contains(where: text.contains) }) {
-                if !manifests.contains(where: { $0.contains(category) }) { unsaid.append("\(target.name): \(category)") }
-            }
+            unsaid += try unexplained(in: code, by: manifests).map { "\(target.name): \($0)" }
         }
         #expect(unsaid == [])
     }

@@ -28,6 +28,12 @@ struct XPForecastSetEditTests {
         return visit
     }
 
+    /// Sends what there is to save.
+    private func send(_ edit: inout XPForecastSetEdit) throws -> XPForecastSetEdit {
+        let sent = edit.sending()
+        return try #require(sent)
+    }
+
     /// In order of the set they change.
     private func result(_ edit: XPForecastSetEdit, on saved: [XPForecastOverridePayload]) -> [XPForecastOverridePayload] {
         edit.applied(to: saved).sorted { ($0.exerciseIndex, $0.setIndex) < ($1.exerciseIndex, $1.setIndex) }
@@ -135,6 +141,55 @@ struct XPForecastSetEditTests {
         pressedAgain.reset()
         pressedAgain.wasSaved(sent)
         #expect(result(pressedAgain, on: [change(0, 65)]).isEmpty && !pressedAgain.isUntouched)
+    }
+
+    @Test("A change taken back before the server has answered is taken back there too")
+    func takenBackMeanwhile() throws {
+        var edit = visit(from: [set(60), set(60)], to: [set(62.5), set(60)])
+        let sent = try send(&edit)
+        edit.sets[0] = set(60)
+        let last = try send(&edit)
+        #expect(result(last, on: [change(0, 62.5)]) == [change(0, 60)])
+        // The answers come in the order the changes were sent.
+        edit.wasSaved(sent)
+        #expect(!edit.isUntouched)
+        edit.wasSaved(last)
+        #expect(edit.isUntouched)
+    }
+
+    @Test("A set whose save got no answer goes out with the next one, whatever it is back to")
+    func noAnswer() throws {
+        var edit = visit(from: [set(60), set(60)], to: [set(62.5), set(60)])
+        _ = edit.sending()
+        edit.sets = [set(60), set(65)]
+        let next = try send(&edit)
+        #expect(result(next, on: [change(0, 62.5)]) == [change(0, 60), change(1, 65)])
+    }
+
+    @Test("The answer to one save settles nothing while a later one is out")
+    func earlierAnswer() throws {
+        var edit = visit(from: [set(60)], to: [set(62.5)])
+        let first = try send(&edit)
+        edit.sets[0] = set(65)
+        let second = try send(&edit)
+        edit.sets[0] = set(62.5)
+        edit.wasSaved(first)
+        #expect(!edit.isUntouched)
+        edit.wasSaved(second)
+        #expect(result(edit, on: [change(0, 65)]) == [change(0, 62.5)])
+    }
+
+    @Test("Reset leaves nothing of a change that is still on its way")
+    func resetMeanwhile() throws {
+        var edit = visit(from: [set(60), set(60)], to: [set(62.5), set(60)])
+        let sent = try send(&edit)
+        edit.reset()
+        let last = try send(&edit)
+        #expect(result(last, on: [change(0, 62.5)]).isEmpty)
+        edit.wasSaved(sent)
+        #expect(!edit.isUntouched)
+        edit.wasSaved(last)
+        #expect(edit.isUntouched)
     }
 
     @Test("Another exercise's changes are left alone", arguments: [false, true])

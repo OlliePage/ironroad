@@ -29,6 +29,9 @@ public struct XPForecastSetEdit: Sendable, Equatable {
         resets += 1
     }
 
+    /// What there is to save, if anything. From here on the plan may have it.
+    public mutating func sending() -> Self? { isUntouched ? nil : self }
+
     /// The plan has `sent` in it now, so what is left to save is what was
     /// done after it.
     public mutating func wasSaved(_ sent: Self) {
