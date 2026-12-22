@@ -10450,7 +10450,7 @@
       "id": "sh-detail-screens",
       "area": "shell",
       "title": "Detail screens in the game's own look: the bag casket, Collections, strength standards in the diaries",
-      "status": "designed",
+      "status": "active",
       "size": "L",
       "summary": "Audit card PC6: a casket opened from the bag uses the loot-box screen and reveal, Collections becomes more than two links, strength standards fold into the diaries' tiers.",
       "depends": [
@@ -10460,7 +10460,8 @@
       "evidence": [
         "docs/superpowers/specs/2026-10-05-sh-detail-screens.md"
       ],
-      "updated": "2026-10-07"
+      "updated": "2026-12-22",
+      "session": "claude/sh-detail-screens — Casket reveal in the bag and Log, Collections as one screen of items and pets, item and pet details inside the panel"
     },
     {
       "id": "sh-connection-setup",
