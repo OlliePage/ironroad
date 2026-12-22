@@ -47,7 +47,7 @@ Change: one rule, `activityIsDeletedSQL`, wherever an activity is treated as som
 - whether it ends a gap for the comeback bonus, or holds one as paid (`SQLiteComebackStore`, once that bonus is switched on).
 
 A deletion also puts right what the activity had already changed for others (`settleAroundDeletedActivities`):
-- A Hevy row joined to it, or waiting on "Same activity?", is matched again, because its workout is still in the Log. It joins a second Apple Health recording of the same session, or waits on that one with its question. With none left it becomes an activity of its own. The session already had its one reward roll, so that one is settled as waived and rolls nothing.
+- A Hevy row joined to it, or waiting on "Same activity?", is matched again, because its workout is still in the Log. It joins a second Apple Health recording of the same session, or waits on that one with its question. With none left, or once that question is answered "Separate", it becomes an activity of its own. The session already had its one reward roll, so that one is settled as waived and rolls nothing.
 - An Apple Health recording still waiting on the entry that went is matched again in the same way. It was never paid, so once it stands alone it earns its XP and gets its own reward roll.
 - A yoga or Pilates class later that day had been priced as if the deleted minutes came first. It goes back to the price it would have had, and its receipt says "Updated when you deleted an earlier recording that day". This only ever raises a price: a class that reached the server before an earlier one was paid in full, and keeps that.
 

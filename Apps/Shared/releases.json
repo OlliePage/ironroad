@@ -28,7 +28,12 @@
         "Dragging the floating level bar no longer opens the page of the number you dragged it by.",
         "Your Watch's Inventory now lists items that no longer fit its 28 spaces.",
         "Runs, rides and swims now give you the loot they win, including ones you've already done.",
-        "A loot box you haven't opened now stays in the Log, however old its workout is."
+        "A loot box you haven't opened now stays in the Log, however old its workout is.",
+        "You can now plan another workout for today on your XP forecast after you've trained.",
+        "The forecast's totals for a later or past week now count only that week.",
+        "A lift's own history now shows each session that set a new best, and by how much.",
+        "Workout results are now dated by when you trained, not when the result was worked out.",
+        "Weapons from loot boxes now show their own picture in your Watch's Inventory."
       ]
     },
     {

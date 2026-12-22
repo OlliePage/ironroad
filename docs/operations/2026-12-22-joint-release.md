@@ -18,7 +18,7 @@ what is different this time.
 | The health report counts failed notifications of all nine kinds, not three | none | none; expect it to warn more readily |
 | Indoor bike rides score by effort | none | none; rides already recorded keep their XP |
 | Runs, rides and swims get the loot they win; those already recorded get theirs once, unopened | `v87-activity-chests` | none |
-| Deleting a run, ride or swim takes its XP back. Ones deleted before this release lose theirs at the server's first settlement pass, with a note in the inbox and no alert | none | none; total level can go down |
+| Deleting a run, ride or swim takes its XP back. Ones deleted before this release lose theirs at the server's first settlement pass, with one note in the inbox if a level changes, and no alert | none | none; total level can go down |
 | An operator can export or erase one account | none | none; two commands run by hand, never over HTTP |
 | `grant-item` and `list-users` refuse a database that is not there | none | none |
 
@@ -79,8 +79,10 @@ what is different this time.
 1. Put a stat on the Watch face, including Hitpoints and Total level, and check it matches the app
    (six checks at the end of the
    [Watch stats spec](../superpowers/specs/2026-10-05-nt-watch-stat-complications.md)).
-2. Let a notification arrive, look at it, then open the app. The server log should show the app
-   asking about its registration.
+2. Let a notification arrive, look at it, then open the app. The server logs nothing when the app
+   asks about its registration, only a failure (`Could not read device push registration`). Check
+   with `python3 scripts/update_push.py --list-installations` that the iPhone and the Watch are both
+   still listed as on.
 3. Record an indoor bike ride and compare its XP with the minutes and effort, not the distance.
 4. Open the Log. Runs, rides and swims recorded since late September show a loot box if they won
    something; a run logged in Hevy shows it on its workout's row. Entries older than the newest 50
@@ -88,8 +90,9 @@ what is different this time.
 
 ## If something goes wrong
 
-Follow the runbook's section 7. The new migrations add tables, columns and unopened loot boxes and
-change nothing that was there, but nobody has yet started the previous server image on a database
-that has them, so do not count on rolling back until the rehearsal has shown it. The previous server
+Follow the runbook's section 7. The new migrations add tables, columns and unopened loot boxes. The
+only stored rows they change are clue rewards still unopened on a run, ride or swim, which can gain
+one more of the same item. But nobody has yet started the previous server image on a database that
+has them, so do not count on rolling back until the rehearsal has shown it. The previous server
 also pays a deleted run, ride or swim again the next time it works its XP out afresh. An installed
 phone build cannot be rolled back quickly, which is the other reason the server goes first.

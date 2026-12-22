@@ -243,7 +243,8 @@ struct XPForecastHomeBlock: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
 
-        if let week = store.week {
+        // A week that is over has no plan left to set against a rest.
+        if let week = store.week, !week.isOver {
             NavigationLink {
                 XPForecastCompareScreen(payload: week, calendar: store.calendar)
                     .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)

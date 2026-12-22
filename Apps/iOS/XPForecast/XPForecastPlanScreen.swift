@@ -38,11 +38,12 @@ struct XPForecastPlanScreen: View {
             }
         }
         .task {
+            // A week that is over cannot be planned, so this week opens instead.
             let offset = store.calendar.weekOffset(of: initialDay, from: store.today)
-            if offset != store.weekOffset || store.week == nil {
+            if max(0, offset) != store.weekOffset || store.week == nil {
                 await store.showWeek(offset: max(0, offset))
             }
-            store.selectedDay = initialDay
+            store.selectedDay = offset < 0 ? store.today : initialDay
         }
         .sheet(item: $pickerDay) { day in
             XPForecastRoutinePicker(store: store, day: day.start) { pickerDay = nil }
@@ -257,14 +258,14 @@ struct XPForecastPlanScreen: View {
                             Text(store.weekOffset == 0 ? "THIS WEEK" : "THAT WEEK")
                                 .font(IronroadStyle.font(.body, size: 13)).tracking(1.6).foregroundStyle(IronroadStyle.muted)
                             HStack(spacing: 4) {
-                                Text("Power \(week.now.power) ›").font(IronroadStyle.gameFont(size: 18)).foregroundStyle(IronroadStyle.cream)
+                                Text("Power \(week.powerBeforePlan) ›").font(IronroadStyle.gameFont(size: 18)).foregroundStyle(IronroadStyle.cream)
                                 Text("\(week.plan.end.power)").font(IronroadStyle.gameFont(size: 18))
-                                    .foregroundStyle(week.plan.end.power > week.now.power ? IronroadStyle.progress : IronroadStyle.cream)
+                                    .foregroundStyle(week.plan.end.power > week.powerBeforePlan ? IronroadStyle.progress : IronroadStyle.cream)
                             }
                         }
                         Spacer(minLength: 4)
-                        XPForecastEstimateBadge(xp: week.plan.xpEarned)
-                        XPForecastKinetics(text: "+\(week.plan.kineticsForged)", size: 16)
+                        XPForecastEstimate(xp: week.plannedXP)
+                        if week.plannedXP != nil { XPForecastKinetics(text: "+\(week.plannedKinetics)", size: 16) }
                         PhoneLinkChevron().foregroundStyle(IronroadStyle.header)
                     }
                     .padding(.horizontal, 12)

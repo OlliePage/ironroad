@@ -48,7 +48,9 @@ public struct XPForecastCalendar: Sendable {
     /// The instant a day ends: the start of the next local day. Week and
     /// month forecasts use the last day's end as their horizon.
     public func end(of day: Day) -> Date {
-        calendar.date(byAdding: .day, value: 1, to: day.start)!
+        // Where the clocks go forward at midnight, that day starts at 01:00, and
+        // so does the time a day after it.
+        calendar.startOfDay(for: calendar.date(byAdding: .day, value: 1, to: day.start)!)
     }
 
     /// Weeks between the week containing `today` and the week containing

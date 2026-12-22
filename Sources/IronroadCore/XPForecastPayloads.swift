@@ -99,6 +99,11 @@ public struct XPForecastScenarioPayload: Codable, Sendable, Equatable {
                   atrophy: scenario.atrophy, atrophyBySkill: XPForecastSkillAmountPayload.rows(scenario.atrophyBySkill),
                   kineticsForged: scenario.kineticsForged)
     }
+
+    /// A period that is over: it ended here, and nothing is still to come.
+    public init(endedAt standing: XPForecast.Standing) {
+        self.init(end: .init(standing), xpEarned: 0, xpEarnedBySkill: [], atrophy: 0, atrophyBySkill: [], kineticsForged: 0)
+    }
 }
 
 public struct XPForecastLevelUpPayload: Codable, Sendable, Equatable {
@@ -601,7 +606,9 @@ public struct XPForecastPowerDatePayload: Codable, Sendable, Equatable {
 }
 
 /// `GET /forecast`: the period from `from` to `to`, its plan beside no
-/// training, the sessions in it, and the days already done.
+/// training, the sessions in it, and the days already done. `plan` and `rest`
+/// run from now to `to`, so for a later week they hold the sessions before it
+/// too. What belongs to the period alone is counted from `sessions`.
 public struct XPForecastPayload: Codable, Sendable, Equatable {
     public let asOf: Date
     public let from: Date
@@ -653,16 +660,22 @@ public struct XPForecastPayload: Codable, Sendable, Equatable {
 
     /// What the sessions planned in this period should earn, or nil when there
     /// are some and none of them could be estimated.
-    public var plannedXP: Double? { plan.xpEarned }
+    public var plannedXP: Double? { estimate(sessions.reduce(0) { $0 + $1.xp }) }
     /// The Kinetics those sessions should forge.
-    public var plannedKinetics: Int64 { plan.kineticsForged }
+    public var plannedKinetics: Int64 { sessions.reduce(0) { $0 + $1.kineticsForged } }
     /// What the whole plan should earn from now to the period's end, or nil
     /// when nothing it is known to hold could be estimated.
-    public var planXP: Double? { plan.xpEarned }
+    public var planXP: Double? { estimate(plan.xpEarned) }
     /// Power as those sessions begin: now, or as a later period starts.
-    public var powerBeforePlan: Int { now.power }
+    public var powerBeforePlan: Int { from > asOf ? periodStart.power : now.power }
     /// Nothing in it is still to come.
-    public var isOver: Bool { false }
+    public var isOver: Bool { to <= asOf }
+
+    /// Nothing planned is worth nothing. Sessions that could not be estimated
+    /// are worth an unknown amount, which zero would hide.
+    private func estimate(_ xp: Double) -> Double? {
+        xp > 0 || sessions.isEmpty || sessions.contains { $0.coverage.estimatedExerciseCount > 0 } ? xp : nil
+    }
 
     /// Levels gained so far this period, from actual days only.
     public var levelsSoFar: Int { max(0, now.totalLevel - periodStart.totalLevel) }
@@ -882,7 +895,8 @@ public struct XPForecastRoutineLibraryPayload: Codable, Sendable, Equatable {
     /// complete library, never a partial one.
     public let problem: XPForecastLibraryProblem?
     public let folders: [XPForecastRoutineFolderPayload]
-    /// "THIS WEEK" in the picker: what the saved plan earns by `weekEnd`.
+    /// The picker's week with nothing ticked yet: what it has earned so far and
+    /// what its own saved sessions should add. The Kinetics likewise.
     public let weekXP: Double?
     public let weekKinetics: Int64?
 

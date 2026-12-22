@@ -317,7 +317,7 @@ private func rematchLeftoverRecords(at now: Date, bodyMassResolver: @escaping Pr
         """, arguments: [user.rawValue]).compactMap { row in
         let record = try readActivityRecord(recordID: row["record_id"], in: db, for: user)
         let rulesVersion: Int = row["rules_version"], deletedActivityID: String = row["activity_id"]
-        let causeKey = "left-by-deletion:\(record.recordID):\(deletedActivityID)"
+        let causeKey = leftByDeletionCauseKey(record.recordID) + deletedActivityID
         let candidates = try readMatchCandidates(for: record, rules: .v1, in: db, for: user)
 
         switch ActivityMatching.decide(newcomer: record, candidates: candidates) {
@@ -328,13 +328,7 @@ private func rematchLeftoverRecords(at now: Date, bodyMassResolver: @escaping Pr
             // was deleted. `settleActivity` would hold this for the workout's
             // Energy, and a later sweep would then roll again. The other kind
             // was never paid, and the sweep settles it like any other.
-            if record.source == .hevy {
-                try db.execute(sql: """
-                    INSERT INTO activity_settlement (user_id, activity_id, cause, seed_key, loot_base_xp, settled_at)
-                    SELECT user_id, activity_id, ?, scored_record_id, founding_base_xp, ? FROM activity
-                    WHERE user_id = ? AND activity_id = ?
-                    """, arguments: [ActivitySettlementCause.waived.rawValue, now.timeIntervalSince1970, user.rawValue, activityID])
-            }
+            if record.source == .hevy { try settleWithoutRewards(activityID, at: now, in: db, for: user) }
             return DeletedActivityKnockOn(occurredAt: record.occurredAt, deletedActivityID: deletedActivityID)
         case .sure(let other):
             try move(recordID: record.recordID, toWaitOn: other.activityID, in: db, for: user)
@@ -344,11 +338,37 @@ private func rematchLeftoverRecords(at now: Date, bodyMassResolver: @escaping Pr
                 bodyMassResolver: bodyMassResolver, in: db, for: user)
             return DeletedActivityKnockOn(occurredAt: occurredAt, deletedActivityID: deletedActivityID)
         case .doubtful(let other):
-            // It earns nothing until the question is answered.
+            // It earns nothing until the question is answered. A Hevy row's
+            // session has had its roll here too, so the answer has to know.
             try move(recordID: record.recordID, toWaitOn: other.activityID, in: db, for: user)
+            if record.source == .hevy {
+                try recordAppliedProjectionCause(causeKey, workoutID: deletedActivityID, at: now, runID: nil, in: db, for: user)
+            }
             return nil
         }
     }
+}
+
+/// What is filed when a deletion leaves a record behind, before the activity
+/// that was deleted.
+private func leftByDeletionCauseKey(_ recordID: String) -> String { "left-by-deletion:\(recordID):" }
+
+/// Whether a deletion left this record waiting on another activity.
+private func waitedAfterADeletion(_ recordID: String, in db: Database, for user: UserID) throws -> Bool {
+    let key = leftByDeletionCauseKey(recordID)
+    return try Bool.fetchOne(db, sql: """
+        SELECT EXISTS(SELECT 1 FROM workout_revision_application WHERE user_id = ? AND substr(cause_key, 1, length(?)) = ?)
+        """, arguments: [user.rawValue, key, key]) ?? false
+}
+
+/// Settles an activity whose session has already had its one reward roll: its
+/// XP counts and nothing is rolled.
+private func settleWithoutRewards(_ activityID: String, at now: Date, in db: Database, for user: UserID) throws {
+    try db.execute(sql: """
+        INSERT INTO activity_settlement (user_id, activity_id, cause, seed_key, loot_base_xp, settled_at)
+        SELECT user_id, activity_id, ?, scored_record_id, founding_base_xp, ? FROM activity
+        WHERE user_id = ? AND activity_id = ?
+        """, arguments: [ActivitySettlementCause.waived.rawValue, now.timeIntervalSince1970, user.rawValue, activityID])
 }
 
 private func move(recordID: String, toWaitOn activityID: String, in db: Database, for user: UserID) throws {
@@ -451,10 +471,14 @@ func answerActivityQuestion(
                                               cause: .separated, causeKey: causeKey, relatedActivityID: pendingActivityID,
                                               at: answeredAt, in: db, for: user)
         if failpoint == .afterRevisionRow { throw ActivityRevisionFailpointError.injected }
-        // The original is left alone: it settled when it was recorded, or it
-        // waits for its workout's Energy. So does this one if it is Hevy's.
-        try settleActivity(newActivityID, now: answeredAt, rules: settlementRules, finalizer: settlementFinalizer,
-                           eventIDGenerator: settlementEventID, bodyMassResolver: bodyMassResolver, in: db, for: user)
+        if try waitedAfterADeletion(recordID, in: db, for: user) {
+            try settleWithoutRewards(newActivityID, at: answeredAt, in: db, for: user)
+        } else {
+            // The original is left alone: it settled when it was recorded, or it
+            // waits for its workout's Energy. So does this one if it is Hevy's.
+            try settleActivity(newActivityID, now: answeredAt, rules: settlementRules, finalizer: settlementFinalizer,
+                               eventIDGenerator: settlementEventID, bodyMassResolver: bodyMassResolver, in: db, for: user)
+        }
         try performReplay(anchor: record.occurredAt, reason: .activityRevision, now: answeredAt, in: db, for: user,
                           bodyMassResolver: bodyMassResolver)
         return .answered(ActivityAnswerReceiptPayload(recordID: recordID, answer: answer,

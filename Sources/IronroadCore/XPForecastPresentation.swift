@@ -299,16 +299,16 @@ public struct XPForecastWeekModel: Sendable, Equatable {
         let soFar = payload.levelsSoFar
         let byEnd = payload.levelsByEnd
         levels = soFar > 0 && weekOffset == 0 ? XPForecastText.soFarBy(soFar, byEnd) : "+\(byEnd)"
-        let kineticsSoFar = payload.kineticsSoFar
-        let kineticsByEnd = kineticsSoFar + payload.plan.kineticsForged
-        kinetics = kineticsSoFar > 0 && weekOffset == 0 ? "\(kineticsSoFar) › \(kineticsByEnd)" : "+\(kineticsByEnd)"
+        kinetics = payload.kineticsSoFar > 0 && weekOffset == 0
+            ? "\(payload.kineticsSoFar) › \(payload.kineticsByEnd)" : "+\(payload.kineticsByEnd)"
         againstRest = XPForecastText.levels(max(0, payload.plan.end.totalLevel - payload.rest.end.totalLevel))
         hasPlan = !payload.sessions.isEmpty
     }
 
     /// The week the payload covers, as it stood when it was read.
     public init(payload: XPForecastPayload, calendar: XPForecastCalendar) {
-        self.init(payload: payload, weekOffset: 0, today: payload.asOf, calendar: calendar)
+        self.init(payload: payload, weekOffset: calendar.weekOffset(of: payload.from, from: payload.asOf),
+                  today: payload.asOf, calendar: calendar)
     }
 }
 
@@ -353,7 +353,7 @@ public struct XPForecastHomeModel: Sendable, Equatable {
             nextSessionPlanID = nil
         }
         summaryLevels = XPForecastText.levels(payload.levelsByEnd)
-        summaryKinetics = "+\(payload.kineticsSoFar + payload.plan.kineticsForged)"
+        summaryKinetics = "+\(payload.kineticsByEnd)"
         summaryTotal = "\(payload.periodStart.totalLevel) › \(payload.plan.end.totalLevel)"
         // A week whose last session is done still has its figures.
         hasPlan = !payload.sessions.isEmpty || !payload.actualDays.isEmpty || payload.nextPower != nil

@@ -642,10 +642,12 @@ public struct XPForecastService: Sendable {
             calendar: calendar.calendar, maximumCycles: Self.milestoneWeeks)
         var assumptions = context.assumptions
         for session in sessionPayloads { assumptions.append(contentsOf: session.assumptions) }
+        // A period that is over ended as it did, whatever has happened since.
+        let over = to <= asOf ? context.standings[to].map(XPForecastScenarioPayload.init(endedAt:)) : nil
         return XPForecastPayload(
             asOf: asOf, from: from, to: to, timeZone: timeZone,
             periodStart: .init(periodStart), now: .init(period.start),
-            rest: .init(period.rest), plan: .init(period.plan),
+            rest: over ?? .init(period.rest), plan: over ?? .init(period.plan),
             sessions: sessionPayloads, actualDays: actualDays,
             nextPower: nextPower, nextLevellingPlanID: ahead.nextLevellingSession?.id,
             milestone: cycle.isEmpty ? nil : .init(power: milestoneTarget, reachedAt: milestoneDate, planID: nil),
@@ -774,7 +776,10 @@ public struct XPForecastService: Sendable {
         let templates = try await templatesFor(upcoming.map(\.plan.snapshot))
         return upcoming.map { next in
             let plan = next.plan
-            let adapterContext = context.adapterContext(sessionID: plan.id, plannedAt: next.doneAt, startsAt: plan.plannedAt)
+            // A session whose time has passed would begin now, so it is in the
+            // bonus weekend that is open now, not in one it was planned for.
+            let adapterContext = context.adapterContext(sessionID: plan.id, plannedAt: next.doneAt,
+                                                        startsAt: max(plan.plannedAt, context.state.asOf))
             if let activity = plan.pastSession?.activity {
                 return RoutinePlanAdapter.plannedSession(activity: activity.evidence(), title: activity.title, context: adapterContext)
             }
@@ -812,9 +817,12 @@ public struct XPForecastService: Sendable {
             let sessions = try await plannedSessions(upcoming, context: context)
             let horizon = max(weekEnd ?? plannedAt, plannedAt)
             let base = try XPForecast.forecast(state: context.state, sessions: sessions, horizon: horizon)
-            let actual = context.credits.reduce(0) { $0 + $1.xpBySkill.values.reduce(0, +) }
-            weekXP = actual + base.plan.xpEarned
-            weekKinetics = base.plan.kineticsForged
+            // What the week has earned, then its own sessions still ahead: the
+            // plan runs from now, so for a later week it holds others too.
+            let ahead = base.sessions.filter { $0.plannedAt >= weekStart ?? .distantPast && $0.plannedAt < weekEnd ?? .distantFuture }
+            weekXP = context.credits.reduce(0) { $0 + $1.xpBySkill.values.reduce(0, +) } + ahead.reduce(0) { $0 + $1.xp }
+            weekKinetics = context.credits.reduce(0) { $0 + (context.kineticsForged[$1.entryID] ?? 0) }
+                + ahead.reduce(0) { $0 + $1.kineticsForged }
             let routines = library.folders.flatMap(\.routines)
             let templates = try await templatesFor(routines)
             for routine in routines {

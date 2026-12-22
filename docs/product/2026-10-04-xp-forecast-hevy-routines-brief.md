@@ -81,6 +81,13 @@ click-through screen; the decisions below come from Ollie's comments on it.
   its day done, with its title and 0 XP. Plans are not matched to workouts:
   completion matching stays out of scope. Nudges still leave out a session
   whose time has passed.
+- **Another week's totals (22 December 2026).** The `plan` and `rest` figures
+  run from now to the end of the week asked for, so for a later week they also
+  hold the sessions before it. The XP and Kinetics shown for a week are its own
+  sessions', and its Power starts where that week starts. A week that has ended
+  stays as it ended: it has no plan to compare with a rest, and the pencil on it
+  plans this week. Sessions that could not be estimated show "Not estimated",
+  for a week as for a day, never "≈ 0".
 - **Any day can be planned.** Tapping today or any future day, empty or
   full, opens it with "Add to day" or "Add another". Past days cannot be
   planned. Month view marks free future days with a dashed outline and a

@@ -244,7 +244,7 @@ public enum XPForecast {
         /// The terminal multiplier this plan assumes, applied as the fold
         /// applies a real one.
         public let bonusWeekend: BonusWeekend?
-        public var trainingMultiplier: Double { bonusWeekend?.contains(plannedAt) == true ? BonusWeekend.multiplier : 1 }
+        public var trainingMultiplier: Double { bonusWeekend?.contains(startsAt) == true ? BonusWeekend.multiplier : 1 }
         public let energyMultiplier: Double
         public let coverage: Coverage
         public let assumptions: [Assumption]
@@ -785,16 +785,20 @@ public enum XPForecast {
 
     /// The one planned session the comeback bonus doubles: the first after a
     /// long enough gap that has not been paid for, measured from the last
-    /// recorded session and then from plan to plan. `ordered` must hold every
-    /// planned session, not just some of them. One whose time has passed is
-    /// measured as if it began now, not at the end of the day where it waits.
+    /// recorded session and then from the latest plan before it. `ordered` must
+    /// hold every planned session, not just some of them. One whose time has
+    /// passed is measured as if it began now, not at the end of the day where
+    /// it waits, so it can begin before a session listed ahead of it.
     static func comebackSessionID(in ordered: [PlannedSession], asOf: Date, gapStartedAt: Date?, paidGaps: [Comeback.PaidGap]) -> String? {
         guard let gapStartedAt, let first = ordered.first else { return nil }
         func start(_ session: PlannedSession) -> Date { max(session.startsAt, asOf) }
         if Comeback.earned(start: start(first), previousEnd: gapStartedAt, paidGaps: paidGaps) != nil { return first.id }
-        return zip(ordered, ordered.dropFirst()).first {
-            start($1).timeIntervalSince(start($0)) > Comeback.minimumGap + plannedSessionAllowance
-        }?.1.id
+        var latest = start(first)
+        for session in ordered.dropFirst() {
+            if start(session).timeIntervalSince(latest) > Comeback.minimumGap + plannedSessionAllowance { return session.id }
+            latest = max(latest, start(session))
+        }
+        return nil
     }
 
     static func entryID(_ sessionID: String, activity key: String? = nil) -> String {
