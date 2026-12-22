@@ -108,10 +108,10 @@ final class CardioAwardStore: ObservableObject {
     private let permitsRefresh: @MainActor () -> Bool
     private let constants: Constants
     /// Stage 3: the activity path (`ActivityScoring`, `POST
-    /// /activities/health`) runs only when `version.activity != nil`.
-    /// `ScoringVersion.current` stays `.v5` in production, so this is
-    /// switched off; `queuedLegacyAwardStillSendsIdenticalBytesAfterUpgrade`
-    /// pins that a legacy queued award is unaffected by this value.
+    /// /activities/health`) runs only when `version.activity != nil`, as it
+    /// is for `ScoringVersion.current` since stage 5's switch-on;
+    /// `queuedLegacyAwardStillSendsIdenticalBytesAfterUpgrade` pins that a
+    /// legacy queued award is unaffected by this value.
     private let version: ScoringVersion
     private var isSuspended = false
 
@@ -419,9 +419,9 @@ final class CardioAwardStore: ObservableObject {
                 // workout of one of five types (yoga, Pilates, golf, tennis,
                 // badminton) the legacy `CardioActivity` table maps to
                 // nothing (`.other`), so its D6 `activityType` can be read.
-                // Neither path can score it while the activity path is off,
-                // so it must never even become a tracked, eventually-skipped
-                // record: switched off means invisible, not "skipped".
+                // Under a version with no activity rules neither path can
+                // score it, so it must never even become a tracked,
+                // eventually-skipped record: invisible, not "skipped".
                 if workout.activity == .other, version.activity == nil { continue }
                 if let existing = candidate.workoutsByID[workout.id],
                    existing.state != .awaitingEvidence {
@@ -512,10 +512,11 @@ final class CardioAwardStore: ObservableObject {
             guard permitsWork else { return }
         }
 
-        guard let maximumHeartRate else {
-            setError(
-                "Apple Health has no heart-rate history or date of birth for Ironroad to read, so recorded workouts are waiting."
-            )
+        // Without activity rules every workout is measured against the
+        // maximum. With them only heart rate is, so the rest go ahead.
+        let missingMaximum = "Apple Health has no heart-rate history or date of birth for Ironroad to read, so recorded workouts are waiting."
+        if maximumHeartRate == nil, version.activity == nil {
+            setError(missingMaximum)
             return
         }
 
@@ -537,51 +538,49 @@ final class CardioAwardStore: ObservableObject {
                 // A resting rate at or above the maximum leaves no reserve;
                 // the scorer would refuse it, so fall to the version's
                 // assumption rather than skip the workout.
-                let resting = restingHeartRate.flatMap { $0 < maximumHeartRate ? $0 : nil }
+                let resting = maximumHeartRate.flatMap { maximum in
+                    restingHeartRate.flatMap { $0 < maximum ? $0 : nil }
+                }
                 // Stage 3: the activity path is a single, global switch — it
-                // never runs per workout type. `version.activity != nil` is
-                // still false in production (`ScoringVersion.current` is
-                // `.v5`), so this branch is dead code there today.
-                if let activityType = workout.activityType, version.activity != nil {
-                    let reference = CardioXP.HeartRateReference(
-                        maximumHeartRate: maximumHeartRate, restingHeartRate: resting
-                    )
-                    let segments = CardioWorkoutScoring.segments(for: workout)
-                    let evidence = ActivityEvidence(
-                        activity: activityType, source: .health,
-                        activeSeconds: workout.activeSeconds, elapsedSeconds: workout.duration,
-                        distanceMetres: workout.scoredDistanceMetres, averageWatts: workout.averageWatts,
-                        heartRateSegments: segments, heartRateReference: reference
-                    )
-                    let activityScore = try ActivityScoring.score(evidence, version: version)
-                    guard activityScore.method != .invalid, activityScore.method != .insufficientEvidence else {
+                // never runs per workout type. On since stage 5, so this is
+                // the path every new workout takes.
+                if workout.activityType != nil, version.activity != nil {
+                    switch try HealthActivityAdapter.outcome(
+                        for: workout, maximumHeartRate: maximumHeartRate, restingHeartRate: resting,
+                        version: version, now: instant
+                    ) {
+                    case .submit(let submission, let activityScore):
+                        let queued = try HealthActivityOutboxRequest(request: submission)
+                        if candidate.activityOutboxBySubmissionID[submission.submissionID] == nil {
+                            // Never replace queued bytes: a retry must be identical.
+                            candidate.activityOutboxBySubmissionID[submission.submissionID] = queued
+                        }
+                        record.state = .queued
+                        record.awardID = submission.submissionID
+                        record.skill = activityScore.skillShares.max(by: { $0.value < $1.value })?.key
+                        record.xp = activityScore.baseXP
+                        record.note = nil
+                        record.maximumHeartRate = maximumHeartRate
+                        record.restingHeartRate = resting
+                    case .waitForHeartRate:
+                        // The copy in memory was read without its samples, so
+                        // drop it: the next refresh reads Health again.
+                        freshWorkoutsByID.removeValue(forKey: id)
+                        record.note = "Waiting for heart-rate or energy data."
+                    case .needsMaximumHeartRate:
+                        setError(missingMaximum)
+                        continue
+                    case .cannotBeScored:
                         // The same "wait, then let go" policy as the
                         // kilocalorie fallback's missing evidence: caught
                         // below.
                         throw CardioXP.Error.noEvidence
                     }
-                    let submission = HealthActivitySubmission(
-                        submissionID: ActivityAwards.healthRecordID(workoutUUID: workout.id),
-                        workoutUUID: workout.id, sourceRevision: 1, activity: activityType,
-                        startedAt: workout.start, endedAt: workout.end,
-                        activeSeconds: workout.activeSeconds, distanceMetres: workout.scoredDistanceMetres,
-                        averageWatts: workout.averageWatts, method: activityScore.method,
-                        heartRateBaseXP: isHeartRateFallbackMethod(activityScore.method) ? activityScore.baseXP : nil,
-                        formulaVersion: version.id
-                    )
-                    let queued = try HealthActivityOutboxRequest(request: submission)
-                    if candidate.activityOutboxBySubmissionID[submission.submissionID] == nil {
-                        // Never replace queued bytes: a retry must be identical.
-                        candidate.activityOutboxBySubmissionID[submission.submissionID] = queued
-                    }
-                    record.state = .queued
-                    record.awardID = submission.submissionID
-                    record.skill = activityScore.skillShares.max(by: { $0.value < $1.value })?.key
-                    record.xp = activityScore.baseXP
-                    record.note = nil
-                    record.maximumHeartRate = maximumHeartRate
-                    record.restingHeartRate = resting
                 } else {
+                    guard let maximumHeartRate else {
+                        setError(missingMaximum)
+                        continue
+                    }
                     let score = try CardioWorkoutScoring.score(
                         workout,
                         bodyMassKilograms: bodyMass,

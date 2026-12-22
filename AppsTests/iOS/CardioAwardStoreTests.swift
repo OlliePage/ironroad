@@ -196,16 +196,20 @@ private func tennisMatch(
     id: String = workoutID,
     endingAt end: Date,
     minutes: Double = 60,
-    beatsPerMinute: Double = 150
+    beatsPerMinute: Double? = 150,
+    isFromWatch: Bool = false
 ) -> RecordedCardioWorkout {
     let start = end.addingTimeInterval(-minutes * 60)
-    let samples = stride(from: 0.0, to: minutes * 60, by: 5).map {
-        HeartRateSample(at: start.addingTimeInterval($0), beatsPerMinute: beatsPerMinute)
-    }
+    let samples = beatsPerMinute.map { bpm in
+        stride(from: 0.0, to: minutes * 60, by: 5).map {
+            HeartRateSample(at: start.addingTimeInterval($0), beatsPerMinute: bpm)
+        }
+    } ?? []
     return RecordedCardioWorkout(
         id: id, activity: .mixedCardio, start: start, end: end,
         heartRateSamples: samples, activeEnergyKilocalories: nil,
-        distanceMetres: nil, activityType: .tennis, activeSeconds: minutes * 60
+        distanceMetres: nil, activityType: .tennis, activeSeconds: minutes * 60,
+        isFromWatch: isFromWatch
     )
 }
 
@@ -606,6 +610,62 @@ struct CardioAwardStoreTests {
         #expect(submission.heartRateBaseXP != nil)
         let text = String(decoding: body, as: UTF8.self).lowercased()
         #expect(!text.contains("sample") && !text.contains("segment"))
+    }
+
+    @Test("With no maximum heart rate a measured outing is still sent, and only one heart rate would measure waits")
+    func measuredOutingNeedsNoMaximum() async throws {
+        let harness = Harness(version: .current)
+        defer { harness.tearDown() }
+        harness.health.maximum = nil
+        harness.health.age = nil
+        let end = harness.clock.now.addingTimeInterval(-600)
+        harness.health.queued = [
+            run(endingAt: end, beatsPerMinute: 150),
+            tennisMatch(id: "1c9e3b60-2a7f-4d3e-9b8c-5f2a1e7d4c30", endingAt: end),
+        ]
+        await harness.store.start()
+        await harness.store.setEnabled(true)
+        #expect(harness.activitySubmissions.bodies.count == 1)
+        let sent = try APIJSONCoding.decode(
+            HealthActivitySubmission.self, from: try #require(harness.activitySubmissions.bodies.first))
+        #expect(sent.workoutUUID == workoutID && sent.method == .performanceDistance)
+        #expect(harness.store.pendingWorkoutCount == 1)
+        #expect(harness.store.errorMessage?.contains("heart-rate history") == true)
+
+        harness.health.maximum = 190
+        await harness.store.refresh()
+        #expect(harness.activitySubmissions.bodies.count == 2)
+        #expect(harness.store.pendingWorkoutCount == 0)
+        #expect(harness.store.errorMessage == nil)
+    }
+
+    @Test("A Watch workout read before its heart rate waits for it, and an hour later is sent on time alone")
+    func watchWorkoutWaitsForItsHeartRate() async throws {
+        for arrives in [true, false] {
+            let harness = Harness(version: .current)
+            defer { harness.tearDown() }
+            let end = harness.clock.now.addingTimeInterval(-60)
+            let early = tennisMatch(endingAt: end, beatsPerMinute: nil, isFromWatch: true)
+            harness.health.queued = [early]
+            harness.health.reread = [early]
+            await harness.store.start()
+            await harness.store.setEnabled(true)
+            #expect(harness.activitySubmissions.bodies.isEmpty)
+            #expect(harness.store.pendingWorkoutCount == 1)
+
+            if arrives {
+                harness.health.reread = [tennisMatch(endingAt: end, isFromWatch: true)]
+            } else {
+                await harness.store.refresh()
+                #expect(harness.activitySubmissions.bodies.isEmpty)
+                harness.clock.advance(hours: 1)
+            }
+            await harness.store.refresh()
+            let sent = try APIJSONCoding.decode(
+                HealthActivitySubmission.self, from: try #require(harness.activitySubmissions.bodies.first))
+            #expect(sent.method == (arrives ? .heartRateFallback : .durationEstimate))
+            #expect(harness.store.pendingWorkoutCount == 0)
+        }
     }
 
     @Test("An indoor ride is submitted without the bike's own distance")

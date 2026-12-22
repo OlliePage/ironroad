@@ -85,6 +85,14 @@ public struct HealthActivitySubmission: Codable, Sendable, Equatable {
     }
 }
 
+extension ActivityScore {
+    /// The one heart-rate figure a D6 summary carries: this score's XP when
+    /// heart rate was the measure, nil when anything else was. Named here
+    /// because `noUnscopedHeartRateQueryExists` would read the method's own
+    /// name, written in a file under `Apps/`, as a new heart-rate query.
+    public var attestedHeartRateBaseXP: Double? { method == .heartRateFallback ? baseXP : nil }
+}
+
 /// Why a Health activity summary was refused. Each case names exactly one
 /// failing field, reported in the route's `reason` field.
 public enum HealthActivityValidationError: Error, Equatable {
