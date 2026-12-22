@@ -285,14 +285,20 @@ public struct MonitoringMeasurements: Sendable, Equatable {
     /// the original "freshly deployed, not yet evidence of staleness"
     /// behaviour.
     public var reconciliationReferenceAt: Date?
-    /// `COUNT(workout_revision.kind = 'unscored')` for the resolved user
-    /// whose workout has not since been scored — still unscored right now,
+    /// Workouts with an `unscored` `workout_revision` for the resolved user
+    /// that have not since been scored — still unscored right now,
     /// not merely observed unscored within some window (fixer pass H2: an
     /// `observed_at` age window let a permanently unscored workout "age out"
-    /// to `ok` once it passed the window, while still unscored).
+    /// to `ok` once it passed the window, while still unscored). Leaves out
+    /// `unscoredWorkoutsBeforeConnection`.
     public var unscoredWorkouts: Int
+    /// The unscored workouts from before the resolved user's Hevy connection,
+    /// which are never brought in: known, not missing. The one that was
+    /// brought in at the connection is not among them.
+    public var unscoredWorkoutsBeforeConnection: Int
     /// Dead-letter rows across all durable notification queues, filtered to
     /// rows created in the last `MonitoringThresholds.deadLetterWindowDays`.
+    /// All the notices one retired device address lost count as one.
     /// Deployment-wide, not scoped to the resolved user: the outbox itself
     /// is deployment-wide by design (see HANDOVER's *Multi-user seams*).
     public var deadLetterPushes: Int
@@ -327,6 +333,7 @@ public struct MonitoringMeasurements: Sendable, Equatable {
         reconciliationIntervalSeconds: TimeInterval? = nil,
         reconciliationReferenceAt: Date? = nil,
         unscoredWorkouts: Int = 0,
+        unscoredWorkoutsBeforeConnection: Int = 0,
         deadLetterPushes: Int = 0,
         filesystemUsePercent: Double? = 0,
         archiveCount: Int? = 0,
@@ -344,6 +351,7 @@ public struct MonitoringMeasurements: Sendable, Equatable {
         self.reconciliationIntervalSeconds = reconciliationIntervalSeconds
         self.reconciliationReferenceAt = reconciliationReferenceAt
         self.unscoredWorkouts = unscoredWorkouts
+        self.unscoredWorkoutsBeforeConnection = unscoredWorkoutsBeforeConnection
         self.deadLetterPushes = deadLetterPushes
         self.filesystemUsePercent = filesystemUsePercent
         self.archiveCount = archiveCount
@@ -386,7 +394,8 @@ public struct MonitoringSignalPayload: Codable, Sendable, Equatable {
     /// of those two when its own closure threw (that closure's error,
     /// marking only that signal critical rather than the whole report —
     /// fixer pass L8); or snapshot freshness with no recent score or a
-    /// missing reading. Nil otherwise.
+    /// missing reading; on `unscoredWorkouts` when it leaves workouts out; or
+    /// on a `webhookSilence` that Hevy itself explains. Nil otherwise.
     public let note: String?
 
     public init(
@@ -433,13 +442,13 @@ public enum MonitoringEvaluator {
         thresholds: MonitoringThresholds,
         now: Date
     ) -> MonitoringReportPayload {
+        let reconciliationStale = reconciliationStaleSignal(
+            measurements: measurements, thresholds: thresholds, now: now
+        )
         let signals: [MonitoringSignalPayload] = [
-            fixedSignal(
-                id: .webhookSilence,
-                value: measurements.lastIngestClaimAt.map { now.timeIntervalSince($0) / 86_400 },
-                unit: .days,
-                warn: thresholds.webhookSilenceWarnDays,
-                critical: thresholds.webhookSilenceCriticalDays
+            webhookSilenceSignal(
+                measurements: measurements, thresholds: thresholds,
+                reconciliationStale: reconciliationStale, now: now
             ),
             countSignal(
                 id: .failedIngests,
@@ -466,12 +475,15 @@ public enum MonitoringEvaluator {
                 warn: thresholds.energyProvisionalScoresWarnCount,
                 critical: thresholds.energyProvisionalScoresCriticalCount
             ),
-            reconciliationStaleSignal(measurements: measurements, thresholds: thresholds, now: now),
+            reconciliationStale,
             countSignal(
                 id: .unscoredWorkouts,
                 count: measurements.unscoredWorkouts,
                 warn: thresholds.unscoredWorkoutsWarnCount,
-                critical: thresholds.unscoredWorkoutsCriticalCount
+                critical: thresholds.unscoredWorkoutsCriticalCount,
+                note: measurements.unscoredWorkoutsBeforeConnection > 0
+                    ? "Leaves out \(measurements.unscoredWorkoutsBeforeConnection) from before the Hevy connection."
+                    : nil
             ),
             countSignal(
                 id: .deadLetterPushes,
@@ -545,6 +557,45 @@ public enum MonitoringEvaluator {
         )
     }
 
+    /// Ten quiet days read `critical` unless Hevy itself says they were only
+    /// quiet: a reconciliation pass has completed and is still fresh, and no
+    /// workout was missed. Then the signal stops at `warn`, so a holiday is
+    /// not an outage. A workout that arrived but keeps failing, or got stuck,
+    /// was missed too: reconciliation leaves those to the retry, so
+    /// `unscoredWorkouts` never counts them.
+    private static func webhookSilenceSignal(
+        measurements: MonitoringMeasurements,
+        thresholds: MonitoringThresholds,
+        reconciliationStale: MonitoringSignalPayload,
+        now: Date
+    ) -> MonitoringSignalPayload {
+        let silence = fixedSignal(
+            id: .webhookSilence,
+            value: measurements.lastIngestClaimAt.map { now.timeIntervalSince($0) / 86_400 },
+            unit: .days,
+            warn: thresholds.webhookSilenceWarnDays,
+            critical: thresholds.webhookSilenceCriticalDays
+        )
+        // `reconciliationStale` also reads `ok` when it is not configured, and
+        // for a while after a restart with no pass ever completed.
+        let hevyAnswered = (measurements.reconciliationIntervalSeconds ?? 0) > 0
+            && measurements.reconciliationLastPassAt != nil
+            && reconciliationStale.status == .ok
+        let nothingMissed = measurements.unscoredWorkouts == 0
+            && measurements.failedIngests == 0
+            && measurements.staleInFlight == 0
+        guard silence.status == .critical, hevyAnswered, nothingMissed else { return silence }
+        return MonitoringSignalPayload(
+            id: silence.id,
+            status: .warn,
+            value: silence.value,
+            unit: silence.unit,
+            warnAt: silence.warnAt,
+            criticalAt: silence.criticalAt,
+            note: "Hevy answered and holds nothing we missed."
+        )
+    }
+
     private static func energySnapshotStaleSignal(
         measurements: MonitoringMeasurements, thresholds: MonitoringThresholds, now: Date
     ) -> MonitoringSignalPayload {
@@ -568,7 +619,8 @@ public enum MonitoringEvaluator {
         id: MonitoringSignalID,
         count: Int,
         warn: Int,
-        critical: Int
+        critical: Int,
+        note: String? = nil
     ) -> MonitoringSignalPayload {
         let value = Double(count)
         return MonitoringSignalPayload(
@@ -577,7 +629,8 @@ public enum MonitoringEvaluator {
             value: value,
             unit: .count,
             warnAt: Double(warn),
-            criticalAt: Double(critical)
+            criticalAt: Double(critical),
+            note: note
         )
     }
 

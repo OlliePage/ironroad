@@ -52,6 +52,20 @@ struct SQLiteMonitoringStoreTests {
         return try #require(report.signals.first { $0.id.rawValue == id })
     }
 
+    /// A queue row that only has to be countable, not deliverable: every
+    /// required column `values` (SQL literals) leaves out is `row`.
+    private func writeBareDelivery(
+        in queue: String, row: Int = 1, _ values: [String: String], to db: Database
+    ) throws {
+        try db.execute(sql: "PRAGMA foreign_keys = OFF; PRAGMA ignore_check_constraints = ON")
+        let required = try db.columns(in: queue).filter { $0.isNotNull && $0.defaultValueSQL == nil }.map(\.name)
+        let columns = Set(required).union(values.keys).sorted()
+        try db.execute(sql: """
+            INSERT INTO \(queue) (\(columns.joined(separator: ", ")))
+            VALUES (\(columns.map { values[$0] ?? "\(row)" }.joined(separator: ", ")))
+            """)
+    }
+
     /// The queues are read from the schema, so a new one fails here until the
     /// report counts it.
     @Test("A push that failed for good is counted whichever queue it sat in")
@@ -59,17 +73,11 @@ struct SQLiteMonitoringStoreTests {
         let database = try IronroadDatabase.inMemory()
         let createdAt = Self.now.addingTimeInterval(-3_600).timeIntervalSince1970
         let queues = try await database.writer.writeWithoutTransaction { db in
-            // The rows only have to be countable, not deliverable.
-            try db.execute(sql: "PRAGMA foreign_keys = OFF; PRAGMA ignore_check_constraints = ON")
             let queues = try String.fetchAll(db, sql: """
                 SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%push_delivery'
                 """)
             for queue in queues {
-                let columns = try db.columns(in: queue).filter { $0.isNotNull && $0.defaultValueSQL == nil }.map(\.name)
-                let values = columns.map { ["state": "'dead_letter'", "created_at": "\(createdAt)"][$0] ?? "1" }
-                try db.execute(sql: """
-                    INSERT INTO \(queue) (\(columns.joined(separator: ", "))) VALUES (\(values.joined(separator: ", ")))
-                    """)
+                try writeBareDelivery(in: queue, ["state": "'dead_letter'", "created_at": "\(createdAt)"], to: db)
             }
             return queues
         }
@@ -210,14 +218,54 @@ struct SQLiteMonitoringStoreTests {
     }
 
     private func writeWorkoutRevision(
-        workoutID: String, kind: String, observedAt: Date, user: UserID, to db: Database
+        workoutID: String, kind: String, hevyUpdatedAt: Date? = nil, observedAt: Date, user: UserID, to db: Database
     ) throws {
         try db.execute(
             sql: """
-                INSERT INTO workout_revision (user_id, workout_id, kind, observed_at)
+                INSERT INTO workout_revision (user_id, workout_id, kind, hevy_updated_at, observed_at)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+            arguments: [
+                user.rawValue, workoutID, kind, hevyUpdatedAt?.timeIntervalSince1970,
+                observedAt.timeIntervalSince1970
+            ]
+        )
+    }
+
+    /// An unscored workout as reconciliation records it, once per time Hevy
+    /// saved it.
+    private func writeUnscored(_ workoutID: String, savedAt: Date..., user: UserID = .owner, to db: Database) throws {
+        for saved in savedAt {
+            try writeWorkoutRevision(
+                workoutID: workoutID, kind: "unscored", hevyUpdatedAt: saved,
+                observedAt: Self.now, user: user, to: db
+            )
+        }
+    }
+
+    private func writeConnection(
+        at connectedAt: Date, broughtIn workoutID: String? = nil, user: UserID = .owner, to db: Database
+    ) throws {
+        try db.execute(
+            sql: """
+                INSERT INTO workout_import_state (user_id, connected_at, bootstrap_workout_id)
+                VALUES (?, ?, ?)
+                """,
+            arguments: [user.rawValue, connectedAt.timeIntervalSince1970, workoutID]
+        )
+    }
+
+    private func writeLiftHistoryWorkout(
+        _ workoutID: String, endedAt: Date, user: UserID = .owner, to db: Database
+    ) throws {
+        try db.execute(
+            sql: """
+                INSERT INTO lift_history_workout (user_id, workout_id, ended_at, imported_at)
                 VALUES (?, ?, ?, ?)
                 """,
-            arguments: [user.rawValue, workoutID, kind, observedAt.timeIntervalSince1970]
+            arguments: [
+                user.rawValue, workoutID, endedAt.timeIntervalSince1970, Self.now.timeIntervalSince1970
+            ]
         )
     }
 
@@ -488,6 +536,145 @@ struct SQLiteMonitoringStoreTests {
         #expect(measurements.unscoredWorkouts == 0)
     }
 
+    // MARK: - unscoredWorkouts and the Hevy connection
+
+    private static let connectedAt = now.addingTimeInterval(-30 * 86_400)
+    private static let beforeConnection = connectedAt.addingTimeInterval(-86_400)
+    private static let afterConnection = connectedAt.addingTimeInterval(86_400)
+
+    private func unscored(
+        _ database: IronroadDatabase, user: UserID = .owner
+    ) async throws -> MonitoringSignalPayload {
+        try await energySignal("unscoredWorkouts", database: database, user: user)
+    }
+
+    @Test("Six workouts from before the Hevy connection read ok, and the note says six were left out")
+    func workoutsFromBeforeTheConnectionAreLeftOut() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await database.writer.write { db in
+            try writeConnection(at: Self.connectedAt, to: db)
+            for number in 1...6 {
+                try writeUnscored("old-\(number)", savedAt: Self.beforeConnection, to: db)
+            }
+        }
+
+        let signal = try await unscored(database)
+
+        #expect(signal.status == .ok)
+        #expect(signal.value == 0)
+        #expect(signal.note == "Leaves out 6 from before the Hevy connection.")
+    }
+
+    @Test("An old workout edited in Hevy after the connection stays out")
+    func oldWorkoutEditedAfterTheConnectionStaysOut() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await database.writer.write { db in
+            try writeConnection(at: Self.connectedAt, to: db)
+            // Seen before the edit as well as after it.
+            try writeUnscored("seen-twice", savedAt: Self.beforeConnection, Self.afterConnection, to: db)
+            // First seen after the edit: only the history import knows when it ended.
+            try writeUnscored("seen-late", savedAt: Self.afterConnection, to: db)
+            try writeLiftHistoryWorkout("seen-late", endedAt: Self.beforeConnection, to: db)
+        }
+
+        let signal = try await unscored(database)
+
+        #expect(signal.value == 0)
+        #expect(signal.note == "Leaves out 2 from before the Hevy connection.")
+    }
+
+    @Test("The one old workout brought in at the connection still counts when it never scored")
+    func workoutBroughtInAtTheConnectionCounts() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await database.writer.write { db in
+            try writeConnection(at: Self.connectedAt, broughtIn: "brought-in", to: db)
+            try writeUnscored("brought-in", savedAt: Self.beforeConnection, to: db)
+            try writeLiftHistoryWorkout("brought-in", endedAt: Self.beforeConnection, to: db)
+            try writeUnscored("old", savedAt: Self.beforeConnection, to: db)
+        }
+
+        let signal = try await unscored(database)
+
+        #expect(signal.value == 1)
+        #expect(signal.note == "Leaves out 1 from before the Hevy connection.")
+    }
+
+    @Test("A workout edited three times is one unscored workout")
+    func workoutEditedThreeTimesCountsOnce() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await database.writer.write { db in
+            try writeConnection(at: Self.connectedAt, to: db)
+            try writeUnscored(
+                "edited", savedAt: Self.afterConnection, Self.afterConnection.addingTimeInterval(60),
+                Self.afterConnection.addingTimeInterval(120), to: db
+            )
+        }
+
+        #expect(try await unscored(database).value == 1)
+    }
+
+    @Test("A workout that ended after the connection counts, one saved at that very instant included")
+    func workoutFromAfterTheConnectionCounts() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await database.writer.write { db in
+            try writeConnection(at: Self.connectedAt, to: db)
+            try writeUnscored("later", savedAt: Self.afterConnection, to: db)
+            try writeUnscored("same-instant", savedAt: Self.connectedAt, to: db)
+            try writeLiftHistoryWorkout("same-instant", endedAt: Self.connectedAt, to: db)
+            // Hevy gave no save time, so nothing shows it is old.
+            try writeWorkoutRevision(
+                workoutID: "undated", kind: "unscored", observedAt: Self.now, user: .owner, to: db
+            )
+        }
+
+        let signal = try await unscored(database)
+
+        #expect(signal.value == 3)
+        #expect(signal.status == .critical)
+        #expect(signal.note == nil)
+    }
+
+    @Test("With no connection recorded, every unscored workout counts")
+    func everyUnscoredWorkoutCountsWithoutAConnection() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await database.writer.write { db in
+            try writeUnscored("old", savedAt: Self.beforeConnection, to: db)
+            try writeUnscored("older", savedAt: Self.beforeConnection, to: db)
+            try writeLiftHistoryWorkout("older", endedAt: Self.beforeConnection, to: db)
+        }
+
+        let signal = try await unscored(database)
+
+        #expect(signal.value == 2)
+        #expect(signal.note == nil)
+    }
+
+    @Test("Each account is measured against its own connection and its own history")
+    func unscoredWorkoutsUseTheAccountsOwnConnection() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let other = try UserID("someoneElse")
+        try await database.writer.write { db in
+            try writeConnection(at: Self.connectedAt, to: db)
+            // Connected first, and brought in a workout the owner has too.
+            try writeConnection(
+                at: Self.beforeConnection.addingTimeInterval(-60), broughtIn: "shared", user: other, to: db
+            )
+            for user in [UserID.owner, other] {
+                try writeUnscored("shared", savedAt: Self.beforeConnection, user: user, to: db)
+            }
+            // Only the other account's history holds this one.
+            try writeUnscored("later", savedAt: Self.afterConnection, to: db)
+            try writeLiftHistoryWorkout("later", endedAt: Self.beforeConnection, user: other, to: db)
+        }
+
+        let owner = try await unscored(database)
+        #expect(owner.value == 1)
+        #expect(owner.note == "Leaves out 1 from before the Hevy connection.")
+        let theirs = try await unscored(database, user: other)
+        #expect(theirs.value == 1)
+        #expect(theirs.note == nil)
+    }
+
     @Test("deadLetterPushes counts ordinary and per-skill failures within the window, across every account")
     func deadLetterPushesCountedAcrossAccounts() async throws {
         let database = try IronroadDatabase.inMemory()
@@ -528,6 +715,79 @@ struct SQLiteMonitoringStoreTests {
         // counts, exactly as `NotificationOutbox.claimDue` sweeps every
         // account's due work rather than one.
         #expect(measurements.deadLetterPushes == 2)
+    }
+
+    @Test("Six notices lost to one retired address count once; the same loss on two addresses counts twice")
+    func retiredAddressCountsOnce() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let finalizedAt = Self.now.addingTimeInterval(-86_400)
+        let registrations = SQLiteDevicePushRegistrationStore(database: database)
+        for (installationID, token) in [
+            ("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", "01020304"),
+            ("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb", "05060708")
+        ] {
+            guard case .updated = try await registrations.register(
+                installationID: installationID, platform: .ios, environment: .sandbox,
+                token: try PushToken(hexadecimal: token), expectedRevision: nil, appVersion: "1",
+                at: finalizedAt.addingTimeInterval(-100), for: .owner
+            ) else {
+                Issue.record("Device registration did not report .updated")
+                return
+            }
+        }
+        for number in 1...6 {
+            try await NotificationPersistenceTestSupport.score(
+                database: database, workoutID: "w-\(number)",
+                eventID: "evt_" + String(repeating: "\(number)", count: 32), xpBySkill: [.chest: 1]
+            )
+            try await NotificationPersistenceTestSupport.finalize(
+                database: database, workoutID: "w-\(number)", finalizedAt: finalizedAt,
+                deliveryCreationEnabled: true
+            )
+        }
+        let outbox = SQLiteProgressionNotificationOutbox(database: database)
+        let claims = try await outbox.claimDue(at: finalizedAt, limit: 100, leaseTTL: 30)
+        let store = SQLiteMonitoringStore(database: database)
+        let phones = Set(claims.map(\.installationID)).sorted()
+        #expect(phones.count == 2)
+        // One phone at a time: every notice already claimed for it fails.
+        for (retired, phone) in phones.enumerated() {
+            let lost = claims.filter { $0.installationID == phone }
+            #expect(lost.count >= 6)
+            for claim in lost {
+                #expect(try await outbox.complete(
+                    claim, result: .invalidToken(reason: "Unregistered"),
+                    at: finalizedAt.addingTimeInterval(1), retryAt: nil
+                ) == .applied)
+            }
+            #expect(try await store.measure(at: Self.now, for: .owner).deadLetterPushes == retired + 1)
+        }
+    }
+
+    @Test("A retired address counts once across every queue, per platform, and every other failure singly")
+    func otherFailuresCountSingly() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let createdAt = Self.now.addingTimeInterval(-3_600).timeIntervalSince1970
+        func measured() async throws -> Int {
+            try await SQLiteMonitoringStore(database: database).measure(at: Self.now, for: .owner).deadLetterPushes
+        }
+        func failInEveryQueue(_ failureKind: String, platform: String, row: Int) async throws {
+            try await database.writer.writeWithoutTransaction { db in
+                for kind in SQLiteNotificationEventKind.allCases {
+                    try writeBareDelivery(in: kind.deliveryTable, row: row, [
+                        "state": "'dead_letter'", "created_at": "\(createdAt)", "platform": "'\(platform)'",
+                        "installation_id": "'one-installation'", "failure_kind": "'\(failureKind)'"
+                    ], to: db)
+                }
+            }
+        }
+
+        try await failInEveryQueue("invalid_token", platform: "ios", row: 1)
+        #expect(try await measured() == 1)
+        try await failInEveryQueue("invalid_token", platform: "watchos", row: 2)
+        #expect(try await measured() == 2)
+        try await failInEveryQueue("permanent", platform: "ios", row: 3)
+        #expect(try await measured() == 2 + SQLiteNotificationEventKind.allCases.count)
     }
 
     @Test("filesystemUse and archiveCount come from the injected closures, never real disk")

@@ -5,11 +5,12 @@ import IronroadServer
 
 /// `GET /health/report`'s persistence. Reads only — nothing here ever writes
 /// `ingest`, `recovery_energy_xp_outcome`, `reconciliation_cursor`,
-/// `workout_revision`, the push delivery tables or `xp_award`, and nothing in those
-/// tables is read any differently because this store exists (the same
-/// guarantee `SQLiteReconciliationStore` documents for its own tables). The
-/// `xp_award` read is `unscoredWorkouts`' own "still unscored right now"
-/// check (fixer pass H2) — a plain `SELECT`, never a write.
+/// `workout_revision`, `workout_import_state`, `lift_history_workout`, the
+/// push delivery tables or `xp_award`, and nothing in those tables is read any
+/// differently because this store exists (the same guarantee
+/// `SQLiteReconciliationStore` documents for its own tables). The `xp_award`
+/// read is `unscoredWorkouts`' own "still unscored right now" check (fixer
+/// pass H2) — a plain `SELECT`, never a write.
 ///
 /// The filesystem and archive measurements are injected closures, exactly so
 /// no test needs a real volume: `measure(at:for:)` calls them directly rather
@@ -80,6 +81,7 @@ public struct SQLiteMonitoringStore: MonitoringStore {
             energyProvisionalScores: Int,
             reconciliationLastPassAt: Double?,
             unscoredWorkouts: Int,
+            unscoredWorkoutsBeforeConnection: Int,
             deadLetterPushes: Int
         ) in
             // `MAX(since)` restricted to `completed` rows (fixer pass H1):
@@ -140,7 +142,7 @@ public struct SQLiteMonitoringStore: MonitoringStore {
                 WHERE user_id = ? AND evidence_source = 'none' AND scored_status = 'neutralUnavailable'
                     AND finalized_at >= ? AND finalized_at <= ?
                 """, arguments: [user.rawValue, provisionalScoreCutoff, now.timeIntervalSince1970]) ?? 0
-            // Revisions still unscored right now (fixer pass H2), not merely
+            // Workouts still unscored right now (fixer pass H2), not merely
             // observed unscored inside some age window: `observed_at` is
             // written once and never refreshed, so a window against it would
             // let a permanently unscored workout "age out" to `ok` — the one
@@ -148,33 +150,60 @@ public struct SQLiteMonitoringStore: MonitoringStore {
             // `xp_award` is a read only: nothing here writes that table or
             // reads it any differently than `SQLiteReconciliationStore`
             // already does for its own scoring-fact lookups.
-            let unscoredWorkouts = try Int.fetchOne(
+            //
+            // One row per workout, however often Hevy saved it, saying whether
+            // it dates from before the Hevy connection: saved before it, or
+            // ended before it and edited since. Of those only the one brought
+            // in at the connection is ever scored
+            // (`docs/product/2026-09-08-workout-only-first-slice.md`, decision
+            // 3), so the rest are not missing. With no connection recorded,
+            // every comparison is null and nothing is left out.
+            let unscoredIsBeforeConnection = try Bool.fetchAll(
                 db,
                 sql: """
-                    SELECT COUNT(*) FROM workout_revision r
+                    SELECT COALESCE(MAX(
+                        r.workout_id IS NOT connection.bootstrap_workout_id
+                        AND (r.hevy_updated_at < connection.connected_at
+                            OR history.ended_at < connection.connected_at)
+                    ), 0)
+                    FROM workout_revision r
+                    LEFT JOIN workout_import_state connection ON connection.user_id = r.user_id
+                    LEFT JOIN lift_history_workout history
+                        ON history.user_id = r.user_id AND history.workout_id = r.workout_id
                     WHERE r.user_id = ? AND r.kind = 'unscored'
                         AND NOT EXISTS (
                             SELECT 1 FROM xp_award a
                             WHERE a.user_id = r.user_id AND a.workout_id = r.workout_id
                         )
+                    GROUP BY r.workout_id
                     """,
                 arguments: [user.rawValue]
-            ) ?? 0
+            )
             // Every kind's queue, from the outbox's own list, so a kind added
-            // later is counted too.
+            // later is counted too. A retired device address fails every
+            // notice already claimed for it, so it counts once, however many
+            // it lost: replacing a phone is one event, not several faults.
             let queues = SQLiteNotificationEventKind.allCases
-                .map { "SELECT state, created_at FROM \($0.deliveryTable)" }
+                .map { "SELECT state, created_at, platform, installation_id, failure_kind FROM \($0.deliveryTable)" }
                 .joined(separator: " UNION ALL ")
             let deadLetterPushes = try Int.fetchOne(
                 db,
-                sql: "SELECT COUNT(*) FROM (\(queues)) WHERE state = 'dead_letter' AND created_at >= ?",
+                sql: """
+                    SELECT COUNT(CASE WHEN failure_kind IS NOT 'invalid_token' THEN 1 END)
+                        + COUNT(DISTINCT CASE WHEN failure_kind = 'invalid_token'
+                            THEN platform || ':' || installation_id END)
+                    FROM (\(queues)) WHERE state = 'dead_letter' AND created_at >= ?
+                    """,
                 arguments: [deadLetterCutoff]
             ) ?? 0
 
             return (
                 lastIngestClaimAt, failedIngests, staleInFlight, overdueEnergy,
                 energyRecentScoredWorkouts, energySnapshotAsOf, energyProvisionalScores,
-                reconciliationLastPassAt, unscoredWorkouts, deadLetterPushes
+                reconciliationLastPassAt,
+                unscoredIsBeforeConnection.count(where: { !$0 }),
+                unscoredIsBeforeConnection.count(where: { $0 }),
+                deadLetterPushes
             )
         }
 
@@ -217,6 +246,7 @@ public struct SQLiteMonitoringStore: MonitoringStore {
                 ? reconciliationIntervalSeconds : nil,
             reconciliationReferenceAt: reconciliationReferenceAt,
             unscoredWorkouts: rows.unscoredWorkouts,
+            unscoredWorkoutsBeforeConnection: rows.unscoredWorkoutsBeforeConnection,
             deadLetterPushes: rows.deadLetterPushes,
             filesystemUsePercent: filesystemUsePercentValue,
             archiveCount: archiveCountValue,

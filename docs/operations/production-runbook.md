@@ -1020,12 +1020,27 @@ printf 'Authorization: %s\n' "$ops_read_key" \
     'https://ironroad.fly.dev/energy/xp-challenges?limit=100' \
   | jq '{schemaVersion, pendingCount: (.challenges | length), oldestDeadline: ([.challenges[].deadlineAt] | min // null)}'
 
+printf 'Authorization: %s\n' "$ops_read_key" \
+  | curl -sS --header @- -o /dev/null -w 'health report %{http_code}\n' \
+    https://ironroad.fly.dev/health/report
+
+printf 'Authorization: %s\n' "$ops_read_key" \
+  | curl -sS --header @- https://ironroad.fly.dev/health/report \
+  | jq '{status, signals: [.signals[] | select(.status != "ok" or .note) | {id, status, value, note}]}'
+
 unset ops_read_key
 ```
 
 Expected: fifteen skills; total level no lower than baseline; valid JSON for
 equipment, debit feed and challenge feed. Inventory may be empty. A pending
 challenge during phone rollout is not itself a failure.
+
+Expected from the report: `health report 200`. A `warn` still answers `200`;
+`503` means at least one signal is `critical`. The second command lists every
+signal that is not `ok` or has a note, and section 9 says what each one means.
+Receipts from September and October 2026 show `503` for six workouts from
+before the Hevy connection. The report now leaves those out and says so in a
+note, so `503` is no longer the usual answer.
 
 ### Non-mutating write-key proof
 
@@ -1312,6 +1327,22 @@ Until automated observability is added, use these minimum checks:
   the reading or investigate the missing start time. Both signal windows
   include their exact boundary. The report takes the worst signal and
   responds `503` for critical, `200` for warn/ok.
+- `webhookSilence`: days since a workout last came in and was processed,
+  warning at five. At ten it is critical, unless Hevy itself shows the weeks
+  were only quiet: reconciliation has completed a pass, `reconciliationStale`
+  is OK, and no workout is unscored, failing or stuck. Then it stops at `warn`
+  with the note `Hevy answered and holds nothing we missed.`
+- `failedIngests` and `staleInFlight`: workouts that came in but failed, or
+  have been in progress for over an hour. Each warns at one and is critical at
+  five. Section 6 says what retries them.
+- `unscoredWorkouts`: workouts Hevy holds that never scored, each counted once
+  however often it is edited, warning at one and critical at three. Only one
+  workout from before the Hevy connection is ever brought in, so the others
+  are left out and the note says how many.
+- `deadLetterPushes`: notifications that failed for good in the last seven
+  days, across every queue, warning at one and critical at five. A replaced or
+  reinstalled phone or Watch retires its old address, which can lose several
+  notices at once; they count as one.
 - Energy challenge age/count: hourly (**covered by `GET /health/report`'s
   `overdueEnergy` signal**). A challenge beyond its deadline should be
   finalized neutral by the server sweep; a growing overdue count is an
