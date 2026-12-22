@@ -6476,7 +6476,7 @@
       "status": "active",
       "size": "M",
       "summary": "Read existing Health workout identities for activity, duration and optional metrics; pair-local Watch summaries preserve XP and server privacy.",
-      "session": "claude/tf-october-reports — show an Apple Health workout's details and what its XP is based on (TestFlight 18 Oct); takes over the unbuilt 16 Sept claim",
+      "session": "claude/tf-october-reports — Time, distance, speed and the sum behind the XP; written, wording being finished",
       "depends": [
         "pr-cardio"
       ],
@@ -11091,7 +11091,7 @@
       "status": "active",
       "size": "S",
       "summary": "TestFlight 18 Oct (build 3605): a workout finished on a planned day is not shown as done on Home's XP forecast. Show that day's real workout, what it earned and that the day is done.",
-      "session": "claude/tf-october-reports — find why a finished day still reads as planned, and fix it",
+      "session": "claude/tf-october-reports — A finished gym workout marks its day done; written, joined tests running",
       "depends": [
         "pr-xp-forecast-on"
       ],
@@ -11414,7 +11414,7 @@
       "status": "active",
       "size": "M",
       "summary": "TestFlight 20 Oct (build 3605): a diary task opens a half-height sheet with the exercises that count and the sets, reps and load to aim for, using the XP forecast's adjusters. The explanation under each task title goes.",
-      "session": "claude/tf-october-reports — half-height sheet of qualifying exercises for each diary task",
+      "session": "claude/tf-october-reports — Sheet of qualifying sets for each achievement; written, review fixes being finished",
       "depends": [
         "tf-diary-plain-wording",
         "it-diaries-live"
@@ -11464,7 +11464,7 @@
       "status": "active",
       "size": "S",
       "summary": "TestFlight 18 Oct (build 3605): a blue ribbon marks a workout with a new personal best, but nothing says where it was set. Name the lift and the set, in the Log and in the workout's detail.",
-      "session": "claude/tf-october-reports — name the lift behind the new-best ribbon",
+      "session": "claude/tf-october-reports — The workout page names each new best; written, joined tests running",
       "depends": [
         "pr-personal-best-presentation"
       ],
@@ -11667,7 +11667,7 @@
       "status": "active",
       "size": "S",
       "summary": "TestFlight 15 Oct (build 3604): opening the skill list on a recorded activity's result shows 0 XP and no levels for every skill. Show what the activity really paid each skill and any level it moved.",
-      "session": "claude/tf-october-reports — correct the before and after totals on activity results",
+      "session": "claude/tf-october-reports — Results show the levels a cardio activity raised, old ones included; written, joined tests running",
       "depends": [
         "in-activity-instant-settle",
         "pr-health-activity"
@@ -11700,7 +11700,7 @@
       "status": "active",
       "size": "S",
       "summary": "Since 15 October the server adds a pet win (and, when one runs, a bonus weekend) to a workout result. The iPhone and Watch accept only an exact list of fields, so one such result makes the whole unseen list unreadable. New builds accept both fields and say so in a request header; the server leaves them out for builds that do not.",
-      "session": "claude/tf-october-reports — reading pet wins and bonus weekends in workout results, and keeping them from installed apps that cannot",
+      "session": "claude/tf-october-reports — Apps read pet wins and bonus weekends, and older apps are not sent them; written, joined tests running",
       "depends": [
         "nt-celebration-foundations",
         "nt-source-neutral-outcomes"
@@ -11715,7 +11715,7 @@
       "status": "active",
       "size": "S",
       "summary": "Eight iPhone tests fail on clean master since mid-October: two expect the old fight-rules number, three read banner and skill-history text that iOS 27 text recognition runs together, one diary celebration test asks isHittable of a working button, and two read the Total level line that now sits behind the floating bar. Root-cause each and repair it without weakening what it checks.",
-      "session": "claude/tf-october-reports — repairing the iPhone tests that fail on master since mid-October",
+      "session": "claude/tf-october-reports — iPhone tests that failed on master: most repaired, a full run still to do",
       "depends": [
         "qa-xcode27-ocr-tests",
         "qa-ui-suite-green-sep28"
@@ -11746,7 +11746,7 @@
       "status": "active",
       "size": "S",
       "summary": "Deleting a Health or Hevy cardio activity from the Adventure Log hides its row but leaves its XP and levels, because the replay reads every activity without checking for deletion. Ollie's rule of 15 Oct is that a real duplicate is deleted from the Log. Its XP goes with it, and a later copy of the session counts on its own.",
-      "session": "claude/tf-october-reports — Taking a deleted Health workout's XP back",
+      "session": "claude/tf-october-reports — A deleted Health workout's XP is taken back everywhere; written, joined tests running",
       "depends": [
         "in-activity-identity"
       ],
