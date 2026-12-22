@@ -3818,10 +3818,12 @@
         "tf-energy-balance-tuning",
         "tf-energy-assumed-sleep",
         "tf-sleep-setting-survives-update",
-        "tf-energy-v3-release"
+        "tf-energy-v3-release",
+        "tf-new-best-where",
+        "tf-forecast-day-done"
       ],
       "evidence": [],
-      "updated": "2026-10-14"
+      "updated": "2026-12-22"
     },
     {
       "id": "go-game-loop",
@@ -3869,10 +3871,11 @@
         "tf-log-tabs-blur",
         "tf-energy-receipt-multiplier",
         "tf-exercise-xp-audit",
-        "tf-skill-tile-breakdown"
+        "tf-skill-tile-breakdown",
+        "tf-activity-result-levels"
       ],
       "evidence": [],
-      "updated": "2026-10-12"
+      "updated": "2026-12-22"
     },
     {
       "id": "go-collections",
@@ -3968,10 +3971,11 @@
         "tf-diary-plain-wording",
         "tf-potion-art",
         "tf-coin-pouch-size",
-        "tf-diary-lamp-size"
+        "tf-diary-lamp-size",
+        "tf-diary-task-examples"
       ],
       "evidence": [],
-      "updated": "2026-12-21"
+      "updated": "2026-12-22"
     },
     {
       "id": "go-companions",
@@ -6458,12 +6462,12 @@
       "status": "active",
       "size": "M",
       "summary": "Read existing Health workout identities for activity, duration and optional metrics; pair-local Watch summaries preserve XP and server privacy.",
-      "session": "Codex/cardio-workout-details — Restore descriptive cardio history and local Health details on phone and paired Watch",
+      "session": "claude/tf-october-reports — show an Apple Health workout's details and what its XP is based on (TestFlight 18 Oct); takes over the unbuilt 16 Sept claim",
       "depends": [
         "pr-cardio"
       ],
       "evidence": [],
-      "updated": "2026-09-16"
+      "updated": "2026-12-22"
     },
     {
       "id": "sh-power-forge-feedback",
@@ -11050,6 +11054,20 @@
       "updated": "2026-10-15"
     },
     {
+      "id": "tf-forecast-day-done",
+      "area": "progression",
+      "title": "A finished workout shows as done on the XP forecast",
+      "status": "active",
+      "size": "S",
+      "summary": "TestFlight 18 Oct (build 3605): a workout finished on a planned day is not shown as done on Home's XP forecast. Show that day's real workout, what it earned and that the day is done.",
+      "session": "claude/tf-october-reports — find why a finished day still reads as planned, and fix it",
+      "depends": [
+        "pr-xp-forecast-on"
+      ],
+      "evidence": [],
+      "updated": "2026-12-22"
+    },
+    {
       "id": "tf-energy-receipt-multiplier",
       "area": "energy",
       "title": "Workout Energy shows only its XP multiplier",
@@ -11325,6 +11343,21 @@
       "updated": "2026-10-15"
     },
     {
+      "id": "tf-diary-task-examples",
+      "area": "items",
+      "title": "Tap a diary task to see what counts and what to aim for",
+      "status": "active",
+      "size": "M",
+      "summary": "TestFlight 20 Oct (build 3605): a diary task opens a half-height sheet with the exercises that count and the sets, reps and load to aim for, using the XP forecast's adjusters. The explanation under each task title goes.",
+      "session": "claude/tf-october-reports — half-height sheet of qualifying exercises for each diary task",
+      "depends": [
+        "tf-diary-plain-wording",
+        "it-diaries-live"
+      ],
+      "evidence": [],
+      "updated": "2026-12-22"
+    },
+    {
       "id": "in-activity-instant-settle",
       "area": "ingest",
       "title": "Workout rewards arrive the moment a workout lands",
@@ -11358,6 +11391,20 @@
         "teardown 2026-10-15: freed 0.0 GB; worktree removed"
       ],
       "updated": "2026-10-15"
+    },
+    {
+      "id": "tf-new-best-where",
+      "area": "shell",
+      "title": "A new personal best says which lift it was",
+      "status": "active",
+      "size": "S",
+      "summary": "TestFlight 18 Oct (build 3605): a blue ribbon marks a workout with a new personal best, but nothing says where it was set. Name the lift and the set, in the Log and in the workout's detail.",
+      "session": "claude/tf-october-reports — name the lift behind the new-best ribbon",
+      "depends": [
+        "pr-personal-best-presentation"
+      ],
+      "evidence": [],
+      "updated": "2026-12-22"
     },
     {
       "id": "ch-traveller-neutral-material",
@@ -11526,6 +11573,21 @@
       ],
       "updated": "2026-12-22",
       "branch": "claude/tf-diary-lamp-size"
+    },
+    {
+      "id": "tf-activity-result-levels",
+      "area": "outcomes",
+      "title": "A recorded activity's result shows the XP and levels it paid",
+      "status": "active",
+      "size": "S",
+      "summary": "TestFlight 15 Oct (build 3604): opening the skill list on a recorded activity's result shows 0 XP and no levels for every skill. Show what the activity really paid each skill and any level it moved.",
+      "session": "claude/tf-october-reports — correct the before and after totals on activity results",
+      "depends": [
+        "in-activity-instant-settle",
+        "pr-health-activity"
+      ],
+      "evidence": [],
+      "updated": "2026-12-22"
     },
     {
       "id": "pl-linux-server-build",
