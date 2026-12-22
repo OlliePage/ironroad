@@ -430,6 +430,20 @@ struct XPForecastPhoneStoreRereadTests {
         #expect(subject.selectedTile?.isToday == true)
     }
 
+    @Test("The week ahead that Sunday's nudge opened is this week by Monday, even if Home had read nothing else")
+    func sundayNudgeToMonday() async throws {
+        let clock = MovableClock(date("2026-10-11T18:05:00Z")) // Sunday 19:05 in London
+        let server = DrivenServer()
+        let subject = store(server, clock: clock)
+        await subject.open(.init(nudge: .weekAhead, day: "2026-10-12", planID: nil))
+        #expect(subject.weekOffset == 1)
+        clock.now = date("2026-10-12T18:05:00Z")
+        await subject.refreshShown()
+        #expect(subject.weekOffset == 0)
+        #expect(subject.week?.from == date("2026-10-11T23:00:00Z"))
+        #expect(subject.thisWeek?.from == date("2026-10-11T23:00:00Z"))
+    }
+
     @Test("A changed Energy tier reads again at that tier; setting the same one does not")
     func energyTier() async throws {
         let server = DrivenServer()
