@@ -11238,17 +11238,20 @@
       "id": "pr-hold-jump",
       "area": "progression",
       "title": "One set far past your best pays far too much",
-      "status": "active",
+      "status": "branch",
       "size": "S",
-      "summary": "A set far longer than any before it pays far too much. A 30-second plank followed in a later session by a 300-second one pays 28,168 Core XP under the live scoring version 7, and 5 repetitions followed by 100 at the same weight has the same fault. Cause: from version 7 a set is measured only against the best from before the session, so every extra repetition keeps full value. Fix: version 8, which nothing has been scored under yet, counts 30 repetitions (a 90-second hold), or as many as the best already predicted, whichever is more. Versions 1 to 7 stay as they are.",
+      "summary": "A set far longer than any before it pays far too much. A 30-second plank followed in a later session by a 300-second one pays 28,168 Core XP under the live scoring version 7, and 5 repetitions followed by 100 at the same weight has the same fault. Cause: from version 7 a set is measured only against the best from before the session, so every extra repetition keeps full value. Fixed in version 8, which nothing has been scored under yet: one set counts as at most 30 repetitions (a 90-second hold), or as many as the best already predicted, whichever is more. Versions 1 to 7 stay as they are. The server setting IRONROAD_SCORING_VERSION switches version 8 on; it is 7 until the economy rehearsal has run.",
       "depends": [
         "in-xp-engine"
       ],
       "evidence": [
-        "Sources/IronroadCore/LiftingXP.swift"
+        "Sources/IronroadCore/LiftingXP.swift",
+        "Tests/IronroadCoreTests/RepetitionCapTests.swift",
+        "Tests/IronroadPersistenceTests/ScoringReplayAgreementTests.swift",
+        "docs/superpowers/specs/2026-09-14-timed-holds-design.md"
       ],
       "updated": "2026-12-22",
-      "session": "claude/compassionate-meitner-1sjk5z — the cap joins version 8, with a switch to turn it on, the skill page saying why, and the what-if editor asking for an update"
+      "branch": "claude/compassionate-meitner-1sjk5z"
     },
     {
       "id": "tf-energy-receipt-multiplier",
