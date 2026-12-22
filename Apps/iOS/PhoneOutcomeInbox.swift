@@ -585,6 +585,8 @@ final class PhoneOutcomeInbox: ObservableObject {
 
     private func accept(_ outcome: ProgressionInboxItem, automaticallyPresent: Bool,
                         smallXPContext: SmallXPContext? = nil) {
+        // Old news waits unread in the inbox, without a banner of its own.
+        let automaticallyPresent = automaticallyPresent && outcome.workoutOutcome?.isTooLateToAnnounce != true
         let previous = canonicalByID[outcome.id]
         // An earlier request can finish after the server upgrades this stable
         // event ID. Its valid legacy receipt must not replace the newer facts.

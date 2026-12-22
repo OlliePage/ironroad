@@ -11,7 +11,8 @@ struct SQLiteHealthOutcomeFinalizerTests {
     private let occurredAt = Date(timeIntervalSince1970: 86_400 * 19_700)
     private let awardID = "derived-8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2"
 
-    private func finish(_ database: IronroadDatabase, receivedAt: Date, user: UserID = .owner) async throws -> WorkoutOutcomePayload {
+    private func finish(_ database: IronroadDatabase, receivedAt: Date, user: UserID = .owner,
+                        finalizer: SQLiteWorkoutOutcomeFinalizer = SQLiteWorkoutOutcomeFinalizer()) async throws -> WorkoutOutcomePayload {
         let (id, at, award) = (HealthSessionTestSupport.eventID(1), occurredAt, awardID)
         return try await database.writer.write { db in
             let before = try readTotals(in: db, for: user)
@@ -19,7 +20,7 @@ struct SQLiteHealthOutcomeFinalizerTests {
                 skill: .prayer, xp: 600, occurredAt: at, user: user)
             return try openAndFinishHealthOutcome(awardID: award, title: "Mindful minutes", occurredAt: at,
                 receivedAt: receivedAt, beforeTotals: before, eventID: id,
-                finalizer: SQLiteWorkoutOutcomeFinalizer(), in: db, for: user)
+                finalizer: finalizer, in: db, for: user)
         }
     }
 
@@ -100,6 +101,25 @@ struct SQLiteHealthOutcomeFinalizerTests {
     func futureSkewFinishesAtSessionTime() async throws {
         let database = try IronroadDatabase.inMemory()
         #expect(try await finish(database, receivedAt: occurredAt.addingTimeInterval(-120)).finalizedAt == occurredAt)
+    }
+
+    /// A workout notice lives for a day. One for a session that ended at least
+    /// that long before it arrived would already be over.
+    @Test("A session that arrives a day late is finished in full, and nobody is sent a notice",
+          arguments: [(0.0, true), (86_399.0, true), (86_400.0, false), (6_912_000.0, false)])
+    func aDayLateSessionIsNotAnnounced(secondsLate: Double, isAnnounced: Bool) async throws {
+        let database = try IronroadDatabase.inMemory()
+        let at = occurredAt
+        try await database.writer.write { db in try HealthSessionTestSupport.registerDevices(db, at: at) }
+        let outcome = try await finish(database, receivedAt: at.addingTimeInterval(secondsLate),
+                                       finalizer: SQLiteWorkoutOutcomeFinalizer(deliveryCreationEnabled: true))
+        #expect(outcome.totalXP == 600 && outcome.seenAt == nil)
+        // The level-up is kept for the app either way.
+        let notices = try LevelUpNotificationContent.notices(for: outcome).count
+        #expect(notices > 0)
+        let counts = try await HealthSessionTestSupport.counts(
+            database, tables: ["workout_level_up_notice", "level_up_push_delivery", "push_delivery"])
+        #expect(counts == [notices, isAnnounced ? 2 * notices : 0, 0])
     }
 
     @Test("An account with no saved switches is finished under the default switches")

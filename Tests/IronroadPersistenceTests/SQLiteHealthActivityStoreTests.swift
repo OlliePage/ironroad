@@ -8,10 +8,11 @@ import Testing
 private let now = Date(timeIntervalSince1970: 86_400 * 20_350 + 12 * 3600)
 private let uuid = "8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2"
 
-private func run(active: Double = 1800, distance: Double? = 5000, id: String = uuid) -> (HealthActivitySubmission, ActivityRecord) {
+private func run(active: Double = 1800, distance: Double? = 5000, id: String = uuid,
+                 endedAt: Date = now.addingTimeInterval(-60)) -> (HealthActivitySubmission, ActivityRecord) {
     let submission = HealthActivitySubmission(
         submissionID: "health-\(id)", workoutUUID: id, sourceRevision: 1, activity: .running,
-        startedAt: now.addingTimeInterval(-active - 60), endedAt: now.addingTimeInterval(-60),
+        startedAt: endedAt.addingTimeInterval(-active), endedAt: endedAt,
         activeSeconds: active, distanceMetres: distance, averageWatts: nil,
         method: distance == nil ? .durationEstimate : .performanceDistance, heartRateBaseXP: nil, formulaVersion: 6)
     return (submission, try! HealthActivities.validate(submission, now: now))
@@ -135,5 +136,33 @@ struct SQLiteHealthActivityStoreTests {
         let receipt = try await events.complete(eventID: event.id, request: proof, at: finish, for: .owner)
         #expect(receipt.duplicate == false)
         #expect(try await events.complete(eventID: event.id, request: proof, at: finish, for: .owner).duplicate)
+    }
+
+    /// Outings the app held back or was refused reach the server together,
+    /// weeks after they ended. Every one is paid; none is news.
+    @Test func aBacklogOfOldOutingsIsPaidWithoutABurstOfNotices() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await database.writer.write { db in try HealthSessionTestSupport.registerDevices(db, at: now) }
+        let store = SQLiteHealthActivityStore(database: database, deliveryCreationEnabled: true, dropRoll: { 0.999 }, pilotDropRoll: { 0.999 })
+        func send(daysOld: Int) async throws {
+            let (submission, record) = run(id: "00000000-0000-4000-8000-0000000000\(10 + daysOld)",
+                                           endedAt: now.addingTimeInterval(Double(-daysOld) * 86_400 - 60))
+            guard case .recorded(let receipt) = try await store.record(submission, record: record, receivedAt: now, for: .owner)
+            else { Issue.record("not recorded"); return }
+            #expect(!receipt.baseXP.isEmpty)
+        }
+        func notices() async throws -> Int {
+            try await HealthSessionTestSupport.counts(
+                database, tables: ["push_delivery", "level_up_push_delivery", "equipment_discovery_push_delivery"]).reduce(0, +)
+        }
+        for days in (1...20).reversed() { try await send(daysOld: days) }
+        let sent = try await notices()
+        #expect(sent == 0)
+        // Each result still waits in the app, with whatever levels it brought.
+        #expect(try await HealthSessionTestSupport.counts(database, tables: ["event_receipt", "activity_settlement"]) == [20, 20])
+        #expect(try await HealthSessionTestSupport.counts(database, tables: ["workout_level_up_notice"])[0] > 0)
+
+        try await send(daysOld: 0)
+        #expect(try await notices() > 0)
     }
 }

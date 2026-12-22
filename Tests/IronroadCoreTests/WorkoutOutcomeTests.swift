@@ -146,6 +146,18 @@ struct WorkoutOutcomeTests {
         }
     }
 
+    @Test("Only an Apple Health result a day old or more is too late to announce")
+    func onlyALateHealthResultIsOldNews() {
+        let end = Date(timeIntervalSince1970: 1_790_000_000)
+        for (seconds, late) in [(-120.0, false), (0, false), (86_399, false), (86_400, true), (6_912_000, true)] {
+            func isTooLate(_ source: WorkoutOutcomeSource) -> Bool {
+                WorkoutOutcomeNotices.isTooLate(source: source, occurredAt: end, finalizedAt: end.addingTimeInterval(seconds))
+            }
+            #expect(isTooLate(.healthKit) == late)
+            #expect(!isTooLate(.hevy))
+        }
+    }
+
     @Test("Unknown schema and source fail decoding")
     func unknownWireValues() throws {
         let valid = try APIJSONCoding.encode(fixture())
