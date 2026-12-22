@@ -325,6 +325,100 @@ struct ScoringWorkoutProcessorTests {
         #expect(exercise.isWeightAndReps == false)
     }
 
+    /// One set of a curl under `version`, through the whole processor.
+    /// `isCustom` is the only thing that differs between the calls below.
+    private func curl(
+        isCustom: Bool?, under version: ScoringVersion, title: String = "My Own Curl",
+        primary: HevyMuscleGroup = .biceps, equipment: EquipmentStatePayload = .empty
+    ) async throws -> RecordedWorkoutScore {
+        let store = RecordingWorkoutScoreStore(equipment: equipment)
+        try await ScoringWorkoutProcessor(
+            fetchWorkout: { _ in HevyWorkout(
+                id: "w-custom", startTime: "2026-09-01T10:00:00Z",
+                exercises: [HevyExercise(
+                    title: title, exerciseTemplateID: "custom1",
+                    sets: [HevySet(type: .normal, weightKg: 20, reps: 10)]
+                )]
+            ) },
+            templates: StubTemplates(values: ["custom1": HevyExerciseTemplate(
+                id: "custom1", title: title, type: "weight_reps",
+                primaryMuscleGroup: primary, secondaryMuscleGroups: [.forearms], isCustom: isCustom
+            )]),
+            scoreStore: store,
+            configuration: scoringConfiguration,
+            scoringVersion: version,
+            dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }
+        ).process(workoutID: "w-custom")
+        return try #require(await store.commits.first)
+    }
+
+    @Test("Under v8 a custom template scores, and is tagged, exactly as the same built-in would be")
+    func customTemplateScoresUnderV8() async throws {
+        let custom = try await curl(isCustom: true, under: .v8)
+        let main = try #require(custom.xpBySkill[.biceps])
+        let supporting = try #require(custom.xpBySkill[.forearms])
+        #expect(main > 0)
+        #expect(abs(supporting / main - 0.33) < 1e-9)
+        #expect(custom.xpBySkill.count == 2)
+        #expect(custom.rollingBests["custom1"] != nil)
+
+        let exercise = try #require(custom.workout?.exercises.first)
+        #expect(exercise.primarySkill == .biceps)
+        #expect(exercise.isWeightAndReps)
+        #expect(exercise.sets.map(\.isScored) == [true])
+        #expect(exercise.sets.map(\.message) == [nil])
+
+        let builtIn = try await curl(isCustom: false, under: .v8)
+        #expect(custom.xpBySkill == builtIn.xpBySkill)
+        #expect(custom.workout == builtIn.workout)
+        #expect(custom.recoveryEnergyDebit == builtIn.recoveryEnergyDebit)
+    }
+
+    @Test("Under v1 to v7 a custom template earns nothing and its set says why",
+          arguments: [ScoringVersion.v1, .v2, .v3, .v4, .v5, .v6, .v7])
+    func customTemplateEarnsNothingBeforeV8(_ version: ScoringVersion) async throws {
+        let commit = try await curl(isCustom: true, under: version)
+        #expect(commit.xpBySkill.isEmpty)
+        #expect(commit.rollingBests.isEmpty)
+        let exercise = try #require(commit.workout?.exercises.first)
+        #expect(exercise.sets.map(\.isScored) == [false])
+        #expect(exercise.sets.map(\.message) == [IngestCopy.customExerciseNotScored.message])
+        #expect(exercise.primarySkill == nil)
+        #expect(!exercise.isWeightAndReps)
+    }
+
+    @Test("A template that does not say whether it is custom earns nothing, even under v8")
+    func missingCustomFlagEarnsNothing() async throws {
+        let commit = try await curl(isCustom: nil, under: .v8)
+        #expect(commit.xpBySkill.isEmpty)
+        let exercise = try #require(commit.workout?.exercises.first)
+        #expect(exercise.sets.map(\.isScored) == [false])
+        #expect(exercise.sets.map(\.message) == [IngestCopy.customTemplateFlagMissing.message])
+        #expect(exercise.primarySkill == nil)
+        #expect(!exercise.isWeightAndReps)
+    }
+
+    @Test("The equipped weapon never boosts a custom template that scores, even one named like a barbell lift")
+    func ironboundBarbellNeverBoostsCustoms() async throws {
+        let equipped = EquipmentStatePayload(items: [
+            OwnedEquipmentItemPayload(
+                item: EquipmentCatalog.ironboundBarbell,
+                sourceWorkoutID: "drop-workout",
+                acquiredAt: Date(timeIntervalSince1970: 1),
+                isEquipped: true
+            )
+        ])
+        func chest(isCustom: Bool, _ equipment: EquipmentStatePayload) async throws -> Double {
+            try #require(try await curl(isCustom: isCustom, under: .v8, title: "Bench Press (Barbell)",
+                                        primary: .chest, equipment: equipment).xpBySkill[.chest])
+        }
+        // The built-in is the control: the same lift is boosted when it is Hevy's own.
+        let builtIn = try await chest(isCustom: false, .empty)
+        #expect(abs(try await chest(isCustom: false, equipped) / builtIn - 1.05) < 1e-10)
+        #expect(try await chest(isCustom: true, .empty) == builtIn)
+        #expect(try await chest(isCustom: true, equipped) == builtIn)
+    }
+
     @Test("An assisted-bodyweight template's exercise is tagged with its primary skill but never a trusted logged weight")
     func assistedBodyweightExerciseIsNeverWeightAndReps() async throws {
         let assistedTemplate = HevyExerciseTemplate(

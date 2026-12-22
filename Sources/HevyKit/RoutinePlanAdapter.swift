@@ -25,10 +25,11 @@ public struct RoutinePlanOverride: Codable, Sendable, Equatable, Hashable {
 
 /// Turns a saved routine into a planned session for `XPForecast`, through
 /// the same adapters ingest uses: `WorkoutAdapter` for lifting (custom
-/// templates, timed and cardio work, missing weights and unknown set types
-/// are refused exactly as for a real workout) and `HevyActivityAdapter` with
-/// `ActivityScoring.score` for cardio. What they refuse becomes "not
-/// estimated" with ingest's own reason, so a partly estimated routine says so.
+/// templates before v8, timed and cardio work, missing weights and unknown
+/// set types are refused exactly as for a real workout) and
+/// `HevyActivityAdapter` with `ActivityScoring.score` for cardio. What they
+/// refuse becomes "not estimated" with ingest's own reason, so a partly
+/// estimated routine says so.
 public enum RoutinePlanAdapter {
 
     public struct Context: Sendable {

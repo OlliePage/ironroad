@@ -503,6 +503,14 @@ private func readAdaptedExercises(workoutID: String, input: WorkoutScoringInput?
             throw SQLiteProjectionStoreError.invalidScoringInput(workoutID: workoutID)
         }
         guard let id: String = raw["template_id"] else { throw SQLiteProjectionStoreError.invalidScoringInput(workoutID: workoutID) }
+        // A version that does not score custom templates (a rescore down from
+        // v8) leaves this one unscored, with that version's own reason.
+        if meta.isCustomTemplate == true, !lifting.scoresCustomTemplates {
+            for stored in meta.sets {
+                result.omittedSets[.init(exerciseIndex: index, setIndex: stored.sourceSetIndex)] = IngestCopy.customExerciseNotScored.message
+            }
+            continue
+        }
         if merged[id] == nil { order.append(id); merged[id] = [] }
         if let previous = result.modifiers[id], previous != meta.modifiersBySkill { throw SQLiteProjectionStoreError.invalidScoringInput(workoutID: workoutID) }
         result.modifiers[id] = meta.modifiersBySkill

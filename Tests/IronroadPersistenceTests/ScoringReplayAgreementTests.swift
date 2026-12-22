@@ -610,6 +610,231 @@ struct ScoringReplayAgreementTests {
         expectSame(reingested, try await snapshot(database))
     }
 
+    // MARK: - v8: custom templates
+
+    private func replayEverything(_ database: IronroadDatabase) async throws {
+        _ = try await SQLiteProjectionStore(database: database, bodyMassResolver: { _, _, _ in 80 })
+            .replay(fromDate: nil, reason: .devReplay, now: date, for: .owner)
+    }
+
+    private func rescore(_ database: IronroadDatabase, to version: Int) async throws {
+        _ = try await SQLiteProjectionStore(database: database, bodyMassResolver: { _, _, _ in 80 })
+            .rescore(toScoringVersion: version, operationID: "customs-v\(version)", now: date, for: .owner)
+    }
+
+    private func storedInput(
+        _ database: IronroadDatabase, _ workoutID: String
+    ) async throws -> (json: String, input: WorkoutScoringInput, attributionCount: Int) {
+        let (json, count) = try await database.writer.read { db in
+            (try #require(try String.fetchOne(db, sql: "SELECT input_json FROM workout_scoring_input WHERE workout_id = ?", arguments: [workoutID])),
+             try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM workout_exercise_attribution WHERE workout_id = ?", arguments: [workoutID]) ?? 0)
+        }
+        return (json, try JSONDecoder().decode(WorkoutScoringInput.self, from: Data(json.utf8)), count)
+    }
+
+    private func onlySet(_ database: IronroadDatabase, _ workoutID: String) async throws -> WorkoutSetPayload {
+        let detail = try #require(try await SQLiteWorkoutHistoryStore(database: database).workout(id: workoutID, for: .owner))
+        return try #require(detail.exercises.first?.sets.first)
+    }
+
+    @Test("A custom template scored under v8 replays to the same XP from its stored input")
+    func customTemplateReplaysUnderV8() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let workout = fixture(id: "custom", type: "weight_reps", weight: 80)
+        try await processor(database: database, workout: workout, type: "weight_reps", version: .v8, isCustom: true)
+            .process(workoutID: "custom")
+        let before = try await snapshot(database)
+        #expect((before.xp["custom/chest/earned"] ?? 0) > 0)
+        #expect(before.bests["exercise"] != nil)
+        try await replayEverything(database)
+        expectSame(before, try await snapshot(database))
+        #expect(try await onlySet(database, "custom").isScored)
+
+        // The stored input says whose template it was, so a replay never has
+        // to ask a template cache that may have moved on.
+        let stored = try await storedInput(database, "custom")
+        #expect(stored.input.exercises.map(\.isCustomTemplate) == [true])
+        #expect(stored.attributionCount == 1)
+    }
+
+    @Test("A custom template ingested under v7 scores nothing, stores nothing to score and replays unchanged")
+    func customTemplateUnderV7StaysUnscored() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let workout = fixture(id: "custom-v7", type: "weight_reps", weight: 80)
+        try await processor(database: database, workout: workout, type: "weight_reps", version: .v7, isCustom: true)
+            .process(workoutID: "custom-v7")
+        let before = try await snapshot(database)
+        #expect(before.xp.isEmpty)
+        #expect(before.bests["exercise"] == nil)
+        try await replayEverything(database)
+        expectSame(before, try await snapshot(database))
+        let set = try await onlySet(database, "custom-v7")
+        #expect(!set.isScored)
+        #expect(set.message == IngestCopy.customExerciseNotScored.message)
+        // As for the timed holds above: only the stored rows can show that a
+        // v7 workout is still stamped with exactly what v7 always stored.
+        let stored = try await storedInput(database, "custom-v7")
+        #expect(stored.input.exercises.isEmpty)
+        #expect(stored.attributionCount == 0)
+    }
+
+    @Test("A built-in template's stored input is what it always was, custom flag and all", arguments: [ScoringVersion.v7, .v8])
+    func builtInInputNeverMentionsTheFlag(_ version: ScoringVersion) async throws {
+        let database = try IronroadDatabase.inMemory()
+        let workout = fixture(id: "built-in", type: "weight_reps", weight: 80)
+        try await processor(database: database, workout: workout, type: "weight_reps", version: version)
+            .process(workoutID: "built-in")
+        let stored = try await storedInput(database, "built-in")
+        #expect(!stored.json.contains("isCustomTemplate"))
+        #expect(stored.input.exercises.map(\.isCustomTemplate) == [nil])
+        #expect(stored.attributionCount == 1)
+    }
+
+    @Test("Taking a v8 workout back to v7 drops its custom sets with v7's own reason, and v8 restores them")
+    func rescoringDownDropsCustomsAndUpRestoresThem() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let workout = fixture(id: "custom", type: "weight_reps", weight: 80)
+        try await processor(database: database, workout: workout, type: "weight_reps", version: .v8, isCustom: true)
+            .process(workoutID: "custom")
+        let scored = try await snapshot(database)
+        #expect((scored.xp["custom/chest/earned"] ?? 0) > 0)
+
+        try await rescore(database, to: 7)
+        let dropped = try await snapshot(database)
+        #expect((dropped.xp["custom/chest/earned"] ?? 0) == 0)
+        #expect(dropped.sets.isEmpty)
+        #expect(dropped.bests["exercise"] == nil)
+        let set = try await onlySet(database, "custom")
+        #expect(!set.isScored)
+        #expect(set.message == IngestCopy.customExerciseNotScored.message)
+
+        try await rescore(database, to: 8)
+        expectSame(scored, try await snapshot(database))
+        let restored = try await onlySet(database, "custom")
+        #expect(restored.isScored)
+        #expect(restored.message == nil)
+    }
+
+    @Test("A named rescore to v8 adds no custom XP until a re-ingest reads the workout again")
+    func rescoreThenReingestScoresTheSkippedCustom() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let workout = fixture(id: "custom", type: "weight_reps", weight: 80)
+        try await processor(database: database, workout: workout, type: "weight_reps", version: .v7, isCustom: true)
+            .process(workoutID: "custom")
+        let ingested = try await snapshot(database)
+        try await rescore(database, to: 8)
+        expectSame(ingested, try await snapshot(database))
+
+        _ = try await processor(database: database, workout: workout, type: "weight_reps", isCustom: true)
+            .reingest(workoutID: "custom", causeKey: "hevy-edit-after-v8", at: date)
+        let reingested = try await snapshot(database)
+        #expect((reingested.xp["custom/chest/earned"] ?? 0) > 0)
+        try await replayEverything(database)
+        expectSame(reingested, try await snapshot(database))
+    }
+
+    // MARK: - v8: neglect
+
+    /// Ten sessions, one for each lifting skill but quads, each worth level 20.
+    /// Under v1, which has no `P`, so the levels are easy to state.
+    private func levelEverythingButQuads(_ database: IronroadDatabase) async throws {
+        let muscles: [HevyMuscleGroup] = [.chest, .shoulders, .biceps, .triceps, .forearms,
+                                          .hamstrings, .glutes, .calves, .abdominals, .lats]
+        for (index, muscle) in muscles.enumerated() {
+            let id = "past-\(muscle.rawValue)"
+            let endedAt = date.addingTimeInterval(Double(index - 100) * 3_600)
+            try await processor(database: database,
+                                workout: fixture(id: id, type: "weight_reps", weight: 80, at: endedAt, setCount: 11),
+                                type: "weight_reps", version: .v1, muscle: muscle).process(workoutID: id)
+        }
+        let levels = Dictionary(uniqueKeysWithValues: try await snapshot(database).totals.map { ($0.skill, $0.level) })
+        #expect(Skill.lifting.filter { $0 != .quads }.allSatisfy { levels[$0] == 20 })
+        #expect((levels[.quads] ?? 1) == 1)
+    }
+
+    /// One skill's session, so its XP over its base is the multiplier it took.
+    private func multiplier(_ database: IronroadDatabase, _ workoutID: String) async throws -> Double {
+        try await database.writer.read { db in
+            let xp = try #require(try Double.fetchOne(db, sql: "SELECT SUM(xp) FROM xp_event WHERE workout_id = ? AND kind = 'earned'", arguments: [workoutID]))
+            let base = try #require(try Double.fetchOne(db, sql: "SELECT base_xp_before_p FROM workout_base_award WHERE workout_id = ?", arguments: [workoutID]))
+            return xp / base
+        }
+    }
+
+    @Test("A neglected muscle's ingest and full replay agree, including the session that carries it over the line")
+    func neglectReplaysAsIngested() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await levelEverythingButQuads(database)
+        func ingest(_ id: String, _ muscle: HevyMuscleGroup, at endedAt: Date, sets: Int) async throws {
+            try await processor(database: database,
+                                workout: fixture(id: id, type: "weight_reps", weight: 80, at: endedAt, setCount: sets),
+                                type: "weight_reps", version: .v8, muscle: muscle,
+                                committedAt: date.addingTimeInterval(86_400)).process(workoutID: id)
+        }
+        func p(_ level: Double) -> Double { (1_089 + level * level) / 1_089 }
+
+        try await ingest("over", .quadriceps, at: date, sets: 4)
+        try await ingest("next", .quadriceps, at: date.addingTimeInterval(86_400), sets: 2)
+        let before = try await snapshot(database)
+
+        // (10 × 20 + 1) / 11 = 18.27…, so the line is level 8.27. The first set
+        // alone clears it, and every set after it still pays what the first did.
+        let average = 201.0 / 11
+        let sets = (0..<4).compactMap { before.sets["over/0/\($0)/quads"] }
+        #expect(sets.count == 4)
+        #expect(Double(LevelCurve.level(forXP: Int(sets[0]))) > average - 10)
+        #expect(sets.allSatisfy { abs($0 - sets[0]) < 1e-9 })
+        #expect(abs(try await multiplier(database, "over") - p(average)) < 1e-9)
+        // Back within ten levels, the next session pays its own rate.
+        let level = Double(LevelCurve.level(forXP: Int(sets.reduce(0, +))))
+        #expect(abs(try await multiplier(database, "next") - p(level)) < 1e-9)
+
+        try await replayEverything(database)
+        expectSame(before, try await snapshot(database))
+
+        // A chest session that arrives late, dated before both, moves the
+        // average they were graded at. The ingest's own replay and a full one
+        // still agree.
+        try await ingest("late", .chest, at: date.addingTimeInterval(-3_600), sets: 8)
+        let moved = try await snapshot(database)
+        #expect((moved.xp["over/quads/earned"] ?? 0) > (before.xp["over/quads/earned"] ?? 0))
+        try await replayEverything(database)
+        expectSame(moved, try await snapshot(database))
+    }
+
+    @Test("The calculation receipt names the average and the muscles graded at it; an earlier version's receipt is untouched")
+    func receiptNamesTheNeglectedSkills() async throws {
+        func context(_ version: ScoringVersion, _ muscle: HevyMuscleGroup) async throws -> [String: Any] {
+            let database = try IronroadDatabase.inMemory()
+            try await levelEverythingButQuads(database)
+            try await processor(database: database, workout: fixture(id: "session", type: "weight_reps", weight: 80),
+                                type: "weight_reps", version: version, muscle: muscle).process(workoutID: "session")
+            let json = try #require(try await database.writer.read { db in
+                try String.fetchOne(db, sql: "SELECT calculation_context_json FROM workout_calculation_receipt WHERE workout_id = 'session'")
+            })
+            return try #require(try JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])
+        }
+        let before: Set<String> = [
+            "schema_version", "scoring_version", "training_multiplier", "body_mass_kilograms", "totals_before",
+            "adapted_exercises", "source_coordinates", "modifiers_by_exercise_id", "unmodified",
+            "base_before_level_multiplier", "progression_before_energy", "raw_muscle_memory_bonus"
+        ]
+        #expect(Set(try await context(.v7, .quadriceps).keys) == before)
+
+        let quads = try await context(.v8, .quadriceps)
+        #expect(Set(quads.keys) == before.union(["neglect"]))
+        let neglect = try #require(quads["neglect"] as? [String: Any])
+        #expect(Set(neglect.keys) == ["lifting_average", "skills_at_average"])
+        #expect(abs((neglect["lifting_average"] as? Double ?? 0) - 201.0 / 11) < 1e-9)
+        #expect(neglect["skills_at_average"] as? [String] == ["quads"])
+
+        // The average is on every v8 receipt, so one that names nobody can
+        // still say why.
+        let chest = try #require(try await context(.v8, .chest)["neglect"] as? [String: Any])
+        #expect(abs((chest["lifting_average"] as? Double ?? 0) - 201.0 / 11) < 1e-9)
+        #expect(chest["skills_at_average"] as? [String] == [])
+    }
+
     @Test("A pending replay retains its source XP until a real timeout makes that XP effective")
     func pendingSourceRowsSurviveReplayAndTimeout() async throws {
         let database = try IronroadDatabase.inMemory()
@@ -944,6 +1169,7 @@ struct ScoringReplayAgreementTests {
                            muscle: HevyMuscleGroup = .chest,
                            dropRoll: Double = 0.999,
                            templateTitle: String = "Recorded exercise",
+                           isCustom: Bool? = false,
                            committedAt: Date? = nil,
                            fetchWorkout: (@Sendable (String) async throws -> HevyWorkout)? = nil) -> ScoringWorkoutProcessor {
         let committedAt = committedAt ?? date
@@ -951,7 +1177,7 @@ struct ScoringReplayAgreementTests {
             fetchWorkout: fetchWorkout ?? { _ in workout },
             templates: AgreementTemplates(values: ["exercise": HevyExerciseTemplate(
                 id: "exercise", title: templateTitle, type: type,
-                primaryMuscleGroup: muscle, secondaryMuscleGroups: [], isCustom: false
+                primaryMuscleGroup: muscle, secondaryMuscleGroups: [], isCustom: isCustom
             )]),
             scoreStore: legacyPending ? LegacyPendingEnergyScoreStore(database: database, committedAt: committedAt) as any WorkoutScoreStore : SQLiteWorkoutScoreStore(
                 database: database, bodyMassResolver: { _, _, _ in 80 }, workoutXPFinalizationPolicy: policy,

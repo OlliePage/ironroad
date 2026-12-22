@@ -59,6 +59,19 @@ public struct AdaptedWorkout: Sendable, Equatable {
     }
 }
 
+extension HevyExerciseTemplate {
+    /// Whether a version's lifting rules may score this template at all. A
+    /// built-in one always; one the player made only from `ScoringVersion.v8`;
+    /// one that does not say which it is, never.
+    public func isScorable(under constants: LiftingXP.Constants) -> Bool {
+        switch isCustom {
+        case false?: true
+        case true?: constants.scoresCustomTemplates
+        case nil: false
+        }
+    }
+}
+
 /// Translates Hevy's vocabulary into the pure lifting engine's input.
 ///
 /// This remains synchronous and side-effect free. Stored rolling-best state is
@@ -99,10 +112,10 @@ public enum WorkoutAdapter {
                 continue
             }
 
-            // The spec deliberately relies only on Hevy's standard library.
-            // A custom template may look attributable, but scoring it would
-            // quietly broaden that settled input domain.
-            guard template.isCustom == false else {
+            // Custom templates score only under a version that says so.
+            // Earlier versions skip them exactly as they always did, so their
+            // stamped workouts replay unchanged (decision 5).
+            guard template.isScorable(under: lifting) else {
                 skipped.append(SkippedExercise(
                     exerciseTitle: title,
                     templateID: templateID,

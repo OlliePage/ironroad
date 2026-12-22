@@ -194,6 +194,17 @@ struct RoutinePlanAdapterTests {
         #expect(session.exerciseTitles["BENCH"] == "Bench Press (Barbell)")
     }
 
+    @Test("Under v8 a custom exercise is estimated like any other, so nothing is left out")
+    func customExerciseUnderV8() throws {
+        let routine = try decode(HevyRoutine.self, routineJSON)
+        let session = RoutinePlanAdapter.plannedSession(routine: routine, templates: templates, context: context(.v8))
+        #expect(session.exercises.map(\.id) == ["BENCH", "PULLUP", "CUSTOM"])
+        #expect(session.exercises.last?.attribution == [.init(skill: .chest, share: 1)])
+        #expect(session.exerciseTitles["CUSTOM"] == "My Cable Thing")
+        #expect(session.coverage.notEstimated.isEmpty)
+        #expect(session.coverage.isComplete)
+    }
+
     @Test("A run is priced by the activity scorer from its planned distance and time")
     func cardio() throws {
         let routine = try decode(HevyRoutine.self, routineJSON)
@@ -353,16 +364,17 @@ struct RoutinePlanAdapterTests {
         #expect(routine.exercises?[0].sets?[1].weightKg == 80)
     }
 
-    @Test("A planned routine forecasts what the same workout would score at ingest")
-    func parityWithIngest() throws {
+    @Test("A planned routine forecasts what the same workout would score at ingest",
+          arguments: [ScoringVersion.current, .v8])
+    func parityWithIngest(_ version: ScoringVersion) throws {
         let routine = try decode(HevyRoutine.self, routineJSON)
-        let session = RoutinePlanAdapter.plannedSession(routine: routine, templates: templates, context: context(energy: 0.5))
+        let session = RoutinePlanAdapter.plannedSession(routine: routine, templates: templates, context: context(version, energy: 0.5))
         // A trained player: the level multiplier and the rolling best are live.
         var accumulator = Projection.Accumulator(versions: ScoringVersion.registry)
         for week in 0..<8 {
             try accumulator.append(.workout(WorkoutEntry(
                 id: "h\(week)", occurredAt: plannedAt.addingTimeInterval(Double(week - 9) * 7 * 86_400),
-                scoringVersion: ScoringVersion.current.id,
+                scoringVersion: version.id,
                 exercises: [.init(id: "BENCH", sets: Array(repeating: .init(weightKilograms: 85, repetitions: 6, kind: .normal), count: 4),
                                   attribution: [.init(skill: .chest, share: 1), .init(skill: .triceps, share: 0.33), .init(skill: .shoulders, share: 0.33)])],
                 energyMultiplier: 1, bodyMassKilograms: 80, deleted: false)))
@@ -383,12 +395,13 @@ struct RoutinePlanAdapterTests {
         })
         let adapted = WorkoutAdapter.adapt(workout: logged, templates: templates,
                                            configuration: BodyweightConfiguration(bodyMassKilograms: 80),
-                                           lifting: ScoringVersion.current.lifting, activityExerciseIndices: [3])
+                                           lifting: version.lifting, activityExerciseIndices: [3])
+        #expect(adapted.exercises.map(\.id) == session.exercises.map(\.id))
         let withBests = adapted.exercises.map {
             LiftingXP.Exercise(id: $0.id, sets: $0.sets, attribution: $0.attribution, rollingBest: accumulator.rollingBests[$0.id])
         }
         #expect(withBests[0].rollingBest != nil)
-        let scored = try WorkoutScoring.calculate(exercises: withBests, at: plannedAt, version: .current,
+        let scored = try WorkoutScoring.calculate(exercises: withBests, at: plannedAt, version: version,
                                                   totalsBefore: totalsBefore, bodyMassKilograms: 80)
         let liftingXP = scored.progressionBeforeEnergy.xpBySkill.values.reduce(0, +) * 0.5
         let liftingForecast = forecast.sessions[0].exercises.reduce(0) { $0 + $1.xp }

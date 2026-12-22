@@ -898,7 +898,8 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
             result: result,
             title: workoutTitle,
             recoveryEnergyDebit: recoveryEnergyDebit,
-            templatesByID: templatesByID
+            templatesByID: templatesByID,
+            version: stampedScoringVersion
         )
         if let revision {
             let receipt = try await scoreStore.replaceWorkout(workoutHistory, scoringVersion: stampedScoringVersion.id,
@@ -1059,7 +1060,8 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         }
         return WorkoutScoringInput(bodyMassAtIngestKilograms: bodyMassKilograms,
             exercises: (workout.exercises ?? []).enumerated().compactMap { index, source in
-                guard let id = source.exerciseTemplateID, let template = templates[id], template.isCustom == false,
+                guard let id = source.exerciseTemplateID, let template = templates[id],
+                      template.isScorable(under: version.lifting),
                       !MuscleGroupAttribution.attribution(for: template).isEmpty else { return nil }
                 switch HevyExerciseType(rawValue: template.type) {
                 case .unrecognised, .timeOrDistance: return nil
@@ -1073,7 +1075,8 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
                                 .init(sourceSetIndex: setIndex, effectiveLoadAtIngest: loadsBySource[
                                     .init(exerciseIndex: index, setIndex: setIndex)
                                 ])
-                             }, modifiersBySkill: modifiers[id] ?? [:])
+                             }, modifiersBySkill: modifiers[id] ?? [:],
+                             isCustomTemplate: template.isCustom == true ? true : nil)
             }, equipmentBoostsAtIngest: equipmentBoosts)
     }
 
@@ -1093,7 +1096,8 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         result: LiftingXP.Result,
         title: String,
         recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
-        templatesByID: [String: HevyExerciseTemplate]
+        templatesByID: [String: HevyExerciseTemplate],
+        version: ScoringVersion
     ) throws -> WorkoutDetailPayload {
         struct SourceKey: Hashable {
             let exerciseIndex: Int
@@ -1173,13 +1177,13 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
                 .trimmingCharacters(in: .whitespacesAndNewlines)
             // The exercise's own tagged primary muscle and lifting type,
             // read once here from the already-fetched template cache, never
-            // from scored XP (PR #168 review, 2026-09-24). Custom templates
-            // are excluded, matching `WorkoutAdapter`'s own rule that
-            // attribution comes entirely from Hevy's standard library.
+            // from scored XP (PR #168 review, 2026-09-24). A template this
+            // version does not score is excluded, exactly as `WorkoutAdapter`
+            // excludes it.
             let template = exercise.exerciseTemplateID.flatMap { templatesByID[$0] }
-            let standardTemplate = (template?.isCustom == false) ? template : nil
-            let primarySkill = standardTemplate?.primaryMuscleGroup.flatMap(MuscleGroupAttribution.skill(for:))
-            let isWeightAndReps = HevyExerciseType(rawValue: standardTemplate?.type) == .weightAndReps
+            let scorableTemplate = template?.isScorable(under: version.lifting) == true ? template : nil
+            let primarySkill = scorableTemplate?.primaryMuscleGroup.flatMap(MuscleGroupAttribution.skill(for:))
+            let isWeightAndReps = HevyExerciseType(rawValue: scorableTemplate?.type) == .weightAndReps
             return WorkoutExercisePayload(
                 index: sourceExerciseIndex,
                 title: title?.isEmpty == false ? title! : "Untitled exercise",

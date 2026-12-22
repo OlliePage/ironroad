@@ -84,8 +84,9 @@ public struct WorkoutExercisePayload: Codable, Sendable, Equatable, Identifiable
     /// the "biggest" share can name a different muscle depending who is
     /// lifting; `RandomEventSession.Effort.primarySkill` reads this field
     /// rather than recomputing anything — PR #168 review, 2026-09-24). `nil`
-    /// when there is no matching template, the template is custom, or its
-    /// primary muscle group maps to no skill.
+    /// when there is no matching template, the template is custom and the
+    /// workout's scoring version does not score those (v1–v7), or its primary
+    /// muscle group maps to no skill.
     public let primarySkill: Skill?
     /// True only for a `weight_reps` (or `short_distance_weight`) exercise
     /// template — the set's logged weight is the load actually moved. False

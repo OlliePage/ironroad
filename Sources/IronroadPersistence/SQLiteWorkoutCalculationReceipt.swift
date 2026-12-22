@@ -209,7 +209,7 @@ private func calculationContext(_ trace: WorkoutCalculationTrace) -> [String: An
             "attribution": exercise.attribution.map { ["skill": $0.skill.rawValue,"share": $0.share] as [String: Any] },
             "sets": exercise.sets.map { ["effective_load_kilograms": $0.weightKilograms,"repetitions": $0.repetitions,"kind": String(describing: $0.kind)] as [String: Any] }]
     }
-    return ["schema_version": 1,"scoring_version": trace.workout.scoringVersion,
+    var context: [String: Any] = ["schema_version": 1,"scoring_version": trace.workout.scoringVersion,
         "training_multiplier": trace.workout.trainingMultiplier,
         "body_mass_kilograms": trace.workout.bodyMassKilograms as Any? ?? NSNull(),
         "totals_before": totals,"adapted_exercises": exercises,
@@ -218,4 +218,11 @@ private func calculationContext(_ trace: WorkoutCalculationTrace) -> [String: An
         "unmodified": result(trace.result.unmodified),"base_before_level_multiplier": result(trace.result.baseBeforeP),
         "progression_before_energy": result(trace.result.progressionBeforeEnergy),
         "raw_muscle_memory_bonus": amounts(trace.result.rawMuscleMemoryBonus)]
+    // Only a version with the neglect bonus adds the key, so an earlier
+    // version's receipt is written exactly as it always was.
+    if let neglect = trace.result.neglect {
+        context["neglect"] = ["lifting_average": neglect.liftingAverage,
+                              "skills_at_average": neglect.skillsAtAverage.map(\.rawValue).sorted()] as [String: Any]
+    }
+    return context
 }

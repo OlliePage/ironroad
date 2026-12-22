@@ -74,6 +74,42 @@ struct SQLiteActivityAwardTests {
         #expect(revisions.count == 1 && (revisions[0]["cause"] as String) == "initial")
     }
 
+    /// An outing that feeds a neglected leg skill is graded like a workout:
+    /// under v8 that skill's share takes the lifting average's `P`, and
+    /// nothing else on the award moves.
+    @Test(arguments: [7, 8]) func aNeglectedLegSkillTakesTheAveragesMultiplierFromV8(_ version: Int) async throws {
+        let database = try IronroadDatabase.inMemory()
+        let awards = SQLiteDerivedAwardStore(database: database, dropRoll: { 0.999 }, gearRoll: { _ in 0.999 },
+                                             pilotDropRoll: { 0.999 })
+        // Every lifting skill but quads at level 50, under v1, which has no `P`.
+        for (index, skill) in Skill.lifting.filter({ $0 != .quads }).enumerated() {
+            let at = Self.end.addingTimeInterval(Double(index - 20) * 3600)
+            _ = try await awards.record(
+                DerivedAwardRequest(awardID: "derived-past-\(skill.rawValue)", source: "healthkit.workout.endurance", skill: skill,
+                                    xp: Double(LevelCurve.xp(forLevel: 50)), occurredAt: at, formulaVersion: 1),
+                source: try #require(DerivedAwardSources.source(id: "healthkit.workout.endurance")),
+                receivedAt: at, scoringVersion: 1, for: .owner)
+        }
+        let run = Self.row(metres: 5000, seconds: 1500, activity: .running)
+        let score = try #require(try Self.found(ActivityAwardRequest(record: run.record, rulesVersion: version), in: database))
+        let paid = try Self.earned("activity-hevy-w-4", database)
+
+        func p(_ level: Double) -> Double { (1089 + level * level) / 1089 }
+        let multipliers: [Skill: Double] = [
+            .endurance: p(1), .conditioning: p(1), .calves: p(50), .hamstrings: p(50),
+            .quads: version == 8 ? p(501.0 / 11) : p(1), // (10 × 50 + 1) / 11 = 45.54…
+        ]
+        #expect(score.skillShares[.quads] != nil)
+        #expect(Set(paid.keys) == Set(score.skillShares.keys))
+        for (skill, base) in score.skillShares {
+            #expect(abs((paid[skill] ?? 0) - base * (multipliers[skill] ?? 0)) < 1e-6, "\(skill)")
+        }
+        try await database.writer.write { db in
+            try performReplay(anchor: nil, reason: .devReplay, now: Self.end, in: db, for: .owner)
+        }
+        #expect(try Self.earned("activity-hevy-w-4", database) == paid)
+    }
+
     @Test func providerRetryIsIdempotent() throws {
         let database = try IronroadDatabase.inMemory()
         _ = try Self.found(Self.row(), in: database)

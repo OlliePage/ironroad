@@ -12,7 +12,8 @@ import Foundation
 /// bands onto heart-rate reserve and gives cardio the level multiplier; `v5`
 /// carries decision 8's prayer half-rate curve; `v6` adds recorded
 /// activities; `v7` scores lifting sets against the pre-session best. New
-/// ingests stamp v7.
+/// ingests stamp v7. `v8` adds the neglect bonus and scores the exercises a
+/// player made in Hevy; it is registered but not yet current.
 public struct ScoringVersion: Sendable, Equatable {
     public let id: Int
     public let lifting: LiftingXP.Constants
@@ -32,6 +33,9 @@ public struct ScoringVersion: Sendable, Equatable {
     /// which predate them; activity evidence is only scored under a version
     /// that carries them.
     public let activity: ActivityScoring.Rules?
+    /// The neglect bonus (`NeglectBonus`). Nil for v1–v7, which grade every
+    /// skill at its own `P`.
+    public let neglect: NeglectBonus.Rules?
 
     public init(
         id: Int,
@@ -42,7 +46,8 @@ public struct ScoringVersion: Sendable, Equatable {
         muscleMemory: MuscleMemory.Rules,
         decay: SkillDecay.Rules,
         cardio: CardioXP.Constants,
-        activity: ActivityScoring.Rules? = nil
+        activity: ActivityScoring.Rules? = nil,
+        neglect: NeglectBonus.Rules? = nil
     ) {
         self.id = id
         self.lifting = lifting
@@ -53,6 +58,7 @@ public struct ScoringVersion: Sendable, Equatable {
         self.decay = decay
         self.cardio = cardio
         self.activity = activity
+        self.neglect = neglect
     }
 
     /// Today's shipped constants, exactly. Coefficient 0 and no skill in
@@ -236,6 +242,26 @@ public struct ScoringVersion: Sendable, Equatable {
         activity: v6.activity
     )
 
+    /// v7 with two more recorded rules: a muscle more than ten levels below the
+    /// lifting average earns at the average's `P` (`NeglectBonus`), and the
+    /// exercises a player made in Hevy earn XP
+    /// (`LiftingXP.Constants.scoresCustomTemplates`). Every other constant is
+    /// v7's. Registered so the server can replay it before anything stamps it;
+    /// `current` moves to v8 only when Ollie switches it on. Decision 5: v7 is
+    /// frozen, so sessions already stamped v1-v7 are not re-scored.
+    public static let v8 = ScoringVersion(
+        id: 8,
+        lifting: {
+            var lifting = ScoringVersion.v7.lifting
+            lifting.scoresCustomTemplates = true
+            return lifting
+        }(),
+        levelMultiplierCoefficient: v7.levelMultiplierCoefficient,
+        strengthExponent: v7.strengthExponent, skillsTakingLevelMultiplier: v7.skillsTakingLevelMultiplier,
+        muscleMemory: v7.muscleMemory, decay: v7.decay, cardio: v7.cardio,
+        activity: v7.activity, neglect: .default
+    )
+
     public static let registry: [Int: ScoringVersion] = [
         v1.id: v1,
         v2.id: v2,
@@ -243,7 +269,8 @@ public struct ScoringVersion: Sendable, Equatable {
         v4.id: v4,
         v5.id: v5,
         v6.id: v6,
-        v7.id: v7
+        v7.id: v7,
+        v8.id: v8
     ]
 
     public static func supported(id: Int) -> ScoringVersion? {
@@ -254,6 +281,11 @@ public struct ScoringVersion: Sendable, Equatable {
     /// at the level it held immediately before the entry being scored, and
     /// only for skills in `skillsTakingLevelMultiplier`.
     public func levelMultiplier(forLevel level: Int) -> Double {
-        1 + levelMultiplierCoefficient * pow(Double(level) / 99, 2)
+        levelMultiplier(forAverageLevel: Double(level))
+    }
+
+    /// The same `P` read at a mean of several levels, which need not be whole.
+    public func levelMultiplier(forAverageLevel average: Double) -> Double {
+        1 + levelMultiplierCoefficient * pow(average / 99, 2)
     }
 }
