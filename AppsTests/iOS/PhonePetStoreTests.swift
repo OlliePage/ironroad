@@ -115,7 +115,7 @@ struct PhonePetStoreTests {
                                   fetchPets: { _, _ in try await api.read() })
         await store.refresh()
         #expect(store.reading == .loaded(nil))
-        #expect(grid.snapshots.contains(where: \.hasPet))
+        #expect(grid.snapshots.contains { $0.hasPet })
 
         await api.fail(.server(status: 404))
         await store.refresh()
@@ -133,7 +133,7 @@ struct PhonePetStoreTests {
         await api.succeed(pets(owned: [.back]))
         await store.refresh()
         #expect(store.reading == .loaded(nil))
-        #expect(grid.snapshots.contains(where: \.hasPet))
+        #expect(grid.snapshots.contains { $0.hasPet })
         withExtendedLifetime(relaunched) {}
     }
 

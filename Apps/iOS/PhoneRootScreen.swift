@@ -175,8 +175,9 @@ struct PhoneRootScreen: View {
         _lampSpends = ObservedObject(wrappedValue: lampSpends)
         #if DEBUG
         let opensReviewCasket = !runsLiveRefreshes && CommandLine.arguments.contains("--ironroad-review-casket-opens")
-        let clueStore = PhoneClueScrollStore(settings: settings,
-            openDrop: opensReviewCasket ? { _, _, _, workoutID in Self.reviewCasketAnswer(workoutID) } : nil)
+        let clueStore = opensReviewCasket
+            ? PhoneClueScrollStore(settings: settings, openDrop: { _, _, _, workoutID in Self.reviewCasketAnswer(workoutID) })
+            : PhoneClueScrollStore(settings: settings)
         if !runsLiveRefreshes, CommandLine.arguments.contains("--ironroad-review-art-slots") {
             clueStore.seedForReview(Self.artSlotReviewClueBag)
         }
