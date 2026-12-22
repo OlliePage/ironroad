@@ -1,10 +1,11 @@
 # Joint release, December 2026: what has to happen, in order
 
-One release carries two branches: [#426](https://github.com/OlliePage/ironroad/pull/426) (server
-and shared code, built on Linux) and the Mac session's TestFlight fixes. Nothing here has been
-deployed. **Ollie gives the go-ahead once, for the server deploy and the TestFlight upload
-together.** The commands are in the [production runbook](production-runbook.md); this page is only
-what is different this time.
+One release, on one branch: `claude/tf-october-reports`. It holds the fixes for the October
+TestFlight reports, made on the Mac, and everything in
+[#426](https://github.com/OlliePage/ironroad/pull/426) up to `a2e58c49` (server and shared code,
+built on Linux). #426 stays open for later pieces. Nothing here has been deployed. **Ollie gives
+the go-ahead once, for the server deploy and the TestFlight upload together.** The commands are in
+the [production runbook](production-runbook.md); this page is only what is different this time.
 
 ## What is new for the server
 
@@ -57,7 +58,9 @@ what is different this time.
 
 ## Order
 
-1. Merge #426, then the Mac session's branch, each after its own checks.
+1. Merge this release's pull request, and not #426: what that holds after `a2e58c49` is for later.
+   Its migrations go out in one deploy. `v87-activity-chests` counts on nothing having been scored
+   between `v84` and itself.
 2. Run the runbook's sections 1 to 3 on the merged commit. The Linux SQLite gate matters, because
    this release adds migrations. `v87-activity-chests` also adds rows, so count them on the
    rehearsal copy before and after: `SELECT item_id, SUM(quantity) FROM session_drop WHERE
