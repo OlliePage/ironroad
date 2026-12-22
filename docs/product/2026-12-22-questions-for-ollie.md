@@ -30,8 +30,10 @@ Each one lets building start. The number in brackets is how many unfinished node
 | 6 | The Preservation Potion was meant to pause decay. You ruled that out on 3 October, but it still drops and does nothing. Stop it, or give it a new effect? | Stop it dropping. Any already in a bag stay as keepsakes. | `it-potions` (3) |
 | 7 | *Settled by Claude (D1 to D3 in the [decisions record](2026-12-22-decisions-made-for-ollie.md)):* eight older drafts are closed with their branches kept, and the eight pictures and the Watch face stats are in. | | `go-master-truth` (2) |
 
-The largest decision of all is how far early XP comes down so that gear carries the climb
-(`it-progression-contracts`, 10 nodes). It needs measured options first, so there is nothing to answer yet.
+The largest decision of all was how far early XP comes down so that gear carries the climb
+(`it-progression-contracts`, 10 nodes). *Answered by Ollie on 22 December:* option B. A lifting set pays a
+quarter of today's XP, and a full outfit multiplies it by 1.5 to 7. It is built and switched off in
+[#428](https://github.com/OlliePage/ironroad/pull/428).
 
 ## Quick checks only you can make
 

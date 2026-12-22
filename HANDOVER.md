@@ -2045,8 +2045,9 @@ workout whose Energy outcome is still `pending` produces no award at all — not
 a zero-valued one — which is how the terminal-only rule is enforced. The only
 new persisted state is `journey_spend` (migration `v13-journey-spend-log`,
 `UNIQUE (user_id, ordinal)`, so a retried request is idempotent); Move Points
-themselves are never stored, only recomputed live from `workout_set_xp` joined
-to each workout's current `recovery_energy_xp_outcome`. Routes: `GET /journey`
+themselves are never stored, only recomputed live from each workout's base
+award (`workout_base_award`; a version 1 workout with none falls back to its
+XP events) joined to its current `recovery_energy_xp_outcome`. Routes: `GET /journey`
 (`{balance, position, regionID, spendable}`) and `POST /journey/spend`
 (`{regionID, toLeg, ordinal}`,
 answering `409` on an insufficient balance or a wrong ordinal, `400` on an

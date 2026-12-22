@@ -92,9 +92,18 @@ what is different this time.
 ## If something goes wrong
 
 Follow the runbook's section 7. The new migrations only add to the database, so the previous server
-should be able to open it, but nobody has seen it do so yet. The rehearsal now tries it: once the
-release image has upgraded a copy of the snapshot, the boot check starts today's production image on
-a copy of the result. A passing `predeploy` then says one of three things, and so does
+can open it. This was tried on 22 December on practice data (19 sessions, both servers' own code on
+Linux, migrations v80 to v84):
+
+- The server that is live today (`c58f89f`) starts on a database the new one has upgraded, leaves
+  workouts, XP and events as they were, and stops cleanly.
+- It gives later workouts and outings exactly the XP it gives on a database that was never upgraded,
+  also when the new server has scored sessions of its own first.
+- The new server takes the same database up again afterwards.
+
+It has not been tried on Ollie's own data. The rehearsal does that: once the release image has
+upgraded a copy of the snapshot, the boot check starts today's production image on a copy of the
+result. A passing `predeploy` then says one of three things, and so does
 `python3 scripts/snapshot_rehearsal.py report --label <label>`, where `<label>` is the rehearsal you
 are deploying. Read that line before you deploy:
 
@@ -106,8 +115,8 @@ are deploying. Read that line before you deploy:
   A snapshot taken after a bad deploy may hold the upgraded database, so it is not a way back.
 
 PROVEN shows that the old server starts and leaves workouts, XP and events as they were. It does not
-compare items, Energy, decay, outings or diaries. Nor does it show how that server would score later
-workouts, or whether it can read what the new one has written since. If you can, go back before the
+compare items, Energy, decay, outings or diaries. How that server scores later workouts was compared
+only on the practice data above, and fights were not tried at all. If you can, go back before the
 TestFlight build is out: the new phone build sends two things an older server refuses (step 3 of the
 order above), and an installed build cannot be rolled back quickly. That is the other reason the
 server goes first.

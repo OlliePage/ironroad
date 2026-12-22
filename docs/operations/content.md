@@ -10,7 +10,7 @@ command. No app rebuild, and no pull request just to reword a task.
 
 Open `content/ironroad-content.sqlite` in DataGrip as you would any other SQLite file. It holds the four
 diary tables (below), four exercise attribution tables ("Exercise attribution tables", further down)
-and three item tables ("Item tables", after those). Edit cells directly — DataGrip writes each edit to the file as you move off a row, so
+and five item tables ("Item tables", after those). Edit cells directly — DataGrip writes each edit to the file as you move off a row, so
 there's no separate save step, but the file is only as safe as your last commit, so commit it once you're
 happy with a batch of changes (see "Checking and committing").
 
@@ -102,9 +102,9 @@ Hevy again, which any edit to the workout in Hevy brings about (a note is enough
 
 ## Item tables
 
-Three more tables hold the item catalogue: every weapon, piece of armour, food, potion and so on, plus the
-odds of gear and mixing ingredients dropping from a workout. They sit in the same file and you edit them the
-same way.
+Five more tables hold the item catalogue: every weapon, piece of armour, food, potion and so on, the odds
+of gear and mixing ingredients dropping from a workout, and the mixing recipes. They sit in the same file and
+you edit them the same way.
 
 - **`item`** — one row per item. `id` is the lower-case snake_case name the game uses (`stack_pin_dirk`).
   `position` orders the items and the numbers step by 10, so you can slot a new item between two others by
@@ -132,7 +132,9 @@ same way.
   and no other workout roll may already pay it, or it would drop more often than its approved odds.
   Ingredients roll only while mixing is switched on (`IRONROAD_ITEM_MIXING`).
   A row for a weapon or armour piece also lets the "Next to wear" panel on the Watch skill pages name the
-  item, because that panel names only gear that can drop today.
+  item, because that panel names only gear that can drop today.- **`item_recipe`** and **`item_recipe_input`** — what mixing makes and what it uses up. A recipe names its
+  `output_id` and `output_quantity`; each input row names the recipe, one ingredient and how many it takes.
+
 
 **Changing an item.** Edit the cells in DataGrip, then run `python3 tools/content/content.py check`. It
 refuses an unknown kind, slot, skill or damage type, a level outside 1 to 99, a negative number where none

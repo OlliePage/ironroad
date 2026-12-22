@@ -1731,10 +1731,11 @@ stamped version and replays unchanged (`historicalVersionsRemainStable`).
    repeated Health workout (the phone resubmitting after a reinstall, say)
    shows once in the Adventure Log, not twice.
    1. **Settlement.** `ACTIVITY_SETTLEMENT_INTERVAL_SECONDS` is unset
-      (defaults to 300 seconds) or positive in `fly.toml`. Six hours after
-      an activity's first record, its receipt shows its finds; a Hevy row's
-      finds appear inside that workout's own entry, never as a separate
-      Adventure Log row (owner decision 6).
+      (defaults to 300 seconds) or positive in `fly.toml`. An activity's
+      receipt shows its finds as soon as it is recorded (Ollie, 15 October
+      2026: no waiting time), unless its Hevy workout is still waiting for
+      its Energy result. A Hevy row's finds appear inside that workout's own
+      entry, never as a separate Adventure Log row (owner decision 6).
 7. **Rollback.** The only safe lever is **redeploying the image that was
    live before this deploy** (`ScoringVersion.current` at v5) — whichever
    Fly release that was at the time, not a fixed version number this
