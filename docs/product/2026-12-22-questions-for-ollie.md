@@ -28,7 +28,7 @@ Each one lets building start. The number in brackets is how many unfinished node
 | 4 | What do things cost in Kinetics? The recorded numbers were set for Move Points: junk sells for 0.25, 0.5 or 1 by rarity, gear for 2, 4 or 8, and the shop charges four times that. 20,000 XP forges five Kinetics. | Start with those numbers and tune them in play. | `wd-move-point-economy` (6) |
 | 5 | What counts as training when working out the comeback bonus's seven-day gap? | Gym sessions and recorded activities count. Mindful minutes do not. | `pr-comeback-neglect` (3) |
 | 6 | The Preservation Potion was meant to pause decay. You ruled that out on 3 October, but it still drops and does nothing. Stop it, or give it a new effect? | Stop it dropping. Any already in a bag stay as keepsakes. | `it-potions` (3) |
-| 7 | Do these older drafts still count as work to finish: lift pictures (PRs 218, 219, 220), first run (283), pixel traveller (288), Blender traveller (303), celebrations (313), welcome (314), Watch face stats (326)? | No suggestion: say which to keep. The rest can be closed. | `go-master-truth` (2) |
+| 7 | *Settled by Claude (D1 to D3 in the [decisions record](2026-12-22-decisions-made-for-ollie.md)):* eight older drafts are closed with their branches kept, and the eight pictures and the Watch face stats are in. | | `go-master-truth` (2) |
 
 The largest decision of all is how far early XP comes down so that gear carries the climb
 (`it-progression-contracts`, 10 nodes). It needs measured options first, so there is nothing to answer yet.
@@ -73,8 +73,8 @@ The largest decision of all is how far early XP comes down so that gear carries 
 
 25. The five prayers: unlock levels, Chi costs, how much Second Wind and Temper convert, what Quickening does
     (the player already acts first every turn), and a final name for Temper. (`fi-prayer-effects`)
-26. At Prayer 60 Aura sight reveals "strengths and resistances". Everyone can already see "Hits hard", so 60
-    adds resistances only. Is that enough? (`fi-aura-sight`)
+26. *Settled by Claude (D5 in the [decisions record](2026-12-22-decisions-made-for-ollie.md)):* at Prayer 60 Aura
+    sight adds resistances only, because everyone can already see "Hits hard". (`fi-aura-sight`)
 27. Which XP gear may monsters and bosses drop, and at what odds? (`fi-progression-loot-sources`)
 28. Do you still want gear to wear out? If so: what wears it, how fast, and what happens at zero?
     (`it-degradation`, `wd-campfire-services`)
@@ -112,8 +112,7 @@ The largest decision of all is how far early XP comes down so that gear carries 
 47. Live cardio on the Watch: does Ironroad record the workout, or show XP for one recorded elsewhere?
     (`sh-watch-live-cardio`)
 48. Watch trend: per skill, or one total? (`sh-watch-activity-trends`)
-49. What happens in the prologue, and is it still wanted beside the welcome? What fell short in welcome round 2?
-    (`sh-prologue`, `sh-first-run-truth`)
+49. What happens in the prologue, and is it still wanted beside the welcome? (`sh-prologue`)
 50. Is the thin bar on each Skills tile settled by the labelled progress inside the skill (audit finding F18)?
     (`qa-audit-closeout`)
 51. When is a night settled enough to show the morning Energy moment? (`en-polish`)
