@@ -97,6 +97,8 @@ actor AppleWire {
     struct Unreachable: Error {}
 
     private(set) var requests: [ApplePublicKeys.Request] = []
+    /// Calls that have not ended.
+    private(set) var underWay = 0
     private var answer: Result<ApplePublicKeys.Response, any Error>
     private var isHeld = false
 
@@ -120,9 +122,13 @@ actor AppleWire {
     /// test and does not leave it waiting for good.
     func perform(_ request: ApplePublicKeys.Request) async throws -> ApplePublicKeys.Response {
         requests.append(request)
-        let deadline = ContinuousClock.now + .seconds(20)
+        underWay += 1
+        defer { underWay -= 1 }
+        var goes = 0
         while isHeld {
-            guard ContinuousClock.now < deadline else { throw Unreachable() }
+            // About twenty seconds, and more on a busy machine: see `soon`.
+            guard goes < 20_000 else { throw Unreachable() }
+            goes += 1
             try await Task.sleep(for: .milliseconds(1))
         }
         try Task.checkCancellation()
@@ -133,14 +139,60 @@ actor AppleWire {
 /// A clock that moves only when a test moves it.
 final class SignInClock: @unchecked Sendable {
     private let lock = NSLock()
+    /// 9:00 on 22 December 2026, in UTC.
     private var date = Date(timeIntervalSince1970: 1_797_930_000)
     private var reads = 0
+    private var asked: [Duration] = []
+    private var unfinished = 0
 
     var now: Date { lock.withLock { reads += 1; return date } }
     /// Goes up when something looks at the clock, which is how a test can tell
     /// that a caller has arrived.
     var timesRead: Int { lock.withLock { reads } }
     func advance(by seconds: TimeInterval) { lock.withLock { date += seconds } }
+
+    /// Every sleep anything has asked for, and how many have yet to end.
+    var sleeps: [Duration] { lock.withLock { asked } }
+    var sleeping: Int { lock.withLock { unfinished } }
+
+    /// Ends when a test has moved the clock on far enough, or when cancelled. One
+    /// that no test ends gives up by itself, as a held request does.
+    func sleep(for duration: Duration) async throws {
+        let end = lock.withLock { () -> Date in
+            asked.append(duration)
+            unfinished += 1
+            return date + duration / .seconds(1)
+        }
+        defer { lock.withLock { unfinished -= 1 } }
+        for _ in 0..<20_000 {
+            if lock.withLock({ date >= end }) { return }
+            try await Task.sleep(for: .milliseconds(1))
+        }
+    }
+}
+
+/// Waits for something another task is about to do. It gives up in the end, so
+/// that a mistake fails a test and does not leave it waiting.
+///
+/// Ten seconds are not enough for that by themselves. With the whole suite
+/// running, one `yield` can take longer. But every other task gets a turn in it,
+/// so after 10,000 of them whatever was going to happen has happened.
+func soon(_ condition: () async -> Bool) async -> Bool {
+    let deadline = ContinuousClock.now + .seconds(10)
+    var goes = 0
+    while goes < 10_000 || ContinuousClock.now < deadline {
+        if await condition() { return true }
+        goes += 1
+        await Task.yield()
+    }
+    return false
+}
+
+/// Every way a careless line might print a value.
+func printings(of value: some Any) -> [String] {
+    var dumped = ""
+    dump(value, to: &dumped)
+    return ["\(value)", String(describing: value), String(reflecting: value), dumped]
 }
 
 /// Keeps every line written to its logger, whatever the level.
@@ -186,11 +238,13 @@ struct SignInDesk: Sendable {
         keys = ApplePublicKeys(
             transport: { [apple] in try await apple.perform($0) },
             realClock: { [realClock] in realClock.now },
+            sleep: { [realClock] in try await realClock.sleep(for: $0) },
             logger: log.logger
         )
         noteCheck = AppleNoteCheck(
             serverAddress: address, tickets: tickets, keys: keys,
             realClock: { [realClock] in realClock.now },
+            sleep: { [realClock] in try await realClock.sleep(for: $0) },
             logger: log.logger
         )
     }

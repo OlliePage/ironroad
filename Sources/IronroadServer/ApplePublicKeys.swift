@@ -12,8 +12,11 @@ import Logging
 /// **Transport is injected, not owned**, for the reason `DevServerClient`
 /// gives: this target has no HTTP client.
 public actor ApplePublicKeys {
-    /// The one call this makes. The transport has to keep to these limits; all
-    /// that can be checked here is the status and the size of what comes back.
+    /// The one call this makes. The transport has to keep to these limits. The
+    /// time limit is also enforced here, over the whole answer, because an HTTP
+    /// client may stop counting once an answer begins. The status and the size
+    /// are checked when it arrives. Only the transport can refuse a redirect:
+    /// one that was followed cannot be seen from here.
     public struct Request: Sendable, Equatable {
         public let url: URL
         public let followsRedirects: Bool
@@ -31,7 +34,8 @@ public actor ApplePublicKeys {
         }
     }
 
-    /// Performs the request. Anything that stops an answer coming back throws.
+    /// Performs the request, and gives up when cancelled. Anything that stops an
+    /// answer coming back throws.
     public typealias Transport = @Sendable (Request) async throws -> Response
 
     private static let request = Request(
@@ -49,6 +53,7 @@ public actor ApplePublicKeys {
 
     private let transport: Transport
     private let realClock: @Sendable () -> Date
+    private let sleep: @Sendable (Duration) async throws -> Void
     private let logger: Logger
 
     private var keySet: (keys: [String: _RSA.Signing.PublicKey], fetchedAt: Date)?
@@ -56,15 +61,19 @@ public actor ApplePublicKeys {
     private var failedAt: Date?
     private var unknownKeyAskedAt: Date?
 
-    /// - Parameter realClock: The real time, even on the test server, whose own
-    ///   clock is moved ahead on purpose.
+    /// - Parameters:
+    ///   - realClock: The real time, even on the test server, whose own clock is
+    ///     moved ahead on purpose.
+    ///   - sleep: Counts out the time limit.
     public init(
         transport: @escaping Transport,
         realClock: @escaping @Sendable () -> Date = Date.init,
+        sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
         logger: Logger = Logger(label: "ironroad.sign-in")
     ) {
         self.transport = transport
         self.realClock = realClock
+        self.sleep = sleep
         self.logger = logger
     }
 
@@ -121,7 +130,7 @@ public actor ApplePublicKeys {
     private func load() async -> Bool {
         defer { fetchInFlight = nil }
         do {
-            let response = try await transport(Self.request)
+            guard let response = try await answerInTime() else { return failed("too slow") }
             guard response.status == 200 else { return failed("status \(response.status)") }
             guard response.body.count <= Self.request.maximumBodyBytes else { return failed("too large") }
             let keys = Self.usableKeys(in: response.body)
@@ -131,6 +140,28 @@ public actor ApplePublicKeys {
         } catch {
             return failed(String(describing: error))
         }
+    }
+
+    /// Apple's answer, or nil if the whole of it is not here by the time limit.
+    ///
+    /// The call races the limit, and the loser is cancelled. It is not waited
+    /// for, which is why this is no task group: a call that took no notice would
+    /// hold up every sign-in for as long as it lasted.
+    private func answerInTime() async throws -> Response? {
+        let (answers, race) = AsyncThrowingStream.makeStream(of: Response.self)
+        let call = Task { [transport] in
+            do { race.yield(try await transport(Self.request)) } catch { race.finish(throwing: error) }
+        }
+        let limit = Task { [sleep] in
+            try? await sleep(Self.request.timeLimit)
+            race.finish()
+        }
+        defer {
+            call.cancel()
+            limit.cancel()
+        }
+        for try await answer in answers { return answer }
+        return nil
     }
 
     /// The set already held, if any, is left as it is.

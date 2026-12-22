@@ -10,16 +10,25 @@ import Foundation
 /// means asking again. All that is remembered is a ticket that has been used,
 /// until it would have run out anyway.
 public actor SignInTickets {
-    /// What the phone is sent. Never log either part.
-    public struct Issued: Sendable {
+    /// What the phone is sent. Neither part may be logged, so it does not print
+    /// itself. The empty mirror is for `dump`, which looks inside a value.
+    public struct Issued: Sendable, CustomStringConvertible, CustomDebugStringConvertible, CustomReflectable {
         public let nonce: String
         public let ticket: String
+
+        public var description: String { "<redacted sign-in ticket>" }
+        public var debugDescription: String { description }
+        public var customMirror: Mirror { Mirror(self, children: [:]) }
     }
 
-    /// A ticket this server made, read back.
-    struct Ticket: Sendable {
+    /// A ticket this server made, read back. It does not print itself either.
+    struct Ticket: Sendable, CustomStringConvertible, CustomDebugStringConvertible, CustomReflectable {
         let nonce: String
         let expiresAt: Int64
+
+        var description: String { "<redacted sign-in ticket>" }
+        var debugDescription: String { description }
+        var customMirror: Mirror { Mirror(self, children: [:]) }
     }
 
     /// Given to the one caller that used a ticket, so that nobody else can take

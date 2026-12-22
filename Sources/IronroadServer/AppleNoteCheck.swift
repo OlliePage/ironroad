@@ -51,7 +51,8 @@ public enum SignInFailure: String, Error, Sendable {
 /// Apple's name for one person, the same at every sign-in. It is stored,
 /// because it is how a player is recognised, but never logged, so it does not
 /// print itself.
-public struct AppleSubject: Hashable, Sendable, CustomStringConvertible, CustomDebugStringConvertible {
+public struct AppleSubject: Hashable, Sendable, CustomStringConvertible, CustomDebugStringConvertible,
+    CustomReflectable {
     public let value: String
 
     /// Nil unless `value` is 1 to 255 printable ASCII characters.
@@ -63,6 +64,7 @@ public struct AppleSubject: Hashable, Sendable, CustomStringConvertible, CustomD
 
     public var description: String { "<redacted Apple subject>" }
     public var debugDescription: String { description }
+    public var customMirror: Mirror { Mirror(self, children: [:]) }
 }
 
 /// A note that passed every check. Its ticket is now used up.
@@ -102,18 +104,21 @@ public struct AppleNoteCheck: Sendable {
     ///     in `Apps/Shared/ServerWorld.swift`.
     ///   - realClock: The real time, for the note's own expiry. The test server
     ///     moves its clock ahead on purpose, and only `tickets` may follow it.
+    ///   - sleep: Waits for the end of a minute that had more refusals than the
+    ///     log lists.
     public init(
         serverAddress: String,
         tickets: SignInTickets,
         keys: ApplePublicKeys,
         realClock: @escaping @Sendable () -> Date = Date.init,
+        sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
         logger: Logger = Logger(label: "ironroad.sign-in")
     ) {
         self.serverAddress = serverAddress
         self.tickets = tickets
         self.keys = keys
         self.realClock = realClock
-        refusals = SignInRefusalLog(logger: logger, now: realClock)
+        refusals = SignInRefusalLog(logger: logger, now: realClock, sleep: sleep)
     }
 
     /// - Parameters:
@@ -240,37 +245,64 @@ public struct AppleNoteCheck: Sendable {
 }
 
 /// Writes one line for each sign-in that does not pass, up to 30 in a minute.
-/// Anyone can send bad ones without end, so past that they are only counted,
-/// and the count is written when the next one comes after the minute is over.
+/// Anyone can send bad ones without end, so past that they are only counted.
+/// When the minute is over, one line gives the count and says when the minute
+/// began.
+///
+/// A sleep waits for that moment only when there is something to count. Nothing
+/// waits for the sleep, so it cannot hold up a server that is stopping, which
+/// then loses the count.
 actor SignInRefusalLog {
     private static let linesPerMinute = 30
+    private static let minute: TimeInterval = 60
 
     private let logger: Logger
     private let now: @Sendable () -> Date
+    private let sleep: @Sendable (Duration) async throws -> Void
     private var minuteStartedAt: Date?
     private var refusalsThisMinute = 0
+    private var minuteEnd: Task<Void, Never>?
 
-    init(logger: Logger, now: @escaping @Sendable () -> Date) {
+    init(
+        logger: Logger, now: @escaping @Sendable () -> Date,
+        sleep: @escaping @Sendable (Duration) async throws -> Void
+    ) {
         self.logger = logger
         self.now = now
+        self.sleep = sleep
     }
 
     func record(_ failure: SignInFailure) {
         let now = now()
-        let isSameMinute = minuteStartedAt.map { (0..<60).contains(now.timeIntervalSince($0)) } ?? false
-        if !isSameMinute {
-            if refusalsThisMinute > Self.linesPerMinute {
-                logger.info("More sign-ins did not pass than the log lists", metadata: [
-                    "leftOut": "\(refusalsThisMinute - Self.linesPerMinute)"
-                ])
-            }
-            minuteStartedAt = now
-            refusalsThisMinute = 0
-        }
+        // A clock that is put back ends the minute too.
+        if let minuteStartedAt, !(0..<Self.minute).contains(now.timeIntervalSince(minuteStartedAt)) { endMinute() }
+        let start = minuteStartedAt ?? now
+        minuteStartedAt = start
         refusalsThisMinute += 1
-        guard refusalsThisMinute <= Self.linesPerMinute else { return }
-        logger.info("A sign-in did not pass", metadata: [
-            "answer": .string(failure.answer.rawValue), "check": .string(failure.rawValue)
-        ])
+        if refusalsThisMinute <= Self.linesPerMinute {
+            logger.info("A sign-in did not pass", metadata: [
+                "answer": .string(failure.answer.rawValue), "check": .string(failure.rawValue)
+            ])
+        } else if minuteEnd == nil {
+            let rest = Self.minute - now.timeIntervalSince(start)
+            minuteEnd = Task {
+                try? await sleep(.seconds(rest))
+                // Cancelled if a refusal from after the minute got here first.
+                if !Task.isCancelled { endMinute() }
+            }
+        }
+    }
+
+    private func endMinute() {
+        if let minuteStartedAt, refusalsThisMinute > Self.linesPerMinute {
+            logger.info("More sign-ins did not pass than the log lists", metadata: [
+                "leftOut": "\(refusalsThisMinute - Self.linesPerMinute)",
+                "minuteFrom": .string(minuteStartedAt.ISO8601Format())
+            ])
+        }
+        minuteEnd?.cancel()
+        minuteEnd = nil
+        minuteStartedAt = nil
+        refusalsThisMinute = 0
     }
 }

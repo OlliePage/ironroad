@@ -20,6 +20,7 @@ struct ApplePublicKeysTests {
         keys = ApplePublicKeys(
             transport: { [apple] in try await apple.perform($0) },
             realClock: { [clock] in clock.now },
+            sleep: { [clock] in try await clock.sleep(for: $0) },
             logger: log.logger
         )
     }
@@ -127,11 +128,11 @@ struct ApplePublicKeysTests {
         #expect(await fetches == 2)
     }
 
-    @Test("Many callers at once cost one fetch, and all get its answer", .timeLimit(.minutes(1)))
+    @Test("Many callers at once cost one fetch, and all get its answer")
     func oneFetchAtATime() async throws {
         await apple.hold()
         let first = Task { await keys.isReady() }
-        while await apple.requests.isEmpty, !Task.isCancelled { await Task.yield() }
+        #expect(await soon { await fetches == 1 })
         let others = (0..<20).map { _ in Task { try await keys.key(for: Self.known) } }
         // Time for any of them that would start a fetch of its own to do so.
         for _ in 0..<2_000 { await Task.yield() }
@@ -190,6 +191,58 @@ struct ApplePublicKeysTests {
         await #expect(throws: SignInFailure.appleUnreachable) { try await keys.key(for: Self.known) }
     }
 
+    // MARK: - Apple slow
+
+    /// The answer counts as here only when all of it is. How far it had got by
+    /// the limit makes no difference.
+    @Test("Apple taking longer than five seconds is a failure, and a key already held is given then", arguments: [true, false])
+    func tooSlow(stopsWhenTold: Bool) async throws {
+        let keys = ApplePublicKeys(
+            transport: { [apple] request in
+                if stopsWhenTold { return try await apple.perform(request) }
+                // A task of its own is not cancelled with the one that waits for it.
+                return try await Task { try await apple.perform(request) }.value
+            },
+            realClock: { [clock] in clock.now },
+            sleep: { [clock] in try await clock.sleep(for: $0) },
+            logger: log.logger
+        )
+        _ = try await keys.key(for: Self.known)
+        clock.advance(by: Self.day)
+        await apple.hold()
+        let caller = Task { try await keys.key(for: Self.known) }
+        #expect(await soon { clock.sleeps == [.seconds(5), .seconds(5)] })
+        clock.advance(by: 5)
+        _ = try await caller.value
+        // The call is told to stop. One that takes no notice is not waited for.
+        if stopsWhenTold {
+            #expect(await soon { await apple.underWay == 0 })
+        } else {
+            #expect(await apple.underWay == 1)
+        }
+        #expect(log.lines.count == 1)
+        #expect(log.lines.last?.contains("too slow") == true)
+
+        // It rests as after any failure, and then asks again, even with the old
+        // call still going.
+        clock.advance(by: 29)
+        #expect(await keys.isReady())
+        #expect(await fetches == 2)
+        clock.advance(by: 1)
+        let next = Task { try await keys.key(for: Self.new.keyID) }
+        #expect(await soon { await fetches == 3 })
+        await apple.answer(keys: [Self.new.entry])
+        await apple.release()
+        _ = try await next.value
+    }
+
+    @Test("Once Apple has answered, nothing goes on counting the five seconds")
+    func limitIsPutAway() async {
+        #expect(await keys.isReady())
+        #expect(await soon { clock.sleeps.count == 1 && clock.sleeping == 0 })
+        #expect(log.lines.isEmpty)
+    }
+
     /// A server that starts with its clock far ahead, then has it put right.
     @Test("A clock put back does not hold a set or a rest in place")
     func clockPutBack() async {
@@ -245,16 +298,16 @@ struct ApplePublicKeysTests {
         _ = try await keys.key(for: Self.new.keyID)
     }
 
-    @Test("Unknown names that arrive together share one question, and a known one does not wait", .timeLimit(.minutes(1)))
+    @Test("Unknown names that arrive together share one question, and a known one does not wait")
     func sharedQuestion() async throws {
         #expect(await keys.isReady())
         await apple.hold()
         let first = Task { try await keys.key(for: "TESTKEY998") }
-        while await fetches < 2, !Task.isCancelled { await Task.yield() }
+        #expect(await soon { await fetches == 2 })
 
         let before = clock.timesRead
         let second = Task { try await keys.key(for: "TESTKEY999") }
-        while clock.timesRead == before, !Task.isCancelled { await Task.yield() }
+        #expect(await soon { clock.timesRead > before })
         _ = try await keys.key(for: Self.known)
 
         await apple.release()

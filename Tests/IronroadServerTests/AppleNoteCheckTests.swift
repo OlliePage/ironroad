@@ -515,9 +515,9 @@ struct AppleNoteCheckTests {
         let accepted = try await desk.check(attempt)
         #expect(desk.log.lines.isEmpty)
 
-        desk.log.logger.info("Signed in", metadata: ["note": "\(accepted)", "subject": "\(accepted.subject)"])
-        desk.log.logger.info("Signed in", metadata: ["note": .string(String(reflecting: accepted))])
-        #expect(desk.log.lines.count == 2)
+        let texts = printings(of: accepted) + printings(of: accepted.subject)
+        for text in texts { desk.log.logger.info("Signed in", metadata: ["note": .string(text)]) }
+        #expect(desk.log.lines.count == texts.count)
         for secret in try secrets(of: attempt) { #expect(!desk.log.lines.joined().contains(secret), "\(secret)") }
     }
 
@@ -535,23 +535,77 @@ struct AppleNoteCheckTests {
         }
     }
 
-    @Test("Refusals stop at 30 lines a minute, and the next one after it says how many were left out")
+    private func refuse(_ times: Int) async {
+        for _ in 0..<times { _ = try? await desk.check(note: "x", ticket: "x") }
+    }
+
+    @Test("Refusals stop at 30 lines a minute, and the count of the rest is written when that minute ends")
     func refusalLimit() async throws {
-        for _ in 0..<42 { _ = try? await desk.check(note: "x", ticket: "x") }
+        await refuse(30)
         #expect(desk.log.lines.count == 30)
-        desk.realClock.advance(by: 59)
-        _ = try? await desk.check(note: "x", ticket: "x")
+        desk.realClock.advance(by: 40)
+        await refuse(13)
         #expect(desk.log.lines.count == 30)
+        // One sleep, for what is left of the minute, and none for the first 30.
+        #expect(await soon { desk.realClock.sleeps == [.seconds(20)] })
 
-        desk.realClock.advance(by: 1)
-        _ = try? await desk.check(note: "x", ticket: "x")
-        #expect(desk.log.lines.count == 32)
-        #expect(try #require(desk.log.lines.dropFirst(30).first).contains("13"))
+        // Nobody else has to come for the count to be written.
+        desk.realClock.advance(by: 20)
+        #expect(await soon { desk.log.lines.count == 31 })
+        let count = try #require(desk.log.lines.last)
+        #expect(count.contains("\"leftOut\": 13"))
+        #expect(count.contains("\"minuteFrom\": 2026-12-22T09:00:00Z"))
 
-        // A quiet minute has nothing to count.
+        // A quiet minute has nothing to count and nothing to wait for.
+        await refuse(1)
         desk.realClock.advance(by: 60)
-        _ = try? await desk.check(note: "x", ticket: "x")
+        await refuse(1)
         #expect(desk.log.lines.count == 33)
+        #expect(desk.realClock.sleeps.count == 1)
+    }
+
+    @Test("In a long flood every minute has its own count")
+    func flood() async {
+        for minute in 1...5 {
+            await refuse(100)
+            #expect(await soon { desk.realClock.sleeps.count == minute })
+            desk.realClock.advance(by: 60)
+        }
+        #expect(await soon { desk.log.lines.count == 5 * 31 })
+        let counts = desk.log.lines.filter { $0.contains("\"leftOut\": 70") }
+        #expect(counts.count == 5)
+        for (minute, count) in counts.enumerated() { #expect(count.contains("2026-12-22T09:0\(minute):00Z")) }
+    }
+
+    /// The minute can end while a refusal is on its way, so the two have to
+    /// agree on who writes the count.
+    @Test("A refusal from after the minute writes the count if it gets there first, and it is written once")
+    func refusalBeforeTheSleepEnds() async {
+        let clock = SignInClock(), sleepClock = SignInClock(), log = SignInLog()
+        let refusals = SignInRefusalLog(
+            logger: log.logger, now: { clock.now },
+            // A task of its own, so this sleep runs to its end even when cancelled.
+            sleep: { duration in try await Task { try await sleepClock.sleep(for: duration) }.value }
+        )
+        for _ in 0..<42 { await refusals.record(.malformed) }
+        #expect(await soon { sleepClock.sleeps.count == 1 })
+        clock.advance(by: 60)
+        await refusals.record(.malformed)
+        #expect(log.lines.count == 32)
+        #expect(log.lines.dropFirst(30).first?.contains("\"leftOut\": 12") == true)
+
+        // The sleep ends now. It must not count again, or cut the new minute short.
+        sleepClock.advance(by: 60)
+        #expect(await soon { sleepClock.sleeping == 0 })
+        for _ in 0..<2_000 { await Task.yield() }
+        for _ in 0..<42 { await refusals.record(.malformed) }
+        #expect(log.lines.count == 61)
+
+        // The new minute has a sleep of its own, which brings its count.
+        #expect(await soon { sleepClock.sleeps.count == 2 })
+        sleepClock.advance(by: 60)
+        #expect(await soon { log.lines.count == 62 })
+        #expect(log.lines.last?.contains("\"leftOut\": 13") == true)
     }
 }
 

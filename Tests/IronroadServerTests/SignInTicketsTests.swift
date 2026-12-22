@@ -20,6 +20,18 @@ struct SignInTicketsTests {
         #expect(tickets.issue().nonce != issued.nonce)
     }
 
+    /// Neither the ticket nor its nonce may ever be logged.
+    @Test("A ticket does not print itself, whichever way it is asked to")
+    func printing() throws {
+        let issued = tickets.issue()
+        let ticket = try tickets.read(issued.ticket)
+        for text in printings(of: issued) + printings(of: ticket) + printings(of: [issued]) {
+            #expect(text.contains("<redacted sign-in ticket>"))
+            #expect(!text.contains(issued.nonce))
+            #expect(!text.contains(issued.ticket))
+        }
+    }
+
     @Test("A ticket is good for ten minutes and no longer")
     func expiry() throws {
         let ticket = tickets.issue().ticket
