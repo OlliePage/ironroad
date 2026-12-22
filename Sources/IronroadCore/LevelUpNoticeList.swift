@@ -76,8 +76,8 @@ public enum LevelUpNoticeList {
 }
 
 /// Which notices this phone has already shown or scheduled. Every identity is
-/// scheduled at most once, whichever of an event's pushes arrive and in
-/// whatever order.
+/// scheduled at most once, whichever of an event's pushes arrive, in whatever
+/// order and however they overlap.
 public struct LevelUpNoticeLedger: Sendable, Equatable {
     /// Long enough for the event's own pushes to arrive in the ordinary case,
     /// where the extension then cancels each scheduled copy unseen.
@@ -115,24 +115,32 @@ public struct LevelUpNoticeLedger: Sendable, Equatable {
         let alreadyPresented = presentations[received.notificationID].map { $0 <= now } ?? false
         presentations[received.notificationID] = now
         let start = Self.release(now.addingTimeInterval(Self.grace), timeZone: timeZone)
-        var scheduled: [Scheduled] = []
+        var planned: [Scheduled] = []
         for notice in siblings where presentations[notice.notificationID] == nil {
             let presentAt = Self.release(
-                start.addingTimeInterval(Double(scheduled.count) * Self.spacing), timeZone: timeZone)
-            presentations[notice.notificationID] = presentAt
-            scheduled.append(.init(notice: notice, presentAt: presentAt))
+                start.addingTimeInterval(Double(planned.count) * Self.spacing), timeZone: timeZone)
+            planned.append(.init(notice: notice, presentAt: presentAt))
         }
-        return Plan(alreadyPresented: alreadyPresented, siblings: scheduled)
+        return Plan(alreadyPresented: alreadyPresented, siblings: planned)
+    }
+
+    /// Takes a planned notice for the push about to schedule it. False when its
+    /// own push has arrived since, or another push has already taken it.
+    public mutating func claim(_ planned: Scheduled) -> Bool {
+        guard presentations[planned.notice.notificationID] == nil else { return false }
+        presentations[planned.notice.notificationID] = planned.presentAt
+        return true
+    }
+
+    /// False once the notice's own push has arrived.
+    public func isExpecting(_ planned: Scheduled) -> Bool {
+        presentations[planned.notice.notificationID] == planned.presentAt
     }
 
     /// The system refused the request, so a later push may try again.
-    public mutating func forget(_ notificationID: String) {
-        presentations.removeValue(forKey: notificationID)
+    public mutating func forget(_ planned: Scheduled) {
+        if isExpecting(planned) { presentations.removeValue(forKey: planned.notice.notificationID) }
     }
-
-    public mutating func claim(_ planned: Scheduled) -> Bool { true }
-    public func isExpecting(_ planned: Scheduled) -> Bool { true }
-    public mutating func forget(_ planned: Scheduled) { forget(planned.notice.notificationID) }
 
     /// `instant`, or the end of the quiet hours it falls in.
     static func release(_ instant: Date, timeZone: TimeZone) -> Date {

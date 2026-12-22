@@ -385,8 +385,8 @@ private final class FakeNoticeCenter: LevelUpNoticeCenter {
 private final class SiblingFixture {
     let notices: [LevelUpNotificationPreview]
     let center = FakeNoticeCenter()
-    /// 18 October 2026, 18:58 in London.
-    var now = Date(timeIntervalSince1970: 1_792_346_280)
+    /// 18 October 2026, 18:58 in London, with a real clock's fraction of a second.
+    var now = Date(timeIntervalSince1970: 1_792_346_280.123_456_7)
     private let suite = "level-up-siblings-" + UUID().uuidString
     private let defaults: UserDefaults
 
