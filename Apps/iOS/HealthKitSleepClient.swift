@@ -52,6 +52,18 @@ final class HealthKitSleepClient {
         )
     }
 
+    /// Whether iOS has already put its Health question about sleep to the player
+    /// on this phone, whatever they answered: Health never says which. False
+    /// when iOS can't tell. This never shows the question itself.
+    func sleepAccessWasRequested() async -> Bool {
+        guard isHealthDataAvailable, let sleepType = try? requiredSleepType() else { return false }
+        let status = try? await healthStore.statusForAuthorizationRequest(
+            toShare: [],
+            read: [sleepType]
+        )
+        return status == .unnecessary
+    }
+
     func startObserving() async {
         guard isHealthDataAvailable,
               let sleepType = HKObjectType.categoryType(

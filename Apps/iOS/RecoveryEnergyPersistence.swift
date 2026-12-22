@@ -227,16 +227,21 @@ actor RecoveryEnergyPersistence {
     }
 
     /// Whether any Energy file but this account's own has Sleep recovery on.
-    /// Throws when one can't be read to tell. Files set aside as invalid were
-    /// replaced when that happened, so they don't count.
+    /// Throws when one can't be read to tell, or when no account's file is left:
+    /// on a phone set up from a backup the folder is missing, or holds only what
+    /// a launch with no connection put there. Files set aside as invalid were
+    /// replaced when that happened, so whether they were on doesn't count.
     func anotherFileHasSleepOn(besides scope: String) throws -> Bool {
         let own = try fileURL(scope: scope)
         let folder = own.deletingLastPathComponent()
-        guard fileManager.fileExists(atPath: folder.path) else { return false }
-        return try fileManager.contentsOfDirectory(atPath: folder.path).contains { name in
-            guard name.hasPrefix("energy-"), name.hasSuffix(".json"),
-                  !name.contains(".invalid-"), name != own.lastPathComponent
-            else { return false }
+        let files = try fileManager.contentsOfDirectory(atPath: folder.path)
+            .filter { $0.hasPrefix("energy-") && $0.hasSuffix(".json") }
+        let unconfigured = "energy-\(Self.scopeToken(RecoveryEnergyScopeIdentity.unconfigured))."
+        guard files.contains(where: { !$0.hasPrefix(unconfigured) }) else {
+            throw CocoaError(.fileReadNoSuchFile)
+        }
+        return try files.contains { name in
+            guard !name.contains(".invalid-"), name != own.lastPathComponent else { return false }
             let data = try Data(contentsOf: folder.appendingPathComponent(name))
             return try JSONDecoder().decode(RecoveryEnergyLocalDocument.self, from: data)
                 .sleepRecoveryEnabled

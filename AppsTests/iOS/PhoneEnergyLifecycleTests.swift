@@ -306,6 +306,27 @@ struct PhoneEnergyLifecycleTests {
         store.suspend()
     }
 
+    /// The Energy folder is left out of backups; the saved choice is not.
+    @Test("On a phone set up from a backup, where Health was never asked, sleep starts off and each night still counts")
+    func restoredPhoneStillCountsNights() async throws {
+        let fixture = EnergyUploadFixture()
+        defer { fixture.close() }
+        fixture.recordSleepTap(true)
+        let first = fixture.clock.value // 15 Jan 2027, 08:00 UTC
+        await fixture.api.setEpochs([.init(schemaVersion: 3, effectiveFrom: first.addingTimeInterval(-86_400))])
+        let store = fixture.store(healthWasAsked: false)
+        await store.start()
+        #expect(!store.sleepRecoveryEnabled)
+        #expect(fixture.sleepChoices == SleepRecoverySettingPolicy(choices: [fixture.scope: true]))
+
+        await fixture.api.setDebit(occurredAt: first.addingTimeInterval(3_600), cost: 35)
+        fixture.clock.value = first.addingTimeInterval(2 * 86_400)
+        await store.refresh()
+        #expect(try await fixture.saved().events.filter(\.isAssumedNight).count == 2)
+        #expect(store.balance == 100)
+        store.suspend()
+    }
+
     @Test("A valid Energy file keeps its own sleep setting, and opening it saves no choice")
     func validFileBeatsTheSleepChoice() async throws {
         let fixture = EnergyUploadFixture()
@@ -371,6 +392,36 @@ struct PhoneEnergyLifecycleTests {
         store.suspend()
     }
 
+    enum EnergyFilesLeft: CaseIterable { case nothing, onlyTheUnconfiguredProfile, itsOwnDamagedFile }
+
+    /// A phone set up from a backup has no Energy folder, or, when its first
+    /// launch had no connection, one holding only the unconfigured profile.
+    @Test("An old phone-wide on is given to nobody once every account's Energy file has gone from the phone",
+          arguments: EnergyFilesLeft.allCases)
+    func oldPhoneWideOnNeedsAnAccountsFile(left: EnergyFilesLeft) async throws {
+        let fixture = EnergyUploadFixture()
+        defer { fixture.close() }
+        fixture.defaults.set(true, forKey: SleepRecoverySettingPolicy.phoneWideKey)
+        let store = fixture.store()
+        switch left {
+        case .nothing: break
+        case .onlyTheUnconfiguredProfile:
+            fixture.settings.readKey = ""
+            await store.start()
+            #expect(fixture.sleepChoices.phoneWideValue == true)
+            fixture.settings.readKey = "account-a"
+        case .itsOwnDamagedFile:
+            try await fixture.persistence.save(RecoveryEnergyLocalDocument(activationAt: fixture.clock.value),
+                                               scope: fixture.scope)
+            try Data("{".utf8).write(to: fixture.energyFile(scope: fixture.scope))
+        }
+        await store.start()
+        let isTaken = left == .itsOwnDamagedFile
+        #expect(store.sleepRecoveryEnabled == isTaken)
+        #expect(fixture.sleepChoices == SleepRecoverySettingPolicy(choices: isTaken ? [fixture.scope: true] : [:]))
+        store.suspend()
+    }
+
     @Test("A sleep tap shows at once while it waits for a refresh, ignores a second tap, then is saved")
     func sleepTapWaitsForTheRefresh() async throws {
         let fixture = EnergyUploadFixture()
@@ -397,13 +448,15 @@ struct PhoneEnergyLifecycleTests {
         store.suspend()
     }
 
-    @Test("A sleep tap that can't be saved returns the switch to the saved setting and saves no choice")
+    @Test("A sleep tap that can't be saved returns the switch to the saved setting, says so, and saves no choice")
     func failedSleepSaveReturnsTheSwitch() async throws {
         let fixture = EnergyUploadFixture()
         defer { fixture.close() }
         try await fixture.saveDocumentWithSleepOn()
         let store = fixture.store()
         await store.start()
+        // The upload's own save must be over before the folder is swapped.
+        try await fixture.waitForAcknowledgement(revision: store.deviceSnapshot.revision)
         // A file where the Energy folder should be makes every save throw.
         let folder = fixture.energyFile(scope: fixture.scope).deletingLastPathComponent()
         try FileManager.default.removeItem(at: folder)
@@ -412,7 +465,13 @@ struct PhoneEnergyLifecycleTests {
         await store.setSleepRecoveryEnabled(false)?.value
         #expect(!store.sleepChangeIsPending)
         #expect(store.sleepSwitchIsOn)
+        #expect(store.errorMessage == SleepRecoveryCopy.notSaved(stillOn: true))
         #expect(fixture.sleepChoices == SleepRecoverySettingPolicy())
+
+        try FileManager.default.removeItem(at: folder)
+        await store.setSleepRecoveryEnabled(false)?.value
+        #expect(!store.sleepSwitchIsOn)
+        #expect(store.errorMessage == nil)
         store.suspend()
     }
 
@@ -643,10 +702,12 @@ private struct EnergyUploadFixture {
         persistence = RecoveryEnergyPersistence(rootOverride: directory)
         originalScope = RecoveryEnergyScopeIdentity.make(baseURL: settings.cacheBaseURL, readKey: settings.readKey)
     }
-    func store(timeZone: TimeZone = TimeZone(identifier: "UTC")!) -> RecoveryEnergyStore {
+    /// `healthWasAsked` stands in for iOS: a simulator has never asked for sleep.
+    func store(timeZone: TimeZone = TimeZone(identifier: "UTC")!, healthWasAsked: Bool = true) -> RecoveryEnergyStore {
         let api = api, clock = clock
         return RecoveryEnergyStore(settings: settings, persistence: persistence, now: { clock.value },
-            apiTransport: { try await api.send($0) }, timeZone: { timeZone }, preferences: defaults)
+            apiTransport: { try await api.send($0) }, timeZone: { timeZone }, preferences: defaults,
+            sleepAccessWasRequested: { healthWasAsked })
     }
     func energyFile(scope: String) -> URL {
         directory.appendingPathComponent("Ironroad/RecoveryEnergy")

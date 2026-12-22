@@ -38,6 +38,22 @@ struct SleepRecoverySettingPolicyTests {
         #expect(policy.open(inFile: nil, scope: home, anotherFileMayBeOn: false) == false)
     }
 
+    @Test("A new file starts with sleep on only if iOS has asked for Health on this phone; the choice is kept either way",
+          arguments: [true, false])
+    func newFileNeedsHealthToHaveBeenAsked(healthWasAsked: Bool) {
+        // The player's own last tap, then the value an earlier build left.
+        for saved in [Policy(choices: [home: true]), Policy(phoneWideValue: true)] {
+            var policy = saved
+            #expect(policy.open(inFile: nil, scope: home, anotherFileMayBeOn: false,
+                                healthWasAsked: healthWasAsked) == healthWasAsked)
+            #expect(policy == Policy(choices: [home: true]))
+            for inFile in [true, false] {
+                #expect(policy.open(inFile: inFile, scope: home, anotherFileMayBeOn: false,
+                                    healthWasAsked: healthWasAsked) == inFile)
+            }
+        }
+    }
+
     @Test("A valid Energy file always wins over the saved choice", arguments: [true, false], [true, false])
     func validFileWins(inFile: Bool, tapped: Bool) {
         var policy = Policy()
@@ -188,6 +204,28 @@ struct SleepRecoverySettingPolicyTests {
         #expect(tap.begin(requested) == true)
     }
 
+    @Test("When a tap can't be saved the words name the setting the switch goes back to", arguments: [
+        (true, "Your change couldn't be saved, so Sleep recovery is still on. Try again."),
+        (false, "Your change couldn't be saved, so Sleep recovery is still off. Try again.")
+    ])
+    func failedSaveNamesTheTrueSetting(saved: Bool, words: String) {
+        var tap = Policy.PendingTap()
+        #expect(tap.begin(!saved) == true)
+        tap.finish()
+        #expect(SleepRecoveryCopy.notSaved(stillOn: tap.shows(saved: saved)) == words)
+    }
+
+    @Test("Those words are registered and pass the rules for what a player reads")
+    func failedSaveCopyIsRegistered() {
+        SleepRecoveryCopy.registerDisplayStrings()
+        let entries = DisplayCopyRegistry.allDisplayStrings().filter { $0.context == "sleepRecovery" }.map(\.text)
+        #expect(entries == [SleepRecoveryCopy.notSaved(stillOn: true), SleepRecoveryCopy.notSaved(stillOn: false)])
+        for text in entries {
+            #expect(DisplayCopyPolicy.violations(in: text).isEmpty, "\(text)")
+            #expect(DeveloperWords.found(in: text).isEmpty, "\(text)")
+        }
+    }
+
     // MARK: No night twice
 
     @Test("Energy that starts again with sleep on counts the next night once, with no standard night beside it")
@@ -233,6 +271,13 @@ struct SleepRecoverySettingPolicyTests {
     private func night(endingOn day: Int) -> SleepRecoverySample {
         SleepRecoverySample(id: "night-\(day)", start: utc(day - 1, 22), end: utc(day, 6, 20), value: .asleep,
                             sourceKey: "watch", isUserEntered: false, hasSleepStage: false, isAppleWatchSource: true)
+    }
+}
+
+/// A phone where iOS has asked for Health, for the tests that aren't about that.
+private extension SleepRecoverySettingPolicy {
+    mutating func open(inFile: Bool?, scope: String, anotherFileMayBeOn: Bool) -> Bool {
+        open(inFile: inFile, scope: scope, anotherFileMayBeOn: anotherFileMayBeOn, healthWasAsked: true)
     }
 }
 

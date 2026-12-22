@@ -1,4 +1,5 @@
 import Foundation
+import IronroadCore
 
 /// Which way Sleep recovery is set when an account's Energy opens, and what a
 /// tap on its switch saves.
@@ -8,7 +9,11 @@ import Foundation
 /// old one. The player's own on/off choice has to outlive that, so each tap is
 /// also saved here against its account:
 /// - a valid Energy file always wins over the saved choice;
-/// - only a tap saves a choice, opening an account never does;
+/// - a new file starts with sleep on only if iOS has asked for Health on this
+///   phone. One set up from a backup has the choice but was never asked: no
+///   sleep would arrive, and while sleep is on no standard night counts either;
+/// - only a tap saves a choice. Opening an account never does, except that the
+///   first one to open settles the value earlier builds kept (see below);
 /// - one account's choice never reaches another;
 /// - the "unconfigured" profile saves no choice and uses none.
 public struct SleepRecoverySettingPolicy: Sendable, Equatable {
@@ -25,10 +30,14 @@ public struct SleepRecoverySettingPolicy: Sendable, Equatable {
 
     /// The setting an account's Energy opens with. `inFile` is what its Energy
     /// file says, or nil when there is no file to trust and a new one starts.
-    public mutating func open(inFile: Bool?, scope: String, anotherFileMayBeOn: Bool) -> Bool {
+    /// `healthWasAsked` is whether iOS has asked this phone's player for sleep;
+    /// the saved choice is kept either way.
+    public mutating func open(
+        inFile: Bool?, scope: String, anotherFileMayBeOn: Bool, healthWasAsked: Bool
+    ) -> Bool {
         guard scope != RecoveryEnergyScopeIdentity.unconfigured else { return inFile ?? false }
         settlePhoneWideValue(inFile: inFile, scope: scope, anotherFileMayBeOn: anotherFileMayBeOn)
-        return inFile ?? choices[scope] ?? false
+        return inFile ?? (healthWasAsked && choices[scope] == true)
     }
 
     public mutating func recordTap(_ enabled: Bool, scope: String) {
@@ -47,8 +56,9 @@ public struct SleepRecoverySettingPolicy: Sendable, Equatable {
     /// open settles it, once:
     /// - a valid file is right about its own account, so its setting becomes
     ///   that account's saved choice, whatever the old value says;
-    /// - with no file to trust, an old "on" is taken only if no other Energy
-    ///   file on this phone is on, since one that is could have written it;
+    /// - with no file to trust, an old "on" is taken only if the Energy files on
+    ///   this phone show that no other account wrote it. One that is on could
+    ///   have, and with every account's file gone there is nothing to show it;
     /// - an old "off" is never taken. It may be the false one those builds
     ///   wrote when they replaced a lost file, and nothing tells the two
     ///   apart, so that player has to switch sleep on once more.
@@ -112,5 +122,19 @@ extension SleepRecoverySettingPolicy {
         defaults.set(choices, forKey: choicesKey)
         if policy.phoneWideValue == nil { defaults.removeObject(forKey: phoneWideKey) }
         return result
+    }
+}
+
+/// What the player reads when a tap on the Sleep recovery switch can't be
+/// saved. The switch goes back to the saved setting, so the words name that one.
+public enum SleepRecoveryCopy {
+    public static func notSaved(stillOn: Bool) -> String {
+        "Your change couldn't be saved, so Sleep recovery is still \(stillOn ? "on" : "off"). Try again."
+    }
+
+    /// Registers this table under `sleepRecovery`, the same way
+    /// `FightCopy.registerDisplayStrings()` registers the fight's lines.
+    public static func registerDisplayStrings() {
+        DisplayCopyRegistry.register(context: "sleepRecovery") { [true, false].map(notSaved(stillOn:)) }
     }
 }
