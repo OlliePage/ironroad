@@ -360,7 +360,9 @@ stays on the player's own devices.
 | Anthropic (Claude) | Some of the owner's own records, shown to it while it worked on Ironroad. Never a friend's (D9). | The United States |
 | GitHub | In the private repository, the owner's own captured workouts (`qa/fixtures/README.md:9-14`) and pages that quote their weight or results. No friend's data. | The United States |
 
-Nobody else. The server calls only Hevy and Apple. Code that would copy workouts to the test server exists
+Nobody else. The server calls only Hevy and Apple. If the owner sets `HEALTH_HEARTBEAT_URL`, it also calls an
+outside service every five minutes to show that it is running. That call is one request with no body, key or
+account in it, and says nothing about a player. Code that would copy workouts to the test server exists
 but is not connected (`WebhookIngestService.swift:71`, `ServerComposition.swift:297-305`). The apps talk
 only to the server they are pointed at, which can be the test server, and include only Ironroad's own code
 and Apple's (`project.yml:56-61,136-139,165-168,197-200,268-275,331-335`).

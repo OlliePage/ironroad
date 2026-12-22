@@ -200,7 +200,8 @@ private func makeSettings(archiveDirectory: URL, energyChecksEnabled: Bool = tru
 private func makeStores(
     ingestLedger: any IngestLedger = InMemoryIngestLedger(),
     workoutScores: any WorkoutScoreStore = RecordingScoreStore(),
-    energyCheckSweep: (any RecoveryEnergyCheckSweepStore)? = nil
+    energyCheckSweep: (any RecoveryEnergyCheckSweepStore)? = nil,
+    monitoring: (any MonitoringStore)? = nil
 ) -> ServerStores {
     ServerStores(
         ingestLedger: ingestLedger,
@@ -213,7 +214,8 @@ private func makeStores(
         workoutEnergyDebits: EmptyWorkoutEnergyDebitStore(),
         workoutEnergyXP: EmptyWorkoutEnergyXPStore(),
         workoutEnergyXPTimeouts: EmptyWorkoutEnergyXPTimeoutStore(),
-        energyCheckSweep: energyCheckSweep
+        energyCheckSweep: energyCheckSweep,
+        monitoring: monitoring
     )
 }
 
@@ -540,6 +542,61 @@ struct ServerCompositionTests {
                 #expect(reconciliationStale.value == nil)
             }
         }
+    }
+
+    @Test("The heartbeat runs only with both an address and a monitoring store")
+    func healthHeartbeatNeedsAnAddressAndAStore() async throws {
+        let archiveDirectory = try makeTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: archiveDirectory) }
+        let send: HealthHeartbeatService.Send = { 200 }
+
+        for (hasAddress, hasStore) in [(false, false), (true, false), (false, true), (true, true)] {
+            let composition = try await ServerComposition.build(
+                stores: makeStores(
+                    monitoring: hasStore ? FixedMonitoringStore(measurements: MonitoringMeasurements()) : nil
+                ),
+                settings: makeSettings(archiveDirectory: archiveDirectory),
+                fetchWorkout: { id in benchWorkout(id: id) },
+                currentUser: SingleOwnerUserResolver(),
+                sendHealthHeartbeat: hasAddress ? send : nil,
+                logger: Logger(label: "test.server-composition")
+            )
+            #expect(composition.services.count == (hasAddress && hasStore ? 3 : 2))
+            #expect(composition.services.contains { $0 is HealthHeartbeatService } == (hasAddress && hasStore))
+        }
+    }
+
+    @Test("The heartbeat and the report route share one warn gate: a warning both see is logged once")
+    func heartbeatAndRouteShareOneWarnGate() async throws {
+        let archiveDirectory = try makeTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: archiveDirectory) }
+        let logs = LogCapture()
+        let composition = try await ServerComposition.build(
+            stores: makeStores(
+                monitoring: FixedMonitoringStore(measurements: MonitoringMeasurements(deadLetterPushes: 1))
+            ),
+            settings: makeSettings(archiveDirectory: archiveDirectory),
+            fetchWorkout: { id in benchWorkout(id: id) },
+            currentUser: SingleOwnerUserResolver(),
+            now: { Date(timeIntervalSince1970: 2_000_000_000) },
+            sendHealthHeartbeat: { 200 },
+            logger: logs.logger
+        )
+        let heartbeat = try #require(composition.services.lazy.compactMap { $0 as? HealthHeartbeatService }.first)
+        func warnings() -> Int { logs.lines.count { $0.contains("Monitoring report has warning signals") } }
+
+        var failureLoggedAt: Date?
+        await heartbeat.beat(failureLoggedAt: &failureLoggedAt)
+        #expect(warnings() == 1)
+
+        try await Application(router: composition.router).test(.router) { client in
+            try await client.execute(
+                uri: "/health/report", method: .get, headers: [.authorization: readAPIKey]
+            ) { response in
+                #expect(response.status == .ok)
+            }
+        }
+        #expect(warnings() == 1)
     }
 
     @Test("The injected clock stamps the raw-body archive")

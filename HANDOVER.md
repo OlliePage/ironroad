@@ -2550,8 +2550,9 @@ are written and read exactly as before this workstream; the only new tables
 are `workout_revision` and `reconciliation_cursor`. What to do about a genuine
 edit — append a correction, ignore it, ask — is a product decision for Ollie,
 not one this pass makes on its own; it turns "we cannot know if it matters"
-into a list at `GET /reconciliation` he can read. A Hevy error during a pass
-is logged and the cursor stays put; it never stops the service, exactly as a
+into a list at `GET /reconciliation` he can read. A Hevy error during a pass,
+or an events page that cannot be read in full (`HevyWorkoutEventsPage`), is
+logged and the cursor stays put; it never stops the service, exactly as a
 transient ledger fault never stops `FailedWorkoutRetryService` or
 `SkillDecayService`, whose shape this service borrows.
 
@@ -3068,13 +3069,11 @@ first feature to reach. Reforging is
 unbuilt until that lands. *Deliberately absent:* the phone screen; any
 notion of a "visit" beyond the UTC-day rotation; and reforging itself.
 
-**Platform monitoring.** `GET /health/report` (`pl-monitoring`) evaluates the
-nine signals `docs/operations/production-runbook.md` §9 otherwise told an
-operator to check by hand, against named thresholds
-(`Sources/IronroadServer/Monitoring.swift`'s `MonitoringThresholds`), and
-answers `503` when the worst of them is `critical` — so the external monitor
-the runbook already prescribes for the bare `/health` can page on the real
-failures, a silent Hevy feed first among them, instead of only on liveness.
+**Platform monitoring.** `GET /health/report` (`pl-monitoring`) evaluates
+eleven signals against named thresholds
+(`Sources/IronroadServer/Monitoring.swift`'s `MonitoringThresholds`), a silent
+Hevy feed first among them, and answers `503` when the worst of them is
+`critical`. `docs/operations/production-runbook.md` §9 says what each one means.
 A store error itself makes the report `critical` with the error's kind noted
 on every signal, never a crash and never a bare `500`. Every number here is
 an **Assumption** except the two filesystem percentages (70%/85%), which are
@@ -3084,7 +3083,7 @@ or stale-in-flight ingests, **1**/**10** overdue Energy outcomes,
 unscored workouts, **1**/**5** dead-letter pushes in **7** days, and
 **1,000**/**5,000** archived files. Thresholds are code-configured
 (`ServerSettings.monitoringThresholds`), not an environment variable —
-**Assumption**: nine numbers are a file, not a deployment flag, the same
+**Assumption**: these numbers are a file, not a deployment flag, the same
 reasoning `clueScrollRules` already uses. `deadLetterPushes` and the two
 filesystem signals are deliberately unscoped, like
 `NotificationOutbox.claimDue`/`.complete` above: the outbox and the volume
@@ -3092,9 +3091,8 @@ are both deployment-wide, not per-account; `overdueEnergy` is the opposite
 case worth naming — it is user-scoped even though the sweep it watches
 (`RecoveryEnergyXPTimeoutService`/`WorkoutEnergyXPTimeoutStore.finalizeExpired`)
 is deliberately deployment-wide, exactly like the `WorkoutEnergyXPTimeoutStore`
-entry above. This plan adds no migration and changes no XP row: it only reads
-`ingest`, `recovery_energy_xp_outcome`, `reconciliation_cursor`,
-`workout_revision`, `push_delivery` and `xp_award`.
+entry above. This plan adds no migration and changes no XP row: the
+report only reads, apart from the empty write below.
 
 A first fixer pass corrected four measurements that had drifted from what
 the runbook actually needed. `webhookSilence` now reads
@@ -3121,6 +3119,38 @@ signals are now optional end to end: a deployment that supplies neither
 closure reports `ok`/null, "Not measured in this deployment."; a closure
 that throws marks only its own signal `critical` with the error in `note`,
 never the whole report.
+
+**The report goes green, and an email when the server stops** (`pl-alerting`,
+December 2026). `/health/report` had answered `503` since September for six
+workouts from before the Hevy connection, which are never brought in. Three
+rules changed, with no migration:
+
+- `unscoredWorkouts` counts workouts, not revisions, and leaves out those from
+  before the account's `workout_import_state.connected_at` (saved before it, or
+  ended before it according to `lift_history_workout`), except the one brought in
+  at the connection and any the import has queued. The signal's note says how many.
+- `deadLetterPushes` counts `invalid_token` failures once per registration
+  (platform, installation and `registration_revision`), so replacing a phone is
+  one failure, while a phone Apple refuses again after every new registration
+  counts each time. All else counts singly.
+- `webhookSilence` stops at `warn` from ten days while reconciliation is fresh
+  and no workout is unscored, failing or stuck. A pass dated in the future proves
+  nothing.
+
+The report starts with an empty write, so it is `critical` too while something
+else holds the database locked. It does not see a disk that has stopped saving.
+
+`HealthHeartbeatService` calls `HEALTH_HEARTBEAT_URL` every five minutes unless
+the report is `critical`, waiting five minutes first, and an outside service
+emails when the calls stop. `MonitoringReportBuilder` makes the report for both
+the route and the heartbeat, so they always agree and share one warn gate. The
+address is a secret and lives only inside the closure `Entrypoint` passes in,
+because ServiceLifecycle logs every service's stored values at debug level. That
+closure has its own HTTP client, because the shared one would reuse a connection
+left idle for five minutes. It follows no redirects, because a wrong address
+would then look like a call that got through. An impossible port, or a host that
+is only brackets, is refused at start, because calling one crashes the server.
+**Off until the address is set** (runbook §9).
 
 ---
 

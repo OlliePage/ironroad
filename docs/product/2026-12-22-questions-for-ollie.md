@@ -44,9 +44,9 @@ The largest decision of all is how far early XP comes down so that gear carries 
     proven, or dropped now that five-minute checks work? (`nt-closed-app-proof`)
 12. Does Hevy hold a second webhook with an old secret? Deliveries were refused with "header mismatch" on
     4 October. (`nt-closed-app-proof`)
-13. Six old unscored workouts keep the server's health report red, so an alert would fire from day one.
+13. *Settled by Claude (D33).* Six old unscored workouts keep the server's health report red, so an alert would fire from day one.
     Suggested: stop counting workouts from before the Hevy connection on 9 September. (`pl-alerting`)
-14. Which alert route? Suggested: a free heartbeat service that emails you when the server goes quiet. It
+14. *Settled by Claude (D34).* Which alert route? Suggested: a free heartbeat service that emails you when the server goes quiet. It
     needs one free account and one Fly secret. (`pl-alerting`)
 15. When may the next production deploy run? (`go-server-current`)
 

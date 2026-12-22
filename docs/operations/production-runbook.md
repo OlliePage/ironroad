@@ -1033,12 +1033,27 @@ printf 'Authorization: %s\n' "$ops_read_key" \
     'https://ironroad.fly.dev/energy/xp-challenges?limit=100' \
   | jq '{schemaVersion, pendingCount: (.challenges | length), oldestDeadline: ([.challenges[].deadlineAt] | min // null)}'
 
+printf 'Authorization: %s\n' "$ops_read_key" \
+  | curl -sS --header @- -o /dev/null -w 'health report %{http_code}\n' \
+    https://ironroad.fly.dev/health/report
+
+printf 'Authorization: %s\n' "$ops_read_key" \
+  | curl -sS --header @- https://ironroad.fly.dev/health/report \
+  | jq '{status, signals: [.signals[] | select(.status != "ok" or .note) | {id, status, value, note}]}'
+
 unset ops_read_key
 ```
 
 Expected: fifteen skills; total level no lower than baseline; valid JSON for
 equipment, debit feed and challenge feed. Inventory may be empty. A pending
 challenge during phone rollout is not itself a failure.
+
+Expected from the report: `health report 200`. A `warn` still answers `200`;
+`503` means at least one signal is `critical`. The second command lists every
+signal that is not `ok` or has a note, and section 9 says what each one means.
+Receipts from September and October 2026 show `503` for six workouts from
+before the Hevy connection. The report now leaves those out and says so in a
+note, so `503` is no longer the usual answer.
 
 ### Non-mutating write-key proof
 
@@ -1348,18 +1363,119 @@ not automated here.
 
 ## 9. Monitoring and alert policy
 
-Until automated observability is added, use these minimum checks:
+Every five minutes the server builds the report that `GET /health/report`
+serves, judged against the named thresholds in
+`Sources/IronroadServer/Monitoring.swift`. Unless a signal is `critical`, it
+then calls one secret address at an outside **heartbeat service**, which stays
+quiet while the calls arrive and sends Ollie an email when they stop. So a
+stopped server, one that keeps restarting, a database that will not answer or
+stays locked, and a critical signal all end in the same email, and nobody
+outside needs a key. The call has no body, no key and nothing about a player or
+a workout in it.
 
-- External monitor: `GET /health/report` with the read key every five
-  minutes; page on `503`, review `warn` weekly. It evaluates every named
-  threshold in `Sources/IronroadServer/Monitoring.swift`, so the three
-  by-hand checks marked below are now covered by it — kept here only as
-  the manual fallback if the route itself is unreachable.
-- External `/health`: every minute; alert after two consecutive failures.
-- Authenticated `/skills`: every five minutes from a secret-capable monitor;
-  emit status/latency only, never response bodies.
-- Fly Machine/check/volume state: every five minutes.
-- Log alerts: immediately for `critical`, `Workout ingest failed`, `Could not
+**This is off until the address is set.** Until then nobody is told anything.
+
+### Turn the email on
+
+1. Open an account with a free heartbeat service, sometimes sold as "cron
+   monitoring". Any that gives you an `https://` address to call and emails you
+   when the calls stop will do. healthchecks.io is one, and the button names
+   below are its. Sign up with the email address the warnings should go to.
+2. On its **Checks** page, click **Add Check**. Give it a name you will
+   recognise in an email. Leave the schedule on **Simple**, set **Period** to 5
+   minutes and **Grace Time** to 15 minutes, and click **Save**. The email then
+   comes about 20 minutes after the last call. Do not set it lower: a restart
+   begins the five-minute wait again, so a healthy server can go a little over
+   ten minutes without calling.
+3. Open the new check and copy the `https://` address under **How To Ping**.
+   Treat it like a password: whoever has it can make a stopped server look well.
+4. **PRODUCTION MUTATION:** give the address to the server. In Terminal:
+
+   ```sh
+   fly secrets import --stage -a ironroad
+   ```
+
+   It waits without saying so. Type `HEALTH_HEARTBEAT_URL=`, paste the address
+   straight after the `=`, press Return, then Ctrl-D. Afterwards
+   `fly secrets list -a ironroad` shows the name and a digest, never the address.
+5. `--stage` leaves the running server alone, and the next release picks the
+   address up. To have it sooner, run the command below, a **PRODUCTION
+   MUTATION**. It restarts the running server with the image it already has, so
+   expect a short outage. It also puts every other waiting secret live: if the
+   list in step 4 shows another name as `Staged`, wait for the release instead.
+
+   ```sh
+   fly secrets deploy -a ironroad
+   ```
+
+### Check that it works
+
+1. About six minutes after the server restarts with the address, the check goes
+   from **New** to **Up**. If it does not, `fly logs -a ironroad` says why:
+   - `HEALTH_HEARTBEAT_URL is not a complete https address`: the paste went
+     wrong. The server runs normally without it. Repeat steps 3 to 5 above.
+   - `Health heartbeat did not get through`: the reason is beside it. `status
+     404` means no check has that address. `status 302` means you copied the
+     address of the check's own page, not the one under **How To Ping**. For
+     either, repeat steps 3 to 5 above. Logged once every six hours at most.
+   - `Monitoring report is critical`: the calls are being held back, as they
+     should be. Put right the signal it names.
+2. Prove the email arrives, without touching the server. Paste the check's
+   address into a browser, add `/fail` to the end and press Return. That is how
+   healthchecks.io is told of a failure, so the check goes **Down** and the
+   email should come within a few minutes. The server's next call turns it
+   **Up** again. If nothing comes, look in spam, then on the **Integrations**
+   page, which shows where emails go and has a **Test!** button.
+   Do not test by shortening the times: a check that goes down because its
+   times were changed sends nothing.
+
+### Turn it off, or change the address
+
+Remove the check first (**Remove**, on its page), or it will email you when the
+calls stop. Then take the address away. This is a **PRODUCTION MUTATION**, and
+it too waits for the next release or the command in step 5; until then the log
+shows calls that did not get through, which does no harm:
+
+```sh
+fly secrets unset HEALTH_HEARTBEAT_URL --stage -a ironroad
+```
+
+To change the address, for instance because somebody else has seen it, make a
+new check and do steps 3 to 5 above with its address. Remove the old check once
+the new one is **Up**.
+
+### When the email comes
+
+Run the authenticated checks in section 5.
+
+- **The report names a `critical` signal:** the list below says what it means.
+  The log names it again every five minutes until it clears.
+- **Every signal is `critical` and says `Could not gather monitoring
+  measurements`:** the log line of that name gives the reason. `database is
+  locked` means another command is still holding the database, and it clears when
+  that command ends. Anything else is a fault in the database or its disk: go to
+  section 11.
+- **The report is well:** the server has recovered, or its calls are not getting
+  out. Look for `Health heartbeat did not get through` in the log.
+- **Nothing answers:** go to section 11.
+
+What the email cannot tell you:
+
+- **Which server is calling.** A recovery copy (section 7) has the same secrets,
+  so it calls the same address, and the check stays up while either copy is
+  well. During a recovery, go by the checks in section 5 instead.
+- **Whether a phone can reach the server.** It shows the server can call out.
+- **That something is at `warn`.** Those do not hold the calls back.
+- **That the disk has stopped saving.** The server checks that the database is
+  not locked, not that the disk keeps what it is given. A volume that has gone
+  read-only shows within about a day, when `reconciliationStale` turns critical.
+
+### Signals, and checks still made by hand
+
+- `GET /health/report`: weekly, for `warn`. The checks marked **covered** below
+  need making by hand only when the report itself cannot be reached.
+- Fly Machine, check and volume state: weekly, and whenever the email comes.
+- Log lines to look for: `critical`, `Workout ingest failed`, `Could not
   schedule failed workout retries`, `Could not finalize expired Energy XP`,
   `Could not run Energy checks`, `Energy re-estimate row failed`,
   `Cannot open the database`, and restart loops.
@@ -1378,6 +1494,31 @@ Until automated observability is added, use these minimum checks:
   the reading or investigate the missing start time. Both signal windows
   include their exact boundary. The report takes the worst signal and
   responds `503` for critical, `200` for warn/ok.
+- `webhookSilence`: days since a workout last came in and was processed,
+  warning at five. At ten it is critical, unless Hevy itself shows the weeks
+  were only quiet: reconciliation has completed a pass, `reconciliationStale`
+  is OK, and no workout is unscored, failing or stuck. Then it stops at `warn`
+  with the note `Hevy answered and holds nothing we missed.` A pass dated ahead
+  of the server's clock proves nothing, and neither does one that could not read
+  Hevy's answer, which counts as failed.
+- `failedIngests` and `staleInFlight`: workouts that came in but failed, or
+  have been in progress for over an hour. Each warns at one and is critical at
+  five. Section 6 says what retries them.
+- `unscoredWorkouts`: workouts Hevy holds that never scored, each counted once
+  however often it is edited, warning at one and critical at three. Only one
+  workout from before the Hevy connection is ever brought in, so the others
+  are left out and the note says how many. One whose date is later moved past
+  the connection in Hevy is brought in after all, so it counts.
+- `deadLetterPushes`: notifications that failed for good in the last seven
+  days, across every queue, warning at one and critical at five. A replaced or
+  reinstalled phone or Watch retires its old address, which can lose several
+  notices at once; they count as one. A device still in use registers again when
+  its app is next opened, and each refusal after that counts once more.
+  Every other failure counts singly. If the count keeps rising, read the reason
+  in the log. After `Push delivery rejected as an invalid token`, check each
+  device's environment and topic against
+  [this table](push-notifications.md#secrets-and-topics). After `Push delivery was
+  permanently rejected`, the reason beside it names the fault.
 - Energy challenge age/count: hourly (**covered by `GET /health/report`'s
   `overdueEnergy` signal**). A challenge beyond its deadline should be
   finalized neutral by the server sweep; a growing overdue count is an

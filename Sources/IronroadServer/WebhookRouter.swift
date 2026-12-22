@@ -148,17 +148,7 @@ public enum WebhookRouter {
         // `GET /health/report`. Optional for the same reason every other
         // read projection here is: a router built without it — every
         // composition before `pl-monitoring` — serves the route as 503.
-        monitoring: (any MonitoringStore)? = nil,
-        monitoringThresholds: MonitoringThresholds = .default,
-        // Whether `WorkoutReconciliationService` is actually built for this
-        // composition — `ServerComposition.build`'s own store/closure/
-        // interval condition, repeated here rather than re-derived, so the
-        // two can never drift (fixer pass M3). `true` by default: every
-        // composition before `pl-monitoring`'s M3 fix, and any router built
-        // directly in a test with a hand-built `MonitoringMeasurements`,
-        // trusts the store's own `reconciliationIntervalSeconds` exactly as
-        // it always has. `ServerComposition` passes the real value.
-        reconciliationConfigured: Bool = true,
+        monitoring: MonitoringReportBuilder? = nil,
         workoutImport: (any WorkoutImportStore)? = nil,
         workoutImportConfigured: Bool = false,
         workoutXPFinalizationPolicy: WorkoutXPFinalizationPolicy = .immediateNeutral,
@@ -176,11 +166,6 @@ public enum WebhookRouter {
         logger: Logger = Logger(label: "ironroad.http")
     ) -> Router<BasicRequestContext> {
         let router = Router()
-        // Decision 4's log cadence lives for the router's lifetime, exactly
-        // as the router itself does — a fresh gate per `build()` call, never
-        // shared across two routers, so two composed servers (production and
-        // a test) never throttle each other's warnings.
-        let monitoringWarnLogGate = MonitoringWarnLogGate()
 
         // Fly.io health checks hit this. It deliberately reports only
         // liveness: a health check that also pinged Hevy would take the
@@ -1134,63 +1119,7 @@ public enum WebhookRouter {
                     message: "Monitoring is temporarily unavailable."))
             }
 
-            let instant = now()
-            let report: MonitoringReportPayload
-            do {
-                var measurements = try await monitoring.measure(
-                    at: instant, for: try currentUser.user(origin: .apiRequest)
-                )
-                // The store bakes its own `reconciliationIntervalSeconds` in
-                // at construction time, before this composition has decided
-                // whether the service it describes was ever actually built
-                // (fixer pass M3): a positive interval with no fetch closure
-                // supplied builds no service at all, and this signal must
-                // not wait forever for a pass that can never happen.
-                if !reconciliationConfigured {
-                    measurements.reconciliationIntervalSeconds = nil
-                }
-                report = MonitoringEvaluator.evaluate(
-                    measurements: measurements, thresholds: monitoringThresholds, now: instant
-                )
-            } catch {
-                // A store fault must not crash the route or answer a bare
-                // 500 (Decision 2): report it as a critical signal instead,
-                // with the error's kind in `note`.
-                logger.error("Could not gather monitoring measurements", metadata: [
-                    "error": .string(String(describing: error))
-                ])
-                report = MonitoringEvaluator.unavailable(
-                    thresholds: monitoringThresholds,
-                    now: instant,
-                    errorKind: String(describing: type(of: error))
-                )
-            }
-
-            // Decision 4's log cadence: nothing at `ok`, `warn` at most once
-            // per signal per `warnLogIntervalSeconds`, `critical` every call.
-            switch report.status {
-            case .ok:
-                break
-            case .warn:
-                let warnSignalIDs = report.signals.filter { $0.status == .warn }.map(\.id)
-                let eligible = await monitoringWarnLogGate.eligibleForLogging(
-                    warnSignalIDs, at: instant, interval: monitoringThresholds.warnLogIntervalSeconds
-                )
-                if !eligible.isEmpty {
-                    logger.warning("Monitoring report has warning signals", metadata: [
-                        "signals": .string(eligible.map(\.rawValue).sorted().joined(separator: ","))
-                    ])
-                }
-            case .critical:
-                let criticalSignalIDs = report.signals
-                    .filter { $0.status == .critical }
-                    .map(\.id.rawValue)
-                    .sorted()
-                logger.error("Monitoring report is critical", metadata: [
-                    "signals": .string(criticalSignalIDs.joined(separator: ","))
-                ])
-            }
-
+            let report = await monitoring.report(at: now(), for: try currentUser.user(origin: .apiRequest))
             let status: HTTPResponse.Status = report.status == .critical ? .serviceUnavailable : .ok
             return uncached(try apiJSONResponse(status, report))
         }

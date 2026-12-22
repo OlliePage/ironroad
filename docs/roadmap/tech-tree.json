@@ -3315,17 +3315,20 @@
       "id": "pl-alerting",
       "area": "platform",
       "title": "Alerting",
-      "status": "active",
+      "status": "paused",
       "size": "S",
-      "summary": "Ollie gets an email when something stops: the server calls a private address at a free heartbeat service every five minutes while it is well, and silence sends the email. No key leaves the server. First the health report has to go green, so workouts from before the Hevy connection stop counting against it. The gate's 'an alert fires when Hevy deliveries stop'.",
+      "summary": "Ollie gets an email when something stops: while it is well, the server calls a private address at a free heartbeat service every five minutes, and silence sends the email. No key leaves the server. The health report also goes green: it no longer counts workouts from before the Hevy connection, a replaced phone or a quiet holiday as faults. The gate's 'an alert fires when Hevy deliveries stop'.",
       "depends": [
         "pl-monitoring"
       ],
       "evidence": [
+        "Tests/IronroadPersistenceTests/SQLiteMonitoringStoreTests.swift",
+        "Tests/IronroadServerTests/HealthHeartbeatTests.swift",
         "docs/operations/production-runbook.md"
       ],
       "updated": "2026-12-22",
-      "session": "claude/compassionate-meitner-1sjk5z — the health report stops counting workouts from before the Hevy connection, and a heartbeat can email when the server stops"
+      "branch": "claude/compassionate-meitner-1sjk5z",
+      "pauseReason": "Built and tested on Linux. Next: the joint deploy, which should turn the health report green, then Ollie opens a free heartbeat account and sets HEALTH_HEARTBEAT_URL (production runbook, section 9)."
     },
     {
       "id": "pl-data-deletion",

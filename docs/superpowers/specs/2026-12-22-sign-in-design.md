@@ -891,7 +891,7 @@ the three shared ones are deleted. Section 7 of the
 | | Piece | What is in it | Migration or setting | Mac? |
 |---|---|---|---|---|
 | 1 | One place that knows who is asking | `CallerIdentifying` over today's shared keys, on every player route, with the answers in section 3. Remove `.apiRequest` from `CurrentUserOrigin`, so the compiler finds any left. The route test from section 11, for today's keys. Nothing a player can see changes. | – | No |
-| 2 | Operator key | New scope for the health report, reconciliation and the new summary. Move the outside monitor and the runbook's live checks to it (section 14). The shared read key opens the first two as well, until the shared keys are turned off. | `OPERATOR_API_KEY` | No |
+| 2 | Operator key | New scope for the health report, reconciliation and the new summary. Move the runbook's live checks to it (section 14). There is no outside monitor to move: the heartbeat calls out and needs no key. The shared read key opens the first two as well, until the shared keys are turned off. | `OPERATOR_API_KEY` | No |
 | 3 | Accounts | `account` and `join_request`, the `owner` row at start-up, `account-list`, the grant tool's list of players, manifest lines | v86 | No |
 | 4 | Personal keys | Make, look up and end keys; limits per player; the last use of a shared key; the daily pass; two settings. Nothing hands a key out yet. | v90, `IRONROAD_SIGN_IN` (off), `IRONROAD_SHARED_KEYS` (on) | No |
 | 5 | Checking Apple's note | Tickets, the checks and the key set, with a local key pair. Not connected to a route. Built as `SignInTickets`, `ApplePublicKeys` and `AppleNoteCheck` in `Sources/IronroadServer`. | – | No |

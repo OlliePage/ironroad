@@ -19,6 +19,10 @@ what is different this time.
 | A knock-out sends the traveller back to the last campfire | none | none (the world is hidden from players) |
 | A beaten boss stays dead, wins from before this release included | none | none (the world is hidden from players) |
 | The health report counts failed notifications of all nine kinds, not three | none | none; expect it to warn more readily |
+| The health report leaves out workouts from before the Hevy connection, counts the notices lost to one refused registration of a device as one failure, treats quiet weeks as a warning while Hevy is answering, and is critical while the database is locked | none | none; expect `/health/report` to answer 200, not 503 |
+| The server can call an outside heartbeat service, which emails when the calls stop | none | `HEALTH_HEARTBEAT_URL`, a secret, not set |
+| A page of Hevy's edits and deletions that cannot be read fails that check and is asked for again, instead of passing for an empty page | none | none |
+| Apple's sign-in note can be checked, which nothing uses yet | none | none |
 | Indoor bike rides score by effort | none | none; rides already recorded keep their XP |
 | An operator can export or erase one account | none | none; two commands run by hand, never over HTTP |
 | `grant-item` and `list-users` refuse a database that is not there | none | none |
@@ -50,6 +54,8 @@ what is different this time.
 1. Merge #426, then the Mac session's branch, each after its own checks.
 2. Run the runbook's sections 1 to 3 on the merged commit. The Linux SQLite gate matters, because
    this release adds migrations.
+   Optional: to have the email when the server stops from this release on, do steps 1 to 4 of "Turn the
+   email on" in the runbook's section 9 before the deploy. One deploy then covers both.
 3. **Deploy the server first.** The new phone build sends two things an older server refuses: the leg
    a walk was priced from, and the question about its notifications.
    While the migration rehearsal's copy of the production database is at hand, run `account-export`
@@ -60,6 +66,13 @@ what is different this time.
    that was rehearsed. Never a bare `fly deploy`, which builds a new one nobody has tested.
 4. Check the server: section 5 of the runbook and `scripts/verify-notifications.sh`, which now
    tests the new route.
+   `/health/report` should answer 200, with `unscoredWorkouts` saying "Leaves out 6 from before the
+   Hevy connection." If it still answers 503, the second health report command in section 5 names the
+   signal: failed notifications of all nine kinds count for the first time.
+   The log should not say `Workout reconciliation pass ended on a Hevy error`. If it does, the line
+   gives the reason. `Could not decode the Hevy response` names the field the server could not read.
+   Anything else means Hevy was out of reach, busy or refusing the key, and is not a fault in this
+   release.
 5. Upload the TestFlight build with `make update`.
 
 ## On Ollie's own iPhone and Watch, afterwards
@@ -93,3 +106,6 @@ workouts, or whether it can read what the new one has written since. If you can,
 TestFlight build is out: the new phone build sends two things an older server refuses (step 3 of the
 order above), and an installed build cannot be rolled back quickly. That is the other reason the
 server goes first.
+
+If the heartbeat was turned on, an older image never calls it, so its email will come after a rollback
+even though the server is well.
