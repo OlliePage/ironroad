@@ -271,11 +271,27 @@ struct GearDropPersistenceTests {
         #expect(won == gearIDs)
     }
 
-    @Test("(b, settlement) Each item's stored roll is the first unit of its own gear stream")
-    func settlementGearRollsComeFromTheirOwnStreams() throws {
+    /// A weapon drops from one full-size run in about a hundred, so the first
+    /// run whose own streams win one is found before it is recorded.
+    private static func runThatWinsAWeapon() -> ActivityAwardRequest? {
+        (0..<2_000).lazy.map { fullSizeRun($0, source: .health) }.first { run in
+            let seed = ActivitySettlement.seed(user: .owner, recordIDs: [run.record.recordID])
+            return GearDropTable.builtIn.entries.contains { entry in
+                var stream = SeededStream(seed: seed, name: "gear:\(entry.itemID.rawValue)")
+                return stream.nextUnit() < GearDropTable.chance(oneIn: entry.oneIn, baseWorkoutXP: GearDropTable.fullSizeBaseXP)
+            }
+        }
+    }
+
+    @Test("(b, settlement) Each item's stored roll is the first unit of its own gear stream", arguments: [false, true])
+    func settlementGearRollsComeFromTheirOwnStreams(winning: Bool) throws {
         let database = try IronroadDatabase.inMemory()
-        try arrive(hevyRow(), database)
-        try arrive(healthRow(), database)
+        if winning {
+            try arrive(try #require(Self.runThatWinsAWeapon()), database)
+        } else {
+            try arrive(hevyRow(), database)
+            try arrive(healthRow(), database)
+        }
         let (activityID, seedKey, lootBase, stored, won) = try database.writer.read { db in
             let settlement = try #require(try Row.fetchOne(db, sql: "SELECT activity_id, seed_key, loot_base_xp FROM activity_settlement"))
             let id: String = settlement["activity_id"]
@@ -286,6 +302,7 @@ struct GearDropPersistenceTests {
         }
         #expect(!activityID.isEmpty)
         let seed = ActivitySettlement.seed(user: .owner, recordIDs: seedKey.split(separator: "|").map(String.init))
+        var weapons = 0
         #expect(stored.map { $0["item_id"] as String } == GearDropTable.builtIn.entries.map(\.itemID.rawValue))
         for (row, entry) in zip(stored, GearDropTable.builtIn.entries) {
             var stream = SeededStream(seed: seed, name: "gear:\(entry.itemID.rawValue)")
@@ -294,7 +311,9 @@ struct GearDropPersistenceTests {
             #expect(row["one_in"] as Double == entry.oneIn)
             let wins = expected < GearDropTable.chance(oneIn: entry.oneIn, baseWorkoutXP: lootBase)
             #expect(won.contains(entry.itemID.rawValue) == wins, "\(entry.itemID.rawValue)")
+            weapons += wins ? 1 : 0
         }
+        #expect((weapons > 0) == winning)
     }
 
     // MARK: - Helpers

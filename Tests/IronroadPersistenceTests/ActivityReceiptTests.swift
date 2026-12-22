@@ -313,17 +313,32 @@ struct ActivityReceiptTests {
     }
 
     /// No settlement window (15 October 2026): a single-source activity's
-    /// receipt is settled, with its finds, as soon as it is recorded.
-    @Test func findsAppearTheMomentAnActivityIsRecorded() throws {
+    /// receipt is settled, with its finds, as soon as it is recorded. It also
+    /// says whether they still wait in a shut chest, which no page may name.
+    @Test func findsAppearTheMomentAnActivityIsRecorded() async throws {
+        let row = try recordingThatWins { fullSizeRun($0, source: .hevy) }
         let single = try IronroadDatabase.inMemory()
-        try arrive(hevyRow(), single)
-        let receiptAfter = try #require(try receipt("activity-hevy-w-4", single))
-        #expect(receiptAfter.settled == true)
-        let storedDrops = try single.writer.read { db in
-            try Row.fetchAll(db, sql: "SELECT item_id, quantity FROM session_drop WHERE workout_id = 'activity-hevy-w-4' ORDER BY item_id")
-                .map { SessionDropItemPayload(itemID: $0["item_id"], quantity: $0["quantity"]) }
-        }
-        #expect(receiptAfter.finds == storedDrops)
+        try arrive(row, single)
+        let won = try lootWon(by: row.activityID, single).map { SessionDropItemPayload(itemID: $0.itemID.rawValue, quantity: $0.quantity) }
+        let shut = try #require(try receipt(row.activityID, single))
+        #expect(shut.settled == true)
+        #expect(shut.finds == won)
+        #expect(shut.findsSealed == true)
+
+        _ = try await SQLiteSessionDropStore(database: single).open(workoutID: row.activityID, at: t0.addingTimeInterval(9000), for: .owner)
+        let opened = try #require(try receipt(row.activityID, single))
+        #expect(opened.finds == won)
+        #expect(opened.findsSealed == nil)
+    }
+
+    @Test func anActivityThatWonNothingHasNoChestToOpen() throws {
+        let database = try IronroadDatabase.inMemory()
+        let runs = (0..<20).map { fullSizeRun($0, source: .health) }
+        for run in runs { try arrive(run, database) }
+        let empty = try #require(try runs.first { try lootWon(by: $0.activityID, database).isEmpty })
+        let receipt = try #require(try receipt(empty.activityID, database))
+        #expect(receipt.settled && receipt.finds.isEmpty)
+        #expect(receipt.findsSealed == nil)
     }
 
     @Test func skillLedgerNamesTheWorkoutForAHevyHeldActivity() async throws {

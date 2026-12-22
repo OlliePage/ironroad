@@ -1,0 +1,135 @@
+import Foundation
+import GRDB
+import IronroadCore
+import IronroadServer
+import Testing
+@testable import IronroadPersistence
+
+/// An activity's loot is rolled once, when it settles, and waits in a chest
+/// until the player opens it from the Log.
+@Suite("An activity's chest")
+struct ActivityLootTests {
+    private func logHevyWorkout(_ database: IronroadDatabase) throws {
+        try database.writer.write { db in
+            let end = t0.addingTimeInterval(5400)
+            try claimAward(workoutID: "w", kind: .earned, occurredAt: end, in: db, for: .owner)
+            try writeWorkoutHistory(
+                WorkoutDetailPayload(id: "w", title: "Full body", startedAt: t0, endedAt: end, attributions: [],
+                                     exercises: [], detailsAvailable: true, detailMessage: nil),
+                scoringVersion: 6, to: db, for: .owner)
+        }
+    }
+
+    private func replayEverything(_ database: IronroadDatabase) throws {
+        try database.writer.write { db in
+            _ = try performReplay(anchor: nil, reason: .devReplay, now: t0.addingTimeInterval(86_400), in: db, for: .owner)
+        }
+    }
+
+    @Test("It holds what the activity's stored rolls won", arguments: [ActivitySource.health, .hevy])
+    func chestHoldsWhatTheRollsWon(source: ActivitySource) throws {
+        let database = try IronroadDatabase.inMemory()
+        let runs = (0..<12).map { fullSizeRun($0, source: source) }
+        for run in runs { try arrive(run, database) }
+        for moment in ["as recorded", "after a replay"] {
+            var filled = 0
+            for run in runs {
+                let won = try lootWon(by: run.activityID, database)
+                #expect(try chest(of: run.activityID, database) == won, "\(run.activityID) \(moment)")
+                if !won.isEmpty { filled += 1 }
+            }
+            #expect(filled > 0, "none of these runs won anything, so nothing was compared")
+            try replayEverything(database)
+        }
+    }
+
+    /// Backpay is XP only (owner decision 2), so it stores no rolls, and a
+    /// replay must not draw any for it.
+    @Test("Backpay brings no chest, even for a recording that would have won one")
+    func backpayBringsNoChest() throws {
+        let run = try recordingThatWins { fullSizeRun($0, source: .health) }
+        let database = try IronroadDatabase.inMemory()
+        let cause = try database.writer.write { db in
+            let resolution = try resolveActivity(run, causeKey: "test:backpay", recordedAt: run.record.occurredAt,
+                                                 settleImmediately: false, bodyMassResolver: { _, _, _ in nil }, in: db, for: .owner)
+            try performReplay(anchor: resolution.replayAnchor, reason: .activityRevision, now: t0.addingTimeInterval(86_400), in: db, for: .owner)
+            return try settleActivity(run.activityID, now: t0.addingTimeInterval(86_400), waive: true,
+                                      bodyMassResolver: { _, _, _ in nil }, in: db, for: .owner)
+        }
+        #expect(cause == .waived)
+        try replayEverything(database)
+        #expect(try chest(of: run.activityID, database).isEmpty)
+    }
+
+    /// Every chest has to be offered on an entry the Log lists, or it can
+    /// never be opened.
+    private func expectEveryChestOnAnEntry(_ database: IronroadDatabase, parent: String?,
+                                           sourceLocation: SourceLocation = #_sourceLocation) async throws {
+        let entries = Set(try await SQLiteWorkoutHistoryStore(database: database).recentWorkouts(limit: 20, for: .owner).map(\.id))
+        let chests = try await SQLiteSessionDropStore(database: database).list(for: .owner).bundles
+        #expect(!chests.isEmpty, sourceLocation: sourceLocation)
+        for chest in chests {
+            #expect(chest.parentWorkoutID == parent, "\(chest.workoutID)", sourceLocation: sourceLocation)
+            #expect(entries.contains(chest.parentWorkoutID ?? chest.workoutID), "\(chest.workoutID)", sourceLocation: sourceLocation)
+        }
+    }
+
+    @Test("An activity inside a Hevy workout has its chest on that workout's entry")
+    func heldActivitysChestIsOnTheWorkout() async throws {
+        let row = try recordingThatWins { fullSizeRun($0, source: .hevy) }
+        let database = try IronroadDatabase.inMemory()
+        try logHevyWorkout(database)
+        try arrive(row, database)
+        try await expectEveryChestOnAnEntry(database, parent: "w")
+
+        // Without its workout the activity has an entry of its own again.
+        try await database.writer.write { db in
+            try db.execute(sql: "UPDATE workout_log SET deleted_at = ? WHERE workout_id = 'w'", arguments: [t0.addingTimeInterval(9000).timeIntervalSince1970])
+        }
+        try await expectEveryChestOnAnEntry(database, parent: nil)
+    }
+
+    @Test("An Apple Health activity keeps its chest until a Hevy row takes it inside a workout")
+    func healthActivitysChestFollowsItsEntry() async throws {
+        let run = try recordingThatWins { fullSizeRun($0, source: .health) }
+        for savedAsItStood in [false, true] {
+            let database = try IronroadDatabase.inMemory()
+            try logHevyWorkout(database)
+            try arrive(run, database)
+            try await expectEveryChestOnAnEntry(database, parent: nil)
+            if savedAsItStood {
+                // A saved entry keeps the place it was saved with.
+                let saved = try await database.writer.write { db in
+                    try captureInitialEnergyHistory(source: .init(kind: "award", id: run.activityID, capturedAt: t0.addingTimeInterval(9000)),
+                                                    in: db, for: .owner)
+                }
+                #expect(saved)
+            }
+            let joined = try arrive(fullSizeRun(0, source: .hevy), database)
+            #expect(joined.kind == .linked(activityID: run.activityID, revision: 2))
+            try await expectEveryChestOnAnEntry(database, parent: savedAsItStood ? nil : "w")
+        }
+    }
+
+    @Test("Opening it puts what it held in the bag, once")
+    func openingItFillsTheBag() async throws {
+        let row = try recordingThatWins { fullSizeRun($0, source: .hevy) }
+        let database = try IronroadDatabase.inMemory()
+        try logHevyWorkout(database)
+        try arrive(row, database)
+        let won = try lootWon(by: row.activityID, database).map { SessionDropItemPayload(itemID: $0.itemID.rawValue, quantity: $0.quantity) }
+        let store = SQLiteSessionDropStore(database: database)
+        for duplicate in [false, true] {
+            guard case let .opened(answer) = try await store.open(workoutID: row.activityID, at: t0.addingTimeInterval(9000), for: .owner)
+            else { Issue.record("the chest did not open"); return }
+            #expect(answer.items == won)
+            #expect(answer.duplicate == duplicate)
+        }
+        let bag = try await database.writer.read { db in
+            try Row.fetchAll(db, sql: "SELECT item_id, quantity FROM bag_item ORDER BY item_id")
+                .map { SessionDropItemPayload(itemID: $0["item_id"], quantity: $0["quantity"]) }
+        }
+        #expect(bag == won)
+        #expect(try await store.list(for: .owner).bundles.map(\.state) == [.opened])
+    }
+}

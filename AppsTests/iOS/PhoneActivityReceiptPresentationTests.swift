@@ -328,6 +328,18 @@ final class PhoneActivityReceiptPresentationTests: XCTestCase {
         let findText = try findHost.renderedText(test: self, name: "activity-receipt-has-finds")
         XCTAssertFalse(findText.contains("still being decided"), findText)
         XCTAssertFalse(findText.contains("no finds this time"), findText)
+        XCTAssertTrue(findText.contains("iron frame"), findText)
+    }
+
+    /// A shut chest never names what is inside, and nor may the page about the
+    /// run that won it.
+    func testFindsStayUnnamedWhileTheirLootBoxIsShut() async throws {
+        let host = try WorkoutViewHost(receiptHost(Self.rowingReceipt(question: nil, settled: true, findsSealed: true)))
+        defer { host.close() }
+        let text = try await host.renderedText(test: self, name: "activity-receipt-finds-sealed", until: { $0.contains("waiting to be opened") })
+        XCTAssertTrue(text.contains("loot box is waiting to be opened"), text)
+        XCTAssertFalse(text.contains("iron frame"), text)
+        XCTAssertFalse(text.contains("no finds this time"), text)
     }
 
     // MARK: Fixtures
@@ -397,6 +409,7 @@ final class PhoneActivityReceiptPresentationTests: XCTestCase {
     private static func rowingReceipt(
         question: ActivityQuestionPayload?, settled: Bool,
         finds: [SessionDropItemPayload] = [.init(itemID: "fragment_iron_frame", quantity: 1)],
+        findsSealed: Bool? = nil,
         activityID: String = "activity-hevy-w-4",
         // Review fix (finding 1, PR #228 re-review, 28 Sep 2026): placement
         // now reads this field, never `activityID` — defaults to 4 to match
@@ -420,6 +433,7 @@ final class PhoneActivityReceiptPresentationTests: XCTestCase {
             question: question,
             settled: settled,
             finds: settled ? finds : [],
+            findsSealed: findsSealed,
             hevyExerciseIndex: hevyExerciseIndex
         )
     }

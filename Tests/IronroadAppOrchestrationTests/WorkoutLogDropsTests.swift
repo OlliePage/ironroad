@@ -7,9 +7,9 @@ struct WorkoutLogDropsTests {
     private let at = Date(timeIntervalSince1970: 1_800_000_000)
 
     private func bundle(_ workoutID: String, _ state: SessionDropBundleState,
-                        _ items: [SessionDropItemPayload] = [.init(itemID: "lamp_lesser", quantity: 1)])
+                        _ items: [SessionDropItemPayload] = [.init(itemID: "lamp_lesser", quantity: 1)], inside parent: String? = nil)
         -> SessionDropBundlePayload {
-        .init(workoutID: workoutID, occurredAt: at, state: state, items: state == .pending ? [] : items)
+        .init(workoutID: workoutID, parentWorkoutID: parent, occurredAt: at, state: state, items: state == .pending ? [] : items)
     }
 
     @Test func onlyUnopenedBundlesReachTheirOwnRow() throws {
@@ -47,6 +47,29 @@ struct WorkoutLogDropsTests {
         drops.markOpened("w1")
         #expect(drops.unopened(for: "w1") == nil)
         #expect(drops.unopened(for: "w2") != nil)
+    }
+
+    /// An activity kept inside a Hevy workout has no row of its own, so its
+    /// chest is offered on the workout's, and still opened by its own id.
+    @Test func anActivitysChestIsOfferedOnTheWorkoutThatHoldsIt() throws {
+        let run = bundle("activity-hevy-w-4", .unopened, [.init(itemID: "fragment_iron_frame", quantity: 1)], inside: "w")
+        var drops = try WorkoutLogDrops(SessionDropsPayload(bundles: [run, bundle("w", .unopened), bundle("x", .opened)], fragmentSets: []))
+        #expect(drops.unopened(for: "x") == nil)
+
+        // The workout's own first, then what it holds, one at a time.
+        #expect(drops.unopened(for: "w")?.workoutID == "w")
+        #expect(drops.reveal(for: "w")?.dropID == "w")
+        drops.markOpened("w")
+        #expect(drops.unopened(for: "w") == run)
+        let chest = try #require(drops.reveal(for: "w"))
+        #expect(chest.dropID == "activity-hevy-w-4", "The server opens a chest by its own id.")
+        #expect(chest.state == .sealed)
+
+        // Opened from somewhere else, by that id, while it was on screen.
+        drops.markOpened("activity-hevy-w-4")
+        #expect(drops.unopened(for: "w") == nil)
+        #expect(drops.reveal(for: "activity-hevy-w-4")?.state == .opened(.init(
+            workoutID: "activity-hevy-w-4", items: [.init(itemID: "fragment_iron_frame", quantity: 1)], alreadyOpened: true)))
     }
 
     @Test func aRowsDropArrivesSealedOrAlreadyOpen() throws {

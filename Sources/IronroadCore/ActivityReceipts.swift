@@ -12,7 +12,7 @@ public enum ActivityReceiptCopy: String, Sendable, CaseIterable {
     case hevy, appleHealth
     case revisedLinked, revisedConfirmedSame, revisedSeparated, revisedCorrection, revisedAfterDeletion
     case questionPrompt, questionDetail, answerSame, answerSeparate, questionWaitingOnWatch
-    case findsPending, noFinds
+    case findsPending, findsSealed, noFinds
     case time, totalTime, distance, averageSpeed, averagePace, averagePower
     case workingTitle, workingTotal, bonusWeekend, energyMultiplier, fromHeartRate, flexibilityCurve
     case levelsHeldBefore, energyLeavesHealthAlone, figuresRounded
@@ -38,6 +38,7 @@ public enum ActivityReceiptCopy: String, Sendable, CaseIterable {
         case .answerSeparate: "Separate"
         case .questionWaitingOnWatch: "Counted once. Answer Same activity? on your iPhone."
         case .findsPending: "Finds for this activity are still being decided."
+        case .findsSealed: "A loot box is waiting to be opened."
         case .noFinds: "No finds this time."
         case .time: "Time"
         case .totalTime: "Total time"
@@ -192,6 +193,10 @@ public struct ActivityReceiptPayload: Codable, Sendable, Equatable {
     public let settled: Bool
     /// The activity's session drops once settled; empty before.
     public let finds: [SessionDropItemPayload]
+    /// True while the loot box holding `finds` is still shut, when no page may
+    /// name them. Nil once it is open, when there is none, and from a server
+    /// that does not send it yet.
+    public let findsSealed: Bool?
     /// The exercise index of this activity's Hevy record within its Hevy
     /// workout (review fix, finding 1, PR #228 re-review, 28 Sep 2026) —
     /// `nil` when the activity has no Hevy record at all (Health-only).
@@ -216,7 +221,8 @@ public struct ActivityReceiptPayload: Codable, Sendable, Equatable {
         speedFactor: Double?, credited: [WorkoutXPAttributionPayload],
         sources: [ActivitySourcePayload], sourcesLine: String,
         revisions: [ActivityRevisionPayload], question: ActivityQuestionPayload?,
-        settled: Bool, finds: [SessionDropItemPayload], hevyExerciseIndex: Int? = nil, bonusWeekend: BonusWeekend? = nil,
+        settled: Bool, finds: [SessionDropItemPayload], findsSealed: Bool? = nil, hevyExerciseIndex: Int? = nil,
+        bonusWeekend: BonusWeekend? = nil,
         comeback: Comeback? = nil, measurements: ActivityMeasurementsPayload? = nil, basis: ActivityXPBasisPayload? = nil
     ) {
         self.activityID = activityID
@@ -236,6 +242,7 @@ public struct ActivityReceiptPayload: Codable, Sendable, Equatable {
         self.question = question
         self.settled = settled
         self.finds = finds
+        self.findsSealed = findsSealed
         self.measurements = measurements
         self.basis = basis
     }

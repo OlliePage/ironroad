@@ -70,6 +70,33 @@ struct WorkoutLogDropTests {
         #expect(refreshedAfterOpening == 1, "The bag holds the items now, so it must be read again.")
     }
 
+    @Test("A run kept inside a workout has its chest on that workout's row, opened by the run's own id")
+    func aHeldActivitysChestOpensFromTheWorkoutsRow() async throws {
+        let fixture = WorkoutReadFixture()
+        defer { fixture.removeCache() }
+        fixture.settings.appWriteKey = "write-test-key"
+        let run = "activity-hevy-w-new-4"
+        let opener = DropOpenRecorder(.success(.init(workoutID: run, items: [.init(itemID: "lamp_lesser", quantity: 1)],
+                                                     opened: true, duplicate: false)))
+        let model = fixture.history(api: ControlledWorkoutRead(twoWorkouts()),
+                                    drops: ControlledWorkoutRead(SessionDropsPayload(
+                                        bundles: [dropBundle(run, .unopened, inside: "w-new")], fragmentSets: [])),
+                                    opener: opener)
+        await model.refresh()
+        #expect(model.drops.unopened(for: "w-new") != nil)
+        #expect(model.drops.unopened(for: "w-old") == nil)
+        let drop = try #require(model.sealedReward(for: "w-new"), "The row has no chest to show.")
+        #expect(drop.title == "Leg day")
+        #expect(drop.chest.reveal.dropID == run)
+        try await open(drop, fixture)
+        #expect(await opener.calls == [.init(writeKey: "write-test-key", workoutID: run)])
+        #expect(drop.chest.reveal.isShut == false)
+        #expect(model.drops.unopened(for: "w-new") == nil)
+        #expect(model.openingDropIDs.isEmpty)
+        // Still on screen when the list is read again, it is found by its own id.
+        #expect(model.sealedReward(for: run)?.title == "Leg day")
+    }
+
     @Test("A drop opened before arrives open, and a workout without a drop has no chest")
     func openedBeforeArrivesOpen() async throws {
         let fixture = WorkoutReadFixture()
@@ -311,8 +338,8 @@ private func twoWorkouts() -> WorkoutListPayload {
     ])
 }
 
-private func dropBundle(_ workoutID: String, _ state: SessionDropBundleState) -> SessionDropBundlePayload {
-    .init(workoutID: workoutID, occurredAt: Date(timeIntervalSince1970: 1_800_000_000), state: state,
+private func dropBundle(_ workoutID: String, _ state: SessionDropBundleState, inside parent: String? = nil) -> SessionDropBundlePayload {
+    .init(workoutID: workoutID, parentWorkoutID: parent, occurredAt: Date(timeIntervalSince1970: 1_800_000_000), state: state,
           items: state == .pending ? [] : [.init(itemID: "lamp_lesser", quantity: 1)])
 }
 
