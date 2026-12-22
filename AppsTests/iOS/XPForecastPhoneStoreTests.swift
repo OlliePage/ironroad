@@ -345,7 +345,8 @@ private func date(_ text: String) -> Date { ISO8601DateFormatter().date(from: te
 /// The period's forecast as a server reads it at `asOf`: today holds one
 /// planned session, worth more once its sets were changed, or that session
 /// done once it is trained.
-private func forecast(from: Date, to: Date, asOf: Date, trained: Bool, changed: Bool = false) -> XPForecastPayload {
+private func forecast(from: Date, to: Date, asOf: Date, trained: Bool, changed: Bool = false,
+                      session: XPForecastSessionPayload? = nil) -> XPForecastPayload {
     let scenario = XPForecastScenarioPayload(end: standing(500), xpEarned: 0, xpEarnedBySkill: [], atrophy: 0, atrophyBySkill: [],
                                              kineticsForged: 0)
     let planned = XPForecastSessionPayload(
@@ -359,7 +360,7 @@ private func forecast(from: Date, to: Date, asOf: Date, trained: Bool, changed: 
     let holdsToday = from <= fixedNow && fixedNow < to
     return XPForecastPayload(asOf: asOf, from: from, to: to, timeZone: london.identifier, periodStart: standing(500),
                              now: standing(500), rest: scenario, plan: scenario,
-                             sessions: holdsToday && !trained ? [planned] : [], actualDays: holdsToday && trained ? [done] : [],
+                             sessions: holdsToday && !trained ? [session ?? planned] : [], actualDays: holdsToday && trained ? [done] : [],
                              nextPower: nil, nextLevellingPlanID: nil, milestone: nil, assumptions: [],
                              kineticsBalance: 0, kineticsRemainderXP: 0)
 }
@@ -389,6 +390,13 @@ private actor DrivenServer {
     /// Today's plan as the server has it now.
     private(set) var plan: XPForecastPlanPayload? = todaysPlan()
     private var savedChanges = 0
+    /// The plan's sets are changed on another device.
+    func changeElsewhere() {
+        plan = todaysPlan([.init(exerciseIndex: 0, setIndex: 0, weightKilograms: 62.5, repetitions: 8, kind: "normal")])
+    }
+    /// What today holds instead of the plan's own session.
+    private var session: XPForecastSessionPayload?
+    func serve(_ session: XPForecastSessionPayload) { self.session = session }
     /// The key each saved set of changes came with.
     private(set) var changedWith: [String?] = []
     private var refusal: Int?
@@ -477,7 +485,7 @@ private actor DrivenServer {
         let read = reads.count
         let answer = try APIJSONCoding.encode(forecast(from: date(from), to: date(query["to"] ?? ""),
                                                        asOf: fixedNow.addingTimeInterval(Double(read)), trained: isTrained,
-                                                       changed: plan?.overrides.isEmpty == false))
+                                                       changed: plan?.overrides.isEmpty == false, session: session))
         let fails = failing.contains(from)
         if holdsNext {
             holdsNext = false
@@ -1368,6 +1376,54 @@ final class XPForecastSetPageTests: XCTestCase {
         XCTAssertNil(subject.session(planID: "plan-today"))
         let after = try await shown("forecast-session-finished", "950")
         XCTAssertTrue(after.contains("950") && !after.contains("900"), after)
+    }
+
+    /// The row that opened it goes once the exercise has a weight, and the link with it.
+    func testASetPageFollowsThePlanWithoutItsLink() async throws {
+        let server = DrivenServer()
+        let subject = store(server)
+        await server.serve(try session(kilograms: 60))
+        await subject.refreshWeek()
+        let opened = try XCTUnwrap(subject.thisWeek?.sessions.first)
+        let host = try WorkoutViewHost(NavigationStack { XPForecastSetScreen(store: subject, session: opened, exerciseID: "bench") })
+        defer { host.close() }
+        let before = try await host.renderedText(test: self, name: "forecast-sets-as-opened", until: { $0.contains("60") })
+        XCTAssertTrue(before.contains("60") && !before.contains("85"), before)
+        await server.serve(try session(kilograms: 85))
+        await subject.refreshShown()
+        let after = try await host.renderedText(test: self, name: "forecast-sets-read-again", until: { $0.contains("85") })
+        XCTAssertTrue(after.contains("85"), after)
+    }
+
+    /// The week and the month are read at different times, so either may hold
+    /// older figures than the other.
+    func testAPageNeverGoesBackToOlderFigures() async throws {
+        for isWeekNewer in [true, false] {
+            let server = DrivenServer()
+            let subject = store(server)
+            await subject.refreshWeek()
+            if isWeekNewer { await subject.refreshMonth() }
+            await server.changeElsewhere()
+            if isWeekNewer { await subject.refreshWeek() } else { await subject.refreshMonth() }
+            let session = try XCTUnwrap(subject.thisWeek?.sessions.first)
+            let host = try WorkoutViewHost(NavigationStack { XPForecastSessionScreen(store: subject, session: session) })
+            defer { host.close() }
+            func assertShowsTheNewest(_ moment: String) async throws {
+                let name = "forecast-session-\(isWeekNewer ? "week" : "month")-newer-\(moment)"
+                let text = try await host.renderedText(test: self, name: name, until: { $0.contains("950") })
+                XCTAssertTrue(text.contains("950") && !text.contains("900"), "\(name): \(text)")
+            }
+            try await assertShowsTheNewest("opened")
+            await server.finishWorkout()
+            await server.hold(.plans)
+            let reread = Task { await subject.refreshShown() }
+            // This week has been read again, and the month has not.
+            try await server.waitUntilHeld(.plans)
+            try await assertShowsTheNewest("week-read")
+            await server.letGo(.plans)
+            await reread.value
+            try await assertShowsTheNewest("finished")
+        }
     }
 
     private func session(kilograms: Double, planID: String = "plan-today", title: String = "Push A",

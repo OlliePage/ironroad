@@ -144,7 +144,8 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
     }
 
     /// The three suggested routes, with the longest skill name among them, at the
-    /// 348 points the panel leaves on a 402-point phone and the 321 on a 375-point one.
+    /// 348 points the panel leaves on a 402-point phone, the 321 on a 375-point
+    /// one and the 266 on a 320-point one.
     func testHomeShowsEveryRoutesFigureWholeBesideTheLongestSkillName() async throws {
         let snapshots = SkillGridViewModel.preview().snapshots
         let routes = FitnessLevelGuide(
@@ -158,15 +159,15 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
         let now = RecoveryEnergyPreviewFixtures.now
         let workout = WorkoutSummaryPayload(id: "home-routes", title: "Legs A", startedAt: now.addingTimeInterval(-3600),
             endedAt: now, exerciseCount: 1, attributions: [.init(skill: .quads, xp: 900)], detailsAvailable: true)
-        for width in [348, 321] as [CGFloat] {
+        for width in [348, 321, 266] as [CGFloat] {
             let fixture = WorkoutReadFixture()
             defer { fixture.removeCache() }
             let host = try await homeHost(fixture, workout: workout, energy: RecoveryEnergyPreviewFixtures.noHistory, width: width)
             defer { host.close() }
             func isWhole(_ figure: String, in text: String) -> Bool { text.range(of: figure, options: .regularExpression) != nil }
             let text = try await host.renderedText(test: self, name: "home-suggested-routes-\(Int(width))",
-                until: { text in figures.allSatisfy { isWhole($0, in: text) } })
-            for figure in figures { XCTAssertTrue(isWhole(figure, in: text), "\(figure) at \(width) points: \(text)") }
+                until: { text in (figures + ["conditioning"]).allSatisfy { isWhole($0, in: text) } })
+            for part in figures + ["conditioning"] { XCTAssertTrue(isWhole(part, in: text), "\(part) at \(width) points: \(text)") }
         }
     }
 
