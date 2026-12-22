@@ -678,8 +678,9 @@ private struct TodayFixture {
     let clock = TestClock(now)
     let forecasts: XPForecastService
 
-    init() async throws {
-        database = try await seededDatabase()
+    /// Starts from three weeks of lifting, or from the history given.
+    init(_ history: IronroadDatabase? = nil) async throws {
+        if let history { database = history } else { database = try await seededDatabase() }
         let both = HevyRoutine(id: "both", title: "Bench and squat", folderID: 1, updatedAt: "r1", exercises:
             [("BENCH", 80.0), ("SQUAT", 115.0)].enumerated().map { index, exercise in
                 .init(index: Double(index), title: templateValues[exercise.0]?.title, exerciseTemplateID: exercise.0,
@@ -703,11 +704,17 @@ private struct TodayFixture {
         try await score(database, titled(id, title, template: template, weight: 100, at: instant(time)), at: instant(time))
     }
 
-    /// The week from Monday 5 October, as Home asks for it at `time`.
-    func week(at time: String) async throws -> XPForecastPayload {
+    /// The week from Monday 5 October, or from the Monday given, as Home asks
+    /// for it at `time`.
+    func week(at time: String, from: String = "2026-10-04T23:00:00Z", to: String = "2026-10-11T23:00:00Z") async throws -> XPForecastPayload {
         clock.set(instant(time))
-        return try await forecasts.forecast(from: instant("2026-10-04T23:00:00Z"), to: instant("2026-10-11T23:00:00Z"),
-                                            timeZone: london, energy: .normal, for: .owner)
+        return try await forecasts.forecast(from: instant(from), to: instant(to), timeZone: london, energy: .normal, for: .owner)
+    }
+
+    /// The local day the forecast says the next Power milestone is reached.
+    func milestoneDay(at time: String, from: String = "2026-10-04T23:00:00Z", to: String = "2026-10-11T23:00:00Z") async throws -> String {
+        let reached = try #require(try await week(at: time, from: from, to: to).milestone?.reachedAt)
+        return XPForecastService.dayString(reached, zone: try #require(TimeZone(identifier: london)))
     }
 
     /// What the picker shows at `time` for Thursday evening: the week's XP,
@@ -940,6 +947,61 @@ struct XPForecastDayRuleTests {
         let after = try #require(evening?.reachedAt)
         let zone = try #require(TimeZone(identifier: london))
         #expect(XPForecastService.dayString(after, zone: zone) == XPForecastService.dayString(before, zone: zone))
+    }
+
+    /// The milestone repeats one week of the plan, and a week has one Wednesday
+    /// whatever time each Wednesday's session was planned for.
+    @Test("The milestone does not come sooner because today's session was planned for late in the day")
+    func milestoneCountsAWeekdayOnce() async throws {
+        var days: [String] = []
+        for planned in ["2026-10-07T17:00:00Z", "2026-10-07T18:31:00Z"] {
+            let fixture = try await TodayFixture()
+            _ = try await fixture.plan("both", at: planned)
+            _ = try await fixture.plan("both", at: "2026-10-14T17:00:00Z")
+            days.append(try await fixture.milestoneDay(at: "2026-10-07T19:00:00Z"))
+        }
+        #expect(days[0] == days[1])
+    }
+
+    @Test("Once today's session is done, the milestone is the same at any hour of the day")
+    func milestoneKeepsItsDayOnceTodayIsDone() async throws {
+        let fixture = try await TodayFixture()
+        for time in ["2026-10-07T17:00:00Z", "2026-10-08T17:00:00Z", "2026-10-14T17:00:00Z"] { _ = try await fixture.plan("both", at: time) }
+        try await fixture.finishWorkout("gym", endingAt: "2026-10-07T11:00:00Z")
+        let noon = try await fixture.milestoneDay(at: "2026-10-07T12:00:00Z")
+        #expect(try await fixture.milestoneDay(at: "2026-10-07T18:00:00Z") == noon)
+    }
+
+    /// 18:00 on both Wednesdays, with the clocks going forward in between: the
+    /// second is an hour short of seven days after the first.
+    @Test("The milestone keeps its day through a week the clocks change in")
+    func milestoneKeepsItsDayWhenTheClocksChange() async throws {
+        let fixture = try await TodayFixture()
+        fixture.clock.set(instant("2027-03-24T12:00:00Z"))
+        for time in ["2027-03-24T18:00:00Z", "2027-03-31T17:00:00Z"] { _ = try await fixture.plan("both", at: time) }
+        let monday = "2027-03-22T00:00:00Z", next = "2027-03-28T23:00:00Z"
+        let early = try await fixture.milestoneDay(at: "2027-03-24T16:30:00Z", from: monday, to: next)
+        #expect(try await fixture.milestoneDay(at: "2027-03-24T17:30:00Z", from: monday, to: next) == early)
+    }
+
+    /// A session whose time has passed waits at the day's end, which can be more
+    /// than seven days after the last one. Doing it now would not be.
+    @Test("A weekly session is not forecast as a comeback because its time has passed")
+    func aLateSessionIsNoComeback() async throws {
+        let history = try IronroadDatabase.inMemory()
+        try await SQLiteComebackStore(database: history).configure(enabled: true, at: days(-60))
+        let lastWeek = instant("2026-09-30T18:00:00Z")
+        try await score(history, workout("last", template: "BENCH", weight: 75, at: lastWeek), at: lastWeek)
+        let fixture = try await TodayFixture(history)
+        _ = try await fixture.plan("both", at: "2026-10-07T17:00:00Z")
+        let ahead = try #require(try await fixture.week(at: "2026-10-07T16:00:00Z").sessions.first)
+        let late = try #require(try await fixture.week(at: "2026-10-07T17:05:00Z").sessions.first)
+        #expect(ahead.scoringContext?.comebackMultiplier == nil)
+        #expect(late.scoringContext?.comebackMultiplier == nil)
+        #expect(abs(late.xp - ahead.xp) < 1e-6)
+        // By now seven days have passed, so doing it now is a comeback.
+        let returning = try #require(try await fixture.week(at: "2026-10-07T18:01:00Z").sessions.first)
+        #expect(returning.scoringContext?.comebackMultiplier == 2)
     }
 }
 

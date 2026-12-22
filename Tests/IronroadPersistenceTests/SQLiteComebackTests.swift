@@ -463,6 +463,40 @@ private func answer(_ recordID: String, _ answer: ActivityAnswer, _ database: Ir
         #expect(try await xp("activity-hevy-back-1", on) == xp("activity-hevy-back-1", off) * 2)
     }
 
+    /// A recording that waits on "Same activity?" has earned nothing, so its gap
+    /// is judged when it comes to count: here, once the workout it was asked
+    /// about has gone and given its double back.
+    @Test func aRecordingLeftWaitingByADeletedWorkoutTakesTheGap() async throws {
+        let (off, on) = try await offAndOn { database in
+            try await score(gym("before", ends: day(-20)), database)
+            try await score(gym("back", ends: day(-10), row: true), database)
+            #expect(try await watchRow(1, inWorkoutEnding: day(-10), doubtful: true, database, receivedAt: day(-9.9)) == .pending)
+            for id in ["back", "activity-hevy-back-1"] { try await removeFromLog(id, database, at: day(-9.8)) }
+        }
+        #expect(try await stamps(on)[watchActivity(1)] == Stamp(factor: 2, previousEnd: day(-20)))
+        #expect(try await xp(watchActivity(1), on) == xp(watchActivity(1), off) * 2)
+    }
+
+    /// Twice what level 66 pays is exactly what level 99 pays, so the sum would
+    /// come out and name a level the player never held.
+    @Test func aDoubledActivityShowsNoSum() async throws {
+        let (off, on) = try await offAndOn { database in
+            try await score(gym("before", ends: day(-20)), database)
+            try await database.writer.write { db throws in
+                try db.execute(sql: "INSERT INTO xp_event (user_id, workout_id, skill, xp, kind, occurred_at) VALUES ('owner', 'lamp', 'conditioning', ?, 'granted', ?)",
+                               arguments: [Double(LevelCurve.xp(forLevel: 66)), day(-11).timeIntervalSince1970])
+            }
+            try await watch(1, .tennis, from: day(-10), database)
+        }
+        func receipt(_ database: IronroadDatabase) async throws -> ActivityReceiptPayload {
+            try #require(try await SQLiteWorkoutHistoryStore(database: database).workout(id: watchActivity(1), for: .owner)?.activity)
+        }
+        #expect(try await receipt(off).basis?.skills.map(\.levelBefore) == [66])
+        let doubled = try await receipt(on)
+        #expect(doubled.comeback != nil)
+        #expect(doubled.basis == nil)
+    }
+
     /// A corrected date keeps the double already paid, for the gap already paid.
     @Test func movingADoubledWorkoutToAnEarlierDateDoesNotReopenItsGap() async throws {
         let on = try await scored { database in

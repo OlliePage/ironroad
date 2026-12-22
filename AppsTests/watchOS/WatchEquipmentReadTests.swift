@@ -295,9 +295,32 @@ struct WatchInventoryCapacityTests {
         #expect(inventory(model, fixture).overflow == [find.id])
     }
 
-    private func inventory(_ model: WatchEquipmentReadModel, _ fixture: EquipmentReadFixture) -> WatchInventoryScreen {
+    /// Lamps, potions and fragments are stacks, which only the bag's own read
+    /// knows about. Two are held here, and the saved order has a space for one.
+    @Test("A stack with no space is listed after them too, and one that has a space is not listed twice")
+    func leftOverStack() async throws {
+        let fixture = EquipmentReadFixture()
+        defer { fixture.clean() }
+        let copies = equipmentCopies(27)
+        var layout = InventoryArrangement()
+        layout.reconcile(availableIDs: [InventoryArrangement.currencyID, "bag:bonus_xp_potion"] + copies.dropLast().map(\.id))
+        fixture.settings.saveInventoryArrangement(layout)
+        let model = WatchEquipmentReadModel(settings: fixture.settings, rootURL: fixture.root,
+            request: { _, _ in .init(items: copies) })
+        let bag = WatchBagReadModel(settings: fixture.settings, rootURL: fixture.root,
+            request: { _, _ in .init(stacks: [.init(itemID: "lamp_lesser", quantity: 2), .init(itemID: "bonus_xp_potion", quantity: 1)],
+                                     worn: [], coins: 0) })
+        await model.refresh()
+        try #require(inventory(model, fixture, bag: bag).slots.compactMap { $0 }.count == 28)
+        #expect(inventory(model, fixture, bag: bag).overflow == copies.suffix(1).map(\.id))
+        await bag.refresh()
+        #expect(inventory(model, fixture, bag: bag).overflow == copies.suffix(1).map(\.id) + ["bag:lamp_lesser"])
+    }
+
+    private func inventory(_ model: WatchEquipmentReadModel, _ fixture: EquipmentReadFixture,
+                           bag: WatchBagReadModel? = nil) -> WatchInventoryScreen {
         WatchInventoryScreen(model: model, skills: .preview(kineticsBalance: 250), settings: fixture.settings,
-            bag: .init(settings: fixture.settings, rootURL: fixture.root),
+            bag: bag ?? .init(settings: fixture.settings, rootURL: fixture.root),
             lampRitual: .init(settings: fixture.settings, defaults: fixture.defaults) { _ in .pending }, refresh: {})
     }
 

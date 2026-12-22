@@ -229,6 +229,39 @@ struct HealthActivityDeletionTests {
         #expect(try await log(database) == log(hevyOnly))
     }
 
+    /// The answer already given was about the recording that has gone. The one
+    /// now asked for is about another, and the player has not given it.
+    @Test("A question asked again after a deletion takes a new answer", arguments: [ActivityAnswer.same, .separate])
+    func aQuestionAskedAgainIsAnsweredAgain(_ reply: ActivityAnswer) async throws {
+        let database = try IronroadDatabase.inMemory()
+        try logHevyWorkout(in: database)
+        try arrive(healthRow(metres: 800), database)
+        try arrive(hevyRow(), database)
+        try arrive(healthRow("health-b", start: 3010, metres: 800), database)
+        func answer(_ reply: ActivityAnswer, hour: Double) async throws -> IronroadPersistence.ActivityAnswerOutcome {
+            try await database.writer.write { db in
+                try answerActivityQuestion(recordID: "hevy-w-4", answer: reply, answeredAt: Self.evening.addingTimeInterval(hour * 3600),
+                                           bodyMassResolver: { _, _, _ in 80 }, in: db, for: .owner)
+            }
+        }
+        func receipt(_ reply: ActivityAnswer, _ activityIDs: [String], repeated: Bool = false) -> ActivityAnswerReceiptPayload {
+            .init(recordID: "hevy-w-4", answer: reply, activityIDs: activityIDs, duplicate: repeated)
+        }
+        #expect(try await answer(.same, hour: 0) == .answered(receipt(.same, ["activity-health-a"])))
+        try await delete("activity-health-a", from: database)
+        try #require(try await count("activity_record WHERE activity_id = 'activity-health-b' AND link_state = 'pending'", database) == 1)
+
+        let answered = ["activity-health-b"] + (reply == .separate ? ["activity-hevy-w-4"] : [])
+        #expect(try await answer(reply, hour: 2) == .answered(receipt(reply, answered)))
+        #expect(try await count("activity_record WHERE link_state = 'pending'", database) == 0)
+
+        // Sent twice it is one answer, and it cannot be changed afterwards.
+        let settled = try await totals(database)
+        #expect(try await answer(reply, hour: 3) == .duplicate(receipt(reply, answered, repeated: true)))
+        #expect(try await answer(reply == .same ? .separate : .same, hour: 3) == .conflict)
+        #expect(try await totals(database) == settled)
+    }
+
     /// The Hevy workout came first, so the Apple Health recording is the one
     /// that waits on "Same activity?". With the workout and its row deleted,
     /// nothing is left to ask about, and the recording was never paid.
