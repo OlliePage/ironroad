@@ -21,8 +21,9 @@ Times are UK time. Testers' names, email addresses, lift weights and screenshots
 
 - **All seven are taken.** Reports 2 and 6 have draft fixes. Reports 1, 3, 4, 5 and 7 were new when
   they were read. Ollie's Mac session "IronRoad tech tree and TestFlight feedback" claimed all five at
-  08:31 on 22 December, on `claude/tf-october-reports`. No fix was built when this was written, and
-  that branch was not on GitHub. Leave them to it unless Ollie splits the work.
+  08:31 on 22 December, on `claude/tf-october-reports`, and Ollie has decided that it keeps them. Leave
+  all five to it, including the server parts. No fix was built when this was written, and that branch
+  was not on GitHub.
 - **No server fix can go live yet.** Master has not compiled on Linux since 15 October. The repair
   is in draft [#426](https://github.com/OlliePage/ironroad/pull/426). The last recorded server
   deploy is v37, at 16:16 on 15 October.
@@ -279,18 +280,6 @@ for distance, time, climb or weeks in a row. Ollie needs to say what the sheet s
 - **Are the Log tabs still blurred?** (`tf-log-tabs-blur`) The reports do not say. Nobody mentions it,
   and none of the five screenshots opened shows the tab row. The fix (PR #359) merged on 10 October,
   before build 3604 was made.
-
-## If Ollie splits the work: the parts that need no Mac
-
-In order of value for the effort:
-
-1. **Report 5, duration.** Send the start time for Health rides. Build 3605 can already show it.
-2. **Report 1.** Correct the "Separate" path, and add the missing test of before and after figures.
-3. **Report 5, other figures.** Add distance, moving time and power to the receipt.
-4. **Report 7.** Add the target numbers to the diary task.
-5. **Report 4.** Write the refresh and its test for a Mac session to run.
-
-Report 3's server half is done and needs only a deploy.
 
 ## How these were collected
 
