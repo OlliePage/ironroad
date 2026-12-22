@@ -325,7 +325,7 @@ struct XPForecastDayPanel: View {
                                 .font(IronroadStyle.gameFont(size: 19)).foregroundStyle(IronroadStyle.figure)
                                 .lineLimit(1).truncationMode(.tail)
                             Spacer(minLength: 4)
-                            XPForecastEstimateBadge(xp: session.xp)
+                            XPForecastSessionEstimate(session: session)
                             if session.kineticsForged > 0 { XPForecastKinetics(text: "+\(session.kineticsForged)", size: 15) }
                             PhoneLinkChevron().foregroundStyle(IronroadStyle.muted)
                         }
@@ -335,9 +335,8 @@ struct XPForecastDayPanel: View {
                     .buttonStyle(.plain)
                     .phoneLinkIndicatorHidden()
                     .accessibilityIdentifier("phone.home.forecast.session.\(session.planID)")
-                    if !session.coverage.isComplete {
-                        Text(session.coverage.estimatedExerciseCount == 0 ? "Not estimated"
-                             : "\(session.coverage.notEstimatedExerciseCount) not estimated")
+                    if !session.coverage.isComplete, session.coverage.estimatedExerciseCount > 0 {
+                        Text("\(session.coverage.notEstimatedExerciseCount) not estimated")
                             .font(IronroadStyle.font(.body, size: 15)).foregroundStyle(IronroadStyle.lagging)
                     }
                     if session.raisesPower { powerLine(session.powerAfter) }

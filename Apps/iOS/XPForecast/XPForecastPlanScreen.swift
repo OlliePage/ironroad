@@ -95,7 +95,7 @@ struct XPForecastPlanScreen: View {
                     .font(IronroadStyle.font(.body, size: 13)).tracking(1.6).foregroundStyle(IronroadStyle.muted)
             } else if tile.state == .done {
                 XPForecastEarnedBadge(xp: tile.xp)
-            } else {
+            } else if tile.actual != nil || tile.sessions.contains(where: { $0.coverage.estimatedExerciseCount > 0 }) {
                 XPForecastEstimateBadge(xp: tile.xp)
             }
         }
@@ -175,11 +175,7 @@ struct XPForecastPlanScreen: View {
                         .lineLimit(1)
                 }
                 Spacer(minLength: 4)
-                if session.coverage.estimatedExerciseCount == 0 {
-                    Text("Not estimated").font(IronroadStyle.font(.body, size: 16)).foregroundStyle(IronroadStyle.lagging)
-                } else {
-                    XPForecastEstimateBadge(xp: session.xp, size: 15)
-                }
+                XPForecastSessionEstimate(session: session, size: 15)
             }
             if let top = topSkillProgress(session) {
                 HStack(spacing: 6) {

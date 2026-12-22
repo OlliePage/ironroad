@@ -30,7 +30,11 @@ struct XPForecastSessionEstimate: View {
     var size: CGFloat = 17
 
     var body: some View {
-        XPForecastEstimateBadge(xp: session.xp, size: size)
+        if session.coverage.estimatedExerciseCount == 0 {
+            Text("Not estimated").font(IronroadStyle.font(.body, size: 16)).foregroundStyle(IronroadStyle.lagging)
+        } else {
+            XPForecastEstimateBadge(xp: session.xp, size: size)
+        }
     }
 }
 

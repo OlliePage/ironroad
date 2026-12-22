@@ -12,7 +12,12 @@
         "Cardio results now show the levels your workout raised, instead of no change.",
         "Apple Health workouts now show time, distance and speed, and how their XP was worked out.",
         "Workout results no longer stop loading after you win a skill pet.",
-        "Your XP forecast now shows today as done once you finish a gym workout, planned or not."
+        "Your XP forecast now shows today as done once you finish a gym workout, planned or not.",
+        "Caskets opened from your inventory now lift their lid with the loot-box reveal.",
+        "The Log's Collections tab now opens straight onto your items, with your pets below.",
+        "Each skill's page on the Watch now shows the XP you earned today and this week.",
+        "Home shows your latest workout's full name, and a skill's XP history fits more on screen.",
+        "A planned workout that can't be estimated now says so on the XP forecast, instead of 0 XP."
       ]
     },
     {

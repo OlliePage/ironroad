@@ -15,7 +15,7 @@ public struct DiaryCelebrationStart: Sendable, Equatable {
     }
 
     public static func elapsedMS(_ start: DiaryCelebrationStart?, on pageID: String, at now: Date) -> Double {
-        guard let start else { return settledMS }
+        guard let start, start.pageID == pageID else { return 0 }
         return min(settledMS, max(0, now.timeIntervalSince(start.date) * 1_000))
     }
 }

@@ -241,7 +241,7 @@ public struct XPForecastWeekModel: Sendable, Equatable {
         }
 
         /// What the tile draws: the day's top skill; without one, a tick once
-        /// it is done, a plus while something can be added, else nothing.
+        /// it is done, a plus while it is empty and can be planned, else nothing.
         public enum Icon: Sendable, Equatable {
             case skill(Skill)
             case done
@@ -252,7 +252,7 @@ public struct XPForecastWeekModel: Sendable, Equatable {
         public var icon: Icon {
             if let topSkill { return .skill(topSkill) }
             if state == .done { return .done }
-            return canPlan ? .add : .blank
+            return canPlan && sessions.isEmpty ? .add : .blank
         }
 
         public var levels: Int {

@@ -34,7 +34,7 @@ public enum ActivityReceiptCopy: String, Sendable, CaseIterable {
         case .answerSame: "Same"
         case .answerSeparate: "Separate"
         case .questionWaitingOnWatch: "Counted once. Answer Same activity? on your iPhone."
-        case .findsPending: "Finds for this activity are decided once both apps have had time to record it."
+        case .findsPending: "Finds for this activity are still being decided."
         case .noFinds: "No finds this time."
         case .time: "Time"
         case .totalTime: "Total time"

@@ -11,9 +11,11 @@ struct XPForecastSessionScreen: View {
     var body: some View {
         XPForecastScreen(title: session.title, subtitle: dateLine, identifier: "phone.forecast.session") {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                XPForecastEstimateBadge(xp: session.xp, size: 30)
-                Text("XP ·").font(IronroadStyle.font(.label, size: 16)).foregroundStyle(IronroadStyle.muted)
-                XPForecastKinetics(text: "+\(session.kineticsForged)", size: 22)
+                XPForecastSessionEstimate(session: session, size: 30)
+                if session.coverage.estimatedExerciseCount > 0 {
+                    Text("XP ·").font(IronroadStyle.font(.label, size: 16)).foregroundStyle(IronroadStyle.muted)
+                    XPForecastKinetics(text: "+\(session.kineticsForged)", size: 22)
+                }
                 Spacer(minLength: 0)
             }
             let notice = XPForecastGapNotice(coverage: session.coverage, exercises: session.exercises)
@@ -641,7 +643,7 @@ struct XPForecastMonthScreen: View {
                         HStack {
                             Text(session.title).font(IronroadStyle.gameFont(size: 19)).foregroundStyle(IronroadStyle.cream).lineLimit(1)
                             Spacer(minLength: 4)
-                            XPForecastEstimateBadge(xp: session.xp)
+                            XPForecastSessionEstimate(session: session)
                         }
                         Text(title).font(IronroadStyle.font(.body, size: 16)).foregroundStyle(IronroadStyle.muted)
                         if session.raisesPower {

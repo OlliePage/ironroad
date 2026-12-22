@@ -461,7 +461,8 @@ struct PhoneRootScreen: View {
                 PhoneWorkoutOutcomeBanner(inbox: outcomeInbox, inFight: fight.isInFight)
                 .padding(.horizontal, 15)
                 .padding(.top, 8)
-                .transition(.move(edge: .top).combined(with: .opacity))
+                // Its frame fills the screen, so a move from the edge would start a whole screen away.
+                .transition(.offset(y: -160).combined(with: .opacity))
                 .zIndex(5)
             } else if case .waiting(let count) = outcomeInbox.launchRule {
                 PhoneOutcomeWaitingBanner(count: count) {
