@@ -55,3 +55,27 @@ func state(_ database: IronroadDatabase) throws -> (activities: Int, paidIDs: Se
             .reduce(into: [:]) { $0[$1["skill"] as String] = $1["b"] as Double })
     }
 }
+
+/// The stored result of one activity starts from the totals that stood before
+/// its own XP: each awarded skill rose by what it was paid, and every level
+/// that raised has its notice.
+@discardableResult
+func expectResultMovedByItsOwnXP(_ activityID: String, _ database: IronroadDatabase,
+                                 sourceLocation: SourceLocation = #_sourceLocation) async throws -> WorkoutOutcomePayload {
+    let outcome = try #require(try await HealthSessionTestSupport.outcome(database, workoutID: activityID),
+                               sourceLocation: sourceLocation)
+    #expect(!outcome.skillAwards.isEmpty, sourceLocation: sourceLocation)
+    for award in outcome.skillAwards {
+        #expect(abs(award.totalXPBefore + award.xpAwarded - award.totalXPAfter) < 1e-6, "\(award.skill)",
+                sourceLocation: sourceLocation)
+    }
+    let raised = outcome.progression?.levelIncreases.map(\.skill.rawValue) ?? []
+    #expect(!raised.isEmpty, sourceLocation: sourceLocation)
+    #expect(outcome.totalLevelAfter > outcome.totalLevelBefore, sourceLocation: sourceLocation)
+    #expect(outcome.presentation.category == .levelUp, sourceLocation: sourceLocation)
+    let noticed = try await database.writer.read { db in
+        try String.fetchAll(db, sql: "SELECT skill FROM workout_level_up_notice WHERE event_id = ?", arguments: [outcome.id])
+    }
+    #expect(Set(raised).isSubset(of: noticed), sourceLocation: sourceLocation)
+    return outcome
+}

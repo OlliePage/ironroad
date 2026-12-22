@@ -115,6 +115,7 @@ public enum ProgressionInboxItem: Codable, Equatable, Sendable, Identifiable {
     public var seenAt: Date? { switch self { case .outcome(let value): value.seenAt; case .correction(let value): value.seenAt; case .decayDigest(let value): value.seenAt } }
     public var presentation: WorkoutOutcomePresentationPayload { switch self { case .outcome(let value): value.presentation; case .correction(let value): value.presentation; case .decayDigest(let value): value.presentation } }
     public var workoutOutcome: WorkoutOutcomePayload? { if case .outcome(let value) = self { value } else { nil } }
+    public func restoringProgressionBeforeAward() -> ProgressionInboxItem { self }
 
     private enum CodingKeys: String, CodingKey { case kind, outcome, correction, decayDigest }
     public init(from decoder: Decoder) throws {

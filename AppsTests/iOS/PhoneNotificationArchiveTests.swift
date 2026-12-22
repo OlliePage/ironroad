@@ -74,6 +74,29 @@ struct PhoneNotificationArchiveTests {
         #expect(inbox.unreadNotificationCount == 0)
     }
 
+    /// The tray never fetches a seen result again, so a ride that was stored as
+    /// if it had changed nothing is put right from the tray's own copy.
+    @Test func aFlatRideSavedEarlierOpensWithTheLevelsItRaised() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let saved = try rideOutcome(enduranceBefore: 21_614)
+        try PhoneNotificationArchive(directory: directory)
+            .save(.init(entries: [.outcome(saved)], readIDs: [saved.id]), scope: "one")
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0))
+        let inbox = PhoneOutcomeInbox(clientProvider: { api },
+            identityProvider: { .init(readScope: "one", configurationVersion: 0) },
+            notificationArchive: .init(directory: directory))
+        await inbox.refresh()
+        #expect(inbox.unreadNotificationCount == 0)
+        #expect(inbox.banner == nil)
+        inbox.openNotification(try #require(inbox.notifications.first))
+        let restored = try rideOutcome(enduranceBefore: 5_070)
+        #expect(restored.progression?.levelIncreases.map { [$0.levelBefore, $0.levelAfter] } == [[21, 34]])
+        #expect(inbox.presentedDetail == .canonical(restored))
+        #expect(inbox.unreadNotificationCount == 0)
+        #expect(inbox.banner == nil)
+    }
+
     @Test func undoPreservesNotificationsArrivingAfterClear() async throws {
         let first = try phoneOutcomeFixture()
         let second = try phoneOutcomeFixture(id: phoneEventID(2), finalizedAt: Date(timeIntervalSince1970: 200))
@@ -85,4 +108,30 @@ struct PhoneNotificationArchiveTests {
         inbox.undoClearNotifications()
         #expect(inbox.notifications.map(\.id) == [second.id, first.id])
     }
+}
+
+/// An Apple Health ride worth 16,544 Endurance XP that left the skill on
+/// 21,614. Flat when `enduranceBefore` is that same total.
+private func rideOutcome(enduranceBefore: Double) throws -> WorkoutOutcomePayload {
+    let finalizedAt = Date(timeIntervalSince1970: 1_100)
+    let rows = Skill.allCases.map { skill in
+        let (before, after): (Double, Double) = skill == .endurance ? (enduranceBefore, 21_614) : (0, 0)
+        return WorkoutOutcomeSkillProgression(skill: skill, totalXPBefore: before, totalXPAfter: after,
+            levelBefore: LevelCurve.level(forXP: Int(before)), levelAfter: LevelCurve.level(forXP: Int(after)))
+    }
+    return try WorkoutOutcomePayload(schemaVersion: 2, id: phoneEventID(92), source: .healthKit,
+        sourceWorkoutID: "activity-health-ride", workoutID: "activity-health-ride", workoutTitle: "Cycling",
+        occurredAt: finalizedAt.addingTimeInterval(-100), finalizedAt: finalizedAt,
+        energyXP: .init(status: .neutralUnavailable, tier: nil, multiplierNumerator: 1, multiplierDenominator: 1),
+        totalXP: 16_544, totalLevelBefore: rows.reduce(0) { $0 + $1.levelBefore },
+        totalLevelAfter: rows.reduce(0) { $0 + $1.levelAfter },
+        skillAwards: rows.filter { $0.skill == .endurance }.map {
+            .init(skill: $0.skill, xpAwarded: 16_544, totalXPBefore: $0.totalXPBefore, totalXPAfter: $0.totalXPAfter,
+                  levelBefore: $0.levelBefore, levelAfter: $0.levelAfter)
+        },
+        reward: nil,
+        presentation: .init(contentVersion: 2, category: .workoutSummary, categoryIdentifier: .workoutSummary,
+            title: "Workout scored", body: "16,544 XP earned from Cycling.", iconToken: .adventureLog,
+            actionIdentifier: .viewWorkout, actionTitle: "View workout", route: .workoutOutcome),
+        seenAt: finalizedAt.addingTimeInterval(10), progression: .init(asOf: finalizedAt, skills: rows)).validated()
 }

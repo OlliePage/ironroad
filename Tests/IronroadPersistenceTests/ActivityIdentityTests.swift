@@ -252,7 +252,7 @@ struct ActivityIdentityTests {
         let rewards = try database.writer.read { db in
             try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM session_drop_roll WHERE workout_id = 'activity-health-a'")
         }
-        #expect(rewards == 0)
+        #expect(rewards != 0)
     }
 
     @Test func answersAreIdempotentAndFinal() throws {

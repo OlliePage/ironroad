@@ -21,6 +21,10 @@ public enum XPFormat {
     public static func whole(_ value: Int) -> String {
         value.magnitude > UInt(Int.max) ? "—" : abs(value).formatted(style)
     }
+
+    public static func signed(_ value: Double) -> String {
+        (value > 0 ? "+" : value < 0 ? "−" : "") + whole(value)
+    }
 }
 
 /// Whole counts a player reads beside XP (Hitpoints, Power level, Energy,

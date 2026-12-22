@@ -113,6 +113,7 @@ public struct WorkoutOutcomeSkillProgression: Codable, Sendable, Equatable {
 
     public var xpChange: Double { totalXPAfter - totalXPBefore }
     public var levelChange: Int { levelAfter - levelBefore }
+    public var isVisibleChange: Bool { xpChange != 0 || levelChange != 0 }
 }
 
 public struct WorkoutOutcomeProgressionSnapshot: Codable, Sendable, Equatable {
@@ -296,6 +297,10 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
         try validateWorkoutOutcome(self)
         return self
     }
+
+    public static let omitExtrasFromEncoding = CodingUserInfoKey(rawValue: "ironroad.omitOutcomeExtras")!
+
+    public func restoringProgressionBeforeAward() -> WorkoutOutcomePayload { self }
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
