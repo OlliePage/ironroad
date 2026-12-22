@@ -577,7 +577,9 @@ final class PhoneOutcomeInbox: ObservableObject {
         case .presentOnlyOutcome:
             if let only = items.first { open(only) }
         case .openInbox:
-            launchBacklog = true
+            // Old news raises no banners of its own, so waiting for it to be
+            // read would only silence today's results.
+            launchBacklog = items.contains { $0.workoutOutcome?.isTooLateToAnnounce != true }
             isShowingInbox = true
         case .none, .waiting: break
         }

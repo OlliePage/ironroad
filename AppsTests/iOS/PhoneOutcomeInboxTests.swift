@@ -392,6 +392,26 @@ struct PhoneOutcomeInboxTests {
         #expect(await api.markedEventIDs().isEmpty)
     }
 
+    @Test("Old results waiting at launch do not silence today's")
+    func lateBacklogDoesNotSilenceTodaysResult() async throws {
+        let late = try (1...4).map {
+            try phoneOutcomeFixture(id: phoneEventID($0), finalizedAt: Date(timeIntervalSince1970: 6_912_100 + Double($0)),
+                                    source: .healthKit)
+        }
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList(late, unseenCount: 4))
+        let inbox = PhoneOutcomeInbox(clientProvider: { api })
+        await inbox.refresh(evaluateLaunchRule: true)
+        #expect(inbox.launchRule == .openInbox(count: 4))
+        inbox.isShowingInbox = false
+        #expect(inbox.banner == nil)
+
+        let today = try phoneOutcomeFixture(id: phoneEventID(5), finalizedAt: Date(timeIntervalSince1970: 6_912_200))
+        await api.setUnseen(try phoneOutcomeList(late + [today], unseenCount: 5))
+        await inbox.refresh()
+        #expect(inbox.banner == .canonical(today))
+        #expect(inbox.outcomes == late + [today])
+    }
+
     @Test("Launch intent survives a failed first read and a plain retry")
     func launchRulesSurviveInitialFailure() async throws {
         for count in [0, 1, 2, 3, 4] {

@@ -11,9 +11,11 @@ struct SQLiteHealthOutcomeFinalizerTests {
     private let occurredAt = Date(timeIntervalSince1970: 86_400 * 19_700)
     private let awardID = "derived-8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2"
 
-    private func finish(_ database: IronroadDatabase, receivedAt: Date, user: UserID = .owner,
+    @discardableResult
+    private func finish(_ database: IronroadDatabase, number: Int = 1, endedAt: Date? = nil, receivedAt: Date, user: UserID = .owner,
                         finalizer: SQLiteWorkoutOutcomeFinalizer = SQLiteWorkoutOutcomeFinalizer()) async throws -> WorkoutOutcomePayload {
-        let (id, at, award) = (HealthSessionTestSupport.eventID(1), occurredAt, awardID)
+        let (id, at) = (HealthSessionTestSupport.eventID(number), endedAt ?? occurredAt)
+        let award = number == 1 ? awardID : "derived-\(HealthSessionTestSupport.uuid(number).uuidString.lowercased())"
         return try await database.writer.write { db in
             let before = try readTotals(in: db, for: user)
             try HealthSessionTestSupport.insertLegacyAward(db, awardID: award, source: HealthSessionTestSupport.mindful,
@@ -120,6 +122,33 @@ struct SQLiteHealthOutcomeFinalizerTests {
         let counts = try await HealthSessionTestSupport.counts(
             database, tables: ["workout_level_up_notice", "level_up_push_delivery", "push_delivery"])
         #expect(counts == [notices, isAnnounced ? 2 * notices : 0, 0])
+    }
+
+    /// The apps ask for twenty unread results at a time. Old walks wait unread,
+    /// so counted by age alone twenty of them would keep today's workout out.
+    @Test("Old news waits behind today's results, and every page still reads oldest first")
+    func lateResultsDoNotCrowdOutTheNews() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let today = occurredAt.addingTimeInterval(60 * 86_400)
+        for number in 1...4 {
+            try await finish(database, number: number, receivedAt: today.addingTimeInterval(Double(number)))
+        }
+        for number in 5...6 {
+            try await finish(database, number: number, endedAt: today, receivedAt: today.addingTimeInterval(Double(number)))
+        }
+        let store = SQLiteGameEventStore(database: database)
+        func page(_ limit: Int) async throws -> (numbers: [Int], unread: Int, more: Bool) {
+            let page = try await store.unseen(limit: limit, for: .owner)
+            return (page.items.compactMap { item in (1...6).first { HealthSessionTestSupport.eventID($0) == item.id } }, page.unseenCount, page.hasMore)
+        }
+        #expect(try await page(1) == ([5], 6, true))
+        #expect(try await page(3) == ([1, 5, 6], 6, true))
+        #expect(try await page(20) == ([1, 2, 3, 4, 5, 6], 6, false))
+        // Read what is new, and the old ones move up.
+        for number in 5...6 {
+            _ = try await store.markSeen(eventID: HealthSessionTestSupport.eventID(number), at: today.addingTimeInterval(60), for: .owner)
+        }
+        #expect(try await page(3) == ([1, 2, 3], 4, true))
     }
 
     @Test("An account with no saved switches is finished under the default switches")
