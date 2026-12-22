@@ -31,10 +31,13 @@ struct PhoneInventoryScreen: View {
     var onRetryMix: @MainActor () async -> ItemMixResponse? = { nil }
     /// Drinks taken but not used by a workout yet, as the last bag read said.
     var waitingDrinks: [ItemID] = []
+    /// The bag shown is the last saved one, because the latest read failed.
+    var bagIsLastKnown = false
     /// Drinks one from the bag; returns the sentence to show for it.
     var onDrink: @MainActor (ItemID) async -> String? = { _ in nil }
     @State private var mixingFrom: ItemID?
-    @State private var mixNotice: String?
+    /// What the last mix or drink said.
+    @State private var bagNotice: BagDrinkPresentation.Notice?
     @State private var mixIsUpdating = false
     @State private var mixGeneration = UUID()
     @State private var selectedBagItem: EventBagSelection?
@@ -63,7 +66,8 @@ struct PhoneInventoryScreen: View {
     private var scope: String { "\(ReadRequestIdentity.current(settings).scope):\(settings.configurationVersion)" }
     /// The strip under the grid, when nothing is picked to mix.
     private var footerNotice: String? {
-        BagDrinkPresentation.footer(lastResult: mixNotice ?? mixErrorMessage, waitingDrinks: waitingDrinks)
+        BagDrinkPresentation.footer(lastResult: bagNotice ?? mixErrorMessage.map { .other($0) }, waitingDrinks: waitingDrinks,
+                                    bagIsLastKnown: bagIsLastKnown)
     }
 
     private func equipmentItem(at index: Int) -> OwnedEquipmentItemPayload? {
@@ -302,16 +306,16 @@ struct PhoneInventoryScreen: View {
         .onChange(of: fingerIsDown) { _, down in if !down { cancelDrag() } }
         .onChange(of: isActive) { _, active in
             if !active {
-                cancelDrag(); menuIndex = nil; pendingDrop = nil; readingClueID = nil; mixingFrom = nil; mixNotice = nil
+                cancelDrag(); menuIndex = nil; pendingDrop = nil; readingClueID = nil; mixingFrom = nil; bagNotice = nil
                 // An opening one stays, so its items are there to come back to.
                 if casket?.chest.reveal.isShut == true { casket = nil }
             }
         }
         .onChange(of: mixingAvailable) { _, available in if !available { mixingFrom = nil } }
         // A workout can use the boost with the bag left open: the last result must not go on promising it.
-        .onChange(of: waitingDrinks) { _, waiting in mixNotice = BagDrinkPresentation.lastResult(mixNotice, nowWaiting: waiting) }
+        .onChange(of: waitingDrinks) { _, waiting in bagNotice = BagDrinkPresentation.lastResult(bagNotice, nowWaiting: waiting) }
         .onChange(of: settings.configurationVersion) { _, _ in
-            mixingFrom = nil; mixNotice = nil; mixIsUpdating = false; mixGeneration = UUID()
+            mixingFrom = nil; bagNotice = nil; mixIsUpdating = false; mixGeneration = UUID()
             examinedCopyID = nil
             pendingDrop = nil
             selectedBagItem = nil
@@ -398,7 +402,7 @@ struct PhoneInventoryScreen: View {
             if let first = mixingFrom {
                 mixingFrom = nil
                 if let bagItem { finishMix(first: first, second: bagItem.itemID) }
-                else { mixNotice = "Nothing interesting happens." }
+                else { bagNotice = .other("Nothing interesting happens.") }
             } else if let clue { use(clue) }
             else if let bagItem {
                 if LampGrade(itemID: bagItem.itemID) != nil || BagWearAction.action(for: bagItem.itemID) != nil
@@ -488,7 +492,7 @@ struct PhoneInventoryScreen: View {
     private func drinkFromMenu(index: Int) {
         guard let id = arrangement.slots[index], let stack = bagItems.first(where: { "bag:\($0.itemID.rawValue)" == id }),
               !mixIsUpdating, !wearIsUpdating else { return }
-        mixIsUpdating = true; mixNotice = nil; menuIndex = nil
+        mixIsUpdating = true; bagNotice = nil; menuIndex = nil
         let requestScope = scope
         let owner = UUID()
         mixGeneration = owner
@@ -496,7 +500,7 @@ struct PhoneInventoryScreen: View {
             let notice = await onDrink(stack.itemID)
             guard mixGeneration == owner else { return }
             mixIsUpdating = false
-            if scope == requestScope { mixNotice = notice }
+            if scope == requestScope { bagNotice = notice.map { .drink($0) } }
         }
     }
 
@@ -504,7 +508,7 @@ struct PhoneInventoryScreen: View {
         switch action {
         case .use:
             if let id = arrangement.slots[index], let stack = bagItems.first(where: { "bag:\($0.itemID.rawValue)" == id }) {
-                mixingFrom = stack.itemID; mixNotice = nil; menuIndex = nil
+                mixingFrom = stack.itemID; bagNotice = nil; menuIndex = nil
             }
         case .drink: drinkFromMenu(index: index)
         case .equip: equipFromMenu(index: index)
@@ -522,7 +526,7 @@ struct PhoneInventoryScreen: View {
 
     private func finishMix(first: ItemID?, second: ItemID?) {
         guard !mixIsUpdating, !wearIsUpdating else { return }
-        mixIsUpdating = true; mixNotice = nil; menuIndex = nil
+        mixIsUpdating = true; bagNotice = nil; menuIndex = nil
         let requestScope = scope
         let owner = UUID()
         mixGeneration = owner
@@ -534,7 +538,7 @@ struct PhoneInventoryScreen: View {
             guard scope == requestScope else { mixIsUpdating = false; return }
             mixIsUpdating = false
             guard let reply else { return }
-            mixNotice = reply.message
+            bagNotice = .other(reply.message)
             settings.applyInventoryMixResult(reply)
             arrangement = settings.inventoryArrangement
         }

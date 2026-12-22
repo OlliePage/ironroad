@@ -44,11 +44,6 @@ public enum ItemDrinking {
     /// What follows it when a workout has already used that drink.
     public static let spentMessage = "It has been used, and nothing was drunk this time."
 
-    /// Whether a line a player has been shown says a boost is waiting.
-    public static func promisesBoost(_ line: String) -> Bool {
-        line.contains(boostPromise) || line == alreadyWaitingMessage
-    }
-
     /// The Log's line for a drink a workout used: its name, and the factor that
     /// workout was paid. Nil for an item this build does not know.
     public static func usedLine(for drink: WorkoutDrinkPayload) -> (name: String, effect: String)? {

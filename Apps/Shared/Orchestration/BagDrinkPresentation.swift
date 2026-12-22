@@ -25,26 +25,45 @@ public enum BagDrinkPresentation {
             + (ItemRecipeBook.builtIn.uses(itemID) ? [.use] : [])
     }
 
-    /// The last result, else what waits, else nothing. A bag that shows the
-    /// boost waiting has confirmed a drink whose answer was lost, so that line
-    /// takes over: the shake may have been the last one, leaving nothing to try
-    /// again with.
-    public static func footer(lastResult: String?, waitingDrinks: [ItemID]) -> String? {
+    /// The last result a player was told, and what it was about. The words can
+    /// be a newer server's, so what they are about is kept beside them and
+    /// never read out of them.
+    public enum Notice: Sendable, Equatable {
+        case drink(String)
+        case other(String)
+
+        public var text: String {
+            switch self {
+            case .drink(let text), .other(let text): text
+            }
+        }
+    }
+
+    /// The last result, else what waits, else nothing. A bag just read that
+    /// shows the boost waiting has confirmed a drink whose answer was lost, so
+    /// that line takes over: the shake may have been the last one, leaving
+    /// nothing to try again with. The last saved bag confirms nothing, because
+    /// a workout may have used its boost since.
+    public static func footer(lastResult: Notice?, waitingDrinks: [ItemID], bagIsLastKnown: Bool) -> String? {
         let waiting = ItemDrinking.waitingMessage(for: waitingDrinks)
-        if lastResult == ItemDrinking.unconfirmedMessage, let waiting { return waiting }
-        return lastResult ?? waiting
+        if lastResult == unconfirmed, !bagIsLastKnown, let waiting { return waiting }
+        return lastResult?.text ?? waiting
     }
 
     /// What is left of the last result once the bag's waiting drinks have
-    /// changed. With the boost used, a result that promised it goes; with one
-    /// waiting, a drink that couldn't be confirmed has been. Anything else
-    /// stays: a mix's own answer can be the first to show the boost was used.
-    public static func lastResult(_ result: String?, nowWaiting drinks: [ItemID]) -> String? {
+    /// changed. With the boost used, what a drink said goes, unless it is this
+    /// app's own word that the drink is unconfirmed or already used. With one
+    /// waiting, a drink that couldn't be confirmed has been. A mix's result
+    /// stays: its own answer can be the first to show the boost was used.
+    public static func lastResult(_ result: Notice?, nowWaiting drinks: [ItemID]) -> Notice? {
         guard let result else { return nil }
-        let outOfDate = ItemDrinking.waitingMessage(for: drinks) == nil
-            ? ItemDrinking.promisesBoost(result) : result == ItemDrinking.unconfirmedMessage
-        return outOfDate ? nil : result
+        if ItemDrinking.waitingMessage(for: drinks) != nil { return result == unconfirmed ? nil : result }
+        guard case .drink = result else { return result }
+        return result == unconfirmed || result == spent ? result : nil
     }
+
+    private static let unconfirmed = Notice.drink(ItemDrinking.unconfirmedMessage)
+    private static let spent = Notice.drink("\(ItemDrinking.landedMessage) \(ItemDrinking.spentMessage)")
 
     /// How a request came back.
     public enum Answer: Sendable, Equatable {

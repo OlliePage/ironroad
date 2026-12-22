@@ -38,41 +38,55 @@ struct BagDrinkPresentationTests {
         }
     }
 
-    @Test("The strip under the grid shows the last result, else what waits, else nothing")
-    func footer() {
-        #expect(BagDrinkPresentation.footer(lastResult: nil, waitingDrinks: []) == nil)
-        #expect(BagDrinkPresentation.footer(lastResult: nil, waitingDrinks: [shake]) == waitingLine)
-        #expect(BagDrinkPresentation.footer(lastResult: "Nothing interesting happens.", waitingDrinks: [shake]) == "Nothing interesting happens.")
-        #expect(BagDrinkPresentation.footer(lastResult: "Nothing interesting happens.", waitingDrinks: []) == "Nothing interesting happens.")
+    @Test("The strip under the grid shows the last result, else what waits, else nothing", arguments: [false, true])
+    func footer(bagIsLastKnown: Bool) {
+        let strip = { BagDrinkPresentation.footer(lastResult: $0, waitingDrinks: $1, bagIsLastKnown: bagIsLastKnown) }
+        #expect(strip(nil, []) == nil)
+        #expect(strip(nil, [shake]) == waitingLine)
+        #expect(strip(.other("Nothing interesting happens."), [shake]) == "Nothing interesting happens.")
+        #expect(strip(.drink("Your bag does not hold that drink."), []) == "Your bag does not hold that drink.")
     }
 
-    @Test("Once the bag shows the boost waiting, a drink that couldn't be confirmed is confirmed")
+    @Test("A fresh bag that shows the boost waiting confirms a drink whose answer was lost; the last saved bag confirms nothing")
     func footerAfterALostAnswer() {
-        #expect(BagDrinkPresentation.footer(lastResult: ItemDrinking.unconfirmedMessage, waitingDrinks: []) == ItemDrinking.unconfirmedMessage)
-        #expect(BagDrinkPresentation.footer(lastResult: ItemDrinking.unconfirmedMessage, waitingDrinks: [shake]) == waitingLine)
+        let lost = BagDrinkPresentation.Notice.drink(ItemDrinking.unconfirmedMessage)
+        #expect(BagDrinkPresentation.footer(lastResult: lost, waitingDrinks: [], bagIsLastKnown: false) == ItemDrinking.unconfirmedMessage)
+        #expect(BagDrinkPresentation.footer(lastResult: lost, waitingDrinks: [shake], bagIsLastKnown: false) == waitingLine)
+        // No signal: the saved bag shows a boost a workout may have used, and the drink may never have been sent.
+        #expect(BagDrinkPresentation.footer(lastResult: lost, waitingDrinks: [shake], bagIsLastKnown: true) == ItemDrinking.unconfirmedMessage)
     }
 
-    @Test("Once the boost is used, a result that promised it goes, and a mix's own result stays", arguments: [
-        ("You drink the creatine shake. Your next lifting XP is 10% higher.", nil),
-        ("Your earlier drink had landed. Your next lifting XP is 10% higher.", nil),
-        ("Your next lifting XP is already 10% higher, so this one stays in your bag.", nil),
-        ("Your next lifting XP is 10% higher.", nil), (nil, nil),
-        ("You stir the salts into the whey shake.", "You stir the salts into the whey shake."),
-        ("Nothing interesting happens.", "Nothing interesting happens."),
-        // The bag still showed an older boost when this answer was lost, so nothing has confirmed it.
-        (ItemDrinking.unconfirmedMessage, ItemDrinking.unconfirmedMessage)
-    ] as [(String?, String?)])
-    func resultOnceTheBoostIsUsed(result: String?, kept: String?) {
-        #expect(BagDrinkPresentation.lastResult(result, nowWaiting: []) == kept)
+    @Test("Once the boost is used, what a drink said goes, whatever a later server's words for it", arguments: [
+        "You drink the creatine shake. Your next lifting XP is 10% higher.",
+        "Your earlier drink had landed. Your next lifting XP is 10% higher.",
+        "Your next lifting XP is already 10% higher, so this one stays in your bag.",
+        "Your next lifting XP is 10% higher.",
+        "You drink the creatine shake. Your next lifting XP is 15% higher.",
+        "Gulp. Your next lifting session earns 10% more XP."
+    ])
+    func promiseOnceTheBoostIsUsed(sentence: String) {
+        #expect(BagDrinkPresentation.lastResult(.drink(sentence), nowWaiting: []) == nil)
         // Something this build cannot speak for may still wait; the shake's boost has gone all the same.
-        #expect(BagDrinkPresentation.lastResult(result, nowWaiting: ["no_such_item"]) == kept)
+        #expect(BagDrinkPresentation.lastResult(.drink(sentence), nowWaiting: ["no_such_item"]) == nil)
+    }
+
+    @Test("Once the boost is used, a mix's own result stays, and so does a drink that says what became of it", arguments: [
+        .other("You stir the salts into the whey shake."), .other("Nothing interesting happens."),
+        // The bag still showed an older boost when this answer was lost, so nothing has confirmed it.
+        .drink(ItemDrinking.unconfirmedMessage),
+        .drink("Your earlier drink had landed. It has been used, and nothing was drunk this time.")
+    ] as [BagDrinkPresentation.Notice])
+    func keptOnceTheBoostIsUsed(result: BagDrinkPresentation.Notice) {
+        #expect(BagDrinkPresentation.lastResult(result, nowWaiting: []) == result)
+        #expect(BagDrinkPresentation.lastResult(result, nowWaiting: ["no_such_item"]) == result)
+        #expect(BagDrinkPresentation.lastResult(nil, nowWaiting: []) == nil)
     }
 
     @Test("Once a boost waits, only a drink that couldn't be confirmed goes: the bag has confirmed it")
     func resultOnceABoostWaits() {
-        #expect(BagDrinkPresentation.lastResult(ItemDrinking.unconfirmedMessage, nowWaiting: [shake]) == nil)
+        #expect(BagDrinkPresentation.lastResult(.drink(ItemDrinking.unconfirmedMessage), nowWaiting: [shake]) == nil)
         #expect(BagDrinkPresentation.lastResult(nil, nowWaiting: [shake]) == nil)
-        for kept in ["You drink the creatine shake. " + waitingLine, "Nothing interesting happens."] {
+        for kept in [.drink("You drink the creatine shake. " + waitingLine), .other("Nothing interesting happens.")] as [BagDrinkPresentation.Notice] {
             #expect(BagDrinkPresentation.lastResult(kept, nowWaiting: [shake]) == kept)
         }
     }
