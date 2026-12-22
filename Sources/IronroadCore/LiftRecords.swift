@@ -42,7 +42,9 @@ public enum LiftRecords {
         skill: Skill,
         key: String,
         templates: [LiftTemplate],
-        observations: [LiftObservation]
+        observations: [LiftObservation],
+        history: LiftHistoryStatusPayload? = nil,
+        epleyRepetitionDivisor: Double = LiftingXP.Constants.default.epleyRepetitionDivisor
     ) -> LiftSessionsPayload? {
         if CanonicalLiftMovements.isSplitLegacyKey(key) {
             // Reconstruct the previous projection before aggregation, using

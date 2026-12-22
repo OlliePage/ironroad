@@ -51,6 +51,13 @@ actor PhoneActivityReceiptDemoFixture {
     /// muscle-memory bonus and a rowing activity no exercise owns, both on
     /// Back, so its skill page shows every kind of source line.
     static let skillSourcesReview = ProcessInfo.processInfo.arguments.contains("--ironroad-skill-sources-review")
+    /// With `--ironroad-new-best-review`, Full body's Deadlift set a new best.
+    static let newBestReview = ProcessInfo.processInfo.arguments.contains("--ironroad-new-best-review")
+    private static let deadliftTemplateID = "C6272009"
+    private static let deadliftBest = WorkoutNewBestPayload(
+        key: "movement:deadlift", name: "Deadlift", skill: .glutes, templateID: deadliftTemplateID,
+        exerciseIndex: 2, setIndex: 0, weightKilograms: 100, repetitions: 5,
+        previousEstimatedOneRepMaxKilograms: 110, estimatedOneRepMaxKilograms: 116.7)
     static let effortDebit = RecoveryEnergyCalculator.workoutDebit(
         workoutID: fullBodyWorkoutID, title: "Full body", startedAt: endedAt.addingTimeInterval(-3_600),
         endedAt: endedAt, effortXP: 48_230, referenceEfforts: [50_000, 50_000, 50_000], rules: .v2)
@@ -61,15 +68,17 @@ actor PhoneActivityReceiptDemoFixture {
     private(set) var legDayQuestionAnswered = false
 
     var workoutList: WorkoutListPayload {
-        WorkoutListPayload(workouts: [
-            WorkoutSummaryPayload(
-                id: Self.fullBodyWorkoutID, title: "Full body",
-                startedAt: Self.endedAt.addingTimeInterval(-3_600), endedAt: Self.endedAt,
-                exerciseCount: Self.fullBodyExercises.count,
-                attributions: Self.listAttributions(Self.fullBodyExercises, receipts: [rowingReceipt]),
-                detailsAvailable: true,
-                recoveryEnergyDebit: Self.energyDebtReview ? Self.effortDebit : nil
-            ),
+        var fullBody = WorkoutSummaryPayload(
+            id: Self.fullBodyWorkoutID, title: "Full body",
+            startedAt: Self.endedAt.addingTimeInterval(-3_600), endedAt: Self.endedAt,
+            exerciseCount: Self.fullBodyExercises.count,
+            attributions: Self.listAttributions(Self.fullBodyExercises, receipts: [rowingReceipt]),
+            detailsAvailable: true,
+            recoveryEnergyDebit: Self.energyDebtReview ? Self.effortDebit : nil
+        )
+        fullBody.hasNewBest = Self.newBestReview
+        return WorkoutListPayload(workouts: [
+            fullBody,
             WorkoutSummaryPayload(
                 id: Self.legDayWorkoutID, title: "Leg day",
                 startedAt: Self.endedAt.addingTimeInterval(-90_000),
@@ -140,7 +149,7 @@ actor PhoneActivityReceiptDemoFixture {
     }
 
     private var fullBodyDetail: WorkoutDetailPayload {
-        WorkoutDetailPayload(
+        var detail = WorkoutDetailPayload(
             id: Self.fullBodyWorkoutID, title: "Full body",
             startedAt: Self.endedAt.addingTimeInterval(-3_600), endedAt: Self.endedAt,
             attributions: Self.aggregatedAttributions(Self.fullBodyExercises),
@@ -149,6 +158,8 @@ actor PhoneActivityReceiptDemoFixture {
             activities: Self.skillSourcesReview ? [rowingReceipt, unownedRowingReceipt] : [rowingReceipt],
             bonusAttributions: Self.skillSourcesReview ? [WorkoutXPAttributionPayload(skill: .back, xp: 20)] : nil
         )
+        if Self.newBestReview { detail.newBests = [Self.deadliftBest] }
+        return detail
     }
 
     private var legDayDetail: WorkoutDetailPayload {
@@ -187,7 +198,7 @@ actor PhoneActivityReceiptDemoFixture {
                 distanceMetres: nil, durationSeconds: nil, rpe: 8,
                 attributions: [WorkoutXPAttributionPayload(skill: .quads, xp: 96)], isScored: true, message: nil)
         ]),
-        WorkoutExercisePayload(index: 2, title: "Deadlift", templateID: nil, sets: [
+        WorkoutExercisePayload(index: 2, title: "Deadlift", templateID: newBestReview ? deadliftTemplateID : nil, sets: [
             WorkoutSetPayload(index: 0, type: "normal", weightKilograms: 100, repetitions: 5,
                 distanceMetres: nil, durationSeconds: nil, rpe: 8,
                 attributions: [WorkoutXPAttributionPayload(skill: .back, xp: 112)], isScored: true, message: nil)

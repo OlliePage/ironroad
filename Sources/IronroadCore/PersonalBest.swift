@@ -48,6 +48,23 @@ public struct WorkoutNewBestPayload: Codable, Sendable, Equatable {
 
 }
 
+/// One new best the phone may show, joined to the exercise and the set that made it.
+public struct PresentableNewBest: Sendable, Equatable, Identifiable {
+    public let best: WorkoutNewBestPayload
+    public let exercise: WorkoutExercisePayload
+    public let set: WorkoutSetPayload
+
+    public var id: String { "\(best.skill.rawValue)|\(best.key)" }
+
+    public var gainKilograms: Double { 0 }
+}
+
+public extension WorkoutDetailPayload {
+    var presentableNewBests: [PresentableNewBest] { [] }
+
+    func presentableNewBest(forExercise index: Int) -> PresentableNewBest? { nil }
+}
+
 /// Bounded presentation memory. Account scope is an opaque local identity, never a workout ID alone.
 public struct PersonalBestSheenHistory: Codable, Sendable, Equatable {
     private var accounts: [String] = []

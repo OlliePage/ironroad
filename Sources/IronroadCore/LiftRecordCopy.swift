@@ -116,6 +116,12 @@ public enum LiftRecordCopy {
         case (nil, nil): return "1 set"
         }
     }
+    public static func newBestHeading(_ count: Int) -> String { "" }
+    public static let newBestHint = ""
+    public static let newBestMark = ""
+    public static func newBestGain(kilograms: String) -> String { "" }
+    public static func newBestEstimate(previous: String, new: String) -> String { "" }
+    public static func newBestLine(previous: String, new: String) -> String { "" }
     public static let xpHistoryRow = "XP HISTORY"
     public static let loading = "Reading your lifts…"
     public static let unavailableTitle = "LIFTS UNAVAILABLE"

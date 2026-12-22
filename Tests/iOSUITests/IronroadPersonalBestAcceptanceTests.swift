@@ -29,7 +29,8 @@ final class IronroadPersonalBestAcceptanceTests: XCTestCase {
         XCTAssertEqual(best.ruleVersion, 1)
         XCTAssertEqual(best.provenance, "computedFromCompleteHistory")
         XCTAssertEqual(best.templateID, exercise.templateID)
-        XCTAssertTrue(source.isScored && source.type != "warmup")
+        // A custom exercise's sets are never scored, and its best is a best all the same.
+        XCTAssertNotEqual(source.type, "warmup")
         XCTAssertEqual(source.weightKilograms, best.weightKilograms)
         XCTAssertEqual(source.repetitions, best.repetitions)
         XCTAssertTrue([best.previousEstimatedOneRepMaxKilograms, best.estimatedOneRepMaxKilograms,
@@ -76,6 +77,16 @@ final class IronroadPersonalBestAcceptanceTests: XCTestCase {
         app.launch()
         try showRow(row, xp: xp, in: app, capture: "Normal HTTPS Log list with approved rosette")
         tapVisible(app.buttons["phone.workout.row." + config.workoutID].firstMatch, in: app)
+        // The page names the lift before any scrolling, and opens the set that made it.
+        let named = app.buttons["phone.workout.new-best.\(best.exerciseIndex)"].firstMatch
+        XCTAssertTrue(named.waitForExistence(timeout: 10))
+        XCTAssertTrue(element("phone.shell.overlay", in: app).frame.contains(named.frame))
+        XCTAssertTrue(named.label.contains(exercise.title), named.label)
+        capture("Normal HTTPS Log detail names the best lift", in: app)
+        tapVisible(named, in: app)
+        reveal(element("phone.workout.set.\(best.setIndex).new-best", in: app), in: app)
+        capture("Normal HTTPS exercise marks the set that made the best", in: app)
+        tapVisible(app.buttons["phone.panel.back"].firstMatch, in: app)
         let evidence = app.staticTexts["phone.personal-best.evidence"].firstMatch
         reveal(evidence, in: app)
         XCTAssertTrue(evidence.waitForExistence(timeout: 10))
@@ -192,9 +203,9 @@ final class IronroadPersonalBestAcceptanceTests: XCTestCase {
         let previousEstimatedOneRepMaxKilograms: Double; let estimatedOneRepMaxKilograms: Double
         let ruleVersion: Int; let provenance: String
     }
-    private struct Exercise: Decodable { let index: Int; let templateID: String?; let sets: [SetLine] }
+    private struct Exercise: Decodable { let index: Int; let title: String; let templateID: String?; let sets: [SetLine] }
     private struct SetLine: Decodable {
-        let index: Int; let type: String; let isScored: Bool; let weightKilograms: Double?; let repetitions: Double?
+        let index: Int; let type: String; let weightKilograms: Double?; let repetitions: Double?
     }
     private enum InputFailure: Error { case requiresLocalConfiguration, localReadFailed, requiresNeutralFixture }
 }

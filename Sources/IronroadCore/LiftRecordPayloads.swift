@@ -271,11 +271,15 @@ public struct LiftSessionPayload: Codable, Sendable, Equatable, Identifiable {
     public let endedAt: Date
     /// In the order they were lifted.
     public let sets: [LiftSessionSetPayload]
+    /// The best this lift set here. Nil when it set none, when the older
+    /// history is not fully counted, and from a server that predates it.
+    public let newBest: WorkoutNewBestPayload?
 
-    public init(workoutID: String, endedAt: Date, sets: [LiftSessionSetPayload]) {
+    public init(workoutID: String, endedAt: Date, sets: [LiftSessionSetPayload], newBest: WorkoutNewBestPayload? = nil) {
         self.workoutID = workoutID
         self.endedAt = endedAt
         self.sets = sets
+        self.newBest = newBest
     }
 }
 

@@ -70,6 +70,26 @@ struct SkillLiftsPresentationTests {
         #expect(SkillLiftsPresentation.historyRows(single).first?.sets == ["\u{2212}20 kg × 8", "+10 kg × 6"])
     }
 
+    @Test("A history entry that set a best says so in the same sentence as the exercise row; the others say nothing")
+    func historyRowsSayTheNewBest() {
+        func best(previous: Double, new: Double) -> WorkoutNewBestPayload {
+            WorkoutNewBestPayload(key: "bench press", name: "Bench Press", skill: .chest, templateID: "BB",
+                exerciseIndex: 0, setIndex: 0, weightKilograms: 100, repetitions: 5,
+                previousEstimatedOneRepMaxKilograms: previous, estimatedOneRepMaxKilograms: new)
+        }
+        let sets = [LiftSessionSetPayload(mark: "BB", loadKind: .load, weightKilograms: 100, repetitions: 5)]
+        let ended = Date(timeIntervalSince1970: 1_789_405_200)
+        let payload = LiftSessionsPayload(skill: .chest, key: "bench press", name: "Bench Press", sessions: [
+            LiftSessionPayload(workoutID: "w4", endedAt: ended, sets: sets, newBest: best(previous: 116.7, new: 116.7)),
+            LiftSessionPayload(workoutID: "w3", endedAt: ended, sets: sets, newBest: best(previous: 999.5, new: 1_016.7)),
+            LiftSessionPayload(workoutID: "w2", endedAt: ended, sets: sets, newBest: best(previous: 110, new: 116.7)),
+            LiftSessionPayload(workoutID: "w1", endedAt: ended, sets: sets),
+        ])
+        #expect(SkillLiftsPresentation.historyRows(payload).map(\.newBestText) == [
+            nil, "New best · 999.5 → 1,016.7 kg estimated 1RM", "New best · 110 → 116.7 kg estimated 1RM", nil,
+        ], "an entry whose figures are not an improvement is not called one")
+    }
+
     @Test("Best text distinguishes loaded from bodyweight")
     func bestText() {
         let payload = SkillLiftsPayload(

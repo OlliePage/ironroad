@@ -1201,7 +1201,7 @@ private struct PhoneExerciseRow: View {
     }
 }
 
-private struct PhoneExerciseDetailScreen: View {
+struct PhoneExerciseDetailScreen: View {
     let exercise: WorkoutExercisePayload
     var activityReceipt: ActivityReceiptPayload?
     /// The workout it belongs to: its skill figures then match the cards on
@@ -1294,7 +1294,7 @@ private struct PhoneExerciseDetailScreen: View {
 
 /// Where one skill tile on a workout came from: the exercises (and any
 /// activity or muscle-memory bonus) whose XP adds up to the tile, largest first.
-private struct PhoneWorkoutSkillSourcesScreen: View {
+struct PhoneWorkoutSkillSourcesScreen: View {
     let detail: WorkoutDetailPayload
     let skill: Skill
     /// This page's depth in the shell stack; an exercise it opens goes one deeper.
@@ -1484,6 +1484,8 @@ struct PhoneSetDetailScreen: View {
     let set: WorkoutSetPayload
     let exerciseTitle: String
     var exerciseTemplateID: String?
+    /// The best this set made, when it made one.
+    var newBest: PresentableNewBest?
 
     var body: some View {
         ZStack {

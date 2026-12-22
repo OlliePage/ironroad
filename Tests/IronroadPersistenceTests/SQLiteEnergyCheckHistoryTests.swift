@@ -101,9 +101,14 @@ struct SQLiteEnergyCheckHistoryTests {
         let history = SQLiteWorkoutHistoryStore(database: database)
         let original = try #require(try await history.workout(id: "checked", frozenOriginal: true, for: .owner))
         #expect(try await history.workout(id: "checked", for: .owner)?.frozenOriginal == false)
+        #expect(try await history.frozenWorkoutIDs(among: ["checked", "unknown"], for: .owner).isEmpty)
         try await database.writer.write { db in try db.execute(sql: sql) }
         let after = try #require(try await history.workout(id: "checked", for: .owner))
         #expect(after == original, "Source edits must not relabel or rewrite original XP, Energy or trace")
+        // The Log's rosette asks the same question of many workouts at once.
+        #expect(try await history.frozenWorkoutIDs(among: ["checked", "unknown"], for: .owner) == ["checked"])
+        #expect(try await history.frozenWorkoutIDs(among: ["unknown"], for: .owner).isEmpty)
+        #expect(try await history.frozenWorkoutIDs(among: ["checked"], for: UserID("other")).isEmpty)
         #expect(try await history.workout(id: "checked", frozenOriginal: true, for: .owner) == original)
         #expect(try await history.workout(id: "checked", for: UserID("other")) == nil)
     }
