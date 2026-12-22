@@ -12,11 +12,21 @@ struct ItemDrinkingTests {
     func whatADrinkDoes() {
         #expect(ItemDrinking.boostMultiplier == 1.1)
         #expect(ItemDrinking.message(for: "creatine_shake")
-            == "You drink the creatine shake. The next XP your muscles earn is 10% higher.")
+            == "You drink the creatine shake. Your next lifting XP is 10% higher.")
         #expect(ItemDrinking.message(for: "fortified_creatine_shake")
-            == "You drink the thick creatine shake. The next XP your muscles earn is 10% higher.")
+            == "You drink the thick creatine shake. Your next lifting XP is 10% higher.")
         #expect(Set(ItemCatalog.all.map(\.id).filter { ItemDrinking.message(for: $0) != nil })
             == ["creatine_shake", "fortified_creatine_shake"])
+    }
+
+    @Test("Every line about the boost calls it lifting XP, and the copy scan reads them all")
+    func boostLinesAreScanned() {
+        let scanned = DisplayCopyRegistry.allDisplayStrings().filter { $0.context == "drinks" }.map(\.text)
+        #expect(Set(scanned) == [
+            "You drink the creatine shake. Your next lifting XP is 10% higher.",
+            "You drink the thick creatine shake. Your next lifting XP is 10% higher.",
+            "Your next lifting XP is already 10% higher, so this one stays in your bag."
+        ])
     }
 
     @Test("The request and the answer keep the names the app sends and reads")
@@ -72,7 +82,7 @@ struct ItemDrinkingTests {
         for (skill, amount) in xp(boosted) {
             close(boosted.setXP.filter { $0.skill == skill }.reduce(0) { $0 + $1.xp }, amount)
         }
-        // Loot, Move Points and personal bests are judged on what was done, not on what was drunk.
+        // Bag loot, Move Points and personal bests are judged on what was done, not on what was drunk.
         let (base, plainBase) = (try #require(boosted.baseAwards.first), try #require(plain.baseAwards.first))
         close(base.baseXPBeforeP, try #require(plainBase.baseXPBeforeP))
         close(base.unmodifiedBaseXP, try #require(plainBase.unmodifiedBaseXP))

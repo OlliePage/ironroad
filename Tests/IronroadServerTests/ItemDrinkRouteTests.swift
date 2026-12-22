@@ -91,7 +91,7 @@ struct ItemDrinkRouteTests {
             #expect(try await drink(client, id: id).status == .ok)
             let second = try await drink(client)
             #expect(second.status == .conflict)
-            #expect(try refusal(second) == ["boost_already_waiting", "Your last shake has not taken effect yet, so this one stays in your bag."])
+            #expect(try refusal(second) == ["boost_already_waiting", "Your next lifting XP is already 10% higher, so this one stays in your bag."])
 
             let reused = try await drink(client, "fortified_creatine_shake", id: id)
             #expect(reused.status == .conflict)

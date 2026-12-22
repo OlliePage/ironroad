@@ -233,6 +233,19 @@ struct SQLiteItemDrinkStoreTests {
         try await expectXP(database, "w1", try await xp(plain, "w1").mapValues { $0 * 1.1 })
     }
 
+    @Test("A row recorded after the drink pays its muscles their usual XP, so the line promises a tenth on lifting XP and nothing wider")
+    func lineAfterADrinkIsTrueOfARow() async throws {
+        let (database, plain) = (try IronroadDatabase.inMemory(), try IronroadDatabase.inMemory())
+        try await give(database, [shake: 1])
+        guard case .drunk(let reply) = try await drink(database) else { Issue.record("Drink refused"); return }
+        for database in [database, plain] { try arrive(healthRow(), database, mixingEnabled: true) }
+        let usual = try await xp(plain, "activity-health-a")
+        #expect(Set(usual.keys).isSuperset(of: ["back", "core", "hamstrings"]))
+        #expect(try await xp(database, "activity-health-a") == usual)
+        #expect(try await waiting(database) == 1)
+        #expect(reply.message == "You drink the creatine shake. Your next lifting XP is 10% higher.")
+    }
+
     @Test("A workout that fails halfway leaves the boost waiting, and its retry is paid it once",
           arguments: [SQLiteInitialScoreFailpoint.afterEventShell, .afterEnergyHistory])
     func failedAwardKeepsTheBoost(failpoint: SQLiteInitialScoreFailpoint) async throws {
