@@ -272,6 +272,38 @@ final class CommonDropPresentationTests: XCTestCase {
         XCTAssertNil(log.drops.unopened(for: Self.workoutID), "The Log still offers a casket the player has opened.")
     }
 
+    /// The Log reads its drops and its workouts together, on every tab. A
+    /// casket opened between the two answers was still shut in the first.
+    func testALogReadUnderWayCannotOfferACasketOpenedInTheBag() async throws {
+        let fixture = try CommonDropReadFixture()
+        defer { fixture.close() }
+        fixture.settings.appWriteKey = "fixture-write"
+        let api = ControlledWorkoutRead(Self.response())
+        let workouts = ControlledWorkoutRead(workoutHistoryFixture(id: Self.workoutID))
+        let log = Self.history(fixture, opener: api, workouts: workouts)
+        let bag = Self.clues(fixture, opener: api)
+        await log.refresh()
+        await bag.refresh()
+        await workouts.holdNext()
+        let underWay = Task { await log.refresh() }
+        do {
+            try await workouts.waitForCalls(2)
+            let casket = try XCTUnwrap(bag.sealedReward(for: Self.clueID, opened: { log.dropWasOpened(workoutID: $0) }),
+                                       "The bag's casket has no chest to show.")
+            try await DropPanel(casket, settings: fixture.settings).tap().value
+        } catch {
+            await workouts.releaseAll()
+            _ = await underWay.value
+            throw error
+        }
+        XCTAssertNil(log.drops.unopened(for: Self.workoutID))
+        await workouts.release(2)
+        _ = await underWay.value
+        XCTAssertNil(log.drops.unopened(for: Self.workoutID), "A read from before the opening put the casket back.")
+        await log.refresh()
+        XCTAssertNotNil(log.drops.unopened(for: Self.workoutID), "The next read is believed again.")
+    }
+
     func testClueDuplicateKeepsReceiptWithoutCelebration() async throws {
         let fixture = try CommonDropReadFixture()
         defer { fixture.close() }
@@ -502,11 +534,12 @@ final class CommonDropPresentationTests: XCTestCase {
     }
 
     private static func history(_ fixture: CommonDropReadFixture,
-                                opener: ControlledWorkoutRead<OpenDropsResponse>) -> PhoneAdventureLogViewModel {
+                                opener: ControlledWorkoutRead<OpenDropsResponse>,
+                                workouts: ControlledWorkoutRead<WorkoutListPayload>? = nil) -> PhoneAdventureLogViewModel {
         let history = workoutHistoryFixture(id: workoutID)
         let drops = listing
         return PhoneAdventureLogViewModel(settings: fixture.settings, cache: fixture.historyCache,
-            request: { _, _ in history }, dropsRequest: { _, _ in drops },
+            request: { _, _ in try await workouts?.read() ?? history }, dropsRequest: { _, _ in drops },
             openDropRequest: { _, _, _, _ in try await opener.read() })
     }
 

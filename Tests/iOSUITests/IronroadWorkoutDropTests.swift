@@ -111,6 +111,36 @@ final class IronroadWorkoutDropTests: XCTestCase {
         XCTAssertFalse(drop.exists, "An opened drop leaves its row.")
     }
 
+    /// The same, with another chest looked at in the meantime: the first one's
+    /// contents wait until that one is put away.
+    func testLookingAtAnotherChestDoesNotHideWhatWasInTheFirst() {
+        app.terminate()
+        app.launchArguments.append("--ironroad-demo-drop-delay=10")
+        app.launch()
+        let first = app.buttons["phone.workout.drop.demo-legs"]
+        let second = app.buttons["phone.workout.drop.demo-full"]
+        XCTAssertTrue(first.waitForExistence(timeout: 10))
+        first.tap()
+        let page = app.descendants(matching: .any).matching(identifier: "phone.adventure-log.drop").firstMatch
+        let open = app.buttons["phone.outcome.sealed-reward.open"]
+        XCTAssertTrue(open.waitForExistence(timeout: 5))
+        open.tap()
+        app.buttons["phone.panel.back"].tap()
+        XCTAssertTrue(page.waitForNonExistence(timeout: 3))
+        second.tap()
+        XCTAssertTrue(open.waitForExistence(timeout: 5), "The second chest is still shut.")
+
+        XCTAssertTrue(first.waitForNonExistence(timeout: 20), "The first chest's answer takes it off its row.")
+        XCTAssertTrue(open.exists, "It does not take the place of the chest on show.")
+        app.buttons["phone.panel.back"].tap()
+        XCTAssertTrue(app.staticTexts["LESSER LAMP"].waitForExistence(timeout: 5),
+                      "The player is never shown what the first chest held.")
+        capture("06-first-chest-shown-after-the-second")
+        app.buttons["phone.outcome.reward-done"].tap()
+        XCTAssertTrue(page.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(second.exists, "The second chest is still there to open.")
+    }
+
     private func capture(_ name: String) {
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "workout-drop-\(name)"; shot.lifetime = .keepAlways; add(shot)
