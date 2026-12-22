@@ -18,7 +18,8 @@ public struct CombatStatistics: Codable, Sendable, Equatable {
     /// cardio skills distinct jobs.
     public let escape: Int
     public let prayer: Int
-    /// The Chi pool, full at every fight's start and never refilled during it.
+    /// The Chi pool, full at every fight's start. Only Temper (rules v6) puts
+    /// any back during it.
     public let chi: Int
     /// Rules v3 only: one figure per attack card, in card order, each the mean
     /// of the lifting skills `DamageSkills` names for that attack. Snapshotted

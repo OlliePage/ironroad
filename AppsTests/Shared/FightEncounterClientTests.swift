@@ -61,6 +61,19 @@ struct FightEncounterClientTests {
         let reads = await stub.requests("GET", "/api/fights/open")
         #expect(reads.allSatisfy { $0.value(forHTTPHeaderField: "Authorization") == "synthetic-write" })
         #expect(reads.allSatisfy { $0.httpBody == nil })
+        #expect(reads.allSatisfy {
+            $0.value(forHTTPHeaderField: "X-Ironroad-Fight-Rules") == String(CombatRules.default.schemaVersion)
+        }, "a phone that names no rules is handed no fight past v5")
+    }
+
+    @Test("A 400 is an open fight this build is too old to play, not a refused Energy claim")
+    func openEncounterNeedsANewerApp() async throws {
+        let stub = FightServerStub()
+        await stub.reply("GET", "/api/fights/open", status: 400)
+        let client = makeClient(stub)
+        await #expect(throws: FightNeedsNewerApp()) {
+            try await client.openEncounter()
+        }
     }
 
     @Test("The preview is a read-key GET for one species")

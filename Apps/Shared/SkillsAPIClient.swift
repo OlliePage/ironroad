@@ -100,6 +100,13 @@ enum FightOpenResult: Sendable, Equatable {
     case bossDefeated
 }
 
+/// `GET /fights/open` answers 400 for exactly one reason, that the open fight
+/// was started under newer rules than this build plays. Its own type, because
+/// the words `SkillsAPIError` has for a 400 are about an Energy claim.
+struct FightNeedsNewerApp: Error, Equatable, LocalizedError {
+    var errorDescription: String? { FightCopy.needsNewerApp }
+}
+
 struct SkillsAPIClient: Sendable {
     typealias Transport = @Sendable (URLRequest) async throws -> (Data, URLResponse)
     private let baseURL: URL
@@ -250,7 +257,7 @@ struct SkillsAPIClient: Sendable {
     /// answers 404 here, but it has no preview route either, so every den tap
     /// then fails: deploy the server before installing this phone build.
     /// The header says which rules this build plays, because the server hands
-    /// back no fight the phone could not play.
+    /// back no fight the phone could not play: `FightNeedsNewerApp` instead.
     func openEncounter() async throws -> FightTicketPayload? {
         var request = try writeRequest(path: ["fights", "open"], method: "GET", body: nil as Data?)
         request.setValue(Self.playableFightRules, forHTTPHeaderField: CombatRules.clientVersionHeader)
@@ -258,6 +265,8 @@ struct SkillsAPIClient: Sendable {
             return try await sendAPI(request, as: FightTicketPayload.self)
         } catch SkillsAPIError.server(status: 404) {
             return nil
+        } catch SkillsAPIError.invalidRequest {
+            throw FightNeedsNewerApp()
         }
     }
 

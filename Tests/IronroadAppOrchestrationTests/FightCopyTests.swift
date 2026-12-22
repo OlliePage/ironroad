@@ -62,6 +62,26 @@ struct FightCopyTests {
         #expect(FightCopy.lean(.defence) == "Hard to hurt")
     }
 
+    @Test("What a prayer did to the enemy's move is said before a buff wearing off or the next tell",
+          arguments: [
+            (answer: FightEvent.quickened, line: "Quickening. You act again."),
+            (answer: .negated(move: "Lunge"), line: "Lunge does nothing.")
+          ])
+    func prayerAnswers(answer: FightEvent, line: String) {
+        let events: [FightEvent] = [
+            .turnEnded(turn: 3), answer, .buffExpired(effect: .strength), .turnStarted(turn: 4),
+            .staminaRegained(amount: 2, stamina: 7), .tell(text: "The bandit crouches low.")
+        ]
+        #expect(FightCopy.tellLine(for: events, species: Self.bandit) == line)
+    }
+
+    @Test("A fight this build is too old to play says to update the app, in words the fight screen allows")
+    func needsNewerApp() {
+        #expect(FightCopy.needsNewerApp
+            == "Your open fight was started in a newer version of Ironroad. Update the app to finish it.")
+        #expect(FightSurfaceStyle.violations(in: FightCopy.needsNewerApp).isEmpty)
+    }
+
     @Test("The intent panel names the kind at every state, and the move only once it is learned")
     func intentText() {
         let unknown = FightCopy.intentText(for: .unknown(kind: .heavy, tell: "The Anvil rears up."))
@@ -233,7 +253,8 @@ struct FightCopyTests {
         #expect(entries.map(\.text).contains("You get away."))
         #expect(entries.map(\.text).contains("Your Chi runs dry. Every seal goes out."))
         for line in ["Ward lit.", "Stone Skin lit.", "Quickening put out.", "Hammerfall does nothing.",
-                     "Second Wind. +10.", "Temper. Chi +2.", "Temper. Stamina +2.", "Quickening. You act again."] {
+                     "Second Wind. +10.", "Temper. Chi +2.", "Temper. Stamina +2.", "Quickening. You act again.",
+                     FightCopy.needsNewerApp] {
             #expect(entries.map(\.text).contains(line), "\(line)")
         }
         #expect(entries.map(\.text).contains("Hits hard"))

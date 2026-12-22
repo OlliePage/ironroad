@@ -232,6 +232,43 @@ struct FightSessionTests {
         #expect(session.hand.map(\.id).suffix(2) == [.prayer("stone_skin"), .prayer("iron_grip")])
     }
 
+    @Test("A Quickening that put a heavy move off says so, and the intent panel still shows that move's tell",
+          arguments: SpeciesRegistry.all.map(\.id))
+    func quickeningIsSaid(species: SpeciesID) throws {
+        var session = try FightSession(
+            ticket: Self.ticket(level: 99, species: species), revealState: .undiscovered
+        )
+        try Self.windUpHeavy(&session)
+        let tell = try #require(session.state.pendingTell)
+        try session.play(.prayer("quickening"))
+        try session.endTurn()
+        #expect(session.tellLine == "Quickening. You act again.")
+        #expect(FightCopy.intentText(for: session.intentPanel).tell == tell)
+    }
+
+    @Test("A Stone Skin that worked says so, even when the enemy winds up another heavy move at once")
+    func stoneSkinIsSaid() throws {
+        var heavyAgain = 0
+        for species in SpeciesRegistry.all.map(\.id) {
+            for seed in UInt64(1)...10 {
+                var session = try FightSession(
+                    ticket: Self.ticket(level: 99, species: species, seed: seed), revealState: .undiscovered
+                )
+                try Self.windUpHeavy(&session)
+                let heavy = session.species.moves[session.species.heaviestMoveIndex]
+                try session.play(.prayer("stone_skin"))
+                try session.endTurn()
+                #expect(session.tellLine == "\(heavy.name) does nothing.", "\(species.rawValue), seed \(seed)")
+                #expect(
+                    FightCopy.intentText(for: session.intentPanel).tell == session.state.pendingTell,
+                    "\(species.rawValue), seed \(seed)"
+                )
+                if session.state.intent == session.species.heaviestMoveIndex { heavyAgain += 1 }
+            }
+        }
+        #expect(heavyAgain > 0, "no second heavy move followed at once, so its tell never stood in the way")
+    }
+
     @Test("A finished v6 fight submits its plays, and they replay to the fingerprint sent")
     func submitsPrayerCards() throws {
         var session = try Self.anvilWithEveryPrayer(level: 60)

@@ -31,6 +31,11 @@ public enum FightCopy {
         return "\(name): \(types). " + (hitsWeakness ? "It hits the weakness." : "It does not hit the weakness.")
     }
 
+    /// Shown when the server will not hand back the open fight, because it was
+    /// started under newer rules than this build plays.
+    public static let needsNewerApp =
+        "Your open fight was started in a newer version of Ironroad. Update the app to finish it."
+
     /// What the intent panel says once fights or aura sight have shown what the
     /// move means.
     public static func gloss(for kind: FightSession.AttackKind) -> String {
@@ -107,9 +112,17 @@ public enum FightCopy {
         return line + ". Before your defence and Block."
     }
 
-    /// The last event worth a sentence, or an empty line.
+    /// The last event worth a sentence, or an empty line. What a prayer did to
+    /// the enemy's move counts as the last: nothing else on the screen says it,
+    /// and the tell that can follow it is on the intent panel as well.
     public static func tellLine(for events: [FightEvent], species: Species) -> String {
-        for event in events.reversed() {
+        let answers = events.filter { event in
+            switch event {
+            case .negated, .quickened: true
+            default: false
+            }
+        }
+        for event in (events + answers).reversed() {
             if let line = line(for: event, species: species) { return line }
         }
         return ""
@@ -212,7 +225,8 @@ public enum FightCopy {
     /// sampled once per species so the drop table, move names and enemy
     /// names in the interpolated lines vary too, plus one `lean(_:)` line
     /// per species and its trait and weapon lines at each step of aura sight;
-    /// and once, every gloss and every intent the panel can show.
+    /// and once, every gloss, every intent the panel can show and the line for
+    /// a fight that needs a newer app.
     private static func allSampleLines() -> [String] {
         var samples: [String] = []
         for species in SpeciesRegistry.all {
@@ -258,6 +272,7 @@ public enum FightCopy {
             }
         }
         samples += FightSession.AttackKind.allCases.map { gloss(for: $0) }
+        samples.append(needsNewerApp)
         return samples
     }
 }
