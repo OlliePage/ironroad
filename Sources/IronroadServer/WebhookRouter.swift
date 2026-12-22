@@ -3407,7 +3407,7 @@ func decodeExactJSON<Value: Decodable>(
 /// skips only the duplicate-key accumulation, for callers (a fight's choice
 /// list) whose objects repeat the same key by design; every other check,
 /// including the depth pin, still applies.
-private func validateJSONShape(
+func validateJSONShape(
     _ data: Data, maximumDepth: Int = 8, allowingDuplicateKeys: Bool = false
 ) throws {
     let bytes = Array(data)
