@@ -838,26 +838,40 @@ final class WorkoutViewHost {
 
 /// Reads `window`'s text a line at a time, lowercased, with each line's
 /// normalized bottom-left-origin box, and returns the screen-scale image for
-/// attaching. On the iOS 27 simulator (Xcode 27.0, 4 Oct 2026) Vision misreads
-/// a correct render differently by image size. From 1.5x up it runs words
-/// together ("levelis now 30") and reads the pixel-font stat tiles as
-/// upside-down text ("52+ 8i <li"); at 1x those read word for word, but print
-/// under about 15 points is too few pixels tall ("visiton"). So each line comes
-/// from the 1x reading unless it is that small, when the screen-scale reading
-/// of the same place replaces it. Each line on screen is still read once.
+/// attaching. Both pictures are taken before either is read, so a running
+/// animation is caught at one moment rather than two.
 @MainActor
 func recognizedWindowLines(_ window: UIWindow) throws -> (image: UIImage, lines: [(text: String, box: CGRect)]) {
     let screen = windowSnapshot(window, scale: window.traitCollection.displayScale)
-    let fine = try textLines(in: screen)
-    let lines = try textLines(in: windowSnapshot(window, scale: 1)).map { line in
-        guard line.box.height * window.bounds.height < 15 else { return line }
+    let coarse = windowSnapshot(window, scale: 1)
+    return (screen, try recognizedLines(fine: screen, coarse: coarse, height: window.bounds.height))
+}
+
+/// Reads one picture drawn at two scales. On the iOS 27 simulator (Xcode
+/// 27.0, 4 Oct 2026) Vision misreads a correct render differently by image
+/// size. From 1.5x up it runs words together ("levelis now 30") and reads the
+/// pixel-font stat tiles as upside-down text ("52+ 8i <li"); at 1x those read
+/// word for word, but print under about 15 points is too few pixels tall
+/// ("visiton"). So each line comes from the 1x reading unless it is that
+/// small, when the screen-scale reading of the same place replaces it. Each
+/// line on screen is still read once.
+func recognizedLines(fine: UIImage, coarse: UIImage, height: CGFloat) throws -> [(text: String, box: CGRect)] {
+    let sharp = try textLines(in: fine)
+    return try textLines(in: coarse).map { line in
+        guard line.box.height * height < 15 else { return line }
         // Only lines that fit inside this one, so a screen-scale line spanning
         // several 1x lines (a row of tab labels) never repeats its neighbours.
-        let sharper = fine.filter { line.box.insetBy(dx: -0.01, dy: -0.01).contains($0.box) }
+        let inside = sharp.filter { line.box.insetBy(dx: -0.01, dy: -0.01).contains($0.box) }
             .sorted { $0.box.minX < $1.box.minX }
-        return sharper.isEmpty ? line : (sharper.map(\.text).joined(separator: " "), line.box)
+        guard !inside.isEmpty else { return line }
+        return (spaced(line.text, sharper: inside.map(\.text).joined(separator: " ")), line.box)
     }
-    return (screen, lines)
+}
+
+/// The sharper reading, unless the two differ only in their spaces: then the
+/// 1x one, which keeps the words apart.
+func spaced(_ coarse: String, sharper: String) -> String {
+    coarse.filter { !$0.isWhitespace } == sharper.filter { !$0.isWhitespace } ? coarse : sharper
 }
 
 @MainActor

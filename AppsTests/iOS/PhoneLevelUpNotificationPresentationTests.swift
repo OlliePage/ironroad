@@ -313,7 +313,8 @@ final class PhoneLevelUpNotificationPresentationTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(200))
         XCTAssertEqual(sequence.currentPage?.count, 2)
         XCTAssertEqual(sequence.currentPage?.gain.after, 30)
-        let text = try host.renderedText(test: self, name: "phone-banner-chest-30")
+        let text = try await host.renderedText(test: self, name: "phone-banner-chest-30",
+            until: { $0.contains("your chest level is now 30") })
         XCTAssertTrue(text.contains("your chest level is now 30"), text)
         XCTAssertFalse(text.contains("29") || text.contains("xp") || text.contains("triceps"), text)
         XCTAssertNil(text.range(of: "[vy]iew levels", options: .regularExpression), text)
@@ -333,7 +334,8 @@ final class PhoneLevelUpNotificationPresentationTests: XCTestCase {
         let chest = try XCTUnwrap(sequence.currentPage)
         XCTAssertEqual(chest.gain.subject, .skill(.chest))
         XCTAssertEqual(chest.count, 2)
-        let first = try host.renderedText(test: self, name: "phone-banner-sequence-1-chest-60")
+        let first = try await host.renderedText(test: self, name: "phone-banner-sequence-1-chest-60",
+            until: { $0.contains("your chest level is now 60") })
         XCTAssertTrue(first.contains("your chest level is now 60"), first)
         XCTAssertFalse(first.contains("fitness"), first)
         XCTAssertFalse(sequence.dismissNotice(chest), "Dismissing the skill reveals the Fitness notice.")
@@ -341,7 +343,8 @@ final class PhoneLevelUpNotificationPresentationTests: XCTestCase {
         let fitness = try XCTUnwrap(sequence.currentPage)
         XCTAssertEqual(fitness.gain.subject, .fitness)
         XCTAssertEqual(fitness.number, 2)
-        let second = try host.renderedText(test: self, name: "phone-banner-sequence-2-fitness-2")
+        let second = try await host.renderedText(test: self, name: "phone-banner-sequence-2-fitness-2",
+            until: { $0.contains("your power level is now 7") })
         XCTAssertTrue(second.contains("your power level is now 7"), second)
         XCTAssertFalse(second.contains("chest") || second.contains("xp"), second)
         XCTAssertTrue(sequence.dismissNotice(fitness), "Fitness is the last notice.")
@@ -388,7 +391,8 @@ final class PhoneLevelUpNotificationPresentationTests: XCTestCase {
         XCTAssertEqual(sequence.currentPage?.number, 2)
         XCTAssertFalse(sequence.dismissNotice(first))
         XCTAssertEqual(sequence.currentPage?.gain.subject, .skill(.triceps), "A stale dismissal cannot consume a later page.")
-        let text = try host.renderedText(test: self, name: "phone-banner-triceps-after-seen")
+        let text = try await host.renderedText(test: self, name: "phone-banner-triceps-after-seen",
+            until: { $0.contains("your triceps level is now 2") })
         XCTAssertTrue(text.contains("your triceps level is now 2"), text)
         XCTAssertFalse(text.contains("chest") || text.contains("xp"), text)
         let marked = await api.markedEventIDs()
@@ -420,7 +424,8 @@ final class PhoneLevelUpNotificationPresentationTests: XCTestCase {
         XCTAssertFalse(sequence.dismissNotice(oldPage))
         XCTAssertEqual(sequence.currentPage?.gain.after, 30)
         XCTAssertEqual(sequence.currentPage?.number, 1)
-        let text = try host.renderedText(test: self, name: "phone-banner-dismiss-all-next-workout")
+        let text = try await host.renderedText(test: self, name: "phone-banner-dismiss-all-next-workout",
+            until: { $0.contains("your chest level is now 30") })
         XCTAssertTrue(text.contains("your chest level is now 30"), text)
         XCTAssertFalse(text.contains("triceps"), text)
     }
