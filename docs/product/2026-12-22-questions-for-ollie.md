@@ -1,0 +1,114 @@
+# Questions only Ollie can answer, 22 December 2026
+
+**Status:** open questions, not decisions. Nothing here is settled until Ollie says so, and silence is
+not an answer. "Suggested" is the working session's pick, offered so a one-word reply is enough. Answer
+by number.
+
+Collected by reading all 82 unfinished nodes on the tech tree against the code and the recorded
+decisions. Questions already waiting in
+[the 24 September record](2026-09-24-owner-answers.md#postponed-ask-again-another-day) stay there and
+are not repeated, except 5b, 5f and 5h.
+
+## Answer these first
+
+Each one lets building start. The number in brackets is how many unfinished nodes sit behind it.
+
+| # | Question | Suggested | Node |
+|---|---|---|---|
+| 1 | How do friends sign in? | Sign in with Apple: no passwords, no email service, and it survives a new phone. The cheaper route is an invite code from you, but a lost phone then needs a new code. | `pl-auth` (9) |
+| 2 | Can a beaten boss be fought again? On record it stays dead, but its moves and drops only show in full after five kills, so a boss could never be fully known. | It stays dead, and one kill reveals everything about a boss. | `fi-bosses` (9) |
+| 3 | How often do Whey Shake, Lump of Whey and Creatine Salts drop? The concept notes say 1 in 40 for the salts and 1 in 15 for the old whey ingredient. Mixing is built but cannot be switched on without these. | 1 in 15, 1 in 15 and 1 in 40. Switch mixing on once drinking a Creatine Shake gives its approved 10%. | `it-mixing` (7) |
+| 4 | What do things cost in Kinetics? The recorded numbers were set for Move Points: junk sells for 0.25, 0.5 or 1 by rarity, gear for 2, 4 or 8, and the shop charges four times that. 20,000 XP forges five Kinetics. | Start with those numbers and tune them in play. | `wd-move-point-economy` (6) |
+| 5 | What counts as training when working out the comeback bonus's seven-day gap? | Gym sessions and recorded activities count. Mindful minutes do not. | `pr-comeback-neglect` (3) |
+| 6 | The Preservation Potion was meant to pause decay. You ruled that out on 3 October, but it still drops and does nothing. Stop it, or give it a new effect? | Stop it dropping. Any already in a bag stay as keepsakes. | `it-potions` (3) |
+| 7 | Do these older drafts still count as work to finish: lift pictures (PRs 218, 219, 220), first run (283), pixel traveller (288), Blender traveller (303), celebrations (313), welcome (314), Watch face stats (326)? | No suggestion: say which to keep. The rest can be closed. | `go-master-truth` (2) |
+
+The largest decision of all is how far early XP comes down so that gear carries the climb
+(`it-progression-contracts`, 10 nodes). It needs measured options first, so there is nothing to answer yet.
+
+## Quick checks only you can make
+
+8. Has Sleep recovery stayed on since build 3604? (`tf-sleep-setting-survives-update`)
+9. Has a session recorded on the Watch shown its result on the Watch? (`pl-health-results-release`)
+10. Did you apply the 19 September activity correction (`activity-correction-2026-09-19-row`)? No receipt
+    was found. (`pr-activity-scoring`)
+11. 5b: did the workout notifications look right and open the right workout on both devices? 5f: does the
+    Watch still show skills, history and a result with the phone off? 5h: should the instant webhook be
+    proven, or dropped now that five-minute checks work? (`nt-closed-app-proof`)
+12. Does Hevy hold a second webhook with an old secret? Deliveries were refused with "header mismatch" on
+    4 October. (`nt-closed-app-proof`)
+13. Six old unscored workouts keep the server's health report red, so an alert would fire from day one.
+    Suggested: stop counting workouts from before the Hevy connection on 9 September. (`pl-alerting`)
+14. Which alert route? Suggested: a free heartbeat service that emails you when the server goes quiet. It
+    needs one free account and one Fly secret. (`pl-alerting`)
+15. When may the next production deploy run? (`go-server-current`)
+
+## Accounts and friends
+
+16. Who may register: only people you invite, or anyone with the build? Suggested: only invited. (`pl-auth`)
+17. Is deletion immediate, or is there a grace period, and how long may backups keep deleted data? Fly keeps
+    14 days; manual copies have no expiry. (`pl-data-deletion`)
+18. After someone deletes their data or disconnects Hevy, does reconnecting start empty or import again?
+    (`pl-data-deletion`)
+19. Do players download their own export, or do you run it for them at first? Suggested: you, at first.
+    (`pl-data-deletion`)
+20. Is a friendship always mutual, what name does a friend see, and do they see Power level as well as total
+    level? (`sh-friends`)
+21. Does the leaderboard rank on current total level, which can fall, or the highest ever reached?
+    (`sh-leaderboard`)
+22. Must a friend set up the Hevy webhook, or is their Hevy key with five-minute checks enough? Suggested: the
+    key is enough. (`pl-hevy-per-user`)
+23. Do friends join TestFlight as internal testers, or external ones, which needs Apple's review and a policy
+    page? (`pl-friend-build`)
+24. Whose name and contact address go in the privacy policy, and where is it hosted? (`pl-privacy-policy`)
+
+## Fights, prayers and gear
+
+25. The five prayers: unlock levels, Chi costs, how much Second Wind and Temper convert, what Quickening does
+    (the player already acts first every turn), and a final name for Temper. (`fi-prayer-effects`)
+26. At Prayer 60 Aura sight reveals "strengths and resistances". Everyone can already see "Hits hard", so 60
+    adds resistances only. Is that enough? (`fi-aura-sight`)
+27. Which XP gear may monsters and bosses drop, and at what odds? (`fi-progression-loot-sources`)
+28. Do you still want gear to wear out? If so: what wears it, how fast, and what happens at zero?
+    (`it-degradation`, `wd-campfire-services`)
+29. Do the level-99 capes keep "halves skill decay"? It clashes with the 3 October ruling. (`it-equipment-ladder`)
+30. Sell prices for the 17 approved Armoury pieces that have none. (`it-equipment-ladder`)
+31. The Whetstone: drop odds, and whether "half a level" is fixed when it is won or used. (`it-charged-items`)
+32. Your former self: what happens when you are weaker than 90 days ago, how often it appears, and what beating
+    it gives. (`fi-former-self`)
+33. Does the Bonus XP potion's "next session" mean only a gym session? Suggested: yes, so a short walk cannot
+    use it up. (`it-potions`)
+
+## World
+
+34. Does the traveller pay to walk in Move Points, as now, or in Kinetics? (`wd-move-point-economy`,
+    `wd-region-tiers`)
+35. May the Kinetics wallet go below zero when a Hevy correction removes coins already spent? (`wd-move-point-economy`)
+36. May the shop open from the bag before the world opens? (`wd-shop-ui`)
+37. How does ninety days of training become the next region's shape: each skill's share of the total, or
+    compared with your busiest skill? (`wd-generator-window`)
+38. The Lowlands has no recorded biome. Suggested: lowland moor, home of its Moor Bandit. (`fi-wild-encounters`)
+39. The campfire at stop 9 is only two stops from the boss; the rule says three. Move it? It is painted on the
+    map. (`fi-bosses`)
+40. Where does the bestiary live: the Log, Quests or the map? (`fi-compendium`)
+41. Where does the music come from, and does it play by default? (`wd-audio`)
+42. Are the world's props drawn or modelled? (`wd-journey-view`)
+
+## Screens and rewards
+
+43. New names for the five placeholder visitors, and do visitors switch on one by one or together?
+    (`it-random-events-ui`)
+44. What are Skill Grid Fragments for, now that grid styles are rejected? Should they stop dropping? Also the
+    Core diary's Elite cosmetic. (`it-cosmetics`)
+45. Are achievement points still wanted, now that diaries pay lamps? (`it-achievements`)
+46. Cardio workouts: are receipts enough, or do you want duration, distance and heart rate? (`sh-cardio-workout-details`)
+47. Live cardio on the Watch: does Ironroad record the workout, or show XP for one recorded elsewhere?
+    (`sh-watch-live-cardio`)
+48. Watch trend: per skill, or one total? (`sh-watch-activity-trends`)
+49. What happens in the prologue, and is it still wanted beside the welcome? What fell short in welcome round 2?
+    (`sh-prologue`, `sh-first-run-truth`)
+50. Is the thin bar on each Skills tile settled by the labelled progress inside the skill (audit finding F18)?
+    (`qa-audit-closeout`)
+51. When is a night settled enough to show the morning Energy moment? (`en-polish`)
+52. May the shared brand concept files, which exist only on branch `codex/iron-road-brand-concepts`, be retired?
+    (`ch-brand-exploration`)
