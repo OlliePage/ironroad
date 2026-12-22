@@ -12,6 +12,10 @@ public enum ActivityReceiptCopy: String, Sendable, CaseIterable {
     case revisedLinked, revisedConfirmedSame, revisedSeparated, revisedCorrection
     case questionPrompt, questionDetail, answerSame, answerSeparate, questionWaitingOnWatch
     case findsPending, noFinds
+    case time, totalTime, distance, averageSpeed, averagePace, averagePower
+    case workingTitle, workingTotal, bonusWeekend, energyMultiplier, fromHeartRate, flexibilityCurve
+    case levelsHeldBefore, energyLeavesHealthAlone, figuresRounded
+    case fromThisActivity
 
     public var message: String {
         switch self {
@@ -31,7 +35,76 @@ public enum ActivityReceiptCopy: String, Sendable, CaseIterable {
         case .questionWaitingOnWatch: "Counted once. Answer Same activity? on your iPhone."
         case .findsPending: "Finds for this activity are decided once both apps have had time to record it."
         case .noFinds: "No finds this time."
+        case .time: "Time"
+        case .totalTime: "Total time"
+        case .distance: "Distance"
+        case .averageSpeed: "Average speed"
+        case .averagePace: "Average pace"
+        case .averagePower: "Average power"
+        case .workingTitle: "How this XP was worked out"
+        case .workingTotal: "Total"
+        case .bonusWeekend: "Bonus weekend"
+        case .energyMultiplier: "Energy multiplier"
+        case .fromHeartRate: "Scored from heart rate on your iPhone"
+        case .flexibilityCurve: "Minutes practised, on the Flexibility curve"
+        case .levelsHeldBefore: "Levels are the ones you held just before this activity."
+        case .energyLeavesHealthAlone: "Energy does not change XP from Apple Health."
+        case .figuresRounded:
+            "Figures here are rounded, so they can differ slightly from the rows above or from working it out by hand."
+        case .fromThisActivity: "From this activity"
         }
+    }
+}
+
+/// The lines of a receipt that carry figures, which arrive already formatted.
+extension ActivityReceiptCopy {
+    public static func includesMuscleMemory(xp: String) -> String { "Includes \(xp) muscle memory" }
+
+    static func minutesAtReference(distance: String, reference: String, minutes: String) -> String {
+        "\(distance) at the \(reference) reference takes \(minutes)"
+    }
+    static func minuteRate(minutes: String, xp: String) -> String { "\(minutes) at \(xp) XP a minute" }
+
+    static func fullSpeedBonus(from limit: String) -> String { "Full speed bonus for \(limit) or faster" }
+    static func lowestSpeedRate(from limit: String) -> String { "Lowest rate, for \(limit) or slower" }
+    static func speedBonus(average: String) -> String { "Speed bonus for averaging \(average)" }
+    static func slowerThanReference(average: String) -> String { "Averaging \(average), slower than the reference" }
+
+    static func fullPowerBonus(from limit: String) -> String { "Full power bonus for \(limit) or more" }
+    static func lowestPowerRate(from limit: String) -> String { "Lowest rate, for \(limit) or less" }
+    static func powerAgainstReference(average: String, reference: String) -> String {
+        "\(average) against the \(reference) reference"
+    }
+
+    static func timeAlone(percent: String) -> String { "Estimated from time alone, so \(percent) counts" }
+    static func multiplied(_ line: String, by multiplier: String) -> String { "\(line), × \(multiplier)" }
+    static func multiplied(_ line: String, by multiplier: String, forLevel level: Int) -> String {
+        "\(line), × \(multiplier) for level \(level)"
+    }
+
+    static func wholeShare(skill: String) -> String { "\(skill): all of it" }
+    static func partShare(skill: String, percent: String, xp: String) -> String { "\(skill): \(percent) (\(xp) XP)" }
+    static func rememberedLine(skill: String) -> String { "\(skill): muscle memory" }
+
+    /// Each of them with sample values, for `DisplayCopyRegistry` to hold to
+    /// the same rules as the fixed ones above.
+    public static func sampleStrings() -> [String] {
+        [
+            includesMuscleMemory(xp: "277"),
+            minutesAtReference(distance: "15.32 km", reference: "25 km/h", minutes: "36.76 minutes"),
+            minuteRate(minutes: "36.76 minutes", xp: "210"),
+            multiplied(fullSpeedBonus(from: "37.5 km/h"), by: "1.5"),
+            multiplied(lowestSpeedRate(from: "15:00 per km"), by: "0.4"),
+            multiplied(speedBonus(average: "28.3 km/h"), by: "1.133"),
+            multiplied(slowerThanReference(average: "2:40 per 500 m"), by: "0.938"),
+            multiplied(fullPowerBonus(from: "506 W"), by: "2.25"),
+            multiplied(lowestPowerRate(from: "10 W"), by: "0.16"),
+            multiplied(powerAgainstReference(average: "187 W", reference: "150 W"), by: "1.158"),
+            timeAlone(percent: "50%"),
+            multiplied(wholeShare(skill: Skill.endurance.displayName), by: "1.405", forLevel: 21),
+            multiplied(partShare(skill: Skill.quads.displayName, percent: "33%", xp: "3,821"), by: "2.62", forLevel: 42),
+            rememberedLine(skill: Skill.endurance.displayName)
+        ]
     }
 }
 
@@ -91,8 +164,9 @@ public struct ActivityQuestionPayload: Codable, Sendable, Equatable {
 
 /// Everything a receipt shows: how the award was worked out, what it paid,
 /// which apps recorded it, every revision, its finds once settled and any
-/// pending question. Built server-side from what was stored — never
-/// re-derived from raw evidence (`Sources/IronroadPersistence/SQLiteActivityReceipts.swift`).
+/// pending question. Built server-side from what was stored
+/// (`Sources/IronroadPersistence/SQLiteActivityReceipts.swift`): the XP is
+/// never re-derived from raw evidence, and `basis` only explains it.
 public struct ActivityReceiptPayload: Codable, Sendable, Equatable {
     public let activityID: String
     public let activity: ActivityType
@@ -124,6 +198,12 @@ public struct ActivityReceiptPayload: Codable, Sendable, Equatable {
     /// dropped this activity's receipt from its exercise row.
     public let bonusWeekend: BonusWeekend?
     public let hevyExerciseIndex: Int?
+    /// What the paying recording measured. Nil from a server that does not
+    /// send it yet.
+    public let measurements: ActivityMeasurementsPayload?
+    /// The sum behind `credited`. Nil when it could not be worked back out
+    /// exactly from what was stored: the receipt then shows no sum at all.
+    public let basis: ActivityXPBasisPayload?
 
     public init(
         activityID: String, activity: ActivityType, title: String,
@@ -131,7 +211,8 @@ public struct ActivityReceiptPayload: Codable, Sendable, Equatable {
         speedFactor: Double?, credited: [WorkoutXPAttributionPayload],
         sources: [ActivitySourcePayload], sourcesLine: String,
         revisions: [ActivityRevisionPayload], question: ActivityQuestionPayload?,
-        settled: Bool, finds: [SessionDropItemPayload], hevyExerciseIndex: Int? = nil, bonusWeekend: BonusWeekend? = nil
+        settled: Bool, finds: [SessionDropItemPayload], hevyExerciseIndex: Int? = nil, bonusWeekend: BonusWeekend? = nil,
+        measurements: ActivityMeasurementsPayload? = nil, basis: ActivityXPBasisPayload? = nil
     ) {
         self.activityID = activityID
         self.activity = activity
@@ -149,6 +230,8 @@ public struct ActivityReceiptPayload: Codable, Sendable, Equatable {
         self.question = question
         self.settled = settled
         self.finds = finds
+        self.measurements = measurements
+        self.basis = basis
     }
 }
 

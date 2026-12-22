@@ -299,6 +299,40 @@ struct WorkoutSkillXPSourcesTests {
         }
     }
 
+    /// An Apple Health recording with no Hevy workout: its receipt arrives as
+    /// `activity`, not in `activities`, and there are no exercises.
+    private var ownEntry: WorkoutDetailPayload {
+        let ride = receipt(
+            "activity-health-a", title: "Cycling",
+            credited: [(.quads, 10_010.02), (.glutes, 11_904.67), (.endurance, 16_267.13)], exerciseIndex: nil)
+        return WorkoutDetailPayload(
+            id: ride.activityID, title: ride.title, startedAt: nil, endedAt: Date(timeIntervalSince1970: 0),
+            attributions: ride.credited, exercises: [], detailsAvailable: true, detailMessage: nil,
+            activity: ride, bonusAttributions: [.init(skill: .endurance, xp: 277)])
+    }
+
+    @Test("An activity with its own entry is listed on its skill pages, with its muscle memory")
+    func activityWithItsOwnEntry() {
+        let endurance = WorkoutSkillXPSources(detail: ownEntry, skill: .endurance)
+        #expect(endurance.lines.map(\.title) == ["Cycling", "Muscle memory"])
+        #expect(endurance.lines.map(\.kind) == [.activity(id: "activity-health-a"), .muscleMemory])
+        #expect(endurance.lines.map(\.displayXP) == [16_267, 277])
+        #expect(endurance.displayTotalXP == 16_544)
+        #expect(endurance.totalXP == tileFigure(ownEntry, .endurance))
+        #expect(endurance.totalExercises == 0)
+        let quads = WorkoutSkillXPSources(detail: ownEntry, skill: .quads)
+        #expect(quads.lines.map(\.title) == ["Cycling"])
+        #expect(quads.displayTotalXP == 10_010)
+    }
+
+    @Test("Every tile of an activity with its own entry opens its skill page")
+    func activityWithItsOwnEntryHasSources() {
+        for skill in Skill.allCases {
+            #expect(WorkoutSkillXPSources.hasSources(detail: ownEntry, skill: skill)
+                == (tileFigure(ownEntry, skill) != nil), "\(skill)")
+        }
+    }
+
     @Test("An exercise's own page figures are the whole numbers its cards show")
     func exerciseFiguresMatchCards() {
         let thirds = detail(exercises: [

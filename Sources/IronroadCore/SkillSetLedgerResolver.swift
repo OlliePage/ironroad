@@ -113,7 +113,7 @@ public enum SkillSetLedgerResolver {
         return exercise
     }
 
-    private static func reconciles(_ first: Double, _ second: Double) -> Bool {
+    static func reconciles(_ first: Double, _ second: Double) -> Bool {
         let permittedDifference = max(
             absoluteTolerance,
             max(abs(first), abs(second)) * relativeTolerance

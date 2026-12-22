@@ -446,8 +446,12 @@ struct WatchWorkoutDetailScreen: View {
     @ViewBuilder
     private var detailContent: some View {
         if let detail = viewModel.detail {
+            // Muscle memory is in the header's total, so it is in these figures too.
             WatchAttributionPanel(
-                attributions: ActivityReceiptLookup.mergedAttributions(detail.attributions, activities: detail.activities),
+                attributions: WorkoutSkillTileFigure.figures(
+                    attributions: ActivityReceiptLookup.mergedAttributions(detail.attributions, activities: detail.activities),
+                    bonus: detail.bonusAttributions
+                ).map(\.attribution),
                 seed: 1_901
             )
 
@@ -456,7 +460,7 @@ struct WatchWorkoutDetailScreen: View {
             // every other branch below — the same place the phone's
             // `PhoneWorkoutDetailScreen` puts it.
             if let activity = detail.activity {
-                WatchActivityReceiptView(receipt: activity)
+                WatchActivityReceiptView(receipt: activity, bonus: detail.bonusAttributions)
             } else if detail.detailsAvailable, !detail.exercises.isEmpty {
                 let activitiesByExercise = ActivityReceiptLookup.byExerciseIndex(in: detail)
                 ForEach(detail.exercises) { exercise in

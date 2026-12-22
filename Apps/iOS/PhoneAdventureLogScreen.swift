@@ -545,15 +545,20 @@ struct PhoneWorkoutRow: View {
 
     private var metadata: String {
         // A derived award — a workout recorded in Apple Health and scored on
-        // this phone — carries no exercise rows and no duration on the
-        // server, so "0 exercises · 0 min" would read as a defect rather
-        // than what it is.
+        // this phone — carries no exercise rows and stores its end as its
+        // start, so "0 exercises · 0 min" would read as a defect rather than
+        // what it is.
         // An activity with no Hevy record (stage 5, Task 3) never had
         // exercises either — it is always Health-founded once it has no
         // Hevy record at all (a Hevy record moves it under that workout's
-        // own detail instead, owner decision 6).
+        // own detail instead, owner decision 6) — but its times are its own.
         if DerivedAwards.isDerivedAwardID(workout.id) || ActivityAwards.isActivityAwardID(workout.id) {
-            return "Recorded in Apple Health"
+            let source = ActivityReceiptCopy.recordedInHealth.message
+            guard ActivityAwards.isActivityAwardID(workout.id), let startedAt = workout.startedAt,
+                  workout.endedAt.timeIntervalSince(startedAt) >= 60,
+                  let duration = PhoneLogFormat.workoutDuration(startedAt: startedAt, endedAt: workout.endedAt)
+            else { return source }
+            return "\(source)  ·  \(duration)"
         }
         let exerciseNoun = workout.exerciseCount == 1 ? "exercise" : "exercises"
         var parts = ["\(workout.exerciseCount) \(exerciseNoun)"]
@@ -717,7 +722,7 @@ struct PhoneWorkoutDetailScreen: View {
             // summary, even though both share `detailsAvailable == false`).
             if let activity = detail.activity {
                 PhoneLogSectionTitle(title: "ACTIVITY", detail: activity.evidenceLabel.uppercased())
-                PhoneActivityReceiptView(receipt: activity) { answer in
+                PhoneActivityReceiptView(receipt: activity, bonus: detail.bonusAttributions, workingOpen: true) { answer in
                     guard isOriginCurrent, let recordID = activity.question?.recordID else { return }
                     await viewModel.answerActivityQuestion(recordID: recordID, answer: answer)
                 }
@@ -1326,8 +1331,10 @@ struct PhoneWorkoutSkillSourcesScreen: View {
                     PhoneLogHeroCard(
                         eyebrow: "SKILL",
                         title: skill.displayName,
-                        metadata: "FROM \(sources.contributingExercises) OF \(sources.totalExercises) "
-                            + (sources.totalExercises == 1 ? "EXERCISE" : "EXERCISES"),
+                        metadata: sources.totalExercises == 0
+                            ? ActivityReceiptCopy.fromThisActivity.message.uppercased()
+                            : "FROM \(sources.contributingExercises) OF \(sources.totalExercises) "
+                                + (sources.totalExercises == 1 ? "EXERCISE" : "EXERCISES"),
                         xp: Double(sources.displayTotalXP),
                         icon: .skill(skill),
                         seed: PhoneLogSeed.value(for: skill.rawValue, base: 3_900)

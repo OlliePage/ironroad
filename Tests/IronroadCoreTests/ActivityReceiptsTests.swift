@@ -12,6 +12,17 @@ struct ActivityReceiptsTests {
         }
     }
 
+    /// The lines with a figure in them go through the same gate as the fixed ones.
+    @Test func everyReceiptLineWithAFigureIsRegisteredToo() {
+        let samples = ActivityReceiptCopy.sampleStrings()
+        #expect(!samples.isEmpty)
+        let registered = Set(DisplayCopyRegistry.allDisplayStrings().filter { $0.context == "activities" }.map(\.text))
+        for sample in samples {
+            #expect(registered.contains(sample), "\(sample)")
+            #expect(DisplayCopyPolicy.violations(in: sample, context: "activities").isEmpty, "\(sample)")
+        }
+    }
+
     @Test func sourcesLineNamesBothAppsOnlyWhenBothPay() {
         let both = [ActivitySourcePayload(source: .hevy, state: .founding, isPaying: false),
                     ActivitySourcePayload(source: .health, state: .linked, isPaying: true)]
@@ -49,5 +60,25 @@ struct ActivityReceiptsTests {
         let data = try APIJSONCoding.encode(value)
         let decoded = try APIJSONCoding.decode(WorkoutDetailPayload.self, from: data)
         #expect(decoded == value)
+    }
+
+    /// An older server sends neither key; an older app ignores both.
+    @Test func aReceiptFromAnOlderServerStillDecodes() throws {
+        let full = try ActivityAwardSample.fastRide.receipt(withBasis: false)
+        var fields = try #require(try JSONSerialization.jsonObject(with: APIJSONCoding.encode(full)) as? [String: Any])
+        #expect(fields.removeValue(forKey: "measurements") != nil)
+        #expect(fields["basis"] == nil)
+        let decoded = try APIJSONCoding.decode(
+            ActivityReceiptPayload.self, from: JSONSerialization.data(withJSONObject: fields))
+        #expect(decoded.measurements == nil)
+        #expect(decoded.basis == nil)
+        #expect(decoded.credited == full.credited)
+    }
+
+    @Test func theMeasurementsAndTheSumRoundTrip() throws {
+        let receipt = try ActivityAwardSample.fastRide.receipt()
+        #expect(receipt.basis != nil)
+        let decoded = try APIJSONCoding.decode(ActivityReceiptPayload.self, from: APIJSONCoding.encode(receipt))
+        #expect(decoded == receipt)
     }
 }

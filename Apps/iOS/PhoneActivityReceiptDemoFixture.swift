@@ -92,11 +92,12 @@ actor PhoneActivityReceiptDemoFixture {
             // takes (`detailsAvailable == false`, no exercises).
             WorkoutSummaryPayload(
                 id: Self.healthOnlyActivityID, title: ActivityDisplayCopy.title(for: .walking),
-                startedAt: Self.endedAt.addingTimeInterval(-200_000),
-                endedAt: Self.endedAt.addingTimeInterval(-198_000),
+                startedAt: Self.healthOnlyRecord.windowStart,
+                endedAt: Self.healthOnlyRecord.windowEnd,
                 exerciseCount: 0,
-                attributions: [WorkoutXPAttributionPayload(skill: .endurance, xp: 62)],
-                detailsAvailable: false
+                attributions: Self.healthOnlyReceipt.credited,
+                detailsAvailable: false,
+                bonusAttributions: Self.healthOnlyMuscleMemory
             )
         ])
     }
@@ -179,11 +180,12 @@ actor PhoneActivityReceiptDemoFixture {
     private var healthOnlyDetail: WorkoutDetailPayload {
         WorkoutDetailPayload(
             id: Self.healthOnlyActivityID, title: ActivityDisplayCopy.title(for: .walking),
-            startedAt: Self.endedAt.addingTimeInterval(-200_000),
-            endedAt: Self.endedAt.addingTimeInterval(-198_000),
-            attributions: [WorkoutXPAttributionPayload(skill: .endurance, xp: 62)],
+            startedAt: Self.healthOnlyRecord.windowStart,
+            endedAt: Self.healthOnlyRecord.windowEnd,
+            attributions: Self.healthOnlyReceipt.credited,
             exercises: [], detailsAvailable: false, detailMessage: nil,
-            activity: healthOnlyReceipt
+            activity: Self.healthOnlyReceipt,
+            bonusAttributions: Self.healthOnlyMuscleMemory
         )
     }
 
@@ -265,26 +267,44 @@ actor PhoneActivityReceiptDemoFixture {
         )
     }
 
-    private var healthOnlyReceipt: ActivityReceiptPayload {
-        ActivityReceiptPayload(
-            activityID: Self.healthOnlyActivityID, activity: .walking,
+    /// 2.8 km in 2,000 seconds. Scored below by the app's own rules, so the
+    /// receipt's facts, its tiles and the sum behind them always agree.
+    private static let healthOnlyRecord = ActivityRecord(
+        recordID: healthOnlyRecordID, source: .health, sourceWorkoutID: "demo-morning-walk", activity: .walking,
+        windowStart: endedAt.addingTimeInterval(-200_000), windowEnd: endedAt.addingTimeInterval(-198_000),
+        windowIsExact: true, occurredAt: endedAt.addingTimeInterval(-198_000), activeSeconds: 2_000,
+        elapsedSeconds: 2_000, distanceMetres: 2_800, averageWatts: nil, heartRateBaseXP: nil
+    )
+    private static let healthOnlyMuscleMemory = [WorkoutXPAttributionPayload(skill: .endurance, xp: 40)]
+
+    private static let healthOnlyReceipt: ActivityReceiptPayload = {
+        let score = try? ActivityScoring.score(healthOnlyRecord.evidence(), version: .current)
+        let base = score?.skillShares ?? [:]
+        let earned = base.mapValues { $0 * ScoringVersion.current.levelMultiplier(forLevel: 12) }
+        return ActivityReceiptPayload(
+            activityID: healthOnlyActivityID, activity: .walking,
             title: ActivityDisplayCopy.title(for: .walking),
-            method: .durationEstimate,
-            explanation: ActivityScoreCopy.estimatedFromDuration.message,
-            evidenceLabel: ActivityReceipts.evidenceLabel(for: .durationEstimate),
-            speedFactor: nil,
-            credited: [WorkoutXPAttributionPayload(skill: .endurance, xp: 62)],
+            method: .performanceDistance,
+            explanation: ActivityScoreCopy.scoredFromDistance.message,
+            evidenceLabel: ActivityReceipts.evidenceLabel(for: .performanceDistance),
+            speedFactor: score?.speedFactor,
+            credited: Skill.allCases.compactMap { skill in earned[skill].map { .init(skill: skill, xp: $0) } },
             sources: [ActivitySourcePayload(source: .health, state: .founding, isPaying: true)],
             sourcesLine: ActivityReceiptCopy.recordedInHealth.message,
             revisions: [ActivityRevisionPayload(
                 revision: 1, cause: .initial, reason: nil,
-                recordedAt: Self.endedAt.addingTimeInterval(-198_000)
+                recordedAt: healthOnlyRecord.windowEnd
             )],
             question: nil,
             settled: true,
-            finds: []
+            finds: [],
+            measurements: ActivityMeasurementsPayload(record: healthOnlyRecord),
+            basis: .workingOut(
+                record: healthOnlyRecord, method: .performanceDistance, rules: .current, grading: .current,
+                baseXP: base, earned: earned, muscleMemory: [.endurance: healthOnlyMuscleMemory[0].xp],
+                weekendMultiplier: 1, energyMultiplier: 1)
         )
-    }
+    }()
 
     private var legDayReceipt: ActivityReceiptPayload {
         ActivityReceiptPayload(
