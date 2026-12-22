@@ -299,7 +299,8 @@ public struct MonitoringMeasurements: Sendable, Equatable {
     public var unscoredWorkoutsBeforeConnection: Int
     /// Dead-letter rows across all durable notification queues, filtered to
     /// rows created in the last `MonitoringThresholds.deadLetterWindowDays`.
-    /// All the notices lost under one registration of a device count as one.
+    /// The notices lost when Apple refuses a device's address count as one for
+    /// each registration of that device; every other failure counts singly.
     /// Deployment-wide, not scoped to the resolved user: the outbox itself
     /// is deployment-wide by design (see HANDOVER's *Multi-user seams*).
     public var deadLetterPushes: Int

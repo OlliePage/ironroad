@@ -1447,10 +1447,12 @@ What the email cannot tell you:
   days, across every queue, warning at one and critical at five. A replaced or
   reinstalled phone or Watch retires its old address, which can lose several
   notices at once; they count as one. A device still in use registers again when
-  its app is next opened, and each refusal after that counts once more. So a
-  count that keeps rising means Apple is refusing every notice: check each
+  its app is next opened, and each refusal after that counts once more.
+  Every other failure counts singly. If the count keeps rising, read the reason
+  in the log. After `Push delivery rejected as an invalid token`, check each
   device's environment and topic against
-  [this table](push-notifications.md#secrets-and-topics).
+  [this table](push-notifications.md#secrets-and-topics). After `Push delivery was
+  permanently rejected`, the reason beside it names the fault.
 - Energy challenge age/count: hourly (**covered by `GET /health/report`'s
   `overdueEnergy` signal**). A challenge beyond its deadline should be
   finalized neutral by the server sweep; a growing overdue count is an

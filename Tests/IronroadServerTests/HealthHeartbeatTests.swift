@@ -243,7 +243,7 @@ struct HealthHeartbeatAddressTests {
         "\"https://ping.example.com/made-up-check\"", "HEALTH_HEARTBEAT_URL=https://ping.example.com/made-up-check",
         // Calling a numeric host with an impossible port, or an empty one, would crash the server.
         "https://127.0.0.1:99999/made-up-check", "https://[::1]:99999/made-up-check", "https://[]/made-up-check",
-        "https://ping.example.com:0/made-up-check"
+        "https://ping.example.com:0/made-up-check", "https://%5B/made-up-check", "https://%5B%5D/made-up-check"
     ])
     func malformedIsOffAndSaysSo(value: String) throws {
         let logs = LogCapture()

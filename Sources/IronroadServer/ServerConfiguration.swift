@@ -974,11 +974,12 @@ extension ServerConfiguration {
         let value = environment["HEALTH_HEARTBEAT_URL"]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         guard !value.isEmpty else { return nil }
         // `URL` would quietly encode a space inside a mangled paste, and takes
-        // a port no machine has, which crashes the client on a numeric host.
+        // two addresses that crash the client: a host that is nothing but
+        // brackets, and a numeric host with a port no machine has.
         guard !value.contains(where: \.isWhitespace),
               let url = URL(string: value),
               url.scheme?.lowercased() == "https",
-              url.host?.isEmpty == false,
+              url.host?.contains(where: { $0 != "[" && $0 != "]" }) == true,
               (1...65_535).contains(url.port ?? 443)
         else {
             logger.error("HEALTH_HEARTBEAT_URL is not a complete https address, so no heartbeat will be sent")
