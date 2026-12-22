@@ -2615,6 +2615,9 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v81-fight-submission-result") { db in
             try db.execute(sql: "ALTER TABLE fight ADD COLUMN result_json TEXT")
         }
+        migrator.registerMigration("v82-comeback-source") { db in
+            try migrateComebackSource(in: db)
+        }
         return migrator
     }
 }

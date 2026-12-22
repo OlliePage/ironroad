@@ -79,18 +79,21 @@ struct OutcomeRouteTests {
             presentation: DecayDigestContentV1.make(skills: skills, forecastAt: forecastAt), seenAt: nil).validated()
     }
 
-    @Test("Acknowledgement preserves pet-win and Bonus weekend receipt evidence")
+    @Test("Acknowledgement preserves pet-win, Bonus weekend and comeback receipt evidence")
     func seenPreservesRewardEvidence() async throws {
         let value = Self.outcome()
         var json = try #require(JSONSerialization.jsonObject(with: APIJSONCoding.encode(value)) as? [String: Any])
         json["petWins"] = ["chest"]
         json["bonusWeekend"] = try JSONSerialization.jsonObject(with: APIJSONCoding.encode(BonusWeekend(startsAt: value.occurredAt)))
+        let comeback = Comeback(gapStartedAt: value.occurredAt.addingTimeInterval(-9 * 86_400))
+        json["comeback"] = try JSONSerialization.jsonObject(with: APIJSONCoding.encode(comeback))
         let original = try APIJSONCoding.decode(WorkoutOutcomePayload.self, from: JSONSerialization.data(withJSONObject: json))
         let store = InMemoryWorkoutOutcomeStore(outcomes: [original])
         let seen = try #require(try await store.markSeen(eventID: original.id,
             at: original.finalizedAt.addingTimeInterval(1), for: .owner))
         #expect(seen.petWins == original.petWins)
         #expect(seen.bonusWeekend == original.bonusWeekend)
+        #expect(original.comeback == comeback && seen.comeback == comeback)
         #expect(seen.kinetics == original.kinetics && seen.progression == original.progression)
     }
 

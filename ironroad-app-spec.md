@@ -260,7 +260,7 @@ product pitch. Endurance itself and existing cardio scoring remain in scope.
 
 ## Bonus XP events
 
-- **Comeback bonus.** First session back after 7+ days of no training: 2× XP. Kills the "streak's broken, why bother" spiral.
+- **Comeback bonus.** First session back after 7+ days of no training: 2× XP. Kills the "streak's broken, why bother" spiral. Gym sessions and recorded activities count as training; mindful minutes don't (Ollie, 22 December 2026). The gap runs from the end of the last session to the start of the new one, to the second, so exactly seven days is a gap. The first session ever is not a return, one gap pays once, and a gym workout and its cardio rows are one session. What a session earned is recorded when it is first scored and never changes. Built behind `IRONROAD_COMEBACK_BONUS`, off by default.
 - **Neglect bonus.** Any muscle group more than 10 levels below your lifting
   average earns at the `P` of that average rather than its own, until it closes
   the gap.

@@ -174,6 +174,7 @@ func readFrozenWorkout(id: String, in db: Database, for user: UserID,
         detailMessage: source.removed ? "This entry was removed. Its original result is preserved here." : nil,
         recoveryEnergyDebit: debit, recoveryEnergyXP: try readHistoricalRecoveryEnergyXPOutcome(workoutID: id, for: user, from: db),
         bonusWeekend: try readBonusWeekend(workoutID: id, in: db, for: user),
+        comeback: try readComeback(sourceID: id, in: db, for: user),
         activity: activity, activities: children.isEmpty ? nil : children,
         bonusAttributions: source.attributions(component: "muscleMemory"),
         historyAdjustments: try readHistoricalWorkoutAdjustments(id: id, in: db, for: user), frozenOriginal: frozenOriginal, sourceRemoved: source.removed)

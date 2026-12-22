@@ -17,11 +17,18 @@ public struct XPForecastInputs: Sendable {
     public let titlesByEntryID: [String: String]
     /// Kinetics each real award forged, by id, read from its receipt.
     public let kineticsForgedByEntryID: [String: Int64]
+    /// When the last recorded session ended, while the comeback bonus is on.
+    public let comebackGapStartedAt: Date?
+    /// The gaps the comeback bonus has already paid for.
+    public let paidComebackGaps: [Comeback.PaidGap]
 
     public init(stream: [ProjectionEntry], rawDecayPauses: [SkillDecay.PauseInterval], kineticsWallet: KineticsWallet,
                 bodyMassKilograms: Double?, equippedItemIDs: [EquipmentItemID], titlesByEntryID: [String: String],
-                kineticsForgedByEntryID: [String: Int64] = [:]) {
+                kineticsForgedByEntryID: [String: Int64] = [:], comebackGapStartedAt: Date? = nil,
+                paidComebackGaps: [Comeback.PaidGap] = []) {
         self.kineticsForgedByEntryID = kineticsForgedByEntryID
+        self.comebackGapStartedAt = comebackGapStartedAt
+        self.paidComebackGaps = paidComebackGaps
         self.stream = stream
         self.rawDecayPauses = rawDecayPauses
         self.kineticsWallet = kineticsWallet
@@ -647,6 +654,9 @@ public struct XPForecastService: Sendable {
             stream: inputs.stream, versions: versions, decayPauses: pauses, asOf: asOf,
             kineticsWallet: inputs.kineticsWallet, pendingEnergyMultiplier: multiplier,
             checkpoints: checkpoints, creditsFrom: creditsFrom)
+        var state = folded.state
+        state.comebackGapStartedAt = inputs.comebackGapStartedAt
+        state.paidComebackGaps = inputs.paidComebackGaps
         var assumptions: [String] = []
         if folded.state.assumedPendingEnergy { assumptions.append(XPForecast.Assumption.pendingEnergyAtTodaysTier.copy) }
         if inputs.rawDecayPauses.contains(where: { $0.end == nil }) { assumptions.append(XPForecast.Assumption.pauseStaysOn.copy) }
@@ -663,7 +673,7 @@ public struct XPForecastService: Sendable {
             }
         }
         return PlanningContext(
-            state: folded.state, standings: folded.standings, credits: folded.credits, titles: inputs.titlesByEntryID,
+            state: state, standings: folded.standings, credits: folded.credits, titles: inputs.titlesByEntryID,
             kineticsForged: inputs.kineticsForgedByEntryID,
             bodyMass: inputs.bodyMassKilograms ?? configuredBodyMassKilograms,
             bonusWeekend: try await bonusWeekends?.live(at: asOf),
@@ -794,7 +804,8 @@ public struct XPForecastService: Sendable {
                                           skills: XPForecastSkillAmountPayload.rows($0.baseXPBySkill))
             },
             scoringContext: planned.editableExerciseIDs.isEmpty ? nil : XPForecastScoringContextPayload(
-                session: planned, totalsBefore: result.totalsBefore, rollingBests: result.rollingBestsBefore))
+                session: planned, comebackMultiplier: result.comebackMultiplier,
+                totalsBefore: result.totalsBefore, rollingBests: result.rollingBestsBefore))
     }
 
     /// An activity's share of the session's credited XP: its skills' credit

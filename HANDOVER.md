@@ -1,5 +1,41 @@
 # Ironroad — handover
 
+**COMEBACK BONUS BUILT, OFF BY DEFAULT, 2026-12-22 (`pr-comeback-neglect`).**
+The first session back after seven days or more without one can now pay
+double. Gym sessions and recorded activities count as training; mindful
+minutes don't (Ollie's answer 5,
+`docs/product/2026-12-22-owner-answers.md`). `Comeback` in Core holds the
+rule. Migration `v82-comeback-source` records what each session earned once,
+when it is first scored, with both ends of the gap it was judged on, so
+neither the switch nor a later edit reprices anything or reopens a gap that
+has paid. `IRONROAD_COMEBACK_BONUS` defaults to false and `fly.toml` says so.
+The forecast counts the bonus when it is on, and the QA server reads the same
+switch.
+
+Known behaviour:
+- The first session to reach the server takes the double, however short.
+- A gym workout that scores nothing takes it too.
+- A run uploaded late does not undo a double already paid.
+- Exactly seven days counts as a gap.
+- A workout whose date is corrected keeps its double, and no stretch of rest
+  pays twice: a later gap is measured from the end of the last one that paid.
+- An award that an older app build scored itself ends a gap but is never
+  doubled, because it says when the session ended and not when it began.
+- A deleted recording still counts, because its XP stays. When
+  `in-activity-delete-xp` takes that XP back, `xpStandsSQL` in
+  `SQLiteComebackStore.swift` is the one place to change, to
+  `log.deleted_at IS NULL`.
+
+Before switching it on:
+- The apps must be able to read `comeback` in a workout result, and the server
+  must leave it out for builds that can't. Today one doubled result makes the
+  iPhone and Watch refuse the whole list of unseen results.
+  `nt-outcome-extra-fields` is fixing the same fault for pet wins and bonus
+  weekends. `comeback` must join it before the first build that sends its
+  header ships, or have a header of its own.
+- The phone and Watch receipts need a line that names the bonus, as they have
+  for a bonus weekend.
+
 **NO SETTLEMENT WINDOW, 2026-10-15 (`in-activity-instant-settle`).** Ollie
 answered owner question 10: an activity settles the moment it is recorded,
 not six hours later. His first Watch ride under the old default logged its XP
@@ -2402,9 +2438,10 @@ transient ledger fault never stops `FailedWorkoutRetryService` or
    `workout_id`, so Energy and muscle memory compose multiplicatively — the
    same way the spec composes Energy with the level multiplier `P`.
    `docs/operations/qa-rig.md` ("Regaining it") has the proof recipe.
-   *Deliberately absent, each for a reason:* the **comeback bonus** (spec
-   line 231) is not built because it would stack with muscle memory, and
-   multiplier stacking is open decision #1 below; the **neglect bonus** (spec
+   *Deliberately absent, each for a reason:* the **comeback bonus** was
+   left out here and has since been built, off by default
+   (`IRONROAD_COMEBACK_BONUS`, migration `v82-comeback-source`); decision 2
+   settled that it stacks with muscle memory; the **neglect bonus** (spec
    line 232) is not built because it is defined through the level multiplier
    `P`, which `LiftingXP.calculate` does not implement — levels are not an
    input to it, and `JourneyTests.baseSetXPIsUnscaledByLevel` pins that; the
@@ -2414,9 +2451,10 @@ transient ledger fault never stops `FailedWorkoutRetryService` or
    disagree by the bonus just as they can by decay; the in-memory
    `InMemorySkillXPStore` the route tests use has no muscle memory; and there
    is no phone UI for it.
-3. **Comeback/neglect bonuses, bonus weekends** — the last needs the
-   multiplier-stacking answer; the first two are not built for the reasons
-   given under muscle memory above.
+3. **Comeback/neglect bonuses, bonus weekends** — decision 2 settled the
+   stacking. Bonus weekends and the comeback bonus are built and off by
+   default (`IRONROAD_BONUS_WEEKENDS`, `IRONROAD_COMEBACK_BONUS`). The neglect
+   bonus is the other half of `pr-comeback-neglect`.
 4. **HealthKit reads for XP** — cardio is live (see *Cardio from Apple
    Health* at the top; the maximum-heart-rate follow-up is on
    `claude/vibrant-wright-vjn826`); mindfulness and flexibility remain

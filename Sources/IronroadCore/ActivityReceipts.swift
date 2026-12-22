@@ -123,6 +123,7 @@ public struct ActivityReceiptPayload: Codable, Sendable, Equatable {
     /// client that tried to parse the index out of `activityID` silently
     /// dropped this activity's receipt from its exercise row.
     public let bonusWeekend: BonusWeekend?
+    public let comeback: Comeback?
     public let hevyExerciseIndex: Int?
 
     public init(
@@ -131,7 +132,8 @@ public struct ActivityReceiptPayload: Codable, Sendable, Equatable {
         speedFactor: Double?, credited: [WorkoutXPAttributionPayload],
         sources: [ActivitySourcePayload], sourcesLine: String,
         revisions: [ActivityRevisionPayload], question: ActivityQuestionPayload?,
-        settled: Bool, finds: [SessionDropItemPayload], hevyExerciseIndex: Int? = nil, bonusWeekend: BonusWeekend? = nil
+        settled: Bool, finds: [SessionDropItemPayload], hevyExerciseIndex: Int? = nil, bonusWeekend: BonusWeekend? = nil,
+        comeback: Comeback? = nil
     ) {
         self.activityID = activityID
         self.activity = activity
@@ -145,6 +147,7 @@ public struct ActivityReceiptPayload: Codable, Sendable, Equatable {
         self.sourcesLine = sourcesLine
         self.revisions = revisions
         self.bonusWeekend = bonusWeekend
+        self.comeback = comeback
         self.hevyExerciseIndex = hevyExerciseIndex
         self.question = question
         self.settled = settled

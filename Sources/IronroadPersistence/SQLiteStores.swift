@@ -824,6 +824,9 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                 case .pending, .duplicate: break
                 }
             }
+            // Here, not beside the bonus weekend's stamp: a row that has just
+            // joined a Watch recording makes the two one session.
+            try stampComebackWorkout(workoutID: workoutID, startedAt: workout.startedAt, occurredAt: occurredAt, in: db, for: user)
             if let scoringInput, let scoringResult {
                 try validateScoringInput(scoringInput, workoutID: workoutID)
                 let json = String(decoding: try JSONEncoder().encode(scoringInput), as: UTF8.self)

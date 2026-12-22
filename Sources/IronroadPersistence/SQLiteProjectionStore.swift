@@ -435,7 +435,8 @@ func readProjectionStream(from db: Database, for user: UserID,
         entries.append(.workout(.init(id: id, occurredAt: date, scoringVersion: versionID, exercises: reconstructed.exercises,
                                       energyMultiplier: energy, bodyMassKilograms: mass, deleted: false, frozen: record,
                                       modifiersByExerciseID: reconstructed.modifiers, sourceCoordinatesByExerciseID: reconstructed.coordinates,
-                                      trainingMultiplier: try readBonusWeekendFactor(workoutID: id, in: db, for: user))))
+                                      trainingMultiplier: try readBonusWeekendFactor(workoutID: id, in: db, for: user),
+                                      comebackMultiplier: try readComeback(sourceID: id, in: db, for: user)?.multiplier ?? 1)))
     }
     return (entries, context)
 }

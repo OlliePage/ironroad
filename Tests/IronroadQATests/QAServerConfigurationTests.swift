@@ -185,6 +185,14 @@ struct QAServerConfigurationTests {
         expectSameErrorAsProduction(["DIARIES_ENABLED": ""])
     }
 
+    /// The entrypoint reads the value itself, trusting this to have refused
+    /// anything but true, false, 1 or 0.
+    @Test("QA rejects an ambiguous comeback bonus opt-in through production validation")
+    func invalidComebackGate() {
+        expectSameErrorAsProduction(["IRONROAD_COMEBACK_BONUS": "yes"])
+        expectSameErrorAsProduction(["IRONROAD_COMEBACK_BONUS": ""])
+    }
+
 
     @Test("QA source discovery is manually triggered by default and permits explicit periodic opt-in")
     func sourceDiscoveryCadence() throws {
