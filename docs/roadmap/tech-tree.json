@@ -1415,7 +1415,7 @@
       "id": "it-potions",
       "area": "items",
       "title": "Potions",
-      "status": "designed",
+      "status": "active",
       "size": "S",
       "summary": "Drinking the Bonus XP potion (the next session doubled), from the bag and nowhere else. The doubling stacks with lamps and weekends, so it follows the stacking decision. Nothing pauses decay (Ollie, 3 Oct), so the Preservation Potion stops dropping (Ollie, 22 Dec).",
       "depends": [
@@ -1426,7 +1426,8 @@
       "evidence": [
         "ironroad-app-spec.md#what-drops"
       ],
-      "updated": "2026-12-22"
+      "updated": "2026-12-22",
+      "session": "claude/compassionate-meitner-1sjk5z — Preservation Potions stop dropping; drinking a Creatine Shake works"
     },
     {
       "id": "it-charged-items",
@@ -2652,7 +2653,7 @@
       "id": "fi-bosses",
       "area": "fights",
       "title": "Boss encounters",
-      "status": "designed",
+      "status": "active",
       "size": "L",
       "summary": "The region's boss at its furthest node, campfires kept far from it, the heaviest move's tell the turn before, the compendium revealing its meaning at killed-n-times. A weakness may name a skill since decision 1. A boss win opens the next region (decision 9). Ollie 22 Dec: a beaten boss stays dead, and one kill reveals everything about it.",
       "depends": [
@@ -2662,7 +2663,8 @@
       "evidence": [
         "docs/product/2026-09-03-fights-monsters-and-loot.md#bosses"
       ],
-      "updated": "2026-12-22"
+      "updated": "2026-12-22",
+      "session": "claude/compassionate-meitner-1sjk5z — a beaten boss stays dead and is fully known after one kill"
     },
     {
       "id": "fi-wild-encounters",
@@ -3329,10 +3331,11 @@
         "pl-notification-scoping"
       ],
       "evidence": [
-        "docs/product/2026-09-06-grill-session-decisions.md#26-accounts-friends-see-the-grid-and-are-ranked-on-total-level"
+        "docs/product/2026-09-06-grill-session-decisions.md#26-accounts-friends-see-the-grid-and-are-ranked-on-total-level",
+        "docs/superpowers/specs/2026-12-22-sign-in-design.md"
       ],
       "updated": "2026-12-22",
-      "session": "claude/compassionate-meitner-1sjk5z — design for accounts with Sign in with Apple, for Ollie to approve; no code yet"
+      "session": "claude/compassionate-meitner-1sjk5z — claude/compassionate-meitner-1sjk5z — design adopted; building the server steps that need no Mac, switched off"
     },
     {
       "id": "pl-hevy-per-user",
@@ -3877,7 +3880,8 @@
         "tf-exercise-xp-audit",
         "tf-skill-tile-breakdown",
         "tf-activity-result-levels",
-        "nt-outcome-extra-fields"
+        "nt-outcome-extra-fields",
+        "in-indoor-ride-distance"
       ],
       "evidence": [],
       "updated": "2026-12-22"
@@ -4920,7 +4924,7 @@
       "id": "sh-watch-next-unlock",
       "area": "shell",
       "title": "Watch upcoming real unlock",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Show an actual next catalogue/world requirement or honest absence. Requires authoritative lookup; no advanced-lift instructions or invented carry/XP rewards.",
       "depends": [
@@ -4931,7 +4935,8 @@
         "docs/art/2026-09-09-watch-assets.md",
         "docs/superpowers/plans/2026-09-09-watch-visual-delivery.md"
       ],
-      "updated": "2026-09-09"
+      "updated": "2026-12-22",
+      "session": "claude/compassionate-meitner-1sjk5z — what a skill lets you wear next, on the Watch skill page"
     },
     {
       "id": "ch-runtime-proof",
@@ -5918,7 +5923,7 @@
       "id": "fi-aura-sight",
       "area": "fights",
       "title": "Aura sight: Prayer reads a monster before you fight it",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Ollie, 24 Sep: yes. A high enough Prayer level reveals a monster before the first fight: its weakness at Prayer 40, strengths and resistances at 60, what its warning moves mean at 80. Never predicted damage (intent-only combat). The Book of the Dead counts as 20 extra Prayer levels for it.",
       "depends": [
@@ -5926,10 +5931,12 @@
         "fi-bestiary-max-hit"
       ],
       "evidence": [
+        "Sources/IronroadCore/AuraSight.swift",
+        "Tests/IronroadCoreTests/AuraSightTests.swift",
         "docs/product/2026-09-23-item-concepts-and-drop-table.md"
       ],
       "updated": "2026-12-22",
-      "session": "claude/compassionate-meitner-1sjk5z — Prayer 40, 60 and 80 reveal weakness, resistances and warning moves"
+      "branch": "claude/compassionate-meitner-1sjk5z"
     },
     {
       "id": "fi-fight-reference-cleanup",
@@ -7529,7 +7536,7 @@
       "id": "it-mixing",
       "area": "items",
       "title": "Mixing: use one bag item on another",
-      "status": "paused",
+      "status": "active",
       "size": "M",
       "summary": "Ollie's idea, confirmed 24 Sep to come BEFORE the equipment ladder: use one bag item on another to make a third (Creatine Salts into a Whey Shake makes a Creatine Shake); recipes are data rows, so new ones need no code; any mix that affects XP uses only ingredients that drop from workouts. The Armoury draft assumes four shake recipes. Ollie 22 Dec: Whey Shake and Lump of Whey each drop 1 in 15, Creatine Salts 1 in 40.",
       "depends": [
@@ -7541,8 +7548,8 @@
         "https://github.com/OlliePage/ironroad/pull/325 (brief only; no code yet)"
       ],
       "updated": "2026-12-22",
-      "branch": "claude/it-mixing",
-      "pauseReason": "Real ingredient workout drops, activation and release/device proof remain parent follow-ups; completed data-driven recipes, atomic route and native interaction are separate child."
+      "branch": "claude/compassionate-meitner-1sjk5z",
+      "session": "claude/compassionate-meitner-1sjk5z — whey, creatine and shake drops, behind the mixing switch"
     },
     {
       "id": "it-visitor-rework",
@@ -11722,6 +11729,23 @@
       ],
       "evidence": [],
       "updated": "2026-12-22"
+    },
+    {
+      "id": "in-indoor-ride-distance",
+      "area": "ingest",
+      "title": "An indoor bike's own distance never earns XP",
+      "status": "branch",
+      "size": "S",
+      "summary": "Tester, 18 Oct: 38k XP for a 15-minute ride is overkill. Ollie's pricing is 25 km/h outdoors or 150 W indoors, but every ride with a distance was priced as outdoors. Indoor rides now score from power, heart rate or time.",
+      "depends": [
+        "in-activity-identity",
+        "pr-cardio-attribution"
+      ],
+      "evidence": [
+        "Tests/IronroadCoreTests/ActivityScoringTests.swift"
+      ],
+      "updated": "2026-12-22",
+      "branch": "claude/compassionate-meitner-1sjk5z"
     }
   ],
   "branches": [
