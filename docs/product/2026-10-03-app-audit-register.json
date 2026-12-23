@@ -71,7 +71,7 @@
       "status": "closed",
       "guard": "Tests/IronroadCoreTests/HomeHeadlineTests.swift",
       "after": "design/reviews/2026-10-03-app-audit/after/PC1/watch-home-island.png",
-      "note": "22 Dec closeout: the picture, from 5 Oct, shows Watch Home leading with Power level, the total beneath it, as the phone does in after/PC7/13-home.jpg. The test homeScreensUseTheSharedModel fails if either Home stops reading the shared headline."
+      "note": "22 Dec closeout: the picture, from 5 Oct, shows Watch Home leading with Power level, as the phone does in after/PC7/13-home.jpg. The Watch adds the total beneath it; the phone does not. The test homeScreensUseTheSharedModel fails if either Home stops reading the shared headline."
     },
     {
       "id": "F04",
