@@ -822,7 +822,7 @@
       "id": "sh-energy-truth",
       "area": "energy",
       "title": "Energy that tells one story on every screen",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Audit card PC7 after the #283 split: Home card and workout receipt agree, no raw Hevy routine title, skill boosts not hard-coded to the barbell, readable receipt note, strength standards explain why dumbbell sets don't count.",
       "depends": [
@@ -831,6 +831,7 @@
         "sh-energy-deadline-copy"
       ],
       "evidence": [
+        "docs/operations/2026-12-23-october-fixes-release.md",
         "docs/qa/2026-12-22-october-testflight-reports.md",
         "https://github.com/OlliePage/ironroad/pull/333 (brief only; no code yet)",
         "https://github.com/OlliePage/ironroad/pull/429",
@@ -1251,7 +1252,7 @@
       "title": "Session drop table",
       "status": "merged",
       "size": "L",
-      "summary": "Every scored session rolls a table of fragments, the Bonus XP potion and four lamp grades (the Preservation Potion stops dropping with the December release) against unmodified base XP, capped at 1,250 XP, written with the award (v17) and unopened until the Energy outcome is terminal; GET /drops and POST /drops/{id}/open. Spending what drops is it-lamps and it-potions; the row to open it from is sh-workout-log. Under decision 27 every real session clears the 1,250 XP cap by a wide margin, so the odds are effectively flat: re-basing the cap is an open tuning.",
+      "summary": "Every scored session rolls a table of fragments, the Bonus XP potion and four lamp grades (the Preservation Potion no longer drops since the December release) against unmodified base XP, capped at 1,250 XP, written with the award (v17) and unopened until the Energy outcome is terminal; GET /drops and POST /drops/{id}/open. Spending what drops is it-lamps and it-potions; the row to open it from is sh-workout-log. Under decision 27 every real session clears the 1,250 XP cap by a wide margin, so the odds are effectively flat: re-basing the cap is an open tuning.",
       "depends": [
         "it-barbell"
       ],
@@ -1260,7 +1261,7 @@
         "ironroad-app-spec.md#drops",
         "master 288b5e2 (PR #21)"
       ],
-      "updated": "2026-12-22"
+      "updated": "2026-12-23"
     },
     {
       "id": "it-lamps",
@@ -2681,7 +2682,7 @@
       "id": "fi-bosses",
       "area": "fights",
       "title": "Boss encounters",
-      "status": "merged",
+      "status": "live",
       "size": "L",
       "summary": "The region's boss at its furthest node, campfires kept far from it, the heaviest move's tell the turn before, the compendium revealing its meaning at killed-n-times. A weakness may name a skill since decision 1. A boss win opens the next region (decision 9). Ollie 22 Dec: a beaten boss stays dead, and one kill reveals everything about it. Built 22 Dec: a beaten boss stays dead in that region and is fully known after one kill; the phone says so. Left to other cards: a beaten look for its marker (Ollie's art), the three-stop campfire gap for later regions (generator 1.1.0, world contract 4.10) and a win opening the next region (wd-region-tiers).",
       "depends": [
@@ -2690,6 +2691,7 @@
       ],
       "evidence": [
         "Tests/IronroadPersistenceTests/SQLiteBeatenBossTests.swift",
+        "docs/operations/2026-12-23-october-fixes-release.md",
         "docs/product/2026-09-03-fights-monsters-and-loot.md",
         "docs/product/2026-09-03-fights-monsters-and-loot.md#bosses",
         "https://github.com/OlliePage/ironroad/pull/429",
@@ -3347,9 +3349,9 @@
         "Tests/IronroadServerTests/HealthHeartbeatTests.swift",
         "docs/operations/production-runbook.md"
       ],
-      "updated": "2026-12-22",
+      "updated": "2026-12-23",
       "branch": "claude/compassionate-meitner-1sjk5z",
-      "pauseReason": "Built and tested on Linux. Next: the joint deploy, which should turn the health report green, then Ollie opens a free heartbeat account and sets HEALTH_HEARTBEAT_URL (production runbook, section 9)."
+      "pauseReason": "Live since Server v38 on 23 December 2026. Left for Ollie: see that the health report is green, open a free heartbeat account and set HEALTH_HEARTBEAT_URL (production runbook, section 9)."
     },
     {
       "id": "pl-data-deletion",
@@ -3366,9 +3368,9 @@
         "docs/operations/account-data.md",
         "docs/product/2026-12-22-privacy-audit.md"
       ],
-      "updated": "2026-12-22",
+      "updated": "2026-12-23",
       "branch": "claude/compassionate-meitner-1sjk5z",
-      "pauseReason": "The operator's export and erase commands are built and tested. Neither has run on a copy of the production data yet. The button in the app comes with sign-in (steps 22 to 24 of the sign-in design)."
+      "pauseReason": "The operator's export and erase commands are live since Server v38 on 23 December 2026. On a copy of the production data the export ran in full and the erase as a dry run. The button in the app comes with sign-in (steps 22 to 24 of the sign-in design)."
     },
     {
       "id": "pl-auth",
@@ -4078,7 +4080,8 @@
         "sh-cardio-workout-details",
         "sh-health-award-history",
         "sh-widget-identity-guard",
-        "sh-first-run-truth",
+        "sh-first-run-policy",
+        "sh-welcome-frames",
         "ch-pixel-traveller-proof",
         "sh-headline-everywhere",
         "sh-power-routes-by-xp",
@@ -4880,7 +4883,7 @@
       "id": "sh-watch-skill-receipts",
       "area": "shell",
       "title": "Watch skill detail and dated XP receipts",
-      "status": "merged",
+      "status": "live",
       "size": "L",
       "summary": "Reference-quality skill detail and all fifteen assets, with complete-day earned XP and recent contributions. Pin date-window/completeness/correction semantics before dispatch.",
       "depends": [
@@ -4891,6 +4894,7 @@
         "AppsTests/watchOS/WatchSkillXPTests.swift",
         "design/reviews/2026-09-09-watch-native-master/README.md",
         "docs/art/2026-09-09-watch-assets.md",
+        "docs/operations/2026-12-23-october-fixes-release.md",
         "docs/product/2026-09-09-watch-native-implementation.md",
         "docs/product/2026-09-09-watch-visual-contract.md",
         "docs/qa/2026-12-22-october-testflight-reports.md",
@@ -4972,7 +4976,7 @@
       "id": "sh-watch-activity-trends",
       "area": "shell",
       "title": "Watch date-grouped receipts and XP trends",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Date-grouped real receipts and complete-window weekly XP summaries once their data contract exists; no bounded-list estimates or consecutive-day streak.",
       "depends": [
@@ -4982,6 +4986,7 @@
         "AppsTests/watchOS/WatchSkillXPTests.swift",
         "design/reviews/2026-09-09-watch-native-master/README.md",
         "docs/art/2026-09-09-watch-assets.md",
+        "docs/operations/2026-12-23-october-fixes-release.md",
         "docs/product/2026-09-09-watch-native-implementation.md",
         "docs/product/2026-09-09-watch-visual-contract.md",
         "docs/qa/2026-12-22-october-testflight-reports.md",
@@ -4995,7 +5000,7 @@
       "id": "sh-watch-next-unlock",
       "area": "shell",
       "title": "Watch upcoming real unlock",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Show an actual next catalogue/world requirement or honest absence. Requires authoritative lookup; no advanced-lift instructions or invented carry/XP rewards.",
       "depends": [
@@ -5005,6 +5010,7 @@
         "Tests/IronroadAppOrchestrationTests/NextWearablePresentationTests.swift",
         "Tests/IronroadCoreTests/NextWearableTests.swift",
         "docs/art/2026-09-09-watch-assets.md",
+        "docs/operations/2026-12-23-october-fixes-release.md",
         "docs/product/2026-09-09-watch-visual-contract.md",
         "docs/superpowers/plans/2026-09-09-watch-visual-delivery.md",
         "https://github.com/OlliePage/ironroad/pull/429",
@@ -6007,7 +6013,7 @@
       "id": "fi-aura-sight",
       "area": "fights",
       "title": "Aura sight: Prayer reads a monster before you fight it",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Ollie, 24 Sep: yes. A high enough Prayer level reveals a monster before the first fight: its weakness at Prayer 40, resistances at 60, what its warning moves mean at 80. Never predicted damage (intent-only combat). The Book of the Dead will count as 20 extra Prayer levels for it; that item is not in the game yet.",
       "depends": [
@@ -6017,6 +6023,7 @@
       "evidence": [
         "Sources/IronroadCore/AuraSight.swift",
         "Tests/IronroadCoreTests/AuraSightTests.swift",
+        "docs/operations/2026-12-23-october-fixes-release.md",
         "docs/product/2026-09-23-item-concepts-and-drop-table.md",
         "https://github.com/OlliePage/ironroad/pull/429",
         "teardown 2026-12-23: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
@@ -6074,8 +6081,7 @@
         "Tests/IronroadPersistenceTests/SQLiteWornGearRecordTests.swift",
         "docs/operations/2026-12-23-october-fixes-release.md",
         "https://github.com/OlliePage/ironroad/pull/429",
-        "teardown 2026-12-23: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release",
-        "teardown 2026-12-23: kept resources — the 2 TB drive that the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
+        "teardown 2026-12-23: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
       ],
       "updated": "2026-12-23"
     },
@@ -6579,13 +6585,14 @@
       "id": "sh-cardio-workout-details",
       "area": "shell",
       "title": "Cardio workout details on phone and Watch",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Read existing Health workout identities for activity, duration and optional metrics; pair-local Watch summaries preserve XP and server privacy.",
       "depends": [
         "pr-cardio"
       ],
       "evidence": [
+        "docs/operations/2026-12-23-october-fixes-release.md",
         "docs/qa/2026-12-22-october-testflight-reports.md",
         "docs/superpowers/plans/2026-12-22-tf-october-reports.md",
         "https://github.com/OlliePage/ironroad/pull/429",
@@ -7727,29 +7734,28 @@
       "id": "ch-asset-inventory-plan",
       "area": "character",
       "title": "Whole-game asset inventory and production plan",
-      "status": "paused",
+      "status": "out",
       "size": "M",
-      "summary": "Evidence-based visual inventory across native assets, procedural renderers, approved source art and concepts, with missing-asset batches and acceptance gates. Planning only; asset generation and integration follow review.",
+      "summary": "Superseded: October's stocktake of the game's pictures (ch-asset-census-refresh) replaced it.",
       "depends": [
         "ch-art-contract",
         "ch-visual-standard",
         "ch-asset-census-refresh"
       ],
       "evidence": [
-        "docs/superpowers/plans/2026-09-23-game-asset-production.md"
+        "docs/superpowers/plans/2026-09-23-game-asset-production.md",
+        "docs/art/2026-10-15-asset-census/README.md"
       ],
-      "updated": "2026-10-15",
-      "releaseExemption": "Inventory and proposed production sequence only; creation, integration, device qualification and approval remain separate deliverables.",
-      "branch": "codex/asset-inventory-plan",
-      "pauseReason": "Old dated inventory and production proposal are stale; original dirty worktree remains protected. A separate child refreshes factual coverage and preserves the baseline; artwork creation, owner selection and runtime/device gates are not granted by the plan."
+      "updated": "2026-12-23",
+      "releaseExemption": "Inventory and proposed production sequence only; creation, integration, device qualification and approval remain separate deliverables."
     },
     {
       "id": "ch-asset-inspiration",
       "area": "character",
       "title": "Reward object concepts in approved equipment style",
-      "status": "paused",
+      "status": "live",
       "size": "M",
-      "summary": "Preservation A and Bonus XP C selected under AD-037; approved masters preserved. Nine fragment candidates saved under AD-038, unselected. Paused at user-requested checkpoint with handover; no native integration.",
+      "summary": "Finished: the three fragment pictures and the two potion pictures Ollie chose are in the app (it-fragment-art, tf-potion-art).",
       "depends": [
         "ch-asset-inventory-plan",
         "ch-reward-art-provenance"
@@ -7762,12 +7768,11 @@
         "design/concepts/items/2026-09-24-reward-potions-v2/review-notes.md",
         "design/concepts/items/2026-09-24-reward-potions-v2/validation-receipt.json",
         "design/items/approved/reward-potions-v1/approval.json",
-        "docs/art/2026-09-24-reward-assets-handover.md"
+        "docs/art/2026-09-24-reward-assets-handover.md",
+        "docs/art/decision-log.md"
       ],
-      "updated": "2026-10-15",
-      "releaseExemption": "Concept comparison only. Branch status records reviewable sources and verification, not owner art selection, production exports, gameplay or device acceptance.",
-      "branch": "codex/asset-inspiration",
-      "pauseReason": "Ollie requested a token-saving wrap-up and handover; review saved fragments and obtain selections before more production."
+      "updated": "2026-12-23",
+      "releaseExemption": "Concept comparison only. Branch status records reviewable sources and verification, not owner art selection, production exports, gameplay or device acceptance."
     },
     {
       "id": "ch-exercise-pictures-routines",
@@ -8035,7 +8040,7 @@
       ],
       "updated": "2026-12-23",
       "branch": "claude/tf-october-reports",
-      "pauseReason": "Every finding that code could fix is built, each with a test. The findings are closed once the tap-through tests have taken their pictures. F18 and F26 wait for Ollie's answer. The final set of 29 captures needs the next TestFlight build."
+      "pauseReason": "Every finding that code could fix is closed, each with a test and a picture. F18 and F26 wait for Ollie's answer. The last step is the set of 29 captures on TestFlight build 3607, which needs a phone."
     },
     {
       "id": "qa-activity-receipt-demo-placement",
@@ -9070,9 +9075,9 @@
       "id": "ch-lift-art-batch-26",
       "area": "character",
       "title": "Lift art batch 26",
-      "status": "paused",
+      "status": "live",
       "size": "M",
-      "summary": "Eight forearm calf and conditioning lift art candidates in the approved style",
+      "summary": "All eight forearm, calf and conditioning lifts of this batch have a picture in the app. Better drawings of three of them are on ch-lift-mechanics-controlled.",
       "depends": [
         "ch-exercise-pictures",
         "ch-held-lift-source-preservation",
@@ -9080,11 +9085,11 @@
         "ch-lift-mechanics-controlled"
       ],
       "evidence": [
-        "design/reviews/2026-10-16-lift-support-corrections/README.md"
+        "design/reviews/2026-10-16-lift-support-corrections/README.md",
+        "docs/art/decision-log.md",
+        "Sources/IronroadCore/ExerciseArtworkCoverage.swift"
       ],
-      "updated": "2026-12-22",
-      "branch": "codex/lift-support-corrections-20261015",
-      "pauseReason": "All eight lifts have a picture in the app: Wrist Roller, Ball Slams, Bear Crawl and Seated Calf Raise (AD-045), Calf Press (AD-046), and Seated Wrist Curl, Seated Wrist Extension and Calf Extension (AD-047). Only better drawings are left, on ch-lift-mechanics-controlled. Draft PR 219 is closed."
+      "updated": "2026-12-23"
     },
     {
       "id": "ch-lift-art-batch-28",
@@ -9823,9 +9828,9 @@
       "id": "sh-first-run-truth",
       "area": "shell",
       "title": "A first run without a dead end, and screens that tell the truth",
-      "status": "paused",
+      "status": "out",
       "size": "M",
-      "summary": "A fresh install greets the player, walks them through connecting and the permissions the game needs, and never leaves them on a wordless gate. Every screen claims only what the shipped build does: Energy multipliers, What's New, the Wiki's Move Points, the Watch's clue copy, Bag titles, developer words and placeholder sentences.",
+      "summary": "Superseded: what needs no picture shipped in sh-first-run-truth-core or moved to sh-onboarding, and the illustrated welcome is sh-welcome-frames.",
       "depends": [
         "sh-iphone",
         "sh-connection",
@@ -9833,9 +9838,7 @@
         "sh-first-run-policy"
       ],
       "evidence": [],
-      "updated": "2026-12-22",
-      "branch": "claude/sh-first-run-truth",
-      "pauseReason": "Everything here that needs no picture has shipped (sh-first-run-truth-core) or moved to sh-onboarding. What is left is the illustrated welcome, paused on sh-welcome-frames. Draft PR 283 is closed; its branch holds the working steps and stays."
+      "updated": "2026-12-23"
     },
     {
       "id": "sh-in-frame-standards-collections",
@@ -9990,7 +9993,7 @@
       "id": "nt-push-registration-recovery",
       "area": "outcomes",
       "title": "iPhone re-registers for notifications the server dropped",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "The iPhone checks its notification registration with the server on launch and re-registers when the server has switched it off, and the server records why it switched one off.",
       "depends": [
@@ -10000,6 +10003,7 @@
       ],
       "evidence": [
         "Tests/IronroadPersistenceTests/SQLiteDevicePushRegistrationStoreTests.swift",
+        "docs/operations/2026-12-23-october-fixes-release.md",
         "docs/operations/push-notifications.md",
         "https://github.com/OlliePage/ironroad/pull/429",
         "teardown 2026-12-23: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
@@ -10631,7 +10635,7 @@
       "id": "sh-detail-screens",
       "area": "shell",
       "title": "Detail screens in the game's own look: the bag casket, Collections, strength standards in the diaries",
-      "status": "merged",
+      "status": "live",
       "size": "L",
       "summary": "Audit card PC6: a casket opened from the bag uses the loot-box screen and reveal, Collections becomes more than two links, strength standards fold into the diaries' tiers.",
       "depends": [
@@ -10639,6 +10643,7 @@
         "ui-strength-diary"
       ],
       "evidence": [
+        "docs/operations/2026-12-23-october-fixes-release.md",
         "docs/qa/2026-12-22-october-testflight-reports.md",
         "docs/superpowers/specs/2026-10-05-sh-detail-screens.md",
         "https://github.com/OlliePage/ironroad/pull/429",
@@ -11245,13 +11250,14 @@
       "id": "tf-forecast-day-done",
       "area": "progression",
       "title": "A finished workout shows as done on the XP forecast",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "TestFlight 18 Oct (build 3605): a workout finished on a planned day is not shown as done on Home's XP forecast. Show that day's real workout, what it earned and that the day is done.",
       "depends": [
         "pr-xp-forecast-on"
       ],
       "evidence": [
+        "docs/operations/2026-12-23-october-fixes-release.md",
         "docs/qa/2026-12-22-october-testflight-reports.md",
         "docs/superpowers/plans/2026-12-22-tf-october-reports.md",
         "https://github.com/OlliePage/ironroad/pull/429",
@@ -11381,7 +11387,7 @@
       "id": "tf-sleep-setting-survives-update",
       "area": "energy",
       "title": "Sleep recovery stays on across app updates",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "TestFlight 14 Oct: every app update switches Sleep recovery off, so sleep stops restoring Energy. Reproduce with install-over-install, fix, guard with a UI test.",
       "depends": [
@@ -11391,6 +11397,7 @@
         "Apps/Shared/releases.json",
         "AppsTests/iOS/PhoneEnergyLifecycleTests.swift",
         "Tests/IronroadAppOrchestrationTests/SleepRecoverySettingPolicyTests.swift",
+        "docs/operations/2026-12-23-october-fixes-release.md",
         "https://github.com/OlliePage/ironroad/pull/429",
         "teardown 2026-12-23: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
       ],
@@ -11524,15 +11531,15 @@
       "id": "qa-testflight-reports-20261222",
       "area": "quality",
       "title": "TestFlight reports written up, 22 December",
-      "status": "branch",
+      "status": "out",
       "size": "S",
-      "summary": "The seven open TestFlight reports, all from builds 3604 and 3605, written up for sessions that cannot reach App Store Connect: the tester's words, the screen and source file, where each fix belongs and how to reproduce it. No fixes here.",
+      "summary": "Superseded: a write-up of the seven TestFlight reports for the sessions fixing them. Each report has a card of its own, and all seven fixes are in build 3607.",
       "depends": [],
       "evidence": [
-        "docs/qa/2026-12-22-testflight-reports.md"
+        "docs/qa/2026-12-22-testflight-reports.md",
+        "docs/qa/2026-12-22-october-testflight-reports.md"
       ],
-      "updated": "2026-12-22",
-      "branch": "claude/testflight-reports-2026-12-22"
+      "updated": "2026-12-23"
     },
     {
       "id": "tf-coin-pouch-size",
@@ -11593,7 +11600,7 @@
       "id": "tf-diary-task-examples",
       "area": "items",
       "title": "Tap a diary task to see what counts and what to aim for",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "TestFlight 20 Oct (build 3605): a diary task opens a half-height sheet with the exercises that count and the sets, reps and load to aim for, using the XP forecast's adjusters. The explanation under each task title goes.",
       "depends": [
@@ -11601,6 +11608,7 @@
         "it-diaries-live"
       ],
       "evidence": [
+        "docs/operations/2026-12-23-october-fixes-release.md",
         "docs/qa/2026-12-22-october-testflight-reports.md",
         "docs/superpowers/plans/2026-12-22-tf-october-reports.md",
         "https://github.com/OlliePage/ironroad/pull/429",
@@ -11680,13 +11688,14 @@
       "id": "tf-new-best-where",
       "area": "shell",
       "title": "A new personal best says which lift it was",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "TestFlight 18 Oct (build 3605): a blue ribbon marks a workout with a new personal best, but nothing says where it was set. Name the lift and the set, in the Log and in the workout's detail.",
       "depends": [
         "pr-personal-best-presentation"
       ],
       "evidence": [
+        "docs/operations/2026-12-23-october-fixes-release.md",
         "docs/qa/2026-12-22-october-testflight-reports.md",
         "docs/superpowers/plans/2026-12-22-tf-october-reports.md",
         "https://github.com/OlliePage/ironroad/pull/429",
@@ -11788,7 +11797,7 @@
       "id": "ch-approved-lift-art-8",
       "area": "character",
       "title": "Adopt the eight approved pictures that a drawing check held back",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "Ollie approved eight more lift pictures on 19 October 2026. An agent's rule kept them out for small drawing faults, so those lifts still show a plain weight. They go in now and can be redrawn later, as Ollie allowed for the first 198 on 28 September.",
       "depends": [
@@ -11796,6 +11805,7 @@
       ],
       "evidence": [
         "docs/art/2026-12-22-approved-eight-lift-art.json",
+        "docs/operations/2026-12-23-october-fixes-release.md",
         "https://github.com/OlliePage/ironroad/pull/429",
         "teardown 2026-12-23: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
       ],
@@ -11854,7 +11864,7 @@
       "id": "nt-level-up-push-siblings",
       "area": "outcomes",
       "title": "Every level-up push can restore the ones that never arrived",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Each iPhone level-up push lists every notice of its workout, and the notification service extension posts any that do not arrive, under the same identities.",
       "depends": [
@@ -11863,6 +11873,7 @@
       "evidence": [
         "AppsTests/iOS/LevelUpNotificationServiceTests.swift",
         "Tests/IronroadCoreTests/LevelUpNoticeListTests.swift",
+        "docs/operations/2026-12-23-october-fixes-release.md",
         "https://github.com/OlliePage/ironroad/pull/429",
         "teardown 2026-12-23: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
       ],
@@ -11872,7 +11883,7 @@
       "id": "tf-diary-lamp-size",
       "area": "outcomes",
       "title": "Diary chest lamp drawn in proportion to its chest",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "TestFlight 19 Oct (build 3605): the reward lamp looks tiny above the diary chest. Size rewards by their visible artwork so all four lamp grades match and read in proportion to the chest, with room for the two-reward Elite case.",
       "depends": [
@@ -11881,6 +11892,7 @@
       "evidence": [
         "AppsTests/iOS/PhoneDiaryRewardChestLayoutTests.swift",
         "Tests/iOSUITests/PhoneDiaryCelebrationUITests.swift",
+        "docs/operations/2026-12-23-october-fixes-release.md",
         "https://github.com/OlliePage/ironroad/pull/429",
         "teardown 2026-12-23: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
       ],
@@ -11890,7 +11902,7 @@
       "id": "tf-activity-result-levels",
       "area": "outcomes",
       "title": "A recorded activity's result shows the XP and levels it paid",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "TestFlight 15 Oct (build 3604): opening the skill list on a recorded activity's result shows 0 XP and no levels for every skill. Show what the activity really paid each skill and any level it moved.",
       "depends": [
@@ -11898,6 +11910,7 @@
         "pr-health-activity"
       ],
       "evidence": [
+        "docs/operations/2026-12-23-october-fixes-release.md",
         "docs/qa/2026-12-22-october-testflight-reports.md",
         "docs/superpowers/plans/2026-12-22-tf-october-reports.md",
         "https://github.com/OlliePage/ironroad/pull/429",
@@ -11921,8 +11934,7 @@
         "Tests/IronroadPersistenceTests/SQLiteEnergyCheckHistoryTests.swift",
         "docs/operations/2026-12-23-october-fixes-release.md",
         "https://github.com/OlliePage/ironroad/pull/429",
-        "teardown 2026-12-23: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release",
-        "teardown 2026-12-23: kept resources — the 2 TB drive that the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
+        "teardown 2026-12-23: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
       ],
       "updated": "2026-12-23"
     },
@@ -11942,8 +11954,7 @@
         "docs/operations/production-runbook.md",
         "https://github.com/OlliePage/ironroad/pull/429",
         "scripts/tests/test_snapshot_rehearsal_bootcheck.py",
-        "teardown 2026-12-23: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release",
-        "teardown 2026-12-23: kept resources — the 2 TB drive that the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
+        "teardown 2026-12-23: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
       ],
       "updated": "2026-12-23"
     },
@@ -11972,21 +11983,24 @@
       "id": "pl-release-1223",
       "area": "platform",
       "title": "December release: server and TestFlight build",
-      "status": "active",
+      "status": "live",
       "size": "S",
-      "summary": "Pull request 429 rehearsed on a copy of the live data, deployed, recorded and followed by its TestFlight build.",
-      "session": "claude/release-2026-12-23 — Server v38 is live and the audit's findings are closed; two late fixes are tested now, the TestFlight upload follows",
+      "summary": "Pull request 429 rehearsed on a copy of the live data, deployed as Server v38, recorded, and followed by TestFlight build 3607.",
       "depends": [
         "pl-release-1011"
       ],
-      "evidence": [],
+      "evidence": [
+        "docs/operations/2026-12-23-october-fixes-release.md",
+        "docs/qa/2026-12-23-december-test-finds.md",
+        "teardown 2026-12-23: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
+      ],
       "updated": "2026-12-23"
     },
     {
       "id": "nt-outcome-extra-fields",
       "area": "outcomes",
       "title": "A pet win or bonus weekend no longer blocks workout results",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "Since 15 October the server adds a pet win (and, when one runs, a bonus weekend) to a workout result. The iPhone and Watch accept only an exact list of fields, so one such result makes the whole unseen list unreadable. New builds accept both fields and say so in a request header; the server leaves them out for builds that do not.",
       "depends": [
@@ -11994,6 +12008,7 @@
         "nt-source-neutral-outcomes"
       ],
       "evidence": [
+        "docs/operations/2026-12-23-october-fixes-release.md",
         "docs/qa/2026-12-22-october-testflight-reports.md",
         "docs/superpowers/plans/2026-12-22-tf-october-reports.md",
         "https://github.com/OlliePage/ironroad/pull/429",
@@ -12005,7 +12020,7 @@
       "id": "qa-native-suites-green-oct",
       "area": "quality",
       "title": "iPhone test suites green again after the October changes",
-      "status": "paused",
+      "status": "active",
       "size": "S",
       "summary": "Eight iPhone tests fail on clean master since mid-October: two expect the old fight-rules number, three read banner and skill-history text that iOS 27 text recognition runs together, one diary celebration test asks isHittable of a working button, and two read the Total level line that now sits behind the floating bar. Root-cause each and repair it without weakening what it checks.",
       "depends": [
@@ -12016,20 +12031,21 @@
         "docs/qa/2026-12-22-october-testflight-reports.md"
       ],
       "updated": "2026-12-23",
-      "branch": "claude/tf-october-reports",
-      "pauseReason": "The repairs are made. The package, Watch and in-app iPhone suites pass. The tests that tap through the iPhone app are still running: Ollie let the merge and the server deploy go ahead of them, and they must all pass before the TestFlight upload."
+      "branch": "claude/release-2026-12-23",
+      "session": "claude/release-2026-12-23 — The tests that tap through the iPhone app, run again on the app of TestFlight build 3607"
     },
     {
       "id": "qa-older-drafts-settled",
       "area": "quality",
       "title": "Older drafts settled: saved, closed or finished",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "Nine draft pull requests from September and October stayed open after most of their work had landed or been overturned. The approved growth picture, Ollie's exact words, the celebration verdicts and one welcome page move to master; eight drafts close with a reason and keep their branches; PR 326 is finished under its own node.",
       "depends": [
         "qa-branch-merge"
       ],
       "evidence": [
+        "docs/operations/2026-12-23-october-fixes-release.md",
         "https://github.com/OlliePage/ironroad/pull/426",
         "https://github.com/OlliePage/ironroad/pull/429",
         "teardown 2026-12-23: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
@@ -12051,8 +12067,7 @@
         "docs/qa/2026-12-22-october-testflight-reports.md",
         "docs/superpowers/plans/2026-12-22-tf-october-reports.md",
         "https://github.com/OlliePage/ironroad/pull/429",
-        "teardown 2026-12-23: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release",
-        "teardown 2026-12-23: kept resources — the 2 TB drive that the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
+        "teardown 2026-12-23: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
       ],
       "updated": "2026-12-23"
     },
@@ -12060,7 +12075,7 @@
       "id": "in-indoor-ride-distance",
       "area": "ingest",
       "title": "An indoor bike's own distance never earns XP",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "A short ride on an indoor bike could earn far more XP than it should, because every ride with a distance was priced as if it were outdoors. The recorded pricing is 25 km/h outdoors or 150 W indoors, so indoor rides now score from power, then heart rate, then time.",
       "depends": [
@@ -12069,6 +12084,7 @@
       ],
       "evidence": [
         "Tests/IronroadCoreTests/ActivityScoringTests.swift",
+        "docs/operations/2026-12-23-october-fixes-release.md",
         "https://github.com/OlliePage/ironroad/pull/429",
         "teardown 2026-12-23: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
       ],
@@ -12078,7 +12094,7 @@
       "id": "in-health-outings-paid",
       "area": "ingest",
       "title": "Every Apple Health outing is paid",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Since 2 October the server has refused an unpaused Apple Health outing whose length reads a fraction of a millisecond over its own start and end, and the iPhone then dropped it without a word. No Health outing could finish the Roadwarden's errand either, and a measured run waited for ever on a phone with no known maximum heart rate.",
       "depends": [
@@ -12088,6 +12104,7 @@
       "evidence": [
         "Apps/Shared/Orchestration/HealthActivityAdapter.swift",
         "Tests/IronroadAppOrchestrationTests/HealthActivityAdapterTests.swift",
+        "docs/operations/2026-12-23-october-fixes-release.md",
         "https://github.com/OlliePage/ironroad/pull/429",
         "teardown 2026-12-23: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
       ],
@@ -12126,8 +12143,7 @@
         "docs/qa/2026-12-22-october-testflight-reports.md",
         "docs/superpowers/plans/2026-12-22-tf-october-reports.md",
         "https://github.com/OlliePage/ironroad/pull/429",
-        "teardown 2026-12-23: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release",
-        "teardown 2026-12-23: kept resources — the 2 TB drive that the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
+        "teardown 2026-12-23: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
       ],
       "updated": "2026-12-23"
     },
@@ -12135,13 +12151,14 @@
       "id": "sh-small-faults-dec",
       "area": "shell",
       "title": "Small faults seen while fixing the October reports",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "A forecast that cannot be read says it is switched off, a planned session nobody could estimate reads as worth nothing, a finished achievement page may flash its last frame first, banners may fly in from a screen away, and the finds line describes a rule that has gone.",
       "depends": [
         "sh-audit-punchcards"
       ],
       "evidence": [
+        "docs/operations/2026-12-23-october-fixes-release.md",
         "docs/qa/2026-12-22-october-testflight-reports.md",
         "docs/superpowers/plans/2026-12-22-tf-october-reports.md",
         "https://github.com/OlliePage/ironroad/pull/429",
@@ -12173,15 +12190,16 @@
       "id": "sh-december-test-finds",
       "area": "shell",
       "title": "Faults the December test runs turned up",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "Faults the tap-through tests and a review found before the December upload. In an app that drew slowly, a short tap could spend a lamp, because the hold's own drawing kept the app from hearing the finger lift: the hold is now counted between redraws. Sliding the finger off the hold spent the lamp too, and now cancels, while rubbing along the button is still a hold. Both are fixed on the iPhone and the Watch. On the iPhone a touch beside the hold could switch the lamp to a skill hidden behind the drawer, and now can't. And four controls on the iPhone, the forge's bar, the Power level heading, Add another and Add set, ignored a touch beside their words. They and 15 more built the same way now react wherever they are drawn.",
       "depends": [
         "sh-small-faults-dec"
       ],
       "evidence": [
+        "docs/operations/2026-12-23-october-fixes-release.md",
         "docs/qa/2026-12-23-december-test-finds.md",
-        "teardown 2026-12-23: kept resources — the 2 TB drive that the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
+        "teardown 2026-12-23: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
       ],
       "updated": "2026-12-23"
     },
