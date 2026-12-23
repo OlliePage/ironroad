@@ -78,9 +78,10 @@ struct ItemLogTests {
     }
 
     /// Nothing drops the Preservation Potion any more, and the ingredients
-    /// drop only while mixing is switched on.
-    @Test("A Preservation Potion or a mixing ingredient is listed only for a player who has found one",
-          arguments: ["preservation_potion", "whey_shake", "whey_lump", "creatine_salts"])
+    /// drop, and mix, only while mixing is switched on.
+    @Test("A Preservation Potion, or anything of mixing's while it is off, is listed only for a player who has had one",
+          arguments: ["preservation_potion", "whey_shake", "whey_lump", "creatine_salts",
+                      "creatine_shake", "fortified_whey_shake", "fortified_creatine_shake"])
     func hiddenItemIsListedOnlyOnceFound(_ id: String) throws {
         let without = ItemLogBook.payload(counts: [id: 0])
         #expect(!without.groups.flatMap(\.entries).contains { $0.id == id })
@@ -95,6 +96,24 @@ struct ItemLogTests {
         #expect(with.totalCount == without.totalCount + 1)
         #expect(workouts.entries.filter { $0.id != id }
             == without.groups.first { $0.group == .workouts }?.entries)
+    }
+
+    @Test("While mixing is on, everything it takes or makes has an open place, and nothing else changes")
+    func mixingOpensItsPlaces() throws {
+        func workouts(_ on: Bool, _ counts: [String: Int] = [:]) throws -> ItemLogGroupPayload {
+            try #require(ItemLogBook.payload(counts: counts, mixingAvailable: on).groups.first { $0.group == .workouts })
+        }
+        let off = try workouts(false), on = try workouts(true)
+        let opened = on.entries.filter { !off.entries.contains($0) }
+        #expect(Set(opened.map(\.id)) == ["whey_shake", "whey_lump", "creatine_salts",
+                                          "creatine_shake", "fortified_whey_shake", "fortified_creatine_shake"])
+        #expect(opened.allSatisfy { !$0.obtained })
+        #expect(on.totalCount == off.totalCount + 6)
+        #expect(on.entries.filter { !opened.contains($0) } == off.entries)
+        #expect(ItemLogBook.payload(counts: [:], mixingAvailable: true).totalCount
+            == ItemLogBook.payload(counts: [:]).totalCount + 6)
+        // One made shake fills its own place and no other.
+        #expect(try workouts(true, ["creatine_shake": 1]).entries.filter(\.obtained).map(\.id) == ["creatine_shake"])
     }
 
     @Test("Everything a workout or a fight can drop has a place in the log")

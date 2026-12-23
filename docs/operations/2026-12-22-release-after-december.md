@@ -26,15 +26,13 @@ gives the go-ahead for it separately. Each piece adds its line below in the chan
 | Fight rules v6: five prayers played as cards. A phone that has not updated keeps today's five, and fights are hidden from players | none | none. A server put back closes a v6 fight left open, without a death |
 | Every player has an account, starting with the owner's, and keys of a player's own that nothing hands out yet. `list-users` shows only players with an account, and `grant-item` refuses any other id | `v86-accounts`, `v90-sign-in-keys` | `IRONROAD_SIGN_IN`, off; `IRONROAD_SHARED_KEYS`, on. `READ_API_KEY` must be set on the first start: the owner's account is made from it |
 | The first session after a week or more away earns double XP, at most once every four weeks. The phone, the Watch, the receipt and the plan say why ([more](comeback-bonus.md)) | none | `IRONROAD_COMEBACK_BONUS = "true"`, in `fly.toml` |
-| Whey and creatine drop from workouts and mix into shakes in the bag. Drinking a creatine shake adds 10% to the next lifting XP, and the Log names it. Until a phone has the new build it can mix a shake but not drink it | none | `IRONROAD_ITEM_MIXING = "true"`, in `fly.toml` |
+| Whey and creatine drop from workouts and mix into shakes in the bag. Drinking a creatine shake adds 10% to the next lifting XP, and the Log names it. The item log has a place for each of the six items while mixing is on. Until a phone has the new build it can mix a shake but not drink it | none | `IRONROAD_ITEM_MIXING = "true"`, in `fly.toml` |
 | Bonus XP Potions, which have dropped since September and did nothing, can be drunk from the bag. One doubles the next lifting XP, though never a workout the comeback bonus already doubles. The XP plan counts a shake or potion that is waiting | none | the same switch |
 
 ## On a Mac, before #428 is merged
 
-1. Regenerate the project with `scripts/regenerate-project.sh` (XcodeGen 2.46.0) and commit it to the
-   branch. One new file, `Apps/Shared/Orchestration/BagDrinkPresentation.swift`, is not in it, so
-   neither app builds until then, and the release scripts stop at their project check.
-2. Build both apps. These were changed on Linux after December's build and have never been compiled:
+1. Build both apps. The Xcode project needs no regenerating: no Swift file was added or removed.
+   These were changed on Linux after December's build and have never been compiled:
    - iPhone: `FightCardView`, `FightLoadoutStrip`, `FightPixelArt`, `FightPreviewData`,
      `HealthKitDiaryOutingClient`, `PhoneActivityReceiptView`, `PhoneAdventureLogScreen`,
      `PhoneBagItemDetail`, `PhoneBagStore`, `PhoneBonusWeekendBanner`, `PhoneBonusWeekendProof`,
@@ -43,15 +41,17 @@ gives the go-ahead for it separately. Each piece adds its line below in the chan
      `PhoneOutcomeInbox`, `PhoneRootScreen`, `PhoneSealedRewardView`, `PhoneWikiScreen`,
      `PhoneWorkoutOutcomeScreen`, `XPForecastPhoneStore`, `XPForecastSessionScreen`.
    - Watch: `WatchActivityReceiptView`, `WatchEquipmentDiscovery`, `WatchEquipmentScreens`,
-     `WatchSkillDetailScreen`, `WatchSkillGridScreen`, `WatchWorkoutOutcomeScreen`.
+     `WatchSkillDetailScreen`, `WatchSkillGridScreen`, `WatchWorkoutHub`, `WatchWorkoutOutcomeScreen`.
    - Both: `EquipmentDiscoveryPresentation`, `PreviewSkillState`, `SkillGridViewModel`,
      `SkillsAPIClient`.
-3. Run the iPhone and Watch tests that run inside the apps. Changed or new since December's run:
-   `FightEncounterClientTests`, `CardioAwardStoreTests`, `HealthKitDiaryOutingClientTests`,
-   `PhoneBagMixTests`, `PhoneBagStoreTests`, `PhoneFightCoordinatorTests`,
-   `PhoneWorkoutPresentationTests`, `XPForecastPhoneStoreTests`, `WatchBagArtTests`,
-   `WatchEquipmentDiscoveryTests`.
-4. Look at these once, on a simulator: the Equipment screen's outfit total, a chest with an outfit
+2. Run the iPhone and Watch tests that run inside the apps. Changed or new since December's run:
+   `CardioAwardStoreTests`, `CorrectionOutcomeClientTests`, `FightEncounterClientTests`,
+   `HealthKitDiaryOutingClientTests`, `PhoneBagMixTests`, `PhoneBagStoreTests`,
+   `PhoneCorrectionInboxTests`, `PhoneFightCoordinatorTests`, `PhoneNotificationArchiveTests`,
+   `PhoneOutcomeInboxTests`, `PhoneWorkoutPresentationTests`, `WorkoutLogDropTests`,
+   `XPForecastPhoneStoreTests`, `WatchBagArtTests`, `WatchEquipmentDiscoveryTests`,
+   `WatchOutcomeReducerTests`.
+3. Look at these once, on a simulator: the Equipment screen's outfit total, a chest with an outfit
    piece in it, mixing and drinking in the bag, the bonus weekend banner on Home, and a new find on
    the Watch.
 
@@ -85,7 +85,7 @@ The tests that tap through the iPhone app run on the branch or after the release
    ([the order, and how to take the diaries away again](content.md#the-cycling-and-prayer-diaries-rollout-order)).
    Add this line to What's new that day: "Two new diaries, Cycling and Prayer, each with a lamp for
    every tier you finish."
-7. What's new has an entry for this release at the top of `Apps/Shared/releases.json`: 19 lines, dated
+7. What's new has an entry for this release at the top of `Apps/Shared/releases.json`: 20 lines, dated
    24 December, the earliest day it can go out. On the day, set its date to that day's and its label
    to the server's number, as December's entry has. The date must be later than December's: a player
    who already has December's notes then sees these as new.

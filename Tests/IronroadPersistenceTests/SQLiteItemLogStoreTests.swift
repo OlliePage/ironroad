@@ -343,6 +343,46 @@ struct SQLiteItemLogStoreTests {
         #expect(owner.first { $0.id == "bread" }?.timesFound == 3)
     }
 
+    @Test("A mixed shake counts once for each mix, and stays counted once it is drunk")
+    func mixedShakesCount() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await database.writer.write { db in
+            for item: ItemID in ["creatine_salts", "whey_shake", "whey_lump"] {
+                try bagAdjust(db, item: item, by: 5, at: Self.now, for: .owner)
+            }
+        }
+        let mixer = SQLiteItemMixStore(database: database)
+        func mix(_ first: ItemID, _ second: ItemID, id: String = UUID().uuidString) async throws {
+            _ = try await mixer.mix(.init(requestID: id, firstItemID: first, secondItemID: second), at: Self.now, for: .owner)
+        }
+        let twice = UUID().uuidString
+        try await mix("creatine_salts", "whey_shake", id: twice)
+        // The same request again, a pair that makes nothing, and a shake this bag hasn't got.
+        try await mix("creatine_salts", "whey_shake", id: twice)
+        try await mix("creatine_salts", "whey_lump")
+        try await mix("creatine_salts", "fortified_whey_shake")
+        try await mix("creatine_salts", "whey_shake")
+        try await mix("creatine_shake", "whey_lump")
+        try await database.writer.write { db in
+            try bagAdjust(db, item: "creatine_shake", by: -1, at: Self.now, for: .owner)
+        }
+        let entries = try await SQLiteItemLogStore(database: database).itemLog(for: .owner).groups.flatMap(\.entries)
+        #expect(entries.filter(\.obtained).map { "\($0.id) \($0.timesFound)" }
+            == ["creatine_shake 2", "fortified_creatine_shake 1"])
+        let another = try await SQLiteItemLogStore(database: database).itemLog(for: UserID("another-player"))
+        #expect(another.obtainedCount == 0)
+    }
+
+    @Test("The log opens mixing's places only while the server has mixing on", arguments: [true, false])
+    func mixingSwitchOpensItsPlaces(_ on: Bool) async throws {
+        let stores = SQLiteStoreSet(database: try .inMemory(), user: .owner, energyXPDeadlinePolicy: .default,
+                                    mixingEnabled: on, refreshExerciseTemplates: { [] })
+        let listed = try await stores.itemLog.itemLog(for: .owner).groups.flatMap(\.entries).map(\.id)
+        #expect(listed.contains("creatine_shake") == on)
+        #expect(listed.contains("whey_lump") == on)
+        #expect(!listed.contains("preservation_potion"))
+    }
+
     @Test("Each lifetime ledger is isolated from another player's grants")
     func allSourcesAreUserScoped() async throws {
         let database = try IronroadDatabase.inMemory()
@@ -429,7 +469,7 @@ struct SQLiteItemLogStoreTests {
             try Self.insertSessionDrop(db, itemID: "preservation_potion", quantity: 1, workoutID: "foreign", for: other)
             // Bags won while the potion still dropped, opened now that it does not.
             for (workout, items) in [("first", ["lamp_lesser", "preservation_potion"]), ("second", ["preservation_potion"]),
-                                     ("ingredient", ["whey_shake"]), ("unlogged", ["creatine_shake"])] {
+                                     ("ingredient", ["whey_shake"]), ("unlogged", ["coins"])] {
                 try Self.insertWorkout(db, id: workout)
                 for item in items { try Self.insertSessionDrop(db, itemID: item, quantity: 1, workoutID: workout, opened: false) }
             }
@@ -437,7 +477,7 @@ struct SQLiteItemLogStoreTests {
         let store = SQLiteSessionDropStore(database: database)
         for (workout, items, new) in [("first", ["lamp_lesser", "preservation_potion"], ["lamp_lesser", "preservation_potion"]),
                                       ("second", ["preservation_potion"], []), ("ingredient", ["whey_shake"], ["whey_shake"]),
-                                      ("unlogged", ["creatine_shake"], [])] {
+                                      ("unlogged", ["coins"], [])] {
             guard case .opened(let reply) = try await store.open(workoutID: workout, at: Self.now, for: .owner) else {
                 Issue.record("Owned bundle must open")
                 return

@@ -1477,7 +1477,7 @@
       "title": "Cosmetics applied",
       "status": "designed",
       "size": "M",
-      "summary": "What is left of cosmetics: a skill-grid border at 100 per cent of a diary, which needs a drawing and a phone screen, and pictures for 13 of the 14 cosmetics. They can already be worn. The seven Elite rewards get simpler names under it-diary-reward-names. Tile frames, alternative icons and palettes bought with fragments were rejected on 3 October, and Ollie parked fragments on 4 October; what fragments are for is question 44. Pure prestige.",
+      "summary": "What is left of cosmetics: a skill-grid border at 100 per cent of a diary, which needs a drawing and a phone screen, and pictures for 13 of the 14 cosmetics, the three foods and the three draughts, which are a plain box on both devices until then. They can already be worn. The seven Elite rewards get simpler names under it-diary-reward-names. Tile frames, alternative icons and palettes bought with fragments were rejected on 3 October, and Ollie parked fragments on 4 October; what fragments are for is question 44. Pure prestige.",
       "depends": [
         "it-drop-table",
         "it-diaries",
@@ -7672,9 +7672,9 @@
       "id": "it-mixing",
       "area": "items",
       "title": "Mixing: use one bag item on another",
-      "status": "paused",
+      "status": "active",
       "size": "M",
-      "summary": "Ollie's idea: use one bag item on another to make a third (Creatine Salts into a Whey Shake makes a Creatine Shake). Recipes are data rows, so new ones need no code. The server now drops the ingredients too (Whey Shake and Lump of Whey 1 in 15 each, Creatine Salts 1 in 40; Ollie, 22 Dec), all behind IRONROAD_ITEM_MIXING. Mixing on the phone is in the installed app, drinking is built for the next one, and the ingredients have their places in the item log. The economy rehearsal (23 Dec) found shakes add 0.3% to lifting XP. The switch goes on with the release after December's, whose app build brings the Drink button (pr-comeback-shakes-on). Left: a place in the log for the shakes that mixing makes.",
+      "summary": "Ollie's idea: use one bag item on another to make a third (Creatine Salts into a Whey Shake makes a Creatine Shake). Recipes are data rows, so new ones need no code. The server now drops the ingredients too (Whey Shake and Lump of Whey 1 in 15 each, Creatine Salts 1 in 40; Ollie, 22 Dec), all behind IRONROAD_ITEM_MIXING. Mixing on the phone is in the installed app, drinking is built for the next one, and while mixing is on all six items have a place in the item log, where a mixed shake counts once for each mix. The economy rehearsal (23 Dec) found shakes add 0.3% to lifting XP. The switch goes on with the release after December's, whose app build brings the Drink button (pr-comeback-shakes-on).",
       "depends": [
         "it-catalogue",
         "it-mixing-mechanics"
@@ -7687,8 +7687,8 @@
         "docs/superpowers/specs/2026-10-05-it-mixing.md"
       ],
       "updated": "2026-12-23",
-      "branch": "claude/compassionate-meitner-1sjk5z",
-      "pauseReason": "Built, and switched on for the release after December's. What is left is a place in the item log for the shakes that mixing makes, which means counting what a player has made as well as what they have found."
+      "branch": "claude/keen-dirac-1qeos2",
+      "session": "claude/keen-dirac-1qeos2 — Places in the item log for the shakes that mixing makes"
     },
     {
       "id": "it-visitor-rework",
@@ -12111,7 +12111,7 @@
       "title": "Small faults left after the December release",
       "status": "active",
       "size": "S",
-      "summary": "Seen while finishing the December release and left for later. If a workout lands while the latest one's page is open from Home, that page's result button opens the newer one. A set stepped back to its first weight before the plan has been worked out keeps the saved weight. Muscle memory from a run inside a gym workout never shows in the Log. An unmet lift goal can print the same figure as the best so far. A plan that is full is explained as routines that could not be read. The Log's row calls a loot box a session drop. A result stays in the inbox after its workout is deleted. Food, draughts and cosmetics have no picture on the Watch. On an iPhone set to larger display zoom, Home's Energy card breaks 100 over two lines.",
+      "summary": "All nine are fixed. A workout's page opened from Home stays with its workout when a newer one lands, and so does its result button. A changed set opens on what was saved, even before the plan is worked out again. Muscle memory from a run inside a gym workout counts in the Log. An unmet achievement goal never prints the goal's own figure as the best so far. A full plan says it is full. The Log's row says loot box. Deleting a workout from the Log takes its result out of the iPhone's bell; one deleted in Hevy leaves the bell and the Watch when the deletion changed a level. Home's Energy card keeps 100 on one line on a zoomed iPhone. The Watch draws the Roadwarden's Boots; the foods, the draughts and the other 13 cosmetics have no drawing on either device, so they moved to it-cosmetics. The app's half has not been compiled yet: that needs the Mac.",
       "depends": [
         "sh-small-faults-dec"
       ],

@@ -265,7 +265,7 @@ public struct SQLiteStoreSet: Sendable {
         self.randomEvents = SQLiteRandomEventStore(database: database, enabled: randomEventsEnabled,
             liftingVisitorsEnabled: liftingVisitorsEnabled)
         self.skillPets = SQLiteSkillPetStore(database: database)
-        self.itemLog = SQLiteItemLogStore(database: database)
+        self.itemLog = SQLiteItemLogStore(database: database, mixingEnabled: mixingEnabled)
         self.sessionDrops = SQLiteSessionDropStore(database: database)
         self.equipmentDiscoveries = SQLiteEquipmentDiscoveryStore(database: database)
         self.shop = SQLiteShopStore(database: database, rules: shopRules)

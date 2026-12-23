@@ -131,9 +131,10 @@ you edit them the same way.
   leave it blank for everything else. A change applies to fights opened after it, never to one under way.
 - **`log_group`** — where the item log shows the item: `workouts`, `monsters`, `clues` or `visitors`. An item
   with a `gear_drop` or `diary_reward` row must have one. Blank keeps it out of the log, which only suits
-  something nobody can find (coins, and the drinks that mixing makes).
+  something nobody can find (coins).
 - **`log_when_found`** — 1 hides the item from the log until the player has found one. 0 lists it for
-  everybody, as not found yet.
+  everybody, as not found yet. Everything a recipe takes or makes has a 1: the server lists those for
+  everybody while mixing is switched on, and hides them again if it is switched off.
 - **`examine`** — what the bag says about the item when you open it. Blank reads "Stored in your inventory."
 - **`rarity`** — `common`, `uncommon`, `rare`, `epic` or `legendary`. A drop holding only common items gets the
   small celebration, anything else the big one. It never sets the odds, which are in `gear_drop`. Blank means

@@ -15,8 +15,8 @@ import Foundation
 /// entry nobody can ever tick. The Preservation Potion stopped dropping on
 /// 22 December 2026, but players had found some by then, so its slot stays
 /// for whoever has one and is hidden from everyone else (the content file's
-/// `log_when_found`). The mixing ingredients wait the same way, because
-/// nothing drops one until mixing is switched on.
+/// `log_when_found`). What mixing takes or makes waits the same way while
+/// mixing is switched off, because nobody can come by it then.
 public enum ItemLogGroup: String, Codable, Sendable, CaseIterable {
     case workouts
     case monsters
@@ -82,7 +82,8 @@ public struct ItemLogSlot: Sendable, Equatable {
 ///   [ASSUMPTION: a dual-sourced item keeps a single group rather than
 ///   appearing twice].
 /// - workouts: everything a workout itself pays, so the Barbell's own roll,
-///   the gear and mixing ingredients in `gear_drop`, the Equipment Pilot's
+///   the gear and mixing ingredients in `gear_drop` and the shakes mixed from
+///   them, the Equipment Pilot's
 ///   three exclusive slots, the session-drop table's lamps and ledger
 ///   potions, and every diary's Elite cosmetic — a diary tracks a training
 ///   regimen, so its one-off reward reads as a workout reward too
@@ -173,11 +174,16 @@ public enum ItemLogBook {
     /// rather than thrown: a store reading a stale or foreign id should not
     /// crash the whole log over one bad row (`DiaryBook`'s own "bad data is
     /// skipped, never thrown" rule).
-    public static func payload(counts: [String: Int]) -> ItemLogPayload {
+    ///
+    /// `mixingAvailable` is the server's one switch for mixing. While it is on,
+    /// everybody can come by what mixing takes and makes, so its places are
+    /// open to all.
+    public static func payload(counts: [String: Int], mixingAvailable: Bool = false) -> ItemLogPayload {
+        let opened = mixingAvailable ? ItemRecipeBook.builtIn.itemIDs : []
         let groups = ItemLogGroup.displayOrder.map { group -> ItemLogGroupPayload in
             let entries = ItemLogCatalogue.all.filter { $0.group == group }.compactMap { slot -> ItemLogEntryPayload? in
                 let found = max(0, counts[slot.id] ?? 0)
-                guard found > 0 || !slot.hiddenUntilFound else { return nil }
+                guard found > 0 || !slot.hiddenUntilFound || slot.itemID.map(opened.contains) == true else { return nil }
                 return ItemLogEntryPayload(id: slot.id, name: slot.name, assetName: slot.assetName,
                                            obtained: found > 0, timesFound: found)
             }
