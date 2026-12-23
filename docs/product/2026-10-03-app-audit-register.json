@@ -38,7 +38,10 @@
       "root": "R9",
       "card": "PC9",
       "owner": "sh-first-run-truth",
-      "status": "open"
+      "status": "closed",
+      "guard": "Tests/iOSUITests/IronroadUISmokeTests.swift",
+      "after": "design/reviews/2026-10-03-app-audit/after/PC9/home-unconnected.jpg",
+      "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows a new install open on Home, which says that it is not connected and has one CONNECT button. Test: testAPlayersLaunchOpensHomeWithOneConnectButtonAndTheMapLocked."
     },
     {
       "id": "F02",
@@ -80,7 +83,10 @@
       "root": "R9",
       "card": "PC9",
       "owner": "sh-first-run-truth",
-      "status": "open"
+      "status": "closed",
+      "guard": "Tests/iOSUITests/IronroadUISmokeTests.swift",
+      "after": "design/reviews/2026-10-03-app-audit/after/PC9/home-unconnected.jpg",
+      "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows the connect card at the top of Home while nothing is connected. Test: testAPlayersLaunchOpensHomeWithOneConnectButtonAndTheMapLocked."
     },
     {
       "id": "F05",
@@ -136,7 +142,10 @@
       "root": "R9",
       "card": "PC9",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "closed",
+      "guard": "Tests/iOSUITests/IronroadUISmokeTests.swift",
+      "after": "design/reviews/2026-10-03-app-audit/after/PC9/settings-connection.jpg",
+      "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows Connection without a world switch or a server address. Test: testConnectionStartsWithStatusAndFoldedDeveloperSettings."
     },
     {
       "id": "F09",
@@ -148,7 +157,10 @@
       "root": "R9",
       "card": "PC9",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "closed",
+      "guard": "Tests/iOSUITests/IronroadUISmokeTests.swift",
+      "after": "design/reviews/2026-10-03-app-audit/after/PC9/settings-connection.jpg",
+      "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows one setup code field at the top, with the three keys folded away under Developer. Test: testConnectionStartsWithStatusAndFoldedDeveloperSettings."
     },
     {
       "id": "F10",
@@ -175,7 +187,10 @@
       "root": "R9",
       "card": "PC9",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "closed",
+      "guard": "Tests/iOSUITests/IronroadUISmokeTests.swift",
+      "after": "design/reviews/2026-10-03-app-audit/after/PC9/developer-key-field.jpg",
+      "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows the key fields with the keyboard open, and no password offer over it. Test: testDeveloperKeyFieldDoesNotOfferAStrongPassword."
     },
     {
       "id": "F12",
@@ -187,7 +202,10 @@
       "root": "R9",
       "card": "PC9",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "closed",
+      "guard": "Tests/iOSUITests/IronroadUISmokeTests.swift",
+      "after": "design/reviews/2026-10-03-app-audit/after/PC9/twenty-results-wait.jpg",
+      "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows the page still open after connecting, with one banner for the twenty results. Test: testConnectionWithTwentyResultsWaitsForThePlayer."
     },
     {
       "id": "F13",
@@ -199,8 +217,10 @@
       "root": "R8",
       "card": "PC8",
       "owner": "sh-audit-punchcards",
-      "status": "open",
-      "note": "15 Oct reconciliation: current level-up sequence/presentation tests exist; historical PC8 inbox capture has aggregate skill icons, not the individual reveal pages. Keep open pending a matching after-capture and guard for the reported multi-skill card behavior."
+      "status": "closed",
+      "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows one card for eight skills, each with its own icon. Test: inboxTilesShowTheirOwnSkill.",
+      "guard": "Tests/IronroadCoreTests/AuditRepairScanTests.swift",
+      "after": "design/reviews/2026-10-03-app-audit/after/PC8/inbox-eight-skills.jpg"
     },
     {
       "id": "F14",
@@ -212,8 +232,10 @@
       "root": "R8",
       "card": "PC8",
       "owner": "sh-audit-punchcards",
-      "status": "open",
-      "note": "15 Oct reconciliation: current PhoneLevelUpSequenceTests covers separate skill/Power pages; PC8 is an inbox-list capture. Keep open pending capture of the full updated presentation rather than treating the list as reveal proof."
+      "status": "closed",
+      "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows the eight skills as tiles, before and after, with Power level on a row of its own. Test: testEightSkillInboxFitsOverTheRealHomeShell.",
+      "guard": "AppsTests/iOS/PhoneLevelUpNotificationPresentationTests.swift",
+      "after": "design/reviews/2026-10-03-app-audit/after/PC8/inbox-eight-skills.jpg"
     },
     {
       "id": "F15",
@@ -255,8 +277,10 @@
       "root": "R2",
       "card": "PC2",
       "owner": "sh-audit-punchcards",
-      "status": "open",
-      "note": "15 Oct reconciliation: XPFormatScanTests guards whole XP and PC2/14-home-scrolled shows whole XP, but the same capture still truncates the workout title. Keep open because both reported symptoms are not evidenced fixed."
+      "status": "closed",
+      "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows the latest workout's whole title beside a six-figure award, in the one number style. Test: testHomeShowsTheWholeLatestWorkoutTitleBesideASixFigureAward.",
+      "guard": "AppsTests/iOS/PhoneWorkoutHistoryPolicyTests.swift",
+      "after": "design/reviews/2026-10-03-app-audit/after/PC2/home-latest-workout.jpg"
     },
     {
       "id": "F18",
@@ -371,8 +395,10 @@
       "root": "R3",
       "card": "PC3",
       "owner": "sh-audit-punchcards",
-      "status": "open",
-      "note": "15 Oct reconciliation: the line-limit guard exists, but inspected PC3/17-skill-xp-ledger still shows only two complete cards and part of a third. Keep the row-density finding open until a matching compact-layout capture and guard establish it is fixed."
+      "status": "closed",
+      "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows rows of about 94 points with a short routine name, and no name cut off. Test: testSkillHistoryRowsCutNoRoutineOffBesideTheDay.",
+      "guard": "AppsTests/iOS/PhoneWorkoutHistoryPolicyTests.swift",
+      "after": "design/reviews/2026-10-03-app-audit/after/PC3/skill-history-rows.jpg"
     },
     {
       "id": "F26",
@@ -439,7 +465,10 @@
       "root": "R6",
       "card": "PC6",
       "owner": "nt-celebrations",
-      "status": "open"
+      "status": "closed",
+      "guard": "Tests/iOSUITests/IronroadUISmokeTests.swift",
+      "after": "design/reviews/2026-10-03-app-audit/after/PC6/bag-casket-opened.jpg",
+      "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows a casket opened inside the inventory panel, in the loot box's own look. Test: testAnOpenedBagCasketShowsItsItemAndTheWayOutAboveThePill."
     },
     {
       "id": "F31",
@@ -451,8 +480,10 @@
       "root": "R10",
       "card": "PC10",
       "owner": "sh-audit-punchcards",
-      "status": "open",
-      "note": "15 Oct reconciliation: fragment art is in current master, but no matching casket after-capture has been recorded for this finding; keep open."
+      "status": "closed",
+      "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows three fragments in an opened loot box, each with its own picture. Test: fragmentHasRealArt.",
+      "guard": "AppsTests/Shared/FragmentArtTests.swift",
+      "after": "design/reviews/2026-10-03-app-audit/after/PC10/casket-with-fragments.jpg"
     },
     {
       "id": "F32",
@@ -478,7 +509,10 @@
       "root": "R6",
       "card": "PC6",
       "owner": "nt-celebrations",
-      "status": "open"
+      "status": "closed",
+      "guard": "Tests/iOSUITests/IronroadUISmokeTests.swift",
+      "after": "design/reviews/2026-10-03-app-audit/after/PC6/bag-casket-sealed.jpg",
+      "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows the casket arriving sealed, to be opened with a tap. Test: testABagCasketOpensSealedInsideTheInventoryAndAsksOnlyWhenTapped."
     },
     {
       "id": "F34",
@@ -490,8 +524,11 @@
       "root": "R10",
       "card": "PC10",
       "owner": "sh-audit-punchcards",
-      "status": "open",
-      "gatedOn": "it-progression-contracts"
+      "status": "closed",
+      "gatedOn": "it-progression-contracts",
+      "guard": "AppsTests/iOS/PhoneWorkoutHistoryPolicyTests.swift",
+      "after": "design/reviews/2026-10-03-app-audit/after/PC10/equipment-worn-from-bag.jpg",
+      "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows boots and a shield from the bag in their slots, with the Defence they add. Test: testEquipmentDrawsTheBootsAndShieldWornFromTheBag."
     },
     {
       "id": "F35",
@@ -650,7 +687,10 @@
       "root": "R6",
       "card": "PC6",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "closed",
+      "guard": "Tests/iOSUITests/IronroadUISmokeTests.swift",
+      "after": "design/reviews/2026-10-03-app-audit/after/PC6/collections-items-first.jpg",
+      "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows Collections open straight on the item collection. Test: testCollectionsAndPetsBelongToLogAndReturnToTheirSection."
     },
     {
       "id": "F46",
@@ -662,7 +702,10 @@
       "root": "R10",
       "card": "PC10",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "closed",
+      "guard": "Tests/IronroadCoreTests/AuditRepairScanTests.swift",
+      "after": "design/reviews/2026-10-03-app-audit/after/PC6/collections-items-first.jpg",
+      "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows the Barbell with its picture. Tiles of items that have no art yet show a plain box. Test: collectionTilesUseItemArtwork."
     },
     {
       "id": "F47",
@@ -674,7 +717,10 @@
       "root": "R6",
       "card": "PC6",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "closed",
+      "guard": "Tests/iOSUITests/IronroadAchievementsTabTests.swift",
+      "after": "design/reviews/2026-10-03-app-audit/after/PC6/standard-as-diary-task.jpg",
+      "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows a strength standard as an ordinary row of the Barbell diary. Test: testAllFiveStrengthStandardsRenderAsOrdinaryDiaryTasks."
     },
     {
       "id": "F48",
@@ -686,7 +732,10 @@
       "root": "R7",
       "card": "PC7",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "closed",
+      "guard": "AppsTests/iOS/PhoneWorkoutHistoryPolicyTests.swift",
+      "after": "design/reviews/2026-10-03-app-audit/after/PC7/diary-dumbbell-exclusion.jpg",
+      "note": "23 Dec closeout: the picture, from the native run of 23 Dec, shows the standard saying that a set on other equipment doesn't count and that it needs a barbell. Test: testDiaryTaskSheetRendersActualDumbbellExclusionProgress."
     },
     {
       "id": "F49",
@@ -698,7 +747,8 @@
       "root": "R5",
       "card": "PC5",
       "owner": "sh-audit-punchcards",
-      "status": "unproven"
+      "status": "not-a-fault",
+      "reason": "No swipe closes the panel: testRepeatedSettingsSwipesScrollWithoutClosingPanel in Tests/iOSUITests/IronroadFloatingResourceTests.swift swipes up twelve times, also starting on the lit tab and on the floating bar, and the page stays open. A tap on the lit tab closes it, as designed."
     },
     {
       "id": "F50",
