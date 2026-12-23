@@ -286,7 +286,7 @@ struct ActivityIngestIntegrationTests {
             return scored
         }
         // 231 base XP at P(1), or at the average's P(45.5) with the neglect bonus.
-        let plain = 231 * (1 + 1 / 1_089.0), neglected = 231 * (1 + pow(501.0 / 11, 2) / 1_089)
+        let plain = 231 * (1 + 1 / 1_089.0), neglected: Double = 231 * (1 + pow(501.0 / 11, 2) / 1_089)
         let healthFirst = try await row(hevyFirst: false), hevyFirst = try await row(hevyFirst: true)
         #expect(healthFirst.stamp == 7 && abs(healthFirst.backXP - plain) < 1e-6, "\(healthFirst)")
         #expect(hevyFirst.stamp == server.id && abs(hevyFirst.backXP - (server == .v8 ? neglected : plain)) < 1e-6, "\(hevyFirst)")
