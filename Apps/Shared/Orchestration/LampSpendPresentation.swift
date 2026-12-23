@@ -17,6 +17,8 @@ public enum LampSpendPresentation {
 
         public var id: Skill { skill }
         public var isAvailable: Bool { preview != nil }
+        /// Whether it can take any of the chosen lamps, if not all.
+        public var takesSome: Bool { isAvailable }
     }
 
     /// The player-facing copy that does not depend on numbers, for the

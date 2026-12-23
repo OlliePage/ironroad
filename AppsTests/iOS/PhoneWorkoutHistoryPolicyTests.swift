@@ -49,6 +49,21 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
         XCTAssertTrue(text.contains("workouts"), text)
     }
 
+    /// The guide behind the Power level is as wide on every iPhone. It broke
+    /// Conditioning into Conditionin and g beside a figure of five digits.
+    func testPowerGuideBreaksNoSkillsName() async throws {
+        let guide = FitnessLevelGuide(levelsBySkill: [.chest: 62, .back: 64, .shoulders: 58, .biceps: 55, .triceps: 57,
+            .forearms: 44, .quads: 61, .hamstrings: 52, .glutes: 54, .calves: 38, .core: 47, .endurance: 66,
+            .conditioning: 49, .flexibility: 33, .prayer: 45])
+        let route = try XCTUnwrap(guide.routes.prefix(3).first { $0.skill == .conditioning })
+        XCTAssertTrue((10_000...99_999).contains(route.xpNeeded), "\(route.xpNeeded)")
+        let host = try WorkoutViewHost(PhoneFitnessGuide(guide: guide, openWiki: {}))
+        defer { host.close() }
+        let text = try await host.renderedText(test: self, name: "power-guide", until: { $0.contains("conditioning") })
+        XCTAssertTrue(text.contains("conditioning"), text)
+        XCTAssertTrue(text.contains("levels"), "The figures keep their place: \(text)")
+    }
+
     /// The Energy page names a workout as the Energy card on Home does.
     func testEnergyPageListsAWorkoutByItsShortTitle() async throws {
         let now = RecoveryEnergyPreviewFixtures.now

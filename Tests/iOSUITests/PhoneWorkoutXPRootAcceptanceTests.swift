@@ -6,6 +6,7 @@ final class PhoneWorkoutXPRootAcceptanceTests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["--ironroad-demo-workout-xp"]
+        app.launchEnvironment["IRONROAD_XP_TOAST_REVIEW_SECONDS"] = "60"
         var timing = ["testStarted": ProcessInfo.processInfo.systemUptime]
         timing["launchStarted"] = ProcessInfo.processInfo.systemUptime
         app.launch()

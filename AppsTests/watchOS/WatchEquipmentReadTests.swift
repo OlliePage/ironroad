@@ -344,6 +344,8 @@ struct WatchInventoryCapacityTests {
         await bag.refresh()
         let page = inventory(model, fixture, bag: bag)
         #expect(page.opening(for: nil) == nil)
+        #expect(page.opening(for: "clue:abc") == nil, "A clue scroll has a link of its own.")
+        #expect(page.opening(for: "ironbound_barbell@unread") == nil)
         #expect(page.opening(for: InventoryArrangement.currencyID) == .kinetics)
         #expect(page.opening(for: copy.id) == .equipment(copy.id))
         for item in held {
@@ -352,7 +354,33 @@ struct WatchInventoryCapacityTests {
         }
     }
 
-    @Test("The page says that it is reading, or what went wrong, until both reads are in")
+    @Test("A stack that is used up or worn leaves its space once the bag has answered without it, and the rest stay put")
+    func goneStacksLeaveTheirSpaces() async throws {
+        let fixture = EquipmentReadFixture()
+        defer { fixture.clean() }
+        var arrangement = InventoryArrangement()
+        arrangement.reconcile(availableIDs: ["bag:lamp_lesser", "bag:leather_hood", "bag:bread", "clue:abc"])
+        fixture.settings.saveInventoryArrangement(arrangement)
+        let model = WatchEquipmentReadModel(settings: fixture.settings, rootURL: fixture.root, request: { _, _ in .empty })
+        let bag = WatchBagReadModel(settings: fixture.settings, rootURL: fixture.root, request: { _, _ in
+            .init(stacks: [.init(itemID: "leather_hood", quantity: 1), .init(itemID: "bread", quantity: 2)],
+                  worn: [.init(slot: "head", itemID: "leather_hood")], coins: 0)
+        })
+        await model.refresh()
+        let saved: [String?] = ["bag:lamp_lesser", "bag:leather_hood", "bag:bread", "clue:abc", "kinetics"]
+        #expect(inventory(model, fixture, bag: bag).slots.prefix(5) == saved[...])
+        await bag.refresh()
+        #expect(Array(inventory(model, fixture, bag: bag).slots.prefix(5)) == [nil, nil, "bag:bread", "clue:abc", "kinetics"])
+
+        let relaunched = WatchBagReadModel(settings: fixture.settings, rootURL: fixture.root,
+            request: { _, _ in throw SkillsAPIError.transport })
+        await relaunched.refresh()
+        try #require(relaunched.hasLoadedOnce)
+        #expect(inventory(model, fixture, bag: relaunched).slots.prefix(5) == saved[...],
+                "A copy from an earlier launch does not say that anything is gone.")
+    }
+
+    @Test("The page says that it is reading, or what went wrong, until all it shows is in")
     func saysHowItsReadsWent() async throws {
         let fixture = EquipmentReadFixture()
         defer { fixture.clean() }
@@ -378,11 +406,21 @@ struct WatchInventoryCapacityTests {
         #expect(bagFirst.readNote == "Reading inventory…", "The equipment is not in yet.")
         await noRecord.refresh()
         #expect(bagFirst.readNote == WatchReadFailure.unavailable.message)
+
+        // The coins come with the skills, and the spaces wait for them.
+        let skills = SkillGridViewModel(settings: fixture.settings,
+            cache: .init(kind: "skills", rootURL: fixture.root, validate: ReadPayloadValidation.skills),
+            request: { _, _ in throw SkillsAPIError.transport })
+        let coinless = inventory(model, fixture, bag: bag, skills: skills)
+        #expect(coinless.readNote == "Reading inventory…")
+        await skills.refresh()
+        let failure = try #require(skills.errorMessage)
+        #expect(coinless.readNote == failure)
     }
 
     private func inventory(_ model: WatchEquipmentReadModel, _ fixture: EquipmentReadFixture,
-                           bag: WatchBagReadModel? = nil) -> WatchInventoryScreen {
-        WatchInventoryScreen(model: model, skills: .preview(kineticsBalance: 250), settings: fixture.settings,
+                           bag: WatchBagReadModel? = nil, skills: SkillGridViewModel? = nil) -> WatchInventoryScreen {
+        WatchInventoryScreen(model: model, skills: skills ?? .preview(kineticsBalance: 250), settings: fixture.settings,
             bag: bag ?? .init(settings: fixture.settings, rootURL: fixture.root),
             lampRitual: .init(settings: fixture.settings, defaults: fixture.defaults) { _ in .pending }, refresh: {})
     }
@@ -470,6 +508,8 @@ struct WatchWornPiecesTests {
     func bagItemFacts() {
         #expect(WatchBagItemFacts(itemID: "bread", spare: 3, isWorn: false).holdingText == "3 in inventory")
         #expect(WatchBagItemFacts(itemID: "bread", spare: 3, isWorn: false).facts.isEmpty)
+        #expect(WatchEquipmentPresentation.name(of: "bread") == "Bread")
+        #expect(WatchEquipmentPresentation.name(of: "moon_draught") == "Moon Draught", "Newer than this app.")
         let hood = WatchBagItemFacts(itemID: "leather_hood", spare: 0, isWorn: true)
         #expect(hood.holdingText == "Equipped")
         #expect(hood.facts.contains("+3 defence") && hood.facts.contains("Head slot"))
@@ -513,26 +553,43 @@ struct WatchBagReadTests {
         #expect(model.quantity(for: "lamp_standard") == nil)
     }
 
-    @Test("Only a read that is in, and neither repeating nor failed, can say that something is gone")
-    func onlyASettledReadIsCurrent() async throws {
+    @Test("Only an answer asked for since a page opened can tell it that something is gone, and then for good")
+    func onlyAnAnswerSinceCanSayGone() async throws {
         let fixture = EquipmentReadFixture()
         defer { fixture.clean() }
         let held = HeldRead(BagPayload(stacks: [], worn: [], coins: 0))
         let bag = WatchBagReadModel(settings: fixture.settings, rootURL: fixture.root, request: { _, _ in await held.get() })
-        #expect(!bag.isCurrent)
-        for _ in 1...2 {
-            let reading = Task { await bag.refresh() }
+        for visit in ["first", "second"] {
+            let opened = Date()
+            #expect(!bag.hasAnswered(since: opened), "An answer from before knows nothing of the \(visit) visit.")
+            for lowersTheWrist in [true, false] {
+                let reading = Task { await bag.refresh() }
+                try await held.waitUntilCalled()
+                #expect(!bag.hasAnswered(since: opened))
+                if lowersTheWrist { bag.cancelRefresh() }
+                await held.release()
+                await reading.value
+                #expect(bag.hasAnswered(since: opened) == !lowersTheWrist)
+            }
+            let again = Task { await bag.refresh() }
             try await held.waitUntilCalled()
-            #expect(!bag.isCurrent, "What is on show, if anything, is the answer before.")
+            #expect(bag.hasAnswered(since: opened), "Asking again takes nothing back.")
             await held.release()
-            await reading.value
-            #expect(bag.isCurrent)
+            await again.value
         }
         let away = WatchBagReadModel(settings: fixture.settings, rootURL: fixture.root,
             request: { _, _ in throw SkillsAPIError.transport })
-        #expect(away.hasLoadedOnce && !away.isCurrent, "A copy from an earlier launch says nothing about now.")
+        #expect(away.hasLoadedOnce && !away.hasAnswered(since: .distantPast), "A copy from an earlier launch says nothing about now.")
         await away.refresh()
-        #expect(away.hasLoadedOnce && !away.isCurrent)
+        #expect(away.hasLoadedOnce && !away.hasAnswered(since: .distantPast))
+
+        let once = AnswersOnce()
+        let dropped = WatchBagReadModel(settings: fixture.settings, rootURL: fixture.root, request: { _, _ in try await once.get() })
+        await dropped.refresh()
+        #expect(dropped.hasAnswered(since: .distantPast))
+        let opened = Date()
+        await dropped.refresh()
+        #expect(dropped.failure != nil && !dropped.hasAnswered(since: opened))
     }
 
     @Test("A bag read counts from the moment it was asked for, and one that is cut short does not count")
@@ -635,6 +692,15 @@ private actor EquipmentBagSequence {
     private var values: [BagPayload]
     init(_ values: [BagPayload]) { self.values = values }
     func next() -> BagPayload { values.removeFirst() }
+}
+
+private actor AnswersOnce {
+    private var hasAnswered = false
+    func get() throws -> BagPayload {
+        defer { hasAnswered = true }
+        if hasAnswered { throw SkillsAPIError.transport }
+        return .init(stacks: [], worn: [], coins: 0)
+    }
 }
 
 @MainActor

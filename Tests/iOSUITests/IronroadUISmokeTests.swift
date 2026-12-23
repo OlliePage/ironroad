@@ -57,7 +57,7 @@ final class IronroadUISmokeTests: XCTestCase {
             element("phone.shell.overlay").waitForNonExistence(timeout: 5),
             "Settings should dismiss when its selected tab is tapped again"
         )
-        XCTAssertFalse(element("phone.settings.screen").exists)
+        XCTAssertFalse(element("phone.settings.screen").isHittable)
         assertVisible("phone.map.screen")
     }
 

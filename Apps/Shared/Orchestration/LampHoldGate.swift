@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 
 /// The press-and-hold that replaces the confirmation dialog. Times come from
 /// a monotonic clock (`ProcessInfo.systemUptime`), so a clock change cannot
@@ -93,7 +94,12 @@ public struct LampHoldGate: Sendable, Equatable {
 extension LampHoldGate {
     /// How often the app has stopped with the finger down. The lamp's page shows
     /// it, because a press that met no freeze proves nothing about one.
-    @MainActor public private(set) static var reviewFreezes = 0
+    @MainActor public static var reviewFreezes: Int { Freezes.seen.count }
+    /// Observed: a press that ends in a freeze may leave nothing else to draw again.
+    @MainActor @Observable fileprivate final class Freezes {
+        static let seen = Freezes()
+        var count = 0
+    }
 
     /// `IRONROAD_LAMP_REVIEW_FREEZE` stops the app for that many seconds, a tenth
     /// of a second into every press.
@@ -103,7 +109,7 @@ extension LampHoldGate {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
             MainActor.assumeIsolated {
                 guard isPressed() else { return }
-                reviewFreezes += 1
+                Freezes.seen.count += 1
                 Thread.sleep(forTimeInterval: seconds)
             }
         }

@@ -185,6 +185,18 @@ final class IronroadLampRitualTests: XCTestCase {
         XCTAssertFalse(app.staticTexts["Level 100"].exists, "There is no level 100")
     }
 
+    /// The same with the number picked first. The skill's tile has to open all the
+    /// same, or nothing on the page says why it does not react.
+    func testANumberPickedFirstStillSaysHowManyLampsFit() {
+        let app = launch(environment: ["IRONROAD_LAMP_REVIEW_NEAR_99": "1"])
+        openRitual(app)
+        let three = app.buttons["phone.lamp.ritual.quantity.3"]
+        XCTAssertTrue(three.waitForExistence(timeout: 5))
+        three.tap()
+        app.buttons["phone.lamp.ritual.skill.chest"].tap()
+        XCTAssertTrue(app.staticTexts["Level 98 · only 2 can be rubbed here"].waitForExistence(timeout: 5))
+    }
+
     /// On a short iPhone the chosen row lies behind the drawer, so its handle is
     /// the way back to the other skills.
     func testTheDrawersHandleGoesBackToTheSkills() {
@@ -242,8 +254,9 @@ final class IronroadLampRitualTests: XCTestCase {
     private func assertItsRowIsOnShow(_ skill: String, _ app: XCUIApplication, line: UInt = #line) {
         let row = app.buttons["phone.lamp.ritual.skill.\(skill)"]
         XCTAssertTrue(row.waitForExistence(timeout: 2), "The grid came back without the chosen skill's row", line: line)
-        XCTAssertLessThan(row.frame.minY - app.buttons["phone.lamp.ritual.quantity.1"].frame.maxY, 70,
-                          "Another skill's row is on show", line: line)
+        // About 45 when the row is where it belongs. The rows are 114 apart.
+        let gap = row.frame.minY - app.buttons["phone.lamp.ritual.quantity.1"].frame.maxY
+        XCTAssertTrue((30..<70).contains(gap), "Another skill's row is on show: this one starts at \(gap)", line: line)
     }
 
     /// The same for the last row of the grid, which is not there yet when the

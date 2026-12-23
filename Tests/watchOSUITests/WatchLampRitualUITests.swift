@@ -62,6 +62,13 @@ final class WatchLampRitualUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Rubbing…"].waitForExistence(timeout: 5), "The lamp was never sent")
     }
 
+    private static let answersOnTap = ["IRONROAD_LAMP_REVIEW_ANSWERS_ON_TAP": "1"]
+    private func letTheIPhoneAnswer(_ app: XCUIApplication) {
+        let answer = app.buttons["lamp.review.answer"].firstMatch
+        XCTAssertTrue(answer.waitForExistence(timeout: 10), "No lamp is waiting for an answer")
+        answer.tap()
+    }
+
     func testAShortPressSpendsNothingAndAFullHoldSpendsTheLamp() {
         let app = openRitual()
         hold(app).press(forDuration: 0.3)
@@ -120,7 +127,7 @@ final class WatchLampRitualUITests: XCTestCase {
     /// Back in the bag before the iPhone has answered, the player opens another
     /// lamp. The page has to show the rub under way, not suggest a second one.
     func testALampOpenedDuringARubShowsTheRubUnderWay() {
-        let app = openRitual(environment: ["IRONROAD_LAMP_REVIEW_REPLY_SECONDS": "600"])
+        let app = openRitual(environment: Self.answersOnTap)
         turnCrown(to: "Chest 30", app)
         sendTheLamp(app)
         goBackAndOpen(space: 1, app)
@@ -132,11 +139,12 @@ final class WatchLampRitualUITests: XCTestCase {
     /// The same lamp opened again: its reward comes to the new page, which has
     /// two more to offer as the first page would have.
     func testALampOpenedAgainDuringItsRubOffersTheNextOne() {
-        let app = openRitual(environment: ["IRONROAD_LAMP_REVIEW_REPLY_SECONDS": "30"])
+        let app = openRitual(environment: Self.answersOnTap)
         sendTheLamp(app)
         goBackAndOpen(space: 0, app)
-        XCTAssertTrue(app.staticTexts["Rubbing…"].waitForExistence(timeout: 10), "The rub was over before the page opened")
-        XCTAssertTrue(reward(app).waitForExistence(timeout: 60))
+        XCTAssertTrue(app.staticTexts["Rubbing…"].waitForExistence(timeout: 10))
+        letTheIPhoneAnswer(app)
+        XCTAssertTrue(reward(app).waitForExistence(timeout: 10))
         XCTAssertTrue(another(app).waitForExistence(timeout: 15), "Two are left, and the page offers neither")
         another(app).tap()
         XCTAssertTrue(hold(app).waitForExistence(timeout: 10))
@@ -158,6 +166,50 @@ final class WatchLampRitualUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Use a Standard Lamp"].exists, "The button does not say which lamp it leads to")
         another(app).tap()
         XCTAssertTrue(app.staticTexts["Standard Lamp ×3"].waitForExistence(timeout: 10))
+    }
+
+    /// The page was opened again while its lamp was being rubbed, and then the
+    /// iPhone turns out to be away. Trying again has to be about the same skill.
+    func testTryAgainOnAPageOpenedDuringTheRubKeepsItsSkill() {
+        let app = openRitual(iPhoneAway: true, environment: Self.answersOnTap)
+        turnCrown(to: "Chest 30", app)
+        sendTheLamp(app)
+        goBackAndOpen(space: 0, app)
+        XCTAssertTrue(app.staticTexts["Rubbing…"].waitForExistence(timeout: 10))
+        letTheIPhoneAnswer(app)
+        let again = app.descendants(matching: .any)["watch.lamp.phone-away"].firstMatch
+        XCTAssertTrue(again.waitForExistence(timeout: 10))
+        again.tap()
+        XCTAssertTrue(hold(app).waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Chest 30"].waitForExistence(timeout: 5), "The card names another skill")
+    }
+
+    /// On another lamp's page the failure is still about the lamp that was rubbed,
+    /// and the button says which one it leads to.
+    func testAFailedRubOnAnotherLampsPageNamesBothLamps() {
+        let app = openRitual(iPhoneAway: true, environment: Self.answersOnTap)
+        sendTheLamp(app)
+        goBackAndOpen(space: 1, app)
+        XCTAssertTrue(app.staticTexts["Rubbing…"].waitForExistence(timeout: 10))
+        letTheIPhoneAnswer(app)
+        let again = app.descendants(matching: .any)["watch.lamp.phone-away"].firstMatch
+        XCTAssertTrue(again.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Lesser Lamp ×3"].exists, "The title names a lamp that was not rubbed")
+        XCTAssertTrue(app.staticTexts["Use a Standard Lamp"].exists, "The button does not say which lamp it leads to")
+        again.tap()
+        XCTAssertTrue(app.staticTexts["Standard Lamp ×3"].waitForExistence(timeout: 10))
+    }
+
+    /// The count and the levels on the page are from before the rub until they
+    /// have been read again, so the next lamp is not offered before then.
+    func testTheNextLampIsOfferedOnlyOnceTheBagHasBeenReadAgain() {
+        let app = openRitual(environment: ["IRONROAD_LAMP_REVIEW_READ_SECONDS": "40"])
+        hold(app).press(forDuration: 3)
+        XCTAssertTrue(reward(app).waitForExistence(timeout: 15))
+        XCTAssertFalse(another(app).waitForExistence(timeout: 5), "The page offers a lamp it has not counted")
+        XCTAssertTrue(another(app).waitForExistence(timeout: 90))
+        another(app).tap()
+        XCTAssertTrue(app.staticTexts["Lesser Lamp ×2"].waitForExistence(timeout: 10))
     }
 
     /// Each step of the hold takes three frames to draw, as in an app that is hot

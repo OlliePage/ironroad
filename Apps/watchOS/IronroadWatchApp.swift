@@ -64,7 +64,7 @@ struct IronroadWatchApp: App {
             } else if EquipmentDiscoveryProof.isRequested {
                 NavigationStack { WatchEquipmentDiscoveryScreen(settings: settings) }
             } else {
-                rootScreen
+                rootScreen.overlay(alignment: .bottomTrailing) { LampRitualReviewAnswer() }
             }
             #else
             rootScreen

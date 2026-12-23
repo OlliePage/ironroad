@@ -3,6 +3,24 @@ import Foundation
 import IronroadCore
 import SwiftUI
 
+/// In a corner while the lamp review's iPhone is asked, so that a test says when
+/// it answers and no busy Mac can run out of time first.
+struct LampRitualReviewAnswer: View {
+    var body: some View {
+        if WatchMasterProof.lampReviewAnswersOnTap {
+            TimelineView(.periodic(from: .now, by: 1)) { _ in
+                if LampRitualReviewServer.shared.isAsked {
+                    Button { LampRitualReviewServer.shared.answer() } label: {
+                        Text("Answer").ironroadText(.label, size: 9).frame(width: 44, height: 28).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("lamp.review.answer")
+                }
+            }
+        }
+    }
+}
+
 /// Explicit simulator review fixture. It injects reads into the shipping models
 /// and opens the shipping routes. It never activates WC or loads saved secrets.
 @MainActor
@@ -26,6 +44,7 @@ enum WatchMasterProof {
     /// the real clock so the ritual's live-levels and fresh-stock gates open, and
     /// Quads at 27, one Lesser Lamp short of 28, as the approved frames draw it.
     static var lampRitualReview: Bool { ProcessInfo.processInfo.arguments.contains("--watch-lamp-ritual-review") }
+    static let lampReviewAnswersOnTap = ProcessInfo.processInfo.environment["IRONROAD_LAMP_REVIEW_ANSWERS_ON_TAP"] == "1"
     static var kineticsBalance: Int64 {
         let args = ProcessInfo.processInfo.arguments
         guard let index = args.firstIndex(of: "--watch-proof-kinetics"), args.indices.contains(index + 1),
@@ -60,9 +79,13 @@ enum WatchMasterProof {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("watch-master-" + UUID().uuidString)
         let review = lampRitualReview
         let readDate: @Sendable () -> Date = { review ? Date() : date }
+        let readSeconds = ProcessInfo.processInfo.environment["IRONROAD_LAMP_REVIEW_READ_SECONDS"].flatMap(Double.init) ?? 0
+        let read: @Sendable () async throws -> Void = {
+            if await !LampRitualReviewServer.shared.awarded.isEmpty { try await Task.sleep(for: .seconds(readSeconds)) }
+        }
         let skills = SkillGridViewModel(settings: settings,
             cache: .init(kind: "skills", rootURL: root, validate: ReadPayloadValidation.skills),
-            now: readDate, request: { _, _ in await skillsPayload })
+            now: readDate, request: { _, _ in try await read(); return await skillsPayload })
         let history = WatchWorkoutListViewModel(settings: settings,
             cache: .init(kind: "history", rootURL: root, validate: ReadPayloadValidation.workouts), now: { date },
             request: { _, _ in .init(workouts: [.init(id: "proof-push", title: "Push workout",
@@ -82,7 +105,7 @@ enum WatchMasterProof {
         // A held lamp stack proves `sh-watch-bag-stack-art`'s Inventory fix
         // (real Roadwarden art and a count, not the empty reserved box) on a
         // real review capture rather than only in unit tests.
-        let bag = WatchBagReadModel(settings: settings, rootURL: root, now: readDate, request: { _, _ in await bagPayload })
+        let bag = WatchBagReadModel(settings: settings, rootURL: root, now: readDate, request: { _, _ in try await read(); return await bagPayload })
         // Real accounts get a `bag:lamp_lesser` slot from the phone's own
         // arrangement sync (`PhoneInventoryScreen.availableIDs`); this fixture
         // has no phone, so it seeds the same slot directly or the fixture bag

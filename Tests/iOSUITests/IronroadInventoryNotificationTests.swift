@@ -114,21 +114,33 @@ final class IronroadInventoryNotificationTests: XCTestCase {
         let weaponSlot = slotIndex(of: weapon)
         weapon.tap()
         for action in ["equip", "drop", "examine", "cancel"] {
-            XCTAssertTrue(app.buttons["phone.inventory.menu.\(action)"].isHittable)
+            XCTAssertTrue(app.buttons["phone.inventory.menu.\(action)"].waitForExistence(timeout: 5), action)
         }
         let capture = XCTAttachment(screenshot: app.screenshot())
         capture.name = "Inventory — item actions after collection relocation"
         capture.lifetime = .keepAlways
         add(capture)
-        app.buttons["phone.inventory.menu.cancel"].tap()
+        press("examine", in: app)
+        XCTAssertTrue(app.descendants(matching: .any)["phone.equipment.weapon.panel"].firstMatch.waitForExistence(timeout: 10))
+        app.buttons["phone.panel.back"].tap()
+        XCTAssertTrue(app.buttons["phone.panel.back"].waitForNonExistence(timeout: 10))
+        weapon.tap()
+        XCTAssertTrue(app.buttons["phone.inventory.menu.cancel"].waitForExistence(timeout: 5))
+        press("cancel", in: app)
         XCTAssertTrue(app.buttons["phone.inventory.menu.cancel"].waitForNonExistence(timeout: 5))
         // Cancel hands the bag back: the item keeps its slot and the next tap
-        // reaches it rather than a dismiss layer left behind. `isHittable`
-        // cannot show this: since the slots stopped being accessibility
-        // elements (4 Oct) every bag element reports false, menu or not.
+        // reaches it rather than a dismiss layer left behind.
         XCTAssertTrue(contentID(at: weaponSlot, in: app).contains("barbell"), contentID(at: weaponSlot, in: app))
         weapon.tap()
         XCTAssertTrue(app.buttons["phone.inventory.menu.equip"].waitForExistence(timeout: 5))
+        press("drop", in: app)
+        XCTAssertTrue(app.staticTexts["Drop the Ironbound Barbell?"].waitForExistence(timeout: 10))
+    }
+
+    /// Presses a row of the item's menu where it is drawn. `isHittable` cannot stand
+    /// in for that: since 4 October it is often false here for what a touch reaches.
+    private func press(_ action: String, in app: XCUIApplication) {
+        app.buttons["phone.inventory.menu.\(action)"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
     }
 
     func testZeroBalanceLeavesNoFakeCurrencySlots() {

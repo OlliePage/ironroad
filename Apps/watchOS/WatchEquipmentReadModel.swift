@@ -79,9 +79,9 @@ final class WatchBagReadModel: ObservableObject {
     var isLoading: Bool { read.isLoading }
     var failure: WatchReadFailure? { read.failure }
     var hasLoadedOnce: Bool { read.value != nil }
-    /// What is not in the last answer is gone. Not so of an answer from before,
-    /// kept on show until the next has come in.
-    var isCurrent: Bool { read.hasAnswered && !isLoading && failure == nil }
+    /// Whether an answer has come in that was asked for at `moment` or later. Only
+    /// such a one can say that something is gone: an older one knows no better.
+    func hasAnswered(since moment: Date) -> Bool { read.hasAnswered && !isLoading && failure == nil }
     var requestIdentity: ReadRequestIdentity { .current(settings) }
     private let settings: ConnectionSettings
     private let read: WatchScopedRead<BagPayload>

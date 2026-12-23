@@ -585,7 +585,7 @@ private extension WornLoadout.Occupant {
     var name: String {
         switch self {
         case .barbell(let owned): owned.item.name
-        case .bagItem(let itemID): ItemCatalog.item(itemID)?.name ?? itemID.rawValue
+        case .bagItem(let itemID): WatchEquipmentPresentation.name(of: itemID)
         }
     }
 }
@@ -735,22 +735,24 @@ struct WatchBagItemScreen: View {
     @ObservedObject var bag: WatchBagReadModel
     let itemID: ItemID
     let refresh: () async -> Void
+    @State private var openedAt = Date()
 
     var body: some View {
         let spare = bag.quantity(for: itemID) ?? 0
         let isWorn = bag.worn.values.contains(itemID)
         let isHeld = spare > 0 || isWorn
+        let isAnswered = bag.hasAnswered(since: openedAt)
         WatchMasterScreen(title: "Item") {
             if isHeld {
                 WatchBagItemFacts(itemID: itemID, spare: spare, isWorn: isWorn)
-            } else if bag.isCurrent {
+            } else if isAnswered {
                 WatchWorkoutPanel(title: "ITEM UNAVAILABLE", seed: 3_817) {
                     Text("This item is not in your current inventory.")
                 }
             }
             if let failure = bag.failure {
                 Text(failure.message)
-            } else if !isHeld, !bag.isCurrent {
+            } else if !isHeld, !isAnswered {
                 ProgressView("Reading inventory…").frame(maxWidth: .infinity)
             }
             Button("Refresh") { Task { await refresh() } }
@@ -785,7 +787,7 @@ struct WatchBagItemFacts: View {
 
     var body: some View {
         VStack(spacing: 7) {
-            WatchWorkoutPanel(title: (ItemCatalog.item(itemID)?.name ?? itemID.rawValue).uppercased(), seed: 3_821) {
+            WatchWorkoutPanel(title: WatchEquipmentPresentation.name(of: itemID).uppercased(), seed: 3_821) {
                 WatchBagItemArt(entry: WatchBagArt.entry(for: itemID))
                     .frame(maxWidth: .infinity).frame(height: 76)
                 Text(holdingText).foregroundStyle(WatchWorkoutStyle.gold)
@@ -803,6 +805,8 @@ struct WatchBagItemFacts: View {
 }
 
 enum WatchEquipmentPresentation {
+    static func name(of itemID: ItemID) -> String { ItemCatalog.item(itemID)?.name ?? itemID.rawValue }
+
     static func effect(_ boost: EquipmentXPBoost) -> String {
         let percent = (boost.multiplier - 1) * 100
         let amount = percent.formatted(.number.precision(.fractionLength(0...2)))

@@ -279,21 +279,21 @@ final class WatchWorkoutHub: ObservableObject {
     #if DEBUG
     /// The lamp review's iPhone. Each launch starts with no rub outstanding.
     /// - `--watch-lamp-ritual-review-away`: it is out of reach (W4).
-    /// - `IRONROAD_LAMP_REVIEW_REPLY_SECONDS`: how long it takes to answer, half a second unless set.
+    /// - `IRONROAD_LAMP_REVIEW_ANSWERS_ON_TAP`: it answers when a test taps `lamp.review.answer`, not after half a second.
+    /// - `IRONROAD_LAMP_REVIEW_READ_SECONDS`: how long the skills and the bag take to read after a rub.
     /// - `IRONROAD_LAMP_REVIEW_LOSE_FIRST_REPLY`: the first rub gets lost on its way to the server.
     /// - `IRONROAD_LAMP_REVIEW_NEW_XP`: while the first rub is sent a workout lands, which puts
     ///   Hamstrings one Lesser Lamp short of its next level too.
     private static func lampRitualReviewStore(settings: ConnectionSettings, skills: SkillGridViewModel) -> WatchLampRitualStore {
         let environment = ProcessInfo.processInfo.environment
         let away = CommandLine.arguments.contains("--watch-lamp-ritual-review-away")
-        let seconds = environment["IRONROAD_LAMP_REVIEW_REPLY_SECONDS"].flatMap { Double($0) } ?? 0.5
         var losesReply = environment["IRONROAD_LAMP_REVIEW_LOSE_FIRST_REPLY"] == "1"
         var workoutLands = environment["IRONROAD_LAMP_REVIEW_NEW_XP"] == "1"
         let suite = "lamp-ritual-review", server = LampRitualReviewServer.shared
         let defaults = UserDefaults(suiteName: suite)!
         defaults.removePersistentDomain(forName: suite)
         return WatchLampRitualStore(settings: settings, defaults: defaults) { request in
-            try await Task.sleep(for: .seconds(seconds))
+            if WatchMasterProof.lampReviewAnswersOnTap { await server.waitForTheTap() } else { try await Task.sleep(for: .milliseconds(500)) }
             if workoutLands {
                 workoutLands = false
                 server.award(WatchMasterProof.hamstringsWorkoutXP, to: .hamstrings)
