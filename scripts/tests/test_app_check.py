@@ -1,5 +1,6 @@
 """Which app tests a release waits for. No Xcode: the commands are read, not run."""
 import json
+import os
 from pathlib import Path
 import re
 import sys
@@ -10,6 +11,7 @@ from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).parents[1]))
 import app_check
+import update_apps
 
 ROOT = Path(__file__).parents[2]
 
@@ -39,9 +41,14 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(sorted(tested), sorted(set(bundles)))
 
     def test_every_screen_test_a_release_waits_for_exists(self):
-        source = (ROOT / 'Tests/iOSUITests/IronroadUISmokeTests.swift').read_text()
+        # In the class it is named under: xcodebuild says nothing about a name it
+        # cannot find, so the release would go ahead without that test.
+        source = '\n'.join(path.read_text() for path in sorted((ROOT / 'Tests/iOSUITests').glob('*.swift')))
+        classes = dict(re.findall(r'(?ms)^final class (\w+): XCTestCase \{(.*?)^\}', source))
         for name in app_check.SCREENS:
-            self.assertRegex(source, r'func ' + name.rsplit('/', 1)[1] + r'\(\)')
+            target, owner, test = name.split('/')
+            self.assertEqual(target, 'IronroadUITests')
+            self.assertIn(test, re.findall(r'(?m)^    func (test\w+)\(\)', classes[owner]), name)
 
     def test_the_schemes_exist(self):
         project = (ROOT / 'project.yml').read_text()
@@ -55,6 +62,11 @@ class CommandTests(unittest.TestCase):
                 self.assertTrue(command[command.index(option) + 1].startswith('/out/'))
             self.assertEqual(command[command.index('-packageCachePath') + 1], '/cache')
             self.assertIn('-onlyUsePackageVersionsFromResolvedFile', command)
+
+    def test_only_the_compiled_apps_move_to_a_folder_of_their_own(self):
+        for _, command in app_check.commands('P', 'W', Path('/out'), build=Path('/internal/apps')):
+            self.assertEqual(command[command.index('-derivedDataPath') + 1], '/internal/apps')
+            self.assertTrue(command[command.index('-resultBundlePath') + 1].startswith('/out/'))
 
 
 class SimulatorTests(unittest.TestCase):
@@ -104,6 +116,16 @@ class RunTests(unittest.TestCase):
         self.assertEqual(self.run_check([65]), (1, 1))
         self.assertEqual(self.run_check([65, 0, 0], '--full'), (1, 3))
 
+    def test_the_folder_for_the_apps_comes_from_the_environment(self):
+        used = []
+        def commands(*_, build=None, **__):
+            used.append(build)
+            return []
+        for environment in ({}, {'IRONROAD_APP_CHECK_BUILD': '/internal/apps'}):
+            with patch.object(app_check, 'commands', commands), patch.dict(os.environ, environment):
+                self.run_check([])
+        self.assertEqual(used, [None, Path('/internal/apps')])
+
     def test_an_earlier_result_is_kept(self):
         with tempfile.TemporaryDirectory() as folder:
             output = Path(folder) / 'app-check'
@@ -111,6 +133,20 @@ class RunTests(unittest.TestCase):
                 app_check.fresh_output(output)
                 (output / 'Ironroad.xcresult').mkdir()
             self.assertEqual(len(list(output.glob('Ironroad*.xcresult'))), 3)
+
+    def test_a_release_hands_its_settings_over_and_no_secret(self):
+        # A release runs this through update_apps.command, which passes on only a short list.
+        settings = {name: name.lower() for name in app_check.SETTINGS}
+        write = 'import json, os, sys; json.dump(dict(os.environ), open(sys.argv[1], "w"))'
+        with tempfile.TemporaryDirectory() as folder, \
+                patch.dict(os.environ, {**settings, 'HEVY_API_KEY': 'secret'}):
+            output = Path(folder) / 'seen.json'
+            update_apps.command([sys.executable, '-c', write, output], build=True)
+            seen = json.loads(output.read_text())
+        self.assertEqual({name: seen.get(name) for name in settings}, settings)
+        self.assertNotIn('HEVY_API_KEY', seen)
+        source = (ROOT / 'scripts/app_check.py').read_text()
+        self.assertEqual(set(re.findall(r'IRONROAD_[A-Z_]+', source)), set(app_check.SETTINGS))
 
 
 if __name__ == '__main__':

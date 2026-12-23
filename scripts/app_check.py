@@ -12,6 +12,10 @@ failure there is fixed in the next build. No test is switched off.
 
 The iPhone tests use a simulator of their own, made here the first time, so they
 never open one that is signed in to the live server.
+
+IRONROAD_APP_CHECK_BUILD names another folder for the compiled apps. On one Mac
+(23 December 2026) an app that a test had started hung when it opened a file on
+an external drive, so the apps had to be on the internal one.
 """
 
 import argparse
@@ -26,10 +30,13 @@ ROOT = Path(__file__).resolve().parents[1]
 PHONE_NAME = 'Ironroad release check'
 PHONE_MODEL = 'iPhone 17 Pro'
 WATCH_NAME = 'Apple Watch Series 11 (46mm)'
+# What the operator can set. update_apps.command hands these on during a release.
+SETTINGS = ('IRONROAD_PHONE_SIMULATOR', 'IRONROAD_WATCH_SIMULATOR', 'IRONROAD_APP_CHECK_BUILD')
 SMOKE = 'IronroadUITests/IronroadUISmokeTests/'
+CLOSED_GATE = 'IronroadUITests/IronroadClosedGateTests/'
 # The app opens, connects, moves between its screens and starts a fight.
 SCREENS = (
-    SMOKE + 'testAPlayersLaunchOpensHomeWithOneConnectButtonAndTheMapLocked',
+    CLOSED_GATE + 'testAPlayersLaunchOpensHomeWithOneConnectButtonAndTheMapLocked',
     SMOKE + 'testOneSetupCodeConnectsInOnePaste',
     SMOKE + 'testPrimaryShellNavigation',
     SMOKE + 'testDemoFightShowsTheHandAndSwapsMapForBag',
@@ -70,11 +77,11 @@ def simulators(simctl=simctl, environment=None):
     return phone, watch
 
 
-def test_command(scheme, platform, simulator, output, only, package_cache):
+def test_command(scheme, platform, simulator, output, only, package_cache, build):
     command = ['xcodebuild', '-project', 'Ironroad.xcodeproj', '-scheme', scheme,
                '-configuration', 'Debug',
                '-destination', f'platform={platform} Simulator,id={simulator}', '-destination-timeout', '120',
-               '-derivedDataPath', str(output / 'DerivedData'),
+               '-derivedDataPath', str(build or output / 'DerivedData'),
                '-clonedSourcePackagesDirPath', str(output / 'packages'),
                '-resultBundlePath', str(output / f'{scheme}.xcresult'),
                '-disableAutomaticPackageResolution', '-onlyUsePackageVersionsFromResolvedFile',
@@ -84,16 +91,17 @@ def test_command(scheme, platform, simulator, output, only, package_cache):
     return command + [f'-only-testing:{name}' for name in only] + ['test']
 
 
-def commands(phone, watch, output, *, full=False, package_cache=None):
+def commands(phone, watch, output, *, full=False, package_cache=None, build=None):
     """One command for each device, so each app is built once."""
     phone_tests = ['IronroadTests', 'IronroadUITests'] if full else ['IronroadTests', *SCREENS]
     result = [
-        ('iPhone', test_command('Ironroad', 'iOS', phone, output, phone_tests, package_cache)),
-        ('Watch', test_command('IronroadWatch', 'watchOS', watch, output, ['IronroadWatchTests'], package_cache)),
+        ('iPhone', test_command('Ironroad', 'iOS', phone, output, phone_tests, package_cache, build)),
+        ('Watch', test_command('IronroadWatch', 'watchOS', watch, output, ['IronroadWatchTests'], package_cache,
+                               build)),
     ]
     if full:
         result.append(('Watch screens', test_command('IronroadWatchUIAcceptance', 'watchOS', watch, output,
-                                                     ['IronroadWatchUITests'], package_cache)))
+                                                     ['IronroadWatchUITests'], package_cache, build)))
     return result
 
 
@@ -120,11 +128,15 @@ def main(argv=None):
     options = parser.parse_args(argv)
     if not options.output.is_absolute():
         parser.error('--output takes an absolute path.')
+    build = os.environ.get('IRONROAD_APP_CHECK_BUILD')
+    if build and not Path(build).is_absolute():
+        parser.error('IRONROAD_APP_CHECK_BUILD takes an absolute path.')
     try:
         phone, watch = simulators()
         output = fresh_output(options.output)
         failed = []
-        for name, command in commands(phone, watch, output, full=options.full, package_cache=options.package_cache):
+        for name, command in commands(phone, watch, output, full=options.full, package_cache=options.package_cache,
+                                      build=Path(build) if build else None):
             started = time.monotonic()
             code = subprocess.run(command, cwd=ROOT, stdin=subprocess.DEVNULL).returncode
             minutes = (time.monotonic() - started) / 60
