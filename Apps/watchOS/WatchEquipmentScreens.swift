@@ -746,7 +746,7 @@ struct WatchBagItemFacts: View {
     let spare: Int
     let isWorn: Bool
 
-    var state: String {
+    var holdingText: String {
         guard isWorn else { return "\(spare.formatted()) in inventory" }
         return spare == 0 ? "Equipped" : "Equipped · \(spare.formatted()) more in inventory"
     }
@@ -761,7 +761,7 @@ struct WatchBagItemFacts: View {
             WatchWorkoutPanel(title: (ItemCatalog.item(itemID)?.name ?? itemID.rawValue).uppercased(), seed: 3_821) {
                 WatchBagItemArt(entry: WatchBagArt.entry(for: itemID))
                     .frame(maxWidth: .infinity).frame(height: 76)
-                Text(state).foregroundStyle(WatchWorkoutStyle.gold)
+                Text(holdingText).foregroundStyle(WatchWorkoutStyle.gold)
                     .accessibilityIdentifier("watch.bag-item.state")
                 Text(ItemExamine.text(for: itemID)).foregroundStyle(WatchWorkoutStyle.muted)
             }

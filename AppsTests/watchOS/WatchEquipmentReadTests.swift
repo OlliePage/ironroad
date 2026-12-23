@@ -417,12 +417,12 @@ struct WatchWornPiecesTests {
 
     @Test("Something from the bag says how many are held, whether it is worn and what wearing it does")
     func bagItemFacts() {
-        #expect(WatchBagItemFacts(itemID: "bread", spare: 3, isWorn: false).state == "3 in inventory")
+        #expect(WatchBagItemFacts(itemID: "bread", spare: 3, isWorn: false).holdingText == "3 in inventory")
         #expect(WatchBagItemFacts(itemID: "bread", spare: 3, isWorn: false).facts.isEmpty)
         let hood = WatchBagItemFacts(itemID: "leather_hood", spare: 0, isWorn: true)
-        #expect(hood.state == "Equipped")
+        #expect(hood.holdingText == "Equipped")
         #expect(hood.facts.contains("+3 defence") && hood.facts.contains("Head slot"))
-        #expect(WatchBagItemFacts(itemID: "leather_hood", spare: 2, isWorn: true).state == "Equipped · 2 more in inventory")
+        #expect(WatchBagItemFacts(itemID: "leather_hood", spare: 2, isWorn: true).holdingText == "Equipped · 2 more in inventory")
     }
 
     private func wornPieces(_ fixture: EquipmentReadFixture, worn: [(slot: String, itemID: String)]) -> WatchWornPieces {

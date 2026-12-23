@@ -185,7 +185,7 @@ struct PhoneAchievementsScreen: View {
                         IronroadStyle.numberText(row.text, size: 15)
                             .foregroundStyle(IronroadStyle.cream)
                             .multilineTextAlignment(.leading)
-                        Text(row.whenText).ironroadText(.body, size: 13)
+                        IronroadStyle.numberText(row.whenText, size: 13)
                             .foregroundStyle(IronroadStyle.muted)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -253,6 +253,7 @@ struct DiaryListRowView: View {
                 if row.rewardWaiting {
                     Text(DiaryCopy.rewardWaitingTag).ironroadText(.label, size: 12)
                         .textCase(.uppercase)
+                        .lineLimit(1)
                         .foregroundStyle(IronroadStyle.darkLabel)
                         .padding(.horizontal, 6).padding(.vertical, 2)
                         .background(IronroadStyle.levelUp, in: Capsule())
