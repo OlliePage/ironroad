@@ -12340,16 +12340,18 @@
       "id": "pl-release-1224",
       "area": "platform",
       "title": "The release after December's: server and TestFlight build",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Pull request 428 tested on the Mac, merged, rehearsed on a copy of the live data and deployed, followed by its TestFlight build. The Cycling and Prayer diaries are published last.",
-      "session": "claude/keen-dirac-1qeos2 — testing pull request 428 on the Mac, then merge, server, TestFlight and the two diaries",
       "depends": [
         "pl-release-1223",
         "it-lifting-outfits"
       ],
-      "evidence": [],
-      "updated": "2026-12-23"
+      "evidence": [
+        "docs/operations/2026-12-22-release-after-december.md"
+      ],
+      "updated": "2026-12-23",
+      "branch": "claude/keen-dirac-1qeos2"
     },
     {
       "id": "sh-energy-card-narrow",

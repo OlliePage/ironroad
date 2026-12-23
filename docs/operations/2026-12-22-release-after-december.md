@@ -32,23 +32,33 @@ piece adds its line below in the change that joins it.
 
 ## On a Mac, before #428 is merged
 
-1. Build both apps from the final commit. The Xcode project needs no regenerating: it lists every
-   Swift file there is. Both have compiled on the Mac once, on 23 December: the iPhone app at
-   `3261daa45`, and the Watch app in a trial join of `daae88a01` with `claude/watch-inventory-items`.
-   The joined iPhone app has not been built. The join broke two calls in the Watch app that git and
-   the Linux tests cannot see (`WatchBagReadModel.worn` and `WatchBagItemFacts.facts`). Both are put
-   right here as in that trial, so an outfit piece's page on the Watch says what it adds.
-2. Run the iPhone and Watch tests that run inside the apps. None of these has run on the joined code:
-   `CardioAwardStoreTests`, `CorrectionOutcomeClientTests`, `FightEncounterClientTests`,
-   `HealthKitDiaryOutingClientTests`, `PhoneBagMixTests`, `PhoneBagStoreTests`,
-   `PhoneCorrectionInboxTests`, `PhoneFightCoordinatorTests`, `PhoneNotificationArchiveTests`,
-   `PhoneOutcomeInboxTests`, `PhoneWorkoutHistoryPolicyTests`, `PhoneWorkoutPresentationTests`,
-   `WorkoutLogDropTests`, `XPForecastPhoneStoreTests`, `WatchBagArtTests`,
-   `WatchEquipmentDiscoveryTests`, `WatchEquipmentReadTests`, `WatchLampRitualStoreTests`,
-   `WatchMasterContractTests`, `WatchOutcomeReducerTests`.
-3. Look at these once, on a simulator: the Equipment screen's outfit total, a chest with an outfit
-   piece in it, mixing and drinking in the bag, the bonus weekend banner on Home, and a new find on
-   the Watch.
+Done on 23 December. After `e699dfff8` only tests, the release log, this page and the roadmap changed,
+so the apps and the server are the ones that were built here.
+
+1. **Both apps build**, and every app target also compiles without `DEBUG`, as the store build does.
+2. **Every test that runs inside the apps passes**: 1,113 on the iPhone and 255 on the Watch.
+   So do the four screen tests that a release waits for, the 5,535 package tests and the release
+   scripts' own tests.
+3. **Nine tests had to be put right first.** None of them showed a fault in an app or the server:
+   - `ItemLogArtTests` keeps its own list of items without a picture. It still named four outfit
+     pieces that have one now.
+   - `WatchMasterContractTests` sent the Watch a second Energy snapshot with the same revision and
+     another time. The Watch refuses such a pair, as it should, so the test's new layout never
+     arrived.
+   - `PhoneWorkoutHistoryPolicyTests` compared the Energy card's height at 99 and at 100, where one
+     more line of its text wraps at a space. It also looked for Apple, which Vision reads as Aople.
+   - `PhoneWorkoutPresentationTests` hid a page's title behind its own navigation bar and then looked
+     for it.
+   - `GearLedScoringTests`, `RepetitionCapTests` and `ActivityIngestIntegrationTests` compile on Linux
+     but not with Xcode's newer Swift.
+   - `HevyOutcomeCharacterizationTests`, which only runs on a Mac, compares every value a workout
+     stores with a saved copy. The copy lacked the new `graded_levels_json` column, which is empty
+     for a lifting workout.
+4. **Looked at, in the pictures the tests take:** the loot box sealed, opened and opened before, on wide
+   and narrow phones; mixing in the bag; the page of a new find on the iPhone; and, on the Watch, the
+   Equipment page and the pages of the Leather Hood and the Ironbound Barbell. They look right.
+   **Not looked at before the merge:** the Equipment screen's outfit total, a chest with an outfit
+   piece in it, drinking a shake, the bonus weekend banner on Home, and a new find on the Watch.
 
 The tests that tap through the iPhone app run on the branch or after the release, never in front of it
 (runbook, "A release in 20 minutes").
