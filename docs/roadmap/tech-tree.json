@@ -11974,7 +11974,7 @@
       "status": "active",
       "size": "S",
       "summary": "Pull request 429 rehearsed on a copy of the live data, deployed, recorded and followed by its TestFlight build.",
-      "session": "claude/release-2026-12-23 — Server v38 is live; the tap-through tests are running, the TestFlight upload follows",
+      "session": "claude/release-2026-12-23 — Server v38 is live and the audit's findings are closed; two late fixes are tested now, the TestFlight upload follows",
       "depends": [
         "pl-release-1011"
       ],
