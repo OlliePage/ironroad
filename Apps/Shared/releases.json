@@ -2,6 +2,20 @@
   "version": 1,
   "releases": [
     {
+      "date": "2026-12-24",
+      "notes": [
+        "Every item in your Watch's Inventory now opens its own page.",
+        "Your Watch's Equipment page now shows everything you wear, not only the Barbell.",
+        "Achievements now shows your total, rewards to claim and the last tasks you finished.",
+        "Your Watch's lamp page now stays on the skill you turned to when new XP arrives.",
+        "When a skill near 99 can't take all the lamps you picked, the page now says how many fit.",
+        "The handle above a lamp's chosen skill now takes you back to the other skills.",
+        "Opening a lamp on your Watch while another is being rubbed now shows the rub under way.",
+        "A skill that a lamp takes to 99 no longer shows a level 100 ahead of it.",
+        "On the smallest iPhones, Home no longer splits your Energy figure over two lines."
+      ]
+    },
+    {
       "date": "2026-12-23",
       "label": "Server v38",
       "notes": [
@@ -29,14 +43,6 @@
         "A planned workout that can't be estimated now says so on the XP forecast, instead of 0 XP.",
         "Dragging the floating level bar no longer opens the page of the number you dragged it by.",
         "Your Watch's Inventory now lists items that no longer fit its 28 spaces.",
-        "Every item in your Watch's Inventory now opens its own page.",
-        "Your Watch's Equipment page now shows everything you wear, not only the Barbell.",
-        "Achievements now shows your total, rewards to claim and the last tasks you finished.",
-        "Your Watch's lamp page now stays on the skill you turned to when new XP arrives.",
-        "When a skill near 99 can't take all the lamps you picked, the page now says how many fit.",
-        "The handle above a lamp's chosen skill now takes you back to the other skills.",
-        "Opening a lamp on your Watch while another is being rubbed now shows the rub under way.",
-        "A skill that a lamp takes to 99 no longer shows a level 100 ahead of it.",
         "Runs, rides and swims now give you the loot they win, including ones you've already done.",
         "A loot box you haven't opened now stays in the Log, however old its workout is.",
         "Your Log opens faster, most of all if you have a long workout history.",
@@ -57,8 +63,7 @@
         "Rubbing a lamp now needs the full hold, even when the app is slow.",
         "Sliding your finger off a lamp's hold button now cancels, so the lamp is kept.",
         "Touching beside a lamp's hold button can no longer switch it to another skill.",
-        "The forge's bar and buttons like Add set now react all over, not only on their words.",
-        "On the smallest iPhones, Home no longer splits your Energy figure over two lines."
+        "The forge's bar and buttons like Add set now react all over, not only on their words."
       ]
     },
     {
