@@ -67,9 +67,11 @@ public struct DiaryListRow: Identifiable, Equatable, Sendable {
     /// True once every tier's tasks are complete: the row's name and count
     /// turn green.
     public let isComplete: Bool
+    /// A tier in it is finished and its reward has not been claimed.
+    public let rewardWaiting: Bool
 
     public init(id: DiaryID, name: String, icon: String, countText: String, fractionText: String,
-                markers: [DiaryTierMarker], isComplete: Bool) {
+                markers: [DiaryTierMarker], isComplete: Bool, rewardWaiting: Bool) {
         self.id = id
         self.name = name
         self.icon = icon
@@ -77,7 +79,17 @@ public struct DiaryListRow: Identifiable, Equatable, Sendable {
         self.fractionText = fractionText
         self.markers = markers
         self.isComplete = isComplete
+        self.rewardWaiting = rewardWaiting
     }
+}
+
+/// One of the tasks finished last, listed under the diaries.
+public struct DiaryFinishedRow: Identifiable, Equatable, Sendable {
+    public let id: String
+    public let diary: DiaryID
+    public let text: String
+    /// "Barbell · 12 Sep 2026".
+    public let whenText: String
 }
 
 public struct DiaryRewardItemRow: Identifiable, Equatable, Sendable {
@@ -228,9 +240,15 @@ public enum DiariesPresentation {
             id: diary.id, name: diary.name, icon: icon(diary.icon),
             countText: DiaryCopy.taskCount(completed: diary.completedCount, of: diary.taskCount),
             fractionText: "\(diary.completedCount)/\(diary.taskCount)",
-            markers: markers, isComplete: isComplete
+            markers: markers, isComplete: isComplete, rewardWaiting: false
         )
     }
+
+    /// "57/146", over every diary.
+    public static func total(_ payload: DiariesPayload) -> String { "" }
+
+    /// The tasks finished last, newest first.
+    public static func lastFinished(_ payload: DiariesPayload, limit: Int = 3) -> [DiaryFinishedRow] { [] }
 
     /// Nil when `diary` defines no tasks at all for `tier` — the tier does
     /// not exist for this diary, rather than reading as an untouched one.

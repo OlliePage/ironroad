@@ -30,7 +30,11 @@ struct DiariesPresentationTests {
     }
 
     private static func diary(id: DiaryID = "barbell", icon: String = "barbell", tiers: [DiaryTierPayload]) -> DiaryPayload {
-        DiaryPayload(id: id, name: "Barbell", motto: "Iron sharpens iron.", icon: icon, tiers: tiers)
+        DiaryPayload(id: id, name: id.rawValue.capitalized, motto: "Iron sharpens iron.", icon: icon, tiers: tiers)
+    }
+
+    private static func book(_ diaries: [DiaryPayload]) -> DiariesPayload {
+        DiariesPayload(catalogueVersion: 1, evidenceSince: nil, diaries: diaries, notices: [])
     }
 
     // MARK: - Tier markers (done / partial / not started)
@@ -99,6 +103,59 @@ struct DiariesPresentationTests {
     }
 
     // MARK: - The sheet an open row opens (tf-diary-task-examples)
+
+    // MARK: - The list's reward tag, total and last finished
+
+    @Test("A row says that a reward is waiting until it is claimed")
+    func rowShowsAWaitingReward() {
+        func row(_ reward: DiaryRewardPayload) -> DiaryListRow {
+            DiariesPresentation.listRow(Self.diary(tiers: [
+                Self.tier(.easy, tasks: [Self.task(id: "e1", completedAt: Date(), evidence: "done")], reward: reward),
+                Self.tier(.medium, tasks: [Self.task(id: "m1")]),
+            ]))
+        }
+        #expect(row(DiaryRewardPayload(items: [], claimable: true, claimedAt: nil)).rewardWaiting)
+        #expect(!row(DiaryRewardPayload(items: [], claimable: false, claimedAt: Date())).rewardWaiting)
+    }
+
+    @Test("The total counts every diary's tasks")
+    func totalCountsEveryDiary() {
+        let done = Date()
+        let book = Self.book([
+            Self.diary(tiers: [Self.tier(.easy, tasks: [Self.task(id: "a", completedAt: done), Self.task(id: "b")])]),
+            Self.diary(id: "road", tiers: [
+                Self.tier(.easy, tasks: [Self.task(id: "c", completedAt: done)]),
+                Self.tier(.hard, tasks: [Self.task(id: "d"), Self.task(id: "e")]),
+            ]),
+        ])
+        #expect(DiariesPresentation.total(book) == "2/5")
+    }
+
+    @Test("The last few finished come newest first and name their diary; one workout's tasks keep the book's order")
+    func lastFinishedNewestFirst() {
+        func at(_ day: Int) -> Date { Date(timeIntervalSince1970: 1_789_214_400 + Double(day) * 86_400) }
+        let book = Self.book([
+            Self.diary(tiers: [
+                Self.tier(.easy, tasks: [
+                    Self.task(id: "first", text: "Bench press", completedAt: at(0)),
+                    Self.task(id: "open"),
+                    Self.task(id: "newest", text: "Deadlift", completedAt: at(9)),
+                ]),
+                Self.tier(.medium, tasks: [Self.task(id: "together-1", text: "Squat", completedAt: at(4))]),
+            ]),
+            Self.diary(id: "road", tiers: [
+                Self.tier(.easy, tasks: [Self.task(id: "together-2", text: "Run 5 km", completedAt: at(4))]),
+            ]),
+        ])
+        #expect(DiariesPresentation.lastFinished(book) == [
+            DiaryFinishedRow(id: "newest", diary: "barbell", text: "Deadlift", whenText: "Barbell · 21 Sep 2026"),
+            DiaryFinishedRow(id: "together-1", diary: "barbell", text: "Squat", whenText: "Barbell · 16 Sep 2026"),
+            DiaryFinishedRow(id: "together-2", diary: "road", text: "Run 5 km", whenText: "Road · 16 Sep 2026"),
+        ])
+        #expect(DiariesPresentation.lastFinished(Self.book([Self.diary(tiers: [
+            Self.tier(.easy, tasks: [Self.task(id: "open")]),
+        ])])).isEmpty)
+    }
 
     @Test("An open row opens a sheet holding its workings: detail, progress and what already counts")
     func openRowOpensItsWorkings() throws {
