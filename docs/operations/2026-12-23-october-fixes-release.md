@@ -61,7 +61,7 @@ fifth of its speed.
 - Without a key, `/health /skills /equipment /energy/workout-debits /health/report` and the new push route answer
   200, 401, 401, 401, 401 and 401. The push route answered 404 before.
 - The first atrophy pass took off 357 XP for the four hours since the old server's last one. The control on the
-  copy gives the same rate. No level moved.
+  copy, where no level moves, gives the same rate. The log itself does not print levels.
 - The first reconciliation pass ended without a Hevy error (`recorded=0`).
 - Nothing in the log says `Cannot start`, `Cannot open the database` or `Cannot record the Energy rules version`.
 

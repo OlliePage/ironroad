@@ -5,15 +5,16 @@ the server number on the newest entry of the release log. What ran on this Mac:
 
 | Suite | Result |
 |---|---|
-| Package tests, `./scripts/test.sh`, at `01aeab03`, the last commit that changes the server or the shared code | All 5,032 passed |
+| Package tests, `./scripts/test.sh`, at `01aeab03`, the last commit that changes the server or the shared code, and again at `514d52a8`, as merged | All 5,032 passed both times |
 | iPhone tests inside the app, at `fd9a3b75` | 1,096 tests: 1,094 passed, one is skipped and one was checked by hand, both below |
-| iPhone tests that tap through the app, at `fd9a3b75` | Under way when this was merged. All must pass before the TestFlight upload; the page is brought up to date then |
+| iPhone tests that tap through the app: 66 at `fd9a3b75`, 96 at `36d638b0` | The 66 have passed, six of them on a second run (below). The 96 are running. All must pass before the TestFlight upload |
 | Watch tests, at `2e7488de`; the six files changed since belong to the iPhone app and its tests | All 238 passed |
 
 Later commits change the release scripts, three classes of iPhone tests that
-tap through the app, documents, pictures and the roadmap. This page was written before the release:
-nothing had been deployed or uploaded, and nothing was tried on a real phone or
-Watch.
+tap through the app, documents, pictures and the roadmap. The server went live as
+v38 on 23 December; the [release record](../operations/2026-12-23-october-fixes-release.md)
+has the rehearsal, the deploy and the checks after it. Nothing here was tried on a
+real phone or Watch.
 
 ## Player-visible change and boundary
 
@@ -42,10 +43,11 @@ release is in the
   repository's source files, which a simulator on this Mac cannot (below). Its
   question, whether anything but `HealthKitWorkoutClient.swift` reads heart
   rates, was put to the same commit with `git grep`: nothing else does.
-- The first four failures of the tests that tap through the app needed no change
-  to the app. Two read the screen before this slow Mac had caught up, one timed
-  out while SwiftUI prepared a page (see the end), and one counted on a simulator
-  that no other test had used. They are run again with the rest.
+- Six tests that tap through the app failed at first. None needed a change to the
+  app, and all six passed at `36d638b0`. Two read the screen before this slow Mac
+  had caught up, two timed out while SwiftUI prepared a page (see the end), one
+  counted on a simulator that no other test had used, and one had passed every
+  step when the Mac took over a minute to close the app.
 - This Mac was slowed throughout: macOS reported a heat emergency, the fan read
   0 rpm, and the processor ran at 0.8 GHz where an M4 reaches about 4.4. Times
   measured on it are long. Read them as comparisons.
@@ -78,12 +80,14 @@ release is in the
 | [New best](captures/2026-12-22-october-testflight-reports/new-best-on-the-workout-page.jpg) | The lift, the set and the estimated one-rep max before and after, above everything else on the page. |
 | [New best, custom exercise](captures/2026-12-22-october-testflight-reports/new-best-custom-exercise.jpg) | The same card for a lift that earns no XP. |
 | [The lift's history](captures/2026-12-22-october-testflight-reports/new-best-in-the-lift-history.jpg) | The rosette marks the entry that set the best. |
+| [Home, a finished day](captures/2026-12-22-october-testflight-reports/forecast-today-finished.jpg) | Today is marked done with the XP it earned. |
+| [Plan your week, a finished day](captures/2026-12-22-october-testflight-reports/plan-today-finished.jpg) | Today is done, and another session can still be added. |
+| [A refused set change](captures/2026-12-22-october-testflight-reports/set-change-not-saved.jpg) | An alert says that the change may not have been saved. |
 | [An Apple Health ride](captures/2026-12-22-october-testflight-reports/health-ride-and-its-sum.jpg) | Time, distance and speed, then the sum behind the XP, line by line. |
 | [The Log](captures/2026-12-22-october-testflight-reports/log-rows-from-apple-health.jpg) | Each row names the app that recorded it, in full. |
 | [A loot box in the Log](captures/2026-12-22-october-testflight-reports/loot-box-waiting-in-the-log.jpg) | The row says that one is waiting, and not what is in it. |
-
-Pictures of the forecast's finished day, a refused set change and the achievement
-sheet follow with the tests that tap through the app.
+| [An achievement](captures/2026-12-22-october-testflight-reports/achievement-sheet.jpg) | A set that would earn it, with the exercises that count. |
+| [The same sheet, stepped](captures/2026-12-22-october-testflight-reports/achievement-sheet-stepped.jpg) | One number changed by hand; the others moved with it, so the set still counts. |
 
 Practice data; the ride repeats the figures the October report asked about. Each
 picture was looked at. The
@@ -97,8 +101,8 @@ its original. They are scaled down and saved as JPEG; nothing else was edited.
 - **A new best, a lost fight and the phone's own uploads against a practice
   server.** Those runs come before the TestFlight upload.
 - **A real phone, a real Watch and Apple's push service.**
-- **The live server and a player's own data.** The release rehearsal does that
-  on a copy, before the deploy.
+- **The app on a player's own data.** The rehearsal ran the server on a copy of it,
+  but no app was connected to that copy.
 - How long the forecast's set page and Settings' Connection page take to settle on
   a phone. After either opens, SwiftUI redraws it until it has prepared the page's
   types in the background. On this busy, slowed Mac that took minutes; the app
