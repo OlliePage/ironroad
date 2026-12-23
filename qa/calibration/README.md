@@ -224,5 +224,5 @@ Markdown report. It reads no player data and changes nothing.
 | [`gear-grades/report.md`](gear-grades/report.md) | `swift run -c release ironroad-gear-calibrate --output <new-file>` | How far gear should carry the climb. Ollie picked option B from it. |
 | [`economy/report.md`](economy/report.md) | `swift run -c release ironroad-gear-calibrate --economy --output <new-file>` | What a career earns and finds with each bonus on and off. [What it means](../../docs/analysis/2026-12-23-economy-rehearsal.md) |
 
-Run them again after changing scoring, outfits, drops, bonuses or Kinetics. Each takes about half
-a minute once built. A test fails when a committed report no longer matches the rules.
+Run them again after changing scoring, outfits, drops, bonuses or Kinetics. Once built, the
+gear study takes about half a minute and the economy about two minutes. A test fails when a committed report no longer matches the rules.

@@ -18,9 +18,10 @@ they become code and which calls were Claude's, for Ollie to overrule.
    judged on the player's best-ever level.
 3. **One roll per workout.** The odds are the Ironbound Barbell's: 15% at
    20,000 XP, 17.5% at 30,000 and 20% from 40,000, rising evenly from zero. 80%
-   of finds come from the best grade the player's level allows, 15% from the
-   grade below and 5% from the grade above. Any of that grade's five pieces is
-   equally likely, owned or not. The find goes in the workout's ordinary chest.
+   of finds come from the best grade the player's level allows, 15% from weaker
+   grades, shared evenly between them, and 5% from the grade above. Any of that
+   grade's five pieces is equally likely, owned or not. The find goes in the
+   workout's ordinary chest.
 
 4. **Existing players start with nothing on** (Ollie, 22 December). A level-60
    lifter earns about 14% of today's XP for the same lifting until they find or
@@ -59,6 +60,7 @@ and Sabatons 400). The shop is closed, so no price is used yet.
 | A lost fight | Never takes an outfit piece, worn or spare. The rule about keeping three items applies to everything else | One lost fight took four of five Leather pieces, and no screen fetches a death pile back |
 | Leather, Plate and Wayfarer's Boots requirements | Ask for any lifting level, instead of Endurance, Flexibility or nothing | Otherwise a lifter cannot wear them. Nothing already worn is taken off |
 | Pieces found before the change | Follow today's rules too. A find keeps a copy of the item as it was, but the app is shown the item as it is now | Otherwise an older Plate Cuirass find would ask for Endurance 55 while the bag asked for a lifting level |
+| Where weaker finds land (23 December) | Shared evenly between every grade under the best one. The study gave them all to the grade just below, and that stays as version 1 of the rules | Nobody past level 50 could have found a Leather piece, nor past 75 an Ironbound one, though the Log keeps a place for each. The odds of a find and the pace to 99 stay as Ollie picked them |
 | Energy costs, chest odds, weapon and clue odds | Still read the XP a workout earns at today's rate, before gear | A pay cut on paper must not make chests rarer or workouts cheaper |
 | How far a workout walks | Same source, so as far as today | Otherwise the walk would drop to a quarter, then grow with gear |
 | Coins | Still one per 4,000 XP (EP14), so they follow the new XP | Already settled; it does mean fewer coins until gear arrives |

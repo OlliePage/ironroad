@@ -37,6 +37,14 @@ struct OutfitTests {
         #expect(OutfitGrade.allCases.map { rules.grades[$0]?.fullOutfitMultiplier } == [1.5, 2.5, 4.5, 7])
     }
 
+    @Test("The game runs option B, with one change to where weaker finds land")
+    func currentRules() {
+        let rules = OutfitRules.current
+        #expect(rules.id == 2 && OutfitRules.registry[2] == rules && OutfitLadder.live.rules == rules)
+        #expect(rules.grades == OutfitRules.v1.grades && rules.odds == OutfitRules.v1.odds)
+        #expect(rules.sameGradeBelow == 0.80 && rules.lowerGradeBelow == 0.95)
+    }
+
     @Test("A find's odds rise evenly to 15% at 20,000 XP, then 17.5% and 20%", arguments: [
         (0.0, 0.0), (10_000, 0.075), (20_000, 0.15), (30_000, 0.175), (40_000, 0.2), (250_000, 0.2)
     ])
@@ -44,7 +52,24 @@ struct OutfitTests {
         #expect(abs(OutfitRules.v1.chance(gearedXP: xp) - chance) < 1e-12)
     }
 
-    @Test("Most finds are the best grade the level allows, some the grade below, a few the grade above", arguments: [
+    @Test("Weaker finds share every lower grade evenly, so no outfit ever stops dropping", arguments: [
+        (1, 0.80, OutfitGrade.early), (20, 0.80, .early), (49, 0.9499, .early),
+        (50, 0.80, .early), (50, 0.8749, .early), (50, 0.8751, .mid), (74, 0.9499, .mid),
+        (75, 0.80, .early), (75, 0.8499, .early), (75, 0.8501, .mid), (99, 0.8999, .mid), (99, 0.9001, .late), (99, 0.9499, .late),
+        // The best grade the level allows and the one above keep their share.
+        (50, 0.7999, .late), (74, 0.95, .end), (99, 0.7999, .end), (99, 0.95, .end)
+    ])
+    func weakerFinds(level: Int, roll: Double, expected: OutfitGrade) {
+        #expect(OutfitRules.current.grade(bestLiftingLevel: level, roll: roll) == expected)
+    }
+
+    @Test("A find saved under the first rules never changes", arguments: [(1, "late"), (2, "early")])
+    func oldFindsStay(rulesID: Int, expected: ItemID) {
+        let draw = OutfitDraw(rulesID: rulesID, findRoll: 0, gradeRoll: 0.80, itemIDs: ["early", "mid", "late", "end"])
+        #expect(draw.find(on: .init(gearedXP: 30_000, bestLiftingLevel: 75))?.itemID == expected)
+    }
+
+    @Test("As measured, most finds are the best grade the level allows, some the grade below, a few the grade above", arguments: [
         (1, 0.0, OutfitGrade.early), (19, 0.79, .early), (20, 0.0, .mid), (49, 0.7999, .mid),
         (49, 0.80, .early), (49, 0.9499, .early), (49, 0.95, .late), (74, 0.999, .end),
         (50, 0.0, .late), (75, 0.0, .end), (75, 0.80, .late),
@@ -59,7 +84,7 @@ struct OutfitTests {
 
     @Test("A complete ladder is accepted")
     func completeLadder() throws {
-        #expect(try OutfitLadder(itemsByGrade: sampleItems()).rules == .v1)
+        #expect(try OutfitLadder(itemsByGrade: sampleItems()).rules == .current)
     }
 
     @Test("A grade without one piece for each slot is refused")
@@ -234,7 +259,7 @@ struct OutfitTests {
         let ladder = try OutfitLadder(itemsByGrade: sampleItems())
         let outfit = OutfitAtIngest(worn: ladder.wornPieces(outfit(.mid), levelsBySkill: [.back: 60]),
                                     draw: ladder.draw(findRoll: 0.1, gradeRoll: 0.82, pickRoll: 0.41))
-        #expect(outfit.draw.rulesID == 1)
+        #expect(outfit.draw.rulesID == 2)
         #expect(outfit.draw.itemIDs == ["early_legs", "mid_legs", "late_legs", "end_legs"])
         let input = WorkoutScoringInput(bodyMassAtIngestKilograms: 80, exercises: [], outfit: outfit)
         let copy = try JSONDecoder().decode(WorkoutScoringInput.self, from: JSONEncoder().encode(input))

@@ -1573,7 +1573,7 @@
       "title": "The equipment ladder",
       "status": "designed",
       "size": "L",
-      "summary": "A full tier ladder on the five heavy slots (torso, legs, head, hands, feet) and a smaller set of distinctive pieces on the six light ones, sixty to seventy items authored one tier per region; per-skill wear requirements stay, judged by best-ever level (EP5 and EP13 replaced that part of decision 32). Reforging is cut. Decision 32. Ollie 24 Sep: first cut is the 38 no-new-rules concept items plus the Blued-Steel, Star-Iron and Lodestone Barbells; mixing (it-mixing) is built first; prayer armour may require Prayer; gear for a Health-tracked skill drops only from its own kind of workout; level-99 capes are awarded at 99; chalk makes heavy weapons hit harder; newcomers accept the wait for a first wearable; the legendary rate stays at 1 in 15,000. Ollie approved the Armoury draft's numbers on 14 October. Four of the 38 are live (Stack-Pin Dirk, Plate Flail, Braemar Hammer, Fellrunner's Spear). The four lifting outfits, Leather, Ironbound, Plate and Blackiron, are built in it-lifting-outfits with 13 new items, and their pieces ask for any lifting level instead of Endurance or Flexibility. Next to wear only lists items that name a skill, so it still needs teaching about them. Measured 23 Dec: Leather stops dropping at level 50 and Ironbound at 75, so many players can never fill their places in the Log. Suggested, for Ollie to decide: let the 15% of finds that come from the grade below come from any lower grade.",
+      "summary": "A full tier ladder on the five heavy slots (torso, legs, head, hands, feet) and a smaller set of distinctive pieces on the six light ones, sixty to seventy items authored one tier per region; per-skill wear requirements stay, judged by best-ever level (EP5 and EP13 replaced that part of decision 32). Reforging is cut. Decision 32. Ollie 24 Sep: first cut is the 38 no-new-rules concept items plus the Blued-Steel, Star-Iron and Lodestone Barbells; mixing (it-mixing) is built first; prayer armour may require Prayer; gear for a Health-tracked skill drops only from its own kind of workout; level-99 capes are awarded at 99; chalk makes heavy weapons hit harder; newcomers accept the wait for a first wearable; the legendary rate stays at 1 in 15,000. Ollie approved the Armoury draft's numbers on 14 October. Four of the 38 are live (Stack-Pin Dirk, Plate Flail, Braemar Hammer, Fellrunner's Spear). The four lifting outfits, Leather, Ironbound, Plate and Blackiron, are built in it-lifting-outfits with 13 new items, and their pieces ask for any lifting level instead of Endurance or Flexibility. Next to wear only lists items that name a skill, so it still needs teaching about them. Every outfit piece can be found at any level (23 Dec): finds weaker than the player's own grade come from every lower grade evenly.",
       "depends": [
         "it-catalogue",
         "wd-region-tiers",
@@ -1937,7 +1937,7 @@
       "title": "Kinetics is the priced currency (Ollie, 24 Sep), superseding decision 22's Move Points pricing",
       "status": "designed",
       "size": "L",
-      "summary": "Coins are gone (it-coins-removed, live since 14 October), and the shop refuses every sale and purchase until this is built. What remains here: junk sells for fractional Kinetics by rarity (Assumption A8's shape carries over — common 0.25, uncommon 0.5, rare 1.0; gear 2, 4, 8 by tier — priced in Kinetics, not Move Points as decision 22 originally named), buying costs four times selling, the death pile is priced in Kinetics, and every figure is a fixed-point Int in thousandths, never a Double. Needs a Kinetics debit ledger as its own append-only table, kept outside SQLiteKineticsStore.reconcileKinetics's replay loop. Sales are world state and never replay. Reforging is cut. Decisions 22 and 32, currency renamed by Ollie's 24 Sep answer. Ollie 22 Dec: those sell prices and the four-times shop price stand in Kinetics. Measured 23 Dec: all seven outfit pieces the merchant can stock would cost 128 Kinetics together, which a level-70 player forges in 13 workouts, so look at the prices again before the shop opens. Most outfit finds are second copies (50 of 64 by the first level 99), and selling them would give them a use.",
+      "summary": "Coins are gone (it-coins-removed, live since 14 October), and the shop refuses every sale and purchase until this is built. What remains here: junk sells for fractional Kinetics by rarity (Assumption A8's shape carries over — common 0.25, uncommon 0.5, rare 1.0; gear 2, 4, 8 by tier — priced in Kinetics, not Move Points as decision 22 originally named), buying costs four times selling, the death pile is priced in Kinetics, and every figure is a fixed-point Int in thousandths, never a Double. Needs a Kinetics debit ledger as its own append-only table, kept outside SQLiteKineticsStore.reconcileKinetics's replay loop. Sales are world state and never replay. Reforging is cut. Decisions 22 and 32, currency renamed by Ollie's 24 Sep answer. Ollie 22 Dec: those sell prices and the four-times shop price stand in Kinetics. Measured 23 Dec: all seven outfit pieces the merchant can stock would cost 128 Kinetics together, which a level-70 player forges in 13 workouts, so look at the prices again before the shop opens. Most outfit finds are second copies (47 of 64 by the first level 99), and selling them would give them a use.",
       "depends": [
         "wd-coins-shop",
         "wd-move-points-projection",
@@ -12035,7 +12035,7 @@
       "id": "it-lifting-outfits",
       "area": "items",
       "title": "Lifting outfits, and gear counts for XP",
-      "status": "branch",
+      "status": "active",
       "size": "L",
       "summary": "The gear engine goes on by default (Ollie, 22 December: something built and switched off is forgotten). Four full lifting outfits become real items: Leather, Ironbound, Plate and Blackiron, each piece asking for a level in any lifting skill, with its XP bonus shown in the app and explained in the guide. Existing players start with nothing on (Ollie). Runs, rows and rides pay leg, back and core skills at the same quarter rate as sets, so they keep today's worth beside lifting. A lost fight never takes an outfit piece. Players feel it once this is merged and deployed, which comes after the December release. Before that it needs a build in Xcode. The cap on very long sets is in (pr-neglect-bonus-on). Ollie approved the six recoloured pictures on 22 December.",
       "depends": [
@@ -12054,7 +12054,8 @@
         "docs/superpowers/specs/2026-12-22-gear-engine-design.md"
       ],
       "updated": "2026-12-23",
-      "branch": "claude/keen-dirac-1qeos2"
+      "branch": "claude/keen-dirac-1qeos2",
+      "session": "claude/keen-dirac-1qeos2 — letting finds from below come from any lower grade, so every outfit piece in the Log can still be found"
     },
     {
       "id": "pr-bonus-weekends-on",

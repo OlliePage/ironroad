@@ -79,6 +79,9 @@ without. Levels still count for something on their own.
 - **The lifting outfits:** Leather, Ironbound, Plate and Blackiron, each piece
   asking for any lifting level. Their levels differ slightly from the ones measured
   here, and the pace stays within 2%.
+- **Weaker finds** come from every lower grade evenly, not only the one just below
+  (23 December). Otherwise Leather could not be found past level 50, nor Ironbound past
+  75. The first 99 moves by one workout at most.
 - **Cardio** pays leg, back and core skills at the same quarter rate as sets, so it
   keeps today's worth beside lifting.
 

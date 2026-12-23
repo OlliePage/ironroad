@@ -19,7 +19,7 @@ struct GearEngineCareerTests {
 
     private static func ladder() throws -> OutfitLadder {
         let grades = zip(option.pieces, items).map { (OutfitGrade(rawValue: $0.grade.rawValue)!, [$1]) }
-        return try OutfitLadder(itemsByGrade: Dictionary(grades, uniquingKeysWith: +))
+        return try OutfitLadder(itemsByGrade: Dictionary(grades, uniquingKeysWith: +), rules: .v1)
     }
 
     /// One lifter who always wears the best piece they own and may wear.

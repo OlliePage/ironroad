@@ -590,7 +590,7 @@ public enum ContentChecker {
         } catch OutfitLadder.Error.needsAnyLiftingLevel(let id) {
             return [problem("item", id.rawValue, "a lifting outfit piece must have requirement_skill any_lifting")]
         } catch OutfitLadder.Error.wrongEasiestLevel(let grade) {
-            let level = OutfitRules.v1.grades[grade]!.opensAtLevel
+            let level = OutfitRules.current.grades[grade]!.opensAtLevel
             return [problem("item", outfits[grade]![0].rawValue,
                 "the easiest piece of this outfit must need level \(level), where workouts start finding it")]
         } catch OutfitLadder.Error.needsOnePieceForEachSlot(let grade) {

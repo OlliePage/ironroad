@@ -10,9 +10,9 @@ Offline only: no scoring rule, item or player data changes. Everything is counte
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Hard hour-plus, most days | 236 | 320 (311–332) | 320 (311–332) | 317 (303–332) | 315 (302–330) | 230 (227–236) |
 | An hour, three times a week | 226 | 310 (302–323) | 310 (302–323) | 306 (296–321) | 306 (296–320) | 222 (222–226) |
-| Half an hour, four times a week | 399 | 529 (516–540) | 529 (516–540) | 522 (508–535) | 520 (508–534) | 394 (390–395) |
-| Bench press specialist | 109 | 168 (154–180) | 168 (154–180) | 166 (153–178) | 166 (153–177) | 108 (107–108) |
-| An hour, once every eight days | 226 | 310 (302–323) | 310 (302–323) | 306 (296–318) | 177 (164–188) | 222 (222–224) |
+| Half an hour, four times a week | 399 | 530 (516–543) | 530 (516–543) | 522 (508–536) | 521 (508–535) | 394 (390–395) |
+| Bench press specialist | 109 | 168 (155–182) | 168 (155–182) | 166 (153–181) | 166 (153–180) | 108 (107–108) |
+| An hour, once every eight days | 226 | 310 (302–323) | 310 (302–323) | 306 (296–319) | 178 (164–188) | 222 (222–224) |
 
 ## A beginner's workouts until every lifting skill they train is 99
 
@@ -20,10 +20,10 @@ Ten players each.
 
 | Play style | Today | Outfits only | Outfits and neglect | The release | Everything built | The release, outfits off |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Hard hour-plus, most days | 1,791 | 2,022 (2,016–2,028) | 1,863 (1,854–1,869) | 1,842 (1,803–1,863) | 1,842 (1,797–1,860) | 1,572 (1,566–1,611) |
-| An hour, three times a week | 839 | 980 (972–985) | 980 (972–985) | 965 (954–985) | 963 (952–983) | 825 (823–839) |
-| Half an hour, four times a week | 1,373 | 1,598 (1,590–1,607) | 1,598 (1,590–1,607) | 1,576 (1,548–1,585) | 1,571 (1,544–1,581) | 1,354 (1,335–1,355) |
-| Bench press specialist | 306 | 378 (372–391) | 378 (372–391) | 373 (363–387) | 371 (363–386) | 302 (298–302) |
+| Hard hour-plus, most days | 1,791 | 2,022 (2,016–2,031) | 1,863 (1,854–1,872) | 1,842 (1,803–1,863) | 1,842 (1,797–1,860) | 1,572 (1,566–1,611) |
+| An hour, three times a week | 839 | 980 (972–987) | 980 (972–987) | 965 (954–987) | 963 (952–985) | 825 (823–839) |
+| Half an hour, four times a week | 1,373 | 1,598 (1,590–1,609) | 1,598 (1,590–1,609) | 1,576 (1,548–1,587) | 1,571 (1,544–1,583) | 1,354 (1,335–1,355) |
+| Bench press specialist | 306 | 378 (372–393) | 378 (372–393) | 373 (363–390) | 371 (363–389) | 302 (298–302) |
 
 ## What a session pays an existing player, against today
 
@@ -31,21 +31,21 @@ Every lifting skill at the level shown, hard style, nothing on when the release 
 
 | Starting at | Workout 1 | Workout 10 | Workout 25 | Workout 50 | Workout 100 | Workout 200 | First piece worn |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Level 20 | 21% | 14% | 17% | 29% | 47% | 80% | 6 |
-| Level 45 | 16% | 15% | 21% | 35% | 52% | 81% | 5 |
-| Level 70 | 14% | 17% | 30% | 43% | 68% | 83% | 5 |
-| Level 90 | 13% | 25% | 40% | 58% | 85% | 87% | 4 |
-| Level 99 | 13% | 25% | 40% | 59% | 87% | 87% | 4 |
+| Level 20 | 21% | 14% | 17% | 28% | 47% | 80% | 6 |
+| Level 45 | 16% | 15% | 21% | 34% | 50% | 80% | 5 |
+| Level 70 | 14% | 17% | 30% | 42% | 67% | 83% | 5 |
+| Level 90 | 13% | 23% | 40% | 58% | 85% | 87% | 4 |
+| Level 99 | 13% | 22% | 40% | 59% | 87% | 88% | 4 |
 
 ## A mid-game player's climb from level 70, hard style
 
 |  | Workouts to 90 | To 99 | Full late outfit | Full end outfit |
 | --- | ---: | ---: | ---: | ---: |
 | Today | 92 | 203 | – | – |
-| Outfits only | 146 (131–167) | 269 (257–290) | 78 | 114 |
-| Outfits and neglect | 146 (131–167) | 269 (257–290) | 78 | 114 |
-| The release | 144 (131–164) | 266 (254–284) | 78 | 114 |
-| Everything built | 143 (131–164) | 266 (254–284) | 78 | 114 |
+| Outfits only | 149 (131–170) | 273 (257–293) | 90 | 114 |
+| Outfits and neglect | 149 (131–170) | 273 (257–293) | 90 | 114 |
+| The release | 149 (131–170) | 269 (257–290) | 90 | 114 |
+| Everything built | 147 (131–170) | 269 (254–290) | 90 | 114 |
 | The release, outfits off | 92 (89–92) | 200 (197–203) | – | – |
 
 ## A lopsided player, hard style
@@ -54,8 +54,8 @@ Workouts until no lifting skill is more than ten levels behind the average.
 
 | Starts with | Today | Outfits only | Outfits and neglect | The release | Everything built | The release, outfits off |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Legs at 15, the rest at 70 | 522 | 609 (594–627) | 117 (102–135) | 114 (99–135) | 114 (99–138) | 72 (66–87) |
-| Legs at 40, the rest at 90 | 360 | 408 (393–423) | 276 (261–291) | 270 (258–291) | 270 (258–291) | 219 (216–222) |
+| Legs at 15, the rest at 70 | 522 | 612 (594–630) | 120 (102–138) | 117 (102–135) | 117 (102–141) | 72 (66–87) |
+| Legs at 40, the rest at 90 | 360 | 411 (393–429) | 276 (261–297) | 273 (258–297) | 270 (258–297) | 219 (216–222) |
 
 ## A returning player who was level 70, hard style
 
@@ -64,8 +64,8 @@ Workouts until every lifting skill is back at 70. They return on the day of the 
 | Away for | Level on return | Today | The release | Everything built |
 | --- | ---: | ---: | ---: | ---: |
 | 4 weeks | 68 | 21 | 54 (45–60) | 54 (45–60) |
-| 8 weeks | 64 | 63 | 102 (87–120) | 102 (87–120) |
-| 26 weeks | 58 | 102 | 138 (126–159) | 138 (123–159) |
+| 8 weeks | 64 | 63 | 105 (87–123) | 105 (87–123) |
+| 26 weeks | 58 | 102 | 144 (126–165) | 144 (126–165) |
 
 ## A maxed player, hard style
 
@@ -75,15 +75,15 @@ Every lifting skill at 99, nothing on when the release arrives.
 | --- | ---: |
 | First piece worn | 4 (2–10) |
 | Full end outfit | 63 (24–115) |
-| Last piece they did not already have | 369 (168–710) |
+| Last piece they did not already have | 853 (582–941) |
 
 | In 1,000 workouts | Pieces |
 | --- | ---: |
 | Found | 200 (180–214) |
-| Of those, already owned | 190 (170–204) |
-| Leather owned, of five | 0 |
-| Ironbound owned, of five | 0 |
-| Plate owned, of five | 5 |
+| Of those, already owned | 183 (162–197) |
+| Leather owned, of five | 4 (3–5) |
+| Ironbound owned, of five | 4 (3–5) |
+| Plate owned, of five | 4 (3–5) |
 | Blackiron owned, of five | 5 |
 
 ## How dry the luck runs
@@ -92,10 +92,10 @@ Outfit pieces, from a beginner's first workout to their first level 99.
 
 | Play style | First piece worn | Longest wait between finds | Pieces found | Of those, already owned | Leather owned, of five | Ironbound owned, of five | Plate owned, of five | Blackiron owned, of five |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Hard hour-plus, most days | 7 (2–13) | 21 (16–27) | 64 (54–74) | 50 (39–59) | 1 (0–2) | 4 (3–5) | 5 (4–5) | 5 |
-| An hour, three times a week | 7 (2–14) | 21 (15–27) | 63 (52–72) | 48 (38–58) | 1 (0–2) | 4 (2–5) | 5 (4–5) | 5 |
-| Half an hour, four times a week | 8 (3–21) | 24 (19–35) | 102 (89–115) | 86 (74–100) | 1 (0–3) | 4 (3–5) | 5 | 5 |
-| Bench press specialist | 7 (2–10) | 18 (13–25) | 33 (29–41) | 21 (15–30) | 0 (0–1) | 3 (1–4) | 4 (3–5) | 5 |
+| Hard hour-plus, most days | 7 (2–13) | 21 (16–27) | 64 (54–74) | 47 (37–57) | 3 (2–4) | 4 (3–5) | 5 (4–5) | 5 |
+| An hour, three times a week | 7 (2–14) | 21 (15–27) | 63 (52–72) | 47 (36–55) | 3 (2–4) | 4 (3–5) | 5 (4–5) | 5 |
+| Half an hour, four times a week | 8 (3–21) | 24 (19–35) | 102 (90–115) | 84 (71–95) | 4 (2–5) | 5 (4–5) | 5 | 5 |
+| Bench press specialist | 7 (2–10) | 18 (13–25) | 33 (29–41) | 20 (15–27) | 2 (0–3) | 3 (2–4) | 4 (3–5) | 5 |
 
 ## What each bonus adds over four years
 
@@ -126,9 +126,9 @@ The skill that gains most from any one session, hard style. "Everything at once"
 
 |  | Today | Outfits only | Outfits and neglect | The release | Everything built | The release, outfits off |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Kinetics, a beginner's first 100 workouts | 5,699 | 1,808 (1,432–2,132) | 1,817 (1,440–2,143) | 1,864 (1,486–2,226) | 1,873 (1,489–2,230) | 5,891 (5,812–5,916) |
-| Kinetics, the next 100 from level 70 | 7,659 | 3,425 (2,616–4,387) | 3,425 (2,616–4,387) | 3,533 (2,669–4,465) | 3,543 (2,682–4,483) | 7,826 (7,733–7,854) |
-| Kinetics, the next 100 from level 99 | 12,247 | 7,471 (5,724–8,993) | 7,471 (5,724–8,993) | 7,588 (5,853–9,166) | 7,612 (5,870–9,177) | 12,473 (12,347–12,515) |
+| Kinetics, a beginner's first 100 workouts | 5,699 | 1,796 (1,432–2,132) | 1,806 (1,440–2,143) | 1,849 (1,464–2,226) | 1,859 (1,472–2,230) | 5,891 (5,812–5,916) |
+| Kinetics, the next 100 from level 70 | 7,659 | 3,256 (2,394–4,245) | 3,256 (2,394–4,245) | 3,320 (2,460–4,331) | 3,329 (2,469–4,381) | 7,826 (7,733–7,854) |
+| Kinetics, the next 100 from level 99 | 12,247 | 7,258 (5,576–8,993) | 7,258 (5,576–8,993) | 7,461 (5,680–9,166) | 7,480 (5,697–9,177) | 12,473 (12,347–12,515) |
 | Move Points, a beginner's first 100 workouts | 4,321 | 4,321 | 4,321 | 4,321 | 4,321 | 4,321 |
 
 ## If the merchant opened
@@ -139,8 +139,8 @@ Gear sells for 2, 4 or 8 Kinetics and costs four times that (Ollie, 22 December 
 | --- | ---: | ---: | ---: |
 | Hard hour-plus, most days | 317 (303–332) | 305 (299–317) | 5 (4–7) |
 | An hour, three times a week | 306 (296–321) | 296 (290–308) | 5 (4–6) |
-| Half an hour, four times a week | 522 (508–535) | 512 (505–520) | 5 (3–6) |
-| Bench press specialist | 166 (153–178) | 154 (148–162) | 6 (4–7) |
+| Half an hour, four times a week | 522 (508–536) | 512 (505–521) | 5 (3–6) |
+| Bench press specialist | 166 (153–181) | 154 (148–163) | 6 (4–7) |
 
 ## Assumptions
 
@@ -159,5 +159,5 @@ Workouts to the first level 99 for simulated players 0, 1 and 2, hard style.
 | Outfits only | 311 | 317 | 326 |
 | Outfits and neglect | 311 | 317 | 326 |
 | The release | 305 | 311 | 326 |
-| Everything built | 305 | 311 | 324 |
+| Everything built | 305 | 311 | 326 |
 | The release, outfits off | 230 | 228 | 236 |

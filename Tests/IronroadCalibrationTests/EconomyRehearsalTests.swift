@@ -145,7 +145,8 @@ struct EconomyRehearsalTests {
         let found = try Self.career(Self.maxed, .release, workouts: 300), bought = try Self.career(Self.maxed, open, workouts: 300)
         // Four Leather pieces at 8 Kinetics and three Plate at 32, each bought once unless it was found first.
         #expect(found.bought.isEmpty && (4...7).contains(bought.bought.count) && Set(bought.bought).count == bought.bought.count)
-        #expect(bought.pieces[.early] == 4 && found.pieces[.early] == nil)
+        let leather = (found: found.pieces[.early, default: 0], bought: bought.pieces[.early, default: 0])
+        #expect(leather.bought >= 4 && leather.found < leather.bought, "\(leather)")
         #expect(bought.kinetics > found.kinetics, "Worn sooner, Plate earns more")
         let poor = try Self.career(.init(title: "New", style: GearPacing.hard), open, workouts: 1)
         #expect(poor.kinetics < 8 && poor.bought.isEmpty)
@@ -158,14 +159,13 @@ struct EconomyRehearsalTests {
         #expect(career.finds > 0 && career.longestWait * (career.finds + 1) >= 300 - career.finds && career.longestWait < 100)
     }
 
-    /// Drops come from the grade a player has reached and the ones next to it.
-    @Test("A maxed player finds every late and end piece, then only repeats, and never an earlier one")
-    func repeats() throws {
+    @Test("A maxed player fills the strongest outfit and still finds pieces of every weaker one")
+    func maxedFinds() throws {
         let career = try Self.career(Self.maxed, .release, workouts: 900)
-        #expect(career.pieces == [.late: 5, .end: 5])
-        #expect(career.finds - career.repeats == 10)
-        #expect(try #require(career.lastNewPiece) < 900)
-        #expect(career.fullOutfit[.end] != nil)
+        #expect(career.pieces[.end] == 5 && career.fullOutfit[.end] != nil)
+        #expect(OutfitGrade.allCases.allSatisfy { career.pieces[$0, default: 0] > 0 }, "\(career.pieces)")
+        #expect(career.finds - career.repeats == career.pieces.values.reduce(0, +))
+        #expect(try #require(career.lastNewPiece) <= 900)
     }
 
     @Test("The committed report is current, and every bonus together still meets the target")

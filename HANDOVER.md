@@ -2661,6 +2661,12 @@ reference material, not a gate. `./scripts/test.sh` on the
 Dockerfile's pinned Swift 6.2.4 toolchain is the Linux gate a contributor
 actually runs.
 
+A crash there ("Bad pointer dereference") just after adding a stored property to a
+shared struct is probably a stale build, not a bug: the incremental build can leave
+test objects two modules away with the old memory layout. Delete `Ironroad*.build` and
+`Modules/Ironroad*` under `.build/<platform>/debug`, then build again (seen and fixed
+that way on 2026-12-23).
+
 ### Branch prune — 2026-09-06
 
 Thirty of the thirty-one remote branches that were already merged into `master` were

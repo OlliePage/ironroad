@@ -20,7 +20,7 @@ The target is written for that hard style. An hour three times a week takes 306 
   days of every one adds 1.9% for someone who trains most days, and 3.8% at three times
   a week.
 - **The neglect bonus** does its job. Someone with legs at 15 and the rest at 70 closes
-  the gap in 117 workouts instead of 609.
+  the gap in 120 workouts instead of 612.
 - **Creatine shakes** (still off) add 0.3%, because Creatine Salts drop once in 40
   workouts.
 - **The comeback bonus** (still off) makes no measurable difference to someone who has
@@ -38,39 +38,44 @@ This is one session in the release against the same session today:
 
 | Lifting level now | First workout | 10th | 25th | 50th | 100th |
 |---|---:|---:|---:|---:|---:|
-| 20 | 21% | 14% | 17% | 29% | 47% |
-| 45 | 16% | 15% | 21% | 35% | 52% |
-| 70 | 14% | 17% | 30% | 43% | 68% |
-| 99 | 13% | 25% | 40% | 59% | 87% |
+| 20 | 21% | 14% | 17% | 28% | 47% |
+| 45 | 16% | 15% | 21% | 34% | 50% |
+| 70 | 14% | 17% | 30% | 42% | 67% |
+| 99 | 13% | 22% | 40% | 59% | 87% |
 
 The first piece is on by about the fifth workout; at 99, one player in ten waits until the
 tenth or later. A full Blackiron outfit takes a level-99 player about 63 workouts, and then
-a session pays 87% of today's, which is the most it reaches. The Kinetics a session forges fall in
+a session pays 87 to 88% of today's, which is the most it reaches. The Kinetics a session forges fall in
 step, because they are made from XP. Move Points don't change.
 
 What's new now says that lifting without an outfit earns *far* less.
 
+## Fixed because of this
+
+**Every outfit piece can now be found, whatever a player's level.** Weaker finds used to
+come only from the grade just below the player's own. So Leather stopped dropping at level
+50 and Ironbound at 75, though the Log keeps a place for each. Now those finds, still 15%
+of the total, come from every lower grade evenly. In 1,000 workouts a maxed player finds
+about four of the five Leather pieces and four of the five Ironbound, where they found
+none. The first 99 still takes 317 workouts, and a level-70 player gets there after 269
+instead of 266. Claude made this call; Ollie can undo it before the release goes out.
+
 ## What looks wrong
 
-None of these holds up the release. Each is written on its roadmap card.
+None of these holds up the release. Each is written on its roadmap card, for Ollie to
+decide.
 
-1. **The Log keeps places that many players can never fill.** Drops come from the grade a
-   player has reached and the ones next to it. So Leather stops dropping at level 50 and
-   Ironbound at 75. By their first 99 a beginner has found one of the five Leather pieces
-   and four of the five Ironbound, and a player already past those levels can never find
-   any. *Suggestion:* let the 15% that comes from "the grade below" pick any lower grade
-   (`it-equipment-ladder`).
-2. **Most finds are repeats, and a repeat does nothing.** By the first 99, 50 of a
-   beginner's 64 finds are pieces they already own. For a maxed player it is 19 in 20.
+1. **Most finds are repeats, and a repeat does nothing.** By the first 99, 47 of a
+   beginner's 64 finds are pieces they already own. For a maxed player it is nine in ten.
    *Suggestion:* give a second copy a use, such as selling it, when the shop opens
    (`wd-move-point-economy`).
-3. **The shop's prices look low for what workouts forge.** Gear is to cost 8, 16 or 32
+2. **The shop's prices look low for what workouts forge.** Gear is to cost 8, 16 or 32
    Kinetics. All seven outfit pieces on the merchant's list would cost 128 together. A
-   level-70 player forges that in 13 workouts, and about 3,500 in their first 100. Buying
+   level-70 player forges that in 13 workouts, and about 3,300 in their first 100. Buying
    them brings the first 99 forward only from 317 workouts to 305, so the climb is safe,
    but Kinetics would soon have nothing left to buy. *Suggestion:* look at the prices
    again before the shop opens (`wd-move-point-economy`).
-4. **The comeback bonus rewards training less often.** It pays after seven days without
+3. **The comeback bonus rewards training less often.** It pays after seven days without
    a session, so someone who trains every eighth day is paid double every time. That is
    75% more XP a month than training every seventh day. *Suggestion:* pay it at most
    once every four weeks before it is switched on (`pr-comeback-neglect`).

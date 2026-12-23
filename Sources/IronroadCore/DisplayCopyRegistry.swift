@@ -338,7 +338,7 @@ public enum DisplayCopyRegistry {
                 equippedItemIDs: [item.id]
             ).map(\.detail)
         }
-        let outfit = OutfitRules.v1.grades[.early]?.fullOutfitMultiplier
+        let outfit = OutfitRules.current.grades[.early]?.fullOutfitMultiplier
         strings += EquipmentBoostSummary.rows(equippedItems: [], liftingXPMultiplier: outfit).map(\.text)
         strings += EquipmentCatalog.activeEffects(for: .chest, equippedItemIDs: [], liftingXPMultiplier: outfit).flatMap { [$0.title, $0.detail] }
         strings += OutfitCopy.guide()

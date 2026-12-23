@@ -14,8 +14,8 @@ public enum OutfitGrade: Int, CaseIterable, Sendable {
     }
 }
 
-/// Option B's outfit numbers (decision 40, EP15). Each workout saves the
-/// version its find was rolled under, so new numbers never re-judge old luck.
+/// The outfits' numbers. Each workout saves the version its find was rolled
+/// under, so new numbers never re-judge old luck.
 public struct OutfitRules: Sendable, Equatable {
     public struct GradeRules: Sendable, Equatable {
         /// The best-ever lifting level at which the grade's easiest piece can
@@ -33,10 +33,14 @@ public struct OutfitRules: Sendable, Equatable {
     /// Rises evenly from no chance at no XP through each point, then stays flat.
     let odds: [EquipmentDropPoint]
     /// A grade roll below the first is the best grade the level allows, below
-    /// the second is the grade under it, and the rest are the grade above.
+    /// the second is a weaker one, and the rest are the grade above.
     let sameGradeBelow: Double
     let lowerGradeBelow: Double
+    /// Weaker finds share every grade under the best one evenly. Otherwise they
+    /// are all the grade just under it.
+    let findsEveryWeakerGrade: Bool
 
+    /// Option B exactly as it was measured (decision 40, EP15).
     public static let v1 = OutfitRules(
         id: 1,
         grades: [
@@ -53,10 +57,22 @@ public struct OutfitRules: Sendable, Equatable {
             .init(baseWorkoutXP: 40_000, chance: 0.20)
         ],
         sameGradeBelow: 0.80,
-        lowerGradeBelow: 0.95
+        lowerGradeBelow: 0.95,
+        findsEveryWeakerGrade: false
     )
 
-    public static let registry = [v1.id: v1]
+    /// Option B, except where its weaker finds land. Under v1 nobody past level
+    /// 50 could find a Leather piece, nor past 75 an Ironbound one, though the
+    /// Log keeps a place for each.
+    public static let v2 = OutfitRules(
+        id: 2, grades: v1.grades, odds: v1.odds,
+        sameGradeBelow: v1.sameGradeBelow, lowerGradeBelow: v1.lowerGradeBelow, findsEveryWeakerGrade: true
+    )
+
+    /// What the game rolls new finds under.
+    public static let current = v2
+
+    public static let registry = [v1.id: v1, v2.id: v2]
 
     public func chance(gearedXP: Double) -> Double {
         EquipmentDropTable.chance(curve: odds, baseWorkoutXP: gearedXP)
@@ -65,6 +81,10 @@ public struct OutfitRules: Sendable, Equatable {
     /// There is nothing below early or above end, so those rolls stay put.
     public func grade(bestLiftingLevel: Int, roll: Double) -> OutfitGrade {
         let current = OutfitGrade.allCases.last { (grades[$0]?.opensAtLevel ?? .max) <= bestLiftingLevel } ?? .early
+        if findsEveryWeakerGrade, (sameGradeBelow..<lowerGradeBelow).contains(roll) {
+            let share = (roll - sameGradeBelow) / (lowerGradeBelow - sameGradeBelow)
+            return OutfitGrade(rawValue: Int(share * Double(current.rawValue))) ?? current
+        }
         let step = roll < sameGradeBelow ? 0 : roll < lowerGradeBelow ? -1 : 1
         return OutfitGrade(rawValue: current.rawValue + step) ?? current
     }
@@ -214,7 +234,7 @@ public struct OutfitLadder: Sendable, Equatable {
         return grade.flatMap { rules.grades[$0]?.pieceMultiplier }
     }
 
-    public init(itemsByGrade: [OutfitGrade: [ItemDefinition]], rules: OutfitRules = .v1) throws {
+    public init(itemsByGrade: [OutfitGrade: [ItemDefinition]], rules: OutfitRules = .current) throws {
         var ordered: [OutfitGrade: [ItemDefinition]] = [:]
         var seen: Set<ItemID> = []
         for grade in OutfitGrade.allCases {
