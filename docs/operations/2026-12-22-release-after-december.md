@@ -28,6 +28,34 @@ gives the go-ahead for it separately. Each piece adds its line below in the chan
 | Whey and creatine drop from workouts and mix into shakes in the bag. Drinking a creatine shake adds 10% to the next lifting XP, and the Log names it. Until a phone has the new build it can mix a shake but not drink it | none | `IRONROAD_ITEM_MIXING = "true"`, in `fly.toml` |
 | Bonus XP Potions, which have dropped since September and did nothing, can be drunk from the bag. One doubles the next lifting XP, though never a workout the comeback bonus already doubles. The XP plan counts a shake or potion that is waiting | none | the same switch |
 
+## On a Mac, before #428 is merged
+
+1. Regenerate the project with `scripts/regenerate-project.sh` (XcodeGen 2.46.0) and commit it to the
+   branch. One new file, `Apps/Shared/Orchestration/BagDrinkPresentation.swift`, is not in it, so
+   neither app builds until then, and the release scripts stop at their project check.
+2. Build both apps. These were changed on Linux after December's build and have never been compiled:
+   - iPhone: `FightCardView`, `FightLoadoutStrip`, `FightPixelArt`, `FightPreviewData`,
+     `HealthKitDiaryOutingClient`, `PhoneActivityReceiptView`, `PhoneAdventureLogScreen`,
+     `PhoneBagItemDetail`, `PhoneBagStore`, `PhoneBonusWeekendBanner`, `PhoneBonusWeekendProof`,
+     `PhoneDiaryCelebrationReviewScreen`, `PhoneDiaryCelebrationView`, `PhoneDiaryRewardChestScreen`,
+     `PhoneEquipmentDiscovery`, `PhoneEquipmentScreen`, `PhoneInventoryScreen`, `PhoneOutcomeInbox`,
+     `PhoneRootScreen`, `PhoneSealedRewardView`, `PhoneWikiScreen`, `PhoneWorkoutOutcomeScreen`,
+     `XPForecastPhoneStore`, `XPForecastSessionScreen`.
+   - Watch: `WatchActivityReceiptView`, `WatchEquipmentDiscovery`, `WatchSkillDetailScreen`,
+     `WatchSkillGridScreen`, `WatchWorkoutOutcomeScreen`.
+   - Both: `EquipmentDiscoveryPresentation`, `PreviewSkillState`, `SkillGridViewModel`,
+     `SkillsAPIClient`.
+3. Run the iPhone and Watch tests that run inside the apps. Changed or new since December's run:
+   `FightEncounterClientTests`, `CardioAwardStoreTests`, `HealthKitDiaryOutingClientTests`,
+   `PhoneBagMixTests`, `PhoneBagStoreTests`, `PhoneFightCoordinatorTests`,
+   `WatchEquipmentDiscoveryTests`.
+4. Look at these once, on a simulator: the Equipment screen's outfit total, a chest with an outfit
+   piece in it, mixing and drinking in the bag, the bonus weekend banner on Home, and a new find on
+   the Watch.
+
+The tests that tap through the iPhone app run on the branch or after the release, never in front of it
+(runbook, "A release in 20 minutes").
+
 ## Order
 
 1. The December release is live, and its checks have passed.
@@ -35,7 +63,8 @@ gives the go-ahead for it separately. Each piece adds its line below in the chan
    23 December: a hard trainee's first level 99 comes after 293 workouts, inside the 260 to 365
    Ollie asked for, so no number changes.
    [What was found](../analysis/2026-12-23-economy-rehearsal.md) holds nothing up here.
-3. Merge #428 with a merge commit, not a squash, so that GitHub closes #426 with it. Then follow
+3. The Mac's list above is done. Merge #428 with a merge commit, not a squash, so that GitHub closes
+   #426 with it. Then follow
    "A release in 20 minutes" in the runbook on the merged commit. The Linux SQLite gate for the three
    migrations is done and isn't repeated: every storage test passes on the server's own SQLite,
    3.37.2 (23 December). Stage `OPERATOR_API_KEY` in section 4: the live checks in section 5 use it.
