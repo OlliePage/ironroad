@@ -10,8 +10,8 @@ the server number on the newest entry of the release log. What ran on this Mac:
 | iPhone tests that tap through the app, at `fd9a3b75` | Under way when this was merged. All must pass before the TestFlight upload; the page is brought up to date then |
 | Watch tests, at `2e7488de`; the six files changed since belong to the iPhone app and its tests | All 238 passed |
 
-Later commits change the release scripts, three iPhone tests that tap through
-the app, documents, pictures and the roadmap. This page was written before the release:
+Later commits change the release scripts, three classes of iPhone tests that
+tap through the app, documents, pictures and the roadmap. This page was written before the release:
 nothing had been deployed or uploaded, and nothing was tried on a real phone or
 Watch.
 

@@ -52,10 +52,10 @@ legal advice.
 **Unless an entry below says otherwise,** what reaches the server stays there until erased, Fly.io is the
 only other company that holds it, and `account-erase` removes it.
 
-`account-erase` deletes every row of one account at once, and `account-export` copies them to a file. Both are
-written, with a guide in `docs/operations/account-data.md`, but not yet deployed or tried
-on real data. Neither reaches the copies and logs above, files on an operator's computer or the test servers.
-The guide says what to do about each.
+`account-erase` deletes every row of one account at once, and `account-export` copies them to a file. Both have
+been on the server since v38, with a guide in `docs/operations/account-data.md`, and both were tried on a copy
+of the real data on 23 December 2026, the erase as a dry run only. Neither reaches the copies and logs above,
+files on an operator's computer or the test servers. The guide says what to do about each.
 
 ## From Apple Health
 

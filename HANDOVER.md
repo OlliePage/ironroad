@@ -103,8 +103,8 @@ or missing answer is tried again each time `bootcheck` runs, on a fresh copy,
 because the fault can be the Mac's. Section 7 of the production runbook says
 what PROVEN does not show. The runbook also no longer names v10 as the live
 release, lists the migrations by hand, builds a fresh image at deploy or says
-to keep push off. Only stand-ins for Docker and Fly have run the new step; its
-first real run is the next rehearsal on the Mac. The release image also applies
+to keep push off. Its first real run was rehearsal `rel1223` on 23 December
+2026: going back to v37 is PROVEN. The release image also applies
 the migrations itself now, in the boot check, so the rehearsal compiles nothing
 on the Mac. `--local-build` still does it the old way first.
 
@@ -126,8 +126,8 @@ and players see nothing.
   Once the newer one is back, the gap ends at the latest when the player next
   chooses what to wear or uses something from the bag. Do not fill it by hand.
 - Outside such a gap, no row by a date after v83 ran means that nothing was worn
-  then. For a date before v83 ran, no row means that nobody knows. After the
-  deploy, write here when v83 ran.
+  then. For a date before v83 ran, no row means that nobody knows. **v83 ran on
+  the live server at 07:53:40 UTC on 23 December 2026, with Server v38.**
 
 **COMEBACK BONUS BUILT, OFF BY DEFAULT, 2026-12-22 (`pr-comeback-neglect`).**
 The first session back after seven days or more without one can now pay

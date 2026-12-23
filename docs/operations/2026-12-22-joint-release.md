@@ -9,6 +9,9 @@ that morning Ollie let the merge and the deploy go ahead of the tests that tap t
 Those must still pass before the upload. The commands are in the
 [production runbook](production-runbook.md); this page is only what is different this time.
 
+**The server is live as v38 since 07:53:40 UTC on 23 December 2026.** What happened, with times and counts, is in the
+[release record](2026-12-23-october-fixes-release.md).
+
 ## What is new for the server
 
 | Change | Migration | Switch |
@@ -39,7 +42,7 @@ Those must still pass before the upload. The commands are in the
 **Done on 23 December 2026 at `fd9a3b75`**, on an M4 Mac mini with Xcode 27.3, iOS 27.2 and watchOS 27.0
 simulators. The Watch tests ran at `2e7488de`; the files changed since belong to the iPhone app and its
 tests. The app and the server have not changed since `fd9a3b75`, apart from the day and the server number
-in the release log. Later commits change the release scripts, three iPhone tests that tap through the app,
+in the release log. Later commits change the release scripts, three classes of iPhone tests that tap through the app,
 documents, pictures and the roadmap.
 
 | Check | Result |
@@ -118,9 +121,9 @@ Ollie gave the go-ahead on 23 December after reading that the code pays it.
    a walk was priced from, and the question about its notifications. It also sends back the outings
    refused since 2 October, and only the new server knows not to send a notice for each one.
    While that upgraded copy of the production database is at hand, copy it once more and run
-   `account-export` and a dry run of `account-erase` on that for `owner`. Neither has met real data
-   yet, and both refuse a database whose tables differ from their list. They need not hold up the
-   deploy. Delete the copies once step 4 has passed, not before: until then the rehearsal can still
+   `account-export` and a dry run of `account-erase` on that for `owner`. Both refuse a database whose
+   tables differ from their list. On 23 December both ran cleanly on Ollie's data. They need not hold
+   up the deploy. Delete the copies once step 4 has passed, not before: until then the rehearsal can still
    use them to test the way back.
    Deploy with the exact command `predeploy` prints under `TO DEPLOY NOW`, which releases the image
    that was rehearsed. Never a bare `fly deploy`, which builds a new one nobody has tested.
@@ -173,7 +176,7 @@ every migration of this release:
 
 The previous server pays a deleted run, ride or swim again the next time it works its XP out afresh.
 
-It has not been tried on Ollie's own data. The rehearsal does that: once the release image has
+**The rehearsal tried it on a copy of Ollie's own data on 23 December 2026 (`rel1223`): PROVEN.** Once the release image has
 upgraded a copy of the snapshot, the boot check starts today's production image on a copy of the
 result. A passing `predeploy` then says one of three things, and so does
 `python3 scripts/snapshot_rehearsal.py report --label <label>`, where `<label>` is the rehearsal you

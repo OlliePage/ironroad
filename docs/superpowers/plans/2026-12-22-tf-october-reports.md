@@ -68,7 +68,7 @@ Change:
 
 The full rules are in `docs/operations/2026-10-15-personal-best-presentation.md`. No stored row, XP rule or schema changed. The stricter row flag and the lift history need the new server.
 
-Part of this report was already fixed on master and is waiting for a server deploy: `87470f32` stops an unchanged workout being treated as edited, which had hidden the sentence on its page.
+Part of this report was already fixed on master, and is live since Server v38: `87470f32` stops an unchanged workout being treated as edited, which had hidden the sentence on its page.
 
 ## Cardio results that showed no change
 

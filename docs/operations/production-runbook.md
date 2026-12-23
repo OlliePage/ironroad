@@ -745,6 +745,16 @@ runs the boot-checked image. The release note
 each step and what the first real run has and has not been tested against. The steps
 below are what it does.
 
+Two things met on 23 December 2026:
+
+- **The download stops with "tunnel unavailable … probing … timed out".** Fly's shared
+  background helper on that Mac has lost its tunnel. Run the same line again with
+  `FLY_AGENT_ISOLATED=1` in front of it, which gives each `fly` command a helper of its own.
+- **A skill is a level lower on the boot check's copy.** Its servers get a stand-in body
+  weight, and atrophy is worked out again from the workouts whenever a server runs. To tell
+  that from a fault in the release, start the image production runs now on another copy of the
+  same download, with the same `boot.env`, and compare the two.
+
 1. **PRODUCTION MUTATION:** restore the snapshot into a *new*, explicitly named
    volume. Never overwrite or detach the canonical volume for a rehearsal.
 
