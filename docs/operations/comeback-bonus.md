@@ -18,7 +18,10 @@ notification is sent and Home shows nothing.
 2. Ollie's iPhone and Watch both run a build with these lines, and so does anyone else playing by
    then. An older build shows the doubled XP without a reason, and a doubled run, ride or swim
    without its sum.
-3. The economy has been measured with every bonus on together (`qa-economy-balance`).
+3. Ollie has said whether it should pay at most once every four weeks. The economy check of
+   23 December ([the note](../analysis/2026-12-23-economy-rehearsal.md)) found that it barely
+   moves anyone who takes a break now and then, but pays someone who trains every eighth day
+   double every time.
 
 The extra XP counts as earned, as a bonus weekend's does, so pets and the neglect bonus count it.
 Claude settled that for Ollie (D47 in the

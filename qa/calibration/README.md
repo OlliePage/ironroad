@@ -213,3 +213,16 @@ fails if the committed `activity-scoring/report.md` drifts from a fresh
 render, if two renders in the same process differ, or if any invariant in
 the report's own table reads `FAIL`. `activity-scoring/sources.md` is the
 research note the report's constants and their citations are drawn from.
+
+## The gear and economy studies
+
+`ironroad-gear-calibrate` plays whole careers through the rules the server runs, and writes one
+Markdown report. It reads no player data and changes nothing.
+
+| Report | Command | Answers |
+|---|---|---|
+| [`gear-grades/report.md`](gear-grades/report.md) | `swift run -c release ironroad-gear-calibrate --output <new-file>` | How far gear should carry the climb. Ollie picked option B from it. |
+| [`economy/report.md`](economy/report.md) | `swift run -c release ironroad-gear-calibrate --economy --output <new-file>` | What a career earns and finds with each bonus on and off. [What it means](../../docs/analysis/2026-12-23-economy-rehearsal.md) |
+
+Run them again after changing scoring, outfits, drops, bonuses or Kinetics. Each takes about half
+a minute once built. A test fails when a committed report no longer matches the rules.

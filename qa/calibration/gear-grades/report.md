@@ -20,9 +20,9 @@ Offline only: no scoring rule, item or player data changes. Everything is counte
 
 | Play style | Today, no gear | Today, approved gear, lifts only | Today, approved gear, all worn | A | B | C |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Hard hour-plus, most days | 236 | 236 (236–236) | 203 (188–221) | 326 (320–329) | 323 (311–336) | 344 (329–365) |
+| Hard hour-plus, most days | 236 | 236 | 203 (188–221) | 326 (320–329) | 323 (311–336) | 344 (329–365) |
 | An hour, three times a week | 226 | 226 (217–226) | 194 (181–210) | 313 (309–318) | 312 (302–326) | 336 (321–354) |
-| Half an hour, four times a week | 399 | 399 (399–399) | 329 (300–358) | 549 (544–558) | 529 (518–543) | 560 (546–585) |
+| Half an hour, four times a week | 399 | 399 | 329 (300–358) | 549 (544–558) | 529 (518–543) | 560 (546–585) |
 | Bench press specialist | 109 | 106 (104–106) | 98 (93–105) | 158 (153–164) | 167 (156–180) | 187 (171–205) |
 
 The approved outfits ask for Endurance and Flexibility. "Lifts only" is someone who trains neither, and so can never wear them; "all worn" keeps both level with their best lift. Even then, at the approved odds 7 of 100 hard-style lifters had a full mid outfit on by their first 99, and 1 a full end outfit.

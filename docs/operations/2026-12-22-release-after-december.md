@@ -29,9 +29,10 @@ gives the go-ahead for it separately. Each piece adds its line below in the chan
 ## Order
 
 1. The December release is live, and its checks have passed.
-2. The economy has been measured with every bonus on together (`qa-economy-balance`): the outfits,
-   the neglect bonus and bonus weekends. So far only the pace to level 99 has been, without
-   weekends.
+2. The economy has been measured with every bonus on together (`qa-economy-balance`). Done on
+   23 December: a hard trainee's first level 99 comes after 317 workouts, inside the 260 to 365
+   Ollie asked for, so no number changes.
+   [What was found](../analysis/2026-12-23-economy-rehearsal.md) holds nothing up here.
 3. Merge #428 with a merge commit, not a squash, so that GitHub closes #426 with it. Then follow
    sections 1 to 5 of the runbook on the merged commit, with its Linux SQLite gate, because this
    release has three migrations. Stage `OPERATOR_API_KEY` in section 4: the live checks in
@@ -63,8 +64,8 @@ The server half of each is built. The last column is what still keeps it from pl
 
 | What players get | Switch | Before it goes on |
 |---|---|---|
-| Double XP for the first session after a week or more away | `IRONROAD_COMEBACK_BONUS`, in `fly.toml` | This release on the server, the iPhone and the Watch, which gives the reason for the double; and the economy measured with every bonus on (`qa-economy-balance`). [The steps](comeback-bonus.md) |
-| Whey and creatine drops, mixing them, and drinking a creatine shake | `IRONROAD_ITEM_MIXING` | This release on the server and the iPhone, which gains the Drink button; and the economy measured with every bonus on (`qa-economy-balance`) |
+| Double XP for the first session after a week or more away | `IRONROAD_COMEBACK_BONUS`, in `fly.toml` | This release on the server, the iPhone and the Watch, which gives the reason for the double; and Ollie's word on whether it should pay at most once every four weeks, because today someone who trains every eighth day would be paid double every time. [The steps](comeback-bonus.md) |
+| Whey and creatine drops, mixing them, and drinking a creatine shake | `IRONROAD_ITEM_MIXING` | This release on the server and the iPhone, which gains the Drink button. The economy check is done: shakes add 0.3% to a player's lifting XP |
 | An email when the server stops | `HEALTH_HEARTBEAT_URL`, a secret | A free account at a heartbeat service (runbook, section 9) |
 | Two more visitors, the Quarryman and the Ironbelly | `LIFTING_VISITORS_ENABLED` | Their final names and paintings, which Ollie approves (`it-random-events-ui`) |
 | The world, its fights and its shop | hidden by the app outside test builds | The journey screen, drawn creatures and a second region (`go-game-loop`) |

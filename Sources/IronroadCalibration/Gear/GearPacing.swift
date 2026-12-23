@@ -140,6 +140,8 @@ public enum GearPacing {
 
     public static let levels = [20, 45, 70, 90, 99]
     public static let bodyMassKilograms = 80.0
+    /// Nobody is followed for more workouts than this.
+    static let horizon = 5_000
 
     // MARK: - Simulation
 
@@ -221,12 +223,16 @@ public enum GearPacing {
         return career
     }
 
+    public static func careers(style: PlayStyle, rules: Rules, count: Int, horizon: Int) throws -> [Career] {
+        try inParallel(count) { try career(style: style, rules: rules, seed: $0, horizon: horizon) }
+    }
+
     /// Every seed is independent and results return in seed order, so the
     /// number of workers can never change a figure.
-    public static func careers(style: PlayStyle, rules: Rules, count: Int, horizon: Int) throws -> [Career] {
-        let box = Box(count: count)
+    static func inParallel<Value: Sendable>(_ count: Int, _ career: @Sendable (Int) throws -> Value) throws -> [Value] {
+        let box = Box<Value>(count: count)
         DispatchQueue.concurrentPerform(iterations: count) { seed in
-            box.store(Result { try career(style: style, rules: rules, seed: seed, horizon: horizon) }, at: seed)
+            box.store(Result { try career(seed) }, at: seed)
         }
         return try box.values()
     }
@@ -339,16 +345,16 @@ public enum GearPacing {
     }
 
     /// The only unchecked boundary: every access holds the lock.
-    private final class Box: @unchecked Sendable {
+    private final class Box<Value: Sendable>: @unchecked Sendable {
         private let lock = NSLock()
-        private var results: [Result<Career, any Error>?]
+        private var results: [Result<Value, any Error>?]
         init(count: Int) { results = Array(repeating: nil, count: count) }
-        func store(_ result: Result<Career, any Error>, at index: Int) {
+        func store(_ result: Result<Value, any Error>, at index: Int) {
             lock.lock()
             defer { lock.unlock() }
             results[index] = result
         }
-        func values() throws -> [Career] {
+        func values() throws -> [Value] {
             lock.lock()
             defer { lock.unlock() }
             return try results.map { result in

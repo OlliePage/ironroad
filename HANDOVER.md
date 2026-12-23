@@ -2155,8 +2155,8 @@ row and page says which workout used it and at what factor. Never add it to
 The dev server reads the same switch. The phone's files are not compiled yet: run
 `scripts/regenerate-project.sh` first, because `BagDrinkPresentation.swift` is a new
 shared file. Before the switch goes on in production, the build with the Drink row
-must be on players' phones and the economy measured with every bonus on
-(`qa-economy-balance`). To go back to a server older than this, switch mixing off
+must be on players' phones. The economy check found shakes add 0.3% to a player's
+lifting XP (`docs/analysis/2026-12-23-economy-rehearsal.md`). To go back to a server older than this, switch mixing off
 first: that server can drink a shake but never says one waits. Still to build: places
 in the item log for the shakes that mixing makes, and the waiting boost in the XP
 forecast. The rules are in `docs/superpowers/specs/2026-10-05-it-mixing.md`.

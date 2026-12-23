@@ -3,9 +3,8 @@ import IronroadCore
 
 /// Writes `qa/calibration/gear-grades/report.md`: every figure behind
 /// `docs/analysis/2026-12-22-gear-grade-options.md`, all in workouts.
-public enum GearPacingReport {
+public enum GearPacingReport: PacingReport {
     static let seeds = 100
-    static let horizon = 5_000
 
     public static func render() throws -> String {
         let runs = try GearPacing.styles.map(StyleRuns.init)
@@ -28,7 +27,7 @@ public enum GearPacingReport {
         init(_ style: GearPacing.PlayStyle) throws {
             func run(_ rules: GearPacing.Rules) throws -> [GearPacing.Career] {
                 // Without gear nothing is random, so one career is all of them.
-                try GearPacing.careers(style: style, rules: rules, count: rules.pieces.isEmpty ? 1 : seeds, horizon: horizon)
+                try GearPacing.careers(style: style, rules: rules, count: rules.pieces.isEmpty ? 1 : seeds, horizon: GearPacing.horizon)
             }
             func approvedRules(_ meetsArmourNeeds: Bool) -> GearPacing.Rules {
                 .init(xpRate: 1, bonusAt99: 10, pieces: GearPacing.approvedPieces(meetsArmourNeeds: meetsArmourNeeds),
@@ -97,7 +96,7 @@ public enum GearPacingReport {
     private static func gearShare(_ runs: [StyleRuns]) -> String {
         let hard = runs[0]
         func slowest(_ careers: [GearPacing.Career]) -> String {
-            percentile(careers.map(\.slowestLevel), 0.5).map(number) ?? "99 not reached"
+            percentile(careers.map(\.slowestLevel), 0.5).map { number($0) } ?? "99 not reached"
         }
         return "## How much gear does, hard style\n\n" + table(["", "Today"] + GearPacing.options.map(\.id), [
             ["XP that comes from gear", "0%"] + hard.options.map { percent(median($0.map(\.gearShare))) },
@@ -136,7 +135,7 @@ public enum GearPacingReport {
         let b = GearPacing.options[1]
         let rows = try [GearPacing.hard, GearPacing.short].flatMap { style in
             try [(2.0, "twice as often"), (1, "as often as the Barbell"), (0.5, "half as often"), (0.25, "a quarter as often")].map { odds, name in
-                let careers = try GearPacing.careers(style: style, rules: b.rules(barbellOdds: odds), count: seeds, horizon: horizon)
+                let careers = try GearPacing.careers(style: style, rules: b.rules(barbellOdds: odds), count: seeds, horizon: GearPacing.horizon)
                 return ["\(style.title), \(name)", spread(careers, \.firstWorn), middle(careers) { $0.fullOutfit[.end] },
                         spread(careers) { $0.workoutsToLevel[99] }]
             }
@@ -191,42 +190,5 @@ public enum GearPacingReport {
             + table(["Option", "0", "1", "2"], zip(GearPacing.options, careers).map { option, careers in
                 [option.id] + careers.prefix(3).map { number($0.workoutsToLevel[99]) }
             })
-    }
-
-    // MARK: - Formatting
-
-    private static func table(_ header: [String], _ rows: [[String]]) -> String {
-        ([header, ["---"] + header.dropFirst().map { _ in "---:" }] + rows)
-            .map { "| " + $0.joined(separator: " | ") + " |" }.joined(separator: "\n")
-    }
-
-    /// Nearest-rank percentile; a lifter who never got there sorts last.
-    static func percentile(_ values: [Int?], _ share: Double) -> Int? {
-        let sorted = values.map { $0 ?? .max }.sorted()
-        let value = sorted[max(0, Int((Double(sorted.count) * share).rounded(.up)) - 1)]
-        return value == .max ? nil : value
-    }
-
-    private static func middle(_ careers: [GearPacing.Career], _ value: (GearPacing.Career) -> Int?) -> String {
-        number(percentile(careers.map(value), 0.5))
-    }
-
-    private static func spread(_ careers: [GearPacing.Career], _ value: (GearPacing.Career) -> Int?) -> String {
-        let values = careers.map(value)
-        guard careers.count > 1 else { return number(values[0]) }
-        return "\(number(percentile(values, 0.5))) (\(number(percentile(values, 0.1)))–\(number(percentile(values, 0.9))))"
-    }
-
-    private static func median(_ values: [Double]) -> Double { values.sorted()[(values.count - 1) / 2] }
-
-    private static func number(_ value: Int?) -> String {
-        guard let value else { return "over \(number(horizon))" }
-        return value < 1_000 ? "\(value)" : "\(value / 1_000)," + String(format: "%03d", value % 1_000)
-    }
-
-    private static func percent(_ value: Double) -> String { "\(Int((value * 100).rounded()))%" }
-
-    private static func times(_ value: Double) -> String {
-        "×" + (value == value.rounded() ? "\(Int(value))" : String(format: "%.2f", value))
     }
 }

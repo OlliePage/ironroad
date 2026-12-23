@@ -143,7 +143,7 @@ struct GearPacingTests {
             """
         for section in GearPacingReport.fixedSections { #expect(report.contains(section), stale) }
         let careers = try GearPacing.options.map {
-            try GearPacing.careers(style: GearPacing.hard, rules: $0.rules(), count: 3, horizon: GearPacingReport.horizon)
+            try GearPacing.careers(style: GearPacing.hard, rules: $0.rules(), count: 3, horizon: GearPacing.horizon)
         }
         #expect(report.contains(GearPacingReport.repeatCheck(careers)), stale)
         for career in careers.joined() {
