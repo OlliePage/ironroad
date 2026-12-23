@@ -50,8 +50,8 @@ enum SkillsAPIError: Error, LocalizedError, Equatable {
         case .replayMismatch:
             "The server's replay disagrees with this fight. Nothing was recorded."
         case .fightRetired:
-            // 410 means either fight_rules_retired or fight_abandoned; this
-            // copy is true of both.
+            // Finishing a fight, 410 means either fight_rules_retired or
+            // fight_abandoned; this copy is true of both.
             "This fight can no longer be finished, so nothing was recorded. Start a new one."
         case .diariesDisabled:
             "The diaries are not switched on yet."
@@ -90,12 +90,14 @@ private struct WearErrorEnvelope: Decodable {
     let error: Body
 }
 
-/// `POST /fights` answers 409 for exactly one reason: another encounter is
-/// still open. A result rather than a `SkillsAPIError` case, because the
-/// caller resumes rather than reports it.
+/// `POST /fights` answers 409 for exactly one reason, that another encounter is
+/// still open, and 410 for exactly one, that this boss is already beaten. Both
+/// are results rather than `SkillsAPIError` cases: the caller resumes the first,
+/// and the error's words for a 410 are about a fight that was being finished.
 enum FightOpenResult: Sendable, Equatable {
     case opened(FightTicketPayload)
     case encounterOpen
+    case bossDefeated
 }
 
 struct SkillsAPIClient: Sendable {
@@ -160,17 +162,18 @@ struct SkillsAPIClient: Sendable {
         }
     }
 
-    func ledger(for skill: Skill, after: String? = nil) async throws -> SkillLedgerPayload {
+    func ledger(for skill: Skill, after: String? = nil, limit: Int = 100,
+                includesDecay: Bool = true) async throws -> SkillLedgerPayload {
         var request = readRequest(path: [
             "skills", skill.rawValue, "ledger"
         ])
         request.url = request.url?.appending(queryItems: [
-            URLQueryItem(name: "limit", value: "100")
+            URLQueryItem(name: "limit", value: String(limit))
         ])
         if let after { request.url = request.url?.appending(queryItems: [URLQueryItem(name: "after", value: after)]) }
         // This build renders Atrophy rows correctly (`nt-decay-warning-ux`,
         // blocker fix), so it opts in to receiving them.
-        request.setValue("1", forHTTPHeaderField: "X-Ironroad-Decay-Ledger")
+        if includesDecay { request.setValue("1", forHTTPHeaderField: "X-Ironroad-Decay-Ledger") }
         return try await send(request, as: SkillLedgerPayload.self)
     }
 
@@ -238,6 +241,8 @@ struct SkillsAPIClient: Sendable {
             return .opened(try await sendAPI(request, as: FightTicketPayload.self))
         } catch SkillsAPIError.conflict {
             return .encounterOpen
+        } catch SkillsAPIError.fightRetired {
+            return .bossDefeated
         }
     }
 

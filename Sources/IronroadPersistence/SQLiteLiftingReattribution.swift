@@ -11,9 +11,13 @@ public typealias LiftingAttributionRule = @Sendable (HevyExerciseTemplate) -> [S
 
 public enum LiftingAttributionRules {
     /// The same mapping ingest writes (`ScoringWorkoutProcessor`), so a
-    /// reattribution under the current rule agrees with a fresh import.
+    /// reattribution under the current rule agrees with a fresh import. A
+    /// custom exercise that a fresh import would leave out has no split. Only
+    /// a version that scores custom exercises ever stored one, so the rules of
+    /// such a version decide.
     public static let current: LiftingAttributionRule = { template in
-        Dictionary(uniqueKeysWithValues: MuscleGroupAttribution.attribution(for: template).shares.map { ($0.skill, $0.share) })
+        if template.isCustom == true, case .nothing = template.scoring(under: .init(scoresCustomTemplates: true)) { return [:] }
+        return Dictionary(uniqueKeysWithValues: MuscleGroupAttribution.attribution(for: template).shares.map { ($0.skill, $0.share) })
     }
 }
 
@@ -88,6 +92,10 @@ public struct LiftingReattributionReport: Codable, Equatable, Sendable {
     public let workouts: [WorkoutChange]
     public let rebasedWorkouts: [RebasedWorkout]
     public let notRebased: [SkippedRebase]
+    /// Custom exercises that kept their old split because the player has since
+    /// changed them in Hevy to something with none. Reading the workout from
+    /// Hevy again settles them. Nil only in a report stored before this list.
+    public let customsToReadAgain: [LiftingReattributionOffender]?
 
     public func printableJSON() throws -> Data {
         let encoder = JSONEncoder()
@@ -187,17 +195,25 @@ extension SQLiteProjectionStore {
         }
         let templates = try readCachedExerciseTemplates(ids: Set(exercises.compactMap(\.templateID)), in: db)
         var offenders: [LiftingReattributionOffender] = []
+        var customsToReadAgain: [LiftingReattributionOffender] = []
         var replacements: [Int: [Skill: Double]] = [:]
         for (position, exercise) in exercises.enumerated() {
-            func refuse(_ reason: String) {
-                offenders.append(.init(workoutID: exercise.workoutID, exerciseIndex: exercise.index,
-                                       templateID: exercise.templateID, reason: reason))
+            func entry(_ reason: String) -> LiftingReattributionOffender {
+                .init(workoutID: exercise.workoutID, exerciseIndex: exercise.index, templateID: exercise.templateID, reason: reason)
             }
+            func refuse(_ reason: String) { offenders.append(entry(reason)) }
             guard let templateID = exercise.templateID else { refuse("exercise has no Hevy template id"); continue }
             guard let template = templates[templateID] else { refuse("template is missing from the exercise_template cache"); continue }
             let shares = rule(template)
             guard shares.values.allSatisfy({ $0.isFinite && $0 >= 0 }) else { refuse("new attribution has an invalid share"); continue }
             let kept = shares.filter { $0.value > 0 }
+            if kept.isEmpty, template.isCustom == true {
+                // A player may change their own exercise in Hevy at any time,
+                // which must not hold up the rest of the account.
+                customsToReadAgain.append(entry("custom exercise has no split any more; its old one is kept until the workout is read from Hevy again"))
+                replacements[position] = exercise.shares
+                continue
+            }
             guard !kept.isEmpty else { refuse("new attribution is empty for a scored exercise"); continue }
             replacements[position] = kept
         }
@@ -248,7 +264,7 @@ extension SQLiteProjectionStore {
             exercisesChanged: reportByWorkout.reduce(0) { $0 + $1.exercises.filter(\.changed).count },
             skills: skills,
             workouts: reportByWorkout.map { .init(workoutID: $0.id, title: $0.title, exercises: $0.exercises) },
-            rebasedWorkouts: rebased, notRebased: skipped)
+            rebasedWorkouts: rebased, notRebased: skipped, customsToReadAgain: customsToReadAgain)
         return (report, before)
     }
 }

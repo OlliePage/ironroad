@@ -49,13 +49,21 @@ public enum XPForecast {
         /// True when a real session whose Energy was still pending was
         /// counted at an assumed tier rather than as nothing.
         public var assumedPendingEnergy: Bool
+        /// When the last recorded session ended, while the comeback bonus is
+        /// on. Nil when it is off, or nothing has been recorded yet.
+        public var comebackGapStartedAt: Date?
+        /// The gaps the comeback bonus has already paid for.
+        public var paidComebackGaps: [Comeback.PaidGap]
 
         public init(accumulator: Projection.Accumulator, asOf: Date, kineticsWallet: KineticsWallet,
-                    assumedPendingEnergy: Bool = false) {
+                    assumedPendingEnergy: Bool = false, comebackGapStartedAt: Date? = nil,
+                    paidComebackGaps: [Comeback.PaidGap] = []) {
             self.accumulator = accumulator
             self.asOf = asOf
             self.kineticsWallet = kineticsWallet
             self.assumedPendingEnergy = assumedPendingEnergy
+            self.comebackGapStartedAt = comebackGapStartedAt
+            self.paidComebackGaps = paidComebackGaps
         }
     }
 
@@ -222,6 +230,10 @@ public enum XPForecast {
         public let id: String
         public let title: String
         public let plannedAt: Date
+        /// The soonest it can be done: `plannedAt`, or now once the player's
+        /// own time for it has passed. It then waits at the end of the day, but
+        /// a gap or a bonus is judged as if it began now.
+        public let startsAt: Date
         public let scoringVersion: Int
         /// Adapted lifting input, without rolling bests: the fold attaches
         /// the projected ones, so a second planned session sees the first.
@@ -232,7 +244,7 @@ public enum XPForecast {
         /// The terminal multiplier this plan assumes, applied as the fold
         /// applies a real one.
         public let bonusWeekend: BonusWeekend?
-        public var trainingMultiplier: Double { bonusWeekend?.contains(plannedAt) == true ? BonusWeekend.multiplier : 1 }
+        public var trainingMultiplier: Double { bonusWeekend?.contains(startsAt) == true ? BonusWeekend.multiplier : 1 }
         public let energyMultiplier: Double
         public let coverage: Coverage
         public let assumptions: [Assumption]
@@ -256,11 +268,13 @@ public enum XPForecast {
             sourceCoordinatesByExerciseID: [String: [WorkoutSetCoordinate]] = [:],
             bodyMassExerciseIDs: Set<String> = [],
             unweightedExercises: [UnweightedExercise] = [],
-            bonusWeekend: BonusWeekend? = nil
+            bonusWeekend: BonusWeekend? = nil,
+            startsAt: Date? = nil
         ) {
             self.id = id
             self.title = title
             self.plannedAt = plannedAt
+            self.startsAt = startsAt ?? plannedAt
             self.scoringVersion = scoringVersion
             self.exercises = exercises
             self.bodyMassKilograms = bodyMassKilograms
@@ -323,7 +337,8 @@ public enum XPForecast {
                 modifiersByExerciseID: modifiersByExerciseID, activities: activities,
                 energyMultiplier: energyMultiplier, coverage: coverage, assumptions: assumptions,
                 exerciseTitles: exerciseTitles, sourceCoordinatesByExerciseID: sourceCoordinatesByExerciseID,
-                bodyMassExerciseIDs: bodyMassExerciseIDs, unweightedExercises: unweightedExercises, bonusWeekend: bonusWeekend
+                bodyMassExerciseIDs: bodyMassExerciseIDs, unweightedExercises: unweightedExercises, bonusWeekend: bonusWeekend,
+                startsAt: startsAt.addingTimeInterval(date.timeIntervalSince(plannedAt))
             )
         }
     }
@@ -413,6 +428,8 @@ public enum XPForecast {
         public let kineticsWalletAfter: KineticsWallet
         public let coverage: Coverage
         public let assumptions: [Assumption]
+        /// 2 for the planned session the comeback bonus doubles, else 1.
+        public let comebackMultiplier: Double
         public let nextLevels: [Skill: NextLevel]
         /// The projected totals and rolling bests just before the session,
         /// so a client can re-score it with `WorkoutScoring.calculate`.
@@ -471,8 +488,9 @@ public enum XPForecast {
     // MARK: - The calculation
 
     /// Forecasts `sessions` from `state` through `horizon`, beside no
-    /// training over the same period. Sessions after `horizon` are ignored,
-    /// so one plan serves the week, the month and the comparison screen.
+    /// training over the same period. Sessions after `horizon` earn nothing,
+    /// so one plan serves the week, the month and the comparison screen; they
+    /// only help to tell which session the comeback bonus is for.
     public static func forecast(
         state: State,
         sessions: [PlannedSession],
@@ -500,14 +518,17 @@ public enum XPForecast {
         var forged: Int64 = 0
         var results: [SessionForecast] = []
 
+        let comebackID = comebackSessionID(in: sessions, asOf: state.asOf, gapStartedAt: state.comebackGapStartedAt, paidGaps: state.paidComebackGaps)
+
         for session in ordered {
+            let comeback = session.id == comebackID ? Comeback.multiplier : 1
             let before = try accumulator.totals(evaluateDecayThrough: session.plannedAt)
             let bestsBefore = accumulator.rollingBests
             var lifting: WorkoutScoring.Result?
             var xp: [Skill: Double] = [:]
             var memory: [Skill: Double] = [:]
             var receipt: KineticsForgeReceipt?
-            for entry in entries(for: session) {
+            for entry in entries(for: session, comebackMultiplier: comeback) {
                 let creditedBefore = credited(accumulator.currentTotals)
                 try accumulator.append(entry)
                 if case .workout = entry { lifting = accumulator.lastWorkoutScoringResult }
@@ -543,11 +564,13 @@ public enum XPForecast {
                 id: session.id, title: session.title, plannedAt: session.plannedAt,
                 before: beforeStanding, after: afterStanding,
                 xpBySkill: xp, muscleMemoryBySkill: memory,
-                exercises: exerciseForecasts(lifting, session: session),
+                exercises: exerciseForecasts(lifting, session: session, comebackMultiplier: comeback),
                 activities: session.activities,
                 kineticsForged: receipt?.forged ?? 0, kineticsWalletAfter: wallet,
                 coverage: session.coverage, assumptions: session.assumptions,
-                nextLevels: nextLevels(after: afterStanding, xp: xp),
+                comebackMultiplier: comeback,
+                // Repeats of a return are not returns, so they count at the normal rate.
+                nextLevels: nextLevels(after: afterStanding, xp: xp.mapValues { $0 / comeback }),
                 totalsBefore: before, rollingBestsBefore: bestsBefore
             ))
         }
@@ -590,8 +613,10 @@ public enum XPForecast {
                 return session.moved(to: date, id: "\(session.id)#\(index)")
             }
         })
+        let comebackID = comebackSessionID(in: repeats, asOf: state.asOf, gapStartedAt: state.comebackGapStartedAt, paidGaps: state.paidComebackGaps)
         for session in repeats {
-            for entry in entries(for: session) { try accumulator.append(entry) }
+            let comeback = session.id == comebackID ? Comeback.multiplier : 1
+            for entry in entries(for: session, comebackMultiplier: comeback) { try accumulator.append(entry) }
             let totals = try accumulator.totals(evaluateDecayThrough: session.plannedAt)
             if Standing(totals: totals).power >= target { return session.plannedAt }
         }
@@ -674,12 +699,14 @@ public enum XPForecast {
                     id: w.id, occurredAt: w.occurredAt, scoringVersion: w.scoringVersion, exercises: w.exercises,
                     energyMultiplier: multiplier, bodyMassKilograms: w.bodyMassKilograms, deleted: w.deleted,
                     frozen: w.frozen, modifiersByExerciseID: w.modifiersByExerciseID,
-                    sourceCoordinatesByExerciseID: w.sourceCoordinatesByExerciseID, trainingMultiplier: w.trainingMultiplier))
+                    sourceCoordinatesByExerciseID: w.sourceCoordinatesByExerciseID, trainingMultiplier: w.trainingMultiplier,
+                    comebackMultiplier: w.comebackMultiplier, drinkMultiplier: w.drinkMultiplier))
             case .derivedAward(let a) where a.energyMultiplier == nil:
                 assumed = true
                 return .derivedAward(DerivedAwardEntry(
                     id: a.id, occurredAt: a.occurredAt, scoringVersion: a.scoringVersion,
-                    xpBySkill: a.xpBySkill, source: a.source, energyMultiplier: multiplier, trainingMultiplier: a.trainingMultiplier))
+                    xpBySkill: a.xpBySkill, source: a.source, energyMultiplier: multiplier, trainingMultiplier: a.trainingMultiplier,
+                    comebackMultiplier: a.comebackMultiplier))
             default:
                 return entry
             }
@@ -752,18 +779,41 @@ public enum XPForecast {
         sessions.sorted { ($0.plannedAt, entryID($0.id)) < ($1.plannedAt, entryID($1.id)) }
     }
 
+    /// A plan has a start and no length. An hour stands in for it, which
+    /// also stops one session a week reading as a return when the clocks
+    /// go back.
+    static let plannedSessionAllowance: TimeInterval = 3_600
+
+    /// The one planned session the comeback bonus doubles: the first after a
+    /// long enough gap that has not been paid for, measured from the last
+    /// recorded session and then from the plan before it. `sessions` must hold
+    /// every planned session, not just some of them. One whose time has passed
+    /// is measured as if it began now, so it comes before those still ahead,
+    /// although it waits at the end of the day.
+    static func comebackSessionID(in sessions: [PlannedSession], asOf: Date, gapStartedAt: Date?, paidGaps: [Comeback.PaidGap]) -> String? {
+        guard let gapStartedAt else { return nil }
+        func start(_ session: PlannedSession) -> Date { max(session.startsAt, asOf) }
+        let byStart = sessions.sorted { (start($0), entryID($0.id)) < (start($1), entryID($1.id)) }
+        guard let first = byStart.first else { return nil }
+        if Comeback.earned(start: start(first), previousEnd: gapStartedAt, paidGaps: paidGaps) != nil { return first.id }
+        return zip(byStart, byStart.dropFirst()).first { previous, session in
+            start(session).timeIntervalSince(start(previous)) > Comeback.minimumGap + plannedSessionAllowance
+        }?.1.id
+    }
+
     static func entryID(_ sessionID: String, activity key: String? = nil) -> String {
         key.map { "plan:\(sessionID)\u{1}\($0)" } ?? "plan:\(sessionID)"
     }
 
-    static func entries(for session: PlannedSession) -> [ProjectionEntry] {
+    static func entries(for session: PlannedSession, comebackMultiplier: Double) -> [ProjectionEntry] {
         var entries: [ProjectionEntry] = []
         if !session.exercises.isEmpty {
             entries.append(.workout(WorkoutEntry(
                 id: entryID(session.id), occurredAt: session.plannedAt,
                 scoringVersion: session.scoringVersion, exercises: session.exercises,
                 energyMultiplier: session.energyMultiplier, bodyMassKilograms: session.bodyMassKilograms,
-                deleted: false, modifiersByExerciseID: session.modifiersByExerciseID, trainingMultiplier: session.trainingMultiplier
+                deleted: false, modifiersByExerciseID: session.modifiersByExerciseID, trainingMultiplier: session.trainingMultiplier,
+                comebackMultiplier: comebackMultiplier
             )))
         }
         for activity in session.activities where !activity.baseXPBySkill.isEmpty {
@@ -771,7 +821,8 @@ public enum XPForecast {
             entries.append(.derivedAward(DerivedAwardEntry(
                 id: entryID(session.id, activity: activity.key), occurredAt: session.plannedAt,
                 scoringVersion: session.scoringVersion, xpBySkill: activity.baseXPBySkill,
-                source: "plan", energyMultiplier: session.energyMultiplier, trainingMultiplier: session.trainingMultiplier
+                source: "plan", energyMultiplier: session.energyMultiplier, trainingMultiplier: session.trainingMultiplier,
+                comebackMultiplier: comebackMultiplier
             )))
         }
         return entries.sorted { $0.precedes($1) }
@@ -796,14 +847,15 @@ public enum XPForecast {
         return result
     }
 
-    private static func exerciseForecasts(_ result: WorkoutScoring.Result?, session: PlannedSession) -> [ExerciseForecast] {
+    private static func exerciseForecasts(_ result: WorkoutScoring.Result?, session: PlannedSession,
+                                          comebackMultiplier: Double) -> [ExerciseForecast] {
         guard let result else { return [] }
         let rows = Dictionary(grouping: result.progressionBeforeEnergy.setResults, by: \.exerciseID)
         return session.exercises.map { exercise in
             let sets = (rows[exercise.id] ?? []).map { row in
                 LiftingXP.SetResult(
                     exerciseID: row.exerciseID, setIndex: row.setIndex,
-                    xpBySkill: row.xpBySkill.mapValues { $0 * session.trainingMultiplier * session.energyMultiplier },
+                    xpBySkill: row.xpBySkill.mapValues { $0 * session.trainingMultiplier * comebackMultiplier * session.energyMultiplier },
                     isScored: row.isScored, message: row.message
                 )
             }

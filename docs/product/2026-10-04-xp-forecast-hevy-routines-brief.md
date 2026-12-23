@@ -70,6 +70,25 @@ click-through screen; the decisions below come from Ollie's comments on it.
   it. Totals read "so far › by Sunday" (for example Levels 7 › 11). A
   missed day becomes a plain past day; the forecast for the rest of the
   week, and the Power level-up date, move with it.
+- **Today's plan (22 December 2026).** A plan belongs to its day, not to the
+  18:00 the app files it under, so today's plan stays ahead until the local
+  day ends. A gym workout finished that day settles all of the day's plans,
+  except one added or moved to that day after it. A later change to a plan's
+  sets does not put it ahead again. What only Health recorded settles a plan to do
+  the same activity again and no other: a swim settles a planned swim, and a
+  walk does not cancel an evening in the gym. A day
+  with a session still ahead is not done: it shows what was earned first,
+  then that session as planned. A workout that earned nothing still makes
+  its day done, with its title and 0 XP. Plans are not matched to workouts:
+  completion matching stays out of scope. Nudges still leave out a session
+  whose time has passed.
+- **Another week's totals (22 December 2026).** The `plan` and `rest` figures
+  run from now to the end of the week asked for, so for a later week they also
+  hold the sessions before it. The XP and Kinetics shown for a week are its own
+  sessions', and its Power starts where that week starts. A week that has ended
+  stays as it ended: it has no plan to compare with a rest, and the pencil on it
+  plans this week. Sessions that could not be estimated show "Not estimated",
+  for a week as for a day, never "≈ 0".
 - **Any day can be planned.** Tapping today or any future day, empty or
   full, opens it with "Add to day" or "Add another". Past days cannot be
   planned. Month view marks free future days with a dashed outline and a

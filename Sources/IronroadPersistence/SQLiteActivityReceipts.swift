@@ -2,16 +2,21 @@ import Foundation
 import GRDB
 import IronroadCore
 import IronroadServer
+import Logging
 
 /// Task 2: builds a receipt from exactly what was stored — the activity's
-/// own row, its records, its revisions and its credited `xp_event` rows —
-/// never re-derived from raw evidence. `credited` is read from `xp_event`
-/// rather than `activity_award_skill` because it must show what the skills
-/// actually received after the level multiplier P, not the pre-multiplier
-/// base share (`receiptSurfacesAgree`).
-func readActivityReceipt(activityID: String, in db: Database, for user: UserID, historical: Bool = false) throws -> ActivityReceiptPayload? {
+/// own row, its records, its revisions and its credited `xp_event` rows.
+/// `credited` is never re-derived from raw evidence: it is read from
+/// `xp_event` rather than `activity_award_skill` because it must show what
+/// the skills actually received after the level multiplier P, not the
+/// pre-multiplier base share (`receiptSurfacesAgree`). `basis` only explains
+/// it, and is left out unless it comes to exactly those figures.
+/// Given the stored originals, an entry that has one shows what it was saved with.
+func readActivityReceipt(
+    activityID: String, stored: StoredEnergyHistory? = nil, in db: Database, for user: UserID
+) throws -> ActivityReceiptPayload? {
     guard let activityRow = try Row.fetchOne(db, sql: """
-        SELECT activity_type, method, explanation, speed_factor, scored_record_id
+        SELECT activity_type, method, explanation, speed_factor, scored_record_id, rules_version, scoring_version
         FROM activity WHERE user_id = ? AND activity_id = ?
         """, arguments: [user.rawValue, activityID]) else { return nil }
     guard let activityType = ActivityType(rawValue: activityRow["activity_type"] as String) else {
@@ -37,8 +42,10 @@ func readActivityReceipt(activityID: String, in db: Database, for user: UserID, 
     // filtered explicitly rather than relying on `activityID` never
     // colliding across users.
     var creditedBySkill: [Skill: Double] = [:]
+    var energyMultiplier = 1.0
     for row in try Row.fetchAll(db, sql: """
-        SELECT event.skill, event.xp * (\(recoveryEnergyXPProjectionSQL)) AS xp
+        SELECT event.skill, event.xp * (\(recoveryEnergyXPProjectionSQL)) AS xp,
+               (\(recoveryEnergyXPProjectionSQL)) AS energy_multiplier
         FROM xp_event event
         LEFT JOIN recovery_energy_xp_outcome outcome
           ON \(activityAwareEnergyOutcomeJoinSQL())
@@ -48,6 +55,7 @@ func readActivityReceipt(activityID: String, in db: Database, for user: UserID, 
             throw SQLiteActivityAwardError.unknownStoredActivity(activityID)
         }
         creditedBySkill[skill] = row["xp"]
+        energyMultiplier = row["energy_multiplier"]
     }
     let credited = Skill.allCases.compactMap { skill -> WorkoutXPAttributionPayload? in
         guard let xp = creditedBySkill[skill] else { return nil }
@@ -103,43 +111,124 @@ func readActivityReceipt(activityID: String, in db: Database, for user: UserID, 
         }
     }
 
+    let entry = stored?.award(activityID)
+    let frozen = entry?.display.activity == nil ? nil : entry
+    // A frozen entry keeps the XP of the recording it was saved with,
+    // whichever recording has paid since.
+    let paidUntil = frozen?.capturedAt ?? .distantFuture
     var revisions: [ActivityRevisionPayload] = []
+    var scored: (recordID: String, baseXPJSON: String)?
     for row in try Row.fetchAll(db, sql: """
-        SELECT revision, cause, recorded_at FROM activity_revision
+        SELECT revision, cause, cause_key, recorded_at, scored_record_id, base_xp_json FROM activity_revision
         WHERE user_id = ? AND activity_id = ? ORDER BY revision
         """, arguments: [user.rawValue, activityID]) {
         guard let cause = ActivityRevisionCause(rawValue: row["cause"] as String) else {
             throw SQLiteActivityAwardError.unknownStoredActivity(activityID)
         }
+        let recordedAt = Date(timeIntervalSince1970: row["recorded_at"] as Double)
+        let reason = (row["cause_key"] as String).hasPrefix(earlierDeletionCauseKeyPrefix)
+            ? ActivityReceiptCopy.revisedAfterDeletion.message : ActivityReceipts.reason(for: cause)
         revisions.append(ActivityRevisionPayload(
-            revision: row["revision"], cause: cause, reason: ActivityReceipts.reason(for: cause),
-            recordedAt: Date(timeIntervalSince1970: row["recorded_at"] as Double)
+            revision: row["revision"], cause: cause, reason: reason, recordedAt: recordedAt
         ))
+        if recordedAt <= paidUntil {
+            scored = (recordID: row["scored_record_id"], baseXPJSON: row["base_xp_json"])
+        }
     }
 
     let settled = try Bool.fetchOne(db, sql: """
         SELECT EXISTS(SELECT 1 FROM activity_settlement WHERE user_id = ? AND activity_id = ?)
         """, arguments: [user.rawValue, activityID]) ?? false
     var finds: [SessionDropItemPayload] = []
+    var findsSealed: Bool?
     if settled {
-        finds = try Row.fetchAll(db, sql: """
-            SELECT item_id, quantity FROM session_drop WHERE user_id = ? AND workout_id = ? ORDER BY item_id
-            """, arguments: [user.rawValue, activityID]).map {
-            SessionDropItemPayload(itemID: $0["item_id"], quantity: $0["quantity"])
-        }
+        let chest = try Row.fetchAll(db, sql: """
+            SELECT item_id, quantity, opened_at FROM session_drop WHERE user_id = ? AND workout_id = ? ORDER BY item_id
+            """, arguments: [user.rawValue, activityID])
+        finds = chest.map { SessionDropItemPayload(itemID: $0["item_id"], quantity: $0["quantity"]) }
+        if chest.contains(where: { ($0["opened_at"] as Double?) == nil }) { findsSealed = true }
     }
 
-    let original = historical ? try readHistoricalEnergySources(in: db, for: user).first { $0.kind == "award" && $0.id == activityID }?.display.activity : nil
+    let original = frozen?.display.activity
     let shownMethod = original.flatMap { ActivityScoreMethod(rawValue: $0.method) } ?? method
+    let shownCredit = original?.credited ?? credited
+    // A recording that cannot be read costs the receipt its facts, never the receipt itself.
+    let record = scored.flatMap { try? readActivityRecord(recordID: $0.recordID, in: db, for: user) }
+    let comeback = try readComeback(sourceID: activityID, in: db, for: user)
+    var basis: ActivityXPBasisPayload?
+    // The sum has no line for a comeback yet, and it would not always fail
+    // without one: twice what level 66 pays is what level 99 pays.
+    if comeback == nil, let record, let scored {
+        basis = try readActivityXPBasis(
+            activityID: activityID, record: record, method: shownMethod, baseXPJSON: scored.baseXPJSON,
+            rulesVersion: activityRow["rules_version"], scoringVersion: activityRow["scoring_version"],
+            credited: shownCredit, energyMultiplier: energyMultiplier, frozen: frozen, in: db, for: user)
+    }
+    let isMeasured = shownMethod == .performanceDistance || shownMethod == .performancePower
+    if basis == nil, comeback == nil, isMeasured, !shownCredit.isEmpty {
+        Logger(label: "ironroad.activity-receipts").notice("Activity XP could not be worked back out", metadata: [
+            "user_id": .string(user.rawValue), "activity_id": .string(activityID)
+        ])
+    }
     return ActivityReceiptPayload(
         activityID: activityID, activity: activityType, title: original?.title ?? ActivityDisplayCopy.title(for: activityType),
         method: shownMethod, explanation: original?.explanation ?? explanationCopy.message,
         evidenceLabel: ActivityReceipts.evidenceLabel(for: shownMethod), speedFactor: speedFactor,
-        credited: original?.credited ?? credited, sources: sources, sourcesLine: ActivityReceipts.sourcesLine(for: sources),
-        revisions: revisions, question: question, settled: settled, finds: finds,
+        credited: shownCredit, sources: sources, sourcesLine: ActivityReceipts.sourcesLine(for: sources),
+        revisions: revisions, question: question, settled: settled, finds: finds, findsSealed: findsSealed,
         hevyExerciseIndex: original?.hevyExerciseIndex ?? hevyExerciseIndex,
-        bonusWeekend: try readBonusWeekend(workoutID: activityID, in: db, for: user)
+        bonusWeekend: try readBonusWeekend(workoutID: activityID, in: db, for: user),
+        comeback: comeback,
+        measurements: record.map(ActivityMeasurementsPayload.init(record:)), basis: basis
     )
+}
+
+/// The sum from `record` to the XP the receipt shows, or nil when the stored
+/// figures do not come to it exactly.
+private func readActivityXPBasis(
+    activityID: String, record: ActivityRecord, method: ActivityScoreMethod, baseXPJSON: String,
+    rulesVersion: Int, scoringVersion: Int, credited: [WorkoutXPAttributionPayload],
+    energyMultiplier: Double, frozen: StoredEnergyHistorySource?, in db: Database, for user: UserID
+) throws -> ActivityXPBasisPayload? {
+    // A rescore moves `scoring_version`, but never the XP of an entry already saved.
+    let gradingVersion = frozen == nil ? scoringVersion : rulesVersion
+    guard let rules = ScoringVersion.supported(id: rulesVersion), let grading = ScoringVersion.supported(id: gradingVersion),
+          let base = try? JSONDecoder().decode([String: Double].self, from: Data(baseXPJSON.utf8)) else { return nil }
+
+    var shownEnergy = energyMultiplier
+    var muscleMemory: [Skill: Double] = [:]
+    if let frozen {
+        let numerator = frozen.display.journeyMultiplierNumerator ?? 1
+        let denominator = frozen.display.journeyMultiplierDenominator ?? 1
+        shownEnergy = Double(numerator) / Double(denominator)
+        muscleMemory = xpBySkill(frozen.attributions(component: "muscleMemory"))
+    } else {
+        // The projection `readEnergyHistoryContributions` gives the tiles' own muscle memory.
+        for row in try Row.fetchAll(db, sql: """
+            SELECT event.skill, event.xp * (\(recoveryEnergyXPProgressionProjectionSQL)) AS xp
+            FROM (SELECT user_id, workout_id, skill, xp_bonus AS xp, 'earned' AS kind
+                  FROM muscle_memory_event WHERE user_id = ? AND workout_id = ?) event
+            LEFT JOIN recovery_energy_xp_outcome outcome
+              ON \(activityAwareEnergyOutcomeJoinSQL())
+            """, arguments: [user.rawValue, activityID]) {
+            guard let skill = Skill(rawValue: row["skill"] as String) else { return nil }
+            muscleMemory[skill] = row["xp"]
+        }
+    }
+    let baseXP = Dictionary(uniqueKeysWithValues: base.compactMap { name, xp in Skill(rawValue: name).map { ($0, xp) } })
+    return ActivityXPBasisPayload.workingOut(
+        record: record, method: method, rules: rules, grading: grading,
+        baseXP: baseXP, earned: xpBySkill(credited), muscleMemory: muscleMemory,
+        weekendMultiplier: try readBonusWeekendFactor(workoutID: activityID, in: db, for: user), energyMultiplier: shownEnergy)
+}
+
+private func xpBySkill(_ attributions: [WorkoutXPAttributionPayload]) -> [Skill: Double] {
+    var result: [Skill: Double] = [:]
+    for attribution in attributions {
+        guard let skill = Skill(rawValue: attribution.skill) else { continue }
+        result[skill, default: 0] += attribution.xp
+    }
+    return result
 }
 
 /// Whether this activity has ever had a Hevy-sourced record pay, found or
@@ -179,6 +268,28 @@ func activityHasAHevyRecord(activityID: String, in db: Database, for user: UserI
               AND history.deleted_at IS NULL
         )
         """, arguments: [user.rawValue, activityID]) ?? false
+}
+
+/// The workout an activity is kept inside, by the rule the Log lists by
+/// (`recentWorkouts`): a saved entry keeps the place it was saved with, any
+/// other goes by its Hevy record. Nil while the activity has an entry of its
+/// own, which it gets back when that workout is deleted.
+func logEntryHolding(activityID: String, in db: Database, for user: UserID) throws -> String? {
+    let isSaved = try Bool.fetchOne(db, sql: """
+        SELECT EXISTS (SELECT 1 FROM energy_history_source WHERE user_id = ? AND source_kind = 'award' AND source_id = ?)
+        """, arguments: [user.rawValue, activityID]) ?? false
+    return try String.fetchOne(db, sql: isSaved ? """
+        SELECT parent.workout_id FROM energy_history_source saved
+        JOIN workout_log parent ON parent.user_id = saved.user_id
+          AND parent.workout_id = json_extract(saved.display_json, '$.activity.parentWorkoutID')
+        WHERE saved.user_id = ? AND saved.source_kind = 'award' AND saved.source_id = ? AND parent.deleted_at IS NULL
+        """ : """
+        SELECT parent.workout_id FROM activity_record record
+        JOIN workout_log parent ON parent.user_id = record.user_id AND parent.workout_id = record.source_workout_id
+        WHERE record.user_id = ? AND record.activity_id = ? AND record.source = 'hevy'
+          AND record.link_state IN ('founding', 'linked', 'pending', 'separated') AND parent.deleted_at IS NULL
+        ORDER BY record.link_state = 'pending', record.record_id LIMIT 1
+        """, arguments: [user.rawValue, activityID])
 }
 
 /// Every activity whose founding, linked, pending or separated Hevy record

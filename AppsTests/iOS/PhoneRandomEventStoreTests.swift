@@ -202,6 +202,141 @@ extension PhoneRandomEventStoreTests {
     }
 }
 
+/// The server's side of one outing and of the Roadwarden's visit.
+private actor OutingServer {
+    let event: RandomEventPayload
+    private var answers: [String: Result<ActivityLinkState, SkillsAPIError>] = [:]
+    private var hasLeft = false
+    private(set) var claims: [String] = []
+
+    init(event: RandomEventPayload) { self.event = event }
+
+    func answer(_ workoutID: String, with result: Result<ActivityLinkState, SkillsAPIError>) { answers[workoutID] = result }
+    func leave() { hasLeft = true }
+
+    func submit(_ body: Data) throws -> HealthActivityReceiptPayload {
+        let request = try APIJSONCoding.decode(HealthActivitySubmission.self, from: body)
+        let state = try (answers[request.workoutUUID] ?? .failure(.transport)).get()
+        return .init(submissionID: request.submissionID, activityID: "activity-" + request.submissionID,
+            linkState: state, method: request.method, explanation: "",
+            baseXP: state == .pending ? [] : [.init(skill: .endurance, xp: 900)], duplicate: false)
+    }
+
+    func visit() -> RandomEventsPayload {
+        .init(enabled: true, active: hasLeft || !claims.isEmpty ? nil : event, completed: [], serverNow: Date())
+    }
+
+    func complete(_ body: Data) throws -> RandomEventCompletionReceipt {
+        claims.append(try APIJSONCoding.decode(RandomEventCompletionRequest.self, from: body).awardID)
+        return .init(eventID: event.id, duplicate: false, rewardWorkoutID: claims[0])
+    }
+}
+
+@MainActor
+private struct OutingVisit {
+    static let first = "11111111-1111-1111-1111-111111111111"
+    static let second = "22222222-2222-2222-2222-222222222222"
+    let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    let server: OutingServer
+    let cardio: CardioAwardStore
+    let store: PhoneRandomEventStore
+
+    /// Both outings are past his 5 km and wait to be sent.
+    init() async throws {
+        let settings = ConnectionSettings.preview()
+        settings.serverURLString = "https://event.example.test"
+        settings.readKey = "read"
+        settings.appWriteKey = "write"
+        let now = Date(), health = NoEventHealth()
+        health.isHealthDataAvailable = true
+        var document = CardioAwardLocalDocument(activationAt: now.addingTimeInterval(-10_000))
+        document.enabled = true
+        for (id, start) in [(Self.first, -7_200.0), (Self.second, -3_600.0)] {
+            let outing = RecordedCardioWorkout(id: id, activity: .walking, start: now.addingTimeInterval(start),
+                end: now.addingTimeInterval(start + 3_000), heartRateSamples: [], activeEnergyKilocalories: nil,
+                distanceMetres: 5_400, activityType: .walking, activeSeconds: 3_000)
+            health.recorded.append(outing)
+            document.workoutsByID[id] = .init(state: .queued, activity: .walking, start: outing.start, end: outing.end,
+                awardID: "health-" + id, skill: .endurance, xp: 900, note: nil, updatedAt: now)
+            document.activityOutboxBySubmissionID["health-" + id] = try .init(request: .init(
+                submissionID: "health-" + id, workoutUUID: id, sourceRevision: 1, activity: .walking,
+                startedAt: outing.start, endedAt: outing.end, activeSeconds: 3_000, distanceMetres: 5_400,
+                averageWatts: nil, method: .performanceDistance, heartRateBaseXP: nil, formulaVersion: ScoringVersion.current.id))
+        }
+        let persistence = CardioAwardPersistence(rootOverride: root)
+        try await persistence.save(
+            document, scope: RecoveryEnergyScopeIdentity.make(baseURL: settings.cacheBaseURL, readKey: settings.readKey))
+        let server = OutingServer(event: .init(id: 44, visitorID: .roadwarden, templateID: .distanceOuting,
+            params: .init(skill: .endurance, target: 5_000), conditionText: "Cover 5 km in one outing",
+            pitch: .atLevel, targetLevel: 20, lampGrade: .lesser, cosmeticAlreadyOwned: false,
+            arrivedAt: now.addingTimeInterval(-9_000), departsAt: nil, completedAt: nil, reward: [], rewardWorkoutID: nil))
+        self.server = server
+        cardio = CardioAwardStore(settings: settings, persistence: persistence, healthKit: health,
+            submitHealthActivity: { _, _, _, body in try await server.submit(body) })
+        store = PhoneRandomEventStore(settings: settings, cardioAwards: cardio, persistence: .init(rootOverride: root),
+            fetchEvents: { _, _ in await server.visit() },
+            submitCompletion: { _, _, _, body in try await server.complete(body) },
+            registerCapability: { _, _, _ in await server.visit() })
+    }
+
+    /// What opening the app does: the outings first, then the visitor.
+    func open() async {
+        await cardio.start()
+        await store.refresh()
+    }
+}
+
+extension PhoneRandomEventStoreTests {
+    @Test func anOutingAwaitingAnAnswerIsNotCheckingAndIsClaimedOnceAnswered() async throws {
+        let visit = try await OutingVisit()
+        defer { try? FileManager.default.removeItem(at: visit.root) }
+        await visit.open()
+        #expect(visit.store.checking && visit.store.bestMetres == 5_400)
+
+        // "Same activity?" is asked of both. Nothing more is being checked.
+        for id in [OutingVisit.first, OutingVisit.second] { await visit.server.answer(id, with: .success(.pending)) }
+        await visit.open()
+        #expect(!visit.store.checking && visit.store.bestMetres == 5_400)
+        #expect(await visit.server.claims.isEmpty)
+
+        // The answer may come after he has gone.
+        await visit.server.leave()
+        await visit.open()
+        for id in [OutingVisit.first, OutingVisit.second] { await visit.server.answer(id, with: .success(.linked)) }
+        await visit.open()
+        #expect(await visit.server.claims.count == 1)
+    }
+
+    @Test func anOutingThatWasNotPaidGivesWayToTheNext() async throws {
+        for refusal in [SkillsAPIError.conflict, .invalidRequest] {
+            let visit = try await OutingVisit()
+            defer { try? FileManager.default.removeItem(at: visit.root) }
+            // Neither has been answered, and the first is saved for him.
+            await visit.open()
+            await visit.server.answer(OutingVisit.first, with: .failure(refusal))
+            await visit.open()
+            // The second, still on its way, has taken its place before he leaves.
+            #expect(visit.store.checking)
+            await visit.server.leave()
+            await visit.open()
+            await visit.server.answer(OutingVisit.second, with: .success(.founding))
+            await visit.open()
+            #expect(await visit.server.claims == ["derived-" + OutingVisit.second])
+        }
+    }
+
+    @Test func theCardStopsCheckingWhenNoOutingWasPaid() async throws {
+        let visit = try await OutingVisit()
+        defer { try? FileManager.default.removeItem(at: visit.root) }
+        await visit.open()
+        #expect(visit.store.checking)
+        for id in [OutingVisit.first, OutingVisit.second] { await visit.server.answer(id, with: .failure(.conflict)) }
+        await visit.open()
+        #expect(!visit.store.checking && visit.store.bestMetres == 5_400)
+        #expect(await visit.server.claims.isEmpty)
+    }
+}
+
 
 // These tests exercise the native store's monotonic timer and the actual shell,
 // rather than recreating the ChallengesPresentation transitions in a test.

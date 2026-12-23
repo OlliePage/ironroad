@@ -6,80 +6,107 @@ import SwiftUI
 /// next, Power, and each exercise's XP.
 struct XPForecastSessionScreen: View {
     @Bindable var store: XPForecastPhoneStore
-    let session: XPForecastSessionPayload
+    /// The session the page was opened for. The link behind it goes on to the
+    /// next one once this is done, and must not take the page along.
+    @State private var opened: XPForecastSessionPayload
+
+    init(store: XPForecastPhoneStore, session: XPForecastSessionPayload) {
+        self.store = store
+        _opened = State(initialValue: session)
+    }
+
+    /// As last read, so a change to its sets moves these figures.
+    private var session: XPForecastSessionPayload { store.session(planID: opened.planID) ?? opened }
 
     var body: some View {
         XPForecastScreen(title: session.title, subtitle: dateLine, identifier: "phone.forecast.session") {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                XPForecastEstimateBadge(xp: session.xp, size: 30)
+            // Once a change to it was saved, what the page opened with is out
+            // of date, and stays so for as long as it cannot be read again.
+            if !store.holds(planID: opened.planID), let unread = store.unread {
+                if let failure = unread.load.failureMessage {
+                    XPForecastStateView(title: "FORECAST UNAVAILABLE", message: failure, retry: { Task { await unread.retry() } })
+                } else {
+                    XPForecastStateView(title: "WORKING IT OUT...", message: "Reading your plan.", showsProgress: true)
+                }
+            } else {
+                figures
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var figures: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            XPForecastSessionEstimate(session: session, size: 30)
+            if session.coverage.estimatedExerciseCount > 0 {
                 Text("XP ·").font(IronroadStyle.font(.label, size: 16)).foregroundStyle(IronroadStyle.muted)
                 XPForecastKinetics(text: "+\(session.kineticsForged)", size: 22)
-                Spacer(minLength: 0)
             }
-            let notice = XPForecastGapNotice(coverage: session.coverage, exercises: session.exercises)
-            if !notice.isEmpty {
-                XPForecastGapNoticeView(notice: notice) { exerciseID in
-                    XPForecastSetScreen(store: store, session: session, exerciseID: exerciseID)
-                        .phoneShellNavigationDepth(PhoneShellNavigationDepth.thirdPush)
-                }
+            Spacer(minLength: 0)
+        }
+        let notice = XPForecastGapNotice(coverage: session.coverage, exercises: session.exercises)
+        if !notice.isEmpty {
+            XPForecastGapNoticeView(notice: notice) { exerciseID in
+                XPForecastSetScreen(store: store, session: session, exerciseID: exerciseID)
+                    .phoneShellNavigationDepth(PhoneShellNavigationDepth.thirdPush)
             }
+        }
 
-            XPForecastHeading(title: "LEVEL UPS", detail: session.levelUps.isEmpty ? "NONE THIS TIME" : nil)
-            if session.levelUps.isEmpty {
-                Text("No level-ups this time, but every skill below moves closer.")
-                    .font(IronroadStyle.font(.body, size: 17)).foregroundStyle(IronroadStyle.muted)
+        XPForecastHeading(title: "LEVEL UPS", detail: session.levelUps.isEmpty ? "NONE THIS TIME" : nil)
+        if session.levelUps.isEmpty {
+            Text("No level-ups this time, but every skill below moves closer.")
+                .font(IronroadStyle.font(.body, size: 17)).foregroundStyle(IronroadStyle.muted)
+        }
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6),
+                            GridItem(.flexible(), spacing: 6)], spacing: 6) {
+            ForEach(tiles, id: \.skill) { tile in
+                XPForecastLevelTile(skill: tile.skill, level: tile.level, gained: tile.gained, next: tile.next)
             }
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6),
-                                GridItem(.flexible(), spacing: 6)], spacing: 6) {
-                ForEach(tiles, id: \.skill) { tile in
-                    XPForecastLevelTile(skill: tile.skill, level: tile.level, gained: tile.gained, next: tile.next)
-                }
-            }
+        }
 
-            HStack(spacing: 8) {
-                Image("EquipmentWeapon").resizable().interpolation(.none).scaledToFit().frame(width: 22, height: 28)
-                Text("Power \(session.powerAfter)").font(IronroadStyle.gameFont(size: 18)).foregroundStyle(IronroadStyle.figure)
-                Spacer(minLength: 0)
-                if session.powerAfter > session.powerBefore {
-                    Text("\(session.powerBefore) ›").font(IronroadStyle.gameFont(size: 15)).foregroundStyle(IronroadStyle.muted)
-                    Text("\(session.powerAfter)").font(IronroadStyle.gameFont(size: 15)).foregroundStyle(IronroadStyle.progress)
+        HStack(spacing: 8) {
+            Image("EquipmentWeapon").resizable().interpolation(.none).scaledToFit().frame(width: 22, height: 28)
+            Text("Power \(session.powerAfter)").font(IronroadStyle.gameFont(size: 18)).foregroundStyle(IronroadStyle.figure)
+            Spacer(minLength: 0)
+            if session.powerAfter > session.powerBefore {
+                Text("\(session.powerBefore) ›").font(IronroadStyle.gameFont(size: 15)).foregroundStyle(IronroadStyle.muted)
+                Text("\(session.powerAfter)").font(IronroadStyle.gameFont(size: 15)).foregroundStyle(IronroadStyle.progress)
+            }
+        }
+        .padding(.horizontal, 12)
+        .frame(minHeight: 48)
+        .background(IronroadStyle.darkLabel, in: RoundedRectangle(cornerRadius: 8))
+        .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Color(hex: 0x4A3D2A), lineWidth: 2) }
+
+        if !session.exercises.isEmpty || !session.activities.isEmpty {
+            XPForecastHeading(title: "EXERCISES", detail: "XP")
+            VStack(spacing: 0) {
+                ForEach(session.exercises, id: \.exerciseID) { exercise in
+                    NavigationLink {
+                        XPForecastSetScreen(store: store, session: session, exerciseID: exercise.exerciseID)
+                            .phoneShellNavigationDepth(PhoneShellNavigationDepth.thirdPush)
+                    } label: {
+                        exerciseRow(title: exercise.title, detail: detail(exercise), xp: exercise.xp, link: true,
+                                    noWeight: exercise.unweightedSetCount == exercise.sets.count && !exercise.sets.isEmpty)
+                    }
+                    .buttonStyle(.plain)
+                    .phoneLinkIndicatorHidden()
+                    .accessibilityIdentifier("phone.forecast.session.exercise.\(exercise.exerciseID)")
+                    Divider().overlay(IronroadStyle.frame)
+                }
+                ForEach(Array(session.activities.enumerated()), id: \.offset) { _, activity in
+                    exerciseRow(title: activity.title, detail: "Cardio", xp: activity.xp, link: false, noWeight: false)
+                    Divider().overlay(IronroadStyle.frame)
                 }
             }
-            .padding(.horizontal, 12)
-            .frame(minHeight: 48)
             .background(IronroadStyle.darkLabel, in: RoundedRectangle(cornerRadius: 8))
             .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Color(hex: 0x4A3D2A), lineWidth: 2) }
+        }
 
-            if !session.exercises.isEmpty || !session.activities.isEmpty {
-                XPForecastHeading(title: "EXERCISES", detail: "XP")
-                VStack(spacing: 0) {
-                    ForEach(session.exercises, id: \.exerciseID) { exercise in
-                        NavigationLink {
-                            XPForecastSetScreen(store: store, session: session, exerciseID: exercise.exerciseID)
-                                .phoneShellNavigationDepth(PhoneShellNavigationDepth.thirdPush)
-                        } label: {
-                            exerciseRow(title: exercise.title, detail: detail(exercise), xp: exercise.xp, link: true,
-                                        noWeight: exercise.unweightedSetCount == exercise.sets.count && !exercise.sets.isEmpty)
-                        }
-                        .buttonStyle(.plain)
-                        .phoneLinkIndicatorHidden()
-                        .accessibilityIdentifier("phone.forecast.session.exercise.\(exercise.exerciseID)")
-                        Divider().overlay(IronroadStyle.frame)
-                    }
-                    ForEach(Array(session.activities.enumerated()), id: \.offset) { _, activity in
-                        exerciseRow(title: activity.title, detail: "Cardio", xp: activity.xp, link: false, noWeight: false)
-                        Divider().overlay(IronroadStyle.frame)
-                    }
-                }
-                .background(IronroadStyle.darkLabel, in: RoundedRectangle(cornerRadius: 8))
-                .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Color(hex: 0x4A3D2A), lineWidth: 2) }
-            }
-
-            if !session.assumptions.isEmpty {
-                VStack(alignment: .leading, spacing: 4) {
-                    ForEach(session.assumptions, id: \.self) { line in
-                        Text(line).font(IronroadStyle.font(.body, size: 15)).foregroundStyle(IronroadStyle.subdued)
-                    }
+        if !session.assumptions.isEmpty {
+            VStack(alignment: .leading, spacing: 4) {
+                ForEach(session.assumptions, id: \.self) { line in
+                    Text(line).font(IronroadStyle.font(.body, size: 15)).foregroundStyle(IronroadStyle.subdued)
                 }
             }
         }
@@ -148,22 +175,30 @@ struct XPForecastSetScreen: View {
     @Bindable var store: XPForecastPhoneStore
     let session: XPForecastSessionPayload
     let exerciseID: String
-    @State private var sets: [XPForecastScoringContextPayload.SetInput] = []
+    @State private var edit: XPForecastSetEdit?
+    /// The account the sets were opened in. Switching to another closes the page.
+    @State private var owner: XPForecastPhoneStore.Connection?
     @State private var selected: Int?
     @State private var editingWeight = true
-    @State private var dirty = false
+    @Environment(\.scenePhase) private var scenePhase
 
-    private var context: XPForecastScoringContextPayload? { session.scoringContext }
-    private var exercise: XPForecastExercisePayload? { session.exercises.first { $0.exerciseID == exerciseID } }
+    /// As last read. The link that opened the page may be gone by then, with
+    /// the notice that this exercise has no weight yet.
+    private var current: XPForecastSessionPayload { store.session(planID: session.planID) ?? session }
+    private var context: XPForecastScoringContextPayload? { current.scoringContext }
+    private var exercise: XPForecastExercisePayload? { current.exercises.first { $0.exerciseID == exerciseID } }
     private var plannedSets: [XPForecastScoringContextPayload.SetInput] {
         context?.exercises.first { $0.id == exerciseID }?.sets ?? []
     }
+    private var sets: [XPForecastScoringContextPayload.SetInput] { edit?.sets ?? [] }
+    /// A bodyweight exercise has no weight of the plan's to change.
+    private var editsWeight: Bool { editingWeight && exercise?.usesBodyMass != true }
 
     var body: some View {
-        XPForecastScreen(title: session.title, identifier: "phone.forecast.sets") {
+        XPForecastScreen(title: current.title, identifier: "phone.forecast.sets") {
             if let exercise, let context {
                 let scored = score(sets)
-                let planned = score(plannedSets)
+                let planned = score(edit?.opened ?? [])
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(alignment: .firstTextBaseline) {
                         Text(exercise.title).font(IronroadStyle.gameFont(size: 22)).foregroundStyle(IronroadStyle.cream)
@@ -200,9 +235,8 @@ struct XPForecastSetScreen: View {
                 .accessibilityIdentifier("phone.forecast.sets.add")
 
                 Button("Reset") {
-                    sets = plannedSets
+                    edit?.reset()
                     selected = nil
-                    dirty = true
                 }
                 .font(IronroadStyle.gameFont(size: 15))
                 .foregroundStyle(IronroadStyle.muted)
@@ -214,15 +248,22 @@ struct XPForecastSetScreen: View {
             }
         }
         .onAppear {
-            if sets.isEmpty {
-                sets = plannedSets
+            if edit == nil, let exercise {
+                owner = store.connection
+                edit = XPForecastSetEdit(exercise, sets: plannedSets)
                 // A set with no weight yet opens its empty weight field first; nothing is pre-filled.
-                if exercise?.usesBodyMass != true, let empty = sets.firstIndex(where: { $0.weightKilograms <= 0 }) {
+                if !exercise.usesBodyMass, let empty = plannedSets.firstIndex(where: { $0.weightKilograms <= 0 }) {
                     selected = empty
                     editingWeight = true
                 }
             }
         }
+        .onChange(of: plannedSets) {
+            // Opened again before the last change had been worked out.
+            if let exercise { edit = edit?.readAgain(exercise, sets: plannedSets) }
+        }
+        // The phone may be put away with the page open, and the app ended there.
+        .onChange(of: scenePhase) { if scenePhase == .background { save() } }
         .onDisappear { save() }
     }
 
@@ -246,13 +287,13 @@ struct XPForecastSetScreen: View {
             Text(previous).font(IronroadStyle.font(.body, size: 16)).foregroundStyle(IronroadStyle.muted)
                 .frame(maxWidth: .infinity, alignment: .leading).lineLimit(1)
             field(exercise?.usesBodyMass == true ? "BW" : (set.weightKilograms > 0 ? XPForecastText.number(set.weightKilograms) : "— kg"),
-                  active: selected == index && editingWeight) {
+                  active: selected == index && editsWeight) {
                 selected = index
-                editingWeight = exercise?.usesBodyMass != true
+                editingWeight = true
             }
             .frame(width: 54)
             .accessibilityIdentifier("phone.forecast.sets.kg.\(index)")
-            field(XPForecastText.number(set.repetitions), active: selected == index && !editingWeight) {
+            field(XPForecastText.number(set.repetitions), active: selected == index && !editsWeight) {
                 selected = index
                 editingWeight = false
             }
@@ -281,38 +322,35 @@ struct XPForecastSetScreen: View {
     }
 
     private func editor(_ index: Int) -> some View {
-        let step = editingWeight ? 2.5 : 1
+        let step = editsWeight ? 2.5 : 1
         let less = change(index) { set in
-            editingWeight ? .init(weightKilograms: max(0, set.weightKilograms - step), repetitions: set.repetitions, kind: set.kind)
+            editsWeight ? .init(weightKilograms: max(0, set.weightKilograms - step), repetitions: set.repetitions, kind: set.kind)
                           : .init(weightKilograms: set.weightKilograms, repetitions: max(1, set.repetitions - step), kind: set.kind)
         }
         let more = change(index) { set in
-            editingWeight ? .init(weightKilograms: set.weightKilograms + step, repetitions: set.repetitions, kind: set.kind)
+            editsWeight ? .init(weightKilograms: set.weightKilograms + step, repetitions: set.repetitions, kind: set.kind)
                           : .init(weightKilograms: set.weightKilograms, repetitions: set.repetitions + step, kind: set.kind)
         }
         let current = score(sets).exercise
         return VStack(spacing: 8) {
             HStack(spacing: 8) {
-                stepButton(editingWeight ? "−2.5 kg" : "−1 rep", delta: score(less).exercise - current) { sets = less; dirty = true }
+                stepButton(editsWeight ? "−2.5 kg" : "−1 rep", delta: score(less).exercise - current) { edit?.sets = less }
                     .accessibilityIdentifier("phone.forecast.sets.less")
                 VStack(spacing: 0) {
-                    Text(editingWeight && sets[index].weightKilograms <= 0
-                         ? "—" : XPForecastText.number(editingWeight ? sets[index].weightKilograms : sets[index].repetitions))
+                    Text(editsWeight && sets[index].weightKilograms <= 0
+                         ? "—" : XPForecastText.number(editsWeight ? sets[index].weightKilograms : sets[index].repetitions))
                         .font(IronroadStyle.gameFont(size: 24)).foregroundStyle(IronroadStyle.figure)
-                    Text(editingWeight ? "KG" : "REPS").font(IronroadStyle.font(.label, size: 13)).foregroundStyle(IronroadStyle.muted)
+                    Text(editsWeight ? "KG" : "REPS").font(IronroadStyle.font(.label, size: 13)).foregroundStyle(IronroadStyle.muted)
                 }
                 .frame(maxWidth: .infinity)
-                stepButton(editingWeight ? "+2.5 kg" : "+1 rep", delta: score(more).exercise - current) { sets = more; dirty = true }
+                stepButton(editsWeight ? "+2.5 kg" : "+1 rep", delta: score(more).exercise - current) { edit?.sets = more }
                     .accessibilityIdentifier("phone.forecast.sets.more")
             }
             HStack(spacing: 6) {
                 ForEach([("warmup", "Warm-up"), ("normal", "Normal"), ("failure", "Failure"), ("dropset", "Drop")], id: \.0) { kind, label in
                     let changed = change(index) { .init(weightKilograms: $0.weightKilograms, repetitions: $0.repetitions, kind: kind) }
                     let on = sets[index].kind == kind
-                    Button {
-                        sets = changed
-                        dirty = true
-                    } label: {
+                    Button { edit?.sets = changed } label: {
                         VStack(spacing: 1) {
                             IronroadStyle.numberText(label, size: 16)
                             IronroadStyle.numberText(on ? "now" : "(\(signed(score(changed).exercise - current)))", size: 13)
@@ -338,9 +376,7 @@ struct XPForecastSetScreen: View {
                 Text(title).font(IronroadStyle.gameFont(size: 15)).foregroundStyle(IronroadStyle.cream)
                 IronroadStyle.numberText("(\(signed(delta)) XP)", size: 13).foregroundStyle(ink(delta))
             }
-            .frame(width: 92, height: 50)
-            .background(IronroadStyle.darkLabel, in: RoundedRectangle(cornerRadius: 6))
-            .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(IronroadStyle.frame, lineWidth: 1) }
+            .stepButtonPlate()
         }
         .buttonStyle(.plain)
     }
@@ -379,34 +415,21 @@ struct XPForecastSetScreen: View {
     }
 
     private func addSet() {
-        sets.append(nextSet)
+        edit?.sets.append(nextSet)
         selected = sets.count - 1
-        dirty = true
     }
 
-    /// Writes the changes to the plan as overrides; the routine is untouched.
-    /// Each set maps back to its own routine position; added sets go after
-    /// the last set of the exercise's last occurrence.
+    /// Writes the changes to the plan; the routine is untouched. What could
+    /// not be saved is sent again the next time.
     private func save() {
-        guard dirty, let exercise else { return }
-        let positions = exercise.sets.compactMap { set in set.exerciseIndex.map { ($0, set.setIndex) } }
-        guard let last = positions.max(by: { $0 < $1 }) else { return }
-        let touched = Set(positions.map(\.0))
-        let planned = plannedSets
-        let bodyMass = exercise.usesBodyMass
-        var overrides = store.plan(id: session.planID)?.overrides.filter { !touched.contains($0.exerciseIndex) } ?? []
-        for (index, set) in sets.enumerated() {
-            let position = index < positions.count ? positions[index] : (last.0, last.1 + 1 + (index - positions.count))
-            if index < planned.count, planned[index] == set { continue }
-            // A bodyweight set's load includes body mass; only its reps and
-            // type are the plan's to change.
-            overrides.append(.init(exerciseIndex: position.0, setIndex: position.1,
-                                   weightKilograms: bodyMass ? nil : set.weightKilograms,
-                                   repetitions: set.repetitions, kind: set.kind))
+        guard let sent = edit?.sending() else { return }
+        let time = BackgroundTime("Saving a set change")
+        Task {
+            await store.save(sent, planID: session.planID, for: owner) { isSaved in
+                if isSaved { edit?.wasSaved(sent) } else { edit?.wasRefused(sent) }
+            }
+            time.end()
         }
-        let planID = session.planID
-        let saved = overrides
-        Task { await store.saveOverrides(planID: planID, saved) }
     }
 
     // MARK: Copy and colours
@@ -463,6 +486,22 @@ struct XPForecastSetScreen: View {
     }
 }
 
+/// Keeps the app going for a moment after it was left, until `end`.
+@MainActor
+private final class BackgroundTime {
+    private var id = UIBackgroundTaskIdentifier.invalid
+
+    init(_ name: String) {
+        id = UIApplication.shared.beginBackgroundTask(withName: name) { [weak self] in self?.end() }
+    }
+
+    func end() {
+        guard id != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(id)
+        id = .invalid
+    }
+}
+
 /// The Month view: a calendar month, paging month by month, Done, Planned,
 /// Free and Power-up days, the selected day, and the end-of-month card.
 struct XPForecastMonthScreen: View {
@@ -471,22 +510,31 @@ struct XPForecastMonthScreen: View {
 
     var body: some View {
         XPForecastScreen(title: "XP Forecast", identifier: "phone.forecast.month") {
-            if let model = store.monthModel {
-                XPForecastPeriodNavigator(
-                    label: model.label, isCurrent: store.monthOffset == 0, canGoBack: store.monthOffset > 0,
-                    back: { Task { await store.showMonth(offset: store.monthOffset - 1) } },
-                    forward: { Task { await store.showMonth(offset: store.monthOffset + 1) } },
-                    home: { Task { await store.showMonth(offset: 0) } },
-                    identifier: "phone.forecast.month.period")
-                grid(model)
-                legend
-                endCard(model)
-                if let selected, let cell = model.cells.first(where: { $0.day.start == selected }) { detail(cell) }
-            } else if let message = store.monthLoad.failureMessage {
-                XPForecastStateView(title: "FORECAST UNAVAILABLE", message: message,
+            let model = store.monthModel
+            let failure = store.month == nil ? store.monthLoad.failureMessage : nil
+            XPForecastPeriodNavigator(
+                label: model.label, isCurrent: store.monthOffset == 0, canGoBack: store.monthOffset > 0,
+                back: { Task { await store.showMonth(offset: store.monthOffset - 1) } },
+                forward: { Task { await store.showMonth(offset: store.monthOffset + 1) } },
+                home: { Task { await store.showMonth(offset: 0) } },
+                identifier: "phone.forecast.month.period")
+            // Above or over the grid: below it a short screen would not show it.
+            if let failure {
+                XPForecastStateView(title: "FORECAST UNAVAILABLE", message: failure,
                                     retry: { Task { await store.refreshMonth() } })
-            } else {
-                XPForecastStateView(title: "WORKING IT OUT...", message: "Reading your month.", showsProgress: true)
+            }
+            grid(model)
+                .overlay(alignment: .top) {
+                    if store.month == nil, failure == nil {
+                        XPForecastStateView(title: "WORKING IT OUT...", message: "Reading your month.", showsProgress: true)
+                            .padding(.horizontal, 24)
+                            .padding(.top, 64)
+                    }
+                }
+            legend
+            if store.month != nil {
+                endCard(model)
+                if let selected, let cell = model.cells.first(where: { $0.inMonth && $0.day.start == selected }) { detail(cell) }
             }
         }
         .task { await store.refreshMonth() }
@@ -515,8 +563,7 @@ struct XPForecastMonthScreen: View {
 
     private func cellView(_ cell: XPForecastMonthModel.Cell) -> some View {
         let isSelected = selected == cell.day.start
-        let top: Skill? = cell.actual.flatMap { Skill(forecastRaw: $0.topSkill) }
-            ?? cell.sessions.first.flatMap { Skill(forecastRaw: $0.topSkill) }
+        let top = cell.topSkill
         return VStack(spacing: 1) {
             Text("\(cell.day.day)").font(IronroadStyle.gameFont(size: 13))
                 .foregroundStyle(cell.inMonth ? IronroadStyle.cream : IronroadStyle.subdued)
@@ -534,7 +581,7 @@ struct XPForecastMonthScreen: View {
     }
 
     private func tag(_ cell: XPForecastMonthModel.Cell) -> String {
-        if cell.actual != nil { return "done" }
+        if cell.state == .done { return "done" }
         if cell.levels > 0 { return "+\(cell.levels)" }
         return cell.isToday ? "today" : ""
     }
@@ -602,7 +649,9 @@ struct XPForecastMonthScreen: View {
         let title = store.calendar.dayTitle(cell.day)
         if let actual = cell.actual {
             VStack(alignment: .leading, spacing: 6) {
-                Text("DONE").font(IronroadStyle.font(.label, size: 13)).tracking(1.6).foregroundStyle(IronroadStyle.progress)
+                if cell.state == .done {
+                    Text("DONE").font(IronroadStyle.font(.label, size: 13)).tracking(1.6).foregroundStyle(IronroadStyle.progress)
+                }
                 HStack {
                     Text(actual.titles.joined(separator: " · ")).font(IronroadStyle.gameFont(size: 19)).foregroundStyle(IronroadStyle.cream)
                         .lineLimit(1)
@@ -613,7 +662,8 @@ struct XPForecastMonthScreen: View {
             }
             .padding(10)
             .background(IronroadStyle.darkLabel, in: RoundedRectangle(cornerRadius: 8))
-        } else if cell.sessions.isEmpty {
+        }
+        if cell.actual == nil && cell.sessions.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
                 Text("NOTHING PLANNED").font(IronroadStyle.font(.label, size: 13)).tracking(1.6).foregroundStyle(IronroadStyle.muted)
                 Text("Rest day · \(title)").font(IronroadStyle.gameFont(size: 18)).foregroundStyle(IronroadStyle.cream)
@@ -641,7 +691,7 @@ struct XPForecastMonthScreen: View {
                         HStack {
                             Text(session.title).font(IronroadStyle.gameFont(size: 19)).foregroundStyle(IronroadStyle.cream).lineLimit(1)
                             Spacer(minLength: 4)
-                            XPForecastEstimateBadge(xp: session.xp)
+                            XPForecastSessionEstimate(session: session)
                         }
                         Text(title).font(IronroadStyle.font(.body, size: 16)).foregroundStyle(IronroadStyle.muted)
                         if session.raisesPower {
@@ -658,5 +708,15 @@ struct XPForecastMonthScreen: View {
                 .accessibilityIdentifier("phone.forecast.month.session")
             }
         }
+    }
+}
+
+extension View {
+    /// The plate behind a button that moves a number one step: here, and on a
+    /// diary task's sheet.
+    func stepButtonPlate() -> some View {
+        frame(width: 92, height: 50)
+            .background(IronroadStyle.darkLabel, in: RoundedRectangle(cornerRadius: 6))
+            .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(IronroadStyle.frame, lineWidth: 1) }
     }
 }

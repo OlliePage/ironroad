@@ -135,6 +135,23 @@ struct QAServerConfigurationTests {
         }
     }
 
+    /// Without the forecast every read of it answers 503, so a report about it
+    /// could not be replayed.
+    @Test("QA serves the forecast by default, unlike production, and still honours an explicit override")
+    func xpForecastGate() async throws {
+        #expect(try QAServerConfiguration.fromEnvironment(environment(), fileExists: alwaysExists).xpForecastEnabled)
+        for (raw, expected) in [("true", true), ("1", true), ("false", false), ("0", false)] {
+            let configuration = try QAServerConfiguration.fromEnvironment(
+                environment(extra: ["IRONROAD_XP_FORECAST": raw]), fileExists: alwaysExists)
+            #expect(configuration.xpForecastEnabled == expected)
+        }
+        expectSameErrorAsProduction(["IRONROAD_XP_FORECAST": "yes"])
+
+        // The stash has workouts to plan again but no Hevy routines.
+        let stash = FixtureStash(directory: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+        #expect(try await stash.routineLibrary(fetchedAt: .now).isEmpty)
+    }
+
     /// The QA server once built its `ServerSettings` without
     /// `activityScoringEnabled`, so `ServerComposition.build` refused to boot
     /// it as soon as `ScoringVersion.current` carried activity rules. This
@@ -169,20 +186,40 @@ struct QAServerConfigurationTests {
 
         // The check above is only worth anything if the entrypoint boots
         // with these settings rather than building its own by hand again.
+        let source = try entrypointSource()
+        #expect(source.contains("configuration.serverSettings("))
+        #expect(!source.contains("ServerSettings("))
+    }
+
+    /// The forecast scores the whole history again. At the configured weight,
+    /// and not the one weighed in that day, it would disagree with the Log.
+    @Test("The QA forecast weighs the player as its own scorer does")
+    func forecastReadsWeighIns() throws {
+        #expect(try entrypointSource().contains(
+            "SQLiteXPForecastStore(database: database, bodyMassResolver: storeSet.bodyMassProvider.resolver)"))
+    }
+
+    private func entrypointSource() throws -> String {
         let entrypoint = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
             .deletingLastPathComponent()
             .deletingLastPathComponent()
             .appendingPathComponent("Sources/ironroad-qa-server/Entrypoint.swift")
-        let source = try String(contentsOf: entrypoint, encoding: .utf8)
-        #expect(source.contains("configuration.serverSettings("))
-        #expect(!source.contains("ServerSettings("))
+        return try String(contentsOf: entrypoint, encoding: .utf8)
     }
 
     @Test("QA rejects ambiguous diaries opt-in through production validation")
     func invalidDiariesGate() {
         expectSameErrorAsProduction(["DIARIES_ENABLED": "yes"])
         expectSameErrorAsProduction(["DIARIES_ENABLED": ""])
+    }
+
+    /// The entrypoint reads the value itself, trusting this to have refused
+    /// anything but true, false, 1 or 0.
+    @Test("QA rejects an ambiguous comeback bonus opt-in through production validation")
+    func invalidComebackGate() {
+        expectSameErrorAsProduction(["IRONROAD_COMEBACK_BONUS": "yes"])
+        expectSameErrorAsProduction(["IRONROAD_COMEBACK_BONUS": ""])
     }
 
 

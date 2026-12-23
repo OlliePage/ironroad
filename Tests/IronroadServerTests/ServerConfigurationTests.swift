@@ -36,6 +36,16 @@ struct ServerConfigurationTests {
         }
     }
 
+    @Test func comebackBonusRequiresExplicitActivation() throws {
+        #expect(try !ServerConfiguration.fromEnvironment(environment()).comebackBonusEnabled)
+        for (value, expected) in [("true", true), ("TRUE", true), ("1", true), ("false", false), ("0", false)] {
+            #expect(try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_COMEBACK_BONUS": value])).comebackBonusEnabled == expected)
+        }
+        #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_COMEBACK_BONUS": "yes"]))
+        }
+    }
+
     @Test func mixingDefaultsOffAndParsesOnlyAnExplicitBoolean() throws {
         #expect(try ServerConfiguration.fromEnvironment(environment()).mixingEnabled == false)
         #expect(try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_ITEM_MIXING": "true"])).mixingEnabled)
@@ -739,6 +749,11 @@ struct ServerConfigurationTests {
                 try ServerConfiguration.fromEnvironment(environment(extra: [key: value]))
             }
         }
+    }
+
+    @Test("A malformed heartbeat address never stops the server from starting", arguments: ["", "http://example.com", "?"])
+    func heartbeatAddressNeverStopsTheServer(value: String) throws {
+        _ = try ServerConfiguration.fromEnvironment(environment(extra: ["HEALTH_HEARTBEAT_URL": value]))
     }
 
     @Test("An explicitly blank database path is rejected")

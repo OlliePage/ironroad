@@ -1,5 +1,6 @@
 import IronroadCore
 import SwiftUI
+import UIKit
 
 struct WatchInventoryScreen: View {
     @ObservedObject var model: WatchEquipmentReadModel
@@ -38,6 +39,18 @@ struct WatchInventoryScreen: View {
         }
         return result.projected(hidingIDs: hidden)
     }
+    /// What each space holds, in the order they are drawn.
+    var slots: [String?] { arrangement.slots }
+    /// Held, but with no space. The saved order decides who has one, so this is
+    /// the newest find as a rule, not the last by id. A stack (a lamp, a potion,
+    /// a fragment) only gets a space when the iPhone gives it one. A clue scroll
+    /// is never here: the Watch learns of those from the saved order alone.
+    var overflow: [String] {
+        guard model.hasLoadedOnce, skills.kinetics != nil else { return [] }
+        let placed = Set(slots.compactMap { $0 })
+        return (availableIDs + bag.stacks.map { BagInventoryProjection.Row.id(for: $0.itemID) })
+            .filter { !placed.contains($0) }
+    }
 
     var body: some View {
         GeometryReader { proxy in
@@ -46,7 +59,7 @@ struct WatchInventoryScreen: View {
                     Text("Inventory").font(IronroadStyle.gameFont(size: 19))
                         .foregroundStyle(WatchMasterStyle.gold)
                     Spacer()
-                    Text("\(arrangement.slots.compactMap { $0 }.count) / 28")
+                    Text("\(slots.compactMap { $0 }.count) / 28")
                         .foregroundStyle(WatchMasterStyle.muted)
                 }
                 if movingID != nil {
@@ -69,6 +82,23 @@ struct WatchInventoryScreen: View {
                             .position(x: drag.location.x + drag.offset.width,
                                       y: drag.location.y + drag.offset.height)
                             .allowsHitTesting(false)
+                    }
+                }
+                if !overflow.isEmpty {
+                    Text("More items (\(overflow.count))").foregroundStyle(WatchMasterStyle.gold)
+                        .accessibilityIdentifier("watch.inventory.overflow")
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4),
+                                              count: columnCount(width: proxy.size.width)), spacing: 4) {
+                        ForEach(Array(overflow.enumerated()), id: \.element) { index, id in
+                            cell(id: id, index: InventoryArrangement.capacity + index)
+                                .contentShape(Rectangle())
+                                .onTapGesture {
+                                    guard movingID == nil else { return }
+                                    if let grade = lampGrade(forBagID: id) { rubbingLamp = grade }
+                                    else { selectedItem = bagItems.first { $0.id == id }?.id }
+                                }
+                                .accessibilityIdentifier("watch.inventory.overflow.\(index)")
+                        }
                     }
                 }
                 Text("Drag items to arrange. Hold an item for Move item, then scroll to any slot.")
@@ -125,7 +155,7 @@ struct WatchInventoryScreen: View {
     }
 
     @ViewBuilder private func slot(_ index: Int) -> some View {
-        let id = arrangement.slots[index]
+        let id = slots[index]
         let item = bagItems.first { $0.id == id }
         // The clue scroll (and its casket) live in the bag without an owned
         // equipment record (PR #149, `it-quests-ui`), so `item` above is
@@ -252,10 +282,9 @@ private struct WatchInventorySlotFrames: PreferenceKey {
 ///
 /// - A clue scroll or casket (PR #149, `it-quests-ui`; `ClueScrollBag.idPrefix`):
 ///   no server-side bag row, so no owned-item record for the Watch to read.
-/// - A canonical bag stack (`BagInventoryProjection.idPrefix`) — a lamp,
-///   fragment or the session table's ledger-side potion, `SessionDrops.swift`
-///   — which the Watch has never read a quantity for (`WatchEquipmentScreens`
-///   has no bag read at all until `WatchBagReadModel`, added alongside this).
+/// - A canonical bag stack (`BagInventoryProjection.idPrefix`): a lamp, a
+///   potion, a fragment, or a weapon or cosmetic out of a loot box. Its count
+///   comes from `WatchBagReadModel`.
 ///
 /// Both used to fall through to the generic "reserved" box below (`sh-watch-
 /// bag-stack-art`; the clue scroll's own version of this bug was PR #166).
@@ -282,18 +311,13 @@ enum WatchBagArt {
             // second read, `GET /drops`, that the Watch's bag doesn't have).
             return Entry(assetName: "NavQuests", label: "Clue")
         }
-        // A canonical bag stack: an item with no worn slot that never earns
-        // an `OwnedEquipmentItemPayload` (`SessionDropTable.default`,
-        // `FragmentSets.all`) — lamps, fragments, the ledger-side potions.
-        // `item.slot == nil` is what keeps this from ever matching the
-        // Ironbound Barbell, the one other `ledgerSide` item, which is a
-        // real weapon with its own owned-item record instead.
+        // A canonical bag stack: anything in the catalogue but the Ironbound
+        // Barbell, which always has its own owned-item record instead.
         guard let itemID = BagInventoryProjection.stackItemID(fromBagID: id),
-              let item = ItemCatalog.item(itemID), item.ledgerSide, item.slot == nil
+              itemID.rawValue != EquipmentItemID.ironboundBarbell.rawValue,
+              let item = ItemCatalog.item(itemID)
         else { return nil }
-        switch item.kind {
-        case .lamp:
-            guard let grade = LampGrade(itemID: itemID) else { return nil }
+        if let grade = LampGrade(itemID: itemID) {
             // The phone's own lamp art (`ItemArtworkAsset`, the Roadwarden
             // renders) lives in the iOS-only `Apps/iOS/RoadwardenAssets.xcassets`.
             // This compact "Icon" rendition of that same approved art — sized
@@ -302,18 +326,14 @@ enum WatchBagArt {
             // (`Apps/Shared/SkillAssets.xcassets/Items`) rather than
             // commissioning new Watch-only art.
             return Entry(assetName: "RoadwardenLamp\(grade.rawValue.capitalized)Icon", label: item.name)
-        case .fragment, .potion, .ingredient:
-            // The owner-chosen fragment and potion pictures
-            // (`reward-fragments-v1`, `reward-potions-v1`) live in the shared
-            // catalogue under the catalogue's own asset name.
-            return Entry(assetName: item.assetName, label: item.name)
-        default:
-            // No other ledger-side kind reaches the bag today; draw the
-            // phone's own `ItemArtwork` fallback so a new kind still reads as
-            // occupied (a real name and a count) rather than the muted,
-            // non-interactive reserved box.
-            return Entry(assetName: "shippingbox.fill", label: item.name, isSystemImage: true)
         }
+        if let name = ItemArtworkAsset.name(for: itemID, imageExists: { UIImage(named: $0) != nil }) {
+            return Entry(assetName: name, label: item.name)
+        }
+        // Not in the shared catalogue. The phone's own `ItemArtwork` fallback
+        // still reads as something held, with its count, which the muted
+        // "reserved" box does not.
+        return Entry(assetName: "shippingbox.fill", label: item.name, isSystemImage: true)
     }
 }
 

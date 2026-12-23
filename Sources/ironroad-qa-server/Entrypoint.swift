@@ -191,6 +191,9 @@ struct Entrypoint {
                 withIntermediateDirectories: true
             )
             database = try IronroadDatabase(path: configuration.databasePath)
+            // Step 2 has already refused any value but true, false, 1 or 0.
+            try await SQLiteComebackStore(database: database).configure(
+                enabled: ["true", "1"].contains(environment["IRONROAD_COMEBACK_BONUS"]?.lowercased()), at: Date())
         } catch {
             logger.critical("Cannot open the database at \(configuration.databasePath): \(error)")
             exit(74) // EX_IOERR
@@ -304,6 +307,15 @@ struct Entrypoint {
                 currentUser: currentUser,
                 fetchWorkouts: { page, size in try stash.workouts(page: page, pageSize: size) },
                 now: now,
+                xpForecast: XPForecastService(
+                    store: SQLiteXPForecastStore(database: database, bodyMassResolver: storeSet.bodyMassProvider.resolver),
+                    templates: storeSet.stores.exerciseTemplates,
+                    fetchLibrary: stash.routineLibrary,
+                    connection: "qa",
+                    configuredBodyMassKilograms: configuration.bodyMassKilograms(for: user),
+                    now: now,
+                    bonusWeekends: storeSet.bonusWeekends),
+                xpForecastEnabled: configuration.xpForecastEnabled,
                 logger: logger
             )
         } catch {

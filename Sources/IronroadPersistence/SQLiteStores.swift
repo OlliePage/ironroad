@@ -175,6 +175,9 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
     /// difference owner decision 2 forbids.
     private let randomEventsEnabled: Bool
     private let randomEventRules: RandomEventRules
+    /// `IRONROAD_ITEM_MIXING`: whether an activity settled here rolls for the
+    /// mixing ingredients, and a new workout uses a waiting drink.
+    private let mixingEnabled: Bool
     /// Where a skipped visitor step is reported; the workout still scores.
     private let visitorLogger: Logger
     private let pilotDropRoll: @Sendable () -> Double
@@ -193,6 +196,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         liftingVisitorsEnabled: Bool = false,
         randomEventsEnabled: Bool = false,
         randomEventRules: RandomEventRules = .default,
+        mixingEnabled: Bool = false,
         visitorLogger: Logger = Logger(label: "ironroad.random-events"),
         pilotDropRoll: @escaping @Sendable () -> Double = { Double.random(in: 0..<1) }
     ) {
@@ -209,6 +213,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         self.liftingVisitorsEnabled = liftingVisitorsEnabled
         self.randomEventsEnabled = randomEventsEnabled
         self.randomEventRules = randomEventRules
+        self.mixingEnabled = mixingEnabled
         self.visitorLogger = visitorLogger
         self.pilotDropRoll = pilotDropRoll
         self.eventIDGenerator = {
@@ -241,6 +246,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         liftingVisitorsEnabled: Bool = false,
         randomEventsEnabled: Bool = false,
         randomEventRules: RandomEventRules = .default,
+        mixingEnabled: Bool = false,
         visitorLogger: Logger = Logger(label: "ironroad.random-events"),
         pilotDropRoll: @escaping @Sendable () -> Double = { Double.random(in: 0..<1) }
     ) {
@@ -249,6 +255,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         self.liftingVisitorsEnabled = liftingVisitorsEnabled
         self.randomEventsEnabled = randomEventsEnabled
         self.randomEventRules = randomEventRules
+        self.mixingEnabled = mixingEnabled
         self.visitorLogger = visitorLogger
         self.pilotDropRoll = pilotDropRoll
         self.database = database
@@ -811,7 +818,8 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                 let resolution = try resolveActivity(request, causeKey: "hevy-import:\(workoutID):\(request.record.recordID)",
                                                      recordedAt: committedAt,
                                                      settlementRules: HealthSessionRewardRules(clueScrollRules: clueScrollRules,
-                                                         randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules),
+                                                         randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,
+                                                         mixingEnabled: mixingEnabled),
                                                      settlementFinalizer: outcomeFinalizer, settlementEventID: eventIDGenerator,
                                                      settleImmediately: false, bodyMassResolver: bodyMassResolver,
                                                      in: db, for: user)
@@ -824,6 +832,9 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                 case .pending, .duplicate: break
                 }
             }
+            // Here, not beside the bonus weekend's stamp: a row that has just
+            // joined a Watch recording makes the two one session.
+            try stampComebackWorkout(workoutID: workoutID, startedAt: workout.startedAt, occurredAt: occurredAt, in: db, for: user)
             if let scoringInput, let scoringResult {
                 try validateScoringInput(scoringInput, workoutID: workoutID)
                 let json = String(decoding: try JSONEncoder().encode(scoringInput), as: UTF8.self)
@@ -854,6 +865,12 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                 // before the real ingest draws have reached the transaction.
                 try writeSessionDropRolls(unitRolls, workoutID: workoutID, to: db, for: user)
                 try writeGearDropRolls(gearRolls, workoutID: workoutID, to: db, for: user)
+                // Before the replay below, which is what pays it. Only a new
+                // award comes this way: an edit or a rescore cannot spend one.
+                if mixingEnabled, kind == .earned,
+                   scoringResult.progressionBeforeEnergy.xpBySkill.contains(where: { $0.key.isLifting && $0.value > 0 }) {
+                    try spendWaitingDrink(on: workoutID, in: db, for: user)
+                }
                 if workoutXPFinalizationPolicy == .immediateNeutral {
                     guard try finalizeNeutralUnavailable(workoutID: workoutID, finalizedAt: committedAt, for: user, in: db) else {
                         throw SQLiteRecoveryEnergyXPError.invalidStoredOutcome(workoutID: workoutID)
@@ -889,7 +906,8 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
             for activityID in activityIDsToSettle {
                 try settleActivity(activityID, now: committedAt,
                                    rules: HealthSessionRewardRules(clueScrollRules: clueScrollRules,
-                                       randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules),
+                                       randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,
+                                       mixingEnabled: mixingEnabled),
                                    finalizer: outcomeFinalizer, eventIDGenerator: eventIDGenerator,
                                    bodyMassResolver: bodyMassResolver, in: db, for: user)
             }
@@ -1587,8 +1605,11 @@ func writeWorkoutExerciseAttribution(
 /// order — `entry_index` is that position, `0` through `unitRolls.count -
 /// 1`. Shared scoring writes these before replay materialises session drops;
 /// legacy commit overloads keep their original same-transaction write order.
+/// Each row names the table it was rolled on, which every later replay judges
+/// it by.
 func writeSessionDropRolls(
     _ unitRolls: [Double],
+    tableVersion: Int = SessionDropTable.default.version,
     workoutID: String,
     to db: Database,
     for user: UserID
@@ -1597,10 +1618,10 @@ func writeSessionDropRolls(
         try db.execute(
             sql: """
                 INSERT INTO session_drop_roll (
-                    user_id, workout_id, entry_index, roll
-                ) VALUES (?, ?, ?, ?)
+                    user_id, workout_id, entry_index, roll, table_version
+                ) VALUES (?, ?, ?, ?, ?)
                 """,
-            arguments: [user.rawValue, workoutID, entryIndex, roll]
+            arguments: [user.rawValue, workoutID, entryIndex, roll, tableVersion]
         )
     }
 }

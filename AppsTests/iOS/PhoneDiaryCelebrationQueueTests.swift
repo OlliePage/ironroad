@@ -68,16 +68,13 @@ struct PhoneDiaryCelebrationQueueTests {
         #expect(queue.pageCount == 3)
 
         queue.advance()
-        try await Task.sleep(for: .milliseconds(20))
-        #expect(await recorder.all() == [["a1"]])
+        #expect(await recorder.all(1) == [["a1"]])
 
         queue.advance()
-        try await Task.sleep(for: .milliseconds(20))
-        #expect(await recorder.all() == [["a1"], ["a2"]])
+        #expect(await recorder.all(2) == [["a1"], ["a2"]])
 
         queue.advance() // the last page: advancing past it closes the session
-        try await Task.sleep(for: .milliseconds(20))
-        #expect(await recorder.all() == [["a1"], ["a2"], ["a3"]])
+        #expect(await recorder.all(3) == [["a1"], ["a2"], ["a3"]])
         #expect(!queue.isPresenting)
     }
 
@@ -98,9 +95,8 @@ struct PhoneDiaryCelebrationQueueTests {
         // The cross closes at any instant, even mid-session: everything not
         // yet passed (a2, a3) is acknowledged as the session closes.
         queue.closeAll()
-        try await Task.sleep(for: .milliseconds(20))
         #expect(!queue.isPresenting)
-        let all = await recorder.all().flatMap { $0 }
+        let all = await recorder.all(3).flatMap { $0 }
         #expect(Set(all) == ["a1", "a2", "a3"])
         #expect(all.filter { $0 == "a1" }.count == 1)
     }
@@ -120,8 +116,7 @@ struct PhoneDiaryCelebrationQueueTests {
         // the notice is still in the book, but must not reopen the session.
         queue.presentIfNeeded()
         #expect(!queue.isPresenting)
-        try await Task.sleep(for: .milliseconds(20))
-        #expect(await recorder.all() == [["e1"]])
+        #expect(await recorder.all(1) == [["e1"]])
     }
 
     @Test("A notice whose task has since unticked never reaches the queue's pages")
@@ -144,5 +139,11 @@ struct PhoneDiaryCelebrationQueueTests {
 private actor SeenRecorder {
     private var calls: [[String]] = []
     func record(_ ids: [String]) { calls.append(ids) }
-    func all() -> [[String]] { calls }
+    /// Every call so far, waiting for `count` tasks to be acknowledged: the
+    /// queue sends each one from a task of its own, which can start late.
+    func all(_ count: Int) async -> [[String]] {
+        let deadline = ContinuousClock.now + .seconds(10)
+        while calls.joined().count < count, ContinuousClock.now < deadline { try? await Task.sleep(for: .milliseconds(5)) }
+        return calls
+    }
 }

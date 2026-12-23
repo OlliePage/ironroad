@@ -374,13 +374,10 @@ struct SQLiteSessionDropTests {
         #expect(ironFrameAtThreshold.unlocked == true)
     }
 
-    @Test("`list(for:)` never returns more bundles than maximumBundlesListed, keeping the newest")
-    func listIsBoundedByMaximumBundlesListed() async throws {
-        let database = try IronroadDatabase.inMemory()
+    /// `w0`, the oldest, onwards, a second apart, each with one drop.
+    private func commitWorkoutsWithADrop(_ count: Int, _ database: IronroadDatabase) async throws {
         let store = SQLiteWorkoutScoreStore(database: database, user: .owner, pilotDropRoll: { 0.999 })
-        let totalWorkouts = SessionDropConstants.maximumBundlesListed + 1
-
-        for index in 0..<totalWorkouts {
+        for index in 0..<count {
             let workoutID = "w\(index)"
             let occurredAt = Self.occurredAt.addingTimeInterval(Double(index))
             let workout = Self.workout(id: workoutID, skill: .chest, xp: 500, at: occurredAt)
@@ -397,6 +394,27 @@ struct SQLiteSessionDropTests {
                 sessionDrops: Self.oneDrop
             )
         }
+    }
+
+    @Test("An unopened bundle is listed however many newer ones have been opened")
+    func openedBundlesNeverCrowdOutAnUnopenedOne() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let total = SessionDropConstants.maximumBundlesListed + 2
+        try await commitWorkoutsWithADrop(total, database)
+        let dropStore = SQLiteSessionDropStore(database: database)
+        for index in 1..<total { _ = try await dropStore.open(workoutID: "w\(index)", at: Self.occurredAt.addingTimeInterval(900), for: .owner) }
+
+        let bundles = try await dropStore.list(for: .owner).bundles
+        let newestOpened = (3..<total).reversed().map { "w\($0)" }
+        #expect(bundles.map(\.workoutID) == newestOpened + ["w0"])
+        #expect(bundles.last?.state == .unopened)
+    }
+
+    @Test("`list(for:)` never returns more bundles than maximumBundlesListed, keeping the newest")
+    func listIsBoundedByMaximumBundlesListed() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let totalWorkouts = SessionDropConstants.maximumBundlesListed + 1
+        try await commitWorkoutsWithADrop(totalWorkouts, database)
 
         let dropStore = SQLiteSessionDropStore(database: database)
         let payload = try await dropStore.list(for: .owner)

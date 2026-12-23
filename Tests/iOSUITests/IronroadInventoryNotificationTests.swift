@@ -35,6 +35,12 @@ final class IronroadInventoryNotificationTests: XCTestCase {
         return held.exists ? held.identifier : "empty"
     }
 
+    private func slotsUsed(in app: XCUIApplication) -> Int {
+        let summary = app.staticTexts["phone.inventory.summary"].label
+        XCTAssertTrue(summary.hasSuffix(" OF 28 SLOTS USED"), summary)
+        return summary.split(separator: " ").first.flatMap { Int($0) } ?? -1
+    }
+
     private func slotIndex(of element: XCUIElement) -> Int {
         Int(element.identifier.split(separator: ".")[3]) ?? -1
     }
@@ -126,11 +132,17 @@ final class IronroadInventoryNotificationTests: XCTestCase {
     }
 
     func testZeroBalanceLeavesNoFakeCurrencySlots() {
-        let app = app(balance: 0, equipped: true)
+        var app = app()
         defer { app.terminate() }
+        XCTAssertTrue(coins(in: app).waitForExistence(timeout: 10))
+        // The coins and the Barbell, and any place still kept for a clue scroll from another
+        // test: the bag gives one up only when a server says that the scroll has gone.
+        let used = slotsUsed(in: app)
+        app.terminate()
+        app = self.app(balance: 0, equipped: true)
         XCTAssertTrue(slot(27, in: app).waitForExistence(timeout: 10))
         XCTAssertFalse(coins(in: app).exists)
-        XCTAssertTrue(app.staticTexts["0 OF 28 SLOTS USED"].exists)
+        XCTAssertEqual(slotsUsed(in: app), used - 2, "No coins and a worn Barbell take no slot")
     }
 
     func testReturningToSkillsTabOpensOverviewAfterVisitingAnotherTab() {

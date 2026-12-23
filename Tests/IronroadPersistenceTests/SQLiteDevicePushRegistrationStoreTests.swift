@@ -250,6 +250,115 @@ struct SQLiteDevicePushRegistrationStoreTests {
         ) == .updated)
     }
 
+    @Test("Each switch-off records its own reason, and registering again clears it")
+    func disabledReasonIsRecordedAndCleared() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let store = SQLiteDevicePushRegistrationStore(database: database)
+        let shared = try PushToken(hexadecimal: "a1b2")
+        let own = try PushToken(hexadecimal: "c3d4")
+        func register(_ id: String, _ token: PushToken, revision: Int?) async throws -> DevicePushRegistration? {
+            guard case .updated(let stored) = try await store.register(
+                installationID: id, platform: .ios, environment: .production,
+                token: token, expectedRevision: revision, appVersion: "1",
+                at: Date(timeIntervalSince1970: 100), for: .owner
+            ) else { return nil }
+            return stored
+        }
+
+        #expect(try await register(firstID, shared, revision: nil)?.enabled == true)
+        #expect(try await storedReason(firstID, in: database) == nil)
+
+        // Apple hands the same token to a second installation.
+        #expect(try await register(secondID, shared, revision: nil)?.enabled == true)
+        #expect(try await storedReason(firstID, in: database) == "token_reassigned")
+        #expect(try await storedReason(secondID, in: database) == nil)
+
+        // The first installation comes back under a token of its own.
+        let returned = try await register(firstID, own, revision: 2)
+        #expect(returned?.enabled == true && returned?.disabledReason == nil)
+        #expect(try await storedReason(firstID, in: database) == nil)
+
+        // The app asks for this device to be switched off, then on again.
+        #expect(try await store.disable(
+            installationID: firstID, platform: .ios, token: own,
+            expectedRevision: 3, at: Date(timeIntervalSince1970: 101), for: .owner
+        ) == .disabled)
+        #expect(try await storedReason(firstID, in: database) == "app_request")
+        #expect(try await register(firstID, own, revision: 4)?.revision == 5)
+        #expect(try await storedReason(firstID, in: database) == nil)
+    }
+
+    @Test("A device reads back what is held for it, and nothing about anyone else's")
+    func statusIsScopedAndReadOnly() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let store = SQLiteDevicePushRegistrationStore(database: database)
+        let token = try PushToken(hexadecimal: "0a0b0c0d")
+        #expect(try await store.status(installationID: firstID, platform: .ios, for: .owner) == nil)
+        guard case .updated = try await store.register(
+            installationID: firstID, platform: .ios, environment: .production,
+            token: token, expectedRevision: nil, appVersion: "1",
+            at: Date(timeIntervalSince1970: 100), for: .owner
+        ) else { Issue.record("not created"); return }
+
+        // Twice: reading must not move the revision it reports.
+        for _ in 0..<2 {
+            #expect(try await store.status(installationID: firstID, platform: .ios, for: .owner)
+                == DevicePushStatusPayload(
+                    enabled: true, revision: 1, environment: .production, disabledReason: nil))
+        }
+        #expect(try await store.status(installationID: firstID, platform: .watchos, for: .owner) == nil)
+        #expect(try await store.status(installationID: secondID, platform: .ios, for: .owner) == nil)
+        #expect(try await store.status(installationID: firstID, platform: .ios, for: UserID("second")) == nil)
+
+        #expect(try await store.disable(
+            installationID: firstID, platform: .ios, token: token,
+            expectedRevision: 1, at: Date(timeIntervalSince1970: 101), for: .owner
+        ) == .disabled)
+        #expect(try await store.status(installationID: firstID, platform: .ios, for: .owner)
+            == DevicePushStatusPayload(
+                enabled: false, revision: 2, environment: .production, disabledReason: .appRequest))
+    }
+
+    /// A row switched off before v80 holds NULL, and a rolled-back server can
+    /// meet a reason written by a later one. Neither may stop the device from
+    /// reading its status or, above all, from registering again.
+    @Test("A switched-off row with no reason, or one this server does not know, still reads and registers",
+          arguments: [nil, "written_by_a_later_server"] as [String?])
+    func unreadableReasonIsNotAnError(stored: String?) async throws {
+        let database = try IronroadDatabase.inMemory()
+        let store = SQLiteDevicePushRegistrationStore(database: database)
+        let token = try PushToken(hexadecimal: "0a0b0c0d")
+        guard case .updated = try await store.register(
+            installationID: firstID, platform: .ios, environment: .sandbox,
+            token: token, expectedRevision: nil, appVersion: "1",
+            at: Date(timeIntervalSince1970: 100), for: .owner
+        ) else { Issue.record("not created"); return }
+        try await database.writer.write { db in
+            try db.execute(sql: """
+                UPDATE device_push_registration SET enabled = 0, revision = 2, disabled_reason = ?
+                """, arguments: [stored])
+        }
+        #expect(try await store.status(installationID: firstID, platform: .ios, for: .owner)
+            == DevicePushStatusPayload(
+                enabled: false, revision: 2, environment: .sandbox, disabledReason: nil))
+        guard case .updated(let revived) = try await store.register(
+            installationID: firstID, platform: .ios, environment: .sandbox,
+            token: token, expectedRevision: 2, appVersion: "1",
+            at: Date(timeIntervalSince1970: 101), for: .owner
+        ) else { Issue.record("not revived"); return }
+        #expect(revived.enabled && revived.revision == 3)
+        #expect(try await storedReason(firstID, in: database) == nil)
+    }
+
+    private func storedReason(_ installationID: String, in database: IronroadDatabase) async throws -> String? {
+        try await database.writer.read { db in
+            try String.fetchOne(db, sql: """
+                SELECT disabled_reason FROM device_push_registration
+                WHERE user_id = 'owner' AND installation_id = ? AND platform = 'ios'
+                """, arguments: [installationID])
+        }
+    }
+
     @Test("Token and registration input validation is closed")
     func validation() async throws {
         #expect(throws: PushContractError.invalidToken) {

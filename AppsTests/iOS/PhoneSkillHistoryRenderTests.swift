@@ -2,7 +2,6 @@
 import IronroadCore
 import SwiftUI
 import XCTest
-import Vision
 
 /// Production components with injected read models; no server or saved workout fixture.
 @MainActor
@@ -38,12 +37,9 @@ final class PhoneSkillHistoryRenderTests: XCTestCase {
                 attachment.name = "PC8-skill-history-\(state)-\(Int(width))"
                 attachment.lifetime = .keepAlways
                 add(attachment)
-                let request = VNRecognizeTextRequest()
-                request.recognitionLevel = .accurate
-                request.recognitionLanguages = ["en-US"]
-                request.usesLanguageCorrection = false
-                try VNImageRequestHandler(cgImage: XCTUnwrap(image.cgImage)).perform([request])
-                let text = (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined(separator: " ").lowercased()
+                renderer.scale = 1
+                let text = try recognizedLines(fine: image, coarse: XCTUnwrap(renderer.uiImage), height: image.size.height)
+                    .map(\.text).joined(separator: " ")
                 XCTAssertTrue(text.contains("training xp"), text)
                 let expected = state == "paused" ? "paused" : state == "decaying" ? "decaying" : "safe"
                 XCTAssertTrue(text.contains(expected), text)

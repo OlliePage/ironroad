@@ -18,7 +18,8 @@ struct FirstRunHealthAuthorizationTests {
     }
     @Test("Read-only setup asks only for the locally supported sleep source")
     func readOnly() async throws {
-        let choices = FirstRunHealthChoice(canWrite: false)
+        var choices = FirstRunHealthChoice(canWrite: false)
+        for source in FirstRunHealthSource.allCases { choices.set(source, on: true) }
         var calls: [Set<HKObjectType>] = []
         try await HealthKitFirstRunAuthorizer.requestRead(for: choices.orderedChosen,
             isAvailable: true, authorize: { calls.append($0) })
@@ -36,7 +37,8 @@ struct FirstRunHealthAuthorizationTests {
     @Test("Permission failure is propagated without retrying or changing the choices")
     func denied() async throws {
         enum Denied: Error { case denied }
-        let choices = FirstRunHealthChoice(canWrite: true)
+        var choices = FirstRunHealthChoice(canWrite: true)
+        for source in FirstRunHealthSource.allCases { choices.set(source, on: true) }
         var calls = 0
         do {
             try await HealthKitFirstRunAuthorizer.requestRead(for: choices.orderedChosen,

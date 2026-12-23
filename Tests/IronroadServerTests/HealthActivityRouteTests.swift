@@ -27,6 +27,7 @@ struct HealthActivityRouteTests {
 
     private actor RecordingHealthActivityStore: HealthActivityStore {
         private(set) var calls = 0
+        private(set) var records: [ActivityRecord] = []
         var result: HealthActivityRecordResult
 
         init(result: HealthActivityRecordResult = .recorded(RecordingHealthActivityStore.defaultReceipt)) {
@@ -38,6 +39,7 @@ struct HealthActivityRouteTests {
         func record(_ submission: HealthActivitySubmission, record: ActivityRecord, receivedAt: Date,
                     for user: UserID) async throws -> HealthActivityRecordResult {
             calls += 1
+            records.append(record)
             return result
         }
 
@@ -124,6 +126,49 @@ struct HealthActivityRouteTests {
             }
         }
         #expect(await store.calls == 1)
+    }
+
+    /// The installed phone's own body: the start and end are kept to the
+    /// millisecond on the way, and the active time is sent in full.
+    @Test("An unpaused outing is recorded when the wire's milliseconds leave its window short")
+    func unpausedOutingWithARoundedWindowIsRecorded() async throws {
+        let store = RecordingHealthActivityStore()
+        let app = makeApplication(healthActivities: store, activityScoringEnabled: true)
+        let start = Self.instant.addingTimeInterval(-1_800 + 0.0001), end = Self.instant.addingTimeInterval(-600 + 0.0004)
+        let submission = HealthActivitySubmission(
+            submissionID: "health-\(Self.uuid)", workoutUUID: Self.uuid, sourceRevision: 1, activity: .walking,
+            startedAt: start, endedAt: end, activeSeconds: end.timeIntervalSince(start), distanceMetres: 2_000,
+            averageWatts: nil, method: .performanceDistance, heartRateBaseXP: nil, formulaVersion: 6)
+        try await app.test(.router) { client in
+            try await client.execute(uri: "/activities/health", method: .post,
+                                     headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                                     body: ByteBuffer(data: try APIJSONCoding.encode(submission))) { response in
+                #expect(response.status == .ok)
+            }
+        }
+        let record = try #require(await store.records.first)
+        #expect(record.activeSeconds == record.elapsedSeconds)
+    }
+
+    @Test("Active time more than a second past the window is still refused")
+    func activeTimeWellPastTheWindowIsRefused() async throws {
+        let store = RecordingHealthActivityStore()
+        let app = makeApplication(healthActivities: store, activityScoringEnabled: true)
+        let submission = HealthActivitySubmission(
+            submissionID: "health-\(Self.uuid)", workoutUUID: Self.uuid, sourceRevision: 1, activity: .walking,
+            startedAt: Self.instant.addingTimeInterval(-1_800), endedAt: Self.instant.addingTimeInterval(-600),
+            activeSeconds: 1_201.5, distanceMetres: 2_000, averageWatts: nil,
+            method: .performanceDistance, heartRateBaseXP: nil, formulaVersion: 6)
+        try await app.test(.router) { client in
+            try await client.execute(uri: "/activities/health", method: .post,
+                                     headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                                     body: ByteBuffer(data: try APIJSONCoding.encode(submission))) { response in
+                #expect(response.status == .badRequest)
+                let error = try Self.decode(response.body, as: ErrorEnvelope.self).error
+                #expect(error.code == "health_activity_invalid" && error.reason == "invalid_interval")
+            }
+        }
+        #expect(await store.calls == 0)
     }
 
     @Test("A retried submission is recorded as a duplicate")

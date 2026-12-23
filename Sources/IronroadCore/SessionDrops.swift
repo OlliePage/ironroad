@@ -4,7 +4,8 @@ import Foundation
 /// odds themselves — `maximumChance` and `baseXPPerUnitChance` per entry —
 /// live on `SessionDropEntry` in `SessionDropTable.default`, not here.
 public enum SessionDropConstants {
-    /// `GET /drops` never reports more workouts than this, newest first.
+    /// `GET /drops` never reports more workouts than this, newest first. Opened
+    /// bundles give way to ones still shut.
     public static let maximumBundlesListed = 100
 }
 
@@ -53,14 +54,25 @@ public struct SessionDropRoll: Sendable, Equatable {
 /// shape, not the numbers; they are chosen so every entry reaches its cap at
 /// the same 1,250 base XP (the Barbell's own cap point at release, before it
 /// moved to its own curve — Task 5b, 2026-09-23), and are for Ollie to tune.
+///
+/// **Versioned**, because a workout's rolls are stored and its unopened
+/// rewards are worked out again on every replay: each is judged by the table
+/// it was first rolled on (`session_drop_roll.table_version`), so changing the
+/// odds never takes away or adds anything already won. To change a row, write
+/// a new table with the next number and make it `default`; never edit one that
+/// has shipped, and never add, remove or move a row, because each takes its
+/// roll by position.
 public struct SessionDropTable: Sendable, Equatable {
+    public let version: Int
     public let entries: [SessionDropEntry]
 
-    public init(entries: [SessionDropEntry]) {
+    public init(version: Int, entries: [SessionDropEntry]) {
+        self.version = version
         self.entries = entries
     }
 
-    public static let `default` = SessionDropTable(entries: [
+    /// The first table, and the one every workout stored without a version was rolled on.
+    public static let original = SessionDropTable(version: 1, entries: [
         SessionDropEntry(itemID: nil, kind: .fragment, maximumChance: 0.50, baseXPPerUnitChance: 2_500),
         SessionDropEntry(itemID: "preservation_potion", kind: .potion, maximumChance: 0.10, baseXPPerUnitChance: 12_500),
         SessionDropEntry(itemID: "bonus_xp_potion", kind: .potion, maximumChance: 0.10, baseXPPerUnitChance: 12_500),
@@ -69,6 +81,24 @@ public struct SessionDropTable: Sendable, Equatable {
         SessionDropEntry(itemID: "lamp_greater", kind: .lamp, maximumChance: 0.03, baseXPPerUnitChance: 41_667),
         SessionDropEntry(itemID: "lamp_radiant", kind: .lamp, maximumChance: 0.005, baseXPPerUnitChance: 250_000)
     ])
+
+    /// The table new workouts roll on. "The Preservation Potion stops
+    /// dropping" (Ollie, 22 December 2026): its row stays, with no chance, so
+    /// that every other row keeps its own roll.
+    public static let `default` = SessionDropTable(version: 2, entries: [
+        SessionDropEntry(itemID: nil, kind: .fragment, maximumChance: 0.50, baseXPPerUnitChance: 2_500),
+        SessionDropEntry(itemID: "preservation_potion", kind: .potion, maximumChance: 0, baseXPPerUnitChance: 12_500),
+        SessionDropEntry(itemID: "bonus_xp_potion", kind: .potion, maximumChance: 0.10, baseXPPerUnitChance: 12_500),
+        SessionDropEntry(itemID: "lamp_lesser", kind: .lamp, maximumChance: 0.20, baseXPPerUnitChance: 6_250),
+        SessionDropEntry(itemID: "lamp_standard", kind: .lamp, maximumChance: 0.08, baseXPPerUnitChance: 15_625),
+        SessionDropEntry(itemID: "lamp_greater", kind: .lamp, maximumChance: 0.03, baseXPPerUnitChance: 41_667),
+        SessionDropEntry(itemID: "lamp_radiant", kind: .lamp, maximumChance: 0.005, baseXPPerUnitChance: 250_000)
+    ])
+
+    /// The table a stored workout was rolled on; nil for a number this build does not know.
+    public static func supported(version: Int) -> SessionDropTable? {
+        [original, `default`].first { $0.version == version }
+    }
 
     /// `min(maximumChance, baseWorkoutXP / baseXPPerUnitChance)`. The Barbell
     /// (`EquipmentDropTable.chance(for:baseWorkoutXP:)`) followed this same

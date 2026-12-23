@@ -20,6 +20,32 @@ struct Entrypoint {
         ProcessInfo.processInfo.environment["DATABASE_PATH"] ?? "./ironroad.sqlite"
     }
 
+    /// How long one health heartbeat may take before it counts as failed.
+    private static let healthHeartbeatTimeLimitSeconds: Int64 = 10
+
+    /// Not `.shared`, which keeps an idle connection for ten minutes: every
+    /// call would go out on the one left open five minutes before, and when
+    /// that had died unnoticed a healthy server would look stopped. A redirect
+    /// is a failure and not followed: a wrong address can lead to a page that
+    /// answers 200, and the call would look as if it had got through. It lives
+    /// as long as the process, so it needs no shutdown either.
+    private static let healthHeartbeatClient = HTTPClient(configuration: .init(
+        redirectConfiguration: .disallow,
+        connectionPool: .init(idleTimeout: .seconds(healthHeartbeatTimeLimitSeconds))
+    ))
+
+    /// One GET with no key, no body and nothing about a player in it. The
+    /// client is given no logger, because the address is a secret.
+    private static func healthHeartbeat(to address: URL) -> HealthHeartbeatService.Send {
+        {
+            let response = try await healthHeartbeatClient.execute(
+                HTTPClientRequest(url: address.absoluteString),
+                timeout: .seconds(healthHeartbeatTimeLimitSeconds)
+            )
+            return Int(response.status.code)
+        }
+    }
+
     static func main() async throws {
         // `pl-monitoring`'s `reconciliationStale` staleness reference (fixer
         // pass M3) when no pass has ever completed: the process's own start
@@ -66,8 +92,7 @@ struct Entrypoint {
         }
         if command == .listUsers {
             do {
-                let store = SQLiteOperatorItemGrantStore(database: try IronroadDatabase(path: operatorDatabasePath()))
-                for known in try store.knownUsers() {
+                for known in try SQLiteOperatorItemGrantStore.knownUsers(databasePath: operatorDatabasePath()) {
                     print("\(known.user)\tbag items: \(known.bagItems)\ttables: \(known.tables)")
                 }
                 return
@@ -88,7 +113,7 @@ struct Entrypoint {
         }
         if case let .grantItem(userID, itemID, quantity, operationID) = command {
             do {
-                let store = SQLiteOperatorItemGrantStore(database: try IronroadDatabase(path: operatorDatabasePath()))
+                let store = try SQLiteOperatorItemGrantStore(databasePath: operatorDatabasePath())
                 let grant = try store.grant(item: ItemID(rawValue: itemID), quantity: quantity, operationID: operationID,
                                             at: Date(), for: try UserID(userID))
                 let encoder = JSONEncoder()
@@ -103,6 +128,42 @@ struct Entrypoint {
                 exit(65)
             } catch {
                 FileHandle.standardError.write(Data("grant-item did not complete; nothing was granted: \(error)\n".utf8))
+                exit(74)
+            }
+        }
+        if case let .accountExport(userID, path) = command {
+            do {
+                let user = try UserID(userID)
+                let database = try IronroadDatabase.existing(path: operatorDatabasePath(), readOnly: true)
+                let summary = try SQLiteAccountExport(database: database).write(for: user, to: path, at: Date())
+                print(SQLiteAccountExport.text(summary, user: user, path: path))
+                return
+            } catch let refusal as SQLiteAccountExport.ExportError {
+                FileHandle.standardError.write(Data("\(refusal)\n".utf8))
+                exit(65)
+            } catch {
+                FileHandle.standardError.write(Data("account-export did not complete; no file was kept: \(error)\n".utf8))
+                exit(74)
+            }
+        }
+        if case let .accountErase(userID, apply, includingOwner) = command {
+            do {
+                let user = try UserID(userID)
+                let erasure = SQLiteAccountErasure(
+                    database: try IronroadDatabase.existing(path: operatorDatabasePath(), readOnly: !apply))
+                guard apply else {
+                    print(SQLiteAccountErasure.previewText(try erasure.preview(for: user)))
+                    return
+                }
+                let (erased, cleanUp) = try erasure.erase(user, includingOwner: includingOwner)
+                print(SQLiteAccountErasure.erasedText(erased, cleanUp: cleanUp))
+                exit(SQLiteAccountErasure.exitCode(erased, cleanUp: cleanUp))
+            } catch let refusal as SQLiteAccountErasure.ErasureError {
+                FileHandle.standardError.write(Data("\(refusal)\n".utf8))
+                if case .rolledBack = refusal { exit(74) }
+                exit(65)
+            } catch {
+                FileHandle.standardError.write(Data("account-erase did not start; nothing was erased: \(error)\n".utf8))
                 exit(74)
             }
         }
@@ -137,6 +198,7 @@ struct Entrypoint {
         }
         do {
             try await SQLiteBonusWeekendStore(database: database).configure(enabled: configuration.bonusWeekendsEnabled, at: Date())
+            try await SQLiteComebackStore(database: database).configure(enabled: configuration.comebackBonusEnabled, at: Date())
             let schedule = try await SQLiteRecoveryEnergyRules.record(
                 version: configuration.energyRulesVersion, at: Date(), in: database)
             logger.info("Energy rules", metadata: [
@@ -370,6 +432,7 @@ struct Entrypoint {
             },
             diariesEnabled: configuration.diariesEnabled,
             diaryPushEnabled: configuration.diaryPushEnabled,
+            mixingEnabled: configuration.mixingEnabled,
             refreshExerciseTemplates: { try await hevy.allExerciseTemplates() }
         )
         ServerConfiguration.logContentFallback(storeSet.contentFallback, logger: logger)
@@ -473,6 +536,8 @@ struct Entrypoint {
                 mixingEnabled: configuration.mixingEnabled,
                 xpForecastNudges: configuration.xpForecastNudgesEnabled
                     ? SQLiteXPForecastNudgeStore(database: database, pushEnabled: configuration.pushEnabled) : nil,
+                sendHealthHeartbeat: ServerConfiguration.healthHeartbeatURL(logger: logger)
+                    .map(healthHeartbeat(to:)),
                 logger: logger
             )
         } catch {

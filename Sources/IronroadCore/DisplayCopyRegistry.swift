@@ -171,6 +171,7 @@ public enum DisplayCopyRegistry {
         }
         registerLocked(context: "activities") {
             ActivityDisplayCopy.allTitles + ActivityReceiptCopy.allCases.map(\.message)
+                + ActivityReceiptCopy.sampleStrings()
         }
         registerLocked(context: "ingest") {
             IngestCopy.allCases.map(\.message) + ActivityScoreCopy.allCases.map(\.message)
@@ -186,6 +187,9 @@ public enum DisplayCopyRegistry {
         }
         registerLocked(context: "skillRecords") {
             LiftRecordCopy.sampleStrings()
+        }
+        registerLocked(context: "drinks") {
+            ItemCatalog.all.compactMap { ItemDrinking.message(for: $0.id) } + [ItemDrinking.alreadyWaitingMessage]
         }
     }
 

@@ -260,16 +260,29 @@ product pitch. Endurance itself and existing cardio scoring remain in scope.
 
 ## Bonus XP events
 
-- **Comeback bonus.** First session back after 7+ days of no training: 2× XP. Kills the "streak's broken, why bother" spiral.
+- **Comeback bonus.** First session back after 7+ days of no training: 2× XP. Kills the "streak's broken, why bother" spiral. Gym sessions and recorded activities count as training; mindful minutes don't (Ollie, 22 December 2026). The gap runs from the end of the last session to the start of the new one, to the second, so exactly seven days is a gap. The first session ever is not a return, one gap pays once, and a gym workout and its cardio rows are one session. What a session earned is recorded when it is first scored and never changes. Built behind `IRONROAD_COMEBACK_BONUS`, off by default.
 - **Neglect bonus.** Any muscle group more than 10 levels below your lifting
   average earns at the `P` of that average rather than its own, until it closes
   the gap.
 
-  This replaces a flat 1.5×, which `P` broke outright. Under a quadratic `P` a
-  skill at level 40 earns 2.6× slower than one at 90, so a flat 1.5× left it at
-  a net 0.58× — still falling further behind, which is the exact opposite of the
-  bonus's purpose. Borrowing the average's `P` self-scales with the size of the
-  gap: 2.60× catch-up at a 50-level deficit, 1.77× at 30, 3.43× at 65.
+  Read exactly, inside a session as well as between sessions. The average and
+  the muscle's own level are taken as they stood before the session. The gap is
+  closed at the first level no longer more than 10 below that average. XP that
+  takes the muscle up to that level earns at the average's `P`; the rest of the
+  session earns at the muscle's own `P`. What counts is the XP credited, with
+  Energy and any bonus multiplier in it. The bonus never pays less than the
+  muscle's own `P` would. A workout and the cardio logged in it are graded one
+  after the other, each from the levels it finds.
+
+  This replaces a flat 1.5×, which `P` broke outright. Under a quadratic `P`
+  (coefficient 9) a skill at level 40 earns 3.4× slower than one at 90, so a
+  flat 1.5× left it at a net 0.44× — still falling further behind, which is the
+  exact opposite of the bonus's purpose. Borrowing the average's `P` self-scales
+  with the size of the gap: against an average of 90, 3.42× catch-up at a
+  50-level deficit, 1.96× at 30, 5.36× at 65.
+
+  Built in scoring version 8, which is registered but not current. The average
+  is the plain mean of the eleven lifting skills' earned levels, never rounded.
 
   It is also the more honest mechanic. Your body is systemically trained; the
   lagging muscle is the only thing that has not caught up, which is the same
@@ -512,9 +525,9 @@ accumulated progress with the gaming removed.
 
 **Known side effect.** A higher-level skill earns XP faster, which mildly
 favours your strongest skills. It cannot run away, because cost grows about
-10.4% per level while reward grows about 1%, and the existing neglect bonus
-(1.5x for any muscle group more than 10 levels below your lifting average)
-pushes the other way. Watch it rather than pre-emptively correcting it.
+10.4% per level while reward grows about 1%, and the neglect bonus (any muscle
+group more than 10 levels below your lifting average earns at that average's
+`P`) pushes the other way. Watch it rather than pre-emptively correcting it.
 
 ### Lamp grades
 
@@ -720,7 +733,7 @@ type is weighted repetitions and whose title contains `barbell`. Apply this to
 the immutable per-set trace before the Energy multiplier. It does not boost
 drop chance, other Chest implements, custom exercises or other skills.
 
-**Preservation potion** (uncommon). Pauses decay on one skill for 3 days. Insurance against a holiday, and the drop you'll be glad of in December.
+**Preservation potion** (retired). It no longer drops, because nothing pauses decay except the pause in Settings ([Ollie's answers](docs/product/2026-12-22-owner-answers.md), answer 6). Any already in a bag stay there and do nothing.
 
 **Clue scroll** (uncommon). A generated micro-challenge with no expiry (decision 20) — "three sets above 85% on any horizontal push", "a hike with 400 m of ascent", "a session touching four muscle groups you haven't trained this month". Reward is cosmetic. One scroll is open at a time, and no new scroll drops while one is live. This is the quest system, but earned rather than prescribed, so the app never nags.
 
@@ -797,7 +810,7 @@ Two consequences of that principle:
 
 The freedom is close to free, because the two mechanics that need honest numbers — the pet curve and the neglect bonus — both read earned XP, which lamps and potions never touch.
 
-**Decided (decision 2):** multipliers stack multiplicatively, uncapped. Bonus weekends are 1.5× and may never exceed 2×; the one live combination, comeback against a weekend at 3.3×, is shipped deliberately because the only exploit it creates is taking a rest week.
+**Decided (decision 2):** multipliers stack multiplicatively, uncapped. Bonus weekends are 1.5× and may never exceed 2×; the one live combination, comeback against a weekend at 3.3×, is shipped deliberately because the only exploit it creates is taking a rest week. A creatine shake multiplies lifting XP by a further 1.1×, which makes that 3.63× once mixing is switched on.
 
 ### The earned / granted ledger
 
@@ -883,7 +896,7 @@ Webhook mechanics, confirmed:
 
 Two gaps to design around. Completion-only firing means no mid-workout XP, so the push lands when you hit finish, not per set. And edits made to a workout after completion may not re-fire the webhook — until reconciliation catches it, the projection has not replayed and the original figure stands. `/v1/workout-events` exposes update and delete events, so a periodic reconciliation pass against it is the fallback if editing turns out to matter.
 
-**HealthKit XP is computed on-device.** Health data never leaves the phone, so cardio, flexibility and prayer are calculated when the app or a background task runs, then written up to the shared store. Those skills won't push instantly the way lifting does — acceptable, since the gym is the case that needs to feel alive. Awards carry base XP; the projection applies `P` where a skill takes it (decision 29).
+**HealthKit XP is computed on-device.** Raw heart-rate readings, sleep samples and date of birth never leave the phone. A summary of each workout, weigh-ins, mindful XP and an Energy balance do, when the app or a background task runs. Those skills won't push instantly the way lifting does — acceptable, since the gym is the case that needs to feel alive. Awards carry base XP; the projection applies `P` where a skill takes it (decision 29).
 
 **Sync through the server's SQLite authority.** The Fly-hosted server owns
 the projected XP and the raw workout trace it is replayed from, drop

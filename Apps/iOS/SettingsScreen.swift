@@ -754,18 +754,16 @@ private struct SettingsEnergySection: View {
         VStack(alignment: .leading, spacing: 8) {
             Toggle(
                 isOn: Binding(
-                    get: { energyStore.sleepRecoveryEnabled },
-                    set: { enabled in
-                        Task { await energyStore.setSleepRecoveryEnabled(enabled) }
-                    }
+                    get: { energyStore.sleepSwitchIsOn },
+                    set: { enabled in energyStore.setSleepRecoveryEnabled(enabled) }
                 )
             ) {
-                SettingsPreferenceLabel(title: "Sleep recovery", detail: energyStore.sleepRecoveryEnabled
+                SettingsPreferenceLabel(title: "Sleep recovery", detail: energyStore.sleepSwitchIsOn
                         ? "Apple Health & Energy"
                         : "When off, Iron Road counts a standard 8-hour night each morning.", icon: "moon")
             }
             .tint(IronroadStyle.phoneBronze)
-            .disabled(!energyStore.sleepSettingIsLoaded)
+            .disabled(!energyStore.sleepSettingIsLoaded || energyStore.sleepChangeIsPending)
             .accessibilityIdentifier("phone.settings.sleep.toggle")
 
             VStack(alignment: .leading, spacing: 6) {
@@ -869,7 +867,6 @@ struct SettingsCardioSection: View {
                         .keyboardType(.numberPad)
                         .foregroundStyle(IronroadStyle.cream)
                         .accessibilityIdentifier("phone.settings.cardio.maximum-entry")
-                        .phoneKeyboardField("phone.settings.cardio.maximum-entry")
                     Button("Use") {
                         Task { await store.setMaximumHeartRateOverride(Double(maximumEntry)) }
                     }
@@ -877,6 +874,7 @@ struct SettingsCardioSection: View {
                     .disabled(Double(maximumEntry) == nil)
                     .accessibilityIdentifier("phone.settings.cardio.maximum-use")
                 }
+                .phoneKeyboardField("phone.settings.cardio.maximum-entry")
                 if store.maximumHeartRateSource == .manual {
                     Button("Use Health's figure instead") {
                         maximumEntry = ""
@@ -895,7 +893,6 @@ struct SettingsCardioSection: View {
                         .keyboardType(.numberPad)
                         .foregroundStyle(IronroadStyle.cream)
                         .accessibilityIdentifier("phone.settings.cardio.resting-entry")
-                        .phoneKeyboardField("phone.settings.cardio.resting-entry")
                     Button("Use") {
                         Task { await store.setRestingHeartRateOverride(Double(restingEntry)) }
                     }
@@ -903,6 +900,7 @@ struct SettingsCardioSection: View {
                     .disabled(Double(restingEntry) == nil)
                     .accessibilityIdentifier("phone.settings.cardio.resting-use")
                 }
+                .phoneKeyboardField("phone.settings.cardio.resting-entry")
                 if store.restingHeartRateSource == .manual {
                     Button("Use Health's resting rate instead") {
                         restingEntry = ""
@@ -937,12 +935,12 @@ struct SettingsCardioSection: View {
             Text("Cardio").font(IronroadStyle.gameFont(size: 17))
         } footer: {
             VStack(alignment: .leading, spacing: 6) {
-                Text(store.state.detail).lineLimit(3, reservesSpace: true)
+                Text(store.state.detail).lineLimit(3...)
                 Text(
-                    "A workout recorded in Apple Health earns Endurance or Conditioning XP, scored on this iPhone from its heart rate."
+                    "A workout recorded in Apple Health earns XP from its distance, power, heart rate or time, depending on the workout. Its page in your Log shows which."
                 )
                 Text(
-                    "Effort is measured on heart-rate reserve, as Fitness measures its zones: how far each reading sits between your resting and maximum heart rate. Bands two to five match the Apple Fitness app's zones two to five."
+                    "When heart rate is used, effort is measured on heart-rate reserve, as Fitness measures its zones: how far each reading sits between your resting and maximum heart rate. Bands two to five match the Apple Fitness app's zones two to five."
                 )
                 if let error = store.errorMessage {
                     Text(error)
@@ -1065,10 +1063,10 @@ struct PhoneSettingsPage<Content: View>: View {
                     .onChange(of: focusedField) { _, field in
                         if let field { scroll.scrollTo(field, anchor: .top) }
                     }
-                    .onChange(of: keyboardOverlap) { _, overlap in
-                        if overlap > 0, let focusedField {
-                            scroll.scrollTo(focusedField, anchor: .top)
-                        }
+                    // The list can pass the page's old end only once it has the
+                    // keyboard's room below, and that comes before or after focus.
+                    .onScrollGeometryChange(for: CGFloat.self, of: \.contentInsets.bottom) { room, newRoom in
+                        if newRoom > room, let focusedField { scroll.scrollTo(focusedField, anchor: .top) }
                     }
             }
         }
@@ -1105,8 +1103,14 @@ private struct PhoneKeyboardField: ViewModifier {
     }
 }
 
-private extension View {
+extension View {
+    /// Scrolls the row to the top of its settings page while it is typed in,
+    /// clear of the keyboard and of a "Done" button floating above it. It goes
+    /// on the whole row: a Form never finds an id that is only on part of one.
     func phoneKeyboardField(_ id: String) -> some View { modifier(PhoneKeyboardField(id: id)) }
+}
+
+private extension View {
     func settingsSurface() -> some View {
         background(IronroadStyle.inset.opacity(0.88))
             .overlay { RoundedRectangle(cornerRadius: 3).stroke(IronroadStyle.phoneBronze.opacity(0.5), lineWidth: 1) }

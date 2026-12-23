@@ -69,12 +69,20 @@ public enum LoadResolution: Sendable, Equatable {
 }
 
 /// Resolve the kilograms a set worked against, or explain why that is not
-/// possible without guessing.
+/// possible without guessing. `requiresLoggedWeight` is for a custom exercise
+/// nobody has reviewed (`TemplateScoring.weightedSetsOnly`), whose bare sets
+/// never score, not even for the body itself.
 public func resolveLoad(
     type: HevyExerciseType,
     setWeightKilograms: Double?,
-    configuration: BodyweightConfiguration
+    configuration: BodyweightConfiguration,
+    requiresLoggedWeight: Bool = false
 ) -> LoadResolution {
+    if requiresLoggedWeight {
+        guard let weight = setWeightKilograms, weight.isFinite, weight > 0 else {
+            return .unscorable(reason: IngestCopy.customExerciseNeedsWeight.message)
+        }
+    }
     let bodyMass = configuration.bodyMassKilograms
 
     switch type {

@@ -51,6 +51,18 @@ func activityAwareEnergyOutcomeJoinSQL(eventAlias: String = "event") -> String {
     """
 }
 
+/// SQL: this row's activity was deleted from the Adventure Log, so it never
+/// happened. It earns nothing, uses up none of its day, takes no later match
+/// and ticks no achievement. `alias` names a row with a `user_id` and an
+/// `activity_id`.
+func activityIsDeletedSQL(_ alias: String) -> String {
+    """
+    EXISTS (SELECT 1 FROM workout_log removed
+            WHERE removed.user_id = \(alias).user_id AND removed.workout_id = \(alias).activity_id
+              AND removed.deleted_at IS NOT NULL)
+    """
+}
+
 func flexibilityMinutesEarlier(than occurredAt: Date, excludingActivityID: String?,
                                in db: Database, for user: UserID) throws -> Double {
     let day = ActivityDay.bounds(containing: occurredAt)
@@ -61,6 +73,7 @@ func flexibilityMinutesEarlier(than occurredAt: Date, excludingActivityID: Strin
         WHERE a.user_id = ? AND a.method = 'flexibilityMinutes'
           AND a.occurred_at >= ? AND a.occurred_at < ?
           AND (? IS NULL OR a.activity_id != ?)
+          AND NOT \(activityIsDeletedSQL("a"))
         """, arguments: [user.rawValue, day.start.timeIntervalSince1970, occurredAt.timeIntervalSince1970,
                          excludingActivityID, excludingActivityID]) ?? 0
     return seconds / 60
@@ -85,6 +98,7 @@ func writeFoundingActivity(_ request: ActivityAwardRequest, cause: ActivityRevis
         : 0
     let score = try ActivityScoring.score(record.evidence(flexibilityMinutesEarlierToday: earlier), version: version)
     try stampBonusWeekend(workoutID: activityID, occurredAt: record.occurredAt, receivedAt: recordedAt, in: db, for: user)
+    try stampComebackActivity(activityID, foundedBy: record, in: db, for: user)
     try claimAward(workoutID: activityID, kind: .earned, occurredAt: record.occurredAt, in: db, for: user)
     try writeWorkoutHistory(
         WorkoutDetailPayload(id: activityID, title: request.title,
@@ -125,6 +139,7 @@ func insertActivityRecord(_ record: ActivityRecord, activityID: String, rulesVer
                           linkState: ActivityLinkState, heartRateBaseXP: Double? = nil,
                           recordedAt: Date, in db: Database, for user: UserID) throws {
     try stampBonusWeekend(workoutID: "activity-record:" + record.recordID, occurredAt: record.occurredAt, receivedAt: recordedAt, in: db, for: user)
+    try stampComebackRecord(record, activityID: activityID, linkState: linkState, in: db, for: user)
     try db.execute(sql: """
         INSERT INTO activity_record (user_id, record_id, activity_id, source, source_workout_id, activity_type,
             window_start, window_end, window_is_exact, occurred_at, active_seconds, elapsed_seconds,
@@ -160,8 +175,10 @@ func insertActivityRevision(activityID: String, revision: Int, cause: ActivityRe
 }
 
 func readActivityEntries(in db: Database, for user: UserID) throws -> [DerivedAwardEntry] {
-    let rows = try Row.fetchAll(db, sql: "SELECT activity_id, occurred_at, scoring_version, energy_workout_id FROM activity WHERE user_id = ?",
-                                arguments: [user.rawValue])
+    let rows = try Row.fetchAll(db, sql: """
+        SELECT activity_id, occurred_at, scoring_version, energy_workout_id FROM activity
+        WHERE user_id = ? AND NOT \(activityIsDeletedSQL("activity"))
+        """, arguments: [user.rawValue])
     return try rows.map { row in
         let id: String = row["activity_id"]
         let skills = try Row.fetchAll(db, sql: "SELECT skill, base_xp FROM activity_award_skill WHERE user_id = ? AND activity_id = ?",
@@ -185,6 +202,7 @@ func readActivityEntries(in db: Database, for user: UserID) throws -> [DerivedAw
         return DerivedAwardEntry(id: id, occurredAt: Date(timeIntervalSince1970: row["occurred_at"]),
                                  scoringVersion: row["scoring_version"], xpBySkill: xp, source: "activity",
                                  energyMultiplier: energyMultiplier,
-                                 trainingMultiplier: try readBonusWeekendFactor(workoutID: id, in: db, for: user))
+                                 trainingMultiplier: try readBonusWeekendFactor(workoutID: id, in: db, for: user),
+                                 comebackMultiplier: try readComeback(sourceID: id, in: db, for: user)?.multiplier ?? 1)
     }
 }

@@ -33,7 +33,7 @@ enum SQLiteWorkoutOutcomeFinalizerError: Error, Sendable, Equatable {
 
 struct SQLiteWorkoutOutcomeFinalizer: Sendable {
     let content: any WorkoutOutcomeContentProviding
-    let deliveryCreationEnabled: Bool
+    var deliveryCreationEnabled: Bool
     let deliveryIDGenerator: @Sendable () -> String
     let apnsIDGenerator: @Sendable () -> UUID
     let failpoint: SQLiteTerminalOutcomeFailpoint
@@ -759,6 +759,7 @@ func readStoredWorkoutOutcome(
         progression: progression,
         kinetics: try readKineticsReceipt(workoutID: row["source_workout_id"], in: db, for: user),
         bonusWeekend: try readBonusWeekend(workoutID: row["source_workout_id"], in: db, for: user),
+        comeback: try readComeback(sourceID: row["source_workout_id"], in: db, for: user),
         petWins: try readAcceptedWorkoutPetWins(workoutID: row["source_workout_id"], for: user, from: db)
     )
     do {

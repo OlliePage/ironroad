@@ -108,6 +108,12 @@ struct IronroadApp: App {
             settings.readKey = "demo-activity-read"
             settings.appWriteKey = "demo-activity-write"
         }
+        // The same for a review casket that opens, which the root screen answers itself.
+        if isUISmokeTest, ProcessInfo.processInfo.arguments.contains("--ironroad-review-casket-opens") {
+            settings.serverURLString = "https://ironroad-casket-review.invalid"
+            settings.readKey = "review-casket-read"
+            settings.appWriteKey = "review-casket-write"
+        }
         #endif
 
         _settings = StateObject(wrappedValue: settings)

@@ -91,6 +91,18 @@ struct WorkoutSyncClientTests {
         #expect(request.url?.query?.contains("limit=100") == true)
     }
 
+    @Test("A caller that only needs the totals can ask for a short page; everyone else still gets a full one")
+    func ledgerPageSize() async throws {
+        let payload = SkillLedgerPayload(skill: "biceps", displayName: "Biceps", activeEffects: [], entries: [], hasMore: false)
+        let recorder = SyncHTTPRecorder(status: 200, body: try JSONEncoder().encode(payload))
+        let client = SkillsAPIClient(baseURL: URL(string: "https://example.invalid/api")!, readKey: "read",
+            transport: { try await recorder.send($0) })
+        _ = try await client.ledger(for: .biceps, limit: 1, includesDecay: false)
+        _ = try await client.ledger(for: .biceps)
+        #expect(await recorder.requests.map { $0.url?.query } == ["limit=1", "limit=100"])
+        #expect(await recorder.requests.map { $0.value(forHTTPHeaderField: "X-Ironroad-Decay-Ledger") } == [nil, "1"])
+    }
+
     @Test func ledgerContinuationIsEscapedAndReturned() async throws {
         let payload = SkillLedgerPayload(skill: "biceps", displayName: "Biceps", activeEffects: [], entries: [],
             hasMore: true, nextCursor: "next")

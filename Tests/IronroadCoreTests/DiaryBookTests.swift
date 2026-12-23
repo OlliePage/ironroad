@@ -331,6 +331,24 @@ struct DiaryBookTests {
         #expect(tickedTask?.strike == nil)
     }
 
+    // MARK: - payload: guides
+
+    @Test("An open task carries its guide, a struck one included, and a ticked one carries none")
+    func guidesOnOpenTasksOnly() throws {
+        let catalogue = try Self.catalogue(easyTaskCount: 3)
+        let ids = catalogue.tasks.map(\.id)
+        let guides = Dictionary(uniqueKeysWithValues: ids.map { ($0, DiaryGuidePayload(example: nil, note: $0)) })
+        let strike = DiaryBook.Strike(taskID: ids[2], evidenceRef: "r1", evidenceSummary: "s", struckAt: Self.now)
+
+        let payload = DiaryBook.payload(
+            catalogue: catalogue, catalogueVersion: 0,
+            standings: [ticked(ids[0], at: Self.now), unticked(ids[1]), unticked(ids[2])], strikes: [strike],
+            noticeStates: [], claims: [], evidenceSince: nil, guides: guides)
+
+        let tasks = payload.diaries.flatMap(\.tiers).flatMap(\.tasks)
+        #expect(tasks.map(\.guide) == [nil, guides[ids[1]], guides[ids[2]]])
+    }
+
     @Test("Strike, notice and claim rows for a task, tier or diary the catalogue no longer has are ignored without crashing")
     func orphanRowsIgnored() throws {
         let catalogue = try Self.catalogue()
@@ -399,6 +417,7 @@ struct DiaryBookTests {
         #expect(allTasks.contains { $0.progress != nil })
         #expect(allTasks.contains { $0.completedAt != nil })
         #expect(allTasks.contains { $0.strike != nil })
+        #expect(allTasks.allSatisfy { ($0.guide == nil) == $0.isComplete })
         #expect(payload.notices.count == 3)
     }
 }

@@ -4,17 +4,26 @@ import IronroadCore
 /// waiting to be opened. A `pending` bundle is withheld because the server
 /// keeps a roll out of the app until that workout's Energy result is final,
 /// and an `opened` one already lives in the bag, so only `unopened` bundles
-/// ever reach a row. Rows older than the server's listing limit
-/// (`SessionDropConstants.maximumBundlesListed`) simply find nothing here.
+/// ever put a drop on a row. The server's listing has a limit
+/// (`SessionDropConstants.maximumBundlesListed`); a row it leaves out simply
+/// finds nothing here.
+///
+/// An activity kept inside a workout has no row of its own, so its drop waits on
+/// that workout's. Everywhere else a drop goes by the id its bundle carries,
+/// which is the id the server opens it by.
 public struct WorkoutLogDrops: Sendable, Equatable {
     public struct InvalidPayload: Error, Sendable, Equatable {}
 
-    public static let none = WorkoutLogDrops(unopenedByWorkout: [:])
+    public static let none = WorkoutLogDrops(unopened: [], opened: [])
 
-    private var unopenedByWorkout: [String: SessionDropBundlePayload]
+    private var unopened: [SessionDropBundlePayload]
+    /// Kept only so a chest still on screen when its drop is opened somewhere
+    /// else can show what it held.
+    private var opened: [SessionDropBundlePayload]
 
-    private init(unopenedByWorkout: [String: SessionDropBundlePayload]) {
-        self.unopenedByWorkout = unopenedByWorkout
+    private init(unopened: [SessionDropBundlePayload], opened: [SessionDropBundlePayload]) {
+        self.unopened = unopened
+        self.opened = opened
     }
 
     /// A listing that names one workout twice, or offers a drop with nothing
@@ -23,22 +32,48 @@ public struct WorkoutLogDrops: Sendable, Equatable {
         guard Set(payload.bundles.map(\.workoutID)).count == payload.bundles.count else {
             throw InvalidPayload()
         }
-        var unopened: [String: SessionDropBundlePayload] = [:]
+        self.init(unopened: [], opened: [])
         for bundle in payload.bundles {
             guard !bundle.workoutID.isEmpty, Self.isValid(bundle.items) else { throw InvalidPayload() }
-            guard bundle.state == .unopened else { continue }
-            guard !bundle.items.isEmpty else { throw InvalidPayload() }
-            unopened[bundle.workoutID] = bundle
+            switch bundle.state {
+            case .pending: continue
+            case .opened: opened.append(bundle)
+            case .unopened:
+                guard !bundle.items.isEmpty else { throw InvalidPayload() }
+                unopened.append(bundle)
+            }
         }
-        unopenedByWorkout = unopened
     }
 
+    /// The drop waiting on a workout's row: its own first, then those of the
+    /// activities kept inside it, one at a time.
     public func unopened(for workoutID: String) -> SessionDropBundlePayload? {
-        unopenedByWorkout[workoutID]
+        unopened.first { $0.workoutID == workoutID } ?? unopened.first { $0.parentWorkoutID == workoutID }
     }
 
-    public mutating func markOpened(_ workoutID: String) {
-        unopenedByWorkout[workoutID] = nil
+    public func isUnopened(_ dropID: String) -> Bool {
+        unopened.contains { $0.workoutID == dropID }
+    }
+
+    public mutating func markOpened(_ dropID: String) {
+        guard let index = unopened.firstIndex(where: { $0.workoutID == dropID }) else { return }
+        opened.append(unopened.remove(at: index))
+    }
+
+    /// The workout whose row a drop is offered on.
+    public func row(of dropID: String) -> String {
+        (unopened + opened).first { $0.workoutID == dropID }?.parentWorkoutID ?? dropID
+    }
+
+    /// The chest a drop is shown in: sealed until it is opened, and from then
+    /// on already open, with nothing left to celebrate.
+    public func reveal(for dropID: String) -> SealedRewardReveal? {
+        if isUnopened(dropID) { return SealedRewardReveal(reward: .sealed(dropID: dropID)) }
+        return opened.first { $0.workoutID == dropID }.map {
+            SealedRewardReveal(opened: OpenedWorkoutDrop(
+                workoutID: dropID, items: Self.stacks($0.items), alreadyOpened: true
+            ))
+        }
     }
 
     /// The server credits the bag before it answers, so a response that
@@ -50,9 +85,13 @@ public struct WorkoutLogDrops: Sendable, Equatable {
         }
         return OpenedWorkoutDrop(
             workoutID: response.workoutID,
-            items: response.items.map { ItemStack(itemID: ItemID(rawValue: $0.itemID), quantity: $0.quantity) },
+            items: stacks(response.items),
             alreadyOpened: response.duplicate
         )
+    }
+
+    private static func stacks(_ items: [SessionDropItemPayload]) -> [ItemStack] {
+        items.map { ItemStack(itemID: ItemID(rawValue: $0.itemID), quantity: $0.quantity) }
     }
 
     private static func isValid(_ items: [SessionDropItemPayload]) -> Bool {

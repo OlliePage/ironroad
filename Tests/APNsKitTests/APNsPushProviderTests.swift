@@ -313,6 +313,55 @@ struct APNsPushProviderTests {
         #expect(Set(requests.compactMap { $0.headers["apns-id"] }).count == 2)
     }
 
+    @Test("Every iPhone level-up alert lists all of the event's notices within the payload limit",
+          arguments: LevelUpSubject.allCases)
+    func levelUpListOnEveryPush(_ subject: LevelUpSubject) throws {
+        let notices = try LevelUpSubject.allCases.map {
+            try LevelUpNotificationContent.make(eventID: Self.eventID, subject: $0, finalLevel: 99)
+        }
+        let notice = try #require(notices.first { $0.subject == subject })
+        func body(_ platform: PushPlatform, _ intent: PushDeliveryIntent = .alert,
+                  notices: [LevelUpNotificationPreview]) throws -> Data {
+            try APNsPushProvider.makeRequest(Self.claim(platform: platform, collapseID: notice.notificationID,
+                presentation: Self.noticePresentation(notice), notice: notice, notices: notices, intent: intent)).body
+        }
+        let data = try body(.ios, notices: notices)
+        #expect(data.count < APNsPushProvider.maximumPayloadBytes)
+        let root = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        #expect(LevelUpNotificationPreview.parse(userInfo: root, title: notice.title, body: notice.body,
+            categoryIdentifier: WorkoutOutcomeCategoryIdentifier.levelUp.rawValue) == notice)
+        #expect(LevelUpNoticeList.siblings(of: notice, userInfo: root) == notices.filter { $0 != notice })
+        // Nothing reads the list on Apple Watch or in a silent wake-up, and a
+        // single notice has no siblings.
+        for other in [try body(.watchos, notices: notices), try body(.ios, .silentBackground, notices: notices),
+                      try body(.ios, notices: [notice])] {
+            let root = try #require(JSONSerialization.jsonObject(with: other) as? [String: Any])
+            #expect(root["level_ups"] == nil)
+        }
+    }
+
+    @Test("A list too long for one push is dropped and the push's own notice still goes out")
+    func oversizedLevelUpList() throws {
+        let notices = try Skill.allCases.map { skill in
+            let short = try LevelUpNotificationContent.make(eventID: Self.eventID, skill: skill, finalLevel: 99)
+            return try #require(LevelUpNotificationPreview.parse(userInfo: LevelUpNoticeList.userInfo(for: short),
+                title: short.title, body: String(repeating: "x", count: 512),
+                categoryIdentifier: WorkoutOutcomeCategoryIdentifier.levelUp.rawValue))
+        }
+        let notice = try #require(notices.first)
+        let request = try APNsPushProvider.makeRequest(Self.claim(collapseID: notice.notificationID,
+            presentation: Self.noticePresentation(notice), notice: notice, notices: notices))
+        #expect(request.body.count <= APNsPushProvider.maximumPayloadBytes)
+        #expect(request.message.levelUps == nil)
+        #expect(request.message.notificationID == notice.notificationID)
+    }
+
+    @Test("Notices posted by the phone keep the server's quiet hours")
+    func sharedQuietHours() {
+        #expect(LevelUpNoticeLedger.quietStartHour == QuietHours.startHour)
+        #expect(LevelUpNoticeLedger.quietEndHour == QuietHours.endHour)
+    }
+
     @Test("Mismatched per-skill copy or collapse identity never reaches transport")
     func inconsistentPerSkillClaim() async throws {
         let notice = try LevelUpNotificationContent.make(eventID: Self.eventID, skill: .chest, finalLevel: 30)
@@ -623,6 +672,7 @@ struct APNsPushProviderTests {
         collapseID: String = eventID,
         presentation: WorkoutOutcomePresentationPayload = presentation(),
         notice: LevelUpNotificationPreview? = nil,
+        notices: [LevelUpNotificationPreview] = [],
         diaryTierNotification: DiaryTierPushPayload? = nil,
         planNudge: XPForecastNudgePushPayload? = nil,
         apnsID: UUID = UUID(uuidString: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee")!,
@@ -645,6 +695,7 @@ struct APNsPushProviderTests {
             leaseID: UUID(uuidString: "11111111-2222-3333-4444-555555555555")!,
             attempt: 1,
             levelUpNotification: notice,
+            levelUpNotices: notices,
             diaryTierNotification: diaryTierNotification,
             planNudge: planNudge,
             intent: intent

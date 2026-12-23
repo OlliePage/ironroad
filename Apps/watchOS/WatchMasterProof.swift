@@ -40,7 +40,8 @@ enum WatchMasterProof {
             let xp = floor + Int(Double(ceiling - floor) * (lampRitualReview && skill == .quads ? 0.985 : 0.62))
             return .init(skill: skill.rawValue, displayName: skill.displayName, level: level,
                 earnedXP: Double(xp), grantedXP: 0, totalXP: Double(xp),
-                xpToNextLevel: LevelCurve.xpToNextLevel(fromXP: xp), progress: Double(xp - floor) / Double(ceiling - floor))
+                xpToNextLevel: LevelCurve.xpToNextLevel(fromXP: xp), progress: Double(xp - floor) / Double(ceiling - floor),
+                decayed: 0, peakLevel: level)
         // 2,547 Kinetics, as in the QA rig's sample history, so the island and
         // the bag show a grouped figure and its pixel comma (app audit PC1).
         // `--watch-proof-kinetics <n>` overrides it, e.g. a five-digit balance
@@ -124,6 +125,22 @@ enum WatchMasterProof {
                 .init(id: "proof-push", title: "Push workout", startedAt: date.addingTimeInterval(-2_700), endedAt: date,
                     attributions: [.init(skill: .chest, xp: 831), .init(skill: .triceps, xp: 246)],
                     exercises: [], detailsAvailable: false, detailMessage: "Saved workout XP. Detailed sets are unavailable for this receipt.")
+            })
+    }
+    /// The proof workout is today's only one; the week had others.
+    static func skillXP(_ skill: Skill, settings: ConnectionSettings) -> WatchSkillXPReadModel {
+        WatchSkillXPReadModel(skill: skill, settings: settings,
+            rootURL: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString),
+            now: { date }, request: { _, _, skill in
+                .init(skill: skill.rawValue, displayName: skill.displayName, activeEffects: [],
+                    entries: [("Bench Press (Barbell)", 554), ("Incline Bench Press (Barbell)", 277)].map { name, xp in
+                        .init(id: name, workoutID: "proof-push", workoutTitle: "Push workout", occurredAt: date,
+                            exerciseIndex: 0, exerciseTitle: name, setCount: 3, xp: xp, kind: "earned", detailsAvailable: true)
+                    }, hasMore: false,
+                    weeklyXP: zip(SkillWeeklyXP.weekStarts(containing: date),
+                                  [1_240, 2_080, 0, 1_730, 2_640, 2_310, 0, 1_980, 2_870, 2_450, 3_020, 2_312])
+                        .map { WeeklyXPPayload(weekStart: $0, xp: $1) },
+                    todayXP: 831)
             })
     }
     static var notificationPreview: LevelUpNotificationPreview? {

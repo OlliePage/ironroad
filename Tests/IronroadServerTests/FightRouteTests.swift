@@ -29,6 +29,9 @@ struct FightRouteTests {
         var openState: Bool?
         /// When set, every open is refused as this encounter still being open.
         var stillOpen: FightTicket?
+        /// When set, every open is refused as a boss this player has beaten.
+        var bossBeaten = false
+        func setBossBeaten(_ value: Bool) { bossBeaten = value }
         /// When set, every open throws as a snapshot the engine would refuse.
         var unplayable = false
         func setUnplayable(_ value: Bool) { unplayable = value }
@@ -52,6 +55,7 @@ struct FightRouteTests {
                   at date: Date, for user: UserID) async throws -> FightOpening {
             guard SpeciesRegistry.species(speciesID) != nil else { return .unknownSpecies }
             if let stillOpen { return .encounterOpen(stillOpen) }
+            if bossBeaten { return .bossDefeated }
             if unplayable { throw FightOpenError.unplayable(.missingMaxHitByAttack) }
             opened.append((speciesID, seed, date))
             openedBodyMass.append(bodyMassKilograms)
@@ -306,34 +310,34 @@ struct FightRouteTests {
                 #expect(response.status == .ok)
                 let compendium = try Self.decode(response.body, as: CompendiumPayload.self)
                 #expect(compendium.encounteredCount == 1)
-                #expect(compendium.records.first { $0.speciesID == "anvil" }?.revealState == .killed)
+                #expect(compendium.records.first { $0.speciesID == "anvil" }?.revealState == .killedRepeatedly)
             }
         }
     }
 
-    @Test("Records carry the engine's Max Hit for the creature, and for each move only once it is learned")
-    func recordsCarryMaxHit() async throws {
-        let anvil = try #require(SpeciesRegistry.species("anvil"))
+    @Test("Records carry the engine's Max Hit for the creature, and for each move only once it is learned",
+          arguments: [
+            (id: "moor_bandit", killed: 4, learned: false),
+            (id: "moor_bandit", killed: 5, learned: true),
+            (id: "anvil", killed: 0, learned: false),
+            (id: "anvil", killed: 1, learned: true)
+          ] as [(id: SpeciesID, killed: Int, learned: Bool)])
+    func recordsCarryMaxHit(id: SpeciesID, killed: Int, learned: Bool) async throws {
+        let species = try #require(SpeciesRegistry.species(id))
         let store = RecordingFightStore()
+        await store.setRecordCounts([
+            SpeciesRecordCounts(speciesID: id, fought: 9, killed: killed, killedYou: 0, dropsSeen: [])
+        ])
         try await makeApplication(fights: store).test(.router) { client in
             try await client.execute(uri: "/fights/records", method: .get,
                                      headers: [.authorization: Self.readKey]) { response in
                 #expect(response.status == .ok)
                 let compendium = try Self.decode(response.body, as: CompendiumPayload.self)
-                let card = try #require(compendium.records.first { $0.speciesID == "anvil" }?.card)
-                #expect(card.ceiling == MaxHit.ceiling(of: anvil))
-                #expect(card.moves.allSatisfy { $0.ceiling == nil })
-            }
-            await store.setRecordCounts([SpeciesRecordCounts(
-                speciesID: "anvil", fought: 9, killed: CombatRules.default.killedRepeatedlyThreshold,
-                killedYou: 0, dropsSeen: []
-            )])
-            try await client.execute(uri: "/fights/records", method: .get,
-                                     headers: [.authorization: Self.readKey]) { response in
-                #expect(response.status == .ok)
-                let compendium = try Self.decode(response.body, as: CompendiumPayload.self)
-                let card = try #require(compendium.records.first { $0.speciesID == "anvil" }?.card)
-                #expect(card.moves.map(\.ceiling) == anvil.moves.map { MaxHit.ceiling(of: $0, species: anvil) })
+                let card = try #require(compendium.records.first { $0.speciesID == id.rawValue }?.card)
+                #expect(card.ceiling == MaxHit.ceiling(of: species))
+                #expect(card.moves.map(\.ceiling) == species.moves.map {
+                    learned ? MaxHit.ceiling(of: $0, species: species) : nil
+                })
             }
         }
     }
@@ -392,6 +396,24 @@ struct FightRouteTests {
             try await client.execute(uri: "/fights", method: .post, headers: Self.encounterAware,
                                      body: ByteBuffer(string: #"{"speciesID":"nobody"}"#)) { response in
                 #expect(response.status == .notFound)
+            }
+        }
+        #expect(await store.opened.isEmpty, "a refused open issues no seed")
+    }
+
+    @Test("A boss already beaten answers 410 to every phone build and opens nothing; 409 stays an open encounter")
+    func beatenBossIsRefused() async throws {
+        let store = RecordingFightStore()
+        await store.setBossBeaten(true)
+        let olderBuild: HTTPFields = [.authorization: Self.writeKey, .contentType: "application/json"]
+        try await makeApplication(fights: store).test(.router) { client in
+            for headers in [Self.encounterAware, olderBuild] {
+                try await client.execute(uri: "/fights", method: .post, headers: headers,
+                                         body: ByteBuffer(string: #"{"speciesID":"anvil"}"#)) { response in
+                    #expect(response.status == .gone)
+                    let actual = try Self.errorCode(response.body)
+                    #expect(actual == "boss_defeated")
+                }
             }
         }
         #expect(await store.opened.isEmpty, "a refused open issues no seed")
@@ -550,6 +572,34 @@ struct FightRouteTests {
                 let actual = try Self.decode(response.body, as: FightTicketPayload.self).fightID
                 #expect(actual != ticket.fightID)
             }
+        }
+    }
+
+    @Test("The same submission again answers 200 with the first answer byte for byte; a different one answers 409")
+    func repeatedSubmission() async throws {
+        try await makeApplication(fights: try Self.sqliteFights()).test(.router) { client in
+            let opened = try await client.execute(uri: "/fights", method: .post, headers: Self.encounterAware,
+                                                  body: ByteBuffer(string: #"{"speciesID":"moor_bandit"}"#))
+            let ticket = try Self.decode(opened.body, as: FightTicketPayload.self)
+            let submission = try Self.submitBody(for: ticket)
+            func submit(_ body: ByteBuffer) async throws -> TestResponse {
+                try await client.execute(uri: "/fights/\(ticket.fightID)/plays", method: .post,
+                                         headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                                         body: body)
+            }
+
+            let first = try await submit(submission)
+            #expect(first.status == .ok)
+            let again = try await submit(submission)
+            #expect(again.status == .ok)
+            #expect(again.body == first.body)
+
+            let fingerprint = try Self.decode(first.body, as: FightResultPayload.self).fingerprint
+            let other = try await submit(ByteBuffer(data: try APIJSONCoding.encode(
+                FightSubmitRequest(plays: [.run], fingerprint: fingerprint))))
+            #expect(other.status == .conflict)
+            let code = try Self.errorCode(other.body)
+            #expect(code == "fight_already_submitted")
         }
     }
 

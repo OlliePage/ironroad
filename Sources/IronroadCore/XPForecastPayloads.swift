@@ -99,6 +99,11 @@ public struct XPForecastScenarioPayload: Codable, Sendable, Equatable {
                   atrophy: scenario.atrophy, atrophyBySkill: XPForecastSkillAmountPayload.rows(scenario.atrophyBySkill),
                   kineticsForged: scenario.kineticsForged)
     }
+
+    /// A period that is over: it ended here, and nothing is still to come.
+    public init(endedAt standing: XPForecast.Standing) {
+        self.init(end: .init(standing), xpEarned: 0, xpEarnedBySkill: [], atrophy: 0, atrophyBySkill: [], kineticsForged: 0)
+    }
 }
 
 public struct XPForecastLevelUpPayload: Codable, Sendable, Equatable {
@@ -261,18 +266,20 @@ public struct XPForecastScoringContextPayload: Codable, Sendable, Equatable {
     public let bodyMassKilograms: Double
     public let energyMultiplier: Double
     public let trainingMultiplier: Double?
+    public let comebackMultiplier: Double?
     public let totalsBefore: [Totals]
     public let rollingBests: [Best]
     public let modifiers: [Modifier]
     public let exercises: [Exercise]
 
-    public init(session: XPForecast.PlannedSession, totalsBefore: [Skill: SkillTotals],
+    public init(session: XPForecast.PlannedSession, comebackMultiplier: Double = 1, totalsBefore: [Skill: SkillTotals],
                 rollingBests: [String: LiftingXP.RollingBest]) {
         scoringVersion = session.scoringVersion
         occurredAt = session.plannedAt
         bodyMassKilograms = session.bodyMassKilograms
         energyMultiplier = session.energyMultiplier
         trainingMultiplier = session.trainingMultiplier == 1 ? nil : session.trainingMultiplier
+        self.comebackMultiplier = comebackMultiplier == 1 ? nil : comebackMultiplier
         self.totalsBefore = Skill.allCases.map { skill in
             let row = totalsBefore[skill] ?? SkillTotals(skill: skill, earned: 0, granted: 0)
             return Totals(skill: skill.rawValue, earned: row.earned, granted: row.granted,
@@ -359,12 +366,14 @@ public struct XPForecastScoringContextPayload: Codable, Sendable, Equatable {
                 },
                 rollingBest: bests[exercise.id])
         }
+        let factor = (trainingMultiplier ?? 1) * (comebackMultiplier ?? 1)
         let result = try WorkoutScoring.calculate(
             exercises: lifting, at: occurredAt, version: version, totalsBefore: totals,
-            bodyMassKilograms: bodyMassKilograms, modifiersByExerciseID: modifiersByExerciseID)
+            bodyMassKilograms: bodyMassKilograms, modifiersByExerciseID: modifiersByExerciseID,
+            creditedMultiplier: factor * energyMultiplier)
         var scoredRows: [String: [Double]] = [:]
         for row in result.progressionBeforeEnergy.setResults {
-            scoredRows[row.exerciseID, default: []].append(row.xpBySkill.values.reduce(0, +) * (trainingMultiplier ?? 1) * energyMultiplier)
+            scoredRows[row.exerciseID, default: []].append(row.xpBySkill.values.reduce(0, +) * factor * energyMultiplier)
         }
         var bySet: [String: [Double]] = [:]
         for exercise in source {
@@ -375,7 +384,7 @@ public struct XPForecastScoringContextPayload: Codable, Sendable, Equatable {
         }
         let progression = result.progressionBeforeEnergy.xpBySkill.values.reduce(0, +)
         let memory = result.rawMuscleMemoryBonus.values.reduce(0, +)
-        return ((progression + memory) * (trainingMultiplier ?? 1) * energyMultiplier, bySet)
+        return ((progression + memory) * factor * energyMultiplier, bySet)
     }
 
     /// The live rolling best for an exercise at the session, in kilograms,
@@ -581,6 +590,7 @@ public struct XPForecastActualDayPayload: Codable, Sendable, Equatable {
     }
 
     public var levelsGained: Int { levelUps.reduce(0) { $0 + ($1.to - $1.from) } }
+    public var raisesPower: Bool { powerAfter > powerBefore }
 }
 
 public struct XPForecastPowerDatePayload: Codable, Sendable, Equatable {
@@ -597,7 +607,9 @@ public struct XPForecastPowerDatePayload: Codable, Sendable, Equatable {
 }
 
 /// `GET /forecast`: the period from `from` to `to`, its plan beside no
-/// training, the sessions in it, and the days already done.
+/// training, the sessions in it, and the days already done. `plan` and `rest`
+/// run from now to `to`, so for a later week they hold the sessions before it
+/// too. What belongs to the period alone is counted from `sessions`.
 public struct XPForecastPayload: Codable, Sendable, Equatable {
     public let asOf: Date
     public let from: Date
@@ -647,8 +659,29 @@ public struct XPForecastPayload: Codable, Sendable, Equatable {
     /// Kinetics forged so far this period, from actual days only.
     public var kineticsSoFar: Int64 { actualDays.reduce(0) { $0 + $1.kineticsForged } }
 
+    /// What the sessions planned in this period should earn, or nil when there
+    /// are some and none of them could be estimated.
+    public var plannedXP: Double? { estimate(sessions.reduce(0) { $0 + $1.xp }) }
+    /// The Kinetics those sessions should forge.
+    public var plannedKinetics: Int64 { sessions.reduce(0) { $0 + $1.kineticsForged } }
+    /// What the whole plan should earn from now to the period's end, or nil
+    /// when nothing it is known to hold could be estimated.
+    public var planXP: Double? { estimate(plan.xpEarned) }
+    /// Power as those sessions begin: now, or as a later period starts.
+    public var powerBeforePlan: Int { from > asOf ? periodStart.power : now.power }
+    /// Nothing in it is still to come.
+    public var isOver: Bool { to <= asOf }
+
+    /// Nothing planned is worth nothing. Sessions that could not be estimated
+    /// are worth an unknown amount, which zero would hide.
+    private func estimate(_ xp: Double) -> Double? {
+        xp > 0 || sessions.isEmpty || sessions.contains { $0.coverage.estimatedExerciseCount > 0 } ? xp : nil
+    }
+
     /// Levels gained so far this period, from actual days only.
     public var levelsSoFar: Int { max(0, now.totalLevel - periodStart.totalLevel) }
+    /// Kinetics by the end of the period if the plan holds.
+    public var kineticsByEnd: Int64 { kineticsSoFar + plannedKinetics }
     /// Levels by the end of the period if the plan holds.
     public var levelsByEnd: Int { max(0, plan.end.totalLevel - periodStart.totalLevel) }
 }
@@ -863,20 +896,34 @@ public struct XPForecastRoutineLibraryPayload: Codable, Sendable, Equatable {
     /// complete library, never a partial one.
     public let problem: XPForecastLibraryProblem?
     public let folders: [XPForecastRoutineFolderPayload]
-    /// "THIS WEEK" in the picker: what the saved plan earns by `weekEnd`.
+    /// The picker's week with nothing ticked yet: what it has earned so far and
+    /// what its own saved sessions should add. The Kinetics likewise.
     public let weekXP: Double?
     public let weekKinetics: Int64?
+    /// The XP left towards the next Kinetics once that week is over.
+    public let weekKineticsRemainderXP: Double?
 
     public init(fetchedAt: Date?, problem: XPForecastLibraryProblem?, folders: [XPForecastRoutineFolderPayload],
-                weekXP: Double?, weekKinetics: Int64?) {
+                weekXP: Double?, weekKinetics: Int64?, weekKineticsRemainderXP: Double? = nil) {
         self.fetchedAt = fetchedAt
         self.problem = problem
         self.folders = folders
         self.weekXP = weekXP
         self.weekKinetics = weekKinetics
+        self.weekKineticsRemainderXP = weekKineticsRemainderXP
     }
 
     public var isEmpty: Bool { folders.allSatisfy { $0.routines.isEmpty } }
+
+    /// The week's Kinetics with `xp` more in it. Nil when an older server does
+    /// not say how far off the next one is.
+    public func weekKinetics(adding xp: Double) -> Int64? {
+        guard xp > 0 else { return weekKinetics }
+        guard let weekKinetics, let weekKineticsRemainderXP,
+              let banked = try? Kinetics.units(forXP: weekKineticsRemainderXP),
+              let added = try? Kinetics.forge(xp: xp, bankedUnits: banked) else { return nil }
+        return weekKinetics + added.forged
+    }
 }
 
 // MARK: - Past sessions

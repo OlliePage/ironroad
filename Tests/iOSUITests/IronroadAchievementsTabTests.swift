@@ -51,13 +51,14 @@ final class IronroadAchievementsTabTests: XCTestCase {
                 .matching(identifier: "notice-board.diary-page.\(diaryID)").firstMatch
             let row = app.descendants(matching: .any)
                 .matching(identifier: "notice-board.diary-task.\(taskID)").firstMatch
-            XCTAssertTrue(page.waitForExistence(timeout: 10), "Expected the \(diaryID) diary")
-            XCTAssertTrue(row.waitForExistence(timeout: 5), "Missing ordinary diary task \(taskID)")
+            XCTAssertTrue(page.waitForExistence(timeout: 30), "Expected the \(diaryID) diary")
+            XCTAssertTrue(row.waitForExistence(timeout: 30), "Missing ordinary diary task \(taskID)")
+            // Each look asks for five frames, and on a slowed Mac one of them can take ten seconds.
             let fullyVisible = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
                 page.exists && row.exists && row.frame.height > 0
                     && page.frame.insetBy(dx: 0, dy: 8).contains(row.frame)
             }, object: nil)
-            XCTAssertEqual(XCTWaiter.wait(for: [fullyVisible], timeout: 5), .completed,
+            XCTAssertEqual(XCTWaiter.wait(for: [fullyVisible], timeout: 60), .completed,
                            "The whole task should be visible: \(taskID), row \(row.frame), page \(page.frame)")
             XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "strength-standards").firstMatch.exists)
             let screenshot = XCTAttachment(screenshot: app.screenshot())

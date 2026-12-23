@@ -102,7 +102,8 @@ public struct MonitoringThresholds: Sendable, Equatable {
 
     /// Decision 4's log cadence: a `warn` signal logs at most once per this
     /// many seconds, so a monitor polling every five minutes does not also
-    /// write a warning line every five minutes.
+    /// write a warning line every five minutes. `HealthHeartbeatService` logs
+    /// a call that did not get through no more often than this either.
     public var warnLogIntervalSeconds: TimeInterval
 
     public init(
@@ -272,7 +273,7 @@ public struct MonitoringMeasurements: Sendable, Equatable {
     /// existing setting" Decision 5 names — or nil when the service is not
     /// configured (`0`, per `ServerSettings.workoutReconciliationInterval`'s
     /// own disable switch, or the reconciliation service itself not actually
-    /// built — see `reconciliationConfigured` at the route).
+    /// built — see `reconciliationConfigured` on `MonitoringReportBuilder`).
     public var reconciliationIntervalSeconds: TimeInterval?
     /// The process's own start time, supplied by `Entrypoint` beside the
     /// interval (fixer pass M3). Reconciliation's very first pass runs
@@ -285,14 +286,21 @@ public struct MonitoringMeasurements: Sendable, Equatable {
     /// the original "freshly deployed, not yet evidence of staleness"
     /// behaviour.
     public var reconciliationReferenceAt: Date?
-    /// `COUNT(workout_revision.kind = 'unscored')` for the resolved user
-    /// whose workout has not since been scored — still unscored right now,
+    /// Workouts with an `unscored` `workout_revision` for the resolved user
+    /// that have not since been scored — still unscored right now,
     /// not merely observed unscored within some window (fixer pass H2: an
     /// `observed_at` age window let a permanently unscored workout "age out"
-    /// to `ok` once it passed the window, while still unscored).
+    /// to `ok` once it passed the window, while still unscored). Leaves out
+    /// `unscoredWorkoutsBeforeConnection`.
     public var unscoredWorkouts: Int
+    /// The unscored workouts from before the resolved user's Hevy connection,
+    /// which are never brought in: known, not missing. The one that was
+    /// brought in at the connection is not among them.
+    public var unscoredWorkoutsBeforeConnection: Int
     /// Dead-letter rows across all durable notification queues, filtered to
     /// rows created in the last `MonitoringThresholds.deadLetterWindowDays`.
+    /// The notices lost when Apple refuses a device's address count as one for
+    /// each registration of that device; every other failure counts singly.
     /// Deployment-wide, not scoped to the resolved user: the outbox itself
     /// is deployment-wide by design (see HANDOVER's *Multi-user seams*).
     public var deadLetterPushes: Int
@@ -327,6 +335,7 @@ public struct MonitoringMeasurements: Sendable, Equatable {
         reconciliationIntervalSeconds: TimeInterval? = nil,
         reconciliationReferenceAt: Date? = nil,
         unscoredWorkouts: Int = 0,
+        unscoredWorkoutsBeforeConnection: Int = 0,
         deadLetterPushes: Int = 0,
         filesystemUsePercent: Double? = 0,
         archiveCount: Int? = 0,
@@ -344,6 +353,7 @@ public struct MonitoringMeasurements: Sendable, Equatable {
         self.reconciliationIntervalSeconds = reconciliationIntervalSeconds
         self.reconciliationReferenceAt = reconciliationReferenceAt
         self.unscoredWorkouts = unscoredWorkouts
+        self.unscoredWorkoutsBeforeConnection = unscoredWorkoutsBeforeConnection
         self.deadLetterPushes = deadLetterPushes
         self.filesystemUsePercent = filesystemUsePercent
         self.archiveCount = archiveCount
@@ -386,7 +396,8 @@ public struct MonitoringSignalPayload: Codable, Sendable, Equatable {
     /// of those two when its own closure threw (that closure's error,
     /// marking only that signal critical rather than the whole report —
     /// fixer pass L8); or snapshot freshness with no recent score or a
-    /// missing reading. Nil otherwise.
+    /// missing reading; on `unscoredWorkouts` when it leaves workouts out; or
+    /// on a `webhookSilence` that Hevy itself explains. Nil otherwise.
     public let note: String?
 
     public init(
@@ -425,21 +436,20 @@ public struct MonitoringReportPayload: Codable, Sendable, Equatable {
 /// The report as a pure fold: every branch of Decision 1/2, with no storage,
 /// no clock read and no I/O, so every branch — ok, the warn boundary, the
 /// critical boundary, a null measurement — is a table test with hand-built
-/// measurements. `WebhookRouter`'s `/health/report` route is the only
-/// production caller.
+/// measurements. `MonitoringReportBuilder` is the only production caller.
 public enum MonitoringEvaluator {
     public static func evaluate(
         measurements: MonitoringMeasurements,
         thresholds: MonitoringThresholds,
         now: Date
     ) -> MonitoringReportPayload {
+        let reconciliationStale = reconciliationStaleSignal(
+            measurements: measurements, thresholds: thresholds, now: now
+        )
         let signals: [MonitoringSignalPayload] = [
-            fixedSignal(
-                id: .webhookSilence,
-                value: measurements.lastIngestClaimAt.map { now.timeIntervalSince($0) / 86_400 },
-                unit: .days,
-                warn: thresholds.webhookSilenceWarnDays,
-                critical: thresholds.webhookSilenceCriticalDays
+            webhookSilenceSignal(
+                measurements: measurements, thresholds: thresholds,
+                reconciliationStale: reconciliationStale, now: now
             ),
             countSignal(
                 id: .failedIngests,
@@ -466,12 +476,15 @@ public enum MonitoringEvaluator {
                 warn: thresholds.energyProvisionalScoresWarnCount,
                 critical: thresholds.energyProvisionalScoresCriticalCount
             ),
-            reconciliationStaleSignal(measurements: measurements, thresholds: thresholds, now: now),
+            reconciliationStale,
             countSignal(
                 id: .unscoredWorkouts,
                 count: measurements.unscoredWorkouts,
                 warn: thresholds.unscoredWorkoutsWarnCount,
-                critical: thresholds.unscoredWorkoutsCriticalCount
+                critical: thresholds.unscoredWorkoutsCriticalCount,
+                note: measurements.unscoredWorkoutsBeforeConnection > 0
+                    ? "Leaves out \(measurements.unscoredWorkoutsBeforeConnection) from before the Hevy connection."
+                    : nil
             ),
             countSignal(
                 id: .deadLetterPushes,
@@ -545,6 +558,46 @@ public enum MonitoringEvaluator {
         )
     }
 
+    /// Ten quiet days read `critical` unless Hevy itself says they were only
+    /// quiet: a reconciliation pass has completed and is still fresh, and no
+    /// workout was missed. Then the signal stops at `warn`, so a holiday is
+    /// not an outage. A workout that arrived but keeps failing, or got stuck,
+    /// was missed too: reconciliation leaves those to the retry, so
+    /// `unscoredWorkouts` never counts them.
+    private static func webhookSilenceSignal(
+        measurements: MonitoringMeasurements,
+        thresholds: MonitoringThresholds,
+        reconciliationStale: MonitoringSignalPayload,
+        now: Date
+    ) -> MonitoringSignalPayload {
+        let silence = fixedSignal(
+            id: .webhookSilence,
+            value: measurements.lastIngestClaimAt.map { now.timeIntervalSince($0) / 86_400 },
+            unit: .days,
+            warn: thresholds.webhookSilenceWarnDays,
+            critical: thresholds.webhookSilenceCriticalDays
+        )
+        // `reconciliationStale` also reads `ok` when it is not configured, for
+        // a while after a restart with no pass ever completed, and for a pass
+        // dated ahead of now, which a clock put right leaves behind.
+        let hevyAnswered = (measurements.reconciliationIntervalSeconds ?? 0) > 0
+            && (measurements.reconciliationLastPassAt.map { $0 <= now } ?? false)
+            && reconciliationStale.status == .ok
+        let nothingMissed = measurements.unscoredWorkouts == 0
+            && measurements.failedIngests == 0
+            && measurements.staleInFlight == 0
+        guard silence.status == .critical, hevyAnswered, nothingMissed else { return silence }
+        return MonitoringSignalPayload(
+            id: silence.id,
+            status: .warn,
+            value: silence.value,
+            unit: silence.unit,
+            warnAt: silence.warnAt,
+            criticalAt: silence.criticalAt,
+            note: "Hevy answered and holds nothing we missed."
+        )
+    }
+
     private static func energySnapshotStaleSignal(
         measurements: MonitoringMeasurements, thresholds: MonitoringThresholds, now: Date
     ) -> MonitoringSignalPayload {
@@ -568,7 +621,8 @@ public enum MonitoringEvaluator {
         id: MonitoringSignalID,
         count: Int,
         warn: Int,
-        critical: Int
+        critical: Int,
+        note: String? = nil
     ) -> MonitoringSignalPayload {
         let value = Double(count)
         return MonitoringSignalPayload(
@@ -577,7 +631,8 @@ public enum MonitoringEvaluator {
             value: value,
             unit: .count,
             warnAt: Double(warn),
-            criticalAt: Double(critical)
+            criticalAt: Double(critical),
+            note: note
         )
     }
 
@@ -720,5 +775,97 @@ public actor MonitoringWarnLogGate {
             lastLoggedAt[id] = now
         }
         return eligible
+    }
+}
+
+/// Measures, evaluates and logs one report (Decision 4), for `GET
+/// /health/report` and `HealthHeartbeatService` alike. `ServerComposition`
+/// builds one per server and gives it to both, so they always agree, and a
+/// warning both see is logged once.
+public struct MonitoringReportBuilder: Sendable {
+    let thresholds: MonitoringThresholds
+    private let store: any MonitoringStore
+    private let reconciliationConfigured: Bool
+    private let warnLogGate = MonitoringWarnLogGate()
+    private let logger: Logger
+
+    /// `reconciliationConfigured` is whether `WorkoutReconciliationService`
+    /// is actually built for this composition — `ServerComposition.build`'s
+    /// own store/closure/interval condition, passed in rather than re-derived,
+    /// so the two can never drift (fixer pass M3). `true` by default: a test
+    /// with a hand-built `MonitoringMeasurements` trusts the store's own
+    /// `reconciliationIntervalSeconds`.
+    public init(
+        store: any MonitoringStore,
+        thresholds: MonitoringThresholds = .default,
+        reconciliationConfigured: Bool = true,
+        logger: Logger = Logger(label: "ironroad.monitoring")
+    ) {
+        self.store = store
+        self.thresholds = thresholds
+        self.reconciliationConfigured = reconciliationConfigured
+        self.logger = logger
+    }
+
+    /// Never throws. `user` is resolved in here, so an account that cannot be
+    /// resolved is a critical report exactly as a store fault is.
+    public func report(
+        at now: Date,
+        for user: @autoclosure () throws -> UserID
+    ) async -> MonitoringReportPayload {
+        let report: MonitoringReportPayload
+        do {
+            var measurements = try await store.measure(at: now, for: user())
+            // The store bakes its own `reconciliationIntervalSeconds` in at
+            // construction time, before this composition has decided whether
+            // the service it describes was ever actually built (fixer pass
+            // M3): a positive interval with no fetch closure supplied builds
+            // no service at all, and this signal must not wait forever for a
+            // pass that can never happen.
+            if !reconciliationConfigured {
+                measurements.reconciliationIntervalSeconds = nil
+            }
+            report = MonitoringEvaluator.evaluate(
+                measurements: measurements, thresholds: thresholds, now: now
+            )
+        } catch {
+            // A store fault must not crash the route or answer a bare 500
+            // (Decision 2): report it as a critical signal instead, with the
+            // error's kind in `note`.
+            logger.error("Could not gather monitoring measurements", metadata: [
+                "error": .string(String(describing: error))
+            ])
+            report = MonitoringEvaluator.unavailable(
+                thresholds: thresholds,
+                now: now,
+                errorKind: String(describing: type(of: error))
+            )
+        }
+
+        // Decision 4's log cadence: nothing at `ok`, `warn` at most once per
+        // signal per `warnLogIntervalSeconds`, `critical` every call.
+        switch report.status {
+        case .ok:
+            break
+        case .warn:
+            let warnSignalIDs = report.signals.filter { $0.status == .warn }.map(\.id)
+            let eligible = await warnLogGate.eligibleForLogging(
+                warnSignalIDs, at: now, interval: thresholds.warnLogIntervalSeconds
+            )
+            if !eligible.isEmpty {
+                logger.warning("Monitoring report has warning signals", metadata: [
+                    "signals": .string(eligible.map(\.rawValue).sorted().joined(separator: ","))
+                ])
+            }
+        case .critical:
+            let criticalSignalIDs = report.signals
+                .filter { $0.status == .critical }
+                .map(\.id.rawValue)
+                .sorted()
+            logger.error("Monitoring report is critical", metadata: [
+                "signals": .string(criticalSignalIDs.joined(separator: ","))
+            ])
+        }
+        return report
     }
 }

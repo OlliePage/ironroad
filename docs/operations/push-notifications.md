@@ -9,7 +9,7 @@ maintenance window.
 **Current release, 2026-09-09 21:32 UTC:** PR #60 is merged at `8beeed06` and Fly
 **v7** is live on the same canonical Ironroad Machine/volume. The exact image and
 health/configuration receipt are recorded in
-[production runbook §0](production-runbook.md#0-ironroad-is-deployed-these-operator-steps-remain)
+[that day's release record](2026-09-09-workout-slice-release.md)
 and `/tmp/ironroad-physical-rollout/fly-deployment.json`. Immediate neutral XP and
 300-second discovery are selected; **push remains disabled**. The APNs key is
 deployed with push disabled, and both physical apps are installed. Registrations,
@@ -35,6 +35,10 @@ The production boundary is deliberate:
   actually increased, one final-level congratulations notice. When enabled, each
   notice has its own delivery per active registration. A 1→30 jump produces only
   the level-30 message; another skill gets a distinct notification.
+- An Apple Health result made a day or more after the session ended is
+  finished in full but never creates a delivery (`WorkoutOutcomeNotices`), so
+  a missing push for an old one is not a fault. It waits unread in the inbox,
+  and `GET /outcomes` hands it over after newer results.
 - Schema-2 workout receipts distinguish raw XP from signed current Stats
   changes. Corrections from edits, deletions, dated mass or named rescoring
   share the existing inbox and seen boundary, with neutral “Stats updated”
@@ -61,7 +65,7 @@ push delivery is disabled:
 |---|---|---|
 | `READ_API_KEY` | iPhone and Watch | Authenticated reads only |
 | `APP_WRITE_API_KEY` | iPhone only | Body-mass readings, Energy finalisation, equipment, and notification preferences |
-| `NOTIFICATION_WRITE_API_KEY` | iPhone and Watch | Push registration/disable and seen receipts only |
+| `NOTIFICATION_WRITE_API_KEY` | iPhone and Watch | Push registration/disable, reading that registration back, the device's time zone, and seen receipts only |
 
 Only `NOTIFICATION_WRITE_API_KEY` may accompany `READ_API_KEY` in the
 WatchConnectivity configuration. Never copy `APP_WRITE_API_KEY`, an APNs
@@ -245,7 +249,8 @@ git diff --check
 After deploying the routes with push disabled, load the four verification
 values silently. The script stores authentication headers only in a temporary
 mode-600 directory, never prints them, performs no successful mutation, and
-never sends a fake token to APNs.
+never sends a fake token to APNs. On a Mac, type `bash` first: in zsh these
+prompts fail and leave the keys empty.
 
 ```sh
 export IRONROAD_SERVER_URL='https://ironroad.fly.dev'
@@ -488,23 +493,47 @@ registration**. Permission is user-initiated; after denial, change it in system 
 prompting. Server reads remain usable with alerts disabled. The iPhone follows
 its own Settings permission and registration flow.
 
-Verify two active redacted registration rows without selecting installation
-IDs or token blobs:
+The server machine has no `sqlite3` program. List the registrations with the
+read-only helper instead, from the Mac that has the
+[one-time setup for update notices](app-updates.md#one-time-setup-for-update-acknowledgements):
 
 ```sh
-fly ssh console --app ironroad --command \
-  "sqlite3 -readonly /data/ironroad.sqlite \"SELECT platform, environment, topic, revision, enabled, app_version, datetime(updated_at, 'unixepoch') AS updated_utc FROM device_push_registration WHERE enabled = 1 ORDER BY platform;\""
+python3 scripts/update_push.py --list-installations
 ```
 
-Expected topics are exactly `uk.co.ollie.ironroad` and
-`uk.co.ollie.ironroad.watch`, both in `sandbox`. A Watch-only proof requires its
-own row; a phone registration is not a prerequisite for Watch server reads or
-registration. The automatic iPhone configuration context's
-credential fields are `serverURL`, `readKey`, and `notificationWriteKey`.
-Inspect field presence locally (or stop at a debugger
+The list never reads or prints a token. The devices that are on come first,
+each as platform, installation ID and environment. Expect one `ios` line and one
+`watchos` line, both `sandbox`. A row is listed only when its topic is exactly
+`uk.co.ollie.ironroad` (iPhone) or `uk.co.ollie.ironroad.watch` (Watch). A
+Watch-only proof requires its own row; a phone registration is not a
+prerequisite for Watch server reads or registration. The automatic iPhone
+configuration context's credential fields are `serverURL`, `readKey`, and
+`notificationWriteKey`. Inspect field presence locally (or stop at a debugger
 before decode); record only the names. Prove `appWriteKey` and any token field
 are absent. The automated boundary is also pinned by
 `NotificationInstallationTests.testWatchNotificationProfileExcludesAppWriteKeyAndTokens`.
+
+If a device is missing from those lines, look further down the same list, where
+each line that begins with `off` says when and why a device was switched off, the
+latest first:
+
+```text
+off ios 01234567-89ab-cdef-0123-456789abcdef production revision=6 reason=apns_invalid_token since=2026-10-02T18:00:05Z
+```
+
+The time is UTC. The reason is `apns_invalid_token` (Apple rejected the token),
+`token_reassigned` (another installation registered the same token) or
+`app_request` (the app asked, because notifications are off on that device).
+`not-recorded` means it was switched off before migration v80 began recording
+the reason. If the server has not had v80 yet, the list ends with a note that
+says so.
+
+`GET /devices/{installationID}/push?platform=ios|watchos` gives one device its
+own state, environment, revision and reason, under the notification-write key
+and never with its token. The iPhone and Watch apps ask when they come to the
+foreground, not in the background, and stop once the server has answered or has
+just accepted a registration. Retry in Settings asks again. They register again
+when the answer is not what they believe.
 
 ## 7. Redacted delivery and dead-letter inspection
 
@@ -516,26 +545,46 @@ fly logs --app ironroad --no-tail \
   | rg 'push-delivery|Push delivery|deliveryID|eventID'
 ```
 
-Inspect only allowlisted columns in SQLite. Never use `SELECT *` on
+Read the queues themselves only on a copy of the database restored from a
+snapshot, as in [the snapshot rehearsal](production-runbook.md#rehearsal-using-the-fly-snapshot).
+The server machine has no `sqlite3` program, and its live database file must not
+be copied. A copy shows the queues as they were when the snapshot was taken.
+Select only allowlisted columns. Never use `SELECT *` on
 `device_push_registration`, because its `token` column is secret.
 
-Inspect all three queues: `push_delivery` contains ordinary/legacy workout
-messages, `level_up_push_delivery` contains new per-skill congratulations, and
-`correction_push_delivery` contains neutral corrections. Monitoring's dead-letter
-signal includes all three. The per-skill queue freezes its independent APNs ID,
+There are nine queues, one for each kind of notification
+(`SQLiteNotificationEventKind.deliveryTable`), and monitoring's dead-letter
+signal counts all of them. The notices lost when Apple refuses a device's
+address count as one for each registration of that device; every other failure
+counts singly. Inspect the ones the failure could be in:
+`push_delivery` contains ordinary/legacy workout messages,
+`level_up_push_delivery` contains new per-skill congratulations, and
+`correction_push_delivery` contains neutral corrections. The per-skill queue freezes its independent APNs ID,
 collapse ID and preview at creation; retries do not recalculate copy from current
 Stats. Disabling level-up preferences preserves independently enabled summary
 fallback; it never sends both paths for the same new workout.
 
+An `accepted` row means APNs took the push, not that a phone showed it. APNs
+stores only one undelivered notification per app per device, so of several
+level-ups sent while a phone is out of reach, usually only the last arrives.
+Each iPhone level-up alert therefore lists every notice of its workout
+(`level_ups`), and the notification service extension schedules the others ten
+seconds later under their own `apns-collapse-id` values, cancelling each one
+whose push arrives first. Copies due between 22:00 and 06:00 wait until 06:00.
+The Watch app has no such extension, so it can still lose siblings this way.
+
 ```sh
-fly ssh console --app ironroad --command \
-  "sqlite3 -readonly /data/ironroad.sqlite \"SELECT event_id, platform, state, attempts, provider_status, failure_kind, failure_reason, datetime(created_at, 'unixepoch') AS created_utc, datetime(completed_at, 'unixepoch') AS completed_utc FROM push_delivery ORDER BY created_at DESC LIMIT 20;\""
+# The restored copy on your own machine, never the live file.
+copy=/absolute/path/to/the-copy.rehearsal.sqlite
 
-fly ssh console --app ironroad --command \
-  "sqlite3 -readonly /data/ironroad.sqlite \"SELECT event_id, platform, attempts, provider_status, failure_kind, failure_reason, datetime(completed_at, 'unixepoch') AS completed_utc FROM push_delivery WHERE state = 'dead_letter' ORDER BY completed_at DESC LIMIT 20;\""
+sqlite3 -readonly "$copy" \
+  "SELECT event_id, platform, state, attempts, provider_status, failure_kind, failure_reason, datetime(created_at, 'unixepoch') AS created_utc, datetime(completed_at, 'unixepoch') AS completed_utc FROM push_delivery ORDER BY created_at DESC LIMIT 20;"
 
-fly ssh console --app ironroad --command \
-  "sqlite3 -readonly /data/ironroad.sqlite \"SELECT notification_id, platform, state, attempts, provider_status, failure_kind, failure_reason, datetime(created_at, 'unixepoch') AS created_utc FROM level_up_push_delivery ORDER BY created_at DESC LIMIT 20;\""
+sqlite3 -readonly "$copy" \
+  "SELECT event_id, platform, attempts, provider_status, failure_kind, failure_reason, datetime(completed_at, 'unixepoch') AS completed_utc FROM push_delivery WHERE state = 'dead_letter' ORDER BY completed_at DESC LIMIT 20;"
+
+sqlite3 -readonly "$copy" \
+  "SELECT notification_id, platform, state, attempts, provider_status, failure_kind, failure_reason, datetime(created_at, 'unixepoch') AS created_utc FROM level_up_push_delivery ORDER BY created_at DESC LIMIT 20;"
 ```
 
 `failure_reason` is a bounded internal classification such as
@@ -624,9 +673,9 @@ suspected, disable push first, revoke immediately, then install a replacement.
 
 APNs invalid-token responses disable only the exact registration revision that
 failed; a stale leased failure cannot disable a rotated token. Never copy,
-query, or manually repair token blobs. Launch the affected app, confirm OS
-permission remains allowed, and use the Settings retry action. Apple's next
-registration callback persists and uploads the current opaque token. If the
+query, or manually repair token blobs. Open the affected app and confirm OS
+permission remains allowed: the app asks the server what it holds and registers
+its current token again. The Settings retry action does the same at once. If the
 user has denied permission, do not prompt again: outcomes remain in the
 authenticated inbox and progression continues.
 

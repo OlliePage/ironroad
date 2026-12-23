@@ -10,7 +10,7 @@ command. No app rebuild, and no pull request just to reword a task.
 
 Open `content/ironroad-content.sqlite` in DataGrip as you would any other SQLite file. It holds the four
 diary tables (below), four exercise attribution tables ("Exercise attribution tables", further down)
-and three item tables ("Item tables", after those). Edit cells directly — DataGrip writes each edit to the file as you move off a row, so
+and five item tables ("Item tables", after those). Edit cells directly — DataGrip writes each edit to the file as you move off a row, so
 there's no separate save step, but the file is only as safe as your last commit, so commit it once you're
 happy with a batch of changes (see "Checking and committing").
 
@@ -39,7 +39,7 @@ whole number, not "2.5"`).
   never editing a Hevy title directly — you are editing the rule that decides which of Hevy's real titles
   count.
 - **`diary_task`** — one row per task on a diary's Easy/Medium/Hard/Elite ladder: the text a player reads,
-  which diary and tier it belongs to, its position within the tier, which of the 22 kinds of check ticks
+  which diary and tier it belongs to, its position within the tier, which of the 23 kinds of check ticks
   it, and that kind's own columns filled in (every other number column stays empty — see below).
 - **`diary_reward`** — one row per item a tier pays out once every task in it is ticked and the tier is
   claimed. Usually one lamp per tier, plus a cosmetic on an Elite tier, e.g. `barbell` / `easy` /
@@ -69,9 +69,18 @@ anyone can inspect it, audit it and change it, instead of following Hevy's own m
 - **`exercise_attribution_citation`** — which sources back which exercise. An exercise whose `basis` is
   `direct` or `analogy` must list at least one.
 
-An exercise with no row at all (a template Hevy adds later, or a custom exercise) falls back to Hevy's own
-muscle tags. In that fallback each skill is counted once, at its largest share, so Hevy tagging lats, upper
-back and traps does not pay Back three times.
+An exercise with no row at all (a template Hevy adds later) falls back to Hevy's own muscle tags. In that
+fallback each skill is counted once, at its largest share, so Hevy tagging lats, upper back and traps does
+not pay Back three times.
+
+**Custom exercises**, the ones a player makes in Hevy, earn nothing under scoring versions 1 to 7. Version 8
+(registered, not switched on) scores one that has a row here like any other exercise. With no row, nobody has
+looked at whether it is a lift, a stretch or a home bike, so it scores only as loaded work: its Hevy type is
+weight and reps or weighted bodyweight, its main muscle has a skill (cardio, full body, other, neck, abductors
+and adductors have none), and only the sets with a weight above zero count. Those sets use the fallback above.
+Everything else (timed, reps only, distance, assisted, or no weight typed) is skipped, and the workout's page
+says that nobody has reviewed the exercise yet. To review one, add its row; as for any exercise, a row with no
+skills means it scores nothing.
 
 **Changing a split.** Open `content/ironroad-content.sqlite` in DataGrip and edit `exercise_attribution_skill`:
 change a `role`, add a row, or delete one. Put the reason in the exercise's `rationale`, and add the source
@@ -87,12 +96,15 @@ binary, not from a published document. `content.py publish` deliberately leaves 
 does not change scoring. A change takes effect at the next server release; it then applies to workouts
 logged from that point. Workouts already scored keep their old split until you run the
 `ironroad-server reattribute` step in the "Reattribute lifting XP" section of
-`docs/operations/production-runbook.md`.
+`docs/operations/production-runbook.md`. That step only divides again what was scored. A custom exercise, or
+one of its sets, that was skipped for want of a row still counts for nothing until its workout is read from
+Hevy again, which any edit to the workout in Hevy brings about (a note is enough).
 
 ## Item tables
 
-Three more tables hold the item catalogue: every weapon, piece of armour, food, potion and so on, plus the
-odds of gear dropping from a workout. They sit in the same file and you edit them the same way.
+Five more tables hold the item catalogue: every weapon, piece of armour, food, potion and so on, the odds
+of gear and mixing ingredients dropping from a workout, and the mixing recipes. They sit in the same file and
+you edit them the same way.
 
 - **`item`** — one row per item. `id` is the lower-case snake_case name the game uses (`stack_pin_dirk`).
   `position` orders the items and the numbers step by 10, so you can slot a new item between two others by
@@ -103,8 +115,9 @@ odds of gear dropping from a workout. They sit in the same file and you edit the
   does. `sell_price` is what a shop pays for it, and the shop charges a multiple of that. `two_handed` is 1
   for a weapon that fills both hands. `set_id` groups items that belong to one set.
 - **`ledger_side`** — 1 marks an item that touches the player's experience ledger (lamps, fragments, the
-  ledger potions, the Ironbound Barbell). Such an item can never drop as fight gear, can never be sold, and
-  is never stocked as rotating shop gear. Leave it 0 for ordinary gear.
+  ledger potions, the Ironbound Barbell, and the whey, creatine and shakes used for mixing). Such an item can
+  never drop as fight gear, can never be sold, and is never stocked as rotating shop gear. Leave it 0 for
+  ordinary gear.
 - **`sold_in_shop`** — 1 lets the shop stock the item, 0 keeps it out, so a rare weapon can only be found.
   It applies to weapons, armour, food and potions alike.
 - **`asset_name`** — the name of the picture. It must match an image that already exists in the app; the
@@ -112,9 +125,16 @@ odds of gear dropping from a workout. They sit in the same file and you edit the
 - **`item_move`** — a weapon's two attacks, one row each. `item_id` names the weapon and `position` 1 is
   the cheap first attack, 2 the dear second attack. Each has a `name`, a `power` from 1 to 99, a
   `damage_type`, a `stamina_cost` of 1 or 2 and a `stagger_percent` from 0 to 100.
-- **`gear_drop`** — one row per weapon or armour piece that can drop from a workout. `one_in` is "1 in N
-  per full-size workout of 1,250 base XP": 150 means a full-size workout has a 1 in 150 chance, and smaller
-  workouts scale the chance down in proportion. It must be at least 1, and the item cannot be ledger-side.
+- **`gear_drop`** — one row per weapon, armour piece or mixing ingredient that can drop from a workout.
+  `one_in` is "1 in N per full-size workout of 1,250 base XP": 150 means a full-size workout has a 1 in 150
+  chance, and smaller workouts scale the chance down in proportion. It must be at least 1. The only
+  ledger-side items allowed here are mixing ingredients: a recipe must need the item, no recipe may make it,
+  and no other workout roll may already pay it, or it would drop more often than its approved odds.
+  Ingredients roll only while mixing is switched on (`IRONROAD_ITEM_MIXING`).
+  A row for a weapon or armour piece also lets the "Next to wear" panel on the Watch skill pages name the
+  item, because that panel names only gear that can drop today.- **`item_recipe`** and **`item_recipe_input`** — what mixing makes and what it uses up. A recipe names its
+  `output_id` and `output_quantity`; each input row names the recipe, one ingredient and how many it takes.
+
 
 **Changing an item.** Edit the cells in DataGrip, then run `python3 tools/content/content.py check`. It
 refuses an unknown kind, slot, skill or damage type, a level outside 1 to 99, a negative number where none
@@ -130,7 +150,7 @@ same numbers, and for now that only happens when both are built from the same fi
 therefore needs an app release and a server deploy. Letting items be published live is the next project,
 `it-self-serve-catalogue`.
 
-## The 22 kinds of check
+## The 23 kinds of check
 
 Every `diary_task` row picks one `check_kind`. That choice decides which of the row's other columns must
 be filled in — every column its kind doesn't use stays empty — and what "done" means. Below is one real

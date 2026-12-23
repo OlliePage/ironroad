@@ -664,6 +664,7 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         var request = URLRequest(url: url)
         request.setValue(configuration.readKey, forHTTPHeaderField: "Authorization")
         request.setValue("1", forHTTPHeaderField: "X-Ironroad-Kinetics")
+        request.setValue("1", forHTTPHeaderField: "X-Ironroad-Outcome-Extras")
         return try JSONDecoder().decode(type, from: await data(for: request))
     }
 

@@ -61,9 +61,16 @@ public struct FightSession: Sendable, Equatable {
 
     public struct TraitLine: Sendable, Equatable {
         public let lean: String
-        /// Nil until the compendium has encountered the species.
+        /// Nil while hidden, as `resistances` is; an empty list is a species
+        /// that resists nothing.
         public let weakness: String?
         public let resistances: [String]?
+
+        public init(species: Species, sight: SpeciesSight) {
+            lean = FightCopy.lean(species.lean)
+            weakness = sight.showsWeakness ? species.weakness.cardLabel : nil
+            resistances = sight.showsResistances ? species.resistances.map(\.cardLabel) : nil
+        }
     }
 
     /// What the enemy is winding up, shown at every reveal state
@@ -79,7 +86,8 @@ public struct FightSession: Sendable, Equatable {
         }
     }
 
-    /// The kind is always shown; the move's name and gloss only once learned.
+    /// The kind is always shown; the move's name and gloss only once `sight`
+    /// shows what moves mean.
     public enum IntentPanel: Sendable, Equatable {
         case staggered
         case unknown(kind: AttackKind, tell: String?)
@@ -163,21 +171,22 @@ public struct FightSession: Sendable, Equatable {
                         isEarned: state.input.character.prayer >= state.rules.protectItemPrayerLevel)
     }
 
-    public var traitLine: TraitLine {
-        let revealed = revealState != .undiscovered
-        return TraitLine(
-            lean: FightCopy.lean(species.lean),
-            weakness: revealed ? species.weakness.cardLabel : nil,
-            resistances: revealed ? species.resistances.map(\.cardLabel) : nil
-        )
+    /// What fights have taught, plus aura sight at the character's Prayer level
+    /// when the fight was opened: the snapshot that Chi, the unlocked prayers
+    /// and Protect Item already read. It cannot move while the fight stays
+    /// open, and the encounter card uses the same field, so the two agree.
+    public var sight: SpeciesSight {
+        AuraSight.sight(prayerLevel: state.input.character.prayer, revealState: revealState)
     }
+
+    public var traitLine: TraitLine { TraitLine(species: species, sight: sight) }
 
     public var intentPanel: IntentPanel {
         if state.enemyStaggered { return .staggered }
         guard let intent = state.intent else { return .staggered }
         let move = species.moves[intent]
         let kind = AttackKind(moveIndex: intent, of: species)
-        if revealState == .killedRepeatedly {
+        if sight.showsMoveMeanings {
             return .revealed(kind: kind, move: move.name, gloss: FightCopy.gloss(for: kind), tell: move.tell)
         }
         return .unknown(kind: kind, tell: move.tell)

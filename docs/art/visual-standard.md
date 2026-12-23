@@ -44,6 +44,13 @@ rivet is superseded. Closed-state and separate-lid art is still to come; see
 | [Fight](../../design/style/fight.png) | Large, unobscured near-left traveller, far-right enemy, full-body silhouettes with grounded feet; illustrated arena; clear cards and app chrome. Intent icon and learned name, without predicted damage. |
 | [Closer map](../../design/style/map-framing.png) | Framing only: a larger readable traveller **and** enough surrounding route to navigate. Not the tighter Avatar-first candidate, and not approval of every proposed biome or prop. |
 
+**Which traveller goes where (AD-042).** Today's app draws him in pixels: the Skills widget, the
+Watch, celebrations and any welcome use the camp traveller, "Pixel in today's app". The realistic 3D
+traveller above belongs to the 3D world and fights, and replaces the pixel one only when that world
+ships. The pixel body and its growth are approved and pinned as `pixel-traveller-growth` in
+`design/style/approved-visuals.json`; its face is not (AD-046). It must come to look like Ollie, from
+the photos they said they would provide later. Do not ask for them again.
+
 The V Rising reference concerns dimensional human meshes, material separation
 and natural motion at map distance, **not** vampires, gothic architecture or
 darkness. The avatar is the reward: kit changes and training-driven changes

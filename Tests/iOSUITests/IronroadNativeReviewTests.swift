@@ -158,12 +158,12 @@ final class IronroadNativeReviewTests: XCTestCase {
 
         workouts.tap()
         collections.tap()
-        let items = element("phone.adventure-log.collection.items")
-        XCTAssertTrue(items.waitForExistence(timeout: 5))
-        items.tap()
-        XCTAssertTrue(back.waitForExistence(timeout: 5))
-        back.tap()
-        _ = try assertTabsSharp("after-collection-and-back", against: baseline)
+        // Both collections are on the tab itself; there is no page to come
+        // back from.
+        XCTAssertTrue(element("phone.item-log.screen").waitForExistence(timeout: 5))
+        XCTAssertTrue(element("phone.pets.screen").exists)
+        XCTAssertFalse(back.exists)
+        _ = try assertTabsSharp("on-collections", against: baseline)
 
         workouts.tap()
         open("home", screen: "phone.home.screen")
@@ -254,6 +254,52 @@ final class IronroadNativeReviewTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["BONUS, 11% OF BACK"].exists, app.debugDescription)
         XCTAssertTrue(app.buttons["phone.workout.skill-source.exercise-2"].exists, "Exercises still open their page")
         capture("workout-skill-sources-bonus")
+    }
+
+    /// A workout whose Log row wears the rosette names the lift and the gain
+    /// before any scrolling, and opens the exercise and the set that made it.
+    /// Full body's Deadlift: 100 kg for 5, 110 kg to 116.7 kg.
+    func testAWorkoutWithARosetteNamesItsLiftAndOpensTheSetThatMadeIt() {
+        continueAfterFailure = false
+        app = XCUIApplication()
+        app.launchArguments = ["--ironroad-ui-smoke", "--ironroad-demo-activity-receipts", "--ironroad-new-best-review"]
+        app.launch()
+        defer { app.terminate() }
+        XCTAssertTrue(element("phone.world.closed-gate").waitForExistence(timeout: 10))
+        open("adventure-log", screen: "phone.adventure-log.screen")
+
+        let workout = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Full body")).firstMatch
+        XCTAssertTrue(workout.waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(workout.descendants(matching: .any)["phone.personal-best.rosette"].firstMatch.exists, app.debugDescription)
+        workout.tap()
+
+        let best = app.buttons["phone.workout.new-best.2"]
+        XCTAssertTrue(best.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(element("phone.shell.overlay").frame.contains(best.frame), "On screen before any scrolling: \(best.frame)")
+        XCTAssertLessThan(best.frame.maxY, app.staticTexts["XP GAINED"].frame.minY, "Before the XP it earned")
+        XCTAssertTrue(best.label.contains("Deadlift") && best.label.contains("+6.7 kg"), best.label)
+        capture("workout-new-best")
+
+        app.buttons["phone.workout.skill-tile.back"].tap()
+        let deadlift = app.buttons["phone.workout.skill-source.exercise-2"]
+        XCTAssertTrue(deadlift.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(deadlift.descendants(matching: .any)["phone.personal-best.rosette"].firstMatch.exists, app.debugDescription)
+        let pullUp = app.buttons["phone.workout.skill-source.exercise-3"]
+        XCTAssertTrue(pullUp.exists, app.debugDescription)
+        XCTAssertFalse(pullUp.descendants(matching: .any)["phone.personal-best.rosette"].firstMatch.exists, "Pull-up set none")
+        capture("workout-new-best-skill-sources")
+        app.buttons["phone.panel.back"].tap()
+
+        XCTAssertTrue(best.waitForExistence(timeout: 5), app.debugDescription)
+        best.tap()
+        XCTAssertTrue(app.staticTexts["EXERCISE 3"].waitForExistence(timeout: 5), app.debugDescription)
+        let mark = element("phone.workout.set.0.new-best")
+        XCTAssertTrue(mark.waitForExistence(timeout: 5), app.debugDescription)
+        capture("workout-new-best-exercise")
+        app.buttons.containing(.any, identifier: "phone.workout.set.0.new-best").firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["SET METRICS"].waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(app.staticTexts["+6.7 kg"].exists, app.debugDescription)
+        capture("workout-new-best-set")
     }
 
     /// Crops the composited screen to the union of the tab buttons, attaches it,

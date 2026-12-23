@@ -25,15 +25,18 @@ public struct RoutinePlanOverride: Codable, Sendable, Equatable, Hashable {
 
 /// Turns a saved routine into a planned session for `XPForecast`, through
 /// the same adapters ingest uses: `WorkoutAdapter` for lifting (custom
-/// templates, timed and cardio work, missing weights and unknown set types
-/// are refused exactly as for a real workout) and `HevyActivityAdapter` with
-/// `ActivityScoring.score` for cardio. What they refuse becomes "not
-/// estimated" with ingest's own reason, so a partly estimated routine says so.
+/// templates the version does not score, timed and cardio work, missing weights
+/// and unknown set types are refused exactly as for a real workout) and
+/// `HevyActivityAdapter` with `ActivityScoring.score` for cardio. What they
+/// refuse becomes "not estimated" with ingest's own reason, so a partly
+/// estimated routine says so.
 public enum RoutinePlanAdapter {
 
     public struct Context: Sendable {
         public let sessionID: String
         public let plannedAt: Date
+        /// `XPForecast.PlannedSession.startsAt`: nil when it is `plannedAt`.
+        public let startsAt: Date?
         public let version: ScoringVersion
         public let bodyMassKilograms: Double
         public let bonusWeekend: BonusWeekend?
@@ -44,9 +47,10 @@ public enum RoutinePlanAdapter {
 
         public init(sessionID: String, plannedAt: Date, version: ScoringVersion, bodyMassKilograms: Double,
                     energyMultiplier: Double, energyAssumption: XPForecast.Assumption,
-                    equipmentBoosts: [EquipmentXPBoost] = [], bonusWeekend: BonusWeekend? = nil) {
+                    equipmentBoosts: [EquipmentXPBoost] = [], bonusWeekend: BonusWeekend? = nil, startsAt: Date? = nil) {
             self.sessionID = sessionID
             self.plannedAt = plannedAt
+            self.startsAt = startsAt
             self.version = version
             self.bodyMassKilograms = bodyMassKilograms
             self.bonusWeekend = bonusWeekend
@@ -68,8 +72,17 @@ public enum RoutinePlanAdapter {
         var notEstimated: [XPForecast.NotEstimated] = []
         let routineExercises = routine.exercises ?? []
 
+        // The number each set has in the plan. A set added for this plan keeps
+        // the one its change was saved with, where the next change looks for it.
+        var setNumbers: [[Int]] = []
         let exercises = routineExercises.enumerated().map { exerciseIndex, exercise in
             let planned = exercise.sets ?? []
+            // A hold is scored by its seconds; a plan changes its repetitions.
+            let isTimed = HevyExerciseType(rawValue: exercise.exerciseTemplateID.flatMap { templates[$0]?.type }) == .timed
+            func holdSeconds(_ repetitions: Double?) -> Double? {
+                guard isTimed, let repetitions, let tempo = context.version.lifting.holdSecondsPerRepetition else { return nil }
+                return repetitions * tempo
+            }
             var sets = planned.enumerated().map { setIndex, set in
                 let override = byPosition[Position(exerciseIndex, setIndex)]
                 let type = override?.kind.map(HevySetType.init(rawValue:)) ?? set.type
@@ -79,18 +92,24 @@ public enum RoutinePlanAdapter {
                     index: set.index, type: type,
                     weightKg: override?.weightKilograms ?? set.weightKg,
                     reps: override?.repetitions ?? set.plannedRepetitions,
-                    distanceMeters: set.distanceMeters, durationSeconds: set.durationSeconds,
+                    distanceMeters: set.distanceMeters,
+                    durationSeconds: holdSeconds(override?.repetitions) ?? set.durationSeconds,
                     rpe: set.rpe, customMetric: set.customMetric
                 )
             }
-            // Sets added for this plan only, after the routine's own.
-            for added in overrides.filter({ $0.exerciseIndex == exerciseIndex && $0.setIndex >= planned.count })
-                .sorted(by: { $0.setIndex < $1.setIndex }) {
+            // Sets added for this plan only, after the routine's own. One sent
+            // without a weight has the last set's: the added or assisting
+            // weight of a bodyweight exercise is not the plan's to change.
+            let extra = overrides.filter { $0.exerciseIndex == exerciseIndex && $0.setIndex >= planned.count }
+                .sorted { $0.setIndex < $1.setIndex }
+            for added in extra {
                 let type = HevySetType(rawValue: added.kind ?? "normal")
                 if type == .failure { hasFailureSet = true }
-                sets.append(HevySet(index: Double(sets.count), type: type, weightKg: added.weightKilograms,
-                                    reps: added.repetitions))
+                sets.append(HevySet(index: Double(sets.count), type: type,
+                                    weightKg: added.weightKilograms ?? planned.last?.weightKg, reps: added.repetitions,
+                                    durationSeconds: holdSeconds(added.repetitions)))
             }
+            setNumbers.append(Array(planned.indices) + extra.map(\.setIndex))
             return HevyExercise(
                 index: exercise.index, title: exercise.title, notes: exercise.notes,
                 exerciseTemplateID: exercise.exerciseTemplateID, supersetsID: exercise.supersetID,
@@ -138,7 +157,11 @@ public enum RoutinePlanAdapter {
             if let index = skipped.sourceExerciseIndex, activityIndices.contains(index) { continue }
             let kind: XPForecast.NotEstimated.Kind? = switch skipped.reason {
             case IngestCopy.noPositiveWeightLogged.message: .noWeight
-            case IngestCopy.customExerciseNotScored.message: .customExercise
+            // Typing a weight would answer this one, but the planner shows a
+            // body-mass exercise with nowhere to type it.
+            case IngestCopy.customExerciseNeedsWeight.message:
+                skipped.templateID.flatMap { templates[$0]?.type } == "weight_reps" ? .noWeight : .customExercise
+            case IngestCopy.customExerciseNotScored.message, IngestCopy.customExerciseNotReviewed.message: .customExercise
             default: nil
             }
             notEstimated.append(.init(exerciseTitle: skipped.exerciseTitle, reason: skipped.reason,
@@ -148,7 +171,7 @@ public enum RoutinePlanAdapter {
                let setIndex = skipped.sourceSetIndex, let set = exercises[index].sets?[setIndex] {
                 if unweighted[templateID] == nil { unweightedOrder.append(templateID) }
                 unweighted[templateID, default: []].append(.init(
-                    coordinate: .init(exerciseIndex: index, setIndex: setIndex), repetitions: set.reps ?? 0,
+                    coordinate: .init(exerciseIndex: index, setIndex: setNumbers[index][setIndex]), repetitions: set.reps ?? 0,
                     kind: set.type?.liftingSetKind ?? .normal))
             }
         }
@@ -219,6 +242,12 @@ public enum RoutinePlanAdapter {
                 },
                 sets: sets.sorted { ($0.coordinate.exerciseIndex, $0.coordinate.setIndex) < ($1.coordinate.exerciseIndex, $1.coordinate.setIndex) })
         }
+        let coordinates: [String: [WorkoutSetCoordinate]] = adapted.setSourcesByExerciseID.mapValues { sources in
+            sources.map { source in
+                let setNumber = setNumbers[source.sourceExerciseIndex][source.sourceSetIndex]
+                return WorkoutSetCoordinate(exerciseIndex: source.sourceExerciseIndex, setIndex: setNumber)
+            }
+        }
         return XPForecast.PlannedSession(
             id: context.sessionID,
             title: routine.title ?? "Routine",
@@ -235,11 +264,9 @@ public enum RoutinePlanAdapter {
                             notEstimated: notEstimated),
             assumptions: assumptions,
             exerciseTitles: titles,
-            sourceCoordinatesByExerciseID: adapted.setSourcesByExerciseID.mapValues { sources in
-                sources.map { WorkoutSetCoordinate(exerciseIndex: $0.sourceExerciseIndex, setIndex: $0.sourceSetIndex) }
-            },
+            sourceCoordinatesByExerciseID: coordinates,
             bodyMassExerciseIDs: bodyMassExerciseIDs,
-            unweightedExercises: unweightedExercises, bonusWeekend: context.bonusWeekend
+            unweightedExercises: unweightedExercises, bonusWeekend: context.bonusWeekend, startsAt: context.startsAt
         )
     }
 
@@ -269,7 +296,7 @@ public enum RoutinePlanAdapter {
             exercises: [], bodyMassKilograms: context.bodyMassKilograms, activities: activities,
             energyMultiplier: context.energyMultiplier,
             coverage: .init(exerciseCount: 1, estimatedExerciseCount: activities.isEmpty ? 0 : 1, notEstimated: notEstimated),
-            assumptions: assumptions, bonusWeekend: context.bonusWeekend)
+            assumptions: assumptions, bonusWeekend: context.bonusWeekend, startsAt: context.startsAt)
     }
 
     /// One entry per exercise and reason instead of one per set, so a

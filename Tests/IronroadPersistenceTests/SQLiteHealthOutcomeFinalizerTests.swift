@@ -11,15 +11,18 @@ struct SQLiteHealthOutcomeFinalizerTests {
     private let occurredAt = Date(timeIntervalSince1970: 86_400 * 19_700)
     private let awardID = "derived-8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2"
 
-    private func finish(_ database: IronroadDatabase, receivedAt: Date, user: UserID = .owner) async throws -> WorkoutOutcomePayload {
-        let (id, at, award) = (HealthSessionTestSupport.eventID(1), occurredAt, awardID)
+    @discardableResult
+    private func finish(_ database: IronroadDatabase, number: Int = 1, endedAt: Date? = nil, receivedAt: Date, user: UserID = .owner,
+                        finalizer: SQLiteWorkoutOutcomeFinalizer = SQLiteWorkoutOutcomeFinalizer()) async throws -> WorkoutOutcomePayload {
+        let (id, at) = (HealthSessionTestSupport.eventID(number), endedAt ?? occurredAt)
+        let award = number == 1 ? awardID : "derived-\(HealthSessionTestSupport.uuid(number).uuidString.lowercased())"
         return try await database.writer.write { db in
             let before = try readTotals(in: db, for: user)
             try HealthSessionTestSupport.insertLegacyAward(db, awardID: award, source: HealthSessionTestSupport.mindful,
                 skill: .prayer, xp: 600, occurredAt: at, user: user)
             return try openAndFinishHealthOutcome(awardID: award, title: "Mindful minutes", occurredAt: at,
                 receivedAt: receivedAt, beforeTotals: before, eventID: id,
-                finalizer: SQLiteWorkoutOutcomeFinalizer(), in: db, for: user)
+                finalizer: finalizer, in: db, for: user)
         }
     }
 
@@ -61,6 +64,45 @@ struct SQLiteHealthOutcomeFinalizerTests {
         #expect(counts == [1, 1])
     }
 
+    /// A ride that settled late was stored as if it had changed nothing. Those
+    /// rows are history and stay as written; only what is read back is put right.
+    @Test("A stored flat activity result reads back with its levels, and its rows stay as written")
+    func flatActivityResultIsRestoredOnRead() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let (id, at, earlier, ride) = (HealthSessionTestSupport.eventID(3), occurredAt, awardID, "activity-health-ride")
+        let stored = try await database.writer.write { db in
+            try HealthSessionTestSupport.registerDevices(db, at: at)
+            for (award, xp, day) in [(earlier, 5_070.0, -1.0), (ride, 16_544.0, 0.0)] {
+                try HealthSessionTestSupport.insertLegacyAward(db, awardID: award, source: HealthSessionTestSupport.endurance,
+                    skill: .endurance, xp: xp, occurredAt: at.addingTimeInterval(day * 86_400))
+            }
+            let afterItsOwnXP = try readTotals(in: db, for: .owner)
+            return try openAndFinishHealthOutcome(awardID: ride, title: "Cycling", occurredAt: at, receivedAt: at,
+                beforeTotals: afterItsOwnXP, eventID: id, finalizer: SQLiteWorkoutOutcomeFinalizer(), in: db, for: .owner)
+        }
+        #expect(stored.skillAwards.map(\.totalXPBefore) == [21_614])
+        let rows = try await HealthSessionTestSupport.snapshot(database)
+
+        let store = SQLiteGameEventStore(database: database)
+        let reads = [
+            try await store.unseen(limit: 10, for: .owner).items.first?.workoutOutcome,
+            try await store.outcome(eventID: id, for: .owner),
+            try await store.markSeen(eventID: id, at: at.addingTimeInterval(60), for: .owner)
+        ]
+        for read in reads {
+            let raised = try #require(read?.progression).levelIncreases
+            #expect(raised == [.init(skill: .endurance, totalXPBefore: 5_070, totalXPAfter: 21_614, levelBefore: 21, levelAfter: 34)])
+            #expect(read?.presentation == stored.presentation)
+        }
+        #expect(reads.map { $0?.seenAt } == [nil, nil, at.addingTimeInterval(60)])
+
+        // The seen time is all that a read may write: no figure is rewritten
+        // and no notice or push is made for levels raised long ago.
+        var unchanged = try await HealthSessionTestSupport.snapshot(database)
+        unchanged["event_receipt"] = rows["event_receipt"]
+        #expect(unchanged == rows)
+    }
+
     @Test("The Hevy entry point never finishes a Health shell")
     func hevyPathIgnoresHealthShell() async throws {
         let database = try IronroadDatabase.inMemory()
@@ -100,6 +142,52 @@ struct SQLiteHealthOutcomeFinalizerTests {
     func futureSkewFinishesAtSessionTime() async throws {
         let database = try IronroadDatabase.inMemory()
         #expect(try await finish(database, receivedAt: occurredAt.addingTimeInterval(-120)).finalizedAt == occurredAt)
+    }
+
+    /// A workout notice lives for a day. One for a session that ended at least
+    /// that long before it arrived would already be over.
+    @Test("A session that arrives a day late is finished in full, and nobody is sent a notice",
+          arguments: [(0.0, true), (86_399.0, true), (86_400.0, false), (6_912_000.0, false)])
+    func aDayLateSessionIsNotAnnounced(secondsLate: Double, isAnnounced: Bool) async throws {
+        let database = try IronroadDatabase.inMemory()
+        let at = occurredAt
+        try await database.writer.write { db in try HealthSessionTestSupport.registerDevices(db, at: at) }
+        let outcome = try await finish(database, receivedAt: at.addingTimeInterval(secondsLate),
+                                       finalizer: SQLiteWorkoutOutcomeFinalizer(deliveryCreationEnabled: true))
+        #expect(outcome.totalXP == 600 && outcome.seenAt == nil)
+        // The level-up is kept for the app either way.
+        let notices = try LevelUpNotificationContent.notices(for: outcome).count
+        #expect(notices > 0)
+        let counts = try await HealthSessionTestSupport.counts(
+            database, tables: ["workout_level_up_notice", "level_up_push_delivery", "push_delivery"])
+        #expect(counts == [notices, isAnnounced ? 2 * notices : 0, 0])
+    }
+
+    /// The apps ask for twenty unread results at a time. Old walks wait unread,
+    /// so counted by age alone twenty of them would keep today's workout out.
+    @Test("Old news waits behind today's results, and every page still reads oldest first")
+    func lateResultsDoNotCrowdOutTheNews() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let today = occurredAt.addingTimeInterval(60 * 86_400)
+        for number in 1...4 {
+            try await finish(database, number: number, receivedAt: today.addingTimeInterval(Double(number)))
+        }
+        for number in 5...6 {
+            try await finish(database, number: number, endedAt: today, receivedAt: today.addingTimeInterval(Double(number)))
+        }
+        let store = SQLiteGameEventStore(database: database)
+        func page(_ limit: Int) async throws -> (numbers: [Int], unread: Int, more: Bool) {
+            let page = try await store.unseen(limit: limit, for: .owner)
+            return (page.items.compactMap { item in (1...6).first { HealthSessionTestSupport.eventID($0) == item.id } }, page.unseenCount, page.hasMore)
+        }
+        #expect(try await page(1) == ([5], 6, true))
+        #expect(try await page(3) == ([1, 5, 6], 6, true))
+        #expect(try await page(20) == ([1, 2, 3, 4, 5, 6], 6, false))
+        // Read what is new, and the old ones move up.
+        for number in 5...6 {
+            _ = try await store.markSeen(eventID: HealthSessionTestSupport.eventID(number), at: today.addingTimeInterval(60), for: .owner)
+        }
+        #expect(try await page(3) == ([1, 2, 3], 4, true))
     }
 
     @Test("An account with no saved switches is finished under the default switches")

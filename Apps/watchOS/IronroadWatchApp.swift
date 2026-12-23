@@ -105,8 +105,10 @@ struct IronroadWatchApp: App {
                             WatchEquipmentItemScreen(model: workouts.equipment,
                                 itemID: "\(EquipmentItemID.ironboundBarbell.rawValue)@proof-push",
                                 refresh: { await workouts.refreshEquipment() })
-                        } else if let snapshot = viewModel.snapshots.first {
-                            WatchSkillDetailScreen(snapshot: snapshot)
+                        } else if let snapshot = viewModel.snapshots.first(where: { $0.skill == .shoulders }) {
+                            // Shoulders has gear still to earn, so "Next to wear" names a piece.
+                            WatchSkillDetailScreen(snapshot: snapshot, settings: settings,
+                                readModel: WatchMasterProof.skillXP(snapshot.skill, settings: settings))
                         }
                     #endif
                     case .tab(.home):
@@ -115,6 +117,7 @@ struct IronroadWatchApp: App {
                     case .tab(.skills):
                         WatchSkillGridScreen(
                             viewModel: viewModel,
+                            settings: settings,
                             configurationVersion: settings.configurationVersion,
                             refresh: { await workouts.refresh() }
                         )
@@ -281,6 +284,7 @@ struct IronroadWatchApp: App {
             }
             .onChange(of: scenePhase) { _, phase in
                 workouts.setActive(phase == .active)
+                if phase == .background { notifications.didEnterBackground() }
                 if phase == .active {
                     #if DEBUG
                     if WatchMasterProof.screen != nil { return }

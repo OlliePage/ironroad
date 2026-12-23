@@ -16,10 +16,14 @@ private let bench = HevyExerciseTemplate(
 private let squat = HevyExerciseTemplate(
     id: "SQUAT", title: "Squat (Barbell)", type: "weight_reps", primaryMuscleGroup: .quadriceps,
     secondaryMuscleGroups: [.glutes], isCustom: false)
+/// A player's own exercise, which the scorer never pays.
+private let custom = HevyExerciseTemplate(
+    id: "CUSTOM", title: "My Own Flow", type: "weight_reps", primaryMuscleGroup: .chest,
+    secondaryMuscleGroups: [], isCustom: true)
 
 private struct Templates: ExerciseTemplateProviding {
     func templates(forIDs ids: [String]) async throws -> [String: HevyExerciseTemplate] {
-        ["BENCH": bench, "SQUAT": squat].filter { ids.contains($0.key) }
+        ["BENCH": bench, "SQUAT": squat, "CUSTOM": custom].filter { ids.contains($0.key) }
     }
 }
 
@@ -60,6 +64,11 @@ private struct Fixture {
     let clock: Clock
     let forecasts: XPForecastService
 
+    /// Saves one more plan, as the clock now stands.
+    func plan(_ routineID: String, at time: String) async throws {
+        _ = try await forecasts.createPlan(.init(routineID: routineID, plannedAt: instant(time), timeZone: london), for: .owner)
+    }
+
     func tick(pushEnabled: Bool = true) async throws -> Int {
         try await XPForecastNudgeService.tick(
             at: clock.now, planner: XPForecastNudgePlanner(forecasts: forecasts),
@@ -86,7 +95,8 @@ private struct Fixture {
 
 /// Two weeks of history up to Monday 5 October, a registered iPhone, and
 /// four saved plans: Thursday 8 and Friday 9 at 10:00, Monday 12 and
-/// Tuesday 13 in the evening.
+/// Tuesday 13 in the evening. The library also holds a light session that
+/// levels nothing and a heavy one that raises Power on its own.
 private func fixture() async throws -> Fixture {
     let database = try IronroadDatabase.inMemory()
     for week in 0..<2 {
@@ -106,7 +116,9 @@ private func fixture() async throws -> Fixture {
 
     let clock = Clock(instant("2026-10-07T08:00:00Z"))
     let routines = [routine("push", title: "Push A", template: "BENCH", weight: 82.5),
-                    routine("legs", title: "Legs A", template: "SQUAT", weight: 112.5)]
+                    routine("legs", title: "Legs A", template: "SQUAT", weight: 112.5),
+                    routine("light", title: "Light bench", template: "BENCH", weight: 40),
+                    routine("heavy", title: "Heavy legs", template: "SQUAT", weight: 160)]
     let forecasts = XPForecastService(
         store: SQLiteXPForecastStore(database: database, bodyMassResolver: { _, _, _ in 80 }), templates: Templates(),
         fetchLibrary: { HevyRoutineLibrary(routines: routines, folders: [.init(id: 1, index: 0, title: "PPL")], fetchedAt: $0) },
@@ -185,6 +197,68 @@ struct XPForecastNudgeServiceTests {
                         at: instant("2026-10-09T10:00:00Z"))
         fixture.clock.set(instant("2026-10-10T07:05:00Z"))
         #expect(try await fixture.tick() == 0)
+    }
+
+    // The screens keep an undone session ahead until its day ends, and call a
+    // day done for a workout that earned nothing. The nudges do neither.
+
+    @Test("Sunday's week ahead counts nothing for a session from today whose time has passed")
+    func weekAheadLeavesOutToday() async throws {
+        func body(withSundayUndone undone: Bool) async throws -> String {
+            let fixture = try await fixture()
+            if undone { try await fixture.plan("heavy", at: "2026-10-11T17:00:00Z") } // Sunday 18:00 London
+            fixture.clock.set(instant("2026-10-11T18:10:00Z"))
+            #expect(try await fixture.tick() == 1)
+            return try #require(try await fixture.nudges().first).body
+        }
+        let expected = try await body(withSundayUndone: false)
+        #expect(expected.contains(" levels, and Power "))
+        let undone = try await body(withSundayUndone: true)
+        #expect(undone == expected)
+    }
+
+    @Test("A training-day nudge names only the session still to come")
+    func trainingDayLeavesOutPassedSession() async throws {
+        let fixture = try await fixture()
+        try await fixture.plan("heavy", at: "2026-10-10T06:00:00Z") // Saturday 07:00 London
+        try await fixture.plan("light", at: "2026-10-10T09:00:00Z")
+        fixture.clock.set(instant("2026-10-10T06:35:00Z"))
+        #expect(try await fixture.tick() == 1)
+        let nudge = try #require(try await fixture.nudges().first)
+        #expect(nudge.kind == "trainingDay")
+        #expect(nudge.title == "Light bench today")
+    }
+
+    @Test("No Power is promised tonight for a session whose time has passed")
+    func powerDayLeavesOutPassedSession() async throws {
+        let fixture = try await fixture()
+        try await fixture.plan("heavy", at: "2026-10-07T09:00:00Z")
+        try await fixture.plan("light", at: "2026-10-07T17:00:00Z")
+        fixture.clock.set(instant("2026-10-07T16:05:00Z")) // 17:05 London, when tonight's Power would be announced
+        #expect(try await fixture.tick() == 0)
+    }
+
+    @Test("A workout that earned nothing changes no nudge", arguments: [
+        // Before a morning nudge, before Power's evening, and either side of a slipped session's.
+        (at: "2026-10-08T06:35:00Z", workoutEnd: "2026-10-08T05:30:00Z"),
+        (at: "2026-10-12T16:05:00Z", workoutEnd: "2026-10-12T11:00:00Z"),
+        (at: "2026-10-10T07:05:00Z", workoutEnd: "2026-10-09T10:00:00Z"),
+        (at: "2026-10-10T07:05:00Z", workoutEnd: "2026-10-10T06:00:00Z")
+    ])
+    func unpaidWorkoutChangesNothing(at time: String, workoutEnd: String) async throws {
+        func sent(afterWorkout: Bool) async throws -> [[String]] {
+            let fixture = try await fixture()
+            if afterWorkout {
+                try await score(fixture.database, id: "unpaid", template: "CUSTOM", weight: 20, at: instant(workoutEnd))
+            }
+            fixture.clock.set(instant(time))
+            _ = try await fixture.tick()
+            return try await fixture.nudges().map { [$0.kind, $0.day, $0.title, $0.body] }
+        }
+        let expected = try await sent(afterWorkout: false)
+        #expect(expected.count == 1)
+        let after = try await sent(afterWorkout: true)
+        #expect(after == expected)
     }
 
     @Test("With push off a nudge is recorded but nothing is queued, so no backlog follows later")

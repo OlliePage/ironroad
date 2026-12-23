@@ -241,6 +241,83 @@ struct LiftingReattributionTests {
         #expect(try await everyTable(database) == before)
     }
 
+    /// A custom exercise of the player's own, and what they may turn it into in
+    /// Hevy, which the daily refresh of the template cache then stores.
+    static func mine(type: String = "weight_reps", _ main: HevyMuscleGroup, _ others: [HevyMuscleGroup] = []) -> HevyExerciseTemplate {
+        HevyExerciseTemplate(id: "mine", title: "Mine", type: type, primaryMuscleGroup: main, secondaryMuscleGroups: others, isCustom: true)
+    }
+
+    struct Retagged: Sendable, CustomTestStringConvertible {
+        let testDescription: String
+        let template: HevyExerciseTemplate
+    }
+
+    @Test("A custom exercise with nothing left to split keeps its split, is named to be read from Hevy again, and holds nobody else up", arguments: [
+        Retagged(testDescription: "Main muscle now Other", template: mine(.other)),
+        Retagged(testDescription: "Main muscle now Full Body beside one that scores", template: mine(.fullBody, [.quadriceps])),
+        Retagged(testDescription: "Now timed", template: mine(type: "duration", .shoulders))
+    ])
+    func emptyCustomSplitIsKept(_ retagged: Retagged) async throws {
+        let database = try IronroadDatabase.inMemory()
+        var old = Self.oldTemplates
+        old["mine"] = Self.mine(.shoulders, [.triceps])
+        try await customHistory(database, templates: old)
+        let shoulders = "SELECT exercise_index, skill, share FROM workout_exercise_attribution WHERE workout_id = 'custom' AND exercise_index = 1"
+        let before = try await rows(database, shoulders)
+        #expect(before.count == 2)
+        let paid = "SELECT set_index, skill, xp FROM workout_set_xp WHERE workout_id = 'custom' AND exercise_index = 1 AND skill = 'shoulders'"
+        let xp = try await rows(database, paid)
+        #expect(!xp.isEmpty)
+
+        var new = Self.newTemplates
+        new["mine"] = retagged.template
+        try await cache(new, in: database)
+        let report = try await store(database).reattributeLifting(operationID: "retagged", now: at, dryRun: false, for: .owner)
+        // The custom keeps what it had, and Hevy's own bench beside it moved.
+        #expect(try await rows(database, shoulders) == before)
+        #expect(try await rows(database, paid) == xp)
+        let workout = try #require(report.workouts.first { $0.workoutID == "custom" })
+        #expect(workout.exercises.map(\.changed) == [true, false])
+        #expect(workout.exercises[0].sharesAfter == ["chest": 1.0, "triceps": 0.33, "shoulders": 0.33])
+        #expect(workout.exercises[1].sharesAfter == workout.exercises[1].sharesBefore)
+
+        let printed = try #require(try JSONSerialization.jsonObject(with: try report.printableJSON()) as? [String: Any])
+        let again = try #require(printed["customsToReadAgain"] as? [[String: Any]])
+        #expect(again.map { $0["workoutID"] as? String } == ["custom"])
+        #expect(again.map { $0["exerciseIndex"] as? Int } == [1])
+        #expect(again.map { $0["templateID"] as? String } == ["mine"])
+
+        // The same name again returns the stored report with its list, and a
+        // report stored before there was a list still reads.
+        func repeated() async throws -> LiftingReattributionReport {
+            try await store(database).reattributeLifting(operationID: "retagged", now: at, dryRun: false, for: .owner)
+        }
+        #expect(try await repeated() == report)
+        try await database.writer.write { db in
+            try db.execute(sql: "UPDATE lifting_reattribution_operation SET report_json = json_remove(report_json, '$.customsToReadAgain')")
+        }
+        #expect(try await repeated().customsToReadAgain == nil)
+    }
+
+    @Test("An empty split for one of Hevy's own exercises still refuses the run, and names only that exercise")
+    func builtInStillRefusesBesideACustom() async throws {
+        let database = try IronroadDatabase.inMemory()
+        var templates = Self.oldTemplates
+        templates["mine"] = Self.mine(.shoulders)
+        try await customHistory(database, templates: templates)
+        templates["mine"] = Self.mine(.other)
+        templates["bench"] = HevyExerciseTemplate(id: "bench", title: "Bench", type: "weight_reps", primaryMuscleGroup: .other,
+                                                  secondaryMuscleGroups: [], isCustom: false)
+        try await cache(templates, in: database)
+        let before = try await everyTable(database)
+        await #expect(throws: LiftingReattributionError.refused([
+            .init(workoutID: "custom", exerciseIndex: 0, templateID: "bench", reason: "new attribution is empty for a scored exercise")
+        ])) {
+            try await store(database).reattributeLifting(operationID: "retagged", now: at, dryRun: false, for: .owner)
+        }
+        #expect(try await everyTable(database) == before)
+    }
+
     @Test("A deleted workout is left exactly as it was")
     func deletedWorkoutIsUntouched() async throws {
         let database = try IronroadDatabase.inMemory()
@@ -276,8 +353,17 @@ struct LiftingReattributionTests {
         try await process(database, id: "second", at: at.addingTimeInterval(-86_400), templates: templates, policy: policy)
     }
 
+    /// One v8 session of the bench and then the player's own exercise.
+    private func customHistory(_ database: IronroadDatabase, templates: [String: HevyExerciseTemplate]) async throws {
+        try await process(database, id: "custom", at: at.addingTimeInterval(-86_400), templates: templates, version: .v8, exercises: [
+            HevyExercise(title: "Bench", exerciseTemplateID: "bench", sets: [HevySet(type: .normal, weightKg: 80, reps: 8)]),
+            HevyExercise(title: "Mine", exerciseTemplateID: "mine", sets: [HevySet(type: .normal, weightKg: 30, reps: 8)])
+        ])
+    }
+
     private func process(_ database: IronroadDatabase, id: String, at end: Date, templates: [String: HevyExerciseTemplate],
-                         policy: WorkoutXPFinalizationPolicy = .immediateNeutral, repeatBench: Bool = false, cardio: Bool = false) async throws {
+                         policy: WorkoutXPFinalizationPolicy = .immediateNeutral, repeatBench: Bool = false, cardio: Bool = false,
+                         version: ScoringVersion = .current, exercises given: [HevyExercise]? = nil) async throws {
         let format = ISO8601DateFormatter()
         func sets(_ count: Int, _ weight: Double) -> [HevySet] { (0..<count).map { _ in HevySet(type: .normal, weightKg: weight, reps: 8) } }
         var exercises = [HevyExercise(title: "Bench", exerciseTemplateID: "bench", sets: sets(3, 80)),
@@ -285,11 +371,11 @@ struct LiftingReattributionTests {
         if repeatBench { exercises.append(HevyExercise(title: "Bench", exerciseTemplateID: "bench", sets: sets(2, 70))) }
         if cardio { exercises.append(.init(title: "Rowing Machine", exerciseTemplateID: "0222DB42", sets: [.init(type: .normal, distanceMeters: 1000, durationSeconds: 300)])) }
         let workout = HevyWorkout(id: id, title: "Session \(id)", startTime: format.string(from: end.addingTimeInterval(-1800)),
-                                  endTime: format.string(from: end), exercises: exercises)
+                                  endTime: format.string(from: end), exercises: given ?? exercises)
         try await ScoringWorkoutProcessor(fetchWorkout: { _ in workout }, templates: ReattributionTemplates(values: templates),
             scoreStore: SQLiteWorkoutScoreStore(database: database, bodyMassResolver: { _, _, _ in 80 },
                 workoutXPFinalizationPolicy: policy, now: { end }, user: .owner, pilotDropRoll: { 0.999 }),
-            configuration: BodyweightConfiguration(bodyMassKilograms: 80), scoringVersion: .current, dropRoll: { 0.999 }, gearRoll: { _ in 0.999 })
+            configuration: BodyweightConfiguration(bodyMassKilograms: 80), scoringVersion: version, dropRoll: { 0.999 }, gearRoll: { _ in 0.999 })
             .process(workoutID: id)
     }
 

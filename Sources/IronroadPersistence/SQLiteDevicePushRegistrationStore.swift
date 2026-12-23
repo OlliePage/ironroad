@@ -51,12 +51,14 @@ public struct SQLiteDevicePushRegistrationStore: DevicePushRegistrationStore {
             try db.execute(
                 sql: """
                     UPDATE device_push_registration
-                    SET enabled = 0, revision = revision + 1, updated_at = ?
+                    SET enabled = 0, revision = revision + 1,
+                        disabled_reason = ?, updated_at = ?
                     WHERE user_id = ? AND environment = ? AND topic = ? AND token = ?
                       AND enabled = 1
                       AND NOT (installation_id = ? AND platform = ?)
                     """,
                 arguments: [
+                    PushDisabledReason.tokenReassigned.rawValue,
                     at.timeIntervalSince1970,
                     user.rawValue,
                     environment.rawValue,
@@ -90,6 +92,7 @@ public struct SQLiteDevicePushRegistrationStore: DevicePushRegistrationStore {
                         revision = excluded.revision,
                         app_version = excluded.app_version,
                         enabled = 1,
+                        disabled_reason = NULL,
                         updated_at = excluded.updated_at
                     """,
                 arguments: [
@@ -142,11 +145,13 @@ public struct SQLiteDevicePushRegistrationStore: DevicePushRegistrationStore {
             try db.execute(
                 sql: """
                     UPDATE device_push_registration
-                    SET enabled = 0, revision = revision + 1, updated_at = ?
+                    SET enabled = 0, revision = revision + 1,
+                        disabled_reason = ?, updated_at = ?
                     WHERE installation_id = ? AND platform = ? AND user_id = ?
                       AND revision = ? AND token = ?
                     """,
                 arguments: [
+                    PushDisabledReason.appRequest.rawValue,
                     at.timeIntervalSince1970,
                     installationID,
                     platform.rawValue,
@@ -198,6 +203,21 @@ public struct SQLiteDevicePushRegistrationStore: DevicePushRegistrationStore {
             return db.changesCount == 1 ? .updated : .notFound
         }
     }
+
+    public func status(
+        installationID: String,
+        platform: PushPlatform,
+        for user: UserID
+    ) async throws -> DevicePushStatusPayload? {
+        try await database.writer.read { db in
+            try readPushRegistration(
+                installationID: installationID,
+                platform: platform,
+                for: user,
+                from: db
+            )?.status
+        }
+    }
 }
 
 func readPushRegistration(
@@ -210,7 +230,8 @@ func readPushRegistration(
         db,
         sql: """
             SELECT installation_id, platform, environment, topic, token,
-                   revision, app_version, enabled, updated_at, time_zone
+                   revision, app_version, enabled, updated_at, time_zone,
+                   disabled_reason
             FROM device_push_registration
             WHERE installation_id = ? AND platform = ? AND user_id = ?
             """,
@@ -239,6 +260,10 @@ func readPushRegistration(
         enabled: row["enabled"] as Int == 1,
         appVersion: row["app_version"],
         updatedAt: updatedAt,
-        timeZoneIdentifier: row["time_zone"]
+        timeZoneIdentifier: row["time_zone"],
+        // A reason a later server wrote reads as "not recorded". Refusing the
+        // row would also refuse the registration that replaces it.
+        disabledReason: (row["disabled_reason"] as String?)
+            .flatMap(PushDisabledReason.init(rawValue:))
     )
 }

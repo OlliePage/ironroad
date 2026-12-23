@@ -12,7 +12,27 @@ public enum FightCopy {
         }
     }
 
-    /// What the intent panel says once the compendium has revealed the move.
+    /// The trait line, word for word, on the encounter card and on the plate in
+    /// the fight. "?" is only ever "not known yet".
+    public static func traitText(for line: FightSession.TraitLine) -> String {
+        let weakness = line.weakness ?? "?"
+        let resistances = line.resistances.map { $0.isEmpty ? "None" : $0.joined(separator: ", ") } ?? "?"
+        return "\(line.lean) • Weak: \(weakness) • Resists: \(resistances)".uppercased()
+    }
+
+    /// The encounter card's line on the carried weapon: its damage types, and
+    /// whether one of them is the weakness once the trait line names it.
+    public static func weaponLine(_ weapon: ItemID?, against species: Species, sight: SpeciesSight) -> String {
+        let moves = FightHand.attackMoves(weapon: weapon)
+        let name = weapon.flatMap { ItemCatalog.item($0)?.name } ?? "Bare hands"
+        let types = Set(moves.map { $0.type.cardLabel.lowercased() }).sorted().joined(separator: " and ")
+        guard sight.showsWeakness else { return "\(name): \(types). Its weakness is unknown." }
+        let hitsWeakness = moves.contains { $0.type == species.weakness }
+        return "\(name): \(types). " + (hitsWeakness ? "It hits the weakness." : "It does not hit the weakness.")
+    }
+
+    /// What the intent panel says once fights or aura sight have shown what the
+    /// move means.
     public static func gloss(for kind: FightSession.AttackKind) -> String {
         switch kind {
         case .heavy: "Big damage, unless blocked."
@@ -180,7 +200,8 @@ public enum FightCopy {
     /// string, already sampled by `FightSurfaceStyle.allDisplayStrings()`),
     /// sampled once per species so the drop table, move names and enemy
     /// names in the interpolated lines vary too, plus one `lean(_:)` line
-    /// per species; and once, every gloss and every intent the panel can show.
+    /// per species and its trait and weapon lines at each step of aura sight;
+    /// and once, every gloss and every intent the panel can show.
     private static func allSampleLines() -> [String] {
         var samples: [String] = []
         for species in SpeciesRegistry.all {
@@ -202,6 +223,11 @@ public enum FightCopy {
             ]
             samples += events.compactMap { line(for: $0, species: species) }
             samples.append(lean(species.lean))
+            for level in [LevelCurve.minimumLevel, AuraSight.weaknessPrayerLevel, AuraSight.resistancesPrayerLevel] {
+                let sight = AuraSight.sight(prayerLevel: level)
+                samples.append(traitText(for: FightSession.TraitLine(species: species, sight: sight)))
+                samples.append(weaponLine(nil, against: species, sight: sight))
+            }
             samples.append(maxHitLine(MaxHit.ceiling(of: species)))
             samples += species.moves.map { maxHitLine(MaxHit.ceiling(of: $0, species: species)) }
             let panels = species.moves.indices.flatMap { index -> [FightSession.IntentPanel] in

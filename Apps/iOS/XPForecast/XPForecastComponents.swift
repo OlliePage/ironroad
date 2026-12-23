@@ -23,6 +23,30 @@ struct XPForecastEstimateBadge: View {
     }
 }
 
+/// What planned training is worth. When nothing in it could be estimated it
+/// says so: "≈ 0" would read as training worth nothing.
+struct XPForecastEstimate: View {
+    let xp: Double?
+    var size: CGFloat = 17
+
+    var body: some View {
+        if let xp {
+            XPForecastEstimateBadge(xp: xp, size: size)
+        } else {
+            Text("Not estimated").font(IronroadStyle.font(.body, size: 16)).foregroundStyle(IronroadStyle.lagging)
+        }
+    }
+}
+
+struct XPForecastSessionEstimate: View {
+    let session: XPForecastSessionPayload
+    var size: CGFloat = 17
+
+    var body: some View {
+        XPForecastEstimate(xp: session.coverage.estimatedExerciseCount > 0 ? session.xp : nil, size: size)
+    }
+}
+
 /// XP already earned: "+9,214" in a solid green box.
 struct XPForecastEarnedBadge: View {
     let xp: Double
@@ -38,6 +62,22 @@ struct XPForecastEarnedBadge: View {
             .overlay {
                 RoundedRectangle(cornerRadius: 4).strokeBorder(Color(hex: 0x2F7A4D), lineWidth: 1)
             }
+    }
+}
+
+/// What a day has earned: what was done, its XP and any Kinetics.
+struct XPForecastEarnedRow: View {
+    let actual: XPForecastActualDayPayload
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(actual.titles.joined(separator: " · ").isEmpty ? "Training" : actual.titles.joined(separator: " · "))
+                .font(IronroadStyle.gameFont(size: 19)).foregroundStyle(IronroadStyle.cream)
+                .lineLimit(1).truncationMode(.tail)
+            Spacer(minLength: 4)
+            XPForecastEarnedBadge(xp: actual.xp)
+            if actual.kineticsForged > 0 { XPForecastKinetics(text: "+\(actual.kineticsForged)", size: 15) }
+        }
     }
 }
 
@@ -134,6 +174,15 @@ struct XPForecastPeriodNavigator: View {
     }
 }
 
+/// The tick for a picked routine or a done day. Its place sets the colour.
+struct XPForecastTick: View {
+    let size: CGFloat
+
+    var body: some View {
+        Image(systemName: "checkmark").font(.system(size: size, weight: .black))
+    }
+}
+
 /// One day of the strip. Gold border marks today only; a tapped day takes a
 /// bronze fill; a done day is green and shows what was earned.
 struct XPForecastDayTile: View {
@@ -181,11 +230,14 @@ struct XPForecastDayTile: View {
 
     @ViewBuilder
     private var icon: some View {
-        if let skill = tile.topSkill {
+        switch tile.icon {
+        case .skill(let skill):
             SkillIcon(skill: skill).frame(width: compact ? 26 : 30, height: compact ? 26 : 30)
-        } else if tile.canPlan {
+        case .done:
+            XPForecastTick(size: 18).foregroundStyle(IronroadStyle.progress).frame(height: compact ? 26 : 30)
+        case .add:
             Text("+").font(IronroadStyle.font(.body, size: 29)).foregroundStyle(tile.isToday ? IronroadStyle.phoneBronze : Color(hex: 0x55524A))
-        } else {
+        case .blank:
             Color.clear.frame(height: compact ? 26 : 30)
         }
     }
@@ -373,7 +425,7 @@ struct XPForecastGapNoticeView<Destination: View>: View {
             } else {
                 rows
             }
-            ForEach(Array(notice.others.enumerated()), id: \.offset) { _, row in
+            ForEach(notice.others) { row in
                 HStack(spacing: 6) {
                     Text(row.title).foregroundStyle(IronroadStyle.cream).lineLimit(1)
                     Spacer(minLength: 4)
@@ -390,7 +442,7 @@ struct XPForecastGapNoticeView<Destination: View>: View {
 
     private var rows: some View {
         VStack(spacing: 0) {
-            ForEach(Array(notice.unweighed.enumerated()), id: \.offset) { index, row in
+            ForEach(notice.unweighed) { row in
                 if let id = row.exerciseID {
                     NavigationLink {
                         destination(id)

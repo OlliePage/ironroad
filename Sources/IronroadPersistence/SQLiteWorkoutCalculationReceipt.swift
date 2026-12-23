@@ -135,9 +135,12 @@ func writeWorkoutCalculationReceipt(workout: WorkoutDetailPayload, scoringInput:
     encoder.outputFormatting = [.sortedKeys]
     encoder.dateEncodingStrategy = .secondsSince1970
     var sourceData = try encoder.encode(workout)
-    if let weekend = try readBonusWeekend(workoutID: id, in: db, for: user) {
+    let weekend = try readBonusWeekend(workoutID: id, in: db, for: user)
+    let comeback = try readComeback(sourceID: id, in: db, for: user)
+    if weekend != nil || comeback != nil {
         var object = try JSONSerialization.jsonObject(with: sourceData) as! [String: Any]
-        object["bonusWeekend"] = try JSONSerialization.jsonObject(with: encoder.encode(weekend))
+        if let weekend { object["bonusWeekend"] = try JSONSerialization.jsonObject(with: encoder.encode(weekend)) }
+        if let comeback { object["comeback"] = try JSONSerialization.jsonObject(with: encoder.encode(comeback)) }
         sourceData = try JSONSerialization.data(withJSONObject: object, options: [.sortedKeys])
     }
     let source = String(decoding: sourceData, as: UTF8.self)
@@ -209,7 +212,7 @@ private func calculationContext(_ trace: WorkoutCalculationTrace) -> [String: An
             "attribution": exercise.attribution.map { ["skill": $0.skill.rawValue,"share": $0.share] as [String: Any] },
             "sets": exercise.sets.map { ["effective_load_kilograms": $0.weightKilograms,"repetitions": $0.repetitions,"kind": String(describing: $0.kind)] as [String: Any] }]
     }
-    return ["schema_version": 1,"scoring_version": trace.workout.scoringVersion,
+    var context: [String: Any] = ["schema_version": 1,"scoring_version": trace.workout.scoringVersion,
         "training_multiplier": trace.workout.trainingMultiplier,
         "body_mass_kilograms": trace.workout.bodyMassKilograms as Any? ?? NSNull(),
         "totals_before": totals,"adapted_exercises": exercises,
@@ -218,4 +221,16 @@ private func calculationContext(_ trace: WorkoutCalculationTrace) -> [String: An
         "unmodified": result(trace.result.unmodified),"base_before_level_multiplier": result(trace.result.baseBeforeP),
         "progression_before_energy": result(trace.result.progressionBeforeEnergy),
         "raw_muscle_memory_bonus": amounts(trace.result.rawMuscleMemoryBonus)]
+    // Named only when there was one, so every other receipt reads as before.
+    if trace.workout.comebackMultiplier != 1 { context["comeback_multiplier"] = trace.workout.comebackMultiplier }
+    if trace.workout.drinkMultiplier != 1 { context["drink_multiplier"] = trace.workout.drinkMultiplier }
+    // Only a version with the neglect bonus adds the key, so an earlier
+    // version's receipt is written exactly as it always was. A skill's base
+    // here is less than its `base_before_level_multiplier` when the session
+    // closed the gap part-way.
+    if let neglect = trace.result.neglect {
+        context["neglect"] = ["lifting_average": neglect.liftingAverage,
+                              "base_xp_at_average": amounts(neglect.baseXPAtAverage)] as [String: Any]
+    }
+    return context
 }

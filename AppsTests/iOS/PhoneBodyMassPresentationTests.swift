@@ -119,10 +119,22 @@ final class PhoneBodyMassPresentationTests: XCTestCase {
         XCTAssertFalse(text.contains("waiting for confirmation"), text)
     }
 
+    /// iOS 27 floats the keyboard's Done button over the page, just above the keyboard.
+    func testTheWeightBeingTypedMovesUpClearOfTheKeyboardAndItsDoneButton() async throws {
+        let fixture = MassModelFixture()
+        defer { fixture.close() }
+        await fixture.model.refresh()
+        let host = try WorkoutViewHost.settingsPanel(PhoneBodyMassScreen(store: fixture.model, refresh: {}))
+        defer { host.close() }
+        try await settle()
+        let (field, keyboard) = try await host.typing(in: "e.g. 82.4", clearance: 60)
+        XCTAssertLessThan(field.maxY, keyboard.minY - 60)
+    }
+
     private func makeHost(_ store: PhoneBodyMassStore) throws -> WorkoutViewHost {
         try WorkoutViewHost(NavigationStack {
             PhoneBodyMassScreen(store: store, refresh: {})
-        }.environment(\.locale, Locale(identifier: "en_GB")).preferredColorScheme(.dark))
+        }.ignoresSafeArea(.keyboard).environment(\.locale, Locale(identifier: "en_GB")).preferredColorScheme(.dark))
     }
 
     private func settle() async throws { try await Task.sleep(for: .milliseconds(350)) }

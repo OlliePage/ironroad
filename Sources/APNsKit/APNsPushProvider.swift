@@ -68,6 +68,9 @@ struct APNsWireMessage: APNSMessage, Equatable {
     let levelUpVersion: Int?
     let notificationID: String?
     let finalLevel: Int?
+    /// Every notice of the event, on an iPhone level-up alert only: see
+    /// `LevelUpNoticeList`.
+    let levelUps: [LevelUpNoticeListEntry]?
     /// `nt-diary-notices`: the phone's exact payload contract for a diary
     /// tier or whole-diary completion push. Nil for every other kind — this
     /// is the only kind whose custom data nests under its own key rather
@@ -86,6 +89,7 @@ struct APNsWireMessage: APNSMessage, Equatable {
         case levelUpVersion = "level_up_version"
         case notificationID = "notification_id"
         case finalLevel = "final_level"
+        case levelUps = "level_ups"
         case ironroad
         case planNudge = "plan_nudge"
     }
@@ -185,7 +189,9 @@ public struct APNsPushProvider: PushProvider, Sendable {
                   delivery.presentation.category == .levelUp,
                   delivery.presentation.iconToken == notice.subject.iconToken,
                   delivery.presentation.title == notice.title,
-                  delivery.presentation.body == notice.body else {
+                  delivery.presentation.body == notice.body,
+                  delivery.levelUpNotices.isEmpty || delivery.levelUpNotices.contains(notice),
+                  delivery.levelUpNotices.allSatisfy({ $0.eventID == delivery.eventID }) else {
                 throw APNsProviderRequestError.invalidDelivery
             }
         }
@@ -207,7 +213,12 @@ public struct APNsPushProvider: PushProvider, Sendable {
         // to fetch and react through the same path a foreground alert uses
         // today. `route`/`event_id`/`schema_version` (below) are what that
         // fetch actually needs, and stay identical either way.
-        let message = APNsWireMessage(
+        // Only the iPhone has an extension that reads the list, and a silent
+        // wake-up never reaches that extension.
+        let levelUps = delivery.levelUpNotification != nil && delivery.levelUpNotices.count > 1
+            && delivery.platform == .ios && !isSilent
+            ? delivery.levelUpNotices.map(LevelUpNoticeListEntry.init) : nil
+        func makeMessage(levelUps: [LevelUpNoticeListEntry]?) -> APNsWireMessage { APNsWireMessage(
             aps: .init(
                 alert: isSilent ? nil : .init(
                     title: delivery.presentation.title,
@@ -224,12 +235,19 @@ public struct APNsPushProvider: PushProvider, Sendable {
             levelUpVersion: delivery.levelUpNotification == nil ? nil : 1,
             notificationID: delivery.levelUpNotification?.notificationID,
             finalLevel: delivery.levelUpNotification?.finalLevel,
+            levelUps: levelUps,
             ironroad: delivery.diaryTierNotification,
             planNudge: delivery.planNudge
-        )
+        ) }
+        var message = makeMessage(levelUps: levelUps)
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
-        let body = try encoder.encode(message)
+        var body = try encoder.encode(message)
+        if body.count > maximumPayloadBytes, levelUps != nil {
+            // The push's own notice always matters more than its siblings.
+            message = makeMessage(levelUps: nil)
+            body = try encoder.encode(message)
+        }
         guard body.count <= maximumPayloadBytes else {
             throw APNsProviderRequestError.payloadTooLarge
         }

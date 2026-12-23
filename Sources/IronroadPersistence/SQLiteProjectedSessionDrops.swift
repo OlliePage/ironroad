@@ -34,15 +34,25 @@ func reconcileUnopenedSessionDrops(workoutID: String, baseWorkoutXP: Double?,
     guard occurredAt.timeIntervalSince1970.isFinite else { throw SQLiteProjectedSessionDropError.invalidDate }
 
     let storedRolls = try Row.fetchAll(db, sql: """
-        SELECT entry_index, roll FROM session_drop_roll
+        SELECT entry_index, roll, table_version FROM session_drop_roll
         WHERE user_id = ? AND workout_id = ? ORDER BY entry_index
         """, arguments: [user.rawValue, workoutID])
+    // The odds a workout was rolled at decide it for good, never today's: a
+    // row that has since stopped dropping stays won, and none is added.
     let unitRolls: [Double]
+    let table: SessionDropTable
     if storedRolls.isEmpty {
+        // From before rolls were saved, so from before the table ever changed.
         var stream = SeededStream(seed: FNV1a64.hash(user.rawValue.utf8), name: "drops:\(workoutID)")
         unitRolls = (0..<9).map { _ in stream.nextUnit() }
+        table = .original
     } else {
-        guard storedRolls.count == 9 else { throw SQLiteProjectedSessionDropError.invalidStoredRolls }
+        guard storedRolls.count == 9, let version: Int = storedRolls[0]["table_version"],
+              storedRolls.allSatisfy({ ($0["table_version"] as Int?) == version }),
+              let rolledOn = SessionDropTable.supported(version: version) else {
+            throw SQLiteProjectedSessionDropError.invalidStoredRolls
+        }
+        table = rolledOn
         unitRolls = try storedRolls.enumerated().map { index, row in
             guard let storedIndex: Int = row["entry_index"], storedIndex == index,
                   let roll: Double = row["roll"], roll.isFinite, (0..<1).contains(roll) else {
@@ -99,12 +109,13 @@ func reconcileUnopenedSessionDrops(workoutID: String, baseWorkoutXP: Double?,
         clueQuantities[reward.itemID] = quantity
     }
 
-    var desired = Dictionary(uniqueKeysWithValues: SessionDropTable.default
+    var desired = Dictionary(uniqueKeysWithValues: table
         .roll(baseWorkoutXP: baseWorkoutXP, unitRolls: Array(unitRolls.prefix(8)))
         .map { ($0.itemID.rawValue, $0) })
     // Gear wins belong in `desired`, or the removal pass below would delete an
-    // unopened weapon. Content keeps gear to weapons and armour, which the
-    // session table never drops; a shared item would still keep both wins.
+    // unopened weapon. Content keeps gear to weapons, armour and mixing
+    // ingredients, which the session table never drops; a shared item would
+    // still keep both wins.
     for gear in gearWins {
         let ordinary = desired[gear.itemID.rawValue]
         desired[gear.itemID.rawValue] = ordinary.map {
@@ -133,7 +144,7 @@ func reconcileUnopenedSessionDrops(workoutID: String, baseWorkoutXP: Double?,
     // rollback of these rows together with its XP, replay audit and source edit.
     try Task.checkCancellation()
     if storedRolls.isEmpty {
-        try writeSessionDropRolls(unitRolls, workoutID: workoutID, to: db, for: user)
+        try writeSessionDropRolls(unitRolls, tableVersion: table.version, workoutID: workoutID, to: db, for: user)
     }
     for row in rows {
         let item: String = row["item_id"]

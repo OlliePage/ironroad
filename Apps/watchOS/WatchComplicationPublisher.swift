@@ -7,6 +7,7 @@ import WidgetKit
 final class WatchComplicationPublisher {
     private let settings: ConnectionSettings
     private let skills: SkillGridViewModel
+    private let character: WatchScopedRead<WatchCharacterPayload>?
     private let save: (WatchComplicationContext?) -> Bool
     private let reload: (String) -> Void
     private var observations: Set<AnyCancellable> = []
@@ -21,14 +22,17 @@ final class WatchComplicationPublisher {
     private let timestampRenewalInterval: TimeInterval = 900
 
     init(settings: ConnectionSettings, skills: SkillGridViewModel,
+         character: WatchScopedRead<WatchCharacterPayload>? = nil,
          save: @escaping (WatchComplicationContext?) -> Bool = { WatchComplicationStore().save($0) },
          reload: @escaping (String) -> Void = { WidgetCenter.shared.reloadTimelines(ofKind: $0) }) {
         self.settings = settings
         self.skills = skills
+        self.character = character
         self.save = save
         self.reload = reload
         settings.objectWillChange.sink { [weak self] in self?.schedule() }.store(in: &observations)
         skills.objectWillChange.sink { [weak self] in self?.schedule() }.store(in: &observations)
+        character?.objectWillChange.sink { [weak self] in self?.schedule() }.store(in: &observations)
         synchronize()
     }
 
@@ -70,7 +74,8 @@ final class WatchComplicationPublisher {
             }
             context = .init(generation: generation, scope: current.scope,
                 serverURL: configuration.url, readKey: configuration.key, readings: readings,
-                skillLevels: skillLevels)
+                skillLevels: skillLevels,
+                character: character?.value)
         }
         guard !hasPublished || context != previous else { return }
         guard save(context) else { return }
@@ -88,9 +93,15 @@ final class WatchComplicationPublisher {
             reloadIfNeeded(metric.kind, changed: before?.value != after?.value || before?.progress != after?.progress,
                            renewed: after != before)
         }
+        let resourceChanged = WatchComplicationMetric.allCases.contains { metric in
+            previous?.readings[metric]?.value != context?.readings[metric]?.value
+                || previous?.readings[metric]?.progress != context?.readings[metric]?.progress
+        } || previous?.character?.currentHitPoints != context?.character?.currentHitPoints
+            || previous?.character?.maximumHitPoints != context?.character?.maximumHitPoints
         reloadIfNeeded(WatchSkillComplicationChoice.kind,
-                       changed: previous?.skillLevels?.levels != context?.skillLevels?.levels,
-                       renewed: previous?.skillLevels != context?.skillLevels)
+                       changed: previous?.skillLevels?.levels != context?.skillLevels?.levels || resourceChanged,
+                       renewed: previous?.skillLevels != context?.skillLevels
+                           || previous?.readings != context?.readings || previous?.character != context?.character)
         previous = context
         hasPublished = true
     }

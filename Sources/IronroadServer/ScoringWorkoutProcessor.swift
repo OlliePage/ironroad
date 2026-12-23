@@ -593,6 +593,8 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
     /// own chance and `SQLiteClueScrollStore`'s cap/generation can never
     /// diverge by reading two different `ClueScrollRules` values.
     private let clueScrollRules: ClueScrollRules
+    /// Whether the mixing ingredients roll beside the weapons.
+    private let mixingEnabled: Bool
     private let logger: Logger
     private let serialization = ScoringSerializationGate()
     /// `nt-diary-notices`: re-runs diary materialisation for this workout's
@@ -618,6 +620,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         },
         gearRoll: @escaping @Sendable (ItemID) -> Double = { _ in Double.random(in: 0..<1) },
         clueScrollRules: ClueScrollRules = .default,
+        mixingEnabled: Bool = false,
         logger: Logger = Logger(label: "ironroad.scoring"),
         diaryMaterialise: (@Sendable (Date) async throws -> Void)? = nil
     ) {
@@ -630,6 +633,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         self.dropRoll = dropRoll
         self.gearRoll = gearRoll
         self.clueScrollRules = clueScrollRules
+        self.mixingEnabled = mixingEnabled
         self.logger = logger
         self.diaryMaterialise = diaryMaterialise
     }
@@ -648,6 +652,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         },
         gearRoll: @escaping @Sendable (ItemID) -> Double = { _ in Double.random(in: 0..<1) },
         clueScrollRules: ClueScrollRules = .default,
+        mixingEnabled: Bool = false,
         logger: Logger = Logger(label: "ironroad.scoring"),
         user: UserID
     ) {
@@ -664,6 +669,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
             dropRoll: dropRoll,
             gearRoll: gearRoll,
             clueScrollRules: clueScrollRules,
+            mixingEnabled: mixingEnabled,
             logger: logger
         )
     }
@@ -898,7 +904,8 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
             result: result,
             title: workoutTitle,
             recoveryEnergyDebit: recoveryEnergyDebit,
-            templatesByID: templatesByID
+            templatesByID: templatesByID,
+            version: stampedScoringVersion
         )
         if let revision {
             let receipt = try await scoreStore.replaceWorkout(workoutHistory, scoringVersion: stampedScoringVersion.id,
@@ -919,6 +926,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
             baseXPBySkill: baseResult.xpBySkill,
             occurredAt: occurredAt,
             clueScrollRules: clueScrollRules,
+            mixingEnabled: mixingEnabled,
             dropRoll: dropRoll,
             gearRoll: gearRoll
         )
@@ -1059,8 +1067,10 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         }
         return WorkoutScoringInput(bodyMassAtIngestKilograms: bodyMassKilograms,
             exercises: (workout.exercises ?? []).enumerated().compactMap { index, source in
-                guard let id = source.exerciseTemplateID, let template = templates[id], template.isCustom == false,
-                      !MuscleGroupAttribution.attribution(for: template).isEmpty else { return nil }
+                guard let id = source.exerciseTemplateID, let template = templates[id] else { return nil }
+                let scoring = template.scoring(under: version.lifting)
+                if case .nothing = scoring { return nil }
+                guard !MuscleGroupAttribution.attribution(for: template).isEmpty else { return nil }
                 switch HevyExerciseType(rawValue: template.type) {
                 case .unrecognised, .timeOrDistance: return nil
                 // A hold is replay input only under a version that scores it,
@@ -1073,7 +1083,9 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
                                 .init(sourceSetIndex: setIndex, effectiveLoadAtIngest: loadsBySource[
                                     .init(exerciseIndex: index, setIndex: setIndex)
                                 ])
-                             }, modifiersBySkill: modifiers[id] ?? [:])
+                             }, modifiersBySkill: modifiers[id] ?? [:],
+                             isCustomTemplate: template.isCustom == true ? true : nil,
+                             requiresLoggedWeight: scoring == .weightedSetsOnly ? true : nil)
             }, equipmentBoostsAtIngest: equipmentBoosts)
     }
 
@@ -1093,7 +1105,8 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         result: LiftingXP.Result,
         title: String,
         recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
-        templatesByID: [String: HevyExerciseTemplate]
+        templatesByID: [String: HevyExerciseTemplate],
+        version: ScoringVersion
     ) throws -> WorkoutDetailPayload {
         struct SourceKey: Hashable {
             let exerciseIndex: Int
@@ -1173,13 +1186,16 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
                 .trimmingCharacters(in: .whitespacesAndNewlines)
             // The exercise's own tagged primary muscle and lifting type,
             // read once here from the already-fetched template cache, never
-            // from scored XP (PR #168 review, 2026-09-24). Custom templates
-            // are excluded, matching `WorkoutAdapter`'s own rule that
-            // attribution comes entirely from Hevy's standard library.
+            // from scored XP (PR #168 review, 2026-09-24). A template this
+            // version does not score is excluded, exactly as `WorkoutAdapter`
+            // excludes it.
             let template = exercise.exerciseTemplateID.flatMap { templatesByID[$0] }
-            let standardTemplate = (template?.isCustom == false) ? template : nil
-            let primarySkill = standardTemplate?.primaryMuscleGroup.flatMap(MuscleGroupAttribution.skill(for:))
-            let isWeightAndReps = HevyExerciseType(rawValue: standardTemplate?.type) == .weightAndReps
+            let scorableTemplate = template.flatMap { template -> HevyExerciseTemplate? in
+                if case .nothing = template.scoring(under: version.lifting) { return nil }
+                return template
+            }
+            let primarySkill = scorableTemplate?.primaryMuscleGroup.flatMap(MuscleGroupAttribution.skill(for:))
+            let isWeightAndReps = HevyExerciseType(rawValue: scorableTemplate?.type) == .weightAndReps
             return WorkoutExercisePayload(
                 index: sourceExerciseIndex,
                 title: title?.isEmpty == false ? title! : "Untitled exercise",

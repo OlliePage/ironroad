@@ -104,6 +104,10 @@ of the recorded automatic group. A successful upload command alone is not this
 success condition. Processing failures, missing compliance or timeout stop the
 flow; the default processing wait is 1,800 seconds.
 
+The tests and the archive may each take an hour, which fits a healthy Mac. On one
+that is running slowly, `IRONROAD_SLOW_MAC=6 make update` gives every local step
+six times as long (1 to 20). It skips no check and leaves the wait for Apple alone.
+
 Once the build is available, the Mac sends the iPhone mapped in the updater's
 `push-config.json` an ordinary Ironroad push: “Ironroad update ready — Version …
 (…) is ready to install from TestFlight.” The Watch shows it through the phone, so

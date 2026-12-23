@@ -112,19 +112,24 @@ public enum MaxHit {
     /// cards' ceilings (the worn weapon's two, or Punch and Kick), each from
     /// its own figure under v3 and from `maxHit` under v2, at the top of the
     /// roll with a critical where possible, no potion or prayer, before the
-    /// creature's defence. With no species (one not yet discovered) every
-    /// attack is taken as neutral, so the figure cannot give its weakness away.
+    /// creature's defence. A weakness or a resistance that `sight` hides counts
+    /// as neutral, each on its own, so the figure cannot give either away.
     public static func playerCeiling(
-        character: CombatStatistics, weapon: ItemID?, against species: Species?, rules: CombatRules = .default
+        character: CombatStatistics, weapon: ItemID?, against species: Species, sight: SpeciesSight,
+        rules: CombatRules = .default
     ) -> MaxHitCeiling {
         let arithmetic = DamageArithmetic(rules: rules)
         let moves = FightHand.attackMoves(weapon: weapon, rules: rules)
         let canCrit = arithmetic.critChancePercent(attackerAccuracy: character.accuracy) > 0
         let ceilings = moves.indices.map { index -> MaxHitCeiling in
             let move = moves[index]
-            let effectiveness = species.map {
-                TypeChart.effectiveness(of: move.type, weakness: $0.weakness, resistances: Set($0.resistances))
-            } ?? .neutral
+            let effectiveness: TypeChart.Effectiveness = switch TypeChart.effectiveness(
+                of: move.type, weakness: species.weakness, resistances: Set(species.resistances)
+            ) {
+            case .superEffective where sight.showsWeakness: .superEffective
+            case .notVeryEffective where sight.showsResistances: .notVeryEffective
+            default: .neutral
+            }
             func top(critical: Bool) -> Int {
                 arithmetic.damage(
                     power: move.power,

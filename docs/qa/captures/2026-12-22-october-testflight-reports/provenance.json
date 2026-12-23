@@ -1,0 +1,100 @@
+{
+  "kind": "Attachments of native XCTest runs in iOS simulators, scaled to 1748 pixels high and saved as JPEG at quality 80. No other edit.",
+  "owner": "claude/tf-october-reports",
+  "date": "2026-12-23",
+  "commit": "fd9a3b75ccf5d91c761c8877806d2f49328939b0",
+  "runs": {
+    "hosted": {
+      "rawResult": "/Volumes/1TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/tf-october-reports/results/043349-final7-hosted.xcresult",
+      "device": "Ironroad TF October iPhone 2",
+      "deviceUDID": "A3120C4B-4DFD-4C5B-A77D-FA4DE0346812",
+      "runtime": "iOS Simulator 27.2",
+      "runStatus": {
+        "total": 1096,
+        "passed": 1092,
+        "failed": 3,
+        "skipped": 1,
+        "failures": [
+          "IronroadTests/PhoneShellLayoutTests/clippedHeadingFades()",
+          "IronroadTests/HealthKitWorkoutClientTests/noUnscopedHeartRateQueryExists()",
+          "IronroadTests/PhoneBodyMassStoreTests/savesBeforePostAndRejectsConcurrentNewReading()"
+        ]
+      }
+    }
+  },
+  "visualCaveats": "Practice data. The ride repeats the figures the October report asked about.",
+  "copyBudgetBytes": 4194304,
+  "copiedBytes": 891441,
+  "files": [
+    {
+      "file": "result-levels-per-skill.jpg",
+      "run": "hosted",
+      "test": "PhoneOutcomeProgressionPresentationTests/testRawAwardAndSignedCollateralStatsRenderSeparately()",
+      "attachment": "raw-award-and-current-stats",
+      "bytes": 109797,
+      "sha256": "c81e3624a2ecadef09eb6d98b9c3fa5ea45c6a851df0784e5f1e335f10d7e1b2",
+      "original": "/Volumes/1TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/tf-october-reports/results/043349-final7-hosted-att/25913E7C-09E1-43F1-83C8-4509DB3987B9.png",
+      "originalSHA256": "da5302f1e8dbe0fc605e3a740f44b90242a6d914c65572496f0631d042c0f76f"
+    },
+    {
+      "file": "new-best-on-the-workout-page.jpg",
+      "run": "hosted",
+      "test": "PhonePersonalBestPresentationTests/testAWorkoutNamesItsBestLiftAndTheGainBeforeAnyScrolling()",
+      "attachment": "personal-best-first-screen",
+      "bytes": 135631,
+      "sha256": "d8b29838c626bd2d1cf026858a06ab34574ca424ee664fa2bed60923bb9f4e07",
+      "original": "/Volumes/1TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/tf-october-reports/results/043349-final7-hosted-att/2680452E-26ED-464C-8151-E26CB3EA0762.png",
+      "originalSHA256": "2a3bcbaa3333deb8abdc96358aa13e45e4aac5051963c757f360b69d2cca90ad"
+    },
+    {
+      "file": "new-best-custom-exercise.jpg",
+      "run": "hosted",
+      "test": "PhonePersonalBestPresentationTests/testAWorkoutNamesItsBestLiftAndTheGainBeforeAnyScrolling()",
+      "attachment": "personal-best-first-screen-custom-exercise",
+      "bytes": 135622,
+      "sha256": "a50719a8e9cce416416c667d22439d780f7a952f153b2767598ff00c438571af",
+      "original": "/Volumes/1TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/tf-october-reports/results/043349-final7-hosted-att/13502038-5C1E-4BF5-A3ED-07DA1540D8A4.png",
+      "originalSHA256": "13d27130e990f3f7a57cf368833eb899fe7423112b76dbffe882067b5a8bbfcb"
+    },
+    {
+      "file": "new-best-in-the-lift-history.jpg",
+      "run": "hosted",
+      "test": "PhonePersonalBestPresentationTests/testTheLiftRecordMarksTheEntryThatSetTheBest()",
+      "attachment": "personal-best-lift-record",
+      "bytes": 109613,
+      "sha256": "e1c2b7aa0b3fdd54af3bd96d8ced205e77ba8753c0e26d831ff3d134fb5f6640",
+      "original": "/Volumes/1TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/tf-october-reports/results/043349-final7-hosted-att/2F8B2AC7-6AB8-48F0-9E81-05F28F644E14.png",
+      "originalSHA256": "d9ed9c8069d6e7fba5f13eab1f57b6afc540f2f60298f24e37f7ab48f26ce3d5"
+    },
+    {
+      "file": "health-ride-and-its-sum.jpg",
+      "run": "hosted",
+      "test": "PhoneActivityReceiptPresentationTests/testHowTheXPWasWorkedOutOpensOnRequest()",
+      "attachment": "activity-receipt-working-open",
+      "bytes": 203850,
+      "sha256": "e2564f448b255cc43821ad713ac47fb7e85b98ba5fc6c1de4a1d22195a808890",
+      "original": "/Volumes/1TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/tf-october-reports/results/043349-final7-hosted-att/81028B31-E36A-4365-9B81-1E3E85A7A4C8.png",
+      "originalSHA256": "f5786a1c75653b4eaa31fd8f308bf93b0ea484ec25855bd7c6de8de4f60b38ab"
+    },
+    {
+      "file": "log-rows-from-apple-health.jpg",
+      "run": "hosted",
+      "test": "PhoneWorkoutPresentationTests/testARowNamesTheAppThatRecordedItsActivity()",
+      "attachment": "log-rows-name-their-app",
+      "bytes": 94165,
+      "sha256": "131653ffe61f27dc9d79695e2f56c2dcb1975d6b99641174747ea398add89023",
+      "original": "/Volumes/1TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/tf-october-reports/results/043349-final7-hosted-att/7D12F06F-502E-4370-9459-AE9061B21D05.png",
+      "originalSHA256": "5f0d7a511d73f31294d031154b627e41e7d68a5765cc2e63fd49fa379ec48f57"
+    },
+    {
+      "file": "loot-box-waiting-in-the-log.jpg",
+      "run": "hosted",
+      "test": "WorkoutLogDropPresentationTests/testUnopenedDropSitsOnItsRowWithoutNamingTheContents()",
+      "attachment": "workout-log-unopened-drop",
+      "bytes": 102763,
+      "sha256": "8240f5586ca3412a64d9a32b0358450dd57ce8085aab7979f5039db56010cf45",
+      "original": "/Volumes/1TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/tf-october-reports/results/043349-final7-hosted-att/8EECA4B4-F01B-42E9-9D4F-8314FA53948C.png",
+      "originalSHA256": "8ef1fcd68b4e328865f87a7c101686f8abe23b1d9551a69df3b0f6027a22823d"
+    }
+  ]
+}

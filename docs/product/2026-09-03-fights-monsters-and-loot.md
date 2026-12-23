@@ -165,10 +165,10 @@ top to bottom:
 
 | Band | What it holds |
 |---|---|
-| **Enemy plate** | Name, tier, hit points with numbers, and a trait line: lean, then weakness and resistances as the compendium reveals them |
+| **Enemy plate** | Name, tier, hit points with numbers, and a trait line: lean, then weakness and resistances as the compendium or aura sight reveals them |
 | **Turn counter** | Which turn this is |
 | **Stage** | The two figures, and the enemy's tell as animation |
-| **Intent panel** | The tell's line of prose. What it means fills in only once the compendium has revealed it |
+| **Intent panel** | The tell's line of prose. What it means fills in only once the compendium has revealed it, or from Prayer 80 (aura sight) |
 | **Your plate** | Hit points, Stamina and Chi, each a number over a maximum |
 | **The hand** | Every card you can play, as large cards showing cost, kind and one line of effect |
 | **End Turn and Run** | End Turn always; Run locked with the level it wants below the escape threshold |
@@ -315,6 +315,11 @@ around 30, the character keeps a fourth item on death, always, with nothing to
 press. It shows in the prayer row as a lit seal rather than a toggle, and on
 the death copy.
 
+**Aura sight is another perk of the prayer level.** From Prayer 40 a creature's
+weakness shows before the first fight, from 60 its resistances, and from 80 what
+its moves mean. Whichever shows more wins, the prayer level or the compendium,
+and neither ever says how hard a move will hit.
+
 A prayer never restores Chi. The world map document's one-blessing-per-region
 boost folds into these and goes.
 
@@ -394,7 +399,8 @@ a type; every species has one **weakness** and a set of **resistances** among
 crush, pierce, slash and fire. An attack of the weakness type is *super
 effective*; a resisted one is *not very effective*; the rest are neutral. The
 multipliers are calibration. The card reveals the weakness on first encounter,
-so the second fight is the one where reading it pays.
+so the second fight is the one where reading it pays. From Prayer 40, aura
+sight shows it before the first.
 
 ### The enemy's turn
 
@@ -411,9 +417,10 @@ flavour. *The Anvil draws back.* A tell is authored per species as part of its
 pattern; a boss's heaviest move always has one, and a lesser species may have
 none, so the grind stays quick and the boss is a puzzle. The intent panel shows
 the tell's prose and, for its meaning, a question mark. Nothing on screen says
-what the tell means or how hard the move hits until the compendium has revealed
-that move at the killed-n-times state, after which the panel names it and
-glosses it: *Heavy Blow. Big damage, unless blocked.* That is RuneScape's Jad
+what the tell means until the compendium has revealed that move at the
+killed-n-times state, or the prayer level is 80 (aura sight). The panel then
+names it and glosses it: *Heavy Blow. Big damage, unless blocked.* It never
+predicts how hard the move will hit. That is RuneScape's Jad
 rather than Slay the Spire's intent icon: the tell is visible from the first
 fight to anyone who looks, and it is the compendium that later says what it
 meant. Block is therefore a read of the species, and the first fight is where
@@ -507,16 +514,22 @@ region. It cannot be grinded, because it is dead. The regeneration-between-
 attempts rule goes, since a fight is a single sitting; a boss the character flees
 from or dies to simply resets.
 
+**A beaten boss stays dead** (Ollie, 2026-12-22). The server opens no new fight
+with it for that player in that region, and its node is then only somewhere to
+stand or walk past. If another region ends at the same boss, that one still has
+to be beaten.
+
 ### The compendium
 
 The living world document's four reveal states apply to every species.
 *Undiscovered* is a silhouette. *Encountered* shows art, name, lean and
 weakness. *Killed* shows the drops seen. *Killed n times* shows the full drop
 table with rates and, for every move that has one, what its tell means: *draws
-back before Slam.* The compendium counts species, and dens make the kill counts
-real numbers. The tell reveal is what turns a fight you lost blind into a fight
-you can read, which is the die, learn, return loop the compendium was built
-for.
+back before Slam.* A boss skips the steps between: it dies once, so one kill
+shows everything about it (Ollie, 2026-12-22). The compendium counts species,
+and dens make the kill counts real numbers. The tell reveal is what turns a
+fight you lost blind into a fight you can read, which is the die, learn, return
+loop the compendium was built for.
 
 What a species card shows, mapped from the model cards of Baldur's Gate 3:
 
@@ -530,7 +543,7 @@ What a species card shows, mapped from the model cards of Baldur's Gate 3:
 | Conditions | Staggered, warded, and so on, during a fight |
 | Resistances | Weakness, then resistances, by damage type |
 | Notable features | Its moves, and their tells once revealed |
-| Attributes | Escape threshold, size |
+| Attributes | Not carried over: Flee stopped using the escape threshold in rules v4, and no creature has a size |
 | Saving throws | Not carried over |
 | Drops | Gated by reveal state |
 | Record | Times fought, times killed, times it has killed you |
@@ -969,13 +982,15 @@ None of these has evidence behind it and all must be configurable.
 - Run is locked below threshold with the level shown, and succeeds at a rate
   monotone in escape above it.
 - The compendium reveals lean and weakness on first encounter and the drop
-  table after n kills, from the registry with no second copy.
+  table after n kills, or one for a boss, from the registry with no second copy.
+- A boss that has been beaten cannot be fought again in that region, and the
+  journey says it is beaten.
 - Every generated region places its boss at least `boss_camp_gap_min` legs from
   any campfire on every path.
 - All fight copy passes the banned-vocabulary scan.
 - Every boss's heaviest move shows its tell the turn before it lands, the
   damage is shown only when it resolves, and the tell's meaning appears on the
-  card only at the killed-n-times state.
+  card once that boss has been beaten (`fi-bosses`) or from Prayer 80.
 - The QA CLI replays a fixture of seed plus plays through the real engine, and
   no dev route grants an item, a kill or a drop. Until the QA CLI lands on
   master, the route `POST /dev/fights/replay` is that affordance, and the CLI

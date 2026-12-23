@@ -6,6 +6,8 @@ import Testing
 @Suite("Max Hit")
 struct MaxHitTests {
     static let anvil = SpeciesRegistry.species("anvil")!
+    static let met = AuraSight.sight(prayerLevel: 1, revealState: .encountered)
+    static let unmet = AuraSight.sight(prayerLevel: 1, revealState: .undiscovered)
 
     @Test("Your Max Hit is your best attack's ceiling against the creature, from each attack's own figure")
     func playerCeiling() throws {
@@ -24,7 +26,7 @@ struct MaxHitTests {
             arithmetic.damage(power: CombatRules.v3.unarmedPower, attackerMaxHit: maxHit, multipliersPercent: multipliers,
                               variancePercent: DamageArithmetic.topVariancePercent, critical: critical, defenderRating: 0)
         }
-        let ceiling = MaxHit.playerCeiling(character: hands, weapon: nil, against: Self.anvil)
+        let ceiling = MaxHit.playerCeiling(character: hands, weapon: nil, against: Self.anvil, sight: Self.met)
         #expect(ceiling.maximum == top(60, critical: true))
         #expect(ceiling.withoutCritical == top(60, critical: false))
         // Chest and triceps (Punch) sit apart from the other nine, so the
@@ -32,11 +34,36 @@ struct MaxHitTests {
         #expect(hands.maxHit == 27)
         #expect(ceiling.maximum != top(hands.maxHit, critical: true), "v3 read the single maxHit")
 
-        let unknown = MaxHit.playerCeiling(character: hands, weapon: nil, against: nil)
+        let unknown = MaxHit.playerCeiling(character: hands, weapon: nil, against: Self.anvil, sight: Self.unmet)
         #expect(unknown.maximum < ceiling.maximum, "an undiscovered creature's weakness must not show through")
 
         let v2 = CombatStatistics.project(levelsBySkill: levels, weapon: nil, rules: .v2)
-        #expect(MaxHit.playerCeiling(character: v2, weapon: nil, against: Self.anvil).maximum == top(v2.maxHit, critical: true))
+        #expect(MaxHit.playerCeiling(character: v2, weapon: nil, against: Self.anvil, sight: Self.met).maximum
+            == top(v2.maxHit, critical: true))
+    }
+
+    /// The Anvil is weak to crush (Punch and Kick) and resists slash (the
+    /// axe). At a scaling stat of 20, worked by hand with each step truncated:
+    /// a Kick of power 4 is 6, and 9 against the weakness, so 9 and 13 with a
+    /// critical; a Cleave of power 11 is 17, and 8 when resisted, so 25 and 12.
+    @Test("Your Max Hit counts the weakness and the resistances only once the trait line shows them",
+          arguments: [
+            (prayer: 39, state: RevealState.undiscovered, hands: 9, axe: 25),
+            (prayer: 40, state: .undiscovered, hands: 13, axe: 25),
+            (prayer: 59, state: .undiscovered, hands: 13, axe: 25),
+            (prayer: 60, state: .undiscovered, hands: 13, axe: 12),
+            (prayer: 1, state: .encountered, hands: 13, axe: 12)
+          ])
+    func playerCeilingFollowsSight(prayer: Int, state: RevealState, hands: Int, axe: Int) {
+        let character = CombatStatistics(
+            maxHit: 20, accuracy: 20, defence: 20, hitPoints: 100,
+            stamina: 10, staminaRegen: 2, escape: 20, prayer: prayer, chi: 10, maxHitByAttack: [20, 20]
+        )
+        let sight = AuraSight.sight(prayerLevel: character.prayer, revealState: state)
+        #expect(MaxHit.playerCeiling(character: character, weapon: nil, against: Self.anvil, sight: sight).maximum
+            == hands)
+        #expect(MaxHit.playerCeiling(character: character, weapon: "wood_axe", against: Self.anvil, sight: sight).maximum
+            == axe)
     }
 
     @Test("The design's worked check: Anvil Hammerfall tops out at 28, or 42 with a critical")

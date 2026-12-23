@@ -194,6 +194,48 @@ struct RoutinePlanAdapterTests {
         #expect(session.exerciseTitles["BENCH"] == "Bench Press (Barbell)")
     }
 
+    @Test("Under v8 a custom exercise is estimated like any other, so nothing is left out")
+    func customExerciseUnderV8() throws {
+        let routine = try decode(HevyRoutine.self, routineJSON)
+        let session = RoutinePlanAdapter.plannedSession(routine: routine, templates: templates, context: context(.v8))
+        #expect(session.exercises.map(\.id) == ["BENCH", "PULLUP", "CUSTOM"])
+        #expect(session.exercises.last?.attribution == [.init(skill: .chest, share: 1)])
+        #expect(session.exerciseTitles["CUSTOM"] == "My Cable Thing")
+        #expect(session.coverage.notEstimated.isEmpty)
+        #expect(session.coverage.isComplete)
+    }
+
+    @Test("Under v8 a custom exercise nobody has reviewed is estimated only where it carries a weight")
+    func unreviewedCustomsUnderV8() {
+        func custom(_ id: String, _ type: String, _ main: HevyMuscleGroup) -> HevyExerciseTemplate {
+            .init(id: id, title: id, type: type, primaryMuscleGroup: main, secondaryMuscleGroups: [], isCustom: true)
+        }
+        let mine = ["LOADED": custom("LOADED", "weight_reps", .chest), "VEST": custom("VEST", "bodyweight_weighted", .chest),
+                    "STRETCH": custom("STRETCH", "duration", .hamstrings)]
+        let routine = HevyRoutine(id: "r", title: "Mine", exercises: [
+            .init(index: 0, title: "LOADED", exerciseTemplateID: "LOADED",
+                  sets: [.init(index: 0, type: .normal, weightKg: 40, reps: 8), .init(index: 1, type: .normal, reps: 8)]),
+            .init(index: 1, title: "VEST", exerciseTemplateID: "VEST",
+                  sets: [.init(index: 0, type: .normal, weightKg: 10, reps: 8), .init(index: 1, type: .normal, reps: 8)]),
+            .init(index: 2, title: "STRETCH", exerciseTemplateID: "STRETCH", sets: [.init(index: 0, type: .normal, durationSeconds: 30)])
+        ])
+        let session = RoutinePlanAdapter.plannedSession(routine: routine, templates: mine, context: context(.v8))
+        #expect(session.exercises.map(\.id) == ["LOADED", "VEST"])
+        #expect(session.exercises.map { $0.sets.map(\.weightKilograms) } == [[40], [90]])
+        #expect(!session.coverage.isComplete)
+        #expect(session.coverage.notEstimated.map(\.exerciseTitle) == ["LOADED", "VEST", "STRETCH"])
+        // A weight can be typed on the first, so its set stays editable. A
+        // body-mass row has nowhere to type one.
+        #expect(session.coverage.notEstimated.map(\.kind) == [.noWeight, .customExercise, .customExercise])
+        #expect(session.coverage.notEstimated.map(\.setIndices) == [[1], [1], nil])
+        #expect(session.unweightedExercises.map(\.id) == ["LOADED"])
+
+        let weighed = RoutinePlanAdapter.plannedSession(
+            routine: routine, templates: mine, overrides: [.init(exerciseIndex: 0, setIndex: 1, weightKilograms: 40)], context: context(.v8))
+        #expect(weighed.exercises.first?.sets.count == 2)
+        #expect(weighed.coverage.notEstimated.map(\.exerciseTitle) == ["VEST", "STRETCH"])
+    }
+
     @Test("A run is priced by the activity scorer from its planned distance and time")
     func cardio() throws {
         let routine = try decode(HevyRoutine.self, routineJSON)
@@ -353,16 +395,51 @@ struct RoutinePlanAdapterTests {
         #expect(routine.exercises?[0].sets?[1].weightKg == 80)
     }
 
-    @Test("A planned routine forecasts what the same workout would score at ingest")
-    func parityWithIngest() throws {
+    /// One exercise of the given Hevy type, estimated with its changes.
+    private func changed(_ type: String, _ sets: [HevyRoutineSet], _ overrides: [RoutinePlanOverride]) -> XPForecast.PlannedSession {
+        RoutinePlanAdapter.plannedSession(
+            routine: HevyRoutine(id: "r", title: "Core", exercises: [.init(index: 0, title: "Hold", exerciseTemplateID: "HOLD", sets: sets)]),
+            templates: ["HOLD": .init(id: "HOLD", title: "Hold", type: type, primaryMuscleGroup: .abdominals, isCustom: false)],
+            overrides: overrides, context: context())
+    }
+
+    @Test("A hold is estimated at the repetitions the plan gives it, in a changed set and an added one")
+    func changedHold() {
+        let session = changed("duration", (0..<2).map { .init(index: Double($0), type: .normal, durationSeconds: 60) },
+                              [.init(exerciseIndex: 0, setIndex: 1, repetitions: 21), .init(exerciseIndex: 0, setIndex: 2, repetitions: 20)])
+        #expect(session.exercises.first?.sets.map(\.repetitions) == [20, 21, 20])
+        #expect(session.coverage.isComplete)
+    }
+
+    @Test("A set added to a bodyweight exercise keeps the weight added or taken off in the one before it",
+          arguments: [("bodyweight_weighted", 100.0), ("bodyweight_assisted", 60.0)])
+    func addedBodyweightSet(type: String, load: Double) {
+        let session = changed(type, [.init(index: 0, type: .normal, weightKg: 20, reps: 8)],
+                              [.init(exerciseIndex: 0, setIndex: 1, repetitions: 6, kind: "normal")])
+        #expect(session.exercises.first?.sets.map(\.weightKilograms) == [load, load])
+        #expect(!session.assumptions.contains(.noAddedWeightPlanned))
+    }
+
+    @Test("An added set keeps the number it was saved with, so the next change to it finds it", arguments: [60.0, nil])
+    func addedSetKeepsItsNumber(weight: Double?) {
+        let session = changed("weight_reps", (0..<3).map { .init(index: Double($0), type: .normal, weightKg: weight, reps: 8) },
+                              [.init(exerciseIndex: 0, setIndex: 4, weightKilograms: weight, repetitions: 6, kind: "normal")])
+        let numbers = weight == nil ? session.unweightedExercises.first?.sets.map(\.coordinate.setIndex)
+            : session.sourceCoordinatesByExerciseID["HOLD"]?.map(\.setIndex)
+        #expect(numbers == [0, 1, 2, 4])
+    }
+
+    @Test("A planned routine forecasts what the same workout would score at ingest",
+          arguments: [ScoringVersion.current, .v8])
+    func parityWithIngest(_ version: ScoringVersion) throws {
         let routine = try decode(HevyRoutine.self, routineJSON)
-        let session = RoutinePlanAdapter.plannedSession(routine: routine, templates: templates, context: context(energy: 0.5))
+        let session = RoutinePlanAdapter.plannedSession(routine: routine, templates: templates, context: context(version, energy: 0.5))
         // A trained player: the level multiplier and the rolling best are live.
         var accumulator = Projection.Accumulator(versions: ScoringVersion.registry)
         for week in 0..<8 {
             try accumulator.append(.workout(WorkoutEntry(
                 id: "h\(week)", occurredAt: plannedAt.addingTimeInterval(Double(week - 9) * 7 * 86_400),
-                scoringVersion: ScoringVersion.current.id,
+                scoringVersion: version.id,
                 exercises: [.init(id: "BENCH", sets: Array(repeating: .init(weightKilograms: 85, repetitions: 6, kind: .normal), count: 4),
                                   attribution: [.init(skill: .chest, share: 1), .init(skill: .triceps, share: 0.33), .init(skill: .shoulders, share: 0.33)])],
                 energyMultiplier: 1, bodyMassKilograms: 80, deleted: false)))
@@ -383,12 +460,13 @@ struct RoutinePlanAdapterTests {
         })
         let adapted = WorkoutAdapter.adapt(workout: logged, templates: templates,
                                            configuration: BodyweightConfiguration(bodyMassKilograms: 80),
-                                           lifting: ScoringVersion.current.lifting, activityExerciseIndices: [3])
+                                           lifting: version.lifting, activityExerciseIndices: [3])
+        #expect(adapted.exercises.map(\.id) == session.exercises.map(\.id))
         let withBests = adapted.exercises.map {
             LiftingXP.Exercise(id: $0.id, sets: $0.sets, attribution: $0.attribution, rollingBest: accumulator.rollingBests[$0.id])
         }
         #expect(withBests[0].rollingBest != nil)
-        let scored = try WorkoutScoring.calculate(exercises: withBests, at: plannedAt, version: .current,
+        let scored = try WorkoutScoring.calculate(exercises: withBests, at: plannedAt, version: version,
                                                   totalsBefore: totalsBefore, bodyMassKilograms: 80)
         let liftingXP = scored.progressionBeforeEnergy.xpBySkill.values.reduce(0, +) * 0.5
         let liftingForecast = forecast.sessions[0].exercises.reduce(0) { $0 + $1.xp }

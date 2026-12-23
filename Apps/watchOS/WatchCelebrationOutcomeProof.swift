@@ -87,6 +87,11 @@ actor WatchCelebrationOutcomeAPI: WatchWorkoutOutcomeAPI {
         timeZone: String) async throws -> Bool {
         throw WorkoutOutcomeClientError.invalidRequest
     }
+
+    func pushRegistration(installationID: String, platform: NotificationPushPlatform)
+        async throws -> PushServerRegistration<NotificationPushEnvironment> {
+        throw WorkoutOutcomeClientError.invalidRequest
+    }
 }
 
 @MainActor
@@ -96,6 +101,7 @@ private final class WatchCelebrationOutcomeServices: WatchNotificationCenterClie
     func registerPhaseOneCategories() {}
     func authorizationState() async -> WatchNotificationAuthorizationState { .notDetermined }
     func requestAuthorization() async throws -> Bool { throw WorkoutOutcomeClientError.invalidRequest }
+    let isInBackground = false
     func registerForRemoteNotifications() {
         preconditionFailure("Canonical outcome fixture must not register for remote notifications")
     }

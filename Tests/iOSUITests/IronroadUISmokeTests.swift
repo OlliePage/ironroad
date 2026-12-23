@@ -101,7 +101,13 @@ final class IronroadUISmokeTests: XCTestCase {
         // Retained trees can still exist in XCUITest's UIKit snapshot. Their
         // controls must not receive touches while the chart is displayed.
         XCTAssertFalse(button("phone.skills.chest").isHittable)
-        XCTAssertFalse(element("phone.map.node.hearth").isHittable)
+        // `isHittable` is true for the world's own hearth, so tap it: there is
+        // only parchment above it, and no walk is asked for.
+        let hearth = element("phone.map.node.hearth").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let walk = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH %@", "phone.journey.")).firstMatch
+        hearth.tap()
+        XCTAssertFalse(walk.waitForExistence(timeout: 2))
         button("phone.route-map.node.hearth").tap()
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "2 legs ahead")).firstMatch.exists)
         button("phone.route-map.zoom-in").tap()
@@ -113,6 +119,11 @@ final class IronroadUISmokeTests: XCTestCase {
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "You are here")).firstMatch.waitForExistence(timeout: 3))
         button("phone.route-map.fit").tap()
         XCTAssertTrue(element("phone.route-map.zoom-100").waitForExistence(timeout: 3))
+        // With the chart folded away the same tap reaches the world.
+        button("phone.navigation.map").tap()
+        XCTAssertTrue(element("phone.shell.overlay").waitForNonExistence(timeout: 5))
+        hearth.tap()
+        XCTAssertTrue(walk.waitForExistence(timeout: 5))
     }
 
     func testGridsUseThePanelHeightAndAllSkillsRemainReachable() {
@@ -151,25 +162,30 @@ final class IronroadUISmokeTests: XCTestCase {
         button("phone.navigation.adventure-log").tap()
         assertVisible("phone.adventure-log.screen")
         button("phone.adventure-log.tab.collections").tap()
-        for (route, screen) in [("items", "phone.item-log.screen"), ("pets", "phone.pets.screen")] {
-            let entry = button("phone.adventure-log.collection.\(route)")
-            XCTAssertTrue(entry.isHittable)
-            entry.tap()
-            assertVisible(screen)
-            button("phone.panel.back").tap()
-            XCTAssertTrue(button("phone.adventure-log.collection.items").waitForExistence(timeout: 5))
-            XCTAssertTrue(button("phone.adventure-log.collection.pets").isHittable)
+        // Both collections are on the tab itself, the items first, with no
+        // row to tap through. Smoke mode has no server, and each says so.
+        let items = element("phone.item-log.screen"), pets = element("phone.pets.screen")
+        XCTAssertTrue(items.waitForExistence(timeout: 5), "The tab must open straight onto the item collection.")
+        XCTAssertTrue(pets.waitForExistence(timeout: 5), "Pets belong on the same screen.")
+        XCTAssertLessThanOrEqual(items.frame.maxY, pets.frame.minY, "Pets belong below the item collection.")
+        XCTAssertTrue(app.staticTexts["Connect to your server to see your item log."].isHittable)
+        XCTAssertTrue(app.staticTexts["Connect to your server to see your pets."].isHittable)
+        for route in ["items", "pets"] {
+            XCTAssertFalse(button("phone.adventure-log.collection.\(route)").exists)
         }
         button("phone.adventure-log.tab.lifts").tap()
-        XCTAssertFalse(button("phone.adventure-log.collection.items").exists)
+        XCTAssertTrue(items.waitForNonExistence(timeout: 5))
         button("phone.adventure-log.tab.workouts").tap()
-        XCTAssertFalse(button("phone.adventure-log.collection.pets").exists)
+        XCTAssertFalse(pets.exists)
         button("phone.navigation.inventory").tap()
         assertVisible("phone.inventory.screen")
         XCTAssertFalse(button("phone.inventory.tab.bag").exists)
-        XCTAssertFalse(element("phone.pets.screen").isHittable)
+        XCTAssertFalse(pets.exists)
         button("phone.navigation.adventure-log").tap()
         XCTAssertTrue(button("phone.adventure-log.tab.collections").waitForExistence(timeout: 5))
+        button("phone.adventure-log.tab.collections").tap()
+        XCTAssertTrue(items.waitForExistence(timeout: 5))
+        XCTAssertTrue(pets.exists)
     }
 
     func testSkillsReturnsToOverviewWhenReopened() {
@@ -740,6 +756,126 @@ final class IronroadUISmokeTests: XCTestCase {
     }
 }
 
+/// A casket from the bag and an item from the collection open inside the
+/// panel they were tapped in, and the panel's own Back returns to it.
+@MainActor
+final class IronroadDetailScreenTests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUpWithError() throws { continueAfterFailure = false }
+
+    override func tearDownWithError() throws {
+        if (testRun?.totalFailureCount ?? 0) > 0, let app {
+            let tree = XCTAttachment(string: app.debugDescription)
+            tree.name = "Failed interaction hierarchy"; tree.lifetime = .keepAlways; add(tree)
+        }
+        app?.terminate()
+        app = nil
+    }
+
+    func testABagCasketOpensSealedInsideTheInventoryAndAsksOnlyWhenTapped() {
+        launch("--ironroad-inventory-review", "--ironroad-review-art-slots", "--ironroad-demo-inventory")
+        app.putThePillAtItsUsualPlace()
+        let slot = casketInTheBag
+        XCTAssertTrue(slot.waitForExistence(timeout: 10), "The review bag holds a finished scroll's casket.")
+        slot.tap()
+
+        let page = element("phone.inventory.casket")
+        let open = app.buttons["phone.outcome.sealed-reward.open"]
+        let error = element("phone.outcome.sealed-reward.error")
+        XCTAssertTrue(page.waitForExistence(timeout: 5), "The chest opens inside the inventory panel.")
+        XCTAssertTrue(open.waitForExistence(timeout: 5), "It arrives sealed.")
+        XCTAssertTrue(element("phone.shell.overlay").frame.insetBy(dx: -1, dy: -1).contains(page.frame),
+                      "It must not leave the panel.")
+        XCTAssertFalse(slot.isHittable, "The bag under it takes no touches.")
+        XCTAssertFalse(error.exists, "Nothing is asked for until the chest is tapped.")
+        capture("bag-casket-sealed")
+        assertClearOfThePill(open)
+
+        // The review bag has no server, so a tap can only say what is missing.
+        open.tap()
+        XCTAssertTrue(error.waitForExistence(timeout: 5))
+        XCTAssertTrue(open.exists, "A chest that failed to open can be tapped again.")
+
+        app.buttons["phone.panel.back"].tap()
+        XCTAssertTrue(page.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(slot.waitForExistence(timeout: 5), "It was not opened, so the casket stays in the bag.")
+    }
+
+    func testAnOpenedBagCasketShowsItsItemAndTheWayOutAboveThePill() {
+        launch("--ironroad-inventory-review", "--ironroad-review-art-slots", "--ironroad-review-casket-opens",
+               "--ironroad-demo-inventory")
+        app.putThePillAtItsUsualPlace()
+        let slot = casketInTheBag
+        XCTAssertTrue(slot.waitForExistence(timeout: 10))
+        slot.tap()
+        let chest = app.buttons["phone.outcome.sealed-reward"]
+        XCTAssertTrue(chest.waitForExistence(timeout: 5))
+        chest.tap()
+        let takeAll = app.buttons["phone.outcome.reward-done"]
+        XCTAssertTrue(takeAll.waitForExistence(timeout: 10), "The answer shows what was inside.")
+        XCTAssertTrue(app.staticTexts["STANDARD LAMP"].exists)
+        capture("bag-casket-opened")
+        assertClearOfThePill(element("phone.outcome.sealed-reward.result"))
+        assertClearOfThePill(takeAll)
+        takeAll.tap()
+        XCTAssertTrue(element("phone.inventory.casket").waitForNonExistence(timeout: 5))
+        XCTAssertFalse(slot.exists, "The bag lets go of a casket it has opened.")
+    }
+
+    func testAnItemOpensInsideTheCollectionAndBackReturnsToIt() {
+        launch("--ironroad-demo-item-log")
+        let barbell = app.buttons["phone.item-log.ironbound_barbell"], lamp = app.buttons["phone.item-log.lamp_lesser"]
+        XCTAssertTrue(barbell.waitForExistence(timeout: 10))
+        capture("collections-items-first")
+        // `isHittable` can be false for a card that a tap opens, so touch the screen where the lamp is.
+        let whereTheLampIs = app.windows.firstMatch.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: lamp.frame.midX, dy: lamp.frame.midY))
+        barbell.tap()
+        let detail = element("phone.adventure-log.collection.detail")
+        XCTAssertTrue(detail.waitForExistence(timeout: 5), "The item opens inside the panel, not in a sheet.")
+        XCTAssertTrue(app.staticTexts["Found 1 time"].exists)
+        capture("item-detail-in-panel")
+        whereTheLampIs.tap()
+        XCTAssertFalse(app.staticTexts["Found 4 times"].waitForExistence(timeout: 1),
+                       "The collection under it takes no touches.")
+        app.buttons["phone.panel.back"].tap()
+        XCTAssertTrue(detail.waitForNonExistence(timeout: 5))
+        whereTheLampIs.tap()
+        XCTAssertTrue(app.staticTexts["Found 4 times"].waitForExistence(timeout: 5),
+                      "Back returns to the collection, where it was left.")
+    }
+
+    private func launch(_ arguments: String...) {
+        app = XCUIApplication()
+        app.launchArguments = ["--ironroad-ui-smoke"] + arguments
+        app.launch()
+    }
+
+    private var casketInTheBag: XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(
+            format: "identifier BEGINSWITH 'phone.inventory.slot.' AND identifier ENDSWITH '.content.clue:review-casket'"
+        )).firstMatch
+    }
+
+    private func assertClearOfThePill(_ control: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        let pill = element("phone.resources.island").frame, panel = element("phone.shell.overlay").frame
+        XCTAssertFalse(pill.isEmpty || control.frame.isEmpty, file: file, line: line)
+        XCTAssertFalse(control.frame.intersects(pill),
+                       "\(control.identifier) at \(control.frame) lies under the pill at \(pill)", file: file, line: line)
+        XCTAssertTrue(panel.contains(control.frame),
+                      "\(control.identifier) at \(control.frame) leaves the panel at \(panel)", file: file, line: line)
+    }
+
+    private func element(_ id: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: id).firstMatch
+    }
+
+    private func capture(_ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name; shot.lifetime = .keepAlways; add(shot)
+    }
+}
 
 /// Normal workout-release behavior: no opt-in development world.
 @MainActor
@@ -772,7 +908,9 @@ final class IronroadClosedGateTests: XCTestCase {
         XCTAssertFalse(element("phone.map.screen").exists)
         XCTAssertFalse(element("phone.map.node.moor").exists)
         capture("Closed gate")
-        gate.tap()
+        // The shell's own marker lies over the gate, so XCTest would tap a
+        // corner instead, on the edge of the Skills tab.
+        gate.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         XCTAssertFalse(element("phone.fight.encounter").exists)
         app.buttons["phone.navigation.skills"].tap()
         XCTAssertTrue(element("phone.skills.screen").waitForExistence(timeout: 5))

@@ -30,6 +30,26 @@ struct LiftRecordCopyTests {
         #expect(LiftRecordCopy.historyStatus(.init(state: .complete, workoutsCounted: 270, countedFrom: nil)) == nil)
     }
 
+    @Test("A new best says how many, which figures and by how much, and every string is checked by the policy")
+    func newBests() {
+        let samples = LiftRecordCopy.sampleStrings()
+        for (text, expected) in [
+            (LiftRecordCopy.newBestHeading(1), "NEW BEST"),
+            (LiftRecordCopy.newBestHeading(3), "3 NEW BESTS"),
+            (LiftRecordCopy.newBestHint, "TAP A LIFT"),
+            (LiftRecordCopy.newBestMeasure, "ESTIMATED ONE-REP MAX"),
+            (LiftRecordCopy.newBestMark, "NEW BEST"),
+            (LiftRecordCopy.newBestGain(kilograms: "6.7 kg"), "+6.7 kg"),
+            (LiftRecordCopy.newBestEstimate(previous: "110 kg", new: "116.7 kg"),
+             "Estimated one-rep max 110 kg → 116.7 kg"),
+            (LiftRecordCopy.newBestLine(previous: "110", new: "116.7"),
+             "New best · 110 → 116.7 kg estimated 1RM"),
+        ] {
+            #expect(text == expected)
+            #expect(samples.contains(expected), "\(expected) is not in sampleStrings()")
+        }
+    }
+
     @Test("Every sample passes the record tier and names no session or workout")
     func policy() {
         for text in LiftRecordCopy.sampleStrings() {

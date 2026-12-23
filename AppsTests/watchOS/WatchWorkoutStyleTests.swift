@@ -22,6 +22,76 @@ struct WatchWorkoutStyleTests {
         #expect(hevyCopy.message == "This workout predates detailed set history. Its awarded XP is still included.")
     }
 
+    private static let ended = Date(timeIntervalSince1970: 1_792_068_900)
+
+    private func entry(_ id: String, lasting seconds: Double? = nil, exercises: Int = 0,
+                       detailsAvailable: Bool = true) -> WorkoutSummaryPayload {
+        WorkoutSummaryPayload(id: id, title: "Cycling", startedAt: seconds.map { Self.ended.addingTimeInterval(-$0) },
+                              endedAt: Self.ended, exerciseCount: exercises, attributions: [],
+                              detailsAvailable: detailsAvailable)
+    }
+
+    @Test("A row with no exercises to count shows its length, or else the app that recorded it")
+    func rowMetadata() {
+        func line(_ workout: WorkoutSummaryPayload) -> String { WatchWorkoutMetadata.row(workout) }
+        #expect(line(entry("activity-health-ride", lasting: 900)).hasSuffix(" | 15 MIN"))
+        #expect(line(entry("activity-health-ride", lasting: 45)).hasSuffix(" | APPLE HEALTH"))
+        #expect(line(entry("derived-8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2", lasting: 0)).hasSuffix(" | APPLE HEALTH"))
+        #expect(line(entry("activity-hevy-w-4")).hasSuffix(" | HEVY"))
+        #expect(line(entry("w", lasting: 3_600, exercises: 4)).hasSuffix(" | 4 EXERCISES"))
+    }
+
+    @Test("A page header leaves out a length under a minute")
+    func pageMetadata() {
+        func header(lasting seconds: Double?) -> String {
+            WatchWorkoutMetadata.page(startedAt: seconds.map { Self.ended.addingTimeInterval(-$0) }, endedAt: Self.ended)
+        }
+        let dateAlone = header(lasting: nil)
+        #expect(header(lasting: 900) == dateAlone + " | 15 MIN")
+        #expect(header(lasting: 60) == dateAlone + " | 1 MIN")
+        #expect(header(lasting: 45) == dateAlone)
+        #expect(header(lasting: 0) == dateAlone)
+    }
+
+    /// Vision is not on the Watch, so a row is compared with itself drawn as if
+    /// its details were there.
+    @Test("Only a workout that lost its exercises is marked SUMMARY ONLY")
+    func summaryOnlyMark() throws {
+        func picture(_ workout: WorkoutSummaryPayload) throws -> Data {
+            let renderer = ImageRenderer(content: WatchWorkoutRow(workout: workout).frame(width: 198)
+                .environment(\.colorScheme, .dark))
+            let image = try #require(renderer.cgImage)
+            return try #require(image.dataProvider?.data) as Data
+        }
+        // Compared outside #expect, which on failure would work out the
+        // difference between two whole pictures.
+        let healthEntryIsMarked = try picture(entry("activity-health-ride", detailsAvailable: false))
+            != picture(entry("activity-health-ride"))
+        let workoutIsMarked = try picture(entry("w", exercises: 4, detailsAvailable: false))
+            != picture(entry("w", exercises: 4))
+        #expect(!healthEntryIsMarked)
+        #expect(workoutIsMarked)
+    }
+
+    /// The iPhone's Energy page does the same, so both name an entry alike.
+    @Test("The Energy page gives a workout its short title, and leaves every other entry whole")
+    func energyEntryTitles() throws {
+        func picture(_ kind: RecoveryEnergyEvent.Kind, _ title: String) throws -> Data {
+            let event = RecoveryEnergyEvent(id: "energy", kind: kind, effectiveAt: Self.ended, requestedDelta: -30,
+                                            title: title, detail: nil, sleepDurationSeconds: nil)
+            let entry = RecoveryEnergyLedgerEntry(event: event, balanceBefore: 60, appliedDelta: -30, balanceAfter: 30)
+            let renderer = ImageRenderer(content: WatchEnergyChangePanel(entry: entry).frame(width: 198)
+                .environment(\.colorScheme, .dark))
+            let image = try #require(renderer.cgImage)
+            return try #require(image.dataProvider?.data) as Data
+        }
+        let long = "Reintro - Full Body A (4 to 6 weeks)"
+        let workoutIsShortened = try picture(.workout, long) == picture(.workout, "Full Body A")
+        let sleepIsShortened = try picture(.sleep, long) == picture(.sleep, "Full Body A")
+        #expect(workoutIsShortened)
+        #expect(!sleepIsShortened)
+    }
+
     @Test("Export actual workout cards and launcher at small and wide sizes")
     func exportWorkoutComponents() throws {
         for (name, width): (String, CGFloat) in [("small", 162), ("wide", 198)] {

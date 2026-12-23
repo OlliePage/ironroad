@@ -158,8 +158,9 @@ struct SQLiteFightStoreTests {
         #expect(result.bag.coins == 0)
         #expect(!result.bag.stacks.contains { $0.itemID == ItemCatalog.coins })
 
+        // The fight is over: another way of playing it is refused.
         let again = try await store.submit(
-            fightID: ticket.fightID, plays: played.plays,
+            fightID: ticket.fightID, plays: [.run],
             fingerprint: try played.log.fingerprint(), at: Self.submittedAt, for: .owner
         )
         #expect(again == .rejected(.alreadySubmitted))
@@ -935,6 +936,156 @@ struct SQLiteFightStoreTests {
         guard case .opened = try await store.open(
             speciesID: "moor_bandit", levelsBySkill: Self.uniform(99), seed: 6, at: Self.submittedAt, for: .owner
         ) else { Issue.record("an abandoned fight must not block the next"); return }
+    }
+
+    // MARK: The same submission again (`qa-session-recovery`)
+
+    enum Ending: CaseIterable, Sendable {
+        case won, knockedOut, fled
+    }
+
+    struct PlayedFight {
+        let fightID: Int64
+        let plays: [FightPlay]
+        let fingerprint: String
+    }
+
+    /// Opens a fight over a bag of six loaves and plays it to `ending`, so
+    /// that paying it twice would show: the win eats a loaf and drops loot,
+    /// and the knock-out leaves three loaves on the ground.
+    static func playFight(to ending: Ending, in store: SQLiteFightStore) async throws -> PlayedFight {
+        try await store.database.writer.write { db in
+            try bagAdjust(db, item: "bread", by: 6, at: openedAt, for: .owner)
+        }
+        let (species, level): (SpeciesID, Int) = ending == .knockedOut ? ("reeve", 1) : ("moor_bandit", 99)
+        let ticket = try #require(try await store.openFresh(
+            speciesID: species, levelsBySkill: uniform(level), seed: 8, at: openedAt, for: .owner
+        ))
+        var state = try FightState(input: ticket.input)
+        switch ending {
+        case .won: try state.apply(.play(.eat("bread")))
+        case .knockedOut: break
+        case .fled: try state.apply(.run)
+        }
+        try fightOn(&state)
+        let log = try FightEngine.run(input: ticket.input, plays: state.plays)
+        switch (ending, log.outcome) {
+        case (.won, .won(let drops)): try #require(drops.contains { $0.itemID != ItemCatalog.coins })
+        case (.knockedOut, .knockedOut), (.fled, .fled): break
+        default: Issue.record("the fixture no longer ends as \(ending): \(log.outcome)")
+        }
+        return PlayedFight(fightID: ticket.fightID, plays: state.plays, fingerprint: try log.fingerprint())
+    }
+
+    static func submit(
+        _ fight: PlayedFight, to store: SQLiteFightStore, at date: Date = submittedAt
+    ) async throws -> FightSubmission {
+        try await store.submit(
+            fightID: fight.fightID, plays: fight.plays, fingerprint: fight.fingerprint, at: date, for: .owner)
+    }
+
+    private static func everyRow(_ store: SQLiteFightStore) async throws -> [String: [SQLiteTestRowSnapshot]] {
+        try await store.database.writer.read { try SQLiteTestRowSnapshot.fetchEveryTable($0) }
+    }
+
+    @Test("The same submission again is told exactly what the first was, and pays, drops and counts nothing",
+          arguments: Ending.allCases)
+    func repeatedSubmission(ending: Ending) async throws {
+        let store = try Self.makeStore()
+        let fight = try await Self.playFight(to: ending, in: store)
+        let first = try await Self.submit(fight, to: store)
+        guard case .accepted(let result) = first else { Issue.record("expected acceptance, got \(first)"); return }
+        // Something else reaches the bag before the retry does: the answer is
+        // still the first one, and the bag keeps what it has gained since.
+        try await store.database.writer.write { db in
+            try bagAdjust(db, item: "stew", by: 1, at: Self.submittedAt, for: .owner)
+        }
+        let before = try await Self.everyRow(store)
+
+        let again = try await Self.submit(fight, to: store, at: Self.submittedAt.addingTimeInterval(60))
+        guard case .accepted(let repeated) = again else { Issue.record("expected the result, got \(again)"); return }
+        #expect(try APIJSONCoding.encode(repeated) == APIJSONCoding.encode(result))
+        #expect(try await Self.everyRow(store) == before)
+    }
+
+    @Test("Other plays, another fingerprint or another player never get a finished fight's result")
+    func differentSubmissionIsRefused() async throws {
+        let store = try Self.makeStore()
+        let fight = try await Self.playFight(to: .won, in: store)
+        guard case .accepted = try await Self.submit(fight, to: store) else {
+            Issue.record("expected acceptance"); return
+        }
+        let before = try await Self.everyRow(store)
+
+        let fewerPlays = PlayedFight(
+            fightID: fight.fightID, plays: fight.plays.dropLast(), fingerprint: fight.fingerprint)
+        #expect(try await Self.submit(fewerPlays, to: store) == .rejected(.alreadySubmitted))
+        let otherLog = PlayedFight(fightID: fight.fightID, plays: fight.plays, fingerprint: "0000000000000000")
+        #expect(try await Self.submit(otherLog, to: store) == .rejected(.alreadySubmitted))
+        #expect(try await store.submit(
+            fightID: fight.fightID, plays: fight.plays, fingerprint: fight.fingerprint, at: Self.submittedAt,
+            for: try UserID("someone_else")) == .rejected(.notFound))
+        #expect(try await Self.everyRow(store) == before)
+    }
+
+    @Test("Rules retired between the two tries do not lose the result")
+    func repeatOutlivesItsRules() async throws {
+        let store = try Self.makeStore()
+        let fight = try await Self.playFight(to: .knockedOut, in: store)
+        let first = try await Self.submit(fight, to: store)
+        guard case .accepted = first else { Issue.record("expected acceptance, got \(first)"); return }
+        try await store.database.writer.write { db in
+            try db.execute(sql: "UPDATE fight SET rules_version = 1 WHERE id = ?", arguments: [fight.fightID])
+        }
+        #expect(try await Self.submit(fight, to: store) == first)
+    }
+
+    @Test("A fight accepted before results were kept, or whose result no longer reads, is refused and never throws",
+          arguments: [nil, "not json"] as [String?])
+    func repeatWithoutAReadableResult(stored: String?) async throws {
+        let store = try Self.makeStore()
+        let fight = try await Self.playFight(to: .won, in: store)
+        guard case .accepted = try await Self.submit(fight, to: store) else {
+            Issue.record("expected acceptance"); return
+        }
+        try await store.database.writer.write { db in
+            try db.execute(sql: "UPDATE fight SET result_json = ? WHERE id = ?", arguments: [stored, fight.fightID])
+        }
+        #expect(try await Self.submit(fight, to: store) == .rejected(.alreadySubmitted))
+    }
+
+    @Test("A result that cannot be stored pays nothing and leaves the encounter open for the same submission")
+    func unstoredResultPaysNothing() async throws {
+        let store = try Self.makeStore()
+        let fight = try await Self.playFight(to: .knockedOut, in: store)
+        let before = try await Self.everyRow(store)
+        try await store.database.writer.write { db in
+            try db.execute(sql: """
+                CREATE TRIGGER refuse_result BEFORE UPDATE ON fight WHEN NEW.result_json IS NOT NULL
+                BEGIN SELECT RAISE(ABORT, 'fixture result failure'); END
+                """)
+        }
+        let failure = await #expect(throws: DatabaseError.self) { try await Self.submit(fight, to: store) }
+        #expect(failure?.message == "fixture result failure")
+        #expect(try await Self.everyRow(store) == before)
+
+        try await store.database.writer.write { db in try db.execute(sql: "DROP TRIGGER refuse_result") }
+        guard case .accepted = try await Self.submit(fight, to: store) else {
+            Issue.record("the same submission should land once the failure clears"); return
+        }
+    }
+
+    @Test("Two identical submissions at once pay once and hear the same result")
+    func simultaneousSubmissions() async throws {
+        let store = try Self.makeStore()
+        let fight = try await Self.playFight(to: .won, in: store)
+        async let one = Self.submit(fight, to: store)
+        async let other = Self.submit(fight, to: store)
+        let answers = try await [one, other]
+        #expect(answers[0] == answers[1])
+        guard case .accepted(let result) = answers[0] else { Issue.record("expected acceptance, got \(answers)"); return }
+        #expect(try await store.bag(for: .owner) == result.bag)
+        #expect(result.bag.stacks.first { $0.itemID == "bread" }?.quantity == 5)
     }
 }
 

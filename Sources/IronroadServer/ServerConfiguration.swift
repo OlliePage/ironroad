@@ -217,6 +217,9 @@ public struct ServerConfiguration: Sendable, Equatable {
     /// default; only acts when the forecast itself is on. Nudges are queued
     /// as pushes only when `PUSH_ENABLED` is also on.
     public let bonusWeekendsEnabled: Bool
+    /// `IRONROAD_COMEBACK_BONUS` (`pr-comeback-neglect`). Off by default: the
+    /// first session after a week or more without one pays the normal rate.
+    public let comebackBonusEnabled: Bool
     public let xpForecastNudgesEnabled: Bool
     /// Roadwarden arrivals and proof completion require explicit server opt-in.
     /// The phone capability gate still applies independently.
@@ -303,6 +306,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         xpForecastEnabled: Bool = false,
         mixingEnabled: Bool = false,
         bonusWeekendsEnabled: Bool = false,
+        comebackBonusEnabled: Bool = false,
         xpForecastNudgesEnabled: Bool = false,
         roadwardenEnabled: Bool = false,
         activityScoringEnabled: Bool = false,
@@ -348,6 +352,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         self.mixingEnabled = mixingEnabled
         self.xpForecastEnabled = xpForecastEnabled
         self.bonusWeekendsEnabled = bonusWeekendsEnabled
+        self.comebackBonusEnabled = comebackBonusEnabled
         self.xpForecastNudgesEnabled = xpForecastNudgesEnabled
         self.roadwardenEnabled = roadwardenEnabled
         self.activityScoringEnabled = activityScoringEnabled
@@ -593,6 +598,12 @@ public struct ServerConfiguration: Sendable, Equatable {
         case "true", "1": bonusWeekendsEnabled = true
         case "false", "0": bonusWeekendsEnabled = false
         default: throw ConfigurationError.invalid(variable: "IRONROAD_BONUS_WEEKENDS", reason: "Use true, false, 1 or 0.")
+        }
+        let comebackBonusEnabled: Bool
+        switch environment["IRONROAD_COMEBACK_BONUS"]?.lowercased() ?? "false" {
+        case "true", "1": comebackBonusEnabled = true
+        case "false", "0": comebackBonusEnabled = false
+        default: throw ConfigurationError.invalid(variable: "IRONROAD_COMEBACK_BONUS", reason: "Use true, false, 1 or 0.")
         }
         let xpForecastNudgesEnabled: Bool
         switch environment["IRONROAD_XP_FORECAST_NUDGES"]?.lowercased() ?? "false" {
@@ -883,6 +894,7 @@ public struct ServerConfiguration: Sendable, Equatable {
             xpForecastEnabled: xpForecastEnabled,
             mixingEnabled: mixingEnabled,
             bonusWeekendsEnabled: bonusWeekendsEnabled,
+            comebackBonusEnabled: comebackBonusEnabled,
             xpForecastNudgesEnabled: xpForecastNudgesEnabled,
             roadwardenEnabled: roadwardenEnabled,
             activityScoringEnabled: activityScoringEnabled,
@@ -947,5 +959,32 @@ extension ServerConfiguration {
             "version": .stringConvertible(fallback.version),
             "problems": .string(fallback.problems.map(\.description).joined(separator: "; "))
         ])
+    }
+
+    /// The address `HealthHeartbeatService` calls, or nil for no heartbeat,
+    /// which is also what a blank value means. Log-only, never a boot refusal,
+    /// like the two above: a mistyped address must not stop the server it is
+    /// there to watch. The address is a secret, so the error names only the
+    /// setting, and the value is read here rather than kept on the
+    /// configuration.
+    public static func healthHeartbeatURL(
+        _ environment: [String: String] = ProcessInfo.processInfo.environment,
+        logger: Logger
+    ) -> URL? {
+        let value = environment["HEALTH_HEARTBEAT_URL"]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        guard !value.isEmpty else { return nil }
+        // `URL` would quietly encode a space inside a mangled paste, and takes
+        // two addresses that crash the client: a host that is nothing but
+        // brackets, and a numeric host with a port no machine has.
+        guard !value.contains(where: \.isWhitespace),
+              let url = URL(string: value),
+              url.scheme?.lowercased() == "https",
+              url.host?.contains(where: { $0 != "[" && $0 != "]" }) == true,
+              (1...65_535).contains(url.port ?? 443)
+        else {
+            logger.error("HEALTH_HEARTBEAT_URL is not a complete https address, so no heartbeat will be sent")
+            return nil
+        }
+        return url
     }
 }

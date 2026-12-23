@@ -47,6 +47,10 @@ struct EnergyCopyTruthTests {
         #expect(WorkoutDisplayTitle.make("Reintro - Full Body A (4 to 6 weeks)") == "Full Body A")
         #expect(WorkoutDisplayTitle.make("Programme [old] - Legs (week (one))") == "Legs")
         #expect(WorkoutDisplayTitle.make("Full-Body") == "Full-Body")
+        // A split's day is not a name by itself, so it keeps what it is a day of.
+        #expect(WorkoutDisplayTitle.make("Upper - A") == "Upper - A")
+        #expect(WorkoutDisplayTitle.make("Push - 2") == "Push - 2")
+        #expect(WorkoutDisplayTitle.make("Phase 1 - Upper - B (deload)") == "Phase 1 - Upper - B")
         #expect(WorkoutDisplayTitle.make("(Only a qualifier)") == "Workout")
     }
 

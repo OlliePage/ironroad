@@ -116,6 +116,8 @@ public struct DevicePushRegistration: Sendable, Equatable, CustomStringConvertib
     /// An IANA identifier, e.g. "Europe/London". Never bumps `revision`: see
     /// `DevicePushRegistrationStore.updateTimeZone`.
     public let timeZoneIdentifier: String
+    /// Nil while enabled, or when no reason was recorded.
+    public let disabledReason: PushDisabledReason?
 
     public init(
         installationID: String,
@@ -127,7 +129,8 @@ public struct DevicePushRegistration: Sendable, Equatable, CustomStringConvertib
         enabled: Bool,
         appVersion: String,
         updatedAt: Date,
-        timeZoneIdentifier: String = "Europe/London"
+        timeZoneIdentifier: String = "Europe/London",
+        disabledReason: PushDisabledReason? = nil
     ) {
         self.installationID = installationID
         self.platform = platform
@@ -139,6 +142,7 @@ public struct DevicePushRegistration: Sendable, Equatable, CustomStringConvertib
         self.appVersion = appVersion
         self.updatedAt = updatedAt
         self.timeZoneIdentifier = timeZoneIdentifier
+        self.disabledReason = disabledReason
     }
 
     public var redacted: RedactedDevicePushRegistration {
@@ -212,6 +216,14 @@ public protocol DevicePushRegistrationStore: Sendable {
         at: Date,
         for user: UserID
     ) async throws -> DevicePushTimeZoneUpdateResult
+
+    /// What is held for one device, without its token. Nil when `user` has no
+    /// registration for it, including when the row belongs to someone else.
+    func status(
+        installationID: String,
+        platform: PushPlatform,
+        for user: UserID
+    ) async throws -> DevicePushStatusPayload?
 }
 
 public enum PushDeliveryState: String, Sendable, Equatable, Codable {
@@ -249,6 +261,9 @@ public struct ClaimedPushDelivery: Sendable, Equatable {
     /// A distinct frozen skill notice; its parent event remains the canonical
     /// fetch/seen identity. Nil preserves an existing aggregate delivery.
     public let levelUpNotification: LevelUpNotificationPreview?
+    /// Every notice of the same event, this one included, in the order sent.
+    /// Any single push that reaches an iPhone can then supply the others.
+    public let levelUpNotices: [LevelUpNotificationPreview]
     /// The `"ironroad"` custom payload for a diary tier or whole-diary
     /// completion push (`nt-diary-notices`). Nil for every other kind.
     public let diaryTierNotification: DiaryTierPushPayload?
@@ -278,6 +293,7 @@ public struct ClaimedPushDelivery: Sendable, Equatable {
         leaseID: UUID,
         attempt: Int,
         levelUpNotification: LevelUpNotificationPreview? = nil,
+        levelUpNotices: [LevelUpNotificationPreview] = [],
         diaryTierNotification: DiaryTierPushPayload? = nil,
         planNudge: XPForecastNudgePushPayload? = nil,
         intent: PushDeliveryIntent = .alert
@@ -294,6 +310,7 @@ public struct ClaimedPushDelivery: Sendable, Equatable {
         self.collapseID = collapseID
         self.presentation = presentation
         self.levelUpNotification = levelUpNotification
+        self.levelUpNotices = levelUpNotices
         self.diaryTierNotification = diaryTierNotification
         self.planNudge = planNudge
         self.terminalAt = terminalAt
@@ -392,7 +409,8 @@ public actor InMemoryDevicePushRegistrationStore: DevicePushRegistrationStore {
                 enabled: false,
                 appVersion: other.appVersion,
                 updatedAt: at,
-                timeZoneIdentifier: other.timeZoneIdentifier
+                timeZoneIdentifier: other.timeZoneIdentifier,
+                disabledReason: .tokenReassigned
             )
         }
 
@@ -446,7 +464,8 @@ public actor InMemoryDevicePushRegistrationStore: DevicePushRegistrationStore {
             enabled: false,
             appVersion: current.appVersion,
             updatedAt: at,
-            timeZoneIdentifier: current.timeZoneIdentifier
+            timeZoneIdentifier: current.timeZoneIdentifier,
+            disabledReason: .appRequest
         )
         return .disabled
     }
@@ -475,6 +494,14 @@ public actor InMemoryDevicePushRegistrationStore: DevicePushRegistrationStore {
             timeZoneIdentifier: timeZoneIdentifier
         )
         return .updated
+    }
+
+    public func status(
+        installationID: String,
+        platform: PushPlatform,
+        for user: UserID
+    ) -> DevicePushStatusPayload? {
+        registrations[user]?[Key(installationID: installationID, platform: platform)]?.status
     }
 }
 

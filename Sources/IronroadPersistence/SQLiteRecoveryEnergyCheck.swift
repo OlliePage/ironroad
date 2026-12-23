@@ -174,8 +174,7 @@ func applyEnergyCheck(workoutID: String, evidence: EnergyCheckEvidence, at now: 
     var floorID: String?
     var credits: [Skill: Double] = [:]
     if changed {
-        let anchor = try Double.fetchOne(db, sql: "SELECT ended_at FROM workout_log WHERE user_id = ? AND workout_id = ?",
-                                        arguments: [user.rawValue, workoutID]).map(Date.init(timeIntervalSince1970:))
+        let anchor = try energyReplayStart(workoutID: workoutID, in: db, for: user)
         let run = try performReplay(anchor: anchor, reason: .energyFinalized, now: now, in: db, for: user,
             bodyMassResolver: bodyMassResolver, beforeTotals: shown, causeKey: operationKey, energyHistoryOwner: owner)
         runID = run.runID

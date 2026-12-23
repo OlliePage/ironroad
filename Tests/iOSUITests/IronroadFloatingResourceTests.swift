@@ -1,5 +1,20 @@
 import XCTest
 
+extension XCUIApplication {
+    /// The pill stays where it was last dropped, for whichever test is next.
+    @MainActor
+    func putThePillAtItsUsualPlace() {
+        let pill = descendants(matching: .any).matching(identifier: "phone.resources.island").firstMatch
+        let edge = descendants(matching: .any).matching(identifier: "phone.shell.resource-boundary").firstMatch
+        XCTAssertTrue(pill.waitForExistence(timeout: 15))
+        if abs(pill.frame.maxY - edge.frame.maxY) > 2 {
+            pill.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.1,
+                thenDragTo: windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.99)))
+        }
+        XCTAssertEqual(pill.frame.maxY, edge.frame.maxY, accuracy: 2)
+    }
+}
+
 @MainActor
 final class IronroadFloatingResourceTests: XCTestCase {
     private var app: XCUIApplication!
@@ -12,6 +27,7 @@ final class IronroadFloatingResourceTests: XCTestCase {
             let tree = XCTAttachment(string: app.debugDescription)
             tree.name = "Floating shell failure hierarchy"; tree.lifetime = .keepAlways; add(tree)
         }
+        if app?.state == .runningForeground { app.putThePillAtItsUsualPlace() }
         app?.terminate()
     }
 
@@ -92,7 +108,8 @@ final class IronroadFloatingResourceTests: XCTestCase {
         launch(connected: false)
         capture("PC5-gate")
         let prompt = app.buttons["phone.resources.connect"]
-        XCTAssertTrue(prompt.isHittable)
+        // `isHittable` is false here even though a tap opens the page, below.
+        assertVisibleFrame(prompt, in: element("phone.shell.resource-boundary").frame.insetBy(dx: -1, dy: -1))
         XCTAssertTrue(prompt.label.contains("NOT CONNECTED"))
         XCTAssertFalse(prompt.label.contains("—"))
         prompt.tap()
@@ -101,7 +118,7 @@ final class IronroadFloatingResourceTests: XCTestCase {
         assertVisibleFrame(field, in: element("phone.settings.connection.screen").frame)
         field.tap()
         field.typeText("EXAMPLE")
-        XCTAssertEqual(field.value as? String, "EXAMPLE")
+        waitForText(in: field) { $0 == "EXAMPLE" }
     }
 
     func testKeyboardLeavesRailsAndPanelFixedAndFocusedFieldVisible() {
@@ -115,7 +132,7 @@ final class IronroadFloatingResourceTests: XCTestCase {
         field.tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
         field.typeText("EXAMPLE")
-        XCTAssertEqual(field.value as? String, "EXAMPLE")
+        waitForText(in: field) { $0 == "EXAMPLE" }
         XCTAssertEqual(app.buttons["phone.navigation.skills"].frame, top)
         XCTAssertEqual(app.buttons["phone.navigation.settings"].frame, bottom)
         XCTAssertEqual(element("phone.shell.overlay").frame, panel)
@@ -141,10 +158,8 @@ final class IronroadFloatingResourceTests: XCTestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
         let beforeTyping = field.value as? String
         field.typeText("/test")
-        let afterTyping = field.value as? String
-        XCTAssertNotEqual(afterTyping, beforeTyping)
-        XCTAssertTrue(afterTyping?.contains("/test") == true,
-                      "Typing must change the URL at the tapped insertion point: \(afterTyping ?? "nil")")
+        // Typing must change the URL at the tapped insertion point.
+        waitForText(in: field) { $0 != beforeTyping && $0.contains("/test") }
         let visible = NSPredicate { _, _ in
             field.frame.height > 0 && field.frame.maxY <= self.app.keyboards.firstMatch.frame.minY
         }
@@ -168,7 +183,7 @@ final class IronroadFloatingResourceTests: XCTestCase {
         field.tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
         field.typeText("82.4")
-        XCTAssertEqual(field.value as? String, "82.4")
+        waitForText(in: field) { $0 == "82.4" }
         let done = app.buttons["phone.body-mass.keyboard-done"]
         print("Body weight input=\(field.frame), Done toolbar=\(done.frame)")
         if done.exists {
@@ -197,6 +212,15 @@ final class IronroadFloatingResourceTests: XCTestCase {
             XCTAssertTrue(element("phone.shell.overlay").exists)
         }
         for _ in 0..<5 { page.swipeUp(); XCTAssertTrue(element("phone.shell.overlay").exists) }
+        // F49 of the 3 October audit. A swipe can also start on the lit tab, where a tap
+        // closes the panel, or on the pill, where a tap opens another page.
+        for id in ["phone.navigation.settings", "phone.resources.RecoveryEnergyBoot"] {
+            let start = app.buttons[id].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -300)))
+            XCTAssertTrue(element("phone.shell.overlay").exists && page.exists,
+                          "An upward swipe from \(id) must leave the page open")
+            XCTAssertFalse(element("phone.home.screen").exists, "A drag from \(id) is not a tap on it")
+        }
         capture("PC5-settings-after-swipes")
     }
 
@@ -250,6 +274,16 @@ final class IronroadFloatingResourceTests: XCTestCase {
                 thenDragTo: page.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: up ? 0.45 : 0.8)))
         }
         assertVisibleFrame(target, in: viewport)
+    }
+
+    /// Keys arrive one at a time, so on a busy Mac the field can still be half full when first read.
+    private func waitForText(in field: XCUIElement, file: StaticString = #filePath, line: UInt = #line,
+                             _ isTyped: @escaping (String) -> Bool) {
+        let typed = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            (field.value as? String).map(isTyped) == true
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [typed], timeout: 30), .completed,
+                       "The field holds \(field.value ?? "nothing")", file: file, line: line)
     }
 
     private func assertVisibleFrame(_ target: XCUIElement, in viewport: CGRect) {

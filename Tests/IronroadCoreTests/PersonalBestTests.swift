@@ -129,4 +129,94 @@ import Testing
         #expect(best().previousEstimatedOneRepMaxKilograms == 110)
     }
 
+    // MARK: - Which lift, which set and by how much
+
+    private func loggedSet(_ index: Int, kg: Double?, reps: Double?, type: String = "normal",
+                           isScored: Bool = true, message: String? = nil) -> WorkoutSetPayload {
+        .init(index: index, type: type, weightKilograms: kg, repetitions: reps, distanceMetres: nil,
+              durationSeconds: nil, rpe: nil, attributions: [], isScored: isScored, message: message)
+    }
+    private func detail(_ exercises: [WorkoutExercisePayload], bests: [WorkoutNewBestPayload]?,
+                        detailsAvailable: Bool = true, frozenOriginal: Bool? = nil,
+                        sourceRemoved: Bool? = nil) -> WorkoutDetailPayload {
+        var detail = WorkoutDetailPayload(id: "w", title: "Push day", startedAt: nil,
+            endedAt: Date(timeIntervalSince1970: 0), attributions: [], exercises: exercises,
+            detailsAvailable: detailsAvailable, detailMessage: nil,
+            frozenOriginal: frozenOriginal, sourceRemoved: sourceRemoved)
+        detail.newBests = bests
+        return detail
+    }
+
+    /// A custom exercise earns no XP, so the server stores its sets as not
+    /// scored, but its lift is counted and can set a best. The Log row wore a
+    /// rosette for one that no page would explain (TestFlight, October 2026).
+    @Test func aBestOnACustomExerciseIsShownThoughItsSetIsNeverScored() throws {
+        let custom = LiftTemplate(id: "mine", title: "Garage Press", type: "weight_reps", skill: .chest, isCustom: true)
+        let bests = LiftRecords.newBests(templates: [custom], observations: [
+            set("old", day: 1, kg: 80, template: "mine"), set("new", day: 2, kg: 90, template: "mine")], history: complete)
+        let best = try #require(bests["new"]?.first)
+        let exercise = WorkoutExercisePayload(index: 0, title: "Garage Press", templateID: "mine", sets: [
+            loggedSet(0, kg: 90, reps: 1, isScored: false, message: IngestCopy.customExerciseNotScored.message)])
+        let shown = try #require(detail([exercise], bests: [best]).presentableNewBests.first)
+        #expect(shown.best == best)
+        #expect(shown.exercise.title == "Garage Press")
+        #expect(shown.set.weightKilograms == 90 && !shown.set.isScored)
+        #expect(shown.gainKilograms == 10)
+    }
+
+    @Test func everyBestInAWorkoutNamesItsExerciseItsSetAndTheGainInTheOrderLifted() throws {
+        let bench = WorkoutNewBestPayload(key: "bench-press", name: "Bench Press", skill: .chest, templateID: "BB",
+            exerciseIndex: 5, setIndex: 1, weightKilograms: 100, repetitions: 5,
+            previousEstimatedOneRepMaxKilograms: 110, estimatedOneRepMaxKilograms: 116.7)
+        let row = WorkoutNewBestPayload(key: "row", name: "Row", skill: .back, templateID: "ROW",
+            exerciseIndex: 1, setIndex: 0, weightKilograms: 60, repetitions: 1,
+            previousEstimatedOneRepMaxKilograms: 59.9, estimatedOneRepMaxKilograms: 60)
+        let exercises = (0..<7).map { index in
+            WorkoutExercisePayload(index: index, title: "Exercise \(index)", templateID: [1: "ROW", 5: "BB"][index] ?? "other",
+                sets: [loggedSet(0, kg: 60, reps: 1), loggedSet(1, kg: 100, reps: 5)])
+        }
+        let workout = detail(exercises, bests: [bench, row])
+        let shown = workout.presentableNewBests
+        #expect(shown.map(\.best) == [row, bench], "in the order the exercises were done")
+        #expect(shown.map(\.exercise.index) == [1, 5])
+        #expect(shown.map(\.set.index) == [0, 1])
+        #expect(shown.map(\.gainKilograms) == [0.1, 6.7], "the difference between the two printed figures")
+        #expect(Set(shown.map(\.id)).count == 2)
+        #expect(workout.presentableNewBest(forExercise: 5)?.best == bench)
+        #expect(workout.presentableNewBest(forExercise: 2) == nil)
+        #expect(detail(exercises, bests: nil).presentableNewBests.isEmpty)
+    }
+
+    @Test func aBestThatDoesNotMatchThePageItWouldSitOnIsNotShown() throws {
+        let best = WorkoutNewBestPayload(key: "bench-press", name: "Bench Press", skill: .chest, templateID: "BB",
+            exerciseIndex: 0, setIndex: 1, weightKilograms: 100, repetitions: 5,
+            previousEstimatedOneRepMaxKilograms: 110, estimatedOneRepMaxKilograms: 116.7)
+        func exercise(index: Int = 0, template: String? = "BB", set: WorkoutSetPayload) -> WorkoutExercisePayload {
+            .init(index: index, title: "Bench press", templateID: template, sets: [loggedSet(0, kg: 60, reps: 5), set])
+        }
+        let match = loggedSet(1, kg: 100, reps: 5)
+        // The control: without it, a rule that shows nothing at all would pass every line below.
+        #expect(detail([exercise(set: match)], bests: [best]).presentableNewBests.map(\.best) == [best])
+        #expect(detail([exercise(set: match)], bests: [best], frozenOriginal: false, sourceRemoved: false)
+            .presentableNewBests.count == 1)
+
+        let elsewhere = [
+            exercise(set: loggedSet(1, kg: 100, reps: 5, type: "warmup")), exercise(set: loggedSet(1, kg: 99, reps: 5)),
+            exercise(set: loggedSet(1, kg: 100, reps: 6)), exercise(set: loggedSet(1, kg: nil, reps: 5)),
+            exercise(set: loggedSet(2, kg: 100, reps: 5)), exercise(index: 1, set: match),
+            exercise(template: "DB", set: match), exercise(template: nil, set: match),
+        ]
+        for other in elsewhere { #expect(detail([other], bests: [best]).presentableNewBests.isEmpty, "\(other)") }
+
+        let page = [exercise(set: match)]
+        #expect(detail(page, bests: [best], frozenOriginal: true).presentableNewBests.isEmpty, "a preserved original")
+        #expect(detail(page, bests: [best], sourceRemoved: true).presentableNewBests.isEmpty)
+        #expect(detail(page, bests: [best], detailsAvailable: false).presentableNewBests.isEmpty)
+        var fields = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(best)) as? [String: Any])
+        fields["ruleVersion"] = 2
+        let future = try JSONDecoder().decode(WorkoutNewBestPayload.self, from: JSONSerialization.data(withJSONObject: fields))
+        #expect(detail(page, bests: [future]).presentableNewBests.isEmpty)
+        #expect(detail(page, bests: [future, best]).presentableNewBests.map(\.best) == [best])
+    }
+
 }

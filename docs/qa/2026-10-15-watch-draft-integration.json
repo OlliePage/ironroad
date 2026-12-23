@@ -1,0 +1,14 @@
+{
+  "tested_build_source": "f70296823f0e85111851189c187270ee2a9cbc03",
+  "checkpoint_source": "08c7ff08b7fc2e4ef534263eba5478a88c27aff4",
+  "only_change_after_build": [
+    "Apps/Shared/releases.json"
+  ],
+  "native_build_exit": 0,
+  "build_destination": "generic/platform=iOS Simulator",
+  "focused_tests_passed": 10,
+  "physical_actions": false,
+  "physical_checks": "Explicitly deferred by owner; candidate physical picker, simultaneous stats, routes, parity and tinted/Always On acceptance remain unproved.",
+  "native_log_sha256": "7724656bd2e3db20f2684e72f37588b939834c7ed7fb44c7244660073f57d658",
+  "focused_log_sha256": "45030c8f49ea4b1755ca1277836949f80c983601465189608b1182f4957bb8ff"
+}

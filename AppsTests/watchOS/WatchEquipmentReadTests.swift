@@ -227,6 +227,114 @@ struct WatchEquipmentReadTests {
     }
 }
 
+/// The Inventory page's 28 spaces (`sh-watch-inventory-grid`), asked of the real
+/// screen over real reads: what each space holds, in the order it is drawn.
+@MainActor
+@Suite("Watch inventory at full capacity", .serialized)
+struct WatchInventoryCapacityTests {
+    @Test("Twenty-eight different things each have their own space, and a refresh moves none of them")
+    func fullBagShowsEverything() async throws {
+        let fixture = EquipmentReadFixture()
+        defer { fixture.clean() }
+        // The phone's saved bag: the coins, every kind of stack and a clue scroll.
+        // The Watch's own read then finds enough equipment to fill the rest.
+        let stacks = ItemCatalog.all.filter { $0.ledgerSide && $0.slot == nil }.map { BagInventoryProjection.Row.id(for: $0.id) }
+        let saved = [InventoryArrangement.currencyID] + stacks + [ClueScrollBag.idPrefix + "scroll"]
+        var layout = InventoryArrangement()
+        layout.reconcile(availableIDs: saved)
+        fixture.settings.saveInventoryArrangement(layout)
+        let copies = equipmentCopies(InventoryArrangement.capacity - saved.count)
+        let owned = saved + copies.map(\.id)
+        try #require(copies.count > 1 && Set(owned).count == 28)
+
+        let reads = EquipmentReadSequence([.init(items: copies), .init(items: copies.reversed())])
+        let model = WatchEquipmentReadModel(settings: fixture.settings, rootURL: fixture.root,
+            request: { _, _ in await reads.next() })
+        await model.refresh()
+        let slots = inventory(model, fixture).slots
+        #expect(slots.count == 28)
+        #expect(slots.compactMap { $0 }.sorted() == owned.sorted())
+        await model.refresh()
+        #expect(inventory(model, fixture).slots == slots)
+    }
+
+    @Test("With no saved order the spaces fill by id, and what is left over is listed after them")
+    func leftOverWithNoSavedOrder() async throws {
+        let fixture = EquipmentReadFixture()
+        defer { fixture.clean() }
+        let copies = equipmentCopies(28)
+        let model = WatchEquipmentReadModel(settings: fixture.settings, rootURL: fixture.root,
+            request: { _, _ in .init(items: copies.reversed()) })
+        #expect(inventory(model, fixture).overflow.isEmpty, "Before the first read nothing is known to be left over.")
+        await model.refresh()
+        let page = inventory(model, fixture)
+        #expect(page.slots.compactMap { $0 } == [InventoryArrangement.currencyID] + copies.dropLast().map(\.id))
+        #expect(page.overflow == copies.suffix(1).map(\.id))
+    }
+
+    /// The iPhone saves its order, so on most Watches every space is spoken for
+    /// and the thing with no space is the newest find, wherever its id sorts.
+    @Test("With all 28 spaces saved, a new find is listed after them wherever its id sorts")
+    func leftOverWithAFullSavedOrder() async throws {
+        let fixture = EquipmentReadFixture()
+        defer { fixture.clean() }
+        let copies = equipmentCopies(28)
+        let find = copies[0], held = copies.dropFirst()
+        var layout = InventoryArrangement()
+        layout.reconcile(availableIDs: [InventoryArrangement.currencyID] + held.map(\.id))
+        fixture.settings.saveInventoryArrangement(layout)
+        let reads = EquipmentReadSequence([.init(items: Array(held)), .init(items: copies)])
+        let model = WatchEquipmentReadModel(settings: fixture.settings, rootURL: fixture.root,
+            request: { _, _ in await reads.next() })
+        await model.refresh()
+        let slots = inventory(model, fixture).slots
+        try #require(slots.compactMap { $0 }.count == 28)
+        #expect(inventory(model, fixture).overflow.isEmpty)
+        await model.refresh()
+        #expect(inventory(model, fixture).slots == slots)
+        #expect(inventory(model, fixture).overflow == [find.id])
+    }
+
+    /// Lamps, potions and fragments are stacks, which only the bag's own read
+    /// knows about. Two are held here, and the saved order has a space for one.
+    @Test("A stack with no space is listed after them too, and one that has a space is not listed twice")
+    func leftOverStack() async throws {
+        let fixture = EquipmentReadFixture()
+        defer { fixture.clean() }
+        let copies = equipmentCopies(27)
+        var layout = InventoryArrangement()
+        layout.reconcile(availableIDs: [InventoryArrangement.currencyID, "bag:bonus_xp_potion"] + copies.dropLast().map(\.id))
+        fixture.settings.saveInventoryArrangement(layout)
+        let model = WatchEquipmentReadModel(settings: fixture.settings, rootURL: fixture.root,
+            request: { _, _ in .init(items: copies) })
+        let bag = WatchBagReadModel(settings: fixture.settings, rootURL: fixture.root,
+            request: { _, _ in .init(stacks: [.init(itemID: "lamp_lesser", quantity: 2), .init(itemID: "bonus_xp_potion", quantity: 1)],
+                                     worn: [], coins: 0) })
+        await model.refresh()
+        try #require(inventory(model, fixture, bag: bag).slots.compactMap { $0 }.count == 28)
+        #expect(inventory(model, fixture, bag: bag).overflow == copies.suffix(1).map(\.id))
+        await bag.refresh()
+        #expect(inventory(model, fixture, bag: bag).overflow == copies.suffix(1).map(\.id) + ["bag:lamp_lesser"])
+    }
+
+    private func inventory(_ model: WatchEquipmentReadModel, _ fixture: EquipmentReadFixture,
+                           bag: WatchBagReadModel? = nil) -> WatchInventoryScreen {
+        WatchInventoryScreen(model: model, skills: .preview(kineticsBalance: 250), settings: fixture.settings,
+            bag: bag ?? .init(settings: fixture.settings, rootURL: fixture.root),
+            lampRitual: .init(settings: fixture.settings, defaults: fixture.defaults) { _ in .pending }, refresh: {})
+    }
+
+    /// The catalogue has one piece of equipment, so different owned items are
+    /// different copies of it, each with the workout that found it.
+    private func equipmentCopies(_ count: Int) -> [OwnedEquipmentItemPayload] {
+        (0..<count).map { index in
+            OwnedEquipmentItemPayload(item: EquipmentCatalog.ironboundBarbell,
+                sourceWorkoutID: "workout-\(10 + index)",
+                acquiredAt: Date(timeIntervalSince1970: 1_799_000_000 - Double(index)), isEquipped: false)
+        }
+    }
+}
+
 /// `WatchBagReadModel` (`sh-watch-bag-stack-art`): the read `WatchBagArt` needs
 /// for a stack's held count. A thin wrapper over the same `WatchScopedRead`
 /// `WatchEquipmentReadModel` uses, so this covers its own validation and the
@@ -332,6 +440,7 @@ private struct EquipmentReadFixture {
     let settings: ConnectionSettings
     let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     private let suite = "watch-equipment-\(UUID().uuidString)"
+    var defaults: UserDefaults { UserDefaults(suiteName: suite)! }
     init() {
         settings = ConnectionSettings(defaults: UserDefaults(suiteName: suite)!,
             activatesConnectivity: false, loadsStoredValues: false, bundledCredentials: { _ in nil })

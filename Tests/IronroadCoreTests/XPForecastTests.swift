@@ -393,6 +393,15 @@ struct XPForecastTests {
         #expect(notice.unweighed.map(\.exerciseID) == ["BENCH", "OHP"])
         #expect(notice.others.map(\.line) == ["Not yet known to the road", "Timed work is not estimated."])
 
+        // The page behind a row stays open while its change is saved, so the
+        // row after it must not take its place.
+        let benchWeighed = XPForecastCoveragePayload(exerciseCount: 4, estimatedExerciseCount: 1, isComplete: false,
+                                                     notEstimated: Array(coverage.notEstimated.dropFirst()))
+        let left = XPForecastGapNotice(coverage: benchWeighed, exercises: exercises)
+        #expect(left.unweighed.map(\.title) == ["Press"])
+        #expect(left.unweighed.map(\.id) == notice.unweighed.dropFirst().map(\.id))
+        #expect(Set((notice.unweighed + notice.others).map(\.id)).count == 4)
+
         // An older server sends one entry per set and no kind: one line, never one per set.
         let legacy = XPForecastCoveragePayload(exerciseCount: 1, estimatedExerciseCount: 0, isComplete: false, notEstimated: (0..<4).map {
             .init(exerciseTitle: "Bench", reason: "No positive weight was logged for a weighted exercise.", exerciseIndex: 0, setIndex: $0)
@@ -431,6 +440,17 @@ struct XPForecastCalendarTests {
         #expect(calendar.week(containing: today, offset: 3).first?.day == 26)
     }
 
+    @Test("A day ends as the next one starts, also where the clocks go forward at midnight")
+    func clocksForwardAtMidnight() throws {
+        // In Santiago, Sunday 6 September 2026 starts at 01:00.
+        let santiago = XPForecastCalendar(timeZone: try #require(TimeZone(identifier: "America/Santiago")))
+        let noon = try #require(ISO8601DateFormatter().date(from: "2026-09-06T15:00:00Z"))
+        let days = [-1.0, 0, 1].map { santiago.day(containing: noon.addingTimeInterval($0 * 86_400)) }
+        try #require(days[2].start.timeIntervalSince(days[1].start) == 23 * 3_600)
+        #expect(santiago.end(of: days[0]) == days[1].start)
+        #expect(santiago.end(of: days[1]) == days[2].start)
+    }
+
     @Test("Months page by calendar month")
     func months() {
         #expect(calendar.month(containing: today).count == 31)
@@ -449,5 +469,17 @@ struct XPForecastCalendarTests {
         #expect(calendar.state(of: week[2], today: today, hasActual: false, plannedCount: 0) == .free)
         #expect(calendar.state(of: week[3], today: today, hasActual: false, plannedCount: 2) == .planned)
         #expect(calendar.isToday(week[2], today: today))
+    }
+
+    @Test("Today is done once something finished on it and nothing is still ahead")
+    func doneNeedsNothingAhead() {
+        let day = calendar.week(containing: today)[2]
+        func state(hasActual: Bool, plannedCount: Int) -> XPForecastCalendar.DayState {
+            calendar.state(of: day, today: today, hasActual: hasActual, plannedCount: plannedCount)
+        }
+        #expect(state(hasActual: true, plannedCount: 0) == .done)
+        #expect(state(hasActual: true, plannedCount: 1) == .planned)
+        #expect(state(hasActual: false, plannedCount: 1) == .planned)
+        #expect(state(hasActual: false, plannedCount: 0) == .free)
     }
 }

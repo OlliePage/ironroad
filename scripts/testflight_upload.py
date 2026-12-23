@@ -644,7 +644,7 @@ def _main(tf, resume=None, *, timeout=1800, report):
     tf.RUNS.mkdir(parents=True, exist_ok=True)
     with release_lock(tf.RUNS):
         run = Path(resume).resolve() if resume else tf.RUNS / (datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ') + '-' + uuid.uuid4().hex[:8])
-        if run.parent != tf.RUNS.resolve():
+        if run.parent.resolve() != tf.RUNS.resolve():
             raise UploadError('Resume must name a direct run directory under the approved TestFlight runs path.')
         if resume and not (run / 'upload-state.json').is_file():
             raise UploadError('Resume needs this uploader’s state file; existing/manual uploads are not re-uploaded.')

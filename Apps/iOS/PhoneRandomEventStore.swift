@@ -221,6 +221,11 @@ final class PhoneRandomEventStore: ObservableObject {
             let id = String(event.id)
             var presentation = candidate.presentations[id] ?? .init()
             let acceptedIDs = cardioAwards.acceptedRandomEventAwardIDs
+            // The saved outing gives way only to a better one. A paid outing
+            // stands above one on its way, and that above one answered without pay.
+            func standing(_ awardID: String) -> Int {
+                acceptedIDs.contains(awardID) ? 2 : cardioAwards.isRandomEventAwardUnpaid(awardID) ? 0 : 1
+            }
             for entry in evidence {
                 guard candidate.rejectedProofs?.values.contains(where: {
                     $0.proof.request.awardID == entry.awardID
@@ -231,8 +236,8 @@ final class PhoneRandomEventStore: ObservableObject {
                     awardedSkill: entry.skill, now: now(), previousBestMetres: presentation.bestMetres
                 ) else { continue }
                 presentation.bestMetres = result.bestMetres
-                let existingAccepted = candidate.proofs[id].map { acceptedIDs.contains($0.request.awardID) } ?? false
-                if result.satisfied, candidate.proofs[id] == nil || (!existingAccepted && acceptedIDs.contains(result.awardID)) {
+                if result.satisfied,
+                   candidate.proofs[id].map({ standing($0.request.awardID) < standing(result.awardID) }) ?? true {
                     candidate.proofs[id] = try .init(eventID: event.id, request: .init(
                         awardID: result.awardID, startedAt: entry.workout.start, endedAt: entry.workout.end))
                 }
@@ -364,7 +369,8 @@ final class PhoneRandomEventStore: ObservableObject {
         presentationStage = isDepartureFarewell ? "farewell" : presentation.stage
         returnDestination = presentation.returnDestination
         returnDestinationRecorded = presentation.returnDestinationRecorded == true
-        checking = document.proofs[id] != nil && event.completedAt == nil
+        checking = event.completedAt == nil
+            && document.proofs[id].map { !cardioAwards.isRandomEventAwardUnpaid($0.request.awardID) } ?? false
     }
 
     private var currentScope: String {

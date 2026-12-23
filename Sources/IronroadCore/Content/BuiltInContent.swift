@@ -14863,6 +14863,10 @@ enum BuiltInContent {
           "oneIn" : 1000
         },
         {
+          "itemID" : "creatine_salts",
+          "oneIn" : 40
+        },
+        {
           "itemID" : "fellrunners_spear",
           "oneIn" : 4000
         },
@@ -14873,6 +14877,14 @@ enum BuiltInContent {
         {
           "itemID" : "stack_pin_dirk",
           "oneIn" : 150
+        },
+        {
+          "itemID" : "whey_lump",
+          "oneIn" : 15
+        },
+        {
+          "itemID" : "whey_shake",
+          "oneIn" : 15
         }
       ],
       "itemMoves" : [

@@ -195,6 +195,8 @@ public struct PilePayload: Codable, Sendable, Equatable {
 }
 
 /// Declared in reveal order: each state shows everything the one before it did.
+/// A boss goes from `encountered` straight to `killedRepeatedly`, the state in
+/// which nothing is held back: see `Compendium.build`.
 public enum RevealState: String, Codable, Sendable, Equatable, CaseIterable, Comparable {
     case undiscovered
     case encountered
@@ -388,12 +390,15 @@ public enum Compendium {
         for species in SpeciesRegistry.all {
             let counts = countsByID[species.id]
                 ?? SpeciesRecordCounts(speciesID: species.id, fought: 0, killed: 0, killedYou: 0, dropsSeen: [])
+            // A beaten boss stays dead, so its one kill has to teach
+            // everything (Ollie, 22 December 2026).
+            let killsToKnowItAll = species.isBoss ? 1 : rules.killedRepeatedlyThreshold
             let state: RevealState
             if counts.fought == 0 {
                 state = .undiscovered
             } else if counts.killed == 0 {
                 state = .encountered
-            } else if counts.killed < rules.killedRepeatedlyThreshold {
+            } else if counts.killed < killsToKnowItAll {
                 state = .killed
             } else {
                 state = .killedRepeatedly

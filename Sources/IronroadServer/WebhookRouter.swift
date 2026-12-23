@@ -114,6 +114,8 @@ public enum WebhookRouter {
         mixing: (any ItemMixStore)? = nil,
         mixingEnabled: Bool = false,
         mixingWorkoutItemIDs: Set<ItemID> = ItemRecipeBook.workoutIngredientIDs,
+        // `POST /bag/drink`, behind the same switch as mixing.
+        drinking: (any ItemDrinkStore)? = nil,
         // `POST /bag/lamps/spend`. Optional for the same reason every other
         // write here is: a router built without it serves the route as 503.
         lamps: (any LampStore)? = nil,
@@ -146,17 +148,7 @@ public enum WebhookRouter {
         // `GET /health/report`. Optional for the same reason every other
         // read projection here is: a router built without it — every
         // composition before `pl-monitoring` — serves the route as 503.
-        monitoring: (any MonitoringStore)? = nil,
-        monitoringThresholds: MonitoringThresholds = .default,
-        // Whether `WorkoutReconciliationService` is actually built for this
-        // composition — `ServerComposition.build`'s own store/closure/
-        // interval condition, repeated here rather than re-derived, so the
-        // two can never drift (fixer pass M3). `true` by default: every
-        // composition before `pl-monitoring`'s M3 fix, and any router built
-        // directly in a test with a hand-built `MonitoringMeasurements`,
-        // trusts the store's own `reconciliationIntervalSeconds` exactly as
-        // it always has. `ServerComposition` passes the real value.
-        reconciliationConfigured: Bool = true,
+        monitoring: MonitoringReportBuilder? = nil,
         workoutImport: (any WorkoutImportStore)? = nil,
         workoutImportConfigured: Bool = false,
         workoutXPFinalizationPolicy: WorkoutXPFinalizationPolicy = .immediateNeutral,
@@ -174,11 +166,6 @@ public enum WebhookRouter {
         logger: Logger = Logger(label: "ironroad.http")
     ) -> Router<BasicRequestContext> {
         let router = Router()
-        // Decision 4's log cadence lives for the router's lifetime, exactly
-        // as the router itself does — a fresh gate per `build()` call, never
-        // shared across two routers, so two composed servers (production and
-        // a test) never throttle each other's warnings.
-        let monitoringWarnLogGate = MonitoringWarnLogGate()
 
         // Fly.io health checks hit this. It deliberately reports only
         // liveness: a health check that also pinged Hevy would take the
@@ -332,7 +319,8 @@ public enum WebhookRouter {
                     displayName: skill.displayName,
                     activeEffects: activeEffects,
                     entries: page.entries,
-                    hasMore: page.hasMore, nextCursor: page.nextCursor, weeklyXP: page.weeklyXP
+                    hasMore: page.hasMore, nextCursor: page.nextCursor,
+                    weeklyXP: page.weeklyXP, todayXP: page.todayXP
                 )
                 var buffer = ByteBuffer()
                 try buffer.writeJSONEncodable(payload)
@@ -368,7 +356,18 @@ public enum WebhookRouter {
                 )
                 if let liftRecords {
                     let bests = try await liftRecords.newBests(workoutIDs: workouts.map(\.id), historyEnabled: liftHistoryEnabled, for: user)
-                    for index in workouts.indices { workouts[index].hasNewBest = !(bests[workouts[index].id] ?? []).isEmpty }
+                    // A row claims a best only when its page would show one:
+                    // a page with exercises on it, evidence the phone accepts,
+                    // and not a workout shown as it was before a later edit.
+                    let claims = workouts.filter { workout in
+                        guard workout.detailsAvailable, let found = bests[workout.id] else { return false }
+                        return found.contains(where: \.isPresentationEligible)
+                    }.map(\.id)
+                    if !claims.isEmpty {
+                        let frozen = try await workoutHistory.frozenWorkoutIDs(among: claims, for: user)
+                        let shown = Set(claims).subtracting(frozen)
+                        for index in workouts.indices { workouts[index].hasNewBest = shown.contains(workouts[index].id) }
+                    }
                 }
                 var buffer = ByteBuffer()
                 try buffer.writeJSONEncodable(WorkoutListPayload(workouts: workouts))
@@ -1132,63 +1131,7 @@ public enum WebhookRouter {
                     message: "Monitoring is temporarily unavailable."))
             }
 
-            let instant = now()
-            let report: MonitoringReportPayload
-            do {
-                var measurements = try await monitoring.measure(
-                    at: instant, for: try currentUser.user(origin: .apiRequest)
-                )
-                // The store bakes its own `reconciliationIntervalSeconds` in
-                // at construction time, before this composition has decided
-                // whether the service it describes was ever actually built
-                // (fixer pass M3): a positive interval with no fetch closure
-                // supplied builds no service at all, and this signal must
-                // not wait forever for a pass that can never happen.
-                if !reconciliationConfigured {
-                    measurements.reconciliationIntervalSeconds = nil
-                }
-                report = MonitoringEvaluator.evaluate(
-                    measurements: measurements, thresholds: monitoringThresholds, now: instant
-                )
-            } catch {
-                // A store fault must not crash the route or answer a bare
-                // 500 (Decision 2): report it as a critical signal instead,
-                // with the error's kind in `note`.
-                logger.error("Could not gather monitoring measurements", metadata: [
-                    "error": .string(String(describing: error))
-                ])
-                report = MonitoringEvaluator.unavailable(
-                    thresholds: monitoringThresholds,
-                    now: instant,
-                    errorKind: String(describing: type(of: error))
-                )
-            }
-
-            // Decision 4's log cadence: nothing at `ok`, `warn` at most once
-            // per signal per `warnLogIntervalSeconds`, `critical` every call.
-            switch report.status {
-            case .ok:
-                break
-            case .warn:
-                let warnSignalIDs = report.signals.filter { $0.status == .warn }.map(\.id)
-                let eligible = await monitoringWarnLogGate.eligibleForLogging(
-                    warnSignalIDs, at: instant, interval: monitoringThresholds.warnLogIntervalSeconds
-                )
-                if !eligible.isEmpty {
-                    logger.warning("Monitoring report has warning signals", metadata: [
-                        "signals": .string(eligible.map(\.rawValue).sorted().joined(separator: ","))
-                    ])
-                }
-            case .critical:
-                let criticalSignalIDs = report.signals
-                    .filter { $0.status == .critical }
-                    .map(\.id.rawValue)
-                    .sorted()
-                logger.error("Monitoring report is critical", metadata: [
-                    "signals": .string(criticalSignalIDs.joined(separator: ","))
-                ])
-            }
-
+            let report = await monitoring.report(at: now(), for: try currentUser.user(origin: .apiRequest))
             let status: HTTPResponse.Status = report.status == .critical ? .serviceUnavailable : .ok
             return uncached(try apiJSONResponse(status, report))
         }
@@ -1645,7 +1588,8 @@ public enum WebhookRouter {
                             includeDecayDigests: request.headers[.init("X-Ironroad-Decay-Digest")!] == "1",
                             for: try currentUser.user(origin: .apiRequest)
                         )
-                    ), kinetics: request.headers[.init("X-Ironroad-Kinetics")!] == "1"
+                    ), kinetics: request.headers[.init("X-Ironroad-Kinetics")!] == "1",
+                    outcomeExtras: request.headers[.init("X-Ironroad-Outcome-Extras")!] == "1"
                 )
             } catch {
                 logger.error("Could not read unseen workout outcomes")
@@ -1674,7 +1618,9 @@ public enum WebhookRouter {
             do {
                 let user = try currentUser.user(origin: .apiRequest)
                 if let outcome = try await workoutOutcomes.outcome(eventID: eventID, for: user) {
-                    return try apiJSONResponse(.ok, outcome, kinetics: request.headers[.init("X-Ironroad-Kinetics")!] == "1")
+                    return try apiJSONResponse(.ok, outcome,
+                        kinetics: request.headers[.init("X-Ironroad-Kinetics")!] == "1",
+                        outcomeExtras: request.headers[.init("X-Ironroad-Outcome-Extras")!] == "1")
                 }
                 if let correction = try await workoutOutcomes.correction(eventID: eventID, for: user) {
                     return try apiJSONResponse(.ok, correction)
@@ -1724,7 +1670,9 @@ public enum WebhookRouter {
                 let user = try currentUser.user(origin: .apiRequest)
                 let seenAt = now()
                 if let outcome = try await workoutOutcomes.markSeen(eventID: eventID, at: seenAt, for: user) {
-                    return try apiJSONResponse(.ok, outcome, kinetics: request.headers[.init("X-Ironroad-Kinetics")!] == "1")
+                    return try apiJSONResponse(.ok, outcome,
+                        kinetics: request.headers[.init("X-Ironroad-Kinetics")!] == "1",
+                        outcomeExtras: request.headers[.init("X-Ironroad-Outcome-Extras")!] == "1")
                 }
                 if let correction = try await workoutOutcomes.markCorrectionSeen(eventID: eventID, at: seenAt, for: user) {
                     return try apiJSONResponse(.ok, correction)
@@ -1821,6 +1769,53 @@ public enum WebhookRouter {
                 logger.error("Could not update notification preferences")
                 return apiError(.serviceUnavailable, code: "service_unavailable",
                     message: "Notification preferences are temporarily unavailable.")
+            }
+        }
+
+        // `nt-push-registration-recovery`: the server can switch a device off
+        // without the device hearing of it (Apple rejects its token, or the
+        // token moves to another installation), so an app that believes it is
+        // registered asks here. A read: it never moves `revision`, which
+        // would cancel the device's queued notifications.
+        router.get("/devices/:installationID/push") { request, context -> Response in
+            guard notificationWriteAPIKey != nil, let devicePushRegistrations else {
+                return apiError(.serviceUnavailable, code: "service_unavailable",
+                    message: "Device registration is temporarily unavailable.")
+            }
+            guard appAuthenticator.verify(
+                scope: .notificationWrite,
+                header: request.headers[.authorization]
+            ) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                    message: "The supplied credential is not authorised for this route.")
+            }
+            guard let installationID = context.parameters.get("installationID"),
+                  isCanonicalInstallationID(installationID) else {
+                return apiError(.badRequest, code: "invalid_installation_id",
+                    message: "The installation ID is invalid.")
+            }
+            let query = request.uri.queryParameters
+            guard query.count == 1,
+                  let platform = query["platform"].flatMap({ PushPlatform(rawValue: String($0)) }) else {
+                return apiError(.badRequest, code: "invalid_request",
+                    message: "The request does not match the schema-v1 contract.")
+            }
+            do {
+                guard let status = try await devicePushRegistrations.status(
+                    installationID: installationID,
+                    platform: platform,
+                    for: try currentUser.user(origin: .apiRequest)
+                ) else {
+                    return apiError(.notFound, code: "registration_not_found",
+                        message: "The device registration was not found.")
+                }
+                return try apiJSONResponse(.ok, status)
+            } catch {
+                logger.error("Could not read device push registration", metadata: [
+                    "installationID": .string(installationID)
+                ])
+                return apiError(.serviceUnavailable, code: "service_unavailable",
+                    message: "Device registration is temporarily unavailable.")
             }
         }
 
@@ -2121,6 +2116,11 @@ public enum WebhookRouter {
                     }
                     return apiError(.conflict, code: "encounter_open",
                         message: "Finish the fight that is still open first.")
+                case .bossDefeated:
+                    // 410, not 409: this never clears, and installed phones
+                    // read any 409 here as an encounter to go and resume.
+                    return apiError(.gone, code: "boss_defeated",
+                        message: "You have already beaten this boss.")
                 }
             } catch StrictJSONError.tooLarge {
                 return apiError(.contentTooLarge, code: "payload_too_large",
@@ -2318,6 +2318,44 @@ public enum WebhookRouter {
                 return apiError(.badRequest, code: "invalid_request", message: "The request does not match the mixing contract.")
             } catch {
                 logger.error("Could not mix bag items", metadata: ["error": .string(String(describing: error))])
+                return bagUnavailable()
+            }
+        }
+
+        router.post("/bag/drink") { request, _ -> Response in
+            guard appAuthenticator.verify(scope: .appWrite, header: request.headers[.authorization]) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized", message: "Item write access is required.")
+            }
+            guard appWriteAPIKey != nil, canMix, let drinking else {
+                return apiError(.serviceUnavailable, code: "drinking_unavailable", message: "Drinking is not available yet.")
+            }
+            do {
+                let data = try await collectAppMutationBody(request)
+                let action = try decodeExactJSON(ItemDrinkRequest.self, from: data, keys: ["requestID", "itemID"])
+                guard UUID(uuidString: action.requestID) != nil,
+                    !action.itemID.rawValue.isEmpty, action.itemID.rawValue.utf8.count <= 128 else {
+                    return apiError(.badRequest, code: "invalid_request", message: "The drinking request is invalid.")
+                }
+                switch try await drinking.drink(action, at: now(), for: currentUser.user(origin: .apiRequest)) {
+                case .drunk(let reply):
+                    return try apiJSONResponse(.ok, ItemDrinkResponse(bag: reply.bag.withMixingAvailable(true),
+                        itemID: reply.itemID, message: reply.message, duplicate: reply.duplicate))
+                case .noEffect:
+                    return apiError(.badRequest, code: "drink_has_no_effect",
+                        message: "Drinking that does nothing, so it stays in your bag.")
+                case .alreadyWaiting:
+                    return apiError(.conflict, code: "boost_already_waiting", message: ItemDrinking.alreadyWaitingMessage)
+                case .notHeld:
+                    return apiError(.conflict, code: "drink_not_held", message: "Your bag does not hold that drink.")
+                case .requestConflict:
+                    return apiError(.conflict, code: "drink_request_conflict", message: "This drinking request has already been used.")
+                }
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large", message: "The request exceeds 8 KiB.")
+            } catch is DecodingError, StrictJSONError.invalid {
+                return apiError(.badRequest, code: "invalid_request", message: "The request does not match the drinking contract.")
+            } catch {
+                logger.error("Could not drink a bag item", metadata: ["error": .string(String(describing: error))])
                 return bagUnavailable()
             }
         }
@@ -2575,18 +2613,20 @@ public enum WebhookRouter {
             do {
                 let data = try await collectAppMutationBody(request)
                 let spend = try decodeExactJSON(
-                    JourneySpendRequest.self, from: data, keys: ["regionID", "toLeg", "ordinal"]
+                    JourneySpendRequest.self, from: data,
+                    keys: ["regionID", "toLeg", "ordinal"], optionalKeys: ["fromLeg"]
                 )
                 let user = try currentUser.user(origin: .apiRequest)
                 switch try await journey.spend(
-                    regionID: spend.regionID, toLeg: spend.toLeg, ordinal: spend.ordinal,
-                    at: now(), for: user
+                    regionID: spend.regionID, fromLeg: spend.fromLeg, toLeg: spend.toLeg,
+                    ordinal: spend.ordinal, at: now(), for: user
                 ) {
                 case .spent(let state):
                     return try apiJSONResponse(.ok, state)
                 case .wrongOrdinal:
                     return apiError(.conflict, code: "wrong_ordinal",
-                        message: "This spend is out of order, or was already recorded.")
+                        message: "This spend is out of order, was already recorded, or was priced from "
+                            + "a leg the traveller has left. Nothing was written.")
                 case .insufficientMovePoints:
                     return apiError(.conflict, code: "insufficient_move_points",
                         message: "Not enough Move Points for this leg.")
@@ -3386,14 +3426,17 @@ private func decodeFightJSON<Value: Decodable>(
     return try APIJSONCoding.decode(type, from: data)
 }
 
+/// `optionalKeys` may be there or not, for a field an older client does not
+/// send. Any other key still refuses.
 func decodeExactJSON<Value: Decodable>(
     _ type: Value.Type,
     from data: Data,
-    keys: Set<String>
+    keys: Set<String>,
+    optionalKeys: Set<String> = []
 ) throws -> Value {
     try validateJSONShape(data)
     guard let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
-          Set(object.keys) == keys else {
+          Set(object.keys).subtracting(optionalKeys) == keys else {
         throw StrictJSONError.invalid
     }
     return try APIJSONCoding.decode(type, from: data)
@@ -3407,7 +3450,7 @@ func decodeExactJSON<Value: Decodable>(
 /// skips only the duplicate-key accumulation, for callers (a fight's choice
 /// list) whose objects repeat the same key by design; every other check,
 /// including the depth pin, still applies.
-private func validateJSONShape(
+func validateJSONShape(
     _ data: Data, maximumDepth: Int = 8, allowingDuplicateKeys: Bool = false
 ) throws {
     let bytes = Array(data)
@@ -3472,10 +3515,12 @@ private func isCanonicalInstallationID(_ value: String) -> Bool {
 func apiJSONResponse<Value: Encodable>(
     _ status: HTTPResponse.Status,
     _ value: Value,
-    kinetics: Bool = true
+    kinetics: Bool = true,
+    outcomeExtras: Bool = true
 ) throws -> Response {
     let encoder = APIJSONCoding.makeEncoder()
     encoder.userInfo[Kinetics.omitFromOutcomeEncoding] = !kinetics
+    encoder.userInfo[WorkoutOutcomePayload.omitExtrasFromEncoding] = !outcomeExtras
     return Response(
         status: status,
         headers: [.contentType: "application/json"],

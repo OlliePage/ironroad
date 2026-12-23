@@ -82,14 +82,7 @@ func readEnergyHistoryContributions(in db: Database, for user: UserID) throws ->
         let granted = (row["kind"] as String) == "granted"
         try add(row, kind: granted ? "grant" : "award", component: granted ? "granted" : "earned")
     }
-    for row in try Row.fetchAll(db, sql: """
-        SELECT event.workout_id AS source_id, event.skill, MIN(event.occurred_at) AS occurred_at,
-               SUM(event.xp * (\(recoveryEnergyXPProgressionProjectionSQL))) AS amount
-        FROM (SELECT user_id, workout_id, skill, xp_bonus AS xp, occurred_at, 'earned' AS kind
-              FROM muscle_memory_event WHERE user_id = ?) event
-        LEFT JOIN recovery_energy_xp_outcome outcome ON \(activityAwareEnergyOutcomeJoinSQL())
-        GROUP BY event.workout_id, event.skill
-        """, arguments: [user.rawValue]) { try add(row, kind: "award", component: "muscleMemory") }
+    for row in try readMuscleMemoryRows(in: db, for: user) { try add(row, kind: "award", component: "muscleMemory") }
     for row in try Row.fetchAll(db, sql: """
         SELECT skill || ':' || evaluated_day AS source_id, skill, occurred_at, -xp_removed AS amount
         FROM skill_decay_event WHERE user_id = ?
@@ -101,6 +94,20 @@ func readEnergyHistoryContributions(in db: Database, for user: UserID) throws ->
             skill: totals.skill, component: "clamp")] = EnergyHistoryContribution(amount: max(0, -raw), occurredAt: .distantPast)
     }
     return result
+}
+
+/// The muscle-memory XP of every workout, or of one, by skill and at the Energy rate it has now.
+func readMuscleMemoryRows(in db: Database, for user: UserID, workoutID: String? = nil) throws -> [Row] {
+    var arguments: StatementArguments = [user.rawValue]
+    if let workoutID { arguments += [workoutID] }
+    return try Row.fetchAll(db, sql: """
+        SELECT event.workout_id AS source_id, event.skill, MIN(event.occurred_at) AS occurred_at,
+               SUM(event.xp * (\(recoveryEnergyXPProgressionProjectionSQL))) AS amount
+        FROM (SELECT user_id, workout_id, skill, xp_bonus AS xp, occurred_at, 'earned' AS kind
+              FROM muscle_memory_event WHERE user_id = ?\(workoutID == nil ? "" : " AND workout_id = ?")) event
+        LEFT JOIN recovery_energy_xp_outcome outcome ON \(activityAwareEnergyOutcomeJoinSQL())
+        GROUP BY event.workout_id, event.skill
+        """, arguments: arguments)
 }
 
 /// Only original display facts: no questions, source-edit state or raw Health evidence.

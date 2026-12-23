@@ -11,7 +11,9 @@ anonymised public dataset. The default export omits operational queues, push
 tokens, challenges, device identifiers, body-mass inputs and arbitrary JSON
 payloads. `--include-calculation-inputs` explicitly adds restricted calculation
 context, including body mass and device provenance, when required to reproduce
-a calculation. Keep that extract private too.
+a calculation. Keep that extract private too. Do not run this on a
+friend's account: the privacy policy says their information is used only to run
+and fix the game, so the policy would have to change first.
 
 ## Start in DataGrip
 

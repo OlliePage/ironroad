@@ -15,6 +15,12 @@ struct FightEncounterClientTests {
                         transport: { try await stub.send($0) })
     }
 
+    /// The rules the server opens for what this request says it can play.
+    private func rulesOpened(for request: URLRequest) throws -> CombatRules? {
+        let newest = try #require(request.value(forHTTPHeaderField: "X-Ironroad-Fight-Rules"))
+        return CombatRules.forClient(maximumVersion: Int(newest))
+    }
+
     @Test("Opening sends the capability header and reads 409 as an open encounter")
     func openFightNamesTheCapability() async throws {
         let stub = FightServerStub()
@@ -30,11 +36,18 @@ struct FightEncounterClientTests {
         #expect(posts.count == 2)
         for request in posts {
             #expect(request.value(forHTTPHeaderField: "X-Ironroad-Encounters") == "1")
-            #expect(request.value(forHTTPHeaderField: "X-Ironroad-Fight-Rules") == "4")
+            #expect(try rulesOpened(for: request) == .default)
             #expect(request.value(forHTTPHeaderField: "Authorization") == "synthetic-write")
         }
         let body = try #require(posts.first?.httpBody)
         #expect(try APIJSONCoding.decode(FightOpenRequest.self, from: body) == FightOpenRequest(speciesID: "moor_bandit"))
+    }
+
+    @Test("A 410 when opening is a boss already beaten, not a fight that cannot be finished")
+    func openFightReadsABeatenBoss() async throws {
+        let stub = FightServerStub()
+        await stub.reply("POST", "/api/fights", status: 410)
+        #expect(try await makeClient(stub).openFight(speciesID: "anvil") == .bossDefeated)
     }
 
     @Test("The open encounter is read with the write key; 404 is nothing open; other failures still throw")
@@ -65,7 +78,7 @@ struct FightEncounterClientTests {
         #expect(try await makeClient(stub).fightPreview(speciesID: "moor_bandit") == preview)
         let request = try #require(await stub.requests("GET", "/api/fights/preview/moor_bandit").first)
         #expect(request.value(forHTTPHeaderField: "Authorization") == "synthetic-read")
-        #expect(request.value(forHTTPHeaderField: "X-Ironroad-Fight-Rules") == "4")
+        #expect(try rulesOpened(for: request) == .default)
     }
 }
 

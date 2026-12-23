@@ -38,6 +38,14 @@ public struct SealedRewardReveal: Sendable, Equatable {
         state = .opened(opened)
     }
 
+    /// Still shut as far as this screen knows: a tap may open it.
+    public var isShut: Bool {
+        switch state {
+        case .sealed, .failed: true
+        case .opening, .opened: false
+        }
+    }
+
     /// True when the caller should send the open request now: one request
     /// at a time, and none once the items are showing.
     public mutating func beginOpening() -> Bool {

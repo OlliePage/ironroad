@@ -1,0 +1,159 @@
+import IronroadCore
+import SwiftUI
+
+extension SealedRewardOpening {
+    /// Answers a tap on the chest with this app's connection, item log and
+    /// feedback. The result screen and both panels open through here.
+    @discardableResult
+    func open(settings: ConnectionSettings?, itemLog: PhoneItemLogStore?,
+              feedback: any CelebrationFeedbackPlaying,
+              isOnScreen: @escaping @MainActor () -> Bool,
+              request: @escaping PhoneWorkoutOutcomeScreen.SealedRewardOpener,
+              answered: @escaping @MainActor () -> Void = {},
+              opened: @escaping @MainActor () async -> Void = {}) -> Task<Void, Never>? {
+        let dropID = reveal.dropID
+        return open(
+            connection: { settings.map { ReadRequestIdentity.current($0) } },
+            request: request,
+            failureMessage: WorkoutLogDropCopy.failure,
+            newItems: { response, identity in
+                guard let identity else { return [] }
+                return itemLog?.newEntries(in: response, requestedWorkoutID: dropID, identity: identity) ?? []
+            },
+            isOnScreen: isOnScreen,
+            celebrate: feedback.celebrate,
+            answered: answered,
+            opened: opened,
+            refreshItemLog: { await itemLog?.refresh() }
+        )
+    }
+}
+
+/// A drop shown inside a panel, sealed or already open: the bag's clue casket
+/// and the Adventure Log's session drop.
+struct PhoneSealedRewardDetail {
+    let title: String
+    let chest: SealedRewardOpening
+    let request: PhoneWorkoutOutcomeScreen.SealedRewardOpener
+    /// Runs once the drop is open, so whatever offered it can let go of it.
+    let opened: @MainActor () async -> Void
+}
+
+extension View {
+    /// Shows `detail`'s chest over this panel. Nothing is asked for until the
+    /// player taps the chest, and only this panel, still showing it, may
+    /// celebrate the answer. `isActive` is false while the panel is retained
+    /// out of sight, which SwiftUI does not report as a disappearance.
+    func sealedRewardDetail(_ detail: Binding<PhoneSealedRewardDetail?>, identifier: String,
+                            isActive: Bool = true, settings: ConnectionSettings,
+                            itemLog: PhoneItemLogStore?) -> some View {
+        modifier(PhoneSealedRewardPanel(detail: detail, identifier: identifier, isActive: isActive,
+                                        settings: settings, itemLog: itemLog))
+    }
+}
+
+private struct PhoneSealedRewardPanel: ViewModifier {
+    @Binding var detail: PhoneSealedRewardDetail?
+    let identifier: String
+    let isActive: Bool
+    @ObservedObject var settings: ConnectionSettings
+    let itemLog: PhoneItemLogStore?
+    @Environment(\.celebrationFeedback) private var feedback
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var isVisible = false
+    /// Chests opened while another was on show, to be shown in turn.
+    @State private var unseen: [PhoneSealedRewardDetail] = []
+
+    func body(content: Content) -> some View {
+        content
+            .inFrameDetail(item: $detail, identifier: identifier, title: \.title) { shown in
+                PhoneSealedRewardPage(chest: shown.chest, configurationVersion: settings.configurationVersion,
+                                      open: { open(shown) }, takeAll: { detail = nil })
+            }
+            .onAppear { isVisible = true }
+            .onDisappear {
+                isVisible = false
+                detail?.chest.leave()
+            }
+            .onChange(of: isActive) { _, active in if !active { detail?.chest.leave() } }
+            .onChange(of: scenePhase) { _, phase in if phase != .active { detail?.chest.leave() } }
+            .onChange(of: detail == nil) { _, isClosed in
+                if isClosed, !unseen.isEmpty { detail = unseen.removeFirst() }
+            }
+            .onChange(of: settings.configurationVersion) { _, _ in
+                unseen = []
+                detail = nil
+            }
+    }
+
+    private func open(_ shown: PhoneSealedRewardDetail) {
+        shown.chest.open(settings: settings, itemLog: itemLog, feedback: feedback,
+                         isOnScreen: { isVisible && detail?.chest === shown.chest },
+                         request: shown.request,
+                         answered: { returnIfOpened(shown) },
+                         opened: shown.opened)
+    }
+
+    /// Back does not stop an opening that has been sent, and whatever offered the
+    /// drop is about to let go of it: this is the only look at what was inside.
+    /// A refusal leaves the drop where it was, to be tried again.
+    private func returnIfOpened(_ shown: PhoneSealedRewardDetail) {
+        guard !shown.chest.reveal.isShut, detail?.chest !== shown.chest else { return }
+        if detail == nil { detail = shown } else { unseen.append(shown) }
+    }
+}
+
+/// Its own view, so that a change to the chest redraws the chest alone.
+private struct PhoneSealedRewardPage: View {
+    let chest: SealedRewardOpening
+    let configurationVersion: Int
+    let open: () -> Void
+    let takeAll: () -> Void
+
+    /// Everyday items are listed without a chest.
+    private var showsChest: Bool {
+        guard case .opened(let opened) = chest.reveal.state else { return true }
+        return OpenedDropCelebration.size(for: opened, casket: chest.reveal.casket) != .small
+    }
+
+    /// The chest shrinks until the button beneath it is on show. Where even the
+    /// smallest is too tall, on the smallest phones or above a great many items,
+    /// the page scrolls and starts at the button.
+    var body: some View {
+        GeometryReader { proxy in
+            ScrollView {
+                OfferedHeight(height: showsChest ? proxy.size.height : nil) {
+                    PhoneSealedRewardView(reveal: chest.reveal, canOpen: true, open: open,
+                                          newItemIDs: chest.newItemIDs, takeAll: takeAll,
+                                          freshOpenID: chest.freshOpenID,
+                                          configurationVersion: configurationVersion, fitsHeight: true)
+                        .id(ObjectIdentifier(chest))
+                        .frame(maxWidth: 620)
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            .contentMargins(.bottom, 0, for: .scrollContent)
+            .defaultScrollAnchor(showsChest ? .bottom : .top, for: .initialOffset)
+            .defaultScrollAnchor(showsChest ? .bottom : .top, for: .sizeChanges)
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollIndicators(.hidden)
+        }
+        // Clear of the bar of levels, which floats over the foot of every panel.
+        .padding(.bottom, PhoneShellOverlayLayout.resourceOverlap + 8)
+        .modifier(PhoneRewardToastRail())
+    }
+}
+
+/// Offers its one view a height, which a ScrollView never does, and takes
+/// whatever height the view then needs.
+private struct OfferedHeight: Layout {
+    let height: CGFloat?
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        subviews.first?.sizeThatFits(.init(width: proposal.width, height: height)) ?? .zero
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: .init(width: bounds.width, height: height))
+    }
+}

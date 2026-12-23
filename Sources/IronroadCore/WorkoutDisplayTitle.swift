@@ -12,7 +12,10 @@ public enum WorkoutDisplayTitle {
             }
             if stack.isEmpty { result.append(character) }
         }
-        let title = (result.components(separatedBy: " - ").last ?? result)
+        // "Full Body A" is a name; the "A" of "Upper - A" is not, nor the "5x5" of
+        // "Strength - 5x5".
+        let last = result.components(separatedBy: " - ").last ?? result
+        let title = (last.filter(\.isLetter).count < 3 ? result : last)
             .split(whereSeparator: \.isWhitespace).joined(separator: " ")
         return title.isEmpty ? "Workout" : title
     }

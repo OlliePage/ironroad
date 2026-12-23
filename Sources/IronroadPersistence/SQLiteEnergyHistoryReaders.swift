@@ -7,6 +7,7 @@ import IronroadServer
 struct StoredEnergyHistorySource {
     let kind: String
     let id: String
+    let capturedAt: Date
     let occurredAt: Date
     let display: EnergyHistoryDisplay
     let removed: Bool
@@ -18,6 +19,10 @@ struct StoredEnergyHistorySource {
             return amounts[key].map { WorkoutXPAttributionPayload(skill: skill, xp: $0) }
         }
     }
+
+    /// `occurredAt` is the time of the workout's XP. A workout that earned none
+    /// has the moment it was scored there, so its end comes from its Energy cost.
+    func endedAt(debitedAt: Date?) -> Date { amounts.isEmpty ? debitedAt ?? occurredAt : occurredAt }
 }
 
 func readHistoricalEnergySources(in db: Database, for user: UserID) throws -> [StoredEnergyHistorySource] {
@@ -45,9 +50,28 @@ func readHistoricalEnergySources(in db: Database, for user: UserID) throws -> [S
         let kind: String = row["source_kind"], id: String = row["source_id"], json: String = row["display_json"]
         let display = try JSONDecoder().decode(EnergyHistoryDisplay.self, from: Data(json.utf8))
         guard display.version == 1, let at: Double = row["occurred_at"], at.isFinite else { throw Projection.Error.invalidEntry }
-        return StoredEnergyHistorySource(kind: kind, id: id, occurredAt: Date(timeIntervalSince1970: at),
+        return StoredEnergyHistorySource(kind: kind, id: id, capturedAt: Date(timeIntervalSince1970: row["captured_at"]),
+            occurredAt: Date(timeIntervalSince1970: at),
             display: display, removed: row["removed"], amounts: bySource[kind]?[id] ?? [:])
     }
+}
+
+/// A player's stored originals, read once for everything a page shows. Every
+/// workout adds one, so no entry on the page may read them all for itself.
+struct StoredEnergyHistory {
+    let sources: [StoredEnergyHistorySource]
+    private let awards: [String: StoredEnergyHistorySource]
+    private let awardsByParentWorkout: [String?: [StoredEnergyHistorySource]]
+
+    init(in db: Database, for user: UserID) throws {
+        sources = try readHistoricalEnergySources(in: db, for: user)
+        let stored = sources.filter { $0.kind == "award" }
+        awards = Dictionary(uniqueKeysWithValues: stored.map { ($0.id, $0) })
+        awardsByParentWorkout = Dictionary(grouping: stored) { $0.display.activity?.parentWorkoutID }
+    }
+
+    func award(_ id: String) -> StoredEnergyHistorySource? { awards[id] }
+    func activities(insideWorkout id: String) -> [StoredEnergyHistorySource] { awardsByParentWorkout[id] ?? [] }
 }
 
 struct StoredEnergyHistoryCheck {
@@ -57,12 +81,15 @@ struct StoredEnergyHistoryCheck {
     let amounts: [Skill: Double]
 }
 
-func readHistoricalEnergyChecks(in db: Database, for user: UserID) throws -> [StoredEnergyHistoryCheck] {
+/// Every Energy check that changed something, or only those of one workout.
+func readHistoricalEnergyChecks(in db: Database, for user: UserID, workoutID: String? = nil) throws -> [StoredEnergyHistoryCheck] {
     guard try db.tableExists("recovery_energy_check") else { return [] }
+    var arguments: StatementArguments = [user.rawValue]
+    if let workoutID { arguments += [workoutID] }
     return try Row.fetchAll(db, sql: """
-        SELECT * FROM recovery_energy_check WHERE user_id = ? AND changed = 1
+        SELECT * FROM recovery_energy_check WHERE user_id = ?\(workoutID == nil ? "" : " AND workout_id = ?") AND changed = 1
         ORDER BY checked_at DESC, operation_key DESC
-        """, arguments: [user.rawValue]).map { row in
+        """, arguments: arguments).map { row in
         let operation: String = row["operation_key"], workoutID: String = row["workout_id"]
         let json: String = row["final_totals_json"]
         let totals = try JSONDecoder().decode(EnergyCheckTotals.self, from: Data(json.utf8))
@@ -108,17 +135,17 @@ func energyHistorySum(_ amounts: [Double]) throws -> Double {
     return result
 }
 
-func readHistoricalWorkoutAdjustments(id: String, in db: Database, for user: UserID) throws -> [WorkoutHistoryAdjustmentPayload] {
+func readHistoricalWorkoutAdjustments(
+    id: String, stored: StoredEnergyHistory, in db: Database, for user: UserID
+) throws -> [WorkoutHistoryAdjustmentPayload] {
+    let sourceIDs: [String] = [id] + stored.activities(insideWorkout: id).map(\.id)
     let rows = try Row.fetchAll(db, sql: """
-        SELECT adjustment.operation_key, adjustment.operation_kind, adjustment.occurred_at, adjustment.amount
-        FROM energy_history_adjustment adjustment
-        WHERE adjustment.user_id = ? AND adjustment.source_kind = 'award'
-          AND (adjustment.source_id = ? OR EXISTS (SELECT 1 FROM energy_history_source source
-            WHERE source.user_id = adjustment.user_id AND source.source_kind = adjustment.source_kind
-              AND source.source_id = adjustment.source_id AND json_extract(source.display_json, '$.activity.parentWorkoutID') = ?))
-          AND adjustment.operation_kind <> 'energyCheck' AND adjustment.amount <> 0
-        ORDER BY adjustment.occurred_at DESC, adjustment.operation_key DESC, adjustment.source_id, adjustment.skill, adjustment.component
-        """, arguments: [user.rawValue, id, id])
+        SELECT operation_key, operation_kind, occurred_at, amount
+        FROM energy_history_adjustment
+        WHERE user_id = ? AND source_kind = 'award' AND source_id IN (\(sourceIDs.map { _ in "?" }.joined(separator: ", ")))
+          AND operation_kind <> 'energyCheck' AND amount <> 0
+        ORDER BY occurred_at DESC, operation_key DESC, source_id, skill, component
+        """, arguments: [user.rawValue] + StatementArguments(sourceIDs))
     return try Dictionary(grouping: rows) { $0["operation_key"] as String }.map { key, rows in
         let row = rows[0]
         return WorkoutHistoryAdjustmentPayload(id: key, occurredAt: Date(timeIntervalSince1970: row["occurred_at"]),
@@ -126,10 +153,9 @@ func readHistoricalWorkoutAdjustments(id: String, in db: Database, for user: Use
     }.filter { $0.xpChange != 0 }.sorted { ($0.occurredAt, $0.id) > ($1.occurredAt, $1.id) }
 }
 
-func readFrozenWorkout(id: String, in db: Database, for user: UserID,
+func readFrozenWorkout(id: String, stored: StoredEnergyHistory, in db: Database, for user: UserID,
                        classifyCurrentSource: Bool = false) throws -> WorkoutDetailPayload? {
-    let sources = try readHistoricalEnergySources(in: db, for: user)
-    guard let source = sources.first(where: { $0.kind == "award" && $0.id == id }) else { return nil }
+    guard let source = stored.award(id) else { return nil }
     // The cost as priced now: a re-priced workout shows its revised cost
     // beside its preserved original XP, never the withdrawn one.
     let effective = try EffectiveDebitCostSQL(in: db)
@@ -146,78 +172,120 @@ func readFrozenWorkout(id: String, in db: Database, for user: UserID,
     // Preserve all original XP/receipt facts. Only normal detail reads may call
     // the displayed source current, after comparing its complete physical trace.
     // Explicit original, ledger and list reads retain their historical marker.
-    var frozenOriginal = true
-    if classifyCurrentSource, !source.removed, source.display.version == 1,
-       !source.display.exercises.isEmpty,
-       let current = try Row.fetchOne(db, sql: """
-            SELECT title, started_at, ended_at FROM workout_log
-            WHERE user_id = ? AND workout_id = ? AND deleted_at IS NULL
-            """, arguments: [user.rawValue, id]) {
-        let title: String? = current["title"]
-        let startedAt: Double? = current["started_at"]
-        let endedAt: Double? = current["ended_at"]
-        // The stored display has no independent archived start. Compare only
-        // the available receipt/debit anchor; never describe it as an archive.
-        if let title, let endedAt, !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-           title == source.display.title, endedAt.isFinite, startedAt?.isFinite != false,
-           startedAt == debit?.startedAt?.timeIntervalSince1970,
-           endedAt == source.occurredAt.timeIntervalSince1970 {
-            let live = try readEnergyHistoryExercises(workoutID: id, for: user, from: db, includeAttributions: false)
-            frozenOriginal = !sameWorkoutSourceTrace(source.display.exercises, live)
-        }
-    }
-    let activity = source.display.activity != nil ? try readActivityReceipt(activityID: id, in: db, for: user, historical: true) : nil
-    let children = try readHistoricalActivityReceiptsForWorkout(id: id, in: db, for: user)
-    return WorkoutDetailPayload(id: id, title: source.display.title, startedAt: debit?.startedAt, endedAt: source.occurredAt,
+    let isCurrent = try classifyCurrentSource
+        && isCurrentWorkoutSource(source, debitStartedAt: debit?.startedAt, debitedAt: debit?.occurredAt, in: db, for: user)
+    let activity = source.display.activity != nil ? try readActivityReceipt(activityID: id, stored: stored, in: db, for: user) : nil
+    let children = try readHistoricalActivityReceiptsForWorkout(id: id, stored: stored, in: db, for: user)
+    // An activity from Apple Health costs no Energy, so its start is only in its own entry.
+    let activityStart: Double? = source.display.activity == nil ? nil : try Double.fetchOne(db, sql: """
+        SELECT started_at FROM workout_log WHERE user_id = ? AND workout_id = ?
+        """, arguments: [user.rawValue, id])
+    let startedAt = debit?.startedAt ?? activityStart.map(Date.init(timeIntervalSince1970:))
+    return WorkoutDetailPayload(id: id, title: source.display.title, startedAt: startedAt,
+        endedAt: source.endedAt(debitedAt: debit?.occurredAt),
         attributions: source.attributions(component: "earned"), exercises: source.display.exercises,
         detailsAvailable: !source.display.exercises.isEmpty,
         detailMessage: source.removed ? "This entry was removed. Its original result is preserved here." : nil,
-        recoveryEnergyDebit: debit, recoveryEnergyXP: try readHistoricalRecoveryEnergyXPOutcome(workoutID: id, for: user, from: db),
+        recoveryEnergyDebit: debit,
+        recoveryEnergyXP: try readHistoricalRecoveryEnergyXPOutcome(workoutID: id, stored: stored, for: user, from: db),
         bonusWeekend: try readBonusWeekend(workoutID: id, in: db, for: user),
+        comeback: try readComeback(sourceID: id, in: db, for: user),
         activity: activity, activities: children.isEmpty ? nil : children,
         bonusAttributions: source.attributions(component: "muscleMemory"),
-        historyAdjustments: try readHistoricalWorkoutAdjustments(id: id, in: db, for: user), frozenOriginal: frozenOriginal, sourceRemoved: source.removed)
+        historyAdjustments: try readHistoricalWorkoutAdjustments(id: id, stored: stored, in: db, for: user), frozenOriginal: !isCurrent, sourceRemoved: source.removed)
 }
 
-func readHistoricalActivityReceiptsForWorkout(id: String, in db: Database, for user: UserID) throws -> [ActivityReceiptPayload] {
-    let sources = try readHistoricalEnergySources(in: db, for: user)
-    var children: [ActivityReceiptPayload] = []
-    for child in sources where child.kind == "award" && child.display.activity?.parentWorkoutID == id {
-        if let receipt = try readActivityReceipt(activityID: child.id, in: db, for: user, historical: true) { children.append(receipt) }
+/// Those of `ids` whose normal detail read shows the preserved original instead
+/// of the workout as it stands now, so a list can agree with the page it opens.
+func readFrozenWorkoutIDs(among ids: [String], in db: Database, for user: UserID) throws -> Set<String> {
+    let requested = Set(ids)
+    guard !requested.isEmpty else { return [] }
+    var frozen = Set<String>()
+    for source in try readHistoricalEnergySources(in: db, for: user) where source.kind == "award" && requested.contains(source.id) {
+        let debit = try Row.fetchOne(db, sql: """
+            SELECT started_at, occurred_at FROM recovery_energy_workout_debit WHERE user_id = ? AND workout_id = ?
+            """, arguments: [user.rawValue, source.id])
+        let startedAt = debit.flatMap { $0["started_at"] as Double? }, debitedAt = debit.map { $0["occurred_at"] as Double }
+        let isCurrent = try isCurrentWorkoutSource(
+            source, debitStartedAt: startedAt.map(Date.init(timeIntervalSince1970:)),
+            debitedAt: debitedAt.map(Date.init(timeIntervalSince1970:)), in: db, for: user)
+        if !isCurrent { frozen.insert(source.id) }
     }
-    for receipt in try readActivityReceiptsForHevyWorkout(workoutID: id, in: db, for: user) {
-        if !sources.contains(where: { $0.kind == "award" && $0.id == receipt.activityID }) { children.append(receipt) }
+    return frozen
+}
+
+/// Whether the live workout still matches what was stored when it was scored.
+private func isCurrentWorkoutSource(
+    _ source: StoredEnergyHistorySource, debitStartedAt: Date?, debitedAt: Date?, in db: Database, for user: UserID
+) throws -> Bool {
+    guard !source.removed, source.display.version == 1, !source.display.exercises.isEmpty,
+          let current = try Row.fetchOne(db, sql: """
+            SELECT title, started_at, ended_at FROM workout_log
+            WHERE user_id = ? AND workout_id = ? AND deleted_at IS NULL
+            """, arguments: [user.rawValue, source.id]) else { return false }
+    let title: String? = current["title"]
+    let startedAt: Double? = current["started_at"]
+    let endedAt: Double? = current["ended_at"]
+    // The stored display has no independent archived start. Compare only
+    // the available receipt/debit anchor; never describe it as an archive.
+    guard let title, let endedAt, !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+          title == source.display.title, endedAt.isFinite, startedAt?.isFinite != false,
+          startedAt == debitStartedAt?.timeIntervalSince1970,
+          endedAt == source.endedAt(debitedAt: debitedAt).timeIntervalSince1970 else { return false }
+    let live = try readEnergyHistoryExercises(workoutID: source.id, for: user, from: db, includeAttributions: false)
+    return sameWorkoutSourceTrace(source.display.exercises, live)
+}
+
+func readHistoricalActivityReceiptsForWorkout(
+    id: String, stored: StoredEnergyHistory, in db: Database, for user: UserID
+) throws -> [ActivityReceiptPayload] {
+    var children = try stored.activities(insideWorkout: id).compactMap {
+        try readActivityReceipt(activityID: $0.id, stored: stored, in: db, for: user)
     }
+    children += try readActivityReceiptsForHevyWorkout(workoutID: id, in: db, for: user).filter { stored.award($0.activityID) == nil }
     return children.sorted { ($0.hevyExerciseIndex ?? Int.max, $0.activityID) < ($1.hevyExerciseIndex ?? Int.max, $1.activityID) }
 }
 
-func readHistoricalBonus(id: String, in db: Database, for user: UserID) throws -> [WorkoutXPAttributionPayload]? {
-    let sources = try readHistoricalEnergySources(in: db, for: user)
-    guard !sources.isEmpty else { return nil }
-    if let source = sources.first(where: { $0.kind == "award" && $0.id == id }) { return source.attributions(component: "muscleMemory") }
-    let vector = try readEnergyHistoryContributions(in: db, for: user)
-    return Skill.allCases.compactMap { skill in
-        vector[.init(sourceKind: "award", sourceID: id, skill: skill, component: "muscleMemory")].map { .init(skill: skill, xp: $0.amount) }
+func readHistoricalBonus(id: String, stored: StoredEnergyHistory, in db: Database, for user: UserID) throws -> [WorkoutXPAttributionPayload]? {
+    guard !stored.sources.isEmpty else { return nil }
+    if let source = stored.award(id) { return source.attributions(component: "muscleMemory") }
+    var bonus: [Skill: Double] = [:]
+    for row in try readMuscleMemoryRows(in: db, for: user, workoutID: id) {
+        guard let skill = Skill(rawValue: row["skill"]), let amount: Double = row["amount"], amount.isFinite else {
+            throw Projection.Error.invalidEntry
+        }
+        bonus[skill] = amount
     }
+    return Skill.allCases.compactMap { skill in bonus[skill].map { .init(skill: skill, xp: $0) } }
 }
 
 /// Exact ordered source equality, excluding repriced XP and aggregate shares.
 /// A source change anywhere in the receipt keeps the whole protected view original.
+///
+/// Written as one step per level. As a single expression, the server image's
+/// compiler (Swift 6.2.4 on Linux) refuses it as too complex to type-check,
+/// although Xcode accepts it.
 private func sameWorkoutSourceTrace(_ original: [WorkoutExercisePayload], _ current: [WorkoutExercisePayload]) -> Bool {
     guard original.count == current.count,
           Set(original.map(\.index)).count == original.count else { return false }
-    return zip(original, current).allSatisfy { old, live in
-        old.index >= 0 && old.index == live.index && old.title == live.title
-            && old.templateID == live.templateID && old.primarySkill == live.primarySkill
-            && old.isWeightAndReps == live.isWeightAndReps && old.sets.count == live.sets.count
-            && Set(old.sets.map(\.index)).count == old.sets.count
-            && zip(old.sets, live.sets).allSatisfy { before, after in
-                before.index >= 0 && before.index == after.index && before.type == after.type
-                    && before.weightKilograms == after.weightKilograms && before.repetitions == after.repetitions
-                    && before.distanceMetres == after.distanceMetres && before.durationSeconds == after.durationSeconds
-                    && before.rpe == after.rpe && before.isScored == after.isScored && before.message == after.message
-                    && [before.weightKilograms, before.repetitions, before.distanceMetres,
-                        before.durationSeconds, before.rpe].allSatisfy { $0?.isFinite != false }
-            }
-    }
+    return zip(original, current).allSatisfy { old, live in sameExerciseSource(old, live) }
+}
+
+private func sameExerciseSource(_ old: WorkoutExercisePayload, _ live: WorkoutExercisePayload) -> Bool {
+    guard old.index >= 0, old.index == live.index, old.title == live.title,
+          old.templateID == live.templateID, old.primarySkill == live.primarySkill,
+          old.isWeightAndReps == live.isWeightAndReps, old.sets.count == live.sets.count,
+          Set(old.sets.map(\.index)).count == old.sets.count else { return false }
+    return zip(old.sets, live.sets).allSatisfy { before, after in sameSetSource(before, after) }
+}
+
+private func sameSetSource(_ before: WorkoutSetPayload, _ after: WorkoutSetPayload) -> Bool {
+    guard before.index >= 0, before.index == after.index, before.type == after.type,
+          before.weightKilograms == after.weightKilograms, before.repetitions == after.repetitions,
+          before.distanceMetres == after.distanceMetres, before.durationSeconds == after.durationSeconds,
+          before.rpe == after.rpe, before.isScored == after.isScored,
+          before.message == after.message else { return false }
+    let measurements: [Double?] = [before.weightKilograms, before.repetitions, before.distanceMetres,
+                                   before.durationSeconds, before.rpe]
+    return measurements.allSatisfy { $0?.isFinite != false }
 }

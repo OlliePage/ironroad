@@ -92,6 +92,15 @@ public struct ActivityScore: Sendable, Equatable {
 /// decisions, signed off in `qa/calibration/activity-scoring/report.md`).
 public enum ActivityScoring {
 
+    /// The distance an adapter may offer the scorer. Decision D1 prices a ride
+    /// at 25 km/h outdoors or 150 W indoors, so an indoor bike's own distance is
+    /// not a performance measure: the ride scores from power, then heart rate,
+    /// then time. A treadmill, a pool and a rower keep theirs, because D1 gives
+    /// them one reference pace wherever they are.
+    public static func scoredDistance(_ metres: Double?, activity: ActivityType?, isIndoor: Bool) -> Double? {
+        activity == .cycling && isIndoor ? nil : metres
+    }
+
     public enum Error: Swift.Error, Sendable, Equatable {
         /// A caller asked a pre-v6 version to score an activity; the version
         /// choice is the caller's bug, not a property of the evidence.
