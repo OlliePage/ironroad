@@ -113,6 +113,39 @@ import IronroadServer
         #expect(count == 1)
     }
 
+    /// The phone's zone, not the Watch's, and London where no phone has said.
+    @Test("The notification says when it ends where the player's phone is", arguments: [
+        (nil, nil, "Europe/London"), ("America/New_York", nil, "America/New_York"),
+        ("Asia/Kolkata", "America/New_York", "Asia/Kolkata"), (nil, "America/New_York", "Europe/London")
+    ] as [(String?, String?, String)])
+    func noticeIsInThePhonesTime(phone: String?, watch: String?, expected: String) async throws {
+        let database = try IronroadDatabase.inMemory()
+        let store = SQLiteBonusWeekendStore(database: database, pushEnabled: true)
+        try await store.configure(enabled: true, at: Date(timeIntervalSince1970: 1_767_225_600), seed: 42)
+        let start = try await database.writer.read { db throws in
+            Date(timeIntervalSince1970: try #require(try Double.fetchOne(db, sql: "SELECT MIN(starts_at) FROM bonus_weekend_schedule WHERE year = 2026")))
+        }
+        let devices = SQLiteDevicePushRegistrationStore(database: database)
+        for (zone, platform, installation) in [(phone, PushPlatform.ios, "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"),
+                                               (watch, .watchos, "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb")] {
+            guard let zone else { continue }
+            _ = try await devices.register(installationID: installation, platform: platform, environment: .sandbox,
+                token: try PushToken(hexadecimal: platform == .ios ? "01020304" : "05060708"), expectedRevision: nil,
+                appVersion: "0.1.0 (1)", at: start, for: .owner)
+            _ = try await devices.updateTimeZone(installationID: installation, platform: platform,
+                timeZoneIdentifier: zone, at: start.addingTimeInterval(platform == .ios ? 0 : 60), for: .owner)
+        }
+        try await store.recordStart(at: start.addingTimeInterval(120), for: .owner)
+
+        let stored = try await database.writer.read { db throws in
+            try #require(try String.fetchOne(db, sql: "SELECT presentation_json FROM bonus_weekend_notice"))
+        }
+        let notice = try APIJSONCoding.decode(WorkoutOutcomePresentationPayload.self, from: Data(stored.utf8))
+        let end = BonusWeekend(startsAt: start).endDescription(in: try #require(TimeZone(identifier: expected)))
+        #expect(notice.body == "Every workout earns half again until \(end).")
+        #expect(!notice.body.contains("UTC"))
+    }
+
     @Test func optOutAndPushOffNeverQueueABacklog() async throws {
         for pushEnabled in [true, false] {
             let database = try IronroadDatabase.inMemory()

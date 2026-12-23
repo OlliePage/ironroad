@@ -31,7 +31,7 @@ struct PhoneBonusWeekendBanner: View {
                                 .foregroundStyle(IronroadStyle.header)
                             Text("Every workout earns half again")
                                 .font(IronroadStyle.font(.body, size: 13)).foregroundStyle(IronroadStyle.figure)
-                            Text("Ends Monday at 00:00 UTC")
+                            Text("Until \(weekend.endDescription(in: .current))")
                                 .font(IronroadStyle.font(.label, size: 10)).foregroundStyle(IronroadStyle.muted)
                         }
                         Spacer(minLength: 0)
