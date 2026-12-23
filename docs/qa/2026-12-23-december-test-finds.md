@@ -7,8 +7,8 @@ that release. This page says what was wrong, what changed and what proves it.
 
 ## What a player notices
 
-- A lamp now needs a full second's hold whatever the app is doing. If the app froze
-  for a moment, a short tap could spend it, on the iPhone and the Watch.
+- A lamp now needs a full second's hold however slow the app is. On an iPhone that
+  drew the hold slowly, a short tap could spend a lamp. On the Watch it took a freeze.
 - The forge's bar, the Power level heading, "Add another" on the plan page and
   "Add set" now react all over. A touch beside their words did nothing.
 
@@ -17,19 +17,43 @@ Nothing looks different.
 ## The lamp
 
 `IronroadLampRitualTests` pressed the lamp for 0.3 seconds, and the lamp was
-spent. `LampHoldGate` took the time since the finger went down. A frozen app
-draws nothing and hears of no release, so its first frame after the freeze found
-a full second gone and spent the lamp before the lift arrived.
+spent. It failed so once on the app as merged and twice on a first fix. The
+simulator's log shows the same thing each time:
 
-The gate now counts only time the app has watched the finger: one frame adds at
-most a fifth of a second. A normal hold still takes one second.
+| Run | Finger down | Lifted after | Lamp spent after | App heard of the lift after |
+|---|---|---|---|---|
+| 08:41, `36d638b0`, the app as merged | 08:41:43.38 | 0.3 s | 1.07 s | 1.15 s |
+| 13:55, `92359d6c`, the first fix | 13:55:41.72 | 0.3 s | 1.10 s | 1.20 s |
+| 13:55, `92359d6c`, with a freeze ordered at 0.3 s | 13:54:59.77 | 0.6 s | 1.07 s | 2.37 s |
 
-A review by reading found that this alone went too far. The long-press gesture
-underneath ended with the hold's own second, by a clock that runs on through a
-freeze, and then no longer reported a finger that was still down. So a freeze
-during a real hold left the lamp unspent however long the player held on. The
-gesture now outlasts every hold and only reports the finger. After a freeze the
-hold goes on counting, and the lamp is spent a little later.
+**What was wrong.** On the iPhone each step of the hold changes the glow round the
+lamp. The step ran inside a redraw (a `TimelineView` with `onChange` on its date), so
+the change started the next redraw within the same one, and that brought the next
+step. While a step takes less time than the screen has between two frames, this
+stops at once. When steps took longer it went on until the second was up. Until
+then the app did nothing else: no still of the video shows the bar moving, the
+freeze ordered for 0.3 seconds began only after the lamp was spent, and the lift
+waited until then too. SwiftUI says so itself: "onChange(of: Date) action tried to
+update multiple times per frame."
+
+**The first fix missed it.** It took the failure for a freeze, and let one frame add at
+most a fifth of a second. Each turn of the loop counted as a frame of its own, so
+nothing changed on the iPhone. On the Watch, whose steps had changed nothing until
+then, the new count changed at every step and brought the loop there as well. That
+fix was never released.
+
+**What the app does now.** A task of its own looks at the finger about sixty times a
+second and gives the app back its turn after each look, on both devices. A redraw
+no longer counts anything. Two parts of the first fix stay, for an app that stands
+still for another reason:
+
+- One look adds at most a fifth of a second. Before, the first frame after a freeze
+  counted the whole of it.
+- The long-press gesture outlasts every hold and only reports the finger. It used to
+  end with the hold's own second, by a clock that runs on through a freeze, and then
+  a finger still down went unreported. A review found this by reading.
+
+A normal hold still takes one second.
 
 ## The controls
 
@@ -70,13 +94,14 @@ in the default style reacts as a whole. The scan names them.
 
 | Test | Change | Seen failing |
 |---|---|---|
-| `LampHoldGateTests` | Freezes of 0.8 to 60 seconds inside a short tap, and holds counted frame by frame | 3 of 9 on the gate as merged |
+| `LampHoldGateTests` | Freezes of 0.8 to 60 seconds inside a short tap, and holds counted look by look | 3 of 9 on the gate as merged |
 | `DeadButtonAreaScanTests` | New | On the app as merged: the 18 places. On the lamp's skill tile before its own fix |
 | `testSkipBypassesAnInFlightForge`, `testCompactPhoneLayout`, `testAFinishedTodayCanTakeAnotherSession`, `testWeighingALiftRaisesItsXP` | Tap the four controls beside their words | All four on the app as merged |
 | `testFullAppScreenTour` | Opens the Wiki tab instead of asking `isHittable` of all five; it already opened the other four | On a copy of the app with a clear layer over the bar that swallows taps: it stops at the first tab |
-| `IronroadLampRitualTests` | Two new tests stop the app during a press: a hold through 0.9 seconds still spends the lamp, a tap that ends inside 1.2 seconds does not | To be run |
-| `WatchLampRitualUITests` | New: the same two on the Watch, and a short press followed by a full hold. No test had pressed the Watch's lamp before | To be run |
-| `IronroadLampRitualTests`, the older ones | Hold for three seconds, or 1.6 where the next step needs the reveal, instead of 1.4 | Not applicable: the hold now needs watched frames, and a busy Mac draws few |
+| `IronroadLampRitualTests`, `WatchLampRitualUITests` | `testAShortPressInASlowAppSpendsNothingAndAFullHoldStillDoes`: a debug switch makes each step of the hold take 0.05 seconds to draw, on any Mac | RED-SLOW |
+| `IronroadLampRitualTests` | Two more stop the app during a press: a hold through 0.9 seconds still spends the lamp, a tap that ends inside 1.2 seconds does not | RED-FREEZE |
+| `WatchLampRitualUITests` | New, with the same two and a short press followed by a full hold. No test had pressed the Watch's lamp before | RED-WATCH |
+| `IronroadLampRitualTests`, the older ones | Hold for three seconds, or 1.6 where the next step needs the reveal, instead of 1.4 | Not applicable: a busy Mac gives the app few looks at the finger |
 
 ### Tests that asked the wrong question
 
@@ -96,5 +121,6 @@ The last runs are still going. This section is filled in before the branch is me
 ## What was not checked
 
 - No finger has touched either fix on a real iPhone or Watch.
-- The lamp's freeze was seen once, on a Mac that heat had slowed to a fifth of its
-  speed. Whether it has ever happened on a phone is not known.
+- The lamp's fault was seen on a Mac that heat had slowed to a fifth of its speed,
+  and then with the debug switch. Whether it has ever happened on a phone or a Watch
+  is not known. It needs a step of the hold to take longer than a frame to draw.

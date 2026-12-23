@@ -17,6 +17,7 @@ struct WatchLampRitualScreen: View {
     @State private var crown = 0.0
     @State private var gate = LampHoldGate()
     @State private var holding = false
+    @State private var looks = 0
     @State private var heldSkill: Skill?
     @State private var levelsNeededSince = Date()
     /// True only once a bag read started after the last spend has succeeded.
@@ -188,17 +189,16 @@ struct WatchLampRitualScreen: View {
 
     private func holdButton(_ option: LampSpendPresentation.SkillOption) -> some View {
         let sending = store.status == .sending
-        return TimelineView(.animation(paused: !holding)) { context in
-            #if DEBUG
-            let _ = LampHoldGate.drawSlowlyForReview(whileHeld: holding)
-            #endif
-            LampButton(text: holding || sending ? LampRitualCopy.rubbing : LampRitualCopy.holdToRub,
-                       width: 165, height: 33,
-                       progress: sending ? 1 : gate.progress(at: ProcessInfo.processInfo.systemUptime))
-                .onChange(of: context.date) { _, _ in
-                    if gate.shouldSubmit(at: ProcessInfo.processInfo.systemUptime) { submit(option) }
-                }
+        #if DEBUG
+        LampHoldGate.drawSlowlyForReview(whileHeld: holding)
+        #endif
+        return LampButton(text: holding || sending ? LampRitualCopy.rubbing : LampRitualCopy.holdToRub,
+                          width: 165, height: 33,
+                          progress: sending ? 1 : gate.progress(at: ProcessInfo.processInfo.systemUptime))
+        .onChange(of: looks) { _, _ in
+            if gate.shouldSubmit(at: ProcessInfo.processInfo.systemUptime) { submit(option) }
         }
+        .task(id: holding) { if holding { await LampHoldGate.keepLooking { looks += 1 } } }
         .opacity(option.isAvailable ? 1 : 0.45)
         .onLongPressGesture(minimumDuration: LampHoldGate.gestureDuration, maximumDistance: 20) {
             // Nothing to do here: the gate says when the hold is full.
@@ -213,7 +213,7 @@ struct WatchLampRitualScreen: View {
                 #endif
                 WKInterfaceDevice.current().play(.start)
             } else if gate.shouldSubmit(at: ProcessInfo.processInfo.systemUptime) {
-                // A full hold released before a frame tick saw it cross the line.
+                // A full hold released before a look saw it cross the line.
                 submit(option)
             } else {
                 gate.cancel()

@@ -11,6 +11,7 @@ struct PhoneLampHoldButton: View {
     let onProgress: (Double) -> Void
     @State private var gate = LampHoldGate()
     @State private var pressing = false
+    @State private var looks = 0
     @State private var haptics: Task<Void, Never>?
     @State private var player = DiaryCelebrationHapticPlayer()
 
@@ -21,28 +22,27 @@ struct PhoneLampHoldButton: View {
     }
 
     var body: some View {
-        TimelineView(.animation(paused: !pressing)) { context in
-            #if DEBUG
-            let _ = LampHoldGate.drawSlowlyForReview(whileHeld: pressing)
-            #endif
-            let progress = gate.progress(at: ProcessInfo.processInfo.systemUptime)
-            ZStack(alignment: .leading) {
-                PhoneLampRitualHoldTrack(progress: progress)
-                GeometryReader { proxy in
-                    // Two copies of the label so each part reads against what is behind it:
-                    // cream over the dark track, dark over the gold fill.
-                    holdLabel(IronroadStyle.cream).accessibilityIdentifier("phone.lamp.ritual.hold")
-                    holdLabel(PhoneLampRitualPalette.primaryText)
-                        .mask(alignment: .leading) { Rectangle().frame(width: proxy.size.width * progress) }
-                }
-            }
-            .frame(height: 51)
-            .onChange(of: context.date) { _, _ in
-                let now = ProcessInfo.processInfo.systemUptime
-                onProgress(gate.progress(at: now))
-                if gate.shouldSubmit(at: now) { finish() }
+        #if DEBUG
+        let _ = LampHoldGate.drawSlowlyForReview(whileHeld: pressing)
+        #endif
+        let progress = gate.progress(at: ProcessInfo.processInfo.systemUptime)
+        ZStack(alignment: .leading) {
+            PhoneLampRitualHoldTrack(progress: progress)
+            GeometryReader { proxy in
+                // Two copies of the label so each part reads against what is behind it:
+                // cream over the dark track, dark over the gold fill.
+                holdLabel(IronroadStyle.cream).accessibilityIdentifier("phone.lamp.ritual.hold")
+                holdLabel(PhoneLampRitualPalette.primaryText)
+                    .mask(alignment: .leading) { Rectangle().frame(width: proxy.size.width * progress) }
             }
         }
+        .frame(height: 51)
+        .onChange(of: looks) { _, _ in
+            let now = ProcessInfo.processInfo.systemUptime
+            onProgress(gate.progress(at: now))
+            if gate.shouldSubmit(at: now) { finish() }
+        }
+        .task(id: pressing) { if pressing { await LampHoldGate.keepLooking { looks += 1 } } }
         .contentShape(Capsule())
         .onLongPressGesture(minimumDuration: LampHoldGate.gestureDuration, maximumDistance: 24) {
             // Nothing to do here: the gate says when the hold is full.
@@ -63,7 +63,7 @@ struct PhoneLampHoldButton: View {
                     }
                 }
             } else if gate.shouldSubmit(at: now) {
-                // The hold filled up between the last frame and the release.
+                // The hold filled up between the last look and the release.
                 finish()
             } else {
                 haptics?.cancel()

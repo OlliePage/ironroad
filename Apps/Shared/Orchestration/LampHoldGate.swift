@@ -5,19 +5,19 @@ import Foundation
 /// complete or stall a hold. Submission latches: a repeated call or a finger
 /// still down cannot send a second request.
 ///
-/// Only time the app has watched the finger counts. A frozen app draws no
-/// frames and hears of no release, so the first frame after a freeze can come
-/// before the lift that ended a short tap. Each frame therefore adds at most
-/// `longestFrame`, however long ago the last one was.
+/// Only time the app has watched the finger counts. An app that stands still
+/// hears of no release, so its first look at the finger afterwards can come
+/// before the lift that ended a short tap. Each look therefore adds at most
+/// `longestLook`, however long ago the last one was.
 public struct LampHoldGate: Sendable, Equatable {
     public static let duration: TimeInterval = 1.0
     /// For the gesture that reports the finger. SwiftUI lets go of a press when
     /// the gesture's own time is up, and that clock runs on through a freeze,
     /// so it must outlast every hold. The gate alone says when one is full.
     public static let gestureDuration: TimeInterval = 60
-    /// The most one frame can add to a hold. A healthy app draws one every
-    /// sixtieth of a second, so this only bites when the app has stalled.
-    static let longestFrame: TimeInterval = 0.2
+    /// The most one look can add to a hold. A healthy app looks every sixtieth
+    /// of a second, so this only bites when the app has stalled.
+    static let longestLook: TimeInterval = 0.2
 
     /// When the finger was last seen down; nil while nothing is pressed.
     private var lastSeen: TimeInterval?
@@ -44,7 +44,7 @@ public struct LampHoldGate: Sendable, Equatable {
         lastSeen = nil
     }
 
-    /// Asked at every frame, and once more at the release for a hold that filled
+    /// Asked at every look, and once more at the release for a hold that filled
     /// up after the last one.
     public mutating func shouldSubmit(at time: TimeInterval) -> Bool {
         guard !hasSubmitted, lastSeen != nil else { return false }
@@ -63,7 +63,21 @@ public struct LampHoldGate: Sendable, Equatable {
 
     private func watched(until time: TimeInterval) -> TimeInterval {
         guard let lastSeen else { return held }
-        return held + min(max(0, time - lastSeen), Self.longestFrame)
+        return held + min(max(0, time - lastSeen), Self.longestLook)
+    }
+
+    /// Calls `look` about sixty times a second until its task is cancelled.
+    ///
+    /// The pause after each look is what lets the app hear of a finger that has
+    /// lifted. A redraw clock (`TimelineView`) gives none: a step that changes
+    /// what is drawn starts the next redraw within the same one, and in an app
+    /// that draws slowly that goes on until the hold is full.
+    @MainActor
+    public static func keepLooking(_ look: @MainActor () -> Void) async {
+        while !Task.isCancelled {
+            try? await Task.sleep(for: .milliseconds(16))
+            if !Task.isCancelled { look() }
+        }
     }
 }
 
