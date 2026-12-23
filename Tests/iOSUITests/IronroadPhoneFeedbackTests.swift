@@ -1,5 +1,13 @@
 import XCTest
 
+extension XCUIElement {
+    /// A tap inside the control but well away from its words. What is drawn as
+    /// a button must react wherever it is touched, not only on the label.
+    func tapNearItsCorner() {
+        coordinate(withNormalizedOffset: CGVector(dx: 0.06, dy: 0.85)).tap()
+    }
+}
+
 @MainActor
 final class IronroadPhoneFeedbackTests: XCTestCase {
     func testForgeStartsOnTapFinishesAutomaticallyAndHoldsTheResult() {
@@ -48,7 +56,7 @@ final class IronroadPhoneFeedbackTests: XCTestCase {
         defer { app.terminate() }
         let advance = app.buttons["phone.forge.advance"]
         XCTAssertTrue(advance.waitForExistence(timeout: 10))
-        advance.tap()
+        advance.tapNearItsCorner()
         wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "Forging…"), object: advance)], timeout: 2)
         XCTAssertFalse(advance.isEnabled)
         let skip = app.buttons["phone.forge.skip"]

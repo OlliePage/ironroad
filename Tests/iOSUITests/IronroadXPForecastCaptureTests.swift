@@ -177,7 +177,7 @@ final class IronroadXPForecastCaptureTests: XCTestCase {
         XCTAssertTrue(element("phone.forecast.plan").waitForExistence(timeout: 10))
         XCTAssertTrue(element("phone.forecast.plan.add-another").waitForExistence(timeout: 5))
         capture("2f · Plan: today is done, with room for more")
-        tap("phone.forecast.plan.add-another")
+        tapNearCorner("phone.forecast.plan.add-another")
         XCTAssertTrue(element("phone.forecast.picker").waitForExistence(timeout: 10))
     }
 
@@ -326,10 +326,14 @@ final class IronroadXPForecastCaptureTests: XCTestCase {
         XCTAssertTrue(element("phone.forecast.sets").waitForExistence(timeout: 10))
         capture("9 · Seated Cable Row before any weight")
         for index in 0..<3 {
-            tap("phone.forecast.sets.kg.\(index)")
+            tapNearCorner("phone.forecast.sets.kg.\(index)")
             for _ in 0..<8 { tap("phone.forecast.sets.more") }
+            XCTAssertEqual(element("phone.forecast.sets.kg.\(index)").label, "20")
         }
         capture("9 · Seated Cable Row, 20 kg on every set: XP up")
+        XCTAssertFalse(element("phone.forecast.sets.kg.3").exists)
+        tapNearCorner("phone.forecast.sets.add")
+        XCTAssertTrue(element("phone.forecast.sets.kg.3").waitForExistence(timeout: 5))
     }
 
     /// Sets are changed three pages into Home and a routine is added from a
@@ -394,10 +398,18 @@ final class IronroadXPForecastCaptureTests: XCTestCase {
     }
 
     private func tap(_ identifier: String) {
+        ready(identifier).tap()
+    }
+
+    private func tapNearCorner(_ identifier: String) {
+        ready(identifier).tapNearItsCorner()
+    }
+
+    private func ready(_ identifier: String) -> XCUIElement {
         let target = element(identifier)
         XCTAssertTrue(target.waitForExistence(timeout: 10), "Missing \(identifier)")
         if !target.isHittable { app.swipeUp() }
-        target.tap()
+        return target
     }
 
     /// Opens a routine folder in the picker unless it is already open.
