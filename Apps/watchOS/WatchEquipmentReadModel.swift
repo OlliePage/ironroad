@@ -81,7 +81,7 @@ final class WatchBagReadModel: ObservableObject {
     var hasLoadedOnce: Bool { read.value != nil }
     /// Whether an answer has come in that was asked for at `moment` or later. Only
     /// such a one can say that something is gone: an older one knows no better.
-    func hasAnswered(since moment: Date) -> Bool { read.hasAnswered && !isLoading && failure == nil }
+    func hasAnswered(since moment: Date) -> Bool { lastSuccessfulReadStartedAt.map { $0 >= moment } ?? false }
     var requestIdentity: ReadRequestIdentity { .current(settings) }
     private let settings: ConnectionSettings
     private let read: WatchScopedRead<BagPayload>
@@ -99,9 +99,8 @@ final class WatchBagReadModel: ObservableObject {
         observation = read.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
     }
 
-    /// nil for an item this stack read has never held, which is exactly how
-    /// an item the Watch has no read for at all behaves too — both draw
-    /// without a count, never as a claimed zero.
+    /// nil for an item that the last answer does not hold, and for every item
+    /// before there is one: `hasAnswered(since:)` tells the two apart.
     func quantity(for itemID: ItemID) -> Int? {
         stacks.first { $0.itemID == itemID }?.quantity
     }

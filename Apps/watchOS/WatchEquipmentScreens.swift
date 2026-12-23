@@ -44,6 +44,15 @@ struct WatchInventoryScreen: View {
         if let wallet = skills.kinetics, wallet.balance == 0 {
             hidden.insert(InventoryArrangement.currencyID)
         }
+        // The bag's answer names every stack that is held and not worn. The iPhone
+        // clears the space of one that is gone only when its own Inventory is opened.
+        // An answer from before its last layout came knows nothing of what is new there.
+        if bag.hasAnswered(since: settings.inventoryCompanionAcceptedAt ?? .distantPast) {
+            let held = Set(bag.stacks.map { BagInventoryProjection.Row.id(for: $0.itemID) })
+            hidden.formUnion(result.slots.compactMap { $0 }.filter {
+                BagInventoryProjection.stackItemID(fromBagID: $0) != nil && !held.contains($0)
+            })
+        }
         return result.projected(hidingIDs: hidden)
     }
     /// What each space holds, in the order they are drawn.
@@ -59,10 +68,12 @@ struct WatchInventoryScreen: View {
             .filter { !placed.contains($0) }
     }
 
-    /// What to say about the reads behind the page: nothing once both are in.
+    /// What to say about the reads behind the page: nothing once all are in. The
+    /// coins come with the skills, and the spaces wait for them.
     var readNote: String? {
         if let failure = model.failure ?? bag.failure { return failure.message }
-        return model.hasLoadedOnce && bag.hasLoadedOnce ? nil : "Reading inventory…"
+        if skills.kinetics == nil, let message = skills.errorMessage { return message }
+        return model.hasLoadedOnce && bag.hasLoadedOnce && skills.kinetics != nil ? nil : "Reading inventory…"
     }
 
     var body: some View {
@@ -76,7 +87,7 @@ struct WatchInventoryScreen: View {
                         .foregroundStyle(WatchMasterStyle.muted)
                 }
                 if let readNote {
-                    Text(readNote).foregroundStyle(WatchMasterStyle.muted)
+                    Text(readNote).ironroadText(.body, size: 13).foregroundStyle(WatchMasterStyle.muted)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("watch.inventory.read-note")
                 }
@@ -198,9 +209,9 @@ struct WatchInventoryScreen: View {
         // that apart from any other bag entry the Watch has no record for. Those
         // other entries (the phone's `bag:`-prefixed stacks, e.g. lamps) draw
         // through `WatchBagArt` below and, once `WatchBagReadModel` has read
-        // one, carry a real count — but they are still never draggable and
-        // never join `availableIDs`, since the Watch still cannot establish
-        // that one is gone (only that its count changed).
+        // one, carry a real count and leave when it is gone — but they are
+        // still never draggable and never join `availableIDs`: a stack only
+        // gets a space when the iPhone gives it one.
         let isClue = id.map(ClueScrollBag.isClueID) ?? false
         let framed = cell(id: id, index: index)
             .opacity(drag?.id == id && id != nil ? 0.25 : 1)
@@ -463,7 +474,7 @@ struct WatchEquipmentScreen: View {
                                value: "")
             }.buttonStyle(.plain)
             WatchEquipmentReadStatus(model: model)
-            if let bagNote { Text(bagNote).fixedSize(horizontal: false, vertical: true) }
+            if let bagNote { Text(bagNote).ironroadText(.body, size: 13).fixedSize(horizontal: false, vertical: true) }
             Button("Refresh") { Task { await refresh() } }
                 .buttonStyle(WatchWorkoutButtonStyle())
                 .accessibilityIdentifier("watch.equipment.refresh")
@@ -700,21 +711,22 @@ struct WatchEquipmentItemFacts: View {
                     .resizable().renderingMode(.original).interpolation(.none).antialiased(false)
                     .scaledToFit().frame(maxWidth: .infinity).frame(height: 76)
                 Text(item.isEquipped ? "Equipped · Weapon" : "Owned · Not equipped")
-                    .foregroundStyle(WatchWorkoutStyle.gold)
+                    .ironroadText(.body, size: 13).foregroundStyle(WatchWorkoutStyle.gold)
                     .accessibilityIdentifier("watch.equipment.detail.state")
-                Text(item.item.rarity.rawValue.capitalized)
-                Text(item.item.lore).foregroundStyle(WatchWorkoutStyle.muted)
+                Text(item.item.rarity.rawValue.capitalized).ironroadText(.body, size: 13)
+                Text(item.item.lore).ironroadText(.body, size: 13).foregroundStyle(WatchWorkoutStyle.muted)
             }
             WatchWorkoutPanel(title: item.isEquipped ? "ACTIVE EFFECTS" : "EFFECTS WHEN WORN", seed: 3_819) {
                 ForEach(Array(item.item.xpBoosts.enumerated()), id: \.offset) { _, boost in
-                    Text(WatchEquipmentPresentation.effect(boost))
+                    Text(WatchEquipmentPresentation.effect(boost)).ironroadText(.body, size: 13)
                         .accessibilityIdentifier("watch.equipment.effect.\(boost.skill.rawValue)")
                 }
-                if item.item.xpBoosts.isEmpty { Text("No XP effects.") }
+                if item.item.xpBoosts.isEmpty { Text("No XP effects.").ironroadText(.body, size: 13) }
             }
             WatchWorkoutPanel(title: "ACQUIRED", seed: 3_820) {
-                Text(item.acquiredAt.formatted(date: .abbreviated, time: .shortened))
-                Text("Recorded with a completed workout.").foregroundStyle(WatchWorkoutStyle.muted)
+                Text(item.acquiredAt.formatted(date: .abbreviated, time: .shortened)).ironroadText(.body, size: 13)
+                Text("Recorded with a completed workout.").ironroadText(.body, size: 13)
+                    .foregroundStyle(WatchWorkoutStyle.muted)
             }
             WatchChangeOnPhoneNote()
         }
@@ -724,7 +736,7 @@ struct WatchEquipmentItemFacts: View {
 private struct WatchChangeOnPhoneNote: View {
     var body: some View {
         Text("Change equipment in Ironroad on iPhone.")
-            .font(.footnote).foregroundStyle(WatchWorkoutStyle.muted)
+            .ironroadText(.body, size: 13).foregroundStyle(WatchWorkoutStyle.muted)
             .fixedSize(horizontal: false, vertical: true)
     }
 }
@@ -747,13 +759,13 @@ struct WatchBagItemScreen: View {
                 WatchBagItemFacts(itemID: itemID, spare: spare, isWorn: isWorn)
             } else if isAnswered {
                 WatchWorkoutPanel(title: "ITEM UNAVAILABLE", seed: 3_817) {
-                    Text("This item is not in your current inventory.")
+                    Text("This item is not in your current inventory.").ironroadText(.body, size: 13)
                 }
             }
             if let failure = bag.failure {
-                Text(failure.message)
+                Text(failure.message).ironroadText(.body, size: 13)
             } else if !isHeld, !isAnswered {
-                ProgressView("Reading inventory…").frame(maxWidth: .infinity)
+                ProgressView("Reading inventory…").ironroadText(.body, size: 13).frame(maxWidth: .infinity)
             }
             Button("Refresh") { Task { await refresh() } }
                 .buttonStyle(WatchWorkoutButtonStyle())
@@ -790,13 +802,13 @@ struct WatchBagItemFacts: View {
             WatchWorkoutPanel(title: WatchEquipmentPresentation.name(of: itemID).uppercased(), seed: 3_821) {
                 WatchBagItemArt(entry: WatchBagArt.entry(for: itemID))
                     .frame(maxWidth: .infinity).frame(height: 76)
-                Text(holdingText).foregroundStyle(WatchWorkoutStyle.gold)
+                IronroadStyle.numberText(holdingText, size: 13).foregroundStyle(WatchWorkoutStyle.gold)
                     .accessibilityIdentifier("watch.bag-item.state")
-                if let examine { Text(examine).foregroundStyle(WatchWorkoutStyle.muted) }
+                if let examine { Text(examine).ironroadText(.body, size: 13).foregroundStyle(WatchWorkoutStyle.muted) }
             }
             if !facts.isEmpty {
                 WatchWorkoutPanel(title: "WHEN WORN", seed: 3_822) {
-                    ForEach(facts, id: \.self) { Text($0) }
+                    ForEach(facts, id: \.self) { Text($0).ironroadText(.body, size: 13) }
                 }
                 WatchChangeOnPhoneNote()
             }
@@ -805,7 +817,10 @@ struct WatchBagItemFacts: View {
 }
 
 enum WatchEquipmentPresentation {
-    static func name(of itemID: ItemID) -> String { ItemCatalog.item(itemID)?.name ?? itemID.rawValue }
+    /// The server can give something that is newer than this app.
+    static func name(of itemID: ItemID) -> String {
+        ItemCatalog.item(itemID)?.name ?? itemID.rawValue.replacingOccurrences(of: "_", with: " ").capitalized
+    }
 
     static func effect(_ boost: EquipmentXPBoost) -> String {
         let percent = (boost.multiplier - 1) * 100

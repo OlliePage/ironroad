@@ -232,7 +232,6 @@ Apps/watchOS/WatchEquipmentScreens.swift: .font(.caption2).foregroundStyle(Watch
 Apps/watchOS/WatchEquipmentScreens.swift: .font(.footnote)
 Apps/watchOS/WatchEquipmentScreens.swift: .font(.footnote)
 Apps/watchOS/WatchEquipmentScreens.swift: .font(.footnote)
-Apps/watchOS/WatchEquipmentScreens.swift: .font(.footnote).foregroundStyle(WatchWorkoutStyle.muted)
 Apps/watchOS/WatchEquipmentScreens.swift: Image(systemName: "chevron.right").font(.caption2)
 Apps/watchOS/WatchEquipmentScreens.swift: ProgressView("Updating equipment…").font(.footnote)
 Apps/watchOS/WatchEquipmentScreens.swift: Text("\(index + 1)").font(.system(size: 9))

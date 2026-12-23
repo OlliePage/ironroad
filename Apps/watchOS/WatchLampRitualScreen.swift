@@ -60,6 +60,8 @@ struct WatchLampRitualScreen: View {
         "\(LampSpendPresentation.lampName(shownGrade)) ×\(bag.quantity(for: shownGrade.itemID).map(String.init) ?? "–")"
     }
     private var isRewarding: Bool { if case .confirmed = store.status { return true }; return false }
+    /// Leads back to this page's own lamp, so it names that one when another was rubbed.
+    private var tryAgainText: String { shownGrade == grade ? LampRitualCopy.tryAgain : LampRitualCopy.watchUse(grade) }
     private var lampAsset: String? {
         WatchBagArt.entry(forUnownedBagID: BagInventoryProjection.Row.id(for: shownGrade.itemID))?.assetName
     }
@@ -72,7 +74,7 @@ struct WatchLampRitualScreen: View {
             case .confirmed(let response): reward(response)
             case .phoneAway:
                 message(LampRitualCopy.watchPhoneAway, detail: LampRitualCopy.watchPhoneAwayDetail, phone: true,
-                        button: LampRitualCopy.tryAgain, id: "watch.lamp.phone-away") { store.acknowledgeAway() }
+                        button: tryAgainText, id: "watch.lamp.phone-away", action: tryAgain)
             case .pending:
                 message(LampRitualCopy.unconfirmed, detail: store.checkNeedsPhone ? LampRitualCopy.watchCheckNeedsPhone : nil,
                         phone: false, button: LampRitualCopy.checkResult,
@@ -83,11 +85,11 @@ struct WatchLampRitualScreen: View {
                     }
                 }
             case .notAccepted(let reason):
-                message(LampRitualCopy.watchNotAccepted(reason), detail: nil, phone: true, button: LampRitualCopy.tryAgain,
-                        id: "watch.lamp.try-again") { store.acknowledgeAway() }
+                message(LampRitualCopy.watchNotAccepted(reason), detail: nil, phone: true, button: tryAgainText,
+                        id: "watch.lamp.try-again", action: tryAgain)
             case .refused:
-                message(LampSpendPresentation.failureNotApplied, detail: nil, phone: false, button: LampRitualCopy.tryAgain,
-                        id: "watch.lamp.try-again") { store.acknowledgeAway() }
+                message(LampSpendPresentation.failureNotApplied, detail: nil, phone: false, button: tryAgainText,
+                        id: "watch.lamp.try-again", action: tryAgain)
             }
         }
         // The chooser and the reward cross-fade; the lamp itself is drawn identically in both, so
@@ -380,6 +382,16 @@ struct WatchLampRitualScreen: View {
     }
 
     // MARK: W4 phone away, and the not-accepted, refused and pending states
+
+    /// Back to the choice. A page opened during the rub has turned to no skill of
+    /// its own, so it goes on with the one the player rubbed.
+    private func tryAgain() {
+        if let rub = store.rubOnShow, rub.grade == grade {
+            chosen = rub.skill
+            crown = Double(LampRitualOrdering.place(of: chosen, in: ordered))
+        }
+        store.acknowledgeAway()
+    }
 
     @ViewBuilder private func message(_ text: String, detail: String?, phone: Bool, button: String, id: String,
                                       action: @escaping () -> Void) -> some View {

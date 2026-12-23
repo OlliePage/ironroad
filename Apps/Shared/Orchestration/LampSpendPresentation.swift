@@ -13,12 +13,14 @@ public enum LampSpendPresentation {
         /// What the chosen lamps would pay this skill, or nil when they
         /// cannot all be rubbed on it.
         public let preview: LampSpend.Outcome?
+        /// How many of the chosen lamps it can take.
+        public let usable: Int
         public let detail: String
 
         public var id: Skill { skill }
         public var isAvailable: Bool { preview != nil }
         /// Whether it can take any of the chosen lamps, if not all.
-        public var takesSome: Bool { isAvailable }
+        public var takesSome: Bool { usable > 0 }
     }
 
     /// The player-facing copy that does not depend on numbers, for the
@@ -45,21 +47,21 @@ public enum LampSpendPresentation {
     ) -> [SkillOption] {
         Skill.allCases.map { skill in
             guard let total = totalXPBySkill[skill] else {
-                return SkillOption(skill: skill, level: nil, preview: nil, detail: "Level not loaded")
+                return SkillOption(skill: skill, level: nil, preview: nil, usable: 0, detail: "Level not loaded")
             }
             let level = LampSpend.level(forTotalXP: total)
             switch LampSpend.spend(grade: grade, quantity: quantity, atTotalXP: total, rules: rules) {
             case .success(let outcome):
                 let levels = outcome.levelAfter > outcome.levelBefore
                     ? "Level \(outcome.levelBefore) → \(outcome.levelAfter)" : "Level \(outcome.levelBefore)"
-                return SkillOption(skill: skill, level: level, preview: outcome,
+                return SkillOption(skill: skill, level: level, preview: outcome, usable: quantity,
                                    detail: "\(levels) · +\(XPFormat.whole(outcome.xp)) XP")
             case .failure:
                 let usable = LampSpend.maximumUsable(grade: grade, atTotalXP: total, limit: quantity, rules: rules)
                 let detail = usable == 0
                     ? "Level \(level) · already at the maximum"
                     : "Level \(level) · only \(usable) can be rubbed here"
-                return SkillOption(skill: skill, level: level, preview: nil, detail: detail)
+                return SkillOption(skill: skill, level: level, preview: nil, usable: usable, detail: detail)
             }
         }
     }

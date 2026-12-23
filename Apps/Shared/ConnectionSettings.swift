@@ -950,8 +950,9 @@ final class ConnectionSettings: NSObject, ObservableObject {
     /// Remains across local moves and relaunches until fresh reads can establish
     /// absence. A successful read must have started after this local receipt.
     var inventoryCompanionAcceptedAt: Date? {
-        defaults.object(forKey: "ironroad.inventoryCompanionAcceptedAt." + ReadRequestIdentity.current(self).scope) as? Date
+        defaults.object(forKey: Self.inventoryAcceptedKey(ReadRequestIdentity.current(self).scope)) as? Date
     }
+    private static func inventoryAcceptedKey(_ scope: String) -> String { "ironroad.inventoryCompanionAcceptedAt." + scope }
 
     func saveInventoryArrangement(_ arrangement: InventoryArrangement) {
         guard arrangement.isValid, arrangement != inventoryArrangement else { return }
@@ -1018,7 +1019,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
                 if current.isNewer(than: transfer.inventory) { sendConfigurationToWatch() }
                 return false
             }
-            defaults.set(Date(), forKey: "ironroad.inventoryCompanionAcceptedAt." + savedInventoryScope)
+            defaults.set(Date(), forKey: Self.inventoryAcceptedKey(savedInventoryScope))
             storeInventoryTransfer(transfer.inventory, forKey: key)
             sendConfigurationToWatch()
             return true
@@ -1320,6 +1321,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
                    inventory.isValid,
                    transfer.configuration == watchConnectionOwnership?.profile.iPhoneConfiguration,
                    inventory.isNewer(than: inventoryTransfer) {
+                    defaults.set(Date(), forKey: Self.inventoryAcceptedKey(ReadRequestIdentity.current(self).scope))
                     storeInventoryTransfer(inventory)
                 }
                 watchConnectionSyncMessage = nil
