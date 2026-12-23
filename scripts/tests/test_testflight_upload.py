@@ -385,6 +385,25 @@ class PipelineTests(unittest.TestCase):
         with self.assertRaisesRegex(up.UploadError,'archive digest'):
             up.upload_run(self.run,self.tf,self.api,self.auth,resume=True,execute=self.execute)
 
+    def test_a_shipped_run_can_be_resumed_after_its_source_was_tidied_away(self):
+        # A resume is how a failed "ready" notice is sent again, and the tidy-up has run by then.
+        up.upload_run(self.run,self.tf,self.api,self.auth,execute=self.execute)
+        shutil.rmtree(self.run/'source'); shutil.rmtree(self.run/'export')
+        self.calls.clear()
+        result = up.upload_run(self.run,self.tf,self.api,self.auth,resume=True,execute=self.execute)
+        self.assertEqual((result['phase'], self.calls), ('available', []))
+        self.assertEqual(json.loads((self.run/'upload-state.json').read_text())['phase'], 'available')
+
+    def test_a_check_that_fails_on_resume_never_marks_a_shipped_build_unshipped(self):
+        # The next release would then delete its archive, and with it the symbols for crash reports.
+        up.upload_run(self.run,self.tf,self.api,self.auth,execute=self.execute)
+        (self.run/'Ironroad.xcarchive/Products/Applications/Ironroad.app/binary').write_bytes(b'changed')
+        with self.assertRaisesRegex(up.UploadError,'archive digest'):
+            up.upload_run(self.run,self.tf,self.api,self.auth,resume=True,execute=self.execute)
+        state = json.loads((self.run/'upload-state.json').read_text())
+        self.assertEqual(state['phase'], 'available')
+        self.assertIn('archive digest', state['error'])
+
     def test_distribution_history_after_upload_preserves_proof_without_resubmit(self):
         import plistlib
         original_prepare = self.tf.prepare

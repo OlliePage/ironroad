@@ -415,6 +415,10 @@ def upload_run(run, tf, api, auth, *, resume=False, timeout=1800, execute=None, 
         validate_state(state, tf.MAIN_ID, app)
         if state.get('groupIDs') != group_ids:
             raise UploadError('Automatic testing group changed since this upload was planned.')
+        if state.get('phase') == SHIPPED and not (run / 'source').exists():
+            # On TestFlight, and tidied since: nothing is left to check or do here. The
+            # caller still sends the "ready" notice, which is what such a resume is for.
+            return state
     else:
         builds, _ = api.builds(app)
         local = [json.loads(p.read_text())['buildNumber'] for p in tf.RUNS.glob('*/upload-state.json')]
@@ -509,7 +513,9 @@ def upload_run(run, tf, api, auth, *, resume=False, timeout=1800, execute=None, 
         atomic_json(path, state)
         return state
     except BaseException as error:
-        state.update(error=type(error).__name__ + ': ' + str(error), phase='needs-attention')
+        state['error'] = type(error).__name__ + ': ' + str(error)
+        if state.get('phase') != SHIPPED:  # a build on TestFlight stays there, whatever a later check says
+            state['phase'] = 'needs-attention'
         atomic_json(path, state)
         raise
 

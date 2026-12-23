@@ -417,9 +417,13 @@ background helper, so the work itself took about four. The script now gives each
 Fly command a helper of its own (`FLY_AGENT_ISOLATED=1`). The deploy took about
 10 seconds, and the server was down for about 4 of them.
 
-The app's half is still a plan. `make update` alone took 16 minutes in October
-2026, before it tested the app on simulators, and it prints how long each of its
-stages took. `report` prints the server's half against the limit. If a release
+**The app's half is not there yet.** `make update` took 59 minutes 52 seconds for
+build 3607 on 23 December 2026, on the same slow Mac: 45.5 of them for the
+archive and the package tests, side by side, with the package tests finishing
+last. On a Mac at full speed, build 3557 took 24.5 minutes. Neither run tested the
+app on simulators. The upload (6 minutes) and Apple's processing (3) come after
+everything else, so all that goes before them must fit in about 11 minutes.
+`make update` prints how long each of its stages took, and `report` prints the server's half against the limit. If a release
 goes over, fix the slowest part before the next one.
 
 **What a release waits for.** Whatever protects the data or stops a broken app:
