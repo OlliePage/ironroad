@@ -1031,7 +1031,11 @@ final class WorkoutViewHost {
         var field = input.convert(input.bounds, to: nil)
         let top = field.maxY + 10
         let keyboard = CGRect(x: 0, y: top, width: window.bounds.width, height: window.bounds.maxY - top)
+        // The simulator's own keyboard says later where it is, and the page goes by
+        // the last word. With a hardware keyboard none comes up, so do not insist.
+        let ownKeyboard = XCTNSNotificationExpectation(name: UIResponder.keyboardDidShowNotification)
         XCTAssertTrue(input.becomeFirstResponder())
+        _ = await XCTWaiter.fulfillment(of: [ownKeyboard], timeout: 5)
         NotificationCenter.default.post(name: UIResponder.keyboardWillChangeFrameNotification, object: nil,
                                         userInfo: [UIResponder.keyboardFrameEndUserInfoKey: keyboard])
         for _ in 0..<80 where field.maxY >= top - 60 {
