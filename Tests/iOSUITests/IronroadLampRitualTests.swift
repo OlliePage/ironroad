@@ -163,6 +163,8 @@ final class IronroadLampRitualTests: XCTestCase {
     /// Chest is two Lesser Lamps short of 99, so three do not fit. The drawer
     /// has to say so, and its button must not fill up for nothing.
     func testASkillThatCannotTakeTheLampsSaysSoAndItsButtonRests() {
+        // Two halves, the words and the button, and each should report for itself.
+        continueAfterFailure = true
         // The app marks a press that its button takes, by the short freeze ordered here.
         let app = launch(freezingEachPressFor: 0.1, environment: ["IRONROAD_LAMP_REVIEW_NEAR_99": "1"])
         openRitual(app)

@@ -43,7 +43,8 @@ final class WatchLampRitualUITests: XCTestCase {
             let before = card.label
             XCUIDevice.shared.rotateDigitalCrown(delta: turn)
             let changed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label != %@", before), object: card)
-            return XCTWaiter().wait(for: [changed], timeout: 1.5) == .completed
+            // The wait looks once a second, so a card that changed late needs a last look.
+            return XCTWaiter().wait(for: [changed], timeout: 1.5) == .completed || card.label != before
         }
         var step: Double?
         for turn in [0.02, 0.035, 0.06, 0.1, 0.17, 0.3, 0.5, 0.8] where step == nil && !wanted.exists {
