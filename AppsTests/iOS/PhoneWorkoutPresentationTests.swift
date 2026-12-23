@@ -202,11 +202,12 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
         let detail: @Sendable () async throws -> WorkoutDetailPayload
         var body: some View {
             VStack(spacing: 0) {
-                Text("Latest: \(latest.workout.title)")
+                // On top, as in the app. Below a line of text its bar hides the page's title.
                 NavigationStack {
                     PhoneWorkoutDetailScreen(summary: latest.workout, settings: settings, xpFinalizationRevision: 0,
                                              detailRequest: { [detail] _, _, _ in try await detail() })
                 }
+                Text("Latest: \(latest.workout.title)")
             }
         }
     }
@@ -228,9 +229,9 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
                                                 detail: { try await read.read() }))
         _ = try await host.renderedText(test: self, name: "log-detail-opened", until: { $0.contains("latest: pull day") })
         latest.workout = renamed
-        let reread = try await host.renderedText(test: self, name: "log-detail-renamed", until: { $0.contains("latest: back day") })
+        let reread = try await host.renderedText(test: self, name: "log-detail-renamed", until: { $0.components(separatedBy: "back day").count > 2 })
         latest.workout = newer
-        let after = try await host.renderedText(test: self, name: "log-detail-newer-landed", until: { $0.contains("latest: leg day") })
+        let after = try await host.renderedText(test: self, name: "log-detail-newer-landed", until: { $0.contains("latest: leg day") && $0.contains("back day") })
         await read.releaseAll()
         host.close()
         XCTAssertEqual(reread.components(separatedBy: "back day").count - 1, 2, reread)
