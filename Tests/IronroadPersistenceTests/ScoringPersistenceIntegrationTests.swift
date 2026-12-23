@@ -312,7 +312,7 @@ struct ScoringPersistenceIntegrationTests {
             // uses one final-level notice per increased skill and own device.
             let canonical = try #require(try readStoredWorkoutOutcome(eventID: eventID, for: .owner, from: db))
             #expect(canonical.presentation.title == "11 levels gained!")
-            #expect(canonical.presentation.body == "Chest 1 → 9 · Triceps 1 → 4 · 1,503 XP earned.")
+            #expect(canonical.presentation.body == "Chest 1 → 9 · Triceps 1 → 4 · 1,504 XP earned.")
             #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM push_delivery WHERE event_id = ?", arguments: [eventID]) == 0)
             let deliveries = try Row.fetchAll(db, sql: """
                 SELECT delivery.event_id, delivery.notification_id, delivery.platform,

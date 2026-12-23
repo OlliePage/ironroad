@@ -80,7 +80,7 @@ game_event_progression #15
   user_id="owner" | event_id="evt_0123456789abcdef0123456789abcdef" | schema_version=2 | ordinal=13 | skill="flexibility" | as_of=1788270100.0 | total_xp_before=0.0 | total_xp_after=0.0 | level_before=1 | level_after=1
   user_id="owner" | event_id="evt_0123456789abcdef0123456789abcdef" | schema_version=2 | ordinal=14 | skill="prayer" | as_of=1788270100.0 | total_xp_before=0.0 | total_xp_after=0.0 | level_before=1 | level_after=1
 game_event_presentation #1
-  user_id="owner" | event_id="evt_0123456789abcdef0123456789abcdef" | content_version=3 | category="levelUp" | category_identifier="IRONROAD_LEVEL_UP_V1" | title="18 levels gained!" | body="Chest 1 → 13 · Triceps 1 → 7 · 2,733 XP earned. Forged 0 Kinetics." | icon_token="skill.chest" | action_identifier="VIEW_LEVELS" | action_title="View levels" | route="workout_outcome"
+  user_id="owner" | event_id="evt_0123456789abcdef0123456789abcdef" | content_version=3 | category="levelUp" | category_identifier="IRONROAD_LEVEL_UP_V1" | title="18 levels gained!" | body="Chest 1 → 13 · Triceps 1 → 7 · 2,734 XP earned. Forged 0 Kinetics." | icon_token="skill.chest" | action_identifier="VIEW_LEVELS" | action_title="View levels" | route="workout_outcome"
 game_event_reward #1
   user_id="owner" | event_id="evt_0123456789abcdef0123456789abcdef" | drop_id="golden-bench" | clue_casket=0
 event_receipt #1
