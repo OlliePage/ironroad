@@ -3,7 +3,8 @@ import XCTest
 extension XCUIElement {
     /// A tap at one place in the control, for its clear parts: what is drawn as
     /// a button has to react there too, not only on its words. SwiftUI forgives
-    /// a miss of some 15 points, so aim further than that from anything drawn.
+    /// a near miss (7 points from an outline still counted, 22 did not), so aim
+    /// further than that from anything drawn.
     /// Unlike `tap()`, this does not scroll the control into view first.
     func tap(at place: CGVector) {
         coordinate(withNormalizedOffset: place).tap()
