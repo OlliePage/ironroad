@@ -4099,10 +4099,11 @@
         "en-multiplier-on",
         "ch-row-picture-fix",
         "sh-small-faults-dec",
-        "sh-small-faults-next"
+        "sh-small-faults-next",
+        "sh-december-test-finds"
       ],
       "evidence": [],
-      "updated": "2026-12-22"
+      "updated": "2026-12-23"
     },
     {
       "id": "go-living-world",
@@ -12164,6 +12165,20 @@
       ],
       "updated": "2026-12-23",
       "branch": "claude/keen-dirac-1qeos2"
+    },
+    {
+      "id": "sh-december-test-finds",
+      "area": "shell",
+      "title": "Faults the December test runs turned up",
+      "status": "active",
+      "size": "S",
+      "summary": "Two faults the tap-through tests found before the December upload. If the app froze for a moment, a short tap could spend a lamp, on the iPhone and the Watch: now only time the app has watched the finger counts. And nearly twenty buttons and boxes on the iPhone, the forge's bar and a planned set's weight and reps among them, reacted only on their words or icon: now everything drawn reacts.",
+      "session": "claude/december-test-finds — a lamp needs a watched hold, and buttons react wherever they are drawn",
+      "depends": [
+        "sh-small-faults-dec"
+      ],
+      "evidence": [],
+      "updated": "2026-12-23"
     },
     {
       "id": "it-lifting-outfits",
