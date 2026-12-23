@@ -2000,8 +2000,15 @@ def pull_for_amd64(state, options, tag_ref, which):
     )
     run([FLY, "auth", "docker"])
     run([DOCKER, "pull", "--platform", "linux/amd64", tag_ref], timeout=1800)
-    inspected = json_output([DOCKER, "image", "inspect", tag_ref])
-    info = inspected[0] if isinstance(inspected, list) and inspected else {}
+    info = {}
+    # Docker 29 keeps its images in containerd's store, and on an Apple Silicon
+    # Mac it then names no platform for an Intel image unless asked for that one.
+    # Older ones always name it, and may not know the question.
+    for asked in ((), ("--platform", "linux/amd64")):
+        inspected = json_output([DOCKER, "image", "inspect", *asked, tag_ref])
+        info = inspected[0] if isinstance(inspected, list) and inspected else {}
+        if info.get("Architecture"):
+            break
     if info.get("Architecture") != "amd64" or info.get("Os") != "linux":
         raise RehearsalError(
             f"The pulled image is {info.get('Os')}/{info.get('Architecture')}, not linux/amd64 like production."

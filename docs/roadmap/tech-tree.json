@@ -11918,10 +11918,11 @@
       ],
       "evidence": [
         "docs/operations/production-runbook.md",
+        "https://github.com/OlliePage/ironroad/pull/429",
         "scripts/tests/test_snapshot_rehearsal_bootcheck.py"
       ],
-      "updated": "2026-12-22",
-      "branch": "claude/compassionate-meitner-1sjk5z"
+      "updated": "2026-12-23",
+      "branch": "claude/tf-october-reports"
     },
     {
       "id": "pl-release-20-minutes",

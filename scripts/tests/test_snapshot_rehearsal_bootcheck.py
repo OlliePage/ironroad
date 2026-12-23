@@ -116,6 +116,9 @@ class Host:
         self.commands = []
         self.docker_running = True
         self.architecture = "amd64"
+        # Docker 29 keeps its images in containerd's store. An Apple Silicon Mac's
+        # then says nothing of an Intel image's platform unless asked for it.
+        self.containerd_store = False
         self.knows_only_machines = True
         self.registry = {NEW_TAG: NEW_DIGEST, OLD_TAG: OLD_DIGEST}
         self.servers = {NEW_DIGEST: release_server, OLD_DIGEST: older_server}
@@ -172,9 +175,13 @@ class Host:
             return (0 if last in self.registry else 1), ""
         if arguments[:2] == ["image", "inspect"]:
             digest = self.registry[last]
+            asked = "--platform" in arguments
+            if asked and not self.containerd_store:
+                return 125, ""
+            named = asked or not self.containerd_store
             image = {
-                "Architecture": self.architecture,
-                "Os": "linux",
+                "Architecture": self.architecture if named else "",
+                "Os": "linux" if named else "",
                 "RepoDigests": [f"registry.fly.io/ironroad@{digest}"],
             }
             return 0, json.dumps([image])
@@ -463,6 +470,32 @@ class ReleaseImageBootTests(BootCheckCase):
         self.assertEqual((record["status"], record["image"]), ("passed", NEW_IMAGE))
         self.assertEqual(record["pending_outcome_count_after_boot"], 1)
         self.assertEqual(self.saved("release_image_digest_ref"), NEW_IMAGE)
+
+    def test_a_docker_that_names_a_platform_only_when_asked_is_asked(self):
+        self.host.containerd_store = True
+        output = self.step("bootcheck")
+        self.assertEqual(self.saved()["status"], "passed")
+        self.assertIn("Going back to release v37 is PROVEN", output)
+        inspect = ["docker", "image", "inspect"]
+        self.assertEqual(
+            [command for command in self.host.commands if command[:3] == inspect],
+            [
+                [*inspect, *asked, tag]
+                for tag in (NEW_TAG, OLD_TAG)
+                for asked in ([], ["--platform", "linux/amd64"])
+            ],
+        )
+
+    def test_an_image_for_another_platform_is_refused_by_either_docker(self):
+        self.host.architecture = "arm64"
+        for store in (False, True):
+            self.host.containerd_store = store
+            with self.subTest(containerd_store=store):
+                with self.assertRaisesRegex(
+                    rehearsal.RehearsalError, "linux/arm64, not linux/amd64"
+                ):
+                    self.step("bootcheck")
+                self.assertEqual(self.host.booted, [])
 
     def test_a_failed_release_boot_stops_there(self):
         self.host.servers[NEW_DIGEST] = server_that_changes_a_protected_table
