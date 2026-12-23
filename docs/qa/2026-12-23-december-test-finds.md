@@ -151,13 +151,32 @@ works. The [bag's item menu](2026-10-14-item-menu-cancel-test.md) showed it firs
 
 ## What ran
 
-The last runs are still going. This section is filled in before the branch is merged.
+On 23 December 2026, on an M4 Mac mini with Xcode 27.3 and the iOS 27.2 and watchOS 27.0 simulators:
+
+| What | At commit | Result |
+|---|---|---|
+| Package tests, on Linux | `0fdf4dbe` | All 5,035 passed |
+| Every test inside the iPhone app | `0fdf4dbe` | 1,094 of 1,096 passed. One needs a practice server and skips itself, and one reads the source files and was checked by hand |
+| Every test inside the Watch app | `0fdf4dbe` | All 238 passed |
+| Tap tests for the lamp: `IronroadLampRitualTests` and `WatchLampRitualUITests` | `0fdf4dbe` | All 16 passed |
+| The four tap tests that touch a control beside its words | `0fdf4dbe` | All 4 passed |
+| Four that open the app, connect it, move between its pages and start a fight | `0fdf4dbe` | All 4 passed |
+| 71 other tap-through tests of the iPhone app | `1751424d` | 60 passed and 7 skipped themselves. The four curtain tests failed, as told above |
+
+Commits after `0fdf4dbe` change only this page and the roadmap. Since `1751424d` the
+app has changed in the lamp, its skill tiles, a debug page and the release log.
+
+Ollie let the TestFlight upload go ahead after these on 23 December 2026. The other
+tap-through tests, the four repaired curtain tests among them, run after it, and
+their results go on the [evidence page](2026-12-22-october-testflight-reports.md).
 
 ## What was not checked
 
 - No finger has touched these fixes on a real iPhone or Watch.
 - The lamp's drawer on a short iPhone, such as the SE. The tests ran on a 402 by 874
   point screen.
+- The tests that stop the app during a press do not check that it had stopped while
+  the finger was down. On a slow Mac the stop can come later than ordered.
 - The lamp's fault was seen on a Mac that heat had slowed to a fifth of its speed,
   and then with the debug switch. Whether it has ever happened on a phone or a Watch
   is not known. It needs a step of the hold to take longer than a frame to draw.
