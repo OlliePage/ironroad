@@ -28,6 +28,7 @@ import time
 import uuid
 
 from release_progress import stage_active
+from slow_mac import time_limit
 
 from update_push import PushError, send as send_update_push
 
@@ -141,6 +142,7 @@ def command(args, cwd=ROOT, timeout=120, build=False, retryable=False, activity=
         allowed = {"HOME", "PATH", "USER", "LOGNAME", "TMPDIR", "LANG", "LC_ALL",
                    "DEVELOPER_DIR", "SSH_AUTH_SOCK", "SHELL", "TERM"}
         env = {key: value for key, value in env.items() if key in allowed}
+    timeout = time_limit(timeout)
     if cancel is not None and cancel.is_set():
         raise Cancelled(f"{args[0]} was not started because another release step failed.")
     raw_output("+ " + shlex.join([str(arg) for arg in args]) + "\n")

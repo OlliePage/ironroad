@@ -497,6 +497,8 @@ Do this from the repository root. Stop if any gate fails.
 
 4. **READ-ONLY:** take a redacted baseline. The operator's key is entered
    silently and sent through stdin so it does not appear in the process list.
+   The key prompts here and in section 5 are for bash. On a Mac, type `bash`
+   first: in zsh they fail and leave the key empty, so every answer is `401`.
 
    ```sh
    curl -fsS https://ironroad.fly.dev/health -o /dev/null
@@ -748,6 +750,12 @@ one shared `<build root>/package-cache` so SwiftPM reuses downloaded packages
 across attempts and releases (only downloads are shared; every attempt still
 compiles from scratch). Compiler jobs default to the logical CPU count on a Mac
 with 32 GiB or more and 2 below that; `IRONROAD_REHEARSAL_JOBS` overrides it.
+The local build opens a debugger session for a moment, and a Mac whose developer
+mode is off (`DevToolsSecurity -status`) then asks for a password on its screen.
+The script gives up on a command that takes too long: an hour for the compile, 15
+minutes for a server to start listening. Those limits fit a healthy Mac. On one
+that is running slowly, put `IRONROAD_SLOW_MAC=6` before the command to give
+everything six times as long (1 to 20). It skips no check.
 Its default build root is on the designated SSD. On the laptop, name an absolute
 local directory; from `~/Developer/ironroad`:
 
@@ -1136,8 +1144,8 @@ deliberately does not call Hevy or inspect personal data.
 
 ### Authenticated read checks
 
-Enter the operator's key silently. The summary only reads, and only `owner`'s
-record:
+Enter the operator's key silently (in `bash`, not zsh). The summary only reads,
+and only `owner`'s record:
 
 ```sh
 read -rsp 'OPERATOR_API_KEY: ' ops_operator_key; printf '\n'
@@ -1240,7 +1248,7 @@ fish for an equipment drop.
    policy.
 6. If Hevy permits a test redelivery, redeliver the same event once. Otherwise,
    wait for a natural retry only; do not create one through raw SQL. Expected
-   log: `Duplicate webhook delivery ignored`, with no new award, debit, set
+   log: `Duplicate workout delivery ignored`, with no new award, debit, set
    trace or equipment roll.
 
 An accepted webhook followed by `Workout ingest failed` is not lost. The

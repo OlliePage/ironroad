@@ -118,7 +118,7 @@ final class IronroadFloatingResourceTests: XCTestCase {
         assertVisibleFrame(field, in: element("phone.settings.connection.screen").frame)
         field.tap()
         field.typeText("EXAMPLE")
-        XCTAssertEqual(field.value as? String, "EXAMPLE")
+        waitForText(in: field) { $0 == "EXAMPLE" }
     }
 
     func testKeyboardLeavesRailsAndPanelFixedAndFocusedFieldVisible() {
@@ -132,7 +132,7 @@ final class IronroadFloatingResourceTests: XCTestCase {
         field.tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
         field.typeText("EXAMPLE")
-        XCTAssertEqual(field.value as? String, "EXAMPLE")
+        waitForText(in: field) { $0 == "EXAMPLE" }
         XCTAssertEqual(app.buttons["phone.navigation.skills"].frame, top)
         XCTAssertEqual(app.buttons["phone.navigation.settings"].frame, bottom)
         XCTAssertEqual(element("phone.shell.overlay").frame, panel)
@@ -158,10 +158,8 @@ final class IronroadFloatingResourceTests: XCTestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
         let beforeTyping = field.value as? String
         field.typeText("/test")
-        let afterTyping = field.value as? String
-        XCTAssertNotEqual(afterTyping, beforeTyping)
-        XCTAssertTrue(afterTyping?.contains("/test") == true,
-                      "Typing must change the URL at the tapped insertion point: \(afterTyping ?? "nil")")
+        // Typing must change the URL at the tapped insertion point.
+        waitForText(in: field) { $0 != beforeTyping && $0.contains("/test") }
         let visible = NSPredicate { _, _ in
             field.frame.height > 0 && field.frame.maxY <= self.app.keyboards.firstMatch.frame.minY
         }
@@ -185,7 +183,7 @@ final class IronroadFloatingResourceTests: XCTestCase {
         field.tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
         field.typeText("82.4")
-        XCTAssertEqual(field.value as? String, "82.4")
+        waitForText(in: field) { $0 == "82.4" }
         let done = app.buttons["phone.body-mass.keyboard-done"]
         print("Body weight input=\(field.frame), Done toolbar=\(done.frame)")
         if done.exists {
@@ -276,6 +274,16 @@ final class IronroadFloatingResourceTests: XCTestCase {
                 thenDragTo: page.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: up ? 0.45 : 0.8)))
         }
         assertVisibleFrame(target, in: viewport)
+    }
+
+    /// Keys arrive one at a time, so on a busy Mac the field can still be half full when first read.
+    private func waitForText(in field: XCUIElement, file: StaticString = #filePath, line: UInt = #line,
+                             _ isTyped: @escaping (String) -> Bool) {
+        let typed = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            (field.value as? String).map(isTyped) == true
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [typed], timeout: 30), .completed,
+                       "The field holds \(field.value ?? "nothing")", file: file, line: line)
     }
 
     private func assertVisibleFrame(_ target: XCUIElement, in viewport: CGRect) {

@@ -54,12 +54,10 @@ gives the go-ahead for it separately. Each piece adds its line below in the chan
    ([the order, and how to take the diaries away again](content.md#the-cycling-and-prayer-diaries-rollout-order)).
    Add this line to What's new that day: "Two new diaries, Cycling and Prayer, each with a lamp for
    every tier you finish."
-7. Twelve lines for this release sit in `Apps/Shared/releases.json` under 22 and 23 December, the days
-   they were written. Move them to an entry for the day it goes out, so that players who already
-   have December's notes see them as new. They are all five under 23 December, and seven of those
-   under 22 December: the two about lifting outfits, the one about runs, rides and rows earning less
-   leg, back and core XP, bonus weekends, the simpler reward names, the mobility goal that read as
-   met, and the Armoury weapons' descriptions. The rest under 22 December are December's own.
+7. What's new has an entry for this release at the top of `Apps/Shared/releases.json`: 13 lines, dated
+   24 December, the earliest day it can go out. On the day, set its date to that day's and its label
+   to the server's number, as December's entry has. The date must be later than December's: a player
+   who already has December's notes then sees these as new.
 
 ## Built and switched off
 

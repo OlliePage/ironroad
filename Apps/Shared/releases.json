@@ -2,18 +2,26 @@
   "version": 1,
   "releases": [
     {
-      "date": "2026-12-23",
+      "date": "2026-12-24",
       "notes": [
+        "Worn lifting outfits now multiply your lifting XP, and lifting without one earns far less.",
+        "Workouts can now find pieces of four lifting outfits, from Leather to Blackiron.",
+        "Runs, rides and rows now earn less leg, back and core XP, in step with lifting.",
         "Muscles far behind your lifting average now earn extra XP, and their page says how much.",
         "Weighted lifts you added to Hevy yourself now earn XP.",
         "One very long set or hold no longer earns a huge burst of XP.",
+        "Surprise bonus weekends now boost every workout by half, with a banner on Home.",
         "After a week or more away, your first session earns double XP, at most once every four weeks.",
         "Workouts can drop whey and creatine to mix into a shake that adds 10% to your next lifting XP.",
-        "Bonus XP Potions now work: drink one from your bag to double your next lifting XP."
+        "Bonus XP Potions now work: drink one from your bag to double your next lifting XP.",
+        "The seven Elite diary rewards have simpler names, from Barbell Vest to Lotus Ring.",
+        "A mobility session just short of its goal no longer reads as if you had met it.",
+        "The four Armoury weapons you can find now have descriptions of their own."
       ]
     },
     {
-      "date": "2026-12-22",
+      "date": "2026-12-23",
+      "label": "Server v38",
       "notes": [
         "Diary reward lamps are now a proper size above the chest, whichever lamp you earn.",
         "Level-up notifications lost on the way to your iPhone are now filled in by one that arrives.",
@@ -55,14 +63,7 @@
         "Your body weight is no longer hidden behind the keyboard's Done button while you type it.",
         "The Sleep recovery switch shows your change at once, and tells you if it couldn't be saved.",
         "New workouts no longer win Preservation Potions; any you have already won are still yours.",
-        "Outings recorded in Apple Health no longer go missing, and the Roadwarden counts them.",
-        "Worn lifting outfits now multiply your lifting XP, and lifting without one earns far less.",
-        "Workouts can now find pieces of four lifting outfits, from Leather to Blackiron.",
-        "Runs, rides and rows now earn less leg, back and core XP, in step with lifting.",
-        "Surprise bonus weekends now boost every workout by half, with a banner on Home.",
-        "The seven Elite diary rewards have simpler names, from Barbell Vest to Lotus Ring.",
-        "A mobility session just short of its goal no longer reads as if you had met it.",
-        "The four Armoury weapons you can find now have descriptions of their own."
+        "Outings recorded in Apple Health no longer go missing, and the Roadwarden counts them."
       ]
     },
     {

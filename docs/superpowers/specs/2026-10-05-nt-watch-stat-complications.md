@@ -1,6 +1,6 @@
 # Watch complications for whichever stat the player wants
 
-**Status (22 December 2026):** Built. The first version was made on PR #326 on 15 October, and PR #426 contains and finishes it. It still needs a Mac build and a look on a real Watch: see "What is left" at the end. The brief below is kept as it was written on 5 October.
+**Status (22 December 2026):** Built. The first version was made on PR #326 on 15 October, and PR #426 contains and finishes it. It still needs a look on a real Watch: see "What is left" at the end. The brief below is kept as it was written on 5 October.
 
 **Choices made on 22 December, by Claude under Ollie's instruction to use initiative; Ollie may overrule:**
 
@@ -107,7 +107,7 @@ Keep this PR draft. The native face picker after the watchOS 26 recommendation f
 
 ## What is left, 22 December 2026
 
-On a Mac: regenerate the Xcode project, build both apps, run the three Watch complication test files, and redraw the sample sheets.
+On a Mac: redraw the sample sheets. Both apps build, and the three Watch complication test files pass (`2e7488de`, 23 December 2026).
 
 On Ollie's Watch:
 

@@ -821,7 +821,7 @@
       "id": "sh-energy-truth",
       "area": "energy",
       "title": "Energy that tells one story on every screen",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Audit card PC7 after the #283 split: Home card and workout receipt agree, no raw Hevy routine title, skill boosts not hard-coded to the barbell, readable receipt note, strength standards explain why dumbbell sets don't count.",
       "depends": [
@@ -830,11 +830,12 @@
         "sh-energy-deadline-copy"
       ],
       "evidence": [
-        "https://github.com/OlliePage/ironroad/pull/333 (brief only; no code yet)"
+        "docs/qa/2026-12-22-october-testflight-reports.md",
+        "https://github.com/OlliePage/ironroad/pull/333 (brief only; no code yet)",
+        "https://github.com/OlliePage/ironroad/pull/429"
       ],
-      "updated": "2026-12-22",
-      "branch": "claude/tf-october-reports",
-      "session": "claude/tf-october-reports — Energy words corrected; suites running"
+      "updated": "2026-12-23",
+      "branch": "claude/tf-october-reports"
     },
     {
       "id": "en-multiplier-on",
@@ -4094,7 +4095,8 @@
         "qa-audit-closeout",
         "en-multiplier-on",
         "ch-row-picture-fix",
-        "sh-small-faults-dec"
+        "sh-small-faults-dec",
+        "sh-small-faults-next"
       ],
       "evidence": [],
       "updated": "2026-12-22"
@@ -4872,7 +4874,7 @@
       "id": "sh-watch-skill-receipts",
       "area": "shell",
       "title": "Watch skill detail and dated XP receipts",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "Reference-quality skill detail and all fifteen assets, with complete-day earned XP and recent contributions. Pin date-window/completeness/correction semantics before dispatch.",
       "depends": [
@@ -4880,15 +4882,17 @@
         "ou-watch-progression-receipts"
       ],
       "evidence": [
+        "AppsTests/watchOS/WatchSkillXPTests.swift",
         "design/reviews/2026-09-09-watch-native-master/README.md",
         "docs/art/2026-09-09-watch-assets.md",
         "docs/product/2026-09-09-watch-native-implementation.md",
         "docs/product/2026-09-09-watch-visual-contract.md",
-        "docs/superpowers/plans/2026-09-09-watch-visual-delivery.md"
+        "docs/qa/2026-12-22-october-testflight-reports.md",
+        "docs/superpowers/plans/2026-09-09-watch-visual-delivery.md",
+        "https://github.com/OlliePage/ironroad/pull/429"
       ],
-      "updated": "2026-12-22",
-      "branch": "claude/tf-october-reports",
-      "session": "claude/tf-october-reports — Watch skill page carries the week's XP; Watch suites running"
+      "updated": "2026-12-23",
+      "branch": "claude/tf-october-reports"
     },
     {
       "id": "sh-watch-equipment-art",
@@ -4962,22 +4966,24 @@
       "id": "sh-watch-activity-trends",
       "area": "shell",
       "title": "Watch date-grouped receipts and XP trends",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Date-grouped real receipts and complete-window weekly XP summaries once their data contract exists; no bounded-list estimates or consecutive-day streak.",
       "depends": [
         "sh-watch-skill-receipts"
       ],
       "evidence": [
+        "AppsTests/watchOS/WatchSkillXPTests.swift",
         "design/reviews/2026-09-09-watch-native-master/README.md",
         "docs/art/2026-09-09-watch-assets.md",
         "docs/product/2026-09-09-watch-native-implementation.md",
         "docs/product/2026-09-09-watch-visual-contract.md",
-        "docs/superpowers/plans/2026-09-09-watch-visual-delivery.md"
+        "docs/qa/2026-12-22-october-testflight-reports.md",
+        "docs/superpowers/plans/2026-09-09-watch-visual-delivery.md",
+        "https://github.com/OlliePage/ironroad/pull/429"
       ],
-      "updated": "2026-12-22",
-      "branch": "claude/tf-october-reports",
-      "session": "claude/tf-october-reports — Taken over from the paused Watch branch: each skill's page on the Watch now draws its last twelve London weeks and its three newest rows, from the skill history it already reads. One total across skills stays open as question 48."
+      "updated": "2026-12-23",
+      "branch": "claude/tf-october-reports"
     },
     {
       "id": "sh-watch-next-unlock",
@@ -6562,15 +6568,19 @@
       "id": "sh-cardio-workout-details",
       "area": "shell",
       "title": "Cardio workout details on phone and Watch",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Read existing Health workout identities for activity, duration and optional metrics; pair-local Watch summaries preserve XP and server privacy.",
-      "session": "claude/tf-october-reports — Time, distance, speed and the sum behind the XP; written, wording being finished",
       "depends": [
         "pr-cardio"
       ],
-      "evidence": [],
-      "updated": "2026-12-22"
+      "evidence": [
+        "docs/qa/2026-12-22-october-testflight-reports.md",
+        "docs/superpowers/plans/2026-12-22-tf-october-reports.md",
+        "https://github.com/OlliePage/ironroad/pull/429"
+      ],
+      "updated": "2026-12-23",
+      "branch": "claude/tf-october-reports"
     },
     {
       "id": "sh-power-forge-feedback",
@@ -7990,7 +8000,7 @@
       "id": "qa-audit-closeout",
       "area": "quality",
       "title": "Close the 3 October audit: re-capture every screen and prove every finding fixed",
-      "status": "active",
+      "status": "paused",
       "size": "M",
       "summary": "The audit plan's closing step: keep the findings register current as each card lands (today it still says every finding is open), then re-run all 29 captures on a TestFlight build, put each after beside its before on the audit canvas, and make AppAuditRegisterTests require no open or unproven finding.",
       "depends": [
@@ -8006,11 +8016,13 @@
         "qa-accessibility-exception-removal"
       ],
       "evidence": [
+        "docs/product/2026-10-03-app-audit-register.json",
+        "docs/qa/2026-12-22-october-testflight-reports.md",
         "https://github.com/OlliePage/ironroad/pull/335 (brief only; no code yet)"
       ],
-      "updated": "2026-12-22",
+      "updated": "2026-12-23",
       "branch": "claude/tf-october-reports",
-      "session": "claude/tf-october-reports — Closing findings with a test and a picture each"
+      "pauseReason": "Every finding that code could fix is built, each with a test. The findings are closed once the tap-through tests have taken their pictures. F18 and F26 wait for Ollie's answer. The final set of 29 captures needs the next TestFlight build."
     },
     {
       "id": "qa-activity-receipt-demo-placement",
@@ -10605,7 +10617,7 @@
       "id": "sh-detail-screens",
       "area": "shell",
       "title": "Detail screens in the game's own look: the bag casket, Collections, strength standards in the diaries",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "Audit card PC6: a casket opened from the bag uses the loot-box screen and reveal, Collections becomes more than two links, strength standards fold into the diaries' tiers.",
       "depends": [
@@ -10613,10 +10625,12 @@
         "ui-strength-diary"
       ],
       "evidence": [
-        "docs/superpowers/specs/2026-10-05-sh-detail-screens.md"
+        "docs/qa/2026-12-22-october-testflight-reports.md",
+        "docs/superpowers/specs/2026-10-05-sh-detail-screens.md",
+        "https://github.com/OlliePage/ironroad/pull/429"
       ],
-      "updated": "2026-12-22",
-      "session": "claude/tf-october-reports — Casket, Collections and item pages written; every suite and the simulator pictures running"
+      "updated": "2026-12-23",
+      "branch": "claude/tf-october-reports"
     },
     {
       "id": "sh-connection-setup",
@@ -11217,15 +11231,19 @@
       "id": "tf-forecast-day-done",
       "area": "progression",
       "title": "A finished workout shows as done on the XP forecast",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "TestFlight 18 Oct (build 3605): a workout finished on a planned day is not shown as done on Home's XP forecast. Show that day's real workout, what it earned and that the day is done.",
-      "session": "claude/tf-october-reports — A finished gym workout marks its day done; written, joined tests running",
       "depends": [
         "pr-xp-forecast-on"
       ],
-      "evidence": [],
-      "updated": "2026-12-22"
+      "evidence": [
+        "docs/qa/2026-12-22-october-testflight-reports.md",
+        "docs/superpowers/plans/2026-12-22-tf-october-reports.md",
+        "https://github.com/OlliePage/ironroad/pull/429"
+      ],
+      "updated": "2026-12-23",
+      "branch": "claude/tf-october-reports"
     },
     {
       "id": "pr-gear-grade-options",
@@ -11560,16 +11578,20 @@
       "id": "tf-diary-task-examples",
       "area": "items",
       "title": "Tap a diary task to see what counts and what to aim for",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "TestFlight 20 Oct (build 3605): a diary task opens a half-height sheet with the exercises that count and the sets, reps and load to aim for, using the XP forecast's adjusters. The explanation under each task title goes.",
-      "session": "claude/tf-october-reports — Sheet of qualifying sets for each achievement; written, review fixes being finished",
       "depends": [
         "tf-diary-plain-wording",
         "it-diaries-live"
       ],
-      "evidence": [],
-      "updated": "2026-12-22"
+      "evidence": [
+        "docs/qa/2026-12-22-october-testflight-reports.md",
+        "docs/superpowers/plans/2026-12-22-tf-october-reports.md",
+        "https://github.com/OlliePage/ironroad/pull/429"
+      ],
+      "updated": "2026-12-23",
+      "branch": "claude/tf-october-reports"
     },
     {
       "id": "it-diaries-cycling-prayer",
@@ -11643,15 +11665,19 @@
       "id": "tf-new-best-where",
       "area": "shell",
       "title": "A new personal best says which lift it was",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "TestFlight 18 Oct (build 3605): a blue ribbon marks a workout with a new personal best, but nothing says where it was set. Name the lift and the set, in the Log and in the workout's detail.",
-      "session": "claude/tf-october-reports — The workout page names each new best; written, joined tests running",
       "depends": [
         "pr-personal-best-presentation"
       ],
-      "evidence": [],
-      "updated": "2026-12-22"
+      "evidence": [
+        "docs/qa/2026-12-22-october-testflight-reports.md",
+        "docs/superpowers/plans/2026-12-22-tf-october-reports.md",
+        "https://github.com/OlliePage/ironroad/pull/429"
+      ],
+      "updated": "2026-12-23",
+      "branch": "claude/tf-october-reports"
     },
     {
       "id": "ch-traveller-neutral-material",
@@ -11846,16 +11872,20 @@
       "id": "tf-activity-result-levels",
       "area": "outcomes",
       "title": "A recorded activity's result shows the XP and levels it paid",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "TestFlight 15 Oct (build 3604): opening the skill list on a recorded activity's result shows 0 XP and no levels for every skill. Show what the activity really paid each skill and any level it moved.",
-      "session": "claude/tf-october-reports — Results show the levels a cardio activity raised, old ones included; written, joined tests running",
       "depends": [
         "in-activity-instant-settle",
         "pr-health-activity"
       ],
-      "evidence": [],
-      "updated": "2026-12-22"
+      "evidence": [
+        "docs/qa/2026-12-22-october-testflight-reports.md",
+        "docs/superpowers/plans/2026-12-22-tf-october-reports.md",
+        "https://github.com/OlliePage/ironroad/pull/429"
+      ],
+      "updated": "2026-12-23",
+      "branch": "claude/tf-october-reports"
     },
     {
       "id": "pl-linux-server-build",
@@ -11888,10 +11918,11 @@
       ],
       "evidence": [
         "docs/operations/production-runbook.md",
+        "https://github.com/OlliePage/ironroad/pull/429",
         "scripts/tests/test_snapshot_rehearsal_bootcheck.py"
       ],
-      "updated": "2026-12-22",
-      "branch": "claude/compassionate-meitner-1sjk5z"
+      "updated": "2026-12-23",
+      "branch": "claude/tf-october-reports"
     },
     {
       "id": "pl-release-20-minutes",
@@ -11918,31 +11949,38 @@
       "id": "nt-outcome-extra-fields",
       "area": "outcomes",
       "title": "A pet win or bonus weekend no longer blocks workout results",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Since 15 October the server adds a pet win (and, when one runs, a bonus weekend) to a workout result. The iPhone and Watch accept only an exact list of fields, so one such result makes the whole unseen list unreadable. New builds accept both fields and say so in a request header; the server leaves them out for builds that do not.",
-      "session": "claude/tf-october-reports — Apps read pet wins and bonus weekends, and older apps are not sent them; written, joined tests running",
       "depends": [
         "nt-celebration-foundations",
         "nt-source-neutral-outcomes"
       ],
-      "evidence": [],
-      "updated": "2026-12-22"
+      "evidence": [
+        "docs/qa/2026-12-22-october-testflight-reports.md",
+        "docs/superpowers/plans/2026-12-22-tf-october-reports.md",
+        "https://github.com/OlliePage/ironroad/pull/429"
+      ],
+      "updated": "2026-12-23",
+      "branch": "claude/tf-october-reports"
     },
     {
       "id": "qa-native-suites-green-oct",
       "area": "quality",
       "title": "iPhone test suites green again after the October changes",
-      "status": "active",
+      "status": "paused",
       "size": "S",
       "summary": "Eight iPhone tests fail on clean master since mid-October: two expect the old fight-rules number, three read banner and skill-history text that iOS 27 text recognition runs together, one diary celebration test asks isHittable of a working button, and two read the Total level line that now sits behind the floating bar. Root-cause each and repair it without weakening what it checks.",
-      "session": "claude/tf-october-reports — iPhone tests that failed on master: repaired; the full run on the final code is under way",
       "depends": [
         "qa-xcode27-ocr-tests",
         "qa-ui-suite-green-sep28"
       ],
-      "evidence": [],
-      "updated": "2026-12-23"
+      "evidence": [
+        "docs/qa/2026-12-22-october-testflight-reports.md"
+      ],
+      "updated": "2026-12-23",
+      "branch": "claude/tf-october-reports",
+      "pauseReason": "The repairs are made. The package, Watch and in-app iPhone suites pass. The tests that tap through the iPhone app are still running: Ollie let the merge and the server deploy go ahead of them, and they must all pass before the TestFlight upload."
     },
     {
       "id": "qa-older-drafts-settled",
@@ -11964,15 +12002,19 @@
       "id": "in-activity-delete-xp",
       "area": "ingest",
       "title": "Deleting a recorded activity takes its XP back",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Deleting a Health or Hevy cardio activity from the Adventure Log hides its row but leaves its XP and levels, because the replay reads every activity without checking for deletion. Ollie's rule of 15 Oct is that a real duplicate is deleted from the Log. Its XP goes with it, and a later copy of the session counts on its own.",
-      "session": "claude/tf-october-reports — A deleted Health workout's XP is taken back everywhere; written, joined tests running",
       "depends": [
         "in-activity-identity"
       ],
-      "evidence": [],
-      "updated": "2026-12-22"
+      "evidence": [
+        "docs/qa/2026-12-22-october-testflight-reports.md",
+        "docs/superpowers/plans/2026-12-22-tf-october-reports.md",
+        "https://github.com/OlliePage/ironroad/pull/429"
+      ],
+      "updated": "2026-12-23",
+      "branch": "claude/tf-october-reports"
     },
     {
       "id": "in-indoor-ride-distance",
@@ -12031,29 +12073,50 @@
       "id": "in-activity-loot",
       "area": "ingest",
       "title": "Activities hand over the loot they win",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "A recorded activity rolls for loot when it settles, but the replay skipped activities, so no chest was ever written, for an Apple Health run or for cardio inside a Hevy workout. Each now gets its chest, past ones included, on the Log entry that holds it. An entry stays in the Log until its chest is opened, however old the workout is.",
-      "session": "claude/tf-october-reports — Written; every package test running",
       "depends": [
         "in-activity-identity"
       ],
-      "evidence": [],
-      "updated": "2026-12-22"
+      "evidence": [
+        "docs/qa/2026-12-22-october-testflight-reports.md",
+        "docs/superpowers/plans/2026-12-22-tf-october-reports.md",
+        "https://github.com/OlliePage/ironroad/pull/429"
+      ],
+      "updated": "2026-12-23",
+      "branch": "claude/tf-october-reports"
     },
     {
       "id": "sh-small-faults-dec",
       "area": "shell",
       "title": "Small faults seen while fixing the October reports",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "A forecast that cannot be read says it is switched off, a planned session nobody could estimate reads as worth nothing, a finished achievement page may flash its last frame first, banners may fly in from a screen away, and the finds line describes a rule that has gone.",
-      "session": "claude/tf-october-reports — Written; suites running",
       "depends": [
         "sh-audit-punchcards"
       ],
+      "evidence": [
+        "docs/qa/2026-12-22-october-testflight-reports.md",
+        "docs/superpowers/plans/2026-12-22-tf-october-reports.md",
+        "https://github.com/OlliePage/ironroad/pull/429"
+      ],
+      "updated": "2026-12-23",
+      "branch": "claude/tf-october-reports"
+    },
+    {
+      "id": "sh-small-faults-next",
+      "area": "shell",
+      "title": "Small faults left after the December release",
+      "status": "designed",
+      "size": "S",
+      "summary": "Seen while finishing the December release and left for later. If a workout lands while the latest one's page is open from Home, that page's result button opens the newer one. A set stepped back to its first weight before the plan has been worked out keeps the saved weight. Muscle memory from a run inside a gym workout never shows in the Log. An unmet lift goal can print the same figure as the best so far. A plan that is full is explained as routines that could not be read. The Log's row calls a loot box a session drop. A result stays in the inbox after its workout is deleted. Food, draughts and cosmetics have no picture on the Watch. On an iPhone set to larger display zoom, Home's Energy card breaks 100 over two lines.",
+      "depends": [
+        "sh-small-faults-dec"
+      ],
       "evidence": [],
-      "updated": "2026-12-22"
+      "updated": "2026-12-23"
     },
     {
       "id": "it-lifting-outfits",

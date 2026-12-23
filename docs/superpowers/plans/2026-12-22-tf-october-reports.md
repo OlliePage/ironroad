@@ -1,7 +1,8 @@
 # The seven open TestFlight reports of October 2026
 
 Status: built and tested on `claude/tf-october-reports`; what was run and what was not is on the
-[evidence page](../../qa/2026-12-22-october-testflight-reports.md). Nothing deployed or uploaded.
+[evidence page](../../qa/2026-12-22-october-testflight-reports.md). What is
+deployed and uploaded is at the top of the [joint release page](../../operations/2026-12-22-joint-release.md).
 App: Iron Road (6817876444), builds 3604 and 3605, iPhone18,1, iOS 27.0.1.
 Raw reports and screenshots stay outside Git; each row below carries the marker's last part (`testflight:local-apple:6817876444:<id>`).
 

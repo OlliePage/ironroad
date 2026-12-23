@@ -3,9 +3,11 @@
 One release, on one branch: `claude/tf-october-reports`. It holds the fixes for the October
 TestFlight reports, made on the Mac, and everything in
 [#426](https://github.com/OlliePage/ironroad/pull/426) up to `a2e58c49` (server and shared code,
-built on Linux). #426 stays open for later pieces. Nothing here has been deployed. **Ollie gives
-the go-ahead once, for the server deploy and the TestFlight upload together.** The commands are in
-the [production runbook](production-runbook.md); this page is only what is different this time.
+built on Linux). #426 stays open for later pieces. **Ollie gave the go-ahead on 23 December 2026**, once
+for the merge, the server deploy and the TestFlight upload, each only after its checks have passed. Later
+that morning Ollie let the merge and the deploy go ahead of the tests that tap through the iPhone app.
+Those must still pass before the upload. The commands are in the
+[production runbook](production-runbook.md); this page is only what is different this time.
 
 ## What is new for the server
 
@@ -32,38 +34,52 @@ the [production runbook](production-runbook.md); this page is only what is diffe
 | An operator can export or erase one account | none | none; two commands run by hand, never over HTTP |
 | `grant-item` and `list-users` refuse a database that is not there | none | none |
 
-## On a Mac, before anything is merged
+## On a Mac
 
-1. Regenerate the project: `scripts/regenerate-project.sh` (XcodeGen 2.46.0). Until then the Watch
-   app does not build, because new shared files are not in the project.
-2. Build both apps. These files were edited on Linux and have never been compiled:
-   `Apps/iOS/HealthKitWorkoutClient.swift`, `Apps/iOS/CardioAwardStore.swift`,
-   `Apps/iOS/PhoneRootScreen.swift`, `Apps/iOS/Fight/FightEncounterCard.swift`,
-   `Apps/iOS/Fight/PhoneFightCoordinator.swift`, `Apps/iOS/WorldMap/WorldMapView.swift`,
-   `Apps/iOS/WorldMap/PhoneParchmentMapScreen.swift`, `Apps/Shared/SkillsAPIClient.swift`,
-   `Apps/watchOS/WatchSkillDetailScreen.swift`, `Apps/watchOS/WatchMasterProof.swift`,
-   `Apps/watchOS/IronroadWatchApp.swift`, `Apps/iOS/CardioAwardPersistence.swift`,
-   `Apps/iOS/PhoneOutcomeInbox.swift`, `Apps/iOS/PhoneRandomEventStore.swift`, the Watch face
-   stats, and both apps' notification coordinators.
-3. Run these native suites: `CardioAwardStoreTests`, `CardioAwardMedianCompatibilityTests`,
-   `HealthKitWorkoutClientTests`, `PhoneRandomEventStoreTests`, `PhoneFightCoordinatorTests`,
-   `FightEncounterClientTests`, `PhoneNotificationCoordinatorTests`, `PhoneOutcomeInboxTests`,
-   `NotificationInstallationTests`, `WorkoutOutcomeClientTests`, `PhoneNotificationRetryUITests`,
-   `WatchNotificationCoordinatorTests`, `WatchComplicationTests`, `WatchSkillComplicationTests`
-   and `WatchStatComplicationTests`.
-   Also run the package suite `HevyOutcomeCharacterizationTests`. It only runs on a Mac, and the drop
-   table's new version column changed both of its golden files.
-4. Look at three things: the "Aura sight, unmet creature" preview; one lost fight on a simulator;
-   and "Next to wear" on the Watch's Shoulders page (`--watch-master-proof skill`).
+**Done on 23 December 2026 at `fd9a3b75`**, on an M4 Mac mini with Xcode 27.3, iOS 27.2 and watchOS 27.0
+simulators. The Watch tests ran at `2e7488de`; the files changed since belong to the iPhone app and its
+tests. The app and the server have not changed since `fd9a3b75`, apart from the day and the server number
+in the release log. Later commits change the release scripts, three iPhone tests that tap through the app,
+documents, pictures and the roadmap.
+
+| Check | Result |
+|---|---|
+| `scripts/regenerate-project.sh --check` | The committed project is current |
+| Package tests, through `./scripts/test.sh` | 5,032 tests passed at `01aeab03`, the last commit that changes the server or the shared code |
+| iPhone tests inside the app | 1,096 tests: 1,094 passed. One is skipped: the upload to a practice server, which is tried on its own before the TestFlight upload. One, a scan of the source files, cannot read them from a simulator here, so the same check was made directly |
+| iPhone tests that tap through the app | Still running when this was merged. They must all pass before the TestFlight upload. The first four failures needed no change to the app; those tests are run again |
+| Watch tests | 238 tests passed |
+
+Not run on this Mac:
+
+- Seven classes of tap-through tests skip themselves without a practice server or a switch:
+  `IronroadWorkoutOutcomeAcceptanceTests`, `IronroadPersonalBestAcceptanceTests`,
+  `IronroadFightAcceptanceTests`, `IronroadDecayWarningAcceptanceTests`,
+  `IronroadNotificationSurfaceAcceptanceTests`, `IronroadSkillHistoryAcceptanceTests` and
+  `IronroadLampRitualCaptureTests`. A new best, a lost fight and the phone's own uploads are tried with a
+  practice server before the TestFlight upload.
+- The Python suites of `tools/character`, `tools/world` and `tools/art`: they need packages this Mac does
+  not have, and this release changes none of those tools. `tools/art/validate_art.py` passes.
+
+Left for the release itself:
+
+1. In Xcode's Organizer, choose Generate Privacy Report for the archive and compare it with the table in
+   the [privacy audit](../product/2026-12-22-privacy-audit.md#privacy-manifests).
+2. Look at three things: the "Aura sight, unmet creature" preview; one lost fight on a simulator; and
+   "Next to wear" on the Watch's Shoulders page (`--watch-master-proof skill`).
+
+The Mac that builds the TestFlight upload needs Apple's Metal toolchain, because the pause curtain and the
+Roadwarden's cloth are drawn by shaders: `xcodebuild -downloadComponent MetalToolchain`. The Mac above has it.
+
+**On Linux**, a cloud session ran the same server code (`01aeab03`) on the same day:
+`scripts/linux-migration-gate.sh`, all nine test modules and the Release build pass. Nothing under
+`Sources`, `Package.*`, `content` or the Dockerfile has changed since.
 
 ## Order
 
-**First, one question needs Ollie's answer:** number 53 in
+**Loot that past runs, rides and swims won is paid at this deploy.** That was number 53 in
 [Questions only Ollie can answer](../product/2026-12-22-questions-for-ollie.md#from-the-october-testflight-reports).
-Should loot that past runs, rides and swims won be paid at this deploy? The code pays it. If the
-answer is "only from now on", stop. Leaving `v87-activity-chests` out would not be enough, because the
-server also pays those loot boxes later, whenever it works that XP out afresh. The code has to change
-before the merge, and so does the release note that says "including ones you've already done".
+Ollie gave the go-ahead on 23 December after reading that the code pays it.
 
 1. Merge this release's pull request, and not #426: what that holds after `a2e58c49` is for later.
    Its migrations go out in one deploy. `v87-activity-chests` counts on nothing having been scored
@@ -72,32 +88,40 @@ before the merge, and so does the release note that says "including ones you've 
    this release adds migrations. `v87-activity-chests` also adds rows, so count them before and after:
    `SELECT item_id, SUM(quantity) FROM session_drop WHERE workout_id LIKE 'activity-%' AND opened_at
    IS NULL GROUP BY item_id`. For "before", open the downloaded database read-only
-   (`<label>/download-N/ironroad.sqlite`). For "after", use the rehearsal copy
-   (`<label>/attempts/attempt-N/ironroad-<label>.attempt-N.rehearsal.sqlite`), which `rehearse` makes
-   and migrates in one go.
-   Read off the rehearsal copy what deleted runs, rides and swims still hold, which is what the new
+   (`<label>/download-N/ironroad.sqlite`). For "after", use the copy the release image has upgraded
+   in the boot check (`<label>/bootcheck-N/data/ironroad.sqlite`). If `sqlite3 -readonly` says `unable
+   to open database file`, there is no `-wal` file beside the copy: open `file:<path>?immutable=1`
+   instead.
+   Read off the upgraded copy what deleted runs, rides and swims still hold, which is what the new
    server takes back:
 
    ```sql
-   SELECT event.user_id, event.skill, COUNT(*), SUM(event.xp)
-   FROM xp_event event
-   JOIN activity ON activity.user_id = event.user_id AND activity.activity_id = event.workout_id
-   JOIN workout_log log ON log.user_id = event.user_id AND log.workout_id = event.workout_id
-   WHERE event.kind = 'earned' AND log.deleted_at IS NOT NULL
-   GROUP BY event.user_id, event.skill;
+   SELECT held.user_id, held.skill, COUNT(DISTINCT held.workout_id) AS activities,
+          ROUND(SUM(held.xp), 1) AS xp, ROUND(SUM(held.bonus), 1) AS muscle_memory
+   FROM (SELECT user_id, workout_id, skill, xp, 0 AS bonus FROM xp_event WHERE kind = 'earned'
+         UNION ALL
+         SELECT user_id, workout_id, skill, 0, xp_bonus FROM muscle_memory_event) held
+   JOIN activity ON activity.user_id = held.user_id AND activity.activity_id = held.workout_id
+   JOIN workout_log log ON log.user_id = held.user_id AND log.workout_id = held.workout_id
+   WHERE log.deleted_at IS NOT NULL
+   GROUP BY held.user_id, held.skill;
    ```
 
    The rehearsal itself does not show this: it runs with that pass switched off
-   (`ACTIVITY_SETTLEMENT_INTERVAL_SECONDS=0`).
+   (`ACTIVITY_SETTLEMENT_INTERVAL_SECONDS=0`). To see it, start the release image once more, offline,
+   on another copy of the upgraded database, with that setting at 60, and compare each skill's XP.
+   The pass can also settle a recording that waited on a deleted one, or price a later class again,
+   so the XP can differ a little from what the query shows.
    Optional: to have the email when the server stops from this release on, do steps 1 to 4 of "Turn the
    email on" in the runbook's section 9 before the deploy. One deploy then covers both.
 3. **Deploy the server first.** The new phone build sends two things an older server refuses: the leg
    a walk was priced from, and the question about its notifications. It also sends back the outings
    refused since 2 October, and only the new server knows not to send a notice for each one.
-   While the migration rehearsal's copy of the production database is at hand, run `account-export`
-   and a dry run of `account-erase` on that copy for `owner`. Neither has met real data yet, and both
-   refuse a database whose tables differ from their list. Delete the copy once step 4 has passed, not
-   before: until then the rehearsal can still use it to test the way back.
+   While that upgraded copy of the production database is at hand, copy it once more and run
+   `account-export` and a dry run of `account-erase` on that for `owner`. Neither has met real data
+   yet, and both refuse a database whose tables differ from their list. They need not hold up the
+   deploy. Delete the copies once step 4 has passed, not before: until then the rehearsal can still
+   use them to test the way back.
    Deploy with the exact command `predeploy` prints under `TO DEPLOY NOW`, which releases the image
    that was rehearsed. Never a bare `fly deploy`, which builds a new one nobody has tested.
 4. Check the server: section 5 of the runbook and `scripts/verify-notifications.sh`, which now
@@ -140,8 +164,9 @@ one more of the same item. So the previous server should be able to open the dat
 on 22 December on practice data (19 gym sessions and 9 runs, both servers' own code on Linux), with
 every migration of this release:
 
-- The server that is live today (`c58f89f`) starts on a database the new one has upgraded, leaves
-  workouts, XP and events as they were, and stops cleanly.
+- The server that is live today starts on a database the new one has upgraded, leaves workouts, XP
+  and events as they were, and stops cleanly. (Tried as `c58f89f`. The live build is `10e661b5`, which
+  differs from it only in the wording of one Energy receipt.)
 - It gives later workouts and outings exactly the XP it gives on a database that was never upgraded,
   also when the new server has scored sessions of its own first.
 - The new server takes the same database up again afterwards.

@@ -57,6 +57,8 @@ import threading
 import time
 import tomllib
 
+from slow_mac import time_limit
+
 
 ROOT = Path(__file__).resolve().parents[1]
 BUILD_SSD = Path("/Volumes/2TB_SSD_Storage")
@@ -154,6 +156,14 @@ class CommandTimedOut(RehearsalError):
         self.result = result
 
 
+def local_limit(seconds):
+    """A time limit for something this Mac does, longer on one called slow."""
+    try:
+        return time_limit(seconds)
+    except ValueError as error:
+        raise RehearsalError(str(error)) from error
+
+
 def run(
     arguments,
     *,
@@ -172,6 +182,7 @@ def run(
     on a question nobody can see.
     """
     arguments = [str(argument) for argument in arguments]
+    timeout = local_limit(timeout)
     print("$ " + shlex.join(arguments), flush=True)
     lock = threading.Lock()
     if log is not None:
@@ -1989,8 +2000,15 @@ def pull_for_amd64(state, options, tag_ref, which):
     )
     run([FLY, "auth", "docker"])
     run([DOCKER, "pull", "--platform", "linux/amd64", tag_ref], timeout=1800)
-    inspected = json_output([DOCKER, "image", "inspect", tag_ref])
-    info = inspected[0] if isinstance(inspected, list) and inspected else {}
+    info = {}
+    # Docker 29 keeps its images in containerd's store, and on an Apple Silicon
+    # Mac it then names no platform for an Intel image unless asked for that one.
+    # Older ones always name it, and may not know the question.
+    for asked in ((), ("--platform", "linux/amd64")):
+        inspected = json_output([DOCKER, "image", "inspect", *asked, tag_ref])
+        info = inspected[0] if isinstance(inspected, list) and inspected else {}
+        if info.get("Architecture"):
+            break
     if info.get("Architecture") != "amd64" or info.get("Os") != "linux":
         raise RehearsalError(
             f"The pulled image is {info.get('Os')}/{info.get('Architecture')}, not linux/amd64 like production."
@@ -2042,7 +2060,7 @@ def boot_on_copy(image, name, data, log_path, record, expected):
         ]
     )
     listened = False
-    deadline = time.monotonic() + 900
+    deadline = time.monotonic() + local_limit(900)
     while time.monotonic() < deadline:
         logs = run([DOCKER, "logs", name], echo=False, check=False)
         if LISTENING in logs.stdout + logs.stderr:
@@ -2056,7 +2074,8 @@ def boot_on_copy(image, name, data, log_path, record, expected):
         if running.stdout.strip() != "true":
             break
         time.sleep(POLL_SECONDS)
-    run([DOCKER, "stop", "--time", "120", name], timeout=300, check=False)
+    grace = str(round(local_limit(120)))
+    run([DOCKER, "stop", "--time", grace, name], timeout=300, check=False)
     exit_code = run(
         [DOCKER, "inspect", "--format", "{{.State.ExitCode}}", name], echo=False
     ).stdout.strip()
