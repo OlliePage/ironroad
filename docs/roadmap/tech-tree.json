@@ -11905,13 +11905,13 @@
       "status": "active",
       "size": "S",
       "summary": "Eight iPhone tests fail on clean master since mid-October: two expect the old fight-rules number, three read banner and skill-history text that iOS 27 text recognition runs together, one diary celebration test asks isHittable of a working button, and two read the Total level line that now sits behind the floating bar. Root-cause each and repair it without weakening what it checks.",
-      "session": "claude/tf-october-reports — iPhone tests that failed on master: most repaired, a full run still to do",
+      "session": "claude/tf-october-reports — iPhone tests that failed on master: repaired; the full run on the final code is under way",
       "depends": [
         "qa-xcode27-ocr-tests",
         "qa-ui-suite-green-sep28"
       ],
       "evidence": [],
-      "updated": "2026-12-22"
+      "updated": "2026-12-23"
     },
     {
       "id": "qa-older-drafts-settled",
