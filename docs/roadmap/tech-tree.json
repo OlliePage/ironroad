@@ -12174,8 +12174,8 @@
       "title": "Faults the December test runs turned up",
       "status": "active",
       "size": "S",
-      "summary": "Two faults the tap-through tests found before the December upload. If the app froze for a moment, a short tap could spend a lamp, on the iPhone and the Watch: now only time the app has watched the finger counts. And four controls on the iPhone, the forge's bar, the Power level heading, Add another and Add set, ignored a touch beside their words. They and 15 more built the same way now react wherever they are drawn.",
-      "session": "claude/december-test-finds — both fixes are in; the app's own tests and the tap tests for them run now, then the TestFlight upload",
+      "summary": "Two faults the tap-through tests found before the December upload. In an app that drew slowly, a short tap could spend a lamp, because the hold's own drawing kept the app from hearing the finger lift: the hold is now counted between redraws, on the iPhone and the Watch. And four controls on the iPhone, the forge's bar, the Power level heading, Add another and Add set, ignored a touch beside their words. They and 15 more built the same way now react wherever they are drawn.",
+      "session": "claude/december-test-finds — the lamp's real cause is fixed; both apps' own tests and the tap tests for the two fixes run now, then the TestFlight upload",
       "depends": [
         "sh-small-faults-dec"
       ],
