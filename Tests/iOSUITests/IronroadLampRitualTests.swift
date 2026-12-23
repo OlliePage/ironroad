@@ -33,7 +33,7 @@ final class IronroadLampRitualTests: XCTestCase {
     }
 
     /// A hold takes one second of frames the app has drawn, so a busy Mac that
-    /// draws few of them needs a longer press. Holding on past the end is harmless.
+    /// draws few of them needs a longer press.
     private static let fullHold: TimeInterval = 3
 
     func testEarlyReleaseSpendsNothingAndAFullHoldShowsTheResult() {
@@ -64,7 +64,9 @@ final class IronroadLampRitualTests: XCTestCase {
         openRitual(app)
         app.buttons["phone.lamp.ritual.quantity.2"].tap()
         app.buttons["phone.lamp.ritual.skill.quads"].tap()
-        app.descendants(matching: .any)["phone.lamp.ritual.hold"].press(forDuration: Self.fullHold)
+        // The reveal starts when the hold is full and plays for three seconds.
+        // A longer press would eat into it, and the tap below needs it on show.
+        app.descendants(matching: .any)["phone.lamp.ritual.hold"].press(forDuration: 1.6)
         let reveal = app.descendants(matching: .any)["phone.lamp.ritual.reveal"]
         XCTAssertTrue(reveal.waitForExistence(timeout: 8))
         reveal.tap()

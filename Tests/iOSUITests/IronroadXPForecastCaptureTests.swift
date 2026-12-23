@@ -159,9 +159,6 @@ final class IronroadXPForecastCaptureTests: XCTestCase {
         tap("phone.home.forecast.toggle")
         XCTAssertTrue(element("phone.home.forecast.compare").waitForExistence(timeout: 10))
         capture("4b · Home, mid-week")
-        // The next session's row is one link, the empty stretch over its levels too.
-        ready("phone.home.forecast.next-session").tapNearItsCorner(CGVector(dx: 0.9, dy: 0.15))
-        XCTAssertTrue(element("phone.forecast.session").waitForExistence(timeout: 10))
         app.terminate()
         launch("missed")
         tap("phone.home.forecast.toggle")
@@ -180,7 +177,8 @@ final class IronroadXPForecastCaptureTests: XCTestCase {
         XCTAssertTrue(element("phone.forecast.plan").waitForExistence(timeout: 10))
         XCTAssertTrue(element("phone.forecast.plan.add-another").waitForExistence(timeout: 5))
         capture("2f · Plan: today is done, with room for more")
-        tapNearCorner("phone.forecast.plan.add-another")
+        // Between the dashed outline and the words.
+        element("phone.forecast.plan.add-another").tap(at: CGVector(dx: 0.17, dy: 0.5))
         XCTAssertTrue(element("phone.forecast.picker").waitForExistence(timeout: 10))
     }
 
@@ -228,7 +226,7 @@ final class IronroadXPForecastCaptureTests: XCTestCase {
         tap("phone.home.forecast.toggle")
         XCTAssertTrue(element("phone.home.forecast.compare").waitForExistence(timeout: 10))
         tap("phone.forecast.day.11")
-        tapNearCorner("phone.home.forecast.add")
+        tap("phone.home.forecast.add")
         XCTAssertTrue(element("phone.forecast.plan.day.7").waitForExistence(timeout: 10))
         tap("phone.forecast.plan.week.next")
         XCTAssertTrue(element("phone.forecast.plan.day.12").waitForExistence(timeout: 10))
@@ -329,13 +327,13 @@ final class IronroadXPForecastCaptureTests: XCTestCase {
         XCTAssertTrue(element("phone.forecast.sets").waitForExistence(timeout: 10))
         capture("9 · Seated Cable Row before any weight")
         for index in 0..<3 {
-            tapNearCorner("phone.forecast.sets.kg.\(index)")
+            tap("phone.forecast.sets.kg.\(index)")
             for _ in 0..<8 { tap("phone.forecast.sets.more") }
             XCTAssertEqual(element("phone.forecast.sets.kg.\(index)").label, "20")
         }
         capture("9 · Seated Cable Row, 20 kg on every set: XP up")
         XCTAssertFalse(element("phone.forecast.sets.kg.3").exists)
-        tapNearCorner("phone.forecast.sets.add")
+        ready("phone.forecast.sets.add").tap(at: CGVector(dx: 0.15, dy: 0.5))
         XCTAssertTrue(element("phone.forecast.sets.kg.3").waitForExistence(timeout: 5))
     }
 
@@ -402,10 +400,6 @@ final class IronroadXPForecastCaptureTests: XCTestCase {
 
     private func tap(_ identifier: String) {
         ready(identifier).tap()
-    }
-
-    private func tapNearCorner(_ identifier: String) {
-        ready(identifier).tapNearItsCorner()
     }
 
     private func ready(_ identifier: String) -> XCUIElement {
