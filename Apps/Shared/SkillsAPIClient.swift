@@ -61,7 +61,8 @@ enum SkillsAPIError: Error, LocalizedError, Equatable {
 
 /// The one shape every diary route's error body can carry
 /// (`WebhookRouter.apiError`): `{"error":{"code": "…", …}}`. Decoded only to
-/// tell `diaries_unavailable` (the feature is off) apart from any other 503.
+/// tell `diaries_unavailable` (the feature is off) apart from any other 503,
+/// and the forecast's `too_many_plans` from any other 409.
 private struct DiaryAPIErrorEnvelope: Decodable {
     struct Body: Decodable { let code: String }
     let error: Body
@@ -99,6 +100,25 @@ enum FightOpenResult: Sendable, Equatable {
     case encounterOpen
     case bossDefeated
 }
+
+/// `GET /fights/open` answers 400 for exactly one reason, that the open fight
+/// was started under newer rules than this build plays. Its own type, because
+/// the words `SkillsAPIError` has for a 400 are about an Energy claim.
+struct FightNeedsNewerApp: Error, Equatable, LocalizedError {
+    var errorDescription: String? { FightCopy.needsNewerApp }
+}
+
+/// `POST /fights/{id}/plays` answers 400 when it cannot read the plays, as a
+/// server put back to before one of them existed does. Its own type for the
+/// same reason.
+struct FightNotRecorded: Error, Equatable, LocalizedError {
+    var errorDescription: String? { FightCopy.notRecorded }
+}
+
+/// `POST /forecast/plans` answers 409 for two reasons: the routines have never
+/// been read, which stays `SkillsAPIError.conflict`, and the plan holds as many
+/// sessions as it can, which is this.
+struct XPForecastPlanIsFull: Error {}
 
 struct SkillsAPIClient: Sendable {
     typealias Transport = @Sendable (URLRequest) async throws -> (Data, URLResponse)
@@ -250,12 +270,17 @@ struct SkillsAPIClient: Sendable {
     /// or nil when nothing is open. A server from before open encounters also
     /// answers 404 here, but it has no preview route either, so every den tap
     /// then fails: deploy the server before installing this phone build.
+    /// The header says which rules this build plays, because the server hands
+    /// back no fight the phone could not play: `FightNeedsNewerApp` instead.
     func openEncounter() async throws -> FightTicketPayload? {
+        var request = try writeRequest(path: ["fights", "open"], method: "GET", body: nil as Data?)
+        request.setValue(Self.playableFightRules, forHTTPHeaderField: CombatRules.clientVersionHeader)
         do {
-            return try await sendAPI(try writeRequest(path: ["fights", "open"], method: "GET", body: nil as Data?),
-                                     as: FightTicketPayload.self)
+            return try await sendAPI(request, as: FightTicketPayload.self)
         } catch SkillsAPIError.server(status: 404) {
             return nil
+        } catch SkillsAPIError.invalidRequest {
+            throw FightNeedsNewerApp()
         }
     }
 
@@ -272,13 +297,15 @@ struct SkillsAPIClient: Sendable {
     static let playableFightRules = String(CombatRules.default.schemaVersion)
 
     func submitFight(fightID: Int64, plays: [FightPlay], fingerprint: String) async throws -> FightResultPayload {
-        try await sendAPI(
-            try writeRequest(
-                path: ["fights", String(fightID), "plays"], method: "POST",
-                body: FightSubmitRequest(plays: plays, fingerprint: fingerprint)
-            ),
-            as: FightResultPayload.self
+        let request = try writeRequest(
+            path: ["fights", String(fightID), "plays"], method: "POST",
+            body: FightSubmitRequest(plays: plays, fingerprint: fingerprint)
         )
+        do {
+            return try await sendAPI(request, as: FightResultPayload.self)
+        } catch SkillsAPIError.invalidRequest {
+            throw FightNotRecorded()
+        }
     }
 
     func fightRecords() async throws -> CompendiumPayload {
@@ -378,6 +405,11 @@ struct SkillsAPIClient: Sendable {
     func mixItems(_ request: ItemMixRequest) async throws -> ItemMixResponse {
         try await sendAPI(try writeRequest(path: ["bag", "mix"], method: "POST", body: request),
                           as: ItemMixResponse.self, identifiesMixRefusal: true)
+    }
+
+    func drink(_ request: ItemDrinkRequest) async throws -> ItemDrinkResponse {
+        try await sendAPI(try writeRequest(path: ["bag", "drink"], method: "POST", body: request),
+                          as: ItemDrinkResponse.self, identifiesMixRefusal: true)
     }
 
     func wear(itemID: String?, slot: WornSlot) async throws -> BagPayload {
@@ -662,6 +694,8 @@ struct SkillsAPIClient: Sendable {
         case 200..<300: break
         case 400: throw SkillsAPIError.invalidRequest
         case 401, 403: throw SkillsAPIError.unauthorised
+        case 409 where (try? JSONDecoder().decode(DiaryAPIErrorEnvelope.self, from: data))?.error.code == "too_many_plans":
+            throw XPForecastPlanIsFull()
         case 409: throw SkillsAPIError.conflict
         case 410: throw SkillsAPIError.fightRetired
         case 412: throw SkillsAPIError.stale

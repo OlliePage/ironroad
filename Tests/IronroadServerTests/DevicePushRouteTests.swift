@@ -482,7 +482,9 @@ struct DevicePushRouteTests {
             readAPIKey: Self.readKey,
             appWriteAPIKey: Self.appWriteKey,
             notificationWriteAPIKey: Self.notificationKey,
-            currentUser: DeviceRouteUser(id: user),
+            callers: SharedKeyCallers(authenticator: AppAuthenticator(
+                readAPIKey: Self.readKey, appWriteAPIKey: Self.appWriteKey,
+                notificationWriteAPIKey: Self.notificationKey), user: user),
             devicePushRegistrations: registrations,
             now: { Date(timeIntervalSince1970: 100) }
         ))
@@ -491,9 +493,4 @@ struct DevicePushRouteTests {
 
 private struct DeviceNoProcessor: WorkoutProcessor {
     func process(workoutID: String) async throws {}
-}
-
-private struct DeviceRouteUser: CurrentUserResolving {
-    let id: UserID
-    func user(origin: CurrentUserOrigin) throws -> UserID { id }
 }

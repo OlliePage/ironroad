@@ -71,7 +71,7 @@ struct WatchEquipmentDiscoveryScreen: View {
             Text(EquipmentDiscoveryPresentation.rarity(find.rarity).uppercased())
                 .font(.caption2.bold()).foregroundStyle(WatchMasterStyle.gold)
             Text(find.item.name).font(.headline).multilineTextAlignment(.center)
-            ForEach(EquipmentDiscoveryPresentation.benefits(find.item), id: \.self) { fact in
+            ForEach(EquipmentBoostSummary.facts(find.item, liftingXPMultiplier: find.liftingXPMultiplier), id: \.self) { fact in
                 Text(fact).font(.caption2).frame(maxWidth: .infinity, alignment: .leading)
             }
             Text(EquipmentDiscoveryPresentation.ownership(find)).font(.caption2)

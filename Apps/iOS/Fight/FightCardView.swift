@@ -54,14 +54,24 @@ struct FightCardView: View {
         .accessibilityIdentifier(FightIdentifiers.card(card.id))
     }
 
+    /// Stamina, or Chi beside the gold star its seal wears. Red when there is
+    /// not enough.
     private var costBadge: some View {
-        HStack(spacing: 2) {
-            Image(systemName: "wind")
-                .font(.system(size: 9, weight: .bold))
-            Text("\(card.staminaCost)")
+        let paidInChi = card.chiCost != nil
+        return HStack(spacing: 2) {
+            if paidInChi {
+                PixelIcon(rows: FightPixelArt.halo)
+                    .frame(width: 12, height: 12)
+                    .colorMultiply(entry.isAffordable ? .white : IronroadStyle.decayText)
+            } else {
+                Image(systemName: "wind")
+                    .font(.system(size: 9, weight: .bold))
+            }
+            Text("\(card.chiCost ?? card.staminaCost)")
                 .font(IronroadStyle.gameFont(size: 12))
         }
-        .foregroundStyle(entry.isAffordable ? IronroadStyle.fightStamina : IronroadStyle.decayText)
+        .foregroundStyle(!entry.isAffordable ? IronroadStyle.decayText
+            : paidInChi ? IronroadStyle.fightChi : IronroadStyle.fightStamina)
     }
 
     private var tint: Color {
@@ -70,6 +80,7 @@ struct FightCardView: View {
         case .guard: IronroadStyle.fightGuard
         case .skill: IronroadStyle.fightSkill
         case .food, .potion: IronroadStyle.progress
+        case .chi: IronroadStyle.fightChi
         }
     }
 
@@ -80,6 +91,8 @@ struct FightCardView: View {
         case .catchBreath: 7_403
         case .eat(let item): 7_410 + UInt64(item.rawValue.utf8.count)
         case .drink(let item): 7_430 + UInt64(item.rawValue.utf8.count)
+        case .prayer(let prayer): 7_460 + UInt64(prayer.rawValue.utf8.count)
+        case .temper(let trade): trade == .staminaToChi ? 7_404 : 7_405
         }
     }
 }

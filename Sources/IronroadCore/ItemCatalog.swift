@@ -3,14 +3,18 @@ import Foundation
 /// The item content, read from the compiled content file
 /// (`content/ironroad-content.sqlite`; edit it there, not here). Weapons name
 /// a lifting skill because they feed max hit; armour names endurance or
-/// flexibility because it feeds defence. That is RuneScape's own mapping, and
-/// `ItemCatalogTests` holds both it and the spread rule.
+/// flexibility because it feeds defence. That is RuneScape's own mapping, plus
+/// Prayer for some armour. `ContentChecker` and `ItemCatalogTests` both hold it;
+/// the spread rule is in the tests alone.
 public enum ItemCatalog {
     public static let coins: ItemID = "coins"
     public static let maximumWeaponRequirementSharePercent = 25
     /// A weapon's first attack is its cheap one and its second its dear one.
     public static let firstMoveStaminaCost = 1
     public static let secondMoveStaminaCost = 2
+    /// What armour may ask for. Prayer is the exception Ollie allowed on
+    /// 24 September 2026, for the prayer outfits and the holy books.
+    static let armourRequirementSkills: [Skill] = [.endurance, .flexibility, .prayer]
 
     // Rationale the old Swift list carried, now that its values are rows:
     // - Lamps and ledger-side potions sell for 0: a lamp is XP, not coins, so
@@ -46,13 +50,17 @@ public enum ItemCatalog {
     // - Bare "plate"/"plates" are ordinary English (coordinator ruling), so
     //   the plate set's names need no rewording.
 
-    /// The catalogue as the content file's `item` and `item_move` tables
-    /// hold it. An unknown kind, slot, skill, potion or damage type traps
-    /// naming the row: `ContentChecker` reports the same mistakes as a
-    /// readable list, but it reads `ItemCatalog.all` for its known item ids,
-    /// so this initialiser cannot call it without recursing into a static
-    /// that is still initialising.
     public static func definitions(items: [ItemRow], moves: [ItemMoveRow]) -> [ItemDefinition] {
+        details(items: items, moves: moves).map(\.item)
+    }
+
+    /// The catalogue as the content file's `item` and `item_move` tables
+    /// hold it. An unknown kind, slot, skill, potion, damage type, log group
+    /// or rarity traps naming the row: `ContentChecker` reports the same
+    /// mistakes as a readable list, but it reads `ItemCatalog.all` for its
+    /// known item ids, so this initialiser cannot call it without recursing
+    /// into a static that is still initialising.
+    static func details(items: [ItemRow], moves: [ItemMoveRow]) -> [ItemDetails] {
         let movesByItem = Dictionary(grouping: moves, by: \.itemID)
         return items.sorted { $0.position != $1.position ? $0.position < $1.position : $0.id < $1.id }
             .map { row in
@@ -68,7 +76,10 @@ public enum ItemCatalog {
                 }
                 let requirement: EquipRequirement? = {
                     guard let skill = row.requirementSkill, let level = row.requirementLevel else { return nil }
-                    return EquipRequirement(skill: decoded(skill, "requirement skill", as: Skill.self), level: level)
+                    guard let requirement = EquipRequirement(contentSkill: skill, level: level) else {
+                        preconditionFailure("ItemCatalog: item '\(row.id)' has an unknown requirement skill '\(skill)'")
+                    }
+                    return requirement
                 }()
                 let itemMoves = (movesByItem[row.id] ?? []).sorted { $0.position < $1.position }.map { move in
                     guard let type = DamageType(rawValue: move.damageType) else {
@@ -79,7 +90,7 @@ public enum ItemCatalog {
                     return WeaponMove(name: move.name, power: move.power, type: type,
                                       staminaCost: move.staminaCost, staggerPercent: move.staggerPercent)
                 }
-                return ItemDefinition(
+                let item = ItemDefinition(
                     id: ItemID(rawValue: row.id), name: row.name, kind: kind,
                     slot: row.slot.map { decoded($0, "slot", as: WornSlot.self) },
                     requirement: requirement, setID: row.setID, moves: itemMoves,
@@ -88,18 +99,29 @@ public enum ItemCatalog {
                     potionPercent: row.potionPercent, sellPrice: row.sellPrice, ledgerSide: row.ledgerSide,
                     assetName: row.assetName, twoHanded: row.twoHanded, soldInShop: row.soldInShop
                 )
+                return ItemDetails(
+                    item: item,
+                    damageSkills: ContentList.split(row.damageSkills).map { decoded($0, "damage skill", as: Skill.self) },
+                    logGroup: row.logGroup.map { decoded($0, "log group", as: ItemLogGroup.self) },
+                    logWhenFound: row.logWhenFound, examine: row.examine,
+                    rarity: row.rarity.map { decoded($0, "rarity", as: ItemRarity.self) }
+                )
             }
     }
 
+    public static let all: [ItemDefinition] = allDetails.map(\.item)
+
     /// Decoded once from the compiled content, the way `DiaryCatalogue.builtIn`
-    /// is, and without `ContentChecker` (see `definitions`).
-    public static let all: [ItemDefinition] = {
+    /// is, and without `ContentChecker` (see `details(items:moves:)`). The
+    /// content is over a megabyte, so whatever reads an item's row takes it
+    /// from here, and only the items are kept.
+    static let allDetails: [ItemDetails] = {
         guard let data = BuiltInContent.json.data(using: .utf8) else {
             preconditionFailure("ItemCatalog.all: BuiltInContent.json is not valid UTF-8")
         }
         do {
             let document = try JSONDecoder().decode(ContentDocument.self, from: data)
-            return definitions(items: document.items, moves: document.itemMoves)
+            return details(items: document.items, moves: document.itemMoves)
         } catch {
             preconditionFailure("ItemCatalog.all: BuiltInContent.json failed to decode: \(error)")
         }
@@ -108,8 +130,21 @@ public enum ItemCatalog {
     private static let byID: [ItemID: ItemDefinition] =
         Dictionary(uniqueKeysWithValues: all.map { ($0.id, $0) })
 
+    private static let detailsByID: [ItemID: ItemDetails] =
+        Dictionary(uniqueKeysWithValues: allDetails.map { ($0.item.id, $0) })
+
     public static func item(_ id: ItemID) -> ItemDefinition? {
         byID[id]
+    }
+
+    static func details(of id: ItemID) -> ItemDetails? {
+        detailsByID[id]
+    }
+
+    /// Nil for an unknown id, and for an item whose `rarity` is blank:
+    /// `ItemRarity` says what a blank means.
+    public static func rarity(of id: ItemID) -> ItemRarity? {
+        details(of: id)?.rarity
     }
 
     /// False for an unknown id, matching `ItemDefinition.twoHanded`'s own
@@ -129,10 +164,10 @@ public enum ItemCatalog {
         ]
     }
 
-    /// True when the item has no requirement or the named skill is at least
-    /// the named level. A missing skill counts as level one.
+    /// True when the item has no requirement or the named skill (any lifting
+    /// skill, for an outfit piece) is at least the named level. A missing
+    /// skill counts as level one.
     public static func canEquip(_ item: ItemDefinition, levelsBySkill: [Skill: Int]) -> Bool {
-        guard let requirement = item.requirement else { return true }
-        return (levelsBySkill[requirement.skill] ?? LevelCurve.minimumLevel) >= requirement.level
+        item.requirement?.isMet(by: levelsBySkill) ?? true
     }
 }

@@ -85,7 +85,7 @@
       "source": "../armoury-pilot-style-v1/images/blackiron_cuirass.png",
       "source_sha256": "7b5e5016fba778b96916bf7eee1cd21e147151f27c3913e3a0b2ffd8eccf2dad",
       "asset_name": "Item_blackiron_cuirass",
-      "game_item_id": null
+      "game_item_id": "blackiron_cuirass"
     },
     {
       "asset_id": "blackiron_gauntlets",
@@ -98,7 +98,7 @@
       "source": "../armoury-pilot-style-v1/images/blackiron_gauntlets.png",
       "source_sha256": "cf94c09f689a2bb8f35ef2bea2e8df68fcf67221b7477aa694dee20c8732e5fe",
       "asset_name": "Item_blackiron_gauntlets",
-      "game_item_id": null
+      "game_item_id": "blackiron_gauntlets"
     },
     {
       "asset_id": "blackiron_greaves",
@@ -111,7 +111,7 @@
       "source": "../armoury-pilot-style-v1/images/blackiron_greaves.png",
       "source_sha256": "33f5e9e8e6da7f66d40b38f7e770193bdaf320e13ef97ec904d7cca8187e9d70",
       "asset_name": "Item_blackiron_greaves",
-      "game_item_id": null
+      "game_item_id": "blackiron_greaves"
     },
     {
       "asset_id": "blackiron_helm",
@@ -124,7 +124,7 @@
       "source": "../armoury-pilot-style-v1/images/blackiron_helm.png",
       "source_sha256": "941da2cf32c9b530c16924cd4eb5eaa1696d056d3fc115ebb9b36d0c76684bf2",
       "asset_name": "Item_blackiron_helm",
-      "game_item_id": null
+      "game_item_id": "blackiron_helm"
     },
     {
       "asset_id": "blackiron_sabatons",
@@ -137,7 +137,7 @@
       "source": "../armoury-pilot-style-v1/images/blackiron_sabatons.png",
       "source_sha256": "9f6987beffb64e56c487ccab91df093361d04db9bf5eeeb44aeefaabb3b48999",
       "asset_name": "Item_blackiron_sabatons",
-      "game_item_id": null
+      "game_item_id": "blackiron_sabatons"
     },
     {
       "asset_id": "blued_steel_barbell",
@@ -345,7 +345,7 @@
       "source": "../armoury-pilot-style-v1/images/ironbound_headguard.png",
       "source_sha256": "8bcd82edb2210bbc144542491b939cb07c95abbc1c468353fccd1570b39c7efe",
       "asset_name": "Item_ironbound_headguard",
-      "game_item_id": null
+      "game_item_id": "ironbound_headguard"
     },
     {
       "asset_id": "knurled_gauntlets",
@@ -358,7 +358,7 @@
       "source": "../armoury-pilot-style-v1/images/knurled_gauntlets.png",
       "source_sha256": "2f0fb9f076492ca0ec7f3530fe5715c51889779add71021b961108563eb1b9cc",
       "asset_name": "Item_knurled_gauntlets",
-      "game_item_id": null
+      "game_item_id": "knurled_gauntlets"
     },
     {
       "asset_id": "leather_palm_guards",
@@ -371,7 +371,7 @@
       "source": "../armoury-v1/images/leather_palm_guards.png",
       "source_sha256": "c62b4740138a22c28f46dbf00ec27cd69546499b9016556045f24841369b4784",
       "asset_name": "Item_leather_palm_guards",
-      "game_item_id": null
+      "game_item_id": "leather_palm_guards"
     },
     {
       "asset_id": "night_divers_goggles",
@@ -410,7 +410,7 @@
       "source": "../armoury-pilot-style-v1/images/quilted_knee_wraps.png",
       "source_sha256": "57ddcd91916ab3cdb177ecfbab58cb03baeb069f050c25c524abf1bc5d513383",
       "asset_name": "Item_quilted_knee_wraps",
-      "game_item_id": null
+      "game_item_id": "quilted_knee_wraps"
     },
     {
       "asset_id": "red_mist_draught",
@@ -527,7 +527,7 @@
       "source": "../armoury-pilot-style-v1/images/strongmans_harness.png",
       "source_sha256": "f9c24c1ffdbaf888492bd594faf8c181e4e50134e18c7e9c998e1b2a128c3e40",
       "asset_name": "Item_strongmans_harness",
-      "game_item_id": null
+      "game_item_id": "strongmans_harness"
     },
     {
       "asset_id": "tidewalker_boots",
@@ -644,7 +644,7 @@
       "source": "../armoury-pilot-style-v1/images/wooden_heeled_boots.png",
       "source_sha256": "9c2fd1c651dbfa611c8e97ef0d648eb779af0ede42b08d663ec023d76d6479c7",
       "asset_name": "Item_wooden_heeled_boots",
-      "game_item_id": null
+      "game_item_id": "wooden_heeled_boots"
     }
   ]
 }

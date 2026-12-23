@@ -34,6 +34,8 @@ struct SkillSnapshot: Identifiable, Sendable {
     let isLagging: Bool
     var decayWarning: SkillDecayWarning? = nil
     var peakLevel: Int? = nil
+    /// The best level any lifting skill ever reached, which outfits ask for.
+    var bestLiftingLevel: Int? = nil
     var decayedXP: Double? = nil
     var decayStartsAt: Date? = nil
     var decayClockIsKnown: Bool = false
@@ -83,12 +85,14 @@ enum PreviewSkillState {
     /// captures line up with the frames: Quads 27 at 98.5%, so one Lesser Lamp crosses to 28.
     /// Skills the render does not show are given levels on the same scale.
     private static let lampRitualReviewSamples: [Sample] = {
-        let levels: [Skill: (Int, Double)] = [
+        var levels: [Skill: (Int, Double)] = [
             .chest: (23, 0.41), .back: (31, 0.72), .shoulders: (19, 0.15), .biceps: (21, 0.36),
             .triceps: (20, 0.52), .forearms: (17, 0.63), .quads: (27, 0.985), .hamstrings: (24, 0.29),
             .glutes: (25, 0.88), .calves: (15, 0.47), .core: (22, 0.57), .endurance: (34, 0.66),
             .conditioning: (28, 0.18), .flexibility: (1, 0.33), .prayer: (12, 0.24),
         ]
+        // Two Lesser Lamps short of 99, where a third would be wasted.
+        if ProcessInfo.processInfo.environment["IRONROAD_LAMP_REVIEW_NEAR_99"] == "1" { levels[.chest] = (98, 0.97) }
         return samples.map { sample in
             let (level, progress) = levels[sample.skill] ?? (sample.level, sample.progress)
             return Sample(skill: sample.skill, level: level, progress: progress,

@@ -332,11 +332,19 @@ def main(argv=None):
     parser.add_argument('--apply', action='store_true', help='trim: delete, instead of listing what would go')
     parser.add_argument('--resume', type=Path, help='Resume one uploader run; never retry an uncertain upload.')
     parser.add_argument('--processing-timeout', type=int, default=1800)
+    parser.add_argument('--after-server', action='store_true',
+                        help='upload: build and test now, but send nothing to Apple until this release\'s server is live')
+    parser.add_argument('--skip-app-check', metavar='REASON',
+                        help='upload: leave out the simulator tests, for a recorded reason such as a broken simulator')
     parser.add_argument('--build-number', help='New integer checked against App Store Connect; prompts by default.')
     args = parser.parse_args(argv)
     try:
         if args.apply and args.mode != 'trim':
             raise UpdateError('--apply is available only with trim.')
+        if (args.after_server or args.skip_app_check is not None) and args.mode != 'upload':
+            raise UpdateError('--after-server and --skip-app-check are available only with upload.')
+        if args.skip_app_check is not None and not args.skip_app_check.strip():
+            raise UpdateError('--skip-app-check needs a reason.')
         if args.mode == 'trim':
             if args.build_number or args.resume:
                 raise UpdateError('trim takes only --apply.')
@@ -351,7 +359,8 @@ def main(argv=None):
             if args.build_number or args.processing_timeout < 1:
                 raise UpdateError('Upload selects a new build number automatically; timeout must be positive.')
             import testflight_upload
-            return testflight_upload.main(sys.modules[__name__], args.resume, timeout=args.processing_timeout)
+            return testflight_upload.main(sys.modules[__name__], args.resume, timeout=args.processing_timeout,
+                                          after_server=args.after_server, skip_app_check=args.skip_app_check)
         if args.resume:
             raise UpdateError('--resume is available only with upload.')
         number = build_number(args.build_number or input('New App Store Connect build number: ').strip())

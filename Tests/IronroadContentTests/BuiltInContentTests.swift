@@ -109,6 +109,21 @@ struct BuiltInContentTests {
         }
     }
 
+    /// Two rulings a row could quietly break: an indoor bike's own distance
+    /// is no measure (22 December 2026, D4), and height in Hills is gained on
+    /// foot only (24 September 2026, 3.2 g).
+    @Test("No diary task measured in metres names an indoor ride, and no climb mixes a ride with an outing on foot")
+    func ridesCountOnlyWhereTheyShould() throws {
+        let sqliteURL = Self.repositoryRoot.appendingPathComponent(ContentFile.defaultPath, isDirectory: false)
+        for task in try ContentFile.read(at: sqliteURL).document.tasks where task.metres != nil {
+            let kinds = Set(ContentList.split(task.activities).compactMap(DiaryOutingKind.init(rawValue:)))
+            #expect(!kinds.contains(.indoorCycling), "\(task.id)")
+            if task.checkKind.contains("climb"), kinds.contains(.cycling) {
+                #expect(kinds == [.cycling], "\(task.id)")
+            }
+        }
+    }
+
     /// The ruling of 12 Oct 2026: every lifting exercise has an authored
     /// split. Read through the compiled table the app and server actually
     /// score with, not the sqlite file, so a stale `BuiltInContent.swift`

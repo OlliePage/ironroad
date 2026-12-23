@@ -170,7 +170,7 @@ struct PhoneDiaryRewardChestScreen: View {
     }
 
     /// The reveal's own art for a lamp, its picture enlarged so the drawn
-    /// lamp fills the frame; the celebration's pixel hood for the Summit Hood,
+    /// lamp fills the frame; the celebration's pixel hood for the Mountain Hood,
     /// which has no inventory art yet; otherwise the inventory's art, trimmed
     /// to the item as an inventory slot trims it.
     @ViewBuilder
@@ -283,7 +283,7 @@ extension PhoneDiaryRewardChestScreen {
             return min(Self.fullRewardWidth * scale, (width - Self.fullGap * scale * (columns - 1)) / columns)
         }
 
-        /// The Summit Hood's pixel size, kept whole so its squares stay crisp.
+        /// The Mountain Hood's pixel size, kept whole so its squares stay crisp.
         var hoodPixel: CGFloat { max(1, (Self.fullPixel * rewardWidth / Self.fullRewardWidth).rounded(.down)) }
 
         func rewardSize(_ itemID: String) -> CGSize {

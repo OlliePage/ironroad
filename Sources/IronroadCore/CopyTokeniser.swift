@@ -35,11 +35,11 @@ public enum CopyTokeniser {
     public static func violations(in text: String, bannedWords: Set<String>) -> [String] {
         let toks = tokens(in: text)
         let joined = toks.joined(separator: " ")
-        return bannedWords.sorted().filter { word in
+        return bannedWords.filter { word in
             if word.contains(" ") {
                 return (" " + joined + " ").contains(" " + word + " ")
             }
             return toks.contains(word)
-        }
+        }.sorted()
     }
 }

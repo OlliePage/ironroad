@@ -103,7 +103,9 @@ struct FightRouteTests {
         }
     }
 
-    private func makeApplication(fights: (any FightStore)?, bodyMass: (any BodyMassStore)? = nil) -> some ApplicationProtocol {
+    private func makeApplication(
+        fights: (any FightStore)?, bodyMass: (any BodyMassStore)? = nil, xpStore: any SkillXPStore = InMemorySkillXPStore()
+    ) -> some ApplicationProtocol {
         let ingest = WebhookIngestService(
             authenticator: WebhookAuthenticator(expectedHeader: Self.webhookSecret),
             ledger: InMemoryIngestLedger(),
@@ -114,7 +116,7 @@ struct FightRouteTests {
         return Application(router: WebhookRouter.build(
             ingest: ingest,
             webhookPath: "/webhooks/hevy",
-            xpStore: InMemorySkillXPStore(),
+            xpStore: xpStore,
             readAPIKey: Self.readKey,
             appWriteAPIKey: Self.writeKey,
             bodyMass: bodyMass,
@@ -370,7 +372,7 @@ struct FightRouteTests {
     @Test("While an encounter is open a second open answers 409 to this build and the open ticket to an older one")
     func openEncounterRefusesASecond() async throws {
         let store = RecordingFightStore()
-        let stillOpen = RecordingFightStore.ticket(fightID: 3, species: "moor_bandit", seed: 42)
+        let stillOpen = RecordingFightStore.ticket(fightID: 3, species: "moor_bandit", seed: 42, rules: .v5)
         await store.setStillOpen(stillOpen)
         try await makeApplication(fights: store).test(.router) { client in
             try await client.execute(uri: "/fights", method: .post, headers: Self.encounterAware,
@@ -433,7 +435,7 @@ struct FightRouteTests {
                 let actual = try Self.errorCode(response.body)
                 #expect(actual == "no_open_encounter")
             }
-            await store.setStillOpen(RecordingFightStore.ticket(fightID: 3, species: "moor_bandit", seed: 42))
+            await store.setStillOpen(RecordingFightStore.ticket(fightID: 3, species: "moor_bandit", seed: 42, rules: .v5))
             try await client.execute(uri: "/fights/open", method: .get,
                                      headers: [.authorization: Self.writeKey]) { response in
                 #expect(response.status == .ok)
@@ -441,6 +443,46 @@ struct FightRouteTests {
                 #expect(ticket.fightID == 3 && ticket.seed == "000000000000002a" && ticket.input.seed == 42)
             }
         }
+    }
+
+    /// Every build before rules v6 leaves the header off the open read, so a
+    /// phone that is silent there still gets anything up to v5.
+    @Test("An open encounter goes only to a phone that can play its rules: the open read, and a second open by an older build",
+          arguments: [
+            (rules: CombatRules.v5, header: String?.none, playable: true),
+            (rules: .v5, header: "5", playable: true),
+            (rules: .v5, header: "6", playable: true),
+            (rules: .v5, header: "9", playable: true),
+            (rules: .v5, header: "4", playable: false),
+            (rules: .v2, header: nil, playable: true),
+            (rules: .v6, header: nil, playable: false),
+            (rules: .v6, header: "5", playable: false),
+            (rules: .v6, header: "six", playable: false),
+            (rules: .v6, header: "6", playable: true),
+            (rules: .v6, header: "9", playable: true)
+          ])
+    func openEncounterNeedsItsRules(rules: CombatRules, header: String?, playable: Bool) async throws {
+        let store = RecordingFightStore()
+        let open = RecordingFightStore.ticket(fightID: 3, species: "moor_bandit", seed: 42, rules: rules)
+        await store.setStillOpen(open)
+        try await makeApplication(fights: store).test(.router) { client in
+            var headers: HTTPFields = [.authorization: Self.writeKey, .contentType: "application/json"]
+            if let header { headers[.init(CombatRules.clientVersionHeader)!] = header }
+            let read = try await client.execute(uri: "/fights/open", method: .get, headers: headers)
+            let second = try await client.execute(uri: "/fights", method: .post, headers: headers,
+                                                  body: ByteBuffer(string: #"{"speciesID":"anvil"}"#))
+            for response in [read, second] {
+                if playable {
+                    #expect(response.status == .ok)
+                    #expect(try Self.decode(response.body, as: FightTicketPayload.self).input == open.input)
+                } else {
+                    // The answer `POST /fights` gives a phone too old to play any rules.
+                    #expect(response.status == .badRequest)
+                    #expect(try Self.errorCode(response.body) == "rules_unsupported")
+                }
+            }
+        }
+        #expect(await store.opened.isEmpty)
     }
 
     @Test("The preview needs only the read key and carries no seed")
@@ -465,12 +507,12 @@ struct FightRouteTests {
         }
     }
 
-    @Test("A fight opens under the newest rules the phone names, v2 for a phone that names none, v3 for one that names only v3, v4 for one that names v4, and v5 for this branch's own build")
+    @Test("A fight opens under the newest rules the phone names: v2 for a phone that names none, the version named up to v6, and v6 for any later one")
     func rulesNegotiation() async throws {
         let store = RecordingFightStore()
         try await makeApplication(fights: store).test(.router) { client in
             let cases: [(header: String?, expected: Int)] = [
-                (nil, 2), ("2", 2), ("3", 3), ("4", 4), ("5", 5), ("9", 5), ("three", 2)
+                (nil, 2), ("2", 2), ("3", 3), ("4", 4), ("5", 5), ("6", 6), ("9", 6), ("three", 2)
             ]
             for (header, expected) in cases {
                 var headers: HTTPFields = [.authorization: Self.writeKey, .contentType: "application/json"]
@@ -492,7 +534,7 @@ struct FightRouteTests {
                 let code = try Self.errorCode(response.body)
                 #expect(code == "rules_unsupported")
             }
-            for (header, expected) in [(String?.none, 2), ("3", 3), ("4", 4)] {
+            for (header, expected) in [(String?.none, 2), ("3", 3), ("4", 4), ("5", 5), ("6", 6), ("9", 6)] {
                 var headers: HTTPFields = [.authorization: Self.readKey]
                 if let header { headers[.init(CombatRules.clientVersionHeader)!] = header }
                 try await client.execute(uri: "/fights/preview/anvil", method: .get, headers: headers) { response in
@@ -500,12 +542,13 @@ struct FightRouteTests {
                     let preview = try Self.decode(response.body, as: FightPreviewPayload.self)
                     // v3 and v4 both read damage from the weapon's lifting skills.
                     #expect((preview.character.maxHitByAttack != nil) == (expected >= 3))
+                    #expect((preview.character.highestLifting != nil) == (expected >= 6))
                     #expect(preview.rulesVersion == expected)
                 }
             }
         }
-        #expect(await store.openedRules == [2, 2, 3, 4, 5, 5, 2])
-        #expect(await store.previewedRules == [2, 3, 4])
+        #expect(await store.openedRules == [2, 2, 3, 4, 5, 6, 6, 2])
+        #expect(await store.previewedRules == [2, 3, 4, 5, 6, 6])
     }
 
     @Test("A fight the engine would refuse to start answers a clear error and issues no seed")
@@ -530,10 +573,13 @@ struct FightRouteTests {
         return SQLiteFightStore(database: database, equipment: SQLiteEquipmentStore(database: database))
     }
 
+    /// The first attack while Stamina allows, after every prayer that would do something.
     private static func submitBody(for ticket: FightTicketPayload) throws -> ByteBuffer {
         var state = try FightState(input: ticket.input)
         while !state.isOver {
-            if state.stamina >= state.attackMoves[0].staminaCost {
+            if let prayer = state.hand.first(where: { $0.kind == .chi && state.prayerRefusal($0.id) == nil }) {
+                try state.apply(.play(prayer.id))
+            } else if state.stamina >= state.attackMoves[0].staminaCost {
                 try state.apply(.play(.attack(0)))
             } else {
                 try state.apply(.endTurn)
@@ -638,6 +684,45 @@ struct FightRouteTests {
                                      headers: [.authorization: Self.writeKey]) { response in
                 #expect(response.status == .notFound)
             }
+        }
+    }
+
+    @Test("A v6 fight from open to result: the phone closes and gets the same one back, an older phone does not, and all five prayers replay")
+    func prayersEndToEnd() async throws {
+        // One lift far above the rest, so that Iron Grip has something to read.
+        let levels = Dictionary(uniqueKeysWithValues: Skill.allCases.map { ($0, 45) })
+            .merging([.back: 80, .prayer: 99]) { $1 }
+        let xpStore = InMemorySkillXPStore()
+        try await xpStore.append(workoutID: "levels", xpBySkill: levels.mapValues { Double(LevelCurve.xp(forLevel: $0)) },
+                                 kind: .earned, occurredAt: Self.instant, for: .owner)
+        try await makeApplication(fights: try Self.sqliteFights(), xpStore: xpStore).test(.router) { client in
+            func send(_ method: HTTPRequest.Method, _ uri: String, rules: Int, body: ByteBuffer? = nil) async throws -> TestResponse {
+                var headers = Self.encounterAware
+                headers[.init(CombatRules.clientVersionHeader)!] = String(rules)
+                return try await client.execute(uri: uri, method: method, headers: headers, body: body)
+            }
+            let opened = try await send(.post, "/fights", rules: 6, body: ByteBuffer(string: #"{"speciesID":"drowned_knight"}"#))
+            #expect(opened.status == .created)
+            let ticket = try Self.decode(opened.body, as: FightTicketPayload.self)
+            #expect(ticket.input.rulesVersion == 6 && ticket.input.character.highestLifting == 80)
+            #expect(ticket.input.prayersUnlocked == ["stone_skin", "iron_grip", "second_wind", "quickening", "temper"])
+
+            #expect(try await send(.get, "/fights/open", rules: 5).status == .badRequest)
+            let resumed = try await send(.get, "/fights/open", rules: 6)
+            #expect(try Self.decode(resumed.body, as: FightTicketPayload.self) == ticket)
+
+            let submission = try Self.submitBody(for: ticket)
+            let sent = String(buffer: submission)
+            for card in [#"{"prayer":{"_0":"stone_skin"}}"#, #"{"prayer":{"_0":"iron_grip"}}"#,
+                         #"{"prayer":{"_0":"second_wind"}}"#, #"{"prayer":{"_0":"quickening"}}"#,
+                         #"{"temper":{"_0":"staminaToChi"}}"#] {
+                #expect(sent.contains(#"{"play":{"_0":\#(card)}}"#), "\(card)")
+            }
+            let first = try await send(.post, "/fights/\(ticket.fightID)/plays", rules: 6, body: submission)
+            #expect(first.status == .ok)
+            let again = try await send(.post, "/fights/\(ticket.fightID)/plays", rules: 6, body: submission)
+            #expect(again.status == .ok && again.body == first.body)
+            #expect(try await send(.get, "/fights/open", rules: 6).status == .notFound)
         }
     }
 }

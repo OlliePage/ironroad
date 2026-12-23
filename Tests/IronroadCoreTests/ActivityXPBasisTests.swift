@@ -35,6 +35,21 @@ struct ActivityXPBasisTests {
         }
     }
 
+    /// Version 9 pays the legs in a ride at the rate of a set. Endurance is
+    /// paid as before.
+    @Test func aGearLedRideShowsWhatItsLegsWereReallyPaidFrom() throws {
+        var ride = ActivityAwardSample.fastRide
+        ride.version = .v9
+        let basis = try #require(try ride.basis())
+        #expect(isClose(basis.baseXP, 11_578.3668))
+        #expect(basis.skills.map(\.skill) == ["endurance", "quads", "glutes"])
+        #expect(basis.skills.map(\.levelBefore) == [21, 42, 48])
+        #expect(isClose(basis.skills[0].baseXP, 11_578.3668) && isClose(basis.skills[0].levelMultiplier, 1.404958678))
+        #expect(isClose(basis.skills[1].share, 0.0825))
+        #expect(isClose(basis.skills[1].baseXP, 955.215261))
+        #expect(isClose(basis.skills[1].levelMultiplier, 1.719926538)) // 1 + 4 × (42/99)²
+    }
+
     @Test func aRideAtTheReferenceSpeedIsPaidItsOwnMinutes() throws {
         let basis = try #require(try ActivityAwardSample.referenceRide.basis())
         #expect(isClose(basis.creditedMinutes, 15))
@@ -122,12 +137,107 @@ struct ActivityXPBasisTests {
         #expect(basis.skills.map(\.levelBefore) == [21, 42, 48])
     }
 
-    @Test func everyLevelIsReadBackExactly() throws {
+    @Test func aComebackIsTakenOutBeforeTheLevelIsReadToo() throws {
+        for (weekend, energy) in [(1.0, 1.0), (1.5, 0.75)] {
+            var ride = ActivityAwardSample.fastRide
+            ride.weekend = weekend
+            ride.comeback = 2
+            ride.energy = energy
+            let basis = try #require(try ride.basis())
+            #expect(basis.weekendMultiplier == weekend)
+            #expect(basis.comebackMultiplier == 2)
+            #expect(basis.energyMultiplier == energy)
+            #expect(isClose(basis.baseXP, 11_578.3668))
+            #expect(basis.skills.map(\.levelBefore) == [21, 42, 48])
+            #expect(isClose(basis.skills.first?.earnedXP, 32_534.253818 * weekend * energy, within: 1e-5))
+        }
+    }
+
+    @Test(arguments: [ScoringVersion.v7, .v9], [(1, nil, 1), (1, 2, 1), (1.5, 2, 0.75)] as [(Double, Double?, Double)])
+    func everyLevelIsReadBackExactly(version: ScoringVersion, bonuses: (weekend: Double, comeback: Double?, energy: Double)) throws {
         for level in LevelCurve.minimumLevel...LevelCurve.maximumLevel {
             var ride = ActivityAwardSample.referenceRide
+            ride.version = version
             ride.levels = [.endurance: level, .quads: level, .glutes: level]
+            ride.weekend = bonuses.weekend
+            ride.comeback = bonuses.comeback
+            ride.energy = bonuses.energy
             #expect(try ride.basis()?.skills.map(\.levelBefore) == [level, level, level], "level \(level)")
         }
+    }
+
+    /// Twice what level 66 pays is exactly what level 99 pays, so a sum that
+    /// was never told of the comeback would still come out, and name a level
+    /// the player never held.
+    @Test func doubledXPFromLevel66IsNotReadAs99() throws {
+        var ride = ActivityAwardSample.referenceRide
+        ride.levels = [.endurance: 66, .quads: 66, .glutes: 66]
+        ride.comeback = 2
+        #expect(try ride.basis()?.skills.map(\.levelBefore) == [66, 66, 66])
+
+        let score = try ride.score()
+        let untold = ActivityXPBasisPayload.workingOut(
+            record: ride.record, method: score.method, rules: .v7, grading: .v7, baseXP: score.skillShares,
+            earned: try ride.earned(from: score.skillShares), muscleMemory: [:], weekendMultiplier: 1, energyMultiplier: 1)
+        #expect(untold?.skills.map(\.levelBefore) == [99, 99, 99])
+    }
+
+    @Test func aSumWithNoComebackIsSentExactlyAsItWasBefore() throws {
+        func sent(_ ride: ActivityAwardSample) throws -> [String: Any] {
+            let basis = try #require(try ride.basis())
+            #expect(try APIJSONCoding.decode(ActivityXPBasisPayload.self, from: APIJSONCoding.encode(basis)).comebackMultiplier == ride.comeback)
+            return try #require(try JSONSerialization.jsonObject(with: APIJSONCoding.encode(basis)) as? [String: Any])
+        }
+        var ride = ActivityAwardSample.fastRide
+        let keys: Set = ["scoringVersion", "minuteXP", "referenceSpeedMetresPerSecond", "creditedMinutes", "measuredPaceFactor",
+                         "paceFactor", "baseXP", "weekendMultiplier", "energyMultiplier", "skills"]
+        #expect(Set(try sent(ride).keys) == keys)
+        ride.comeback = 2
+        let doubled = try sent(ride)
+        #expect(Set(doubled.keys) == keys.union(["comebackMultiplier"]))
+        #expect(doubled["comebackMultiplier"] as? Double == 2)
+    }
+
+    // MARK: - A muscle catching up
+
+    /// Versions 8 and 9 pay a muscle more than ten levels below the lifting
+    /// average at that average's level. The sum keeps the two apart: what its
+    /// own level 17 is worth, and what catching up with an average of 47 adds.
+    @Test(arguments: [
+        (version: 8, own: 1.265381084, extra: 2.393323657, earned: 11_571.349608),
+        (version: 9, own: 1.117947148, extra: 1.700921785, earned: 1_816.380657)
+    ]) func aMuscleCatchingUpShowsItsOwnLevelAndTheExtraByItself(
+        paid: (version: Int, own: Double, extra: Double, earned: Double)
+    ) throws {
+        let version = try #require(ScoringVersion.supported(id: paid.version))
+        let basis = try #require(try ActivityAwardSample.behind(version: version).basis())
+        #expect(basis.skills.map(\.skill) == ["endurance", "quads", "glutes"])
+        #expect(basis.skills.map(\.levelBefore) == [21, 17, 50])
+        let quads = basis.skills[1]
+        #expect(isClose(quads.levelMultiplier, paid.own))
+        #expect(isClose(quads.neglectMultiplier, paid.extra))
+        #expect(isClose(quads.earnedXP, paid.earned))
+        #expect(basis.skills.map { $0.neglectMultiplier != nil } == [false, true, false], "the others are not behind")
+    }
+
+    /// From level 38 this ride needs 3,240 XP to close the gap to 48.9, and the
+    /// rest of it earns at the quads' own level.
+    @Test func aRideThatClosesTheGapPartWayIsPaidABlendOfTheTwo() throws {
+        let basis = try #require(try ActivityAwardSample.behind(quads: 38, version: .v8).basis())
+        #expect(basis.skills.map(\.levelBefore) == [21, 38, 50])
+        #expect(isClose(basis.skills[1].levelMultiplier, 2.325987144))
+        #expect(isClose(basis.skills[1].neglectMultiplier, 1.099291902))
+        #expect(isClose(basis.skills[1].earnedXP, 9_769.707970835))
+    }
+
+    @Test func theOtherBonusesAndEnergyAreNotReadAsCatchingUp() throws {
+        var ride = ActivityAwardSample.behind(version: .v9)
+        ride.weekend = 1.5
+        ride.comeback = 2
+        ride.energy = 0.75
+        let basis = try #require(try ride.basis())
+        #expect(basis.skills.map(\.levelBefore) == [21, 17, 50])
+        #expect(isClose(basis.skills[1].neglectMultiplier, 1.700921785))
     }
 
     // MARK: - No sum rather than a wrong one
@@ -137,16 +247,20 @@ struct ActivityXPBasisTests {
         _ sample: ActivityAwardSample = .fastRide, method: ActivityScoreMethod? = nil, grading: ScoringVersion = .v7,
         base changeBase: (inout [Skill: Double]) -> Void = { _ in },
         earned changeEarned: (inout [Skill: Double]) -> Void = { _ in },
-        memory: [Skill: Double]? = nil
+        memory: [Skill: Double]? = nil,
+        levels changeLevels: (inout [Skill: GradedLevel]?) -> Void = { _ in }
     ) throws -> ActivityXPBasisPayload? {
         let score = try sample.score()
         var base = score.skillShares
         changeBase(&base)
-        var earned = sample.earned(from: base)
+        var earned = try sample.earned(from: base)
         changeEarned(&earned)
+        var levels = try sample.gradedLevels(from: base)
+        changeLevels(&levels)
         return ActivityXPBasisPayload.workingOut(
             record: sample.record, method: method ?? score.method, rules: .v7, grading: grading, baseXP: base,
-            earned: earned, muscleMemory: memory ?? sample.muscleMemory, weekendMultiplier: 1, energyMultiplier: 1)
+            earned: earned, muscleMemory: memory ?? sample.muscleMemory, weekendMultiplier: 1, energyMultiplier: 1,
+            gradedLevels: levels)
     }
 
     @Test func anEarnedFigureThatFitsNoWholeLevelHasNoSum() throws {
@@ -175,6 +289,27 @@ struct ActivityXPBasisTests {
         #expect(graded.skills.map(\.levelBefore) == [nil, 42, 48])
         #expect(graded.skills.first?.levelMultiplier == 1)
         #expect(try altered(grading: .v3) == nil)
+    }
+
+    /// The XP alone cannot say whether a level or a muscle catching up paid it:
+    /// quads at 17, paid at an average of 47, earn just what level 47 would.
+    @Test(arguments: [8, 9]) func anAwardThatMayHoldANeglectBonusNeedsItsStoredLevels(versionID: Int) throws {
+        let version = try #require(ScoringVersion.supported(id: versionID))
+        let ride = ActivityAwardSample.behind(version: version)
+        #expect(try altered(ride, grading: version) != nil)
+        #expect(try altered(ride, grading: version, levels: { $0 = nil }) == nil)
+        #expect(try altered(ride, grading: version, levels: { $0?[.quads] = nil }) == nil)
+    }
+
+    @Test func storedLevelsThatDoNotComeToTheXPHaveNoSum() throws {
+        let ride = ActivityAwardSample.behind(version: .v9)
+        func quads(_ level: Int, _ multiplier: Double) throws -> ActivityXPBasisPayload? {
+            try altered(ride, grading: .v9, levels: { $0?[.quads] = GradedLevel(level: level, multiplier: multiplier) })
+        }
+        let paid = ScoringVersion.v9.levelMultiplier(for: .quads, atLevel: 47)
+        #expect(try quads(17, paid) != nil)
+        #expect(try quads(17, paid * 1.0001) == nil, "not what the quads were paid")
+        #expect(try quads(48, paid) == nil, "nobody is paid less than their own level gives")
     }
 
     /// A hundred-millionth of an XP is inside the rounding of a stored figure,

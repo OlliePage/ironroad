@@ -335,7 +335,7 @@ private func generate(_ scenario: Scenario) async throws -> [String: Data] {
 
 /// Numbers within a relative tolerance, everything else exactly: libm can
 /// differ in the last bit between platforms.
-private func matches(_ a: Any, _ b: Any) -> Bool {
+func matches(_ a: Any, _ b: Any) -> Bool {
     switch (a, b) {
     case let (x as [String: Any], y as [String: Any]):
         return Set(x.keys) == Set(y.keys) && x.keys.allSatisfy { matches(x[$0]!, y[$0]!) }

@@ -505,6 +505,8 @@ struct PhoneRootScreen: View {
         }
         .onChange(of: shell.openDestination) { old, destination in
             if destination != .skills { widgetDefersRandomEvent = false }
+            // The strip under the bag drops its last result on leaving; a refused mix's is kept here.
+            if old == .inventory { bagStore.forgetMixRefusal() }
             if destination == .inventory, runsLiveRefreshes {
                 Task {
                     async let bag: Void = bagStore.refresh()
@@ -788,6 +790,7 @@ struct PhoneRootScreen: View {
                 Task { await energyStore?.refresh() }
             }
             xpForecast.follow(workoutCoordinator)
+            bagStore.onPayChanged = { [weak xpForecast] in Task { await xpForecast?.refreshShown() } }
             workoutCoordinator.setActive(runsLiveRefreshes && scenePhase == .active)
             randomEvents.setActive(runsLiveRefreshes && scenePhase == .active)
             bagStore.setActive((runsLiveRefreshes || runsMixingReview) && scenePhase == .active)
@@ -1284,17 +1287,23 @@ struct PhoneRootScreen: View {
                     onWear: { itemID, slot in await changeKit(itemID, in: slot) },
                     wearIsUpdating: bagStore.isUpdating,
                     mixingAvailable: bagStore.mixingAvailable,
+                    outfitsCount: bagStore.liftingXPMultiplier != nil,
                     mixNeedsRecovery: bagStore.needsMixRecovery,
                     mixErrorMessage: bagStore.mixErrorMessage,
                     onMix: { first, second in await bagStore.mix(first, with: second) },
-                    onRetryMix: { await bagStore.retryMix() })
+                    onRetryMix: { await bagStore.retryMix() },
+                    waitingDrinks: bagStore.waitingDrinks,
+                    bagIsLastKnown: bagStore.isLastKnown,
+                    onDrink: { await bagStore.drink($0) })
                 .toolbar(.hidden, for: .navigationBar)
             }
         case .wiki:
-            PhoneWikiScreen(skills: viewModel, topic: $wikiTopic, showsWorldTopics: Self.previewsWorld, showsMixing: bagStore.mixingAvailable)
+            PhoneWikiScreen(skills: viewModel, topic: $wikiTopic, showsWorldTopics: Self.previewsWorld, showsMixing: bagStore.mixingAvailable,
+                            showsOutfits: bagStore.liftingXPMultiplier != nil)
         case .wornEquipment:
             PhoneEquipmentScreen(
-                viewModel: equipmentModel, bagWorn: bagStore.worn, bagIsUpdating: bagStore.isUpdating,
+                viewModel: equipmentModel, bagWorn: bagStore.worn, liftingXPMultiplier: bagStore.liftingXPMultiplier,
+                bagIsUpdating: bagStore.isUpdating,
                 onTakeOff: { slot in await changeKit(nil, in: slot) },
                 onRefreshBag: { await bagStore.refresh() })
         case .bag:

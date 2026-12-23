@@ -147,6 +147,24 @@ struct PhoneBagStoreTests {
         #expect(try cache.load(scope: scope)?.value.worn.isEmpty == true)
     }
 
+    /// The plan on Home prices what is worn, so it is read again after a
+    /// change, and not after a read or a write that changed nothing.
+    @Test func onlyAChangeInWhatIsWornAsksForThePlanAgain() async {
+        let (store, _, _, root) = wearingStore(wearItem: { _, _, _, itemID, slot in Self.bag(wearing: itemID, in: slot) })
+        defer { try? FileManager.default.removeItem(at: root) }
+        var asked = 0
+        store.onPayChanged = { asked += 1 }
+        await store.refresh()
+        await store.refresh()
+        #expect(asked == 0)
+        _ = await store.wear("wayfarer_boots", in: .feet)
+        #expect(asked == 1)
+        _ = await store.wear("wayfarer_boots", in: .feet)
+        #expect(asked == 1)
+        _ = await store.wear(nil, in: .feet)
+        #expect(asked == 2)
+    }
+
     @Test func aRefusalShowsTheServersSentenceAndKeepsTheOldBag() async throws {
         let (store, _, _, root) = wearingStore(wearItem: { _, _, _, _, _ in
             throw WearRefusal(code: "requirement_not_met", message: "Needs Endurance 25.")

@@ -1,0 +1,222 @@
+[
+  {
+    "assetName" : "Item_stack_pin_dirk",
+    "defence" : 0,
+    "heals" : 0,
+    "id" : "stack_pin_dirk",
+    "kind" : "weapon",
+    "ledgerSide" : false,
+    "moves" : [
+      {
+        "name" : "Stab",
+        "power" : 8,
+        "staggerPercent" : 0,
+        "staminaCost" : 1,
+        "type" : "pierce"
+      },
+      {
+        "name" : "Pin",
+        "power" : 10,
+        "staggerPercent" : 0,
+        "staminaCost" : 2,
+        "type" : "pierce"
+      }
+    ],
+    "name" : "Stack-Pin Dirk",
+    "potionPercent" : 0,
+    "requirement" : {
+      "level" : 5,
+      "skill" : "forearms"
+    },
+    "sellPrice" : 10,
+    "slot" : "weapon",
+    "soldInShop" : false,
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_plate_flail",
+    "defence" : 0,
+    "heals" : 0,
+    "id" : "plate_flail",
+    "kind" : "weapon",
+    "ledgerSide" : false,
+    "moves" : [
+      {
+        "name" : "Whirl",
+        "power" : 11,
+        "staggerPercent" : 0,
+        "staminaCost" : 1,
+        "type" : "crush"
+      },
+      {
+        "name" : "Flail",
+        "power" : 13,
+        "staggerPercent" : 20,
+        "staminaCost" : 2,
+        "type" : "crush"
+      }
+    ],
+    "name" : "Plate Flail",
+    "potionPercent" : 0,
+    "requirement" : {
+      "level" : 15,
+      "skill" : "forearms"
+    },
+    "sellPrice" : 45,
+    "slot" : "weapon",
+    "soldInShop" : false,
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_braemar_hammer",
+    "defence" : 0,
+    "heals" : 0,
+    "id" : "braemar_hammer",
+    "kind" : "weapon",
+    "ledgerSide" : false,
+    "moves" : [
+      {
+        "name" : "Spin",
+        "power" : 15,
+        "staggerPercent" : 0,
+        "staminaCost" : 1,
+        "type" : "crush"
+      },
+      {
+        "name" : "Release",
+        "power" : 19,
+        "staggerPercent" : 20,
+        "staminaCost" : 2,
+        "type" : "crush"
+      }
+    ],
+    "name" : "Braemar Hammer",
+    "potionPercent" : 0,
+    "requirement" : {
+      "level" : 30,
+      "skill" : "triceps"
+    },
+    "sellPrice" : 180,
+    "slot" : "weapon",
+    "soldInShop" : false,
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_fellrunners_spear",
+    "defence" : 0,
+    "heals" : 0,
+    "id" : "fellrunners_spear",
+    "kind" : "weapon",
+    "ledgerSide" : false,
+    "moves" : [
+      {
+        "name" : "Long Stride",
+        "power" : 29,
+        "staggerPercent" : 0,
+        "staminaCost" : 1,
+        "type" : "pierce"
+      },
+      {
+        "name" : "Downhill Charge",
+        "power" : 34,
+        "staggerPercent" : 0,
+        "staminaCost" : 2,
+        "type" : "pierce"
+      }
+    ],
+    "name" : "Fellrunner's Spear",
+    "potionPercent" : 0,
+    "requirement" : {
+      "level" : 70,
+      "skill" : "calves"
+    },
+    "sellPrice" : 800,
+    "slot" : "weapon",
+    "soldInShop" : false,
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_whey_shake",
+    "defence" : 0,
+    "heals" : 0,
+    "id" : "whey_shake",
+    "kind" : "potion",
+    "ledgerSide" : true,
+    "moves" : [],
+    "name" : "Whey Shake",
+    "potionPercent" : 0,
+    "sellPrice" : 0,
+    "soldInShop" : false,
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_creatine_shake",
+    "defence" : 0,
+    "heals" : 0,
+    "id" : "creatine_shake",
+    "kind" : "potion",
+    "ledgerSide" : true,
+    "moves" : [],
+    "name" : "Creatine Shake",
+    "potionPercent" : 0,
+    "sellPrice" : 0,
+    "soldInShop" : false,
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_whey_lump",
+    "defence" : 0,
+    "heals" : 0,
+    "id" : "whey_lump",
+    "kind" : "ingredient",
+    "ledgerSide" : true,
+    "moves" : [],
+    "name" : "Lump of Whey",
+    "potionPercent" : 0,
+    "sellPrice" : 0,
+    "soldInShop" : false,
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_creatine_salts",
+    "defence" : 0,
+    "heals" : 0,
+    "id" : "creatine_salts",
+    "kind" : "ingredient",
+    "ledgerSide" : true,
+    "moves" : [],
+    "name" : "Creatine Salts",
+    "potionPercent" : 0,
+    "sellPrice" : 0,
+    "soldInShop" : false,
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_whey_shake",
+    "defence" : 0,
+    "heals" : 0,
+    "id" : "fortified_whey_shake",
+    "kind" : "potion",
+    "ledgerSide" : true,
+    "moves" : [],
+    "name" : "Thick Whey Shake",
+    "potionPercent" : 0,
+    "sellPrice" : 0,
+    "soldInShop" : false,
+    "twoHanded" : false
+  },
+  {
+    "assetName" : "Item_creatine_shake",
+    "defence" : 0,
+    "heals" : 0,
+    "id" : "fortified_creatine_shake",
+    "kind" : "potion",
+    "ledgerSide" : true,
+    "moves" : [],
+    "name" : "Thick Creatine Shake",
+    "potionPercent" : 0,
+    "sellPrice" : 0,
+    "soldInShop" : false,
+    "twoHanded" : false
+  }
+]

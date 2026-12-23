@@ -44,10 +44,12 @@ public enum RoutinePlanAdapter {
         /// `.energyAtTodaysTier` or `.energyUnknown`: how the multiplier was chosen.
         public let energyAssumption: XPForecast.Assumption
         public let equipmentBoosts: [EquipmentXPBoost]
+        public let outfit: [WornOutfitPiece]
 
         public init(sessionID: String, plannedAt: Date, version: ScoringVersion, bodyMassKilograms: Double,
                     energyMultiplier: Double, energyAssumption: XPForecast.Assumption,
-                    equipmentBoosts: [EquipmentXPBoost] = [], bonusWeekend: BonusWeekend? = nil, startsAt: Date? = nil) {
+                    equipmentBoosts: [EquipmentXPBoost] = [], outfit: [WornOutfitPiece] = [], bonusWeekend: BonusWeekend? = nil,
+                    startsAt: Date? = nil) {
             self.sessionID = sessionID
             self.plannedAt = plannedAt
             self.startsAt = startsAt
@@ -57,6 +59,7 @@ public enum RoutinePlanAdapter {
             self.energyMultiplier = energyMultiplier
             self.energyAssumption = energyAssumption
             self.equipmentBoosts = equipmentBoosts
+            self.outfit = outfit
         }
     }
 
@@ -255,9 +258,13 @@ public enum RoutinePlanAdapter {
             scoringVersion: context.version.id,
             exercises: adapted.exercises,
             bodyMassKilograms: context.bodyMassKilograms,
-            modifiersByExerciseID: EquipmentXPModifier.modifiers(
-                boosts: context.equipmentBoosts,
-                taggedExerciseIDs: EquipmentExerciseTags.taggedExerciseIDs(templatesByID: templates)),
+            modifiersByExerciseID: OutfitAtIngest.modifiers(
+                worn: context.outfit,
+                exercises: adapted.exercises + unweightedExercises.map { .init(id: $0.id, sets: [], attribution: $0.attribution) },
+                over: EquipmentXPModifier.modifiers(
+                    boosts: context.equipmentBoosts,
+                    taggedExerciseIDs: EquipmentExerciseTags.taggedExerciseIDs(templatesByID: templates)),
+                version: context.version),
             activities: activities,
             energyMultiplier: context.energyMultiplier,
             coverage: .init(exerciseCount: routineExercises.count, estimatedExerciseCount: estimatedIndices.count,

@@ -2,6 +2,43 @@
   "version": 1,
   "releases": [
     {
+      "date": "2026-12-24",
+      "label": "Server v39",
+      "notes": [
+        "Worn lifting outfits now multiply your lifting XP, and lifting without one earns far less.",
+        "Workouts can now find pieces of four lifting outfits, from Leather to Blackiron.",
+        "Runs, rides and rows now earn less leg, back and core XP, in step with lifting.",
+        "Muscles far behind your lifting average now earn extra XP, and their page says how much.",
+        "Weighted lifts you added to Hevy yourself now earn XP.",
+        "One very long set or hold no longer earns a huge burst of XP.",
+        "Surprise bonus weekends now boost every workout by half, with a banner on Home.",
+        "After a week or more away, your first session earns double XP, at most once every four weeks.",
+        "Workouts can drop whey and creatine to mix into a shake that adds 10% to your next lifting XP.",
+        "The Log's Collections tab now has places for whey, creatine and the shakes you mix.",
+        "Bonus XP Potions now work: drink one from your bag to double your next lifting XP.",
+        "The seven Elite diary rewards have simpler names, from Barbell Vest to Lotus Ring.",
+        "Achievement goals you haven't met yet no longer read as if you had, in lifts, runs or mobility.",
+        "The four Armoury weapons you can find now have descriptions of their own.",
+        "XP from muscle memory on a run inside a gym workout now shows in your Log.",
+        "Change a set in your XP forecast and go back to it, and it now opens on your new weight.",
+        "Adding to a full XP forecast now tells you to remove something first.",
+        "Your latest workout, opened from Home, stays open when a newer one arrives.",
+        "Deleting a workout from your Log now takes its result out of your notifications too.",
+        "The Roadwarden's Boots now have their picture on your Watch.",
+        "Every item in your Watch's Inventory now opens its own page.",
+        "Your Watch's Inventory no longer keeps a space for lamps you've used or gear you've put on.",
+        "Your Watch's Equipment page now shows everything you wear, not only the Barbell.",
+        "Achievements now shows your total, rewards to claim and the last tasks you finished.",
+        "Your Watch's lamp page now stays on the skill you turned to when new XP arrives.",
+        "When a skill near 99 can't take all the lamps you picked, the page now says how many fit.",
+        "The handle above a lamp's chosen skill now takes you back to the other skills.",
+        "Opening a lamp on your Watch while another is being rubbed now shows the rub under way.",
+        "A skill that a lamp takes to 99 no longer shows a level 100 ahead of it.",
+        "With Display Zoom on, Home no longer splits your Energy figure over two lines.",
+        "The pop-up behind your Power level no longer splits a skill's name over two lines."
+      ]
+    },
+    {
       "date": "2026-12-23",
       "label": "Server v38",
       "notes": [

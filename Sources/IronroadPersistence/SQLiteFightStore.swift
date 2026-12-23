@@ -27,15 +27,19 @@ public struct SQLiteFightStore: FightStore, Sendable {
     let database: IronroadDatabase
     let equipment: any EquipmentStore
     let rules: CombatRules
+    /// A lost fight never takes these pieces.
+    let outfits: OutfitLadder?
 
     public init(
         database: IronroadDatabase,
         equipment: any EquipmentStore,
-        rules: CombatRules = .default
+        rules: CombatRules = .default,
+        outfits: OutfitLadder? = nil
     ) {
         self.database = database
         self.equipment = equipment
         self.rules = rules
+        self.outfits = outfits
     }
 
     // MARK: FightStore
@@ -134,7 +138,7 @@ public struct SQLiteFightStore: FightStore, Sendable {
             character: character,
             weapon: weapon,
             armourDefence: armourDefence,
-            prayersUnlocked: PrayerRegistry.unlocked(atLevel: character.prayer).map(\.id),
+            prayersUnlocked: PrayerRegistry.unlocked(atLevel: character.prayer, rules: rules).map(\.id),
             bag: consumables,
             speciesID: speciesID,
             seed: seed,
@@ -289,7 +293,8 @@ public struct SQLiteFightStore: FightStore, Sendable {
                 // Protect Item is a perk of the prayer level, never lit in a fight.
                 let protectItem = input.character.prayer >= storedRules.protectItemPrayerLevel
                 let bag = try readStacks(db, for: user).map { ItemStack(itemID: $0.itemID, quantity: $0.quantity) }
-                let resolution = DeathResolver.resolve(bag: bag, protectItem: protectItem, rules: storedRules)
+                let resolution = DeathResolver.resolve(bag: bag, protectItem: protectItem,
+                                                       alwaysKept: outfits?.itemIDs ?? [], rules: storedRules)
                 kept = resolution.kept
                 dropped = resolution.dropped
                 for stack in dropped {
@@ -682,7 +687,15 @@ func bagReadStacks(_ db: Database, for user: UserID) throws -> [BagStackRow] {
     }
 }
 
-/// The `BagPayload` projection of `bagReadStacks`, shared the same way.
+/// What a user has on. The table allows one item a slot.
+func bagReadWorn(_ db: Database, for user: UserID) throws -> [WornSlot: ItemID] {
+    Dictionary(uniqueKeysWithValues: try bagReadStacks(db, for: user).compactMap { stack in
+        stack.wornSlot.map { ($0, stack.itemID) }
+    })
+}
+
+/// The `BagPayload` projection of `bagReadStacks`, shared the same way, with
+/// the drinks still waiting for a workout.
 func bagReadBag(_ db: Database, for user: UserID) throws -> BagPayload {
     let stacks = try bagReadStacks(db, for: user)
     return BagPayload(
@@ -690,6 +703,7 @@ func bagReadBag(_ db: Database, for user: UserID) throws -> BagPayload {
         worn: stacks.compactMap { stack in
             stack.wornSlot.map { WornItemPayload(slot: $0.rawValue, itemID: stack.itemID.rawValue) }
         },
-        coins: stacks.first { $0.itemID == ItemCatalog.coins }?.quantity ?? 0
+        coins: stacks.first { $0.itemID == ItemCatalog.coins }?.quantity ?? 0,
+        waitingDrinks: try readWaitingDrinks(in: db, for: user)
     )
 }

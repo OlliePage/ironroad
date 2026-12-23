@@ -154,7 +154,7 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
                 guard sameBody else { return .conflict }
                 return .duplicate(try totals(for: request.skill, in: db, for: user))
             }
-            try stampBonusWeekend(workoutID: request.awardID, occurredAt: request.occurredAt, receivedAt: receivedAt, in: db, for: user)
+            try stampBonusWeekend(workoutID: request.awardID, startedAt: nil, occurredAt: request.occurredAt, receivedAt: receivedAt, in: db, for: user)
             let beforeTotals = try readTotals(in: db, for: user)
 
             let entry = ProjectionEntry.derivedAward(DerivedAwardEntry(id: request.awardID,

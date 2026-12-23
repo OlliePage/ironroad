@@ -11,8 +11,9 @@ struct EquipmentDiscoveryRouteTests {
     static let writeKey = "discovery-test-write-key"
     static let eventID = "evt_0123456789abcdef0123456789abcdef"
     static let date = Date(timeIntervalSince1970: 1_788_270_000)
-    static var sample: EquipmentDiscoveryPayload {
-        .init(id: eventID, workoutID: "w1", item: ItemCatalog.item("wood_axe")!, rarity: .common,
+    static var sample: EquipmentDiscoveryPayload { find("wood_axe") }
+    static func find(_ itemID: ItemID) -> EquipmentDiscoveryPayload {
+        .init(id: eventID, workoutID: "w1", item: ItemCatalog.item(itemID)!, rarity: .common,
               acquiredAt: date, finalizedAt: date, seenAt: nil, quantityOwned: 1, currentSlotItemID: nil,
               equipmentStateToken: "fixture-empty-equipment")
     }
@@ -21,15 +22,17 @@ struct EquipmentDiscoveryRouteTests {
         var reads = 0
         var actions: [EquipmentDiscoveryActionRequest] = []
         var users: [UserID] = []
-        var result: EquipmentDiscoveryActionResult = .applied(sample)
+        let find: EquipmentDiscoveryPayload
+        var result: EquipmentDiscoveryActionResult
+        init(_ find: EquipmentDiscoveryPayload = sample) { self.find = find; result = .applied(find) }
         func setResult(_ value: EquipmentDiscoveryActionResult) { result = value }
         func list(workoutID: String?, unseenOnly: Bool, limit: Int, for user: UserID) -> EquipmentDiscoveryPage {
             reads += 1; users.append(user)
-            return .init(items: [sample])
+            return .init(items: [find])
         }
         func discovery(id: String, for user: UserID) -> EquipmentDiscoveryPayload? {
             reads += 1; users.append(user)
-            return id == eventID ? sample : nil
+            return id == eventID ? find : nil
         }
         func act(id: String, request: EquipmentDiscoveryActionRequest, levelsBySkill: [Skill: Int],
                  at date: Date, for user: UserID) -> EquipmentDiscoveryActionResult {
@@ -37,13 +40,40 @@ struct EquipmentDiscoveryRouteTests {
             return result
         }
     }
-    func app(_ store: Store?) -> some ApplicationProtocol {
+    func app(_ store: Store?, outfits: OutfitLadder? = nil) -> some ApplicationProtocol {
         let ingest = WebhookIngestService(authenticator: WebhookAuthenticator(expectedHeader: "test-webhook"),
             ledger: InMemoryIngestLedger(), processor: NoProcessor(), archive: InMemoryRawBodyArchive(),
             runner: ImmediateBackgroundRunner())
         return Application(router: WebhookRouter.build(ingest: ingest, webhookPath: "/webhooks/hevy",
             xpStore: InMemorySkillXPStore(), readAPIKey: Self.readKey, appWriteAPIKey: Self.writeKey,
-            notificationWriteAPIKey: "notification-only", equipmentDiscoveries: store, now: { Self.date }))
+            notificationWriteAPIKey: "notification-only", equipmentDiscoveries: store, outfits: outfits, now: { Self.date }))
+    }
+    @Test("A found outfit piece says what it adds to lifting XP, only where outfits count", arguments: [
+        ("leather_hood", true), ("leather_hood", false), ("wood_axe", true)
+    ])
+    func outfitPiece(itemID: String, outfitsCount: Bool) async throws {
+        let outfits = outfitsCount ? OutfitLadder.live : nil
+        let expected = outfits?.multiplier(for: ItemID(rawValue: itemID))
+        #expect((expected != nil) == (itemID == "leather_hood" && outfitsCount))
+        try await app(Store(Self.find(ItemID(rawValue: itemID))), outfits: outfits).test(.router) { client in
+            try await client.execute(uri: "/equipment-discoveries", method: .get, headers: [.authorization: Self.readKey]) { response in
+                let page = try APIJSONCoding.decode(EquipmentDiscoveryPage.self, from: Data(response.body.readableBytesView))
+                #expect(page.items.map(\.liftingXPMultiplier) == [expected])
+            }
+            try await client.execute(uri: "/equipment-discoveries/\(Self.eventID)", method: .get,
+                                     headers: [.authorization: Self.readKey]) { response in
+                let find = try APIJSONCoding.decode(EquipmentDiscoveryPayload.self, from: Data(response.body.readableBytesView))
+                #expect(find.liftingXPMultiplier == expected)
+            }
+            let action = EquipmentDiscoveryActionRequest(operationID: UUID().uuidString, choice: .keep, expectedSlotItemID: nil,
+                                                         expectedEquipmentStateToken: "fixture-empty-equipment")
+            try await client.execute(uri: "/equipment-discoveries/\(Self.eventID)/action", method: .post,
+                                     headers: [.authorization: Self.writeKey],
+                                     body: ByteBuffer(bytes: APIJSONCoding.encode(action))) { response in
+                let find = try APIJSONCoding.decode(EquipmentDiscoveryPayload.self, from: Data(response.body.readableBytesView))
+                #expect(find.liftingXPMultiplier == expected)
+            }
+        }
     }
     @Test("Read routes return stored facts without a mutation")
     func reads() async throws {

@@ -141,6 +141,21 @@ struct WatchIndependentReadTests {
         #expect(raised == [.init(skill: .endurance, totalXPBefore: 5_070, totalXPAfter: 21_614, levelBefore: 21, levelAfter: 34)])
     }
 
+    @Test("A reported deletion takes its workout's saved result with it")
+    func deletionTakesItsSavedResult() throws {
+        let fixture = WatchReadFixture()
+        defer { fixture.clean() }
+        let store = WatchResultStore(settings: fixture.settings, rootURL: fixture.root,
+            request: { _, _ in throw WorkoutOutcomeClientError.transport })
+        let scope = ReadRequestIdentity.current(fixture.settings).scope
+        let result = try watchLevelOutcome()
+        let deletion = ProgressionInboxItem.correction(try watchCorrection(deleting: result.workoutID))
+        store.recordCanonical(.outcome(result), scope: scope)
+        #expect(store.items == [.outcome(result)])
+        store.recordCanonical(deletion, scope: scope)
+        #expect(store.items == [deletion])
+    }
+
     @Test("An older unread page cannot undo a confirmed seen result or assert a stale count")
     func heldUnreadPageCannotUndoCanonicalUpdate() async throws {
         let fixture = WatchReadFixture()
@@ -1475,15 +1490,16 @@ func watchFlatRideOutcome(id: String = watchEventID(40)) throws -> WorkoutOutcom
     ).validated()
 }
 
-func watchCorrection(id: String = watchEventID(30)) throws -> CorrectionOutcomePayload {
+func watchCorrection(id: String = watchEventID(30), deleting workoutID: String? = nil) throws -> CorrectionOutcomePayload {
+    let cause: CorrectionCause = workoutID == nil ? .weighIn : .hevyDelete
     let rows: [WorkoutOutcomeSkillProgression] = [
         .init(skill: .chest, totalXPBefore: 100, totalXPAfter: 0, levelBefore: 2, levelAfter: 1),
         .init(skill: .endurance, totalXPBefore: 0, totalXPAfter: 100, levelBefore: 1, levelAfter: 2)
     ]
     return try CorrectionOutcomePayload(
-        id: id, cause: .weighIn, sourceWorkoutID: nil,
+        id: id, cause: cause, sourceWorkoutID: workoutID,
         occurredAt: Date(timeIntervalSince1970: 100), finalizedAt: Date(timeIntervalSince1970: 109),
-        skills: rows, presentation: CorrectionContentV1.make(cause: .weighIn, skills: rows), seenAt: nil
+        skills: rows, presentation: CorrectionContentV1.make(cause: cause, skills: rows), seenAt: nil
     ).validated()
 }
 

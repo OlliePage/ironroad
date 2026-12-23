@@ -167,6 +167,123 @@ struct PhoneBagMixTests {
         #expect(!store.needsMixRecovery)
     }
 
+    /// The bag for the drinking tests below: a creatine shake to drink, and the two halves of a mix.
+    private nonisolated static func drinkingBag(shakes: Int, waiting: [ItemID] = []) -> BagPayload {
+        BagPayload(stacks: [.init(itemID: "creatine_shake", quantity: shakes), .init(itemID: "whey_shake", quantity: 1),
+                            .init(itemID: "whey_lump", quantity: 1)],
+                   worn: [], coins: 0, mixingAvailable: true, waitingDrinks: waiting)
+    }
+    private func drinkingStore(in root: URL, fetchBag: @escaping PhoneBagStore.FetchBag,
+                               mixItems: PhoneBagStore.MixItems? = nil, drinkItem: PhoneBagStore.DrinkItem? = nil) -> PhoneBagStore {
+        let settings = ConnectionSettings.preview()
+        settings.serverURLString = "https://drink.example.test"; settings.readKey = "account-a"; settings.appWriteKey = "write-a"
+        return PhoneBagStore(settings: settings,
+            cache: ReadSnapshotCache<BagPayload>(kind: "drink", rootURL: root) { _ = try BagInventoryProjection.rows($0) },
+            fetchBag: fetchBag, mixItems: mixItems, drinkItem: drinkItem,
+            mixStorage: .init(directory: root.appendingPathComponent("intent")))
+    }
+    private actor DrinkLog {
+        var requests: [ItemDrinkRequest] = []
+        func add(_ request: ItemDrinkRequest) -> Int { requests.append(request); return requests.count }
+    }
+
+    @Test("A drink answered after the player has left the app is settled, so their next one drinks another shake")
+    func drinkAnsweredAfterLeaving() async {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let gate = Gate(), log = DrinkLog()
+        let store = drinkingStore(in: root, fetchBag: { _, _ in Self.drinkingBag(shakes: 2) }, drinkItem: { _, _, _, request in
+            if await log.add(request) == 1 { await gate.wait() }
+            return ItemDrinkResponse(bag: Self.drinkingBag(shakes: 1, waiting: ["creatine_shake"]), itemID: request.itemID,
+                                     message: "Gulp.", duplicate: false)
+        })
+        await store.refresh()
+        let left = Task { await store.drink("creatine_shake") }
+        while !(await gate.entered) { await Task.yield() }
+        store.setActive(false)
+        await gate.open()
+        #expect(await left.value == nil)
+        store.setActive(true)
+        // The bag it comes back to shows nothing waiting: a workout has used the boost by now.
+        await store.refresh()
+        #expect(store.waitingDrinks.isEmpty)
+        #expect(await store.drink("creatine_shake") == "Gulp.")
+        let requests = await log.requests
+        #expect(requests.count == 2 && requests[0].requestID != requests[1].requestID)
+    }
+
+    @Test("A lost answer keeps its request, unless the bag already shows that drink waiting", arguments: [false, true])
+    func lostDrinkAnswer(landed: Bool) async {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let log = DrinkLog()
+        let store = drinkingStore(in: root, fetchBag: { _, _ in
+            landed ? Self.drinkingBag(shakes: 1, waiting: ["creatine_shake"]) : Self.drinkingBag(shakes: 2)
+        }, drinkItem: { _, _, _, request in
+            _ = await log.add(request)
+            throw SkillsAPIError.transport
+        })
+        let sentence = landed ? "Your next lifting XP is 10% higher." : ItemDrinking.unconfirmedMessage
+        #expect(await store.drink("creatine_shake") == sentence)
+        #expect(await store.drink("creatine_shake") == sentence)
+        let requests = await log.requests
+        #expect(requests.count == 2 && (requests[0] == requests[1]) == !landed)
+    }
+
+    @Test("A boost waiting in the last saved bag confirms no drink while the bag can't be read again")
+    func lostDrinkAnswerAndLostRead() async {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let log = DrinkLog()
+        let store = drinkingStore(in: root, fetchBag: { _, _ in
+            guard await log.requests.isEmpty else { throw SkillsAPIError.transport }
+            return Self.drinkingBag(shakes: 2, waiting: ["creatine_shake"])
+        }, drinkItem: { _, _, _, request in
+            _ = await log.add(request)
+            throw SkillsAPIError.transport
+        })
+        await store.refresh()
+        for _ in 0..<2 { #expect(await store.drink("creatine_shake") == ItemDrinking.unconfirmedMessage) }
+        let requests = await log.requests
+        #expect(store.waitingDrinks == ["creatine_shake"] && requests.count == 2 && requests[0] == requests[1])
+    }
+
+    @Test("Leaving the bag forgets a refused mix, so a waiting boost can be read, but not one still to be retried",
+          arguments: [true, false])
+    func leavingForgetsARefusedMix(refused: Bool) async {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = drinkingStore(in: root, fetchBag: { _, _ in Self.drinkingBag(shakes: 1, waiting: ["creatine_shake"]) },
+                                  mixItems: { _, _, _, _ in
+            if refused { throw ItemMixRefusal(code: "missing_ingredients", message: "Your bag no longer holds both ingredients.") }
+            throw SkillsAPIError.transport
+        })
+        await store.refresh()
+        #expect(await store.mix("whey_shake", with: "whey_lump") == nil)
+        let message = store.mixErrorMessage
+        #expect(message != nil && store.needsMixRecovery == !refused)
+        store.forgetMixRefusal()
+        #expect(store.mixErrorMessage == (refused ? nil : message))
+    }
+
+    @Test("Leaving the bag keeps the reason mixing is off when a saved mix can't be read")
+    func leavingKeepsAnUnreadableMix() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let fetch: PhoneBagStore.FetchBag = { _, _ in Self.drinkingBag(shakes: 1) }
+        let first = drinkingStore(in: root, fetchBag: fetch, mixItems: { _, _, _, _ in throw SkillsAPIError.transport })
+        await first.refresh()
+        #expect(await first.mix("whey_shake", with: "whey_lump") == nil)
+        for saved in try FileManager.default.contentsOfDirectory(at: root.appendingPathComponent("intent"), includingPropertiesForKeys: nil) {
+            try Data("damaged".utf8).write(to: saved)
+        }
+        let restored = drinkingStore(in: root, fetchBag: fetch)
+        let message = restored.mixErrorMessage
+        #expect(message != nil && !restored.needsMixRecovery && !restored.mixingAvailable)
+        restored.forgetMixRefusal()
+        #expect(restored.mixErrorMessage == message)
+    }
+
     @Test("The Use menu only exists for a recipe ingredient")
     func useMenu() throws {
         let rows = try #require(PhoneBagItemMenu.mixRows(for: "creatine_salts", isUpdating: false))

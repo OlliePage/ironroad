@@ -190,8 +190,8 @@ to match, and v1–v5 stay unchanged.
   then time (`ActivityScoring.scoredDistance`). Rides already recorded keep
   their XP. Two limits: Hevy's plain "Cycling" cannot say where it happened, so
   its distance still counts, even when Health recorded the same ride as indoor;
-  and an indoor ride's distance does not reach the server, so its receipt cannot
-  show one.
+  and an indoor ride's distance is not sent with the award, so its receipt cannot
+  show one. (The diaries receive it separately and do not count it.)
 - *A reference minute is priced by the activity's intensity* (amended at Phase 1
   sign-off, 22 September 2026, evening). A single rate of 175 base XP for every
   activity's reference minute was first proposed here; the calibration report

@@ -2666,8 +2666,26 @@ public struct IronroadDatabase: Sendable {
             try db.execute(sql: "ALTER TABLE session_drop_roll ADD COLUMN table_version INTEGER NOT NULL DEFAULT 1")
             try migrateItemDrinking(in: db)
         }
+        // `pl-auth`: the players, and the people waiting to be let in
+        // (`SQLiteAccountStore`).
+        migrator.registerMigration("v86-accounts") { db in
+            try migrateAccounts(in: db)
+        }
         migrator.registerMigration("v87-activity-chests") { db in
             try migrateActivityChests(in: db)
+        }
+        // The level each skill held when an activity was graded, and what it was
+        // paid by, for the activity's receipt to name. Its XP cannot say: a
+        // muscle that is catching up earns what a higher level would. Everything
+        // graded before this keeps NULL. Additive column, no CHECK; see
+        // `MigrationPortabilityTests`.
+        migrator.registerMigration("v88-activity-graded-levels") { db in
+            try db.execute(sql: "ALTER TABLE workout_base_award ADD COLUMN graded_levels_json TEXT")
+        }
+        // `pl-auth`: the sign-ins, and the fingerprints of their keys
+        // (`SQLiteSignInStore`).
+        migrator.registerMigration("v90-sign-in-keys") { db in
+            try migrateSignInKeys(in: db)
         }
         return migrator
     }

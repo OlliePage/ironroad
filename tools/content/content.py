@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Check and publish the diary content file (standard library only).
 
-    content.py check [--movements]
+    content.py check [--movements] [--never-shipped ITEM_ID]
         Builds and runs the Swift `ironroad-content check` executable
         against content/ironroad-content.sqlite: it rewrites the compiled
         copy (Sources/IronroadCore/Content/BuiltInContent.swift) when the
         file changed, and prints either a summary of what changed or the
         problems that need fixing (exit 1). `--movements` also lists which
         Hevy exercise titles each movement currently matches.
+        `--never-shipped` lets one item's row or place in the item log go,
+        and is only for an item no release has ever had; repeat it for more.
     content.py publish
         Runs `check` first and stops if it fails. Then asks which server to
         publish to, uploads the checked list, and prints the server's
@@ -125,7 +127,7 @@ def print_command(command: list[str]) -> None:
 # --- check --------------------------------------------------------------
 
 
-def cmd_check(show_movements: bool) -> int:
+def cmd_check(show_movements: bool, never_shipped: tuple[str, ...] | list[str] = ()) -> int:
     try:
         scratch, source = scratch_choice()
     except (OSError, ValueError) as error:
@@ -135,6 +137,8 @@ def cmd_check(show_movements: bool) -> int:
     command = swift_command(scratch, "check")
     if show_movements:
         command.append("--movements")
+    for item_id in never_shipped:
+        command += ["--never-shipped", item_id]
     print_command(command)
     try:
         result = subprocess.run(command, cwd=str(ROOT), env=swift_env(scratch))
@@ -381,6 +385,13 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="also list which Hevy titles each movement matches",
     )
+    check_parser.add_argument(
+        "--never-shipped",
+        action="append",
+        default=[],
+        metavar="ITEM_ID",
+        help="let this item's row or place in the item log go; only for an item no release has ever had",
+    )
     subparsers.add_parser("publish", help="check, then upload the list to a server")
     return parser
 
@@ -389,7 +400,7 @@ def main(argv: list[str]) -> int:
     args = build_parser().parse_args(argv)
     try:
         if args.command == "check":
-            return cmd_check(args.movements)
+            return cmd_check(args.movements, args.never_shipped)
         if args.command == "publish":
             return cmd_publish()
     except (EOFError, KeyboardInterrupt):

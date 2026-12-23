@@ -44,9 +44,10 @@ private let templates: [String: HevyExerciseTemplate] = [
 
 private let plannedAt = ISO8601DateFormatter().date(from: "2026-10-07T17:00:00Z")!
 
-private func context(_ version: ScoringVersion = .current, energy: Double = 1) -> RoutinePlanAdapter.Context {
+private func context(_ version: ScoringVersion = .current, energy: Double = 1,
+                     outfit: [WornOutfitPiece] = []) -> RoutinePlanAdapter.Context {
     .init(sessionID: "plan-1", plannedAt: plannedAt, version: version, bodyMassKilograms: 80,
-          energyMultiplier: energy, energyAssumption: .energyAtTodaysTier)
+          energyMultiplier: energy, energyAssumption: .energyAtTodaysTier, outfit: outfit)
 }
 
 @Suite("Hevy routines")
@@ -302,10 +303,11 @@ struct RoutinePlanAdapterTests {
         #expect(session.exercises.isEmpty)
     }
 
-    @Test("An unweighted exercise is editable with empty weights, scores nothing, then scores exactly what the engine does")
-    func unweightedExerciseIsEditable() throws {
+    @Test("An unweighted exercise is editable with empty weights, scores nothing, then scores exactly what the engine does",
+          arguments: [context(), context(.v9, outfit: [.init(itemID: "helm", multiplier: 2)])])
+    func unweightedExerciseIsEditable(context: RoutinePlanAdapter.Context) throws {
         let routine = unweightedRoutine(weights: [[nil, nil, nil]])
-        let session = RoutinePlanAdapter.plannedSession(routine: routine, templates: templates, context: context())
+        let session = RoutinePlanAdapter.plannedSession(routine: routine, templates: templates, context: context)
         let empty = XPForecastScoringContextPayload(session: session, totalsBefore: [:], rollingBests: [:])
         #expect(empty.exercises.count == 1)
         #expect(empty.exercises[0].id == "BENCH")
@@ -323,7 +325,7 @@ struct RoutinePlanAdapterTests {
         }
         let afterEdit = try empty.creditedXP(exercises: weighed)
         let overrides = (0..<3).map { RoutinePlanOverride(exerciseIndex: 0, setIndex: $0, weightKilograms: 60) }
-        let planned = RoutinePlanAdapter.plannedSession(routine: routine, templates: templates, overrides: overrides, context: context())
+        let planned = RoutinePlanAdapter.plannedSession(routine: routine, templates: templates, overrides: overrides, context: context)
         let reference = try XPForecastScoringContextPayload(session: planned, totalsBefore: [:], rollingBests: [:]).creditedXP()
         #expect(afterEdit.total > 0)
         #expect(abs(afterEdit.total - reference.total) < 1e-6, "\(afterEdit.total) vs \(reference.total)")
@@ -486,5 +488,24 @@ struct RoutinePlanAdapterTests {
         #expect(boosted.modifiersByExerciseID == EquipmentXPModifier.modifiers(
             boosts: boosts, taggedExerciseIDs: EquipmentExerciseTags.taggedExerciseIDs(templatesByID: templates)))
         #expect(boosted.modifiersByExerciseID["BENCH"] != nil)
+    }
+
+    @Test("A worn outfit multiplies every lifting skill a planned session trains, on top of equipment, and leaves cardio alone")
+    func outfit() throws {
+        let routine = try decode(HevyRoutine.self, routineJSON)
+        func modifiers(_ boosts: [EquipmentXPBoost]) -> [String: [Skill: Double]] {
+            RoutinePlanAdapter.plannedSession(routine: routine, templates: templates, context: .init(
+                sessionID: "plan-1", plannedAt: plannedAt, version: .v9, bodyMassKilograms: 80, energyMultiplier: 1,
+                energyAssumption: .energyAtTodaysTier, equipmentBoosts: boosts,
+                outfit: [.init(itemID: "helm", multiplier: 2), .init(itemID: "boots", multiplier: 1.5)])).modifiersByExerciseID
+        }
+        // Version 9 scores the player's own exercise, as version 8 does, so the outfit multiplies it too.
+        #expect(modifiers([]) == ["BENCH": [.chest: 3, .triceps: 3, .shoulders: 3], "PULLUP": [.back: 3, .biceps: 3],
+                                  "CUSTOM": [.chest: 3]])
+
+        let barbell = EquipmentCatalog.ironboundBarbell.xpBoosts
+        let chest = try #require(modifiers(barbell)["BENCH"]?[.chest])
+        #expect(abs(chest - 3 * barbell[0].multiplier) < 1e-12)
+        #expect(modifiers(barbell)["BENCH"]?[.triceps] == 3)
     }
 }

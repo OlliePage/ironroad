@@ -1624,13 +1624,14 @@ func phoneOutcomeFixture(
     ),
     seenAt: Date? = nil,
     kinetics: KineticsForgeReceipt? = nil,
-    source: WorkoutOutcomeSource = .hevy
+    source: WorkoutOutcomeSource = .hevy,
+    workoutID: String = "workout-1"
 ) throws -> WorkoutOutcomePayload {
     try WorkoutOutcomePayload(
         id: id,
         source: source,
-        sourceWorkoutID: "workout-1",
-        workoutID: "workout-1",
+        sourceWorkoutID: workoutID,
+        workoutID: workoutID,
         workoutTitle: "Bench Day",
         occurredAt: Date(timeIntervalSince1970: 100),
         finalizedAt: finalizedAt,

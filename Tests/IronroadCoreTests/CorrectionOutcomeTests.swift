@@ -33,6 +33,35 @@ struct CorrectionOutcomeTests {
         }
     }
 
+    private func result(_ id: String, ofWorkout workoutID: String) -> ProgressionInboxItem {
+        let at = Date(timeIntervalSince1970: 50)
+        return .outcome(WorkoutOutcomePayload(
+            id: id, source: .hevy, sourceWorkoutID: workoutID, workoutID: workoutID, workoutTitle: "Bench Day",
+            occurredAt: at, finalizedAt: at,
+            energyXP: .init(status: .neutralUnavailable, tier: nil, multiplierNumerator: 1, multiplierDenominator: 1),
+            totalXP: 0, totalLevelBefore: Skill.allCases.count, totalLevelAfter: Skill.allCases.count, skillAwards: [], reward: nil,
+            presentation: .init(
+                contentVersion: 1, category: .workoutSummary, categoryIdentifier: .workoutSummary, title: "Workout scored",
+                body: "+0 XP from Bench Day.", iconToken: .adventureLog, actionIdentifier: .viewWorkout,
+                actionTitle: "View workout", route: .workoutOutcome),
+            seenAt: nil))
+    }
+
+    /// The apps keep their own copy of a result, so the server leaving a
+    /// deleted workout's out of the inbox does not reach one already read.
+    @Test("A deletion takes its own workout's result with it, and an edit takes nothing")
+    func deletionTakesItsResult() throws {
+        let its = result("evt_1123456789abcdef0123456789abcdef", ofWorkout: "workout-1")
+        let another = result("evt_2123456789abcdef0123456789abcdef", ofWorkout: "workout-2")
+        let deletion = ProgressionInboxItem.correction(try fixture(cause: .hevyDelete))
+        let edit = ProgressionInboxItem.correction(try fixture(cause: .hevyEdit))
+        #expect([deletion, its, another].withoutDeletedWorkouts() == [deletion, another])
+        #expect([edit, its, another].withoutDeletedWorkouts() == [edit, its, another])
+        // One deleted on this device goes too, reported or not.
+        #expect([its, another].withoutDeletedWorkouts(and: ["workout-1"]) == [another])
+        #expect([deletion, its, another].withoutDeletedWorkouts(and: ["workout-2"]) == [deletion])
+    }
+
     @Test("A present malformed tagged item cannot decode as a legacy workout")
     func malformedTaggedItemsFail() throws {
         let valid = try #require(JSONSerialization.jsonObject(with: APIJSONCoding.encode(ProgressionInboxItem.correction(fixture()))) as? [String: Any])

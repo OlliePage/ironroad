@@ -30,6 +30,20 @@ struct FightCopyTests {
         #expect(FightCopy.line(for: .chiDrained(amount: 2, chi: 10), species: Self.bandit) == nil)
     }
 
+    @Test("Each prayer's card says what it did, and the names of the older switches still read")
+    func prayerLines() {
+        func line(_ event: FightEvent) -> String? { FightCopy.line(for: event, species: Self.anvil) }
+        #expect(line(.prayerLit("stone_skin")) == "Stone Skin lit.")
+        #expect(line(.prayerSnuffed("quickening")) == "Quickening put out.")
+        #expect(line(.prayerLit("ward")) == "Ward lit.")
+        #expect(line(.negated(move: "Hammerfall")) == "Hammerfall does nothing.")
+        #expect(line(.secondWind(healed: 7)) == "Second Wind. +7.")
+        #expect(line(.tempered(.staminaToChi, amount: 2, stamina: 3, chi: 9)) == "Temper. Chi +2.")
+        #expect(line(.tempered(.chiToStamina, amount: 1, stamina: 4, chi: 8)) == "Temper. Stamina +1.")
+        #expect(line(.quickened) == "Quickening. You act again.")
+        #expect(line(.chiSpent(amount: 6, chi: 47)) == nil, "the bar shows it")
+    }
+
     @Test("The tell line is the last thing worth saying, and the gloss marks the heaviest move")
     func tellLineAndGloss() {
         let events: [FightEvent] = [
@@ -46,6 +60,32 @@ struct FightCopyTests {
         #expect(FightCopy.lean(.maxHit) == "Hits hard")
         #expect(FightCopy.lean(.accuracy) == "Hits often")
         #expect(FightCopy.lean(.defence) == "Hard to hurt")
+    }
+
+    @Test("What a prayer did to the enemy's move is said before a buff wearing off or the next tell",
+          arguments: [
+            (answer: FightEvent.quickened, line: "Quickening. You act again."),
+            (answer: .negated(move: "Lunge"), line: "Lunge does nothing.")
+          ])
+    func prayerAnswers(answer: FightEvent, line: String) {
+        let events: [FightEvent] = [
+            .turnEnded(turn: 3), answer, .buffExpired(effect: .strength), .turnStarted(turn: 4),
+            .staminaRegained(amount: 2, stamina: 7), .tell(text: "The bandit crouches low.")
+        ]
+        #expect(FightCopy.tellLine(for: events, species: Self.bandit) == line)
+    }
+
+    @Test("A fight this build is too old to play says to update the app, in words the fight screen allows")
+    func needsNewerApp() {
+        #expect(FightCopy.needsNewerApp
+            == "Your open fight was started in a newer version of Ironroad. Update the app to finish it.")
+        #expect(FightSurfaceStyle.violations(in: FightCopy.needsNewerApp).isEmpty)
+    }
+
+    @Test("A finished fight the server cannot read says that nothing was recorded")
+    func notRecorded() {
+        #expect(FightCopy.notRecorded == "The server could not read this fight, so nothing was recorded.")
+        #expect(FightSurfaceStyle.violations(in: FightCopy.notRecorded).isEmpty)
     }
 
     @Test("The intent panel names the kind at every state, and the move only once it is learned")
@@ -179,10 +219,13 @@ struct FightCopyTests {
                 .blockRaised(points: 4), .blocked(absorbed: 4), .staggered, .reeled,
                 .caughtBreath(restored: 3, stamina: 5), .ate(item: "stew", healed: 30),
                 .drank(item: "strength_draught", effect: .strength, percent: 20, turns: 3),
-                .prayerLit("ward"), .prayerSnuffed("ward"), .prayersFaded, .redeemed(healed: 10),
+                .prayersFaded, .redeemed(healed: 10),
+                .negated(move: species.moves[species.heaviestMoveIndex].name), .secondWind(healed: 10),
+                .tempered(.staminaToChi, amount: 2, stamina: 3, chi: 9),
+                .tempered(.chiToStamina, amount: 2, stamina: 5, chi: 7), .quickened,
                 .ranAway(success: false, chancePercent: 50), .ranAway(success: true, chancePercent: 50),
                 .buffExpired(effect: .accuracy), .ended(.won(drops: [])), .ended(.knockedOut), .ended(.fled)
-            ]
+            ] + PrayerRegistry.everyVersion.flatMap { [.prayerLit($0.id), .prayerSnuffed($0.id)] }
             samples += events.compactMap { FightCopy.line(for: $0, species: species) }
             samples += FightSession.AttackKind.allCases.map { FightCopy.gloss(for: $0) }
             samples.append(FightCopy.lean(species.lean))
@@ -215,6 +258,11 @@ struct FightCopyTests {
         #expect(entries.map(\.text).contains("You are knocked out."))
         #expect(entries.map(\.text).contains("You get away."))
         #expect(entries.map(\.text).contains("Your Chi runs dry. Every seal goes out."))
+        for line in ["Ward lit.", "Stone Skin lit.", "Quickening put out.", "Hammerfall does nothing.",
+                     "Second Wind. +10.", "Temper. Chi +2.", "Temper. Stamina +2.", "Quickening. You act again.",
+                     FightCopy.needsNewerApp, FightCopy.notRecorded] {
+            #expect(entries.map(\.text).contains(line), "\(line)")
+        }
         #expect(entries.map(\.text).contains("Hits hard"))
         #expect(entries.map(\.text).contains(FightCopy.maxHitLine(MaxHit.ceiling(of: Self.anvil))))
         #expect(entries.map(\.text).contains("HITS HARD • WEAK: CRUSH • RESISTS: ?"))

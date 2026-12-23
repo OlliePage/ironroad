@@ -127,7 +127,7 @@ struct DiaryOutingsTests {
         let outings = DiaryOutings.fromHevy(sets: [
             custom,
             set(exercise: 1, title: "Bench Press (Barbell)", type: "weight_reps"),
-            set(exercise: 2, title: "Spinning", type: "duration", seconds: 1_800)
+            set(exercise: 2, title: "Air Bike", type: "duration", seconds: 1_800)
         ])
         #expect(outings.isEmpty)
     }

@@ -23,6 +23,8 @@ public enum ServerCommand: Sendable, Equatable {
     case listUsers
     case listItems(filter: String?)
     case listExercisesWithoutArt
+    // `pl-auth`: who plays here, and who is waiting to be let in.
+    case accountList
     // `pl-data-deletion`: one account's data, copied out or deleted. An erase
     // only looks unless it is told to apply, with the id given twice.
     case accountExport(userID: String, path: String)
@@ -35,7 +37,7 @@ public enum ServerCommandLine {
     Usage:
       ironroad-server
       ironroad-server --print-migrations
-      ironroad-server rescore --to <version> --operation <stable-name>
+      ironroad-server rescore --to <version, 8 at most> --operation <stable-name>
       ironroad-server reattribute --operation <stable-name> [--dry-run]
       ironroad-server energy-reprice --operation <stable-name> [--dry-run]
       ironroad-server activity-correction preview --workout <hevy-workout-id> --exercise <index>
@@ -44,6 +46,7 @@ public enum ServerCommandLine {
       ironroad-server list-users
       ironroad-server list-items [filter]
       ironroad-server list-exercises-without-art
+      ironroad-server account-list
       ironroad-server account-export --user <user-id> --to <new-file>
       ironroad-server account-erase --user <user-id> [--apply --confirm <same-user-id> [--erase-owner-account]]
       ironroad-server --help
@@ -70,6 +73,7 @@ public enum ServerCommandLine {
         if arguments.first == "grant-item" {
             return try parseGrantItem(Array(arguments.dropFirst()))
         }
+        if arguments == ["account-list"] { return .accountList }
         if arguments.first == "account-export" {
             let values = try parseFlags(Array(arguments.dropFirst()), withValue: ["--user", "--to"])
             guard let user = values["--user"], isAccountID(user), let path = values["--to"], !path.isEmpty, !path.hasPrefix("-")
@@ -105,6 +109,9 @@ public enum ServerCommandLine {
             }
         }
         guard let version, let operation else { throw ParseError.invalidArguments }
+        // Workouts from before outfits have none saved, so rules that pay for
+        // outfits would cut each to a quarter of its lifting XP, for good.
+        guard ScoringVersion.supported(id: version)?.gearLed == nil else { throw ParseError.invalidArguments }
         do {
             try ProjectionOperations.validateRescore(toScoringVersion: version, operationID: operation)
         } catch { throw ParseError.invalidArguments }

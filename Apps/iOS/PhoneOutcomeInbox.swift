@@ -214,6 +214,9 @@ final class PhoneOutcomeInbox: ObservableObject {
     private var notificationHistoryLoaded = false
     private let notificationArchive: PhoneNotificationArchive
     private var clearedSnapshot: PhoneNotificationArchive.Document?
+    /// Deleted in the Log since launch. A page read just before can still list
+    /// the result, and undoing a clear would bring it back.
+    private var deletedWorkoutIDs: Set<String> = []
     var notifications: [ProgressionInboxItem] { notificationHistory.entries }
     var unreadNotificationCount: Int {
         notifications.filter { !notificationHistory.readIDs.contains($0.id) }.count
@@ -401,7 +404,7 @@ final class PhoneOutcomeInbox: ObservableObject {
             && lhs.sourceWorkoutID == rhs.sourceWorkoutID && lhs.workoutID == rhs.workoutID
             && lhs.workoutTitle == rhs.workoutTitle && lhs.occurredAt == rhs.occurredAt
             && lhs.finalizedAt == rhs.finalizedAt && lhs.energyXP == rhs.energyXP
-            && lhs.bonusWeekend == rhs.bonusWeekend && lhs.totalXP == rhs.totalXP
+            && lhs.bonusWeekend == rhs.bonusWeekend && lhs.comeback == rhs.comeback && lhs.totalXP == rhs.totalXP
             && lhs.totalLevelBefore == rhs.totalLevelBefore && lhs.totalLevelAfter == rhs.totalLevelAfter
             && lhs.skillAwards == rhs.skillAwards && lhs.progression == rhs.progression
             && lhs.reward == rhs.reward && lhs.presentation == rhs.presentation
@@ -718,7 +721,7 @@ final class PhoneOutcomeInbox: ObservableObject {
             var history = try notificationArchive.load(scope: activeIdentity.readScope)
             // The tray keeps its own copy of a seen result and never fetches it
             // again, so the server's restored figures would not reach it.
-            history.entries = history.entries.map { $0.restoringProgressionBeforeAward() }
+            history.entries = history.entries.map { $0.restoringProgressionBeforeAward() }.withoutDeletedWorkouts()
             notificationHistory = history
             notificationHistoryLoaded = true
         }
@@ -728,6 +731,8 @@ final class PhoneOutcomeInbox: ObservableObject {
     @discardableResult
     private func saveNotificationHistory(_ next: PhoneNotificationArchive.Document) -> Bool {
         guard notificationHistoryLoaded, activeIdentity == identityProvider() else { return false }
+        var next = next
+        next.entries = next.entries.withoutDeletedWorkouts(and: deletedWorkoutIDs)
         do {
             try notificationArchive.save(next, scope: activeIdentity.readScope)
             notificationHistory = next
@@ -749,6 +754,21 @@ final class PhoneOutcomeInbox: ObservableObject {
             $0.finalizedAt == $1.finalizedAt ? $0.id < $1.id : $0.finalizedAt > $1.finalizedAt
         }
         if next != notificationHistory { saveNotificationHistory(next) }
+    }
+
+    /// A workout deleted here is off the Log, so its result leaves the bell.
+    /// The server reports a deletion only when it changed a level.
+    func workoutWasDeleted(_ workoutID: String) {
+        deletedWorkoutIDs.insert(workoutID)
+        let gone = Set(notifications.filter { $0.workoutOutcome?.workoutID == workoutID }.map(\.id))
+        guard !gone.isEmpty else { return }
+        var next = notificationHistory
+        next.clearedIDs.formUnion(gone)
+        guard saveNotificationHistory(next) else { return }
+        renderedEventIDs.formUnion(gone)
+        queuedBanners.removeAll { gone.contains($0.id) }
+        for id in gone { dismissBanner(eventID: id) }
+        publishPage()
     }
 
     func markAllNotificationsRead() {

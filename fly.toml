@@ -11,8 +11,24 @@ kill_timeout = 300
   dockerfile = "Dockerfile"
 
 [env]
-  IRONROAD_BONUS_WEEKENDS = "false"
-  IRONROAD_COMEBACK_BONUS = "false"
+  # Ollie switched bonus weekends on on 22 December 2026: six surprise weekends
+  # a year at 1.5 times the XP. They need the December release underneath,
+  # which keeps a bonus weekend out of results sent to apps that cannot read one.
+  IRONROAD_BONUS_WEEKENDS = "true"
+  # The last two that were built and left off, on from the same release. The
+  # first session after a week or more away pays double, at most once every four
+  # weeks. Whey and creatine drop from workouts, a creatine shake adds 10% to the
+  # next lifting XP and a Bonus XP Potion doubles it. "false" stops either;
+  # nothing already paid changes.
+  IRONROAD_COMEBACK_BONUS = "true"
+  IRONROAD_ITEM_MIXING = "true"
+  # New workouts are scored under version 9 while the lifting outfits count, and
+  # they do unless IRONROAD_GEAR_ENGINE is "false". This is the version they fall
+  # back to then: 8 keeps the neglect bonus and XP for exercises made in Hevy,
+  # which Ollie approved on 22 December 2026, and the cap on one very long set; 7
+  # has none of them. Anything else refuses to boot. The way back is a setting on
+  # the same image, never an older image (production runbook, sections 4 and 7).
+  IRONROAD_SCORING_VERSION = "8"
   PORT = "8080"
   FAILED_INGEST_RETRY_INTERVAL_SECONDS = "300"
   # Cached Energy activation: docs/superpowers/plans/2026-10-05-en-multiplier-on.md,
@@ -43,7 +59,7 @@ kill_timeout = 300
   ROADWARDEN_ENABLED = "true"
   # Ollie switched the achievement diaries on on 28 September 2026 (PR #125):
   # tasks tick from real Hevy and Apple Health activity. Publishing a new list
-  # still needs CONTENT_PUBLISH_API_KEY, which stays unset.
+  # needs CONTENT_PUBLISH_API_KEY, which has been set since 10 October 2026.
   DIARIES_ENABLED = "true"
   # Diary tier lock-screen notices, switched on with the diary celebration
   # (PR #242) on 2 October 2026. v63's per-user baseline means the first boot

@@ -12,8 +12,11 @@ import Foundation
 /// bands onto heart-rate reserve and gives cardio the level multiplier; `v5`
 /// carries decision 8's prayer half-rate curve; `v6` adds recorded
 /// activities; `v7` scores lifting sets against the pre-session best. New
-/// ingests stamp v7. `v8` adds the neglect bonus and scores the exercises a
-/// player made in Hevy; it is registered but not yet current.
+/// ingests stamp v7. `v8` adds the neglect bonus, scores the exercises a
+/// player made in Hevy and caps the repetitions one set counts as; `v9` is v8
+/// with lifting paid for outfits to multiply. Both are registered but not
+/// current: a server stamps v9 on new work while it counts outfits, and on new
+/// workouts without them the version in `IRONROAD_SCORING_VERSION`.
 public struct ScoringVersion: Sendable, Equatable {
     public let id: Int
     public let lifting: LiftingXP.Constants
@@ -36,6 +39,23 @@ public struct ScoringVersion: Sendable, Equatable {
     /// The neglect bonus (`NeglectBonus`). Nil for v1–v7, which grade every
     /// skill at its own `P`.
     public let neglect: NeglectBonus.Rules?
+    /// What lifting skills are paid once outfits carry part of the climb. Nil
+    /// for every version before v9.
+    public let gearLed: GearLedLifting?
+
+    /// Option B (decision 40, EP15): a lifting skill is paid a share of its
+    /// usual XP and takes a smaller level bonus, because worn outfits multiply
+    /// what sets pay. It covers whatever trains the skill, so a run keeps its
+    /// place beside squats. Every other skill keeps the version's own rates.
+    public struct GearLedLifting: Sendable, Equatable {
+        public let liftingShare: Double
+        public let levelMultiplierCoefficient: Double
+
+        public init(liftingShare: Double, levelMultiplierCoefficient: Double) {
+            self.liftingShare = liftingShare
+            self.levelMultiplierCoefficient = levelMultiplierCoefficient
+        }
+    }
 
     public init(
         id: Int,
@@ -47,7 +67,8 @@ public struct ScoringVersion: Sendable, Equatable {
         decay: SkillDecay.Rules,
         cardio: CardioXP.Constants,
         activity: ActivityScoring.Rules? = nil,
-        neglect: NeglectBonus.Rules? = nil
+        neglect: NeglectBonus.Rules? = nil,
+        gearLed: GearLedLifting? = nil
     ) {
         self.id = id
         self.lifting = lifting
@@ -59,6 +80,7 @@ public struct ScoringVersion: Sendable, Equatable {
         self.cardio = cardio
         self.activity = activity
         self.neglect = neglect
+        self.gearLed = gearLed
     }
 
     /// Today's shipped constants, exactly. Coefficient 0 and no skill in
@@ -209,6 +231,10 @@ public struct ScoringVersion: Sendable, Equatable {
     /// New ingests stamp v7 (roadmap node `pr-presession-best`): lifting
     /// sets score against the pre-session best. Workouts already stamped
     /// v1-v6 keep their stamp and replay unchanged.
+    /// A server that counts outfits stamps everything new with v9 instead.
+    /// Without them, `IRONROAD_SCORING_VERSION` decides for new Hevy workouts, 7
+    /// unless it says 8, and Health activities keep this one, which the phone
+    /// always sends.
     public static var current: ScoringVersion { v7 }
 
     /// v5 plus the recorded-activity rules Ollie signed off on
@@ -242,24 +268,42 @@ public struct ScoringVersion: Sendable, Equatable {
         activity: v6.activity
     )
 
-    /// v7 with two more recorded rules: a muscle more than ten levels below the
-    /// lifting average earns at the average's `P` until it closes the gap
-    /// (`NeglectBonus`), and the exercises a player made in Hevy can earn XP
-    /// (`LiftingXP.Constants.scoresCustomTemplates`). Every other constant is
-    /// v7's. Registered so the server can replay it before anything stamps it;
-    /// `current` moves to v8 only when Ollie switches it on. Decision 5: v7 is
-    /// frozen, so sessions already stamped v1-v7 are not re-scored.
+    /// v7 with three more recorded rules: a muscle more than ten levels below
+    /// the lifting average earns at the average's `P` until it closes the gap
+    /// (`NeglectBonus`), the exercises a player made in Hevy can earn XP
+    /// (`LiftingXP.Constants.scoresCustomTemplates`), and one set counts as
+    /// only so many repetitions (`LiftingXP.countedRepetitions`). Each is a
+    /// plain field, so a later version keeps all three by copying this one.
+    /// Every other constant is v7's. Decision 5: v7 is frozen, so sessions
+    /// already stamped v1-v7 are not re-scored.
+    ///
+    /// It goes live inside v9, which copies it: Ollie approved that on
+    /// 22 December 2026. By itself it is what a server without outfits scores
+    /// new workouts under while `IRONROAD_SCORING_VERSION` is 8. Its rules can
+    /// change until the first workout is stamped 8 or 9 and are frozen from it.
     public static let v8 = ScoringVersion(
         id: 8,
         lifting: {
             var lifting = ScoringVersion.v7.lifting
             lifting.scoresCustomTemplates = true
+            lifting.capsCountedRepetitions = true
             return lifting
         }(),
         levelMultiplierCoefficient: v7.levelMultiplierCoefficient,
         strengthExponent: v7.strengthExponent, skillsTakingLevelMultiplier: v7.skillsTakingLevelMultiplier,
         muscleMemory: v7.muscleMemory, decay: v7.decay, cardio: v7.cardio,
         activity: v7.activity, neglect: .default
+    )
+
+    /// v8 with lifting skills paid as option B sets out. New workouts and
+    /// activities take it on a server that counts outfits, which is every
+    /// server unless `IRONROAD_GEAR_ENGINE` turns that off; `current` stays the
+    /// version a phone scores under.
+    public static let v9 = ScoringVersion(
+        id: 9, lifting: v8.lifting, levelMultiplierCoefficient: v8.levelMultiplierCoefficient,
+        strengthExponent: v8.strengthExponent, skillsTakingLevelMultiplier: v8.skillsTakingLevelMultiplier,
+        muscleMemory: v8.muscleMemory, decay: v8.decay, cardio: v8.cardio, activity: v8.activity,
+        neglect: v8.neglect, gearLed: .init(liftingShare: 0.25, levelMultiplierCoefficient: 4)
     )
 
     public static let registry: [Int: ScoringVersion] = [
@@ -270,7 +314,8 @@ public struct ScoringVersion: Sendable, Equatable {
         v5.id: v5,
         v6.id: v6,
         v7.id: v7,
-        v8.id: v8
+        v8.id: v8,
+        v9.id: v9
     ]
 
     public static func supported(id: Int) -> ScoringVersion? {
@@ -286,6 +331,31 @@ public struct ScoringVersion: Sendable, Equatable {
 
     /// The same `P` read at a mean of several levels, which need not be whole.
     public func levelMultiplier(forAverageLevel average: Double) -> Double {
-        1 + levelMultiplierCoefficient * pow(average / 99, 2)
+        Self.levelMultiplier(levelMultiplierCoefficient, forLevel: average)
+    }
+
+    /// `P` for one skill: 1 for a skill that takes none, and the smaller
+    /// gear-led bonus for a lifting skill where the version has one.
+    public func levelMultiplier(for skill: Skill, atLevel level: Int) -> Double {
+        levelMultiplier(for: skill, atAverageLevel: Double(level))
+    }
+
+    /// The same bonus read at a mean of several levels, which need not be whole.
+    public func levelMultiplier(for skill: Skill, atAverageLevel average: Double) -> Double {
+        guard skillsTakingLevelMultiplier.contains(skill) else { return 1 }
+        guard let gearLed, skill.isLifting else { return levelMultiplier(forAverageLevel: average) }
+        return Self.levelMultiplier(gearLed.levelMultiplierCoefficient, forLevel: average)
+    }
+
+    /// The part of an activity's base XP a skill is paid from. A gear-led
+    /// version pays the lifting skills in it at the rate of a set, or a run
+    /// would become the quickest way to train legs.
+    func activityBaseXP(_ base: Double, for skill: Skill) -> Double {
+        guard let gearLed, skill.isLifting else { return base }
+        return base * gearLed.liftingShare
+    }
+
+    private static func levelMultiplier(_ coefficient: Double, forLevel level: Double) -> Double {
+        1 + coefficient * pow(level / 99, 2)
     }
 }

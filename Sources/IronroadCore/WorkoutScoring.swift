@@ -18,13 +18,17 @@ public struct WorkoutScoringInput: Codable, Equatable, Sendable {
     public let bodyMassAtIngestKilograms: Double
     public let exercises: [Exercise]
     public let equipmentBoostsAtIngest: [EquipmentXPBoost]
+    /// The outfit worn, and the find rolled, when the workout first arrived.
+    /// Nil, and absent from the saved record, unless the gear engine was on.
+    public let outfit: OutfitAtIngest?
 
     public init(bodyMassAtIngestKilograms: Double, exercises: [Exercise], schemaVersion: Int = 1,
-                equipmentBoostsAtIngest: [EquipmentXPBoost] = []) {
+                equipmentBoostsAtIngest: [EquipmentXPBoost] = [], outfit: OutfitAtIngest? = nil) {
         self.schemaVersion = schemaVersion
         self.bodyMassAtIngestKilograms = bodyMassAtIngestKilograms
         self.exercises = exercises
         self.equipmentBoostsAtIngest = equipmentBoostsAtIngest
+        self.outfit = outfit
     }
 
     public struct Exercise: Codable, Equatable, Sendable {
@@ -67,6 +71,19 @@ public struct WorkoutScoringInput: Codable, Equatable, Sendable {
     }
 }
 
+/// The level a skill held when it was graded, and what that multiplied its base
+/// XP by: its own level's bonus, or more while the skill is catching up with the
+/// others (`NeglectBonus`).
+public struct GradedLevel: Codable, Sendable, Equatable {
+    public let level: Int
+    public let multiplier: Double
+
+    public init(level: Int, multiplier: Double) {
+        self.level = level
+        self.multiplier = multiplier
+    }
+}
+
 /// One versioned calculation for ingestion and replay. These results are all
 /// before Energy; pending/terminal visibility belongs to the projection.
 public enum WorkoutScoring {
@@ -86,14 +103,23 @@ public enum WorkoutScoring {
         public let rawMuscleMemoryBonus: [Skill: Double]
         /// Nil under a version without the neglect bonus.
         public let neglect: NeglectBonus.Grading?
+        /// Workout XP at today's rate with worn gear, before any gear-led
+        /// share and the level bonus. An outfit find's odds are read from it.
+        public let gearedXP: Double
+        /// What Move Points are paid on. Under a gear-led version it is the
+        /// work alone, so neither the reduced share nor an outfit changes how
+        /// far a workout walks; earlier versions keep counting worn gear.
+        public let journeyBaseXP: Double
     }
 
     public struct GradedAward: Sendable, Equatable {
         public let progressionBeforeEnergy: [Skill: Double]
         public let rawMuscleMemoryBonus: [Skill: Double]
-        public let multiplierBySkill: [Skill: Double]
+        public let levels: [Skill: GradedLevel]
         /// Nil under a version without the neglect bonus.
         public let neglect: NeglectBonus.Grading?
+
+        public var multiplierBySkill: [Skill: Double] { levels.mapValues(\.multiplier) }
     }
 
     public static func calculate(
@@ -119,7 +145,8 @@ public enum WorkoutScoring {
                 }
                 let set = exercise.sets[row.setIndex]
                 let estimate = try LiftingXP.estimatedOneRepMax(
-                    weightKilograms: set.weightKilograms, repetitions: set.repetitions,
+                    weightKilograms: set.weightKilograms,
+                    repetitions: LiftingXP.countedRepetitions(of: set, rollingBest: exercise.rollingBest, constants: version.lifting),
                     constants: version.lifting
                 )
                 return pow(estimate / mass, exponent)
@@ -130,15 +157,18 @@ public enum WorkoutScoring {
         for modifiers in modifiersByExerciseID.values {
             guard modifiers.values.allSatisfy({ $0.isFinite && $0 > 0 }) else { throw Error.invalidModifier }
         }
-        let base = try map(unmodified) { row, skill in
+        let geared = try map(unmodified) { row, skill in
             modifiersByExerciseID[row.exerciseID]?[skill] ?? 1
         }
-        let graded = try grade(baseXPBySkill: base.xpBySkill, version: version, totalsBefore: totalsBefore,
-                               creditedMultiplier: creditedMultiplier)
+        let base = try version.gearLed.map { gearLed in try map(geared) { _, _ in gearLed.liftingShare } } ?? geared
+        let graded = try gradeBase(base.xpBySkill, version: version, totalsBefore: totalsBefore,
+                                   creditedMultiplier: creditedMultiplier)
         let progression = try map(base) { _, skill in graded.multiplierBySkill[skill] ?? 1 }
         return Result(
             unmodified: unmodified, baseBeforeP: base, progressionBeforeEnergy: progression,
-            rawMuscleMemoryBonus: graded.rawMuscleMemoryBonus, neglect: graded.neglect
+            rawMuscleMemoryBonus: graded.rawMuscleMemoryBonus, neglect: graded.neglect,
+            gearedXP: geared.xpBySkill.values.reduce(0, +),
+            journeyBaseXP: (version.gearLed == nil ? base : unmodified).xpBySkill.values.reduce(0, +)
         )
     }
 
@@ -156,26 +186,34 @@ public enum WorkoutScoring {
         baseXPBySkill: [Skill: Double], version: ScoringVersion, totalsBefore: [Skill: SkillTotals],
         creditedMultiplier: Double = 1
     ) throws -> GradedAward {
+        let base = Dictionary(uniqueKeysWithValues: baseXPBySkill.map { ($0, version.activityBaseXP($1, for: $0)) })
+        return try gradeBase(base, version: version, totalsBefore: totalsBefore, creditedMultiplier: creditedMultiplier)
+    }
+
+    private static func gradeBase(
+        _ baseXPBySkill: [Skill: Double], version: ScoringVersion, totalsBefore: [Skill: SkillTotals],
+        creditedMultiplier: Double
+    ) throws -> GradedAward {
         try validate(totals: totalsBefore)
         guard baseXPBySkill.values.allSatisfy({ $0.isFinite && $0 >= 0 }),
               creditedMultiplier.isFinite, creditedMultiplier >= 0 else { throw Error.invalidProgression }
         try MuscleMemory.validate(version.muscleMemory)
         var progression: [Skill: Double] = [:]
         var bonus: [Skill: Double] = [:]
-        var multipliers: [Skill: Double] = [:]
+        var levels: [Skill: GradedLevel] = [:]
         let neglect = version.neglect.map { (rules: $0, average: NeglectBonus.liftingAverage(totals: totalsBefore)) }
         var baseXPAtAverage: [Skill: Double] = [:]
         for skill in baseXPBySkill.keys.sorted(by: { $0.rawValue < $1.rawValue }) {
             let totals = totalsBefore[skill] ?? SkillTotals(skill: skill, earned: 0, granted: 0)
             let takesP = version.skillsTakingLevelMultiplier.contains(skill)
-            var multiplier = takesP ? version.levelMultiplier(forLevel: totals.level) : 1
+            var multiplier = version.levelMultiplier(for: skill, atLevel: totals.level)
             let base = baseXPBySkill[skill]!
             if takesP, let neglect, let gap = NeglectBonus.xpToCloseGap(
                 skill, totals: totalsBefore, liftingAverage: neglect.average, rules: neglect.rules
             ) {
                 // Own P reads the displayed level, so a lamp can already have
                 // carried it past the average's. The bonus never lowers it.
-                let atAverage = version.levelMultiplier(forAverageLevel: neglect.average)
+                let atAverage = version.levelMultiplier(for: skill, atAverageLevel: neglect.average)
                 if atAverage > multiplier {
                     // All of the base, unless crediting less of it already
                     // closes the gap.
@@ -190,11 +228,11 @@ public enum WorkoutScoring {
             )
             guard amount.isFinite, amount >= 0, rawBonus.isFinite, rawBonus >= 0 else { throw Error.invalidProgression }
             progression[skill] = amount
-            multipliers[skill] = multiplier
+            levels[skill] = GradedLevel(level: totals.level, multiplier: multiplier)
             if rawBonus > 0 { bonus[skill] = rawBonus }
         }
         return GradedAward(
-            progressionBeforeEnergy: progression, rawMuscleMemoryBonus: bonus, multiplierBySkill: multipliers,
+            progressionBeforeEnergy: progression, rawMuscleMemoryBonus: bonus, levels: levels,
             neglect: neglect.map { .init(liftingAverage: $0.average, baseXPAtAverage: baseXPAtAverage) }
         )
     }

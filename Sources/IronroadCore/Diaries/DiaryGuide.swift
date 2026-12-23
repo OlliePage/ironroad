@@ -65,7 +65,8 @@ private struct PlayerHistory {
         sets = evidence.sets.filter { rules.isWorking($0) && rules.isSound($0) }.sorted {
             ($0.occurredAt, $0.exerciseIndex, $0.setIndex) > ($1.occurredAt, $1.exerciseIndex, $1.setIndex)
         }
-        outings = (DiaryOutings.fromHevy(sets: evidence.sets, rules: rules) + evidence.healthOutings)
+        outings = DiaryOutings.markingIndoorCopies(
+            DiaryOutings.fromHevy(sets: evidence.sets, rules: rules) + evidence.healthOutings, rules: rules)
             .filter { DiaryOutings.isUsable($0) && rules.isPlausible($0) }
             .sorted { $0.endedAt > $1.endedAt }
         lastDone = Dictionary(sets.compactMap { set in set.templateID.map { ($0, set.occurredAt) } },
@@ -168,9 +169,9 @@ private struct GuideBuilder {
         case .volumeInSitting:
             return DiaryCopy.anyMix
         case .lifetimeVolume(_, let target):
-            return "\(DiaryCopy.toGo(DiaryFormat.kilograms(left(of: target)))) \(DiaryCopy.anyMix)"
+            return "\(DiaryCopy.toGo(DiaryFormat.kilograms(DiaryFormat.unmet(left(of: target), goal: 0, step: 0.1)))) \(DiaryCopy.anyMix)"
         case .lifetimeRepetitions(_, let target):
-            return "\(DiaryCopy.toGo(DiaryCopy.repetitions(left(of: target)))) \(DiaryCopy.anyMix)"
+            return "\(DiaryCopy.toGo(DiaryCopy.repetitions(DiaryFormat.unmet(left(of: target), goal: 0)))) \(DiaryCopy.anyMix)"
         case .logOuting:
             return DiaryCopy.anyLength
         case .logEachOuting(let groups):
@@ -181,11 +182,12 @@ private struct GuideBuilder {
              .outingAscent(let kinds, _):
             return kinds.count > 1 ? DiaryCopy.allCount(ordered(kinds)) : nil
         case .totalDistance(let kinds, let target):
-            return total(left: DiaryFormat.distance(metres: left(of: target)), kinds)
+            let metres = left(of: target)
+            return total(left: DiaryFormat.distance(metres: DiaryFormat.unmet(metres, goal: 0, step: metres < 1_000 ? 1 : 10)), kinds)
         case .totalDuration(let kinds, let target):
             return total(left: hoursOrMinutes(left(of: target)), kinds)
         case .totalAscent(let kinds, let target):
-            return total(left: DiaryFormat.metres(left(of: target)), kinds)
+            return total(left: DiaryFormat.metres(DiaryFormat.unmet(left(of: target), goal: 0)), kinds)
         }
     }
 
@@ -376,7 +378,8 @@ private struct GuideBuilder {
 
     /// The speed beyond which the judge treats an outing as misrecorded.
     private func fastest(_ kinds: Set<DiaryOutingKind>) -> Double {
-        kinds.isSubset(of: DiaryOutingKind.water) ? rules.maximumWaterMetresPerSecond : rules.maximumOnFootMetresPerSecond
+        if kinds.contains(.cycling) { return rules.maximumCyclingMetresPerSecond }
+        return kinds.isSubset(of: DiaryOutingKind.water) ? rules.maximumWaterMetresPerSecond : rules.maximumOnFootMetresPerSecond
     }
 }
 

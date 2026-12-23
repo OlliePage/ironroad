@@ -210,6 +210,94 @@ struct WatchLampRitualStoreTests {
         func wait() async -> LampRelayReply { await withCheckedContinuation { continuation = $0 } }
     }
 
+    @Test("A rub under way says which lamp and skill it is for, until its reward has been seen")
+    func rubOnShow() async {
+        defer { cleanUp() }
+        let gate = Gate()
+        let store = WatchLampRitualStore(settings: makeSettings(), defaults: defaults) { _ in await gate.wait() }
+        #expect(store.rubOnShow == nil)
+        let rub = Task { await store.rub(grade: .radiant, skill: .chest) }
+        while gate.continuation == nil { await Task.yield() }
+        #expect(store.rubOnShow == .init(grade: .radiant, skill: .chest))
+        guard let request = store.outstanding else { Issue.record("The rub was not saved"); return }
+        gate.continuation?.resume(returning: .confirmed(response(for: request)))
+        await rub.value
+        #expect(store.outstanding == nil)
+        #expect(store.rubOnShow == .init(grade: .radiant, skill: .chest))
+        store.acknowledge()
+        #expect(store.rubOnShow == nil)
+    }
+
+    @Test("A rub waiting for Check result says which lamp it was, and so does one that came to nothing until that is read")
+    func rubOnShowAfterAFailure() async {
+        defer { cleanUp() }
+        let pending = WatchLampRitualStore(settings: makeSettings(), defaults: defaults) { _ in .pending }
+        await pending.rub(grade: .greater, skill: .back)
+        #expect(pending.rubOnShow == .init(grade: .greater, skill: .back))
+        let failures: [(LampRelayRequest) throws -> LampRelayReply] = [
+            { _ in throw LampRelayTransportError.phoneUnavailable }, { _ in .refused }, { _ in .notAccepted("busy") }]
+        for fails in failures {
+            let suite = "lamp-ritual-\(UUID().uuidString)"
+            defer { UserDefaults(suiteName: suite)!.removePersistentDomain(forName: suite) }
+            let store = WatchLampRitualStore(settings: makeSettings(), defaults: UserDefaults(suiteName: suite)!) { try fails($0) }
+            await store.rub(grade: .greater, skill: .back)
+            #expect(store.outstanding == nil)
+            #expect(store.rubOnShow == .init(grade: .greater, skill: .back), "\(store.status)")
+            store.acknowledgeAway()
+            #expect(store.status == .idle)
+            #expect(store.rubOnShow == nil)
+        }
+    }
+
+    @Test("A clock put back does not make the page wait until the old time comes round again")
+    func clockPutBack() async {
+        defer { cleanUp() }
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        var now = start
+        let store = WatchLampRitualStore(settings: makeSettings(), defaults: defaults, send: { _ in .refused }, now: { now })
+        await store.rub(grade: .lesser, skill: .quads)
+        #expect(store.settledAt == start)
+        now = start.addingTimeInterval(600)
+        store.refresh()
+        #expect(store.settledAt == start, "Time that goes on changes nothing.")
+        now = start.addingTimeInterval(-600)
+        store.refresh()
+        #expect(store.settledAt == now)
+    }
+
+    @Test("A rub settles when its answer comes, whichever it is, and another account has settled none")
+    func settledAt() async {
+        defer { cleanUp() }
+        let settings = makeSettings()
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        var now = start
+        var answers: [(LampRelayRequest) throws -> LampRelayReply] = [
+            { _ in throw LampRelayTransportError.phoneUnavailable }, { _ in .refused }, { _ in .notAccepted("busy") },
+            { _ in .pending }, { .confirmed(response(for: $0)) }]
+        var holder: WatchLampRitualStore?
+        var whileSending: [Date?] = []
+        let store = WatchLampRitualStore(settings: settings, defaults: defaults, send: { request in
+            whileSending.append(holder?.settledAt)
+            now += 1
+            return try answers.removeFirst()(request)
+        }, now: { now })
+        holder = store
+        #expect(store.settledAt == nil)
+        for second in 1...5 {
+            if store.status == .pending {
+                await store.checkResult()
+            } else {
+                store.acknowledgeAway()
+                await store.rub(grade: .lesser, skill: .quads)
+            }
+            #expect(store.settledAt == start.addingTimeInterval(Double(second)))
+        }
+        #expect(whileSending == [nil] + (1...4).map { start.addingTimeInterval(Double($0)) })
+        settings.readKey = "another-account"
+        store.refresh()
+        #expect(store.settledAt == nil)
+    }
+
     @Test("An earlier account's reply does not change the screen of the account now sending")
     func replyForAnotherAccountLeavesSendingAlone() async {
         defer { cleanUp() }

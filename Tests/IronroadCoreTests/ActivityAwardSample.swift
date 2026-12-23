@@ -14,10 +14,13 @@ struct ActivityAwardSample {
     var watts: Double?
     var heartRateBaseXP: Double?
     var levels: [Skill: Int]
-    /// As shown: already after the bonus weekend and Energy, like `earned`.
+    /// As shown: already after both bonuses and Energy, like `earned`.
     var muscleMemory: [Skill: Double] = [:]
     var weekend = 1.0
+    var comeback: Double?
     var energy = 1.0
+    /// The version that graded it. Version 7's rules price its base in each.
+    var version = ScoringVersion.v7
 
     /// The ride an October report asked about: 38,459 XP for 15 minutes.
     static let fastRide = ActivityAwardSample(
@@ -28,6 +31,15 @@ struct ActivityAwardSample {
     static let referenceRide = ActivityAwardSample(
         activity: .cycling, active: 900, elapsed: 900, metres: 6_250,
         levels: [.endurance: 21, .quads: 42, .glutes: 48])
+
+    /// The fast ride by someone whose quads are far behind: every other lifting
+    /// skill at 50 makes a lifting average of 47.
+    static func behind(quads: Int = 17, version: ScoringVersion) -> ActivityAwardSample {
+        var ride = fastRide
+        ride.version = version
+        ride.levels = Skill.lifting.reduce(into: [.endurance: 21]) { $0[$1] = $1 == .quads ? quads : 50 }
+        return ride
+    }
 
     var record: ActivityRecord {
         let isHealth = source == .health
@@ -44,18 +56,33 @@ struct ActivityAwardSample {
             record.evidence(flexibilityMinutesEarlierToday: flexibilityMinutesEarlierToday), version: .v7)
     }
 
-    func earned(from base: [Skill: Double]) -> [Skill: Double] {
-        Dictionary(uniqueKeysWithValues: base.map { skill, xp in
-            (skill, xp * ScoringVersion.v7.levelMultiplier(forLevel: levels[skill] ?? 1) * weekend * energy)
-        })
+    private var bonuses: Double { weekend * (comeback ?? 1) * energy }
+
+    private func graded(_ base: [Skill: Double]) throws -> WorkoutScoring.GradedAward {
+        let totals = levels.reduce(into: [Skill: SkillTotals]()) { totals, held in
+            totals[held.key] = SkillTotals(skill: held.key, earned: Double(LevelCurve.xp(forLevel: held.value)), granted: 0)
+        }
+        return try WorkoutScoring.grade(
+            baseXPBySkill: base, version: version, totalsBefore: totals, creditedMultiplier: bonuses)
+    }
+
+    func earned(from base: [Skill: Double]) throws -> [Skill: Double] {
+        try graded(base).progressionBeforeEnergy.mapValues { $0 * bonuses }
+    }
+
+    /// Kept with an award from version 8 on. An earlier one has to have its
+    /// levels read back out of its XP.
+    func gradedLevels(from base: [Skill: Double]) throws -> [Skill: GradedLevel]? {
+        version.neglect == nil ? nil : try graded(base).levels
     }
 
     func basis(flexibilityMinutesEarlierToday: Double = 0) throws -> ActivityXPBasisPayload? {
         let score = try score(flexibilityMinutesEarlierToday: flexibilityMinutesEarlierToday)
-        return ActivityXPBasisPayload.workingOut(
-            record: record, method: score.method, rules: .v7, grading: .v7, baseXP: score.skillShares,
+        return try ActivityXPBasisPayload.workingOut(
+            record: record, method: score.method, rules: .v7, grading: version, baseXP: score.skillShares,
             earned: earned(from: score.skillShares), muscleMemory: muscleMemory,
-            weekendMultiplier: weekend, energyMultiplier: energy)
+            weekendMultiplier: weekend, comebackMultiplier: comeback, energyMultiplier: energy,
+            gradedLevels: gradedLevels(from: score.skillShares))
     }
 
     /// The muscle memory as a workout's detail carries it beside its tiles.
@@ -65,7 +92,7 @@ struct ActivityAwardSample {
 
     func receipt(withBasis: Bool = true, flexibilityMinutesEarlierToday: Double = 0) throws -> ActivityReceiptPayload {
         let score = try score(flexibilityMinutesEarlierToday: flexibilityMinutesEarlierToday)
-        let paid = earned(from: score.skillShares)
+        let paid = try earned(from: score.skillShares)
         return ActivityReceiptPayload(
             activityID: ActivityAwards.activityID(foundingRecordID: record.recordID), activity: activity,
             title: ActivityDisplayCopy.title(for: activity), method: score.method,

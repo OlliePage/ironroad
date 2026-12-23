@@ -11,6 +11,18 @@ public struct BonusWeekend: Codable, Sendable, Equatable, Identifiable {
         self.endsAt = startsAt.addingTimeInterval(2 * 86_400)
     }
     public func contains(_ date: Date) -> Bool { date >= startsAt && date < endsAt }
+
+    /// When it ends on the player's own clock: "the end of Sunday" in a British
+    /// winter, "01:00 on Monday" in summer, "19:00 on Sunday" in New York.
+    public func endDescription(in timeZone: TimeZone) -> String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.locale = Locale(identifier: "en_GB")
+        calendar.timeZone = timeZone
+        func weekday(_ date: Date) -> String { calendar.weekdaySymbols[calendar.component(.weekday, from: date) - 1] }
+        let time = calendar.dateComponents([.hour, .minute], from: endsAt)
+        guard time.hour != 0 || time.minute != 0 else { return "the end of \(weekday(endsAt.addingTimeInterval(-1)))" }
+        return String(format: "%02d:%02d on ", time.hour ?? 0, time.minute ?? 0) + weekday(endsAt)
+    }
 }
 
 /// Server-only inputs. Exactly six uniformly sampled constrained combinations,

@@ -27,6 +27,8 @@ struct HealthKitDiaryOutingClientTests {
             (.cooldown, .stretching),
             (.mindAndBody, .mindAndBody),
             (.taiChi, .mindAndBody),
+            (.cycling, .cycling),
+            (.handCycling, .cycling),
           ] as [(HKWorkoutActivityType, DiaryOutingKind)])
     func mapsEveryListedType(type: HKWorkoutActivityType, expected: DiaryOutingKind) {
         #expect(HealthKitDiaryOutingClient.kind(for: type) == expected)
@@ -35,10 +37,22 @@ struct HealthKitDiaryOutingClientTests {
     @Test("A workout type diaries have no use for maps to nil, not a guess",
           arguments: [
             HKWorkoutActivityType.traditionalStrengthTraining, .functionalStrengthTraining,
-            .cycling, .highIntensityIntervalTraining, .cardioDance,
+            .highIntensityIntervalTraining, .cardioDance,
           ])
     func unmappedTypesAreNil(type: HKWorkoutActivityType) {
         #expect(HealthKitDiaryOutingClient.kind(for: type) == nil)
+    }
+
+    @Test("Health's indoor mark makes a ride an indoor ride, and changes no other kind")
+    func indoorMarkIsOnlyReadByARide() throws {
+        #expect(HealthKitDiaryOutingClient.kind(for: .cycling, isIndoor: true) == .indoorCycling)
+        #expect(HealthKitDiaryOutingClient.kind(for: .handCycling, isIndoor: true) == .indoorCycling)
+        #expect(HealthKitDiaryOutingClient.kind(for: .running, isIndoor: true) == .running)
+        let ride = try #require(HealthKitDiaryOutingClient.payload(
+            uuid: UUID(), type: .cycling, isIndoor: true, start: Date(), end: Date().addingTimeInterval(1_800),
+            duration: 1_800, distanceMetres: 9_000, ascentMetres: nil
+        ))
+        #expect(ride.kind == .indoorCycling)
     }
 
     @Test("A payload carries distance and ascent through unchanged, and its id is the lowercased UUID")

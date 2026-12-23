@@ -26,12 +26,59 @@ public enum ItemKind: String, Codable, Sendable, CaseIterable {
 /// One skill and a level. Below it the item can be held, sold and admired,
 /// and not worn.
 public struct EquipRequirement: Codable, Sendable, Equatable {
-    public let skill: Skill
+    /// The skill that must reach `level`. Nil means any lifting skill, as
+    /// outfit pieces ask (EP15).
+    public let skill: Skill?
     public let level: Int
 
     public init(skill: Skill, level: Int) {
         self.skill = skill
         self.level = level
+    }
+
+    private init(anyLiftingLevel level: Int) {
+        skill = nil
+        self.level = level
+    }
+
+    public static func anyLifting(level: Int) -> EquipRequirement { .init(anyLiftingLevel: level) }
+
+    /// The content file's `requirement_skill`: a skill, or `any_lifting`.
+    public init?(contentSkill: String, level: Int) {
+        if contentSkill == "any_lifting" {
+            self.init(anyLiftingLevel: level)
+        } else if let skill = Skill(rawValue: contentSkill) {
+            self.init(skill: skill, level: level)
+        } else {
+            return nil
+        }
+    }
+
+    private enum CodingKeys: String, CodingKey { case skill, level, anyLifting }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let anyLifting = try container.decodeIfPresent(Bool.self, forKey: .anyLifting) ?? false
+        skill = anyLifting ? nil : try container.decode(Skill.self, forKey: .skill)
+        level = try container.decode(Int.self, forKey: .level)
+    }
+
+    /// An app from before outfits needs a skill here and ignores the flag, so
+    /// it reads "any lifting skill" as Chest instead of failing.
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(skill ?? .chest, forKey: .skill)
+        try container.encode(level, forKey: .level)
+        if skill == nil { try container.encode(true, forKey: .anyLifting) }
+    }
+
+    public func isMet(by levelsBySkill: [Skill: Int]) -> Bool {
+        (skill.map { [$0] } ?? Skill.lifting).contains { (levelsBySkill[$0] ?? LevelCurve.minimumLevel) >= level }
+    }
+
+    /// What the server says when a player tries to wear something too soon.
+    public var refusal: String {
+        skill.map { "Needs \($0.displayName) \(level)." } ?? "Needs level \(level) in any lifting skill."
     }
 }
 

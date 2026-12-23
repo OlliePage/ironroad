@@ -1,11 +1,21 @@
 import Foundation
 import GRDB
+import QuietSQLite
 import Testing
 
 @testable import IronroadPersistence
 
 @Suite("Database schema")
 struct DatabaseTests {
+
+    /// While it counts, these tests take three times as long on Linux: see
+    /// `Tests/QuietSQLite`. One database is open here, so 0 means not counting.
+    @Test("SQLite isn't counting memory while the tests run")
+    func memoryIsNotCounted() throws {
+        let database = try IronroadDatabase.inMemory()
+        #expect(quietSQLiteBytesCounted() == 0)
+        #expect(try database.writer.read { try $0.tableExists("ingest") })
+    }
 
     @Test("Migrations create every table")
     func migrationsRun() throws {

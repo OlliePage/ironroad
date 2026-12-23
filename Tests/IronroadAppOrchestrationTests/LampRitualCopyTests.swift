@@ -63,9 +63,41 @@ struct LampRitualCopyTests {
         #expect(ordered.dropFirst(2).map(\.skill) == Skill.allCases.filter { $0 != .chest && $0 != .quads })
     }
 
+    @Test("A skill keeps its card when new XP brings another one to the front")
+    func placeFollowsTheSkill() {
+        func ordered(oneLampShortOf levels: [Skill: Int]) -> [LampSpendPresentation.SkillOption] {
+            let totals = Dictionary(uniqueKeysWithValues: Skill.allCases.map { ($0, start(of: 20)) })
+                .merging(levels.mapValues { start(of: $0) - 1 }) { $1 }
+            return LampRitualOrdering.watch(LampSpendPresentation.options(grade: .lesser, quantity: 1, totalXPBySkill: totals))
+        }
+        let before = ordered(oneLampShortOf: [.quads: 28])
+        let after = ordered(oneLampShortOf: [.quads: 28, .hamstrings: 21])
+        let place = LampRitualOrdering.place(of: .shoulders, in: before)
+        #expect(place == 3)
+        #expect(LampRitualOrdering.place(of: .shoulders, in: after) == 4)
+        #expect(after[LampRitualOrdering.place(of: .shoulders, in: after)].skill == .shoulders)
+        // Nothing chosen yet, or no levels read: the first card.
+        #expect(LampRitualOrdering.place(of: nil, in: after) == 0)
+        #expect(LampRitualOrdering.place(of: .shoulders, in: []) == 0)
+    }
+
     @Test("The level caption keeps its wording")
     func levelCaption() {
         #expect(LampRitualCopy.levelCaption(61) == "Level 61")
+    }
+
+    @Test("A bar leads to the next level, and at 99 there is none")
+    func nextLevelCaption() {
+        #expect(LampRitualCopy.nextLevelCaption(after: 98) == "Level 99")
+        #expect(LampRitualCopy.nextLevelCaption(after: 99) == nil)
+    }
+
+    @Test("On another lamp's page the Watch's button names the lamp it leads to")
+    func watchUse() {
+        #expect(LampRitualCopy.watchUse(.standard) == "Use a Standard Lamp")
+        for grade in LampGrade.allCases {
+            #expect(DisplayCopyPolicy.violations(in: LampRitualCopy.watchUse(grade)).isEmpty)
+        }
     }
 
     @Test("The Watch names why the iPhone sent nothing")

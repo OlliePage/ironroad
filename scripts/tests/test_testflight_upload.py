@@ -235,11 +235,30 @@ class UploadTests(unittest.TestCase):
         for kwargs in tests:
             self.assertIs(kwargs.get('stdin'), subprocess.DEVNULL)
 
-    def test_python_and_swift_tests_run_at_the_same_time(self):
+    def is_app_check(self, args):
+        return any(str(part).endswith('scripts/app_check.py') for part in args)
+
+    def test_the_app_is_tested_from_the_release_source_in_the_run_folder(self):
+        calls = []
+        cache = self.gate(lambda args, **kwargs: calls.append((args, kwargs)))
+        args, kwargs = next(call for call in calls if self.is_app_check(call[0]))
+        self.assertIn(self.run/'source/scripts/app_check.py', args)
+        self.assertEqual(args[args.index('--output') + 1], self.run/'app-check')
+        self.assertEqual(args[args.index('--package-cache') + 1], cache)
+        self.assertNotIn('--full', args)
+        self.assertIs(kwargs.get('stdin'), subprocess.DEVNULL)
+        self.assertIn('app-check', up.REBUILDABLE)
+
+    def test_the_app_check_can_be_left_out(self):
+        calls = []
+        self.gate(lambda args, **kwargs: calls.append(args), app_check=False)
+        self.assertFalse(any(map(self.is_app_check, calls)))
+
+    def test_the_three_test_lanes_run_at_the_same_time(self):
         import threading
-        barrier = threading.Barrier(2, timeout=5)
+        barrier = threading.Barrier(3, timeout=5)
         def execute(args, **kwargs):
-            if 'unittest' in args or str(args[0]).endswith('scripts/test.sh'):
+            if 'unittest' in args or str(args[0]).endswith('scripts/test.sh') or self.is_app_check(args):
                 barrier.wait()
         self.gate(execute, cancel=threading.Event())
 
@@ -366,6 +385,25 @@ class PipelineTests(unittest.TestCase):
         with self.assertRaisesRegex(up.UploadError,'archive digest'):
             up.upload_run(self.run,self.tf,self.api,self.auth,resume=True,execute=self.execute)
 
+    def test_a_shipped_run_can_be_resumed_after_its_source_was_tidied_away(self):
+        # A resume is how a failed "ready" notice is sent again, and the tidy-up has run by then.
+        up.upload_run(self.run,self.tf,self.api,self.auth,execute=self.execute)
+        shutil.rmtree(self.run/'source'); shutil.rmtree(self.run/'export')
+        self.calls.clear()
+        result = up.upload_run(self.run,self.tf,self.api,self.auth,resume=True,execute=self.execute)
+        self.assertEqual((result['phase'], self.calls), ('available', []))
+        self.assertEqual(json.loads((self.run/'upload-state.json').read_text())['phase'], 'available')
+
+    def test_a_check_that_fails_on_resume_never_marks_a_shipped_build_unshipped(self):
+        # The next release would then delete its archive, and with it the symbols for crash reports.
+        up.upload_run(self.run,self.tf,self.api,self.auth,execute=self.execute)
+        (self.run/'Ironroad.xcarchive/Products/Applications/Ironroad.app/binary').write_bytes(b'changed')
+        with self.assertRaisesRegex(up.UploadError,'archive digest'):
+            up.upload_run(self.run,self.tf,self.api,self.auth,resume=True,execute=self.execute)
+        state = json.loads((self.run/'upload-state.json').read_text())
+        self.assertEqual(state['phase'], 'available')
+        self.assertIn('archive digest', state['error'])
+
     def test_distribution_history_after_upload_preserves_proof_without_resubmit(self):
         import plistlib
         original_prepare = self.tf.prepare
@@ -405,6 +443,87 @@ class PipelineTests(unittest.TestCase):
         with self.assertRaisesRegex(up.UploadError,'duplicate'):
             up.upload_run(self.run,self.tf,self.api,self.auth,execute=self.execute)
         self.assertNotIn('upload',self.calls)
+
+
+    def test_nothing_reaches_apple_before_the_server_is_live(self):
+        self.tf.ROOT = self.root
+        with patch.object(up, 'wait_for_server', side_effect=up.UploadError('not live')) as wait:
+            with self.assertRaisesRegex(up.UploadError, 'not live'):
+                up.upload_run(self.run,self.tf,self.api,self.auth,execute=self.execute,after_server=True)
+        wait.assert_called_once_with(self.root, 'a'*40)
+        self.assertNotIn('upload', self.calls)
+        # What was built and tested is kept: the resumed run only checks it again, then uploads.
+        self.calls.clear()
+        with patch.object(up, 'wait_for_server', return_value='b'*40):
+            result = up.upload_run(self.run,self.tf,self.api,self.auth,execute=self.execute,resume=True,after_server=True)
+        self.assertNotIn('tests', self.calls); self.assertNotIn('archive', self.calls)
+        self.assertEqual((result['phase'], result['serverSource']), ('available', 'b'*40))
+
+    def test_a_release_of_the_apps_alone_does_not_wait(self):
+        with patch.object(up, 'wait_for_server') as wait:
+            up.upload_run(self.run,self.tf,self.api,self.auth,execute=self.execute)
+        wait.assert_not_called()
+
+    def test_leaving_the_app_check_out_is_written_down(self):
+        result = up.upload_run(self.run,self.tf,self.api,self.auth,execute=self.execute,skip_app_check='simulators broken')
+        self.assertEqual(result['appCheckSkipped'], 'simulators broken')
+
+
+class LiveServerTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(); self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.git('init', '-q')
+        self.server = self.commit('Sources/server.swift', 'one')
+        self.app = self.commit('Apps/iOS/screen.swift', 'an app change')
+
+    def git(self, *args):
+        return subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', *args],
+                              cwd=self.root, check=True, capture_output=True, text=True).stdout.strip()
+
+    def commit(self, name, text):
+        path = self.root/name; path.parent.mkdir(parents=True, exist_ok=True); path.write_text(text)
+        self.git('add', '-A'); self.git('commit', '-qm', name)
+        return self.git('rev-parse', 'HEAD')
+
+    def receipt(self, label, source, verified):
+        folder = self.root/'.git/ironroad-rehearsals'/label; folder.mkdir(parents=True, exist_ok=True)
+        (folder/'state.json').write_text(json.dumps({'release_image_source': source, 'post_deploy_verified_at': verified}))
+
+    def test_an_app_or_roadmap_commit_on_top_of_the_live_server_is_fine(self):
+        self.receipt('one', self.server, '2026-12-23T10:00:00+00:00')
+        self.assertEqual(up.live_server(self.root, self.app), self.server)
+
+    def test_a_server_change_that_is_not_live_is_not_fine(self):
+        self.receipt('one', self.server, '2026-12-23T10:00:00+00:00')
+        newer = self.commit('Sources/server.swift', 'two')
+        self.assertIsNone(up.live_server(self.root, newer))
+        self.receipt('two', newer, None)
+        self.assertIsNone(up.live_server(self.root, newer))
+        self.receipt('two', newer, '2026-12-23T11:00:00+00:00')
+        self.assertEqual(up.live_server(self.root, newer), newer)
+
+    def test_a_matching_server_that_has_since_been_replaced_does_not_count(self):
+        newer = self.commit('content/items.txt', 'new')
+        self.receipt('one', self.server, '2026-12-23T10:00:00+00:00')
+        self.receipt('two', newer, '2026-12-23T11:00:00+00:00')
+        self.assertIsNone(up.live_server(self.root, self.app))
+
+    def test_it_waits_for_the_check_after_the_deploy_and_gives_up_in_the_end(self):
+        def go_live(seconds):
+            self.receipt('one', self.server, '2026-12-23T10:00:00+00:00')
+        self.assertEqual(up.wait_for_server(self.root, self.app, clock=lambda: 0, sleep=go_live), self.server)
+        times = iter([0, 5, 11])
+        newer = self.commit('Dockerfile', 'FROM x')
+        with self.assertRaisesRegex(up.UploadError, 'resume this run'):
+            up.wait_for_server(self.root, newer, timeout=10, clock=lambda: next(times), sleep=lambda seconds: None)
+
+    def test_everything_the_image_is_built_from_counts_as_the_server(self):
+        docker = (Path(__file__).parents[2]/'Dockerfile').read_text()
+        copied = [name for line in docker.splitlines() if line.startswith('COPY ') and '--from' not in line
+                  for name in line.split()[1:-1]]
+        tests_only = {'Tests', 'qa/calibration', 'qa/fixtures', 'qa/push'}
+        self.assertEqual(set(copied) - tests_only - set(up.SERVER_INPUTS), set())
 
 
 class ReleaseLockTests(unittest.TestCase):

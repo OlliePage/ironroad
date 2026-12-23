@@ -244,9 +244,8 @@ final class SkillGridViewModel: ObservableObject {
             guard let skill = entry.resolvedSkill else { return }
             entries[skill] = entry
         }
-        // The server does not award the neglect multiplier in the MVP. Keep
-        // the eligibility signal in shared maths, but do not present a tint or
-        // a fictitious 1.5x bonus in the live grid.
+        let bestLiftingLevel = Skill.lifting.compactMap { entriesBySkill[$0] }.filter(\.peakLevelIsKnown).map(\.peakLevel).max()
+        // The grid does not mark a skill that is earning the neglect bonus.
         snapshots = states.map {
             let entry = entriesBySkill[$0.skill]
             return SkillSnapshot(
@@ -266,6 +265,7 @@ final class SkillGridViewModel: ObservableObject {
                     SkillDecayWarning(generatedAt: $0.generatedAt, validUntil: $0.validUntil, forecastAt: $0.forecastAt)
                 } : nil,
                 peakLevel: entry?.peakLevelIsKnown == true ? entry?.peakLevel : nil,
+                bestLiftingLevel: bestLiftingLevel,
                 decayedXP: entry?.decayedIsKnown == true ? entry?.decayed : nil,
                 decayStartsAt: entry?.decayStartsAt,
                 decayClockIsKnown: entry?.decayClockIsKnown ?? false
@@ -353,11 +353,19 @@ final class LampRitualReviewServer {
     static let shared = LampRitualReviewServer()
     private(set) var awarded: [Skill: Int] = [:]
     private var spent: [ItemID: Int] = [:]
+    /// The Watch's review can hold its iPhone's answer back until a test asks for it.
+    private var asking: CheckedContinuation<Void, Never>?
+    var isAsked: Bool { asking != nil }
+
+    func waitForTheTap() async { await withCheckedContinuation { asking = $0 } }
+    func answer() { asking?.resume(); asking = nil }
 
     func spend(_ quantity: Int, of item: ItemID, awarding xp: Int, to skill: Skill) {
         spent[item, default: 0] += quantity
-        awarded[skill, default: 0] += xp
+        award(xp, to: skill)
     }
+
+    func award(_ xp: Int, to skill: Skill) { awarded[skill, default: 0] += xp }
 
     func remaining(_ stack: ItemStack) -> ItemStack? {
         let left = stack.quantity - (spent[stack.itemID] ?? 0)

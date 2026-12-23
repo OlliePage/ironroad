@@ -119,6 +119,28 @@ struct DiaryJudgeOutingTests {
         #expect(none.progress?.text == "0 of 2 hours")
     }
 
+    @Test("Distance, climbing and pace towards an open goal never read as the goal itself")
+    func outingsStopShortOfAnOpenGoal() {
+        let climber = outing("a", .hiking, startHours: 0, minutes: 420, metres: 17_000, ascent: 1_344.7)
+        let cases: [(DiaryRequirement, DiaryOutingEvidence, String)] = [
+            (.totalDistance([.running], metres: 100_000), outing("a", .running, startHours: 0, minutes: 600, metres: 99_996),
+             "99.99 km of 100 km"),
+            (.totalDistance([.running], metres: 1_000), outing("a", .running, startHours: 0, minutes: 6, metres: 999.6),
+             "999 m of 1 km"),
+            (.outingAscent([.hiking], metres: 1_345), climber, "best 1,344 m of 1,345 m"),
+            (.totalAscent([.hiking], metres: 1_345), climber, "1,344 m of 1,345 m"),
+            (.ascentWithin([.hiking], metres: 1_345, windowSeconds: 86_400), climber, "best 1,344 m of 1,345 m inside 24 hours"),
+            // A third of a second too slow.
+            (.outingPace([.running], metres: 5_000, seconds: 1_500),
+             outing("a", .running, startHours: 0, minutes: 1_500.3 / 60, metres: 5_000), "best 25:01 of 25:00")
+        ]
+        for (requirement, evidence, text) in cases {
+            let open = standing(requirement, [evidence])
+            #expect(open.completion == nil)
+            #expect(open.progress?.text == text)
+        }
+    }
+
     @Test("A single outing's ascent and a long hike judge separately")
     func ascentAndDuration() {
         let hike = outing("ben", .hiking, startHours: 0, minutes: 420, metres: 17_000, ascent: 1_352)

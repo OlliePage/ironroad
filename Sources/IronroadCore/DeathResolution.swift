@@ -12,20 +12,21 @@ public struct DeathResolution: Sendable, Equatable {
 
 /// On a knock-out the character keeps its most valuable units, valued at
 /// sell price, and drops the rest where it fell. Units are the atom: five
-/// stews are five units, five hundred coins are five hundred.
+/// stews are five units, five hundred coins are five hundred. Items in
+/// `alwaysKept` stay whatever their number, on top of those units.
 public enum DeathResolver {
     public static func resolve(
         bag: [ItemStack],
         protectItem: Bool,
+        alwaysKept: Set<ItemID> = [],
         rules: CombatRules = .default
     ) -> DeathResolution {
         let keepCount = rules.keptItemsOnDeath + (protectItem ? rules.protectItemBonus : 0)
-        let keptByItem = Self.keptUnits(bag: bag, count: keepCount, mostValuableFirst: true)
-        var budget = keptByItem
+        var budget = Self.keptUnits(bag: bag.filter { !alwaysKept.contains($0.itemID) }, count: keepCount, mostValuableFirst: true)
         var kept: [ItemStack] = []
         var dropped: [ItemStack] = []
         for stack in bag {
-            let keptQuantity = min(stack.quantity, budget[stack.itemID] ?? 0)
+            let keptQuantity = alwaysKept.contains(stack.itemID) ? stack.quantity : min(stack.quantity, budget[stack.itemID] ?? 0)
             budget[stack.itemID] = (budget[stack.itemID] ?? 0) - keptQuantity
             if keptQuantity > 0 {
                 kept.append(ItemStack(itemID: stack.itemID, quantity: keptQuantity))

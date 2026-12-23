@@ -70,7 +70,9 @@ lettering, example HP/costs, item icons and prayer examples do not override
 registries or rules. The fight has four visible gear-derived core cards,
 additional cards reachable without covering either actor, resource bars below
 the stage, END TURN/FLEE and BAG navigation. Prayer mechanics follow decision
-31; the remaining prayer-control integration belongs to `fi-prayer-effects`.
+31: five cards after Catch Breath, paid for in Chi, and a row of seals headed
+CHI (`fi-prayer-effects`). All of them, and a card's Chi cost, share the halo
+drawing for now.
 
 ## One asset, two live treatments
 
