@@ -6,10 +6,11 @@ import Testing
 
 @testable import IronroadPersistence
 
-/// The captured `full-body-a` workout at the runner's 80 kg default, scored
-/// under `ScoringVersion.current` on a fresh account. The iOS acceptance
-/// test `IronroadWorkoutOutcomeAcceptanceTests` pins the same number
-/// against the QA server, so a formula change shows up here first.
+/// The captured `full-body-a` workout at the runner's 80 kg default, scored on
+/// a fresh account as a server scores it: outfits count and nothing is worn.
+/// The iOS acceptance test `IronroadWorkoutOutcomeAcceptanceTests` pins the
+/// same number against the QA server, so a formula change shows up here first.
+/// The other number is the same workout with outfits switched off.
 @Suite("Captured fixture total level")
 struct CapturedFixtureTotalLevelTests {
     private static let fixtures = URL(fileURLWithPath: #filePath)
@@ -26,8 +27,9 @@ struct CapturedFixtureTotalLevelTests {
         }
     }
 
-    @Test("full-body-a at 80 kg reaches the pinned total level under the current version")
-    func fullBodyATotalLevel() async throws {
+    @Test("full-body-a at 80 kg reaches the pinned total level",
+          arguments: [(outfitsCount: true, pinned: 84), (outfitsCount: false, pinned: 176)])
+    func fullBodyATotalLevel(outfitsCount: Bool, pinned: Int) async throws {
         let workout = try JSONDecoder().decode(
             HevyWorkout.self,
             from: Data(contentsOf: Self.fixtures.appendingPathComponent("full-body-a.json"))
@@ -61,21 +63,23 @@ struct CapturedFixtureTotalLevelTests {
                 pilotDropRoll: { 0.999 }
             ),
             configuration: BodyweightConfiguration(bodyMassKilograms: 80),
-            dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }
+            dropRoll: { 0.999 }, gearRoll: { _ in 0.999 },
+            outfits: outfitsCount ? .live : nil, drawOutfit: { $0.draw(findRoll: 0.999, gradeRoll: 0, pickRoll: 0) }
         )
         try await processor.process(workoutID: workoutID)
 
         let totals = try await SQLiteSkillXPStore(database: database).totals(for: .owner)
         let totalLevel = totals.reduce(0) { $0 + $1.level }
         let core = try #require(totals.first { $0.skill == .core })
-        print("full-body-a total level under v\(ScoringVersion.current.id): \(totalLevel); core level \(core.level)")
+        print("full-body-a total level with outfits \(outfitsCount ? "on" : "off"): \(totalLevel); core level \(core.level)")
 
         // v2 gave 151 (docs/operations/2026-09-09-workout-slice-release.md);
         // v3 scores the fixture's three planks, so core rises and the total
         // with it. v3 gave 168. The authored exercise attribution table
         // (12 Oct 2026) then moved the fixture's splits (deadlift and squat
         // now pay Back, Glutes and Hamstrings in full, say), giving 176.
-        #expect(totalLevel == 176)
+        // Once outfits count (v9), a set with nothing worn pays a quarter: 84.
+        #expect(totalLevel == pinned)
         #expect(core.level > 1)
     }
 }

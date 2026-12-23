@@ -155,7 +155,7 @@ struct ScoringVersionTests {
         #expect(v4.cardio.prayerHalfRateMinutes == 0)
     }
 
-    @Test("v8 is v7 with the neglect bonus and custom templates scored, and nothing else moved")
+    @Test("v8 is v7 with the neglect bonus, custom templates scored and the repetition cap, and nothing else moved")
     func v8IsV7PlusNeglectAndCustoms() {
         let v7 = ScoringVersion.v7
         let v8 = ScoringVersion.v8
@@ -163,9 +163,11 @@ struct ScoringVersionTests {
         #expect(v8.id == 8)
         #expect(v8.neglect == NeglectBonus.Rules(levelsBelowAverage: 10))
         #expect(v8.lifting.scoresCustomTemplates)
-        var v7LiftingWithCustoms = v7.lifting
-        v7LiftingWithCustoms.scoresCustomTemplates = true
-        #expect(v8.lifting == v7LiftingWithCustoms)
+        #expect(v8.lifting.capsCountedRepetitions)
+        var v7LiftingWithBoth = v7.lifting
+        v7LiftingWithBoth.scoresCustomTemplates = true
+        v7LiftingWithBoth.capsCountedRepetitions = true
+        #expect(v8.lifting == v7LiftingWithBoth)
 
         #expect(v8.levelMultiplierCoefficient == v7.levelMultiplierCoefficient)
         #expect(v8.strengthExponent == v7.strengthExponent)
@@ -175,11 +177,12 @@ struct ScoringVersionTests {
         #expect(v8.cardio == v7.cardio)
         #expect(v8.activity == v7.activity)
 
-        // Neither rule reaches back into a version that is already stamped on
-        // somebody's workouts.
+        // None of the three reaches back into a version that is already
+        // stamped on somebody's workouts.
         for version in [ScoringVersion.v1, .v2, .v3, .v4, .v5, .v6, .v7] {
             #expect(version.neglect == nil, "v\(version.id) must stay frozen")
             #expect(!version.lifting.scoresCustomTemplates, "v\(version.id) must stay frozen")
+            #expect(!version.lifting.capsCountedRepetitions, "v\(version.id) must stay frozen")
         }
     }
 
@@ -222,6 +225,7 @@ struct ScoringVersionTests {
         #expect(ScoringVersion.registry[ScoringVersion.v6.id] == ScoringVersion.v6)
         #expect(ScoringVersion.registry[ScoringVersion.v7.id] == ScoringVersion.v7)
         #expect(ScoringVersion.registry[ScoringVersion.v8.id] == ScoringVersion.v8)
+        #expect(ScoringVersion.registry[ScoringVersion.v9.id] == ScoringVersion.v9)
 
         #expect(ScoringVersion.supported(id: ScoringVersion.v1.id) == ScoringVersion.v1)
         #expect(ScoringVersion.supported(id: ScoringVersion.v2.id) == ScoringVersion.v2)
@@ -230,7 +234,7 @@ struct ScoringVersionTests {
         let unknownID = [
             ScoringVersion.v1.id, ScoringVersion.v2.id, ScoringVersion.v3.id,
             ScoringVersion.v4.id, ScoringVersion.v5.id, ScoringVersion.v6.id,
-            ScoringVersion.v7.id, ScoringVersion.v8.id
+            ScoringVersion.v7.id, ScoringVersion.v8.id, ScoringVersion.v9.id
         ].max()! + 1
         #expect(ScoringVersion.supported(id: unknownID) == nil)
         #expect(ScoringVersion.registry[unknownID] == nil)

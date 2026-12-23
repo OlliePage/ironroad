@@ -25,8 +25,9 @@ public struct ActivityMeasurementsPayload: Codable, Sendable, Equatable {
     }
 }
 
-/// One skill's part of an award: `baseXP × weekend × Energy × levelMultiplier`
-/// is `earnedXP`, and muscle memory was added to that.
+/// One skill's part of an award: `baseXP × weekend × comeback × Energy ×
+/// levelMultiplier × (neglectMultiplier ?? 1)` is `earnedXP`, and muscle memory
+/// was added to that.
 public struct ActivitySkillXPBasisPayload: Codable, Sendable, Equatable {
     /// `Skill.rawValue`, as `WorkoutXPAttributionPayload` carries it, so a
     /// skill this app does not know cannot stop the receipt decoding.
@@ -38,18 +39,22 @@ public struct ActivitySkillXPBasisPayload: Codable, Sendable, Equatable {
     /// skill no level multiplier.
     public let levelBefore: Int?
     public let levelMultiplier: Double
+    /// What a muscle far behind the others was multiplied by as well, to catch
+    /// up (`NeglectBonus`). Nil for every other skill.
+    public let neglectMultiplier: Double?
     public let earnedXP: Double
     public let muscleMemoryXP: Double
 
     public init(
         skill: String, share: Double, baseXP: Double, levelBefore: Int?, levelMultiplier: Double,
-        earnedXP: Double, muscleMemoryXP: Double
+        neglectMultiplier: Double? = nil, earnedXP: Double, muscleMemoryXP: Double
     ) {
         self.skill = skill
         self.share = share
         self.baseXP = baseXP
         self.levelBefore = levelBefore
         self.levelMultiplier = levelMultiplier
+        self.neglectMultiplier = neglectMultiplier
         self.earnedXP = earnedXP
         self.muscleMemoryXP = muscleMemoryXP
     }
@@ -76,6 +81,9 @@ public struct ActivityXPBasisPayload: Codable, Sendable, Equatable {
     public let estimateShare: Double?
     public let baseXP: Double
     public let weekendMultiplier: Double
+    /// Nil without a comeback bonus, and then left out of the JSON. An app that
+    /// does not know it finds the sum short and shows none (`multipliesOut`).
+    public let comebackMultiplier: Double?
     public let energyMultiplier: Double
     /// Every skill the activity paid, the one paid most first.
     public let skills: [ActivitySkillXPBasisPayload]
@@ -83,7 +91,8 @@ public struct ActivityXPBasisPayload: Codable, Sendable, Equatable {
     public init(
         scoringVersion: Int, minuteXP: Double?, referenceSpeedMetresPerSecond: Double?, referenceWatts: Double?,
         creditedMinutes: Double?, measuredPaceFactor: Double?, paceFactor: Double?, estimateShare: Double?,
-        baseXP: Double, weekendMultiplier: Double, energyMultiplier: Double, skills: [ActivitySkillXPBasisPayload]
+        baseXP: Double, weekendMultiplier: Double, comebackMultiplier: Double? = nil, energyMultiplier: Double,
+        skills: [ActivitySkillXPBasisPayload]
     ) {
         self.scoringVersion = scoringVersion
         self.minuteXP = minuteXP
@@ -95,6 +104,7 @@ public struct ActivityXPBasisPayload: Codable, Sendable, Equatable {
         self.estimateShare = estimateShare
         self.baseXP = baseXP
         self.weekendMultiplier = weekendMultiplier
+        self.comebackMultiplier = comebackMultiplier
         self.energyMultiplier = energyMultiplier
         self.skills = skills
     }
@@ -111,39 +121,51 @@ extension ActivityMeasurementsPayload {
 
 extension ActivityXPBasisPayload {
     /// Works an award's sum back out of what was stored. The record is scored
-    /// again by the rules that priced it, and each skill's level is read from
-    /// what the skill earned: `earned ÷ (base × weekend × Energy)` must be the
-    /// multiplier of one whole level. Nil as soon as anything disagrees with a
-    /// stored figure, so a receipt shows no sum rather than a wrong one.
+    /// again by the rules that priced it. Nil as soon as anything disagrees with
+    /// a stored figure, so a receipt shows no sum rather than a wrong one.
     ///
-    /// `earned` and `muscleMemory` are as the receipt shows them, after the
-    /// bonus weekend and Energy. `rules` priced the base; `grading` holds the
-    /// level multipliers.
+    /// `gradedLevels` are the levels kept with the award. Without them each is
+    /// read from what the skill earned: `earned ÷ (base × weekend × comeback ×
+    /// Energy)` must be the multiplier of one whole level. A bonus left out here
+    /// is not always caught by that: twice what level 66 pays is what level 99
+    /// pays.
+    ///
+    /// `earned` and `muscleMemory` are as the receipt shows them, after both
+    /// bonuses and Energy. `rules` priced the base; `grading` holds the level
+    /// multipliers.
     public static func workingOut(
         record: ActivityRecord, method: ActivityScoreMethod, rules: ScoringVersion, grading: ScoringVersion,
         baseXP: [Skill: Double], earned: [Skill: Double], muscleMemory: [Skill: Double],
-        weekendMultiplier: Double, energyMultiplier: Double
+        weekendMultiplier: Double, comebackMultiplier: Double? = nil, energyMultiplier: Double,
+        gradedLevels: [Skill: GradedLevel]? = nil
     ) -> ActivityXPBasisPayload? {
         let memory = muscleMemory.filter { $0.value > 0 }
         guard Set(earned.keys) == Set(baseXP.keys), memory.keys.allSatisfy({ baseXP[$0] != nil }),
               let pricing = Pricing(record: record, method: method, rules: rules, storedBaseXP: baseXP) else { return nil }
 
-        let scale = weekendMultiplier * energyMultiplier
+        let scale = weekendMultiplier * (comebackMultiplier ?? 1) * energyMultiplier
         var skills: [ActivitySkillXPBasisPayload] = []
         for (skill, base) in paidMostFirst(baseXP) {
             let earnedXP = earned[skill] ?? 0
-            guard let held = levelHeld(earning: earnedXP, from: base * scale, skill: skill, version: grading) else { return nil }
+            let base = grading.activityBaseXP(base, for: skill)
+            guard let held = levelHeld(earning: earnedXP, from: base * scale, skill: skill, version: grading,
+                                       stored: gradedLevels?[skill]) else { return nil }
             skills.append(ActivitySkillXPBasisPayload(
                 skill: skill.rawValue, share: base / pricing.baseXP, baseXP: base, levelBefore: held.level,
-                levelMultiplier: held.multiplier, earnedXP: earnedXP, muscleMemoryXP: memory[skill] ?? 0))
+                levelMultiplier: held.multiplier, neglectMultiplier: held.neglect, earnedXP: earnedXP,
+                muscleMemoryXP: memory[skill] ?? 0))
         }
         let basis = ActivityXPBasisPayload(
             scoringVersion: rules.id, minuteXP: pricing.minuteXP, referenceSpeedMetresPerSecond: pricing.referenceSpeed,
             referenceWatts: pricing.referenceWatts, creditedMinutes: pricing.minutes,
             measuredPaceFactor: pricing.measuredFactor, paceFactor: pricing.factor, estimateShare: pricing.estimateShare,
-            baseXP: pricing.baseXP, weekendMultiplier: weekendMultiplier, energyMultiplier: energyMultiplier, skills: skills)
+            baseXP: pricing.baseXP, weekendMultiplier: weekendMultiplier, comebackMultiplier: comebackMultiplier,
+            energyMultiplier: energyMultiplier, skills: skills)
         return basis.multipliesOut ? basis : nil
     }
+
+    /// What the bonuses and Energy together multiplied every skill's base by.
+    var scale: Double { weekendMultiplier * (comebackMultiplier ?? 1) * energyMultiplier }
 
     /// Whether the figures come to the XP they explain. A phone asks again
     /// before it prints them: a step a newer server added, which this app has no
@@ -155,9 +177,9 @@ extension ActivityXPBasisPayload {
             let priced = minuteXP * creditedMinutes * factor * share
             guard SkillSetLedgerResolver.reconciles(priced, baseXP) else { return false }
         }
-        let scale = weekendMultiplier * energyMultiplier
         return skills.allSatisfy { line in
-            SkillSetLedgerResolver.reconciles(line.baseXP * scale * line.levelMultiplier, line.earnedXP)
+            SkillSetLedgerResolver.reconciles(
+                line.baseXP * scale * line.levelMultiplier * (line.neglectMultiplier ?? 1), line.earnedXP)
         }
     }
 
@@ -169,20 +191,31 @@ extension ActivityXPBasisPayload {
         return [most] + paid.filter { $0.skill != most.skill }
     }
 
-    /// The level that turns `base` into `earned`. The level is nil for a skill
-    /// these rules give no multiplier, which must then have earned its base;
-    /// the whole result is nil when no level fits, or more than one does.
+    /// The level that turns `base` into `earned`, and what catching up added to
+    /// it. The level is nil for a skill these rules give no multiplier, which
+    /// must then have earned its base. The whole result is nil when the stored
+    /// level does not come to `earned`; without one, when no level fits or more
+    /// than one does.
     private static func levelHeld(
-        earning earned: Double, from base: Double, skill: Skill, version: ScoringVersion
-    ) -> (level: Int?, multiplier: Double)? {
+        earning earned: Double, from base: Double, skill: Skill, version: ScoringVersion, stored: GradedLevel?
+    ) -> (level: Int?, multiplier: Double, neglect: Double?)? {
         guard version.skillsTakingLevelMultiplier.contains(skill) else {
-            return SkillSetLedgerResolver.reconciles(earned, base) ? (nil, 1) : nil
+            return SkillSetLedgerResolver.reconciles(earned, base) ? (nil, 1, nil) : nil
         }
+        if let stored {
+            let own = version.levelMultiplier(for: skill, atLevel: stored.level)
+            guard SkillSetLedgerResolver.reconciles(earned, base * stored.multiplier) else { return nil }
+            if SkillSetLedgerResolver.reconciles(stored.multiplier, own) { return (stored.level, own, nil) }
+            return stored.multiplier > own ? (stored.level, own, stored.multiplier / own) : nil
+        }
+        // A muscle catching up earns what a higher level would, so under these
+        // rules its XP would name the wrong one.
+        guard version.neglect == nil else { return nil }
         let levels = (LevelCurve.minimumLevel...LevelCurve.maximumLevel).filter { level in
-            SkillSetLedgerResolver.reconciles(earned, base * version.levelMultiplier(forLevel: level))
+            SkillSetLedgerResolver.reconciles(earned, base * version.levelMultiplier(for: skill, atLevel: level))
         }
         guard levels.count == 1, let level = levels.first else { return nil }
-        return (level, version.levelMultiplier(forLevel: level))
+        return (level, version.levelMultiplier(for: skill, atLevel: level), nil)
     }
 }
 

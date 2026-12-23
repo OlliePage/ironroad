@@ -348,7 +348,9 @@ struct PhoneAdventureLogScreen: View {
                 .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                     Button(role: .destructive) {
                         Task {
-                            if await viewModel.removeWorkout(id: workout.id) { await removalDidComplete() }
+                            guard await viewModel.removeWorkout(id: workout.id) else { return }
+                            outcomeInbox?.workoutWasDeleted(workout.id)
+                            await removalDidComplete()
                         }
                     } label: { Label("Delete", systemImage: "trash") }
                     .tint(.red)
@@ -496,7 +498,8 @@ struct PhoneWorkoutRow: View {
             }
 
             PhoneWorkoutXPContext(debit: workout.recoveryEnergyDebit,
-                                  outcome: workout.recoveryEnergyXP, bonusWeekend: workout.bonusWeekend)
+                                  outcome: workout.recoveryEnergyXP, bonuses: workout.bonuses,
+                                  drinks: workout.drinks)
 
             // Ollie, 10 Oct 2026: replay adjustment lines never show on a
             // row; the workout detail keeps them inside a fold.
@@ -534,7 +537,14 @@ struct PhoneWorkoutRow: View {
 }
 
 struct PhoneWorkoutDetailScreen: View {
-    let summary: WorkoutSummaryPayload
+    /// What the opener passes now. Home passes its latest workout, which can
+    /// become another one while this page is open.
+    private let passedSummary: WorkoutSummaryPayload
+    @State private var openedSummary: WorkoutSummaryPayload
+    /// The workout this page was opened for, as last read.
+    private var summary: WorkoutSummaryPayload {
+        passedSummary.id == openedSummary.id ? passedSummary : openedSummary
+    }
     @ObservedObject var settings: ConnectionSettings
     let xpFinalizationRevision: Int
     private let outcomeInbox: PhoneOutcomeInbox?
@@ -559,7 +569,8 @@ struct PhoneWorkoutDetailScreen: View {
     ) {
         _originScope = State(initialValue: ReadRequestIdentity.current(settings).scope)
         self.depth = depth
-        self.summary = summary
+        passedSummary = summary
+        _openedSummary = State(initialValue: summary)
         self.settings = settings
         self.xpFinalizationRevision = xpFinalizationRevision
         self.outcomeInbox = outcomeInbox
@@ -623,6 +634,9 @@ struct PhoneWorkoutDetailScreen: View {
         .task(id: settings.configurationVersion) {
             await refreshIfCurrent()
         }
+        .onChange(of: passedSummary) { _, latest in
+            if latest.id == openedSummary.id { openedSummary = latest }
+        }
         .onChange(of: xpFinalizationRevision) { _, _ in
             Task { await refreshIfCurrent() }
         }
@@ -653,7 +667,8 @@ struct PhoneWorkoutDetailScreen: View {
 
             PhoneWorkoutXPContext(debit: detail.recoveryEnergyDebit ?? summary.recoveryEnergyDebit,
                                   outcome: detail.recoveryEnergyXP ?? summary.recoveryEnergyXP,
-                                  bonusWeekend: detail.bonusWeekend ?? summary.bonusWeekend)
+                                  bonuses: detail.bonuses,
+                                  drinks: detail.drinks ?? summary.drinks)
 
             if detail.sourceRemoved == true {
                 Text(detail.detailMessage ?? "This entry was removed. Its original result is preserved here.")
@@ -850,10 +865,12 @@ private struct PhoneWorkoutResultButton: View {
 struct PhoneWorkoutXPContext: View {
     let debit: RecoveryEnergyWorkoutDebit?
     let outcome: RecoveryEnergyXPOutcomePayload?
-    var bonusWeekend: BonusWeekend? = nil
+    var bonuses: [SessionBonus] = []
+    var drinks: [WorkoutDrinkPayload]? = nil
 
     var body: some View {
-        if bonusWeekend != nil { PhoneBonusWeekendReceiptLine() }
+        ForEach(bonuses) { PhoneBonusWeekendReceiptLine(bonus: $0) }
+        ForEach(drinks ?? [], id: \.itemID) { PhoneWorkoutDrinkLine(drink: $0) }
         VStack(alignment: .leading, spacing: 6) {
             if let outcome, outcome.finalizationPolicy == .immediateNeutral {
                 // The row's own processing line covers an immediate award.
@@ -884,6 +901,25 @@ struct PhoneWorkoutXPContext: View {
         .padding(10)
         .phoneLogSurface(colour: IronroadStyle.well,
                          border: IronroadStyle.phoneBronze.opacity(0.62), seed: 3_399)
+    }
+}
+
+/// A drink from the bag this workout used, drawn as the bonus weekend's line is.
+private struct PhoneWorkoutDrinkLine: View {
+    let drink: WorkoutDrinkPayload
+
+    var body: some View {
+        if let line = ItemDrinking.usedLine(for: drink) {
+            HStack {
+                Text(line.name.uppercased()).font(IronroadStyle.font(.label, size: 11)).lineLimit(1)
+                Spacer()
+                Text(line.effect).font(IronroadStyle.gameFont(size: 17))
+            }
+            .foregroundStyle(IronroadStyle.header)
+            .padding(10)
+            .stoneSurface(IronroadStyle.well, border: IronroadStyle.phoneBronze, cornerRadius: 4, seed: 3_398)
+            .accessibilityIdentifier("phone.workout.drink")
+        }
     }
 }
 
@@ -2124,7 +2160,7 @@ private struct PhoneWorkoutDropButton: View {
                 PhoneDropCasketIcon(isOpen: false)
                     .frame(width: 29, height: 29)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("SESSION DROP")
+                    Text("LOOT BOX")
                         .font(IronroadStyle.font(.label, size: 12))
                         .tracking(0.8)
                         .foregroundStyle(IronroadStyle.header)

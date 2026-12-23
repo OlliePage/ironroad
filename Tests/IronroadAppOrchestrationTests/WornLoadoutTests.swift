@@ -57,6 +57,13 @@ struct WornLoadoutTests {
         #expect(!WornLoadout(equipment: equipment(barbell), bagWorn: [.weapon: "plate_flail"]).wieldsIronboundBarbell)
     }
 
+    @Test func theServersOutfitBoostShowsAboveTheBarbells() {
+        let dressed = WornLoadout(equipment: equipment(barbell), bagWorn: [.head: "leather_hood"], liftingXPMultiplier: 1.5)
+        #expect(dressed.xpBoostRows.map(\.text) == ["Lifting outfit +50% XP on every lift", "Chest +5% on barbell lifts"])
+        // A server that does not count outfits says nothing, and neither does the screen.
+        #expect(WornLoadout(equipment: nil, bagWorn: [.head: "leather_hood"]).xpBoostRows.isEmpty)
+    }
+
     @Test func defenceAddsUpTheBagPieces() {
         let loadout = WornLoadout(equipment: nil, bagWorn: [.head: "leather_hood", .shield: "wayfarer_shield"])
         #expect(loadout.totalDefence == 8)

@@ -20,8 +20,7 @@ struct ItemLogArtTests {
     private static let noArtYet: Set<String> = [
         "moor_cudgel", "rusted_dirk", "pitch_torch", "iron_maul", "ash_spear", "quarry_blade",
         "ember_brand", "reeve_hammer", "hart_spear", "abbot_blade", "ash_king_brand",
-        "leather_jerkin", "leather_leggings", "chain_hauberk", "chain_coif", "chain_leggings",
-        "plate_helm", "plate_greaves", "bread", "stew", "pie", "strength_draught",
+        "chain_hauberk", "chain_coif", "chain_leggings", "bread", "stew", "pie", "strength_draught",
         "hawkeye_tonic", "stoneskin_draught", "tattered_cape",
         "knurled_tabard", "twinbell_bracers",
         "chalked_cape", "mile_eaters_leggings", "summit_hood", "tidewater_amulet", "lotus_band",

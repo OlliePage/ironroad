@@ -78,6 +78,7 @@ public struct SQLiteStoreSet: Sendable {
     /// it at boot rather than the fallback passing unnoticed.
     public let contentFallback: (version: Int, problems: [ContentProblem])?
     public let lamps: SQLiteLampStore
+    public let signIns: SQLiteSignInStore
 
     public init(
         database: IronroadDatabase,
@@ -143,6 +144,9 @@ public struct SQLiteStoreSet: Sendable {
         // ingredients and a new workout uses a waiting drink. Every store
         // that draws loot must be told the same.
         mixingEnabled: Bool = false,
+        // The lifting outfits that count for XP. Give `ServerComposition.build`
+        // the same ones.
+        outfits: OutfitLadder? = nil,
         refreshExerciseTemplates: @escaping @Sendable () async throws -> [HevyExerciseTemplate]
     ) {
         let bodyMassProvider = SQLiteBodyMassProvider(database: database, configured: projectionBodyMassResolver)
@@ -151,6 +155,7 @@ public struct SQLiteStoreSet: Sendable {
         self.bodyMass = SQLiteBodyMassStore(database: database, provider: bodyMassProvider,
             deliveryCreationEnabled: deliveryCreationEnabled)
         self.decayPause = SQLiteDecayPauseStore(database: database)
+        self.signIns = SQLiteSignInStore(database: database)
         self.mixing = SQLiteItemMixStore(database: database)
         self.drinking = SQLiteItemDrinkStore(database: database)
         self.lamps = SQLiteLampStore(database: database, rules: lampRules, liveDecay: decayDigestEnabled,
@@ -206,7 +211,7 @@ public struct SQLiteStoreSet: Sendable {
         self.notificationPreferences = SQLiteNotificationPreferenceStore(database: database)
         self.devicePushRegistrations = SQLiteDevicePushRegistrationStore(database: database)
         self.notificationOutbox = SQLiteProgressionNotificationOutbox(database: database)
-        self.fights = SQLiteFightStore(database: database, equipment: self.equipment)
+        self.fights = SQLiteFightStore(database: database, equipment: self.equipment, outfits: outfits)
         self.skillDecay = SQLiteSkillDecayStore(database: database, bodyMassResolver: datedBodyMassResolver)
         self.decayDigest = SQLiteDecayDigestStore(database: database, enabled: decayDigestEnabled,
             deliveryCreationEnabled: deliveryCreationEnabled, bodyMassResolver: datedBodyMassResolver)
@@ -245,7 +250,7 @@ public struct SQLiteStoreSet: Sendable {
         self.healthActivities = SQLiteHealthActivityStore(database: database, bodyMassResolver: datedBodyMassResolver,
             randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,
             content: workoutOutcomeContent, deliveryCreationEnabled: deliveryCreationEnabled,
-            clueScrollRules: clueScrollRules, mixingEnabled: mixingEnabled)
+            clueScrollRules: clueScrollRules, mixingEnabled: mixingEnabled, outfits: outfits)
         // Stage 4: built unconditionally, exactly like `healthActivities`
         // above; `ACTIVITY_SCORING_ENABLED` gates the answer route and the
         // settlement service, not construction.
@@ -260,7 +265,7 @@ public struct SQLiteStoreSet: Sendable {
         self.randomEvents = SQLiteRandomEventStore(database: database, enabled: randomEventsEnabled,
             liftingVisitorsEnabled: liftingVisitorsEnabled)
         self.skillPets = SQLiteSkillPetStore(database: database)
-        self.itemLog = SQLiteItemLogStore(database: database)
+        self.itemLog = SQLiteItemLogStore(database: database, mixingEnabled: mixingEnabled)
         self.sessionDrops = SQLiteSessionDropStore(database: database)
         self.equipmentDiscoveries = SQLiteEquipmentDiscoveryStore(database: database)
         self.shop = SQLiteShopStore(database: database, rules: shopRules)
@@ -387,7 +392,8 @@ public struct SQLiteStoreSet: Sendable {
             content: content,
             lamps: lamps,
             mixing: mixing,
-            drinking: drinking
+            drinking: drinking,
+            signIns: signIns
         )
     }
 }

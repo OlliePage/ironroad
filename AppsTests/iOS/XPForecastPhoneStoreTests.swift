@@ -400,7 +400,11 @@ private actor DrivenServer {
     /// The key each saved set of changes came with.
     private(set) var changedWith: [String?] = []
     private var refusal: Int?
-    func refuseChanges(with status: Int = 500) { refusal = status }
+    private var refusalBody = Data()
+    func refuseChanges(with status: Int = 500, code: String? = nil) {
+        refusal = status
+        refusalBody = Data((code.map { "{\"error\": {\"code\": \"\($0)\", \"message\": \"\"}}" } ?? "").utf8)
+    }
     /// The next change is saved, but its answer never reaches the phone.
     private var losesAnswer = false
     func loseTheAnswer() { losesAnswer = true }
@@ -462,7 +466,7 @@ private actor DrivenServer {
             try Task.checkCancellation()
             return reply(200, list)
         case (_, _) where refusal != nil:
-            return reply(refusal ?? 500, Data())
+            return reply(refusal ?? 500, refusalBody)
         case ("PUT", _):
             let change = try APIJSONCoding.decode(XPForecastPlanUpdateRequest.self, from: request.httpBody ?? Data())
             savedChanges += 1
@@ -1085,6 +1089,33 @@ struct XPForecastPhoneStoreChangeTests {
         #expect(subject.actionMessage == message)
         // The page may only drop what the server is sure not to have.
         #expect(answers == (status == 503 ? [] : [false]))
+    }
+
+    @Test("A plan that can hold no more says so, not that the routines have never been read", arguments: [
+        ("too_many_plans", "Nothing was added. Your plan is full. Remove something from it first."),
+        ("library_unavailable", "Nothing was added. Your routines have not been read yet. Pull to refresh them.")
+    ])
+    func whyNothingWasAdded(code: String, message: String) async {
+        let server = DrivenServer()
+        let subject = store(server)
+        await server.refuseChanges(with: 409, code: code)
+        subject.pickedRoutineIDs = ["push"]
+        #expect(await subject.addPicked(to: fixedNow) == message)
+    }
+
+    @Test("A page opened again has the changes saved since its session was read, until it is read once more")
+    func changesNotWorkedOut() async throws {
+        let server = DrivenServer()
+        let subject = store(server)
+        await subject.refreshWeek()
+        #expect(subject.changesNotWorkedOut(planID: "plan-today").isEmpty)
+        await server.holdNext()
+        let saving = Task { await subject.save(visit(exercise: 0, kilograms: 62.5), planID: "plan-today") }
+        try await server.waitForReads(2)
+        #expect(subject.changesNotWorkedOut(planID: "plan-today").map(\.weightKilograms) == [62.5])
+        await server.release(2)
+        await saving.value
+        #expect(subject.changesNotWorkedOut(planID: "plan-today").isEmpty)
     }
 
     @Test("A change whose answer never came may have been saved: it is not called lost, and all on show is read again")

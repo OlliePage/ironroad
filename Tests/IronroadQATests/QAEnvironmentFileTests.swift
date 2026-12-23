@@ -286,6 +286,34 @@ struct QAEnvironmentFileTests {
         }
     }
 
+    private static let guide = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent()   // IronroadQATests
+        .deletingLastPathComponent()   // Tests
+        .deletingLastPathComponent()   // repository root
+        .appendingPathComponent("docs/operations/qa-rig.md")
+
+    private static var guideExists: Bool {
+        FileManager.default.fileExists(atPath: guide.path)
+    }
+
+    /// Whoever adds a line to `qa.env` by hand looks its name up in the guide.
+    /// Two keys once joined `knownVariableNames` without joining the guide.
+    @Test(
+        "The guide explains every name the key file knows",
+        .enabled(if: guideExists, "The Dockerfile's test stage has no docs")
+    )
+    func guideExplainsEveryKnownName() throws {
+        let guide = try String(contentsOf: Self.guide, encoding: .utf8)
+        let list = try #require(guide.components(separatedBy: "\n\n").first {
+            $0.hasPrefix("`QAEnvironmentFile.knownVariableNames`")
+        })
+
+        let missingFromTable = QAEnvironmentFile.knownVariableNames.filter { !guide.contains("\n| `\($0)` |") }
+        let missingFromList = QAEnvironmentFile.knownVariableNames.filter { !list.contains("`\($0)`") }
+        #expect(missingFromTable.isEmpty)
+        #expect(missingFromList.isEmpty)
+    }
+
     // MARK: - Fix round 1: CRLF must not corrupt values or misreport lines
 
     @Test("A CRLF line ending does not leak into the value")

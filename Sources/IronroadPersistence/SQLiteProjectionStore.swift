@@ -110,6 +110,8 @@ struct ProjectionStreamContext {
     var deletedWorkoutIDs: Set<String> = []
     var derivedAwardIDs: Set<String> = []
     var activityAwardIDs: Set<String> = []
+    /// The find each workout rolled when it first arrived, gear engine only.
+    var outfitDrawsByWorkoutID: [String: OutfitDraw] = [:]
 }
 
 func projectionState(before entry: ProjectionEntry, at date: Date, in db: Database, for user: UserID,
@@ -240,8 +242,10 @@ func performReplay(anchor: Date?, reason: ProjectionReason, now: Date, in db: Da
     }
     for row in state.baseAwards where included.contains(row.workoutID) {
         try db.execute(sql: """
-            INSERT INTO workout_base_award (user_id, workout_id, base_xp_before_p, unmodified_base_xp) VALUES (?, ?, ?, ?)
-            """, arguments: [user.rawValue, row.workoutID, row.baseXPBeforeP, row.unmodifiedBaseXP])
+            INSERT INTO workout_base_award (user_id, workout_id, base_xp_before_p, unmodified_base_xp, graded_levels_json)
+            VALUES (?, ?, ?, ?, ?)
+            """, arguments: [user.rawValue, row.workoutID, row.baseXPBeforeP, row.unmodifiedBaseXP,
+                             try row.gradedLevels.map(gradedLevelsJSON)])
     }
     let bases = Dictionary(uniqueKeysWithValues: state.baseAwards.map { ($0.workoutID, $0) })
     // A Health session or an activity stores its nine unit rolls when its
@@ -265,6 +269,7 @@ func performReplay(anchor: Date?, reason: ProjectionReason, now: Date, in db: Da
         }
         try reconcileUnopenedSessionDrops(workoutID: id,
             baseWorkoutXP: baseWorkoutXP,
+            outfitFind: bases[id]?.outfitFindBasis.flatMap { context.outfitDrawsByWorkoutID[id]?.find(on: $0) },
             occurredAt: context.occurredAtByWorkoutID[id]!, in: db, for: user)
     }
     _ = try materializeProjectedDecay(state.decayEvents, in: db, for: user)
@@ -313,7 +318,7 @@ func validateScoringInput(_ input: WorkoutScoringInput, workoutID: String) throw
           input.equipmentBoostsAtIngest.allSatisfy({
               !$0.exerciseTag.isEmpty && $0.multiplierNumerator > 0 && $0.multiplierDenominator > 0
                   && $0.multiplier.isFinite
-          }) else {
+          }), input.outfit?.isValid ?? true else {
         throw SQLiteProjectionStoreError.invalidScoringInput(workoutID: workoutID)
     }
     for exercise in input.exercises {
@@ -411,6 +416,7 @@ func readProjectionStream(from db: Database, for user: UserID,
             catch { throw SQLiteProjectionStoreError.invalidScoringInput(workoutID: id) }
             try validateScoringInput(input!, workoutID: id)
         } else { input = nil }
+        context.outfitDrawsByWorkoutID[id] = input?.outfit?.draw
         let attributionCount = try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM workout_exercise_attribution WHERE user_id = ? AND workout_id = ?", arguments: [user.rawValue, id]) ?? 0
         let frozen = input == nil || (!(input?.exercises.isEmpty ?? true) && attributionCount == 0)
         let recordedXP = try recordedAmounts(table: "xp_event", column: "xp", workoutID: id, db: db, user: user, earnedOnly: true)
@@ -444,7 +450,10 @@ func readProjectionStream(from db: Database, for user: UserID,
         } else { record = nil }
         entries.append(.workout(.init(id: id, occurredAt: date, scoringVersion: versionID, exercises: reconstructed.exercises,
                                       energyMultiplier: energy, bodyMassKilograms: mass, deleted: false, frozen: record,
-                                      modifiersByExerciseID: reconstructed.modifiers, sourceCoordinatesByExerciseID: reconstructed.coordinates,
+                                      modifiersByExerciseID: OutfitAtIngest.modifiers(
+                                          worn: input?.outfit?.worn ?? [], exercises: reconstructed.exercises,
+                                          over: reconstructed.modifiers, version: version),
+                                      sourceCoordinatesByExerciseID: reconstructed.coordinates,
                                       trainingMultiplier: try readBonusWeekendFactor(workoutID: id, in: db, for: user),
                                       comebackMultiplier: try readComeback(sourceID: id, in: db, for: user)?.multiplier ?? 1,
                                       drinkMultiplier: drinkFactors[id] ?? 1)))

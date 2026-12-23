@@ -7,9 +7,9 @@ import Testing
 
 @testable import IronroadPersistence
 
-/// `it-potions`: a creatine shake leaves one boost waiting, and the next newly
-/// scored workout with any lifting XP spends it.
-@Suite("Drinking a creatine shake")
+/// `it-potions`: a creatine shake or a Bonus XP Potion leaves one boost
+/// waiting, and the next newly scored workout with any lifting XP spends it.
+@Suite("Drinking a creatine shake or a potion")
 struct SQLiteItemDrinkStoreTests {
     /// The activity fixtures' own start, so that a Health record falls between the workouts.
     private let date = t0
@@ -19,8 +19,8 @@ struct SQLiteItemDrinkStoreTests {
 
     // MARK: - Drinking
 
-    @Test("A drink takes one shake from the bag and leaves one boost waiting",
-          arguments: ["creatine_shake", "fortified_creatine_shake"] as [ItemID])
+    @Test("A drink takes one from the bag and leaves one boost waiting",
+          arguments: ["creatine_shake", "fortified_creatine_shake", "bonus_xp_potion"] as [ItemID])
     func drinkTakesOne(item: ItemID) async throws {
         let database = try IronroadDatabase.inMemory()
         try await give(database, [item: 2, "whey_shake": 1])
@@ -28,16 +28,64 @@ struct SQLiteItemDrinkStoreTests {
         #expect(reply == ItemDrinkResponse(bag: try await bag(database), itemID: item,
                                            message: try #require(ItemDrinking.message(for: item)), duplicate: false))
         #expect(Set(reply.bag.stacks) == [ItemStack(itemID: item, quantity: 1), ItemStack(itemID: "whey_shake", quantity: 1)])
+        #expect(reply.bag.waitingDrinks == [item])
         #expect(try await waiting(database) == 1)
     }
 
-    @Test("While a boost is waiting neither shake can be drunk, and none is used up")
-    func oneBoostWaitsAtATime() async throws {
+    @Test("Each player's bag names their own waiting drink, from the drink until the workout that uses it")
+    func bagNamesWhatWaits() async throws {
         let database = try IronroadDatabase.inMemory()
-        try await give(database, [shake: 2, "fortified_creatine_shake": 1])
+        for user in [UserID.owner, other] { try await give(database, [shake: 1, "fortified_creatine_shake": 1], user: user) }
+        #expect(try await bag(database).waitingDrinks.isEmpty)
         _ = try await drink(database)
+        #expect(try await bag(database).waitingDrinks == [shake])
+        #expect(try await bag(database, user: other).waitingDrinks.isEmpty)
+        _ = try await drink(database, "fortified_creatine_shake", user: other)
+
+        try await score(database, bench("w1"))
+        #expect(try await bag(database).waitingDrinks.isEmpty)
+        #expect(try await bag(database, user: other).waitingDrinks == ["fortified_creatine_shake"])
+        try await score(database, bench("w2"), user: other)
+        #expect(try await bag(database, user: other).waitingDrinks.isEmpty)
+    }
+
+    @Test("Answers saved while a boost waits, the drink's own included, keep the fields they always had")
+    func savedAnswersDoNotChange() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await give(database, [shake: 1, "whey_shake": 1])
+        _ = try await drink(database)
+        let drunk = try await saved(database, "SELECT response_json FROM item_drink_operation")
+        #expect(drunk == #"{"bag":{"coins":0,"stacks":[{"itemID":"whey_shake","quantity":1}],"worn":[]},"duplicate":false,"itemID":"creatine_shake","#
+            + #""message":"You drink the creatine shake. Your next lifting XP is 10% higher."}"#)
+
+        // The mix and the fight answer with a bag that knows, and still save one that does not say.
+        try await give(database, ["creatine_salts": 1])
+        let mix = ItemMixRequest(requestID: UUID().uuidString, firstItemID: "creatine_salts", secondItemID: "whey_shake")
+        guard case .mixed(let mixed) = try await SQLiteItemMixStore(database: database).mix(mix, at: date, for: .owner) else {
+            Issue.record("Mix refused"); return
+        }
+        let fights = SQLiteFightStore(database: database, equipment: SQLiteEquipmentStore(database: database))
+        let fight = try await SQLiteFightStoreTests.playFight(to: .won, in: fights)
+        guard case .accepted(let result) = try await SQLiteFightStoreTests.submit(fight, to: fights) else {
+            Issue.record("Fight refused"); return
+        }
+        for (bag, sql) in [(mixed.bag, "SELECT response_json FROM item_mix_operation"), (result.bag, "SELECT result_json FROM fight")] {
+            #expect(bag.waitingDrinks == [shake])
+            let json = try await saved(database, sql)
+            let answer = try #require(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])
+            #expect(Set(try #require(answer["bag"] as? [String: Any]).keys) == ["stacks", "worn", "coins"])
+        }
+    }
+
+    @Test("While a boost is waiting nothing else can be drunk, and none is used up", arguments: ["creatine_shake", "bonus_xp_potion"] as [ItemID])
+    func oneBoostWaitsAtATime(first: ItemID) async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await give(database, [shake: 2, "fortified_creatine_shake": 1, "bonus_xp_potion": 2])
+        _ = try await drink(database, first)
         let before = try await rows(database, "bag_item", "item_drink_operation")
-        for item in [shake, "fortified_creatine_shake"] { #expect(try await drink(database, item) == .alreadyWaiting) }
+        for item in [shake, "fortified_creatine_shake", "bonus_xp_potion"] {
+            #expect(try await drink(database, item) == .alreadyWaiting(first))
+        }
         #expect(try await rows(database, "bag_item", "item_drink_operation") == before)
     }
 
@@ -62,7 +110,7 @@ struct SQLiteItemDrinkStoreTests {
     }
 
     @Test("Anything with no effect on record is refused and kept, the plain Whey Shake included",
-          arguments: ["whey_shake", "fortified_whey_shake", "whey_lump", "creatine_salts", "bonus_xp_potion", "no_such_item"] as [ItemID])
+          arguments: ["whey_shake", "fortified_whey_shake", "whey_lump", "creatine_salts", "preservation_potion", "no_such_item"] as [ItemID])
     func noEffectIsRefused(item: ItemID) async throws {
         let database = try IronroadDatabase.inMemory()
         try await give(database, [item: 1])
@@ -101,7 +149,7 @@ struct SQLiteItemDrinkStoreTests {
         let results = try await [first, second]
         let replies = results.compactMap { if case .drunk(let reply) = $0 { reply } else { nil } }
         #expect(replies.filter { !$0.duplicate }.count == 1)
-        #expect(sameRequest ? replies.filter(\.duplicate).count == 1 : results.contains(.alreadyWaiting))
+        #expect(sameRequest ? replies.filter(\.duplicate).count == 1 : results.contains(.alreadyWaiting(shake)))
         #expect(try await held(database, shake) == 4)
         #expect(try await waiting(database) == 1)
     }
@@ -155,6 +203,23 @@ struct SQLiteItemDrinkStoreTests {
         // The boost is gone, so the next shake can be drunk.
         guard case .drunk(let next) = try await drink(database) else { Issue.record("Next drink refused"); return }
         #expect(!next.duplicate && next.bag.stacks.isEmpty)
+    }
+
+    @Test("No workout is doubled twice: the first one back uses a shake, and leaves a potion waiting for the next", arguments: [
+        ("creatine_shake", 2.2, 0, 1), ("bonus_xp_potion", 2, 1, 2)
+    ] as [(ItemID, Double, Int, Double)])
+    func aPotionWaitsOutAComeback(item: ItemID, back: Double, left: Int, next: Double) async throws {
+        let (database, plain) = (try IronroadDatabase.inMemory(), try IronroadDatabase.inMemory())
+        try await SQLiteComebackStore(database: database).configure(enabled: true, at: date.addingTimeInterval(-60 * 86_400))
+        for database in [database, plain] { try await score(database, bench("before", after: -8)) }
+        try await give(database, [item: 1])
+        _ = try await drink(database, item)
+        for database in [database, plain] { try await score(database, bench("w1")) }
+        #expect(try await waiting(database) == left)
+        for database in [database, plain] { try await score(database, bench("w2", after: 1)) }
+        #expect(try await waiting(database) == 0)
+        try await expectXP(database, "w1", try await xp(plain, "w1").mapValues { $0 * back })
+        try await expectXP(database, "w2", try await xp(plain, "w2").mapValues { $0 * next })
     }
 
     @Test("History, sets, the receipt and every later replay agree on the boosted award, and its rowing is not boosted")
@@ -352,6 +417,107 @@ struct SQLiteItemDrinkStoreTests {
         try await expectXP(database, "w2", try await xp(plain, "w2"))
     }
 
+    @Test("The Log names the drink a workout used and what it was paid, and nothing on any other workout")
+    func logNamesTheDrink() async throws {
+        let (database, plain) = (try IronroadDatabase.inMemory(), try IronroadDatabase.inMemory())
+        try await give(database, [shake: 3])
+        _ = try await drink(database)
+        for database in [database, plain] {
+            try await score(database, bench("w1"))
+            try await score(database, bench("w2", after: 1))
+        }
+        // Kept from another day's rule, the factor shown is the one this workout was paid.
+        _ = try await drink(database)
+        try await database.writer.write { db in
+            try db.execute(sql: "UPDATE item_drink_operation SET factor = 1.25 WHERE request_id NOT IN (SELECT request_id FROM item_drink_source)")
+        }
+        try await score(database, bench("w3", after: 2))
+
+        let expected: [String: [WorkoutDrinkPayload]?] = [
+            "w1": [WorkoutDrinkPayload(itemID: shake, multiplier: 1.1)], "w2": nil,
+            "w3": [WorkoutDrinkPayload(itemID: shake, multiplier: 1.25)]]
+        for (id, drinks) in expected { #expect(try await logged(database, id) == [drinks, drinks, drinks], "\(id)") }
+
+        // Those scored before originals were stored are read from their live rows.
+        try await forgetOriginals(database)
+        for (id, drinks) in expected { #expect(try await logged(database, id) == [drinks, drinks, nil], "\(id)") }
+        #expect(try await logged(plain, "w1") == [nil, nil, nil])
+
+        // An award kept without its exercises says it too.
+        _ = try await drink(database)
+        try await SQLiteSkillXPStore(database: database).append(workoutID: "bare", xpBySkill: [.chest: 250], kind: .earned,
+                                                                occurredAt: date, for: .owner)
+        try await database.writer.write { db in try spendWaitingDrink(on: "bare", in: db, for: .owner) }
+        #expect(try await logged(database, "bare") == [expected["w1"]!, expected["w1"]!, nil])
+    }
+
+    enum LaterChange: CaseIterable { case edit, editToNothing, rescore, switchOff }
+
+    @Test("The Log's line outlives an edit, a rescore and the switch, whichever way the workout is read", arguments: LaterChange.allCases)
+    func logKeepsItsLine(change: LaterChange) async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await give(database, [shake: 1])
+        _ = try await drink(database)
+        try await score(database, bench("w1"))
+        switch change {
+        case .edit:
+            _ = try await processor(database, bench("w1", reps: 9)).reingest(workoutID: "w1", causeKey: "edit", at: now)
+        case .editToNothing:
+            _ = try await processor(database, blank("w1")).reingest(workoutID: "w1", causeKey: "edit", at: now)
+        case .rescore:
+            try await replay(database)
+        case .switchOff:
+            try await score(database, bench("w2", after: 1), mixingEnabled: false)
+            _ = try await processor(database, bench("w1", reps: 9), mixingEnabled: false).reingest(workoutID: "w1", causeKey: "edit", at: now)
+        }
+        let used = [WorkoutDrinkPayload(itemID: shake, multiplier: 1.1)]
+        #expect(try await logged(database, "w1") == [used, used, used])
+        try await forgetOriginals(database)
+        #expect(try await logged(database, "w1") == [used, used, nil])
+    }
+
+    @Test("A removed workout keeps the line on its preserved original")
+    func removedWorkoutKeepsItsLine() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await give(database, [shake: 1])
+        _ = try await drink(database)
+        try await score(database, bench("w1"))
+        #expect(try await processor(database, bench("w1")).markDeleted(workoutID: "w1", causeKey: "delete", at: now) != nil)
+        #expect(try await logged(database, "w1") == [nil, nil, [WorkoutDrinkPayload(itemID: shake, multiplier: 1.1)]])
+    }
+
+    @Test("Another player's drink never shows in this player's bag or Log, even against the same workout id")
+    func otherPlayersDrinkStaysTheirs() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await score(database, bench("w1"))
+        try await database.writer.write { db in
+            for request in ["used", "waiting"] {
+                try db.execute(sql: """
+                    INSERT INTO item_drink_operation (user_id, request_id, item_id, factor, response_json, drunk_at)
+                    VALUES (?, ?, 'creatine_shake', 1.1, '{}', 0)
+                    """, arguments: [other.rawValue, request])
+            }
+            try db.execute(sql: "INSERT INTO item_drink_source (user_id, workout_id, request_id, factor) VALUES (?, 'w1', 'used', 1.1)",
+                           arguments: [other.rawValue])
+        }
+        #expect(try await bag(database).waitingDrinks.isEmpty)
+        #expect(try await bag(database, user: other).waitingDrinks == [shake])
+        #expect(try await logged(database, "w1") == [nil, nil, nil])
+        try await forgetOriginals(database)
+        #expect(try await logged(database, "w1") == [nil, nil, nil])
+    }
+
+    @Test("On a database from before drinking, the bag and the Log read as they did")
+    func olderSchema() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await give(database, [shake: 1])
+        try await score(database, bench("w1"))
+        try await database.writer.write { db in try db.execute(sql: "DROP TABLE item_drink_source; DROP TABLE item_drink_operation") }
+        #expect(try await bag(database) == BagPayload(stacks: [ItemStack(itemID: shake, quantity: 1)], worn: [], coins: 0))
+        #expect(try await logged(database, "w1") == [nil, nil, nil])
+        #expect(try await SQLiteWorkoutHistoryStore(database: database).recentWorkouts(limit: 10, for: .owner).map(\.id) == ["w1"])
+    }
+
     @Test("Arrival decides, not the clock: a workout finished before the drink but scored after it is paid the boost")
     func lateArrival() async throws {
         let (database, plain) = (try IronroadDatabase.inMemory(), try IronroadDatabase.inMemory())
@@ -389,17 +555,39 @@ struct SQLiteItemDrinkStoreTests {
         }
     }
 
-    private func bag(_ database: IronroadDatabase) async throws -> BagPayload {
-        try await database.writer.read { db in try bagReadBag(db, for: .owner) }
+    private func bag(_ database: IronroadDatabase, user: UserID = .owner) async throws -> BagPayload {
+        try await database.writer.read { db in try bagReadBag(db, for: user) }
     }
 
     private func held(_ database: IronroadDatabase, _ item: ItemID) async throws -> Int {
         try await bag(database).stacks.first { $0.itemID == item }?.quantity ?? 0
     }
 
-    /// Drinks no workout has used yet.
+    /// Drinks no workout has used yet. The owner's bag always says the same.
     private func waiting(_ database: IronroadDatabase) async throws -> Int {
-        try await rows(database, "item_drink_operation").count - rows(database, "item_drink_source").count
+        let count = try await rows(database, "item_drink_operation").count - rows(database, "item_drink_source").count
+        #expect(try await bag(database).waitingDrinks.count == count)
+        return count
+    }
+
+    /// What a workout's Log row, its page and its preserved original say it used.
+    private func logged(_ database: IronroadDatabase, _ id: String) async throws -> [[WorkoutDrinkPayload]?] {
+        let log = SQLiteWorkoutHistoryStore(database: database)
+        return [try await log.recentWorkouts(limit: 10, for: .owner).first { $0.id == id }?.drinks,
+                try await log.workout(id: id, for: .owner)?.drinks,
+                try await log.workout(id: id, frozenOriginal: true, for: .owner)?.drinks]
+    }
+
+    private func forgetOriginals(_ database: IronroadDatabase) async throws {
+        try await database.writer.write { db in
+            for table in ["energy_history_adjustment", "energy_history_origin_amount", "energy_history_source"] {
+                try db.execute(sql: "DELETE FROM \(table)")
+            }
+        }
+    }
+
+    private func saved(_ database: IronroadDatabase, _ sql: String) async throws -> String {
+        try #require(try await database.writer.read { db in try String.fetchOne(db, sql: sql) })
     }
 
     private func rows(_ database: IronroadDatabase, _ tables: String...) async throws -> [SQLiteTestRowSnapshot] {

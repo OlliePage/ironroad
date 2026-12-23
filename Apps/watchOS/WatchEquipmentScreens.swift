@@ -378,6 +378,8 @@ enum WatchBagArt {
             // commissioning new Watch-only art.
             return Entry(assetName: "RoadwardenLamp\(grade.rawValue.capitalized)Icon", label: item.name)
         }
+        // The boots' own picture is iOS-only as well, and shared the same way.
+        if itemID == "roadwarden_boots" { return Entry(assetName: "RoadwardenBootsIcon", label: item.name) }
         if let name = ItemArtworkAsset.name(for: itemID, imageExists: { UIImage(named: $0) != nil }) {
             return Entry(assetName: name, label: item.name)
         }
@@ -718,7 +720,7 @@ struct WatchEquipmentItemFacts: View {
             }
             WatchWorkoutPanel(title: item.isEquipped ? "ACTIVE EFFECTS" : "EFFECTS WHEN WORN", seed: 3_819) {
                 ForEach(Array(item.item.xpBoosts.enumerated()), id: \.offset) { _, boost in
-                    Text(WatchEquipmentPresentation.effect(boost)).ironroadText(.body, size: 13)
+                    IronroadStyle.numberText(WatchEquipmentPresentation.effect(boost), size: 13)
                         .accessibilityIdentifier("watch.equipment.effect.\(boost.skill.rawValue)")
                 }
                 if item.item.xpBoosts.isEmpty { Text("No XP effects.").ironroadText(.body, size: 13) }
@@ -756,7 +758,8 @@ struct WatchBagItemScreen: View {
         let isAnswered = bag.hasAnswered(since: openedAt)
         WatchMasterScreen(title: "Item") {
             if isHeld {
-                WatchBagItemFacts(itemID: itemID, spare: spare, isWorn: isWorn)
+                WatchBagItemFacts(itemID: itemID, spare: spare, isWorn: isWorn,
+                                  outfitsCount: bag.outfitsCount, mixingAvailable: bag.mixingAvailable)
             } else if isAnswered {
                 WatchWorkoutPanel(title: "ITEM UNAVAILABLE", seed: 3_817) {
                     Text("This item is not in your current inventory.").ironroadText(.body, size: 13)
@@ -780,6 +783,8 @@ struct WatchBagItemFacts: View {
     /// Held and not worn.
     let spare: Int
     let isWorn: Bool
+    var outfitsCount = false
+    var mixingAvailable = false
 
     var holdingText: String {
         guard isWorn else { return "\(spare.formatted()) in inventory" }
@@ -794,8 +799,10 @@ struct WatchBagItemFacts: View {
     /// What wearing it does and asks for. Food, lamps and the rest have none.
     var facts: [String] {
         guard let item = ItemCatalog.item(itemID), item.slot != nil else { return [] }
-        return EquipmentDiscoveryPresentation.benefits(item)
+        return EquipmentBoostSummary.facts(item, liftingXPMultiplier: outfitsCount ? OutfitLadder.live.multiplier(for: itemID) : nil)
     }
+    /// What drinking it does. Drinking is done on the iPhone.
+    var drink: String? { mixingAvailable ? ItemDrinking.fact(for: itemID) : nil }
 
     var body: some View {
         VStack(spacing: 7) {
@@ -811,6 +818,9 @@ struct WatchBagItemFacts: View {
                     ForEach(facts, id: \.self) { Text($0).ironroadText(.body, size: 13) }
                 }
                 WatchChangeOnPhoneNote()
+            }
+            if let drink {
+                WatchWorkoutPanel(title: "WHEN DRUNK", seed: 3_823) { Text(drink).ironroadText(.body, size: 13) }
             }
         }
     }

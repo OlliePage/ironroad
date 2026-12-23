@@ -74,7 +74,9 @@ struct SkillDecayForecastRouteTests {
             ledger: InMemoryIngestLedger(), processor: LiveForecastNoProcessor(), archive: InMemoryRawBodyArchive(),
             runner: ImmediateBackgroundRunner())
         return Application(router: WebhookRouter.build(ingest: ingest, webhookPath: "/webhooks/hevy",
-            xpStore: InMemorySkillXPStore(), readAPIKey: Self.key, currentUser: LiveForecastUser(id: user),
+            xpStore: InMemorySkillXPStore(), readAPIKey: Self.key,
+            callers: SharedKeyCallers(authenticator: AppAuthenticator(
+                readAPIKey: Self.key, appWriteAPIKey: nil, notificationWriteAPIKey: nil), user: user),
             decayDigest: store, now: { Self.instant }))
     }
 }
@@ -101,7 +103,3 @@ private actor LiveForecastProbe: DecayDigestStore {
     }
 }
 private struct LiveForecastNoProcessor: WorkoutProcessor { func process(workoutID: String) async throws {} }
-private struct LiveForecastUser: CurrentUserResolving {
-    let id: UserID
-    func user(origin: CurrentUserOrigin) throws -> UserID { id }
-}

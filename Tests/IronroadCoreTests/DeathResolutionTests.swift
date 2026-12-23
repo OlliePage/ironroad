@@ -46,6 +46,23 @@ struct DeathResolutionTests {
         #expect(resolution.dropped == [ItemStack(itemID: "coins", quantity: 498)])
     }
 
+    @Test("What is always kept never drops, and takes none of the three places")
+    func alwaysKept() {
+        let resolution = DeathResolver.resolve(bag: Self.bag, protectItem: false, alwaysKept: ["chain_hauberk"])
+        #expect(resolution.kept == [
+            ItemStack(itemID: "iron_maul", quantity: 1),
+            ItemStack(itemID: "stew", quantity: 2),
+            ItemStack(itemID: "chain_hauberk", quantity: 1)
+        ])
+        #expect(resolution.dropped == [
+            ItemStack(itemID: "coins", quantity: 500),
+            ItemStack(itemID: "stew", quantity: 1)
+        ])
+        let spares = DeathResolver.resolve(bag: [ItemStack(itemID: "iron_maul", quantity: 9)], protectItem: false,
+                                           alwaysKept: ["iron_maul"])
+        #expect(spares.kept == [ItemStack(itemID: "iron_maul", quantity: 9)] && spares.dropped.isEmpty)
+    }
+
     @Test("An empty bag resolves to nothing")
     func empty() {
         let resolution = DeathResolver.resolve(bag: [], protectItem: true)

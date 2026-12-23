@@ -127,6 +127,15 @@ around the guard for one session, `export IRONROAD_ROADMAP_GUARD=off` and say wh
 Everything under `docs/roadmap/`, `tools/roadmap/`, `.claude/`, `.github/`, this file and
 `AGENTS.md` is exempt, so tending the roadmap itself never needs a claim.
 
+## Releases take 20 minutes at most
+
+Ollie, 23 December 2026: "That needs reducing to no more than 20 minutes". From
+the go-ahead to the phone, a release follows "A release in 20 minutes" in
+`docs/operations/production-runbook.md`. Never put the full set of screen tests,
+screenshots, slow Python suites or evidence pages in front of a release: they run
+on the branch or afterwards. The rehearsal on a copy of the live data, the way
+back and the live checks always stay. Never skip or delete a test to save time.
+
 ## Release log (What's new)
 
 `Apps/Shared/releases.json` is what players read in Settings → What's new on iPhone and

@@ -215,8 +215,8 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         XCTAssertEqual(outcome.presentation.actionIdentifier, "VIEW_LEVELS",
                        "Use a real first-workout fixture that crosses a skill level.")
         XCTAssertGreaterThan(outcome.totalXP, 0)
-        XCTAssertEqual(outcome.totalLevelAfter, 176,
-                       "The captured full-body-a fixture at the runner's 80 kg default must produce total level 176. See CapturedFixtureTotalLevelTests.")
+        XCTAssertEqual(outcome.totalLevelAfter, 84,
+                       "The captured full-body-a fixture at the runner's 80 kg default, with nothing worn, must produce total level 84. See CapturedFixtureTotalLevelTests.")
         let gains = (outcome.progression?.skills ?? outcome.skillAwards)
             .filter { $0.levelAfter > $0.levelBefore }
         let raised = gains.count

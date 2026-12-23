@@ -100,9 +100,9 @@ struct CombatStatisticsTests {
         }
     }
 
-    @Test("v5 is the default for new fights; v2 to v5 are looked up by version. v3 is frozen exactly as shipped 27 September: only v4 changes Flee")
+    @Test("v6 is the default for new fights; v2 to v6 are looked up by version. v3 is frozen exactly as shipped 27 September: only v4 changes Flee")
     func frozenRules() {
-        #expect(CombatRules.default == CombatRules.v5)
+        #expect(CombatRules.default == CombatRules.v6)
         #expect(CombatRules.v2.schemaVersion == 2)
         #expect(CombatRules.v3.schemaVersion == 3)
         #expect(CombatRules.v4.schemaVersion == 4)
@@ -125,7 +125,8 @@ struct CombatStatisticsTests {
         #expect(CombatRules.supported(schemaVersion: 4) == CombatRules.v4)
         #expect(CombatRules.supported(schemaVersion: 1) == nil)
         #expect(CombatRules.supported(schemaVersion: 5) == CombatRules.v5)
-        #expect(CombatRules.supported(schemaVersion: 6) == nil)
+        #expect(CombatRules.supported(schemaVersion: 6) == CombatRules.v6)
+        #expect(CombatRules.supported(schemaVersion: 7) == nil)
         // v5 is v4 plus hit points from lifting and body mass, and nothing else.
         #expect(!CombatRules.v4.hitPointsFromLiftingAndMass)
         #expect(CombatRules.v5.hitPointsFromLiftingAndMass)
@@ -135,6 +136,14 @@ struct CombatStatisticsTests {
             fleeIsEnduranceGamble: true, fleeUnlockEnduranceLevel: 50, fleeStaminaCost: 5,
             hitPointsFromLiftingAndMass: true
         ) == CombatRules.v5)
+        // v6 is v5 plus the prayers as cards, and nothing else.
+        #expect(!CombatRules.v5.prayersAreCards)
+        #expect(CombatRules(
+            schemaVersion: 6, damageFromWeaponSkills: true,
+            escapePerPointPercent: 1, minimumEscapePercent: 15, maximumEscapePercent: 90,
+            fleeIsEnduranceGamble: true, fleeUnlockEnduranceLevel: 50, fleeStaminaCost: 5,
+            hitPointsFromLiftingAndMass: true, prayersAreCards: true
+        ) == CombatRules.v6)
         #expect(CombatRules(
             schemaVersion: 4, damageFromWeaponSkills: true,
             escapePerPointPercent: 1, minimumEscapePercent: 15, maximumEscapePercent: 90,
@@ -149,7 +158,8 @@ struct CombatStatisticsTests {
         #expect(CombatRules.forClient(maximumVersion: 3) == CombatRules.v3)
         #expect(CombatRules.forClient(maximumVersion: 4) == CombatRules.v4)
         #expect(CombatRules.forClient(maximumVersion: 5) == CombatRules.v5)
-        #expect(CombatRules.forClient(maximumVersion: 7) == CombatRules.v5)
+        #expect(CombatRules.forClient(maximumVersion: 6) == CombatRules.v6)
+        #expect(CombatRules.forClient(maximumVersion: 9) == CombatRules.v6)
         #expect(CombatRules.forClient(maximumVersion: 1) == nil)
     }
 
@@ -187,6 +197,26 @@ struct CombatStatisticsTests {
         #expect(Set(object.keys) == [
             "maxHit", "accuracy", "defence", "hitPoints", "stamina", "staminaRegen", "escape", "prayer", "chi"
         ])
+    }
+
+    @Test("Only v6 snapshots the highest lifting level; v3 to v5 keep their keys", arguments: [3, 4, 5, 6])
+    func highestLiftingIsV6Only(version: Int) throws {
+        let rules = try #require(CombatRules.supported(schemaVersion: version))
+        var levels = Self.uniform(30)
+        levels[.back] = 71
+        // Neither is a lifting skill, however high it stands.
+        levels[.endurance] = 90
+        levels[.prayer] = 99
+        let stats = CombatStatistics.project(levelsBySkill: levels, weapon: "iron_maul", rules: rules)
+        #expect(stats.highestLifting == (version == 6 ? 71 : nil))
+        let object = try #require(
+            try JSONSerialization.jsonObject(with: try APIJSONCoding.encode(stats)) as? [String: Any]
+        )
+        let keys: Set<String> = [
+            "maxHit", "accuracy", "defence", "hitPoints", "stamina", "staminaRegen", "escape", "prayer", "chi",
+            "maxHitByAttack"
+        ]
+        #expect(Set(object.keys) == (version == 6 ? keys.union(["highestLifting"]) : keys))
     }
 
     // Decision 19 and Assumption A7: hit points = 20 + floor(4 × mean(lifting)

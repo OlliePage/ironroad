@@ -306,6 +306,13 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         }
     }
 
+    public func wornOutfit(from ladder: OutfitLadder) async throws -> [WornOutfitPiece] {
+        try await database.writer.read { db in
+            let levels = try readTotals(in: db, for: user).map { ($0.skill, $0.peakLevel) }
+            return ladder.wornPieces(try bagReadWorn(db, for: user), levelsBySkill: Dictionary(uniqueKeysWithValues: levels))
+        }
+    }
+
     public func commit(
         workoutID: String,
         xpBySkill: [Skill: Double],
@@ -764,7 +771,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                 throw SQLiteStoreValidationError.invalidEnergyXPCommitDate
             }
 
-            try stampBonusWeekend(workoutID: workoutID, occurredAt: occurredAt, receivedAt: committedAt, in: db, for: user)
+            try stampBonusWeekend(workoutID: workoutID, startedAt: workout.startedAt, occurredAt: occurredAt, receivedAt: committedAt, in: db, for: user)
             let beforeTotals = try readTotals(in: db, for: user)
             // Claim first. Any later failure, including the debit insert,
             // rolls this marker and every other score row back together.
@@ -845,7 +852,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                     INSERT INTO workout_base_award (user_id, workout_id, base_xp_before_p, unmodified_base_xp)
                     VALUES (?, ?, ?, ?)
                     """, arguments: [user.rawValue, workoutID,
-                        scoringResult.baseBeforeP.xpBySkill.values.reduce(0, +),
+                        scoringResult.journeyBaseXP,
                         scoringResult.unmodified.xpBySkill.values.reduce(0, +)])
             }
             // The debit's parent history row now exists, but this remains the

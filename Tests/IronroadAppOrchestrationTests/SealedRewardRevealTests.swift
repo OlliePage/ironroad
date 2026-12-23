@@ -73,6 +73,16 @@ struct SealedRewardRevealTests {
         #expect(SealedRewardRevealCopy.result(for: empty) == "Nothing inside.")
     }
 
+    @Test func theResultLineSaysWhatAFoundOutfitPieceDoes() {
+        let line = "Ironbound Headguard: +20% XP from every lift. Requires any lifting skill at level 20 to equip."
+        let items = [ItemStack(itemID: "lamp_lesser", quantity: 1), ItemStack(itemID: "ironbound_headguard", quantity: 1)]
+        #expect(SealedRewardRevealCopy.result(for: .init(workoutID: "w1", items: items, alreadyOpened: false))
+            == "Added to your inventory.\n" + line)
+        #expect(SealedRewardRevealCopy.result(for: .init(workoutID: "w1", items: items, alreadyOpened: true))
+            == "Already opened. These items are in your inventory.\n" + line)
+        #expect(SealedRewardRevealCopy.all.contains(line), "The speech rule has to read it too")
+    }
+
     @Test func theRevealCopyIsRegisteredAndPassesTheSpeechRule() {
         SealedRewardRevealCopy.registerDisplayStrings()
         let entries = DisplayCopyRegistry.allDisplayStrings().filter { $0.context == "sealedRewardReveal" }.map(\.text)

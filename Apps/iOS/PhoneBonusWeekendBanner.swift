@@ -31,7 +31,7 @@ struct PhoneBonusWeekendBanner: View {
                                 .foregroundStyle(IronroadStyle.header)
                             Text("Every workout earns half again")
                                 .font(IronroadStyle.font(.body, size: 13)).foregroundStyle(IronroadStyle.figure)
-                            Text("Ends Monday at 00:00 UTC")
+                            Text("Until \(weekend.endDescription(in: .current))")
                                 .font(IronroadStyle.font(.label, size: 10)).foregroundStyle(IronroadStyle.muted)
                         }
                         Spacer(minLength: 0)
@@ -70,16 +70,19 @@ private struct BonusWeekendPennant: Shape {
         }
     }
 }
+/// One reason a session paid more XP than its own: a bonus weekend or a comeback.
 struct PhoneBonusWeekendReceiptLine: View {
+    let bonus: SessionBonus
+
     var body: some View {
         HStack {
-            Text("BONUS WEEKEND").font(IronroadStyle.font(.label, size: 11))
+            Text(bonus.name.uppercased()).font(IronroadStyle.font(.label, size: 11)).lineLimit(1)
             Spacer()
-            Text("1.5× XP").font(IronroadStyle.gameFont(size: 17))
+            Text(bonus.figure).font(IronroadStyle.gameFont(size: 17))
         }
         .foregroundStyle(IronroadStyle.header)
         .padding(10)
         .stoneSurface(IronroadStyle.well, border: IronroadStyle.phoneBronze, cornerRadius: 4, seed: 3_398)
-        .accessibilityIdentifier("phone.workout.bonus-weekend")
+        .accessibilityIdentifier(bonus.kind == .weekend ? "phone.workout.bonus-weekend" : "phone.workout.comeback")
     }
 }

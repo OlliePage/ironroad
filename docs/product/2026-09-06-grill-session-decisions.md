@@ -477,6 +477,19 @@ each grade; how many workouts, on average and in spread, the first minor item
 and the first mid-game item should take; and the loot basis rows the table
 already lists.
 
+**Selected for lifting (Ollie, 2026-12-22).** Option B of the
+[measured gear options](../analysis/2026-12-22-gear-grade-options.md): levels and
+gear share the climb. The same sets pay a quarter of today's XP, the automatic
+bonus grows to ×5 at level 99 instead of ×10, and a full outfit gives ×1.5, ×2.5,
+×4.5 or ×7 by grade. A hard trainee wears a first piece after about 6 workouts and
+a first mid-game piece after about 12. The other skills still need their own check.
+
+**On by default, nobody starts dressed (Ollie, same day).** "Building something and
+switching it off is a sure way for it to be forgotten forever. You should build it
+and turn it on." Existing players start with nothing on. The four outfits and the
+calls made while turning it on, including how cardio pays leg, back and core skills,
+are in the [gear engine note](../superpowers/specs/2026-12-22-gear-engine-design.md).
+
 ## What round three made false
 
 | Passage | Status |
@@ -555,3 +568,5 @@ without changing any approved constants or relabelling E0's v2 experiment.
 
 
 **15 October 2026 amendment — bonus weekends:** the earlier monthly/Friday-announced proposal is superseded. Six surprise weekends each year are shared globally, at least 28 days apart across years, Saturday 00:00–Monday 00:00 UTC. All training XP receives 1.5×; lamps are excluded. There is one optional start notification under Bonus events and no advance announcement. Production activation remains separately gated.
+
+**22 December 2026 amendment — bonus weekends on:** Ollie switched them on for the release after December's, with the lifting outfits (`pr-bonus-weekends-on`). The rules above are unchanged. A weekend multiplies what a worn outfit pays and does not raise the odds of finding a piece.

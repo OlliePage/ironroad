@@ -275,6 +275,35 @@ struct DiaryJudgeLiftTests {
         #expect(open.progress?.text == "best 3,500 of 5,000 kg in one sitting")
     }
 
+    @Test("What an open lift goal has reached is never rounded up to the goal")
+    func openLiftGoalsStopShort() {
+        let lift = { (kg: Double, reps: Double) in self.set("a", day: 1, kg: kg, reps: reps) }
+        let hold = set("a", day: 1, title: "Handstand Hold", type: "duration", primary: "full_body", seconds: 29.6)
+        let cases: [(DiaryRequirement, DiarySetEvidence, String)] = [
+            // 59.8 of 80 kg is 0.7475, and 85.5 × 7/6 is 1.2469 of it.
+            (.loadForRepetitions(TestMovements.bench, bodyMassRatio: 0.75, repetitions: 5), lift(59.8, 5),
+             "Best so far: 0.74 × your body weight for 5 reps (goal 0.75 ×)"),
+            (.estimatedMax(TestMovements.bench, bodyMassRatio: 1.25), lift(85.5, 5),
+             "Best so far: 1.24 × your body weight (goal 1.25 ×)"),
+            (.estimatedTotal([TestMovements.bench], bodyMassRatio: 1.25), lift(85.5, 5),
+             "Combined so far: 1.24 × your body weight (goal 1.25 ×)"),
+            (.holdSeconds(TestMovements.handstandHold, seconds: 30), hold, "best 29 of 30 seconds"),
+            // 62.45 × 8 is 499.6 kg.
+            (.volumeInSitting(TestMovements.barbellAny, kilograms: 500), lift(62.45, 8), "best 499 of 500 kg in one sitting"),
+            (.lifetimeVolume(TestMovements.barbellAny, kilograms: 500), lift(62.45, 8), "499 of 500 kg"),
+            // Anything else goes to the nearest: 59.4 of 80 kg is 0.7425, and 57.4 is 0.7175.
+            (.loadForRepetitions(TestMovements.bench, bodyMassRatio: 0.75, repetitions: 5), lift(59.4, 5),
+             "Best so far: 0.74 × your body weight for 5 reps (goal 0.75 ×)"),
+            (.loadForRepetitions(TestMovements.bench, bodyMassRatio: 0.75, repetitions: 5), lift(57.4, 5),
+             "Best so far: 0.72 × your body weight for 5 reps (goal 0.75 ×)")
+        ]
+        for (requirement, evidence, text) in cases {
+            let open = standing(requirement, [evidence])
+            #expect(open.completion == nil)
+            #expect(open.progress?.text == text)
+        }
+    }
+
     @Test("Lifetime totals cross mid-history on the right workout")
     func lifetimeTotals() {
         let pulls = (1...5).map { index in

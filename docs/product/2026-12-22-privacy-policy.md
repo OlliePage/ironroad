@@ -42,7 +42,7 @@ could give me a rough idea of how long and how well you slept.
 **Switching on also looks back:**
 
 - **Recorded workouts:** 14 days. The game's diaries (its lists of goals) can look further back for walks, runs,
-  swims, yoga and similar: to the first session that earned you XP, or 30 days if there is none yet.
+  rides, swims, yoga and similar: to the first session that earned you XP, or 30 days if there is none yet.
 - **Weigh-ins:** 14 days. **Mindfulness:** not at all.
 - **On your iPhone only:** Recorded workouts reads your heart rate during the past year's workouts, to find your
   highest. Sleep recovery reads your sleep since the day you first connected your iPhone.
@@ -156,7 +156,8 @@ phone than does.
 **Not built yet.** Change the policy when each of these is ready:
 
 1. **A player's own account.** There is one account and one set of keys today, so nobody else can join yet. Sign
-   in with Apple adds Apple's identifier for the player and the dates they signed in.
+   in with Apple adds Apple's identifier for the player, the dates they signed in and out, and when they last used
+   Ironroad.
 2. **A player's own Hevy key,** kept on the server so that it can fetch their workouts.
 3. **Friends seeing each other's** total level and skill grid.
 4. **A Delete my account button, and a link to this page in the app.**

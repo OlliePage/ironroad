@@ -144,6 +144,19 @@ never lifting XP; it is cardio's, from Health. Versions 1 and 2 skip holds, so
 their stamped workouts replay as before
 ([design](docs/superpowers/specs/2026-09-14-timed-holds-design.md)).
 
+**A set far beyond the best** counts as only so many repetitions from scoring
+version 8. Version 9, which new workouts take from the release after December's
+(Ollie, 22 December 2026), has the same limit. Since version 7 a
+set is measured against the best from before the session, so without a limit one
+freak set could pay tens of thousands. A working set in an exercise with history
+counts as at most 30 repetitions (a 90-second hold), or as many as the best ever
+already predicted at that load, `30 × (best / weight − 1)`, whichever is more. A
+warm-up counts as at most 30. A working set in an exercise with no history is its
+own best and counts in full. The limit applies to `reps` and to the `e1RM` inside
+`S`. The rolling best still records the set as it was done and is the yardstick
+from the next session, so going past the limit pays nothing more that day and less
+in the sessions after it.
+
 Session XP for a muscle group is the sum of its attributed set XP.
 
 > **One multiplier is applied after this, and it is shipped.** The Energy
@@ -260,7 +273,7 @@ product pitch. Endurance itself and existing cardio scoring remain in scope.
 
 ## Bonus XP events
 
-- **Comeback bonus.** First session back after 7+ days of no training: 2× XP. Kills the "streak's broken, why bother" spiral. Gym sessions and recorded activities count as training; mindful minutes don't (Ollie, 22 December 2026). The gap runs from the end of the last session to the start of the new one, to the second, so exactly seven days is a gap. The first session ever is not a return, one gap pays once, and a gym workout and its cardio rows are one session. What a session earned is recorded when it is first scored and never changes. Built behind `IRONROAD_COMEBACK_BONUS`, off by default.
+- **Comeback bonus.** First session back after 7+ days of no training: 2× XP. Kills the "streak's broken, why bother" spiral. Gym sessions and recorded activities count as training; mindful minutes don't (Ollie, 22 December 2026). The gap runs from the end of the last session to the start of the new one, to the second, so exactly seven days is a gap. The first session ever is not a return, one gap pays once, and a gym workout and its cardio rows are one session. It pays at most once every four weeks, from the start of one doubled session to the start of the next, or training every eighth day would be doubled every time (Claude, 23 December 2026). What a session earned is recorded when it is first scored and never changes. On from the release after December's (`IRONROAD_COMEBACK_BONUS` in `fly.toml`).
 - **Neglect bonus.** Any muscle group more than 10 levels below your lifting
   average earns at the `P` of that average rather than its own, until it closes
   the gap.
@@ -281,13 +294,20 @@ product pitch. Endurance itself and existing cardio scoring remain in scope.
   with the size of the gap: against an average of 90, 3.42× catch-up at a
   50-level deficit, 1.96× at 30, 5.36× at 65.
 
-  Built in scoring version 8, which is registered but not current. The average
-  is the plain mean of the eleven lifting skills' earned levels, never rounded.
+  Built in scoring version 8 and carried by version 9, which new workouts and
+  activities take from the release after December's (Ollie, 22 December 2026).
+  Version 9's smaller level bonus makes this one smaller too: at a 50-level
+  deficit against an average of 90 it is 2.60×, not 3.42×. The average is the
+  plain mean of the eleven lifting skills' earned levels, never rounded. While
+  the bonus would pay, the muscle's skill page says how much more it earns and
+  when that stops. An activity earns it when it is scored under version 8 or 9.
+  Only with the lifting outfits switched off does an Apple Health activity keep
+  the version the phone sends, 7, and earn none.
 
   It is also the more honest mechanic. Your body is systemically trained; the
   lagging muscle is the only thing that has not caught up, which is the same
   reasoning behind muscle memory paying 2× toward levels you have held before.
-- **Bonus weekend.** Six shared surprise weekends a year, randomly drawn at least 28 days apart across year boundaries. Each runs Saturday 00:00 to Monday 00:00 UTC and multiplies all workout/cardio training XP by 1.5, excluding lamps. One optional start notification uses Bonus events; no advance announcement or future calendar. The original factor is saved with each source and composes after level/muscle-memory grading, before Energy. Production stays off until separately authorised.
+- **Bonus weekend.** Six shared surprise weekends a year, randomly drawn at least 28 days apart across year boundaries. Each runs Saturday 00:00 to Monday 00:00 UTC and multiplies all workout/cardio training XP by 1.5, excluding lamps. One optional start notification uses Bonus events; no advance announcement or future calendar. The banner and the notification give the end in the player's own time. The original factor is saved with each source and composes after level/muscle-memory grading, before Energy. On in production from the release after December's (Ollie, 22 December 2026).
 
 Rest days cost nothing but earn nothing. No XP for recovery — that gamifies not training.
 
@@ -392,7 +412,8 @@ Body mass is an input to lifting XP through the strength term, to hit points and
 
 > **Fleshed out 2026-09-22.** `docs/product/2026-09-22-diaries.md` gives the
 > 125 tasks, how each is judged from Hevy and Health, the tier rewards and the
-> Achievements tab inside Quests; the domains and examples below are unchanged.
+> Achievements tab inside Quests; the first seven domains and the
+> examples below are unchanged.
 
 Grouped by domain rather than region, Easy through Elite:
 
@@ -403,6 +424,9 @@ Grouped by domain rather than region, Easy through Elite:
 - **Hills** — cumulative ascent, single-hike ascent
 - **Water** — swim, row, paddle
 - **Mobility** — flexibility streak weeks, session length
+- **Core** — planks, holds and hanging leg raises (added 28 September 2026)
+- **Cycling** — distance, pace and climbing on a bike (added 22 December 2026)
+- **Prayer** — mindful minutes and weeks in a row (added 22 December 2026)
 
 Example Easy: log a swim, a row and a paddle. Example Elite: row 2k under 7:30.
 
@@ -797,7 +821,7 @@ Two further variants worth considering, orthogonal to the session that dropped t
 
 Rarity is the tuning knob rather than the values: echo common, focused uncommon, amplified rare.
 
-**Bonus XP potion** (uncommon). Doubles XP on your next session, banked until you use it. Timing it against a big leg day is the whole appeal.
+**Bonus XP potion** (uncommon). Doubles XP on your next session, banked until you use it. Timing it against a big leg day is the whole appeal. As built (Claude, 23 December 2026): drinking one from the bag doubles the lifting XP of the next workout with lifting in it, and one drink waits at a time, a creatine shake included. A potion waits out a session the comeback bonus already doubles. On from the release after December's (`IRONROAD_ITEM_MIXING` in `fly.toml`).
 
 ### Freedom to combine
 
@@ -808,13 +832,18 @@ Two consequences of that principle:
 - **No per-item hold caps.** Nothing caps how many lamps or potions you may hold. The intended bag limit is 28 slots and lamps stack; the current server does not enforce capacity on grants, drops or purchases. A clue scroll is a bag item and takes one slot (Ollie, 2026-09-14; [the clue-scroll amendment](docs/product/2026-09-14-clue-scrolls-in-the-bag.md)).
 - **No expiry on resources.** A lamp that expires can't be saved for the right moment. Clue scrolls have no expiry either (decision 20).
 
-The freedom is close to free, because the two mechanics that need honest numbers — the pet curve and the neglect bonus — both read earned XP, which lamps and potions never touch.
+The freedom is close to free, because the two mechanics that need honest numbers — the pet curve and the neglect bonus — both read earned XP, which lamps never touch. A potion's extra does count as earned: see the note below.
 
-**Decided (decision 2):** multipliers stack multiplicatively, uncapped. Bonus weekends are 1.5× and may never exceed 2×; the one live combination, comeback against a weekend at 3.3×, is shipped deliberately because the only exploit it creates is taking a rest week. A creatine shake multiplies lifting XP by a further 1.1×, which makes that 3.63× once mixing is switched on.
+**Decided (decision 2):** multipliers stack multiplicatively, uncapped. Bonus weekends are 1.5× and may never exceed 2×; the one live combination, comeback against a weekend at 3.3×, is shipped deliberately because the only exploit it creates is taking a rest week. A creatine shake multiplies lifting XP by a further 1.1×, which makes that 3.63×. A Bonus XP potion never joins the comeback bonus, because the pair on a weekend would make 6.6×, where skipping training pays (Claude, 23 December 2026).
 
 ### The earned / granted ledger
 
 Every skill tracks two totals: **earned XP** from training and **granted XP** from lamps, potions and bonus events. Level is the sum, and the level is what the game runs on.
+
+> **Bonuses on a session's own XP count as earned (22 December 2026).** A bonus weekend, the
+> comeback bonus, a creatine shake and a Bonus XP potion multiply what training paid, and the result is earned XP. The
+> weekend was built that way in October; the rest follow it (D47 in
+> `docs/product/2026-12-22-decisions-made-for-ollie.md`).
 
 The second column serves the founding goal — spotting that your legs are twelve levels behind your chest — so the neglect bonus reads earned XP only, as does the pet curve. One extra integer per skill; changes nothing about how the game plays.
 
@@ -830,7 +859,7 @@ No imbalance tint. OSRS doesn't colour-code your weak skills and neither does th
 
 Icons should be approximate, characterful and fun rather than anatomically correct. Fifteen skills as tiny glyphs won't read literally at any size, so don't try.
 
-**Headline placement (decisions 14 and 19, amended 4 October 2026).** Power level leads every headline surface: the phone Home, the Watch Home, the iPhone Skills widget and the Power Watch complication. Total level sits beneath it on the Watch Home and the widget, and leads both Skills tabs; the phone Home shows no Total. The Watch's configurable "Skill" complication lets the player show Total level, the lowest skill or any one skill (Ollie, 4 Oct 2026). Total level only ever rises. Power also appears on the character and fight screens as a headline that no mechanic reads.
+**Headline placement (decisions 14 and 19, amended 4 October 2026).** Power level leads every headline surface: the phone Home, the Watch Home, the iPhone Skills widget and the Power Watch complication. Total level sits beneath it on the Watch Home and the widget, and leads both Skills tabs; the phone Home shows no Total. The Watch's configurable "Skill" complication lets the player show Total level, the lowest skill or any one skill (Ollie, 4 Oct 2026). Total level can fall, when a skill fades after a long break or a workout is corrected. Power also appears on the character and fight screens as a headline that no mechanic reads.
 
 **Skill detail.** Tap a tile: XP over time, current level and XP to next, earned vs granted XP split, and which exercises have fed it, ranked by contribution.
 
@@ -854,7 +883,7 @@ separate destination; this correction does not move them into Inventory.
 
 **Pets (Log → Collections).** Fifteen slots, obtained and unobtained. An obtained pet is a piece of art with a border, presented like a Pokémon card — its own creature, not a reskinned skill icon. One can be set active and appears in the header, and optionally on the complication.
 
-**Diaries tab.** Seven domains, four tiers each, every tier a checklist that ticks automatically. All tiers visible and completable in any order — nothing gates behind a lower tier. Completing a tier unlocks a cosmetic; completing all four in a domain unlocks something better.
+**Diaries tab.** Ten domains, four tiers each, every tier a checklist that ticks automatically. All tiers visible and completable in any order — nothing gates behind a lower tier. Completing a tier unlocks a cosmetic; completing all four in a domain unlocks something better.
 
 **Collection log (Log → Collections).** Records obtainable items and pet discoveries, grouped by source, with obtained/total counts and missing entries shown as silhouettes. Obtained entries show their discovery record. Per-lift history remains under Log → Lifts; pet selection remains on the Pets screen.
 

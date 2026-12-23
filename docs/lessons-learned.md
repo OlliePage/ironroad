@@ -258,7 +258,7 @@ none had found a fault in it. What they had missed:
   with the accessibility code (4 October). Ask for the part that says the sentence.
 - The comma in a figure is a picture, so a label reads "+36684" (5 October).
 - The Total level after the captured workout was typed into the test, and new exercise
-  shares moved it from 168 to 176 (12 October).
+  shares moved it from 168 to 176 (12 October). The outfits have since moved it to 84.
 - A level-up banner's rays belong to its button but take no touch (15 October). XCTest
   aimed at them; touch the middle of the banner.
 - The connection page builds its rows as they come into view (15 October), and the

@@ -26,16 +26,16 @@ struct EquipmentPilotTests {
         #expect(EquipmentPilotCatalog.item("road_amulet")?.definition.assetName == "Item_road_amulet_compact")
     }
 
-    @Test("Existing items keep their original stats and requirements; new armour needs no skill")
+    @Test("The six keep their stats, and the three outfit pieces take any lifting skill")
     func itemDefinitions() throws {
         let axe = try #require(ItemCatalog.item("wood_axe"))
         #expect(axe.kind == .weapon && axe.requirement == EquipRequirement(skill: .shoulders, level: 5))
         #expect(axe.moves.map(\.power) == [9, 11] && axe.sellPrice == 14)
         let hood = try #require(ItemCatalog.item("leather_hood"))
-        #expect(hood.kind == .armour && hood.requirement == EquipRequirement(skill: .flexibility, level: 1))
+        #expect(hood.kind == .armour && hood.requirement == .anyLifting(level: 1))
         #expect(hood.defence == 3 && hood.sellPrice == 5)
         let plate = try #require(ItemCatalog.item("plate_cuirass"))
-        #expect(plate.kind == .armour && plate.requirement == EquipRequirement(skill: .endurance, level: 55))
+        #expect(plate.kind == .armour && plate.requirement == .anyLifting(level: 55))
         #expect(plate.defence == 24 && plate.sellPrice == 200)
 
         for (id, slot, defence, sell) in [
@@ -45,7 +45,7 @@ struct EquipmentPilotTests {
         ] {
             let item = try #require(ItemCatalog.item(id))
             #expect(item.kind == .armour && item.slot == slot)
-            #expect(item.requirement == nil && item.defence == defence && item.sellPrice == sell)
+            #expect(item.requirement == (id == "wayfarer_boots" ? .anyLifting(level: 1) : nil) && item.defence == defence && item.sellPrice == sell)
             #expect(ItemCatalog.canEquip(item, levelsBySkill: [:]))
         }
         let worn: [WornSlot: ItemID] = [.feet: "wayfarer_boots", .shield: "wayfarer_shield", .neck: "road_amulet"]

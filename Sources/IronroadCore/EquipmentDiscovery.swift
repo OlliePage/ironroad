@@ -14,10 +14,13 @@ public struct EquipmentDiscoveryPayload: Codable, Sendable, Equatable, Identifia
     public let currentSlotItemID: ItemID?
     /// Opaque snapshot of all worn slots and the legacy weapon authority.
     public let equipmentStateToken: String
+    /// What this piece multiplies lifting XP by while worn; nil for other kit,
+    /// and from a server that does not count outfits.
+    public let liftingXPMultiplier: Double?
 
     public init(id: String, workoutID: String, item: ItemDefinition, rarity: EquipmentPilotRarity,
                 acquiredAt: Date, finalizedAt: Date, seenAt: Date?, quantityOwned: Int,
-                currentSlotItemID: ItemID?, equipmentStateToken: String) {
+                currentSlotItemID: ItemID?, equipmentStateToken: String, liftingXPMultiplier: Double? = nil) {
         self.id = id
         self.workoutID = workoutID
         self.item = item
@@ -28,9 +31,16 @@ public struct EquipmentDiscoveryPayload: Codable, Sendable, Equatable, Identifia
         self.quantityOwned = quantityOwned
         self.currentSlotItemID = currentSlotItemID
         self.equipmentStateToken = equipmentStateToken
+        self.liftingXPMultiplier = liftingXPMultiplier
     }
 
     public var isEquipped: Bool { quantityOwned > 0 && currentSlotItemID == item.id }
+
+    public func withLiftingXPMultiplier(_ multiplier: Double?) -> Self {
+        Self(id: id, workoutID: workoutID, item: item, rarity: rarity, acquiredAt: acquiredAt, finalizedAt: finalizedAt,
+             seenAt: seenAt, quantityOwned: quantityOwned, currentSlotItemID: currentSlotItemID,
+             equipmentStateToken: equipmentStateToken, liftingXPMultiplier: multiplier)
+    }
 }
 
 public struct EquipmentDiscoveryPage: Codable, Sendable, Equatable {

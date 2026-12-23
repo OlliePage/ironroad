@@ -153,12 +153,14 @@ struct WatchInventorySyncTests {
         let settings = ConnectionSettings(defaults: defaults, activatesConnectivity: false,
             loadsStoredValues: false, bundledCredentials: { _ in nil },
             watchProfileLoader: { _ in .missing }, watchProfileWriter: { _ in 0 })
+        // One snapshot for every delivery: a second one of the same revision is a conflict, and the Watch refuses it.
+        let snapshot = RecoveryEnergyDeviceSnapshot.initial()
         func layoutArrives(_ revision: Int64, _ ids: [String]) -> Bool {
             var layout = InventoryArrangement()
             layout.reconcile(availableIDs: ids)
             return settings.applyTransferredContext(.init(configuration: .init(
                 serverURL: "https://inventory-fixture.invalid", readKey: "account-a", notificationWriteKey: "",
-                connectivityGeneration: 4), snapshot: .initial(), inventory: .init(revision: revision, arrangement: layout)))
+                connectivityGeneration: 4), snapshot: snapshot, inventory: .init(revision: revision, arrangement: layout)))
         }
         #expect(layoutArrives(1, ["bag:lamp_lesser"]))
         let bag = WatchBagReadModel(settings: settings, rootURL: root, request: { _, _ in .init(stacks: [], worn: [], coins: 0) })

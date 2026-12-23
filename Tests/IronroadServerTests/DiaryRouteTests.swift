@@ -36,27 +36,27 @@ struct DiaryRouteTests {
             authenticator: WebhookAuthenticator(expectedHeader: "secret"), ledger: InMemoryIngestLedger(),
             processor: NoProcessor(), archive: InMemoryRawBodyArchive(), runner: ImmediateBackgroundRunner())
         let app = Application(router: WebhookRouter.build(
-            ingest: ingest, webhookPath: "/webhook", xpStore: InMemorySkillXPStore(), readAPIKey: Self.readKey))
+            ingest: ingest, webhookPath: "/webhook", xpStore: InMemorySkillXPStore(), readAPIKey: Self.readKey,
+            appWriteAPIKey: Self.writeKey))
         try await app.test(.router) { client in
-            // The read route checks its scope before availability, as every
-            // other read route in the file does, so it needs a valid key to
-            // reach the 503 rather than stopping at 401.
+            // Every route settles who is asking before availability, so each
+            // needs its own key to reach the 503 rather than stopping at 401.
             try await client.execute(uri: "/diaries", method: .get, headers: [.authorization: Self.readKey]) { response in
                 #expect(response.status == .serviceUnavailable)
                 let envelope = try Self.decode(response.body, as: ErrorEnvelope.self)
                 #expect(envelope.error.code == "diaries_unavailable")
             }
-            try await client.execute(uri: "/diaries/outings", method: .post) { response in
+            try await client.execute(uri: "/diaries/outings", method: .post, headers: [.authorization: Self.writeKey]) { response in
                 #expect(response.status == .serviceUnavailable)
                 let envelope = try Self.decode(response.body, as: ErrorEnvelope.self)
                 #expect(envelope.error.code == "diaries_unavailable")
             }
-            try await client.execute(uri: "/diaries/seen", method: .post) { response in
+            try await client.execute(uri: "/diaries/seen", method: .post, headers: [.authorization: Self.writeKey]) { response in
                 #expect(response.status == .serviceUnavailable)
                 let envelope = try Self.decode(response.body, as: ErrorEnvelope.self)
                 #expect(envelope.error.code == "diaries_unavailable")
             }
-            try await client.execute(uri: "/diaries/barbell/easy/claim", method: .post) { response in
+            try await client.execute(uri: "/diaries/barbell/easy/claim", method: .post, headers: [.authorization: Self.writeKey]) { response in
                 #expect(response.status == .serviceUnavailable)
                 let envelope = try Self.decode(response.body, as: ErrorEnvelope.self)
                 #expect(envelope.error.code == "diaries_unavailable")

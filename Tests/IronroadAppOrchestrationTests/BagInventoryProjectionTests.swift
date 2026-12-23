@@ -14,6 +14,27 @@ struct BagInventoryProjectionTests {
         #expect(try BagInventoryProjection.rows(.empty).isEmpty)
     }
 
+    /// The plan on Home prices what is worn and a shake already drunk, so it is
+    /// read again when either changes, and not for every item that drops.
+    @Test func onlyWhatThePlanPaysForAsksForItAgain() {
+        func bag(boots: Int = 1, worn: [WornItemPayload] = [], outfit: Double? = 1, waiting: [ItemID] = []) -> BagPayload {
+            BagPayload(stacks: [.init(itemID: "roadwarden_boots", quantity: boots)], worn: worn, coins: 0,
+                       liftingXPMultiplier: outfit, waitingDrinks: waiting)
+        }
+        let boots = WornItemPayload(slot: "feet", itemID: "roadwarden_boots")
+        #expect(BagInventoryProjection.changesPay(from: bag(), to: bag(worn: [boots])))
+        #expect(BagInventoryProjection.changesPay(from: bag(worn: [boots]), to: bag()))
+        #expect(BagInventoryProjection.changesPay(from: bag(), to: bag(waiting: ["creatine_shake"])))
+        #expect(BagInventoryProjection.changesPay(from: bag(waiting: ["creatine_shake"]), to: bag()))
+        // The same clothes pay differently once outfits count, or stop counting.
+        #expect(BagInventoryProjection.changesPay(from: bag(worn: [boots], outfit: nil), to: bag(worn: [boots], outfit: 1.2)))
+        #expect(!BagInventoryProjection.changesPay(from: bag(), to: bag(boots: 2)))
+        let helmet = WornItemPayload(slot: "head", itemID: "roadwarden_helmet")
+        #expect(!BagInventoryProjection.changesPay(from: bag(worn: [boots, helmet]), to: bag(worn: [helmet, boots])))
+        // The first bag of all is no change: Home is reading its plan for the first time then too.
+        #expect(!BagInventoryProjection.changesPay(from: nil, to: bag(worn: [boots], waiting: ["creatine_shake"])))
+    }
+
     /// Coins are retired (Ollie, 24 Sep): the Kinetics wallet is already its
     /// own bag slot, so a leftover "coins" stack (historical data, still
     /// possible until every environment has run the removal migration)
@@ -72,8 +93,8 @@ extension BagInventoryProjectionTests {
             .init(slot: "weapon", itemID: "plate_flail"),
             .init(slot: "tail", itemID: "plate_flail")
         ], coins: 0)
-        #expect(BagInventoryProjection.worn(payload) == [.feet: "wayfarer_boots", .weapon: "plate_flail"])
-        #expect(BagInventoryProjection.worn(.empty).isEmpty)
+        #expect(payload.wornBySlot == [.feet: "wayfarer_boots", .weapon: "plate_flail"])
+        #expect(BagPayload.empty.wornBySlot.isEmpty)
     }
 
     @Test func wearActionNamesTheSlotAndIsNilWithoutOne() {

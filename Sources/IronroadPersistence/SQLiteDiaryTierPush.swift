@@ -173,12 +173,14 @@ func newlyCompleteDiaryTiers(
 /// `POST /diaries/outings`, a strike/restore, a claim, and the new
 /// post-score-commit hook all share this one path, so it never matters
 /// which call site happened to observe the completion first. A tier newly
-/// complete in `candidates` that has no row yet is recorded exactly once;
-/// when every tier of a diary is complete after this pass (whether newly
-/// or from an earlier call), the *last* newly-completed tier's row carries
-/// one whole-diary push instead of its own tier push, and any sibling
-/// tiers that happened to complete in the very same pass are recorded with
-/// no delivery of their own — never a fourth push alongside it.
+/// complete in `candidates` that has no row yet is recorded exactly once,
+/// and one pass sends each diary at most one push: the highest tier it
+/// newly completed carries it, and any sibling tiers that completed in the
+/// very same pass are recorded with no delivery of their own. That is what
+/// keeps a newly published diary to a single notice when it is first judged
+/// against a whole history (the baseline above is per player, not per
+/// diary). When every tier is complete after this pass (whether newly or
+/// from an earlier call), that one push speaks for the whole diary instead.
 func enqueueDiaryTierPushes(
     _ candidates: [DiaryTierCompletionCandidate],
     diaryComplete: (DiaryID) -> Bool,
@@ -206,10 +208,10 @@ func enqueueDiaryTierPushes(
         // last" in practice) rather than dependent on `standings` order.
         let orderedTiers = DiaryTier.allCases.filter { tiers.contains($0) }
         let isDiaryComplete = diaryComplete(diary)
-        // Only the last newly-completed tier carries a delivery when the
-        // diary is now complete: the others are still recorded (so they are
-        // never re-detected as "newly complete" on a later call) but queue
-        // no push of their own — the diary push supersedes them.
+        // Only the last newly-completed tier carries a delivery: the others
+        // are still recorded (so they are never re-detected as "newly
+        // complete" on a later call, and their rewards are as claimable as
+        // ever) but queue no push of their own.
         //
         // Accepted gap (review, PR #240, non-blocking): a tier that unticks
         // after being announced (a strike) keeps its `diary_tier_notice`
@@ -222,20 +224,19 @@ func enqueueDiaryTierPushes(
         // tier already announced, then has no candidate at all this pass:
         // `enqueueDiaryTierPushes` is never called for it, and the
         // whole-diary push is lost. No behaviour change here for now.
-        let carrierTier = isDiaryComplete ? orderedTiers.last : nil
+        let carrierTier = orderedTiers.last
         for tier in orderedTiers {
             // `diaryComplete` marks the *stored event*, not merely "was the
             // diary complete at this instant": only the carrier's row is the
-            // diary-completion event (it is the only one that ever gets a
-            // delivery or the diary-complete copy). A sibling tier that
-            // happened to complete in the very same pass is still an
-            // ordinary tier completion — recorded so it is never re-detected
-            // later, but never mistaken for the diary event itself.
-            let isDiaryCompletionEvent = isDiaryComplete && tier == carrierTier
-            let sendsPush = isDiaryComplete ? isDiaryCompletionEvent : true
+            // diary-completion event (the only one that ever gets the
+            // diary-complete copy). A sibling tier that happened to complete
+            // in the very same pass is still an ordinary tier completion —
+            // recorded so it is never re-detected later, but never mistaken
+            // for the diary event itself.
+            let isCarrier = tier == carrierTier
             try recordDiaryTierNotice(
-                diary: diary, definition: definition, tier: tier, diaryComplete: isDiaryCompletionEvent,
-                sendsPush: sendsPush, catalogue: catalogue, pushEnabled: pushEnabled,
+                diary: diary, definition: definition, tier: tier, diaryComplete: isDiaryComplete && isCarrier,
+                sendsPush: isCarrier, catalogue: catalogue, pushEnabled: pushEnabled,
                 deliveryCreationEnabled: deliveryCreationEnabled, at: date, in: db, for: user
             )
         }

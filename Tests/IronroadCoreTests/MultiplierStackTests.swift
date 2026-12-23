@@ -61,6 +61,15 @@ import Testing
         #expect(abs((stacked.progression + stacked.memory) / plain.progression - 7.623) < 1e-9)
     }
 
+    /// A potion waits for a session without the comeback bonus, and a session
+    /// uses one drink at most, so neither case above can be passed.
+    @Test("A Bonus XP Potion in the comeback bonus's place makes the same 6.93")
+    func worstCaseWithAPotion() throws {
+        let plain = try returning()
+        let stacked = try returning(energy: freshLegs, weekend: BonusWeekend.multiplier, drink: ItemDrinking.potionMultiplier, gear: true)
+        #expect(abs((stacked.progression + stacked.memory) / plain.progression - 6.93) < 1e-9)
+    }
+
     @Test("A weekend pays 1.5 times and nothing past 2 is ever accepted")
     func weekendCeilingIsEnforced() throws {
         let ceiling = 2.0

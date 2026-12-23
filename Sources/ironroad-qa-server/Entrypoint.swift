@@ -258,6 +258,17 @@ struct Entrypoint {
         // than letting either default.
         let now = clock.now
 
+        // The owner's account, as production makes it.
+        do {
+            try await SQLiteAccountStore(database: database).prepareOwner(readKey: configuration.ownersReadKey, at: now())
+        } catch let error as SQLiteAccountStore.StartError {
+            logger.critical("Cannot start: \(error)")
+            exit(78) // EX_CONFIG
+        } catch {
+            logger.critical("Cannot prepare the owner's account: \(error)")
+            exit(74) // EX_IOERR
+        }
+
         // Step 6: build the concrete store graph.
         //
         // `exerciseTemplateTimeToLive: 0` is load-bearing, not a tuning
@@ -286,6 +297,8 @@ struct Entrypoint {
             liftingVisitorsEnabled: configuration.liftingVisitorsEnabled,
             projectionBodyMassResolver: { _, _, user in configuration.bodyMassKilograms(for: user) },
             diariesEnabled: configuration.diariesEnabled,
+            mixingEnabled: configuration.mixingEnabled,
+            outfits: configuration.outfits,
             refreshExerciseTemplates: stash.refreshExerciseTemplates
         )
         ServerConfiguration.logContentFallback(storeSet.contentFallback, logger: logger)
@@ -308,14 +321,19 @@ struct Entrypoint {
                 fetchWorkouts: { page, size in try stash.workouts(page: page, pageSize: size) },
                 now: now,
                 xpForecast: XPForecastService(
-                    store: SQLiteXPForecastStore(database: database, bodyMassResolver: storeSet.bodyMassProvider.resolver),
+                    store: SQLiteXPForecastStore(database: database, bodyMassResolver: storeSet.bodyMassProvider.resolver,
+                                                 mixingEnabled: configuration.mixingEnabled),
                     templates: storeSet.stores.exerciseTemplates,
                     fetchLibrary: stash.routineLibrary,
                     connection: "qa",
                     configuredBodyMassKilograms: configuration.bodyMassKilograms(for: user),
+                    scoringVersion: configuration.scoringVersion,
+                    outfits: configuration.outfits,
                     now: now,
                     bonusWeekends: storeSet.bonusWeekends),
                 xpForecastEnabled: configuration.xpForecastEnabled,
+                mixingEnabled: configuration.mixingEnabled,
+                outfits: configuration.outfits,
                 logger: logger
             )
         } catch {

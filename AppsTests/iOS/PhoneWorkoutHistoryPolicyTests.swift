@@ -32,21 +32,18 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
     }
 
     /// 238 points is the card's width on a 320-point phone. It broke 100 into 10
-    /// and 0 there, and WORKOUTS into WORKOUT and S.
+    /// and 0 there, which reads as "10 /100 0", and WORKOUTS into WORKOUT and S.
     func testEnergyCardBreaksNoFigureAndNoWordOnTheNarrowestPhone() async throws {
-        func card(_ balance: Int) -> some View {
-            PhoneEnergyCard(store: .preview(snapshot: .init(storeInstanceID: "energy-card-narrow", revision: 1,
-                balance: balance, band: .energized, entries: [], sleepState: .notEnabled,
-                refreshedAt: RecoveryEnergyPreviewFixtures.now)), latestPolicy: .energyEvidence)
-        }
-        let heights = [99, 100].map {
-            UIHostingController(rootView: card($0)).sizeThatFits(in: CGSize(width: 238, height: 1_000)).height
-        }
-        XCTAssertEqual(heights[1], heights[0], accuracy: 1, "100 takes more lines than 99")
-        let host = try WorkoutViewHost(NavigationStack { card(100).frame(width: 238) })
+        let card = PhoneEnergyCard(store: .preview(snapshot: .init(storeInstanceID: "energy-card-narrow", revision: 1,
+            balance: 100, band: .energized, entries: [], sleepState: .notEnabled,
+            refreshedAt: RecoveryEnergyPreviewFixtures.now)), latestPolicy: .energyEvidence)
+        let host = try WorkoutViewHost(NavigationStack { card.frame(width: 238) })
         defer { host.close() }
-        let text = try await host.renderedText(test: self, name: "energy-card-238", until: { $0.contains("workouts") })
-        XCTAssertTrue(text.contains("workouts"), text)
+        func isWhole(_ text: String) -> Bool {
+            text.filter { !$0.isWhitespace }.contains("100/100") && text.contains("workouts")
+        }
+        let text = try await host.renderedText(test: self, name: "energy-card-238", until: isWhole)
+        XCTAssertTrue(isWhole(text), text)
     }
 
     /// The guide behind the Power level is as wide on every iPhone. It broke
@@ -246,9 +243,10 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
             until: { $0.contains("your progress") })
         try host.scrollMainContentToBottom()
         let text = try await host.renderedText(test: self, name: "home-latest-from-apple-health\(size)",
-            until: { $0.contains("cycling") && $0.contains("apple") && $0.filter { !$0.isWhitespace }.contains("15m") })
+            until: { $0.contains("cycling") && $0.contains("health") && $0.filter { !$0.isWhitespace }.contains("15m") })
         // The line wraps beside the XP figure, so its words are read one by one.
-        XCTAssertTrue(text.contains("recorded") && text.contains("apple"), text)
+        // Vision can read Apple as Aople.
+        XCTAssertTrue(text.contains("recorded") && text.contains("health"), text)
         XCTAssertTrue(text.filter { !$0.isWhitespace }.contains("15m"), text)
         XCTAssertFalse(text.contains("exercises"), text)
         XCTAssertFalse(text.contains("summary only"), text)

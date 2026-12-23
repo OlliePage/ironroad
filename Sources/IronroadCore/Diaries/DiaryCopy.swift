@@ -251,6 +251,9 @@ public enum DiaryCopy {
             case .pilates: "Pilates"
             case .stretching: "stretching"
             case .mindAndBody: "mind and body"
+            case .cycling: "outdoor rides"
+            case .indoorCycling: "indoor rides"
+            case .mindful: "mindful sittings"
             }
         }
         return "\(sentenceCase(list(words))) all count."
@@ -370,6 +373,13 @@ public enum DiaryCopy {
         let yoga = DiaryOutingEvidence(
             id: "sample", source: .health, kind: .yoga, startedAt: Date(timeIntervalSince1970: 0),
             endedAt: Date(timeIntervalSince1970: 2_700), durationSeconds: 2_700, distanceMetres: nil, ascentMetres: nil)
+        let hour = DateInterval(start: Date(timeIntervalSince1970: 0), duration: 3_600)
+        let ridesAndSitting = [DiaryOutingKind.cycling, .indoorCycling, .mindful].map { kind in
+            DiaryOutingEvidence(
+                id: "sample", source: .health, kind: kind, startedAt: hour.start, endedAt: hour.end,
+                durationSeconds: hour.duration, distanceMetres: kind == .mindful ? nil : 24_000, ascentMetres: nil)
+        }
+        strings += ridesAndSitting.map(DiaryJudge.summary(of:)) + ["Mindful time for under a minute"]
         strings += [
             DiaryJudge.summary(of: bench), DiaryJudge.summary(of: run), DiaryJudge.summary(of: yoga),
             "Pull Up, 12 repetitions", "Handstand Hold, 31 seconds", "10 different lifts",

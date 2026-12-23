@@ -128,6 +128,8 @@ struct EnergyHistoryDisplay: Codable {
         let parentWorkoutID: String?
         let parentWorkoutTitle: String?
         let hevyExerciseIndex: Int?
+        /// As `readGradedLevels` gave them when the entry was saved.
+        let gradedLevels: [String: GradedLevel]?
     }
 }
 
@@ -184,10 +186,12 @@ func readEnergyHistorySnapshot(source: EnergyHistorySource, contributions vector
         ON log.user_id = event.user_id AND log.workout_id = event.workout_id
         WHERE event.user_id = ? AND event.workout_id = ? AND event.kind = 'earned' AND log.scoring_version = 1
         """, arguments: [user.rawValue, source.id])
+    let gradedLevels = receipt == nil ? nil : try readGradedLevels(activityID: source.id, in: db, for: user)
     let display = EnergyHistoryDisplay(title: receipt?.title ?? (log?["title"] as String?) ?? "Workout",
         exercises: exercises, activity: receipt.map {
             .init(activityID: $0.activityID, title: $0.title, method: $0.method.rawValue, explanation: $0.explanation,
-                  credited: $0.credited, parentWorkoutID: parent?.id, parentWorkoutTitle: parent?.title, hevyExerciseIndex: $0.hevyExerciseIndex)
+                  credited: $0.credited, parentWorkoutID: parent?.id, parentWorkoutTitle: parent?.title, hevyExerciseIndex: $0.hevyExerciseIndex,
+                  gradedLevels: gradedLevels)
         }, journeyBaseXP: base ?? fallbackBase,
         journeyMultiplierNumerator: isDerived ? 1 : energy?.multiplier.numerator,
         journeyMultiplierDenominator: isDerived ? 1 : energy?.multiplier.denominator)

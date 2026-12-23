@@ -220,7 +220,8 @@ public struct SQLiteAccountErasure: Sendable {
 
     static let ownerNote = """
         owner is the server's own account, and every new database starts with its notification settings. An erase takes \
-        those too, and until the app sends a Health activity the server can neither read them nor score a Hevy workout.
+        those too, and until the app sends a Health activity the server can neither read them nor score a Hevy workout. \
+        The account itself goes as well. The server makes it again the next time it starts, and needs READ_API_KEY for that.
         """
 
     /// What to do about the places an erase cannot reach. The runbook has the

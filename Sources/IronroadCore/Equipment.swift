@@ -211,9 +211,10 @@ public enum EquipmentCatalog {
 
     public static func activeEffects(
         for skill: Skill,
-        equippedItemIDs: Set<EquipmentItemID>
+        equippedItemIDs: Set<EquipmentItemID>,
+        liftingXPMultiplier: Double? = nil
     ) -> [SkillActiveEffectPayload] {
-        equippedItemIDs.flatMap { itemID in
+        let items = equippedItemIDs.flatMap { itemID in
             let item = item(itemID)
             return item.xpBoosts.compactMap { boost -> SkillActiveEffectPayload? in
                 guard boost.skill == skill else { return nil }
@@ -229,6 +230,15 @@ public enum EquipmentCatalog {
             }
         }
         .sorted { $0.id < $1.id }
+        guard let liftingXPMultiplier, liftingXPMultiplier > 1, skill.isLifting else { return items }
+        return items + [SkillActiveEffectPayload(
+            id: "equipment:lifting_outfit:\(skill.rawValue)",
+            title: "Lifting outfit",
+            detail: OutfitCopy.skillEffect(liftingXPMultiplier, on: skill),
+            sourceKind: "equipment",
+            effectKind: "exercise_xp_multiplier",
+            expiresAt: nil
+        )]
     }
 }
 
@@ -279,10 +289,14 @@ public struct EquipmentDropTable: Sendable, Equatable {
     /// Linear interpolation from `(0, 0)` through each curve point in
     /// order, flat at the last point's chance beyond it.
     static func chance(entry: EquipmentDropEntry, baseWorkoutXP: Double) -> Double {
+        chance(curve: entry.curve, baseWorkoutXP: baseWorkoutXP)
+    }
+
+    static func chance(curve: [EquipmentDropPoint], baseWorkoutXP: Double) -> Double {
         guard baseWorkoutXP.isFinite, baseWorkoutXP > 0 else { return 0 }
         var lowerXP = 0.0
         var lowerChance = 0.0
-        for point in entry.curve {
+        for point in curve {
             if baseWorkoutXP <= point.baseWorkoutXP {
                 guard point.baseWorkoutXP > lowerXP else { return point.chance }
                 let fraction = (baseWorkoutXP - lowerXP) / (point.baseWorkoutXP - lowerXP)

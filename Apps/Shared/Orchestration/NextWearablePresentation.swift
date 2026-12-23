@@ -17,9 +17,9 @@ public struct NextWearablePresentation: Sendable, Equatable {
     /// saved before it was sent), so the page leaves the row out. Today's
     /// level is no stand-in: after decay it would put gear the player has
     /// already earned back ahead of them.
-    public init?(skill: Skill, peakLevel: Int?) {
+    public init?(skill: Skill, peakLevel: Int?, bestLiftingLevel: Int? = nil) {
         guard let peakLevel else { return nil }
-        self.init(NextWearable.lookup(skill: skill, peakLevel: peakLevel), skill: skill)
+        self.init(NextWearable.lookup(skill: skill, peakLevel: peakLevel, bestLiftingLevel: bestLiftingLevel), skill: skill)
     }
 
     init(_ next: NextWearable?, skill: Skill) {

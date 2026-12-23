@@ -3,6 +3,25 @@ import Testing
 @testable import IronroadCore
 
 @Suite struct BonusWeekendTests {
+    /// Every weekend ends at the same moment, midnight UTC, and no player should
+    /// have to work out what that is on their own clock.
+    @Test("Its end is given in the player's own time", arguments: [
+        ("Europe/London", "2027-01-02", "the end of Sunday"),
+        ("Europe/London", "2027-07-03", "01:00 on Monday"),
+        // The clocks change during these two, on the Sunday.
+        ("Europe/London", "2027-03-27", "01:00 on Monday"),
+        ("Europe/London", "2027-10-30", "the end of Sunday"),
+        ("America/New_York", "2027-01-02", "19:00 on Sunday"),
+        ("Asia/Kolkata", "2027-01-02", "05:30 on Monday"),
+        ("Pacific/Honolulu", "2027-01-02", "14:00 on Sunday"),
+        ("Pacific/Kiritimati", "2027-01-02", "14:00 on Monday")
+    ])
+    func endInLocalTime(zone: String, saturday: String, expected: String) throws {
+        let startsAt = try #require(ISO8601DateFormatter().date(from: saturday + "T00:00:00Z"))
+        #expect(BonusWeekendSchedule.calendar.component(.weekday, from: startsAt) == 7)
+        #expect(BonusWeekend(startsAt: startsAt).endDescription(in: try #require(TimeZone(identifier: zone))) == expected)
+    }
+
     @Test func sixSharedSurprisesEveryYearAndCrossYearGap() throws {
         var last: Date?
         var unique = Set<[Date]>()

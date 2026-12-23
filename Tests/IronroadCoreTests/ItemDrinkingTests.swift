@@ -2,31 +2,98 @@ import Foundation
 import Testing
 @testable import IronroadCore
 
-@Suite("Drinking a shake")
+@Suite("Drinking a shake or a potion")
 struct ItemDrinkingTests {
     private let date = Date(timeIntervalSince1970: 1_800_000_000)
 
     // MARK: - The rule
 
-    @Test("Only the two creatine shakes do anything, and both add the approved tenth")
+    @Test("Only the two creatine shakes, a tenth each, and the Bonus XP Potion, which doubles, do anything")
     func whatADrinkDoes() {
-        #expect(ItemDrinking.boostMultiplier == 1.1)
+        #expect(ItemDrinking.boostMultiplier == 1.1 && ItemDrinking.potionMultiplier == 2)
+        #expect(["creatine_shake", "fortified_creatine_shake", "bonus_xp_potion", "whey_shake", "preservation_potion"]
+            .map { ItemDrinking.multiplier(for: $0) } == [1.1, 1.1, 2, nil, nil])
+        #expect(ItemDrinking.message(for: "bonus_xp_potion") == "You drink the bonus XP potion. Your next lifting XP is doubled.")
         #expect(ItemDrinking.message(for: "creatine_shake")
             == "You drink the creatine shake. Your next lifting XP is 10% higher.")
         #expect(ItemDrinking.message(for: "fortified_creatine_shake")
             == "You drink the thick creatine shake. Your next lifting XP is 10% higher.")
         #expect(Set(ItemCatalog.all.map(\.id).filter { ItemDrinking.message(for: $0) != nil })
-            == ["creatine_shake", "fortified_creatine_shake"])
+            == ["creatine_shake", "fortified_creatine_shake", "bonus_xp_potion"])
     }
 
     @Test("Every line about the boost calls it lifting XP, and the copy scan reads them all")
     func boostLinesAreScanned() {
         let scanned = DisplayCopyRegistry.allDisplayStrings().filter { $0.context == "drinks" }.map(\.text)
-        #expect(Set(scanned) == [
+        #expect(Set(scanned) == ([
             "You drink the creatine shake. Your next lifting XP is 10% higher.",
             "You drink the thick creatine shake. Your next lifting XP is 10% higher.",
-            "Your next lifting XP is already 10% higher, so this one stays in your bag."
+            "Your next lifting XP is already 10% higher, so this one stays in your bag.",
+            "Drink",
+            "Your next lifting XP is 10% higher.",
+            "Couldn't confirm the drink. Trying again is safe: the same one is never drunk twice.",
+            "Your earlier drink had landed.",
+            "It has been used, and nothing was drunk this time.",
+            "1.1× lifting XP",
+            "Includes your shake, 1.1× lifting XP.",
+            "You drink the bonus XP potion. Your next lifting XP is doubled.",
+            "Your next lifting XP is already doubled, so this one stays in your bag.",
+            "Your next lifting XP is doubled.",
+            "2× lifting XP",
+            "Includes your potion, 2× lifting XP.",
+            "Drink it and your next lifting XP is 10% higher.",
+            "Drink it and your next lifting XP is doubled."
+        ] as Set).union(ItemDrinking.guide))
+    }
+
+    @Test("An item's page says what drinking it does before it is drunk, and the guide says how a drink waits")
+    func whatItWouldDo() {
+        #expect(["creatine_shake", "fortified_creatine_shake", "bonus_xp_potion", "whey_shake", "lamp_lesser"].map(ItemDrinking.fact) == [
+            "Drink it and your next lifting XP is 10% higher.", "Drink it and your next lifting XP is 10% higher.",
+            "Drink it and your next lifting XP is doubled.", nil, nil
         ])
+        #expect(ItemDrinking.guide == [
+            "Choose Drink on a creatine shake and your next lifting XP is 10% higher. A Bonus XP Potion doubles it.",
+            "The drink waits until that XP arrives, and only one can wait at a time. A potion also waits out a comeback bonus, so no XP is doubled twice."
+        ])
+    }
+
+    @Test("A waiting boost is told in the words of the drink that left it, and nothing is promised for anything else")
+    func waitingLine() {
+        for item in ["creatine_shake", "fortified_creatine_shake"] as [ItemID] {
+            #expect(ItemDrinking.waitingMessage(for: [item]) == "Your next lifting XP is 10% higher.")
+        }
+        #expect(ItemDrinking.waitingMessage(for: ["bonus_xp_potion"]) == "Your next lifting XP is doubled.")
+        #expect(ItemDrinking.waitingMessage(for: []) == nil)
+        // A newer server may let something else wait; this build cannot say what that does.
+        #expect(ItemDrinking.waitingMessage(for: ["whey_shake", "no_such_item"]) == nil)
+        #expect(ItemDrinking.waitingMessage(for: ["no_such_item", "creatine_shake"]) == "Your next lifting XP is 10% higher.")
+        // The server refuses a second drink by naming what the first one does, one left by a newer server included.
+        #expect(ItemDrinking.alreadyWaitingMessage(for: "no_such_item")
+            == "Your next lifting XP is already higher, so this one stays in your bag.")
+    }
+
+    /// Both together on a bonus weekend with fresh legs would pay 6.6 times.
+    /// Decision 2 keeps weekends at 1.5 because, at that figure, skipping
+    /// training to earn the comeback bonus pays.
+    @Test("No workout is doubled twice: a potion waits for one without the comeback bonus, and a shake need not")
+    func aPotionWaitsForAWorkoutNotAlreadyDoubled() {
+        let potion = WorkoutDrinkPayload(itemID: "bonus_xp_potion", multiplier: ItemDrinking.potionMultiplier)
+        let shake = WorkoutDrinkPayload(itemID: "creatine_shake", multiplier: ItemDrinking.boostMultiplier)
+        #expect(potion.isUsed(withComeback: 1) && !potion.isUsed(withComeback: Comeback.multiplier))
+        #expect(shake.isUsed(withComeback: 1) && shake.isUsed(withComeback: Comeback.multiplier))
+    }
+
+    @Test("The Log names the drink and the factor that workout was paid, not today's")
+    func usedLine() throws {
+        for (item, multiplier, name, effect) in [("creatine_shake", 1.1, "Creatine Shake", "1.1× lifting XP"),
+                                                 ("fortified_creatine_shake", 1.25, "Thick Creatine Shake", "1.25× lifting XP"),
+                                                 ("bonus_xp_potion", 2, "Bonus XP Potion", "2× lifting XP"),
+                                                 ("creatine_shake", 2, "Creatine Shake", "2× lifting XP")] as [(ItemID, Double, String, String)] {
+            let line = try #require(ItemDrinking.usedLine(for: WorkoutDrinkPayload(itemID: item, multiplier: multiplier)))
+            #expect(line.name == name && line.effect == effect)
+        }
+        #expect(ItemDrinking.usedLine(for: WorkoutDrinkPayload(itemID: "no_such_item", multiplier: 1.1)) == nil)
     }
 
     @Test("The request and the answer keep the names the app sends and reads")

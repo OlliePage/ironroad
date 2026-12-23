@@ -255,6 +255,7 @@ struct WatchWorkoutOutcomeScreen: View {
                 .multilineTextAlignment(.center)
             IronroadStyle.numberText("+\(XPFormat.whole(outcome.totalXP)) \(outcome.schemaVersion == 2 ? "workout XP" : "XP")", size: 21)
                 .foregroundStyle(IronroadStyle.levelUp)
+            WatchSessionBonusLines(bonuses: outcome.bonuses)
             Text("Total level \(outcome.totalLevelAfter)")
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(IronroadStyle.cream)

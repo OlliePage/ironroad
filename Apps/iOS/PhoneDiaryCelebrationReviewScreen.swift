@@ -204,7 +204,7 @@ struct PhoneDiaryCelebrationReviewScreen: View {
             [("b-elite", "Bench press 1.5 × your body weight for five reps in one set.")]
         let barbell = diary("barbell", "Barbell", icon: "barbell", done: [6, 6, 4, 6], totals: [6, 6, 7, 6],
                             named: [.elite: names],
-                            cosmetic: DiaryRewardItemPayload(itemID: "knurled_tabard", name: "Knurled Tabard", quantity: 1))
+                            cosmetic: DiaryRewardItemPayload(itemID: "knurled_tabard", name: "Barbell Vest", quantity: 1))
         return DiariesPayload(catalogueVersion: 1, evidenceSince: nil, diaries: [barbell],
                               notices: [notice("b-elite", diary: "barbell", tier: .elite, finishesTier: true)])
     }
@@ -215,7 +215,7 @@ struct PhoneDiaryCelebrationReviewScreen: View {
             [("h-peaks", "Climb 3,064 m inside 24 hours, the ascent of the National Three Peaks.")]
         let hills = diary("hills", "Hills", icon: "hills", done: [4, 5, 4, 4], totals: [4, 5, 4, 4],
                           named: [.elite: names],
-                          cosmetic: DiaryRewardItemPayload(itemID: "summit_hood", name: "Summit Hood", quantity: 1))
+                          cosmetic: DiaryRewardItemPayload(itemID: "summit_hood", name: "Mountain Hood", quantity: 1))
         return DiariesPayload(catalogueVersion: 1, evidenceSince: nil, diaries: [hills],
                               notices: [notice("h-peaks", diary: "hills", tier: .elite, finishesTier: true)])
     }

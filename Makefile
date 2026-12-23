@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := update
-.PHONY: help update update-foreground update-check update-local update-device update-local-check update-local-status update-phone update-watch update-background update-status test-updater --phone --watch
+.PHONY: help update update-foreground update-after-server app-check app-check-full update-check update-local update-device update-local-check update-local-status update-phone update-watch update-background update-status test-updater --phone --watch
 
 # TestFlight releases always contain both the phone and embedded Watch app.
 UPDATE_SELECTION := $(sort $(if $(filter --phone update-phone,$(MAKECMDGOALS)),phone) $(if $(filter --watch update-watch,$(MAKECMDGOALS)),watch))
@@ -19,6 +19,18 @@ update-foreground: update
 
 update:
 	@python3 scripts/prepare_testflight.py upload
+
+# The app half of a release that also changes the server: builds and tests now, uploads once
+# the server is live. See docs/operations/production-runbook.md, "A release in 20 minutes".
+update-after-server:
+	@python3 scripts/prepare_testflight.py upload --after-server
+
+# The app tests a release waits for, and every screen test as well (never before a release).
+app-check:
+	@python3 scripts/app_check.py
+
+app-check-full:
+	@python3 scripts/app_check.py --full
 
 update-check:
 	@python3 scripts/prepare_testflight.py check-auth
@@ -40,6 +52,8 @@ update-local-check:
 
 help:
 	@echo 'make update: test, upload and wait for internal TestFlight availability (also the default)'
+	@echo 'make update-after-server: the same beside a server release; uploads once that server is live'
+	@echo 'make app-check / app-check-full: the app tests a release waits for / every screen test'
 	@echo 'make update-check: read-only TestFlight credentials and group preflight; does not prove signing'
 	@echo 'make update-local (or update-device): direct phone and Watch installation'
 	@echo 'make update-phone / update-watch: direct installation on one device'

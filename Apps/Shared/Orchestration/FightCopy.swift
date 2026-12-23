@@ -31,6 +31,15 @@ public enum FightCopy {
         return "\(name): \(types). " + (hitsWeakness ? "It hits the weakness." : "It does not hit the weakness.")
     }
 
+    /// Shown when the server will not hand back the open fight, because it was
+    /// started under newer rules than this build plays.
+    public static let needsNewerApp =
+        "Your open fight was started in a newer version of Ironroad. Update the app to finish it."
+
+    /// Shown when the server cannot read a finished fight, as one from before a
+    /// play this build knows cannot.
+    public static let notRecorded = "The server could not read this fight, so nothing was recorded."
+
     /// What the intent panel says once fights or aura sight have shown what the
     /// move means.
     public static func gloss(for kind: FightSession.AttackKind) -> String {
@@ -107,9 +116,17 @@ public enum FightCopy {
         return line + ". Before your defence and Block."
     }
 
-    /// The last event worth a sentence, or an empty line.
+    /// The last event worth a sentence, or an empty line. What a prayer did to
+    /// the enemy's move counts as the last: nothing else on the screen says it,
+    /// and the tell that can follow it is on the intent panel as well.
     public static func tellLine(for events: [FightEvent], species: Species) -> String {
-        for event in events.reversed() {
+        let answers = events.filter { event in
+            switch event {
+            case .negated, .quickened: true
+            default: false
+            }
+        }
+        for event in (events + answers).reversed() {
             if let line = line(for: event, species: species) { return line }
         }
         return ""
@@ -117,7 +134,7 @@ public enum FightCopy {
 
     public static func line(for event: FightEvent, species: Species) -> String? {
         switch event {
-        case .turnStarted, .turnEnded, .staminaRegained, .played, .chiDrained:
+        case .turnStarted, .turnEnded, .staminaRegained, .played, .chiDrained, .chiSpent:
             return nil
         case .tell(let text):
             return text
@@ -161,6 +178,17 @@ public enum FightCopy {
             return "Your Chi runs dry. Every seal goes out."
         case .redeemed(let healed):
             return "Redemption. +\(healed)."
+        case .negated(let move):
+            return "\(move) does nothing."
+        case .secondWind(let healed):
+            return "Second Wind. +\(healed)."
+        case .tempered(let trade, let amount, _, _):
+            switch trade {
+            case .staminaToChi: return "Temper. Chi +\(amount)."
+            case .chiToStamina: return "Temper. Stamina +\(amount)."
+            }
+        case .quickened:
+            return "Quickening. You act again."
         case .ranAway(let success, _):
             return success ? "You get away." : "You cannot get away."
         case .buffExpired(let effect):
@@ -179,7 +207,7 @@ public enum FightCopy {
     }
 
     private static func prayerName(_ id: PrayerID) -> String {
-        PrayerRegistry.prayer(id)?.name ?? id.rawValue
+        PrayerRegistry.everyVersion.first { $0.id == id }?.name ?? id.rawValue
     }
 
     /// Registers a sample of every line `line(for:species:)` can produce,
@@ -193,15 +221,16 @@ public enum FightCopy {
     }
 
     /// Every event kind `line(for:species:)` renders a sentence for
-    /// (`turnStarted`, `turnEnded`, `staminaRegained`, `played` and
-    /// `chiDrained` return `nil` and are skipped; `tell` is left out of the
+    /// (`turnStarted`, `turnEnded`, `staminaRegained`, `played`, `chiDrained`
+    /// and `chiSpent` return `nil` and are skipped; `tell` is left out of the
     /// sampled events below, not because it returns `nil` — it returns its
     /// text — but because that text is a species move's own display
     /// string, already sampled by `FightSurfaceStyle.allDisplayStrings()`),
     /// sampled once per species so the drop table, move names and enemy
     /// names in the interpolated lines vary too, plus one `lean(_:)` line
     /// per species and its trait and weapon lines at each step of aura sight;
-    /// and once, every gloss and every intent the panel can show.
+    /// and once, every gloss, every intent the panel can show and the line for
+    /// a fight that needs a newer app.
     private static func allSampleLines() -> [String] {
         var samples: [String] = []
         for species in SpeciesRegistry.all {
@@ -217,10 +246,13 @@ public enum FightCopy {
                 .blockRaised(points: 4), .blocked(absorbed: 4), .staggered, .reeled,
                 .caughtBreath(restored: 3, stamina: 5), .ate(item: "stew", healed: 30),
                 .drank(item: "strength_draught", effect: .strength, percent: 20, turns: 3),
-                .prayerLit("ward"), .prayerSnuffed("ward"), .prayersFaded, .redeemed(healed: 10),
+                .prayersFaded, .redeemed(healed: 10),
+                .negated(move: species.moves[species.heaviestMoveIndex].name), .secondWind(healed: 10),
+                .tempered(.staminaToChi, amount: 2, stamina: 3, chi: 9),
+                .tempered(.chiToStamina, amount: 2, stamina: 5, chi: 7), .quickened,
                 .ranAway(success: false, chancePercent: 50), .ranAway(success: true, chancePercent: 50),
                 .buffExpired(effect: .accuracy), .ended(.won(drops: [])), .ended(.knockedOut), .ended(.fled)
-            ]
+            ] + PrayerRegistry.everyVersion.flatMap { [.prayerLit($0.id), .prayerSnuffed($0.id)] }
             samples += events.compactMap { line(for: $0, species: species) }
             samples.append(lean(species.lean))
             for level in [LevelCurve.minimumLevel, AuraSight.weaknessPrayerLevel, AuraSight.resistancesPrayerLevel] {
@@ -244,6 +276,8 @@ public enum FightCopy {
             }
         }
         samples += FightSession.AttackKind.allCases.map { gloss(for: $0) }
+        samples.append(needsNewerApp)
+        samples.append(notRecorded)
         return samples
     }
 }

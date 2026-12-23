@@ -101,6 +101,13 @@ public enum DiaryOutingKind: String, Sendable, Equatable, Hashable, Codable, Cas
     case pilates
     case stretching
     case mindAndBody
+    case cycling
+    /// A ride on a bike that stays where it is. It is a ride, and nothing
+    /// about it can be measured in metres (`DiaryOutingEvidence.init`).
+    case indoorCycling
+    /// One mindful sitting, read back from the Prayer award the phone sent
+    /// for it (`DiaryOutings.mindfulSitting`), never submitted as an outing.
+    case mindful
 
     public static let onFoot: Set<DiaryOutingKind> = [.running, .walking, .hiking]
     public static let water: Set<DiaryOutingKind> = [.swimming, .rowing, .paddling]
@@ -116,6 +123,8 @@ public enum DiaryOutingKind: String, Sendable, Equatable, Hashable, Codable, Cas
         case .rowing: "rowing"
         case .paddling: "paddling"
         case .yoga, .pilates, .stretching, .mindAndBody: "mobility"
+        case .cycling, .indoorCycling: "cycling"
+        case .mindful: "mindful"
         }
     }
 
@@ -132,6 +141,9 @@ public enum DiaryOutingKind: String, Sendable, Equatable, Hashable, Codable, Cas
         case .pilates: "Pilates"
         case .stretching: "Stretching"
         case .mindAndBody: "Mind and body"
+        case .cycling: "Ride"
+        case .indoorCycling: "Indoor ride"
+        case .mindful: "Mindful time"
         }
     }
 }
@@ -230,8 +242,12 @@ public struct DiaryOutingEvidence: Sendable, Equatable {
         self.startedAt = startedAt
         self.endedAt = endedAt
         self.durationSeconds = durationSeconds
-        self.distanceMetres = distanceMetres
-        self.ascentMetres = ascentMetres
+        // An indoor bike's own distance and climb are no measure (decided 22
+        // December 2026, as in `ActivityScoring.scoredDistance`). Dropped
+        // here, the one way in for Hevy and Health alike, so nothing later
+        // can add them up, quote them or hold them to a speed limit.
+        self.distanceMetres = kind == .indoorCycling ? nil : distanceMetres
+        self.ascentMetres = kind == .indoorCycling ? nil : ascentMetres
     }
 }
 
@@ -308,6 +324,8 @@ public struct DiaryRules: Sendable, Equatable {
     public var maximumOnFootMetresPerSecond: Double
     /// Average speed beyond this is not a swim, row or paddle.
     public var maximumWaterMetresPerSecond: Double
+    /// Average speed beyond this is not a ride but a car or a train.
+    public var maximumCyclingMetresPerSecond: Double
     /// A single mobility-family outing longer than this is not plausible.
     public var maximumMobilitySeconds: Double
 
@@ -331,6 +349,7 @@ public struct DiaryRules: Sendable, Equatable {
         hevySpanToleranceSeconds: Double = 60,
         maximumOnFootMetresPerSecond: Double = 30 / 3.6,
         maximumWaterMetresPerSecond: Double = 25 / 3.6,
+        maximumCyclingMetresPerSecond: Double = 60 / 3.6,
         maximumMobilitySeconds: Double = 14_400
     ) {
         self.workingSetTypes = workingSetTypes
@@ -352,6 +371,7 @@ public struct DiaryRules: Sendable, Equatable {
         self.hevySpanToleranceSeconds = hevySpanToleranceSeconds
         self.maximumOnFootMetresPerSecond = maximumOnFootMetresPerSecond
         self.maximumWaterMetresPerSecond = maximumWaterMetresPerSecond
+        self.maximumCyclingMetresPerSecond = maximumCyclingMetresPerSecond
         self.maximumMobilitySeconds = maximumMobilitySeconds
     }
 
@@ -381,9 +401,9 @@ public struct DiaryRules: Sendable, Equatable {
     /// single-outing checks and grouping alike), when its numbers describe
     /// something no body can do, even though every set that built it was
     /// individually sound: a Hevy outing's summed duration outrunning its
-    /// own workout's span, an average speed beyond a walk/hike/run or a
-    /// swim/row/paddle, or a mobility session past four hours (S2 ruling,
-    /// closing a gap in F6/R2; it-diaries, 2026-09-23).
+    /// own workout's span, an average speed beyond a walk/hike/run, a
+    /// swim/row/paddle or a ride, or a mobility session past four hours (S2
+    /// ruling, closing a gap in F6/R2; it-diaries, 2026-09-23).
     func isPlausible(_ outing: DiaryOutingEvidence) -> Bool {
         if outing.source == .hevy {
             let span = outing.endedAt.timeIntervalSince(outing.startedAt)
@@ -396,6 +416,9 @@ public struct DiaryRules: Sendable, Equatable {
                 return false
             }
             if DiaryOutingKind.water.contains(outing.kind), metresPerSecond > maximumWaterMetresPerSecond {
+                return false
+            }
+            if outing.kind == .cycling, metresPerSecond > maximumCyclingMetresPerSecond {
                 return false
             }
         }

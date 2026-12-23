@@ -26,8 +26,49 @@ private func environment(
     return environment
 }
 
+/// What the live server starts with: the `[env]` section of `fly.toml`.
+private func productionEnvironment() throws -> [String: String] {
+    let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    let lines = try String(contentsOf: root.appendingPathComponent("fly.toml"), encoding: .utf8)
+        .split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
+    let section = lines.drop { $0 != "[env]" }.dropFirst().prefix { !$0.hasPrefix("[") }
+    return section.filter { !$0.hasPrefix("#") }.reduce(into: [:]) { settings, line in
+        let parts = line.split(separator: "=", maxSplits: 1).map { $0.trimmingCharacters(in: CharacterSet(charactersIn: " \"")) }
+        if parts.count == 2 { settings[parts[0]] = parts[1] }
+    }
+}
+
 @Suite("Server configuration")
 struct ServerConfigurationTests {
+    /// Ollie switched them on on 22 December 2026 (`pr-bonus-weekends-on`).
+    @Test("The live server runs bonus weekends")
+    func productionRunsBonusWeekends() throws {
+        // Sending pushes needs Apple's keys, which are not in the repository.
+        let live = try productionEnvironment().merging(["PUSH_ENABLED": "false"]) { _, new in new }
+        #expect(live["PORT"] == "8080")
+        #expect(try ServerConfiguration.fromEnvironment(environment(extra: live)).bonusWeekendsEnabled)
+    }
+
+    /// The last two that were built and left off. Both waited for the app build
+    /// that goes out with this server (`pr-comeback-shakes-on`).
+    @Test("The live server runs the comeback bonus and creatine shakes")
+    func productionRunsComebacksAndShakes() throws {
+        let live = try productionEnvironment().merging(["PUSH_ENABLED": "false"]) { _, new in new }
+        let configuration = try ServerConfiguration.fromEnvironment(environment(extra: live))
+        #expect(configuration.comebackBonusEnabled)
+        #expect(configuration.mixingEnabled)
+    }
+
+    /// New workouts are scored under version 9, which outfits bring. Version 8
+    /// is what they fall back to if outfits are ever turned off, so the neglect
+    /// bonus, the custom lifts and the repetition limit stay.
+    @Test func productionRunsOutfitsAndFallsBackToVersionEight() throws {
+        let live = try productionEnvironment().merging(["PUSH_ENABLED": "false"]) { _, new in new }
+        let configuration = try ServerConfiguration.fromEnvironment(environment(extra: live))
+        #expect(configuration.outfits == .live)
+        #expect(configuration.scoringVersion == .v8)
+    }
+
     @Test func bonusWeekendsRequireExplicitActivation() throws {
         #expect(try !ServerConfiguration.fromEnvironment(environment()).bonusWeekendsEnabled)
         #expect(try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_BONUS_WEEKENDS": "true"])).bonusWeekendsEnabled)
@@ -85,6 +126,48 @@ struct ServerConfigurationTests {
                 try ServerConfiguration.fromEnvironment(environment(extra: ["ENERGY_RULES_VERSION": raw]))
             }
         }
+    }
+
+    @Test("IRONROAD_SCORING_VERSION is 7 unless it says 8, and anything else refuses to boot")
+    func scoringVersionSwitch() throws {
+        #expect(try ServerConfiguration.fromEnvironment(environment()).scoringVersion == .v7)
+        #expect(try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_SCORING_VERSION": "7"])).scoringVersion == .v7)
+        #expect(try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_SCORING_VERSION": "8"])).scoringVersion == .v8)
+        for raw in ["0", "6", "9", "10", "v8", "8.0", " 8", "true", ""] {
+            #expect(throws: ServerConfiguration.ConfigurationError.invalid(
+                variable: "IRONROAD_SCORING_VERSION", reason: "must be a whole number from 7 to 8"
+            ), "\(raw)") {
+                try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_SCORING_VERSION": raw]))
+            }
+        }
+    }
+
+    /// Read off disk because the entrypoint is in the executable, which no
+    /// test can import.
+    @Test("Production hands the switch to the server it composes and to the XP Forecast")
+    func productionPassesTheScoringVersionOn() throws {
+        let entrypoint = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Sources/ironroad-server/Entrypoint.swift")
+        let source = try String(contentsOf: entrypoint, encoding: .utf8)
+        for call in ["ServerSettings(", "XPForecastService("] {
+            let after = try #require(source.components(separatedBy: call).dropFirst().first, "\(call)")
+            #expect(after.prefix(2_500).contains("scoringVersion: configuration.scoringVersion"), "\(call)")
+        }
+        // Twice in all, so neither check above found the other call's.
+        #expect(source.components(separatedBy: "scoringVersion: configuration.scoringVersion").count == 3)
+    }
+
+    /// Without it the plan would read a tenth low while a shake waits, or count
+    /// one that no workout will spend.
+    @Test("Production tells the XP Forecast whether shakes can be drunk")
+    func productionTellsTheForecastAboutShakes() throws {
+        let entrypoint = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Sources/ironroad-server/Entrypoint.swift")
+        let source = try String(contentsOf: entrypoint, encoding: .utf8)
+        let store = try #require(source.components(separatedBy: "SQLiteXPForecastStore(").dropFirst().first)
+        #expect(store.prefix(250).contains("mixingEnabled: configuration.mixingEnabled"))
     }
 
     @Test("Roadwarden requires a valid explicit opt-in independent of lifting visitors")
@@ -660,6 +743,165 @@ struct ServerConfigurationTests {
                 ]))
             }
         }
+    }
+
+    @Test("The operator key is optional, but strong and distinct when set")
+    func operatorKeyIsOptionalButProtected() throws {
+        #expect(try ServerConfiguration.fromEnvironment(environment()).operatorAPIKey == nil)
+        // A Fly secret set to nothing means "not set", as it does for the
+        // publishing key, and must not stop the server starting.
+        for blank in ["", "   ", "\n"] {
+            #expect(try ServerConfiguration.fromEnvironment(environment(extra: ["OPERATOR_API_KEY": blank])).operatorAPIKey == nil)
+        }
+
+        let strongPublishKey = "publish-key-7c3a92d15e08b46f8ac1de70b95c4f21"
+        let strongOperatorKey = "operator-key-2b7d90e4c81f45a6b39c06fd17e85a42"
+        let configured = try ServerConfiguration.fromEnvironment(environment(extra: [
+            "CONTENT_PUBLISH_API_KEY": strongPublishKey, "OPERATOR_API_KEY": strongOperatorKey
+        ]))
+        #expect(configured.operatorAPIKey == strongOperatorKey)
+        #expect(configured.contentPublishAPIKey == strongPublishKey)
+
+        let tooShort = String(strongOperatorKey.prefix(31))
+        for weak in ["short", tooShort, String(repeating: "abc", count: 20)] {
+            let error = #expect(throws: ServerConfiguration.ConfigurationError.self) {
+                try ServerConfiguration.fromEnvironment(environment(extra: ["OPERATOR_API_KEY": weak]))
+            }
+            #expect(error == .invalid(variable: "OPERATOR_API_KEY", reason: "must be a random value of at least 32 characters"))
+        }
+        // Long enough to be refused for being the same and for nothing else.
+        let strongHevyKey = "hevy-key-1f8e62b70c4d49a5b3e7d0962ca4f518"
+        for duplicate in [strongReadKey, strongWriteKey, strongNotificationKey, strongPublishKey, strongSecret, strongHevyKey] {
+            let error = #expect(throws: ServerConfiguration.ConfigurationError.self) {
+                try ServerConfiguration.fromEnvironment(environment(key: strongHevyKey, extra: [
+                    "CONTENT_PUBLISH_API_KEY": strongPublishKey, "OPERATOR_API_KEY": duplicate
+                ]))
+            }
+            let message = String(describing: error)
+            #expect(message.contains("must be different from every other configured credential"))
+            #expect(!message.contains(duplicate))
+        }
+    }
+
+    // MARK: Signing in
+
+    private static let publicURL = "https://ironroad.fly.dev"
+
+    /// The setting a refusal names. A refusal must never repeat a value, which
+    /// may be a secret in the wrong place.
+    private func refused(_ environment: [String: String], _ comment: Comment? = nil) -> String? {
+        let error = #expect(throws: ServerConfiguration.ConfigurationError.self, comment) {
+            try ServerConfiguration.fromEnvironment(environment)
+        }
+        switch error {
+        case .invalid(let variable, _), .missing(let variable, _): return variable
+        case .weakWebhookSecret, nil: return nil
+        }
+    }
+
+    @Test("Sign-in is off and the shared keys are on unless a setting says otherwise")
+    func signInDefaults() throws {
+        let configuration = try ServerConfiguration.fromEnvironment(environment())
+        #expect(configuration.signIn == .off)
+        #expect(configuration.publicURL == nil)
+        #expect(configuration.readAPIKey == strongReadKey)
+        #expect(configuration.appWriteAPIKey == strongWriteKey)
+        #expect(configuration.notificationWriteAPIKey == strongNotificationKey)
+        #expect(configuration.ownersReadKey == strongReadKey)
+    }
+
+    @Test("Every way of running sign-in, with the shared keys and without them", arguments: [
+        ("off", "true", SignInMode.off, true), ("owner", "true", .owner, true), ("Owner", "TRUE", .owner, true),
+        ("closed", "1", .closed, true), ("owner", "false", .owner, false), ("friends", "false", .friends, false),
+        ("closed", "0", .closed, false)
+    ])
+    func signInSettings(signIn: String, sharedKeys: String, mode: SignInMode, sharedKeysAreOn: Bool) throws {
+        let configuration = try ServerConfiguration.fromEnvironment(environment(extra: [
+            "IRONROAD_SIGN_IN": signIn, "IRONROAD_SHARED_KEYS": sharedKeys, "IRONROAD_PUBLIC_URL": Self.publicURL
+        ]))
+        #expect(configuration.signIn == mode)
+        #expect(configuration.publicURL == Self.publicURL)
+        #expect(configuration.readAPIKey == (sharedKeysAreOn ? strongReadKey : nil))
+        #expect(configuration.appWriteAPIKey == (sharedKeysAreOn ? strongWriteKey : nil))
+        #expect(configuration.notificationWriteAPIKey == (sharedKeysAreOn ? strongNotificationKey : nil))
+        #expect(configuration.ownersReadKey == strongReadKey)
+    }
+
+    @Test("A server nobody could use, or that friends could not use safely, does not start", arguments: [
+        ("nobody can get in", ["IRONROAD_SHARED_KEYS": "false"], "IRONROAD_SIGN_IN"),
+        ("friends beside keys that open the owner's record", ["IRONROAD_SIGN_IN": "friends"], "IRONROAD_SIGN_IN"),
+        ("owner, with no address", ["IRONROAD_SIGN_IN": "owner", "IRONROAD_PUBLIC_URL": nil], "IRONROAD_PUBLIC_URL"),
+        ("closed, with no address", ["IRONROAD_SIGN_IN": "closed", "IRONROAD_PUBLIC_URL": " "], "IRONROAD_PUBLIC_URL"),
+        ("friends, with no address",
+         ["IRONROAD_SIGN_IN": "friends", "IRONROAD_SHARED_KEYS": "false", "IRONROAD_PUBLIC_URL": nil], "IRONROAD_PUBLIC_URL"),
+        ("a blank sign-in setting", ["IRONROAD_SIGN_IN": ""], "IRONROAD_SIGN_IN"),
+        ("an unknown sign-in setting", ["IRONROAD_SIGN_IN": "on"], "IRONROAD_SIGN_IN"),
+        ("a sign-in setting with a space", ["IRONROAD_SIGN_IN": "owner "], "IRONROAD_SIGN_IN"),
+        ("a blank shared keys setting", ["IRONROAD_SHARED_KEYS": ""], "IRONROAD_SHARED_KEYS"),
+        ("an unknown shared keys setting", ["IRONROAD_SHARED_KEYS": "off"], "IRONROAD_SHARED_KEYS")
+    ] as [(String, [String: String?], String)])
+    func signInRefusals(name: String, changes: [String: String?], variable: String) {
+        var values = environment(extra: ["IRONROAD_PUBLIC_URL": Self.publicURL])
+        for (key, value) in changes { values[key] = value }
+        #expect(refused(values, "\(name)") == variable)
+    }
+
+    /// The phone signs in to this exact text, so one that differs at all would
+    /// refuse everybody.
+    @Test("The server's own address is https and a name, with nothing after it", arguments: [
+        ("https://ironroad.fly.dev", true), ("https://ironroad-dev.fly.dev", true), ("https://192.168.1.20:8443", true),
+        ("http://ironroad.fly.dev", false), ("https://ironroad.fly.dev/", false), ("https://ironroad.fly.dev/auth", false),
+        ("https://ironroad.fly.dev?", false), ("https://ironroad.fly.dev#top", false), ("https://Ironroad.fly.dev", false),
+        ("HTTPS://ironroad.fly.dev", false), ("https://name:secret@ironroad.fly.dev", false), ("https://ironroad.fly.dev:", false),
+        (" https://ironroad.fly.dev", false), ("https://iron road.fly.dev", false), ("https://", false), ("ironroad.fly.dev", false)
+    ])
+    func publicAddress(address: String, isAccepted: Bool) throws {
+        // Checked whenever it is set, so a slip shows before sign-in is on.
+        for signIn in ["off", "owner"] {
+            let values = environment(extra: ["IRONROAD_SIGN_IN": signIn, "IRONROAD_PUBLIC_URL": address])
+            if isAccepted {
+                #expect(try ServerConfiguration.fromEnvironment(values).publicURL == address)
+            } else {
+                #expect(refused(values, "\(address)") == "IRONROAD_PUBLIC_URL")
+            }
+        }
+    }
+
+    @Test("With the shared keys off none of the three is needed, and a read key left behind serves only the owner's account")
+    func sharedKeysOff() throws {
+        var values = environment(extra: [
+            "IRONROAD_SIGN_IN": "owner", "IRONROAD_SHARED_KEYS": "false", "IRONROAD_PUBLIC_URL": Self.publicURL
+        ])
+        // The Fly secrets are deleted one by one, some time after the switch.
+        for deleted in [nil, "APP_WRITE_API_KEY", "NOTIFICATION_WRITE_API_KEY", "READ_API_KEY"] {
+            if let deleted { values[deleted] = nil }
+            let configuration = try ServerConfiguration.fromEnvironment(values)
+            #expect(configuration.readAPIKey == nil)
+            #expect(configuration.appWriteAPIKey == nil)
+            #expect(configuration.notificationWriteAPIKey == nil)
+            #expect(configuration.ownersReadKey == values["READ_API_KEY"])
+        }
+        // A secret set to nothing is not a key, and half a key would give the
+        // owner's files the wrong name.
+        values["READ_API_KEY"] = " "
+        #expect(try ServerConfiguration.fromEnvironment(values).ownersReadKey == nil)
+        values["READ_API_KEY"] = String(strongReadKey.prefix(20))
+        #expect(refused(values) == "READ_API_KEY")
+    }
+
+    /// `irk1_` is what sends a key to be looked up among the players' own.
+    @Test("No configured key may begin like a player's own", arguments: [
+        "READ_API_KEY", "APP_WRITE_API_KEY", "NOTIFICATION_WRITE_API_KEY", "CONTENT_PUBLISH_API_KEY", "OPERATOR_API_KEY",
+        "HEVY_WEBHOOK_SECRET"
+    ])
+    func keyThatLooksLikeAPlayers(variable: String) {
+        var values = environment()
+        values[variable] = "irk1_8f2b41c07e9d4a6583ba1e7c9d05f3a26f2a9c31"
+        #expect(refused(values) == variable)
+        // Not even for local work, where a weak secret may be allowed.
+        values["ALLOW_WEAK_WEBHOOK_SECRET"] = "1"
+        let error = #expect(throws: ServerConfiguration.ConfigurationError.self) { try ServerConfiguration.fromEnvironment(values) }
+        #expect(error.map { "\($0)" }?.contains("8f2b41c0") == false)
     }
 
     @Test("Push startup obeys the disabled and enabled credential truth table")

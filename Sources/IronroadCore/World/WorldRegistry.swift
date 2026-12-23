@@ -1,6 +1,6 @@
-/// The world contract's registries, as far as the generator reads them. The
-/// values live in `WorldRegistry+Data.swift`, generated from the Python
-/// reference's `contract.py`.
+/// The world contract's registries, as far as the generator and the composer
+/// read them. The values live in `WorldRegistry+Data.swift`, generated from
+/// the Python reference's `contract.py`.
 public enum WorldRegistry {
     public static let contractVersion = "1.0.0"
 
@@ -12,6 +12,11 @@ public enum WorldRegistry {
         guard let index = skillIDs.firstIndex(of: id) else { preconditionFailure("unknown skill \(id)") }
         return index
     }
+
+    static func biome(_ id: String) -> WorldBiome {
+        guard let biome = biomes.first(where: { $0.id == id }) else { preconditionFailure("unknown biome \(id)") }
+        return biome
+    }
 }
 
 public struct WorldBiome: Sendable, Equatable {
@@ -22,11 +27,71 @@ public struct WorldBiome: Sendable, Equatable {
     public let floorPermille: Int
     public let heads: [String]
     public let tails: [String]
+
+    // What the composer reads (§6, Appendix E).
+
+    /// How far the ground rises and falls either side of `baseMM`, itself
+    /// measured from the road (§6.3).
+    public let amplitudeMM: Int
+    public let baseMM: Int
+    /// The water's height against the road; nil where the biome has none.
+    public let waterMM: Int?
+    /// `none`, `both`, or `right`: the side of the road the water lies on.
+    public let waterSide: String
+    public let near: [WorldPropRow]
+    public let mid: [WorldPropRow]
+    public let far: [WorldPropRow]
+    /// The assets a framing slot draws from (§6.2 step 2).
+    public let framing: [String]
+    /// The classes a focal station draws from (§6.1).
+    public let focal: [String]
+    /// Each class's assets, copied and never derived: the contract gives no
+    /// rule for the word inside an asset id.
+    public let assets: [String: [String]]
+    public let markerAssets: [String]
+}
+
+/// One row of a biome's Appendix E prop table.
+public struct WorldPropRow: Sendable, Equatable {
+    public let propClass: String
+    /// How many stand along each hundred metres of road.
+    public let per100M: Int
+
+    init(_ propClass: String, per100M: Int) {
+        self.propClass = propClass
+        self.per100M = per100M
+    }
+}
+
+/// §2.6: a strip either side of the road, by distance from its centre.
+public struct WorldBand: Sendable, Equatable {
+    public let id: String
+    public let uLoMM: Int
+    public let uHiMM: Int
+    /// The most table-row props one scene shows in this band (W-COMP-05).
+    public let rowBudget: Int
+}
+
+public struct WorldPropClass: Sendable, Equatable {
+    /// The radius the class stands on.
+    public let footprintMM: Int
+    public let heightMM: Int
+}
+
+/// §5: one place on a node's stage, in the stage's own frame.
+public struct WorldStageSocket: Sendable, Equatable {
+    public let stage: String
+    public let socket: String
+    public let xMM: Int
+    public let yMM: Int
+    public let zMM: Int
+    public let yawDeg: Int
 }
 
 /// §2.8: the world's read of the species registry's bosses. The generator
-/// reads `id`, `name`, `tier` and `lean`; `weakness` and `art` are carried so
-/// W-BOSS-04 can hold the two registries together.
+/// reads `id`, `name`, `tier` and `lean`, and the composer `stageRadiusMM`;
+/// `weakness` and `art` are carried so W-BOSS-04 can hold the two registries
+/// together.
 public struct WorldBoss: Sendable, Equatable {
     public let ordinal: Int
     public let id: String
@@ -34,6 +99,8 @@ public struct WorldBoss: Sendable, Equatable {
     public let tier: Int
     public let lean: String
     public let weakness: String
+    /// The ground its stage keeps clear of props (§5).
+    public let stageRadiusMM: Int
     public let art: String
 }
 

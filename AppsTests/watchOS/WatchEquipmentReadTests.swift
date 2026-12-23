@@ -513,6 +513,11 @@ struct WatchWornPiecesTests {
         let hood = WatchBagItemFacts(itemID: "leather_hood", spare: 0, isWorn: true)
         #expect(hood.holdingText == "Equipped")
         #expect(hood.facts.contains("+3 defence") && hood.facts.contains("Head slot"))
+        #expect(!hood.facts.contains { $0.contains("XP") }, "The server has not said that outfits count.")
+        #expect(WatchBagItemFacts(itemID: "leather_hood", spare: 0, isWorn: true, outfitsCount: true).facts.first == "+8% XP from every lift")
+        #expect(WatchBagItemFacts(itemID: "creatine_shake", spare: 1, isWorn: false).drink == nil)
+        #expect(WatchBagItemFacts(itemID: "creatine_shake", spare: 1, isWorn: false, mixingAvailable: true).drink
+            == ItemDrinking.fact(for: "creatine_shake"))
         #expect(WatchBagItemFacts(itemID: "leather_hood", spare: 2, isWorn: true).holdingText == "Equipped · 2 more in inventory")
         // The words for an item with none of its own say where it is, which is wrong of one that is only worn.
         #expect(hood.examine == nil)

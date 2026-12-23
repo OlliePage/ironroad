@@ -18,7 +18,8 @@ public struct CombatStatistics: Codable, Sendable, Equatable {
     /// cardio skills distinct jobs.
     public let escape: Int
     public let prayer: Int
-    /// The Chi pool, full at every fight's start and never refilled during it.
+    /// The Chi pool, full at every fight's start. Only Temper (rules v6) puts
+    /// any back during it.
     public let chi: Int
     /// Rules v3 only: one figure per attack card, in card order, each the mean
     /// of the lifting skills `DamageSkills` names for that attack. Snapshotted
@@ -26,11 +27,15 @@ public struct CombatStatistics: Codable, Sendable, Equatable {
     /// in progress. Absent under v2, whose attacks all read `maxHit`, which
     /// keeps every v2 snapshot's JSON byte-identical.
     public let maxHitByAttack: [Int]?
+    /// Rules v6 on: the highest lifting level, which Iron Grip reads in place
+    /// of an attack's own figure. Absent below v6, as `maxHitByAttack` is
+    /// below v3, so every older snapshot's JSON stays byte-identical.
+    public let highestLifting: Int?
 
     public init(
         maxHit: Int, accuracy: Int, defence: Int, hitPoints: Int,
         stamina: Int, staminaRegen: Int, escape: Int, prayer: Int, chi: Int,
-        maxHitByAttack: [Int]? = nil
+        maxHitByAttack: [Int]? = nil, highestLifting: Int? = nil
     ) {
         self.maxHit = maxHit
         self.accuracy = accuracy
@@ -42,6 +47,7 @@ public struct CombatStatistics: Codable, Sendable, Equatable {
         self.prayer = prayer
         self.chi = chi
         self.maxHitByAttack = maxHitByAttack
+        self.highestLifting = highestLifting
     }
 
     /// `weapon` has no default: under v3 it decides every attack's figure, and
@@ -91,7 +97,8 @@ public struct CombatStatistics: Codable, Sendable, Equatable {
             prayer: prayer,
             chi: rules.chiBase + prayer * rules.chiPerLevelNumerator / rules.chiPerLevelDenominator,
             maxHitByAttack: rules.damageFromWeaponSkills
-                ? DamageSkills.forAttacks(weapon: weapon)?.map(mean) : nil
+                ? DamageSkills.forAttacks(weapon: weapon)?.map(mean) : nil,
+            highestLifting: rules.prayersAreCards ? Skill.lifting.map(level).max() : nil
         )
     }
 }

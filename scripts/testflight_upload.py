@@ -336,7 +336,7 @@ def warm_swift_packages(source, run, execute, package_cache):
             stdin=subprocess.DEVNULL)
 
 
-def release_tests(source, run, execute, *, package_cache, cancel=None):
+def release_tests(source, run, execute, *, package_cache, cancel=None, app_check=True):
     paths, arguments = swift_scratch(run, package_cache)
     package_cache.mkdir(parents=True, exist_ok=True)
     for path in paths.values():
@@ -351,10 +351,58 @@ def release_tests(source, run, execute, *, package_cache, cancel=None):
                  '-Xswiftc', '-module-cache-path', '-Xswiftc', paths['test-modules'],
                  '-Xcc', '-fmodules-cache-path=' + str(paths['test-modules'])],
                 cwd=source, timeout=3600, build=True, stdin=subprocess.DEVNULL, cancel=cancel)
-    run_concurrently(cancel or threading.Event(), [python_tests, swift_tests])
+    def app_tests():
+        # Every app unit test and four screen tests. The other screen tests take an hour or more
+        # and never stand in front of a release (Ollie's 20 minutes, 23 December 2026).
+        execute([sys.executable, '-B', source / 'scripts/app_check.py',
+                 '--output', run / 'app-check', '--package-cache', package_cache],
+                cwd=source, timeout=1800, build=True, stdin=subprocess.DEVNULL, cancel=cancel)
+    lanes = [python_tests, swift_tests] + ([app_tests] if app_check else [])
+    run_concurrently(cancel or threading.Event(), lanes)
 
 
-def upload_run(run, tf, api, auth, *, resume=False, timeout=1800, execute=None):
+# What the server's image is made from. A roadmap or app commit in between changes none of it.
+SERVER_INPUTS = ('Package.swift', 'Package.resolved', 'Sources', 'Apps/Shared/Orchestration',
+                 'Apps/Fixtures/Notifications', 'assets/world', 'content', 'Dockerfile', 'fly.toml')
+
+
+def live_server(root, revision):
+    """The commit of a server that passed its check after going live and is built from the same
+    server code as `revision`, or None. The rehearsal's own receipts say so."""
+    common = subprocess.run(['git', 'rev-parse', '--path-format=absolute', '--git-common-dir'], cwd=root,
+                            check=True, capture_output=True, text=True).stdout.strip()
+    verified = []
+    for path in Path(common).glob('ironroad-rehearsals/*/state.json'):
+        try:
+            state = json.loads(path.read_text())
+        except (OSError, ValueError):
+            continue
+        if state.get('post_deploy_verified_at') and state.get('release_image_source'):
+            verified.append((state['post_deploy_verified_at'], state['release_image_source']))
+    if not verified:
+        return None
+    # Only the newest one: an older server that matched is no longer running.
+    source = max(verified)[1]
+    same = subprocess.run(['git', 'diff', '--quiet', source, revision, '--', *SERVER_INPUTS], cwd=root,
+                          capture_output=True).returncode == 0
+    return source if same else None
+
+
+def wait_for_server(root, revision, *, timeout=2400, clock=time.monotonic, sleep=time.sleep):
+    """The app is built beside the server's release, and must not reach a phone before it."""
+    deadline = clock() + timeout
+    while True:
+        source = live_server(root, revision)
+        if source:
+            print(f'The server for this release is live ({source[:12]}).', flush=True)
+            return source
+        if clock() >= deadline:
+            raise UploadError('The server for this release is not live yet, so the app was not uploaded. It is built '
+                              'and tested: once `predeploy` passes after the deploy, resume this run.')
+        sleep(10)
+
+
+def upload_run(run, tf, api, auth, *, resume=False, timeout=1800, execute=None, after_server=False, skip_app_check=None):
     """Local audit/tests precede upload. An uncertain upload is never sent twice."""
     import plistlib
     execute = tf.logged_command if execute is None else execute
@@ -367,6 +415,10 @@ def upload_run(run, tf, api, auth, *, resume=False, timeout=1800, execute=None):
         validate_state(state, tf.MAIN_ID, app)
         if state.get('groupIDs') != group_ids:
             raise UploadError('Automatic testing group changed since this upload was planned.')
+        if state.get('phase') == SHIPPED and not (run / 'source').exists():
+            # On TestFlight, and tidied since: nothing is left to check or do here. The
+            # caller still sends the "ready" notice, which is what such a resume is for.
+            return state
     else:
         builds, _ = api.builds(app)
         local = [json.loads(p.read_text())['buildNumber'] for p in tf.RUNS.glob('*/upload-state.json')]
@@ -386,7 +438,11 @@ def upload_run(run, tf, api, auth, *, resume=False, timeout=1800, execute=None):
         state.update(revision=revision, phase='testing')
         atomic_json(path, state)
         if state.get('testedRevision') != revision:
-            release_tests(source, run, execute, package_cache=tf.PACKAGE_CACHE, cancel=cancel)
+            if skip_app_check:
+                state['appCheckSkipped'] = skip_app_check
+                print('App check SKIPPED:', skip_app_check, flush=True)
+            release_tests(source, run, execute, package_cache=tf.PACKAGE_CACHE, cancel=cancel,
+                          app_check=not skip_app_check)
             state['testedRevision'] = revision
             atomic_json(path, state)
 
@@ -423,6 +479,10 @@ def upload_run(run, tf, api, auth, *, resume=False, timeout=1800, execute=None):
                 atomic_json(path, state)
             if api.builds(app, state['buildNumber'])[0]:
                 raise UploadError('Build number appeared during preparation; refusing a duplicate upload.')
+            if after_server:
+                with Progress().stage('Wait for the server'):
+                    state['serverSource'] = wait_for_server(tf.ROOT, revision)
+                    atomic_json(path, state)
             options = tf.export_options(); options['destination'] = 'upload'
             options_path = run / 'UploadOptions.plist'; options_path.write_bytes(plistlib.dumps(options))
             try:
@@ -453,7 +513,9 @@ def upload_run(run, tf, api, auth, *, resume=False, timeout=1800, execute=None):
         atomic_json(path, state)
         return state
     except BaseException as error:
-        state.update(error=type(error).__name__ + ': ' + str(error), phase='needs-attention')
+        state['error'] = type(error).__name__ + ': ' + str(error)
+        if state.get('phase') != SHIPPED:  # a build on TestFlight stays there, whatever a later check says
+            state['phase'] = 'needs-attention'
         atomic_json(path, state)
         raise
 
@@ -473,7 +535,7 @@ def release_lock(runs):
 SHIPPED = 'available'
 # Everything a release rebuilds from its commit. Receipts, logs and option plists stay with every run;
 # upload-state.json also keeps the build numbers the next release must not reuse.
-REBUILDABLE = ('DerivedData', 'packages', 'module-cache', 'swift-tests', 'swift-config', 'swift-security',
+REBUILDABLE = ('app-check', 'DerivedData', 'packages', 'module-cache', 'swift-tests', 'swift-config', 'swift-security',
                'test-modules', 'tmp', 'export', 'export-audit', 'upload')
 # Archives carry the symbols that turn a TestFlight crash report into lines of code, so recent ones stay.
 ARCHIVES_KEPT = 3
@@ -600,10 +662,11 @@ def announce_available(state, directory, *, send=update_push.send):
     return messages
 
 
-def main(tf, resume=None, *, timeout=1800):
+def main(tf, resume=None, *, timeout=1800, after_server=False, skip_app_check=None):
     report = {}
     try:
-        result = _main(tf, resume, timeout=timeout, report=report)
+        result = _main(tf, resume, timeout=timeout, report=report, after_server=after_server,
+                       skip_app_check=skip_app_check)
         if report.get('run') is not None:
             (report['run'] / 'invocation-error.json').unlink(missing_ok=True)
         return result
@@ -633,7 +696,7 @@ def main(tf, resume=None, *, timeout=1800):
                     print('Saved receipt:', run / name, file=sys.stderr)
 
 
-def _main(tf, resume=None, *, timeout=1800, report):
+def _main(tf, resume=None, *, timeout=1800, report, after_server=False, skip_app_check=None):
     import signal
     from contextlib import redirect_stdout, redirect_stderr
     from datetime import datetime, timezone
@@ -669,7 +732,8 @@ def _main(tf, resume=None, *, timeout=1800, report):
                 with redirect_stdout(tf.RunOutput(sys.stdout, log)), redirect_stderr(tf.RunOutput(sys.stderr, log)):
                     if native:
                         tf.check_storage()
-                    result = upload_run(run, tf, Connect(auth.token), auth, resume=bool(resume), timeout=timeout)
+                    result = upload_run(run, tf, Connect(auth.token), auth, resume=bool(resume), timeout=timeout,
+                                        after_server=after_server, skip_app_check=skip_app_check)
                     print(f"TestFlight ready: {result['version']} ({result['buildNumber']}); Apple build: {result['appleBuildID']}")
                     print('Server: unchanged (this command releases the apps only).')
                     # The release has succeeded; a failed notice is reported and recorded, never fatal.

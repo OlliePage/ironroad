@@ -108,4 +108,18 @@ struct PhoneFightCoordinatorTests {
         fight.cancelEncounter()
         #expect(fight.phase == .idle)
     }
+
+    @Test("An open fight this build is too old to play says to update the app, and closes like any other failure")
+    func anOpenFightFromANewerAppSaysSo() async throws {
+        let stub = FightServerStub()
+        await stub.reply("GET", "/fights/open", status: 400)
+        let fight = coordinator(stub)
+
+        await fight.beginEncounter(speciesID: "moor_bandit")
+        #expect(fight.phase == .failed(
+            "Your open fight was started in a newer version of Ironroad. Update the app to finish it."
+        ))
+        fight.cancelEncounter()
+        #expect(fight.phase == .idle)
+    }
 }

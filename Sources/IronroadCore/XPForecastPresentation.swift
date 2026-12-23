@@ -197,6 +197,23 @@ public struct XPForecastGapNotice: Equatable, Sendable {
     public var heading: String { unweighed.isEmpty ? Self.notEstimatedHeading : Self.unweighedHeading }
 }
 
+extension XPForecastSessionPayload {
+    /// What the what-if editor works from. Nil when the server scores under a
+    /// version this app has no rules for: it could only show 0 XP there.
+    public var whatIfContext: XPForecastScoringContextPayload? {
+        guard let scoringContext, ScoringVersion.supported(id: scoringContext.scoringVersion) != nil else { return nil }
+        return scoringContext
+    }
+
+    /// The editor's line under `XPForecastGapNotice.notEstimatedHeading` when
+    /// it has nothing to edit.
+    public var whatIfEmptyMessage: String {
+        scoringContext != nil && whatIfContext == nil
+            ? "Update the app to try changes here."
+            : "This exercise has no sets that can be estimated."
+    }
+}
+
 /// How far Power is through its current level, 0 to 1, from the same
 /// weighted sum `HeadlineNumbers.powerLevel` rounds: Power ticks over when
 /// the sum passes the next half step.

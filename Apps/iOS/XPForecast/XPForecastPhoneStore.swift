@@ -83,8 +83,8 @@ final class XPForecastPhoneStore {
     @ObservationIgnored private var outdated: Set<PartialKeyPath<XPForecastPhoneStore>> = []
     /// Each planned session in the newest forecast that had it. A page open on
     /// one stays with those figures once it is done, and is never taken back to
-    /// an older forecast's.
-    private var lastReads: [String: (session: XPForecastSessionPayload, asOf: Date)] = [:]
+    /// an older forecast's. `changes` is what `planChanges` was when it was read.
+    private var lastReads: [String: (session: XPForecastSessionPayload, asOf: Date, changes: Int)] = [:]
     /// The last change sent. The next one waits for it.
     @ObservationIgnored private var lastChange: Task<Bool, Never>?
 
@@ -342,9 +342,9 @@ final class XPForecastPhoneStore {
 
     /// Reads everything on show again. Each forecast replays the player's
     /// whole history on the server, so nothing asks for this on a timer:
-    /// only a change to the player's progress or Energy tier, coming back to
-    /// the app, a pull and a new day. Before Home's first read it does
-    /// nothing.
+    /// only a change to the player's progress, Energy tier, outfit or waiting
+    /// shake, coming back to the app, a pull and a new day. Before Home's
+    /// first read it does nothing.
     func refreshShown() async { await askForReread()?.value }
 
     /// Makes up for a re-read of this week that failed. Only this week: one
@@ -439,7 +439,7 @@ final class XPForecastPhoneStore {
             if Self.isOutdated(payload, by: self[keyPath: target]) { return true }
             self[keyPath: target] = payload
             for session in payload.sessions where lastReads[session.planID].map({ $0.asOf <= payload.asOf }) ?? true {
-                lastReads[session.planID] = (session, payload.asOf)
+                lastReads[session.planID] = (session, payload.asOf, planChanges)
             }
             self[keyPath: state] = .ready
             outdated.remove(target)
@@ -704,7 +704,7 @@ final class XPForecastPhoneStore {
     /// other failure the change may be saved, and only its answer lost.
     private static func isRefusal(_ error: any Error) -> Bool {
         switch error {
-        case is PlanIsGone, SkillsAPIError.invalidRequest, SkillsAPIError.unauthorised, SkillsAPIError.conflict,
+        case is PlanIsGone, is XPForecastPlanIsFull, SkillsAPIError.invalidRequest, SkillsAPIError.unauthorised, SkillsAPIError.conflict,
              SkillsAPIError.writeNotConfigured: true
         case SkillsAPIError.server(let status): (400..<500).contains(status)
         default: false
@@ -724,6 +724,14 @@ final class XPForecastPhoneStore {
     /// A planned session as last read, in whichever forecast that was. No
     /// forecast holds it any more once it is done.
     func session(planID: String) -> XPForecastSessionPayload? { lastReads[planID]?.session }
+
+    /// The set changes in a plan, when its session was last read before the
+    /// newest of them was saved. That forecast is still without them.
+    func changesNotWorkedOut(planID: String) -> [XPForecastOverridePayload] {
+        // Read first, so that a page watching the session hears of a new plan.
+        let changes = plan(id: planID)?.overrides ?? []
+        return lastReads[planID]?.changes == planChanges ? [] : changes
+    }
 
     /// Whether a forecast on hand has the planned session in it.
     func holds(planID: String) -> Bool {
@@ -746,6 +754,7 @@ final class XPForecastPhoneStore {
     static func message(_ error: any Error) -> String {
         switch error {
         case is PlanIsGone: "That session is no longer in your plan."
+        case is XPForecastPlanIsFull: "Your plan is full. Remove something from it first."
         // Off and in trouble both answer 503.
         case SkillsAPIError.server(503): "The XP forecast isn't available right now. Try again shortly."
         // A page left open past midnight still asks for yesterday.

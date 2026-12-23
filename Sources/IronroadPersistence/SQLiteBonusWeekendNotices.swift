@@ -54,13 +54,14 @@ func migrateBonusWeekendNotices(in db: Database) throws {
 extension SQLiteBonusWeekendStore {
     public func recordStart(at date: Date, for user: UserID) async throws {
         guard let weekend = try await live(at: date) else { return }
-        let presentation = try WorkoutOutcomePresentationPayload(contentVersion: 1,
-            category: .bonusWeekend, categoryIdentifier: .bonusWeekend,
-            title: "Bonus weekend is here", body: "Every workout earns half again until Monday, 00:00 UTC.",
-            iconToken: .adventureLog, actionIdentifier: .viewBonusWeekend, actionTitle: "View Home", route: .bonusWeekend).validated()
-        let json = String(decoding: try APIJSONCoding.encode(presentation), as: UTF8.self)
         let eventID = "evt_" + UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
         try await database.writer.write { db in
+            let end = weekend.endDescription(in: try readPhoneTimeZone(of: user, in: db))
+            let presentation = try WorkoutOutcomePresentationPayload(contentVersion: 1,
+                category: .bonusWeekend, categoryIdentifier: .bonusWeekend,
+                title: "Bonus weekend is here", body: "Every workout earns half again until \(end).",
+                iconToken: .adventureLog, actionIdentifier: .viewBonusWeekend, actionTitle: "View Home", route: .bonusWeekend).validated()
+            let json = String(decoding: try APIJSONCoding.encode(presentation), as: UTF8.self)
             try db.execute(sql: """
                 INSERT INTO bonus_weekend_notice(user_id, starts_at, event_id, finalized_at, presentation_json)
                 VALUES (?, ?, ?, ?, ?) ON CONFLICT(user_id, starts_at) DO NOTHING
@@ -81,6 +82,14 @@ extension SQLiteBonusWeekendStore {
             }
         }
     }
+}
+
+/// Where the player's phone last said it was; London until one has.
+private func readPhoneTimeZone(of user: UserID, in db: Database) throws -> TimeZone {
+    try String.fetchOne(db, sql: """
+        SELECT time_zone FROM device_push_registration WHERE user_id = ? AND platform = 'ios'
+        ORDER BY enabled DESC, updated_at DESC LIMIT 1
+        """, arguments: [user.rawValue]).flatMap(TimeZone.init(identifier:)) ?? TimeZone(identifier: "Europe/London") ?? .gmt
 }
 
 func readStoredBonusWeekendNotice(eventID: String, for user: UserID, from db: Database) throws -> WorkoutOutcomePresentationPayload? {

@@ -244,9 +244,8 @@ final class SkillGridViewModel: ObservableObject {
             guard let skill = entry.resolvedSkill else { return }
             entries[skill] = entry
         }
-        // The server does not award the neglect multiplier in the MVP. Keep
-        // the eligibility signal in shared maths, but do not present a tint or
-        // a fictitious 1.5x bonus in the live grid.
+        let bestLiftingLevel = Skill.lifting.compactMap { entriesBySkill[$0] }.filter(\.peakLevelIsKnown).map(\.peakLevel).max()
+        // The grid does not mark a skill that is earning the neglect bonus.
         snapshots = states.map {
             let entry = entriesBySkill[$0.skill]
             return SkillSnapshot(
@@ -266,6 +265,7 @@ final class SkillGridViewModel: ObservableObject {
                     SkillDecayWarning(generatedAt: $0.generatedAt, validUntil: $0.validUntil, forecastAt: $0.forecastAt)
                 } : nil,
                 peakLevel: entry?.peakLevelIsKnown == true ? entry?.peakLevel : nil,
+                bestLiftingLevel: bestLiftingLevel,
                 decayedXP: entry?.decayedIsKnown == true ? entry?.decayed : nil,
                 decayStartsAt: entry?.decayStartsAt,
                 decayClockIsKnown: entry?.decayClockIsKnown ?? false
