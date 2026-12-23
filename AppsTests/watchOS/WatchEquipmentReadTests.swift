@@ -201,8 +201,18 @@ struct WatchEquipmentReadTests {
             now: { Date(timeIntervalSince1970: 1_800_000_000) },
             request: { _, _ in equipmentFixture(equipped: true) })
         await model.refresh()
+        let bag = WatchBagReadModel(settings: fixture.settings, rootURL: fixture.root, request: { _, _ in
+            .init(stacks: [.init(itemID: "leather_hood", quantity: 2), .init(itemID: "road_amulet", quantity: 1)],
+                  worn: [.init(slot: "head", itemID: "leather_hood"), .init(slot: "neck", itemID: "road_amulet")], coins: 0)
+        })
+        await bag.refresh()
         let item = try #require(model.item(copyID: equipmentFixtureCopyID))
         for (name, width): (String, CGFloat) in [("small", 162), ("wide", 198)] {
+            try export(VStack(alignment: .leading, spacing: 8) {
+                WatchWornPieces(model: model, bag: bag, selected: .constant(.head), refresh: {})
+            }, width: width, name: "watch-equipment-\(name).png")
+            try export(WatchBagItemFacts(itemID: "leather_hood", spare: 1, isWorn: true),
+                       width: width, name: "watch-bag-item-\(name).png")
             try export(WatchEquipmentItemFacts(item: item),
                        width: width, name: "watch-equipment-detail-\(name).png")
             try export(VStack(spacing: 7) {

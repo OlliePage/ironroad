@@ -315,10 +315,8 @@ final class WatchWorkoutHub: ObservableObject {
 
     private func refreshEquipmentIfRequested() async {
         guard equipmentRequested else { return }
-        // Bag stacks (lamps, fragments, ledger potions) ride the same demand
-        // gate as equipment: both are read only for the Inventory screen, and
-        // Worn Equipment's own `refreshEquipment()` call not needing a bag
-        // read is an acceptable extra fetch, not a second gate to track.
+        // The bag rides the same demand gate as equipment: Inventory and
+        // Equipment each show both, what is held and what is worn.
         async let gear: Void = equipment.refresh()
         async let stacks: Void = bag.refresh()
         _ = await (gear, stacks)

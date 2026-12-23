@@ -136,7 +136,8 @@ struct WatchInventoryScreen: View {
             switch opening {
             case .equipment(let id): WatchEquipmentItemScreen(model: model, itemID: id, refresh: refresh)
             case .lamp(let grade): WatchLampRitualScreen(grade: grade, skills: skills, bag: bag, store: lampRitual, refresh: refresh)
-            case .stack, .kinetics: EmptyView()
+            case .stack(let itemID): WatchBagItemScreen(bag: bag, itemID: itemID, refresh: refresh)
+            case .kinetics: WatchJourneyScreen(skills: skills)
             }
         }
     }
@@ -150,10 +151,13 @@ struct WatchInventoryScreen: View {
             stackQuantity: id.flatMap(stackQuantity(forBagID:)))
     }
 
-    /// What a tap on `id` opens; nil where it does nothing.
+    /// What a tap on `id` opens. Nil for an empty space, for equipment the
+    /// Watch has not read, and for a clue scroll, which has its own link.
     func opening(for id: String?) -> WatchInventoryOpening? {
         guard let id else { return nil }
+        if id == InventoryArrangement.currencyID { return .kinetics }
         if let grade = lampGrade(forBagID: id) { return .lamp(grade) }
+        if let itemID = BagInventoryProjection.stackItemID(fromBagID: id) { return .stack(itemID) }
         return bagItems.contains { $0.id == id } ? .equipment(id) : nil
     }
 
@@ -314,6 +318,12 @@ enum WatchBagArt {
         var isSystemImage = false
     }
 
+    /// A bag item's own picture, for an item this build may not know.
+    static func entry(for itemID: ItemID) -> Entry {
+        entry(forUnownedBagID: BagInventoryProjection.Row.id(for: itemID))
+            ?? Entry(assetName: "shippingbox.fill", label: itemID.rawValue, isSystemImage: true)
+    }
+
     static func entry(forUnownedBagID id: String) -> Entry? {
         if ClueScrollBag.isClueID(id) {
             // Both the open scroll and its unopened casket reuse the Notice
@@ -349,6 +359,18 @@ enum WatchBagArt {
         // still reads as something held, with its count, which the muted
         // "reserved" box does not.
         return Entry(assetName: "shippingbox.fill", label: item.name, isSystemImage: true)
+    }
+}
+
+/// Trimmed to the item and fitted to whatever frame it is given.
+struct WatchBagItemArt: View {
+    let entry: WatchBagArt.Entry
+    var body: some View {
+        if entry.isSystemImage {
+            Image(systemName: entry.assetName).resizable().scaledToFit().padding(4)
+        } else {
+            ItemSlotArtwork(assetName: entry.assetName, interpolation: .none)
+        }
     }
 }
 
@@ -450,37 +472,29 @@ struct WatchWornPieces: View {
     private static let rightRail: [WornSlot] = [.cape, .hands, .weapon, .shield]
 
     /// Everything worn, from the two reads that each know part of it.
-    var loadout: WornLoadout { WornLoadout(equipment: model.state, bagWorn: [:]) }
+    var loadout: WornLoadout { WornLoadout(equipment: model.state, bagWorn: bag.worn) }
     /// Worn in a slot the rails have no space for, such as a ring.
-    var besideTheRails: [WornSlot] { [] }
+    var besideTheRails: [WornSlot] {
+        let worn = loadout.bySlot
+        return WornSlot.allCases.filter { worn[$0] != nil && !(Self.leftRail + Self.rightRail).contains($0) }
+    }
     /// Until both reads have come in, a slot with nothing in it may not be empty.
-    var knowsEverySlot: Bool { model.hasLoadedOnce }
-    var portrait: WatchCharacterArtwork? { WatchCharacterArtwork.resolve(model.state) }
+    var knowsEverySlot: Bool { model.hasLoadedOnce && bag.hasLoadedOnce }
+    /// The mace is only drawn while the Barbell is the weapon beside it.
+    var portrait: WatchCharacterArtwork? {
+        let artwork = WatchCharacterArtwork.resolve(model.state)
+        return artwork == .ironbound && !loadout.wieldsIronboundBarbell ? .unarmed : artwork
+    }
 
     var body: some View {
+        let worn = loadout.bySlot
         HStack(spacing: 0) {
-            rail(Self.leftRail)
+            rail(Self.leftRail, worn: worn)
             WatchCharacterPortrait(artwork: portrait)
-            rail(Self.rightRail)
+            rail(Self.rightRail, worn: worn)
         }
-        if selected == .weapon, let item = model.state?.equippedItem(in: .weapon) {
-            NavigationLink {
-                WatchEquipmentItemScreen(model: model, itemID: item.id, refresh: refresh)
-            } label: {
-                WatchMasterPanel {
-                    HStack(spacing: 6) {
-                        WatchMasterIcon(name: item.item.assetName, size: 29)
-                        VStack(alignment: .leading, spacing: 3) {
-                            IronroadStyle.numberText(item.item.name, size: 16)
-                                .foregroundStyle(WatchMasterStyle.gold)
-                            Text("Weapon · equipped").font(.caption2)
-                        }
-                        Spacer(minLength: 0)
-                        Image(systemName: "chevron.right").font(.caption2)
-                    }
-                }
-            }.buttonStyle(.plain)
-            .accessibilityIdentifier("watch.equipment.item.\(item.id)")
+        if let occupant = worn[selected] {
+            row(occupant, in: selected)
         } else {
             WatchMasterPanel {
                 IronroadStyle.numberText(selected.rawValue.capitalized, size: 17)
@@ -489,27 +503,77 @@ struct WatchWornPieces: View {
                     .foregroundStyle(WatchMasterStyle.muted)
             }.accessibilityIdentifier("watch.equipment.selected-slot")
         }
+        if !besideTheRails.isEmpty {
+            Text("Also worn").foregroundStyle(WatchMasterStyle.gold)
+            ForEach(besideTheRails, id: \.self) { slot in
+                if let occupant = worn[slot] { row(occupant, in: slot) }
+            }
+        }
     }
 
-    private func rail(_ slots: [WornSlot]) -> some View {
+    private func row(_ occupant: WornLoadout.Occupant, in slot: WornSlot) -> some View {
+        NavigationLink {
+            switch occupant {
+            case .barbell(let item): WatchEquipmentItemScreen(model: model, itemID: item.id, refresh: refresh)
+            case .bagItem(let itemID): WatchBagItemScreen(bag: bag, itemID: itemID, refresh: refresh)
+            }
+        } label: {
+            WatchMasterPanel {
+                HStack(spacing: 6) {
+                    art(occupant, size: 29)
+                    VStack(alignment: .leading, spacing: 3) {
+                        IronroadStyle.numberText(occupant.name, size: 16)
+                            .foregroundStyle(WatchMasterStyle.gold)
+                        Text("\(slot.rawValue.capitalized) · equipped").font(.caption2)
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right").font(.caption2)
+                }
+            }
+        }.buttonStyle(.plain)
+        .accessibilityIdentifier("watch.equipment.worn.\(slot.rawValue)")
+    }
+
+    private func rail(_ slots: [WornSlot], worn: [WornSlot: WornLoadout.Occupant]) -> some View {
         VStack(spacing: 0) {
             ForEach(slots, id: \.self) { slot in
-                let item = slot == .weapon ? model.state?.equippedItem(in: .weapon) : nil
+                let occupant = worn[slot]
                 Button { selected = slot } label: {
-                    WatchMasterIcon(name: item?.item.assetName ?? "Equipment" + slot.rawValue.capitalized, size: 25)
-                        .opacity(item == nil ? 0.72 : 1)
-                        .frame(width: 34, height: 34)
-                        .background(RoundedRectangle(cornerRadius: 4).fill(WatchMasterStyle.panel))
-                        .overlay(RoundedRectangle(cornerRadius: 4).stroke(
-                            selected == slot || item != nil ? WatchMasterStyle.gold.opacity(0.7)
-                                : WatchMasterStyle.bronze.opacity(0.7), lineWidth: 0.8))
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
+                    Group {
+                        if let occupant { art(occupant, size: 25) }
+                        else { WatchMasterIcon(name: "Equipment" + slot.rawValue.capitalized, size: 25).opacity(0.72) }
+                    }
+                    .frame(width: 34, height: 34)
+                    .background(RoundedRectangle(cornerRadius: 4).fill(WatchMasterStyle.panel))
+                    .overlay(RoundedRectangle(cornerRadius: 4).stroke(
+                        selected == slot || occupant != nil ? WatchMasterStyle.gold.opacity(0.7)
+                            : WatchMasterStyle.bronze.opacity(0.7), lineWidth: 0.8))
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("watch.equipment.slot.\(slot.rawValue)")
             }
         }.frame(width: 36)
+    }
+
+    /// `size` is what shows; the bag's art keeps an inset of its own around it.
+    @ViewBuilder private func art(_ occupant: WornLoadout.Occupant, size: CGFloat) -> some View {
+        switch occupant {
+        case .barbell(let owned): WatchMasterIcon(name: owned.item.assetName, size: size)
+        case .bagItem(let itemID):
+            let side = size / (1 - 2 * ItemSlotArtwork.insetFraction)
+            WatchBagItemArt(entry: WatchBagArt.entry(for: itemID)).frame(width: side, height: side)
+        }
+    }
+}
+
+private extension WornLoadout.Occupant {
+    var name: String {
+        switch self {
+        case .barbell(let owned): owned.item.name
+        case .bagItem(let itemID): ItemCatalog.item(itemID)?.name ?? itemID.rawValue
+        }
     }
 }
 
@@ -646,16 +710,72 @@ struct WatchEquipmentItemFacts: View {
     }
 }
 
-/// What is known about something from the iPhone's bag, worn or spare.
+/// Something from the iPhone's bag, spare or worn. Reading only: the iPhone
+/// is where the bag is used and changed.
+struct WatchBagItemScreen: View {
+    @ObservedObject var bag: WatchBagReadModel
+    let itemID: ItemID
+    let refresh: () async -> Void
+
+    var body: some View {
+        let spare = bag.quantity(for: itemID) ?? 0
+        let isWorn = bag.worn.values.contains(itemID)
+        WatchMasterScreen(title: "Item") {
+            if spare > 0 || isWorn {
+                WatchBagItemFacts(itemID: itemID, spare: spare, isWorn: isWorn)
+            } else if bag.hasLoadedOnce {
+                WatchWorkoutPanel(title: "ITEM UNAVAILABLE", seed: 3_817) {
+                    Text("This item is not in your current inventory.")
+                }
+            }
+            if let failure = bag.failure {
+                Text(failure.message)
+            } else if !bag.hasLoadedOnce {
+                ProgressView("Reading inventory…").frame(maxWidth: .infinity)
+            }
+            Button("Refresh") { Task { await refresh() } }
+                .buttonStyle(WatchWorkoutButtonStyle())
+        }
+        .task(id: bag.requestIdentity) { await refresh() }
+        .accessibilityIdentifier("watch.bag-item")
+    }
+}
+
 struct WatchBagItemFacts: View {
     let itemID: ItemID
+    /// Held and not worn.
     let spare: Int
     let isWorn: Bool
 
-    var state: String { "" }
-    var facts: [String] { [] }
+    var state: String {
+        guard isWorn else { return "\(spare.formatted()) in inventory" }
+        return spare == 0 ? "Equipped" : "Equipped · \(spare.formatted()) more in inventory"
+    }
+    /// What wearing it does and asks for. Food, lamps and the rest have none.
+    var facts: [String] {
+        guard let item = ItemCatalog.item(itemID), item.slot != nil else { return [] }
+        return EquipmentDiscoveryPresentation.benefits(item)
+    }
 
-    var body: some View { EmptyView() }
+    var body: some View {
+        VStack(spacing: 7) {
+            WatchWorkoutPanel(title: (ItemCatalog.item(itemID)?.name ?? itemID.rawValue).uppercased(), seed: 3_821) {
+                WatchBagItemArt(entry: WatchBagArt.entry(for: itemID))
+                    .frame(maxWidth: .infinity).frame(height: 76)
+                Text(state).foregroundStyle(WatchWorkoutStyle.gold)
+                    .accessibilityIdentifier("watch.bag-item.state")
+                Text(ItemExamine.text(for: itemID)).foregroundStyle(WatchWorkoutStyle.muted)
+            }
+            if !facts.isEmpty {
+                WatchWorkoutPanel(title: "WHEN WORN", seed: 3_822) {
+                    ForEach(facts, id: \.self) { Text($0) }
+                }
+                Text("Change equipment in Ironroad on iPhone.")
+                    .font(.footnote).foregroundStyle(WatchWorkoutStyle.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
 }
 
 enum WatchEquipmentPresentation {
