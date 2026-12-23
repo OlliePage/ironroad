@@ -14,7 +14,8 @@ struct PhoneEnergyCard: View {
                     PhoneShellNavigationDepth.firstPush
                 )
         } label: {
-            HStack(spacing: 13) {
+            // On a 320-point phone the two columns of text need every point.
+            HStack(spacing: 8) {
                 ZStack {
                     Circle()
                         .stroke(IronroadStyle.inset, lineWidth: 6)
@@ -29,6 +30,7 @@ struct PhoneEnergyCard: View {
                         .frame(width: 43, height: 43)
                 }
                 .frame(width: 62, height: 62)
+                .padding(.trailing, 5)
 
                 VStack(alignment: .leading, spacing: 3) {
                     SectionLabel("Energy")
@@ -42,6 +44,7 @@ struct PhoneEnergyCard: View {
                             .font(IronroadStyle.gameFont(size: 14))
                             .foregroundStyle(IronroadStyle.muted)
                     }
+                    .fixedSize()
 
                     SectionLabel(store.band.displayName, colour: store.band.colour)
 
@@ -58,7 +61,7 @@ struct PhoneEnergyCard: View {
                     }
                 }
 
-                Spacer(minLength: 4)
+                Spacer(minLength: 0)
 
                 VStack(alignment: .trailing, spacing: 5) {
                     if let latest = latestMaterialEntry {
