@@ -23,8 +23,6 @@ struct WatchLampRitualScreen: View {
     @State private var looks = 0
     @State private var heldSkill: Skill?
     @State private var levelsNeededSince = Date()
-    /// True only once a bag read started after the last spend has succeeded.
-    @State private var stockFresh = false
     @State private var ring = 0.0
     /// The reward's lamp starts exactly where the chooser's was and eases up to its smaller size.
     @State private var lampSettled = false
@@ -33,12 +31,18 @@ struct WatchLampRitualScreen: View {
         Dictionary(uniqueKeysWithValues: skills.snapshots.map { ($0.skill, $0.totalXP) })
     }
     private var levelsLive: Bool {
-        LampSpendPresentation.levelsAreLive(lastReadStartedAt: skills.lastSuccessfulReadStartedAt, neededSince: levelsNeededSince)
+        LampSpendPresentation.levelsAreLive(lastReadStartedAt: skills.lastSuccessfulReadStartedAt,
+                                            neededSince: max(levelsNeededSince, store.settledAt ?? .distantPast))
     }
-    private var ordered: [LampSpendPresentation.SkillOption] {
+    /// True only once a bag read asked for after the last rub settled has come in, whoever asked.
+    private var stockFresh: Bool {
+        (bag.lastSuccessfulReadStartedAt ?? .distantPast) >= (store.settledAt ?? .distantPast)
+    }
+    private func options(_ grade: LampGrade) -> [LampSpendPresentation.SkillOption] {
         guard levelsLive else { return [] }
-        return LampRitualOrdering.watch(LampSpendPresentation.options(grade: grade, quantity: 1, totalXPBySkill: totals))
+        return LampSpendPresentation.options(grade: grade, quantity: 1, totalXPBySkill: totals)
     }
+    private var ordered: [LampSpendPresentation.SkillOption] { LampRitualOrdering.watch(options(grade)) }
     private var held: Int? { bag.quantity(for: grade.itemID) }
     /// The crown is frozen while holding: the skill under the finger is the one rubbed.
     private var index: Int {
@@ -46,6 +50,11 @@ struct WatchLampRitualScreen: View {
     }
     /// The lamp being rubbed, which is another one when this page was opened meanwhile.
     private var shownGrade: LampGrade { store.rubOnShow?.grade ?? grade }
+    /// Nil until the levels have been read.
+    private var onCard: LampSpendPresentation.SkillOption? {
+        if let rub = store.rubOnShow { return options(rub.grade).first { $0.skill == rub.skill } }
+        return ordered.isEmpty ? nil : ordered[index]
+    }
     private var crownActive: Bool { !holding && store.status == .idle && ordered.count > 1 }
     private var title: String {
         "\(LampSpendPresentation.lampName(shownGrade)) ×\(bag.quantity(for: shownGrade.itemID).map(String.init) ?? "–")"
@@ -68,7 +77,6 @@ struct WatchLampRitualScreen: View {
                 message(LampRitualCopy.unconfirmed, detail: store.checkNeedsPhone ? LampRitualCopy.watchCheckNeedsPhone : nil,
                         phone: false, button: LampRitualCopy.checkResult,
                         id: "watch.lamp.check-result") {
-                    stockFresh = false
                     Task {
                         await store.checkResult()
                         await readAgain()
@@ -136,13 +144,12 @@ struct WatchLampRitualScreen: View {
             .position(x: 103.4, y: 77.6)
             .transition(.identity)
             .animation(.easeOut(duration: 0.2), value: holding)
-        if ordered.isEmpty {
-            levelsState
-        } else {
-            let option = ordered[index]
-            card(option)
+        if let onCard {
+            card(onCard)
             dots
-            holdButton(option)
+            holdButton(onCard)
+        } else {
+            levelsState
         }
     }
 
@@ -272,7 +279,6 @@ struct WatchLampRitualScreen: View {
         holding = false
         guard let option = ordered.first(where: { $0.skill == skill }), option.isAvailable,
               store.status != .sending else { gate.reset(); heldSkill = nil; return }
-        stockFresh = false
         Task {
             await store.rub(grade: grade, skill: option.skill)
             gate.reset()
@@ -288,15 +294,11 @@ struct WatchLampRitualScreen: View {
 
     /// After a rub has settled, whichever way: the levels and the stock on show are from before it.
     private func readAgain() async {
-        let settled = Date()
-        levelsNeededSince = settled
         // Read the stock directly rather than through the hub's cycle, which can
         // hand back a pass that started before the spend settled.
         async let stock: Void = bag.refresh()
         async let levels: Void = skills.refresh()
         _ = await (stock, levels)
-        // A lowered wrist cuts a read short without an error, so only an answer counts.
-        stockFresh = (bag.lastSuccessfulUpdate ?? .distantPast) >= settled
     }
 
     /// Check result in flight: the waiting rub's own skill, never the chooser's
@@ -364,7 +366,8 @@ struct WatchLampRitualScreen: View {
                 .foregroundStyle(LampStyle.muted).lineLimit(1).minimumScaleFactor(0.7)
                 .frame(width: 190).position(x: 102.5, y: 193)
         }
-        if LampRitualFlow.offersRubAnother(left: held, stockFresh: stockFresh, levelsLive: levelsLive) {
+        // On another lamp's page the button would lead to that lamp instead.
+        if shownGrade == grade, LampRitualFlow.offersRubAnother(left: held, stockFresh: stockFresh, levelsLive: levelsLive) {
             LampButton(text: LampRitualCopy.watchRubAnother, width: 165, height: 33)
                 .onTapGesture {
                     chosen = ordered.first?.skill

@@ -35,6 +35,8 @@
         "Your Watch's lamp page now stays on the skill you turned to when new XP arrives.",
         "When a skill near 99 can't take all the lamps you picked, the page now says how many fit.",
         "The handle above a lamp's chosen skill now takes you back to the other skills.",
+        "Opening a lamp on your Watch while another is being rubbed now shows the rub under way.",
+        "A skill that a lamp takes to 99 no longer shows a level 100 ahead of it.",
         "Runs, rides and swims now give you the loot they win, including ones you've already done.",
         "A loot box you haven't opened now stays in the Log, however old its workout is.",
         "Your Log opens faster, most of all if you have a long workout history.",

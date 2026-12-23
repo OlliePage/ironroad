@@ -163,7 +163,8 @@ final class IronroadLampRitualTests: XCTestCase {
     /// Chest is two Lesser Lamps short of 99, so three do not fit. The drawer
     /// has to say so, and its button must not fill up for nothing.
     func testASkillThatCannotTakeTheLampsSaysSoAndItsButtonRests() {
-        let app = launch(environment: ["IRONROAD_LAMP_REVIEW_NEAR_99": "1"])
+        // The app marks a press that its button takes, by the short freeze ordered here.
+        let app = launch(freezingEachPressFor: 0.1, environment: ["IRONROAD_LAMP_REVIEW_NEAR_99": "1"])
         openRitual(app)
         app.buttons["phone.lamp.ritual.skill.chest"].tap()
         let hold = app.descendants(matching: .any)["phone.lamp.ritual.hold"]
@@ -172,8 +173,10 @@ final class IronroadLampRitualTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Level 98 · only 2 can be rubbed here"].waitForExistence(timeout: 4))
         hold.press(forDuration: Self.fullHold)
         XCTAssertFalse(app.descendants(matching: .any)["phone.lamp.ritual.reveal"].waitForExistence(timeout: 2))
+        XCTAssertFalse(froze(app), "The button took the press, so it filled up for nothing")
         app.buttons["phone.lamp.ritual.quantity.2"].tap()
         hold.press(forDuration: Self.fullHold)
+        XCTAssertTrue(froze(app), "Nothing marks a press, so the check above proves nothing")
         XCTAssertTrue(app.descendants(matching: .any)["phone.lamp.ritual.result"].waitForExistence(timeout: 8))
         XCTAssertTrue(app.staticTexts["Chest level 99!"].exists)
         XCTAssertTrue(app.staticTexts["Level 99"].waitForExistence(timeout: 8), "The bar with the new level never came")
@@ -230,10 +233,15 @@ final class IronroadLampRitualTests: XCTestCase {
         let oneLamp = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "One Lesser Lamp:")).firstMatch
         XCTAssertTrue(oneLamp.waitForExistence(timeout: 4))
         XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "2 Lesser Lamps")).firstMatch.exists)
-        // The row on show above the drawer is the skill's own, not the grid's first.
-        let row = app.buttons["phone.lamp.ritual.skill.quads"]
-        XCTAssertTrue(row.waitForExistence(timeout: 2))
-        XCTAssertLessThan(row.frame.maxY, app.descendants(matching: .any)["phone.lamp.ritual.drawer"].frame.minY)
+        assertItsRowIsOnShow("quads", app)
+    }
+
+    /// With a skill chosen only one row of the grid shows, just under the number chips.
+    private func assertItsRowIsOnShow(_ skill: String, _ app: XCUIApplication, line: UInt = #line) {
+        let row = app.buttons["phone.lamp.ritual.skill.\(skill)"]
+        XCTAssertTrue(row.waitForExistence(timeout: 2), "The grid came back without the chosen skill's row", line: line)
+        XCTAssertLessThan(row.frame.minY - app.buttons["phone.lamp.ritual.quantity.1"].frame.maxY, 70,
+                          "Another skill's row is on show", line: line)
     }
 
     /// The same for the last row of the grid, which is not there yet when the
@@ -241,16 +249,13 @@ final class IronroadLampRitualTests: XCTestCase {
     func testUseAnotherLampComesBackToARowFurtherDown() {
         let app = launch()
         openRitual(app)
-        let tile = app.buttons["phone.lamp.ritual.skill.prayer"]
-        tile.tap()
+        app.buttons["phone.lamp.ritual.skill.prayer"].tap()
         app.descendants(matching: .any)["phone.lamp.ritual.hold"].press(forDuration: Self.fullHold)
         let again = app.buttons["phone.lamp.ritual.rub-another"]
         XCTAssertTrue(again.waitForExistence(timeout: 12))
         again.tap()
-        let drawer = app.descendants(matching: .any)["phone.lamp.ritual.drawer"]
-        XCTAssertTrue(drawer.waitForExistence(timeout: 4))
-        XCTAssertTrue(tile.waitForExistence(timeout: 2), "The grid came back without the chosen skill's row")
-        XCTAssertLessThan(tile.frame.maxY, drawer.frame.minY)
+        XCTAssertTrue(app.descendants(matching: .any)["phone.lamp.ritual.drawer"].waitForExistence(timeout: 4))
+        assertItsRowIsOnShow("prayer", app)
     }
 
     func testALostReplyKeepsCheckResultAcrossReopenAndCheckingShowsTheQuietDuplicateResult() {

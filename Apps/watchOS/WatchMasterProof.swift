@@ -113,7 +113,9 @@ enum WatchMasterProof {
                 from: Data(#"{"schemaVersion":1,"items":[],"outcomes":[],"unseenCount":0,"hasMore":false}"#.utf8))
         })
         return WatchWorkoutHub(settings: settings, notifications: notifications, skills: skills, history: history,
-            source: source, results: results, equipment: equipment, bag: bag, character: character, journey: journey, quests: quests)
+            source: source, results: results, equipment: equipment, bag: bag, character: character, journey: journey, quests: quests,
+            // The hub reads everything again every half minute, which would hide a lamp page that forgets to.
+            sleep: { try await Task.sleep(for: review ? .seconds(3_600) : $0) })
     }
     /// Three of each lamp, less those the lamp review has rubbed.
     private static var bagPayload: BagPayload {

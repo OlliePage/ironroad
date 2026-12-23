@@ -215,7 +215,8 @@ struct PhoneLampRitualScreen: View {
                 }, onProgress: { holdProgress = $0 }, onClose: { phase = LampRitualFlow.reduce(phase, .deselect) })
                 .padding(.horizontal, 19)
                 .padding(.bottom, railClearance)
-                .transition(.move(edge: .bottom))
+                // It ends above the home bar, so it slides out of sight only by fading too.
+                .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
         .animation(.easeOut(duration: 0.22), value: selectedSkill)
@@ -302,11 +303,14 @@ struct PhoneLampRitualScreen: View {
                             .ignoresSafeArea(edges: .bottom)
                     }
                 }
-                // The first time round too: Use another lamp comes back with the skill already chosen.
-                .onChange(of: selectedSkill, initial: true) { _, skill in
+                // The first time round too: Use another lamp comes back with the skill already chosen,
+                // and then the page starts at its row instead of moving there.
+                .onChange(of: selectedSkill, initial: true) { before, skill in
                     guard let skill else { return }
                     // Slightly below the top so the LEVEL UP plate above the tile stays in view.
-                    withAnimation(.easeOut(duration: 0.22)) { reader.scrollTo(skill, anchor: UnitPoint(x: 0.5, y: 0.022)) }
+                    withAnimation(before == skill ? nil : .easeOut(duration: 0.22)) {
+                        reader.scrollTo(skill, anchor: UnitPoint(x: 0.5, y: 0.022))
+                    }
                 }
             }
         } else if skills.isLoading || skills.errorMessage == nil {

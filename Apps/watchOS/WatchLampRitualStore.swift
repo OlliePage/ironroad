@@ -91,6 +91,7 @@ final class WatchLampRitualStore: ObservableObject {
         guard scope != statusScope else { return }
         statusScope = scope
         checkNeedsPhone = false
+        settledAt = nil
         status = restingStatus(scope)
     }
 
@@ -184,6 +185,7 @@ final class WatchLampRitualStore: ObservableObject {
         checking.remove(scope)
         if currentScope == scope {
             statusScope = scope
+            settledAt = now()
             status = outcome
         } else {
             refresh()

@@ -53,6 +53,7 @@ final class WatchScopedRead<Value: Codable & Sendable>: ObservableObject {
         generation &+= 1
         let owner = generation
         let scope = ReadRequestIdentity.current(settings)
+        let startedAt = now()
         isLoading = true
         defer { if owner == generation { isLoading = false } }
         do {
@@ -64,6 +65,7 @@ final class WatchScopedRead<Value: Codable & Sendable>: ObservableObject {
             failure = nil
             let date = now()
             lastSuccessfulUpdate = date
+            lastSuccessfulReadStartedAt = startedAt
             do {
                 try cache.save(payload, at: date, scope: diskScope(scope))
                 cacheError = nil
@@ -84,7 +86,7 @@ final class WatchScopedRead<Value: Codable & Sendable>: ObservableObject {
         cancelRefresh()
         guard changesScope else { return }
         hasAnswered = false
-        value = nil; failure = nil; lastSuccessfulUpdate = nil; cacheError = nil
+        value = nil; failure = nil; lastSuccessfulUpdate = nil; lastSuccessfulReadStartedAt = nil; cacheError = nil
         guard next.scope != "unconfigured" else { return }
         do {
             if let saved = try cache.load(scope: diskScope(next)) {
