@@ -12013,15 +12013,16 @@
       "title": "The Linux tests finish in about two minutes",
       "status": "branch",
       "size": "S",
-      "summary": "The full test suite takes ten to thirteen minutes on a four-core cloud machine, because over a thousand tests each replay the whole database history and queue for one lock inside SQLite. Build one migrated database and copy it for each test.",
+      "summary": "The full test suite takes ten to thirteen minutes on a four-core cloud machine, because over a thousand tests each replay the whole database history and queue for one lock inside SQLite. Build one migrated database and copy it for each test, and stop SQLite counting its own memory while tests run, which was the lock. All 5,483 tests now take about two minutes.",
       "depends": [
         "pl-linux-server-build"
       ],
       "evidence": [
         "Sources/IronroadPersistence/Database.swift",
-        "Tests/IronroadPersistenceTests/DatabaseTests.swift"
+        "Tests/IronroadPersistenceTests/DatabaseTests.swift",
+        "Tests/QuietSQLite/QuietSQLite.c"
       ],
-      "updated": "2026-12-22",
+      "updated": "2026-12-23",
       "branch": "claude/keen-dirac-1qeos2"
     },
     {
@@ -12056,7 +12057,7 @@
       "id": "it-lifting-outfits",
       "area": "items",
       "title": "Lifting outfits, and gear counts for XP",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "The gear engine goes on by default (Ollie, 22 December: something built and switched off is forgotten). Four full lifting outfits become real items: Leather, Ironbound, Plate and Blackiron, each piece asking for a level in any lifting skill, with its XP bonus shown in the app and explained in the guide. Existing players start with nothing on (Ollie). Runs, rows and rides pay leg, back and core skills at the same quarter rate as sets, so they keep today's worth beside lifting. A lost fight never takes an outfit piece. Players feel it once this is merged and deployed, which comes after the December release. Before that it needs a build in Xcode. The cap on very long sets is in (pr-neglect-bonus-on). Ollie approved the six recoloured pictures on 22 December.",
       "depends": [
@@ -12075,8 +12076,7 @@
         "docs/superpowers/specs/2026-12-22-gear-engine-design.md"
       ],
       "updated": "2026-12-23",
-      "branch": "claude/keen-dirac-1qeos2",
-      "session": "claude/keen-dirac-1qeos2 — letting finds from below come from any lower grade, so every outfit piece in the Log can still be found"
+      "branch": "claude/keen-dirac-1qeos2"
     },
     {
       "id": "pr-bonus-weekends-on",
@@ -12084,7 +12084,7 @@
       "title": "Bonus weekends switched on",
       "status": "branch",
       "size": "S",
-      "summary": "Ollie gave the word on 22 December: surprise bonus weekends go live in the release after December's, together with the lifting outfits. Six weekends a year, shared by everyone and never announced beforehand, pay one and a half times the XP for workouts and recorded activities, on top of any outfit worn. December's release has to come first, because it stops older apps failing to read a workout result that carries a bonus weekend.",
+      "summary": "Ollie gave the word on 22 December: surprise bonus weekends go live in the release after December's, together with the lifting outfits. Six weekends a year, shared by everyone and never announced beforehand, pay one and a half times the XP for workouts and recorded activities, on top of any outfit worn. A workout counts if it starts or ends inside the weekend. December's release has to come first, because it stops older apps failing to read a workout result that carries a bonus weekend.",
       "depends": [
         "pr-bonus-events",
         "nt-outcome-extra-fields"
