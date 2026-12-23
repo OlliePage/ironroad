@@ -47,7 +47,7 @@ struct WatchEquipmentReadTests {
     func heldReadCannotCrossConnection() async throws {
         let fixture = EquipmentReadFixture()
         defer { fixture.clean() }
-        let held = HeldEquipmentRead(equipmentFixture(equipped: true))
+        let held = HeldRead(equipmentFixture(equipped: true))
         let model = WatchEquipmentReadModel(settings: fixture.settings, rootURL: fixture.root,
             request: { _, _ in await held.get() })
         let task = Task { await model.refresh() }
@@ -71,7 +71,7 @@ struct WatchEquipmentReadTests {
     func cancelledOwnerCannotSaveLateRead() async throws {
         let fixture = EquipmentReadFixture()
         defer { fixture.clean() }
-        let held = HeldEquipmentRead(equipmentFixture(equipped: true))
+        let held = HeldRead(equipmentFixture(equipped: true))
         let model = WatchEquipmentReadModel(settings: fixture.settings, rootURL: fixture.root,
             request: { _, _ in await held.get() })
         let task = Task { await model.refresh() }
@@ -369,6 +369,15 @@ struct WatchInventoryCapacityTests {
             request: { _, _ in .init(stacks: [], worn: [], coins: 0) })
         await bag.refresh()
         #expect(inventory(model, fixture, bag: bag).readNote == nil)
+
+        let other = EquipmentReadFixture()
+        defer { other.clean() }
+        let noRecord = WatchEquipmentReadModel(settings: other.settings, rootURL: other.root,
+            request: { _, _ in throw SkillsAPIError.transport })
+        let bagFirst = inventory(noRecord, other, bag: bag)
+        #expect(bagFirst.readNote == "Reading inventory…", "The equipment is not in yet.")
+        await noRecord.refresh()
+        #expect(bagFirst.readNote == WatchReadFailure.unavailable.message)
     }
 
     private func inventory(_ model: WatchEquipmentReadModel, _ fixture: EquipmentReadFixture,
@@ -418,6 +427,29 @@ struct WatchWornPiecesTests {
         #expect(!page.knowsEverySlot)
         await page.bag.refresh()
         #expect(page.knowsEverySlot)
+
+        let other = EquipmentReadFixture()
+        defer { other.clean() }
+        let bagFirst = wornPieces(other, worn: [])
+        await bagFirst.bag.refresh()
+        #expect(!bagFirst.knowsEverySlot, "The Barbell's record is not in yet.")
+    }
+
+    @Test("The page says that the bag could not be read, once, when only that read failed")
+    func saysThatTheBagWasNotRead() async throws {
+        let fixture = EquipmentReadFixture()
+        defer { fixture.clean() }
+        let model = WatchEquipmentReadModel(settings: fixture.settings, rootURL: fixture.root,
+            request: { _, _ in equipmentFixture(equipped: true) })
+        let bag = WatchBagReadModel(settings: fixture.settings, rootURL: fixture.root,
+            request: { _, _ in throw SkillsAPIError.transport })
+        await model.refresh()
+        await bag.refresh()
+        #expect(WatchEquipmentScreen(model: model, bag: bag, refresh: {}).bagNote == WatchReadFailure.unavailable.message)
+        let away = WatchEquipmentReadModel(settings: fixture.settings, rootURL: fixture.root,
+            request: { _, _ in throw SkillsAPIError.transport })
+        await away.refresh()
+        #expect(WatchEquipmentScreen(model: away, bag: bag, refresh: {}).bagNote == nil, "The page says it already.")
     }
 
     /// The server takes the Barbell off when a weapon from the bag goes on, so
@@ -479,6 +511,27 @@ struct WatchBagReadTests {
         #expect(model.hasLoadedOnce)
         #expect(model.quantity(for: "lamp_lesser") == 3)
         #expect(model.quantity(for: "lamp_standard") == nil)
+    }
+
+    @Test("Only a read that is in, and neither repeating nor failed, can say that something is gone")
+    func onlyASettledReadIsCurrent() async throws {
+        let fixture = EquipmentReadFixture()
+        defer { fixture.clean() }
+        let held = HeldRead(BagPayload(stacks: [], worn: [], coins: 0))
+        let bag = WatchBagReadModel(settings: fixture.settings, rootURL: fixture.root, request: { _, _ in await held.get() })
+        #expect(!bag.isCurrent)
+        for _ in 1...2 {
+            let reading = Task { await bag.refresh() }
+            try await held.waitUntilCalled()
+            #expect(!bag.isCurrent, "What is on show, if anything, is the answer before.")
+            await held.release()
+            await reading.value
+            #expect(bag.isCurrent)
+        }
+        let away = WatchBagReadModel(settings: fixture.settings, rootURL: fixture.root,
+            request: { _, _ in throw SkillsAPIError.transport })
+        await away.refresh()
+        #expect(away.hasLoadedOnce && !away.isCurrent)
     }
 
     @Test("A successful bag read survives offline reconstruction")
@@ -601,11 +654,11 @@ private actor EquipmentReadSequence {
     func next() -> EquipmentStatePayload { values.removeFirst() }
 }
 
-private actor HeldEquipmentRead {
-    private let value: EquipmentStatePayload
-    private var continuation: CheckedContinuation<EquipmentStatePayload, Never>?
-    init(_ value: EquipmentStatePayload) { self.value = value }
-    func get() async -> EquipmentStatePayload { await withCheckedContinuation { continuation = $0 } }
+private actor HeldRead<Value: Sendable> {
+    private let value: Value
+    private var continuation: CheckedContinuation<Value, Never>?
+    init(_ value: Value) { self.value = value }
+    func get() async -> Value { await withCheckedContinuation { continuation = $0 } }
     func release() { continuation?.resume(returning: value); continuation = nil }
     func waitUntilCalled() async throws {
         let deadline = Date().addingTimeInterval(5)

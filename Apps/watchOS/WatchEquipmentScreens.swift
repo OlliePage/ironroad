@@ -447,6 +447,10 @@ struct WatchEquipmentScreen: View {
     let refresh: () async -> Void
     @State private var selected: WornSlot = .weapon
 
+    /// The bag knows every slot but the Barbell's, and the status below is the
+    /// Barbell's alone. Nil when that says the same already.
+    var bagNote: String? { nil }
+
     var body: some View {
         WatchMasterScreen(title: "Equipment") {
             WatchWornPieces(model: model, bag: bag, selected: $selected, refresh: refresh)
