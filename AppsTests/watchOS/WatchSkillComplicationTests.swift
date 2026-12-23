@@ -419,17 +419,26 @@ struct WatchSkillComplicationTests {
         }
     }
 
+    /// A tinted face draws the art from its alpha and its light, so an opaque
+    /// black corner would show as a square. The app has a heart of the same name
+    /// that does have a black backing, which it blends away: read the extension's.
     @Test("The heart has no backing square on a tinted face")
     func heartHasNoBackingSquare() throws {
-        for monochrome in [false, true] {
-            let image = try #require(WatchComplicationArtwork.image(asset: WatchSkillComplicationChoice.hitpointsAsset,
-                                                                    monochrome: monochrome))
-            let data = try #require(image.dataProvider?.data)
-            let bytes = try #require(CFDataGetBytePtr(data))
-            for (x, y) in [(0, 0), (image.width - 1, 0), (0, image.height - 1), (image.width - 1, image.height - 1)] {
-                #expect(bytes[y * image.bytesPerRow + x * 4 + 3] == 0, "corner \(x),\(y), monochrome \(monochrome)")
-            }
+        let heart = try #require(UIImage(named: WatchSkillComplicationChoice.hitpointsAsset,
+                                         in: complicationExtension(), with: nil)?.cgImage)
+        let side = WatchComplicationArtwork.maximumPixelSize
+        let context = try #require(CGContext(data: nil, width: side, height: side, bitsPerComponent: 8,
+            bytesPerRow: side * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        let whole = CGRect(x: 0, y: 0, width: side, height: side)
+        context.clear(whole)
+        context.interpolationQuality = .none
+        context.draw(heart, in: whole)
+        let rgba = try #require(context.data).assumingMemoryBound(to: UInt8.self)
+        func alpha(_ x: Int, _ y: Int) -> UInt8 { rgba[(y * side + x) * 4 + 3] }
+        for (x, y) in [(0, 0), (side - 1, 0), (0, side - 1), (side - 1, side - 1)] {
+            #expect(alpha(x, y) == 0, "corner \(x),\(y)")
         }
+        #expect(alpha(side / 2, side / 2) == 255, "The heart itself is there.")
     }
 
     @Test("Export Skills tokens at face sizes, and every family, for inspection against black")

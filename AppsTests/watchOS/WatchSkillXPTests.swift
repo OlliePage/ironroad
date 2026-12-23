@@ -30,12 +30,11 @@ struct WatchSkillXPTests {
     func whatThePageAsksFor() async throws {
         let fixture = SkillXPFixture()
         defer { fixture.clean() }
-        SentSkillXPRequests.all = []
-        URLProtocol.registerClass(SentSkillXPRequests.self)
-        defer { URLProtocol.unregisterClass(SentSkillXPRequests.self) }
-        await fixture.pageThatAsksTheServer(.chest).open()
-        try #require(SentSkillXPRequests.all.count == 1)
-        let request = SentSkillXPRequests.all[0]
+        let wire = SkillXPWire()
+        await fixture.page(.chest, over: wire).open()
+        let sent = await wire.sent
+        try #require(sent.count == 1)
+        let request = sent[0]
         #expect(request.url?.absoluteString == "https://a.invalid/skills/chest/ledger?limit=10")
         #expect(request.value(forHTTPHeaderField: "X-Ironroad-Decay-Ledger") == nil)
     }
@@ -426,10 +425,11 @@ private struct SkillXPFixture {
         return WatchSkillXPReadModel(skill: skill, settings: settings, rootURL: root, now: { clock.now }, request: request)
     }
 
-    /// A page that sends its own request.
-    func pageThatAsksTheServer(_ skill: Skill) -> WatchSkillXPReadModel {
+    /// A page that builds its own request, over a wire that only takes it down.
+    func page(_ skill: Skill, over wire: SkillXPWire) -> WatchSkillXPReadModel {
         let clock = clock
-        return WatchSkillXPReadModel(skill: skill, settings: settings, rootURL: root, now: { clock.now })
+        return WatchSkillXPReadModel(skill: skill, settings: settings, rootURL: root, now: { clock.now },
+                                     transport: { try await wire.send($0) })
     }
 
     /// A page that has opened, and refreshed once for each answer after the first.
@@ -446,17 +446,15 @@ private struct SkillXPFixture {
     }
 }
 
-/// Every request sent to the fixture's first account. None gets an answer.
-private final class SentSkillXPRequests: URLProtocol {
-    nonisolated(unsafe) static var all: [URLRequest] = []
+/// Takes down every request a page sends, and answers none. A `URLProtocol`
+/// cannot do this here: watchOS never asks one about the shared session.
+private actor SkillXPWire {
+    private(set) var sent: [URLRequest] = []
 
-    override class func canInit(with request: URLRequest) -> Bool { request.url?.host == "a.invalid" }
-    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
-    override func startLoading() {
-        Self.all.append(request)
-        client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
+    func send(_ request: URLRequest) throws -> (Data, URLResponse) {
+        sent.append(request)
+        throw URLError(.notConnectedToInternet)
     }
-    override func stopLoading() {}
 }
 
 /// A clock the test moves by hand.

@@ -75,9 +75,12 @@ final class WatchSkillXPReadModel: ObservableObject {
     /// decay would be one of the ten, so it is left out.
     init(skill: Skill, settings: ConnectionSettings, rootURL: URL? = nil,
          now: @escaping @Sendable () -> Date = Date.init,
-         request: @escaping @Sendable (URL, String, Skill) async throws -> SkillLedgerPayload = {
-             try await SkillsAPIClient(baseURL: $0, readKey: $1).ledger(for: $2, limit: 10, includesDecay: false)
-         }) {
+         transport: SkillsAPIClient.Transport? = nil,
+         request: (@Sendable (URL, String, Skill) async throws -> SkillLedgerPayload)? = nil) {
+        let request = request ?? {
+            try await SkillsAPIClient(baseURL: $0, readKey: $1, transport: transport)
+                .ledger(for: $2, limit: 10, includesDecay: false)
+        }
         self.skill = skill
         self.settings = settings
         self.now = now
