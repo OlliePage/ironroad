@@ -6060,7 +6060,7 @@
       "id": "fi-worn-gear-record",
       "area": "fights",
       "title": "Remember what the traveller wore",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "Worn gear is overwritten in place, so nobody can say what you wore on a past date. A small server record of every change, started now, lets a former self wear the right gear 90 days later. Nothing is shown to players.",
       "depends": [
@@ -6069,8 +6069,10 @@
       "evidence": [
         "Sources/IronroadPersistence/SQLiteWornGearRecord.swift",
         "Tests/IronroadPersistenceTests/SQLiteWornGearRecordTests.swift",
+        "docs/operations/2026-12-23-october-fixes-release.md",
         "https://github.com/OlliePage/ironroad/pull/429",
-        "teardown 2026-12-23: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
+        "teardown 2026-12-23: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release",
+        "teardown 2026-12-23: kept resources — the 2 TB drive that the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
       ],
       "updated": "2026-12-23"
     },
@@ -11903,7 +11905,7 @@
       "id": "pl-linux-server-build",
       "area": "platform",
       "title": "The server builds on Linux again",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "Since PR #411 (15 October) the Dockerfile's pinned Swift 6.2.4 image refuses one long comparison in SQLiteEnergyHistoryReaders.swift, so master could be neither tested nor deployed from Linux. Split the comparison into typed steps with the same meaning, then pass the full suite and the Release server build on the pinned image.",
       "depends": [
@@ -11913,8 +11915,10 @@
         "Pinned Swift 6.2.4 image, 22 Dec 2026: 4,186 tests in 492 suites pass; Release ironroad-server builds",
         "Sources/IronroadPersistence/SQLiteEnergyHistoryReaders.swift",
         "Tests/IronroadPersistenceTests/SQLiteEnergyCheckHistoryTests.swift",
+        "docs/operations/2026-12-23-october-fixes-release.md",
         "https://github.com/OlliePage/ironroad/pull/429",
-        "teardown 2026-12-23: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
+        "teardown 2026-12-23: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release",
+        "teardown 2026-12-23: kept resources — the 2 TB drive that the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
       ],
       "updated": "2026-12-23"
     },
@@ -11922,7 +11926,7 @@
       "id": "pl-rehearsal-rollback",
       "area": "platform",
       "title": "The rehearsal proves the way back",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "The release rehearsal starts only the new server image, so nobody knows before a deploy whether going back to the previous one would work. It will also start the image production runs today on the upgraded copy, and say plainly whether the way back is proven.",
       "depends": [
@@ -11930,10 +11934,12 @@
         "pl-bootcheck-flags"
       ],
       "evidence": [
+        "docs/operations/2026-12-23-october-fixes-release.md",
         "docs/operations/production-runbook.md",
         "https://github.com/OlliePage/ironroad/pull/429",
         "scripts/tests/test_snapshot_rehearsal_bootcheck.py",
-        "teardown 2026-12-23: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
+        "teardown 2026-12-23: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release",
+        "teardown 2026-12-23: kept resources — the 2 TB drive that the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
       ],
       "updated": "2026-12-23"
     },
@@ -11965,7 +11971,7 @@
       "status": "active",
       "size": "S",
       "summary": "Pull request 429 rehearsed on a copy of the live data, deployed, recorded and followed by its TestFlight build.",
-      "session": "claude/release-2026-12-23 — writing the record of the December release",
+      "session": "claude/release-2026-12-23 — Server v38 is live; the tap-through tests are running, the TestFlight upload follows",
       "depends": [
         "pl-release-1011"
       ],
@@ -12030,17 +12036,19 @@
       "id": "in-activity-delete-xp",
       "area": "ingest",
       "title": "Deleting a recorded activity takes its XP back",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "Deleting a Health or Hevy cardio activity from the Adventure Log hides its row but leaves its XP and levels, because the replay reads every activity without checking for deletion. Ollie's rule of 15 Oct is that a real duplicate is deleted from the Log. Its XP goes with it, and a later copy of the session counts on its own.",
       "depends": [
         "in-activity-identity"
       ],
       "evidence": [
+        "docs/operations/2026-12-23-october-fixes-release.md",
         "docs/qa/2026-12-22-october-testflight-reports.md",
         "docs/superpowers/plans/2026-12-22-tf-october-reports.md",
         "https://github.com/OlliePage/ironroad/pull/429",
-        "teardown 2026-12-23: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
+        "teardown 2026-12-23: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release",
+        "teardown 2026-12-23: kept resources — the 2 TB drive that the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
       ],
       "updated": "2026-12-23"
     },
@@ -12103,17 +12111,19 @@
       "id": "in-activity-loot",
       "area": "ingest",
       "title": "Activities hand over the loot they win",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "A recorded activity rolls for loot when it settles, but the replay skipped activities, so no chest was ever written, for an Apple Health run or for cardio inside a Hevy workout. Each now gets its chest, past ones included, on the Log entry that holds it. An entry stays in the Log until its chest is opened, however old the workout is.",
       "depends": [
         "in-activity-identity"
       ],
       "evidence": [
+        "docs/operations/2026-12-23-october-fixes-release.md",
         "docs/qa/2026-12-22-october-testflight-reports.md",
         "docs/superpowers/plans/2026-12-22-tf-october-reports.md",
         "https://github.com/OlliePage/ironroad/pull/429",
-        "teardown 2026-12-23: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
+        "teardown 2026-12-23: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release",
+        "teardown 2026-12-23: kept resources — the 2 TB drive that the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
       ],
       "updated": "2026-12-23"
     },
