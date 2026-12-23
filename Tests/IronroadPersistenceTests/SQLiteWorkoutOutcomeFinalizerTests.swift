@@ -70,7 +70,7 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
         #expect(outcome.totalLevelAfter == after.reduce(0) { $0 + $1.level })
         if balance == 50 {
             #expect(outcome.presentation.title == "5 levels gained!")
-            #expect(outcome.presentation.body == "Chest 5 → 9 · Triceps 1 → 2 · 686 XP earned.")
+            #expect(outcome.presentation.body == "Chest 5 → 9 · Triceps 1 → 2 · 687 XP earned.")
         }
         let history = try #require(try await SQLiteWorkoutHistoryStore(database: database)
             .workout(id: "return", for: .owner))
@@ -324,7 +324,7 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
     @Test("The bench outcome uses its stored Energy rational for awards, levels, and copy")
     func testBenchOutcomeUsesStoredEnergyRationalForAwardsLevelsAndCopy() async throws {
         let cases: [(Int, RecoveryEnergyXPMultiplier, Double, Int)] = [
-            (100, .init(numerator: 11, denominator: 10), 497.5621736206198, 497),
+            (100, .init(numerator: 11, denominator: 10), 497.5621736206198, 498),
             (50, .init(numerator: 1, denominator: 1), 452.3292487460179, 452),
             (20, .init(numerator: 3, denominator: 4), 339.2469365595134, 339),
             (5, .init(numerator: 1, denominator: 4), 113.08231218650448, 113)
@@ -371,7 +371,7 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
                 if index == 0 {
                     #expect(outcome.presentation.title == "4 levels gained!")
                     #expect(outcome.presentation.body
-                        == "Chest 1 → 4 · Triceps 1 → 2 · 497 XP earned.")
+                        == "Chest 1 → 4 · Triceps 1 → 2 · 498 XP earned.")
                 }
             }
         }

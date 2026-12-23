@@ -29,7 +29,7 @@ final class PhoneWorkoutXPRootAcceptanceTests: XCTestCase {
         let opened = detail.waitForExistence(timeout: 10)
         timing["detailWaitReturned"] = ProcessInfo.processInfo.systemUptime
         guard require(opened, "The parent tap must open the actual full canonical receipt.", stage: "canonical-detail", app: app, timing: timing) else { return }
-        let copyPresent = app.staticTexts["+1 XP from Root tap proof."].waitForExistence(timeout: 10)
+        let copyPresent = app.staticTexts["+2 XP from Root tap proof."].waitForExistence(timeout: 10)
         timing["canonicalCopyReturned"] = ProcessInfo.processInfo.systemUptime
         guard require(copyPresent, "The actual canonical receipt must retain its frozen XP copy.", stage: "canonical-copy", app: app, timing: timing) else { return }
         capture(app, "workout-xp-root-full-receipt")

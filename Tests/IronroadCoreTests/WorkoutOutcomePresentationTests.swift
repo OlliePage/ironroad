@@ -97,7 +97,7 @@ struct WorkoutOutcomePresentationTests {
 
         #expect(result.isPushEligible)
         #expect(result.presentation.title == "4 levels gained!")
-        #expect(result.presentation.body == "Chest 1 → 4 · Triceps 1 → 2 · +497 XP.")
+        #expect(result.presentation.body == "Chest 1 → 4 · Triceps 1 → 2 · +498 XP.")
         #expect(result.presentation.categoryIdentifier == .levelUp)
         #expect(result.presentation.contentVersion == 1)
     }
@@ -110,7 +110,7 @@ struct WorkoutOutcomePresentationTests {
             content: EnglishWorkoutOutcomeContentV1()
         )
         #expect(summary.presentation.title == "Scored")
-        #expect(summary.presentation.body == "+1,234 XP from Morning Run.")
+        #expect(summary.presentation.body == "+1,235 XP from Morning Run.")
 
         let zero = try WorkoutOutcomePresenter.make(
             facts: .init(workoutTitle: "Mystery session", totalXP: 0, skillAwards: [], reward: nil),
@@ -119,6 +119,24 @@ struct WorkoutOutcomePresentationTests {
         )
         #expect(zero.presentation.title == "Checked")
         #expect(zero.presentation.body == "No XP was awarded for Mystery session. Open the log to see why.")
+    }
+
+    /// The page of a workout rounds to the nearest. Rounded down here, its
+    /// notification said one XP less.
+    @Test("Every sentence shows the XP that the pages show", arguments: [0.75, 1.5, 2.5, 497.56, 16_434.61, 16_434.4])
+    func sameFigureAsThePages(xp: Double) throws {
+        let levelUp = WorkoutOutcomeSkillAward(skill: .chest, xpAwarded: xp, totalXPBefore: 0, totalXPAfter: xp, levelBefore: 1, levelAfter: 4)
+        for content in [EnglishWorkoutOutcomeContentV1(), EnglishWorkoutOutcomeContentV3()] as [any WorkoutOutcomeContentProviding] {
+            for facts in [
+                WorkoutOutcomePresentationFacts(workoutTitle: "Leg day", totalXP: xp, skillAwards: [], reward: nil),
+                WorkoutOutcomePresentationFacts(workoutTitle: "Leg day", totalXP: xp, skillAwards: [levelUp], reward: nil),
+                WorkoutOutcomePresentationFacts(workoutTitle: "Leg day", totalXP: xp, skillAwards: [], reward: .sealed(dropID: "drop", clueCasket: false))
+            ] {
+                let body = try WorkoutOutcomePresenter.make(facts: facts, preferences: .defaults, content: content).presentation.body
+                #expect(body.replacingOccurrences(of: "+", with: " ").contains(" \(XPFormat.whole(xp)) XP")
+                        || body.hasPrefix("\(XPFormat.whole(xp)) XP"), "\(body)")
+            }
+        }
     }
 
     @Test("Preferences control interruption without removing stored presentation")

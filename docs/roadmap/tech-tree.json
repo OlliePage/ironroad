@@ -4224,7 +4224,8 @@
         "in-activity-instant-settle",
         "sh-lamp-small-faults",
         "pl-privacy-extension-files",
-        "sh-energy-card-narrow"
+        "sh-energy-card-narrow",
+        "nt-headline-whole-xp"
       ],
       "evidence": [],
       "updated": "2026-12-23"
@@ -12015,6 +12016,20 @@
         "https://github.com/OlliePage/ironroad/pull/429",
         "teardown 2026-12-23: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
       ],
+      "updated": "2026-12-23"
+    },
+    {
+      "id": "nt-headline-whole-xp",
+      "area": "outcomes",
+      "title": "A workout's notification shows the same XP as its page",
+      "status": "active",
+      "size": "S",
+      "summary": "The server writes the sentence of a workout's notification and result once, and rounded its XP down. Every screen rounds to the nearest whole number, so the two could differ by one: 16,434 in the notification, 16,435 on the page. October's audit gave the screens one way to round and left out the sentences the server writes. New workouts only: a stored result never changes.",
+      "session": "claude/watch-inventory-items — write a workout's XP in its notification as its page does",
+      "depends": [
+        "nt-level-up-push-siblings"
+      ],
+      "evidence": [],
       "updated": "2026-12-23"
     },
     {
