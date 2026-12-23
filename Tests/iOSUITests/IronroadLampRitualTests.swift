@@ -48,7 +48,8 @@ final class IronroadLampRitualTests: XCTestCase {
         let hold = app.descendants(matching: .any)["phone.lamp.ritual.hold"]
         XCTAssertTrue(hold.waitForExistence(timeout: 5))
         hold.press(forDuration: 0.3)
-        XCTAssertFalse(app.descendants(matching: .any)["phone.lamp.ritual.result"].waitForExistence(timeout: 2))
+        // The reveal comes first and plays for three seconds, so the result alone would come too late.
+        XCTAssertFalse(app.descendants(matching: .any)["phone.lamp.ritual.reveal"].waitForExistence(timeout: 2))
         hold.press(forDuration: Self.fullHold)
         XCTAssertTrue(app.descendants(matching: .any)["phone.lamp.ritual.result"].waitForExistence(timeout: 8))
     }
@@ -91,6 +92,42 @@ final class IronroadLampRitualTests: XCTestCase {
         XCTAssertTrue(hold.exists, "The lamp was spent by a short press")
         hold.press(forDuration: Self.fullHold + 1)
         XCTAssertTrue(app.descendants(matching: .any)["phone.lamp.ritual.result"].waitForExistence(timeout: 8))
+    }
+
+    /// Sliding the finger away is how a player changes their mind mid-hold.
+    func testSlidingOffTheButtonSpendsNothing() {
+        let app = launch()
+        openRitual(app)
+        app.buttons["phone.lamp.ritual.skill.quads"].tap()
+        let hold = app.descendants(matching: .any)["phone.lamp.ritual.hold"]
+        XCTAssertTrue(hold.waitForExistence(timeout: 5))
+        let finger = hold.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        finger.press(forDuration: 0.3, thenDragTo: finger.withOffset(CGVector(dx: 0, dy: -300)),
+                     withVelocity: .fast, thenHoldForDuration: 2)
+        XCTAssertFalse(app.descendants(matching: .any)["phone.lamp.ritual.reveal"].waitForExistence(timeout: 2))
+        XCTAssertTrue(hold.exists, "The lamp was spent by a finger that had left the button")
+    }
+
+    /// The other skills' rows are hidden behind the drawer, not gone. If a touch
+    /// beside the button chose one of them, the next full hold would spend the
+    /// lamp on a skill the player never picked.
+    func testTouchesOnTheDrawerNeverChooseTheSkillHiddenBehindIt() {
+        continueAfterFailure = true
+        let app = launch()
+        openRitual(app)
+        app.buttons["phone.lamp.ritual.skill.chest"].tap()
+        let drawer = app.descendants(matching: .any)["phone.lamp.ritual.drawer"]
+        let skill = app.staticTexts["phone.lamp.ritual.drawer.skill"]
+        XCTAssertTrue(skill.waitForExistence(timeout: 5))
+        XCTAssertEqual(skill.label, "Chest")
+        let height = drawer.frame.height
+        // The button is 51 points high and ends 16 above the drawer's lower edge.
+        for (place, x, up) in [("in the top right corner", 0.95, height - 26), ("beside the skill's name", 0.75, height - 56),
+                               ("just above the button", 0.5, 77), ("just below the button", 0.5, 8)] {
+            let chosen = skill.label
+            drawer.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 1)).withOffset(CGVector(dx: 0, dy: -up)).tap()
+            XCTAssertEqual(skill.label, chosen, "A touch \(place) changed the skill")
+        }
     }
 
     func testMenuKeepsRubExamineCancel() {

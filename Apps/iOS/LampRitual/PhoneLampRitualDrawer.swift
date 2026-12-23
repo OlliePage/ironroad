@@ -107,6 +107,7 @@ struct PhoneLampRitualDrawer: View {
             HStack(spacing: 18) {
                 SkillIcon(skill: option.skill).frame(width: 45, height: 45)
                 Text(option.skill.displayName).font(IronroadStyle.gameFont(size: 27)).foregroundStyle(IronroadStyle.figure)
+                    .accessibilityIdentifier("phone.lamp.ritual.drawer.skill")
             }
             .padding(.top, 19)
             if let preview = option.preview {
