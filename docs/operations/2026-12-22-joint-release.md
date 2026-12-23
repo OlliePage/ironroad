@@ -92,16 +92,20 @@ before the merge, and so does the release note that says "including ones you've 
    ```
 
    The rehearsal itself does not show this: it runs with that pass switched off
-   (`ACTIVITY_SETTLEMENT_INTERVAL_SECONDS=0`).
+   (`ACTIVITY_SETTLEMENT_INTERVAL_SECONDS=0`). To see it, start the release image once more, offline,
+   on another copy of the upgraded database, with that setting at 60, and compare each skill's XP.
+   The pass can also settle a recording that waited on a deleted one, or price a later class again,
+   so the XP can differ a little from what the query shows.
    Optional: to have the email when the server stops from this release on, do steps 1 to 4 of "Turn the
    email on" in the runbook's section 9 before the deploy. One deploy then covers both.
 3. **Deploy the server first.** The new phone build sends two things an older server refuses: the leg
    a walk was priced from, and the question about its notifications. It also sends back the outings
    refused since 2 October, and only the new server knows not to send a notice for each one.
    While that upgraded copy of the production database is at hand, copy it once more and run
-   `account-export` and a dry run of `account-erase` on that for `owner`. Neither has met real data yet, and both
-   refuse a database whose tables differ from their list. Delete the copy once step 4 has passed, not
-   before: until then the rehearsal can still use it to test the way back.
+   `account-export` and a dry run of `account-erase` on that for `owner`. Neither has met real data
+   yet, and both refuse a database whose tables differ from their list. They need not hold up the
+   deploy. Delete the copies once step 4 has passed, not before: until then the rehearsal can still
+   use them to test the way back.
    Deploy with the exact command `predeploy` prints under `TO DEPLOY NOW`, which releases the image
    that was rehearsed. Never a bare `fly deploy`, which builds a new one nobody has tested.
 4. Check the server: section 5 of the runbook and `scripts/verify-notifications.sh`, which now
