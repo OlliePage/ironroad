@@ -102,8 +102,6 @@ struct DiariesPresentationTests {
         #expect(complete.isComplete)
     }
 
-    // MARK: - The sheet an open row opens (tf-diary-task-examples)
-
     // MARK: - The list's reward tag, total and last finished
 
     @Test("A row says that a reward is waiting until it is claimed")
@@ -156,6 +154,8 @@ struct DiariesPresentationTests {
             Self.tier(.easy, tasks: [Self.task(id: "open")]),
         ])])).isEmpty)
     }
+
+    // MARK: - The sheet an open row opens (tf-diary-task-examples)
 
     @Test("An open row opens a sheet holding its workings: detail, progress and what already counts")
     func openRowOpensItsWorkings() throws {
