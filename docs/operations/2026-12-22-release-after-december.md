@@ -32,9 +32,10 @@ gives the go-ahead for it separately. Each piece adds its line below in the chan
 2. The economy has been measured with every bonus on together (`qa-economy-balance`): the outfits,
    the neglect bonus and bonus weekends. So far only the pace to level 99 has been, without
    weekends.
-3. Merge, then follow sections 1 to 5 of the runbook on the merged commit, with its Linux SQLite
-   gate, because this release has a migration. Stage
-   `OPERATOR_API_KEY` in section 4: the live checks in section 5 use it.
+3. Merge #428 with a merge commit, not a squash, so that GitHub closes #426 with it. Then follow
+   sections 1 to 5 of the runbook on the merged commit, with its Linux SQLite gate, because this
+   release has three migrations. Stage `OPERATOR_API_KEY` in section 4: the live checks in
+   section 5 use it.
 4. Deploy the server before uploading the app, as in December. This time it also decides whether
    bike rides count: an older server refuses each ride the new app sends, and the phone never sends
    a refused ride again. So once this app build is out, December's server is no way back, whatever
@@ -49,9 +50,12 @@ gives the go-ahead for it separately. Each piece adds its line below in the chan
    ([the order, and how to take the diaries away again](content.md#the-cycling-and-prayer-diaries-rollout-order)).
    Add this line to What's new that day: "Two new diaries, Cycling and Prayer, each with a lamp for
    every tier you finish."
-7. Lines for this release sit in `Apps/Shared/releases.json` under 22 and 23 December, the days they
-   were written. Move them to an entry for the day it goes out, so that players who already have December's
-   notes see them as new: the simpler reward names, and the mobility goal that read as met.
+7. Ten lines for this release sit in `Apps/Shared/releases.json` under 22 and 23 December, the days
+   they were written. Move them to an entry for the day it goes out, so that players who already
+   have December's notes see them as new. They are all three under 23 December, and seven of those
+   under 22 December: the two about lifting outfits, the one about runs, rides and rows earning less
+   leg, back and core XP, bonus weekends, the simpler reward names, the mobility goal that read as
+   met, and the Armoury weapons' descriptions. The rest under 22 December are December's own.
 
 ## Built and switched off
 
