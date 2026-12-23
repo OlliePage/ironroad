@@ -68,6 +68,11 @@ final class IronroadAchievementsTabTests: XCTestCase {
         }
     }
 
+    private func attachScreen(_ name: String) {
+        let screen = XCTAttachment(screenshot: app.screenshot())
+        screen.name = name; screen.lifetime = .keepAlways; add(screen)
+    }
+
     func testTheListShowsItsTotalAWaitingRewardAndWhatWasFinishedLast() throws {
         func first(_ prefix: String) -> XCUIElement {
             app.descendants(matching: .any)
@@ -77,11 +82,12 @@ final class IronroadAchievementsTabTests: XCTestCase {
         XCTAssertTrue(total.waitForExistence(timeout: 10))
         XCTAssertNotNil(total.label.range(of: #"^\d+/\d+$"#, options: .regularExpression), "total: \(total.label)")
         XCTAssertTrue(first("notice-board.diary-reward-tag.").exists, "the sample's unclaimed reward should be tagged")
-        let list = XCTAttachment(screenshot: app.screenshot())
-        list.name = "Achievements list"; list.lifetime = .keepAlways; add(list)
+        attachScreen("Achievements list")
 
         let last = first("notice-board.last-finished.")
         XCTAssertTrue(last.waitForExistence(timeout: 5))
+        app.scrollViews.containing(.any, identifier: last.identifier).firstMatch.swipeUp()
+        attachScreen("Achievements list, last finished")
         // "notice-board.last-finished.<diary>.<tier>.<task>"
         let diary = try XCTUnwrap(last.identifier.components(separatedBy: ".").dropFirst(2).first)
         last.tap()

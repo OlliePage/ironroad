@@ -761,7 +761,12 @@ struct WatchBagItemFacts: View {
         guard isWorn else { return "\(spare.formatted()) in inventory" }
         return spare == 0 ? "Equipped" : "Equipped · \(spare.formatted()) more in inventory"
     }
-    var examine: String? { ItemExamine.text(for: itemID) }
+    /// The item's own words. One without any gets the line that every such item
+    /// shares, which says it is in the inventory: not so for one that is only worn.
+    var examine: String? {
+        let text = ItemExamine.text(for: itemID)
+        return spare > 0 || text != ItemExamine.text(for: "") ? text : nil
+    }
     /// What wearing it does and asks for. Food, lamps and the rest have none.
     var facts: [String] {
         guard let item = ItemCatalog.item(itemID), item.slot != nil else { return [] }
