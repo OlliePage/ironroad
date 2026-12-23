@@ -47,6 +47,9 @@ struct PhoneLampHoldButton: View {
             pressing = isPressing
             if isPressing {
                 gate.begin(at: ProcessInfo.processInfo.systemUptime)
+                #if DEBUG
+                Self.freezeForReview()
+                #endif
                 player.start()
                 haptics = Task { @MainActor in
                     for step in 1...3 {
@@ -69,6 +72,16 @@ struct PhoneLampHoldButton: View {
         pressing = false
         onSubmit()
     }
+
+    #if DEBUG
+    /// `IRONROAD_LAMP_REVIEW_FREEZE` stops the app for that many seconds, 0.3
+    /// seconds into every press, so a test can hold the lamp through a freeze.
+    private static func freezeForReview() {
+        guard let seconds = ProcessInfo.processInfo.environment["IRONROAD_LAMP_REVIEW_FREEZE"]
+            .flatMap({ TimeInterval($0) }) else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { Thread.sleep(forTimeInterval: seconds) }
+    }
+    #endif
 }
 
 /// The selected skill's sheet, laid out as frame 3 of the approved render:
