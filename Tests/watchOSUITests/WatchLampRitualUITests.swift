@@ -54,9 +54,25 @@ final class WatchLampRitualUITests: XCTestCase {
         let app = openRitual()
         let finger = hold(app).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         finger.press(forDuration: 0.3, thenDragTo: finger.withOffset(CGVector(dx: 0, dy: -100)),
-                     withVelocity: .fast, thenHoldForDuration: 2)
+                     withVelocity: .fast, thenHoldForDuration: 3)
         XCTAssertFalse(reward(app).waitForExistence(timeout: 3))
         XCTAssertTrue(hold(app).exists, "The lamp was spent by a finger that had left the button")
+        // The next press starts afresh.
+        hold(app).press(forDuration: 3)
+        XCTAssertTrue(reward(app).waitForExistence(timeout: 10))
+    }
+
+    /// "Rub" invites a finger to move along the button. While it stays on the
+    /// button that is a hold like any other, and lifting it early still cancels.
+    func testRubbingAlongTheButtonIsStillAHold() {
+        let app = openRitual()
+        let finger = hold(app).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let along = finger.withOffset(CGVector(dx: 50, dy: 0))
+        finger.press(forDuration: 0.3, thenDragTo: along, withVelocity: .fast, thenHoldForDuration: 0)
+        XCTAssertFalse(reward(app).waitForExistence(timeout: 3))
+        XCTAssertTrue(hold(app).exists, "The lamp was spent by a short rub")
+        finger.press(forDuration: 0.3, thenDragTo: along, withVelocity: .fast, thenHoldForDuration: 3)
+        XCTAssertTrue(reward(app).waitForExistence(timeout: 10))
     }
 
     /// The finger stays down, so the lamp is still rubbed, only a little later.

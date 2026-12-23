@@ -103,9 +103,29 @@ final class IronroadLampRitualTests: XCTestCase {
         XCTAssertTrue(hold.waitForExistence(timeout: 5))
         let finger = hold.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         finger.press(forDuration: 0.3, thenDragTo: finger.withOffset(CGVector(dx: 0, dy: -300)),
-                     withVelocity: .fast, thenHoldForDuration: 2)
+                     withVelocity: .fast, thenHoldForDuration: Self.fullHold)
         XCTAssertFalse(app.descendants(matching: .any)["phone.lamp.ritual.reveal"].waitForExistence(timeout: 2))
         XCTAssertTrue(hold.exists, "The lamp was spent by a finger that had left the button")
+        // The next press starts afresh.
+        hold.press(forDuration: Self.fullHold)
+        XCTAssertTrue(app.descendants(matching: .any)["phone.lamp.ritual.result"].waitForExistence(timeout: 8))
+    }
+
+    /// "Rub" invites a finger to move along the button. While it stays on the
+    /// button that is a hold like any other, and lifting it early still cancels.
+    func testRubbingAlongTheButtonIsStillAHold() {
+        let app = launch()
+        openRitual(app)
+        app.buttons["phone.lamp.ritual.skill.quads"].tap()
+        let hold = app.descendants(matching: .any)["phone.lamp.ritual.hold"]
+        XCTAssertTrue(hold.waitForExistence(timeout: 5))
+        let finger = hold.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let along = finger.withOffset(CGVector(dx: 100, dy: 0))
+        finger.press(forDuration: 0.3, thenDragTo: along, withVelocity: .fast, thenHoldForDuration: 0)
+        XCTAssertFalse(app.descendants(matching: .any)["phone.lamp.ritual.reveal"].waitForExistence(timeout: 2))
+        XCTAssertTrue(hold.exists, "The lamp was spent by a short rub")
+        finger.press(forDuration: 0.3, thenDragTo: along, withVelocity: .fast, thenHoldForDuration: Self.fullHold)
+        XCTAssertTrue(app.descendants(matching: .any)["phone.lamp.ritual.result"].waitForExistence(timeout: 8))
     }
 
     /// The other skills' rows are hidden behind the drawer, not gone. If a touch
@@ -128,6 +148,10 @@ final class IronroadLampRitualTests: XCTestCase {
             drawer.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 1)).withOffset(CGVector(dx: 0, dy: -up)).tap()
             XCTAssertEqual(skill.label, chosen, "A touch \(place) changed the skill")
         }
+        // The grid goes on below the drawer, under the home bar.
+        let chosen = skill.label
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 1)).withOffset(CGVector(dx: 0, dy: -15)).tap()
+        XCTAssertEqual(skill.label, chosen, "A touch under the home bar changed the skill")
     }
 
     func testMenuKeepsRubExamineCancel() {

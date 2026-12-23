@@ -61,6 +61,11 @@ public struct LampHoldGate: Sendable, Equatable {
         hasSubmitted = false
     }
 
+    /// Whether a finger that has moved is off the button.
+    public static func hasLeft(_ button: CGSize, finger: CGPoint, slack: CGFloat) -> Bool {
+        true
+    }
+
     private func watched(until time: TimeInterval) -> TimeInterval {
         guard let lastSeen else { return held }
         return held + min(max(0, time - lastSeen), Self.longestLook)

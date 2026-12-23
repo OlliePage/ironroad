@@ -16,6 +16,15 @@ struct LampHoldGateTests {
         return submissions
     }
 
+    @Test("Rubbing along the button is still a hold; sliding off it is not")
+    func leavingTheButton() {
+        let button = CGSize(width: 322, height: 51)
+        let onIt = [CGPoint(x: 161, y: 25), CGPoint(x: 10, y: 45), CGPoint(x: 315, y: 5), CGPoint(x: 345, y: 25), CGPoint(x: 161, y: -20)]
+        let offIt = [CGPoint(x: 161, y: -30), CGPoint(x: 161, y: 80), CGPoint(x: -30, y: 25), CGPoint(x: 350, y: 25)]
+        for finger in onIt { #expect(!LampHoldGate.hasLeft(button, finger: finger, slack: 24)) }
+        for finger in offIt { #expect(LampHoldGate.hasLeft(button, finger: finger, slack: 24)) }
+    }
+
     @Test("Releasing early never submits and resets the fill")
     func early() {
         var gate = LampHoldGate()

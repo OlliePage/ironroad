@@ -62,11 +62,13 @@ A normal hold still takes one second.
 **Sliding off.** The [design](../superpowers/specs/2026-10-03-lamp-ritual-design.md)
 says that dragging off the button cancels the hold. A reviewer could not tell by
 reading whether it does, so a test tried it: press for 0.3 seconds, slide 300 points
-away and stay down for two seconds. The lamp was spent, on the app as merged as
-well (`36d638b0`): "Quads +22 XP", and two Lesser Lamps left of three. SwiftUI goes
-on reporting a long press whose finger has left the button, and its
-`maximumDistance` only fails an action that does nothing here. A drag now watches
-for the finger and ends the hold 24 points away, 20 on the Watch.
+away and stay down for two seconds. The lamp was spent, on the iPhone and on the
+Watch, with the loop above already cured. SwiftUI goes on reporting a long press
+whose finger has left the button, and its `maximumDistance` only fails an action
+that does nothing here. A drag now watches for the finger and ends the hold 24
+points away, 20 on the Watch. The app as merged spent the lamp in this test too
+(`36d638b0`), but its log shows that the loop got there first, so that run proves
+nothing about sliding. By reading, it notices the finger in the same way.
 
 **The drawer.** Once a skill is chosen, a drawer covers the other rows of skill
 tiles. A mask hides them, but a mask does not stop a touch, and the drawer's panel
@@ -125,7 +127,7 @@ in the default style reacts as a whole. The scan names them.
 | `IronroadLampRitualTests` | Two more stop the app during a press: a hold through 0.9 seconds still spends the lamp, a tap that ends inside 1.2 seconds does not | The tap: on the first fix (`92359d6c`), where the loop spent the lamp. The hold: not yet |
 | `WatchLampRitualUITests` | New, with the same two and a short press followed by a full hold. No test had pressed the Watch's lamp before | Not for the lamp's sake. At `92359d6c` they could not find the button, because the page's own test name covered it, and on the first fix they passed |
 | `testTouchesOnTheDrawerNeverChooseTheSkillHiddenBehindIt` | New: touches four clear places on the lamp's drawer, two of them just beside its button | Before its fix (`70e86b7f`): three of the four touches changed the skill |
-| `testSlidingOffTheButtonSpendsNothing` | New, on both devices: a finger that slides off the hold after 0.3 seconds and stays down spends nothing | On the iPhone: the app as merged (`36d638b0`), and this branch before its fix (`70e86b7f`). On the Watch: before its fix (`af6d3cbb`) |
+| `testSlidingOffTheButtonSpendsNothing` | New, on both devices: a finger that slides off the hold after 0.3 seconds and stays down spends nothing | Before its fix, on the iPhone (`70e86b7f`) and on the Watch (`af6d3cbb`) |
 | `IronroadLampRitualTests`, the older ones | Hold for three seconds, or 1.6 where the next step needs the reveal, instead of 1.4 | Not applicable: a busy Mac gives the app few looks at the finger |
 
 ### Tests that asked the wrong question
