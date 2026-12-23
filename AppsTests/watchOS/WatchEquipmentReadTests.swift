@@ -530,6 +530,7 @@ struct WatchBagReadTests {
         }
         let away = WatchBagReadModel(settings: fixture.settings, rootURL: fixture.root,
             request: { _, _ in throw SkillsAPIError.transport })
+        #expect(away.hasLoadedOnce && !away.isCurrent, "A copy from an earlier launch says nothing about now.")
         await away.refresh()
         #expect(away.hasLoadedOnce && !away.isCurrent)
     }
