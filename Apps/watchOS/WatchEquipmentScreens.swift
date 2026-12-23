@@ -60,7 +60,10 @@ struct WatchInventoryScreen: View {
     }
 
     /// What to say about the reads behind the page: nothing once both are in.
-    var readNote: String? { nil }
+    var readNote: String? {
+        if let failure = model.failure ?? bag.failure { return failure.message }
+        return model.hasLoadedOnce && bag.hasLoadedOnce ? nil : "Reading inventory…"
+    }
 
     var body: some View {
         GeometryReader { proxy in
@@ -71,6 +74,11 @@ struct WatchInventoryScreen: View {
                     Spacer()
                     Text("\(slots.compactMap { $0 }.count) / 28")
                         .foregroundStyle(WatchMasterStyle.muted)
+                }
+                if let readNote {
+                    Text(readNote).foregroundStyle(WatchMasterStyle.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("watch.inventory.read-note")
                 }
                 if movingID != nil {
                     Text("Tap a slot to place the item.")
