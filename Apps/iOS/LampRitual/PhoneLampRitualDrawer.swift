@@ -107,6 +107,7 @@ struct PhoneLampRitualDrawer: View {
     let quantity: Int
     let onSubmit: () -> Void
     let onProgress: (Double) -> Void
+    let onClose: () -> Void
 
     // The render breaks the gain line after its comma, so the reached level starts the second line.
     private func gainText(_ preview: LampSpend.Outcome) -> String {
@@ -125,11 +126,10 @@ struct PhoneLampRitualDrawer: View {
                     .accessibilityIdentifier("phone.lamp.ritual.drawer.skill")
             }
             .padding(.top, 19)
-            if let preview = option.preview {
-                Text(gainText(preview)).font(.system(size: 15)).lineSpacing(3).foregroundStyle(IronroadStyle.cream)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 10)
-            }
+            Text(option.preview.map(gainText) ?? option.detail)
+                .font(.system(size: 15)).lineSpacing(3).foregroundStyle(IronroadStyle.cream)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 10)
             PhoneLampRitualBarView(bar: bar, height: 10).padding(.top, 23)
             HStack(spacing: 0) {
                 Text(LampRitualCopy.levelCaption(option.level ?? 0)).foregroundStyle(IronroadStyle.muted)
@@ -145,6 +145,8 @@ struct PhoneLampRitualDrawer: View {
             PhoneLampHoldButton(skillName: option.skill.displayName, quantity: quantity, onSubmit: onSubmit,
                                 onProgress: onProgress)
                 .id("\(option.skill.rawValue)-\(quantity)")
+                .opacity(option.isAvailable ? 1 : 0.45)
+                .allowsHitTesting(option.isAvailable)
                 .padding(.top, 21)
         }
         .padding(.horizontal, 21)
@@ -152,6 +154,12 @@ struct PhoneLampRitualDrawer: View {
         .lampRitualPanel(cornerRadius: 19)
         // On a short iPhone the chosen row lies behind the drawer, and the panel lets a touch through.
         .background { Color.clear.contentShape(Rectangle()) }
+        .overlay(alignment: .top) {
+            // Round the handle, down to the skill's icon. There it is also the only way to another skill.
+            Color.clear.frame(width: 140, height: 33).contentShape(Rectangle())
+                .onTapGesture(perform: onClose)
+                .gesture(DragGesture().onEnded { if $0.translation.height > 30 { onClose() } })
+        }
         .identifiedBackdrop("phone.lamp.ritual.drawer")
     }
 }

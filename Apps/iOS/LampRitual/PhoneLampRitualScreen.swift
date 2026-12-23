@@ -212,7 +212,7 @@ struct PhoneLampRitualScreen: View {
             if let skill = selectedSkill, let option = options.first(where: { $0.skill == skill }) {
                 PhoneLampRitualDrawer(option: option, bar: bar(option), grade: grade, quantity: quantity, onSubmit: {
                     submit(option)
-                }, onProgress: { holdProgress = $0 })
+                }, onProgress: { holdProgress = $0 }, onClose: { phase = LampRitualFlow.reduce(phase, .deselect) })
                 .padding(.horizontal, 19)
                 .padding(.bottom, railClearance)
                 .transition(.move(edge: .bottom))
@@ -302,7 +302,8 @@ struct PhoneLampRitualScreen: View {
                             .ignoresSafeArea(edges: .bottom)
                     }
                 }
-                .onChange(of: selectedSkill) { _, skill in
+                // The first time round too: Use another lamp comes back with the skill already chosen.
+                .onChange(of: selectedSkill, initial: true) { _, skill in
                     guard let skill else { return }
                     // Slightly below the top so the LEVEL UP plate above the tile stays in view.
                     withAnimation(.easeOut(duration: 0.22)) { reader.scrollTo(skill, anchor: UnitPoint(x: 0.5, y: 0.022)) }

@@ -102,6 +102,6 @@ public enum LampRitualOrdering {
     /// Where `skill` is now. New XP moves skills between the two groups, and the
     /// card has to go on showing the one the player turned to.
     public static func place(of skill: Skill?, in ordered: [LampSpendPresentation.SkillOption]) -> Int {
-        0
+        ordered.firstIndex { $0.skill == skill } ?? 0
     }
 }

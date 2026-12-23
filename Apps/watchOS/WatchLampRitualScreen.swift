@@ -15,6 +15,9 @@ struct WatchLampRitualScreen: View {
     @ObservedObject var store: WatchLampRitualStore
     let refresh: () async -> Void
     @State private var crown = 0.0
+    /// The skill on the card. The crown's place alone would not do: new XP
+    /// moves the skills, and the place would then belong to another one.
+    @State private var chosen: Skill?
     @State private var gate = LampHoldGate()
     @State private var holding = false
     @State private var looks = 0
@@ -37,16 +40,19 @@ struct WatchLampRitualScreen: View {
         return LampRitualOrdering.watch(LampSpendPresentation.options(grade: grade, quantity: 1, totalXPBySkill: totals))
     }
     private var held: Int? { bag.quantity(for: grade.itemID) }
+    /// The crown is frozen while holding: the skill under the finger is the one rubbed.
     private var index: Int {
-        // The crown is frozen while holding: the skill under the finger is the one rubbed.
-        if let heldSkill, let held = ordered.firstIndex(where: { $0.skill == heldSkill }) { return held }
-        return min(max(0, Int(crown.rounded())), max(0, ordered.count - 1))
+        LampRitualOrdering.place(of: heldSkill ?? store.rubOnShow?.skill ?? chosen, in: ordered)
     }
+    /// The lamp being rubbed, which is another one when this page was opened meanwhile.
+    private var shownGrade: LampGrade { store.rubOnShow?.grade ?? grade }
     private var crownActive: Bool { !holding && store.status == .idle && ordered.count > 1 }
-    private var title: String { "\(LampSpendPresentation.lampName(grade)) ×\(held.map(String.init) ?? "–")" }
+    private var title: String {
+        "\(LampSpendPresentation.lampName(shownGrade)) ×\(bag.quantity(for: shownGrade.itemID).map(String.init) ?? "–")"
+    }
     private var isRewarding: Bool { if case .confirmed = store.status { return true }; return false }
     private var lampAsset: String? {
-        WatchBagArt.entry(forUnownedBagID: BagInventoryProjection.Row.id(for: grade.itemID))?.assetName
+        WatchBagArt.entry(forUnownedBagID: BagInventoryProjection.Row.id(for: shownGrade.itemID))?.assetName
     }
 
     var body: some View {
@@ -61,7 +67,13 @@ struct WatchLampRitualScreen: View {
             case .pending:
                 message(LampRitualCopy.unconfirmed, detail: store.checkNeedsPhone ? LampRitualCopy.watchCheckNeedsPhone : nil,
                         phone: false, button: LampRitualCopy.checkResult,
-                        id: "watch.lamp.check-result") { Task { await store.checkResult() } }
+                        id: "watch.lamp.check-result") {
+                    stockFresh = false
+                    Task {
+                        await store.checkResult()
+                        await readAgain()
+                    }
+                }
             case .notAccepted(let reason):
                 message(LampRitualCopy.watchNotAccepted(reason), detail: nil, phone: true, button: LampRitualCopy.tryAgain,
                         id: "watch.lamp.try-again") { store.acknowledgeAway() }
@@ -76,6 +88,15 @@ struct WatchLampRitualScreen: View {
         .focusable(crownActive)
         .digitalCrownRotation($crown, from: 0, through: Double(max(1, ordered.count - 1)), by: 1,
                               sensitivity: .low, isContinuous: false, isHapticFeedbackEnabled: true)
+        .onChange(of: crown) { _, place in
+            guard !ordered.isEmpty else { return }
+            chosen = ordered[min(max(0, Int(place.rounded())), ordered.count - 1)].skill
+        }
+        .onChange(of: ordered.map(\.skill), initial: true) { _, order in
+            guard let first = order.first else { return }
+            chosen = chosen ?? first
+            crown = Double(LampRitualOrdering.place(of: chosen, in: ordered))
+        }
         .navigationTitle("")
         .containerIdentifier("watch.lamp")
         #if DEBUG
@@ -261,14 +282,21 @@ struct WatchLampRitualScreen: View {
             case .phoneAway, .notAccepted, .refused, .pending: WKInterfaceDevice.current().play(.failure)
             default: break
             }
-            levelsNeededSince = Date()
-            // Read the stock directly rather than through the hub's cycle, which can
-            // hand back a pass that started before the spend settled.
-            async let stock: Void = bag.refresh()
-            async let levels: Void = skills.refresh()
-            _ = await (stock, levels)
-            stockFresh = !bag.isLoading && bag.failure == nil
+            await readAgain()
         }
+    }
+
+    /// After a rub has settled, whichever way: the levels and the stock on show are from before it.
+    private func readAgain() async {
+        let settled = Date()
+        levelsNeededSince = settled
+        // Read the stock directly rather than through the hub's cycle, which can
+        // hand back a pass that started before the spend settled.
+        async let stock: Void = bag.refresh()
+        async let levels: Void = skills.refresh()
+        _ = await (stock, levels)
+        // A lowered wrist cuts a read short without an error, so only an answer counts.
+        stockFresh = (bag.lastSuccessfulUpdate ?? .distantPast) >= settled
     }
 
     /// Check result in flight: the waiting rub's own skill, never the chooser's
@@ -338,7 +366,11 @@ struct WatchLampRitualScreen: View {
         }
         if LampRitualFlow.offersRubAnother(left: held, stockFresh: stockFresh, levelsLive: levelsLive) {
             LampButton(text: LampRitualCopy.watchRubAnother, width: 165, height: 33)
-                .onTapGesture { crown = 0; store.acknowledge() }
+                .onTapGesture {
+                    chosen = ordered.first?.skill
+                    crown = 0
+                    store.acknowledge()
+                }
                 .position(x: 102.5, y: 224.5)
                 .accessibilityIdentifier("watch.lamp.rub-another")
         }
