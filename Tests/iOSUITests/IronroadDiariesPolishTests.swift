@@ -10,7 +10,8 @@ final class IronroadDiariesPolishTests: XCTestCase {
     private var app: XCUIApplication!
 
     override func tearDownWithError() throws {
-        if testRun?.hasSucceeded == false {
+        // `hasSucceeded` is not final until the run stops, after tearDown.
+        if (testRun?.totalFailureCount ?? 0) > 0 {
             let shot = XCTAttachment(screenshot: app.screenshot())
             shot.name = "Failed interaction"; shot.lifetime = .keepAlways; add(shot)
             let tree = XCTAttachment(string: app.debugDescription)
@@ -31,7 +32,9 @@ final class IronroadDiariesPolishTests: XCTestCase {
         let row = app.descendants(matching: .any).matching(identifier: "notice-board.diary-row.barbell").firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 10), "the Barbell diary row should be listed")
         XCTAssertTrue(app.staticTexts["Barbell"].exists, "the row should name the diary")
-        let counts = app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "[0-9]+/[0-9]+"))
+        // The heading's total has the same form, so it is left out.
+        let counts = app.staticTexts.matching(NSPredicate(format: "label MATCHES %@ AND identifier != %@",
+                                                          "[0-9]+/[0-9]+", "notice-board.achievements.total"))
         XCTAssertGreaterThan(counts.count, 0, "the row should carry the overall done/total count")
     }
 

@@ -188,6 +188,7 @@ targets:
     type: app-extension
     platform: iOS
     sources:
+      - path: Apps/NotificationContent/PrivacyInfo.xcprivacy
       - path: Apps/NotificationSupport/LevelUpNotificationContentController.swift
       - path: Apps/NotificationSupport/LevelUpNotice.swift
       - path: Apps/Shared/LevelUpParchment.swift

@@ -144,6 +144,41 @@ struct WatchInventorySyncTests {
         #expect(restored.inventoryArrangement == resetBag)
     }
 
+    @Test("What the iPhone has just given a space stays on show until the bag has been read after that")
+    func aNewLayoutIsNotJudgedByAnOlderBagRead() async throws {
+        let suite = "WatchInventorySyncTests." + UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { defaults.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: root) }
+        let settings = ConnectionSettings(defaults: defaults, activatesConnectivity: false,
+            loadsStoredValues: false, bundledCredentials: { _ in nil },
+            watchProfileLoader: { _ in .missing }, watchProfileWriter: { _ in 0 })
+        func layoutArrives(_ revision: Int64, _ ids: [String]) -> Bool {
+            var layout = InventoryArrangement()
+            layout.reconcile(availableIDs: ids)
+            return settings.applyTransferredContext(.init(configuration: .init(
+                serverURL: "https://inventory-fixture.invalid", readKey: "account-a", notificationWriteKey: "",
+                connectivityGeneration: 4), snapshot: .initial(), inventory: .init(revision: revision, arrangement: layout)))
+        }
+        #expect(layoutArrives(1, ["bag:lamp_lesser"]))
+        let bag = WatchBagReadModel(settings: settings, rootURL: root, request: { _, _ in .init(stacks: [], worn: [], coins: 0) })
+        let page = WatchInventoryScreen(model: .init(settings: settings, rootURL: root),
+            skills: .preview(kineticsBalance: 250), settings: settings, bag: bag,
+            lampRitual: .init(settings: settings, defaults: defaults) { _ in .pending }, refresh: {})
+        #expect(page.slots.compactMap { $0 } == ["bag:lamp_lesser"])
+        await bag.refresh()
+        #expect(page.slots.compactMap { $0 }.isEmpty, "The lamp has been used up.")
+
+        #expect(layoutArrives(2, ["bag:lamp_lesser", "bag:bread"]))
+        #expect(page.slots.compactMap { $0 } == ["bag:lamp_lesser", "bag:bread"])
+        let arrived = settings.inventoryCompanionAcceptedAt
+        await bag.refresh()
+        #expect(page.slots.compactMap { $0 }.isEmpty)
+        #expect(layoutArrives(2, ["bag:lamp_lesser", "bag:bread"]))
+        #expect(settings.inventoryCompanionAcceptedAt == arrived, "The same one again is no news.")
+        #expect(page.slots.compactMap { $0 }.isEmpty)
+    }
+
     @Test func phoneWinsConcurrentRevisionAndDuplicateDeliveryDoesNotPublishAgain() throws {
         let suite = "WatchInventorySyncTests." + UUID().uuidString
         let defaults = try #require(UserDefaults(suiteName: suite))

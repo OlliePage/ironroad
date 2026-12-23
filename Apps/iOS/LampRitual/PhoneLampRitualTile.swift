@@ -49,7 +49,7 @@ struct PhoneLampRitualTile: View {
             .opacity(isDimmed ? 0.34 : (option.isAvailable ? 1 : 0.5))
         }
         .buttonStyle(.plain)
-        .disabled(!option.isAvailable)
+        .disabled(!option.takesSome)
         .accessibilityIdentifier("phone.lamp.ritual.skill.\(option.skill.rawValue)")
     }
 }

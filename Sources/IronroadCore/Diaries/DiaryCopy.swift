@@ -171,6 +171,8 @@ public enum DiaryCopy {
     // MARK: - Phone chrome
 
     public static let screenTitle = "Achievement Diaries"
+    public static let rewardWaitingTag = "Reward"
+    public static let lastFinishedHeading = "Last finished"
     public static let boardTab = "Board"
     public static let achievementsTab = "Achievements"
     public static let claim = "Claim"
@@ -343,7 +345,8 @@ public enum DiaryCopy {
         strings += DiaryTier.allCases.map(tierName)
         strings += DiaryTier.allCases.map(tierCompleteHeadline)
         strings += DiaryTier.allCases.flatMap { [rewardSubLabel(tier: $0, isCosmetic: false), rewardSubLabel(tier: $0, isCosmetic: true)] }
-        strings += [collapsedNotice(count: 12), screenTitle, boardTab, achievementsTab, claim, claimed,
+        strings += [collapsedNotice(count: 12), screenTitle, rewardWaitingTag, lastFinishedHeading,
+                    boardTab, achievementsTab, claim, claimed,
                     rewardLabel, switchedOff, notConnected, refreshFailed, healthLine, doneLabel, notYetLabel,
                     taskCount(completed: 13, of: 21), untick, restore, struckHint, swipeOfflineMessage,
                     taskChangedMessage, countsTowardsHeading,

@@ -117,11 +117,18 @@ struct PhoneAchievementsScreen: View {
                         if !book.notices.isEmpty {
                             noticesStrip(book.notices)
                         }
-                        Text(DiaryCopy.screenTitle)
-                            .font(IronroadStyle.gameFont(size: 15))
-                            .textCase(.uppercase)
-                            .lineLimit(2)
-                            .foregroundStyle(IronroadStyle.header)
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            Text(DiaryCopy.screenTitle)
+                                .textCase(.uppercase)
+                                .lineLimit(2)
+                                .foregroundStyle(IronroadStyle.header)
+                            Spacer(minLength: 6)
+                            Text(DiariesPresentation.total(book))
+                                .foregroundStyle(IronroadStyle.figure)
+                                .accessibilityIdentifier("notice-board.achievements.total")
+                        }
+                        .font(IronroadStyle.gameFont(size: 15))
+                        .padding(.trailing, 8)
                         ForEach(DiariesPresentation.listRows(book)) { row in
                             NavigationLink(value: row.id) {
                                 DiaryListRowView(row: row)
@@ -129,6 +136,7 @@ struct PhoneAchievementsScreen: View {
                             .buttonStyle(.plain)
                             .phoneLinkIndicatorHidden()
                         }
+                        lastFinished(DiariesPresentation.lastFinished(book))
                     } else if diaries.isLoading {
                         ProgressView().tint(IronroadStyle.cream).padding(.top, 40)
                     } else if diaries.emptyState == .notConnected {
@@ -164,6 +172,33 @@ struct PhoneAchievementsScreen: View {
         .onAppear {
             guard path.isEmpty, let reviewPushDiaryID else { return }
             path = [reviewPushDiaryID]
+        }
+    }
+
+    /// What was finished last. Each opens its diary.
+    @ViewBuilder private func lastFinished(_ rows: [DiaryFinishedRow]) -> some View {
+        if !rows.isEmpty {
+            SectionLabel(DiaryCopy.lastFinishedHeading).padding(.top, 8)
+            ForEach(rows) { row in
+                NavigationLink(value: row.diary) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        IronroadStyle.numberText(row.text, size: 15)
+                            .foregroundStyle(IronroadStyle.cream)
+                            .multilineTextAlignment(.leading)
+                        IronroadStyle.numberText(row.whenText, size: 13)
+                            .foregroundStyle(IronroadStyle.muted)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 6)
+                    .background(IronroadStyle.phoneTile)
+                    .clipShape(RoundedRectangle(cornerRadius: 6))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .phoneLinkIndicatorHidden()
+                .accessibilityIdentifier("notice-board.last-finished.\(row.id)")
+            }
         }
     }
 
@@ -215,6 +250,15 @@ struct DiaryListRowView: View {
                     .foregroundStyle(row.isComplete ? IronroadStyle.progress : IronroadStyle.cream)
                     .lineLimit(1)
                 Spacer(minLength: 6)
+                if row.rewardWaiting {
+                    Text(DiaryCopy.rewardWaitingTag).ironroadText(.label, size: 12)
+                        .textCase(.uppercase)
+                        .lineLimit(1)
+                        .foregroundStyle(IronroadStyle.darkLabel)
+                        .padding(.horizontal, 6).padding(.vertical, 2)
+                        .background(IronroadStyle.levelUp, in: Capsule())
+                        .accessibilityIdentifier("notice-board.diary-reward-tag.\(row.id.rawValue)")
+                }
                 Text(row.fractionText)
                     .font(IronroadStyle.gameFont(size: 13))
                     .foregroundStyle(row.isComplete ? IronroadStyle.progress : IronroadStyle.figure)

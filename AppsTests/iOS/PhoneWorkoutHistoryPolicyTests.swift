@@ -31,6 +31,39 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
         XCTAssertFalse(text.contains("reintro") || text.contains("4 to 6 weeks") || text.contains("0.25"), text)
     }
 
+    /// 238 points is the card's width on a 320-point phone. It broke 100 into 10
+    /// and 0 there, and WORKOUTS into WORKOUT and S.
+    func testEnergyCardBreaksNoFigureAndNoWordOnTheNarrowestPhone() async throws {
+        func card(_ balance: Int) -> some View {
+            PhoneEnergyCard(store: .preview(snapshot: .init(storeInstanceID: "energy-card-narrow", revision: 1,
+                balance: balance, band: .energized, entries: [], sleepState: .notEnabled,
+                refreshedAt: RecoveryEnergyPreviewFixtures.now)), latestPolicy: .energyEvidence)
+        }
+        let heights = [99, 100].map {
+            UIHostingController(rootView: card($0)).sizeThatFits(in: CGSize(width: 238, height: 1_000)).height
+        }
+        XCTAssertEqual(heights[1], heights[0], accuracy: 1, "100 takes more lines than 99")
+        let host = try WorkoutViewHost(NavigationStack { card(100).frame(width: 238) })
+        defer { host.close() }
+        let text = try await host.renderedText(test: self, name: "energy-card-238", until: { $0.contains("workouts") })
+        XCTAssertTrue(text.contains("workouts"), text)
+    }
+
+    /// The guide behind the Power level is as wide on every iPhone. It broke
+    /// Conditioning into Conditionin and g beside a figure of five digits.
+    func testPowerGuideBreaksNoSkillsName() async throws {
+        let guide = FitnessLevelGuide(levelsBySkill: [.chest: 62, .back: 64, .shoulders: 58, .biceps: 55, .triceps: 57,
+            .forearms: 44, .quads: 61, .hamstrings: 52, .glutes: 54, .calves: 38, .core: 47, .endurance: 66,
+            .conditioning: 49, .flexibility: 33, .prayer: 45])
+        let route = try XCTUnwrap(guide.routes.prefix(3).first { $0.skill == .conditioning })
+        XCTAssertTrue((10_000...99_999).contains(route.xpNeeded), "\(route.xpNeeded)")
+        let host = try WorkoutViewHost(PhoneFitnessGuide(guide: guide, openWiki: {}))
+        defer { host.close() }
+        let text = try await host.renderedText(test: self, name: "power-guide", until: { $0.contains("conditioning") })
+        XCTAssertTrue(text.contains("conditioning"), text)
+        XCTAssertTrue(text.contains("levels"), "The figures keep their place: \(text)")
+    }
+
     /// The Energy page names a workout as the Energy card on Home does.
     func testEnergyPageListsAWorkoutByItsShortTitle() async throws {
         let now = RecoveryEnergyPreviewFixtures.now

@@ -56,19 +56,7 @@ struct PhoneFitnessGuide: View {
             } else {
                 Text("Suggested routes · choose any one")
                     .font(IronroadStyle.gameFont(size: 13)).foregroundStyle(IronroadStyle.muted)
-                ForEach(guide.routes.prefix(3)) { route in
-                    HStack(spacing: 8) {
-                        SkillIcon(skill: route.skill).frame(width: 25, height: 25)
-                        Text(route.skill.displayName).foregroundStyle(IronroadStyle.cream)
-                        Spacer(minLength: 3)
-                        IronroadStyle.numberText("\(XPFormat.whole(route.xpNeeded)) XP", size: 12).foregroundStyle(IronroadStyle.muted)
-                        Text("+\(route.gain)").foregroundStyle(IronroadStyle.figure)
-                        Text(route.gain == 1 ? "level" : "levels")
-                            .font(IronroadStyle.gameFont(size: 12)).foregroundStyle(IronroadStyle.muted)
-                    }
-                    .font(IronroadStyle.gameFont(size: 18)).frame(minHeight: 27)
-                    .accessibilityIdentifier("phone.fitness.route.\(route.skill.rawValue)")
-                }
+                ViewThatFits(in: .horizontal) { routes(size: 18); routes(size: 16); routes(size: 14) }
             }
             Button(action: openWiki) {
                 HStack(spacing: 7) {
@@ -96,6 +84,26 @@ struct PhoneFitnessGuide: View {
                 .shadow(color: .black.opacity(0.65), radius: 9, y: 5)
         }
         .containerIdentifier("phone.fitness.guide")
+    }
+
+    /// A long name beside a large figure needs a smaller size to stay on one line.
+    private func routes(size: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: 7) {
+            ForEach(guide.routes.prefix(3)) { route in
+                HStack(spacing: 8) {
+                    SkillIcon(skill: route.skill).frame(width: 25, height: 25)
+                    Text(route.skill.displayName).foregroundStyle(IronroadStyle.cream)
+                    Spacer(minLength: 3)
+                    IronroadStyle.numberText("\(XPFormat.whole(route.xpNeeded)) XP", size: 12).foregroundStyle(IronroadStyle.muted)
+                    Text("+\(route.gain)").foregroundStyle(IronroadStyle.figure)
+                    Text(route.gain == 1 ? "level" : "levels")
+                        .font(IronroadStyle.gameFont(size: 12)).foregroundStyle(IronroadStyle.muted)
+                }
+                .lineLimit(1)
+                .font(IronroadStyle.gameFont(size: size)).frame(minHeight: 27)
+                .accessibilityIdentifier("phone.fitness.route.\(route.skill.rawValue)")
+            }
+        }
     }
 
     private var rivet: some View {

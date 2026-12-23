@@ -127,6 +127,17 @@ struct PhoneWorkoutOutcomeBanner: View {
     @Environment(\.celebrationFeedback) private var feedback
     @State private var smallLifetime: SmallLifetime?
 
+    /// How long the small one stays. The test that presses it asks for longer: on
+    /// a busy Mac two seconds can be over before the press has been sent.
+    private static var stay: TimeInterval {
+        #if DEBUG
+        if let review = ProcessInfo.processInfo.environment["IRONROAD_XP_TOAST_REVIEW_SECONDS"].flatMap(Double.init) {
+            return review
+        }
+        #endif
+        return 2
+    }
+
     private struct SmallLifetime: Equatable {
         let render: PhoneOutcomeRenderTaskIdentity
         let deadline: Date
@@ -180,7 +191,7 @@ struct PhoneWorkoutOutcomeBanner: View {
                   inbox.smallXPNotice(for: content, identity: identity) == notice else { return }
             // The deadline belongs to the mounted presentation, not the POST's
             // latency or a seen-cache update. The parent keeps it across re-layout.
-            smallLifetime = .init(render: render, deadline: Date().addingTimeInterval(2))
+            smallLifetime = .init(render: render, deadline: Date().addingTimeInterval(Self.stay))
             feedback.celebrate(.small)
             if let item = content.item {
                 await inbox.didRenderCanonical(.init(item: item, identity: identity))

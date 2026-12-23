@@ -67,9 +67,11 @@ public struct DiaryListRow: Identifiable, Equatable, Sendable {
     /// True once every tier's tasks are complete: the row's name and count
     /// turn green.
     public let isComplete: Bool
+    /// A tier in it is finished and its reward has not been claimed.
+    public let rewardWaiting: Bool
 
     public init(id: DiaryID, name: String, icon: String, countText: String, fractionText: String,
-                markers: [DiaryTierMarker], isComplete: Bool) {
+                markers: [DiaryTierMarker], isComplete: Bool, rewardWaiting: Bool) {
         self.id = id
         self.name = name
         self.icon = icon
@@ -77,7 +79,17 @@ public struct DiaryListRow: Identifiable, Equatable, Sendable {
         self.fractionText = fractionText
         self.markers = markers
         self.isComplete = isComplete
+        self.rewardWaiting = rewardWaiting
     }
+}
+
+/// One of the tasks finished last, listed under the diaries.
+public struct DiaryFinishedRow: Identifiable, Equatable, Sendable {
+    public let id: String
+    public let diary: DiaryID
+    public let text: String
+    /// "Barbell · 12 Sep 2026".
+    public let whenText: String
 }
 
 public struct DiaryRewardItemRow: Identifiable, Equatable, Sendable {
@@ -228,8 +240,30 @@ public enum DiariesPresentation {
             id: diary.id, name: diary.name, icon: icon(diary.icon),
             countText: DiaryCopy.taskCount(completed: diary.completedCount, of: diary.taskCount),
             fractionText: "\(diary.completedCount)/\(diary.taskCount)",
-            markers: markers, isComplete: isComplete
+            markers: markers, isComplete: isComplete, rewardWaiting: diary.tiers.contains { $0.reward.claimable }
         )
+    }
+
+    /// "57/146", over every diary.
+    public static func total(_ payload: DiariesPayload) -> String {
+        "\(payload.diaries.reduce(0) { $0 + $1.completedCount })/\(payload.diaries.reduce(0) { $0 + $1.taskCount })"
+    }
+
+    /// The tasks finished last, newest first. One workout can finish several
+    /// at the same moment: those keep the server's order.
+    public static func lastFinished(_ payload: DiariesPayload, limit: Int = 3) -> [DiaryFinishedRow] {
+        let finished = payload.diaries.flatMap { diary in
+            diary.tiers.flatMap(\.tasks).compactMap { task in
+                task.completedAt.map { (diary: diary, task: task, at: $0) }
+            }
+        }
+        return finished.enumerated()
+            .sorted { ($0.element.at, $1.offset) > ($1.element.at, $0.offset) }
+            .prefix(limit)
+            .map { _, last in
+                DiaryFinishedRow(id: last.task.id, diary: last.diary.id, text: last.task.text,
+                                 whenText: "\(last.diary.name) · \(SkillLiftsPresentation.date(last.at))")
+            }
     }
 
     /// Nil when `diary` defines no tasks at all for `tier` — the tier does
