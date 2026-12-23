@@ -7,7 +7,7 @@ level and add four unopened loot boxes, which past runs, rides and swims had won
 
 ## Source, authority and scope
 
-- Ollie asked for the merge, the server deploy and the TestFlight upload on 23 December 2026, each once its checks had passed. The question they said yes to spelled out that loot won by past runs, rides and swims appears as unopened chests, and that deleted activities lose their XP. Later that morning they let the merge and the deploy go ahead before the tap-through tests had finished; those must pass before the upload.
+- Ollie asked for the merge, the server deploy and the TestFlight upload on 23 December 2026, each once its checks had passed. The question they said yes to spelled out that loot won by past runs, rides and swims appears as unopened chests, and that deleted activities lose their XP. Later that morning they let the merge and the deploy go ahead before the tap-through tests had finished, and kept the upload waiting for them. At 13:38 UTC they changed that: the build goes up after the short check and the tests for the two fixes those tests had brought, and the other tap-through tests run afterwards.
 - What changed, and why, is in the [joint-release page](2026-12-22-joint-release.md). The tests are in the [evidence page](../qa/2026-12-22-october-testflight-reports.md).
 - Server v37 was built from `10e661b5`. Everything on master since then goes out with this one, including five commits of October that were waiting for a deploy: `87470f32`, `810e5ba7`, `815b229d`, `b42f5bec` and `48dc7f8b`.
 - Migrations: `v80-push-disabled-reason`, `v81-fight-submission-result`, `v82-comeback-source`, `v83-worn-gear-record`, `v84-drop-table-version-and-drinking`, `v87-activity-chests`. There is no v85 or v86 in this release.
