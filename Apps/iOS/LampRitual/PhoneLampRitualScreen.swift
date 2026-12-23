@@ -252,6 +252,9 @@ struct PhoneLampRitualScreen: View {
         .buttonStyle(.plain)
     }
 
+    /// All that shows of the grid once a skill is chosen.
+    private static let chosenRowHeight = PhoneLampRitualTile.height + 12
+
     @ViewBuilder private func grid(railClearance: CGFloat) -> some View {
         if levelsAreLive {
             ScrollViewReader { reader in
@@ -281,9 +284,17 @@ struct PhoneLampRitualScreen: View {
                         }
                     } else {
                         VStack(spacing: 0) {
-                            Rectangle().frame(height: PhoneLampRitualTile.height + 12)
+                            Rectangle().frame(height: Self.chosenRowHeight)
                             Spacer(minLength: 0)
                         }
+                    }
+                }
+                .overlay {
+                    // A mask hides the other rows but does not stop a touch, and neither does the
+                    // drawer's panel. Without this a touch beside its button chose a hidden skill.
+                    if selectedSkill != nil {
+                        Color.clear.contentShape(Rectangle()).padding(.top, Self.chosenRowHeight)
+                            .ignoresSafeArea(edges: .bottom)
                     }
                 }
                 .onChange(of: selectedSkill) { _, skill in

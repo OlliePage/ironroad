@@ -41,6 +41,7 @@ struct PhoneLampRitualTile: View {
                 PhoneLampRitualBarView(bar: bar, height: 5).padding(.horizontal, 10).padding(.bottom, 10)
             }
             .frame(maxWidth: .infinity).frame(height: Self.height)
+            .contentShape(Rectangle())
             .lampRitualPanel(selected: isSelected)
             .overlay(alignment: .topTrailing) {
                 if bar.crossesLevel { PhoneLampRitualLevelUpPlate().offset(x: -4, y: -6) }

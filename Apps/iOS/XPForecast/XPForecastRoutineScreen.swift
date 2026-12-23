@@ -62,7 +62,7 @@ struct XPForecastRoutineScreen: View {
                     }
                 } label: {
                     Text("Update").font(IronroadStyle.gameFont(size: 15)).foregroundStyle(IronroadStyle.figure)
-                        .padding(.horizontal, 12).frame(minHeight: 36)
+                        .padding(.horizontal, 12).frame(minHeight: 36).contentShape(Rectangle())
                         .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(IronroadStyle.phoneBronze, lineWidth: 1) }
                 }
                 .buttonStyle(.plain)

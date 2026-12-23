@@ -1,5 +1,16 @@
 import XCTest
 
+extension XCUIElement {
+    /// A tap at one place in the control, for its clear parts: what is drawn as
+    /// a button has to react there too, not only on its words. SwiftUI forgives
+    /// a near miss (7 points from an outline still counted, 22 did not), so aim
+    /// further than that from anything drawn.
+    /// Unlike `tap()`, this does not scroll the control into view first.
+    func tap(at place: CGVector) {
+        coordinate(withNormalizedOffset: place).tap()
+    }
+}
+
 @MainActor
 final class IronroadPhoneFeedbackTests: XCTestCase {
     func testForgeStartsOnTapFinishesAutomaticallyAndHoldsTheResult() {
@@ -48,7 +59,8 @@ final class IronroadPhoneFeedbackTests: XCTestCase {
         defer { app.terminate() }
         let advance = app.buttons["phone.forge.advance"]
         XCTAssertTrue(advance.waitForExistence(timeout: 10))
-        advance.tap()
+        // On the bar, far from its words.
+        advance.tap(at: CGVector(dx: 0.06, dy: 0.85))
         wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "Forging…"), object: advance)], timeout: 2)
         XCTAssertFalse(advance.isEnabled)
         let skip = app.buttons["phone.forge.skip"]
