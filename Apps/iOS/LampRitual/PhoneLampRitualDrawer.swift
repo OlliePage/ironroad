@@ -2,12 +2,12 @@ import IronroadCore
 import SwiftUI
 
 /// Press and hold for one second. `onLongPressGesture` only reports the finger,
-/// and goes on reporting one that has slid away, so a drag watches for that.
+/// and goes on reporting one that has slid off, so a drag watches for that.
 /// `LampHoldGate` counts the hold and latches, so the spend is requested once
 /// and a tap during a freeze is no hold.
 struct PhoneLampHoldButton: View {
-    /// How far a finger may wander before the hold is off.
-    private static let reach: CGFloat = 24
+    /// How far outside the button a finger may slide before the hold is off.
+    private static let slack: CGFloat = 24
 
     let skillName: String
     let quantity: Int
@@ -16,6 +16,7 @@ struct PhoneLampHoldButton: View {
     @State private var gate = LampHoldGate()
     @State private var pressing = false
     @State private var looks = 0
+    @State private var size = CGSize.zero
     @State private var haptics: Task<Void, Never>?
     @State private var player = DiaryCelebrationHapticPlayer()
 
@@ -41,6 +42,7 @@ struct PhoneLampHoldButton: View {
             }
         }
         .frame(height: 51)
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
         .onChange(of: looks) { _, _ in
             let now = ProcessInfo.processInfo.systemUptime
             onProgress(gate.progress(at: now))
@@ -48,7 +50,7 @@ struct PhoneLampHoldButton: View {
         }
         .task(id: pressing) { if pressing { await LampHoldGate.keepLooking { looks += 1 } } }
         .contentShape(Capsule())
-        .onLongPressGesture(minimumDuration: LampHoldGate.gestureDuration, maximumDistance: Self.reach) {
+        .onLongPressGesture(minimumDuration: LampHoldGate.gestureDuration, maximumDistance: .infinity) {
             // Nothing to do here: the gate says when the hold is full.
         } onPressingChanged: { isPressing in
             pressing = isPressing
@@ -73,11 +75,13 @@ struct PhoneLampHoldButton: View {
                 letGo()
             }
         }
-        .simultaneousGesture(DragGesture(minimumDistance: Self.reach).onChanged { _ in letGo() })
+        .simultaneousGesture(DragGesture(minimumDistance: Self.slack).onChanged { drag in
+            if LampHoldGate.hasLeft(size, finger: drag.location, slack: Self.slack) { letGo() }
+        })
         .onDisappear { letGo(); player.shutdown() }
     }
 
-    /// Lifted too early, slid away or gone from the screen: nothing is spent.
+    /// Lifted too early, slid off or gone from the screen: nothing is spent.
     private func letGo() {
         haptics?.cancel()
         pressing = false
@@ -146,6 +150,8 @@ struct PhoneLampRitualDrawer: View {
         .padding(.horizontal, 21)
         .padding(.bottom, 16)
         .lampRitualPanel(cornerRadius: 19)
+        // On a short iPhone the chosen row lies behind the drawer, and the panel lets a touch through.
+        .background { Color.clear.contentShape(Rectangle()) }
         .identifiedBackdrop("phone.lamp.ritual.drawer")
     }
 }

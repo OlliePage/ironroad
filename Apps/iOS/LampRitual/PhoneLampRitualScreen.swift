@@ -294,6 +294,7 @@ struct PhoneLampRitualScreen: View {
                     // drawer's panel. Without this a touch beside its button chose a hidden skill.
                     if selectedSkill != nil {
                         Color.clear.contentShape(Rectangle()).padding(.top, Self.chosenRowHeight)
+                            .ignoresSafeArea(edges: .bottom)
                     }
                 }
                 .onChange(of: selectedSkill) { _, skill in

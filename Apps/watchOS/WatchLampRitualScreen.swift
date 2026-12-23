@@ -192,15 +192,16 @@ struct WatchLampRitualScreen: View {
         #if DEBUG
         LampHoldGate.drawSlowlyForReview(whileHeld: holding)
         #endif
+        let size = CGSize(width: 165, height: 33), slack: CGFloat = 20
         return LampButton(text: holding || sending ? LampRitualCopy.rubbing : LampRitualCopy.holdToRub,
-                          width: 165, height: 33,
+                          width: size.width, height: size.height,
                           progress: sending ? 1 : gate.progress(at: ProcessInfo.processInfo.systemUptime))
         .onChange(of: looks) { _, _ in
             if gate.shouldSubmit(at: ProcessInfo.processInfo.systemUptime) { submit(option) }
         }
         .task(id: holding) { if holding { await LampHoldGate.keepLooking { looks += 1 } } }
         .opacity(option.isAvailable ? 1 : 0.45)
-        .onLongPressGesture(minimumDuration: LampHoldGate.gestureDuration, maximumDistance: 20) {
+        .onLongPressGesture(minimumDuration: LampHoldGate.gestureDuration, maximumDistance: .infinity) {
             // Nothing to do here: the gate says when the hold is full.
         } onPressingChanged: { pressing in
             guard option.isAvailable, store.status != .sending else { return }
@@ -219,15 +220,17 @@ struct WatchLampRitualScreen: View {
                 endHold()
             }
         }
-        // The long press goes on reporting a finger that has slid away.
-        .simultaneousGesture(DragGesture(minimumDistance: 20).onChanged { _ in endHold() })
+        // The long press goes on reporting a finger that has slid off.
+        .simultaneousGesture(DragGesture(minimumDistance: slack).onChanged { drag in
+            if LampHoldGate.hasLeft(size, finger: drag.location, slack: slack) { endHold() }
+        })
         .disabled(!option.isAvailable || sending)
         .onDisappear { endHold() }
         .position(x: 102.5, y: 224.5)
         .accessibilityIdentifier("watch.lamp.hold")
     }
 
-    /// A press that ended without a rub, a finger that slid away or a screen that
+    /// A press that ended without a rub, a finger that slid off or a screen that
     /// moved on: nothing may be left armed for `shouldSubmit` to fire later
     /// without a finger down.
     private func endHold() {

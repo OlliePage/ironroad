@@ -61,9 +61,11 @@ public struct LampHoldGate: Sendable, Equatable {
         hasSubmitted = false
     }
 
-    /// Whether a finger that has moved is off the button.
+    /// Whether the finger has slid off the button, which is how a player changes
+    /// their mind. Rubbing along it is still a hold. `slack` is how far outside
+    /// the button counts as on it.
     public static func hasLeft(_ button: CGSize, finger: CGPoint, slack: CGFloat) -> Bool {
-        true
+        finger.x < -slack || finger.x > button.width + slack || finger.y < -slack || finger.y > button.height + slack
     }
 
     private func watched(until time: TimeInterval) -> TimeInterval {
