@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-12-22",
+    "asOf": "2026-12-23",
     "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -303,7 +303,7 @@
       "title": "Custom Hevy templates",
       "status": "branch",
       "size": "S",
-      "summary": "Scoring version 8 lets a player's own Hevy exercises earn XP. All 13 on the live account have a row in the authored table: seven earn and six stretches and warm-ups do not. One with no row earns only for loaded sets. Version 8 is registered but not current, so nothing changes for players yet.",
+      "summary": "Scoring version 8 lets a player's own Hevy exercises earn XP. All 13 on the live account have a row in the authored table: seven earn and six stretches and warm-ups do not. One with no row earns only for loaded sets. Players get it with the lifting outfits, whose scoring version is built on version 8 (pr-neglect-bonus-on).",
       "depends": [
         "in-xp-engine"
       ],
@@ -311,7 +311,7 @@
         "HANDOVER.md#hevy-api",
         "Tests/HevyKitTests/CustomTemplateScoringTests.swift"
       ],
-      "updated": "2026-12-22",
+      "updated": "2026-12-23",
       "branch": "claude/compassionate-meitner-1sjk5z"
     },
     {
@@ -603,7 +603,7 @@
       "title": "Comeback and neglect bonuses",
       "status": "branch",
       "size": "M",
-      "summary": "Both bonuses are built and neither is switched on. Comeback: double XP for the first session after seven idle days, behind IRONROAD_COMEBACK_BONUS. The phone, the Watch, the receipt and the plan now say why a session paid double. Neglect: a muscle more than ten levels behind the lifting average earns at the average's rate until the gap closes, in scoring version 8, which is not current. Ollie 22 Dec: gym sessions and recorded activities break the seven-day gap; mindful minutes don't. Before either goes on: the app build that carries these lines, and the economy rehearsal.",
+      "summary": "Both bonuses are built. Comeback: double XP for the first session after seven idle days, behind IRONROAD_COMEBACK_BONUS. The phone, the Watch, the receipt and the plan now say why a session paid double. Neglect: a muscle more than ten levels behind the lifting average earns at the average's rate until the gap closes, in scoring version 8; it goes live with the lifting outfits (pr-neglect-bonus-on). Ollie 22 Dec: gym sessions and recorded activities break the seven-day gap; mindful minutes don't. Before the comeback bonus goes on: the app build that carries these lines, and the economy rehearsal.",
       "depends": [
         "pr-muscle-memory",
         "pr-bonus-events",
@@ -617,7 +617,7 @@
         "docs/operations/comeback-bonus.md",
         "ironroad-app-spec.md"
       ],
-      "updated": "2026-12-22",
+      "updated": "2026-12-23",
       "branch": "claude/compassionate-meitner-1sjk5z"
     },
     {
@@ -3880,10 +3880,11 @@
         "tf-forecast-day-done",
         "pr-hold-jump",
         "in-activity-loot",
-        "pr-bonus-weekends-on"
+        "pr-bonus-weekends-on",
+        "pr-neglect-bonus-on"
       ],
       "evidence": [],
-      "updated": "2026-12-22"
+      "updated": "2026-12-23"
     },
     {
       "id": "go-game-loop",
@@ -5186,7 +5187,7 @@
       "id": "qa-economy-balance",
       "area": "quality",
       "title": "Full-career progression and economy rehearsal",
-      "status": "open",
+      "status": "active",
       "size": "M",
       "summary": "A repeatable rehearsal of whole careers, first as a report: what a beginner, a mid-game, a maxed, a lopsided and a returning player earn, find and can buy, with each bonus on and off, counted in workouts. It reports and never changes a number. The gear half is already measured (pr-gear-grade-options). Afterwards the same questions on a signed phone, with fights, deaths and regions.",
       "depends": [
@@ -5199,8 +5200,9 @@
       "evidence": [
         "docs/roadmap/2026-09-08-full-game-audit.md"
       ],
-      "updated": "2026-12-22",
-      "releaseRequired": true
+      "updated": "2026-12-23",
+      "releaseRequired": true,
+      "session": "claude/compassionate-meitner-1sjk5z — claude/compassionate-meitner-1sjk5z — the brief is ready; it is built on the joined branch (pull request 428) once the weekly usage limit resets on 25 December"
     },
     {
       "id": "qa-content-complete",
@@ -11242,7 +11244,7 @@
       "title": "One set far past your best pays far too much",
       "status": "branch",
       "size": "S",
-      "summary": "A set far longer than any before it pays far too much. A 30-second plank followed in a later session by a 300-second one pays 28,168 Core XP under the live scoring version 7, and 5 repetitions followed by 100 at the same weight has the same fault. Cause: from version 7 a set is measured only against the best from before the session, so every extra repetition keeps full value. Fixed in version 8, which nothing has been scored under yet: one set counts as at most 30 repetitions (a 90-second hold), or as many as the best already predicted, whichever is more. Versions 1 to 7 stay as they are. The server setting IRONROAD_SCORING_VERSION switches version 8 on; it is 7 until the economy rehearsal has run.",
+      "summary": "A set far longer than any before it pays far too much. A 30-second plank followed in a later session by a 300-second one pays 28,168 Core XP under the live scoring version 7, and 5 repetitions followed by 100 at the same weight has the same fault. Cause: from version 7 a set is measured only against the best from before the session, so every extra repetition keeps full value. Fixed in version 8, which nothing has been scored under yet: one set counts as at most 30 repetitions (a 90-second hold), or as many as the best already predicted, whichever is more. Versions 1 to 7 stay as they are. It goes live with the lifting outfits, whose scoring version is built on version 8 (pr-neglect-bonus-on).",
       "depends": [
         "in-xp-engine"
       ],
@@ -11252,7 +11254,7 @@
         "Tests/IronroadPersistenceTests/ScoringReplayAgreementTests.swift",
         "docs/superpowers/specs/2026-09-14-timed-holds-design.md"
       ],
-      "updated": "2026-12-22",
+      "updated": "2026-12-23",
       "branch": "claude/compassionate-meitner-1sjk5z"
     },
     {
@@ -12027,7 +12029,7 @@
       "title": "Lifting outfits, and gear counts for XP",
       "status": "branch",
       "size": "L",
-      "summary": "The gear engine goes on by default (Ollie, 22 December: something built and switched off is forgotten). Four full lifting outfits become real items: Leather, Ironbound, Plate and Blackiron, each piece asking for a level in any lifting skill, with its XP bonus shown in the app and explained in the guide. Existing players start with nothing on (Ollie). Runs, rows and rides pay leg, back and core skills at the same quarter rate as sets, so they keep today's worth beside lifting. A lost fight never takes an outfit piece. Players feel it once this is merged and deployed, which comes after the December release. Before that it needs a build in Xcode, and the cap on very long sets in pr-hold-jump. Ollie approved the six recoloured pictures on 22 December.",
+      "summary": "The gear engine goes on by default (Ollie, 22 December: something built and switched off is forgotten). Four full lifting outfits become real items: Leather, Ironbound, Plate and Blackiron, each piece asking for a level in any lifting skill, with its XP bonus shown in the app and explained in the guide. Existing players start with nothing on (Ollie). Runs, rows and rides pay leg, back and core skills at the same quarter rate as sets, so they keep today's worth beside lifting. A lost fight never takes an outfit piece. Players feel it once this is merged and deployed, which comes after the December release. Before that it needs a build in Xcode. The cap on very long sets is in (pr-neglect-bonus-on). Ollie approved the six recoloured pictures on 22 December.",
       "depends": [
         "it-progression-contracts",
         "it-catalogue"
@@ -12043,7 +12045,7 @@
         "docs/art/decision-log.md",
         "docs/superpowers/specs/2026-12-22-gear-engine-design.md"
       ],
-      "updated": "2026-12-22",
+      "updated": "2026-12-23",
       "branch": "claude/keen-dirac-1qeos2"
     },
     {
@@ -12064,6 +12066,28 @@
         "fly.toml"
       ],
       "updated": "2026-12-22",
+      "branch": "claude/keen-dirac-1qeos2"
+    },
+    {
+      "id": "pr-neglect-bonus-on",
+      "area": "progression",
+      "title": "Neglect bonus switched on with the outfits",
+      "status": "branch",
+      "size": "M",
+      "summary": "The two halves of the release after December's are joined on one branch. Scoring version 9 is now built on version 8, so the lifting outfits bring three more rules with them: extra XP for a muscle that has fallen more than ten levels behind, XP for weighted lifts a player added to Hevy, and a cap on one set far past their best. They reach runs, rows and rides too. An activity's working shows the bonus beside the muscle's own level. The server setting stays at 8, so switching the outfits off loses none of them. Before release: a build in Xcode, and the economy measured with every bonus on (qa-economy-balance).",
+      "depends": [
+        "pr-comeback-neglect",
+        "in-custom-templates",
+        "pr-hold-jump",
+        "it-lifting-outfits"
+      ],
+      "evidence": [
+        "Tests/IronroadCoreTests/NeglectBonusTests.swift",
+        "Tests/IronroadCoreTests/RepetitionCapTests.swift",
+        "docs/operations/2026-12-22-release-after-december.md",
+        "fly.toml"
+      ],
+      "updated": "2026-12-23",
       "branch": "claude/keen-dirac-1qeos2"
     }
   ],
