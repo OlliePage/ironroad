@@ -64,13 +64,15 @@ struct PhoneLampRelayTests {
         let fixture = try LampRecoveryFixture()
         let server = FakeLampServer()
         let gate = AsyncStream<Void>.makeStream()
+        let sending = AsyncStream<Void>.makeStream()
         let book = fixture.book { request in
+            sending.continuation.yield()
             for await _ in gate.stream { break }
             return try server.send(request)
         }
         let request = relayRequest(fixture)
         async let first = book.relay(request)
-        await Task.yield()
+        for await _ in sending.stream { break }
         #expect(await book.relay(request) == .pending)
         gate.continuation.yield()
         guard case .confirmed = await first else { Issue.record("first not confirmed"); return }

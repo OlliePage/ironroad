@@ -1,6 +1,6 @@
 # Leather and Plate, the six missing pictures · v1
 
-22 December 2026 · approved by Ollie the same day (AD-047)
+22 December 2026 · approved by Ollie the same day (AD-048)
 
 The four lifting outfits need twenty pictures. Fourteen were already approved. These six
 are recoloured from approved Armoury pictures: the drawing and outline are the source's own,

@@ -173,11 +173,16 @@ struct PhoneRootScreen: View {
         _petStore = StateObject(wrappedValue: PhonePetStore(settings: settings, skills: viewModel))
         _itemLogStore = StateObject(wrappedValue: PhoneItemLogStore(settings: settings))
         _lampSpends = ObservedObject(wrappedValue: lampSpends)
-        let clueStore = PhoneClueScrollStore(settings: settings)
         #if DEBUG
+        let opensReviewCasket = !runsLiveRefreshes && CommandLine.arguments.contains("--ironroad-review-casket-opens")
+        let clueStore = opensReviewCasket
+            ? PhoneClueScrollStore(settings: settings, openDrop: { _, _, _, workoutID in Self.reviewCasketAnswer(workoutID) })
+            : PhoneClueScrollStore(settings: settings)
         if !runsLiveRefreshes, CommandLine.arguments.contains("--ironroad-review-art-slots") {
             clueStore.seedForReview(Self.artSlotReviewClueBag)
         }
+        #else
+        let clueStore = PhoneClueScrollStore(settings: settings)
         #endif
         _clueScrolls = StateObject(wrappedValue: clueStore)
         let sharedDiaries = diaries ?? PhoneDiaryStore(
@@ -268,12 +273,24 @@ struct PhoneRootScreen: View {
         "wood_axe", "leather_hood", "plate_cuirass", "wayfarer_shield", "roadwarden_boots"]
         .map { ItemStack(itemID: ItemID(rawValue: $0), quantity: 1) }
 
+    /// What the review bag's casket holds, for `--ironroad-review-casket-opens`.
+    private nonisolated static func reviewCasketAnswer(_ workoutID: String) -> OpenDropsResponse {
+        OpenDropsResponse(workoutID: workoutID, items: [SessionDropItemPayload(itemID: "lamp_standard", quantity: 1)],
+                          opened: true, duplicate: false)
+    }
+
     private static var artSlotReviewClueBag: ClueScrollBag {
         let scroll = ClueScrollPayload(id: "review-scroll", template: "workouts", conditionText: "Complete 3 workouts",
             skill: nil, target: 3, progress: 1, issuedAt: Date(timeIntervalSince1970: 1_788_000_000),
             completedAt: nil, completedWorkoutID: nil, reward: [])
-        return try! ClueScrollBag(quests: QuestsPayload(active: [scroll], completed: []),
-                                  drops: SessionDropsPayload(bundles: [], fragmentSets: []))
+        let ended = Date(timeIntervalSince1970: 1_788_000_000)
+        let finished = ClueScrollPayload(id: "review-casket", template: "workouts", conditionText: "Complete 3 workouts",
+            skill: nil, target: 3, progress: 3, issuedAt: ended,
+            completedAt: ended, completedWorkoutID: "review-workout", reward: [])
+        let bundle = SessionDropBundlePayload(workoutID: "review-workout", occurredAt: ended, state: .unopened,
+            items: [SessionDropItemPayload(itemID: "lamp_standard", quantity: 1)])
+        return try! ClueScrollBag(quests: QuestsPayload(active: [scroll], completed: [finished]),
+                                  drops: SessionDropsPayload(bundles: [bundle], fragmentSets: []))
     }
     #endif
 
@@ -312,13 +329,15 @@ struct PhoneRootScreen: View {
                                             onSelectNode: { node in
                                                 guard shell.isShowingJourney, journey.phase == .idle,
                                                       fight.phase == .idle else { return }
-                                                if node.legIndex == journey.displayedLeg, let speciesID = node.speciesID {
+                                                if node.legIndex == journey.displayedLeg,
+                                                   let speciesID = node.speciesToFight(bossDefeated: journey.state?.bossDefeated) {
                                                     Task { await fight.beginEncounter(speciesID: speciesID) }
                                                 } else {
                                                     Task { await journey.tap(node) }
                                                 }
                                             },
                                             allowsWalking: journey.phase == .idle && fight.phase == .idle,
+                                            bossDefeated: journey.state?.bossDefeated,
                                             avatarPresentation: avatarDirector.presentation,
                                             avatarBake: isBakedAvatarEnabled ? avatarBake : nil,
                                             avatarWalkDuration: avatarDirector.walkDuration,
@@ -455,7 +474,8 @@ struct PhoneRootScreen: View {
                 PhoneWorkoutOutcomeBanner(inbox: outcomeInbox, inFight: fight.isInFight)
                 .padding(.horizontal, 15)
                 .padding(.top, 8)
-                .transition(.move(edge: .top).combined(with: .opacity))
+                // Its frame fills the screen, so a move from the edge would start a whole screen away.
+                .transition(.offset(y: -160).combined(with: .opacity))
                 .zIndex(5)
             } else if case .waiting(let count) = outcomeInbox.launchRule {
                 PhoneOutcomeWaitingBanner(count: count) {
@@ -485,6 +505,8 @@ struct PhoneRootScreen: View {
         }
         .onChange(of: shell.openDestination) { old, destination in
             if destination != .skills { widgetDefersRandomEvent = false }
+            // The strip under the bag drops its last result on leaving; a refused mix's is kept here.
+            if old == .inventory { bagStore.forgetMixRefusal() }
             if destination == .inventory, runsLiveRefreshes {
                 Task {
                     async let bag: Void = bagStore.refresh()
@@ -593,7 +615,7 @@ struct PhoneRootScreen: View {
             case .ignored:
                 break
             }
-            diaryPushRouter.pendingPush = nil
+            diaryPushRouter.finish(push)
         }
         // pr-xp-forecast-nudges: a tapped planner nudge opens Home's
         // forecast on the week, day and screen it names. Cleared only after
@@ -612,7 +634,7 @@ struct PhoneRootScreen: View {
                 openDestination(.home)
                 await xpForecast.open(nudge)
             }
-            forecastNudgeRouter.pending = nil
+            forecastNudgeRouter.finish(nudge)
         }
         .overlay(alignment: .top) {
             if announcesRandomEvent {
@@ -680,7 +702,7 @@ struct PhoneRootScreen: View {
     }
 
     private func floatingResources(in well: CGRect) -> some View {
-        let size = CGSize(width: min(370, max(0, well.width - 44)), height: 44)
+        let size = CGSize(width: min(370, max(0, well.width - 44)), height: PhoneShellOverlayLayout.resourceHeight)
         let saved = FloatingResourcePosition(horizontal: resourceHorizontal, vertical: resourceVertical)
         let origin = saved.frame(in: well, size: size)
         let moved = FloatingResourcePosition(
@@ -696,7 +718,8 @@ struct PhoneRootScreen: View {
             .contentShape(Capsule())
             .fitnessAnchor("island")
             .position(x: moved.midX, y: moved.midY)
-            .simultaneousGesture(DragGesture(minimumDistance: 12)
+            // High priority, or a drag by one of its numbers also presses it.
+            .highPriorityGesture(DragGesture(minimumDistance: 12)
                 .onChanged { resourceDrag = $0.translation }
                 .onEnded { value in
                     let dropped = FloatingResourcePosition(
@@ -767,6 +790,7 @@ struct PhoneRootScreen: View {
             workoutCoordinator.onNewWorkouts = { [weak energyStore] _ in
                 Task { await energyStore?.refresh() }
             }
+            xpForecast.follow(workoutCoordinator)
             workoutCoordinator.setActive(runsLiveRefreshes && scenePhase == .active)
             randomEvents.setActive(runsLiveRefreshes && scenePhase == .active)
             bagStore.setActive((runsLiveRefreshes || runsMixingReview) && scenePhase == .active)
@@ -782,7 +806,7 @@ struct PhoneRootScreen: View {
                 return .current(settings)
             })
         }
-        .onChange(of: scenePhase) { _, phase in
+        .onChange(of: scenePhase) { old, phase in
             outcomeInbox.setSmallXPActive(phase == .active)
             workoutCoordinator.setActive(runsLiveRefreshes && phase == .active)
             randomEvents.setActive(runsLiveRefreshes && phase == .active)
@@ -792,6 +816,12 @@ struct PhoneRootScreen: View {
             clueScrolls.setActive(runsLiveRefreshes && phase == .active)
             decayPause.setActive(runsPauseRefreshes && phase == .active)
             diaries.setActive(runsLiveRefreshes && phase == .active)
+            if phase == .background { notifications.didEnterBackground() }
+            // Coming back, not a glance at a notification: each forecast
+            // replays the player's whole history on the server.
+            if runsLiveRefreshes, old == .background {
+                Task { await xpForecast.refreshShown() }
+            }
             sceneRefreshTask?.cancel()
             if runsLiveRefreshes, phase == .active {
                 sceneRefreshTask = Task {
@@ -817,6 +847,11 @@ struct PhoneRootScreen: View {
                     if Self.previewsWorld { await journey.refresh() }
                 }
             }
+        }
+        // In the background it waits: coming back reads the new day anyway.
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: DispatchQueue.main)) { _ in
+            guard runsLiveRefreshes, scenePhase != .background else { return }
+            Task { await xpForecast.refreshShown() }
         }
         .onDisappear {
             outcomeInbox.setSmallXPActive(false)
@@ -1103,7 +1138,10 @@ struct PhoneRootScreen: View {
         switch destination {
         case .map:
             if Self.previewsWorld {
-                PhoneParchmentMapScreen(region: .lowlands, avatarLegIndex: journey.displayedLeg)
+                PhoneParchmentMapScreen(
+                    region: .lowlands, avatarLegIndex: journey.displayedLeg,
+                    bossDefeated: journey.state?.bossDefeated
+                )
             } else {
                 PhoneClosedWorldView()
             }
@@ -1143,7 +1181,11 @@ struct PhoneRootScreen: View {
                     syncStatus: workoutCoordinator.syncStatus,
                     unseenOutcomeCount: 0,
                     openOutcomeInbox: { outcomeInbox.openInbox() },
-                    refreshWorkoutProgress: { await workoutCoordinator.refresh() },
+                    refreshWorkoutProgress: {
+                        async let forecast: Void = xpForecast.refreshShown()
+                        await workoutCoordinator.refresh()
+                        await forecast
+                    },
                     xpFinalizationRevision: workoutProgressRevision,
                     outcomeSyncMessage: outcomeSyncMessage,
                     outcomeInbox: outcomeInbox,
@@ -1152,6 +1194,10 @@ struct PhoneRootScreen: View {
                 )
                     .toolbar(.hidden, for: .navigationBar)
             }
+            // The plan is changed on pages above Home, where an alert of Home's own would not show.
+            .alert(xpForecast.actionMessage ?? "", isPresented: Binding(
+                get: { xpForecast.actionMessage != nil }, set: { if !$0 { xpForecast.actionMessage = nil } }
+            )) { Button("OK", role: .cancel) {} }
             .id(settings.configurationVersion)
         case .skills:
             NavigationStack {
@@ -1190,7 +1236,8 @@ struct PhoneRootScreen: View {
                 activityAnswerRequest: activityAnswerRequest,
                 diaries: diaries,
                 pets: petStore,
-                itemLog: itemLogStore
+                itemLog: itemLogStore,
+                isActive: shell.openDestination == .adventureLog
             )
         case .quests:
             PhoneNoticeBoardScreen(diaries: diaries,
@@ -1222,7 +1269,7 @@ struct PhoneRootScreen: View {
         case .inventory:
             NavigationStack {
                 PhoneInventoryScreen(viewModel: equipmentModel, skills: viewModel, settings: settings,
-                    lampSpends: lampSpends, clueScrolls: clueScrolls,
+                    lampSpends: lampSpends, clueScrolls: clueScrolls, itemLog: itemLogStore,
                     isActive: shell.openDestination == .inventory, bagItems: bagStore.items,
                     bagReady: bagStore.ready, bagReadStartedAt: bagStore.lastSuccessfulReadStartedAt,
                     bagIsLoading: bagStore.isLoading,
@@ -1233,6 +1280,7 @@ struct PhoneRootScreen: View {
                         async let skills: Void = viewModel.refresh()
                         _ = await (bag, skills)
                     },
+                    onCasketOpened: { workoutHistory.dropWasOpened(workoutID: $0) },
                     // Putting a weapon or shield on can take the Barbell (or
                     // another held piece) off server-side, so the equipment
                     // read follows, whatever the wear's outcome.
@@ -1243,7 +1291,10 @@ struct PhoneRootScreen: View {
                     mixNeedsRecovery: bagStore.needsMixRecovery,
                     mixErrorMessage: bagStore.mixErrorMessage,
                     onMix: { first, second in await bagStore.mix(first, with: second) },
-                    onRetryMix: { await bagStore.retryMix() })
+                    onRetryMix: { await bagStore.retryMix() },
+                    waitingDrinks: bagStore.waitingDrinks,
+                    bagIsLastKnown: bagStore.isLastKnown,
+                    onDrink: { await bagStore.drink($0) })
                 .toolbar(.hidden, for: .navigationBar)
             }
         case .wiki:
@@ -1567,6 +1618,18 @@ private struct PhoneJourneyWalkBridge: ViewModifier {
             .onChange(of: fight.phase) { _, phase in
                 guard phase == .idle, journey.waitingEncounter != nil else { return }
                 Task { await journey.encounterClosed() }
+            }
+            // A knock-out moves the avatar on the server and a win can close the
+            // region's boss, so the journey is read again while the ending still
+            // covers the map. A result whose answer was lost may have been
+            // recorded all the same. Closing the card reads once more, because
+            // the connection that lost the answer may have lost that read too.
+            .onChange(of: fight.phase) { _, phase in
+                guard readsJourney else { return }
+                switch phase {
+                case .ended, .submitFailed, .idle: Task { await journey.refresh() }
+                default: break
+                }
             }
             .task {
                 if readsJourney { await journey.refresh() }

@@ -6,10 +6,13 @@ public struct ParchmentMapProjection: Sendable {
     public static let contentSize = MapSize(width: 900, height: 1200)
     public let region: WorldMapRegion
     public let avatarLegIndex: Int
+    /// The journey's own field, nil from a server that does not send it.
+    public let bossDefeated: Bool?
 
-    public init(region: WorldMapRegion, avatarLegIndex: Int) {
+    public init(region: WorldMapRegion, avatarLegIndex: Int, bossDefeated: Bool? = nil) {
         self.region = region
         self.avatarLegIndex = avatarLegIndex
+        self.bossDefeated = bossDefeated
     }
 
     public var currentNode: WorldMapNode? { region.node(atLegIndex: avatarLegIndex) }
@@ -34,9 +37,10 @@ public struct ParchmentMapProjection: Sendable {
 
     public func detail(for node: WorldMapNode) -> String {
         guard currentNode != nil else { return "Position unavailable" }
-        if node.legIndex == avatarLegIndex { return "You are here · \(region.name)" }
+        let beaten = node.kind == .boss && bossDefeated == true ? "Boss beaten" : nil
+        if node.legIndex == avatarLegIndex { return "You are here · \(beaten ?? region.name)" }
         let distance = abs(node.legIndex - avatarLegIndex)
-        return "\(node.kind.chartTitle) · \(distance) \(distance == 1 ? "leg" : "legs") \(node.legIndex > avatarLegIndex ? "ahead" : "behind")"
+        return "\(beaten ?? node.kind.chartTitle) · \(distance) \(distance == 1 ? "leg" : "legs") \(node.legIndex > avatarLegIndex ? "ahead" : "behind")"
     }
 
     private static let lowlandsPositions: [String: MapPoint] = [

@@ -1,0 +1,36 @@
+{
+  "source_sha256": {
+    "Apps/WatchComplicationSupport/WatchComplicationData.swift": "05ead55171dac56d36e7ce1a0d16fb539744e3f95085734a46151b3c3dccbdff",
+    "Apps/WatchComplicationSupport/WatchSkillComplication.swift": "ba8dc6852f1df3bf0f61e695078d5dda006706bebe7d1578801b25e066a46fe2",
+    "Apps/WatchComplicationSupport/WatchSkillComplicationView.swift": "2d710ee51762f1c200d3d63573bf3f6dd23c6acb9c0d93f7923d86ae12ed082f",
+    "Apps/WatchComplications/IronroadComplications.swift": "6c2d69a1be56f4ad0e58d46de4bf580b40ab434432354472d44927092f1418e3",
+    "Apps/watchOS/WatchComplicationPublisher.swift": "5f0b88fe7a6c5dc6f6ff375d69032aea0e3369def11b414a293a8ca1e0d1386b",
+    "Apps/watchOS/WatchWorkoutHub.swift": "884a8732f0682b0be91ce2c2a758d5516e0d24cc5baa6a4639a79ed5ac440d2b",
+    "Apps/watchOS/WatchSettingsScreen.swift": "e656623dbe1bb5b473aeb4a9a81d75268001e1fcfaa7006e87c44ea549296cc2",
+    "AppsTests/watchOS/WatchSkillComplicationTests.swift": "f3399197d4aaedf9b253bea4ba982bde4d3a8a449c008665d7ea8d3b0803064a",
+    "AppsTests/watchOS/WatchStatComplicationTests.swift": "e6e6b69403493326c954613369cff642528ae9d4be26377a7058b6b055b2e108",
+    "Ironroad.xcodeproj/project.pbxproj": "59096086faa405be7e56e2435f9bc13aadbd6901f54e5991c7764b7698fab095",
+    "Apps/Shared/releases.json": "9f51b21b3db8c78c56234ea7bc062e45563c7b4fe54386293dae7d45276e1d79"
+  },
+  "watch_runtime": {
+    "model": "Apple Watch Series 11",
+    "os": "watchOS 26.5",
+    "udid": "28152DCF-C105-4023-9EBB-4CE94ED9EA98",
+    "tests": 41,
+    "failed": 0,
+    "suite_count": 3
+  },
+  "focused_host": {
+    "tests": 9,
+    "failed": 0
+  },
+  "scratch_root": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/nt-watch-stat-complications",
+  "native_log": "watch-tests.log",
+  "native_result": "WatchStatTests.xcresult",
+  "generic_build_log": "green-watch-build.log",
+  "host_log": "green-data.log",
+  "remaining": [
+    "physical Watch face editor and several-stat review",
+    "TestFlight installation"
+  ]
+}

@@ -24,6 +24,7 @@ public struct SQLiteHealthActivityStore: HealthActivityStore {
     private let content: any WorkoutOutcomeContentProviding
     private let deliveryCreationEnabled: Bool
     private let clueScrollRules: ClueScrollRules
+    private let mixingEnabled: Bool
     private let dropRoll: @Sendable () -> Double
     private let pilotDropRoll: @Sendable () -> Double
     private let outfits: OutfitLadder?
@@ -38,6 +39,7 @@ public struct SQLiteHealthActivityStore: HealthActivityStore {
         content: any WorkoutOutcomeContentProviding = EnglishWorkoutOutcomeContentV1(),
         deliveryCreationEnabled: Bool = false,
         clueScrollRules: ClueScrollRules = .default,
+        mixingEnabled: Bool = false,
         dropRoll: @escaping @Sendable () -> Double = { Double.random(in: 0..<1) },
         pilotDropRoll: @escaping @Sendable () -> Double = { Double.random(in: 0..<1) },
         // With outfits, a new activity counts under v9, as a new workout does.
@@ -52,6 +54,7 @@ public struct SQLiteHealthActivityStore: HealthActivityStore {
         self.content = content
         self.deliveryCreationEnabled = deliveryCreationEnabled
         self.clueScrollRules = clueScrollRules
+        self.mixingEnabled = mixingEnabled
         self.dropRoll = dropRoll
         self.pilotDropRoll = pilotDropRoll
         self.outfits = outfits
@@ -109,7 +112,8 @@ public struct SQLiteHealthActivityStore: HealthActivityStore {
                                      rulesVersion: outfits == nil ? submission.formulaVersion : ScoringVersion.v9.id),
                 causeKey: "health-import:\(record.recordID)", recordedAt: receivedAt,
                 settlementRules: HealthSessionRewardRules(clueScrollRules: clueScrollRules,
-                    randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules),
+                    randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,
+                    mixingEnabled: mixingEnabled),
                 settlementFinalizer: SQLiteWorkoutOutcomeFinalizer(content: content, deliveryCreationEnabled: deliveryCreationEnabled),
                 bodyMassResolver: bodyMassResolver,
                 in: db, for: user

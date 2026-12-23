@@ -150,6 +150,11 @@ last published. **Nothing changes on the phone until the content is published** 
 
 ## Three diaries that need a small build first
 
+> **22 December 2026:** Cycling and Prayer are built as written below. Players see them once the content is
+> published (`docs/operations/content.md`, *The Cycling and Prayer diaries: rollout order*). An indoor ride
+> ticks "Log a ride." and nothing else, and a ride averaging over 60 km/h does not count. Conditioning still
+> waits.
+
 Each of these needs a new activity kind, which the content file cannot add on its own (see
 `docs/operations/content.md`, *What still needs code*). They are specified here so the build is only
 plumbing. Every task below uses one of the existing 22 kinds of check.

@@ -53,6 +53,10 @@ public struct SkillTotals: Sendable, Equatable {
     /// against, and the threshold muscle memory pays towards.
     public var peakLevel: Int { Self.level(forTotal: earned + granted) }
 
+    /// The level `earned` alone reaches: no lamps, no decay, no muscle-memory
+    /// bonus. What the neglect bonus compares.
+    public var earnedLevel: Int { Self.level(forTotal: earned) }
+
     public init(
         skill: Skill,
         earned: Double,

@@ -9,13 +9,14 @@ private func date(_ text: String) -> Date { ISO8601DateFormatter().date(from: te
 private func up(_ skill: String, _ from: Int, _ to: Int) -> XPForecastLevelUpPayload { .init(skill: skill, from: from, to: to) }
 
 private func session(_ id: String, day: String, at: String, title: String, xp: Double = 9_738,
-                     ups: [XPForecastLevelUpPayload] = [], power: (Int, Int) = (35, 35)) -> XPForecastSessionPayload {
+                     ups: [XPForecastLevelUpPayload] = [], power: (Int, Int) = (35, 35),
+                     estimated: Int = 5) -> XPForecastSessionPayload {
     let levels = ups.reduce(0) { $0 + $1.to - $1.from }
     return .init(planID: id, routineID: "r-\(id)", title: title, plannedAt: date(at), day: day, xp: xp,
                  skills: [.init(skill: "chest", xp: xp)], muscleMemoryXP: 0, powerBefore: power.0, powerAfter: power.1,
                  totalLevelBefore: 495, totalLevelAfter: 495 + levels, levelUps: ups, nextLevels: [],
                  kineticsForged: 2, topSkill: "chest",
-                 coverage: .init(exerciseCount: 5, estimatedExerciseCount: 5, isComplete: true, notEstimated: []),
+                 coverage: .init(exerciseCount: 5, estimatedExerciseCount: estimated, isComplete: estimated == 5, notEstimated: []),
                  assumptions: [], exercises: [], activities: [], scoringContext: nil)
 }
 
@@ -182,5 +183,24 @@ struct XPForecastNudgeTests {
         #expect(rest.title == "Rest day")
         #expect(rest.xp == nil)
         #expect(rest.nextPower == nil)
+    }
+
+    /// "+0 XP" would read as a session worth nothing.
+    @Test("What nothing could be estimated for is never given as 0 XP")
+    func nothingEstimated() {
+        let morning = date("2026-10-05T06:00:00Z")
+        let flow = session("m", day: "2026-10-05", at: "2026-10-05T17:00:00Z", title: "Mobility", xp: 0, estimated: 0)
+        let swim = session("s", day: "2026-10-05", at: "2026-10-05T18:00:00Z", title: "Swim", xp: 0, estimated: 0)
+        let push = session("p", day: "2026-10-05", at: "2026-10-05T19:00:00Z", title: "Push A", xp: 900, estimated: 1)
+        /// The Watch's Today card, the morning's notification and Sunday's.
+        func said(_ sessions: [XPForecastSessionPayload]) -> [String?] {
+            let read = forecast(sessions: sessions)
+            return [XPForecastWatchTodayModel(forecast: read, now: morning, calendar: calendar).xp,
+                    XPForecastNudges.sessionDay(today: read, at: morning, calendar: calendar)?.body,
+                    XPForecastNudges.weekAhead(week: read, calendar: calendar)?.body]
+        }
+        #expect(said([flow]) == ["Not estimated", "Its XP isn't estimated.", "One session as planned."])
+        #expect(said([flow, swim]) == ["Not estimated", "Their XP isn't estimated.", "Two sessions as planned."])
+        #expect(said([flow, push]) == ["+900 XP", "+900 XP on the way.", "Two sessions as planned: +900 XP."])
     }
 }

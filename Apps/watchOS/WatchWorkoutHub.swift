@@ -143,7 +143,9 @@ final class WatchResultStore: ObservableObject {
         guard next.scope != "unconfigured" else { return }
         do {
             if let stored = try cache.load(scope: next.scope) {
-                items = stored.value.items
+                // Only unread results are fetched, so a saved copy of a seen one
+                // is put right here, as the server does when it is read.
+                items = stored.value.items.map { $0.restoringProgressionBeforeAward() }
                 unseenCount = stored.value.unseenCount
                 lastSuccessfulUpdate = stored.savedAt
             }
@@ -258,7 +260,7 @@ final class WatchWorkoutHub: ObservableObject {
         self.lampRitual = lampRitual ?? WatchLampRitualStore(settings: settings)
         #endif
         self.character = character ?? WatchScopedRead(settings: settings,
-            cache: .init(kind: "watch-character", validate: WatchResourceValidation.character),
+            cache: ReadSnapshotCache<WatchCharacterPayload>.character(),
             validate: WatchResourceValidation.character,
             request: { try await SkillsAPIClient(baseURL: $0, readKey: $1).watchCharacter() })
         self.journey = journey ?? WatchScopedRead(settings: settings,
@@ -277,7 +279,7 @@ final class WatchWorkoutHub: ObservableObject {
             self?.canonicalDidChange(accepted)
         }.store(in: &observations)
         if publishesComplications {
-            complicationPublisher = WatchComplicationPublisher(settings: settings, skills: self.skills)
+            complicationPublisher = WatchComplicationPublisher(settings: settings, skills: self.skills, character: self.character)
         }
     }
 

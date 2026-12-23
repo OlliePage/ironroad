@@ -1,0 +1,66 @@
+# The release after December: what it holds, and what is still switched off
+
+It is one branch, [#428](https://github.com/OlliePage/ironroad/pull/428). That holds everything in
+[#426](https://github.com/OlliePage/ironroad/pull/426) after `a2e58c49`, the lifting outfits, bonus
+weekends, and the switch-on of the extra XP that #426 built.
+Nothing here has been deployed. It goes out after the
+[December release](2026-12-22-joint-release.md) is live on the server and on TestFlight, and Ollie
+gives the go-ahead for it separately. Each piece adds its line below in the change that joins it.
+
+## What is new for the server
+
+| Change | Migration | Setting |
+|---|---|---|
+| The release checks have a key of their own, and one call answers them (`GET /operator/summary`) | none | `OPERATOR_API_KEY`, a secret, not set. Make it once, before the deploy, with section 4 of the [runbook](production-runbook.md) |
+| Every player's route asks in one place who is calling. There is one player, so nothing changes for them | none | none |
+| Two diaries, Cycling and Prayer. Rides count, and mindful time is read from Prayer awards already held | none | none; players see neither diary until the list is published |
+| In every diary, minutes and hours round down, and one judging pass sends one notice at most | none | none; from the deploy |
+| The seven Elite diary rewards have simpler names. Rewards already claimed still count | none | none |
+| A new item takes rows and a picture, no Swift. The four Armoury weapons gain descriptions | none; the content file goes to version 4 | none |
+| Four lifting outfits multiply what sets earn, and a set by itself pays a quarter of today's XP. New workouts and activities are scored under version 9 ([the design](../superpowers/specs/2026-12-22-gear-engine-design.md)) | none | none; `IRONROAD_GEAR_ENGINE = "false"` is the emergency brake |
+| Six surprise bonus weekends a year at 1.5 times the XP | none | `IRONROAD_BONUS_WEEKENDS = "true"`, in `fly.toml` |
+| Extra XP for lifting skills that have fallen behind (the neglect bonus), XP for lifts players added to Hevy themselves, and a cap on one set far past your best. All three come with the outfits, and stay if the outfits are switched off | none | `IRONROAD_SCORING_VERSION = "8"`, in `fly.toml` |
+| A muscle's page says when it is earning the neglect bonus, and an activity's working shows that bonus apart from the muscle's own level | `v88-activity-graded-levels`, one empty column | none |
+| Fight rules v6: five prayers played as cards. A phone that has not updated keeps today's five, and fights are hidden from players | none | none. A server put back closes a v6 fight left open, without a death |
+| Every player has an account, starting with the owner's, and keys of a player's own that nothing hands out yet. `list-users` shows only players with an account, and `grant-item` refuses any other id | `v86-accounts`, `v90-sign-in-keys` | `IRONROAD_SIGN_IN`, off; `IRONROAD_SHARED_KEYS`, on. `READ_API_KEY` must be set on the first start: the owner's account is made from it |
+| A doubled session says why, on the phone, the Watch, the receipt and the plan | none | `IRONROAD_COMEBACK_BONUS`, still off |
+| A creatine shake can be drunk from the phone's bag, and the Log names it | none | `IRONROAD_ITEM_MIXING`, still off |
+
+## Order
+
+1. The December release is live, and its checks have passed.
+2. The economy has been measured with every bonus on together (`qa-economy-balance`): the outfits,
+   the neglect bonus and bonus weekends. So far only the pace to level 99 has been, without
+   weekends.
+3. Merge, then follow sections 1 to 5 of the runbook on the merged commit, with its Linux SQLite
+   gate, because this release has a migration. Stage
+   `OPERATOR_API_KEY` in section 4: the live checks in section 5 use it.
+4. Deploy the server before uploading the app, as in December. This time it also decides whether
+   bike rides count: an older server refuses each ride the new app sends, and the phone never sends
+   a refused ride again. So once this app build is out, December's server is no way back, whatever
+   the rehearsal says. Nor is it once a workout has been scored under version 9: no
+   earlier server can replay that player's history. Turn the outfits off instead
+   (runbook, section 7).
+5. Once the comeback bonus or mixing has been on, a server older than December's is no way back:
+   when it works XP out afresh, it takes the extra off again. Turn the switch off instead, which
+   changes nothing already paid.
+6. Publish the new diaries last. Open Achievements once on the new app, so that past rides are sent
+   first. Then run `python3 tools/content/content.py publish`, test server first
+   ([the order, and how to take the diaries away again](content.md#the-cycling-and-prayer-diaries-rollout-order)).
+   Add this line to What's new that day: "Two new diaries, Cycling and Prayer, each with a lamp for
+   every tier you finish."
+7. Lines for this release sit in `Apps/Shared/releases.json` under 22 and 23 December, the days they
+   were written. Move them to an entry for the day it goes out, so that players who already have December's
+   notes see them as new: the simpler reward names, and the mobility goal that read as met.
+
+## Built and switched off
+
+The server half of each is built. The last column is what still keeps it from players.
+
+| What players get | Switch | Before it goes on |
+|---|---|---|
+| Double XP for the first session after a week or more away | `IRONROAD_COMEBACK_BONUS`, in `fly.toml` | This release on the server, the iPhone and the Watch, which gives the reason for the double; and the economy measured with every bonus on (`qa-economy-balance`). [The steps](comeback-bonus.md) |
+| Whey and creatine drops, mixing them, and drinking a creatine shake | `IRONROAD_ITEM_MIXING` | This release on the server and the iPhone, which gains the Drink button; and the economy measured with every bonus on (`qa-economy-balance`) |
+| An email when the server stops | `HEALTH_HEARTBEAT_URL`, a secret | A free account at a heartbeat service (runbook, section 9) |
+| Two more visitors, the Quarryman and the Ironbelly | `LIFTING_VISITORS_ENABLED` | Their final names and paintings, which Ollie approves (`it-random-events-ui`) |
+| The world, its fights and its shop | hidden by the app outside test builds | The journey screen, drawn creatures and a second region (`go-game-loop`) |

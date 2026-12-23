@@ -125,18 +125,23 @@ expect_status() {
 
 expect_status "health without authentication" 200 GET '/health' ''
 
+# A field the server has gained since is no fault, so the shape checks below ask
+# only for the ones they name. `items` holds every waiting notice; `outcomes` is
+# the workouts among them, so only `items` can be counted against `unseenCount`.
 expect_status \
     "unseen outcomes with read scope" 200 GET \
     '/outcomes?state=unseen&limit=1' "$read_header"
 jq -e '
     type == "object"
-    and ((keys | sort) == ["hasMore", "outcomes", "schemaVersion", "unseenCount"])
+    and (["hasMore", "items", "outcomes", "schemaVersion", "unseenCount"] - keys == [])
     and .schemaVersion == 1
+    and (.items | type == "array")
     and (.outcomes | type == "array")
+    and ((.outcomes | length) <= (.items | length))
     and (.unseenCount | type == "number")
-    and (.unseenCount >= (.outcomes | length))
+    and (.unseenCount >= (.items | length))
     and (.hasMore | type == "boolean")
-    and (.hasMore == (.unseenCount > (.outcomes | length)))
+    and (.hasMore == (.unseenCount > (.items | length)))
 ' "$response_body" >/dev/null || fail "unseen outcome response has an invalid shape"
 pass "unseen outcome response contract"
 
@@ -152,14 +157,14 @@ expect_status \
     '/notification-preferences' "$read_header"
 jq -e '
     type == "object"
-    and ((keys | sort) == ["preferences", "revision", "schemaVersion"])
+    and (["preferences", "revision", "schemaVersion"] - keys == [])
     and .schemaVersion == 1
     and (.revision | type == "number")
     and .revision >= 1
-    and ((.preferences | keys | sort) == [
+    and ([
         "bonusEvents", "decayWarnings", "levelUps", "lootReady",
         "workoutSummaries", "zeroXPDiagnostics"
-    ])
+    ] - (.preferences | keys) == [])
     and ([.preferences[]] | all(type == "boolean"))
 ' "$response_body" >/dev/null \
     || fail "notification preference response has an invalid shape"
@@ -200,6 +205,15 @@ expect_status \
 expect_status \
     "registration mutation rejects app-write scope" 401 PUT \
     "$registration_path" "$app_header" "$invalid_registration"
+expect_status \
+    "registration status of an unknown device" 404 GET \
+    "$registration_path?platform=ios" "$notification_header"
+expect_status \
+    "registration status rejects read scope" 401 GET \
+    "$registration_path?platform=ios" "$read_header"
+expect_status \
+    "registration status rejects app-write scope" 401 GET \
+    "$registration_path?platform=ios" "$app_header"
 
 printf '%s\n' \
     'Notification API verification passed. No server state or APNs token was changed.'

@@ -125,7 +125,7 @@ struct WatchProgressionFacts {
         switch item {
         case .outcome(let outcome):
             let awarded = Set(outcome.skillAwards.map(\.skill))
-            return outcome.progression?.skills.filter { $0.xpChange != 0 || awarded.contains($0.skill) } ?? []
+            return outcome.progression?.skills.filter { $0.isVisibleChange || awarded.contains($0.skill) } ?? []
         case .correction(let correction): return correction.skills
         case .decayDigest(let digest): return digest.skills
         }
@@ -244,7 +244,7 @@ struct WatchWorkoutOutcomeScreen: View {
         }
     }
 
-    private func finalSummary(_ outcome: WorkoutOutcomePayload) -> some View {
+    func finalSummary(_ outcome: WorkoutOutcomePayload) -> some View {
         VStack(spacing: 5) {
             WatchOutcomeIcon(token: outcome.presentation.iconToken)
                 .frame(width: 38, height: 38)
@@ -255,10 +255,11 @@ struct WatchWorkoutOutcomeScreen: View {
                 .multilineTextAlignment(.center)
             IronroadStyle.numberText("+\(XPFormat.whole(outcome.totalXP)) \(outcome.schemaVersion == 2 ? "workout XP" : "XP")", size: 21)
                 .foregroundStyle(IronroadStyle.levelUp)
+            WatchSessionBonusLines(bonuses: outcome.bonuses)
             Text("Total level \(outcome.totalLevelAfter)")
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(IronroadStyle.cream)
-            Text(outcome.finalizedAt.formatted(date: .abbreviated, time: .shortened))
+            Text(outcome.occurredAt.formatted(date: .abbreviated, time: .shortened))
                 .font(.system(size: 9))
                 .foregroundStyle(IronroadStyle.muted)
             skillSplit(outcome)
@@ -371,7 +372,7 @@ struct WatchWorkoutOutcomeScreen: View {
                             .font(IronroadStyle.gameFont(size: 16))
                     }
                     Text(facts.forecastAt == nil
-                        ? "\(signedXP(row.xpChange)) current XP"
+                        ? "\(XPFormat.signed(row.xpChange)) current XP"
                         : "XP \(XPFormat.whole(row.totalXPBefore)) → \(XPFormat.whole(row.totalXPAfter))")
                         .font(.system(size: 10, weight: .medium))
                 }
@@ -392,12 +393,6 @@ struct WatchWorkoutOutcomeScreen: View {
                 .font(.system(size: 11))
                 .buttonStyle(.bordered)
         }
-    }
-
-    private func signedXP(_ value: Double) -> String {
-        if value > 0 { return "+\(XPFormat.whole(value))" }
-        if value < 0 { return "−\(XPFormat.whole(-value))" }
-        return "0"
     }
 
     private func storedAction() {

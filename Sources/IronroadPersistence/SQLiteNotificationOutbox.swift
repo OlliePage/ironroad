@@ -3,7 +3,7 @@ import GRDB
 import IronroadCore
 import IronroadServer
 
-enum SQLiteNotificationEventKind: Sendable {
+enum SQLiteNotificationEventKind: CaseIterable, Sendable {
     case workout, correction, levelUp, decayDigest, visitorArrival, equipmentFound, diaryTier, planNudge, bonusWeekend
     var deliveryTable: String {
         switch self {
@@ -360,11 +360,12 @@ public struct SQLiteNotificationOutbox: NotificationOutbox {
                     sql: """
                         UPDATE device_push_registration
                         SET enabled = 0, revision = revision + 1,
-                            updated_at = ?
+                            disabled_reason = ?, updated_at = ?
                         WHERE installation_id = ? AND platform = ?
                           AND revision = ? AND token = ?
                     """,
                     arguments: [
+                        PushDisabledReason.apnsInvalidToken.rawValue,
                         at.timeIntervalSince1970,
                         claim.installationID,
                         claim.platform.rawValue,
@@ -496,6 +497,7 @@ private func loadClaim(
           let owner = try? UserID(row["user_id"] as String) else { throw PushContractError.unavailable }
     let presentation: WorkoutOutcomePresentationPayload
     let levelUpNotification: LevelUpNotificationPreview?
+    var levelUpNotices: [LevelUpNotificationPreview] = []
     let diaryTierNotification: DiaryTierPushPayload?
     var planNudge: XPForecastNudgePushPayload?
     if kind == .levelUp {
@@ -503,6 +505,7 @@ private func loadClaim(
               let stored = try readStoredWorkoutLevelUpNotice(eventID: row["event_id"],
                   notificationID: notificationID, for: owner, from: db) else { throw PushContractError.unavailable }
         (levelUpNotification, presentation) = stored
+        levelUpNotices = try readStoredWorkoutLevelUpNotices(eventID: row["event_id"], for: owner, from: db)
         diaryTierNotification = nil
     } else if kind == .diaryTier {
         guard let stored = try readStoredDiaryTierNotice(eventID: row["event_id"], for: owner, from: db)
@@ -545,6 +548,7 @@ private func loadClaim(
         leaseID: leaseID,
         attempt: row["attempts"],
         levelUpNotification: levelUpNotification,
+        levelUpNotices: levelUpNotices,
         diaryTierNotification: diaryTierNotification,
         planNudge: planNudge,
         intent: intent

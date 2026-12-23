@@ -342,7 +342,7 @@ final class PhoneSkillLedgerViewModel: ObservableObject {
             payload = SkillLedgerPayload(skill: current.skill, displayName: current.displayName,
                 activeEffects: response.activeEffects, entries: current.entries + response.entries.filter { !known.contains($0.id) },
                 hasMore: response.hasMore, nextCursor: response.nextCursor,
-                weeklyXP: response.weeklyXP ?? current.weeklyXP)
+                weeklyXP: response.weeklyXP ?? current.weeklyXP, todayXP: response.todayXP ?? current.todayXP)
             errorMessage = nil
         } catch { if generation == refreshGeneration { errorMessage = "Older history could not be loaded. Try again." } }
     }
@@ -764,7 +764,7 @@ struct PhoneSkillLedgerEntryRow: View {
     var showsHealthDisclosure = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .top, spacing: 10) {
                 entryMarkerView
                     .foregroundStyle(IronroadStyle.figure)
@@ -776,22 +776,20 @@ struct PhoneSkillLedgerEntryRow: View {
                     )
 
                 VStack(alignment: .leading, spacing: 2) {
-                    IronroadStyle.numberText(entryTitle.uppercased(), size: 18)
+                    IronroadStyle.numberText(entry.headline(for: skill).uppercased(), size: 18)
                         .lineLimit(2)
                         .foregroundStyle(IronroadStyle.cream)
                         .multilineTextAlignment(.leading)
 
-                    Text(entrySubtitle.uppercased())
-                        .font(IronroadStyle.font(.label, size: 12))
-                        .lineLimit(1)
-                        .tracking(0.35)
-                        .foregroundStyle(IronroadStyle.header)
-                        .multilineTextAlignment(.leading)
-
-                    Text(PhoneSkillDetailFormat.ledgerDate(entry.occurredAt))
-                        .font(IronroadStyle.font(.body, size: 14))
-                        .lineLimit(1)
-                        .foregroundStyle(IronroadStyle.muted)
+                    // The whole title where it fits beside the day, else the short
+                    // one Energy uses; a title too long for that keeps its own line.
+                    let shortRoutine = WorkoutDisplayTitle.make(entrySubtitle)
+                    ViewThatFits(in: .horizontal) {
+                        routineBesideDay(entrySubtitle)
+                        routineBesideDay(shortRoutine)
+                        routineAboveDay(entrySubtitle)
+                        routineAboveDay(shortRoutine)
+                    }
                 }
 
                 Spacer(minLength: 6)
@@ -857,31 +855,44 @@ struct PhoneSkillLedgerEntryRow: View {
         )
     }
 
-    private var entryTitle: String {
-        if let exerciseTitle = entry.exerciseTitle { return exerciseTitle }
-        if entry.energyCheck != nil { return "Energy check" }
-        if [SkillLedgerEntryKind.muscleMemory, SkillLedgerEntryKind.projectionAdjustment,
-            SkillLedgerEntryKind.awardAdjustment, SkillLedgerEntryKind.decayAdjustment,
-            SkillLedgerEntryKind.balanceAdjustment].contains(awardKind) { return entry.workoutTitle }
-        if isDecayEntry { return "Decay" }
-        if awardKind == "granted" { return "Granted XP" }
-        // Stage 5, Task 3: a Hevy-held activity's headline is its own name
-        // (already `entry.workoutTitle` — the subtitle line instead shows
-        // the parent workout via `entrySubtitle`); a Health-only activity,
-        // which has no Hevy record and so nothing else to name it by, reads
-        // "Recorded activity" (owner decision 6).
-        if isActivity {
-            return entry.parentWorkoutID != nil ? entry.workoutTitle : "Recorded activity"
-        }
-        switch healthAwardKind {
-        case .mindfulSession: return "Mindful session"
-        case .mobilitySession: return "Mobility session"
-        case .recordedWorkout: return "Health workout"
-        case nil: return "Workout XP"
+    private func routineBesideDay(_ routine: String) -> some View {
+        HStack(spacing: 6) {
+            routineLabel(routine)
+
+            Rectangle()
+                .fill(IronroadStyle.phoneBronze.opacity(0.6))
+                .frame(width: 1, height: 10)
+
+            dayLabel
         }
     }
 
-    /// The subtitle line under `entryTitle`: the Hevy workout that holds a
+    private func routineAboveDay(_ routine: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            routineLabel(routine)
+            dayLabel
+        }
+    }
+
+    private func routineLabel(_ routine: String) -> some View {
+        Text(routine.uppercased())
+            .font(IronroadStyle.font(.label, size: 12))
+            .lineLimit(1)
+            .tracking(0.35)
+            .foregroundStyle(IronroadStyle.header)
+    }
+
+    /// With the time where no page behind the row can say it: two walks on one
+    /// day would otherwise read the same.
+    private var dayLabel: some View {
+        Text(showsSetDisclosure || showsHealthDisclosure ? PhoneSkillDetailFormat.ledgerDay(entry.occurredAt)
+             : PhoneSkillDetailFormat.ledgerDayAndTime(entry.occurredAt))
+            .font(IronroadStyle.font(.body, size: 12))
+            .lineLimit(1)
+            .foregroundStyle(IronroadStyle.muted)
+    }
+
+    /// The subtitle line under the headline: the Hevy workout that holds a
     /// parented activity's receipt, or the entry's own workout title for
     /// everything else (unchanged behaviour).
     private var entrySubtitle: String {
@@ -969,12 +980,7 @@ struct PhoneSkillLedgerEntryRow: View {
         }
     }
 
-    /// Only an earned award without an exercise can be a Health award; the
-    /// row's own skill is the one the award paid.
-    private var healthAwardKind: HealthAwardKind? {
-        guard entry.exerciseIndex == nil, awardKind == "earned" else { return nil }
-        return DerivedAwards.healthAwardKind(awardID: entry.workoutID, skills: [skill])
-    }
+    private var healthAwardKind: HealthAwardKind? { entry.healthAwardKind(for: skill) }
 
     @ViewBuilder
     private var entryMarkerView: some View {
@@ -1715,6 +1721,15 @@ private enum PhoneSkillDetailFormat {
                 .hour()
                 .minute()
         ).uppercased()
+    }
+
+    /// The day alone, for a row in the history list.
+    static func ledgerDay(_ date: Date) -> String {
+        date.formatted(.dateTime.day().month(.abbreviated).year()).uppercased()
+    }
+
+    static func ledgerDayAndTime(_ date: Date) -> String {
+        date.formatted(.dateTime.day().month(.abbreviated).year().hour().minute()).uppercased()
     }
 
     static func shortDate(_ date: Date) -> String {

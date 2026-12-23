@@ -66,6 +66,77 @@ struct PhonePetStoreTests {
         }
     }
 
+    @Test("Collections is told what the pet store is doing, and keeps the last read through a failure")
+    func readingForCollections() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let cache = ReadSnapshotCache<SkillPetsPayload>(kind: "pets-test", rootURL: root, validate: { try PetCollection.validate($0) })
+        let unconnected = PhonePetStore(settings: .preview(), skills: nil, cache: cache,
+                                        fetchPets: { _, _ in throw SkillsAPIError.transport })
+        await unconnected.refresh()
+        #expect(unconnected.reading == .notConnected)
+
+        let settings = ConnectionSettings.preview()
+        settings.serverURLString = "https://pets.example.test"
+        settings.readKey = "account-a"
+        let api = ControlledWorkoutRead(pets(owned: [.back]))
+        let store = PhonePetStore(settings: settings, skills: nil, cache: cache,
+                                  fetchPets: { _, _ in try await api.read() })
+        await api.fail(.transport)
+        await store.refresh()
+        #expect(store.reading == .failed("Your pets couldn't be loaded. Check the connection and try again."))
+
+        await api.succeed(pets(owned: [.back]))
+        await api.holdNext()
+        let read = Task { await store.refresh() }
+        do { try await api.waitForCalls(2) } catch { await api.releaseAll(); await read.value; throw error }
+        #expect(store.reading == .loading)
+        await api.release(2)
+        await read.value
+        #expect(store.reading == .loaded(nil))
+
+        await api.fail(.transport)
+        await store.refresh()
+        #expect(store.reading == .loaded("Your pets couldn't refresh. Showing the last ones read."))
+    }
+
+    @Test("A server without the pets route is told apart from a failed read, and a saved read from before it goes")
+    func routeNotServed() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let settings = ConnectionSettings.preview()
+        settings.serverURLString = "https://pets.example.test"
+        settings.readKey = "account-a"
+        let grid = SkillGridViewModel(settings: settings, cache: .skills(rootURL: root.appendingPathComponent("skills")),
+            request: { _, _ in skills() })
+        let cache = ReadSnapshotCache<SkillPetsPayload>(kind: "pets-test", rootURL: root, validate: { try PetCollection.validate($0) })
+        let api = ControlledWorkoutRead(pets(owned: [.back]))
+        let store = PhonePetStore(settings: settings, skills: grid, cache: cache,
+                                  fetchPets: { _, _ in try await api.read() })
+        await store.refresh()
+        #expect(store.reading == .loaded(nil))
+        #expect(grid.snapshots.contains { $0.hasPet })
+
+        await api.fail(.server(status: 404))
+        await store.refresh()
+        #expect(store.reading == .notServed)
+        #expect(store.collection == nil)
+        #expect(grid.snapshots.allSatisfy { !$0.hasPet })
+        let relaunched = PhonePetStore(settings: settings, skills: nil, cache: cache,
+                                       fetchPets: { _, _ in try await api.read() })
+        #expect(relaunched.collection == nil, "A saved read must not outlive the route it came from.")
+
+        await api.fail(.transport)
+        await store.refresh()
+        #expect(store.reading == .failed("Your pets couldn't be loaded. Check the connection and try again."))
+
+        await api.succeed(pets(owned: [.back]))
+        await store.refresh()
+        #expect(store.reading == .loaded(nil))
+        #expect(grid.snapshots.contains { $0.hasPet })
+        withExtendedLifetime(relaunched) {}
+    }
+
     @Test("Owned pets mark their skill tiles, survive a skills refresh and never cross accounts")
     func tilesAndAccounts() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)

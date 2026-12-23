@@ -2,8 +2,25 @@ import Foundation
 import IronroadCore
 import SwiftUI
 
+/// What the pages of a Health award say your server was sent. Anything in
+/// `DerivedAwardRequest` that says something about the player belongs here.
+enum HealthAwardCopy {
+    static func credited(_ kind: HealthAwardKind) -> String {
+        switch kind {
+        case .mindfulSession:
+            "Credited on this iPhone from a mindful session recorded in Apple Health. Your server gets its finish time and XP, but not which app recorded it."
+        case .mobilitySession:
+            "Credited on this iPhone from a mobility session recorded in Apple Health. Your server gets its finish time and XP, but not which app recorded it."
+        case .recordedWorkout:
+            "Scored on this iPhone from the heart rate of a workout recorded in Apple Health. The readings stayed on the phone."
+        }
+    }
+
+    static let mindfulRecord = "Read from Apple Health on this iPhone. The app and device that recorded it stay here. Your server gets the ID, the finish time and the XP, which shows roughly how long it took."
+}
+
 /// The server receipt remains useful even when this phone no longer has the
-/// original Health record. No Health metadata is sent back to the server.
+/// original Health record. Opening this page sends the server nothing.
 struct PhoneMindfulAwardDetailScreen: View {
     let entry: SkillLedgerEntryPayload
     @ObservedObject var settings: ConnectionSettings
@@ -50,7 +67,7 @@ struct PhoneMindfulAwardDetailScreen: View {
                                 fact("Duration", duration(detail.end.timeIntervalSince(detail.start)))
                                 fact("Health sample ID", detail.sampleID)
                                 if let device = detail.device { fact("Device", device) }
-                                Text("Read from Apple Health on this iPhone. These details stay on this device.")
+                                Text(HealthAwardCopy.mindfulRecord)
                                     .font(.system(size: 12)).foregroundStyle(IronroadStyle.muted)
                             } else {
                                 Text(healthEnabled ? message : "Mindful minutes are disabled. Enable them in Settings to inspect the original Health record.")

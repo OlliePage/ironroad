@@ -113,6 +113,9 @@ public struct WorkoutOutcomeSkillProgression: Codable, Sendable, Equatable {
 
     public var xpChange: Double { totalXPAfter - totalXPBefore }
     public var levelChange: Int { levelAfter - levelBefore }
+    /// Worth a row: a level or at least one whole XP moved. A skill past its
+    /// grace period fades by a fraction of an XP between any two reads.
+    public var isVisibleChange: Bool { levelChange != 0 || abs(xpChange).rounded(.toNearestOrEven) >= 1 }
 }
 
 public struct WorkoutOutcomeProgressionSnapshot: Codable, Sendable, Equatable {
@@ -211,6 +214,7 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
         case finalizedAt
         case energyXP
         case bonusWeekend
+        case comeback
         case totalXP
         case totalLevelBefore
         case totalLevelAfter
@@ -233,6 +237,7 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
     public let finalizedAt: Date
     public let energyXP: WorkoutOutcomeEnergyXP
     public let bonusWeekend: BonusWeekend?
+    public let comeback: Comeback?
     public let totalXP: Double
     public let totalLevelBefore: Int
     public let totalLevelAfter: Int
@@ -267,6 +272,7 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
         progression: WorkoutOutcomeProgressionSnapshot? = nil,
         kinetics: KineticsForgeReceipt? = nil,
         bonusWeekend: BonusWeekend? = nil,
+        comeback: Comeback? = nil,
         petWins: [Skill] = []
     ) {
         self.schemaVersion = schemaVersion
@@ -279,6 +285,7 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
         self.finalizedAt = finalizedAt
         self.energyXP = energyXP
         self.bonusWeekend = bonusWeekend
+        self.comeback = comeback
         self.totalXP = totalXP
         self.totalLevelBefore = totalLevelBefore
         self.totalLevelAfter = totalLevelAfter
@@ -297,6 +304,53 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
         return self
     }
 
+    /// Leaves `bonusWeekend`, `comeback` and `petWins` out, for an installed
+    /// app that refuses an outcome with a key it does not know.
+    public static let omitExtrasFromEncoding = CodingUserInfoKey(rawValue: "ironroad.omitOutcomeExtras")!
+
+    /// An activity that settled after its own XP had landed was stored with the
+    /// same totals before and after, so its result claims no change and no
+    /// levels. Stored rows are never rewritten: whoever reads such a receipt
+    /// restores it here, as before = after − awarded. Any other receipt is
+    /// returned as it stands. Two flat receipts for the same skill each count
+    /// from the same total, so both can name one level: neither knows of the
+    /// other, and the level was reached with both.
+    public func restoringProgressionBeforeAward() -> WorkoutOutcomePayload {
+        guard schemaVersion == 2, source == .healthKit, ActivityAwards.isActivityAwardID(sourceWorkoutID),
+              let progression, !skillAwards.isEmpty else { return self }
+        let isFlat = skillAwards.allSatisfy { reconcilesOutcomeXP($0.totalXPBefore, $0.totalXPAfter) }
+        // A total floored at zero cannot say what stood before the award.
+        let isRecoverable = skillAwards.allSatisfy { $0.totalXPAfter >= $0.xpAwarded }
+        guard isFlat, isRecoverable else { return self }
+
+        let awards = skillAwards.map { award -> WorkoutOutcomeSkillAward in
+            let before = award.totalXPAfter - award.xpAwarded
+            return WorkoutOutcomeSkillAward(
+                skill: award.skill, xpAwarded: award.xpAwarded,
+                totalXPBefore: before, totalXPAfter: award.totalXPAfter,
+                levelBefore: LevelCurve.level(forXP: Int(before.rounded(.down))), levelAfter: award.levelAfter,
+                muscleMemoryBonusXP: award.muscleMemoryBonusXP
+            )
+        }
+        let rows = progression.skills.map { row -> WorkoutOutcomeSkillProgression in
+            guard let award = awards.first(where: { $0.skill == row.skill }) else { return row }
+            return WorkoutOutcomeSkillProgression(
+                skill: row.skill, totalXPBefore: award.totalXPBefore, totalXPAfter: row.totalXPAfter,
+                levelBefore: award.levelBefore, levelAfter: row.levelAfter
+            )
+        }
+        let restored = WorkoutOutcomePayload(
+            schemaVersion: schemaVersion, id: id, source: source, sourceWorkoutID: sourceWorkoutID,
+            workoutID: workoutID, workoutTitle: workoutTitle, occurredAt: occurredAt, finalizedAt: finalizedAt,
+            energyXP: energyXP, totalXP: totalXP,
+            totalLevelBefore: rows.reduce(0) { $0 + $1.levelBefore }, totalLevelAfter: totalLevelAfter,
+            skillAwards: awards, reward: reward, presentation: presentation, seenAt: seenAt,
+            progression: WorkoutOutcomeProgressionSnapshot(asOf: progression.asOf, skills: rows),
+            kinetics: kinetics, bonusWeekend: bonusWeekend, comeback: comeback, petWins: petWins
+        )
+        return (try? restored.validated()) ?? self
+    }
+
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         schemaVersion = try container.decode(Int.self, forKey: .schemaVersion)
@@ -309,6 +363,7 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
         finalizedAt = try container.decode(Date.self, forKey: .finalizedAt)
         energyXP = try container.decode(WorkoutOutcomeEnergyXP.self, forKey: .energyXP)
         bonusWeekend = try container.decodeIfPresent(BonusWeekend.self, forKey: .bonusWeekend)
+        comeback = try container.decodeIfPresent(Comeback.self, forKey: .comeback)
         totalXP = try container.decode(Double.self, forKey: .totalXP)
         totalLevelBefore = try container.decode(Int.self, forKey: .totalLevelBefore)
         totalLevelAfter = try container.decode(Int.self, forKey: .totalLevelAfter)
@@ -334,8 +389,11 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
         try container.encode(occurredAt, forKey: .occurredAt)
         try container.encode(finalizedAt, forKey: .finalizedAt)
         try container.encode(energyXP, forKey: .energyXP)
-        try container.encodeIfPresent(bonusWeekend, forKey: .bonusWeekend)
-        if !petWins.isEmpty { try container.encode(petWins, forKey: .petWins) }
+        if encoder.userInfo[Self.omitExtrasFromEncoding] as? Bool != true {
+            try container.encodeIfPresent(bonusWeekend, forKey: .bonusWeekend)
+            try container.encodeIfPresent(comeback, forKey: .comeback)
+            if !petWins.isEmpty { try container.encode(petWins, forKey: .petWins) }
+        }
         try container.encode(totalXP, forKey: .totalXP)
         try container.encode(totalLevelBefore, forKey: .totalLevelBefore)
         try container.encode(totalLevelAfter, forKey: .totalLevelAfter)
@@ -518,6 +576,27 @@ public enum WorkoutOutcomeText {
             result = candidate
         }
         return result.isEmpty ? "Workout" : result
+    }
+}
+
+/// When a finished result is no longer news.
+///
+/// Apple Health can hand over a session weeks after it ended. A visible
+/// workout notice lives for a day (the live outcomes design, 2 September
+/// 2026), and counted from the end of such a session that day is already
+/// over. So nobody is sent a notice or shown a banner for it: the result waits
+/// unread in the app, with every level and drop it brought.
+public enum WorkoutOutcomeNotices {
+    public static let lifeSeconds: TimeInterval = 86_400
+
+    public static func isTooLate(source: WorkoutOutcomeSource, occurredAt: Date, finalizedAt: Date) -> Bool {
+        source == .healthKit && finalizedAt.timeIntervalSince(occurredAt) >= lifeSeconds
+    }
+}
+
+extension WorkoutOutcomePayload {
+    public var isTooLateToAnnounce: Bool {
+        WorkoutOutcomeNotices.isTooLate(source: source, occurredAt: occurredAt, finalizedAt: finalizedAt)
     }
 }
 

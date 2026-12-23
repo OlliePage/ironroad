@@ -270,18 +270,22 @@ The configuration fields are `flyApp`, `machine`, `database`, `user`, `keyPath`,
 key and stores `platform` (`iOS`/`watchOS`) plus `installationID`. An operator can
 list eligible non-secret registration IDs with `python3 scripts/update_push.py
 --list-installations`; complete the device mapping only after confirming which
-physical installations they belong to. If the Fly Machine is replaced, update
-its ID in this local configuration.
+physical installations they belong to. Do not map a line that begins with `off`:
+that device was switched off, and the line says when and why
+([what the reasons mean](push-notifications.md#allow-alerts-and-verify-registration)).
+If the Fly Machine is replaced, update its ID in this local configuration.
 
 The production image deliberately has no SQLite command-line tools. A small
 repository-owned C helper is compiled once using the pinned Linux builder image
 and cached locally, then copied into the Machine's temporary directory. Docker
 is required for this first compilation (or after that helper's source changes).
-Its only queries select push registrations, with SQLite opened read-only and
-explicit owner/platform/installation/environment/topic/enabled filters. It cannot
-write the database, migrate it, or read workouts. It runs as the existing
-`ironroad` OS user and is restored automatically if the temporary file disappears.
-No packages are installed in the running server.
+Its only queries read push registrations, with SQLite opened read-only and
+explicit filters. The listing covers one owner's iPhone and Watch registrations
+and never selects a token. Only the lookup for one mapped installation that is
+switched on returns its token. The helper cannot write the database, migrate it,
+or read workouts. It runs as the existing `ironroad` OS user and is restored
+automatically if the temporary file disappears. No packages are installed in the
+running server.
 
 The Mac signs the alert with CryptoKit using the existing Apple key and sends it
 directly to sandbox APNs over HTTPS. Device tokens travel from Fly through SSH

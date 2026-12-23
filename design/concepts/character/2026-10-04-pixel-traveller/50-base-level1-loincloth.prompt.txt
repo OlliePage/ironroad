@@ -1,0 +1,8 @@
+origin: generated
+tool: Codex CLI built-in image_gen (codex exec --image)
+date: 2026-10-04
+subject: pixel traveller concept
+status: level-1 anchor for 51-ladder-v3 (AD-040)
+reference 1: design/concepts/character/2026-10-04-pixel-traveller/00-character-sheet.png
+reference 2: design/items/ironbound-barbell-source.png
+prompt: Image 1 shows ONLY the traveller's head from three angles: copy that exact face, bald head, short dark beard and skin tone. Draw his whole body as a WEEDY, completely untrained new player at level 1: very thin, almost no muscle mass at all, bony narrow shoulders, stick-thin arms, a flat bony chest with visible ribs, a slightly soft belly, thin knobbly legs. He wears ONLY a plain undyed linen loincloth tied at the hip with a cord; bare chest, bare arms, bare legs, BAREFOOT. No armour, no tunic, no bracers, no boots, no hammer: those are items the account does not own. In his right hand he holds the Ironbound Barbell from image 2, drawn as square-pixel art: a short blued-steel bar with a stack of dark iron plates on one end and a leather-wrapped grip with a leather wrist loop, held like a one-handed mace, plates down. Old School RuneScape-inspired square-pixel art, dark outlines, stepped shading, warm palette. Single full-body front view, standing a little awkwardly, plain warm near-black background, portrait 1024 x 1536. No text. Use your image generation tool to create exactly one image. Then copy the generated PNG to ./out/50-base-level1-loincloth.png in the current directory. Do not create, edit or delete any other file. Reply with the output path only.

@@ -1,0 +1,17 @@
+[
+  {
+    "name": "sheet-colour.png",
+    "bytes": 176451,
+    "sha256": "cef22a9c762abf15ada89b1cba7e932be5ff7353400e1117dabeb9987f591e5b"
+  },
+  {
+    "name": "sheet-tinted.png",
+    "bytes": 158534,
+    "sha256": "bad495e40d1ae373008328bde587c9a1f31e33097e5305abe0bc212925701f0b"
+  },
+  {
+    "name": "sheet-always-on.png",
+    "bytes": 158534,
+    "sha256": "bad495e40d1ae373008328bde587c9a1f31e33097e5305abe0bc212925701f0b"
+  }
+]

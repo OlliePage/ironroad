@@ -7,8 +7,9 @@ import Foundation
 /// mechanic never edits an already-frozen version's static definition — it
 /// lands in a new one. All of these are calibration except
 /// `damageFromWeaponSkills` (the mechanic v3 changes),
-/// `fleeIsEnduranceGamble` (the mechanic v4 changes) and
-/// `hitPointsFromLiftingAndMass` (the mechanic v5 changes).
+/// `fleeIsEnduranceGamble` (the mechanic v4 changes),
+/// `hitPointsFromLiftingAndMass` (the mechanic v5 changes) and
+/// `prayersAreCards` (the mechanic v6 changes).
 public struct CombatRules: Sendable, Equatable {
     public let schemaVersion: Int
     /// Decision 18. When true, each attack reads the snapshot's
@@ -103,6 +104,10 @@ public struct CombatRules: Sendable, Equatable {
     public let fleeStaminaCost: Int
 
     // Buffs and prayers.
+    /// Decision 31. When true, the five prayers are cards paid for in Chi and
+    /// none of them changes a number; when false, they are the older five
+    /// switches, which raise numbers and drain Chi every turn.
+    public let prayersAreCards: Bool
     public let buffDurationTurns: Int
     public let redemptionThresholdPercent: Int
     public let redemptionHealPercent: Int
@@ -174,6 +179,7 @@ public struct CombatRules: Sendable, Equatable {
         referenceBodyMassKilograms: Double = 80,
         minimumHitPointBodyMassKilograms: Double = 40,
         maximumHitPointBodyMassKilograms: Double = 160,
+        prayersAreCards: Bool = false,
         buffDurationTurns: Int = 3,
         redemptionThresholdPercent: Int = 25,
         redemptionHealPercent: Int = 50,
@@ -275,6 +281,7 @@ public struct CombatRules: Sendable, Equatable {
         self.fleeIsEnduranceGamble = fleeIsEnduranceGamble
         self.fleeUnlockEnduranceLevel = fleeUnlockEnduranceLevel
         self.fleeStaminaCost = fleeStaminaCost
+        self.prayersAreCards = prayersAreCards
         self.buffDurationTurns = buffDurationTurns
         self.redemptionThresholdPercent = redemptionThresholdPercent
         self.redemptionHealPercent = redemptionHealPercent
@@ -332,11 +339,30 @@ public struct CombatRules: Sendable, Equatable {
         fleeStaminaCost: 5,
         hitPointsFromLiftingAndMass: true
     )
+    /// Frozen. v5 plus the prayers as cards (decision 31, fi-prayer-effects):
+    /// five new prayers, none of which changes a number, in place of the five
+    /// switches. Their levels, Chi and limits are `PrayerRegistry`'s table.
+    public static let v6 = CombatRules(
+        schemaVersion: 6,
+        damageFromWeaponSkills: true,
+        escapePerPointPercent: 1,
+        minimumEscapePercent: 15,
+        maximumEscapePercent: 90,
+        fleeIsEnduranceGamble: true,
+        fleeUnlockEnduranceLevel: 50,
+        fleeStaminaCost: 5,
+        hitPointsFromLiftingAndMass: true,
+        prayersAreCards: true
+    )
     /// The rules a new fight opens under, for a client that can play them.
-    public static let `default` = v5
+    public static let `default` = v6
     /// What every phone built before v3 could play: those phones name no
     /// version when they open a fight.
     public static let legacyClientMaximumVersion = 2
+    /// What a phone that names no version when it asks for its open fight can
+    /// play. Every build before v6 left the header off that one request, so a
+    /// phone that is silent there may still be playing v5.
+    public static let legacyResumeMaximumVersion = 5
     /// The request header in which a phone names the newest rules version
     /// its engine can play, when it opens or previews a fight.
     public static let clientVersionHeader = "X-Ironroad-Fight-Rules"
@@ -347,6 +373,7 @@ public struct CombatRules: Sendable, Equatable {
         case v3.schemaVersion: v3
         case v4.schemaVersion: v4
         case v5.schemaVersion: v5
+        case v6.schemaVersion: v6
         default: nil
         }
     }

@@ -16,9 +16,10 @@ struct ApprovedHeldLiftArtworkTests {
         "91237BDD", "FA5D0DE1" // Calf Press and Deadlift High Pull (L01/L02)
     ]
 
-    // These eight gained visual selection on 19 October, but their demonstrated
-    // mechanical failures remain adoption gates. Visual approval is not coverage.
-    private static let stillHeld: Set<String> = [
+    /// Also approved on 19 October (H01-H08). An art check found small faults in
+    /// how each lift is drawn and kept them out until 22 December, when they went
+    /// in to be improved later, as Ollie allowed for the first 198 (AD-036, AD-047).
+    private static let approvedToImproveLater: Set<String> = [
         "95F2E076", "9202CC23", "47B9DF13", "652FEA39", // Wrists; Calf Extension; Clean Pull
         "0E608350", "30F03BF0", "9E09CEC3", "F4E77594"  // Levers; Clean and Jerk; Hang Snatch
     ]
@@ -64,16 +65,17 @@ struct ApprovedHeldLiftArtworkTests {
         #expect(gaps.isDisjoint(with: Self.approved19October), "Both newly selected IDs must leave the gap list alongside their pictures")
     }
 
-    @Test("Visually selected but mechanically held neighbours remain visible gaps")
-    func heldNeighboursStayUnadopted() throws {
+    @Test("The eight approved pictures once held back are in the app and off the gap list")
+    func formerlyHeldEightHaveArtwork() throws {
         let gaps = try Self.gaps()
-        #expect(Self.stillHeld.count == 8)
-        #expect(Self.approved.isDisjoint(with: Self.stillHeld))
-        #expect(Self.approved19October.isDisjoint(with: Self.stillHeld))
-        for templateID in Self.stillHeld.sorted() {
-            #expect(!ExerciseArtworkCoverage.knownTemplateIDs.contains(templateID))
-            #expect(ExerciseArtworkCoverage.needsArtwork(templateID: templateID))
-            #expect(gaps.contains(templateID), "Held lift \(templateID) must not be hidden by adoption")
+        #expect(Self.approvedToImproveLater.count == 8)
+        #expect(Self.approved.isDisjoint(with: Self.approvedToImproveLater))
+        #expect(Self.approved19October.isDisjoint(with: Self.approvedToImproveLater))
+        for templateID in Self.approvedToImproveLater.sorted() {
+            #expect(ExerciseArtworkCoverage.knownTemplateIDs.contains(templateID), "Approved lift \(templateID) lacks shared artwork")
+            #expect(!ExerciseArtworkCoverage.needsArtwork(templateID: templateID))
+            #expect(ExerciseArtworkCoverage.exclusionReasons[templateID] == nil, "Approval must add a picture, not an exclusion")
+            #expect(!gaps.contains(templateID), "Approved lift \(templateID) must leave the gap list alongside its picture")
         }
     }
 }

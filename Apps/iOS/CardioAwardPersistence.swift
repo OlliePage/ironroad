@@ -24,9 +24,9 @@ enum CardioAwardConnectionState: String, Codable, Sendable, Equatable {
         case .notEnabled:
             "Workouts recorded in Apple Health are not read."
         case .enabledNoData:
-            "Apple Health access is on. The next workout recorded there is scored on this iPhone."
+            "Apple Health access is on. The next workout recorded there will be scored."
         case .active:
-            "Heart-rate readings stay on this iPhone. Only the finished XP reaches your server."
+            "Heart-rate readings stay on this iPhone. Your server gets the type, times, distance, climb and power, plus one XP figure if heart rate is used."
         case .needsAttention:
             "The last read from Apple Health failed. Check Health access for Ironroad in Settings."
         case .unavailable:
@@ -99,6 +99,7 @@ struct CardioAwardWorkoutRecord: Codable, Sendable, Equatable {
         // Keep the shipped document key; intensityBasis identifies its scale.
         case medianIntensityPercent = "medianPercentOfMaximum"
         case maximumHeartRate, bandMinutes, intensityBasis, restingHeartRate
+        case hadSecondTry
     }
 
     var state: CardioAwardWorkoutState
@@ -126,6 +127,9 @@ struct CardioAwardWorkoutRecord: Codable, Sendable, Equatable {
     /// the kilocalorie path.
     var intensityBasis: CardioXP.IntensityBasis? = nil
     var restingHeartRate: Double? = nil
+    /// Set once a refused activity has been looked at again
+    /// (`HealthActivitySecondTry`), so that a second refusal stands.
+    var hadSecondTry: Bool? = nil
 }
 
 /// A queued `POST /awards/derived`, with the exact bytes that will be sent.

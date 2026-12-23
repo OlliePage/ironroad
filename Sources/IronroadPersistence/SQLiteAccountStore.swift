@@ -1,0 +1,80 @@
+import Foundation
+import GRDB
+import IronroadCore
+
+/// The players on this server. Tables, commands and reasons are in
+/// `docs/superpowers/specs/2026-12-22-sign-in-design.md`.
+public struct SQLiteAccountStore: Sendable {
+    /// Why a server cannot start.
+    public enum StartError: Error, Sendable, Equatable, CustomStringConvertible {
+        case noOwner
+
+        public var description: String {
+            """
+            The database has no account for its owner, and READ_API_KEY is not set, so there is nothing to make one from. \
+            That happens with a backup from before accounts, and after the owner has been erased. Set READ_API_KEY to the \
+            read key the owner's iPhone last used, which should be in the password manager, and start the server again.
+            """
+        }
+    }
+
+    private let database: IronroadDatabase
+
+    public init(database: IronroadDatabase) {
+        self.database = database
+    }
+
+    /// Makes the owner's account if there is none. A server does this each time
+    /// it starts, because a migration cannot be sure of seeing the read key and
+    /// a restored backup may not have the account.
+    ///
+    /// The tag is what the owner's iPhone calls their files, which it works out
+    /// from its read key. So the tag follows that key until an Apple Account is
+    /// linked, and from then on it never changes.
+    public func prepareOwner(readKey: String?, at date: Date) async throws {
+        let tag = readKey.flatMap(Self.tag(forReadKey:))
+        try await database.writer.write { db in
+            guard let tag else {
+                guard try Row.fetchOne(db, sql: "SELECT 1 FROM account WHERE user_id = ?", arguments: [UserID.owner.rawValue]) != nil
+                else { throw StartError.noOwner }
+                return
+            }
+            try db.execute(sql: """
+                INSERT INTO account (user_id, local_tag, joined_at) VALUES (?, ?, ?)
+                ON CONFLICT(user_id) DO UPDATE SET local_tag = excluded.local_tag WHERE apple_subject IS NULL
+                """, arguments: [UserID.owner.rawValue, tag, date.timeIntervalSince1970])
+        }
+    }
+
+    /// What `RecoveryEnergyScopeIdentity` makes of the same key on the iPhone:
+    /// spaces and line ends taken off, then SHA-256 in lower-case hex.
+    private static func tag(forReadKey key: String) -> String? {
+        let key = key.trimmingCharacters(in: .whitespacesAndNewlines)
+        return key.isEmpty ? nil : SHA256.hexDigest(Array(key.utf8))
+    }
+}
+
+/// v86. It puts nobody in the tables, the owner included: see `prepareOwner`.
+func migrateAccounts(in db: Database) throws {
+    try db.execute(sql: """
+        CREATE TABLE account (
+            user_id TEXT PRIMARY KEY NOT NULL CHECK (length(user_id) BETWEEN 1 AND 64),
+            local_tag TEXT NOT NULL UNIQUE CHECK (length(local_tag) = 64),
+            label TEXT CHECK (label IS NULL OR length(label) BETWEEN 1 AND 40),
+            apple_subject TEXT UNIQUE
+                CHECK (apple_subject IS NULL OR length(apple_subject) BETWEEN 1 AND 255),
+            apple_linked_at DOUBLE,
+            joined_at DOUBLE NOT NULL,
+            shared_keys_used_at DOUBLE,
+            closed_at DOUBLE,
+            erase_requested_at DOUBLE,
+            CHECK (erase_requested_at IS NULL OR closed_at IS NOT NULL)
+        );
+        CREATE TABLE join_request (
+            words TEXT PRIMARY KEY NOT NULL,
+            apple_subject TEXT NOT NULL UNIQUE
+                CHECK (length(apple_subject) BETWEEN 1 AND 255),
+            requested_at DOUBLE NOT NULL
+        );
+        """)
+}

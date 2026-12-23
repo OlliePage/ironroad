@@ -36,7 +36,8 @@ public struct FightSession: Sendable, Equatable {
     public struct HandEntry: Sendable, Equatable, Identifiable {
         public let card: Card
         public let isAffordable: Bool
-        /// False for Catch Breath after a play this turn and for Block once raised.
+        /// False for Catch Breath after a play this turn, for Block once raised
+        /// and for a prayer that would do nothing now.
         public let isAvailable: Bool
         public var id: CardID { card.id }
         public var isPlayable: Bool { isAffordable && isAvailable }
@@ -45,8 +46,14 @@ public struct FightSession: Sendable, Equatable {
     public struct PrayerEntry: Sendable, Equatable, Identifiable {
         public let prayer: Prayer
         public let isUnlocked: Bool
+        /// Lit, or under rules v6 played and not yet spent.
         public let isLit: Bool
+        /// The switch can be lit, or under rules v6 the card can be played.
         public let canLight: Bool
+        /// Only a switch can be put out again.
+        public var isTappable: Bool { canLight || (isLit && prayer.cost == nil) }
+        /// What stands under the seal: a switch's drain or a card's cost.
+        public var chi: Int { prayer.cost ?? prayer.drain }
         public var id: PrayerID { prayer.id }
     }
 
@@ -61,9 +68,16 @@ public struct FightSession: Sendable, Equatable {
 
     public struct TraitLine: Sendable, Equatable {
         public let lean: String
-        /// Nil until the compendium has encountered the species.
+        /// Nil while hidden, as `resistances` is; an empty list is a species
+        /// that resists nothing.
         public let weakness: String?
         public let resistances: [String]?
+
+        public init(species: Species, sight: SpeciesSight) {
+            lean = FightCopy.lean(species.lean)
+            weakness = sight.showsWeakness ? species.weakness.cardLabel : nil
+            resistances = sight.showsResistances ? species.resistances.map(\.cardLabel) : nil
+        }
     }
 
     /// What the enemy is winding up, shown at every reveal state
@@ -79,7 +93,8 @@ public struct FightSession: Sendable, Equatable {
         }
     }
 
-    /// The kind is always shown; the move's name and gloss only once learned.
+    /// The kind is always shown; the move's name and gloss only once `sight`
+    /// shows what moves mean.
     public enum IntentPanel: Sendable, Equatable {
         case staggered
         case unknown(kind: AttackKind, tell: String?)
@@ -127,7 +142,8 @@ public struct FightSession: Sendable, Equatable {
     public var isOver: Bool { state.isOver }
     public var outcome: FightOutcome? { state.outcome }
 
-    /// Attacks, Block and Catch Breath. Food and potions live behind the Bag tile.
+    /// Attacks, Block, Catch Breath and, under rules v6, the prayers. Food and
+    /// potions live behind the Bag tile.
     public var hand: [HandEntry] {
         state.hand.filter { $0.kind != .food && $0.kind != .potion }.map(entry)
     }
@@ -141,19 +157,28 @@ public struct FightSession: Sendable, Equatable {
         switch card.id {
         case .catchBreath: available = state.playsThisTurn == 0
         case .block: available = state.block == 0
+        case .prayer, .temper:
+            // The state answers for these: the cost on the card is only the most it takes.
+            switch state.prayerRefusal(card.id) {
+            case nil: return HandEntry(card: card, isAffordable: true, isAvailable: true)
+            case .chiUnaffordable?, .staminaUnaffordable?:
+                return HandEntry(card: card, isAffordable: false, isAvailable: true)
+            default: return HandEntry(card: card, isAffordable: true, isAvailable: false)
+            }
         default: available = true
         }
         return HandEntry(card: card, isAffordable: state.stamina >= card.staminaCost, isAvailable: available)
     }
 
-    /// Every prayer in the registry, in unlock order; the screen dims the locked ones.
+    /// Every prayer the fight's rules have, in unlock order; the screen dims the locked ones.
     public var prayers: [PrayerEntry] {
-        PrayerRegistry.all.map { prayer in
+        PrayerRegistry.all(rules: state.rules).map { prayer in
             PrayerEntry(
                 prayer: prayer,
                 isUnlocked: state.input.prayersUnlocked.contains(prayer.id),
                 isLit: state.litPrayers.contains(prayer.id),
-                canLight: state.canLight(prayer.id)
+                canLight: state.rules.prayersAreCards
+                    ? state.prayerRefusal(.prayer(prayer.id)) == nil : state.canLight(prayer.id)
             )
         }
     }
@@ -163,21 +188,22 @@ public struct FightSession: Sendable, Equatable {
                         isEarned: state.input.character.prayer >= state.rules.protectItemPrayerLevel)
     }
 
-    public var traitLine: TraitLine {
-        let revealed = revealState != .undiscovered
-        return TraitLine(
-            lean: FightCopy.lean(species.lean),
-            weakness: revealed ? species.weakness.cardLabel : nil,
-            resistances: revealed ? species.resistances.map(\.cardLabel) : nil
-        )
+    /// What fights have taught, plus aura sight at the character's Prayer level
+    /// when the fight was opened: the snapshot that Chi, the unlocked prayers
+    /// and Protect Item already read. It cannot move while the fight stays
+    /// open, and the encounter card uses the same field, so the two agree.
+    public var sight: SpeciesSight {
+        AuraSight.sight(prayerLevel: state.input.character.prayer, revealState: revealState)
     }
+
+    public var traitLine: TraitLine { TraitLine(species: species, sight: sight) }
 
     public var intentPanel: IntentPanel {
         if state.enemyStaggered { return .staggered }
         guard let intent = state.intent else { return .staggered }
         let move = species.moves[intent]
         let kind = AttackKind(moveIndex: intent, of: species)
-        if revealState == .killedRepeatedly {
+        if sight.showsMoveMeanings {
             return .revealed(kind: kind, move: move.name, gloss: FightCopy.gloss(for: kind), tell: move.tell)
         }
         return .unknown(kind: kind, tell: move.tell)
@@ -202,7 +228,7 @@ public struct FightSession: Sendable, Equatable {
     }
 
     private func conditionLabel(_ prayerID: PrayerID) -> String? {
-        guard let prayer = PrayerRegistry.prayer(prayerID) else { return nil }
+        guard let prayer = PrayerRegistry.prayer(prayerID, rules: state.rules) else { return nil }
         return prayerID == "ward" ? "WARDED" : prayer.name.uppercased()
     }
 
@@ -225,8 +251,14 @@ public struct FightSession: Sendable, Equatable {
         latestEvents = try state.apply(.play(card))
     }
 
+    /// A tapped seal. Under rules v6 it plays the prayer's card, except that
+    /// Temper has two cards and one seal: the choice is made in the hand.
     public mutating func setPrayer(_ prayerID: PrayerID, lit: Bool) throws {
-        latestEvents = try state.apply(.pray(prayerID, lit: lit))
+        guard state.rules.prayersAreCards else {
+            latestEvents = try state.apply(.pray(prayerID, lit: lit))
+            return
+        }
+        if prayerID != PrayerRegistry.temper { try play(.prayer(prayerID)) }
     }
 
     public mutating func endTurn() throws {

@@ -94,8 +94,17 @@ private final class SubmissionLog: @unchecked Sendable {
 /// Stage 3's counterpart to `SubmissionLog`, for `/activities/health`.
 private final class ActivitySubmissionLog: @unchecked Sendable {
     private let lock = NSLock()
+    private var linkState: ActivityLinkState
     private var storedBodies: [Data] = []
     private var storedFailure: SkillsAPIError?
+
+    init(linkState: ActivityLinkState = .founding) { self.linkState = linkState }
+
+    /// "Same activity?" has been answered.
+    func settle(as state: ActivityLinkState) {
+        lock.lock(); defer { lock.unlock() }
+        linkState = state
+    }
 
     var bodies: [Data] {
         lock.lock(); defer { lock.unlock() }
@@ -114,8 +123,9 @@ private final class ActivitySubmissionLog: @unchecked Sendable {
         let request = try APIJSONCoding.decode(HealthActivitySubmission.self, from: body)
         return HealthActivityReceiptPayload(
             submissionID: request.submissionID, activityID: "activity-" + request.submissionID,
-            linkState: .founding, method: request.method,
-            explanation: ActivityScoreCopy.scoredFromDistance.message, baseXP: [], duplicate: false
+            linkState: linkState, method: request.method,
+            explanation: ActivityScoreCopy.scoredFromDistance.message,
+            baseXP: [WorkoutXPAttributionPayload(skill: .endurance, xp: 900)], duplicate: false
         )
     }
 }
@@ -196,16 +206,20 @@ private func tennisMatch(
     id: String = workoutID,
     endingAt end: Date,
     minutes: Double = 60,
-    beatsPerMinute: Double = 150
+    beatsPerMinute: Double? = 150,
+    isFromWatch: Bool = false
 ) -> RecordedCardioWorkout {
     let start = end.addingTimeInterval(-minutes * 60)
-    let samples = stride(from: 0.0, to: minutes * 60, by: 5).map {
-        HeartRateSample(at: start.addingTimeInterval($0), beatsPerMinute: beatsPerMinute)
-    }
+    let samples = beatsPerMinute.map { bpm in
+        stride(from: 0.0, to: minutes * 60, by: 5).map {
+            HeartRateSample(at: start.addingTimeInterval($0), beatsPerMinute: bpm)
+        }
+    } ?? []
     return RecordedCardioWorkout(
         id: id, activity: .mixedCardio, start: start, end: end,
         heartRateSamples: samples, activeEnergyKilocalories: nil,
-        distanceMetres: nil, activityType: .tennis, activeSeconds: minutes * 60
+        distanceMetres: nil, activityType: .tennis, activeSeconds: minutes * 60,
+        isFromWatch: isFromWatch
     )
 }
 
@@ -215,6 +229,7 @@ private struct Harness {
     let health: FakeCardioHealth
     let submissions: SubmissionLog
     let activitySubmissions: ActivitySubmissionLog
+    let settings = configuredSettings()
     let clock: Clock
     let store: CardioAwardStore
 
@@ -225,11 +240,14 @@ private struct Harness {
     // sites keep testing exactly what they always tested; a case that wants
     // the activity route already passes `version: .v6` (or, for
     // `currentVersionNowUsesTheActivityRoute` below, `.current` itself).
-    init(constants: CardioAwardStore.Constants = .default, version: ScoringVersion = .v5) {
+    init(
+        constants: CardioAwardStore.Constants = .default, version: ScoringVersion = .v5,
+        linkState: ActivityLinkState = .founding
+    ) {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let health = FakeCardioHealth()
         let submissions = SubmissionLog()
-        let activitySubmissions = ActivitySubmissionLog()
+        let activitySubmissions = ActivitySubmissionLog(linkState: linkState)
         let clock = Clock(Date(timeIntervalSince1970: 1_789_403_760)) // 2026-09-14T16:36:00Z
         self.directory = directory
         self.health = health
@@ -237,7 +255,7 @@ private struct Harness {
         self.activitySubmissions = activitySubmissions
         self.clock = clock
         store = CardioAwardStore(
-            settings: configuredSettings(),
+            settings: settings,
             persistence: CardioAwardPersistence(rootOverride: directory),
             healthKit: health,
             readBodyMass: { _, _ in 80 },
@@ -608,6 +626,224 @@ struct CardioAwardStoreTests {
         #expect(!text.contains("sample") && !text.contains("segment"))
     }
 
+    @Test("With no maximum heart rate a measured outing is still sent, and only one heart rate would measure waits")
+    func measuredOutingNeedsNoMaximum() async throws {
+        let harness = Harness(version: .current)
+        defer { harness.tearDown() }
+        harness.health.maximum = nil
+        harness.health.age = nil
+        let end = harness.clock.now.addingTimeInterval(-600)
+        harness.health.queued = [
+            run(endingAt: end, beatsPerMinute: 150),
+            tennisMatch(id: "1c9e3b60-2a7f-4d3e-9b8c-5f2a1e7d4c30", endingAt: end),
+        ]
+        await harness.store.start()
+        await harness.store.setEnabled(true)
+        #expect(harness.activitySubmissions.bodies.count == 1)
+        let sent = try APIJSONCoding.decode(
+            HealthActivitySubmission.self, from: try #require(harness.activitySubmissions.bodies.first))
+        #expect(sent.workoutUUID == workoutID && sent.method == .performanceDistance)
+        #expect(harness.store.pendingWorkoutCount == 1)
+        #expect(harness.store.errorMessage?.contains("heart-rate history") == true)
+
+        harness.health.maximum = 190
+        await harness.store.refresh()
+        #expect(harness.activitySubmissions.bodies.count == 2)
+        #expect(harness.store.pendingWorkoutCount == 0)
+        #expect(harness.store.errorMessage == nil)
+    }
+
+    @Test("A Watch workout read before its heart rate waits for it, and an hour later is sent on time alone")
+    func watchWorkoutWaitsForItsHeartRate() async throws {
+        for arrives in [true, false] {
+            let harness = Harness(version: .current)
+            defer { harness.tearDown() }
+            let end = harness.clock.now.addingTimeInterval(-60)
+            let early = tennisMatch(endingAt: end, beatsPerMinute: nil, isFromWatch: true)
+            harness.health.queued = [early]
+            harness.health.reread = [early]
+            await harness.store.start()
+            await harness.store.setEnabled(true)
+            #expect(harness.activitySubmissions.bodies.isEmpty)
+            #expect(harness.store.pendingWorkoutCount == 1)
+
+            if arrives {
+                harness.health.reread = [tennisMatch(endingAt: end, isFromWatch: true)]
+            } else {
+                await harness.store.refresh()
+                #expect(harness.activitySubmissions.bodies.isEmpty)
+                harness.clock.advance(hours: 1)
+            }
+            await harness.store.refresh()
+            let sent = try APIJSONCoding.decode(
+                HealthActivitySubmission.self, from: try #require(harness.activitySubmissions.bodies.first))
+            #expect(sent.method == (arrives ? .heartRateFallback : .durationEstimate))
+            #expect(harness.store.pendingWorkoutCount == 0)
+        }
+    }
+
+    @Test("An outing the server refused over a rounding is sent again once, and no other refusal is")
+    func refusedOutingIsSentAgainOnce() async throws {
+        // Unpaused. With times finer than the wire's milliseconds, the window
+        // the server is sent falls short of the active time.
+        for (fraction, secondAnswer) in [
+            (0.0004, nil), (0.0004, .invalidRequest), (0, nil),
+        ] as [(TimeInterval, SkillsAPIError?)] {
+            let harness = Harness(version: .current)
+            defer { harness.tearDown() }
+            let end = harness.clock.now.addingTimeInterval(-600 + fraction)
+            let start = harness.clock.now.addingTimeInterval(-3_600)
+            let outing = RecordedCardioWorkout(
+                id: workoutID, activity: .walking, start: start, end: end,
+                heartRateSamples: [], activeEnergyKilocalories: nil, distanceMetres: 4_000,
+                activityType: .walking, activeSeconds: end.timeIntervalSince(start))
+            harness.health.queued = [outing]
+            harness.health.reread = [outing]
+            harness.activitySubmissions.fail(with: .invalidRequest)
+            await harness.store.start()
+            await harness.store.setEnabled(true)
+            #expect(harness.activitySubmissions.bodies.count == 1)
+            #expect(harness.store.pendingWorkoutCount == 0)
+
+            harness.activitySubmissions.fail(with: secondAnswer)
+            for _ in 0..<3 { await harness.store.refresh() }
+            let bodies = harness.activitySubmissions.bodies
+            #expect(bodies.count == (fraction > 0 ? 2 : 1))
+            #expect(Set(bodies).count == 1)
+            #expect(harness.store.pendingWorkoutCount == 0)
+            #expect(harness.store.acceptedRandomEventAwardIDs
+                == (fraction > 0 && secondAnswer == nil ? ["derived-" + workoutID] : []))
+        }
+    }
+
+    @Test("A refused outing Health cannot show for a while keeps its second try")
+    func refusedOutingKeepsItsSecondTryWhileHealthShowsNothing() async throws {
+        let harness = Harness(version: .current)
+        defer { harness.tearDown() }
+        let start = harness.clock.now.addingTimeInterval(-3_600)
+        let end = harness.clock.now.addingTimeInterval(-600 + 0.0004)
+        let outing = RecordedCardioWorkout(
+            id: workoutID, activity: .walking, start: start, end: end,
+            heartRateSamples: [], activeEnergyKilocalories: nil, distanceMetres: 4_000,
+            activityType: .walking, activeSeconds: end.timeIntervalSince(start))
+        harness.health.queued = [outing]
+        harness.activitySubmissions.fail(with: .invalidRequest)
+        await harness.store.start()
+        await harness.store.setEnabled(true)
+        #expect(harness.activitySubmissions.bodies.count == 1)
+
+        // Health answers with nothing, and no error, while its permission is off.
+        harness.activitySubmissions.fail(with: nil)
+        harness.clock.advance(hours: 48)
+        for _ in 0..<2 { await harness.store.refresh() }
+        #expect(harness.activitySubmissions.bodies.count == 1)
+
+        harness.health.reread = [outing]
+        await harness.store.refresh()
+        #expect(harness.activitySubmissions.bodies.count == 2)
+        #expect(harness.store.acceptedRandomEventAwardIDs == ["derived-" + workoutID])
+    }
+
+    @Test("An outing the server asks about is asked about again, byte for byte, until it is answered")
+    func pendingOutingIsAskedAboutUntilItIsAnswered() async throws {
+        let harness = Harness(version: .current, linkState: .pending)
+        defer { harness.tearDown() }
+        let outing = run(endingAt: harness.clock.now.addingTimeInterval(-600), minutes: 45, distanceMetres: 8_000)
+        harness.health.queued = [outing]
+        harness.health.reread = [outing]
+        await harness.store.start()
+        await harness.store.setEnabled(true)
+        await harness.store.refresh()
+        #expect(harness.activitySubmissions.bodies.count == 2)
+        // It is recorded, and hearing the same question again changes nothing.
+        #expect(harness.store.pendingWorkoutCount == 0)
+        #expect(harness.store.awardRevision == 1)
+        #expect(harness.store.acceptedRandomEventAwardIDs.isEmpty)
+
+        // Nothing waits to be sent, so a try that fails says nothing and changes nothing.
+        for failure in [SkillsAPIError.transport, .unauthorised, .invalidRequest] {
+            harness.activitySubmissions.fail(with: failure)
+            await harness.store.refresh()
+            #expect(harness.store.errorMessage == nil, "\(failure)")
+            #expect(harness.store.pendingWorkoutCount == 0 && harness.store.awardRevision == 1)
+        }
+        harness.settings.appWriteKey = ""
+        await harness.store.refresh()
+        #expect(harness.store.errorMessage == nil)
+        harness.settings.appWriteKey = "write-key"
+
+        harness.activitySubmissions.fail(with: nil)
+        harness.activitySubmissions.settle(as: .linked)
+        for _ in 0..<2 { await harness.store.refresh() }
+        let bodies = harness.activitySubmissions.bodies
+        #expect(bodies.count == 6)
+        #expect(Set(bodies).count == 1)
+        #expect(harness.store.awardRevision == 2)
+        #expect(harness.store.acceptedRandomEventAwardIDs == ["derived-" + workoutID])
+    }
+
+    @Test("Open questions cost one try while the server is out of reach, and a final no ends the asking")
+    func openQuestionsStopAtTheFirstFailureAndAtAFinalNo() async throws {
+        let harness = Harness(version: .current, linkState: .pending)
+        defer { harness.tearDown() }
+        let newer = "11111111-1111-1111-1111-111111111111"
+        harness.health.queued = [
+            run(endingAt: harness.clock.now.addingTimeInterval(-7_200)),
+            run(id: newer, endingAt: harness.clock.now.addingTimeInterval(-600)),
+        ]
+        await harness.store.start()
+        await harness.store.setEnabled(true)
+        #expect(harness.activitySubmissions.bodies.count == 2)
+
+        harness.activitySubmissions.fail(with: .transport)
+        await harness.store.refresh()
+        #expect(harness.activitySubmissions.bodies.count == 3)
+
+        // Held with a different figure: neither is asked about again.
+        harness.activitySubmissions.fail(with: .conflict)
+        for _ in 0..<2 { await harness.store.refresh() }
+        #expect(harness.activitySubmissions.bodies.count == 5)
+        #expect(harness.store.errorMessage == nil && harness.store.pendingWorkoutCount == 0)
+        #expect([workoutID, newer].allSatisfy { harness.store.isRandomEventAwardUnpaid("derived-" + $0) })
+    }
+
+    @Test("An open question never takes the place of an outing still to be sent")
+    func openQuestionGivesWayToANewOuting() async throws {
+        let harness = Harness(constants: .init(maximumSubmissionsPerPass: 1), version: .current, linkState: .pending)
+        defer { harness.tearDown() }
+        let newer = "11111111-1111-1111-1111-111111111111"
+        harness.health.queued = [run(endingAt: harness.clock.now.addingTimeInterval(-7_200))]
+        await harness.store.start()
+        await harness.store.setEnabled(true)
+        harness.health.queued = [run(id: newer, endingAt: harness.clock.now.addingTimeInterval(-600))]
+        await harness.store.refresh()
+        let sent = try harness.activitySubmissions.bodies.map {
+            try APIJSONCoding.decode(HealthActivitySubmission.self, from: $0).workoutUUID
+        }
+        #expect(sent == [workoutID, newer])
+    }
+
+    @Test("An indoor ride is submitted without the bike's own distance")
+    func indoorRideSubmitsNoDistance() async throws {
+        let harness = Harness(version: .current)
+        defer { harness.tearDown() }
+        let recorded = ride(endingAt: harness.clock.now.addingTimeInterval(-600), minutes: 15, beatsPerMinute: 145)
+        harness.health.queued = [RecordedCardioWorkout(
+            id: recorded.id, activity: .cycling, start: recorded.start, end: recorded.end,
+            heartRateSamples: recorded.heartRateSamples, activeEnergyKilocalories: nil,
+            distanceMetres: 15_300, activityType: .cycling, activeSeconds: 900, isIndoor: true)]
+        harness.health.reread = harness.health.queued
+        await harness.store.start()
+        await harness.store.setEnabled(true)
+        let submission = try APIJSONCoding.decode(
+            HealthActivitySubmission.self, from: try #require(harness.activitySubmissions.bodies.first))
+        #expect(submission.distanceMetres == nil)
+        #expect(submission.method == .heartRateFallback)
+        // What Health recorded still reaches a visitor's distance errand.
+        let evidence = try await harness.store.randomEventEvidence(since: recorded.start)
+        #expect(evidence.first?.workout.distanceMetres == 15_300)
+    }
+
     @Test("A route that answers 404 then 503 keeps the submission queued, byte for byte")
     func unavailableRouteKeepsTheSubmissionQueued() async throws {
         let harness = Harness(version: .v6)
@@ -747,33 +983,50 @@ struct HealthKitWorkoutClientTests {
 }
 
 extension CardioAwardStoreTests {
-    @Test("Only a matching accepted derived receipt authorises a visitor proof")
-    func visitorProofRejectsConflictAndPreservesLocalWorkoutProvenance() async throws {
-        let accepted = Harness()
+    @Test("Only a matching accepted receipt authorises a visitor proof", arguments: [ScoringVersion.v5, .current])
+    func visitorProofRejectsConflictAndPreservesLocalWorkoutProvenance(version: ScoringVersion) async throws {
+        let accepted = Harness(version: version)
         defer { accepted.tearDown() }
         let original = ride(endingAt: accepted.clock.now, beatsPerMinute: 100)
         let outing = RecordedCardioWorkout(id: original.id, activity: .walking,
             start: original.start, end: original.end, heartRateSamples: original.heartRateSamples,
-            activeEnergyKilocalories: original.activeEnergyKilocalories, distanceMetres: 5_400)
+            activeEnergyKilocalories: original.activeEnergyKilocalories, distanceMetres: 5_400,
+            activityType: .walking, activeSeconds: original.duration)
         accepted.health.queued = [outing]
         accepted.health.reread = [outing]
         await accepted.store.start()
         await accepted.store.setEnabled(true)
+        // Whichever route paid it, the claim is the older award's id.
+        #expect(accepted.activitySubmissions.bodies.count == (version.activity == nil ? 0 : 1))
         let awardID = CardioWorkoutScoring.awardID(for: outing)
         #expect(accepted.store.acceptedRandomEventAwardIDs == [awardID])
         let evidence = try await accepted.store.randomEventEvidence(since: outing.start)
         #expect(evidence.first?.workout.distanceMetres == 5_400)
         #expect(evidence.first?.awardID == awardID)
 
-        let conflicted = Harness()
+        let conflicted = Harness(version: version)
         defer { conflicted.tearDown() }
         conflicted.health.queued = [outing]
         conflicted.health.reread = [outing]
         conflicted.submissions.fail(with: .conflict)
+        conflicted.activitySubmissions.fail(with: .conflict)
         await conflicted.store.start()
         await conflicted.store.setEnabled(true)
         #expect(conflicted.store.acceptedRandomEventAwardIDs.isEmpty)
         #expect(try await conflicted.store.randomEventEvidence(since: outing.start).isEmpty)
+
+        // The server has asked "Same activity?" and paid nothing yet, so a
+        // visitor may keep the outing in hand and may not claim for it.
+        guard version.activity != nil else { return }
+        let pending = Harness(version: version, linkState: .pending)
+        defer { pending.tearDown() }
+        pending.health.queued = [outing]
+        pending.health.reread = [outing]
+        await pending.store.start()
+        await pending.store.setEnabled(true)
+        #expect(pending.activitySubmissions.bodies.count == 1)
+        #expect(pending.store.acceptedRandomEventAwardIDs.isEmpty)
+        #expect(try await pending.store.randomEventEvidence(since: outing.start).map(\.awardID) == [awardID])
     }
 }
 
@@ -832,6 +1085,32 @@ struct CardioAwardMedianCompatibilityTests {
 
 @MainActor
 final class CardioSettingsPresentationTests: XCTestCase {
+    /// The page must say everything that leaves the phone, and the sentence must
+    /// read to its last word on the narrowest ones.
+    func testWhatLeavesThePhoneReadsToItsEndOnNarrowPhones() async throws {
+        let harness = Harness()
+        defer { harness.tearDown() }
+        harness.health.queued = [ride(endingAt: harness.clock.now.addingTimeInterval(-600))]
+        await harness.store.start()
+        await harness.store.setEnabled(true)
+        XCTAssertEqual(harness.store.state.detail,
+            "Heart-rate readings stay on this iPhone. Your server gets the type, times, distance, climb and power, plus one XP figure if heart rate is used.")
+        for width: CGFloat in [375, 320] {
+            let host = try WorkoutViewHost(PhoneSettingsPage(title: "Workouts from Health", identifier: "cardio-test") {
+                SettingsCardioSection(store: harness.store)
+            }.frame(width: width).preferredColorScheme(.dark))
+            defer { host.close() }
+            _ = try await host.renderedText(test: self, name: "cardio-page-\(Int(width))") {
+                $0.contains("maximum heart rate")
+            }
+            try host.scrollMainContentToBottom()
+            let text = try await host.renderedText(test: self, name: "cardio-what-leaves-the-phone-\(Int(width))") {
+                $0.contains("climb") && $0.contains("if heart rate is used")
+            }
+            XCTAssertTrue(text.contains("climb") && text.contains("if heart rate is used"), text)
+        }
+    }
+
     func testRestingRateSourcesAndRecordedReserveWorkingRender() async throws {
         let harness = Harness()
         defer { harness.tearDown() }

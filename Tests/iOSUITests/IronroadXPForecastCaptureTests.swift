@@ -140,7 +140,7 @@ final class IronroadXPForecastCaptureTests: XCTestCase {
         capture("4a · Plan against rest")
         tap("phone.panel.back")
         tap("phone.home.forecast.month")
-        XCTAssertTrue(element("phone.forecast.month").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["END OF MONTH"].waitForExistence(timeout: 10))
         capture("7 · Month view")
         tap("phone.panel.back")
         tap("phone.home.forecast.edit")
@@ -164,6 +164,77 @@ final class IronroadXPForecastCaptureTests: XCTestCase {
         tap("phone.home.forecast.toggle")
         XCTAssertTrue(element("phone.home.forecast.compare").waitForExistence(timeout: 10))
         capture("4c · Home, Thursday missed")
+    }
+
+    /// Today once its workout is finished. The day is done, and can still take
+    /// another session.
+    func testAFinishedTodayCanTakeAnotherSession() {
+        launch("done")
+        tap("phone.home.forecast.toggle")
+        XCTAssertTrue(element("phone.home.forecast.compare").waitForExistence(timeout: 10))
+        capture("4e · Home, today's workout finished")
+        tap("phone.home.forecast.edit")
+        XCTAssertTrue(element("phone.forecast.plan").waitForExistence(timeout: 10))
+        XCTAssertTrue(element("phone.forecast.plan.add-another").waitForExistence(timeout: 5))
+        capture("2f · Plan: today is done, with room for more")
+        tap("phone.forecast.plan.add-another")
+        XCTAssertTrue(element("phone.forecast.picker").waitForExistence(timeout: 10))
+    }
+
+    /// A finished week can be looked at but not planned, so from one the pencil
+    /// opens this week, and there is no plan to set against a rest.
+    func testThePencilOnAPastWeekPlansThisOne() {
+        launch("mid")
+        tap("phone.home.forecast.toggle")
+        XCTAssertTrue(element("phone.home.forecast.compare").waitForExistence(timeout: 10))
+        tap("phone.home.forecast.week.previous")
+        XCTAssertTrue(element("phone.forecast.day.28").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["WORKING IT OUT..."].waitForNonExistence(timeout: 10))
+        XCTAssertTrue(element("phone.home.forecast.compare").waitForNonExistence(timeout: 10))
+        capture("4f · Home, last week")
+        tap("phone.home.forecast.edit")
+        XCTAssertTrue(element("phone.forecast.plan").waitForExistence(timeout: 10))
+        XCTAssertTrue(element("phone.forecast.plan.day.7").waitForExistence(timeout: 10))
+        capture("2g · Plan, opened from last week")
+        tap("phone.forecast.plan.week.next")
+        XCTAssertTrue(element("phone.forecast.plan.day.12").waitForExistence(timeout: 10))
+        capture("2h · Plan: next week")
+        tap("phone.forecast.plan.compare")
+        XCTAssertTrue(element("phone.forecast.compare").waitForExistence(timeout: 10))
+        capture("3b · Next week's plan beside a rest")
+        tap("phone.panel.back")
+        XCTAssertTrue(element("phone.forecast.plan.day.12").waitForExistence(timeout: 10))
+        XCTAssertFalse(element("phone.forecast.plan.day.12").waitForNonExistence(timeout: 3), "Back must not turn the page.")
+    }
+
+    /// The last of October, with a run planned on it, is also the first
+    /// Saturday drawn on November's page, which knows nothing about it.
+    func testTheNextMonthLeavesTheChosenDayBehind() {
+        launch("mid")
+        tap("phone.home.forecast.toggle")
+        tap("phone.home.forecast.month")
+        XCTAssertTrue(app.staticTexts["END OF MONTH"].waitForExistence(timeout: 10))
+        tap("phone.forecast.month.day.10-31")
+        XCTAssertTrue(element("phone.forecast.month.session").waitForExistence(timeout: 10))
+        tap("phone.forecast.month.period.next")
+        XCTAssertTrue(element("phone.forecast.month.day.11-30").waitForExistence(timeout: 10))
+        XCTAssertFalse(element("phone.forecast.month.add").waitForExistence(timeout: 3), "October's run is still planned.")
+    }
+
+    /// The link on an empty day goes from Home as soon as the strip is on
+    /// another week. The screen it opened stays.
+    func testPagingKeepsThePlanScreenThatADayOpened() {
+        launch("mid")
+        tap("phone.home.forecast.toggle")
+        XCTAssertTrue(element("phone.home.forecast.compare").waitForExistence(timeout: 10))
+        tap("phone.forecast.day.11")
+        tap("phone.home.forecast.add")
+        XCTAssertTrue(element("phone.forecast.plan.day.7").waitForExistence(timeout: 10))
+        tap("phone.forecast.plan.week.next")
+        XCTAssertTrue(element("phone.forecast.plan.day.12").waitForExistence(timeout: 10))
+        XCTAssertFalse(element("phone.forecast.plan.day.12").waitForNonExistence(timeout: 2))
+        tap("phone.forecast.plan.week.next")
+        XCTAssertTrue(element("phone.forecast.plan.day.19").waitForExistence(timeout: 10))
     }
 
     func testTwoWorkoutDayHasOneBreakdownButton() {
@@ -243,12 +314,37 @@ final class IronroadXPForecastCaptureTests: XCTestCase {
         capture("9 · Seated Cable Row, 20 kg on every set: XP up")
     }
 
-    private func launchTapped(_ scenario: String, nudge: String) {
+    /// Sets are changed three pages into Home and a routine is added from a
+    /// sheet. Either way the player is told at once that it was not saved.
+    func testAChangeTheServerRefusesIsSaidAtOnce() {
+        launchTapped("mid", nudge: "trainingDay:2026-10-08:plan-03", with: "--ironroad-xp-forecast-refuses-changes")
+        XCTAssertTrue(element("phone.forecast.session").waitForExistence(timeout: 10))
+        tapFirst(prefix: "phone.forecast.session.exercise.")
+        XCTAssertTrue(element("phone.forecast.sets").waitForExistence(timeout: 10))
+        tap("phone.forecast.sets.reps.0")
+        tap("phone.forecast.sets.more")
+        tap("phone.panel.back")
+        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 10))
+        capture("5a · A set change that was not saved")
+        app.alerts.buttons["OK"].tap()
+        tap("phone.panel.back")
+        tap("phone.home.forecast.edit")
+        XCTAssertTrue(element("phone.forecast.plan").waitForExistence(timeout: 10))
+        tap("phone.forecast.plan.add-another")
+        XCTAssertTrue(element("phone.forecast.picker").waitForExistence(timeout: 10))
+        openFolder("f2", showing: "r-hills")
+        tap("phone.forecast.picker.routine.r-hills")
+        app.buttons["Add"].tap()
+        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 10))
+        capture("2g · A routine that was not added")
+    }
+
+    private func launchTapped(_ scenario: String, nudge: String, with extra: String...) {
         app = XCUIApplication()
         app.launchArguments = [
             "--ironroad-ui-smoke", "--ironroad-demo-world",
             "--ironroad-xp-forecast-demo=\(scenario)", "--ironroad-xp-forecast-nudge=\(nudge)"
-        ]
+        ] + extra
         app.launch()
     }
 

@@ -150,6 +150,9 @@ final class PhoneFightCoordinator: ObservableObject {
                 case .opened(let ticket):
                     guard case .opening = phase else { return }
                     start(ticket, reveal: reveal)
+                case .bossDefeated:
+                    // Beaten on another device, or by a win whose answer was lost.
+                    phase = .failed("You have already beaten this boss.")
                 case .encounterOpen:
                     // Another device, or an earlier launch, opened one first:
                     // show that encounter rather than start this one.

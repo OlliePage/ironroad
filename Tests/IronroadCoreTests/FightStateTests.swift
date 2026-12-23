@@ -12,12 +12,12 @@ struct FightStateTests {
     static func input(
         level: Int, weapon: ItemID? = nil, armourDefence: Int = 0,
         species: SpeciesID, seed: UInt64 = 1, bag: [ItemStack] = [],
-        prayers: [PrayerID] = []
+        prayers: [PrayerID] = [], rules: CombatRules = .default
     ) -> FightInput {
         FightInput(
-            character: CombatStatistics.project(levelsBySkill: uniform(level), weapon: weapon),
+            character: CombatStatistics.project(levelsBySkill: uniform(level), weapon: weapon, rules: rules),
             weapon: weapon, armourDefence: armourDefence, prayersUnlocked: prayers,
-            bag: bag, speciesID: species, seed: seed, rulesVersion: CombatRules.default.schemaVersion
+            bag: bag, speciesID: species, seed: seed, rulesVersion: rules.schemaVersion
         )
     }
 
@@ -349,12 +349,12 @@ struct FightStateTests {
         #expect(state.activeBuffPercent(.strength) == 0)
     }
 
-    @Test("A lit prayer drains Chi at every End Turn, cannot light beyond the pool, and every prayer goes out when Chi runs dry")
+    @Test("Under v5 a lit prayer drains Chi at every End Turn, cannot light beyond the pool, and every prayer goes out when Chi runs dry")
     func prayers() throws {
         var state = try FightState(input: Self.input(
-            level: 30, species: "moor_bandit", seed: 4, prayers: ["ward", "strength"]
+            level: 30, species: "moor_bandit", seed: 4, prayers: ["ward", "strength"], rules: .v5
         ))
-        let ward = PrayerRegistry.prayer("ward")!
+        let ward = PrayerRegistry.prayer("ward", rules: .v5)!
         let pool = state.chi
         #expect(throws: FightError.prayerLocked("eagle_eye")) { try state.apply(.pray("eagle_eye", lit: true)) }
         #expect(throws: FightError.prayerNotLit("ward")) { try state.apply(.pray("ward", lit: false)) }
@@ -389,10 +389,10 @@ struct FightStateTests {
         #expect(faded || state.isOver)
     }
 
-    @Test("Steady raises the Stamina regeneration while lit")
+    @Test("Under v5 Steady raises the Stamina regeneration while lit")
     func steady() throws {
         var state = try FightState(input: Self.input(
-            level: 60, species: "moor_bandit", seed: 4, prayers: ["steady"]
+            level: 60, species: "moor_bandit", seed: 4, prayers: ["steady"], rules: .v5
         ))
         let base = state.staminaRegen
         try state.apply(.pray("steady", lit: true))
@@ -401,10 +401,10 @@ struct FightStateTests {
         #expect(state.staminaRegen == base)
     }
 
-    @Test("Redemption, lit, heals once when hit points fall below the threshold and spends the pool")
+    @Test("Under v5 Redemption, lit, heals once when hit points fall below the threshold and spends the pool")
     func redemption() throws {
         var state = try FightState(input: Self.input(
-            level: 1, species: "anvil", seed: 11, prayers: ["redemption"]
+            level: 1, species: "anvil", seed: 11, prayers: ["redemption"], rules: .v5
         ))
         try state.apply(.pray("redemption", lit: true))
         var healed: [Int] = []
@@ -413,7 +413,7 @@ struct FightStateTests {
                 if case .redeemed(let amount) = event { healed.append(amount) }
             }
         }
-        let rules = CombatRules.default
+        let rules = CombatRules.v5
         let maximum = state.input.character.hitPoints
         #expect(healed.count == 1, "redeemed \(healed)")
         #expect((healed.first ?? 0) > 0)

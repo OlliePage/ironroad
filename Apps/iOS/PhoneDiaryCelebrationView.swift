@@ -35,7 +35,7 @@ struct PhoneDiaryCelebrationView: View {
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(AppSoundPreferenceStore.enabledKey) private var soundsEnabled = false
 
-    @State private var began: Date?
+    @State private var began: DiaryCelebrationStart?
     @State private var claimState: ClaimState = .idle
     /// A tap jumped the page to its settled state: the fireworks are gone.
     @State private var skipped = false
@@ -65,7 +65,7 @@ struct PhoneDiaryCelebrationView: View {
                         IronroadStyle.background
                         TimelineView(.animation(minimumInterval: 1.0 / 60,
                                                 paused: timelinePaused || previewElapsedMS != nil || scenePhase != .active)) { context in
-                            let elapsed = elapsedMS(now: context.date)
+                            let elapsed = elapsedMS(page, now: context.date)
                             pageBody(page, elapsed: elapsed, size: full.size, safeTop: safeTop)
                                 .onChange(of: elapsed >= pauseAfterMS(page)) { _, done in
                                     if done { timelinePaused = true }
@@ -87,7 +87,7 @@ struct PhoneDiaryCelebrationView: View {
             .onChange(of: scenePhase) { _, phase in
                 // Rule 6: backgrounding stops particles/haptics at once; on
                 // return the page shows settled and does not replay.
-                if phase != .active { hapticPlayer.stop(); began = .distantPast }
+                if phase != .active { hapticPlayer.stop(); began = .init(pageID: page.id, date: .distantPast) }
             }
             // The `phone.root` pattern (PhoneRootScreen.swift): without
             // `.contain`, XCUITest could not find `phone.diary.celebration
@@ -96,10 +96,9 @@ struct PhoneDiaryCelebrationView: View {
         }
     }
 
-    private func elapsedMS(now: Date) -> Double {
+    private func elapsedMS(_ page: DiaryCelebrationPage, now: Date) -> Double {
         if let previewElapsedMS { return Double(previewElapsedMS) }
-        guard let began, began != .distantPast else { return 100_000 }
-        return max(0, now.timeIntervalSince(began) * 1000)
+        return DiaryCelebrationStart.elapsedMS(began, on: page.id, at: now)
     }
 
     /// When the page has nothing left to move: the page has settled and its
@@ -113,8 +112,6 @@ struct PhoneDiaryCelebrationView: View {
         }
         return max(settle, skipped ? 0 : fireworks.endMS)
     }
-
-    private func currentElapsed() -> Double { elapsedMS(now: Date()) }
 
     /// When the page has finished arriving.
     private func settleMS(_ page: DiaryCelebrationPage) -> Double {
@@ -132,8 +129,8 @@ struct PhoneDiaryCelebrationView: View {
     private func skipToSettled(_ page: DiaryCelebrationPage) -> Bool {
         guard previewElapsedMS == nil else { return false }
         let settle = settleMS(page)
-        guard currentElapsed() < settle else { return false }
-        began = Date().addingTimeInterval(-settle / 1000)
+        guard elapsedMS(page, now: Date()) < settle else { return false }
+        began = .init(pageID: page.id, date: Date().addingTimeInterval(-settle / 1000))
         skipped = true
         timelinePaused = false
         hapticPlayer.stop()
@@ -141,7 +138,7 @@ struct PhoneDiaryCelebrationView: View {
     }
 
     private func startPage(_ page: DiaryCelebrationPage) {
-        began = Date()
+        began = .init(pageID: page.id, date: Date())
         claimState = .idle
         skipped = false
         timelinePaused = false
@@ -895,7 +892,7 @@ struct PhoneDiaryCelebrationView: View {
     }
 
     /// The reward's pixel sprite: the prototype's lamp for every tier lamp,
-    /// its hood for the Summit Hood. The other Elite cosmetics have no
+    /// its hood for the Mountain Hood. The other Elite cosmetics have no
     /// prototype sprite yet, so they show their inventory art.
     @ViewBuilder
     private func rewardSprite(_ item: DiaryRewardItemPayload, cosmetic: Bool) -> some View {

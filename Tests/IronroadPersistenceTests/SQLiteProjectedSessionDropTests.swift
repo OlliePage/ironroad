@@ -11,6 +11,8 @@ struct SQLiteProjectedSessionDropTests {
     private let user = try! UserID("drop-owner")
     private let other = try! UserID("drop-other")
     private var lampRolls: [Double] { [0.99, 0.99, 0.99, 0.10, 0.99, 0.99, 0.99, 0.80, 0] }
+    /// The lamp again, with a roll that also won a Preservation Potion while they still dropped.
+    private var potionRolls: [Double] { [0.99, 0.05, 0.99, 0.10, 0.99, 0.99, 0.99, 0.80, 0] }
 
     @Test("A stored lamp roll loses at 300 base XP and wins again at 900 without redrawing luck")
     func lossRegainAndNoChangeIdentity() async throws {
@@ -65,6 +67,8 @@ struct SQLiteProjectedSessionDropTests {
         let persisted = try await rolls(database, workoutID: "legacy", for: user)
         #expect(persisted.map { $0["entry_index"] as Int } == Array(0..<9))
         #expect(persisted.map { $0["roll"] as Double } == expected)
+        // From before rolls were saved, so judged by the original table.
+        #expect(persisted.map { $0["table_version"] as Int } == Array(repeating: 1, count: 9))
         let wins = try await drops(database, "legacy")
         #expect(wins.map { $0["item_id"] as String } == ["preservation_potion"])
         try await reconcile(database, "legacy", base: 900)
@@ -78,6 +82,68 @@ struct SQLiteProjectedSessionDropTests {
         }
         try await reconcile(database, "legacy", base: 900)
         #expect(try await drops(database, "legacy") == wins)
+    }
+
+    @Test("A workout stored before the Preservation Potion stopped dropping keeps it, opened or not")
+    func storedPotionSurvivesTheUpgrade() throws {
+        let queue = try DatabaseQueue()
+        try IronroadDatabase.migrator.migrate(queue, upTo: "v81-fight-submission-result")
+        // Written as the server before this change wrote it: 900 base XP won
+        // the potion (0.05 under 900 / 12,500) and the lamp (0.10 under 900 / 6,250).
+        try queue.write { db in
+            for workoutID in ["unopened", "opened"] {
+                try db.execute(sql: "INSERT INTO xp_award (user_id, workout_id, kind, occurred_at) VALUES (?, ?, 'earned', ?)",
+                               arguments: [user.rawValue, workoutID, date.timeIntervalSince1970])
+                try db.execute(sql: "INSERT INTO workout_log (user_id, workout_id, title, ended_at) VALUES (?, ?, 'Fixture', ?)",
+                               arguments: [user.rawValue, workoutID, date.timeIntervalSince1970])
+                for (index, roll) in potionRolls.enumerated() {
+                    try db.execute(sql: "INSERT INTO session_drop_roll (user_id, workout_id, entry_index, roll) VALUES (?, ?, ?, ?)",
+                                   arguments: [user.rawValue, workoutID, index, roll])
+                }
+                for (item, roll, perUnit) in [("lamp_lesser", 0.10, 6_250.0), ("preservation_potion", 0.05, 12_500)] {
+                    try db.execute(sql: """
+                        INSERT INTO session_drop (user_id, workout_id, item_id, quantity, roll, chance, occurred_at, opened_at)
+                        VALUES (?, ?, ?, 1, ?, ?, ?, ?)
+                        """, arguments: [user.rawValue, workoutID, item, roll, 900 / perUnit, date.timeIntervalSince1970,
+                                         workoutID == "opened" ? date.timeIntervalSince1970 + 60 : nil])
+                }
+            }
+        }
+        func rows() throws -> [SQLiteTestRowSnapshot] {
+            try queue.read { try SQLiteTestRowSnapshot.fetchAll($0, sql: "SELECT * FROM session_drop ORDER BY id") }
+        }
+        func replay(_ workoutID: String, base: Double) throws {
+            try queue.write { db in
+                try reconcileUnopenedSessionDrops(workoutID: workoutID, baseWorkoutXP: base, occurredAt: date, in: db, for: user)
+            }
+        }
+        let before = try rows()
+        #expect(before.count == 4)
+        try IronroadDatabase.migrator.migrate(queue)
+        for workoutID in ["unopened", "opened"] { try replay(workoutID, base: 900) }
+        #expect(try rows() == before)
+
+        // A correction is still judged by the table the workout was rolled
+        // on: too small a session loses the potion, and a later one regains it.
+        for (base, items) in [(300.0, []), (900, ["lamp_lesser", "preservation_potion"])] {
+            for workoutID in ["unopened", "opened"] { try replay(workoutID, base: base) }
+            let after = try rows()
+            #expect(after.filter { $0["workout_id"] as String == "unopened" }.map { $0["item_id"] as String }.sorted() == items)
+            #expect(after.filter { $0["workout_id"] as String == "opened" }
+                == before.filter { $0["workout_id"] as String == "opened" })
+        }
+    }
+
+    @Test("A workout stored today never gains a Preservation Potion, however its base changes")
+    func newWorkoutNeverGainsAPotion() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await seed(database, workoutID: "today", base: 900, rolls: potionRolls)
+        #expect(try await rolls(database, workoutID: "today", for: user).allSatisfy { $0["table_version"] as Int == 2 })
+        #expect(try await drops(database, "today").map { $0["item_id"] as String } == ["lamp_lesser"])
+        for base in [900.0, 100_000, 900] {
+            try await reconcile(database, "today", base: base)
+            #expect(try await drops(database, "today").map { $0["item_id"] as String } == ["lamp_lesser"], "\(base)")
+        }
     }
 
     @Test("Unavailable legacy base preserves rewards and luck; zero removes ordinary rewards")
@@ -97,15 +163,17 @@ struct SQLiteProjectedSessionDropTests {
     }
 
     @Test("Malformed stored roll sets refuse before changing any bundle or committing caller writes",
-          arguments: ["missing", "extra", "gap", "nonfinite", "negative", "upper-bound"])
+          arguments: ["missing", "extra", "gap", "nonfinite", "negative", "upper-bound", "mixed-table", "unknown-table"])
     func malformedRollsRefuse(_ fault: String) async throws {
         let database = try IronroadDatabase.inMemory()
         try await seed(database, workoutID: "malformed", base: 900, rolls: lampRolls)
         try await database.writer.write { db in
             switch fault {
             case "missing": try db.execute(sql: "DELETE FROM session_drop_roll WHERE entry_index = 8")
-            case "extra": try db.execute(sql: "INSERT INTO session_drop_roll VALUES (?, 'malformed', 9, 0.5)", arguments: [user.rawValue])
+            case "extra": try db.execute(sql: "INSERT INTO session_drop_roll (user_id, workout_id, entry_index, roll) VALUES (?, 'malformed', 9, 0.5)", arguments: [user.rawValue])
             case "gap": try db.execute(sql: "UPDATE session_drop_roll SET entry_index = 9 WHERE entry_index = 8")
+            case "mixed-table": try db.execute(sql: "UPDATE session_drop_roll SET table_version = 1 WHERE entry_index = 8")
+            case "unknown-table": try db.execute(sql: "UPDATE session_drop_roll SET table_version = 99")
             default:
                 try db.execute(sql: "PRAGMA ignore_check_constraints = ON")
                 defer { try? db.execute(sql: "PRAGMA ignore_check_constraints = OFF") }

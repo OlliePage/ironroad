@@ -51,12 +51,21 @@ public struct DiaryProgress: Sendable, Equatable {
     /// payload, read only by `DiaryAdvancement` to exclude every template
     /// of an already-counted lift from a counting task's advancing set.
     let countedIdentities: Set<String>?
+    /// How much of a running total is done, in the requirement's own unit
+    /// (kilograms, repetitions, metres or seconds), and each movement's best
+    /// share of a combined total. Never serialised: `DiaryGuides` reads them
+    /// to work out what is left, which `fraction` alone would round.
+    let achieved: Double?
+    let parts: [Double]?
 
-    public init(fraction: Double, text: String, counted: [String]? = nil, countedIdentities: Set<String>? = nil) {
+    public init(fraction: Double, text: String, counted: [String]? = nil, countedIdentities: Set<String>? = nil,
+                achieved: Double? = nil, parts: [Double]? = nil) {
         self.fraction = fraction.isFinite ? min(1, max(0, fraction)) : 0
         self.text = text
         self.counted = counted
         self.countedIdentities = countedIdentities
+        self.achieved = achieved
+        self.parts = parts
     }
 }
 
@@ -128,13 +137,16 @@ extension DiaryJudge {
         return set.title
     }
 
-    /// "Run 5.02 km in 24:31", "Yoga for 45 minutes".
+    /// "Run 5.02 km in 24:31", "Yoga for 45 minutes", "Yoga for under a minute".
     static func summary(of outing: DiaryOutingEvidence) -> String {
         let name = outing.kind.summaryName
         if let metres = outing.distanceMetres, metres.isFinite, metres > 0 {
             guard outing.durationSeconds > 0 else { return "\(name) \(DiaryFormat.distance(metres: metres))" }
             return "\(name) \(DiaryFormat.distance(metres: metres)) in \(DiaryFormat.clock(seconds: outing.durationSeconds))"
         }
+        // A bike logged in Hevy by its distance alone leaves nothing to quote.
+        guard outing.durationSeconds > 0 else { return name }
+        guard outing.durationSeconds >= 60 else { return "\(name) for under a minute" }
         return "\(name) for \(DiaryFormat.minutesWord(seconds: outing.durationSeconds))"
     }
 }
@@ -168,7 +180,7 @@ private struct Context {
             return $0.setIndex < $1.setIndex
         }
         let hevy = DiaryOutings.fromHevy(sets: evidence.sets, rules: rules)
-        self.rawOutings = (hevy + evidence.healthOutings)
+        self.rawOutings = DiaryOutings.markingIndoorCopies(hevy + evidence.healthOutings, rules: rules)
             .filter(DiaryOutings.isUsable)
             .filter(rules.isPlausible)
             .sorted { $0.endedAt != $1.endedAt ? $0.endedAt < $1.endedAt : $0.id < $1.id }
@@ -322,7 +334,7 @@ private struct Context {
             if ratio >= target { return (completion(set), nil) }
         }
         if best == 0, sawUnverified {
-            return (nil, DiaryProgress(fraction: 0, text: "Add your body weight in Settings to count this"))
+            return (nil, DiaryProgress(fraction: 0, text: DiaryCopy.addBodyWeight))
         }
         let noun = added ? "× your body weight added" : "× your body weight"
         return (nil, DiaryProgress(
@@ -351,7 +363,7 @@ private struct Context {
             if ratio >= target { return (completion(set), nil) }
         }
         if best == 0, sawUnverified {
-            return (nil, DiaryProgress(fraction: 0, text: "Add your body weight in Settings to count this"
+            return (nil, DiaryProgress(fraction: 0, text: DiaryCopy.addBodyWeight
                 + standardExclusions([matcher], maximumRepetitions: maximumRepetitions)))
         }
         return (nil, DiaryProgress(fraction: best / target,
@@ -371,15 +383,6 @@ private struct Context {
         return ". \(sets) count: this standard needs a barbell."
     }
 
-    // The barbell total's own three movement ids, exactly as the content
-    // file's `movement` table still names them ("squat", "bench",
-    // "deadlift") — fixed here, not read back from the catalogue, because
-    // this map exists only to word the one task that names all three
-    // (`estimatedTotal`'s summary), not to describe every movement.
-    private static let totalNames: [String: String] = [
-        "squat": "squat", "bench": "bench press", "deadlift": "deadlift"
-    ]
-
     private func estimatedTotal(_ matchers: [DiaryLiftMatcher], ratio target: Double) -> (DiaryCompletion?, DiaryProgress?) {
         var bests = Array(repeating: 0.0, count: matchers.count)
         var sawUnverified = false
@@ -392,7 +395,7 @@ private struct Context {
             let total = bests.reduce(0, +)
             if total >= target {
                 let parts = zip(matchers, bests).map { matcher, best in
-                    "\(Self.totalNames[matcher.id] ?? matcher.id) \(DiaryFormat.ratio(best))"
+                    "\(DiaryCopy.totalLiftName(matcher.id)) \(DiaryFormat.ratio(best))"
                 }
                 let summary = parts.joined(separator: " + ") + " = \(DiaryFormat.ratio(total)) × your body weight"
                 return (completion(set, summary.prefix(1).uppercased() + summary.dropFirst()), nil)
@@ -400,11 +403,11 @@ private struct Context {
         }
         let total = bests.reduce(0, +)
         if total == 0, sawUnverified {
-            return (nil, DiaryProgress(fraction: 0, text: "Add your body weight in Settings to count this" + standardExclusions(matchers)))
+            return (nil, DiaryProgress(fraction: 0, text: DiaryCopy.addBodyWeight + standardExclusions(matchers)))
         }
         return (nil, DiaryProgress(fraction: total / target,
                                    text: "Combined so far: \(DiaryFormat.ratio(total)) × your body weight (goal \(DiaryFormat.ratio(target)) ×)"
-                                    + standardExclusions(matchers)))
+                                    + standardExclusions(matchers), parts: bests))
     }
 
     private func holdSeconds(_ matcher: DiaryLiftMatcher, _ target: Double) -> (DiaryCompletion?, DiaryProgress?) {
@@ -444,7 +447,7 @@ private struct Context {
             if total >= target { return (completion(set, "\(DiaryFormat.kilograms(total)) in all"), nil) }
         }
         return (nil, DiaryProgress(fraction: total / target,
-                                   text: "\(DiaryFormat.count(total)) of \(DiaryFormat.kilograms(target))"))
+                                   text: "\(DiaryFormat.count(total)) of \(DiaryFormat.kilograms(target))", achieved: total))
     }
 
     private func lifetimeRepetitions(_ matcher: DiaryLiftMatcher, _ target: Double) -> (DiaryCompletion?, DiaryProgress?) {
@@ -457,7 +460,7 @@ private struct Context {
             }
         }
         return (nil, DiaryProgress(fraction: total / target,
-                                   text: "\(DiaryFormat.count(total)) of \(DiaryFormat.repetitions(target))"))
+                                   text: "\(DiaryFormat.count(total)) of \(DiaryFormat.repetitions(target))", achieved: total))
     }
 
     // MARK: Outings
@@ -581,10 +584,14 @@ private struct Context {
         let progress: String
         switch kind {
         case .distance: progress = "\(DiaryFormat.distance(metres: sum)) of \(DiaryFormat.distance(metres: target))"
-        case .duration: progress = "\(DiaryFormat.hours(seconds: sum)) of \(DiaryFormat.hoursWord(seconds: target))"
+        case .duration:
+            // Down to a tenth of an hour, so that a goal still open never reads as
+            // met, but not to nothing: a few minutes have counted too.
+            let shown = sum > 0 ? max(360, (sum / 360).rounded(.down) * 360) : 0
+            progress = "\(DiaryFormat.hours(seconds: shown)) of \(DiaryFormat.hoursWord(seconds: target))"
         case .ascent: progress = "\(DiaryFormat.metres(sum)) of \(DiaryFormat.metres(target))"
         }
-        return (nil, DiaryProgress(fraction: sum / target, text: progress))
+        return (nil, DiaryProgress(fraction: sum / target, text: progress, achieved: sum))
     }
 
     private func totalText(_ sum: Double, kind: TotalKind) -> String {

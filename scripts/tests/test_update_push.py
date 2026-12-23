@@ -1,4 +1,5 @@
 """No real push traffic: read-only lookup boundaries and secret-safe failures."""
+import base64
 import hashlib
 import json
 from pathlib import Path
@@ -29,19 +30,29 @@ class RegistrationLookupTests(unittest.TestCase):
     def setUp(self):
         self.database = self.root / (self.id().split(".")[-1] + ".sqlite")
         with sqlite3.connect(self.database) as db:
-            db.execute("CREATE TABLE device_push_registration (user_id, installation_id, platform, environment, topic, enabled, token BLOB)")
-            db.executemany("INSERT INTO device_push_registration VALUES (?, ?, ?, ?, ?, ?, ?)", [
-                ("test-owner", "phone-id", "ios", "sandbox", "uk.co.ollie.ironroad", 1, b"selected"),
-                ("other-owner", "phone-id", "ios", "sandbox", "uk.co.ollie.ironroad", 1, b"other-user"),
-                ("test-owner", "watch-id", "watchos", "sandbox", "uk.co.ollie.ironroad.watch", 1, b"watch"),
-                ("test-owner", "disabled", "ios", "sandbox", "uk.co.ollie.ironroad", 0, b"disabled"),
-                ("test-owner", "prod", "ios", "production", "uk.co.ollie.ironroad", 1, b"prod"),
-                ("test-owner", "wrong-topic", "ios", "sandbox", "other.app", 1, b"wrong-topic")])
+            db.execute("CREATE TABLE device_push_registration (user_id, installation_id, platform, environment, topic, enabled, "
+                       "token BLOB, revision INTEGER, updated_at DOUBLE, disabled_reason TEXT)")
+            db.executemany("INSERT INTO device_push_registration VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", [
+                ("test-owner", "phone-id", "ios", "sandbox", "uk.co.ollie.ironroad", 1, b"selected", 3, 1790964300.5, None),
+                ("other-owner", "phone-id", "ios", "sandbox", "uk.co.ollie.ironroad", 1, b"other-user", 1, 1790964200, None),
+                ("test-owner", "watch-id", "watchos", "sandbox", "uk.co.ollie.ironroad.watch", 1, b"watch", 1, 1790964100, None),
+                ("test-owner", "old-phone", "ios", "production", "uk.co.ollie.ironroad", 0, b"old-phone", 2, 1789905600, None),
+                ("test-owner", "disabled", "ios", "sandbox", "uk.co.ollie.ironroad", 0, b"disabled", 6, 1790964005.75, "apns_invalid_token"),
+                ("other-owner", "disabled", "ios", "sandbox", "uk.co.ollie.ironroad", 0, b"other-off", 9, 1790964005, "app_request"),
+                ("test-owner", "prod", "ios", "production", "uk.co.ollie.ironroad", 1, b"prod", 1, 1790964000, None),
+                ("test-owner", "wrong-topic", "ios", "sandbox", "other.app", 1, b"wrong-topic", 1, 1790964000, None),
+                ("test-owner", "wrong-topic-off", "ios", "sandbox", "other.app", 0, b"wrong-off", 1, 1790964000, "app_request")])
+
+    # Devices that are on, as the one-time setup copies them.
+    ON = ["ios phone-id sandbox", "watchos watch-id sandbox", "ios prod production"]
 
     def run_reader(self, *arguments):
-        before = hashlib.sha256(self.database.read_bytes()).digest()
+        """Every run also proves that it wrote nothing, a journal included."""
+        def files():
+            return {path.name: hashlib.sha256(path.read_bytes()).digest() for path in self.root.glob(self.database.name + "*")}
+        before = files()
         result = subprocess.run([self.binary, self.database, "test-owner", *arguments], capture_output=True, text=True)
-        self.assertEqual(hashlib.sha256(self.database.read_bytes()).digest(), before)
+        self.assertEqual(files(), before)
         return result
 
     def test_returns_only_confirmed_owner_platform_and_installation(self):
@@ -58,8 +69,51 @@ class RegistrationLookupTests(unittest.TestCase):
     def test_setup_listing_contains_no_tokens_or_ineligible_rows(self):
         result = self.run_reader()
         self.assertEqual(result.returncode, 0)
-        self.assertEqual(set(result.stdout.splitlines()),
-                         {"ios phone-id sandbox", "watchos watch-id sandbox", "ios prod production"})
+        self.assertEqual([line for line in result.stdout.splitlines() if not line.startswith("off ")], self.ON)
+
+    def test_listing_says_when_and_why_a_device_was_switched_off(self):
+        result = self.run_reader()
+        self.assertEqual(result.returncode, 0)
+        # The latest first, and nothing for another owner or another app.
+        self.assertEqual(result.stdout.splitlines(), self.ON + [
+            "off ios disabled sandbox revision=6 reason=apns_invalid_token since=2026-10-02T18:00:05Z",
+            "off ios old-phone production revision=2 reason=not-recorded since=2026-09-20T12:00:00Z"])
+
+    def test_listing_never_shows_a_token_even_if_one_was_stored_as_the_reason(self):
+        token = bytes(range(0xa0, 0xc0))
+        shown = "off ios disabled sandbox revision=6 reason={} since=2026-10-02T18:00:05Z"
+        for reason, word in ((token.hex(), "unrecognised"), (token.hex()[:16], "unrecognised"),
+                             (base64.b64encode(token).decode(), "unrecognised"),
+                             ("abcdef" * 6, "unrecognised"), ("two words", "unrecognised"), ("", "unrecognised"),
+                             ("token_reassigned", "token_reassigned"), ("app_request", "app_request"),
+                             # A word a later server may add.
+                             ("signed_out", "signed_out")):
+            with self.subTest(reason=reason):
+                with sqlite3.connect(self.database) as db:
+                    db.execute("UPDATE device_push_registration SET token=?, disabled_reason=? WHERE installation_id='disabled'",
+                               (token, reason))
+                result = self.run_reader()
+                self.assertEqual(result.returncode, 0)
+                self.assertIn(shown.format(word), result.stdout.splitlines())
+                for secret in (token.hex(), token.hex()[:8], token.hex()[-8:], base64.b64encode(token).decode()[:8],
+                               hashlib.sha256(token).hexdigest()[:8]):
+                    self.assertNotIn(secret, result.stdout)
+
+    def test_database_from_before_the_reason_was_recorded_says_so(self):
+        with sqlite3.connect(self.database) as db:
+            db.execute("CREATE TABLE before_v80 AS SELECT user_id, installation_id, platform, environment, topic, enabled, "
+                       "token, revision, updated_at FROM device_push_registration")
+            db.execute("DROP TABLE device_push_registration")
+            db.execute("ALTER TABLE before_v80 RENAME TO device_push_registration")
+        result = self.run_reader()
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(result.stdout.splitlines(), self.ON + [
+            "off ios disabled sandbox revision=6 reason=not-recorded since=2026-10-02T18:00:05Z",
+            "off ios old-phone production revision=2 reason=not-recorded since=2026-09-20T12:00:00Z",
+            "Note: this database is from before migration v80, so it has no disabled_reason column "
+            "and cannot say why a device was switched off."])
+        # Update notices do not need the column.
+        self.assertEqual(self.run_reader("ios", "phone-id").stdout.strip(), "sandbox " + b"selected".hex())
 
     def test_unknown_environment_never_returns_token(self):
         with sqlite3.connect(self.database) as db:

@@ -150,6 +150,7 @@ struct PhoneLiftRecordScreen: View {
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(IronroadStyle.muted)
                 .fixedSize(horizontal: false, vertical: true)
+            if let newBest = row.newBestText { PhoneNewBestSentence(text: newBest) }
         }
         .padding(.vertical, 2)
         .frame(maxWidth: .infinity, alignment: .leading)

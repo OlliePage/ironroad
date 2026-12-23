@@ -552,4 +552,26 @@ struct CardioWorkoutScoringTests {
         #expect(award.xp == 1_517.5)
         #expect(award.source == "healthkit.workout.conditioning")
     }
+
+    @Test("An indoor ride keeps the distance it recorded and scores without it")
+    func indoorRideKeepsItsRecordedDistance() {
+        func ride(_ type: ActivityType, indoor: Bool?) -> RecordedCardioWorkout {
+            let end = start.addingTimeInterval(900)
+            guard let indoor else {
+                return RecordedCardioWorkout(
+                    id: workoutID, activity: .cycling, start: start, end: end, heartRateSamples: [],
+                    activeEnergyKilocalories: nil, distanceMetres: 7_500, activityType: type)
+            }
+            return RecordedCardioWorkout(
+                id: workoutID, activity: .cycling, start: start, end: end, heartRateSamples: [],
+                activeEnergyKilocalories: nil, distanceMetres: 7_500, activityType: type, isIndoor: indoor)
+        }
+        // A visitor's distance errand still reads what Health recorded.
+        #expect(ride(.cycling, indoor: true).distanceMetres == 7_500)
+        #expect(ride(.cycling, indoor: true).scoredDistanceMetres == nil)
+        #expect(ride(.cycling, indoor: false).scoredDistanceMetres == 7_500)
+        #expect(ride(.running, indoor: true).scoredDistanceMetres == 7_500)
+        // Health says nothing about most outdoor rides: silence means outdoors.
+        #expect(ride(.cycling, indoor: nil).scoredDistanceMetres == 7_500)
+    }
 }

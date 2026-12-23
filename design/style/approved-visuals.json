@@ -187,6 +187,21 @@
           "sha256": "f518fa647bdde0ec4780a5f0fcbd3b4258ca2445698f35005488b48cc0ac490b"
         }
       ]
+    },
+    {
+      "id": "pixel-traveller-growth",
+      "decision": "AD-046",
+      "scope": "Body and growth only, from weedy at level 1 to almost comically large at 99. The face is rejected and must come to resemble Ollie; clothing and rendering route are not approved here.",
+      "record": "docs/art/2026-10-19-owner-art-review-decisions.json",
+      "prompts": [
+        "design/concepts/character/2026-10-04-pixel-traveller/51-ladder-v3.prompt.txt"
+      ],
+      "files": [
+        {
+          "path": "design/concepts/character/2026-10-04-pixel-traveller/51-ladder-v3.png",
+          "sha256": "b8aff5bdb7cb3451d42579e2a504e9566bfc0506a178a2efd12a13724bad74f6"
+        }
+      ]
     }
   ]
 }

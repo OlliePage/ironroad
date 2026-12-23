@@ -28,12 +28,13 @@ struct ItemCatalogTests {
         }
     }
 
-    @Test("Every armour piece has defence and a worn slot; it asks for endurance, flexibility, any lifting skill or nothing")
+    @Test("Every armour piece has defence and a worn slot; it asks for endurance, flexibility, prayer, any lifting skill or nothing")
     func armourIsWellFormed() {
         for piece in Self.armour {
             #expect(piece.defence > 0, "\(piece.id.rawValue)")
             if let requirement = piece.requirement {
-                #expect([Skill.endurance, .flexibility, nil].contains(requirement.skill), "\(piece.id.rawValue)")
+                // No single skill means any lifting skill will do.
+                #expect(requirement.skill.map(ItemCatalog.armourRequirementSkills.contains) ?? true, "\(piece.id.rawValue)")
             }
             #expect(piece.slot != nil && piece.slot != .weapon)
         }
@@ -149,13 +150,14 @@ struct ItemCatalogTests {
         }
     }
 
-    @Test("Only the Ironbound Barbell is two-handed")
+    /// `ItemCatalogFixtureTests` holds every shipped weapon to its own grip:
+    /// of those, only the Barbell fills both hands.
+    @Test("The Ironbound Barbell is two-handed, and the lookup answers with each item's own row")
     func twoHandedWeapons() {
-        let twoHanded = Self.weapons.filter(\.twoHanded)
-        #expect(twoHanded.map(\.id.rawValue) == ["ironbound_barbell"])
         #expect(ItemCatalog.isTwoHanded("ironbound_barbell"))
-        for weapon in Self.weapons where weapon.id.rawValue != "ironbound_barbell" {
-            #expect(!ItemCatalog.isTwoHanded(weapon.id), "\(weapon.id.rawValue)")
+        #expect(!ItemCatalog.isTwoHanded("iron_maul"))
+        for item in ItemCatalog.all {
+            #expect(ItemCatalog.isTwoHanded(item.id) == item.twoHanded, "\(item.id.rawValue)")
         }
         #expect(!ItemCatalog.isTwoHanded("no_such_item"))
     }

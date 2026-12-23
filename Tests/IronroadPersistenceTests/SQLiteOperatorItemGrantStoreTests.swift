@@ -64,7 +64,50 @@ struct SQLiteOperatorItemGrantStoreTests {
         #expect(try held(database, item: "lamp_radiant") == nil)
     }
 
-    @Test("Known users are read from every user-scoped table")
+    /// `list-users` would not show where the item went, and nobody could open
+    /// the bag it was in.
+    @Test("Once there are accounts, a grant to anyone without one is refused and nothing is written")
+    func grantNeedsAnAccount() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let store = SQLiteOperatorItemGrantStore(database: database)
+        try await SQLiteAccountStore(database: database).prepareOwner(readKey: "any key", at: Self.now)
+        let friend = try UserID("friend"), mistyped = try UserID("onwer")
+        try await database.writer.write { db in
+            try db.execute(sql: "INSERT INTO account (user_id, local_tag, joined_at) VALUES ('friend', ?, 1)",
+                           arguments: [String(repeating: "f", count: 64)])
+        }
+        #expect(throws: SQLiteOperatorItemGrantStore.GrantError.unknownUser) {
+            try store.grant(item: "lamp_lesser", quantity: 1, operationID: "typo", at: Self.now, for: mistyped)
+        }
+        #expect(try held(database, user: mistyped, item: "lamp_lesser") == nil)
+        #expect(try auditRows(database) == 0)
+
+        for user in [UserID.owner, friend] {
+            #expect(try store.grant(item: "lamp_lesser", quantity: 1, operationID: "right", at: Self.now, for: user).quantity == 1)
+        }
+        #expect(try auditRows(database) == 2)
+    }
+
+    @Test("Known users are the accounts, whatever rows there are for anyone else")
+    func knownUsersAreTheAccounts() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let store = SQLiteOperatorItemGrantStore(database: database)
+        // A slip from before there were accounts.
+        _ = try store.grant(item: "lamp_lesser", quantity: 1, operationID: "seed", at: Self.now, for: try UserID("mistyped"))
+        try await SQLiteAccountStore(database: database).prepareOwner(readKey: "any key", at: Self.now)
+        _ = try store.grant(item: "coins", quantity: 10, operationID: "seed", at: Self.now, for: .owner)
+        try await database.writer.write { db in
+            try db.execute(sql: "INSERT INTO account (user_id, local_tag, joined_at) VALUES ('new-here', ?, 1)",
+                           arguments: [String(repeating: "n", count: 64)])
+        }
+        let users = try store.knownUsers()
+        #expect(users.map(\.user) == ["new-here", "owner"])
+        #expect(users.map(\.bagItems) == [0, 1])
+        #expect(users.map(\.tables).first == 1)
+    }
+
+    /// A copy that no server has started on yet, say.
+    @Test("Until there is an account, known users are read from every user-scoped table")
     func knownUsersListsEveryAccount() throws {
         let database = try IronroadDatabase.inMemory()
         let store = SQLiteOperatorItemGrantStore(database: database)
@@ -73,5 +116,53 @@ struct SQLiteOperatorItemGrantStoreTests {
         let users = try store.knownUsers()
         #expect(users.map(\.user) == ["friend", "owner"])
         #expect(users.allSatisfy { $0.bagItems == 1 })
+    }
+
+    /// An empty database made at a mistyped path would list `owner`, and pass
+    /// for a real server with nothing in it.
+    @Test("Listing users refuses a database that is not there, and makes none")
+    func knownUsersNeedsADatabase() async throws {
+        try await AccountDataFixture.inFolder { folder in
+            let path = folder.appendingPathComponent("mistyped.sqlite").path
+            #expect(throws: IronroadDatabase.OpenError.notFound(path)) {
+                try SQLiteOperatorItemGrantStore.knownUsers(databasePath: path)
+            }
+            let made = try FileManager.default.contentsOfDirectory(atPath: folder.path)
+            #expect(made == [])
+        }
+    }
+
+    @Test("Granting refuses a database that is not there, and makes none; one that is there gets the item")
+    func grantingNeedsADatabase() async throws {
+        try await AccountDataFixture.inFolder { folder in
+            let mistyped = folder.appendingPathComponent("mistyped.sqlite").path
+            #expect(throws: IronroadDatabase.OpenError.notFound(mistyped)) {
+                try SQLiteOperatorItemGrantStore(databasePath: mistyped)
+            }
+            let made = try FileManager.default.contentsOfDirectory(atPath: folder.path)
+            #expect(made == [])
+
+            // As on the server: the running process holds it open as well.
+            let path = folder.appendingPathComponent("ironroad.sqlite").path
+            let running = try IronroadDatabase(path: path)
+            let grant = try SQLiteOperatorItemGrantStore(databasePath: path)
+                .grant(item: "lamp_lesser", quantity: 2, operationID: "test", at: Date(timeIntervalSince1970: 1_788_270_000), for: .owner)
+            #expect(grant.quantity == 2)
+            #expect(try await SQLiteOperatorItemGrantStore(database: running).knownUsers().first?.bagItems == 1)
+        }
+    }
+
+    @Test("Listing users reads an older database without migrating it")
+    func knownUsersLeavesAnOlderDatabase() async throws {
+        try await AccountDataFixture.inFolder { folder in
+            let path = folder.appendingPathComponent("older.sqlite").path
+            let older = try DatabaseQueue(path: path)
+            try IronroadDatabase.migrator.migrate(older, upTo: "v68-operator-item-grant")
+            try older.close()
+            let bytes = try Data(contentsOf: URL(fileURLWithPath: path))
+            #expect(try SQLiteOperatorItemGrantStore.knownUsers(databasePath: path).map(\.user) == ["owner"])
+            #expect(try Data(contentsOf: URL(fileURLWithPath: path)) == bytes)
+            #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path) == ["older.sqlite"])
+        }
     }
 }

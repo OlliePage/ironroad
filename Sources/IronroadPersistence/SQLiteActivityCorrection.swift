@@ -102,7 +102,9 @@ private func correctionFacts(
         }
     }
     let activeSeconds = total(counted.map { $0["duration_seconds"] as Double? })
-    let distanceMetres = total(counted.map { $0["distance_metres"] as Double? })
+    let distanceMetres = HevyActivityAdapter.scoredDistance(
+        total(counted.map { $0["distance_metres"] as Double? }), templateID: templateID
+    )
     let evidence = ActivityCorrectionEvidence(activeSeconds: activeSeconds, distanceMetres: distanceMetres)
 
     let version = ScoringVersion.v6

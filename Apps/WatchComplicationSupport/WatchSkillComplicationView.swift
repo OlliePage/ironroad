@@ -2,8 +2,10 @@ import IronroadCore
 import SwiftUI
 import WidgetKit
 
-/// A chosen skill, total level or the current lowest skill, drawn with the
-/// same token, art bounds and tint handling as the Power complication.
+/// A chosen skill, total level, the current lowest skill or Hitpoints, drawn
+/// with the same token, art bounds and tint handling as the Power complication.
+/// Power, Energy and Kinetics are drawn, and open, exactly as their own
+/// complications do.
 struct WatchSkillComplicationView: View {
     let choice: WatchSkillComplicationChoice
     let reading: WatchSkillComplicationReading?
@@ -15,22 +17,40 @@ struct WatchSkillComplicationView: View {
     private var stale: Bool { reading?.isStale(at: date) ?? false }
     /// Lowest skill shows whichever skill is lowest in the reading.
     private var skill: Skill? { reading?.skill ?? choice.skill }
-    private var asset: String { skill?.assetName ?? WatchSkillComplicationChoice.totalLevelAsset }
+    private var asset: String {
+        choice == .hitpoints ? WatchSkillComplicationChoice.hitpointsAsset
+            : skill?.assetName ?? WatchSkillComplicationChoice.totalLevelAsset
+    }
 
     private var symbol: String {
         switch choice {
         case .totalLevel: "sum"
         case .lowestSkill: "arrow.down"
+        case .hitpoints: "heart.fill"
         default: "chart.bar.fill"
         }
     }
 
     /// Inline slots cannot show the skill art, so they carry a short name.
     private var inlineName: String {
-        choice == .totalLevel ? "Total" : skill?.displayName ?? choice.title
+        switch choice {
+        case .totalLevel: "Total"
+        case .hitpoints: "HP"
+        default: skill?.displayName ?? choice.title
+        }
     }
 
     var body: some View {
+        if let metric = choice.metric {
+            WatchComplicationView(metric: metric, reading: reading.map {
+                .init(value: $0.value, progress: $0.progress, updatedAt: $0.updatedAt)
+            }, date: date, family: family)
+        } else {
+            token
+        }
+    }
+
+    private var token: some View {
         Group {
             switch family {
             case .accessoryInline:

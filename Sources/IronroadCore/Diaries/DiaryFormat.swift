@@ -63,7 +63,9 @@ public enum DiaryFormat {
         return "\(hours):\(paddedMinutes):\(paddedSeconds)"
     }
 
-    public static func minutes(seconds value: Double) -> String { count(value / 60) }
+    /// Whole minutes, never rounded up: 9:40 is 9 minutes, so a task that
+    /// asks for ten and is still open never reads as met.
+    public static func minutes(seconds value: Double) -> String { count((value / 60).rounded(.down)) }
 
     public static func hours(seconds value: Double) -> String { trimmed(value / 3_600, maximumDecimals: 1) }
 

@@ -2,6 +2,7 @@ import Foundation
 import Hummingbird
 import HummingbirdTesting
 import IronroadCore
+import IronroadPersistence
 import Testing
 
 @testable import IronroadServer
@@ -192,6 +193,157 @@ struct DevicePushRouteTests {
         }
     }
 
+    @Test("A device reads back what the server holds for it, with the reason it was switched off and never its token")
+    func statusRoute() async throws {
+        let store = InMemoryDevicePushRegistrationStore()
+        try await makeApplication(registrations: store).test(.router) { client in
+            func expectStatus(
+                _ expected: HTTPResponse.Status, _ body: String,
+                of installationID: String = Self.installationID, platform: String = "ios"
+            ) async throws {
+                try await client.execute(
+                    uri: "/devices/\(installationID)/push?platform=\(platform)",
+                    method: .get,
+                    headers: [.authorization: Self.notificationKey]
+                ) { response in
+                    #expect(response.status == expected)
+                    #expect(response.headers[.contentType] == "application/json")
+                    // The whole document, so nothing can be added to it
+                    // unnoticed: no token, topic or installation ID.
+                    #expect(String(buffer: response.body) == body)
+                }
+            }
+            func mutate(
+                _ method: HTTPRequest.Method, _ body: String, _ expected: HTTPResponse.Status,
+                of installationID: String = Self.installationID
+            ) async throws {
+                try await client.execute(
+                    uri: "/devices/\(installationID)/push",
+                    method: method,
+                    headers: [.authorization: Self.notificationKey, .contentType: "application/json"],
+                    body: ByteBuffer(string: body)
+                ) { response in
+                    #expect(response.status == expected)
+                }
+            }
+            let notFound = #"{"error":{"code":"registration_not_found","message":"The device registration was not found."}}"#
+            try await expectStatus(.notFound, notFound)
+
+            try await mutate(.put, #"{"schemaVersion":1,"platform":"ios","environment":"production","token":"01020304","expectedRevision":null,"appVersion":"1.0"}"#, .ok)
+            // Twice: a read never moves the revision it reports.
+            for _ in 0..<2 {
+                try await expectStatus(.ok, #"{"enabled":true,"environment":"production","revision":1,"schemaVersion":1}"#)
+            }
+            // This installation's Watch app has a registration of its own.
+            try await expectStatus(.notFound, notFound, platform: "watchos")
+
+            // Another installation arrives with the same token.
+            let other = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
+            try await mutate(.put, #"{"schemaVersion":1,"platform":"ios","environment":"production","token":"01020304","expectedRevision":null,"appVersion":"1.0"}"#, .ok, of: other)
+            try await expectStatus(.ok, #"{"disabledReason":"token_reassigned","enabled":false,"environment":"production","revision":2,"schemaVersion":1}"#)
+            try await expectStatus(.ok, #"{"enabled":true,"environment":"production","revision":1,"schemaVersion":1}"#, of: other)
+
+            // The revision it read is the one that registers it again.
+            try await mutate(.put, #"{"schemaVersion":1,"platform":"ios","environment":"sandbox","token":"aabbccdd","expectedRevision":2,"appVersion":"1.0"}"#, .ok)
+            try await expectStatus(.ok, #"{"enabled":true,"environment":"sandbox","revision":3,"schemaVersion":1}"#)
+
+            try await mutate(.delete, #"{"schemaVersion":1,"platform":"ios","expectedRevision":3,"token":"aabbccdd"}"#, .noContent)
+            try await expectStatus(.ok, #"{"disabledReason":"app_request","enabled":false,"environment":"sandbox","revision":4,"schemaVersion":1}"#)
+        }
+    }
+
+    /// Over the real store. The apps take this exact reply to mean that the
+    /// server holds nothing for them: they forget the revision they had saved
+    /// and register as new.
+    @Test("An upload that names a revision is told when the server holds no registration")
+    func uploadForARegistrationTheServerDoesNotHold() async throws {
+        let store = SQLiteDevicePushRegistrationStore(database: try IronroadDatabase.inMemory())
+        try await makeApplication(registrations: store).test(.router) { client in
+            func upload(expectedRevision: String) async throws -> (status: HTTPResponse.Status, body: String) {
+                try await client.execute(
+                    uri: "/devices/\(Self.installationID)/push",
+                    method: .put,
+                    headers: [.authorization: Self.notificationKey, .contentType: "application/json"],
+                    body: ByteBuffer(string: #"{"schemaVersion":1,"platform":"ios","environment":"production","token":"01020304","expectedRevision":\#(expectedRevision),"appVersion":"1.0"}"#)
+                ) { ($0.status, String(buffer: $0.body)) }
+            }
+            let refused = try await upload(expectedRevision: "5")
+            #expect(refused.status == .notFound)
+            #expect(refused.body
+                == #"{"error":{"code":"registration_not_found","message":"The device registration was not found."}}"#)
+            #expect(try await upload(expectedRevision: "null").status == .ok)
+        }
+    }
+
+    @Test("Another account's registration reads as not found")
+    func statusRouteIsScopedByUser() async throws {
+        let store = InMemoryDevicePushRegistrationStore()
+        guard case .updated = try await store.register(
+            installationID: Self.installationID, platform: .ios, environment: .production,
+            token: PushToken(hexadecimal: "01020304"), expectedRevision: nil, appVersion: "1.0",
+            at: Date(timeIntervalSince1970: 100), for: .owner
+        ) else { Issue.record("not registered"); return }
+        for (user, expected) in [(UserID.owner, HTTPResponse.Status.ok), (try UserID("second"), .notFound)] {
+            try await makeApplication(registrations: store, user: user).test(.router) { client in
+                try await client.execute(
+                    uri: "/devices/\(Self.installationID)/push?platform=ios",
+                    method: .get,
+                    headers: [.authorization: Self.notificationKey]
+                ) { response in
+                    #expect(response.status == expected, "\(user.rawValue)")
+                }
+            }
+        }
+    }
+
+    @Test("The status route accepts only the notification-write key")
+    func statusRouteAuthenticationMatrix() async throws {
+        let path = "/devices/\(Self.installationID)/push?platform=ios"
+        try await makeApplication(
+            registrations: InMemoryDevicePushRegistrationStore()
+        ).test(.router) { client in
+            for key in [nil, Self.readKey, Self.appWriteKey, Self.webhookSecret] {
+                var headers: HTTPFields = [:]
+                if let key { headers[.authorization] = key }
+                try await client.execute(uri: path, method: .get, headers: headers) { response in
+                    #expect(response.status == .unauthorized)
+                }
+            }
+        }
+        try await makeApplication(registrations: nil).test(.router) { client in
+            try await client.execute(
+                uri: path, method: .get, headers: [.authorization: Self.notificationKey]
+            ) { response in
+                #expect(response.status == .serviceUnavailable)
+            }
+        }
+    }
+
+    @Test("The status route refuses a bad installation ID, and a platform that is missing, unknown or repeated")
+    func statusRouteValidation() async throws {
+        try await makeApplication(
+            registrations: InMemoryDevicePushRegistrationStore()
+        ).test(.router) { client in
+            for (path, code) in [
+                ("/devices/not-a-uuid/push?platform=ios", "invalid_installation_id"),
+                ("/devices/\(Self.installationID.uppercased())/push?platform=ios", "invalid_installation_id"),
+                ("/devices/\(Self.installationID)/push", "invalid_request"),
+                ("/devices/\(Self.installationID)/push?platform=", "invalid_request"),
+                ("/devices/\(Self.installationID)/push?platform=android", "invalid_request"),
+                ("/devices/\(Self.installationID)/push?platform=iOS", "invalid_request"),
+                ("/devices/\(Self.installationID)/push?platform=ios&platform=watchos", "invalid_request"),
+                ("/devices/\(Self.installationID)/push?platform=ios&token=01020304", "invalid_request")
+            ] {
+                try await client.execute(
+                    uri: path, method: .get, headers: [.authorization: Self.notificationKey]
+                ) { response in
+                    #expect(response.status == .badRequest, "\(path)")
+                    #expect(String(buffer: response.body).contains(#""code":"\#(code)""#), "\(path)")
+                }
+            }
+        }
+    }
+
     @Test("Time zone updates set the zone without a token, revision, or an unregistered device")
     func timeZoneRoute() async throws {
         let store = InMemoryDevicePushRegistrationStore()
@@ -314,7 +466,7 @@ struct DevicePushRouteTests {
     }
 
     private func makeApplication(
-        registrations: (any DevicePushRegistrationStore)?
+        registrations: (any DevicePushRegistrationStore)?, user: UserID = .owner
     ) -> some ApplicationProtocol {
         let ingest = WebhookIngestService(
             authenticator: WebhookAuthenticator(expectedHeader: Self.webhookSecret),
@@ -330,6 +482,9 @@ struct DevicePushRouteTests {
             readAPIKey: Self.readKey,
             appWriteAPIKey: Self.appWriteKey,
             notificationWriteAPIKey: Self.notificationKey,
+            callers: SharedKeyCallers(authenticator: AppAuthenticator(
+                readAPIKey: Self.readKey, appWriteAPIKey: Self.appWriteKey,
+                notificationWriteAPIKey: Self.notificationKey), user: user),
             devicePushRegistrations: registrations,
             now: { Date(timeIntervalSince1970: 100) }
         ))

@@ -13,9 +13,6 @@ final class PhoneAdventureLogViewModel: ObservableObject {
     @Published private(set) var lastSuccessfulUpdate: Date?
     @Published private(set) var drops: WorkoutLogDrops = .none
     @Published private(set) var openingDropIDs: Set<String> = []
-    @Published var openedDrop: OpenedWorkoutDrop?
-    @Published private(set) var openedDropCelebrationID: String?
-    @Published var dropErrorMessage: String?
 
     private let settings: ConnectionSettings
     private let cache: ReadSnapshotCache<WorkoutListPayload>
@@ -143,43 +140,52 @@ final class PhoneAdventureLogViewModel: ObservableObject {
         }
     }
 
-    /// Opens one row's drop on the server, which credits the bag. Shaped
+    /// The chest for one drop: sealed until the player taps it, or already
+    /// open if the bag holds its items. `opened` runs once the row has let go
+    /// of it.
+    func sealedReward(for dropID: String,
+                      opened: @escaping @MainActor () async -> Void = {}) -> PhoneSealedRewardDetail? {
+        guard let reveal = drops.reveal(for: dropID) else { return nil }
+        let row = drops.row(of: dropID)
+        return PhoneSealedRewardDetail(
+            title: workouts.first { $0.id == row }?.title ?? "Workout",
+            chest: SealedRewardOpening(reveal),
+            request: { try await self.requestDrop(workoutID: $0) },
+            opened: {
+                self.dropWasOpened(workoutID: dropID)
+                await opened()
+            }
+        )
+    }
+
+    /// Asks the server to open one row's drop, which credits the bag. Shaped
     /// like `removeWorkout`: one request per workout at a time, and any
     /// listing already in flight is retired, because it was read before this
     /// open and would put the casket back on the row.
-    @discardableResult
-    func openDrop(workoutID: String, mayCelebrate: @MainActor () -> Bool = { false }) async -> Bool {
-        guard !openingDropIDs.contains(workoutID), drops.unopened(for: workoutID) != nil else { return false }
+    private func requestDrop(workoutID: String) async throws -> OpenDropsResponse {
+        guard !openingDropIDs.contains(workoutID), drops.isUnopened(workoutID) else {
+            throw CancellationError()
+        }
         let writeKey = settings.appWriteKey
         guard let configuration = settings.configuration,
               !writeKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            dropErrorMessage = WorkoutLogDropCopy.writeKeyMissing
-            return false
+            throw SkillsAPIError.writeNotConfigured
         }
         let identity = ReadRequestIdentity.current(settings)
         cancelRefresh()
         openingDropIDs.insert(workoutID)
-        dropErrorMessage = nil
         defer { if identity == .current(settings) { openingDropIDs.remove(workoutID) } }
-        do {
-            let response = try await openDropRequest(configuration.url, configuration.key, writeKey, workoutID)
-            guard identity == .current(settings) else { return false }
-            let opened = try WorkoutLogDrops.opened(response, requestedWorkoutID: workoutID)
-            cancelRefresh()
-            drops.markOpened(workoutID)
-            openedDropCelebrationID = mayCelebrate() && !opened.alreadyOpened ? opened.workoutID : nil
-            openedDrop = opened
-            return true
-        } catch {
-            guard identity == .current(settings) else { return false }
-            dropErrorMessage = WorkoutLogDropCopy.failure(error)
-            return false
-        }
+        let response = try await openDropRequest(configuration.url, configuration.key, writeKey, workoutID)
+        guard identity == .current(settings) else { throw CancellationError() }
+        cancelRefresh()
+        return response
     }
 
-    /// The result screen opened this workout's drop through the same route,
-    /// so the row stops offering a casket the bag already holds.
+    /// This workout's drop has been opened, from its row, its result or the
+    /// bag, so the row stops offering a chest whose items the player has. A
+    /// read still under way may have seen it shut.
     func dropWasOpened(workoutID: String) {
+        cancelRefresh()
         drops.markOpened(workoutID)
     }
 
@@ -204,9 +210,8 @@ final class PhoneAdventureLogViewModel: ObservableObject {
         let changedScope = identity.scope != activeIdentity?.scope
         activeIdentity = identity
         cancelRefresh()
-        // A configuration rotation ends the old request's presentation
-        // ownership even when its read scope remains the same account.
-        openedDropCelebrationID = nil
+        // A configuration rotation ends the old request's ownership of the
+        // drop even when its read scope remains the same account.
         openingDropIDs = []
         guard changedScope else { return }
         workouts = []
@@ -214,9 +219,6 @@ final class PhoneAdventureLogViewModel: ObservableObject {
         removalErrorMessage = nil
         drops = .none
         openingDropIDs = []
-        openedDrop = nil
-        openedDropCelebrationID = nil
-        dropErrorMessage = nil
         lastSuccessfulUpdate = nil
         errorMessage = nil
         cacheErrorMessage = nil

@@ -28,6 +28,41 @@ struct WorkoutOutcomeProgressionClientTests {
         #expect(old["kinetics"] == nil)
     }
 
+    @Test("Pet wins, the bonus weekend and a comeback decode through detail, list and seen; requests opt in")
+    func outcomeExtrasCapability() async throws {
+        let seed = try phoneProgressionOutcomeFixture()
+        let weekend = BonusWeekend(startsAt: Date(timeIntervalSince1970: 172_800))
+        let comeback = Comeback(gapStartedAt: Date(timeIntervalSince1970: -700_000))
+        var json = try #require(JSONSerialization.jsonObject(with: APIJSONCoding.encode(seed)) as? [String: Any])
+        json["petWins"] = ["chest", "triceps"]
+        json["bonusWeekend"] = try JSONSerialization.jsonObject(with: APIJSONCoding.encode(weekend))
+        json["comeback"] = try JSONSerialization.jsonObject(with: APIJSONCoding.encode(comeback))
+        let read = ProgressionHTTPRecorder(data: try JSONSerialization.data(withJSONObject: json))
+        let result = try await progressionClient(read).outcome(eventID: seed.id)
+        #expect(result.petWins == [.chest, .triceps])
+        #expect(result.bonusWeekend == weekend)
+        #expect(result.comeback == comeback)
+        #expect(await read.requests.first?.value(forHTTPHeaderField: "X-Ironroad-Outcome-Extras") == "1")
+
+        // None of these may hide the results waiting beside it.
+        let other = try phoneOutcomeFixture()
+        let waiting: [Any] = [try JSONSerialization.jsonObject(with: APIJSONCoding.encode(other)), json]
+        let items = waiting.map { ["kind": "outcome", "outcome": $0] as [String: Any] }
+        let list = ProgressionHTTPRecorder(data: try JSONSerialization.data(withJSONObject: [
+            "schemaVersion": 1, "outcomes": waiting, "items": items, "unseenCount": 2, "hasMore": false
+        ] as [String: Any]))
+        #expect(try await progressionClient(list).unseenOutcomes().outcomes == [other, result])
+        #expect(await list.requests.first?.value(forHTTPHeaderField: "X-Ironroad-Outcome-Extras") == "1")
+
+        json["seenAt"] = "1970-01-01T00:20:00Z"
+        let write = ProgressionHTTPRecorder(data: try JSONSerialization.data(withJSONObject: json))
+        let seen = try await progressionClient(write).markSeen(eventID: seed.id)
+        #expect(seen.petWins == result.petWins)
+        #expect(seen.bonusWeekend == weekend)
+        #expect(seen.comeback == comeback)
+        #expect(await write.requests.first?.value(forHTTPHeaderField: "X-Ironroad-Outcome-Extras") == "1")
+    }
+
     @Test("Schema two detail, mixed list and seen receipts preserve raw awards and signed Stats")
     func readsBothSchemasAndSeenWithScopedCredentials() async throws {
         let outcome = try phoneProgressionOutcomeFixture()
@@ -45,9 +80,7 @@ struct WorkoutOutcomeProgressionClientTests {
 
     @Test("Every response path rejects unknown or invalid progression facts")
     func invalidProgressionIsRejectedOnEveryPath() async throws {
-        let outcome = try phoneProgressionOutcomeFixture()
-        let seed = try #require(JSONSerialization.jsonObject(with: APIJSONCoding.encode(outcome)) as? [String: Any])
-        let edits: [(inout [String: Any]) -> Void] = [
+        try await expectRefusedOnEveryPath([
             { $0["unknownReceiptField"] = true },
             { $0["schemaVersion"] = 3 },
             { $0.removeValue(forKey: "progression") },
@@ -60,7 +93,36 @@ struct WorkoutOutcomeProgressionClientTests {
             { $0["totalLevelAfter"] = 20 },
             { value in var p = value["progression"] as! [String: Any]; var rows = p["skills"] as! [[String: Any]]; rows[0]["totalXPAfter"] = -1; p["skills"] = rows; value["progression"] = p },
             { value in var p = value["progression"] as! [String: Any]; var rows = p["skills"] as! [[String: Any]]; rows[0]["levelAfter"] = 99; p["skills"] = rows; value["progression"] = p }
-        ]
+        ])
+    }
+
+    @Test("Every response path rejects malformed pet wins, bonus weekends and comebacks, and still any unknown key")
+    func malformedOutcomeExtrasAreRejectedOnEveryPath() async throws {
+        let (starts, ends) = ("1970-01-03T00:00:00Z", "1970-01-05T00:00:00Z")
+        let gap = "1969-12-20T00:00:00Z"
+        try await expectRefusedOnEveryPath([
+            { $0["petWins"] = NSNull() },
+            { $0["petWins"] = [String]() },
+            { $0["petWins"] = "chest" },
+            { $0["petWins"] = ["unknownSkill"] },
+            { $0["petWins"] = ["triceps", "chest"] },
+            { $0["petWins"] = ["chest", "chest"] },
+            { $0["bonusWeekend"] = NSNull() },
+            { $0["bonusWeekend"] = ["startsAt": starts] },
+            { $0["bonusWeekend"] = ["startsAt": starts, "endsAt": ends, "unknownWeekendField": true] },
+            { $0["bonusWeekend"] = ["startsAt": ends, "endsAt": starts] },
+            { $0["comeback"] = NSNull() },
+            { $0["comeback"] = ["gapStartedAt": gap] },
+            { $0["comeback"] = ["multiplier": 2] as [String: Any] },
+            { $0["comeback"] = ["multiplier": 1, "gapStartedAt": gap] as [String: Any] },
+            { $0["comeback"] = ["multiplier": 2, "gapStartedAt": gap, "unknownGapField": true] as [String: Any] },
+            { $0["petWins"] = ["chest"]; $0["unknownReceiptField"] = true }
+        ])
+    }
+
+    private func expectRefusedOnEveryPath(_ edits: [(inout [String: Any]) -> Void]) async throws {
+        let outcome = try phoneProgressionOutcomeFixture()
+        let seed = try #require(JSONSerialization.jsonObject(with: APIJSONCoding.encode(outcome)) as? [String: Any])
         for (variant, edit) in edits.enumerated() {
             for route in 0..<3 {
                 var object = seed
@@ -73,7 +135,7 @@ struct WorkoutOutcomeProgressionClientTests {
                     if route == 0 { _ = try await client.outcome(eventID: outcome.id) }
                     else if route == 1 { _ = try await client.unseenOutcomes() }
                     else { _ = try await client.markSeen(eventID: outcome.id) }
-                    Issue.record("Invalid progression variant \(variant), route \(route) was accepted")
+                    Issue.record("Invalid variant \(variant), route \(route) was accepted")
                 } catch let error as WorkoutOutcomeClientError {
                     #expect(error == .malformedResponse)
                 }

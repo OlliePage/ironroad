@@ -88,7 +88,10 @@ public struct SQLiteSessionDropStore: SessionDropStore {
                 if let before = try? readItemLog(from: db, for: user) {
                     let known = Dictionary(uniqueKeysWithValues: before.groups.flatMap(\.entries)
                         .map { ($0.id, $0.obtained) })
-                    newItemIDs = items.map(\.itemID).filter { known[$0] == false }
+                    // The log leaves some items out until the player has one, so
+                    // a slot it did not list is new too.
+                    newItemIDs = items.map(\.itemID)
+                        .filter { ItemLogCatalogue.slot(withID: $0) != nil && known[$0] != true }
                 } else {
                     newItemIDs = nil
                 }
@@ -151,9 +154,20 @@ func writeSessionDrops(
     }
 }
 
+/// The Log entries a shut bundle waits on: an activity kept inside a workout has
+/// its bundle opened from that workout's entry.
+func logEntriesWithAShutBundle(in db: Database, for user: UserID) throws -> [String] {
+    try String.fetchAll(db, sql: "SELECT DISTINCT workout_id FROM session_drop WHERE user_id = ? AND opened_at IS NULL",
+                        arguments: [user.rawValue]).map { id in
+        guard ActivityAwards.isActivityAwardID(id) else { return id }
+        return try logEntryHolding(activityID: id, in: db, for: user) ?? id
+    }
+}
+
 /// Reads every workout that rolled at least one session drop, newest first,
 /// bounded by `SessionDropConstants.maximumBundlesListed`, plus the
-/// `bag_item` projection behind `fragmentSets`.
+/// `bag_item` projection behind `fragmentSets`. Opened bundles are the ones the
+/// bound leaves out first, or enough of them would hide a shut one for good.
 func readSessionDrops(from db: Database, for user: UserID) throws -> SessionDropsPayload {
     let rows = try Row.fetchAll(
         db,
@@ -190,7 +204,11 @@ func readSessionDrops(from db: Database, for user: UserID) throws -> SessionDrop
         )
     }
 
-    let bundles = workoutOrder.prefix(SessionDropConstants.maximumBundlesListed).map {
+    let shut = workoutOrder.filter { openedByWorkout[$0] == false }.prefix(SessionDropConstants.maximumBundlesListed)
+    let opened = workoutOrder.filter { openedByWorkout[$0] == true }
+        .prefix(SessionDropConstants.maximumBundlesListed - shut.count)
+    let listed = Set(shut + opened)
+    let bundles = try workoutOrder.filter(listed.contains).map {
         workoutID -> SessionDropBundlePayload in
         let isPending = pendingByWorkout[workoutID] == true
         let state: SessionDropBundleState = isPending
@@ -198,6 +216,8 @@ func readSessionDrops(from db: Database, for user: UserID) throws -> SessionDrop
             : (openedByWorkout[workoutID] == true ? .opened : .unopened)
         return SessionDropBundlePayload(
             workoutID: workoutID,
+            parentWorkoutID: ActivityAwards.isActivityAwardID(workoutID)
+                ? try logEntryHolding(activityID: workoutID, in: db, for: user) : nil,
             occurredAt: Date(timeIntervalSince1970: occurredAtByWorkout[workoutID] ?? 0),
             state: state,
             // Pending bundles omit items outright, not merely hide them, so
@@ -221,5 +241,5 @@ func readSessionDrops(from db: Database, for user: UserID) throws -> SessionDrop
         )
     }
 
-    return SessionDropsPayload(bundles: Array(bundles), fragmentSets: fragmentSets)
+    return SessionDropsPayload(bundles: bundles, fragmentSets: fragmentSets)
 }

@@ -116,6 +116,8 @@ struct MonitoringEvaluatorTests {
 
         func withSilence(days: Double) -> MonitoringReportPayload {
             var measurements = Self.allOK
+            // With nothing else asking Hevy, silence is all there is to go on.
+            measurements.reconciliationIntervalSeconds = nil
             measurements.lastIngestClaimAt = Self.now.addingTimeInterval(-days * 86_400)
             return MonitoringEvaluator.evaluate(measurements: measurements, thresholds: thresholds, now: Self.now)
         }
@@ -130,6 +132,87 @@ struct MonitoringEvaluatorTests {
         #expect(try signal(atWarn, .webhookSilence).unit == .days)
         #expect(try signal(atWarn, .webhookSilence).warnAt == 5)
         #expect(try signal(atWarn, .webhookSilence).criticalAt == 10)
+    }
+
+    /// Ten quiet days, a pass that has just finished, and nothing missed.
+    private static var quietButAnswered: MonitoringMeasurements {
+        var measurements = allOK
+        measurements.lastIngestClaimAt = now.addingTimeInterval(-10 * 86_400)
+        return measurements
+    }
+
+    private func silence(_ measurements: MonitoringMeasurements) throws -> MonitoringSignalPayload {
+        try signal(
+            MonitoringEvaluator.evaluate(measurements: measurements, thresholds: .default, now: Self.now),
+            .webhookSilence
+        )
+    }
+
+    @Test("Ten quiet days stop at warn, however long they last, while Hevy answers and holds nothing we missed")
+    func quietWeeksAreAWarningWhileHevyAnswers() throws {
+        for days in [10.0, 45] {
+            var measurements = Self.quietButAnswered
+            measurements.lastIngestClaimAt = Self.now.addingTimeInterval(-days * 86_400)
+            let quiet = try silence(measurements)
+            #expect(quiet.status == .warn)
+            #expect(quiet.value == days)
+            #expect(quiet.warnAt == 5)
+            #expect(quiet.criticalAt == 10)
+            #expect(quiet.note == "Hevy answered and holds nothing we missed.")
+        }
+        #expect(MonitoringEvaluator.evaluate(
+            measurements: Self.quietButAnswered, thresholds: .default, now: Self.now
+        ).status == .warn)
+
+        // The note is only for a silence it explains.
+        var shorter = Self.quietButAnswered
+        shorter.lastIngestClaimAt = Self.now.addingTimeInterval(-9 * 86_400)
+        #expect(try silence(shorter).note == nil)
+    }
+
+    @Test("Ten quiet days stay critical unless a pass has completed and is still fresh")
+    func quietWeeksAreCriticalWithoutAFreshPass() throws {
+        var stale = Self.quietButAnswered
+        stale.reconciliationLastPassAt = Self.now.addingTimeInterval(-12 * 3_600) // twice the interval: warn
+        var staleForLong = Self.quietButAnswered
+        staleForLong.reconciliationLastPassAt = Self.now.addingTimeInterval(-24 * 3_600)
+        var neverPassed = Self.quietButAnswered
+        neverPassed.reconciliationLastPassAt = nil
+        // Just restarted: `reconciliationStale` itself still reads ok.
+        var restarted = neverPassed
+        restarted.reconciliationReferenceAt = Self.now
+        var notConfigured = Self.quietButAnswered
+        notConfigured.reconciliationIntervalSeconds = nil
+        var switchedOff = Self.quietButAnswered
+        switchedOff.reconciliationIntervalSeconds = 0
+        // The clock ran ahead, a pass finished, and the clock was put right.
+        var fromTheFuture = Self.quietButAnswered
+        fromTheFuture.reconciliationLastPassAt = Self.now.addingTimeInterval(45 * 86_400)
+
+        for measurements in [
+            stale, staleForLong, neverPassed, restarted, notConfigured, switchedOff, fromTheFuture
+        ] {
+            let quiet = try silence(measurements)
+            #expect(quiet.status == .critical, "\(measurements)")
+            #expect(quiet.note == nil)
+        }
+    }
+
+    @Test("Ten quiet days stay critical when a workout was missed, whether undelivered, failing or stuck")
+    func quietWeeksAreCriticalWhenAWorkoutWasMissed() throws {
+        var undelivered = Self.quietButAnswered
+        undelivered.unscoredWorkouts = 1
+        // Reconciliation leaves these two to the retry, so it never calls them unscored.
+        var failing = Self.quietButAnswered
+        failing.failedIngests = 1
+        var stuck = Self.quietButAnswered
+        stuck.staleInFlight = 1
+
+        for measurements in [undelivered, failing, stuck] {
+            let quiet = try silence(measurements)
+            #expect(quiet.status == .critical, "\(measurements)")
+            #expect(quiet.note == nil)
+        }
     }
 
     @Test("webhookSilence is ok with a null value when no workout has ever been claimed")

@@ -155,6 +155,50 @@ struct ScoringVersionTests {
         #expect(v4.cardio.prayerHalfRateMinutes == 0)
     }
 
+    @Test("v8 is v7 with the neglect bonus, custom templates scored and the repetition cap, and nothing else moved")
+    func v8IsV7PlusNeglectAndCustoms() {
+        let v7 = ScoringVersion.v7
+        let v8 = ScoringVersion.v8
+
+        #expect(v8.id == 8)
+        #expect(v8.neglect == NeglectBonus.Rules(levelsBelowAverage: 10))
+        #expect(v8.lifting.scoresCustomTemplates)
+        #expect(v8.lifting.capsCountedRepetitions)
+        var v7LiftingWithBoth = v7.lifting
+        v7LiftingWithBoth.scoresCustomTemplates = true
+        v7LiftingWithBoth.capsCountedRepetitions = true
+        #expect(v8.lifting == v7LiftingWithBoth)
+
+        #expect(v8.levelMultiplierCoefficient == v7.levelMultiplierCoefficient)
+        #expect(v8.strengthExponent == v7.strengthExponent)
+        #expect(v8.skillsTakingLevelMultiplier == v7.skillsTakingLevelMultiplier)
+        #expect(v8.muscleMemory == v7.muscleMemory)
+        #expect(v8.decay == v7.decay)
+        #expect(v8.cardio == v7.cardio)
+        #expect(v8.activity == v7.activity)
+
+        // None of the three reaches back into a version that is already
+        // stamped on somebody's workouts.
+        for version in [ScoringVersion.v1, .v2, .v3, .v4, .v5, .v6, .v7] {
+            #expect(version.neglect == nil, "v\(version.id) must stay frozen")
+            #expect(!version.lifting.scoresCustomTemplates, "v\(version.id) must stay frozen")
+            #expect(!version.lifting.capsCountedRepetitions, "v\(version.id) must stay frozen")
+        }
+    }
+
+    @Test("P at an average is the same curve: a whole average gives exactly the level's own P")
+    func levelMultiplierAtAnAverage() {
+        for version in ScoringVersion.registry.values {
+            for level in LevelCurve.minimumLevel...LevelCurve.maximumLevel {
+                let own = version.levelMultiplier(forLevel: level)
+                #expect(own == 1 + version.levelMultiplierCoefficient * pow(Double(level) / 99, 2))
+                #expect(version.levelMultiplier(forAverageLevel: Double(level)) == own)
+            }
+        }
+        // 1 + 9 × (49.5/99)² = 1 + 9/4, between P(49) and P(50).
+        #expect(ScoringVersion.v8.levelMultiplier(forAverageLevel: 49.5) == 3.25)
+    }
+
     @Test("The level multiplier's shape: P = 1 + coefficient × (level/99)²")
     func levelMultiplierShape() {
         let v2 = ScoringVersion.v2
@@ -180,6 +224,7 @@ struct ScoringVersionTests {
         #expect(ScoringVersion.registry[ScoringVersion.v5.id] == ScoringVersion.v5)
         #expect(ScoringVersion.registry[ScoringVersion.v6.id] == ScoringVersion.v6)
         #expect(ScoringVersion.registry[ScoringVersion.v7.id] == ScoringVersion.v7)
+        #expect(ScoringVersion.registry[ScoringVersion.v8.id] == ScoringVersion.v8)
         #expect(ScoringVersion.registry[ScoringVersion.v9.id] == ScoringVersion.v9)
 
         #expect(ScoringVersion.supported(id: ScoringVersion.v1.id) == ScoringVersion.v1)
@@ -189,7 +234,7 @@ struct ScoringVersionTests {
         let unknownID = [
             ScoringVersion.v1.id, ScoringVersion.v2.id, ScoringVersion.v3.id,
             ScoringVersion.v4.id, ScoringVersion.v5.id, ScoringVersion.v6.id,
-            ScoringVersion.v7.id, ScoringVersion.v9.id
+            ScoringVersion.v7.id, ScoringVersion.v8.id, ScoringVersion.v9.id
         ].max()! + 1
         #expect(ScoringVersion.supported(id: unknownID) == nil)
         #expect(ScoringVersion.registry[unknownID] == nil)
@@ -205,5 +250,8 @@ struct ScoringVersionTests {
         // so the server must carry v7 before a phone scores under it.
         #expect(ScoringVersion.current == ScoringVersion.v7)
         #expect(ScoringVersion.supported(id: ScoringVersion.current.id) == ScoringVersion.current)
+        // v8 is registered ahead of its switch-on, as v6 was: the server can
+        // already replay it, but nothing stamps it until Ollie says so.
+        #expect(ScoringVersion.supported(id: 8) == ScoringVersion.v8)
     }
 }

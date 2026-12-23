@@ -426,7 +426,7 @@ struct ScoringPersistenceIntegrationTests {
             ]
         )
         // Same proof as the pet test above, for `it-drop-table`: a roll of 0
-        // wins every entry of `SessionDropTable.default`, so `session_drop`
+        // wins every entry of `SessionDropTable.default` that can still drop, so `session_drop`
         // rows surviving this path (rather than vanishing into the
         // protocol-extension fallback that writes nothing) prove dispatch
         // reaches `SQLiteWorkoutScoreStore`'s full production `commit`
@@ -443,15 +443,18 @@ struct ScoringPersistenceIntegrationTests {
 
         try await processor.process(workoutID: "drop-dispatch-workout")
 
-        let sessionDropCount = try await database.writer.read { db in
-            try Int.fetchOne(
+        let sessionDropItems = try await database.writer.read { db in
+            try String.fetchAll(
                 db,
-                sql: "SELECT COUNT(*) FROM session_drop WHERE workout_id = ?",
+                sql: "SELECT item_id FROM session_drop WHERE workout_id = ? ORDER BY item_id",
                 arguments: ["drop-dispatch-workout"]
-            ) ?? 0
+            )
         }
-        // Every entry of `SessionDropTable.default` wins at roll 0.
-        #expect(sessionDropCount == SessionDropTable.default.entries.count)
+        // Every row wins at roll 0 but the Preservation Potion's, which stopped dropping.
+        #expect(sessionDropItems == [
+            "bonus_xp_potion", FragmentSets.all[0].itemID.rawValue,
+            "lamp_greater", "lamp_lesser", "lamp_radiant", "lamp_standard"
+        ])
 
         let clueScrollCount = try await database.writer.read { db in
             try Int.fetchOne(

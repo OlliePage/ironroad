@@ -321,7 +321,9 @@ public struct SQLiteDiaryStore: DiaryStore {
         let library = try readLibraryTemplates(in: db)
         let payload = DiaryBook.payload(catalogue: snapshot.catalogue, catalogueVersion: snapshot.version,
             standings: standings, strikes: strikes, noticeStates: refreshedStates, claims: claims,
-            evidenceSince: evidenceSince, library: library)
+            evidenceSince: evidenceSince, library: library,
+            guides: DiaryGuides.guides(tasks: snapshot.catalogue.tasks, standings: standings, evidence: evidence,
+                                       library: library, rules: rules))
         // Catalogue order for free: `standings` follows `snapshot.catalogue
         // .tasks`, and `noticeUpdates` maps over `standings` preserving
         // order, so `updates` already is catalogue order.
@@ -331,19 +333,21 @@ public struct SQLiteDiaryStore: DiaryStore {
         return Materialised(payload: payload, standings: standings, newlyCompleted: newlyCompleted)
     }
 
-    /// The immutable Hevy trace and the Health outings the phone has
-    /// submitted, resolved into one `DiaryEvidence` the judge reads.
+    /// The immutable Hevy trace, the Health outings the phone has submitted
+    /// and the mindful sittings it was paid Prayer for, resolved into one
+    /// `DiaryEvidence` the judge reads.
     private func currentEvidence(in db: Database, for user: UserID, at date: Date) throws -> DiaryEvidence {
         let sets = try readSets(in: db, for: user)
-        let healthOutings = try readStoredOutings(in: db, for: user)
+        let healthOutings = try readStoredOutings(in: db, for: user) + readMindfulSittings(in: db, for: user)
         let pauses = try readPauses(in: db, for: user, now: date)
         // `readingResolver` needs the open `Database` and cannot be captured
         // inside `DiaryEvidence`'s `@Sendable` closure, so every distinct set
         // date is resolved up front, inside this same transaction, and the
-        // judge is handed a plain cache lookup instead.
+        // judge is handed a plain cache lookup instead. `date` itself is for
+        // the guides, which say what would tick a task now.
         let resolveBodyMass = bodyMass.readingResolver
         var resolving: [Date: BodyMassReading] = [:]
-        for occurredAt in Set(sets.map(\.occurredAt)) {
+        for occurredAt in Set(sets.map(\.occurredAt) + [date]) {
             resolving[occurredAt] = try resolveBodyMass(db, occurredAt, user)
         }
         // Rebound as a `let` so the `@Sendable` closure below captures an
@@ -426,11 +430,20 @@ private func readLibraryTemplates(in db: Database) throws -> [DiaryLibraryTempla
 /// only). A row whose `kind` no longer parses is skipped rather than
 /// thrown — the judge's own rule (bad data is skipped, never thrown) applied
 /// to stored evidence too, so one odd row cannot hide every other tick. The
-/// judge groups duplicate outings itself (`DiaryOutings.groups`).
+/// judge groups duplicate outings itself (`DiaryOutings.groups`). The phone
+/// sends each Health workout for its XP too, so one whose Log entry was deleted
+/// counts for nothing here either.
 private func readStoredOutings(in db: Database, for user: UserID) throws -> [DiaryOutingEvidence] {
     try Row.fetchAll(db, sql: """
         SELECT outing_id, kind, started_at, ended_at, duration_seconds, distance_metres, ascent_metres
-        FROM diary_outing WHERE user_id = ?
+        FROM diary_outing outing WHERE user_id = ?
+          AND NOT EXISTS (SELECT 1 FROM activity_record record
+                          WHERE record.user_id = outing.user_id
+                            AND record.record_id = '\(ActivityAwards.healthRecordID(workoutUUID: ""))' || outing.outing_id
+                            AND \(activityIsDeletedSQL("record")))
+          AND NOT EXISTS (SELECT 1 FROM workout_log award
+                          WHERE award.user_id = outing.user_id AND award.deleted_at IS NOT NULL
+                            AND award.workout_id = '\(DerivedAwardConstants.awardIDPrefix)' || outing.outing_id)
         """, arguments: [user.rawValue]).compactMap { row in
         guard let kind = DiaryOutingKind(rawValue: row["kind"]) else { return nil }
         let startedAt: Double = row["started_at"]
@@ -440,6 +453,30 @@ private func readStoredOutings(in db: Database, for user: UserID) throws -> [Dia
             startedAt: Date(timeIntervalSince1970: startedAt), endedAt: Date(timeIntervalSince1970: endedAt),
             durationSeconds: row["duration_seconds"], distanceMetres: row["distance_metres"],
             ascentMetres: row["ascent_metres"])
+    }
+}
+
+/// Every mindful sitting the phone has been paid Prayer for. The server
+/// already holds each as a `derived_award`, so the phone sends the diaries
+/// nothing more: one award is one sitting (`DiaryOutings.mindfulSitting`).
+/// Divided by `formula_version`, what the phone priced `xp` with, and never
+/// `scoring_version`, which a rescore rewrites. A row that cannot be read as
+/// a sitting is skipped, the same rule stored outings follow, and one whose
+/// history entry was deleted drops out as a deleted workout does.
+private func readMindfulSittings(in db: Database, for user: UserID) throws -> [DiaryOutingEvidence] {
+    try Row.fetchAll(db, sql: """
+        SELECT award.award_id, award.xp, award.occurred_at, award.formula_version
+        FROM derived_award award
+        WHERE award.user_id = ? AND award.source = 'healthkit.mindful-minutes'
+          AND NOT EXISTS (
+              SELECT 1 FROM workout_log wl
+              WHERE wl.user_id = award.user_id AND wl.workout_id = award.award_id AND wl.deleted_at IS NOT NULL
+          )
+        """, arguments: [user.rawValue]).compactMap { row in
+        let endedAt: Double = row["occurred_at"]
+        return DiaryOutings.mindfulSitting(
+            awardID: row["award_id"], xp: row["xp"], endedAt: Date(timeIntervalSince1970: endedAt),
+            formulaVersion: row["formula_version"])
     }
 }
 

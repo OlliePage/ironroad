@@ -11,9 +11,9 @@ final class PhoneSkillLedgerPaginationTests: XCTestCase {
             let fixture = WorkoutReadFixture()
             defer { fixture.removeCache() }
             let old = weeks(xp: 110), fresh = weeks(xp: 2_547)
-            let first = page(entries: [entry("one")], cursor: "older", weekly: old)
+            let first = page(entries: [entry("one")], cursor: "older", weekly: old, today: 40)
             let next = page(entries: [entry("two"), entry("one")], cursor: nil,
-                weekly: hasNewWeeks ? fresh : nil)
+                weekly: hasNewWeeks ? fresh : nil, today: hasNewWeeks ? 2_477 : nil)
             let calls = ControlledWorkoutRead(next)
             let model = PhoneSkillLedgerViewModel(skill: .chest, settings: fixture.settings,
                 request: { _ in first }, pageRequest: { skill, cursor in
@@ -26,6 +26,7 @@ final class PhoneSkillLedgerPaginationTests: XCTestCase {
             await model.loadMore()
             // The parent observes this same model after returning from XP HISTORY.
             XCTAssertEqual(model.payload?.weeklyXP, hasNewWeeks ? fresh : old)
+            XCTAssertEqual(model.payload?.todayXP, hasNewWeeks ? 2_477 : 40)
             XCTAssertEqual(model.payload?.entries.map(\.id), ["one", "two"])
             XCTAssertEqual(model.payload?.hasMore, false)
             XCTAssertNil(model.payload?.nextCursor)
@@ -87,9 +88,10 @@ final class PhoneSkillLedgerPaginationTests: XCTestCase {
     private func weeks(xp: Double) -> [WeeklyXPPayload] {
         SkillWeeklyXP.weekStarts(containing: now).map { .init(weekStart: $0, xp: xp) }
     }
-    private func page(entries: [SkillLedgerEntryPayload], cursor: String?, weekly: [WeeklyXPPayload]?) -> SkillLedgerPayload {
+    private func page(entries: [SkillLedgerEntryPayload], cursor: String?, weekly: [WeeklyXPPayload]?,
+                      today: Double? = nil) -> SkillLedgerPayload {
         .init(skill: "chest", displayName: "Chest", activeEffects: [], entries: entries,
-            hasMore: cursor != nil, nextCursor: cursor, weeklyXP: weekly)
+            hasMore: cursor != nil, nextCursor: cursor, weeklyXP: weekly, todayXP: today)
     }
     private func entry(_ id: String) -> SkillLedgerEntryPayload {
         .init(id: id, workoutID: id, workoutTitle: "Training", occurredAt: now,

@@ -50,7 +50,10 @@
       "root": "R5",
       "card": "PC5",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "closed",
+      "guard": "Tests/IronroadAppOrchestrationTests/ShellChromeTests.swift",
+      "after": "design/reviews/2026-10-03-app-audit/after/PC5/00-first-launch-gate.jpg",
+      "note": "22 Dec closeout: the picture, from 15 Oct, shows one NOT CONNECTED pill and no dashes. The test unconnected fails if any destination shows readings before there is a connection."
     },
     {
       "id": "F03",
@@ -62,8 +65,10 @@
       "root": "R4",
       "card": "PC4",
       "owner": "sh-audit-punchcards",
-      "status": "open",
-      "note": "15 Oct reconciliation: current HomeHeadlineTests covers phone, Watch, widget and complication; historical PC2 phone capture inspected. Keep open until Watch Home after-capture proves the complete finding."
+      "status": "closed",
+      "guard": "Tests/IronroadCoreTests/HomeHeadlineTests.swift",
+      "after": "design/reviews/2026-10-03-app-audit/after/PC1/watch-home-island.png",
+      "note": "22 Dec closeout: the picture, from 5 Oct, shows Watch Home leading with Power level, the total beneath it, as the phone does in after/PC7/13-home.jpg. The test homeScreensUseTheSharedModel fails if either Home stops reading the shared headline."
     },
     {
       "id": "F04",
@@ -87,7 +92,10 @@
       "root": "R7",
       "card": "PC7",
       "owner": "sh-first-run-truth",
-      "status": "open"
+      "status": "closed",
+      "guard": "AppsTests/iOS/PhoneWorkoutHistoryPolicyTests.swift",
+      "after": "design/reviews/2026-10-03-app-audit/after/PC7/13-home.jpg",
+      "note": "22 Dec closeout: the picture, from 15 Oct, shows NEXT WORKOUT · FULL XP at 0 Energy, while the server pays full XP. Test: testEnergyCardRendersShortTitleAndPublishedNeutralForecast."
     },
     {
       "id": "F06",
@@ -99,7 +107,10 @@
       "root": "R5",
       "card": "PC5",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "closed",
+      "guard": "Tests/IronroadCoreTests/AuditRepairScanTests.swift",
+      "after": "design/reviews/2026-10-03-app-audit/after/PC5/13-home-pill-top.jpg",
+      "note": "22 Dec closeout: the picture, from 15 Oct, shows the last line fading out at the panel's bottom edge. The pill is at the top here because in after/PC5/13-home.jpg it covers that edge. The test panelFadesThePage fails if the panel loses its fade."
     },
     {
       "id": "F07",
@@ -149,7 +160,10 @@
       "root": "R5",
       "card": "PC5",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "closed",
+      "guard": "Tests/iOSUITests/IronroadFloatingResourceTests.swift",
+      "after": "design/reviews/2026-10-03-app-audit/after/PC5/05-settings-connection-keyboard.jpg",
+      "note": "22 Dec closeout: the picture, from 15 Oct, shows the page still full of rows above the keyboard, with the server address being typed in view. testKeyboardLeavesRailsAndPanelFixedAndFocusedFieldVisible fails if the keyboard moves the panel or a tab, or hides the field."
     },
     {
       "id": "F11",
@@ -211,7 +225,10 @@
       "root": "R7",
       "card": "PC7",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "closed",
+      "guard": "AppsTests/iOS/PhoneWorkoutHistoryPolicyTests.swift",
+      "after": "design/reviews/2026-10-03-app-audit/after/PC7/14-home-scrolled.jpg",
+      "note": "22 Dec closeout: the picture, from 15 Oct, shows the card forecasting full XP for the next workout and the saved workout below it showing the ×0.75 it was paid at. Test: testHomeAndScrolledHomeKeepCurrentForecastAndSavedOutcomeDistinct."
     },
     {
       "id": "F16",
@@ -223,7 +240,10 @@
       "root": "R7",
       "card": "PC7",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "closed",
+      "guard": "AppsTests/iOS/PhoneWorkoutHistoryPolicyTests.swift",
+      "after": "design/reviews/2026-10-03-app-audit/after/PC7/13-home.jpg",
+      "note": "22 Dec closeout: the picture, from 15 Oct, shows -22 after Full Body A, for a workout called Reintro - Full Body A (4 to 6 weeks). Test: testEnergyCardRendersShortTitleAndPublishedNeutralForecast."
     },
     {
       "id": "F17",
@@ -261,7 +281,10 @@
       "root": "R5",
       "card": "PC5",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "closed",
+      "guard": "Tests/IronroadAppOrchestrationTests/ShellChromeTests.swift",
+      "after": "design/reviews/2026-10-03-app-audit/after/PC5/15-skills.jpg",
+      "note": "22 Dec closeout: the picture, from 15 Oct, shows the pill on Skills with its four facts, though only Power level had a reading in that rig. The test everyDestination fails if any tab drops one, and testEveryTabKeepsFourFactsAndPanelHeight checks the same in the running app."
     },
     {
       "id": "F20",
@@ -288,8 +311,10 @@
       "root": "R4",
       "card": "PC4",
       "owner": "sh-audit-punchcards",
-      "status": "open",
-      "note": "15 Oct reconciliation: inspected PC4/16-skill-chest shows 10,611 XP to level 70. Keep open until a meaningful visible progress/next-level text guard is recorded."
+      "status": "closed",
+      "guard": "AppsTests/iOS/PhoneWorkoutPresentationTests.swift",
+      "after": "design/reviews/2026-10-03-app-audit/after/skill-history/trained.png",
+      "note": "22 Dec closeout: the picture, from 15 Oct, shows a progress bar and 34,788 XP to level 70 under the skill's level. The test testSkillHistoryFoldsAdjustmentEntriesAway now reads the XP to the next level off the page."
     },
     {
       "id": "F22",
@@ -478,7 +503,10 @@
       "root": "R5",
       "card": "PC5",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "closed",
+      "guard": "Tests/IronroadAppOrchestrationTests/ShellChromeTests.swift",
+      "after": "design/reviews/2026-10-03-app-audit/after/PC5/23-equipment.jpg",
+      "note": "22 Dec closeout: the picture, from 15 Oct, shows Power level in the pill on Equipment. Tests as for F19."
     },
     {
       "id": "F36",
@@ -490,7 +518,10 @@
       "root": "R7",
       "card": "PC7",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "closed",
+      "guard": "AppsTests/iOS/PhoneWorkoutHistoryPolicyTests.swift",
+      "after": "design/reviews/2026-10-03-app-audit/after/PC7/23-equipment.jpg",
+      "note": "22 Dec closeout: the picture, from 15 Oct, shows Chest +5% on barbell lifts, the Barbell's own boost, above the figure without scrolling. Test: testEquippedCatalogueBoostRendersBeforeFigureWithoutScrolling."
     },
     {
       "id": "F37",
@@ -575,7 +606,10 @@
       "root": "R7",
       "card": "PC7",
       "owner": "sh-audit-punchcards",
-      "status": "open"
+      "status": "closed",
+      "guard": "AppsTests/iOS/PhoneWorkoutHistoryPolicyTests.swift",
+      "after": "design/reviews/2026-10-03-app-audit/after/PC7/25-log.jpg",
+      "note": "22 Dec closeout: the picture, from 15 Oct, shows a receipt with only the Energy spent and the multiplier paid, and no small note. The test testLegacyAndEvidenceHistoryShowOnlyTheMultiplier now fails if the word unavailable returns."
     },
     {
       "id": "F43",

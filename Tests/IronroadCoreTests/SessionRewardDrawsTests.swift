@@ -79,6 +79,27 @@ struct SessionRewardDrawsTests {
             baseWorkoutXP: 1_200, unitRolls: GearDropTable.builtIn.entries.map { itemRoll($0.itemID) }))
     }
 
+    @Test("Switching mixing on adds the ingredients' own rolls and moves nothing else")
+    func mixingAddsOnlyTheIngredients() {
+        func run(_ mixingEnabled: Bool) -> SessionRewardDraws {
+            var stream = SeededStream(seed: 11, name: "session-reward-draws")
+            return SessionRewardDraws.draw(baseXPBySkill: [.triceps: 300, .chest: 900],
+                occurredAt: at, clueScrollRules: .default, mixingEnabled: mixingEnabled,
+                dropRoll: { unit(&stream) }, gearRoll: itemRoll)
+        }
+        let (off, on) = (run(false), run(true))
+        #expect(on.equipmentDrops == off.equipmentDrops)
+        #expect(on.petRolls == off.petRolls)
+        #expect(on.unitRolls == off.unitRolls)
+        #expect(on.sessionDrops == off.sessionDrops)
+        #expect(on.clueScrollRoll == off.clueScrollRoll)
+        let ingredients: Set<ItemID> = ["whey_shake", "whey_lump", "creatine_salts"]
+        #expect(off.gearRolls.map(\.itemID) == GearDropTable.builtIn.entries.map(\.itemID))
+        #expect(on.gearRolls.filter { !ingredients.contains($0.itemID) } == off.gearRolls)
+        #expect(Set(on.gearRolls.map(\.itemID)).subtracting(off.gearRolls.map(\.itemID)) == ingredients)
+        for gear in on.gearRolls { #expect(gear.roll == itemRoll(gear.itemID)) }
+    }
+
     @Test("Adding, removing or reordering a gear entry moves no other field and no other item's roll")
     func gearTableChangesMoveNothingElse() {
         func run(_ table: GearDropTable) -> SessionRewardDraws {

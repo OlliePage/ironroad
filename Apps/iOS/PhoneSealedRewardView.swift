@@ -59,6 +59,9 @@ struct PhoneSealedRewardView: View {
     /// The single button that closes the screen, shown once the items have
     /// landed. Nil when the caller supplies its own exit.
     var takeAll: (() -> Void)?
+    /// Shrinks the chest to the height offered, so that the button beneath it
+    /// needs no scrolling. Off, the chest keeps its full size.
+    var fitsHeight = false
 
     @Environment(\.scenePhase) private var scenePhase
     @State private var tapAt: Date?
@@ -73,7 +76,7 @@ struct PhoneSealedRewardView: View {
 
     init(reveal: SealedRewardReveal, canOpen: Bool, open: @escaping () -> Void,
          newItemIDs: Set<String> = [], takeAll: (() -> Void)? = nil,
-         freshOpenID: String? = nil, configurationVersion: Int = 0) {
+         freshOpenID: String? = nil, configurationVersion: Int = 0, fitsHeight: Bool = false) {
         self.reveal = reveal
         self.canOpen = canOpen
         self.open = open
@@ -81,6 +84,7 @@ struct PhoneSealedRewardView: View {
         self.takeAll = takeAll
         self.freshOpenID = freshOpenID
         self.configurationVersion = configurationVersion
+        self.fitsHeight = fitsHeight
         if case .opened = reveal.state { _arrivedOpen = State(initialValue: true) }
     }
 
@@ -223,11 +227,23 @@ struct PhoneSealedRewardView: View {
                     }
             }
 
-            Text(statusLine)
-                .font(IronroadStyle.gameFont(size: 19))
-                .foregroundStyle(IronroadStyle.levelUp)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
+            ZStack(alignment: .top) {
+                // Without this the chest would grow and shrink with the lines
+                // beneath it on the way from sealed to open.
+                if fitsHeight { footerOnceOpen.hidden() }
+                footer
+            }
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity)
+        .stoneSurface(IronroadStyle.inset, border: IronroadStyle.phoneBronze, cornerRadius: 2, seed: 9_613)
+        .overlay { CelebrationMetalFrame() }
+        .animation(.easeOut(duration: 0.3), value: settled)
+    }
+
+    private var footer: some View {
+        VStack(spacing: 10) {
+            statusText(statusLine)
 
             if isTappable {
                 Button(action: open) {
@@ -251,31 +267,49 @@ struct PhoneSealedRewardView: View {
             }
 
             if let opened, itemsLandedNow(opened) {
-                Text(SealedRewardRevealCopy.result(for: opened))
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(IronroadStyle.muted)
-                    .multilineTextAlignment(.center)
+                resultText(SealedRewardRevealCopy.result(for: opened))
                     .accessibilityIdentifier("phone.outcome.sealed-reward.result")
                 if let takeAll {
-                    Button(action: takeAll) {
-                        Text(SealedRewardRevealCopy.takeAll)
-                            .font(IronroadStyle.gameFont(size: 20))
-                            .foregroundStyle(IronroadStyle.figure)
-                            .padding(.horizontal, 28).padding(.vertical, 10)
-                            .stoneSurface(IronroadStyle.phoneSelectedTile, border: IronroadStyle.phoneBronze,
-                                          cornerRadius: 3, seed: 9_612, shadow: true)
-                    }
+                    Button(action: takeAll) { takeAllLabel }
                         .buttonStyle(.plain)
                         .transition(.opacity)
                         .accessibilityIdentifier("phone.outcome.reward-done")
                 }
             }
         }
-        .padding(18)
-        .frame(maxWidth: .infinity)
-        .stoneSurface(IronroadStyle.inset, border: IronroadStyle.phoneBronze, cornerRadius: 2, seed: 9_613)
-        .overlay { CelebrationMetalFrame() }
-        .animation(.easeOut(duration: 0.3), value: settled)
+    }
+
+    private var footerOnceOpen: some View {
+        VStack(spacing: 10) {
+            statusText(SealedRewardRevealCopy.opened)
+            resultText(opened.map(SealedRewardRevealCopy.result(for:)) ?? SealedRewardRevealCopy.addedToBag)
+            if takeAll != nil { takeAllLabel }
+        }
+    }
+
+    private func statusText(_ text: String) -> some View {
+        Text(text)
+            .font(IronroadStyle.gameFont(size: 19))
+            .foregroundStyle(IronroadStyle.levelUp)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func resultText(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(IronroadStyle.muted)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var takeAllLabel: some View {
+        Text(SealedRewardRevealCopy.takeAll)
+            .font(IronroadStyle.gameFont(size: 20))
+            .foregroundStyle(IronroadStyle.figure)
+            .padding(.horizontal, 28).padding(.vertical, 10)
+            .stoneSurface(IronroadStyle.phoneSelectedTile, border: IronroadStyle.phoneBronze,
+                          cornerRadius: 3, seed: 9_612, shadow: true)
     }
 
     private func itemsLanded(_ c: Clock) -> Bool {
@@ -288,10 +322,11 @@ struct PhoneSealedRewardView: View {
     }
 
     private func stage(_ c: Clock) -> some View {
-        RewardCasketStageLayout(itemCount: opened?.items.count ?? 0) {
+        RewardCasketStageLayout(itemCount: opened?.items.count ?? 0, fitsHeight: fitsHeight) {
         GeometryReader { proxy in
             let width = proxy.size.width
-            let layout = RewardCasketLayout(width: width, itemCount: opened?.items.count ?? 0)
+            let layout = RewardCasketLayout(width: width, itemCount: opened?.items.count ?? 0,
+                                            height: proxy.size.height)
             let chest = CGFloat(layout.chestSize)
             let chestY = CGFloat(layout.itemsHeight)
             let waiting = reveal.state != .sealed && !(failedAt != nil && reveal.state != .opening)
@@ -458,8 +493,10 @@ struct PhoneCommonDropReceipt: View {
 /// ImageRenderer and narrow split layouts; no global screen measurement.
 private struct RewardCasketStageLayout: Layout {
     let itemCount: Int
+    let fitsHeight: Bool
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let layout = RewardCasketLayout(width: proposal.width ?? 280, itemCount: itemCount)
+        let layout = RewardCasketLayout(width: proposal.width ?? 280, itemCount: itemCount,
+                                        height: fitsHeight ? proposal.height.map { Double($0) } : nil)
         return CGSize(width: layout.width, height: layout.stageHeight)
     }
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {

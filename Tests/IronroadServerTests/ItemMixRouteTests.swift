@@ -51,7 +51,7 @@ struct ItemMixRouteTests {
     @Test("A flag alone cannot enable mixing without concrete workout ingredient provenance")
     func capabilityGates() async throws {
         let database = try IronroadDatabase.inMemory()
-        for (enabled, provenance) in [(false, Set<ItemID>(["whey_shake", "whey_lump", "creatine_salts"])), (true, ItemRecipeBook.workoutIngredientIDs)] {
+        for (enabled, provenance) in [(false, ItemRecipeBook.workoutIngredientIDs), (true, Set<ItemID>(["whey_shake", "whey_lump"]))] {
             try await application(database: database, enabled: enabled, provenance: provenance).test(.router) { client in
                 try await client.execute(uri: "/bag", method: .get, headers: [.authorization: Self.readKey]) { response in
                     let bag = try APIJSONCoding.decode(BagPayload.self, from: Data(response.body.readableBytesView))

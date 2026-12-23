@@ -188,6 +188,8 @@ struct DevicePushRegistrationPayload: Decodable, Sendable, Equatable {
 
 enum DevicePushRegistrationResult: Sendable, Equatable {
     case updated(DevicePushRegistrationPayload)
+    /// The upload named a revision, and the server holds no registration.
+    case notFound
     case conflict(current: DevicePushRegistrationPayload)
 }
 
@@ -417,6 +419,8 @@ struct WorkoutOutcomeClient: Sendable {
                 throw WorkoutOutcomeClientError.malformedResponse
             }
             return .conflict(current: current)
+        case 404 where isRegistrationNotFound(data):
+            return .notFound
         default:
             throw map(response.statusCode)
         }
@@ -508,6 +512,48 @@ struct WorkoutOutcomeClient: Sendable {
         }
     }
 
+    /// What the server holds for this device, so that a registration it has
+    /// switched off can be put right. Only the server's own "no registration"
+    /// is `.missing`: a server without this route answers 404 as well, and
+    /// taking that for missing would make every healthy device register again.
+    func pushRegistration(
+        installationID: String,
+        platform: NotificationPushPlatform
+    ) async throws -> PushServerRegistration<NotificationPushEnvironment> {
+        guard DevicePushRegistrationPayload.isCanonicalInstallationID(installationID) else {
+            throw WorkoutOutcomeClientError.invalidRequest
+        }
+        var request = try readRequest(
+            path: "devices/\(installationID)/push",
+            queryItems: [URLQueryItem(name: "platform", value: platform.rawValue)]
+        )
+        request.setValue(try requiredNotificationWriteKey(), forHTTPHeaderField: "Authorization")
+        let (data, response) = try await self.response(for: request)
+        switch response.statusCode {
+        case 200:
+            let status = try decode(PushStatusPayload.self, from: data)
+            guard status.schemaVersion == 1, status.revision >= 1 else {
+                throw WorkoutOutcomeClientError.malformedResponse
+            }
+            return status.enabled
+                ? .enabled(revision: status.revision, environment: status.environment)
+                : .disabled(
+                    revision: status.revision,
+                    reason: status.disabledReason.flatMap(PushDisabledReason.init(rawValue:))
+                )
+        case 404 where isRegistrationNotFound(data):
+            return .missing
+        default:
+            throw map(response.statusCode)
+        }
+    }
+
+    /// The server's own "no registration", as opposed to the 404 of a server
+    /// that does not have the route.
+    private func isRegistrationNotFound(_ data: Data) -> Bool {
+        (try? decode(PushErrorEnvelope.self, from: data))?.error.code == "registration_not_found"
+    }
+
     static func isValidTimeZoneIdentifier(_ value: String) -> Bool {
         (1...64).contains(value.utf8.count)
             && value.unicodeScalars.allSatisfy { (0x20...0x7e).contains($0.value) }
@@ -535,6 +581,7 @@ struct WorkoutOutcomeClient: Sendable {
         request.setValue(key, forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("1", forHTTPHeaderField: "X-Ironroad-Kinetics")
+        request.setValue("1", forHTTPHeaderField: "X-Ironroad-Outcome-Extras")
         request.setValue("1", forHTTPHeaderField: "X-Ironroad-Decay-Digest")
         return request
     }
@@ -560,6 +607,7 @@ struct WorkoutOutcomeClient: Sendable {
         request.setValue(key, forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("1", forHTTPHeaderField: "X-Ironroad-Kinetics")
+        request.setValue("1", forHTTPHeaderField: "X-Ironroad-Outcome-Extras")
         request.setValue("1", forHTTPHeaderField: "X-Ironroad-Decay-Digest")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = data
@@ -803,12 +851,28 @@ private struct StrictWorkoutOutcome: Decodable, Sendable {
             keys.insert("kinetics")
             _ = try container.decode(StrictKinetics.self, forKey: .kinetics)
         }
+        if container.contains(.petWins) {
+            keys.insert("petWins")
+            // Skills, their order and repeats are Core's to check; the server
+            // leaves the key out when no pet was won.
+            guard try !container.decode([Skill].self, forKey: .petWins).isEmpty else {
+                throw WorkoutOutcomeClientError.malformedResponse
+            }
+        }
+        if container.contains(.bonusWeekend) {
+            keys.insert("bonusWeekend")
+            _ = try container.decode(StrictBonusWeekend.self, forKey: .bonusWeekend)
+        }
+        if container.contains(.comeback) {
+            keys.insert("comeback")
+            _ = try container.decode(StrictComeback.self, forKey: .comeback)
+        }
         try requireExactOutcomeKeys(decoder, keys: keys)
         if version == 2 { _ = try container.decode(StrictProgression.self, forKey: .progression) }
         value = try WorkoutOutcomePayload(from: decoder)
     }
 
-    private enum Keys: String, CodingKey { case schemaVersion, progression, kinetics }
+    private enum Keys: String, CodingKey { case schemaVersion, progression, kinetics, petWins, bonusWeekend, comeback }
     private static let legacyKeys: Set<String> = [
         "schemaVersion", "id", "source", "sourceWorkoutID", "workoutID",
         "workoutTitle", "occurredAt", "finalizedAt", "energyXP", "totalXP",
@@ -821,6 +885,22 @@ private struct StrictKinetics: Decodable {
     init(from decoder: Decoder) throws {
         try requireExactOutcomeKeys(decoder, keys: ["eligibleUnits", "forged", "remainderBefore", "remainderAfter", "balanceAfter"])
         try KineticsForgeReceipt(from: decoder).validate()
+    }
+}
+
+private struct StrictBonusWeekend: Decodable {
+    init(from decoder: Decoder) throws {
+        try requireExactOutcomeKeys(decoder, keys: ["startsAt", "endsAt"])
+        let weekend = try BonusWeekend(from: decoder)
+        guard weekend.startsAt < weekend.endsAt else { throw WorkoutOutcomeClientError.malformedResponse }
+    }
+}
+
+private struct StrictComeback: Decodable {
+    init(from decoder: Decoder) throws {
+        try requireExactOutcomeKeys(decoder, keys: ["multiplier", "gapStartedAt"])
+        let multiplier = try Comeback(from: decoder).multiplier
+        guard multiplier.isFinite, multiplier > 1 else { throw WorkoutOutcomeClientError.malformedResponse }
     }
 }
 
@@ -901,6 +981,21 @@ private struct TimeZoneRequest: Encodable {
     let schemaVersion: Int
     let platform: NotificationPushPlatform
     let timeZone: String
+}
+
+/// Reads only what it needs, so a field or a reason the server adds later
+/// cannot stop an older app from recovering.
+private struct PushStatusPayload: Decodable {
+    let schemaVersion: Int
+    let enabled: Bool
+    let revision: Int
+    let environment: NotificationPushEnvironment
+    let disabledReason: String?
+}
+
+private struct PushErrorEnvelope: Decodable {
+    struct Detail: Decodable { let code: String }
+    let error: Detail
 }
 
 private struct OutcomeClientCodingKey: CodingKey {

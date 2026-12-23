@@ -14,6 +14,7 @@ import IronroadCore
 public struct SQLiteOperatorItemGrantStore: Sendable {
     public enum GrantError: Error, Equatable {
         case unknownItem(suggestions: [ItemID])
+        case unknownUser
         case quantityOutOfRange
     }
 
@@ -40,12 +41,23 @@ public struct SQLiteOperatorItemGrantStore: Sendable {
         self.database = database
     }
 
+    /// `grant-item`: a database that is already there. A mistyped path must
+    /// not end in "granted", with the item in a new, empty database.
+    public init(databasePath: String) throws {
+        self.init(database: try IronroadDatabase.existing(path: databasePath, readOnly: false))
+    }
+
+    /// Once there are accounts, only a player who has one can be given an item:
+    /// a mistyped id must not end in "granted", in a bag that nobody can open
+    /// and `knownUsers` does not show.
     public func grant(item: ItemID, quantity: Int, operationID: String, at date: Date, for user: UserID) throws -> Grant {
         guard ItemCatalog.item(item) != nil else {
             throw GrantError.unknownItem(suggestions: Self.closeMatches(to: item.rawValue))
         }
         guard Self.quantityRange.contains(quantity) else { throw GrantError.quantityOutOfRange }
         return try database.writer.write { db in
+            let players = try Self.players(db)
+            guard players.isEmpty || players.contains(user.rawValue) else { throw GrantError.unknownUser }
             try bagAdjust(db, item: item, by: quantity, at: date, for: user)
             try db.execute(
                 sql: """
@@ -62,9 +74,9 @@ public struct SQLiteOperatorItemGrantStore: Sendable {
         }
     }
 
-    /// Every account id that owns a row anywhere. There is no accounts table:
-    /// `user_id` is stamped on each user-scoped row instead, so this reads
-    /// every table that has that column.
+    /// Every player in `account`, and how many tables hold rows of theirs. In
+    /// a database that no server with accounts has started on yet there are no
+    /// players to read, so it is everyone who owns a row anywhere.
     public func knownUsers() throws -> [KnownUser] {
         try database.writer.read { db in
             let tables = try String.fetchAll(
@@ -76,12 +88,24 @@ public struct SQLiteOperatorItemGrantStore: Sendable {
                     tableCounts[user, default: 0] += 1
                 }
             }
-            return try tableCounts.keys.sorted().map { user in
+            let players = try Self.players(db)
+            return try (players.isEmpty ? Array(tableCounts.keys) : players).sorted().map { user in
                 let bagItems = try Int.fetchOne(
                     db, sql: "SELECT COUNT(*) FROM bag_item WHERE user_id = ? AND quantity > 0", arguments: [user]) ?? 0
                 return KnownUser(user: user, bagItems: bagItems, tables: tableCounts[user] ?? 0)
             }
         }
+    }
+
+    /// Nobody, in a database that no server with accounts has started on yet.
+    private static func players(_ db: Database) throws -> [String] {
+        try db.tableExists("account") ? String.fetchAll(db, sql: "SELECT user_id FROM account") : []
+    }
+
+    /// `list-users`, which only looks: it refuses a database that is not there
+    /// and reads an older one without migrating it.
+    public static func knownUsers(databasePath: String) throws -> [KnownUser] {
+        try SQLiteOperatorItemGrantStore(database: IronroadDatabase.existing(path: databasePath, readOnly: true)).knownUsers()
     }
 
     /// Catalogue ids containing the typed text, or else the nearest few by

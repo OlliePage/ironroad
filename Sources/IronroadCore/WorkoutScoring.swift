@@ -36,12 +36,24 @@ public struct WorkoutScoringInput: Codable, Equatable, Sendable {
         public let exerciseType: String
         public let sets: [SetInput]
         public let modifiersBySkill: [Skill: Double]
+        /// True for an exercise the player made in Hevy, so that a rescore to
+        /// a version before `ScoringVersion.v8` can leave it out again. Absent
+        /// for a built-in one, whose stored input reads exactly as it always
+        /// has.
+        public let isCustomTemplate: Bool?
+        /// True for a custom exercise nobody had reviewed when it was read, so
+        /// that a replay leaves its bare sets unscored as ingest did. Absent
+        /// for every other exercise.
+        public let requiresLoggedWeight: Bool?
 
-        public init(sourceExerciseIndex: Int, exerciseType: String, sets: [SetInput], modifiersBySkill: [Skill: Double]) {
+        public init(sourceExerciseIndex: Int, exerciseType: String, sets: [SetInput], modifiersBySkill: [Skill: Double],
+                    isCustomTemplate: Bool? = nil, requiresLoggedWeight: Bool? = nil) {
             self.sourceExerciseIndex = sourceExerciseIndex
             self.exerciseType = exerciseType
             self.sets = sets
             self.modifiersBySkill = modifiersBySkill
+            self.isCustomTemplate = isCustomTemplate
+            self.requiresLoggedWeight = requiresLoggedWeight
         }
     }
 
@@ -56,6 +68,19 @@ public struct WorkoutScoringInput: Codable, Equatable, Sendable {
             self.sourceSetIndex = sourceSetIndex
             self.effectiveLoadAtIngest = effectiveLoadAtIngest
         }
+    }
+}
+
+/// The level a skill held when it was graded, and what that multiplied its base
+/// XP by: its own level's bonus, or more while the skill is catching up with the
+/// others (`NeglectBonus`).
+public struct GradedLevel: Codable, Sendable, Equatable {
+    public let level: Int
+    public let multiplier: Double
+
+    public init(level: Int, multiplier: Double) {
+        self.level = level
+        self.multiplier = multiplier
     }
 }
 
@@ -76,6 +101,8 @@ public enum WorkoutScoring {
         public let baseBeforeP: LiftingXP.Result
         public let progressionBeforeEnergy: LiftingXP.Result
         public let rawMuscleMemoryBonus: [Skill: Double]
+        /// Nil under a version without the neglect bonus.
+        public let neglect: NeglectBonus.Grading?
         /// Workout XP at today's rate with worn gear, before any gear-led
         /// share and the level bonus. An outfit find's odds are read from it.
         public let gearedXP: Double
@@ -88,7 +115,11 @@ public enum WorkoutScoring {
     public struct GradedAward: Sendable, Equatable {
         public let progressionBeforeEnergy: [Skill: Double]
         public let rawMuscleMemoryBonus: [Skill: Double]
-        public let multiplierBySkill: [Skill: Double]
+        public let levels: [Skill: GradedLevel]
+        /// Nil under a version without the neglect bonus.
+        public let neglect: NeglectBonus.Grading?
+
+        public var multiplierBySkill: [Skill: Double] { levels.mapValues(\.multiplier) }
     }
 
     public static func calculate(
@@ -97,7 +128,8 @@ public enum WorkoutScoring {
         version: ScoringVersion,
         totalsBefore: [Skill: SkillTotals],
         bodyMassKilograms: Double?,
-        modifiersByExerciseID: [String: [Skill: Double]] = [:]
+        modifiersByExerciseID: [String: [Skill: Double]] = [:],
+        creditedMultiplier: Double = 1
     ) throws -> Result {
         try validate(totals: totalsBefore)
         let lifting = try LiftingXP.calculate(exercises: exercises, at: date, constants: version.lifting)
@@ -113,7 +145,8 @@ public enum WorkoutScoring {
                 }
                 let set = exercise.sets[row.setIndex]
                 let estimate = try LiftingXP.estimatedOneRepMax(
-                    weightKilograms: set.weightKilograms, repetitions: set.repetitions,
+                    weightKilograms: set.weightKilograms,
+                    repetitions: LiftingXP.countedRepetitions(of: set, rollingBest: exercise.rollingBest, constants: version.lifting),
                     constants: version.lifting
                 )
                 return pow(estimate / mass, exponent)
@@ -128,11 +161,12 @@ public enum WorkoutScoring {
             modifiersByExerciseID[row.exerciseID]?[skill] ?? 1
         }
         let base = try version.gearLed.map { gearLed in try map(geared) { _, _ in gearLed.liftingShare } } ?? geared
-        let graded = try gradeBase(base.xpBySkill, version: version, totalsBefore: totalsBefore)
+        let graded = try gradeBase(base.xpBySkill, version: version, totalsBefore: totalsBefore,
+                                   creditedMultiplier: creditedMultiplier)
         let progression = try map(base) { _, skill in graded.multiplierBySkill[skill] ?? 1 }
         return Result(
             unmodified: unmodified, baseBeforeP: base, progressionBeforeEnergy: progression,
-            rawMuscleMemoryBonus: graded.rawMuscleMemoryBonus,
+            rawMuscleMemoryBonus: graded.rawMuscleMemoryBonus, neglect: graded.neglect,
             gearedXP: geared.xpBySkill.values.reduce(0, +),
             journeyBaseXP: (version.gearLed == nil ? base : unmodified).xpBySkill.values.reduce(0, +)
         )
@@ -140,39 +174,67 @@ public enum WorkoutScoring {
 
     /// Derived awards carry their client-computed base. They take server P
     /// under the stamped version, without applying lifting S a second time.
-    /// Gear-led versions pay the lifting skills in them at the rate of a set,
-    /// or a run would become the quickest way to train legs.
+    /// Under a version with the neglect bonus, a lifting skill far enough
+    /// behind takes the lifting average's P where that is higher than its own,
+    /// until it closes the gap; its multiplier is then the blend of the two.
+    ///
+    /// `creditedMultiplier` is everything the caller multiplies the progression
+    /// by to credit it: Energy, a bonus weekend, a comeback and a drink. Only
+    /// the neglect bonus reads it. The gap is closed by credited XP, so without
+    /// it a session split in two could pay less than the same work at once.
     public static func grade(
-        baseXPBySkill: [Skill: Double], version: ScoringVersion, totalsBefore: [Skill: SkillTotals]
+        baseXPBySkill: [Skill: Double], version: ScoringVersion, totalsBefore: [Skill: SkillTotals],
+        creditedMultiplier: Double = 1
     ) throws -> GradedAward {
-        let share = version.gearLed?.liftingShare ?? 1
-        let base = Dictionary(uniqueKeysWithValues: baseXPBySkill.map { ($0, $0.isLifting ? $1 * share : $1) })
-        return try gradeBase(base, version: version, totalsBefore: totalsBefore)
+        let base = Dictionary(uniqueKeysWithValues: baseXPBySkill.map { ($0, version.activityBaseXP($1, for: $0)) })
+        return try gradeBase(base, version: version, totalsBefore: totalsBefore, creditedMultiplier: creditedMultiplier)
     }
 
     private static func gradeBase(
-        _ baseXPBySkill: [Skill: Double], version: ScoringVersion, totalsBefore: [Skill: SkillTotals]
+        _ baseXPBySkill: [Skill: Double], version: ScoringVersion, totalsBefore: [Skill: SkillTotals],
+        creditedMultiplier: Double
     ) throws -> GradedAward {
         try validate(totals: totalsBefore)
-        guard baseXPBySkill.values.allSatisfy({ $0.isFinite && $0 >= 0 }) else { throw Error.invalidProgression }
+        guard baseXPBySkill.values.allSatisfy({ $0.isFinite && $0 >= 0 }),
+              creditedMultiplier.isFinite, creditedMultiplier >= 0 else { throw Error.invalidProgression }
         try MuscleMemory.validate(version.muscleMemory)
         var progression: [Skill: Double] = [:]
         var bonus: [Skill: Double] = [:]
-        var multipliers: [Skill: Double] = [:]
+        var levels: [Skill: GradedLevel] = [:]
+        let neglect = version.neglect.map { (rules: $0, average: NeglectBonus.liftingAverage(totals: totalsBefore)) }
+        var baseXPAtAverage: [Skill: Double] = [:]
         for skill in baseXPBySkill.keys.sorted(by: { $0.rawValue < $1.rawValue }) {
             let totals = totalsBefore[skill] ?? SkillTotals(skill: skill, earned: 0, granted: 0)
-            let multiplier = version.levelMultiplier(for: skill, atLevel: totals.level)
+            let takesP = version.skillsTakingLevelMultiplier.contains(skill)
+            var multiplier = version.levelMultiplier(for: skill, atLevel: totals.level)
             let base = baseXPBySkill[skill]!
+            if takesP, let neglect, let gap = NeglectBonus.xpToCloseGap(
+                skill, totals: totalsBefore, liftingAverage: neglect.average, rules: neglect.rules
+            ) {
+                // Own P reads the displayed level, so a lamp can already have
+                // carried it past the average's. The bonus never lowers it.
+                let atAverage = version.levelMultiplier(for: skill, atAverageLevel: neglect.average)
+                if atAverage > multiplier {
+                    // All of the base, unless crediting less of it already
+                    // closes the gap.
+                    let closing = min(base, gap / (atAverage * creditedMultiplier))
+                    multiplier = closing < base ? multiplier + closing / base * (atAverage - multiplier) : atAverage
+                    baseXPAtAverage[skill] = closing
+                }
+            }
             let amount = base * multiplier
             let rawBonus = MuscleMemory.bonus(
                 baseXP: base, total: totals.total, peakLevel: totals.peakLevel, rules: version.muscleMemory
             )
             guard amount.isFinite, amount >= 0, rawBonus.isFinite, rawBonus >= 0 else { throw Error.invalidProgression }
             progression[skill] = amount
-            multipliers[skill] = multiplier
+            levels[skill] = GradedLevel(level: totals.level, multiplier: multiplier)
             if rawBonus > 0 { bonus[skill] = rawBonus }
         }
-        return GradedAward(progressionBeforeEnergy: progression, rawMuscleMemoryBonus: bonus, multiplierBySkill: multipliers)
+        return GradedAward(
+            progressionBeforeEnergy: progression, rawMuscleMemoryBonus: bonus, levels: levels,
+            neglect: neglect.map { .init(liftingAverage: $0.average, baseXPAtAverage: baseXPAtAverage) }
+        )
     }
 
     public static func validate(totals: [Skill: SkillTotals]) throws {

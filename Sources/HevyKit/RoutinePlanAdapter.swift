@@ -25,15 +25,18 @@ public struct RoutinePlanOverride: Codable, Sendable, Equatable, Hashable {
 
 /// Turns a saved routine into a planned session for `XPForecast`, through
 /// the same adapters ingest uses: `WorkoutAdapter` for lifting (custom
-/// templates, timed and cardio work, missing weights and unknown set types
-/// are refused exactly as for a real workout) and `HevyActivityAdapter` with
-/// `ActivityScoring.score` for cardio. What they refuse becomes "not
-/// estimated" with ingest's own reason, so a partly estimated routine says so.
+/// templates the version does not score, timed and cardio work, missing weights
+/// and unknown set types are refused exactly as for a real workout) and
+/// `HevyActivityAdapter` with `ActivityScoring.score` for cardio. What they
+/// refuse becomes "not estimated" with ingest's own reason, so a partly
+/// estimated routine says so.
 public enum RoutinePlanAdapter {
 
     public struct Context: Sendable {
         public let sessionID: String
         public let plannedAt: Date
+        /// `XPForecast.PlannedSession.startsAt`: nil when it is `plannedAt`.
+        public let startsAt: Date?
         public let version: ScoringVersion
         public let bodyMassKilograms: Double
         public let bonusWeekend: BonusWeekend?
@@ -45,9 +48,11 @@ public enum RoutinePlanAdapter {
 
         public init(sessionID: String, plannedAt: Date, version: ScoringVersion, bodyMassKilograms: Double,
                     energyMultiplier: Double, energyAssumption: XPForecast.Assumption,
-                    equipmentBoosts: [EquipmentXPBoost] = [], outfit: [WornOutfitPiece] = [], bonusWeekend: BonusWeekend? = nil) {
+                    equipmentBoosts: [EquipmentXPBoost] = [], outfit: [WornOutfitPiece] = [], bonusWeekend: BonusWeekend? = nil,
+                    startsAt: Date? = nil) {
             self.sessionID = sessionID
             self.plannedAt = plannedAt
+            self.startsAt = startsAt
             self.version = version
             self.bodyMassKilograms = bodyMassKilograms
             self.bonusWeekend = bonusWeekend
@@ -140,7 +145,11 @@ public enum RoutinePlanAdapter {
             if let index = skipped.sourceExerciseIndex, activityIndices.contains(index) { continue }
             let kind: XPForecast.NotEstimated.Kind? = switch skipped.reason {
             case IngestCopy.noPositiveWeightLogged.message: .noWeight
-            case IngestCopy.customExerciseNotScored.message: .customExercise
+            // Typing a weight would answer this one, but the planner shows a
+            // body-mass exercise with nowhere to type it.
+            case IngestCopy.customExerciseNeedsWeight.message:
+                skipped.templateID.flatMap { templates[$0]?.type } == "weight_reps" ? .noWeight : .customExercise
+            case IngestCopy.customExerciseNotScored.message, IngestCopy.customExerciseNotReviewed.message: .customExercise
             default: nil
             }
             notEstimated.append(.init(exerciseTitle: skipped.exerciseTitle, reason: skipped.reason,
@@ -245,7 +254,7 @@ public enum RoutinePlanAdapter {
                 sources.map { WorkoutSetCoordinate(exerciseIndex: $0.sourceExerciseIndex, setIndex: $0.sourceSetIndex) }
             },
             bodyMassExerciseIDs: bodyMassExerciseIDs,
-            unweightedExercises: unweightedExercises, bonusWeekend: context.bonusWeekend
+            unweightedExercises: unweightedExercises, bonusWeekend: context.bonusWeekend, startsAt: context.startsAt
         )
     }
 
@@ -275,7 +284,7 @@ public enum RoutinePlanAdapter {
             exercises: [], bodyMassKilograms: context.bodyMassKilograms, activities: activities,
             energyMultiplier: context.energyMultiplier,
             coverage: .init(exerciseCount: 1, estimatedExerciseCount: activities.isEmpty ? 0 : 1, notEstimated: notEstimated),
-            assumptions: assumptions, bonusWeekend: context.bonusWeekend)
+            assumptions: assumptions, bonusWeekend: context.bonusWeekend, startsAt: context.startsAt)
     }
 
     /// One entry per exercise and reason instead of one per set, so a

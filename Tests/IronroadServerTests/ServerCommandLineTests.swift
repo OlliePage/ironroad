@@ -111,7 +111,7 @@ struct ServerCommandLineTests {
     func rejectsABatchOrAMissingDigest(arguments: [String]) {
         #expect(throws: ServerCommandLine.ParseError.self) { try ServerCommandLine.parse(arguments) }
     }
-    @Test("grant-item, list-users and list-items parse, flags in any order")
+    @Test("grant-item, list-users, account-list and list-items parse, flags in any order")
     func parsesOperatorItemCommands() throws {
         #expect(try ServerCommandLine.parse([
             "grant-item", "--user", "owner", "--item", "lamp_lesser", "--quantity", "3", "--operation", "lamps-2026-10-04"
@@ -120,6 +120,7 @@ struct ServerCommandLineTests {
             "grant-item", "--operation", "op", "--quantity", "1000", "--item", "coins", "--user", "owner"
         ]) == .grantItem(userID: "owner", itemID: "coins", quantity: 1000, operationID: "op"))
         #expect(try ServerCommandLine.parse(["list-users"]) == .listUsers)
+        #expect(try ServerCommandLine.parse(["account-list"]) == .accountList)
         #expect(try ServerCommandLine.parse(["list-items"]) == .listItems(filter: nil))
         #expect(try ServerCommandLine.parse(["list-items", "lamp"]) == .listItems(filter: "lamp"))
     }
@@ -134,9 +135,83 @@ struct ServerCommandLineTests {
         ["grant-item", "--user", "owner", "--item", "", "--quantity", "3", "--operation", "op"],
         ["grant-item", "--user", "owner", "--user", "friend", "--quantity", "3", "--operation", "op"],
         ["grant-item", "--user", "owner", "--item", "lamp_lesser", "--quantity", "3", "--operation", "op", "--extra", "x"],
-        ["list-users", "owner"], ["list-items", "a", "b"], ["list-items", "--all"]
+        ["list-users", "owner"], ["account-list", "owner"], ["account-list", "--all"],
+        ["list-items", "a", "b"], ["list-items", "--all"]
     ])
     func rejectsMalformedOperatorItemCommands(arguments: [String]) {
+        #expect(throws: ServerCommandLine.ParseError.self) { try ServerCommandLine.parse(arguments) }
+    }
+
+    @Test("account-export takes one account and one file, in either order")
+    func parsesAccountExport() throws {
+        #expect(try ServerCommandLine.parse(["account-export", "--user", "owner", "--to", "/tmp/owner.json"]) ==
+            .accountExport(userID: "owner", path: "/tmp/owner.json"))
+        #expect(try ServerCommandLine.parse(["account-export", "--to", "owner.json", "--user", "a-friend"]) ==
+            .accountExport(userID: "a-friend", path: "owner.json"))
+        #expect(ServerCommandLine.usage.contains("ironroad-server account-export --user <user-id> --to <new-file>"))
+    }
+
+    @Test("account-export refuses anything but its exact grammar", arguments: [
+        ["account-export"], ["account-export", "owner", "/tmp/a.json"],
+        ["account-export", "--user", "owner"], ["account-export", "--to", "/tmp/a.json"],
+        ["account-export", "--user", "owner", "--to"], ["account-export", "--user", "owner", "--to", ""],
+        ["account-export", "--user", "", "--to", "/tmp/a.json"], ["account-export", "--user", "own er", "--to", "/tmp/a.json"],
+        // A forgotten value: `--to` is a legal user id and a legal file name.
+        ["account-export", "--user", "--to", "--to", "/tmp/a.json"], ["account-export", "--user", "owner", "--to", "--user"],
+        ["account-export", "--user", "owner", "--user", "friend"],
+        ["account-export", "--user", "owner", "--to", "/tmp/a.json", "--to", "/tmp/b.json"],
+        ["account-export", "--user", "owner", "--to", "/tmp/a.json", "extra"],
+        ["account-export", "--user", "owner", "--to", "/tmp/a.json", "--force", "yes"],
+        ["account-export", "--user", "owner", "--file", "/tmp/a.json"]
+    ])
+    func rejectsMalformedAccountExport(arguments: [String]) {
+        #expect(throws: ServerCommandLine.ParseError.self) { try ServerCommandLine.parse(arguments) }
+    }
+
+    @Test("account-erase only looks until it is told to apply and the id is repeated, flags in any order")
+    func parsesAccountErase() throws {
+        #expect(try ServerCommandLine.parse(["account-erase", "--user", "friend"]) ==
+            .accountErase(userID: "friend", apply: false, includingOwner: false))
+        #expect(try ServerCommandLine.parse(["account-erase", "--user", "owner"]) ==
+            .accountErase(userID: "owner", apply: false, includingOwner: false))
+        #expect(try ServerCommandLine.parse(["account-erase", "--user", "friend", "--apply", "--confirm", "friend"]) ==
+            .accountErase(userID: "friend", apply: true, includingOwner: false))
+        #expect(try ServerCommandLine.parse(["account-erase", "--confirm", "friend", "--user", "friend", "--apply"]) ==
+            .accountErase(userID: "friend", apply: true, includingOwner: false))
+        // Parsed, so that the refusal can name the missing flag.
+        #expect(try ServerCommandLine.parse(["account-erase", "--user", "owner", "--apply", "--confirm", "owner"]) ==
+            .accountErase(userID: "owner", apply: true, includingOwner: false))
+        #expect(try ServerCommandLine.parse([
+            "account-erase", "--user", "owner", "--apply", "--confirm", "owner", "--erase-owner-account"
+        ]) == .accountErase(userID: "owner", apply: true, includingOwner: true))
+        #expect(ServerCommandLine.usage.contains(
+            "ironroad-server account-erase --user <user-id> [--apply --confirm <same-user-id> [--erase-owner-account]]"))
+    }
+
+    @Test("account-erase refuses every partial, repeated or mismatched form", arguments: [
+        ["account-erase"], ["account-erase", "friend"], ["account-erase", "--user"], ["account-erase", "--user", ""],
+        ["account-erase", "--user", "fri end"], ["account-erase", "--apply"], ["account-erase", "--confirm", "friend"],
+        // --apply and --confirm only mean something together.
+        ["account-erase", "--user", "friend", "--apply"], ["account-erase", "--user", "friend", "--confirm", "friend"],
+        ["account-erase", "--user", "friend", "--apply", "--confirm"],
+        ["account-erase", "--apply", "--confirm", "friend"],
+        // The confirmation is the exact id.
+        ["account-erase", "--user", "friend", "--apply", "--confirm", "owner"],
+        ["account-erase", "--user", "friend", "--apply", "--confirm", "Friend"],
+        ["account-erase", "--user", "friend", "--apply", "--confirm", "friend "],
+        ["account-erase", "--user", "friend", "--apply", "--confirm", ""],
+        // A forgotten value: a flag is a legal user id.
+        ["account-erase", "--user", "--apply"], ["account-erase", "--user", "--apply", "--apply", "--confirm", "--apply"],
+        ["account-erase", "--user", "friend", "--user", "friend"],
+        ["account-erase", "--user", "friend", "--apply", "--apply", "--confirm", "friend"],
+        ["account-erase", "--user", "friend", "--apply", "--confirm", "friend", "--confirm", "friend"],
+        // The owner's flag is for applying to the owner, once.
+        ["account-erase", "--user", "owner", "--erase-owner-account"],
+        ["account-erase", "--user", "friend", "--apply", "--confirm", "friend", "--erase-owner-account"],
+        ["account-erase", "--user", "owner", "--apply", "--confirm", "owner", "--erase-owner-account", "--erase-owner-account"],
+        ["account-erase", "--user", "friend", "--dry-run"], ["account-erase", "--user", "friend", "extra"]
+    ])
+    func rejectsMalformedAccountErase(arguments: [String]) {
         #expect(throws: ServerCommandLine.ParseError.self) { try ServerCommandLine.parse(arguments) }
     }
 }

@@ -5,39 +5,26 @@ import SwiftUI
 /// obtained?" — every catalogue item and skill pet, grouped by where it came
 /// from, missing entries shown as dark silhouettes of their own art.
 ///
-/// Reached from Log > Collections. Inventory is only the inventory grid;
-/// discovery records and pets belong to the main Log (owner, 30 Sep 2026).
-struct PhoneItemLogScreen: View {
+/// The first section of Log > Collections. Inventory is only the inventory
+/// grid; discovery records and pets belong to the main Log (owner, 30 Sep 2026).
+struct PhoneItemLogSection: View {
     @ObservedObject var store: PhoneItemLogStore
-    @State private var detail: ItemLogEntryPayload?
+    let open: (ItemLogEntryPayload) -> Void
 
     var body: some View {
-        Group {
+        PhoneCollectionSection(part: .items) {
             if let payload = store.payload {
-                ScrollView {
-                    VStack(spacing: 14) {
-                        summary(payload)
-                        ForEach(payload.groups, id: \.group) { group in
-                            groupSection(group)
-                        }
-                        if let message = store.errorMessage {
-                            Text(message).ironroadText(.body, size: 15).foregroundStyle(IronroadStyle.cream)
-                        }
-                    }
-                    .padding(.bottom, 12)
+                summary(payload)
+                ForEach(payload.groups, id: \.group) { group in
+                    groupSection(group)
                 }
-                .scrollIndicators(.hidden)
-                .refreshable { await store.refresh() }
-            } else {
-                emptyState
+            }
+            if let note = LogCollectionsPresentation.note(for: .items, reading: store.reading) {
+                PhoneCollectionNote(note: note, retry: store.refresh)
+                    .containerIdentifier(store.payload == nil ? "phone.item-log.empty" : "phone.item-log.message")
             }
         }
-        .task { await store.refresh() }
-        .sheet(item: $detail) { entry in
-            PhoneItemLogDetail(entry: entry)
-                .presentationDetents([.medium])
-        }
-        .accessibilityIdentifier("phone.item-log.screen")
+        .containerIdentifier("phone.item-log.screen")
     }
 
     private func summary(_ payload: ItemLogPayload) -> some View {
@@ -63,39 +50,14 @@ struct PhoneItemLogScreen: View {
             .padding(.horizontal, 4)
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
                 ForEach(group.entries) { entry in
-                    Button { if entry.obtained { detail = entry } } label: { PhoneItemLogCard(entry: entry) }
+                    Button { if entry.obtained { open(entry) } } label: { PhoneItemLogCard(entry: entry) }
                         .buttonStyle(.plain)
                         .disabled(!entry.obtained)
                         .accessibilityIdentifier("phone.item-log.\(entry.id)")
                 }
             }
         }
-        .accessibilityIdentifier("phone.item-log.group.\(group.group.rawValue)")
-    }
-
-    @ViewBuilder private var emptyState: some View {
-        VStack(spacing: 10) {
-            if !store.isConfigured {
-                Text("Connect to your server to see your item log.")
-            } else if !store.isAvailable {
-                // The server hasn't been updated to serve `GET /item-log`
-                // yet: a definite answer, not a connectivity failure, so
-                // this shows quietly with no "Try again" loop back into the
-                // same 404.
-                Text("Your item log isn't available yet.")
-            } else if store.isLoading {
-                ProgressView().tint(IronroadStyle.cream)
-                Text("Reading your item log…")
-            } else {
-                Text(store.errorMessage ?? "Your item log couldn't be loaded. Check the connection and try again.")
-                Button("Try again") { Task { await store.refresh() } }
-                    .ironroadText(.link, size: 18).frame(minHeight: 44)
-            }
-        }
-        .ironroadText(.body, size: 16).foregroundStyle(IronroadStyle.cream)
-        .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .accessibilityIdentifier("phone.item-log.empty")
+        .containerIdentifier("phone.item-log.group.\(group.group.rawValue)")
     }
 }
 
@@ -160,26 +122,17 @@ struct PhoneItemLogCard: View {
     }
 }
 
-private struct PhoneItemLogDetail: View {
+/// A found item, under the name the panel gives it.
+struct PhoneItemLogDetail: View {
     let entry: ItemLogEntryPayload
-    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         VStack(spacing: 12) {
             PhoneItemLogArt(entry: entry).frame(width: 110, height: 110)
-            Text(entry.name).font(IronroadStyle.gameFont(size: 24)).foregroundStyle(IronroadStyle.figure)
             Text("Found \(entry.timesFound) time\(entry.timesFound == 1 ? "" : "s")")
                 .ironroadText(.body, size: 15).foregroundStyle(IronroadStyle.muted)
-            Button("Close") { dismiss() }
-                .ironroadText(.link, size: 18).frame(maxWidth: .infinity, minHeight: 44)
-                .foregroundStyle(IronroadStyle.darkLabel)
-                .background(IronroadStyle.levelUp, in: RoundedRectangle(cornerRadius: 8))
-                .accessibilityIdentifier("phone.item-log.detail.close")
         }
         .padding(20)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(IronroadStyle.background)
-        .preferredColorScheme(.dark)
     }
 }
 
@@ -189,6 +142,7 @@ private struct PhoneItemLogDetail: View {
 /// release builds contain none of it.
 struct PhoneItemLogDemoScreen: View {
     @StateObject private var store: PhoneItemLogStore
+    @State private var detail: PhoneCollectionDetail?
 
     init() {
         let settings = ConnectionSettings.preview()
@@ -201,7 +155,14 @@ struct PhoneItemLogDemoScreen: View {
     }
 
     var body: some View {
-        PhoneItemLogScreen(store: store).preferredColorScheme(.dark)
+        ScrollView {
+            PhoneLogCollections(itemLog: store, pets: nil, open: { detail = $0 }).padding(12)
+        }
+        .scrollIndicators(.hidden)
+        .task { await store.refresh() }
+        .collectionDetail($detail, pets: nil)
+        .background(IronroadStyle.background)
+        .preferredColorScheme(.dark)
     }
 }
 #endif

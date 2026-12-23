@@ -115,6 +115,7 @@ func readMatchCandidates(for newcomer: ActivityRecord, rules: ActivityMatching.R
           AND r.link_state IN ('founding', 'linked', 'separated')
           AND r.window_end >= ?
           AND r.window_start <= ?
+          AND NOT \(activityIsDeletedSQL("r"))
         """, arguments: [newcomer.source.rawValue, user.rawValue, newcomer.activity.rawValue, newcomer.source.rawValue,
                          lowerBound.timeIntervalSince1970, upperBound.timeIntervalSince1970])
     return try rows.map { row in
@@ -194,16 +195,8 @@ func linkRecord(_ record: ActivityRecord, rulesVersion: Int, toActivity activity
         ? try flexibilityMinutesEarlier(than: occurredAt, excludingActivityID: activityID, in: db, for: user)
         : 0
     let score = try ActivityScoring.score(newPayer.evidence(flexibilityMinutesEarlierToday: earlier), version: version)
-    try db.execute(sql: "DELETE FROM activity_award_skill WHERE user_id = ? AND activity_id = ?",
-                   arguments: [user.rawValue, activityID])
-    try insertActivitySkills(score.skillShares, activityID: activityID, in: db, for: user)
-    try db.execute(sql: """
-        UPDATE activity SET revision = ?, scored_record_id = ?, method = ?, explanation = ?, speed_factor = ?
-        WHERE user_id = ? AND activity_id = ?
-        """, arguments: [nextRevision, newPayer.recordID, score.method.rawValue, score.explanation.rawValue,
-                         score.speedFactor, user.rawValue, activityID])
-    try insertActivityRevision(activityID: activityID, revision: nextRevision, cause: cause, causeKey: causeKey,
-                              scoredRecordID: newPayer.recordID, score: score, recordedAt: recordedAt, in: db, for: user)
+    try reviseActivity(activityID, revision: nextRevision, paidBy: newPayer.recordID, score: score,
+                       cause: cause, causeKey: causeKey, at: recordedAt, in: db, for: user)
     if failpoint == .afterRevisionRow { throw ActivityRevisionFailpointError.injected }
     if settleImmediately {
         try settleActivity(activityID, now: recordedAt, rules: settlementRules, finalizer: settlementFinalizer,
@@ -212,10 +205,219 @@ func linkRecord(_ record: ActivityRecord, rulesVersion: Int, toActivity activity
     return (nextRevision, occurredAt)
 }
 
+/// Gives an activity a new price, and the record it is paid on, as its next
+/// audited revision.
+private func reviseActivity(_ activityID: String, revision: Int, paidBy recordID: String, score: ActivityScore,
+                            cause: ActivityRevisionCause, causeKey: String, at now: Date,
+                            in db: Database, for user: UserID) throws {
+    try db.execute(sql: "DELETE FROM activity_award_skill WHERE user_id = ? AND activity_id = ?",
+                   arguments: [user.rawValue, activityID])
+    try insertActivitySkills(score.skillShares, activityID: activityID, in: db, for: user)
+    try db.execute(sql: """
+        UPDATE activity SET revision = ?, scored_record_id = ?, method = ?, explanation = ?, speed_factor = ?
+        WHERE user_id = ? AND activity_id = ?
+        """, arguments: [revision, recordID, score.method.rawValue, score.explanation.rawValue,
+                         score.speedFactor, user.rawValue, activityID])
+    try insertActivityRevision(activityID: activityID, revision: revision, cause: cause, causeKey: causeKey,
+                               scoredRecordID: recordID, score: score, recordedAt: now, in: db, for: user)
+}
+
+/// Moves a stored record from the activity it was on, which is left exactly as
+/// it stands, onto a new one of its own, and returns that one's id. Settling it
+/// and replaying are the caller's.
+private func foundActivity(
+    fromStored record: ActivityRecord, rulesVersion: Int, linkState: ActivityLinkState,
+    cause: ActivityRevisionCause, causeKey: String, relatedActivityID: String? = nil,
+    at now: Date, in db: Database, for user: UserID
+) throws -> String {
+    guard let version = ScoringVersion.supported(id: rulesVersion), version.activity != nil else {
+        throw ActivityScoring.Error.versionHasNoActivityRules(versionID: rulesVersion)
+    }
+    let activityID = ActivityAwards.activityID(foundingRecordID: record.recordID)
+    let earlier = (record.activity == .yoga || record.activity == .pilates)
+        ? try flexibilityMinutesEarlier(than: record.occurredAt, excludingActivityID: activityID, in: db, for: user)
+        : 0
+    let score = try ActivityScoring.score(record.evidence(flexibilityMinutesEarlierToday: earlier), version: version)
+    try copyBonusWeekendStamp(from: "activity-record:" + record.recordID, to: activityID, in: db, for: user)
+    if linkState == .separated {
+        try copyComebackStamp(from: comebackRecordID(record.recordID), to: activityID, in: db, for: user)
+    } else {
+        // A Hevy row shares its workout's stamp. An Apple Health recording was
+        // waiting on a session that has since been deleted, so its own gap is
+        // only judged now.
+        try stampComebackActivity(activityID, foundedBy: record, in: db, for: user)
+    }
+    try claimAward(workoutID: activityID, kind: .earned, occurredAt: record.occurredAt, in: db, for: user)
+    try writeWorkoutHistory(
+        WorkoutDetailPayload(id: activityID, title: ActivityDisplayCopy.title(for: record.activity),
+                             startedAt: record.windowIsExact ? record.windowStart : nil,
+                             endedAt: record.occurredAt, attributions: [], exercises: [],
+                             detailsAvailable: true, detailMessage: nil),
+        scoringVersion: version.id, to: db, for: user
+    )
+    // Addendum Task A3, owner decision 1: the "founding record" rule applies
+    // exactly the same here as to any other founding, whichever source the
+    // record came from.
+    let energyWorkoutID: String? = record.source == .hevy ? record.sourceWorkoutID : nil
+    try db.execute(sql: """
+        INSERT INTO activity (user_id, activity_id, activity_type, occurred_at, scoring_version, rules_version,
+            revision, scored_record_id, method, explanation, speed_factor, founding_base_xp, settle_after, energy_workout_id)
+        VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?)
+        """, arguments: [user.rawValue, activityID, record.activity.rawValue, record.occurredAt.timeIntervalSince1970,
+                         version.id, version.id, record.recordID, score.method.rawValue, score.explanation.rawValue,
+                         score.speedFactor, score.baseXP,
+                         record.occurredAt.addingTimeInterval(ActivitySettlement.windowSeconds).timeIntervalSince1970,
+                         energyWorkoutID])
+    try insertActivitySkills(score.skillShares, activityID: activityID, in: db, for: user)
+    // One row, never duplicated (`record_id` is its primary key).
+    try db.execute(sql: """
+        UPDATE activity_record SET activity_id = ?, link_state = ? WHERE user_id = ? AND record_id = ?
+        """, arguments: [activityID, linkState.rawValue, user.rawValue, record.recordID])
+    try insertActivityRevision(activityID: activityID, revision: 1, cause: cause, causeKey: causeKey,
+                               scoredRecordID: record.recordID, score: score, recordedAt: now,
+                               relatedActivityID: relatedActivityID, in: db, for: user)
+    return activityID
+}
+
+/// The earliest change to replay from, and the deletion behind it.
+struct DeletedActivityKnockOn {
+    let occurredAt: Date
+    let deletedActivityID: String
+}
+
+/// Marks a revision made because an earlier recording that day was deleted, so
+/// its receipt can say so.
+let earlierDeletionCauseKeyPrefix = "earlier-deleted:"
+
+/// What a deleted activity leaves to others. A record that was matched with it
+/// and still stands is matched again. A later class that day gets the price it
+/// would have had without the deleted one's minutes. Covers every deletion so
+/// far, and finds nothing the second time.
+func settleAroundDeletedActivities(at now: Date, bodyMassResolver: @escaping ProjectionBodyMassResolver,
+                                   in db: Database, for user: UserID) throws -> DeletedActivityKnockOn? {
+    let changes = try rematchLeftoverRecords(at: now, bodyMassResolver: bodyMassResolver, in: db, for: user)
+        + raiseLaterFlexibility(at: now, in: db, for: user)
+    return changes.min { $0.occurredAt < $1.occurredAt }
+}
+
+/// A Hevy row still stands while its workout is in the Log, and so does an
+/// Apple Health recording that was only asked about. Each is treated as if it
+/// had just arrived: it joins another recording of the session, or waits on
+/// one with its question, or counts on its own.
+private func rematchLeftoverRecords(at now: Date, bodyMassResolver: @escaping ProjectionBodyMassResolver,
+                                    in db: Database, for user: UserID) throws -> [DeletedActivityKnockOn] {
+    try Row.fetchAll(db, sql: """
+        SELECT record.record_id, record.activity_id, record.rules_version FROM activity_record record
+        LEFT JOIN workout_log workout ON workout.user_id = record.user_id AND workout.workout_id = record.source_workout_id
+        WHERE record.user_id = ? AND \(activityIsDeletedSQL("record"))
+          AND ((record.source = 'hevy' AND record.link_state IN ('linked', 'pending')
+                AND workout.workout_id IS NOT NULL AND workout.deleted_at IS NULL)
+               OR (record.source = 'health' AND record.link_state = 'pending'))
+        ORDER BY record.occurred_at, record.record_id
+        """, arguments: [user.rawValue]).compactMap { row in
+        let record = try readActivityRecord(recordID: row["record_id"], in: db, for: user)
+        let rulesVersion: Int = row["rules_version"], deletedActivityID: String = row["activity_id"]
+        let causeKey = leftByDeletionCauseKey(record.recordID) + deletedActivityID
+        let candidates = try readMatchCandidates(for: record, rules: .v1, in: db, for: user)
+
+        switch ActivityMatching.decide(newcomer: record, candidates: candidates) {
+        case .found:
+            let activityID = try foundActivity(fromStored: record, rulesVersion: rulesVersion, linkState: .founding,
+                                               cause: .initial, causeKey: causeKey, at: now, in: db, for: user)
+            // A Hevy row's session had its one reward roll on the entry that
+            // was deleted. `settleActivity` would hold this for the workout's
+            // Energy, and a later sweep would then roll again. The other kind
+            // was never paid, and the sweep settles it like any other.
+            if record.source == .hevy { try settleWithoutRewards(activityID, at: now, in: db, for: user) }
+            return DeletedActivityKnockOn(occurredAt: record.occurredAt, deletedActivityID: deletedActivityID)
+        case .sure(let other):
+            try move(recordID: record.recordID, toWaitOn: other.activityID, in: db, for: user)
+            let (_, occurredAt) = try linkRecord(
+                record, rulesVersion: rulesVersion, toActivity: other.activityID, cause: .linked, causeKey: causeKey,
+                existingPendingRecord: true, recordedAt: now, settleImmediately: false,
+                bodyMassResolver: bodyMassResolver, in: db, for: user)
+            return DeletedActivityKnockOn(occurredAt: occurredAt, deletedActivityID: deletedActivityID)
+        case .doubtful(let other):
+            // It earns nothing until the question is answered. A Hevy row's
+            // session has had its roll here too, so the answer has to know.
+            try move(recordID: record.recordID, toWaitOn: other.activityID, in: db, for: user)
+            if record.source == .hevy {
+                try recordAppliedProjectionCause(causeKey, workoutID: deletedActivityID, at: now, runID: nil, in: db, for: user)
+            }
+            return nil
+        }
+    }
+}
+
+/// What is filed when a deletion leaves a record behind, before the activity
+/// that was deleted.
+private func leftByDeletionCauseKey(_ recordID: String) -> String { "left-by-deletion:\(recordID):" }
+
+/// Whether a deletion left this record waiting on another activity.
+private func waitedAfterADeletion(_ recordID: String, in db: Database, for user: UserID) throws -> Bool {
+    let key = leftByDeletionCauseKey(recordID)
+    return try Bool.fetchOne(db, sql: """
+        SELECT EXISTS(SELECT 1 FROM workout_revision_application WHERE user_id = ? AND substr(cause_key, 1, length(?)) = ?)
+        """, arguments: [user.rawValue, key, key]) ?? false
+}
+
+/// Settles an activity whose session has already had its one reward roll: its
+/// XP counts and nothing is rolled.
+private func settleWithoutRewards(_ activityID: String, at now: Date, in db: Database, for user: UserID) throws {
+    try db.execute(sql: """
+        INSERT INTO activity_settlement (user_id, activity_id, cause, seed_key, loot_base_xp, settled_at)
+        SELECT user_id, activity_id, ?, scored_record_id, founding_base_xp, ? FROM activity
+        WHERE user_id = ? AND activity_id = ?
+        """, arguments: [ActivitySettlementCause.waived.rawValue, now.timeIntervalSince1970, user.rawValue, activityID])
+}
+
+private func move(recordID: String, toWaitOn activityID: String, in db: Database, for user: UserID) throws {
+    try db.execute(sql: "UPDATE activity_record SET activity_id = ?, link_state = 'pending' WHERE user_id = ? AND record_id = ?",
+                   arguments: [activityID, user.rawValue, recordID])
+}
+
+/// Only ever raises a price: a class that arrived before an earlier one had
+/// synced was paid in full, and a deletion must not take that back.
+private func raiseLaterFlexibility(at now: Date, in db: Database, for user: UserID) throws -> [DeletedActivityKnockOn] {
+    var raised: [DeletedActivityKnockOn] = []
+    for deleted in try Row.fetchAll(db, sql: """
+        SELECT activity_id, occurred_at FROM activity
+        WHERE user_id = ? AND method = 'flexibilityMinutes' AND \(activityIsDeletedSQL("activity"))
+        """, arguments: [user.rawValue]) {
+        let deletedAt: Double = deleted["occurred_at"]
+        let endOfDay = ActivityDay.bounds(containing: Date(timeIntervalSince1970: deletedAt)).end
+        for later in try Row.fetchAll(db, sql: """
+            SELECT activity_id, occurred_at, rules_version, revision, scored_record_id,
+                   (SELECT SUM(skill.base_xp) FROM activity_award_skill skill
+                    WHERE skill.user_id = activity.user_id AND skill.activity_id = activity.activity_id) AS base_xp
+            FROM activity
+            WHERE user_id = ? AND method = 'flexibilityMinutes' AND occurred_at > ? AND occurred_at < ?
+              AND NOT \(activityIsDeletedSQL("activity"))
+            """, arguments: [user.rawValue, deletedAt, endOfDay.timeIntervalSince1970]) {
+            let activityID: String = later["activity_id"], rulesVersion: Int = later["rules_version"]
+            let occurredAt = Date(timeIntervalSince1970: later["occurred_at"])
+            guard let version = ScoringVersion.supported(id: rulesVersion) else {
+                throw ActivityScoring.Error.versionHasNoActivityRules(versionID: rulesVersion)
+            }
+            let record = try readActivityRecord(recordID: later["scored_record_id"], in: db, for: user)
+            let earlier = try flexibilityMinutesEarlier(than: occurredAt, excludingActivityID: activityID, in: db, for: user)
+            let score = try ActivityScoring.score(record.evidence(flexibilityMinutesEarlierToday: earlier), version: version)
+            let paid = (later["base_xp"] as Double?) ?? 0
+            // Rounding alone is no rise.
+            guard score.skillShares.values.reduce(0, +) > paid + 1e-6 else { continue }
+            let revision = (later["revision"] as Int) + 1
+            try reviseActivity(activityID, revision: revision, paidBy: record.recordID, score: score, cause: .correction,
+                               causeKey: "\(earlierDeletionCauseKeyPrefix)\(activityID):\(revision)", at: now, in: db, for: user)
+            raised.append(DeletedActivityKnockOn(occurredAt: occurredAt, deletedActivityID: deleted["activity_id"]))
+        }
+    }
+    return raised
+}
+
 /// Task 7: "Same activity?" — final and idempotent. Same links exactly as a
-/// sure match would (D4); Separate founds the record's own activity and
-/// leaves the original exactly as it was, never re-settling it (a Separate
-/// answer never completes anything: both sides stay single-source).
+/// sure match would (D4); Separate founds the record's own activity, settles
+/// it at once as any other founding does, and leaves the original exactly as
+/// it was.
 enum ActivityAnswerOutcome: Equatable {
     case answered(ActivityAnswerReceiptPayload)
     case duplicate(ActivityAnswerReceiptPayload)
@@ -236,28 +438,17 @@ func answerActivityQuestion(
     bodyMassResolver: @escaping ProjectionBodyMassResolver,
     in db: Database, for user: UserID
 ) throws -> ActivityAnswerOutcome {
-    let causeKey = "answer:\(recordID)"
-    let expectedCause: ActivityRevisionCause = answer == .same ? .confirmedSame : .separated
-    if let existing = try Row.fetchOne(db, sql: """
-        SELECT activity_id, cause, related_activity_id FROM activity_revision WHERE user_id = ? AND cause_key = ?
-        """, arguments: [user.rawValue, causeKey]) {
-        guard (existing["cause"] as String) == expectedCause.rawValue else { return .conflict }
-        let activityID: String = existing["activity_id"]
-        // Review finding 10 (PR #187, 28 Sep 2026): a repeated Separate
-        // answer must return the same two-id shape as the first answer
-        // (`ActivityAnswerReceiptPayload`'s own doc comment), not just the
-        // revision row's own activity.
-        let relatedActivityID: String? = existing["related_activity_id"]
-        let activityIDs = relatedActivityID.map { [$0, activityID] } ?? [activityID]
-        return .duplicate(ActivityAnswerReceiptPayload(recordID: recordID, answer: answer, activityIDs: activityIDs, duplicate: true))
-    }
     guard let recordRow = try Row.fetchOne(db, sql: """
         SELECT activity_id, link_state, rules_version FROM activity_record WHERE user_id = ? AND record_id = ?
-        """, arguments: [user.rawValue, recordID]),
-          (recordRow["link_state"] as String) == "pending" else {
-        return .notFound
+        """, arguments: [user.rawValue, recordID]) else { return .notFound }
+    // An open question always takes an answer. A deletion can ask about the
+    // same record again (`rematchLeftoverRecords`), and any answer it already
+    // has was about an activity that has gone.
+    guard (recordRow["link_state"] as String) == ActivityLinkState.pending.rawValue else {
+        return try repeatedAnswer(answer, recordID: recordID, in: db, for: user)
     }
     let pendingActivityID: String = recordRow["activity_id"]
+    let causeKey = "\(answerCauseKey(recordID)):\(pendingActivityID)"
     let rulesVersion: Int = recordRow["rules_version"]
     let record = try readActivityRecord(recordID: recordID, in: db, for: user)
 
@@ -276,55 +467,48 @@ func answerActivityQuestion(
         return .answered(ActivityAnswerReceiptPayload(recordID: recordID, answer: answer, activityIDs: [pendingActivityID], duplicate: false))
 
     case .separate:
-        let newActivityID = ActivityAwards.activityID(foundingRecordID: recordID)
-        guard let version = ScoringVersion.supported(id: rulesVersion), version.activity != nil else {
-            throw ActivityScoring.Error.versionHasNoActivityRules(versionID: rulesVersion)
-        }
-        let earlier = (record.activity == .yoga || record.activity == .pilates)
-            ? try flexibilityMinutesEarlier(than: record.occurredAt, excludingActivityID: newActivityID, in: db, for: user)
-            : 0
-        let score = try ActivityScoring.score(record.evidence(flexibilityMinutesEarlierToday: earlier), version: version)
-        try copyBonusWeekendStamp(from: "activity-record:" + record.recordID, to: newActivityID, in: db, for: user)
-        try claimAward(workoutID: newActivityID, kind: .earned, occurredAt: record.occurredAt, in: db, for: user)
-        try writeWorkoutHistory(
-            WorkoutDetailPayload(id: newActivityID, title: ActivityDisplayCopy.title(for: record.activity),
-                                 startedAt: record.windowIsExact ? record.windowStart : nil,
-                                 endedAt: record.occurredAt, attributions: [], exercises: [],
-                                 detailsAvailable: true, detailMessage: nil),
-            scoringVersion: version.id, to: db, for: user
-        )
-        // Addendum Task A3, owner decision 1: the "founding record" rule
-        // applies exactly the same to a Separate answer's own new activity —
-        // its founding record is `record` here, whichever source it came
-        // from — as it does to any other founding.
-        let energyWorkoutID: String? = record.source == .hevy ? record.sourceWorkoutID : nil
-        try db.execute(sql: """
-            INSERT INTO activity (user_id, activity_id, activity_type, occurred_at, scoring_version, rules_version,
-                revision, scored_record_id, method, explanation, speed_factor, founding_base_xp, settle_after, energy_workout_id)
-            VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?)
-            """, arguments: [user.rawValue, newActivityID, record.activity.rawValue, record.occurredAt.timeIntervalSince1970,
-                             version.id, version.id, recordID, score.method.rawValue, score.explanation.rawValue,
-                             score.speedFactor, score.baseXP,
-                             record.occurredAt.addingTimeInterval(ActivitySettlement.windowSeconds).timeIntervalSince1970,
-                             energyWorkoutID])
-        try insertActivitySkills(score.skillShares, activityID: newActivityID, in: db, for: user)
-        // The record moves from pending-on-the-original to founding its own;
-        // one row, never duplicated (`record_id` is its primary key).
-        try db.execute(sql: """
-            UPDATE activity_record SET activity_id = ?, link_state = 'separated' WHERE user_id = ? AND record_id = ?
-            """, arguments: [newActivityID, user.rawValue, recordID])
-        try insertActivityRevision(activityID: newActivityID, revision: 1, cause: .separated, causeKey: causeKey,
-                                  scoredRecordID: recordID, score: score, recordedAt: answeredAt,
-                                  relatedActivityID: pendingActivityID, in: db, for: user)
+        let newActivityID = try foundActivity(fromStored: record, rulesVersion: rulesVersion, linkState: .separated,
+                                              cause: .separated, causeKey: causeKey, relatedActivityID: pendingActivityID,
+                                              at: answeredAt, in: db, for: user)
         if failpoint == .afterRevisionRow { throw ActivityRevisionFailpointError.injected }
+        if try waitedAfterADeletion(recordID, in: db, for: user) {
+            try settleWithoutRewards(newActivityID, at: answeredAt, in: db, for: user)
+        } else {
+            // The original is left alone: it settled when it was recorded, or it
+            // waits for its workout's Energy. So does this one if it is Hevy's.
+            try settleActivity(newActivityID, now: answeredAt, rules: settlementRules, finalizer: settlementFinalizer,
+                               eventIDGenerator: settlementEventID, bodyMassResolver: bodyMassResolver, in: db, for: user)
+        }
         try performReplay(anchor: record.occurredAt, reason: .activityRevision, now: answeredAt, in: db, for: user,
                           bodyMassResolver: bodyMassResolver)
-        // Neither side is settled here: a Separate answer never completes
-        // anything (both activities stay single-source), so both wait for
-        // their own deadline, exactly as a single-source activity always does.
         return .answered(ActivityAnswerReceiptPayload(recordID: recordID, answer: answer,
                                                        activityIDs: [pendingActivityID, newActivityID], duplicate: false))
     }
+}
+
+/// What an answer's revision is filed under, before the activity it was about.
+/// Until December 2026 this was the whole key.
+private func answerCauseKey(_ recordID: String) -> String { "answer:" + recordID }
+
+/// An answer to a question no longer open: the receipt of the last one given,
+/// when it says the same, and a conflict when it does not.
+private func repeatedAnswer(_ answer: ActivityAnswer, recordID: String, in db: Database, for user: UserID) throws -> ActivityAnswerOutcome {
+    let key = answerCauseKey(recordID)
+    guard let last = try Row.fetchOne(db, sql: """
+        SELECT activity_id, cause, related_activity_id FROM activity_revision
+        WHERE user_id = ? AND (cause_key = ? OR substr(cause_key, 1, length(?) + 1) = ? || ':')
+        ORDER BY recorded_at DESC, rowid DESC LIMIT 1
+        """, arguments: [user.rawValue, key, key, key]) else { return .notFound }
+    let expectedCause: ActivityRevisionCause = answer == .same ? .confirmedSame : .separated
+    guard (last["cause"] as String) == expectedCause.rawValue else { return .conflict }
+    let activityID: String = last["activity_id"]
+    // Review finding 10 (PR #187, 28 Sep 2026): a repeated Separate
+    // answer must return the same two-id shape as the first answer
+    // (`ActivityAnswerReceiptPayload`'s own doc comment), not just the
+    // revision row's own activity.
+    let relatedActivityID: String? = last["related_activity_id"]
+    let activityIDs = relatedActivityID.map { [$0, activityID] } ?? [activityID]
+    return .duplicate(ActivityAnswerReceiptPayload(recordID: recordID, answer: answer, activityIDs: activityIDs, duplicate: true))
 }
 
 /// `POST /activities/questions/{recordID}/answer`'s store (stage 4 Task 7):
@@ -337,6 +521,7 @@ public struct SQLiteActivityAnswerStore: ActivityAnswerStore {
     private let content: any WorkoutOutcomeContentProviding
     private let deliveryCreationEnabled: Bool
     private let clueScrollRules: ClueScrollRules
+    private let mixingEnabled: Bool
     // Review blocker 2: no default. See `settleActivity`'s own doc comment.
     private let bodyMassResolver: ProjectionBodyMassResolver
 
@@ -347,6 +532,7 @@ public struct SQLiteActivityAnswerStore: ActivityAnswerStore {
         content: any WorkoutOutcomeContentProviding = EnglishWorkoutOutcomeContentV1(),
         deliveryCreationEnabled: Bool = false,
         clueScrollRules: ClueScrollRules = .default,
+        mixingEnabled: Bool = false,
         bodyMassResolver: @escaping ProjectionBodyMassResolver
     ) {
         self.database = database
@@ -355,6 +541,7 @@ public struct SQLiteActivityAnswerStore: ActivityAnswerStore {
         self.content = content
         self.deliveryCreationEnabled = deliveryCreationEnabled
         self.clueScrollRules = clueScrollRules
+        self.mixingEnabled = mixingEnabled
         self.bodyMassResolver = bodyMassResolver
     }
 
@@ -366,7 +553,8 @@ public struct SQLiteActivityAnswerStore: ActivityAnswerStore {
             let outcome = try answerActivityQuestion(
                 recordID: recordID, answer: request.answer, answeredAt: answeredAt,
                 settlementRules: HealthSessionRewardRules(clueScrollRules: clueScrollRules,
-                    randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules),
+                    randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,
+                    mixingEnabled: mixingEnabled),
                 settlementFinalizer: SQLiteWorkoutOutcomeFinalizer(content: content, deliveryCreationEnabled: deliveryCreationEnabled),
                 bodyMassResolver: bodyMassResolver,
                 in: db, for: user

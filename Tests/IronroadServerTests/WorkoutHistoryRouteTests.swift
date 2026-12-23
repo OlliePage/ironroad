@@ -103,6 +103,66 @@ struct WorkoutHistoryRouteTests {
         #expect(calls.allSatisfy { $0.1 && $0.2 == .owner })
     }
 
+    private actor EditedHistory: WorkoutHistoryStore {
+        let summaries: [WorkoutSummaryPayload]
+        let frozen: Set<String>
+        var asked: [([String], UserID)] = []
+        init(summaries: [WorkoutSummaryPayload], frozen: Set<String>) {
+            self.summaries = summaries
+            self.frozen = frozen
+        }
+        func recentWorkouts(limit: Int, for user: UserID) -> [WorkoutSummaryPayload] { summaries }
+        func workout(id: String, for user: UserID) -> WorkoutDetailPayload? { nil }
+        func frozenWorkoutIDs(among ids: [String], for user: UserID) -> Set<String> {
+            asked.append((ids, user))
+            return frozen.intersection(ids)
+        }
+    }
+
+    private struct FixedPersonalBests: LiftRecordsStore {
+        let bests: [String: [WorkoutNewBestPayload]]
+        func newBests(workoutIDs: [String], historyEnabled: Bool, for user: UserID) -> [String: [WorkoutNewBestPayload]] { bests }
+        func skillLifts(_ skill: Skill, historyEnabled: Bool, for user: UserID) -> SkillLiftsPayload {
+            .init(skill: skill, lifts: [], tried: 0, total: 0, history: .init(state: .complete, workoutsCounted: 0, countedFrom: nil))
+        }
+        func workoutCounts(workoutID: String, historyEnabled: Bool, for user: UserID) -> WorkoutLiftCountsPayload? { nil }
+        func liftSessions(_ skill: Skill, key: String, historyEnabled: Bool, for user: UserID) -> LiftSessionsPayload? { nil }
+    }
+
+    /// The page shows a workout edited after scoring as it was, without its
+    /// best, so the row's rosette pointed at a page that never explained it.
+    @Test func aRowClaimsABestOnlyWhenItsOwnPageWouldShowIt() async throws {
+        func best(_ previous: Double) -> WorkoutNewBestPayload {
+            .init(key: "bench", name: "Bench Press", skill: .chest, templateID: "bench", exerciseIndex: 0, setIndex: 0,
+                  weightKilograms: 100, repetitions: 5,
+                  previousEstimatedOneRepMaxKilograms: previous, estimatedOneRepMaxKilograms: 116.7)
+        }
+        // "level" carries a figure the page refuses: it does not improve on the one before it.
+        // "summary" has no stored exercises, so its page could not name one.
+        let summaries = ["edited", "kept", "level", "summary", "none"].map {
+            WorkoutSummaryPayload(id: $0, title: "Workout", startedAt: nil, endedAt: Self.date, exerciseCount: 1,
+                                  attributions: [], detailsAvailable: $0 != "summary")
+        }
+        let records = FixedPersonalBests(bests: ["edited": [best(110)], "kept": [best(110)],
+                                                 "level": [best(116.7)], "summary": [best(110)]])
+        func flags(_ history: any WorkoutHistoryStore) async throws -> [Bool] {
+            try await makeApplication(history: history, liftRecords: records, liftHistoryEnabled: true).test(.router) { client in
+                let list = try await client.execute(uri: "/workouts", method: .get, headers: [.authorization: Self.readKey])
+                #expect(list.status == .ok)
+                return try JSONDecoder().decode(WorkoutListPayload.self, from: Data(buffer: list.body)).workouts.map(\.hasNewBest)
+            }
+        }
+        let edited = EditedHistory(summaries: summaries, frozen: ["edited", "none"])
+        #expect(try await flags(edited) == [false, true, false, false, false])
+        let asked = await edited.asked
+        #expect(asked.map { $0.0 } == [["edited", "kept"]], "asked once, and only about workouts with a best to show")
+        #expect(asked.map { $0.1 } == [.owner])
+
+        let without = EditedHistory(summaries: Array(summaries.suffix(1)), frozen: ["none"])
+        #expect(try await flags(without) == [false])
+        #expect(await without.asked.isEmpty, "a list with no best reads no preserved originals")
+    }
+
     private struct FrozenHistory: WorkoutHistoryStore {
         let detail: WorkoutDetailPayload
         func recentWorkouts(limit: Int, for user: UserID) -> [WorkoutSummaryPayload] { [] }

@@ -10,7 +10,7 @@ command. No app rebuild, and no pull request just to reword a task.
 
 Open `content/ironroad-content.sqlite` in DataGrip as you would any other SQLite file. It holds the four
 diary tables (below), four exercise attribution tables ("Exercise attribution tables", further down)
-and three item tables ("Item tables", after those). Edit cells directly — DataGrip writes each edit to the file as you move off a row, so
+and five item tables ("Item tables", after those). Edit cells directly — DataGrip writes each edit to the file as you move off a row, so
 there's no separate save step, but the file is only as safe as your last commit, so commit it once you're
 happy with a batch of changes (see "Checking and committing").
 
@@ -25,8 +25,8 @@ whole number, not "2.5"`).
 
 ## The four tables
 
-- **`diary`** — one row per diary (eight today: Barbell, Dumbbell, Calisthenics, Core, Road, Hills,
-  Water, Mobility). `id` is the short lowercase name used everywhere else (`barbell`, `road`, …); `position` sets
+- **`diary`** — one row per diary (ten today: Barbell, Dumbbell, Calisthenics, Core, Road, Hills,
+  Water, Mobility, Cycling, Prayer). `id` is the short lowercase name used everywhere else (`barbell`, `road`, …); `position` sets
   left-to-right order on the phone; `name` and `motto` are what Achievements shows; `icon` picks one of
   the app's built-in pictures (see "What still needs code" for an icon name the app doesn't recognise).
 - **`movement`** — one row per barbell, dumbbell or bodyweight lift a diary task can recognise in a Hevy
@@ -39,7 +39,7 @@ whole number, not "2.5"`).
   never editing a Hevy title directly — you are editing the rule that decides which of Hevy's real titles
   count.
 - **`diary_task`** — one row per task on a diary's Easy/Medium/Hard/Elite ladder: the text a player reads,
-  which diary and tier it belongs to, its position within the tier, which of the 22 kinds of check ticks
+  which diary and tier it belongs to, its position within the tier, which of the 23 kinds of check ticks
   it, and that kind's own columns filled in (every other number column stays empty — see below).
 - **`diary_reward`** — one row per item a tier pays out once every task in it is ticked and the tier is
   claimed. Usually one lamp per tier, plus a cosmetic on an Elite tier, e.g. `barbell` / `easy` /
@@ -69,9 +69,18 @@ anyone can inspect it, audit it and change it, instead of following Hevy's own m
 - **`exercise_attribution_citation`** — which sources back which exercise. An exercise whose `basis` is
   `direct` or `analogy` must list at least one.
 
-An exercise with no row at all (a template Hevy adds later, or a custom exercise) falls back to Hevy's own
-muscle tags. In that fallback each skill is counted once, at its largest share, so Hevy tagging lats, upper
-back and traps does not pay Back three times.
+An exercise with no row at all (a template Hevy adds later) falls back to Hevy's own muscle tags. In that
+fallback each skill is counted once, at its largest share, so Hevy tagging lats, upper back and traps does
+not pay Back three times.
+
+**Custom exercises**, the ones a player makes in Hevy, earn nothing under scoring versions 1 to 7. Versions 8
+and 9 score one that has a row here like any other exercise; 9 is the one new workouts take. With no row, nobody has
+looked at whether it is a lift, a stretch or a home bike, so it scores only as loaded work: its Hevy type is
+weight and reps or weighted bodyweight, its main muscle has a skill (cardio, full body, other, neck, abductors
+and adductors have none), and only the sets with a weight above zero count. Those sets use the fallback above.
+Everything else (timed, reps only, distance, assisted, or no weight typed) is skipped, and the workout's page
+says that nobody has reviewed the exercise yet. To review one, add its row; as for any exercise, a row with no
+skills means it scores nothing.
 
 **Changing a split.** Open `content/ironroad-content.sqlite` in DataGrip and edit `exercise_attribution_skill`:
 change a `role`, add a row, or delete one. Put the reason in the exercise's `rationale`, and add the source
@@ -87,12 +96,15 @@ binary, not from a published document. `content.py publish` deliberately leaves 
 does not change scoring. A change takes effect at the next server release; it then applies to workouts
 logged from that point. Workouts already scored keep their old split until you run the
 `ironroad-server reattribute` step in the "Reattribute lifting XP" section of
-`docs/operations/production-runbook.md`.
+`docs/operations/production-runbook.md`. That step only divides again what was scored. A custom exercise, or
+one of its sets, that was skipped for want of a row still counts for nothing until its workout is read from
+Hevy again, which any edit to the workout in Hevy brings about (a note is enough).
 
 ## Item tables
 
-Three more tables hold the item catalogue: every weapon, piece of armour, food, potion and so on, plus the
-odds of gear dropping from a workout. They sit in the same file and you edit them the same way.
+Five more tables hold the item catalogue: every weapon, piece of armour, food, potion and so on, the odds
+of gear and mixing ingredients dropping from a workout, and the mixing recipes. They sit in the same file and
+you edit them the same way.
 
 - **`item`** — one row per item. `id` is the lower-case snake_case name the game uses (`stack_pin_dirk`).
   `position` orders the items and the numbers step by 10, so you can slot a new item between two others by
@@ -104,34 +116,121 @@ odds of gear dropping from a workout. They sit in the same file and you edit the
   does. `sell_price` is what a shop pays for it, and the shop charges a multiple of that. `two_handed` is 1
   for a weapon that fills both hands. `set_id` groups items that belong to one set.
 - **`ledger_side`** — 1 marks an item that touches the player's experience ledger (lamps, fragments, the
-  ledger potions, the Ironbound Barbell). Such an item can never drop as fight gear, can never be sold, and
-  is never stocked as rotating shop gear. Leave it 0 for ordinary gear.
-- **`sold_in_shop`** — 1 lets the shop stock the item, 0 keeps it out, so a rare weapon can only be found.
-  It applies to weapons, armour, food and potions alike.
-- **`asset_name`** — the name of the picture. It must match an image that already exists in the app; the
-  content check cannot see the app's pictures, but a test run against the asset folders catches a wrong name.
+  ledger potions, the Ironbound Barbell, and the whey, creatine and shakes used for mixing). Such an item can
+  never drop as fight gear, can never be sold, and is never stocked as rotating shop gear. Leave it 0 for
+  ordinary gear.
+- **`sold_in_shop`** — 1 lets the shop stock the item, 0 keeps it out. A new row starts at 1. A weapon or
+  piece of armour that workouts drop must have 0, because it is found and never bought. The column applies to
+  weapons, armour, food and potions alike.
+- **`asset_name`** — the name of the picture. The check refuses a name that is in neither
+  `Apps/Shared/SkillAssets.xcassets` nor `Apps/iOS/RoadwardenAssets.xcassets`, unless the item's id is in
+  `Tests/Allowlists/catalogue-art-gaps.txt`, the list of items still waiting for a picture. The app draws a
+  bronze box for those.
+- **`damage_skills`** — the lifting skills a weapon hits with, separated by `|`, for example `back|shoulders`.
+  The average of the player's levels in them decides how hard it hits. Every weapon needs at least one;
+  leave it blank for everything else. A change applies to fights opened after it, never to one under way.
+- **`log_group`** — where the item log shows the item: `workouts`, `monsters`, `clues` or `visitors`. An item
+  with a `gear_drop` or `diary_reward` row must have one. Blank keeps it out of the log, which only suits
+  something nobody can find (coins, and the drinks that mixing makes).
+- **`log_when_found`** — 1 hides the item from the log until the player has found one. 0 lists it for
+  everybody, as not found yet.
+- **`examine`** — what the bag says about the item when you open it. Blank reads "Stored in your inventory."
+- **`rarity`** — `common`, `uncommon`, `rare`, `epic` or `legendary`. A drop holding only common items gets the
+  small celebration, anything else the big one. It never sets the odds, which are in `gear_drop`. Blank means
+  that nobody has decided yet, which is not the same as common.
 - **`item_move`** — a weapon's two attacks, one row each. `item_id` names the weapon and `position` 1 is
   the cheap first attack, 2 the dear second attack. Each has a `name`, a `power` from 1 to 99, a
-  `damage_type`, a `stamina_cost` of 1 or 2 and a `stagger_percent` from 0 to 100.
-- **`gear_drop`** — one row per weapon or armour piece that can drop from a workout. `one_in` is "1 in N
-  per full-size workout of 1,250 base XP": 150 means a full-size workout has a 1 in 150 chance, and smaller
-  workouts scale the chance down in proportion. It must be at least 1, and the item cannot be ledger-side.
+  `damage_type` (the same for both), a `stamina_cost` (1 for the first, 2 for the second) and a
+  `stagger_percent` from 0 to 100.
+- **`gear_drop`** — one row per weapon, armour piece or mixing ingredient that can drop from a workout.
+  `one_in` is "1 in N per full-size workout of 1,250 base XP": 150 means a full-size workout has a 1 in 150
+  chance, and smaller workouts scale the chance down in proportion. It must be at least 1. The only
+  ledger-side items allowed here are mixing ingredients: a recipe must need the item, no recipe may make it,
+  and no other workout roll may already pay it, or it would drop more often than its approved odds.
+  Ingredients roll only while mixing is switched on (`IRONROAD_ITEM_MIXING`).
+  A row for a weapon or armour piece also lets the "Next to wear" panel on the Watch skill pages name the
+  item, because that panel names only gear that can drop today.
+- **`item_recipe`** and **`item_recipe_input`** — what mixing makes and what it uses up. A recipe names its
+  `output_id` and `output_quantity`; each input row names the recipe, one ingredient and how many it takes.
 
-**Changing an item.** Edit the cells in DataGrip, then run `python3 tools/content/content.py check`. It
-refuses an unknown kind, slot, skill or damage type, a level outside 1 to 99, a negative number where none
-is allowed, a weapon without exactly two moves, armour or a weapon without a slot, a `gear_drop` row for the
-wrong sort of item, a diary reward that names an item that is not in the table, and a lifting outfit with a
-piece missing or asking for one named skill, each with the table, row and column named. When it is clean it rewrites `Sources/IronroadCore/Content/BuiltInContent.swift`, so
-commit both files together. The summary line counts the items, moves and gear drops, and a second line
-lists the ids of any items added, changed or removed since the last check.
+**Adding an item.** A weapon, a piece of armour or a cosmetic takes rows and a picture, and no Swift:
+
+1. Put the picture in `Apps/Shared/SkillAssets.xcassets/Items` as an image set, the way
+   `Item_stack_pin_dirk.imageset` is. If there is none yet, add the item's id to
+   `Tests/Allowlists/catalogue-art-gaps.txt` instead, and to `noArtYet` in
+   `AppsTests/iOS/ItemLogArtTests.swift`, the phone's own copy of that list.
+2. Add its `item` row. A weapon goes in slot `weapon` and needs a lifting skill in `requirement_skill`, a
+   `requirement_level` (1 lets anybody use it), its `damage_skills` and its two `item_move` rows. Armour goes in
+   any other slot, needs some `defence`, and may ask for a level in `endurance`, `flexibility` or `prayer`, or
+   in `any_lifting`, which means whichever lifting skill gets there first.
+3. Say how a player gets one. Workouts drop weapons and armour: add a `gear_drop` row and set `sold_in_shop`
+   to 0. Diaries give cosmetics, which ask for no level: add a `diary_reward` row. Set `log_group` to
+   `workouts` either way.
+4. Fill in `examine` and `rarity`, or leave them blank.
+5. Run `python3 tools/content/content.py check`, and commit the file, the compiled copy and the picture
+   together. If the picture was waiting in `Tests/Allowlists/armoury-v1-deferred.txt`, delete its line there:
+   a test fails until you do.
+
+If the new piece is among the best a level-30 character can wear, `FightPropertyTests` fails and names it.
+That is on purpose, because the balance tests fight in the best gear there is: put the new name in, and look
+at what else moved. Two more rules look at the whole list rather than at one row, so the tests hold them and the
+check does not: no more than a quarter of all weapons may ask for the same skill, and the pieces of one armour
+set must ask for at least two skills between them.
+
+Some things still need Swift. Food, potions, lamps, fragments and new mixing recipes need a rule that gives
+them out or uses them. What a creature or a gathering spot drops is in `SpeciesRegistry` and `GatherTables`,
+and is a separate piece of work: the phone works out a fight's loot itself, so a new row there fails fights
+on every phone that has not updated.
+
+**Changing an item.** Edit the cells in DataGrip, then run `python3 tools/content/content.py check`. To give
+an item another name, change its `name` and never its `id`. The check refuses all of these, each with the
+table, row and column named:
+
+- a kind, slot, skill, damage type, log group or rarity that does not exist, a level outside 1 to 99, a negative
+  number where none is allowed, and an item or attack without a name;
+- a weapon outside the weapon slot, without damage skills, without a lifting skill and level to ask for, or
+  without exactly two attacks of one damage type that cost 1 stamina and then 2;
+- armour without a slot or any defence, or that asks for a skill other than Endurance, Flexibility or Prayer
+  (or `any_lifting`), and anything but a weapon in the weapon slot;
+- a lifting outfit with a piece missing, a piece that asks for one named skill, or no piece at the level where
+  workouts start finding it. Workouts find outfit pieces by a roll of their own, so these have no `gear_drop`
+  row;
+- a `gear_drop` row for the wrong sort of item, a weapon or piece of armour that drops and is on sale as well, a
+  dropped or diary item without a log group, and an item that the log lists for everybody and that asks for a
+  level, but that no workout drops;
+- a missing picture, a diary reward that names an item that is not in the table, and a name, attack or
+  description that breaks the app's wording rules (an attack called "Swing", say, because that is also an
+  exercise);
+- an item that was there at the last check and is gone, or whose `log_group` has gone blank ("Retiring an item"
+  below says why, and what to do instead).
+
+When it is clean it rewrites `Sources/IronroadCore/Content/BuiltInContent.swift`, so commit both files
+together. The summary line counts the items, moves and gear drops, and a second line lists the ids of any items
+added, changed or removed since the last check.
+
+Tests hold every item that existed on 22 December 2026 to a frozen copy in
+`Tests/IronroadContentTests/Fixtures`, so changing one of those on purpose means changing its copy too. Newer
+items have no copy.
+
+**Retiring an item.** Delete its `gear_drop` or `diary_reward` row, keep its `item` row and its `log_group`, and
+set `log_when_found` to 1. Whoever has one keeps it, and its place in their log; nobody else sees it any more.
+Never delete the row of an item that has shipped, change its `id` or blank its `log_group`: players' bags and
+logs are stored by that id, and nobody can fight while they wear a weapon whose row is gone. The check compares
+the file with the compiled copy from the last one it passed, and refuses all three.
+
+An item that no release has ever had is different, for example one you added this morning and now want under
+another id. Say so, once for each such item, and the check lets it go:
+
+```
+python3 tools/content/content.py check --never-shipped <item id>
+```
 
 **How a change reaches players.** `content.py publish` leaves the item tables out; it sends the diary
 tables only. A fight is worked out on the phone and checked again by the server, so the two must hold the
 same numbers, and for now that only happens when both are built from the same file. An item change
-therefore needs an app release and a server deploy. Letting items be published live is the next project,
-`it-self-serve-catalogue`.
+therefore needs an app release and a server deploy. Items cannot be published live yet.
 
-## The 22 kinds of check
+## The 23 kinds of check
 
 Every `diary_task` row picks one `check_kind`. That choice decides which of the row's other columns must
 be filled in — every column its kind doesn't use stays empty — and what "done" means. Below is one real
@@ -198,6 +297,21 @@ git add content/ironroad-content.sqlite Sources/IronroadCore/Content/BuiltInCont
 git commit -m "Content: <what changed>"
 ```
 
+## Joining two branches
+
+Git cannot merge the content file, so when two branches have both changed it, you keep one side's and put the
+other side's changes back by hand:
+
+1. Keep one side's `content/ironroad-content.sqlite`, and take the **other** side's
+   `Sources/IronroadCore/Content/BuiltInContent.swift`, whole. In a merge, `git checkout --ours` is the branch
+   you are on and `--theirs` the one coming in; in a rebase they are the other way round.
+2. Run the check. It names every item the other side has and yours does not, and refuses until each is back.
+   It cannot do that for changed cells, or for diary tasks: compare those yourself, or keep each branch's change
+   as SQL that can be run again.
+3. Run it once more when it is clean, and commit both files.
+
+Never take both files from the same side: the check then has nothing to compare, and says nothing changed.
+
 ## Publishing
 
 ```
@@ -262,13 +376,29 @@ time you run it. This step is entirely yours to run — nothing else can switch 
 ## Rollback
 
 If a publish turns out wrong — a task that shouldn't have ticked, a typo that only shows once it's live —
-undo it by publishing an older, known-good copy of the file, rather than trying to edit your way back to
-it by hand:
+undo it by publishing the diaries from an older, known-good copy of the file, rather than trying to edit your
+way back to them by hand. Find that copy, then bring back its four diary tables and nothing else:
 
 ```
 git log -- content/ironroad-content.sqlite
-git show <old-commit>:content/ironroad-content.sqlite > content/ironroad-content.sqlite
+git show <old-commit>:content/ironroad-content.sqlite > /tmp/older-content.sqlite
+sqlite3 -bail content/ironroad-content.sqlite <<'SQL'
+ATTACH '/tmp/older-content.sqlite' AS older;
+BEGIN;
+DELETE FROM diary_reward;
+DELETE FROM diary_task;
+DELETE FROM movement;
+DELETE FROM diary;
+INSERT INTO diary SELECT * FROM older.diary;
+INSERT INTO movement SELECT * FROM older.movement;
+INSERT INTO diary_task SELECT * FROM older.diary_task;
+INSERT INTO diary_reward SELECT * FROM older.diary_reward;
+COMMIT;
+SQL
 ```
+
+If that prints an error, it has changed nothing. Do not copy the whole older file over this one: it lacks
+whatever items and item columns were added since, and the check refuses a file that has lost any.
 
 Then run `check` and `publish` exactly as normal — publishing an older copy is just another publish, and
 the server always serves whichever version was published most recently, whatever its content.
@@ -281,9 +411,13 @@ normal pull request:
 - **A new kind of check.** The 22 in the table above are everything the judge currently understands; a
   task needing a twenty-third kind of rule needs that rule built into the judge first.
 - **A new activity kind.** Today's set is running, walking, hiking, swimming, rowing, paddling, yoga,
-  pilates, stretching and mindAndBody; a genuinely new one needs the same kind of work.
+  pilates, stretching, mindAndBody, cycling, indoorCycling and mindful; a genuinely new one needs the same
+  kind of work. An indoor bike's own distance and climb are never counted. Once Health marks a ride as
+  indoor, every other copy of that ride, such as Hevy's, is treated the same way. So a distance, pace or
+  climb task should name `cycling` alone.
 - **A new icon picture.** A diary's `icon` can only name a picture the app already carries (the diaries' own
-  icons, plus four spares: star, flame, shield, compass). Typing a name the app doesn't have
+  icons, plus two spares: flame and shield). Cycling's compass and Prayer's star have no drawing of their own
+  yet, so the phone shows the shield for both, as it does for Core and Mobility. Typing a name the app doesn't have
   doesn't break anything — `check` warns about it, and the phone just shows a plain book — but a real new
   picture needs an app update.
 
@@ -307,3 +441,25 @@ require an unweighted working set. Existing tasks, completions and tier reward
 claims are retained; no old tier is paid again. An achievement shown by the old
 standards screen from more than ten repetitions is not imported as completion
 of a new task: the new task is evaluated from its qualifying evidence.
+
+### The Cycling and Prayer diaries: rollout order
+
+Players see nothing until the last step, and the order matters.
+
+1. **Deploy the server.** An older one refuses a ride, and a phone sets aside anything the server refuses
+   and never sends it again. So the server goes first, and once the new app is out it is not rolled back to
+   a build from before these diaries. (Shown the new list, such a build serves the eight diaries compiled
+   into it.)
+2. **Release the app build** that reads rides from Apple Health, then open Achievements on the phone once.
+   It sends every ride Health still holds since your first recorded workout, 50 at a time. Mindful time needs
+   nothing from the phone: the server works it out from the Prayer awards it already holds.
+3. **Publish** with `python3 tools/content/content.py publish`, test server first. The next workout, mindful
+   sitting or look at Achievements judges your whole history against the new list. Each new diary sends one
+   lock-screen notice at most, for the highest tier already finished, and every finished tier's lamp is
+   there to claim.
+
+If the list is published before the rides have arrived, each batch of 50 is judged as it lands, so a long
+history can send more than one Cycling notice.
+
+To take both diaries away again, publish the older file (see "Rollback"). Rewards already claimed stay
+claimed, and publishing the newer file later never pays one twice.

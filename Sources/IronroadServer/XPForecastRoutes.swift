@@ -9,7 +9,7 @@ extension WebhookRouter {
 
     /// The XP Forecast routes (`pr-xp-forecast-api`). Reads use the read
     /// key; anything that writes (plans, a library refresh) needs the app
-    /// write key. Every route is scoped to the resolved user and answers 503
+    /// write key. Every route is scoped to its caller and answers 503
     /// while the forecast is switched off (`IRONROAD_XP_FORECAST`).
     ///
     /// Dates are RFC 3339 (`APIJSONCoding`). `timeZone` is the player's IANA
@@ -17,28 +17,15 @@ extension WebhookRouter {
     /// (`freshLegs`, `normal`, `lowEnergy`, `exhausted`), used only as a
     /// labelled assumption and never written anywhere.
     static func registerXPForecastRoutes(
-        on router: Router<BasicRequestContext>,
+        on players: PlayerRoutes,
         service: XPForecastService?,
         enabled: Bool,
-        authenticator: AppAuthenticator,
-        writeConfigured: Bool,
-        currentUser: any CurrentUserResolving,
         logger: Logger
     ) {
+        let service = enabled ? service : nil
         @Sendable func unavailable() -> Response {
             apiError(.serviceUnavailable, code: "service_unavailable",
                      message: "The XP forecast is temporarily unavailable.")
-        }
-        @Sendable func unauthorised() -> Response {
-            apiError(.unauthorized, code: "unauthorized",
-                     message: "The supplied credential is not authorised for this route.")
-        }
-        @Sendable func gate(_ request: Request, scope: AppAuthenticator.Scope) -> (Response?, XPForecastService?) {
-            guard enabled, let service, scope != .appWrite || writeConfigured else { return (unavailable(), nil) }
-            guard authenticator.verify(scope: scope, header: request.headers[.authorization]) == .authenticated else {
-                return (unauthorised(), nil)
-            }
-            return (nil, service)
         }
         @Sendable func failure(_ error: any Error, _ what: String) -> Response {
             switch error {
@@ -66,9 +53,8 @@ extension WebhookRouter {
             }
         }
 
-        router.get("/forecast") { request, _ -> Response in
-            let (refusal, service) = gate(request, scope: .read)
-            guard let service else { return refusal! }
+        players.get("/forecast", .read) { request, _, caller -> Response in
+            guard let service else { return unavailable() }
             let query = ForecastQuery(request)
             guard let from = query.date("from"), let to = query.date("to"), let zone = query.string("timeZone") else {
                 return apiError(.badRequest, code: "invalid_request", message: "from, to and timeZone are required.")
@@ -77,51 +63,48 @@ extension WebhookRouter {
                 return apiError(.badRequest, code: "invalid_request", message: "energy is not a known tier.")
             }
             do {
-                let user = try currentUser.user(origin: .apiRequest)
+                let user = caller.user
                 return try apiJSONResponse(.ok, try await service.forecast(from: from, to: to, timeZone: zone,
                                                                             energy: energy.value, for: user))
             } catch { return failure(error, "read") }
         }
 
-        router.get("/forecast/routines") { request, _ -> Response in
-            let (refusal, service) = gate(request, scope: .read)
-            guard let service else { return refusal! }
+        players.get("/forecast/routines", .read) { request, _, caller -> Response in
+            guard let service else { return unavailable() }
             let query = ForecastQuery(request)
             guard let energy = query.energy else {
                 return apiError(.badRequest, code: "invalid_request", message: "energy is not a known tier.")
             }
             do {
-                let user = try currentUser.user(origin: .apiRequest)
+                let user = caller.user
                 return try apiJSONResponse(.ok, try await service.library(
                     plannedAt: query.date("plannedAt"), weekStart: query.date("weekStart"), weekEnd: query.date("weekEnd"),
                     timeZone: query.string("timeZone") ?? "UTC", energy: energy.value, for: user))
             } catch { return failure(error, "library read") }
         }
 
-        router.post("/forecast/routines/refresh") { request, _ -> Response in
-            let (refusal, service) = gate(request, scope: .appWrite)
-            guard let service else { return refusal! }
+        players.post("/forecast/routines/refresh", .appWrite) { request, _, caller -> Response in
+            guard let service else { return unavailable() }
             let query = ForecastQuery(request)
             guard let energy = query.energy else {
                 return apiError(.badRequest, code: "invalid_request", message: "energy is not a known tier.")
             }
             do {
-                let user = try currentUser.user(origin: .apiRequest)
+                let user = caller.user
                 return try apiJSONResponse(.ok, try await service.refreshLibrary(
                     plannedAt: query.date("plannedAt"), weekStart: query.date("weekStart"), weekEnd: query.date("weekEnd"),
                     timeZone: query.string("timeZone") ?? "UTC", energy: energy.value, for: user))
             } catch { return failure(error, "library refresh") }
         }
 
-        router.get("/forecast/routines/:routineID") { request, context -> Response in
-            let (refusal, service) = gate(request, scope: .read)
-            guard let service else { return refusal! }
+        players.get("/forecast/routines/:routineID", .read) { request, context, caller -> Response in
+            guard let service else { return unavailable() }
             let query = ForecastQuery(request)
             guard let routineID = context.parameters.get("routineID"), let energy = query.energy else {
                 return apiError(.badRequest, code: "invalid_request", message: "The request is not valid.")
             }
             do {
-                let user = try currentUser.user(origin: .apiRequest)
+                let user = caller.user
                 return try apiJSONResponse(.ok, try await service.routineDetail(
                     routineID: routineID, planID: nil, plannedAt: query.date("plannedAt"),
                     timeZone: query.string("timeZone") ?? "UTC", energy: energy.value, for: user))
@@ -131,63 +114,58 @@ extension WebhookRouter {
         // Past sessions to plan again (`tf-planner-repeat`): read-only, the
         // latest of each workout and Health-only activity from the last 90
         // days. Additive: older apps never call it.
-        router.get("/forecast/past-sessions") { request, _ -> Response in
-            let (refusal, service) = gate(request, scope: .read)
-            guard let service else { return refusal! }
+        players.get("/forecast/past-sessions", .read) { request, _, caller -> Response in
+            guard let service else { return unavailable() }
             let query = ForecastQuery(request)
             guard let energy = query.energy else {
                 return apiError(.badRequest, code: "invalid_request", message: "energy is not a known tier.")
             }
             do {
-                let user = try currentUser.user(origin: .apiRequest)
+                let user = caller.user
                 return try apiJSONResponse(.ok, try await service.pastSessions(
                     plannedAt: query.date("plannedAt"), weekStart: query.date("weekStart"), weekEnd: query.date("weekEnd"),
                     timeZone: query.string("timeZone") ?? "UTC", energy: energy.value, for: user))
             } catch { return failure(error, "past sessions read") }
         }
 
-        router.get("/forecast/past-sessions/:pastSessionID") { request, context -> Response in
-            let (refusal, service) = gate(request, scope: .read)
-            guard let service else { return refusal! }
+        players.get("/forecast/past-sessions/:pastSessionID", .read) { request, context, caller -> Response in
+            guard let service else { return unavailable() }
             let query = ForecastQuery(request)
             guard let pastSessionID = context.parameters.get("pastSessionID"), let energy = query.energy else {
                 return apiError(.badRequest, code: "invalid_request", message: "The request is not valid.")
             }
             do {
-                let user = try currentUser.user(origin: .apiRequest)
+                let user = caller.user
                 return try apiJSONResponse(.ok, try await service.routineDetail(
                     routineID: nil, planID: nil, pastSessionID: pastSessionID, plannedAt: query.date("plannedAt"),
                     timeZone: query.string("timeZone") ?? "UTC", energy: energy.value, for: user))
             } catch { return failure(error, "past session read") }
         }
 
-        router.get("/forecast/plans") { request, _ -> Response in
-            let (refusal, service) = gate(request, scope: .read)
-            guard let service else { return refusal! }
+        players.get("/forecast/plans", .read) { _, _, caller -> Response in
+            guard let service else { return unavailable() }
             do {
-                let user = try currentUser.user(origin: .apiRequest)
+                let user = caller.user
                 return try apiJSONResponse(.ok, try await service.plans(timeZone: nil, for: user))
             } catch { return failure(error, "plans read") }
         }
 
-        router.get("/forecast/plans/:planID/routine") { request, context -> Response in
-            let (refusal, service) = gate(request, scope: .read)
-            guard let service else { return refusal! }
+        players.get("/forecast/plans/:planID/routine", .read) { request, context, caller -> Response in
+            guard let service else { return unavailable() }
             let query = ForecastQuery(request)
             guard let planID = context.parameters.get("planID"), let energy = query.energy else {
                 return apiError(.badRequest, code: "invalid_request", message: "The request is not valid.")
             }
             do {
-                let user = try currentUser.user(origin: .apiRequest)
+                let user = caller.user
                 return try apiJSONResponse(.ok, try await service.routineDetail(
                     routineID: nil, planID: planID, plannedAt: query.date("plannedAt"),
                     timeZone: query.string("timeZone") ?? "UTC", energy: energy.value, for: user))
             } catch { return failure(error, "plan routine read") }
         }
 
-        router.post("/forecast/plans") { request, _ -> Response in
-            let (refusal, service) = gate(request, scope: .appWrite)
-            guard let service else { return refusal! }
+        players.post("/forecast/plans", .appWrite) { request, _, caller -> Response in
+            guard let service else { return unavailable() }
             do {
                 let data = try await collectXPForecastBody(request)
                 // A routine, or (`tf-planner-repeat`) a past session; never both.
@@ -199,14 +177,13 @@ extension WebhookRouter {
                     body = try decodeExactJSON(XPForecastPlanCreateRequest.self, from: data,
                                                keys: ["pastSessionID", "plannedAt", "timeZone"])
                 }
-                let user = try currentUser.user(origin: .apiRequest)
+                let user = caller.user
                 return try apiJSONResponse(.created, try await service.createPlan(body, for: user))
             } catch { return failure(error, "plan create") }
         }
 
-        router.put("/forecast/plans/:planID") { request, context -> Response in
-            let (refusal, service) = gate(request, scope: .appWrite)
-            guard let service else { return refusal! }
+        players.put("/forecast/plans/:planID", .appWrite) { request, context, caller -> Response in
+            guard let service else { return unavailable() }
             guard let planID = context.parameters.get("planID") else {
                 return apiError(.badRequest, code: "invalid_request", message: "The request is not valid.")
             }
@@ -214,19 +191,18 @@ extension WebhookRouter {
                 let data = try await collectXPForecastBody(request)
                 let body = try decodeExactJSON(XPForecastPlanUpdateRequest.self, from: data,
                                                keys: ["plannedAt", "timeZone", "overrides", "refreshSource"])
-                let user = try currentUser.user(origin: .apiRequest)
+                let user = caller.user
                 return try apiJSONResponse(.ok, try await service.updatePlan(id: planID, body, for: user))
             } catch { return failure(error, "plan update") }
         }
 
-        router.delete("/forecast/plans/:planID") { request, context -> Response in
-            let (refusal, service) = gate(request, scope: .appWrite)
-            guard let service else { return refusal! }
+        players.delete("/forecast/plans/:planID", .appWrite) { request, context, caller -> Response in
+            guard let service else { return unavailable() }
             guard let planID = context.parameters.get("planID") else {
                 return apiError(.badRequest, code: "invalid_request", message: "The request is not valid.")
             }
             do {
-                let user = try currentUser.user(origin: .apiRequest)
+                let user = caller.user
                 try await service.deletePlan(id: planID, for: user)
                 return Response(status: .noContent)
             } catch { return failure(error, "plan delete") }

@@ -22,13 +22,20 @@ struct ItemMixingTests {
         #expect(book.recipe(first: "whey_shake", second: "stew") == nil)
     }
 
+    @Test("The raw ingredients are what the recipes need and none of them makes")
+    func rawIngredients() {
+        #expect(ItemRecipeBook.builtIn.rawIngredientIDs == ["whey_shake", "whey_lump", "creatine_salts"])
+        #expect(ItemRecipeBook(recipes: []).rawIngredientIDs.isEmpty)
+    }
+
     @Test("Workout provenance must cover every ingredient through the recipe graph before activation")
     func provenanceGate() {
         let book = ItemRecipeBook.builtIn
         #expect(!book.available(workoutItemIDs: []))
         #expect(!book.available(workoutItemIDs: ["whey_shake", "creatine_salts"]))
         #expect(book.available(workoutItemIDs: ["whey_shake", "creatine_salts", "whey_lump"]))
-        #expect(!book.available(workoutItemIDs: ItemRecipeBook.workoutIngredientIDs))
+        // Every ingredient has a workout-drop row now, so only the server's switch holds mixing off.
+        #expect(book.available(workoutItemIDs: ItemRecipeBook.workoutIngredientIDs))
     }
 
     @Test("Old servers do not advertise mixing")

@@ -84,8 +84,9 @@ public struct WorkoutExercisePayload: Codable, Sendable, Equatable, Identifiable
     /// the "biggest" share can name a different muscle depending who is
     /// lifting; `RandomEventSession.Effort.primarySkill` reads this field
     /// rather than recomputing anything — PR #168 review, 2026-09-24). `nil`
-    /// when there is no matching template, the template is custom, or its
-    /// primary muscle group maps to no skill.
+    /// when there is no matching template, the template is custom and the
+    /// workout's scoring version does not score it, or its primary muscle
+    /// group maps to no skill.
     public let primarySkill: Skill?
     /// True only for a `weight_reps` (or `short_distance_weight`) exercise
     /// template — the set's logged weight is the load actually moved. False
@@ -177,11 +178,14 @@ public struct WorkoutSummaryPayload: Codable, Sendable, Equatable, Identifiable 
     /// Server-finalized XP context. Missing on legacy workouts.
     public let recoveryEnergyXP: RecoveryEnergyXPOutcomePayload?
     public let bonusWeekend: BonusWeekend?
+    public let comeback: Comeback?
+    /// Drinks from the bag this workout used. Missing when it used none.
+    public let drinks: [WorkoutDrinkPayload]?
     public let bonusAttributions: [WorkoutXPAttributionPayload]?
     public let historyAdjustments: [WorkoutHistoryAdjustmentPayload]?
 
     private enum CodingKeys: String, CodingKey {
-        case id, title, startedAt, endedAt, totalXP, exerciseCount, attributions, detailsAvailable, recoveryEnergyDebit, recoveryEnergyXP, bonusWeekend, bonusAttributions, historyAdjustments
+        case id, title, startedAt, endedAt, totalXP, exerciseCount, attributions, detailsAvailable, recoveryEnergyDebit, recoveryEnergyXP, bonusWeekend, comeback, drinks, bonusAttributions, historyAdjustments
         case newBest = "hasNewBest"
     }
 
@@ -196,6 +200,8 @@ public struct WorkoutSummaryPayload: Codable, Sendable, Equatable, Identifiable 
         recoveryEnergyDebit: RecoveryEnergyWorkoutDebit? = nil,
         recoveryEnergyXP: RecoveryEnergyXPOutcomePayload? = nil,
         bonusWeekend: BonusWeekend? = nil,
+        comeback: Comeback? = nil,
+        drinks: [WorkoutDrinkPayload]? = nil,
         bonusAttributions: [WorkoutXPAttributionPayload]? = nil,
         historyAdjustments: [WorkoutHistoryAdjustmentPayload]? = nil
     ) {
@@ -211,6 +217,8 @@ public struct WorkoutSummaryPayload: Codable, Sendable, Equatable, Identifiable 
         self.recoveryEnergyDebit = recoveryEnergyDebit
         self.recoveryEnergyXP = recoveryEnergyXP
         self.bonusWeekend = bonusWeekend
+        self.comeback = comeback
+        self.drinks = drinks
         self.bonusAttributions = bonusAttributions
         self.historyAdjustments = historyAdjustments
     }
@@ -244,6 +252,9 @@ public struct WorkoutDetailPayload: Codable, Sendable, Equatable, Identifiable {
     /// Server-finalized XP context. Missing on legacy workouts.
     public let recoveryEnergyXP: RecoveryEnergyXPOutcomePayload?
     public let bonusWeekend: BonusWeekend?
+    public let comeback: Comeback?
+    /// Drinks from the bag this workout used. Missing when it used none.
+    public let drinks: [WorkoutDrinkPayload]?
     public let bonusAttributions: [WorkoutXPAttributionPayload]?
     public let historyAdjustments: [WorkoutHistoryAdjustmentPayload]?
     /// Stage 5: set only on the detail of an activity with no Hevy record
@@ -271,6 +282,8 @@ public struct WorkoutDetailPayload: Codable, Sendable, Equatable, Identifiable {
         recoveryEnergyDebit: RecoveryEnergyWorkoutDebit? = nil,
         recoveryEnergyXP: RecoveryEnergyXPOutcomePayload? = nil,
         bonusWeekend: BonusWeekend? = nil,
+        comeback: Comeback? = nil,
+        drinks: [WorkoutDrinkPayload]? = nil,
         activity: ActivityReceiptPayload? = nil,
         activities: [ActivityReceiptPayload]? = nil,
         bonusAttributions: [WorkoutXPAttributionPayload]? = nil,
@@ -290,6 +303,8 @@ public struct WorkoutDetailPayload: Codable, Sendable, Equatable, Identifiable {
         self.recoveryEnergyDebit = recoveryEnergyDebit
         self.recoveryEnergyXP = recoveryEnergyXP
         self.bonusWeekend = bonusWeekend
+        self.comeback = comeback
+        self.drinks = drinks
         self.bonusAttributions = bonusAttributions
         self.historyAdjustments = historyAdjustments
         self.activity = activity

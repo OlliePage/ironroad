@@ -100,17 +100,21 @@ public struct BagPayload: Codable, Sendable, Equatable {
     /// What the worn outfit multiplies lifting XP by right now: 1 with none on,
     /// nil from a server that does not count outfits.
     public let liftingXPMultiplier: Double?
+    /// Drinks taken but not used by a workout yet. Sent only beside
+    /// `mixingAvailable`, because one switch holds both.
+    public let waitingDrinks: [ItemID]
 
     public init(stacks: [ItemStack], worn: [WornItemPayload], coins: Int, mixingAvailable: Bool = false,
-                liftingXPMultiplier: Double? = nil) {
+                liftingXPMultiplier: Double? = nil, waitingDrinks: [ItemID] = []) {
         self.stacks = stacks
         self.worn = worn
         self.coins = coins
         self.mixingAvailable = mixingAvailable
         self.liftingXPMultiplier = liftingXPMultiplier
+        self.waitingDrinks = waitingDrinks
     }
 
-    private enum CodingKeys: String, CodingKey { case stacks, worn, coins, mixingAvailable, liftingXPMultiplier }
+    private enum CodingKeys: String, CodingKey { case stacks, worn, coins, mixingAvailable, liftingXPMultiplier, waitingDrinks }
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         stacks = try c.decode([ItemStack].self, forKey: .stacks)
@@ -118,6 +122,7 @@ public struct BagPayload: Codable, Sendable, Equatable {
         coins = try c.decode(Int.self, forKey: .coins)
         mixingAvailable = try c.decodeIfPresent(Bool.self, forKey: .mixingAvailable) ?? false
         liftingXPMultiplier = try c.decodeIfPresent(Double.self, forKey: .liftingXPMultiplier)
+        waitingDrinks = try c.decodeIfPresent([ItemID].self, forKey: .waitingDrinks) ?? []
     }
     public func encode(to encoder: any Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
@@ -125,14 +130,19 @@ public struct BagPayload: Codable, Sendable, Equatable {
         try c.encode(worn, forKey: .worn)
         try c.encode(coins, forKey: .coins)
         // A disabled deployment keeps the exact legacy bag field set.
-        if mixingAvailable { try c.encode(true, forKey: .mixingAvailable) }
+        if mixingAvailable {
+            try c.encode(true, forKey: .mixingAvailable)
+            if !waitingDrinks.isEmpty { try c.encode(waitingDrinks, forKey: .waitingDrinks) }
+        }
         try c.encodeIfPresent(liftingXPMultiplier, forKey: .liftingXPMultiplier)
     }
     public func withMixingAvailable(_ available: Bool) -> Self {
-        Self(stacks: stacks, worn: worn, coins: coins, mixingAvailable: available, liftingXPMultiplier: liftingXPMultiplier)
+        Self(stacks: stacks, worn: worn, coins: coins, mixingAvailable: available, liftingXPMultiplier: liftingXPMultiplier,
+             waitingDrinks: waitingDrinks)
     }
     public func withLiftingXPMultiplier(_ multiplier: Double?) -> Self {
-        Self(stacks: stacks, worn: worn, coins: coins, mixingAvailable: mixingAvailable, liftingXPMultiplier: multiplier)
+        Self(stacks: stacks, worn: worn, coins: coins, mixingAvailable: mixingAvailable, liftingXPMultiplier: multiplier,
+             waitingDrinks: waitingDrinks)
     }
 
     /// What is worn, slot by slot. An entry naming a slot this build does not
@@ -213,6 +223,8 @@ public struct PilePayload: Codable, Sendable, Equatable {
 }
 
 /// Declared in reveal order: each state shows everything the one before it did.
+/// A boss goes from `encountered` straight to `killedRepeatedly`, the state in
+/// which nothing is held back: see `Compendium.build`.
 public enum RevealState: String, Codable, Sendable, Equatable, CaseIterable, Comparable {
     case undiscovered
     case encountered
@@ -406,12 +418,15 @@ public enum Compendium {
         for species in SpeciesRegistry.all {
             let counts = countsByID[species.id]
                 ?? SpeciesRecordCounts(speciesID: species.id, fought: 0, killed: 0, killedYou: 0, dropsSeen: [])
+            // A beaten boss stays dead, so its one kill has to teach
+            // everything (Ollie, 22 December 2026).
+            let killsToKnowItAll = species.isBoss ? 1 : rules.killedRepeatedlyThreshold
             let state: RevealState
             if counts.fought == 0 {
                 state = .undiscovered
             } else if counts.killed == 0 {
                 state = .encountered
-            } else if counts.killed < rules.killedRepeatedlyThreshold {
+            } else if counts.killed < killsToKnowItAll {
                 state = .killed
             } else {
                 state = .killedRepeatedly

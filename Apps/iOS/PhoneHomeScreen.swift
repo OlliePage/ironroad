@@ -581,13 +581,12 @@ private struct PhoneHomeLatestWorkoutCard: View {
                     Text(workout.title)
                         .ironroadText(.title, size: 20)
                         .foregroundStyle(IronroadStyle.cream)
-                        .lineLimit(2)
-                        .truncationMode(.tail)
+                        .fixedSize(horizontal: false, vertical: true)
 
                     Text(metadata)
                         .ironroadText(.body, size: 13)
                         .foregroundStyle(IronroadStyle.muted)
-                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
 
                 Spacer(minLength: 4)
@@ -694,8 +693,11 @@ private struct PhoneHomeLatestWorkoutCard: View {
         let date = workout.endedAt.formatted(
             .dateTime.weekday(.abbreviated).day().month(.abbreviated).hour().minute()
         )
+        // As on its Log row: an entry with no Hevy workout behind it has no
+        // exercises to count, and none are missing.
+        let recorded = ActivityReceipts.recordingApp(entryID: workout.id).map(ActivityReceipts.recordedLine(for:))
         let exerciseNoun = workout.exerciseCount == 1 ? "exercise" : "exercises"
-        var parts = [date, "\(workout.exerciseCount) \(exerciseNoun)"]
+        var parts = [date, recorded ?? "\(workout.exerciseCount) \(exerciseNoun)"]
 
         if let startedAt = workout.startedAt {
             let seconds = max(0, workout.endedAt.timeIntervalSince(startedAt))
@@ -703,7 +705,7 @@ private struct PhoneHomeLatestWorkoutCard: View {
                 parts.append(PhoneHomeDurationFormat.text(seconds))
             }
         }
-        if !workout.detailsAvailable {
+        if !workout.detailsAvailable, recorded == nil {
             parts.append("summary only")
         }
         return parts.joined(separator: "  |  ")

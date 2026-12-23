@@ -14,10 +14,11 @@ import Testing
 ///
 /// `worldStateNeverReplays` is the contract every later card checks itself
 /// against: `journey_spend`, `journey_node_event`, `journey_gather`, `fight`,
-/// `bag_item`, `pile_item`, `shop_transaction`, `skill_pet` and an opened
-/// `session_drop` never move. `replayReproducesIngestExactly` is the other
-/// load-bearing test: if the fold and the materialiser disagree about what a
-/// column stores, this is where it shows up.
+/// `bag_item`, `worn_gear_record`, `pile_item`, `shop_transaction`,
+/// `skill_pet` and an opened `session_drop` never move.
+/// `replayReproducesIngestExactly` is the other load-bearing test: if the fold
+/// and the materialiser disagree about what a column stores, this is where it
+/// shows up.
 @Suite("SQLiteProjectionStore")
 struct SQLiteProjectionStoreTests {
 
@@ -584,6 +585,13 @@ struct SQLiteProjectionStoreTests {
             )
             try db.execute(
                 sql: """
+                    INSERT INTO worn_gear_record (user_id, worn_json, recorded_at)
+                    VALUES (?, '{"generic":[{"itemID":"boots","slot":"feet"}],"legacy":[]}', 100.0)
+                    """,
+                arguments: ["owner"]
+            )
+            try db.execute(
+                sql: """
                     INSERT INTO pile_item
                         (user_id, fight_id, item_id, quantity, dropped_at, recovered_at)
                     VALUES (?, ?, 'shield', 1, 100.0, NULL)
@@ -653,6 +661,11 @@ struct SQLiteProjectionStoreTests {
             (
                 "bag_item",
                 "SELECT user_id, item_id, quantity, worn_slot, updated_at FROM bag_item WHERE user_id = ?",
+                ["owner"]
+            ),
+            (
+                "worn_gear_record",
+                "SELECT id, user_id, worn_json, recorded_at FROM worn_gear_record WHERE user_id = ?",
                 ["owner"]
             ),
             (

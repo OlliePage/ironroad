@@ -172,21 +172,40 @@ public struct ServerConfiguration: Sendable, Equatable {
     /// Empty today. Populated when accounts exist.
     public var bodyMassByUser: [UserID: Double] { [:] }
 
-    /// Separate credential for the app's read-only levels endpoint.
-    public let readAPIKey: String
+    /// Separate credential for the app's read-only levels endpoint. This and
+    /// the next two are the shared keys, all nil once `IRONROAD_SHARED_KEYS`
+    /// is off.
+    public let readAPIKey: String?
 
     /// iPhone-only credential for narrow idempotent app writes. It must never
     /// be copied to the Watch or reused for reads/webhooks.
-    public let appWriteAPIKey: String
+    public let appWriteAPIKey: String?
 
     /// Least-privilege credential shared with iPhone and Watch for outcome
     /// receipts and APNs token registration only.
-    public let notificationWriteAPIKey: String
+    public let notificationWriteAPIKey: String?
+
+    /// `READ_API_KEY`, even once it no longer opens anything. Only for making
+    /// the owner's account (`SQLiteAccountStore.prepareOwner`).
+    public let ownersReadKey: String?
+
+    /// `IRONROAD_SIGN_IN`: whose own keys work.
+    public let signIn: SignInMode
+
+    /// `IRONROAD_PUBLIC_URL`: this server's address, letter for letter as the
+    /// app has it (`ServerWorld`). Never nil when sign-in is on. Nothing reads
+    /// it until there is a route to sign in with.
+    public let publicURL: String?
 
     /// `POST /content` (Task 7). Optional and off by default: publishing
     /// stays unavailable until Ollie sets it, unlike every other credential
     /// above, which boot refuses to start without.
     public let contentPublishAPIKey: String?
+
+    /// `GET /operator/summary`, `GET /health/report` and `GET /reconciliation`:
+    /// the checks made of a running server, by whoever runs it. Optional, under
+    /// the same rules as the publishing key.
+    public let operatorAPIKey: String?
 
     public let pushEnabled: Bool
     public let decayDigestEnabled: Bool
@@ -222,6 +241,9 @@ public struct ServerConfiguration: Sendable, Equatable {
     /// default; only acts when the forecast itself is on. Nudges are queued
     /// as pushes only when `PUSH_ENABLED` is also on.
     public let bonusWeekendsEnabled: Bool
+    /// `IRONROAD_COMEBACK_BONUS` (`pr-comeback-neglect`). Off by default: the
+    /// first session after a week or more without one pays the normal rate.
+    public let comebackBonusEnabled: Bool
     public let xpForecastNudgesEnabled: Bool
     /// Roadwarden arrivals and proof completion require explicit server opt-in.
     /// The phone capability gate still applies independently.
@@ -262,6 +284,18 @@ public struct ServerConfiguration: Sendable, Equatable {
     /// Rules v2 (10 Oct 2026). Deploy only after the iPhone build that
     /// understands v2 is installed; `ENERGY_RULES_VERSION=1` holds v1.
     public static let defaultEnergyRulesVersion = 2
+    /// `IRONROAD_SCORING_VERSION`: the rules new workouts are scored under and
+    /// stamped with while `outfits` is nil. With outfits, new workouts and
+    /// Apple Health activities take version 9; without, an activity is graded
+    /// under the version the phone sends. A workout already scored keeps its
+    /// own, so setting 7 again takes nothing away.
+    public let scoringVersion: ScoringVersion
+    /// 8 adds the neglect bonus, the exercises a player made in Hevy and the
+    /// repetition cap. Set it only once the iPhone has a build that knows it.
+    public static let defaultScoringVersion = 7
+    /// Written out, not read from `ScoringVersion.registry`: a version that is
+    /// only registered still refuses to boot.
+    public static let scoringVersionRange = 7...8
 
     /// Cadence for `WorkoutReconciliationService`'s pass against
     /// `/v1/workouts/events`. `0` disables the service.
@@ -295,10 +329,14 @@ public struct ServerConfiguration: Sendable, Equatable {
         hevyAPIKey: String,
         webhookSecret: String,
         bodyMassKilograms: Double,
-        readAPIKey: String,
-        appWriteAPIKey: String,
-        notificationWriteAPIKey: String,
+        readAPIKey: String?,
+        appWriteAPIKey: String?,
+        notificationWriteAPIKey: String?,
+        ownersReadKey: String?,
+        signIn: SignInMode,
+        publicURL: String?,
         contentPublishAPIKey: String? = nil,
+        operatorAPIKey: String? = nil,
         pushEnabled: Bool,
         decayDigestEnabled: Bool = false,
         diariesEnabled: Bool = false,
@@ -309,6 +347,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         xpForecastEnabled: Bool = false,
         mixingEnabled: Bool = false,
         bonusWeekendsEnabled: Bool = false,
+        comebackBonusEnabled: Bool = false,
         xpForecastNudgesEnabled: Bool = false,
         roadwardenEnabled: Bool = false,
         activityScoringEnabled: Bool = false,
@@ -326,6 +365,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         energyXPGracePeriodSeconds: Int,
         workoutXPFinalizationPolicy: WorkoutXPFinalizationPolicy = .default,
         energyRulesVersion: Int = ServerConfiguration.defaultEnergyRulesVersion,
+        scoringVersion: ScoringVersion = .current,
         energyChecksEnabled: Bool = true,
         energyCheckIntervalSeconds: Int = 300,
         workoutReconciliationIntervalSeconds: Int = Constants.default.defaultWorkoutReconciliationIntervalSeconds,
@@ -344,7 +384,11 @@ public struct ServerConfiguration: Sendable, Equatable {
         self.readAPIKey = readAPIKey
         self.appWriteAPIKey = appWriteAPIKey
         self.notificationWriteAPIKey = notificationWriteAPIKey
+        self.ownersReadKey = ownersReadKey
+        self.signIn = signIn
+        self.publicURL = publicURL
         self.contentPublishAPIKey = contentPublishAPIKey
+        self.operatorAPIKey = operatorAPIKey
         self.pushEnabled = pushEnabled
         self.decayDigestEnabled = decayDigestEnabled
         self.diariesEnabled = diariesEnabled
@@ -355,6 +399,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         self.mixingEnabled = mixingEnabled
         self.xpForecastEnabled = xpForecastEnabled
         self.bonusWeekendsEnabled = bonusWeekendsEnabled
+        self.comebackBonusEnabled = comebackBonusEnabled
         self.xpForecastNudgesEnabled = xpForecastNudgesEnabled
         self.roadwardenEnabled = roadwardenEnabled
         self.activityScoringEnabled = activityScoringEnabled
@@ -372,6 +417,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         self.energyXPGracePeriodSeconds = energyXPGracePeriodSeconds
         self.workoutXPFinalizationPolicy = workoutXPFinalizationPolicy
         self.energyRulesVersion = energyRulesVersion
+        self.scoringVersion = scoringVersion
         self.energyChecksEnabled = energyChecksEnabled
         self.energyCheckIntervalSeconds = energyCheckIntervalSeconds
         self.workoutReconciliationIntervalSeconds = workoutReconciliationIntervalSeconds
@@ -411,9 +457,14 @@ public struct ServerConfiguration: Sendable, Equatable {
 
     /// Read and validate. Throws rather than defaulting, so misconfiguration
     /// surfaces at boot instead of at the first workout.
+    ///
+    /// - Parameter allowsFriendsBesideSharedKeys: Only the QA server's players
+    ///   are made up. Anywhere else the shared keys open a real player's
+    ///   record, and nothing can end them.
     public static func fromEnvironment(
         _ environment: [String: String] = ProcessInfo.processInfo.environment,
-        constants: Constants = .default
+        constants: Constants = .default,
+        allowsFriendsBesideSharedKeys: Bool = false
     ) throws -> ServerConfiguration {
 
         func required(_ key: String, _ purpose: String) throws -> String {
@@ -449,16 +500,64 @@ public struct ServerConfiguration: Sendable, Equatable {
             )
         }
 
-        let readKey = try required(
+        // Signing in: `docs/superpowers/specs/2026-12-22-sign-in-design.md`,
+        // section 4.
+        guard let signIn = SignInMode(rawValue: environment["IRONROAD_SIGN_IN"]?.lowercased() ?? "off") else {
+            throw ConfigurationError.invalid(variable: "IRONROAD_SIGN_IN", reason: "Use off, owner, friends or closed.")
+        }
+        let sharedKeysEnabled: Bool
+        switch environment["IRONROAD_SHARED_KEYS"]?.lowercased() ?? "true" {
+        case "true", "1": sharedKeysEnabled = true
+        case "false", "0": sharedKeysEnabled = false
+        default: throw ConfigurationError.invalid(variable: "IRONROAD_SHARED_KEYS", reason: "Use true, false, 1 or 0.")
+        }
+        guard signIn != .off || sharedKeysEnabled else {
+            throw ConfigurationError.invalid(variable: "IRONROAD_SIGN_IN", reason: """
+                IRONROAD_SHARED_KEYS is off as well, so nobody could get in. Turn one of them on.
+                """)
+        }
+        guard signIn != .friends || !sharedKeysEnabled || allowsFriendsBesideSharedKeys else {
+            throw ConfigurationError.invalid(variable: "IRONROAD_SIGN_IN", reason: """
+                The shared keys open the owner's record to whoever has them. Set IRONROAD_SHARED_KEYS to false \
+                before letting friends in.
+                """)
+        }
+        let publicURL = environment["IRONROAD_PUBLIC_URL"].flatMap {
+            $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0
+        }
+        if let publicURL {
+            guard publicURL.wholeMatch(of: #/https://[a-z0-9.-]+(:[0-9]+)?/#) != nil else {
+                throw ConfigurationError.invalid(variable: "IRONROAD_PUBLIC_URL", reason: """
+                    must be exactly the address the app has for this server: https:// and its name in small letters, \
+                    with nothing after it
+                    """)
+            }
+        } else if signIn != .off {
+            throw ConfigurationError.missing(
+                variable: "IRONROAD_PUBLIC_URL",
+                purpose: "Signing in needs the address the app has for this server, such as https://ironroad.fly.dev."
+            )
+        }
+
+        func strong(_ key: String, _ variable: String) throws -> String {
+            guard key.count >= 32, Set(key).count >= 8 else {
+                throw ConfigurationError.invalid(
+                    variable: variable,
+                    reason: "must be a random value of at least 32 characters"
+                )
+            }
+            return key
+        }
+        // Required while the shared keys are on. Once they are off it is nil,
+        // whether or not it is still set.
+        func sharedKey(_ variable: String, _ purpose: String) throws -> String? {
+            sharedKeysEnabled ? try strong(required(variable, purpose), variable) : nil
+        }
+
+        let readKey = try sharedKey(
             "READ_API_KEY",
             "The app sends it to read your levels. Use a long random value, different from the webhook secret."
         )
-        guard readKey.count >= 32, Set(readKey).count >= 8 else {
-            throw ConfigurationError.invalid(
-                variable: "READ_API_KEY",
-                reason: "must be a random value of at least 32 characters"
-            )
-        }
         guard readKey != secret else {
             throw ConfigurationError.invalid(
                 variable: "READ_API_KEY",
@@ -466,61 +565,45 @@ public struct ServerConfiguration: Sendable, Equatable {
             )
         }
 
-        let writeKey = try required(
+        let writeKey = try sharedKey(
             "APP_WRITE_API_KEY",
             "The iPhone uses it only for bounded idempotent writes. Use a long random value distinct from every other credential."
         )
-        guard writeKey.count >= 32, Set(writeKey).count >= 8 else {
-            throw ConfigurationError.invalid(
-                variable: "APP_WRITE_API_KEY",
-                reason: "must be a random value of at least 32 characters"
-            )
-        }
-        guard writeKey != secret, writeKey != readKey else {
+        guard writeKey == nil || (writeKey != secret && writeKey != readKey) else {
             throw ConfigurationError.invalid(
                 variable: "APP_WRITE_API_KEY",
                 reason: "must be different from READ_API_KEY and HEVY_WEBHOOK_SECRET"
             )
         }
 
-        let notificationWriteKey = try required(
+        let notificationWriteKey = try sharedKey(
             "NOTIFICATION_WRITE_API_KEY",
             "The iPhone and Watch use it only for notification receipts and device registration. Use a long random value distinct from every other credential."
         )
-        guard notificationWriteKey.count >= 32,
-              Set(notificationWriteKey).count >= 8 else {
-            throw ConfigurationError.invalid(
-                variable: "NOTIFICATION_WRITE_API_KEY",
-                reason: "must be a random value of at least 32 characters"
-            )
-        }
 
         // Optional, unlike every credential above: publishing stays
         // unavailable (`content_publishing_unavailable`) until Ollie sets
-        // it, rather than the server refusing to boot for want of it. A
+        // it, and so does the operator's summary (`operator_unavailable`),
+        // rather than the server refusing to boot for want of one. A
         // blank value — a Fly secret set to empty, or an `.env` line with
         // nothing after the `=` — means exactly that same "not set", not an
         // invalid one to trap boot on (PR #125 review, finding 11).
-        let contentPublishKey = environment["CONTENT_PUBLISH_API_KEY"].flatMap { value in
-            value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : value
+        func optionalKey(_ variable: String) throws -> String? {
+            guard let key = environment[variable],
+                  !key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+            return try strong(key, variable)
         }
-        if let contentPublishKey {
-            guard contentPublishKey.count >= 32, Set(contentPublishKey).count >= 8 else {
-                throw ConfigurationError.invalid(
-                    variable: "CONTENT_PUBLISH_API_KEY",
-                    reason: "must be a random value of at least 32 characters"
-                )
-            }
-        }
+        let contentPublishKey = try optionalKey("CONTENT_PUBLISH_API_KEY")
+        let operatorKey = try optionalKey("OPERATOR_API_KEY")
+        let ownersReadKey = try readKey ?? optionalKey("READ_API_KEY")
 
-        var scopedCredentials: [(String, String)] = [
-            ("READ_API_KEY", readKey),
+        let scopedCredentials: [(String, String)] = [
+            ("READ_API_KEY", ownersReadKey),
             ("APP_WRITE_API_KEY", writeKey),
-            ("NOTIFICATION_WRITE_API_KEY", notificationWriteKey)
-        ]
-        if let contentPublishKey {
-            scopedCredentials.append(("CONTENT_PUBLISH_API_KEY", contentPublishKey))
-        }
+            ("NOTIFICATION_WRITE_API_KEY", notificationWriteKey),
+            ("CONTENT_PUBLISH_API_KEY", contentPublishKey),
+            ("OPERATOR_API_KEY", operatorKey)
+        ].compactMap { variable, key in key.map { (variable, $0) } }
         for (index, credential) in scopedCredentials.enumerated() {
             let conflicts = scopedCredentials.dropFirst(index + 1).contains {
                 $0.1 == credential.1
@@ -531,6 +614,12 @@ public struct ServerConfiguration: Sendable, Equatable {
                     reason: "must be different from every other configured credential"
                 )
             }
+        }
+        for (variable, key) in scopedCredentials + [("HEVY_WEBHOOK_SECRET", secret)] where PersonalKey.isOne(key) {
+            throw ConfigurationError.invalid(
+                variable: variable,
+                reason: "must not begin with \(PersonalKey.prefix), which marks a player's own key"
+            )
         }
 
         let decayDigestEnabled: Bool
@@ -606,6 +695,12 @@ public struct ServerConfiguration: Sendable, Equatable {
         case "true", "1": bonusWeekendsEnabled = true
         case "false", "0": bonusWeekendsEnabled = false
         default: throw ConfigurationError.invalid(variable: "IRONROAD_BONUS_WEEKENDS", reason: "Use true, false, 1 or 0.")
+        }
+        let comebackBonusEnabled: Bool
+        switch environment["IRONROAD_COMEBACK_BONUS"]?.lowercased() ?? "false" {
+        case "true", "1": comebackBonusEnabled = true
+        case "false", "0": comebackBonusEnabled = false
+        default: throw ConfigurationError.invalid(variable: "IRONROAD_COMEBACK_BONUS", reason: "Use true, false, 1 or 0.")
         }
         let xpForecastNudgesEnabled: Bool
         switch environment["IRONROAD_XP_FORECAST_NUDGES"]?.lowercased() ?? "false" {
@@ -777,6 +872,18 @@ public struct ServerConfiguration: Sendable, Equatable {
             )
         }
 
+        let scoringVersionID = try boundedInt(
+            "IRONROAD_SCORING_VERSION",
+            default: Self.defaultScoringVersion,
+            range: Self.scoringVersionRange
+        )
+        guard let scoringVersion = ScoringVersion.supported(id: scoringVersionID) else {
+            throw ConfigurationError.invalid(
+                variable: "IRONROAD_SCORING_VERSION",
+                reason: "is not a registered scoring version"
+            )
+        }
+
         let energyXPGraceRaw = environment["ENERGY_XP_GRACE_PERIOD_SECONDS"]
             ?? String(constants.defaultEnergyXPGracePeriodSeconds)
         guard let energyXPGrace = Int(energyXPGraceRaw),
@@ -886,7 +993,11 @@ public struct ServerConfiguration: Sendable, Equatable {
             readAPIKey: readKey,
             appWriteAPIKey: writeKey,
             notificationWriteAPIKey: notificationWriteKey,
+            ownersReadKey: ownersReadKey,
+            signIn: signIn,
+            publicURL: publicURL,
             contentPublishAPIKey: contentPublishKey,
+            operatorAPIKey: operatorKey,
             pushEnabled: pushEnabled,
             decayDigestEnabled: decayDigestEnabled,
             diariesEnabled: diariesEnabled,
@@ -897,6 +1008,7 @@ public struct ServerConfiguration: Sendable, Equatable {
             xpForecastEnabled: xpForecastEnabled,
             mixingEnabled: mixingEnabled,
             bonusWeekendsEnabled: bonusWeekendsEnabled,
+            comebackBonusEnabled: comebackBonusEnabled,
             xpForecastNudgesEnabled: xpForecastNudgesEnabled,
             roadwardenEnabled: roadwardenEnabled,
             activityScoringEnabled: activityScoringEnabled,
@@ -914,6 +1026,7 @@ public struct ServerConfiguration: Sendable, Equatable {
             energyXPGracePeriodSeconds: energyXPGrace,
             workoutXPFinalizationPolicy: workoutXPPolicy,
             energyRulesVersion: energyRulesVersion,
+            scoringVersion: scoringVersion,
             energyChecksEnabled: energyChecksEnabled,
             energyCheckIntervalSeconds: energyCheckInterval,
             workoutReconciliationIntervalSeconds: reconciliationInterval,
@@ -961,5 +1074,32 @@ extension ServerConfiguration {
             "version": .stringConvertible(fallback.version),
             "problems": .string(fallback.problems.map(\.description).joined(separator: "; "))
         ])
+    }
+
+    /// The address `HealthHeartbeatService` calls, or nil for no heartbeat,
+    /// which is also what a blank value means. Log-only, never a boot refusal,
+    /// like the two above: a mistyped address must not stop the server it is
+    /// there to watch. The address is a secret, so the error names only the
+    /// setting, and the value is read here rather than kept on the
+    /// configuration.
+    public static func healthHeartbeatURL(
+        _ environment: [String: String] = ProcessInfo.processInfo.environment,
+        logger: Logger
+    ) -> URL? {
+        let value = environment["HEALTH_HEARTBEAT_URL"]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        guard !value.isEmpty else { return nil }
+        // `URL` would quietly encode a space inside a mangled paste, and takes
+        // two addresses that crash the client: a host that is nothing but
+        // brackets, and a numeric host with a port no machine has.
+        guard !value.contains(where: \.isWhitespace),
+              let url = URL(string: value),
+              url.scheme?.lowercased() == "https",
+              url.host?.contains(where: { $0 != "[" && $0 != "]" }) == true,
+              (1...65_535).contains(url.port ?? 443)
+        else {
+            logger.error("HEALTH_HEARTBEAT_URL is not a complete https address, so no heartbeat will be sent")
+            return nil
+        }
+        return url
     }
 }

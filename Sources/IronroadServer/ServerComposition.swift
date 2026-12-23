@@ -11,8 +11,9 @@ import ServiceLifecycle
 public struct ServerSettings: Sendable, Equatable {
     public let webhookSecret: String
     public let webhookPath: String
-    public let readAPIKey: String
-    public let appWriteAPIKey: String
+    /// The first of the three shared keys. Without it they are all off.
+    public let readAPIKey: String?
+    public let appWriteAPIKey: String?
     /// Optional because a router built without it serves no notification
     /// write routes — not what the QA server wants: it requires this
     /// credential unconditionally (`QAServerConfiguration`, delegating to
@@ -26,6 +27,12 @@ public struct ServerSettings: Sendable, Equatable {
     /// `content_publishing_unavailable` rather than crashing, and remains
     /// meaningful for a composition root Ollie has not yet given a key.
     public let contentPublishAPIKey: String?
+    /// `GET /operator/summary`, `GET /health/report` and `GET /reconciliation`.
+    /// Optional: without it nothing opens the summary, and the shared read key
+    /// still opens the other two.
+    public let operatorAPIKey: String?
+    /// Whose own keys work, beside the shared keys or without them.
+    public let signIn: SignInMode
     /// Already resolved for the account being served.
     public let bodyMassKilograms: Double
     public let failedIngestRetryInterval: Duration
@@ -81,14 +88,20 @@ public struct ServerSettings: Sendable, Equatable {
     /// the router's `liftHistoryEnabled`, so a disabled importer also hides
     /// any rows a previous run left behind.
     public let liftHistoryImportEnabled: Bool
+    /// `IRONROAD_SCORING_VERSION`: the version new workouts are scored under.
+    /// One value for the workout processor, the boot gate below and the skill
+    /// page's active effects, so none of the three can disagree.
+    public let scoringVersion: ScoringVersion
 
     public init(
         webhookSecret: String,
         webhookPath: String,
-        readAPIKey: String,
-        appWriteAPIKey: String,
+        readAPIKey: String?,
+        appWriteAPIKey: String?,
         notificationWriteAPIKey: String? = nil,
         contentPublishAPIKey: String? = nil,
+        operatorAPIKey: String? = nil,
+        signIn: SignInMode = .off,
         bodyMassKilograms: Double,
         failedIngestRetryInterval: Duration,
         energyXPDeadlinePolicy: WorkoutEnergyXPDeadlinePolicy,
@@ -109,7 +122,8 @@ public struct ServerSettings: Sendable, Equatable {
         activitySettlementInterval: Duration = .seconds(
             ServerConfiguration.Constants.default.defaultActivitySettlementIntervalSeconds
         ),
-        liftHistoryImportEnabled: Bool = true
+        liftHistoryImportEnabled: Bool = true,
+        scoringVersion: ScoringVersion = .current
     ) {
         self.webhookSecret = webhookSecret
         self.webhookPath = webhookPath
@@ -117,6 +131,8 @@ public struct ServerSettings: Sendable, Equatable {
         self.appWriteAPIKey = appWriteAPIKey
         self.notificationWriteAPIKey = notificationWriteAPIKey
         self.contentPublishAPIKey = contentPublishAPIKey
+        self.operatorAPIKey = operatorAPIKey
+        self.signIn = signIn
         self.bodyMassKilograms = bodyMassKilograms
         self.failedIngestRetryInterval = failedIngestRetryInterval
         self.workoutXPFinalizationPolicy = workoutXPFinalizationPolicy
@@ -134,6 +150,7 @@ public struct ServerSettings: Sendable, Equatable {
         self.activityScoringEnabled = activityScoringEnabled
         self.activitySettlementInterval = activitySettlementInterval
         self.liftHistoryImportEnabled = liftHistoryImportEnabled
+        self.scoringVersion = scoringVersion
     }
 }
 
@@ -145,29 +162,30 @@ public struct ServerSettings: Sendable, Equatable {
 /// `Application` is deliberately not here: address and TLS belong to each
 /// entrypoint, not to the composition they both share.
 ///
-/// Review finding 15 (PR #187, 28 Sep 2026): Hevy founding is gated by
-/// `ScoringVersion.current.activity` (the phone's own scoring-version
-/// switch); the settlement sweep, the Health route and the answer route are
-/// gated by the independent `ACTIVITY_SCORING_ENABLED` environment flag. A
-/// release that moves `current` to a version with activity rules before the
-/// flag is set would found and credit Hevy activities with no way to
-/// settle, answer or sweep them.
+/// Review finding 15 (PR #187, 28 Sep 2026): Hevy founding is gated by the
+/// activity rules of the version new workouts are scored under
+/// (`ServerSettings.scoringVersion`); the settlement sweep, the Health route
+/// and the answer route are gated by the independent
+/// `ACTIVITY_SCORING_ENABLED` environment flag. A server on a version with
+/// activity rules without the flag would found and credit Hevy activities with
+/// no way to settle, answer or sweep them.
 public enum ServerCompositionError: Error, Equatable {
     case activityScoringVersionAheadOfFlag
 }
 
 extension ServerSettings {
     /// The boot gate `ServerComposition.build` applies (review finding 15):
-    /// refuses settings whose `activityScoringEnabled` is false while
-    /// `scoringVersion` carries activity rules. A named function rather than
+    /// refuses settings whose `activityScoringEnabled` is false while the
+    /// version they score under carries activity rules (`scoringVersion` asks
+    /// about another one, for a test). A named function rather than
     /// an inline guard so each entrypoint's settings can be checked by a
     /// test against the very rule boot applies, without composing a server
     /// (`QAServerConfigurationTests.activityScoringGate`: the QA server once
     /// dropped this flag and could not start on master).
     public func validateActivityScoringGate(
-        scoringVersion: ScoringVersion = .current
+        scoringVersion: ScoringVersion? = nil
     ) throws {
-        guard scoringVersion.activity == nil || activityScoringEnabled else {
+        guard (scoringVersion ?? self.scoringVersion).activity == nil || activityScoringEnabled else {
             throw ServerCompositionError.activityScoringVersionAheadOfFlag
         }
     }
@@ -219,6 +237,10 @@ public struct ServerComposition {
         // `pr-xp-forecast-nudges`: where planner nudges are recorded; nil
         // (the default, and the flag off) runs no nudge service.
         xpForecastNudges: (any XPForecastNudgeStore)? = nil,
+        // The outside check's one GET, built by the entrypoint because this
+        // library has no HTTP client. Nil (no `HEALTH_HEARTBEAT_URL`, and
+        // always the QA server) runs no heartbeat.
+        sendHealthHeartbeat: HealthHeartbeatService.Send? = nil,
         logger: Logger
     ) async throws -> ServerComposition {
         // `ShopRules.validate()` had no caller anywhere in production before
@@ -266,15 +288,35 @@ public struct ServerComposition {
         // local first, not written as a ternary directly in the call below:
         // the compiler cannot infer the closure's type through a ternary at
         // that call site.
+        //
+        // The second closure is the same hook for a mindful award, which
+        // arrives through the API rather than the webhook, so its route
+        // hands over the account it recorded the award for. A workout is
+        // already scored in the background; an award has a phone waiting for
+        // its answer, so its judging is handed to the runner. One cut short
+        // loses nothing: the next judging finds the same sitting.
         let diaryMaterialise: (@Sendable (Date) async throws -> Void)?
+        let mindfulAwardMaterialise: (@Sendable (Date, UserID) async -> Void)?
         if diariesEnabled && diaryPushEnabled {
             diaryMaterialise = { date in
                 guard let diaries = stores.diaries else { return }
                 let user = try currentUser.user(origin: .webhookDelivery)
                 _ = try await diaries.diaries(at: date, for: user)
             }
+            mindfulAwardMaterialise = { date, user in
+                await runner.run {
+                    do {
+                        _ = try await stores.diaries?.diaries(at: date, for: user)
+                    } catch {
+                        logger.error("Diary materialisation after a mindful award failed; the award still recorded", metadata: [
+                            "errorType": .string(String(reflecting: type(of: error)))
+                        ])
+                    }
+                }
+            }
         } else {
             diaryMaterialise = nil
+            mindfulAwardMaterialise = nil
         }
 
         let processor = ScoringWorkoutProcessor(
@@ -284,6 +326,7 @@ public struct ServerComposition {
             configuration: BodyweightConfiguration(
                 bodyMassKilograms: settings.bodyMassKilograms
             ),
+            scoringVersion: settings.scoringVersion,
             bodyMassKilogramsAt: { date in
                 guard let provider = stores.bodyMassProvider else { return settings.bodyMassKilograms }
                 let user = try currentUser.user(origin: .webhookDelivery)
@@ -293,6 +336,7 @@ public struct ServerComposition {
                 return reading.kilograms
             },
             clueScrollRules: settings.clueScrollRules,
+            mixingEnabled: mixingEnabled,
             outfits: outfits,
             logger: logger,
             diaryMaterialise: diaryMaterialise
@@ -340,6 +384,15 @@ public struct ServerComposition {
         let reconciliationConfigured = stores.reconciliation != nil
             && fetchWorkoutEvents != nil
             && settings.workoutReconciliationInterval > .zero
+        // One for the report route and the heartbeat below.
+        let monitoring = stores.monitoring.map {
+            MonitoringReportBuilder(
+                store: $0,
+                thresholds: settings.monitoringThresholds,
+                reconciliationConfigured: reconciliationConfigured,
+                logger: logger
+            )
+        }
 
         let importConfigured = stores.workoutImport != nil && fetchWorkouts != nil
             && settings.workoutImportIntervalSeconds > 0
@@ -382,6 +435,15 @@ public struct ServerComposition {
             liftHistoryImport = nil
         }
 
+        let callers = ServerCallers(
+            shared: settings.readAPIKey.map {
+                SharedKeyCallers(authenticator: AppAuthenticator(
+                    readAPIKey: $0, appWriteAPIKey: settings.appWriteAPIKey,
+                    notificationWriteAPIKey: settings.notificationWriteAPIKey))
+            },
+            signIn: settings.signIn, store: stores.signIns, runner: runner, now: now, logger: logger
+        )
+
         let router = WebhookRouter.build(
             ingest: ingest,
             webhookPath: settings.webhookPath,
@@ -390,6 +452,7 @@ public struct ServerComposition {
             appWriteAPIKey: settings.appWriteAPIKey,
             notificationWriteAPIKey: settings.notificationWriteAPIKey,
             contentPublishAPIKey: settings.contentPublishAPIKey,
+            operatorAPIKey: settings.operatorAPIKey,
             workoutHistory: stores.workoutHistory,
             skillLedger: stores.skillLedger,
             equipment: stores.equipment,
@@ -407,7 +470,7 @@ public struct ServerComposition {
             activityAnswers: stores.activityAnswers,
             skillPets: stores.skillPets,
             sessionDrops: stores.sessionDrops,
-            currentUser: currentUser,
+            callers: callers,
             workoutEnergyDebits: stores.workoutEnergyDebits,
             workoutEnergyCostRevisions: stores.workoutEnergyCostRevisions,
             workoutEnergyXP: stores.workoutEnergyXP,
@@ -422,6 +485,7 @@ public struct ServerComposition {
             bag: stores.bag,
             mixing: stores.mixing,
             mixingEnabled: mixingEnabled,
+            drinking: stores.drinking,
             outfits: outfits,
             lamps: stores.lamps,
             journey: stores.journey,
@@ -430,13 +494,13 @@ public struct ServerComposition {
             clueScrolls: stores.clueScrolls,
             randomEvents: stores.randomEvents,
             diaries: stores.diaries,
+            diaryMaterialise: mindfulAwardMaterialise,
             content: stores.content,
-            monitoring: stores.monitoring,
-            monitoringThresholds: settings.monitoringThresholds,
-            reconciliationConfigured: reconciliationConfigured,
+            monitoring: monitoring,
             workoutImport: stores.workoutImport,
             workoutImportConfigured: importConfigured,
             workoutXPFinalizationPolicy: settings.workoutXPFinalizationPolicy,
+            scoringVersion: settings.scoringVersion,
             xpForecast: xpForecast,
             xpForecastEnabled: xpForecastEnabled,
             now: now,
@@ -479,6 +543,12 @@ public struct ServerComposition {
                 logger: logger
             )
             services.append(skillDecayService)
+        }
+
+        // Whether or not sign-in is on: what the database holds runs out all
+        // the same.
+        if let signIns = stores.signIns {
+            services.append(AccountUpkeepService(store: signIns, now: now, logger: logger))
         }
 
         if let bonusWeekends = stores.bonusWeekends {
@@ -528,9 +598,11 @@ public struct ServerComposition {
         // Nothing can ever be founded while the flag is off, so the sweep is
         // built only when both this and the interval are positive — the
         // sweep would otherwise always find zero due activities, which is
-        // harmless but pointless background traffic. A link or an answer
-        // that completes an activity always settles it inline regardless of
-        // whether this service is built at all.
+        // harmless but pointless background traffic. An arrival, a link or an
+        // answer that completes an activity always settles it inline
+        // regardless of whether this service is built at all: the sweep is
+        // for one that waited for its workout's Energy, and for XP still paid
+        // for an activity that an older server deleted.
         if let activitySettlementStore = stores.activitySettlement,
            settings.activityScoringEnabled,
            settings.activitySettlementInterval > .zero {
@@ -542,6 +614,16 @@ public struct ServerComposition {
                 logger: logger
             )
             services.append(activitySettlementService)
+        }
+
+        if let monitoring, let sendHealthHeartbeat {
+            services.append(HealthHeartbeatService(
+                monitoring: monitoring,
+                user: try currentUser.user(origin: .backgroundService),
+                send: sendHealthHeartbeat,
+                now: now,
+                logger: logger
+            ))
         }
 
         return ServerComposition(

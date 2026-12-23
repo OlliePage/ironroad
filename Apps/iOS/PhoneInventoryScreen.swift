@@ -7,6 +7,8 @@ struct PhoneInventoryScreen: View {
     @ObservedObject var settings: ConnectionSettings
     @ObservedObject var lampSpends: PhoneLampSpendBook
     @ObservedObject var clueScrolls: PhoneClueScrollStore
+    /// Marks first finds in an opened casket; refreshed after each opening.
+    var itemLog: PhoneItemLogStore?
     var isActive = true
     var bagItems: [ItemStack] = []
     var bagReady = true
@@ -15,6 +17,9 @@ struct PhoneInventoryScreen: View {
     /// Re-reads the bag (and the skills) after lamps are rubbed or a clue
     /// casket is opened.
     var onBagChanged: @MainActor () async -> Void = {}
+    /// The workout whose clue casket has just been opened here: its row in the
+    /// Log offers the same drop.
+    var onCasketOpened: @MainActor (String) -> Void = { _ in }
     /// Puts a bag item on in its slot; returns the sentence to show when it
     /// did not happen (the server's own words for a refusal), nil otherwise.
     var onWear: @MainActor (ItemID, WornSlot) async -> String? = { _, _ in nil }
@@ -26,8 +31,15 @@ struct PhoneInventoryScreen: View {
     var mixErrorMessage: String?
     var onMix: @MainActor (ItemID, ItemID) async -> ItemMixResponse? = { _, _ in nil }
     var onRetryMix: @MainActor () async -> ItemMixResponse? = { nil }
+    /// Drinks taken but not used by a workout yet, as the last bag read said.
+    var waitingDrinks: [ItemID] = []
+    /// The bag shown is the last saved one, because the latest read failed.
+    var bagIsLastKnown = false
+    /// Drinks one from the bag; returns the sentence to show for it.
+    var onDrink: @MainActor (ItemID) async -> String? = { _ in nil }
     @State private var mixingFrom: ItemID?
-    @State private var mixNotice: String?
+    /// What the last mix or drink said.
+    @State private var bagNotice: BagDrinkPresentation.Notice?
     @State private var mixIsUpdating = false
     @State private var mixGeneration = UUID()
     @State private var selectedBagItem: EventBagSelection?
@@ -44,10 +56,8 @@ struct PhoneInventoryScreen: View {
     @State private var menuIndex: Int?
     @State private var pendingDrop: OwnedEquipmentItemPayload?
     @State private var readingClueID: String?
+    @State private var casket: PhoneSealedRewardDetail?
     @State private var wearNotice: String?
-    @Environment(\.scenePhase) private var scenePhase
-    @State private var isInventoryVisible = false
-    @State private var cluePresentationGeneration = 0
 
     private var balance: Int64 { skills.kinetics?.balance ?? 0 }
     private var items: [OwnedEquipmentItemPayload] { viewModel.inventoryReady ? viewModel.state.items.filter { !$0.isEquipped } : [] }
@@ -56,6 +66,11 @@ struct PhoneInventoryScreen: View {
             + clueScrolls.bag.entries.map(\.id)
     }
     private var scope: String { "\(ReadRequestIdentity.current(settings).scope):\(settings.configurationVersion)" }
+    /// The strip under the grid, when nothing is picked to mix.
+    private var footerNotice: String? {
+        BagDrinkPresentation.footer(lastResult: bagNotice ?? mixErrorMessage.map { .other($0) }, waitingDrinks: waitingDrinks,
+                                    bagIsLastKnown: bagIsLastKnown)
+    }
 
     private func equipmentItem(at index: Int) -> OwnedEquipmentItemPayload? {
         guard let id = arrangement.slots[index] else { return nil }
@@ -100,7 +115,7 @@ struct PhoneInventoryScreen: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let mixFooterHeight: CGFloat = mixingFrom != nil || mixNotice != nil || mixErrorMessage != nil ? 52 : 0
+            let mixFooterHeight: CGFloat = mixingFrom != nil || footerNotice != nil ? 52 : 0
             let rowHeight = max(30, (proxy.size.height - 40 - 36 - mixFooterHeight) / 7)
             VStack(spacing: 8) {
                 // All 28 slots fit the panel. No scroll or refresh recognizer competes with a finger move.
@@ -122,7 +137,7 @@ struct PhoneInventoryScreen: View {
                             .frame(minWidth: 44, minHeight: 44)
                             .accessibilityIdentifier("phone.inventory.mix.cancel")
                     }.frame(height: 44)
-                } else if let notice = mixNotice ?? mixErrorMessage {
+                } else if let notice = footerNotice {
                     Text(notice).ironroadText(.body, size: 14).foregroundStyle(IronroadStyle.cream)
                         .lineLimit(2).minimumScaleFactor(0.8)
                         .accessibilityIdentifier("phone.inventory.mix.result")
@@ -141,7 +156,7 @@ struct PhoneInventoryScreen: View {
                 }
             }
             // A refusal comes in the server's words and would be lost on the next
-            // read, so it is held here until dismissed, as the casket's is.
+            // read, so it is held here until dismissed.
             .alert("Kit not changed", isPresented: Binding(
                 get: { wearNotice != nil },
                 set: { if !$0 { wearNotice = nil } })) {
@@ -188,17 +203,6 @@ struct PhoneInventoryScreen: View {
                     PhoneClueScrollParchment(scroll: entry.scroll) { self.readingClueID = nil }
                 }
             }
-            // Kept off the outer view, which already carries two sheets.
-            .sheet(item: $clueScrolls.openedCasket) { opened in
-                PhoneWorkoutDropResultSheet(opened: opened, workoutTitle: "Clue scroll", eyebrow: "CLUE CASKET",
-                    casket: .clue, freshOpenID: clueScrolls.openedCasketCelebrationID,
-                    configurationVersion: settings.configurationVersion)
-            }
-            .alert("Casket not opened", isPresented: Binding(
-                get: { clueScrolls.casketErrorMessage != nil },
-                set: { if !$0 { clueScrolls.casketErrorMessage = nil } })) {
-                    Button("OK", role: .cancel) { clueScrolls.casketErrorMessage = nil }
-                } message: { Text(clueScrolls.casketErrorMessage ?? "") }
         }
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 0) {
@@ -221,6 +225,9 @@ struct PhoneInventoryScreen: View {
                 }
             }
         }
+        // Over the buttons above too: the whole panel is the casket's.
+        .sealedRewardDetail($casket, identifier: "phone.inventory.casket", isActive: isActive,
+                            settings: settings, itemLog: itemLog)
         .sheet(isPresented: $showsLampRecovery) {
             NavigationStack {
                 ScrollView { PhoneLampRecoveryPanel(book: lampSpends, onRecovered: onBagChanged).padding() }
@@ -287,6 +294,9 @@ struct PhoneInventoryScreen: View {
         .onChange(of: bagReady) { _, _ in reconcile() }
         .onChange(of: clueScrolls.bag) { _, bag in
             if let readingClueID, bag.entry(for: readingClueID)?.kind != .scroll { self.readingClueID = nil }
+            // Opened from the workout's result or its row in the Log instead.
+            if let chest = casket?.chest.reveal, chest.isShut,
+               !bag.entries.contains(where: { $0.kind == .casket(workoutID: chest.dropID) }) { casket = nil }
             reconcile()
         }
         .onChange(of: bagIsLoading) { _, loading in if !loading { reconcile() } }
@@ -298,16 +308,16 @@ struct PhoneInventoryScreen: View {
         .onChange(of: fingerIsDown) { _, down in if !down { cancelDrag() } }
         .onChange(of: isActive) { _, active in
             if !active {
-                cluePresentationGeneration &+= 1
-                cancelDrag(); menuIndex = nil; pendingDrop = nil; readingClueID = nil; mixingFrom = nil
+                cancelDrag(); menuIndex = nil; pendingDrop = nil; readingClueID = nil; mixingFrom = nil; bagNotice = nil
+                // An opening one stays, so its items are there to come back to.
+                if casket?.chest.reveal.isShut == true { casket = nil }
             }
         }
-        .onAppear { isInventoryVisible = true }
-        .onDisappear { isInventoryVisible = false; cluePresentationGeneration &+= 1 }
-        .onChange(of: scenePhase) { _, phase in if phase != .active { cluePresentationGeneration &+= 1 } }
         .onChange(of: mixingAvailable) { _, available in if !available { mixingFrom = nil } }
+        // A workout can use the boost with the bag left open: the last result must not go on promising it.
+        .onChange(of: waitingDrinks) { _, waiting in bagNotice = BagDrinkPresentation.lastResult(bagNotice, nowWaiting: waiting) }
         .onChange(of: settings.configurationVersion) { _, _ in
-            mixingFrom = nil; mixNotice = nil; mixIsUpdating = false; mixGeneration = UUID()
+            mixingFrom = nil; bagNotice = nil; mixIsUpdating = false; mixGeneration = UUID()
             examinedCopyID = nil
             pendingDrop = nil
             selectedBagItem = nil
@@ -394,10 +404,11 @@ struct PhoneInventoryScreen: View {
             if let first = mixingFrom {
                 mixingFrom = nil
                 if let bagItem { finishMix(first: first, second: bagItem.itemID) }
-                else { mixNotice = "Nothing interesting happens." }
+                else { bagNotice = .other("Nothing interesting happens.") }
             } else if let clue { use(clue) }
             else if let bagItem {
-                if LampGrade(itemID: bagItem.itemID) != nil || BagWearAction.action(for: bagItem.itemID) != nil || (mixingAvailable && ItemRecipeBook.builtIn.uses(bagItem.itemID)) {
+                if LampGrade(itemID: bagItem.itemID) != nil || BagWearAction.action(for: bagItem.itemID) != nil
+                    || !BagDrinkPresentation.actions(for: bagItem.itemID, mixingAvailable: mixingAvailable).isEmpty {
                     menuIndex = index
                 }
                 else { selectedBagItem = .init(stack: bagItem) }
@@ -442,19 +453,16 @@ struct PhoneInventoryScreen: View {
         pendingDrop = item
     }
 
-    /// A scroll is laid open to read; a casket is opened straight away, as
-    /// OSRS's Open does.
+    /// A scroll is laid open to read; a casket is shown sealed, and opens on
+    /// the next tap.
     private func use(_ clue: ClueScrollBag.Entry) {
         switch clue.kind {
         case .scroll: readingClueID = clue.id
         case .casket:
-            let generation = cluePresentationGeneration
-            Task {
-                if await clueScrolls.openCasket(clue.id, mayCelebrate: {
-                    isInventoryVisible && isActive && scenePhase == .active
-                        && generation == cluePresentationGeneration
-                }) { await onBagChanged() }
-            }
+            casket = clueScrolls.sealedReward(for: clue.id, opened: { workoutID in
+                onCasketOpened(workoutID)
+                await onBagChanged()
+            })
         }
     }
 
@@ -483,12 +491,28 @@ struct PhoneInventoryScreen: View {
         rubbingLamp = .init(stack: stack)
     }
 
+    private func drinkFromMenu(index: Int) {
+        guard let id = arrangement.slots[index], let stack = bagItems.first(where: { "bag:\($0.itemID.rawValue)" == id }),
+              !mixIsUpdating, !wearIsUpdating else { return }
+        mixIsUpdating = true; bagNotice = nil; menuIndex = nil
+        let requestScope = scope
+        let owner = UUID()
+        mixGeneration = owner
+        Task {
+            let notice = await onDrink(stack.itemID)
+            guard mixGeneration == owner else { return }
+            mixIsUpdating = false
+            if scope == requestScope { bagNotice = notice.map { .drink($0) } }
+        }
+    }
+
     private func perform(_ action: PhoneBagItemMenu.Action, at index: Int) {
         switch action {
         case .use:
             if let id = arrangement.slots[index], let stack = bagItems.first(where: { "bag:\($0.itemID.rawValue)" == id }) {
-                mixingFrom = stack.itemID; mixNotice = nil; menuIndex = nil
+                mixingFrom = stack.itemID; bagNotice = nil; menuIndex = nil
             }
+        case .drink: drinkFromMenu(index: index)
         case .equip: equipFromMenu(index: index)
         case .wear: wearFromMenu(index: index)
         case .drop: dropFromMenu(index: index)
@@ -504,7 +528,7 @@ struct PhoneInventoryScreen: View {
 
     private func finishMix(first: ItemID?, second: ItemID?) {
         guard !mixIsUpdating, !wearIsUpdating else { return }
-        mixIsUpdating = true; mixNotice = nil; menuIndex = nil
+        mixIsUpdating = true; bagNotice = nil; menuIndex = nil
         let requestScope = scope
         let owner = UUID()
         mixGeneration = owner
@@ -516,7 +540,7 @@ struct PhoneInventoryScreen: View {
             guard scope == requestScope else { mixIsUpdating = false; return }
             mixIsUpdating = false
             guard let reply else { return }
-            mixNotice = reply.message
+            bagNotice = .other(reply.message)
             settings.applyInventoryMixResult(reply)
             arrangement = settings.inventoryArrangement
         }
@@ -588,6 +612,7 @@ enum PhoneBagItemMenu {
 
     enum Action: Hashable, CaseIterable {
         case use
+        case drink
         case equip
         case wear
         case drop
@@ -611,12 +636,23 @@ enum PhoneBagItemMenu {
         ]
     }
 
+    /// An ingredient's or a drink's menu: what `BagDrinkPresentation` offers it,
+    /// then Examine. Nil for anything else.
     static func mixRows(for itemID: ItemID, isUpdating: Bool) -> [Row]? {
-        guard ItemRecipeBook.builtIn.uses(itemID) else { return nil }
+        let actions = BagDrinkPresentation.actions(for: itemID, mixingAvailable: true)
+        guard !actions.isEmpty else { return nil }
         let name = ItemCatalog.item(itemID)?.name
-        return [
-            Row(action: .use, verb: "Use", itemName: name, isEnabled: !isUpdating,
-                accessibilityIdentifier: "phone.inventory.menu.use"),
+        let offered = actions.map { action -> Row in
+            switch action {
+            case .drink:
+                return Row(action: .drink, verb: action.verb, itemName: name, isEnabled: !isUpdating,
+                           accessibilityIdentifier: "phone.inventory.menu.drink")
+            case .use:
+                return Row(action: .use, verb: action.verb, itemName: name, isEnabled: !isUpdating,
+                           accessibilityIdentifier: "phone.inventory.menu.use")
+            }
+        }
+        return offered + [
             Row(action: .examine, verb: "Examine", itemName: name, isEnabled: true,
                 accessibilityIdentifier: "phone.inventory.menu.examine"),
             Row(action: .cancel, verb: "Cancel", itemName: nil, isEnabled: true,

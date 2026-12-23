@@ -44,8 +44,10 @@ struct PhoneDiaryRewardChestScreen: View {
     private static let firstRiseMS = 750.0
     private static let spacingMS = 650.0
     private static let riseMS = 750.0
-    private static let stageHeight: CGFloat = 360
-    private static let chestSize: CGFloat = 280
+    /// What the titles above the stage and a two-reward footer below it need
+    /// of the scroll area; the stage gives way so a short phone still shows
+    /// the whole screen without scrolling.
+    private static let stageSurroundings: CGFloat = 188
 
     private func riseStart(_ index: Int) -> Double { Self.firstRiseMS + Double(index) * Self.spacingMS }
     private var allOutMS: Double { riseStart(max(0, items.count - 1)) + Self.riseMS + 150 }
@@ -113,7 +115,9 @@ struct PhoneDiaryRewardChestScreen: View {
                         .font(.system(.title2, design: .serif).bold())
                         .fixedSize(horizontal: false, vertical: true)
                     stage(age: age, failAge: failAge)
-                        .frame(height: Self.stageHeight)
+                        .containerRelativeFrame(.vertical) { visible, _ in
+                            min(Layout.fullHeight, max(300, visible - Self.stageSurroundings))
+                        }
                     footer(age: age, allOut: allOut)
                 }
                 .padding(.horizontal, 20).padding(.bottom, 20)
@@ -127,18 +131,18 @@ struct PhoneDiaryRewardChestScreen: View {
 
     private func stage(age: Double?, failAge: Double?) -> some View {
         GeometryReader { proxy in
-            let width = proxy.size.width
-            let chestOrigin = CGPoint(x: (width - Self.chestSize) / 2, y: Self.stageHeight - Self.chestSize)
+            let layout = Layout(width: proxy.size.width, height: proxy.size.height, count: items.count)
+            let chest = layout.chest
             let lid = age.map { Motion.bezier(0, 0, 0.58, 1, min(1, $0 / Self.lidMS)) } ?? 0
             let shake = failAge.map { $0 < 450 ? sin($0 / 28) * 7 * (1 - $0 / 450) : 0 } ?? 0
             ZStack(alignment: .topLeading) {
                 RoadwardenCasketRig(progress: lid)
-                    .frame(width: Self.chestSize, height: Self.chestSize)
-                    .offset(x: chestOrigin.x + shake, y: chestOrigin.y)
+                    .frame(width: chest.width, height: chest.height)
+                    .offset(x: chest.minX + shake, y: chest.minY)
                 if let age {
-                    let from = CGPoint(x: chestOrigin.x + Self.chestSize * 0.48, y: chestOrigin.y + Self.chestSize * 0.5)
+                    let from = CGPoint(x: chest.minX + chest.width * 0.48, y: chest.minY + chest.height * 0.5)
                     ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                        risingItem(item, index: index, age: age, from: from, width: width)
+                        risingItem(item, index: index, age: age, from: from, layout: layout)
                     }
                 }
             }
@@ -149,35 +153,38 @@ struct PhoneDiaryRewardChestScreen: View {
     /// reveal's lamp rises into view: small and faint at the opening, full
     /// size by the time it settles.
     @ViewBuilder
-    private func risingItem(_ item: DiaryRewardItemPayload, index: Int, age: Double, from: CGPoint, width: CGFloat) -> some View {
-        let count = CGFloat(items.count)
-        let spread: CGFloat = 118
-        let target = CGPoint(x: width / 2 + (CGFloat(index) - (count - 1) / 2) * spread, y: 62)
+    private func risingItem(_ item: DiaryRewardItemPayload, index: Int, age: Double, from: CGPoint, layout: Layout) -> some View {
+        let rest = layout.restingFrame(item.itemID, index: index)
+        let target = CGPoint(x: rest.midX, y: rest.midY)
         let t = (age - riseStart(index)) / Self.riseMS
         if t >= 0 {
             let p = Motion.bezier(0.2, 0.8, 0.3, 1, min(1, t))
             let x = from.x + (target.x - from.x) * p
             let y = from.y + (target.y - from.y) * p - CGFloat(sin(min(1, t) * .pi)) * 24
-            VStack(spacing: 0) {
-                rewardArt(item).frame(width: 96, height: 96)
-            }
-            .scaleEffect(0.35 + 0.65 * p)
-            .opacity(min(1, t * 4))
-            .position(x: x, y: y)
+            rewardArt(item, layout: layout)
+                .frame(width: rest.width, height: rest.height)
+                .scaleEffect(0.35 + 0.65 * p)
+                .opacity(min(1, t * 4))
+                .position(x: x, y: y)
         }
     }
 
-    /// The reveal's own art for a lamp; the celebration's pixel hood for the
-    /// Summit Hood, which has no inventory art yet; otherwise the
-    /// inventory's art.
+    /// The reveal's own art for a lamp, its picture enlarged so the drawn
+    /// lamp fills the frame; the celebration's pixel hood for the Mountain Hood,
+    /// which has no inventory art yet; otherwise the inventory's art, trimmed
+    /// to the item as an inventory slot trims it.
     @ViewBuilder
-    private func rewardArt(_ item: DiaryRewardItemPayload) -> some View {
-        if let grade = RandomEventLampGrade.allCases.first(where: { $0.itemID.rawValue == item.itemID }) {
-            Image(RandomEventArtwork().lamp(for: grade)).resizable().scaledToFit()
+    private func rewardArt(_ item: DiaryRewardItemPayload, layout: Layout) -> some View {
+        if let grade = Layout.lampGrade(item.itemID) {
+            let drawn = Layout.drawnLamp(grade)
+            let side = layout.rewardWidth / drawn.width
+            Image(RandomEventArtwork().lamp(for: grade)).resizable()
+                .frame(width: side, height: side)
+                .offset(x: (0.5 - drawn.midX) * side, y: (0.5 - drawn.midY) * side)
         } else if item.itemID == "summit_hood" {
-            PixelSpriteView(sprite: .hood, scale: 5)
+            PixelSpriteView(sprite: .hood, scale: layout.hoodPixel)
         } else {
-            ItemArtwork(itemID: ItemID(rawValue: item.itemID))
+            ItemArtwork(itemID: ItemID(rawValue: item.itemID), fit: .slot)
         }
     }
 
@@ -238,6 +245,85 @@ struct PhoneDiaryRewardChestScreen: View {
         case .failed:
             if onScreen { haptics?.play(DiaryCelebrationHaptics.claimBeats()) }
             phase = .failed(Date())
+        }
+    }
+}
+
+extension PhoneDiaryRewardChestScreen {
+    /// Where the chest and the rewards above it sit. Rewards are sized by
+    /// their drawn artwork, not by their picture's canvas: the lamp pictures
+    /// carry very different transparent margins, so one shared box left the
+    /// Lesser Lamp 57 pt wide above a 280 pt chest (TestFlight, 19 Oct 2026).
+    struct Layout {
+        /// The size everything below is stated at. A shorter stage (small
+        /// phones) scales the chest and the rewards down together.
+        static let fullHeight: CGFloat = 402
+        static let fullChest: CGFloat = 280
+        /// The open casket's lid starts this far down its square picture.
+        static let lidTop: CGFloat = 0.092
+        private static let fullRewardWidth: CGFloat = 140
+        private static let fullGap: CGFloat = 20
+        private static let fullLidGap: CGFloat = 10
+        private static let fullPixel: CGFloat = 7
+
+        let width: CGFloat
+        let height: CGFloat
+        let count: Int
+
+        private var scale: CGFloat { min(1, height / Self.fullHeight) }
+
+        var chest: CGRect {
+            let side = Self.fullChest * scale
+            return CGRect(x: (width - side) / 2, y: height - side, width: side, height: side)
+        }
+
+        /// Every lamp is drawn this wide, whatever its grade; two rewards on
+        /// a narrow phone share the width between them.
+        var rewardWidth: CGFloat {
+            let columns = CGFloat(max(1, count))
+            return min(Self.fullRewardWidth * scale, (width - Self.fullGap * scale * (columns - 1)) / columns)
+        }
+
+        /// The Mountain Hood's pixel size, kept whole so its squares stay crisp.
+        var hoodPixel: CGFloat { max(1, (Self.fullPixel * rewardWidth / Self.fullRewardWidth).rounded(.down)) }
+
+        func rewardSize(_ itemID: String) -> CGSize {
+            if let grade = Self.lampGrade(itemID) {
+                let drawn = Self.drawnLamp(grade)
+                return CGSize(width: rewardWidth, height: rewardWidth * drawn.height / drawn.width)
+            }
+            if itemID == "summit_hood" {
+                return CGSize(width: CGFloat(PixelSprite.hood.width) * hoodPixel,
+                              height: CGFloat(PixelSprite.hood.height) * hoodPixel)
+            }
+            return CGSize(width: rewardWidth * 0.9, height: rewardWidth * 0.9)
+        }
+
+        /// A reward at rest: side by side, standing on one line just above
+        /// the open lid.
+        func restingFrame(_ itemID: String, index: Int) -> CGRect {
+            let size = rewardSize(itemID)
+            let spread = rewardWidth + Self.fullGap * scale
+            let x = width / 2 + (CGFloat(index) - CGFloat(max(1, count) - 1) / 2) * spread
+            let bottom = chest.minY + chest.height * Self.lidTop - Self.fullLidGap * scale
+            return CGRect(x: x - size.width / 2, y: bottom - size.height, width: size.width, height: size.height)
+        }
+
+        static func lampGrade(_ itemID: String) -> RandomEventLampGrade? {
+            RandomEventLampGrade.allCases.first { $0.itemID.rawValue == itemID }
+        }
+
+        /// The solid lamp inside its square picture, as fractions of the
+        /// picture; the soft glow around the two best grades is left out so
+        /// it does not make those lamps smaller. PhoneDiaryRewardChestLayoutTests
+        /// measures the pictures and fails if one changes.
+        static func drawnLamp(_ grade: RandomEventLampGrade) -> CGRect {
+            switch grade {
+            case .lesser: CGRect(x: 0.208, y: 0.333, width: 0.589, height: 0.352)
+            case .standard: CGRect(x: 0.130, y: 0.240, width: 0.746, height: 0.496)
+            case .greater: CGRect(x: 0.069, y: 0.159, width: 0.858, height: 0.634)
+            case .radiant: CGRect(x: 0.108, y: 0.134, width: 0.785, height: 0.643)
+            }
         }
     }
 }

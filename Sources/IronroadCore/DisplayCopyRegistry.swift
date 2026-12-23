@@ -83,9 +83,11 @@ public enum DisplayCopyRegistry {
     /// fragment sets, every strength standard's title and requirement text,
     /// every derived-award source's title, `IngestCopy`'s messages, the
     /// equipment catalogue's item names, lore and a sample of its
-    /// active-effect detail text, and `skillRecords`
+    /// active-effect detail text, `skillRecords`
     /// (`LiftRecordCopy.sampleStrings()`): the lift page, list and count
-    /// lines every registered sample of the record's own vocabulary.
+    /// lines every registered sample of the record's own vocabulary, and
+    /// `neglectBonus`: the skill page's line for every muscle that can fall
+    /// behind.
     ///
     /// Idempotent and safe to call more than once: `register(context:
     /// strings:)` itself replaces rather than duplicates, and this method
@@ -171,6 +173,7 @@ public enum DisplayCopyRegistry {
         }
         registerLocked(context: "activities") {
             ActivityDisplayCopy.allTitles + ActivityReceiptCopy.allCases.map(\.message)
+                + ActivityReceiptCopy.sampleStrings()
         }
         registerLocked(context: "ingest") {
             IngestCopy.allCases.map(\.message) + ActivityScoreCopy.allCases.map(\.message)
@@ -186,6 +189,26 @@ public enum DisplayCopyRegistry {
         }
         registerLocked(context: "skillRecords") {
             LiftRecordCopy.sampleStrings()
+        }
+        registerLocked(context: "drinks") {
+            ItemDrinking.sampleStrings()
+        }
+        registerLocked(context: "itemDescriptions") {
+            ItemCatalog.all.map { ItemExamine.text(for: $0.id) }
+        }
+        registerLocked(context: "sessionBonuses") {
+            SessionBonus.earned(weekend: BonusWeekend(startsAt: .distantPast), comeback: Comeback(gapStartedAt: .distantPast))
+                .flatMap { [$0.name, $0.figure] } + [XPForecast.Assumption.comebackBonus.copy]
+        }
+        registerLocked(context: "neglectBonus") {
+            // Each skill untouched while the other ten stand at level 99.
+            Skill.lifting.flatMap { behind -> [String] in
+                let totals = Dictionary(uniqueKeysWithValues: Skill.lifting.filter { $0 != behind }.map {
+                    ($0, SkillTotals(skill: $0, earned: Double(LevelCurve.xp(forLevel: LevelCurve.maximumLevel)), granted: 0))
+                })
+                return [ScoringVersion.v8, .v9].compactMap { NeglectBonus.activeEffect(for: behind, totals: totals, version: $0) }
+                    .flatMap { [$0.title, $0.detail] }
+            }
         }
     }
 

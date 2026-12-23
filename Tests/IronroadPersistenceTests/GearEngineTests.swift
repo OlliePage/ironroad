@@ -613,6 +613,12 @@ struct GearEngineTests {
         try await player.run()
         try await expectSetRate(player.xp(Run.id), over: before.xp(Run.id))
         #expect(try await player.rows("SELECT scoring_version FROM activity").first?["scoring_version"] == 9)
+        for runner in [before, player] {
+            let receipt = try await runner.database.writer.read { try readActivityReceipt(activityID: Run.id, in: $0, for: .owner) }
+            let basis = try #require(receipt?.basis, "The receipt must still say how the XP was worked out")
+            let shown = Dictionary(uniqueKeysWithValues: basis.skills.map { ($0.skill, $0.earnedXP) })
+            expectRatio(1, shown, over: try await runner.xp(Run.id))
+        }
         #expect(try await before.rows("SELECT scoring_version FROM activity").first?["scoring_version"] == ScoringVersion.current.id)
     }
 

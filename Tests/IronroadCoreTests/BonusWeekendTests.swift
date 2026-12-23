@@ -57,6 +57,20 @@ import Testing
         let ended = try XPForecast.forecast(state: state, sessions: [after], horizon: after.plannedAt)
         #expect(abs(live.sessions[0].xpBySkill[.endurance]! - ended.sessions[0].xpBySkill[.endurance]! * 1.5) < 1e-8)
     }
+    /// A session whose time has passed waits at the end of its day. West of UTC
+    /// that is after the weekend's end, which is no reason to lose the boost
+    /// while doing it now would still earn it.
+    @Test func aWaitingSessionKeepsTheBoostUntilTheWeekendEnds() {
+        let weekend = BonusWeekend(startsAt: Date(timeIntervalSince1970: 1_800_057_600))
+        func boost(at time: Date) -> Double {
+            XPForecast.PlannedSession(id: "late", title: "Run", plannedAt: weekend.endsAt.addingTimeInterval(3 * 3_600 - 1),
+                scoringVersion: ScoringVersion.current.id, exercises: [], bodyMassKilograms: 80, energyMultiplier: 1,
+                coverage: .init(exerciseCount: 1, estimatedExerciseCount: 1, notEstimated: []), bonusWeekend: weekend,
+                startsAt: time).trainingMultiplier
+        }
+        #expect(boost(at: weekend.endsAt.addingTimeInterval(-60)) == 1.5)
+        #expect(boost(at: weekend.endsAt) == 1)
+    }
     @Test func pendingEnergyForecastKeepsOriginalBoostAndLampGrantsStayNeutral() throws {
         let date = Date(timeIntervalSince1970: 1_800_057_600)
         let stream: [ProjectionEntry] = [.derivedAward(.init(id: "activity", occurredAt: date,

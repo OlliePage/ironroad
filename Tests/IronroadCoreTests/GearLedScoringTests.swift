@@ -43,11 +43,12 @@ struct GearLedScoringTests {
         #expect(ScoringVersion.current.gearLed == nil)
     }
 
-    /// Switching the engine on must not undo anything else, so if this fails
-    /// because `current` moved on, build v9 on the new version.
-    @Test("Only what lifting skills are paid differs from today's version")
-    func everythingElseIsToday() {
-        let today = ScoringVersion.current, v9 = ScoringVersion.v9
+    /// Switching the engine on must not undo anything else, so it is built on
+    /// the version before it, not on the one phones still score under.
+    @Test("Only what lifting skills are paid differs from version 8")
+    func everythingElseIsVersionEight() {
+        let today = ScoringVersion.v8, v9 = ScoringVersion.v9
+        #expect(v9.neglect == today.neglect)
         #expect(v9.gearLed == .init(liftingShare: 0.25, levelMultiplierCoefficient: 4))
         #expect(v9.lifting == today.lifting)
         #expect(v9.levelMultiplierCoefficient == today.levelMultiplierCoefficient)
@@ -57,7 +58,7 @@ struct GearLedScoringTests {
         #expect(v9.decay == today.decay)
         #expect(v9.cardio == today.cardio)
         #expect(v9.activity == today.activity)
-        for version in [ScoringVersion.v1, .v2, .v3, .v4, .v5, .v6, .v7] {
+        for version in [ScoringVersion.v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8] {
             #expect(version.gearLed == nil, "v\(version.id) must stay frozen")
         }
     }

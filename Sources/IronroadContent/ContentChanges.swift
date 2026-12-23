@@ -25,6 +25,30 @@ public enum ContentChanges {
             + (old.recipes == new.recipes ? [] : ["Mixing recipes changed. Rebuild and deploy the server and apps; live diary publishing does not carry recipes."])
     }
 
+    /// The items of the last check whose row or place in the item log is gone.
+    /// A bag, a claimed prize and the log all keep an item by its id, so for a
+    /// player who has one a deleted or renamed row leaves a bare id in the bag
+    /// and, for a worn weapon, refuses every fight. Nothing here can see what
+    /// has reached players, so whoever runs the check has to name in
+    /// `neverShipped` each item that no release has had.
+    public static func lostItemProblems(
+        old: ContentDocument, new: ContentDocument, neverShipped: Set<String>
+    ) -> [ContentProblem] {
+        // A file that is still being mended can hold one id twice.
+        let newItems = Dictionary(new.items.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return old.items.filter { !neverShipped.contains($0.id) }.compactMap { row in
+            let excuse = "or add --never-shipped \(row.id) if no release has ever had it"
+            guard let kept = newItems[row.id] else {
+                return ContentProblem(table: "item", row: row.id, message:
+                    "the row was there at the last check and is gone, but players may own one; put it back "
+                        + "(docs/operations/content.md says how to rename or retire an item), " + excuse)
+            }
+            guard let group = row.logGroup, kept.logGroup == nil else { return nil }
+            return ContentProblem(table: "item", row: row.id, message:
+                "log_group was \(group) at the last check and is blank now, but players may have found one; put it back, " + excuse)
+        }
+    }
+
     /// Printed only when an item, one of its moves or its gear-drop odds
     /// moved, so a diary-only edit keeps its existing output. The second
     /// line is the reason it exists: publish sends diaries only, so without

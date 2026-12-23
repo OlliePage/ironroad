@@ -51,6 +51,8 @@ struct HealthOutcomeCompositionTests {
             fetchWorkout: { _ in throw CancellationError() }, currentUser: SingleOwnerUserResolver(), now: { now },
             logger: .init(label: "test.health-outcome-composition"))
         let runner = composition.runner
+        let readKey = try #require(settings.readAPIKey)
+        let writeKey = try #require(settings.appWriteAPIKey)
 
         let awardID = "derived-8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2"
         let award = DerivedAwardRequest(awardID: awardID, source: "healthkit.mindful-minutes",
@@ -58,7 +60,7 @@ struct HealthOutcomeCompositionTests {
 
         try await Application(router: composition.router).test(.router) { client in
             for expectedDuplicate in [false, true] {
-                try await client.execute(uri: "/awards/derived", method: .post, headers: [.authorization: settings.appWriteAPIKey],
+                try await client.execute(uri: "/awards/derived", method: .post, headers: [.authorization: writeKey],
                     body: ByteBuffer(bytes: APIJSONCoding.encode(award))) { response in
                     #expect(response.status == .ok)
                     let receipt = try APIJSONCoding.decode(DerivedAwardReceiptPayload.self, from: Data(buffer: response.body))
@@ -67,7 +69,7 @@ struct HealthOutcomeCompositionTests {
             }
             await runner.drain()
 
-            let page = try await client.execute(uri: "/outcomes?state=unseen", method: .get, headers: [.authorization: settings.readAPIKey]) { response in
+            let page = try await client.execute(uri: "/outcomes?state=unseen", method: .get, headers: [.authorization: readKey]) { response in
                 #expect(response.status == .ok)
                 return try APIJSONCoding.decode(WorkoutOutcomeListPayload.self, from: Data(buffer: response.body))
             }
@@ -77,7 +79,7 @@ struct HealthOutcomeCompositionTests {
             #expect(outcome.workoutID == awardID)
             #expect(outcome.workoutTitle == "Mindful minutes")
 
-            try await client.execute(uri: "/workouts/\(awardID)", method: .get, headers: [.authorization: settings.readAPIKey]) { response in
+            try await client.execute(uri: "/workouts/\(awardID)", method: .get, headers: [.authorization: readKey]) { response in
                 #expect(response.status == .ok)
                 let workout = try JSONDecoder().decode(WorkoutDetailPayload.self, from: Data(buffer: response.body))
                 #expect(workout.exercises.isEmpty)

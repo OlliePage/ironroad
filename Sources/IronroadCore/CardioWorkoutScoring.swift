@@ -77,6 +77,11 @@ public struct RecordedCardioWorkout: Sendable, Equatable {
     /// Average cycling power, cycling workouts only. Never part of a legacy
     /// derived award; carried only for the D6 summary's `averageWatts`.
     public let averageWatts: Double?
+    /// Health's own indoor mark. False when Health says nothing.
+    public let isIndoor: Bool
+    /// Recorded on an Apple Watch, whose heart-rate readings can reach Health
+    /// after the workout does. False when Health says nothing.
+    public let isFromWatch: Bool
 
     public init(
         id: String,
@@ -88,7 +93,9 @@ public struct RecordedCardioWorkout: Sendable, Equatable {
         distanceMetres: Double? = nil,
         activityType: ActivityType? = nil,
         activeSeconds: Double? = nil,
-        averageWatts: Double? = nil
+        averageWatts: Double? = nil,
+        isIndoor: Bool = false,
+        isFromWatch: Bool = false
     ) {
         self.id = id
         self.activity = activity
@@ -100,9 +107,17 @@ public struct RecordedCardioWorkout: Sendable, Equatable {
         self.activityType = activityType
         self.activeSeconds = activeSeconds
         self.averageWatts = averageWatts
+        self.isIndoor = isIndoor
+        self.isFromWatch = isFromWatch
     }
 
     public var duration: TimeInterval { end.timeIntervalSince(start) }
+
+    /// The distance this workout is scored and submitted with, which leaves out
+    /// an indoor bike's own figure. `distanceMetres` stays what Health recorded.
+    public var scoredDistanceMetres: Double? {
+        ActivityScoring.scoredDistance(distanceMetres, activity: activityType, isIndoor: isIndoor)
+    }
 }
 
 /// Turns one recorded workout into one derived award: samples to

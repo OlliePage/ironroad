@@ -95,7 +95,16 @@ struct MigrationLedgerTests {
         "v76-energy-rules-v3",
         "v77-item-mixing",
         "v78-bonus-weekends",
-        "v79-random-event-progress"
+        "v79-random-event-progress",
+        "v80-push-disabled-reason",
+        "v81-fight-submission-result",
+        "v82-comeback-source",
+        "v83-worn-gear-record",
+        "v84-drop-table-version-and-drinking",
+        "v86-accounts",
+        "v87-activity-chests",
+        "v88-activity-graded-levels",
+        "v90-sign-in-keys"
     ]
 
     @Test func energyChecksMigrationPreservesPopulatedV70() throws {
@@ -435,6 +444,88 @@ struct MigrationLedgerTests {
             // untouched — the whole point of registering after, not before.
             #expect(try db.tableExists("diary_tier_notice"))
             #expect(try db.tableExists("diary_tier_push_delivery"))
+        }
+    }
+
+    /// Every push delivery table has a foreign key to the registration table,
+    /// so v80 must add its column in place: the root page is the proof that
+    /// the table was not rebuilt. A device switched off before v80 keeps a
+    /// NULL reason, which means "not recorded".
+    @Test("v80 adds the reason in place and changes no existing row, table or foreign key")
+    func v80AddsDisabledReasonInPlace() throws {
+        var configuration = Configuration()
+        configuration.prepareDatabase { db in try db.execute(sql: "PRAGMA legacy_alter_table = OFF") }
+        let queue = try DatabaseQueue(configuration: configuration)
+        try IronroadDatabase.migrator.migrate(queue, upTo: "v79-random-event-progress")
+        let phone = "11111111-1111-1111-1111-111111111111"
+        let watch = "22222222-2222-2222-2222-222222222222"
+        try queue.write { db in
+            try db.execute(sql: """
+                INSERT INTO device_push_registration (user_id, installation_id, platform, environment,
+                    topic, token, revision, app_version, enabled, updated_at, time_zone)
+                VALUES
+                    ('owner', ?, 'ios', 'production', 'uk.co.ollie.ironroad', x'0102', 3, '1.0', 1, 100, 'Europe/Paris'),
+                    ('second', ?, 'watchos', 'sandbox', 'uk.co.ollie.ironroad.watch', x'0304', 5, '1.0', 0, 200, 'Europe/London')
+                """, arguments: [phone, watch])
+            for (user, installation, platform) in [("owner", phone, "ios"), ("second", watch, "watchos")] {
+                try db.execute(sql: """
+                    INSERT INTO bonus_weekend_notice (user_id, starts_at, event_id, finalized_at, presentation_json)
+                    VALUES (?, 1000, ?, 1000, '{}')
+                    """, arguments: [user, "evt-\(user)"])
+                try db.execute(sql: """
+                    INSERT INTO bonus_weekend_push_delivery (user_id, delivery_id, event_id, installation_id,
+                        platform, registration_revision, apns_id, collapse_id, state, created_at, due_at, expires_at)
+                    VALUES (?, ?, ?, ?, ?, 3, ?, 'collapse', 'pending', 1000, 1000, 2000)
+                    """, arguments: [user, "delivery-\(user)", "evt-\(user)", installation, platform, installation])
+            }
+        }
+        func registrations() throws -> [SQLiteTestRowSnapshot] {
+            try queue.read { db in
+                try SQLiteTestRowSnapshot.fetchAll(db, sql: """
+                    SELECT rowid, user_id, installation_id, platform, environment, topic, token, revision,
+                           app_version, enabled, updated_at, time_zone
+                    FROM device_push_registration ORDER BY rowid
+                    """)
+            }
+        }
+        // Every other table's rows, and every definition with its root page.
+        func everythingElse() throws -> [String: [SQLiteTestRowSnapshot]] {
+            try queue.read { db in
+                var contents = ["sqlite_schema": try SQLiteTestRowSnapshot.fetchAll(db, sql: """
+                    SELECT type, name, tbl_name, rootpage,
+                           CASE WHEN name = 'device_push_registration' THEN '' ELSE sql END AS sql
+                    FROM sqlite_schema ORDER BY type, name
+                    """)]
+                for table in try String.fetchAll(db, sql: """
+                    SELECT name FROM sqlite_schema WHERE type = 'table'
+                      AND name NOT IN ('device_push_registration', 'grdb_migrations')
+                    """) {
+                    contents[table] = try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM \(table) ORDER BY rowid")
+                }
+                return contents
+            }
+        }
+        let registrationsBefore = try registrations()
+        let everythingElseBefore = try everythingElse()
+        #expect(registrationsBefore.count == 2)
+        #expect(everythingElseBefore["bonus_weekend_push_delivery"]?.count == 2)
+
+        try IronroadDatabase.migrator.migrate(queue, upTo: "v80-push-disabled-reason")
+
+        #expect(try registrations() == registrationsBefore)
+        #expect(try everythingElse() == everythingElseBefore)
+        try queue.write { db in
+            let column = try #require(try db.columns(in: "device_push_registration").last)
+            #expect(column.name == "disabled_reason" && column.type == "TEXT" && !column.isNotNull)
+            #expect(try Int.fetchOne(db, sql: """
+                SELECT COUNT(*) FROM device_push_registration WHERE disabled_reason IS NULL
+                """) == 2)
+            #expect(try Row.fetchAll(db, sql: "PRAGMA foreign_key_check").isEmpty)
+            #expect(try String.fetchOne(db, sql: "PRAGMA integrity_check") == "ok")
+            // The deliveries still hold their registrations in place.
+            #expect(throws: DatabaseError.self) {
+                try db.execute(sql: "DELETE FROM device_push_registration WHERE installation_id = ?", arguments: [phone])
+            }
         }
     }
 }

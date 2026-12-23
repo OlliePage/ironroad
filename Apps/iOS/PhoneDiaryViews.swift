@@ -14,10 +14,6 @@ private enum ParchmentInk {
     static let doneText = Color(red: 0x6E / 255, green: 0x60 / 255, blue: 0x48 / 255)
     /// Secondary text: counts, captions, the reward row, the motto. 6.9:1.
     static let secondaryText = Color(red: 0x5A / 255, green: 0x4A / 255, blue: 0x30 / 255)
-    /// A task's italic detail line. Darkened from the drawing's #7A6848
-    /// (4.34:1, just under the 4.5:1 bar) to #736244 (4.76:1) so it still
-    /// passes the bar the drawing itself asks every parchment colour to meet.
-    static let detailText = Color(red: 0x73 / 255, green: 0x62 / 255, blue: 0x44 / 255)
     /// The struck-out note. 7.5:1.
     static let struckRed = Color(red: 0x8B / 255, green: 0x1A / 255, blue: 0x10 / 255)
 }
@@ -283,6 +279,7 @@ struct PhoneDiaryPageScreen: View {
     /// together with no simulator interaction (`xcrun simctl` takes
     /// screenshots, never taps or swipes).
     var scrollToTaskID: String?
+    @State private var openedTask: DiaryTaskSheet?
 
     private var page: DiaryPageRow { DiariesPresentation.page(diary) }
 
@@ -308,6 +305,11 @@ struct PhoneDiaryPageScreen: View {
         .navigationBarBackButtonHidden(true)
         .toolbar(.hidden, for: .navigationBar)
         .accessibilityIdentifier("notice-board.diary-page.\(page.id.rawValue)")
+        .sheet(item: $openedTask) { task in
+            PhoneDiaryTaskSheet(sheet: task)
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+        }
         .alert(diaries.actionMessage ?? "", isPresented: Binding(
             get: { diaries.actionMessage != nil },
             set: { if !$0 { diaries.actionMessage = nil } }
@@ -370,7 +372,7 @@ struct PhoneDiaryPageScreen: View {
 
             ForEach(tier.tasks) { task in
                 DiaryTaskSwipeRow(
-                    task: task, isPending: diaries.pendingTaskIDs.contains(task.id),
+                    task: task, isPending: diaries.pendingTaskIDs.contains(task.id), open: { open(task.id) },
                     untick: { Task { await diaries.untick(task.id) } },
                     restore: { Task { await diaries.restoreTask(task.id) } }
                 )
@@ -380,6 +382,11 @@ struct PhoneDiaryPageScreen: View {
                 .id("reward-\(tier.id.rawValue)")
         }
         .padding(.horizontal, 20)
+    }
+
+    private func open(_ taskID: String) {
+        let task = diary.tiers.lazy.flatMap(\.tasks).first { $0.id == taskID }
+        openedTask = task.flatMap(DiariesPresentation.sheet)
     }
 
     private func rewardRow(_ tier: DiaryTierSection) -> some View {
@@ -432,10 +439,9 @@ private struct DiaryClaimButton: View {
 }
 
 /// One task row's visual content: a checkbox, its text, and whichever of
-/// done / open-with-progress / struck applies. The italic detail line is an
-/// instruction for what to still do, so it only shows on a task that is not
-/// yet ticked done (review round 2, fix 6) — an open task keeps it, a
-/// struck one keeps it too (it reads as not done), a done one does not.
+/// done / open-with-progress / struck applies. An open task's workings are
+/// on the sheet its row opens, not under its title (TestFlight
+/// AKSrT0o4n0Z_iKlVtxNlBf0).
 private struct DiaryTaskContentView: View {
     let task: DiaryTaskRow
     let isPending: Bool
@@ -449,24 +455,19 @@ private struct DiaryTaskContentView: View {
                     .font(.body)
                     .strikethrough(task.isDone, color: ParchmentInk.doneText)
                     .foregroundStyle(task.isDone ? ParchmentInk.doneText : IronroadStyle.darkLabel)
-                if !task.isDone, let detail = task.detail {
-                    Text(detail).font(.caption).foregroundStyle(ParchmentInk.detailText)
-                }
                 if let evidenceLine = task.evidenceLine {
                     Text(evidenceLine).font(.caption).foregroundStyle(ParchmentInk.doneGreen)
                 } else if let struckNote = task.struckNote {
                     Text(struckNote).font(.caption).foregroundStyle(ParchmentInk.struckRed)
-                } else if let progressText = task.progressText {
-                    ProgressView(value: task.progressFraction ?? 0).tint(IronroadStyle.phoneBronze)
-                    Text(progressText).font(.caption).foregroundStyle(ParchmentInk.secondaryText)
-                    if let countedLine = task.countedLine {
-                        Text(countedLine).font(.caption2).foregroundStyle(ParchmentInk.detailText)
-                    }
+                } else if let progressFraction = task.progressFraction {
+                    ProgressView(value: progressFraction).tint(IronroadStyle.phoneBronze)
                 }
             }
             Spacer(minLength: 4)
             if isPending {
                 ProgressView().scaleEffect(0.6)
+            } else if task.opensSheet {
+                PhoneLinkChevron().foregroundStyle(ParchmentInk.secondaryText)
             }
         }
         .padding(.vertical, 6)
@@ -485,6 +486,7 @@ private struct DiaryTaskContentView: View {
 struct DiaryTaskSwipeRow: View {
     let task: DiaryTaskRow
     let isPending: Bool
+    let open: () -> Void
     let untick: () -> Void
     let restore: () -> Void
 
@@ -498,6 +500,13 @@ struct DiaryTaskSwipeRow: View {
             }
             DiaryTaskContentView(task: task, isPending: isPending)
                 .background(IronroadStyle.cream)
+                .onTapGesture {
+                    if offset != 0 {
+                        withAnimation(.easeOut(duration: 0.2)) { offset = 0 }
+                    } else if task.opensSheet {
+                        open()
+                    }
+                }
                 .modifier(DiarySwipeGestureModifier(
                     enabled: task.swipeAction != .none, offset: $offset,
                     actionWidth: actionWidth, clamp: clamp

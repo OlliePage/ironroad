@@ -63,17 +63,48 @@ struct ItemLogTests {
         #expect(payload.obtainedCount == 1)
     }
 
-    @Test("Group totals equal the catalogue's own per-group slot count, whatever is obtained")
+    @Test("Group totals equal the catalogue's own per-group count of the slots that can still be filled")
     func groupTotalsMatchCatalogue() {
         let payload = ItemLogBook.payload(counts: [:])
+        let obtainable = ItemLogCatalogue.all.filter { !$0.hiddenUntilFound }
         for group in payload.groups {
-            let expectedTotal = ItemLogCatalogue.all.filter { $0.group == group.group }.count
+            let expectedTotal = obtainable.filter { $0.group == group.group }.count
             #expect(group.totalCount == expectedTotal)
             #expect(group.entries.count == expectedTotal)
             #expect(group.obtainedCount == 0)
         }
-        #expect(payload.totalCount == ItemLogCatalogue.all.count)
+        #expect(payload.totalCount == obtainable.count)
         #expect(payload.obtainedCount == 0)
+    }
+
+    /// Nothing drops the Preservation Potion any more, and the ingredients
+    /// drop only while mixing is switched on.
+    @Test("A Preservation Potion or a mixing ingredient is listed only for a player who has found one",
+          arguments: ["preservation_potion", "whey_shake", "whey_lump", "creatine_salts"])
+    func hiddenItemIsListedOnlyOnceFound(_ id: String) throws {
+        let without = ItemLogBook.payload(counts: [id: 0])
+        #expect(!without.groups.flatMap(\.entries).contains { $0.id == id })
+
+        let with = ItemLogBook.payload(counts: [id: 2])
+        let workouts = try #require(with.groups.first { $0.group == .workouts })
+        let found = try #require(workouts.entries.first { $0.id == id })
+        #expect(found.obtained)
+        #expect(found.timesFound == 2)
+        #expect(workouts.obtainedCount == 1)
+        // The rest of the log is the same either way.
+        #expect(with.totalCount == without.totalCount + 1)
+        #expect(workouts.entries.filter { $0.id != id }
+            == without.groups.first { $0.group == .workouts }?.entries)
+    }
+
+    @Test("Everything a workout or a fight can drop has a place in the log")
+    func everyDropHasASlot() {
+        let drops = GearDropTable.builtInWithIngredients.entries.map(\.itemID)
+            + SessionDropTable.default.entries.compactMap(\.itemID)
+            + SpeciesRegistry.all.flatMap(\.drops.entries).map(\.itemID)
+        for id in drops {
+            #expect(ItemLogCatalogue.slot(withID: id.rawValue) != nil, "\(id.rawValue)")
+        }
     }
 
     @Test("Every one of the five OSRS-style groups is present, even fully empty")

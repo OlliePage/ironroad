@@ -56,12 +56,17 @@ private enum WatchConnectionStatus {
 
 struct WatchSkillGridScreen: View {
     @ObservedObject var viewModel: SkillGridViewModel
+    let settings: ConnectionSettings
     let configurationVersion: Int
     var refresh: (() async -> Void)? = nil
     @Environment(\.scenePhase) private var scenePhase
 
     private var columnCount: Int {
         WKInterfaceDevice.current().screenBounds.width < 185 ? 2 : 3
+    }
+
+    private func refreshSkills() async {
+        if let refresh { await refresh() } else { await viewModel.refresh() }
     }
 
     // Rows for an eager Grid. Fifteen tiles need no laziness, and an eager grid
@@ -85,7 +90,7 @@ struct WatchSkillGridScreen: View {
                             GridRow {
                                 ForEach(row) { snapshot in
                                     NavigationLink {
-                                        WatchSkillDetailScreen(snapshot: snapshot)
+                                        WatchSkillDetailScreen(snapshot: snapshot, settings: settings, refresh: refreshSkills)
                                     } label: {
                                         WatchSkillTile(snapshot: snapshot)
                                     }
@@ -105,7 +110,7 @@ struct WatchSkillGridScreen: View {
                 .padding(.horizontal, 2)
             }
             .scrollIndicators(.hidden)
-            .refreshable { if let refresh { await refresh() } else { await viewModel.refresh() } }
+            .refreshable { await refreshSkills() }
         }
         .preferredColorScheme(.dark)
         .navigationTitle("Skills")
@@ -290,7 +295,7 @@ private struct WatchAdventureLogScreen: View {
     }
 }
 
-private struct WatchWorkoutRow: View {
+struct WatchWorkoutRow: View {
     let workout: WorkoutSummaryPayload
 
     var body: some View {
@@ -304,13 +309,13 @@ private struct WatchWorkoutRow: View {
                     .foregroundStyle(IronroadStyle.figure)
                     .lineLimit(1)
 
-                Text(metadata)
+                Text(WatchWorkoutMetadata.row(workout))
                     .font(.system(size: 7, weight: .bold))
                     .tracking(0.35)
                     .foregroundStyle(IronroadStyle.header)
                     .lineLimit(1)
 
-                if !workout.detailsAvailable {
+                if !workout.detailsAvailable, ActivityReceipts.recordingApp(entryID: workout.id) == nil {
                     Text("SUMMARY ONLY")
                         .font(.system(size: 6, weight: .heavy))
                         .tracking(0.35)
@@ -330,14 +335,6 @@ private struct WatchWorkoutRow: View {
             cornerRadius: 2,
             seed: WatchStableSeed.value(for: workout.id, base: 1_820)
         )
-    }
-
-    private var metadata: String {
-        let date = workout.endedAt.formatted(
-            .dateTime.day().month(.abbreviated)
-        ).uppercased()
-        let noun = workout.exerciseCount == 1 ? "EXERCISE" : "EXERCISES"
-        return "\(date) | \(workout.exerciseCount) \(noun)"
     }
 }
 
@@ -385,6 +382,7 @@ struct WatchWorkoutDetailScreen: View {
                         xpText: XPFormat.whole(displayTotalXP)
                     )
                     }
+                    WatchSessionBonusLines(bonuses: viewModel.detail?.bonuses ?? [])
 
                     detailContent
                     if let resultID {
@@ -446,8 +444,12 @@ struct WatchWorkoutDetailScreen: View {
     @ViewBuilder
     private var detailContent: some View {
         if let detail = viewModel.detail {
+            // Muscle memory is in the header's total, so it is in these figures too.
             WatchAttributionPanel(
-                attributions: ActivityReceiptLookup.mergedAttributions(detail.attributions, activities: detail.activities),
+                attributions: WorkoutSkillTileFigure.figures(
+                    attributions: ActivityReceiptLookup.mergedAttributions(detail.attributions, activities: detail.activities),
+                    bonus: detail.bonusAttributions
+                ).map(\.attribution),
                 seed: 1_901
             )
 
@@ -456,7 +458,7 @@ struct WatchWorkoutDetailScreen: View {
             // every other branch below — the same place the phone's
             // `PhoneWorkoutDetailScreen` puts it.
             if let activity = detail.activity {
-                WatchActivityReceiptView(receipt: activity)
+                WatchActivityReceiptView(receipt: activity, bonus: detail.bonusAttributions)
             } else if detail.detailsAvailable, !detail.exercises.isEmpty {
                 let activitiesByExercise = ActivityReceiptLookup.byExerciseIndex(in: detail)
                 ForEach(detail.exercises) { exercise in
@@ -509,13 +511,7 @@ struct WatchWorkoutDetailScreen: View {
 
     private var workoutMetadata: String {
         guard let endedAt = viewModel.detail?.endedAt ?? summary?.endedAt else { return "" }
-        let startedAt = viewModel.detail?.startedAt ?? summary?.startedAt
-        let date = endedAt.formatted(
-            .dateTime.day().month(.abbreviated).hour().minute()
-        ).uppercased()
-        guard let startedAt else { return date }
-        let minutes = max(0, Int(endedAt.timeIntervalSince(startedAt) / 60))
-        return "\(date) | \(minutes) MIN"
+        return WatchWorkoutMetadata.page(startedAt: viewModel.detail?.startedAt ?? summary?.startedAt, endedAt: endedAt)
     }
 }
 
@@ -1279,14 +1275,14 @@ enum WatchOSRSStyle {
 
     #Preview("Apple Watch 46 mm") {
         NavigationStack {
-            WatchSkillGridScreen(viewModel: .preview(), configurationVersion: 0)
+            WatchSkillGridScreen(viewModel: .preview(), settings: .preview(), configurationVersion: 0)
         }
             .previewDevice(PreviewDevice(rawValue: "Apple Watch Series 10 (46mm)"))
     }
 
     #Preview("Skill detail") {
         NavigationStack {
-            WatchSkillDetailScreen(snapshot: PreviewSkillState.skills[0])
+            WatchSkillDetailScreen(snapshot: PreviewSkillState.skills[0], settings: .preview())
         }
         .previewDevice(PreviewDevice(rawValue: "Apple Watch Series 10 (46mm)"))
     }

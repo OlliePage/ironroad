@@ -41,6 +41,30 @@ struct WatchActivityReceiptTests {
         try export(WatchActivityReceiptView(receipt: settled), width: 162, name: "watch-activity-receipt-settled.png")
     }
 
+    /// Vision is not on the Watch, so the drawn receipt is compared with the
+    /// same one missing each part.
+    @Test("A recording's time and distance take a line of their own")
+    func watchReceiptShowsWhatWasMeasured() throws {
+        let ride = Self.ride(measurements: Self.rideMeasurements)
+        #expect(ride.factsLine == "15:00 · 15.32 km · 61.3 km/h")
+        let measured = try export(WatchActivityReceiptView(receipt: ride), width: 162, name: "watch-activity-receipt-measured.png")
+        let bare = try export(WatchActivityReceiptView(receipt: Self.ride(measurements: nil)), width: 162,
+                              name: "watch-activity-receipt-not-measured.png")
+        #expect(measured.height > bare.height)
+    }
+
+    @Test("Each skill's row reads as its tile does, muscle memory included")
+    func watchRowsIncludeMuscleMemory() throws {
+        let ride = Self.ride(measurements: Self.rideMeasurements)
+        let memory = [WorkoutXPAttributionPayload(skill: .endurance, xp: 277)]
+        #expect(ride.credits(bonus: memory).map { XPFormat.whole($0.xp) } == ["10,010", "16,544"])
+        let included = try export(WatchActivityReceiptView(receipt: ride, bonus: memory), width: 162,
+                                  name: "watch-activity-receipt-muscle-memory.png")
+        let earnedOnly = try export(WatchActivityReceiptView(receipt: ride), width: 162,
+                                    name: "watch-activity-receipt-earned-only.png")
+        #expect(try pixels(included) != pixels(earnedOnly))
+    }
+
     @Test("A Hevy row's receipts render after the exercise list, one per activity")
     func watchShowsRowReceiptsInsideTheWorkout() async throws {
         let settings = Self.settings()
@@ -188,7 +212,27 @@ struct WatchActivityReceiptTests {
         )
     }
 
-    private func export<Content: View>(_ content: Content, width: CGFloat, name: String) throws {
+    private static let rideMeasurements = ActivityMeasurementsPayload(
+        startedAt: Date(timeIntervalSince1970: 1_792_068_000), endedAt: Date(timeIntervalSince1970: 1_792_068_900),
+        activeSeconds: 900, elapsedSeconds: 900, distanceMetres: 15_315.3, averageWatts: nil)
+
+    private static func ride(measurements: ActivityMeasurementsPayload?) -> ActivityReceiptPayload {
+        ActivityReceiptPayload(
+            activityID: "activity-health-ride", activity: .cycling, title: "Cycling", method: .performanceDistance,
+            explanation: ActivityScoreCopy.scoredFromDistance.message,
+            evidenceLabel: ActivityReceipts.evidenceLabel(for: .performanceDistance), speedFactor: 1.5,
+            credited: [.init(skill: .quads, xp: 10_010.024388), .init(skill: .endurance, xp: 16_267.126909)],
+            sources: [.init(source: .health, state: .founding, isPaying: true)],
+            sourcesLine: ActivityReceiptCopy.recordedInHealth.message, revisions: [], question: nil,
+            settled: true, finds: [], measurements: measurements)
+    }
+
+    private func pixels(_ image: CGImage) throws -> Data {
+        try #require(image.dataProvider?.data) as Data
+    }
+
+    @discardableResult
+    private func export<Content: View>(_ content: Content, width: CGFloat, name: String) throws -> CGImage {
         // Same convention as `WatchWorkoutStyleTests.export`: real production
         // composition, rendered for visual review, not a decorative-constant
         // assertion.
@@ -202,5 +246,6 @@ struct WatchActivityReceiptTests {
         let destination = try #require(CGImageDestinationCreateWithURL(output as CFURL, "public.png" as CFString, 1, nil))
         CGImageDestinationAddImage(destination, image, nil)
         #expect(CGImageDestinationFinalize(destination))
+        return image
     }
 }

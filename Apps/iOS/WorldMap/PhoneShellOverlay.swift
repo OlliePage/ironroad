@@ -7,6 +7,11 @@ enum PhoneShellOverlayLayout {
     static let bottomRailHeight: CGFloat = 85
     static let panelInset: CGFloat = 4
     static let verticalInset: CGFloat = 8
+    static let contentPadding: CGFloat = 12
+    /// The floating bar of levels rests on the foot of the well, so it covers
+    /// this much of the foot of every page.
+    static let resourceHeight: CGFloat = 44
+    static let resourceOverlap = resourceHeight - verticalInset - contentPadding
     static let cornerRadius: CGFloat = 14
     static let neckWidth: CGFloat = 36
     static let surfaceOpacity = 0.68
@@ -216,7 +221,7 @@ struct PhoneShellOverlay<Content: View>: View {
                             else { PhonePanelViewportFade() }
                         }
                 }
-                .padding(12)
+                .padding(PhoneShellOverlayLayout.contentPadding)
                 .frame(width: max(0, panelFrame.width), height: max(0, panelFrame.height))
                 .clipped()
                 .contentShape(Rectangle())

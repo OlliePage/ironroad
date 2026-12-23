@@ -3,11 +3,7 @@ import IronroadCore
 
 enum WatchResourceValidation {
     static func character(_ value: WatchCharacterPayload) throws {
-        guard value.maximumHitPoints > 0, (1...99).contains(value.combatLevel),
-              value.currentHitPoints.map({ (0...value.maximumHitPoints).contains($0) }) ?? true,
-              value.sampledAt.timeIntervalSinceReferenceDate.isFinite else {
-            throw SkillsAPIError.malformedResponse
-        }
+        try ReadPayloadValidation.character(value)
     }
 
     static func quests(_ value: QuestsPayload) throws {

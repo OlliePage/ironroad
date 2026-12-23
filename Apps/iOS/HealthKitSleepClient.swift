@@ -13,7 +13,10 @@ struct HealthKitSleepChanges: Sendable {
 final class HealthKitSleepClient {
     static let shared = HealthKitSleepClient()
 
-    private static let enabledPreferenceKey = "ironroad.sleepRecoveryEnabled"
+    /// The open account's setting, for readers outside the Energy store. It is
+    /// held in memory only: opening an account must never change the choices
+    /// `SleepRecoverySettingPolicy` saves. Nil until an account has opened.
+    static var openAccountHasSleepOn: Bool?
 
     var changeHandler: (() async -> Void)?
 
@@ -26,12 +29,11 @@ final class HealthKitSleepClient {
 
     var isHealthDataAvailable: Bool { HKHealthStore.isHealthDataAvailable() }
 
-    static func setRecoveryEnabledPreference(_ enabled: Bool) {
-        UserDefaults.standard.set(enabled, forKey: enabledPreferenceKey)
-    }
-
+    /// The open account's setting. Before one opens, as in a background launch,
+    /// whether the player has sleep on for any account.
     static var isRecoveryEnabledInPreferences: Bool {
-        UserDefaults.standard.bool(forKey: enabledPreferenceKey)
+        openAccountHasSleepOn
+            ?? SleepRecoverySettingPolicy(defaults: .standard).isOnForAnyAccount
     }
 
     func resumeBackgroundObservationIfEnabled() async {
@@ -48,6 +50,18 @@ final class HealthKitSleepClient {
             toShare: [],
             read: [sleepType]
         )
+    }
+
+    /// Whether iOS has already put its Health question about sleep to the player
+    /// on this phone, whatever they answered: Health never says which. False
+    /// when iOS can't tell. This never shows the question itself.
+    func sleepAccessWasRequested() async -> Bool {
+        guard isHealthDataAvailable, let sleepType = try? requiredSleepType() else { return false }
+        let status = try? await healthStore.statusForAuthorizationRequest(
+            toShare: [],
+            read: [sleepType]
+        )
+        return status == .unnecessary
     }
 
     func startObserving() async {

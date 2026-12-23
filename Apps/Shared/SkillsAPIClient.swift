@@ -50,8 +50,8 @@ enum SkillsAPIError: Error, LocalizedError, Equatable {
         case .replayMismatch:
             "The server's replay disagrees with this fight. Nothing was recorded."
         case .fightRetired:
-            // 410 means either fight_rules_retired or fight_abandoned; this
-            // copy is true of both.
+            // Finishing a fight, 410 means either fight_rules_retired or
+            // fight_abandoned; this copy is true of both.
             "This fight can no longer be finished, so nothing was recorded. Start a new one."
         case .diariesDisabled:
             "The diaries are not switched on yet."
@@ -90,12 +90,28 @@ private struct WearErrorEnvelope: Decodable {
     let error: Body
 }
 
-/// `POST /fights` answers 409 for exactly one reason: another encounter is
-/// still open. A result rather than a `SkillsAPIError` case, because the
-/// caller resumes rather than reports it.
+/// `POST /fights` answers 409 for exactly one reason, that another encounter is
+/// still open, and 410 for exactly one, that this boss is already beaten. Both
+/// are results rather than `SkillsAPIError` cases: the caller resumes the first,
+/// and the error's words for a 410 are about a fight that was being finished.
 enum FightOpenResult: Sendable, Equatable {
     case opened(FightTicketPayload)
     case encounterOpen
+    case bossDefeated
+}
+
+/// `GET /fights/open` answers 400 for exactly one reason, that the open fight
+/// was started under newer rules than this build plays. Its own type, because
+/// the words `SkillsAPIError` has for a 400 are about an Energy claim.
+struct FightNeedsNewerApp: Error, Equatable, LocalizedError {
+    var errorDescription: String? { FightCopy.needsNewerApp }
+}
+
+/// `POST /fights/{id}/plays` answers 400 when it cannot read the plays, as a
+/// server put back to before one of them existed does. Its own type for the
+/// same reason.
+struct FightNotRecorded: Error, Equatable, LocalizedError {
+    var errorDescription: String? { FightCopy.notRecorded }
 }
 
 struct SkillsAPIClient: Sendable {
@@ -160,17 +176,18 @@ struct SkillsAPIClient: Sendable {
         }
     }
 
-    func ledger(for skill: Skill, after: String? = nil) async throws -> SkillLedgerPayload {
+    func ledger(for skill: Skill, after: String? = nil, limit: Int = 100,
+                includesDecay: Bool = true) async throws -> SkillLedgerPayload {
         var request = readRequest(path: [
             "skills", skill.rawValue, "ledger"
         ])
         request.url = request.url?.appending(queryItems: [
-            URLQueryItem(name: "limit", value: "100")
+            URLQueryItem(name: "limit", value: String(limit))
         ])
         if let after { request.url = request.url?.appending(queryItems: [URLQueryItem(name: "after", value: after)]) }
         // This build renders Atrophy rows correctly (`nt-decay-warning-ux`,
         // blocker fix), so it opts in to receiving them.
-        request.setValue("1", forHTTPHeaderField: "X-Ironroad-Decay-Ledger")
+        if includesDecay { request.setValue("1", forHTTPHeaderField: "X-Ironroad-Decay-Ledger") }
         return try await send(request, as: SkillLedgerPayload.self)
     }
 
@@ -238,6 +255,8 @@ struct SkillsAPIClient: Sendable {
             return .opened(try await sendAPI(request, as: FightTicketPayload.self))
         } catch SkillsAPIError.conflict {
             return .encounterOpen
+        } catch SkillsAPIError.fightRetired {
+            return .bossDefeated
         }
     }
 
@@ -245,12 +264,17 @@ struct SkillsAPIClient: Sendable {
     /// or nil when nothing is open. A server from before open encounters also
     /// answers 404 here, but it has no preview route either, so every den tap
     /// then fails: deploy the server before installing this phone build.
+    /// The header says which rules this build plays, because the server hands
+    /// back no fight the phone could not play: `FightNeedsNewerApp` instead.
     func openEncounter() async throws -> FightTicketPayload? {
+        var request = try writeRequest(path: ["fights", "open"], method: "GET", body: nil as Data?)
+        request.setValue(Self.playableFightRules, forHTTPHeaderField: CombatRules.clientVersionHeader)
         do {
-            return try await sendAPI(try writeRequest(path: ["fights", "open"], method: "GET", body: nil as Data?),
-                                     as: FightTicketPayload.self)
+            return try await sendAPI(request, as: FightTicketPayload.self)
         } catch SkillsAPIError.server(status: 404) {
             return nil
+        } catch SkillsAPIError.invalidRequest {
+            throw FightNeedsNewerApp()
         }
     }
 
@@ -267,13 +291,15 @@ struct SkillsAPIClient: Sendable {
     static let playableFightRules = String(CombatRules.default.schemaVersion)
 
     func submitFight(fightID: Int64, plays: [FightPlay], fingerprint: String) async throws -> FightResultPayload {
-        try await sendAPI(
-            try writeRequest(
-                path: ["fights", String(fightID), "plays"], method: "POST",
-                body: FightSubmitRequest(plays: plays, fingerprint: fingerprint)
-            ),
-            as: FightResultPayload.self
+        let request = try writeRequest(
+            path: ["fights", String(fightID), "plays"], method: "POST",
+            body: FightSubmitRequest(plays: plays, fingerprint: fingerprint)
         )
+        do {
+            return try await sendAPI(request, as: FightResultPayload.self)
+        } catch SkillsAPIError.invalidRequest {
+            throw FightNotRecorded()
+        }
     }
 
     func fightRecords() async throws -> CompendiumPayload {
@@ -373,6 +399,11 @@ struct SkillsAPIClient: Sendable {
     func mixItems(_ request: ItemMixRequest) async throws -> ItemMixResponse {
         try await sendAPI(try writeRequest(path: ["bag", "mix"], method: "POST", body: request),
                           as: ItemMixResponse.self, identifiesMixRefusal: true)
+    }
+
+    func drink(_ request: ItemDrinkRequest) async throws -> ItemDrinkResponse {
+        try await sendAPI(try writeRequest(path: ["bag", "drink"], method: "POST", body: request),
+                          as: ItemDrinkResponse.self, identifiesMixRefusal: true)
     }
 
     func wear(itemID: String?, slot: WornSlot) async throws -> BagPayload {

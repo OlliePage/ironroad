@@ -143,8 +143,9 @@ struct MonitoringRouteTests {
             webhookPath: "/webhooks/hevy",
             xpStore: InMemorySkillXPStore(),
             readAPIKey: Self.readKey,
-            monitoring: monitoring,
-            monitoringThresholds: monitoringThresholds,
+            monitoring: monitoring.map {
+                MonitoringReportBuilder(store: $0, thresholds: monitoringThresholds, logger: logger)
+            },
             now: now,
             logger: logger
         ))

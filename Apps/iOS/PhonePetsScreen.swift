@@ -1,44 +1,32 @@
 import IronroadCore
 import SwiftUI
 
-struct PhonePetsScreen: View {
+/// The second section of Log > Collections: a card for every skill's pet, and
+/// which one the Skills screen shows.
+struct PhonePetsSection: View {
     @ObservedObject var store: PhonePetStore
-    @State private var detail: PetCollection.Card?
+    let open: (PetCollection.Card) -> Void
 
     var body: some View {
-        Group {
+        PhoneCollectionSection(part: .pets) {
             if let collection = store.collection {
-                ScrollView {
-                    VStack(spacing: 10) {
-                        summary(collection)
-                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
-                            ForEach(collection.cards) { card in
-                                Button { if card.owned { detail = card } } label: { PhonePetCard(card: card) }
-                                    .buttonStyle(.plain)
-                                    .disabled(!card.owned)
-                                    .accessibilityIdentifier("phone.pets.\(card.skill.rawValue)")
-                            }
-                        }
-                        .accessibilityIdentifier("phone.pets.grid")
-                        if let message = store.errorMessage {
-                            Text(message).ironroadText(.body, size: 15).foregroundStyle(IronroadStyle.cream)
-                        }
+                summary(collection)
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
+                    ForEach(collection.cards) { card in
+                        Button { if card.owned { open(card) } } label: { PhonePetCard(card: card) }
+                            .buttonStyle(.plain)
+                            .disabled(!card.owned)
+                            .accessibilityIdentifier("phone.pets.\(card.skill.rawValue)")
                     }
-                    .padding(.bottom, 12)
                 }
-                .scrollIndicators(.hidden)
-                .refreshable { await store.refresh() }
-            } else {
-                emptyState
+                .containerIdentifier("phone.pets.grid")
+            }
+            if let note = LogCollectionsPresentation.note(for: .pets, reading: store.reading) {
+                PhoneCollectionNote(note: note, retry: store.refresh)
+                    .containerIdentifier(store.collection == nil ? "phone.pets.empty" : "phone.pets.message")
             }
         }
-        .task { await store.refresh() }
-        .sheet(item: $detail) { card in
-            PhonePetDetail(card: card, isActive: store.collection?.active == card.skill,
-                           makeActive: { store.makeActive(card.skill) }, stopShowing: { store.makeActive(nil) })
-                .presentationDetents([.medium])
-        }
-        .accessibilityIdentifier("phone.pets.screen")
+        .containerIdentifier("phone.pets.screen")
     }
 
     private func summary(_ collection: PetCollection) -> some View {
@@ -52,25 +40,6 @@ struct PhonePetsScreen: View {
                 .multilineTextAlignment(.center)
         }
         .accessibilityIdentifier("phone.pets.summary")
-    }
-
-    @ViewBuilder private var emptyState: some View {
-        VStack(spacing: 10) {
-            if !store.isConfigured {
-                Text("Connect to your server to see your pets.")
-            } else if store.isLoading {
-                ProgressView().tint(IronroadStyle.cream)
-                Text("Reading your pets…")
-            } else {
-                Text(store.errorMessage ?? "Your pets couldn't be loaded. Check the connection and try again.")
-                Button("Try again") { Task { await store.refresh() } }
-                    .ironroadText(.link, size: 18).frame(minHeight: 44)
-            }
-        }
-        .ironroadText(.body, size: 16).foregroundStyle(IronroadStyle.cream)
-        .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .accessibilityIdentifier("phone.pets.empty")
     }
 }
 
@@ -131,23 +100,23 @@ struct PhonePetCard: View {
     }
 }
 
-private struct PhonePetDetail: View {
+/// A found pet, under the name the panel gives it.
+struct PhonePetDetail: View {
     let card: PetCollection.Card
     let isActive: Bool
     let makeActive: () -> Void
     let stopShowing: () -> Void
-    @Environment(\.dismiss) private var dismiss
+    let close: () -> Void
 
     var body: some View {
         VStack(spacing: 12) {
             PhonePetArt(skill: card.skill, owned: true).frame(width: 110, height: 110)
-            Text(card.name).font(IronroadStyle.gameFont(size: 24)).foregroundStyle(IronroadStyle.figure)
             if let date = card.acquiredAt {
                 Text("Found \(PhonePetDate.text(date))").ironroadText(.body, size: 15).foregroundStyle(IronroadStyle.muted)
             }
             Button(isActive ? "Stop showing on the Skills screen" : "Show on the Skills screen") {
                 if isActive { stopShowing() } else { makeActive() }
-                dismiss()
+                close()
             }
             .ironroadText(.link, size: 18).frame(maxWidth: .infinity, minHeight: 44)
             .foregroundStyle(IronroadStyle.darkLabel)
@@ -155,9 +124,6 @@ private struct PhonePetDetail: View {
             .accessibilityIdentifier("phone.pets.detail.toggle")
         }
         .padding(20)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(IronroadStyle.background)
-        .preferredColorScheme(.dark)
     }
 }
 

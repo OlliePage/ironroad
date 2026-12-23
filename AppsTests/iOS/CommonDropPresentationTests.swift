@@ -67,28 +67,23 @@ final class CommonDropPresentationTests: XCTestCase {
             let api = ControlledWorkoutRead(Self.response())
             let model = Self.history(fixture, opener: api)
             await model.refresh()
-            var visible = !visibleAtCompletion
-            var admissionCalls = 0
-            try await withHeldOpen(api, operation: {
-                await model.openDrop(workoutID: Self.workoutID, mayCelebrate: {
-                    admissionCalls += 1
-                    return visible
-                })
-            }) { opening in
-                XCTAssertNil(model.openedDrop)
-                XCTAssertNil(model.openedDropCelebrationID)
-                XCTAssertEqual(admissionCalls, 0, "Visibility must be read after the response.")
-                visible = visibleAtCompletion
+            let panel = try Self.logPanel(fixture, model)
+            panel.isVisible = !visibleAtCompletion
+            try await withHeldOpen(api, panel) { opening in
+                XCTAssertEqual(panel.chest.reveal.state, .opening)
+                XCTAssertNil(panel.chest.freshOpenID)
+                XCTAssertEqual(panel.visibilityReads, 0, "Visibility must be read after the response.")
+                panel.isVisible = visibleAtCompletion
                 await api.release(1)
-                let succeeded = await opening.value
-                XCTAssertTrue(succeeded)
-                XCTAssertEqual(model.openedDrop, try Self.validatedDrop())
-                XCTAssertEqual(model.openedDropCelebrationID, visibleAtCompletion ? Self.workoutID : nil)
-                XCTAssertEqual(admissionCalls, 1)
+                await opening.value
+                XCTAssertEqual(panel.chest.reveal.state, .opened(try Self.validatedDrop()))
+                XCTAssertEqual(panel.chest.freshOpenID, visibleAtCompletion ? Self.workoutID : nil)
+                XCTAssertEqual(panel.feedback.sizes, visibleAtCompletion ? [.small] : [])
+                XCTAssertEqual(panel.visibilityReads, 1)
                 XCTAssertTrue(model.openingDropIDs.isEmpty)
                 XCTAssertNil(model.drops.unopened(for: Self.workoutID))
-                visible = true
-                XCTAssertEqual(model.openedDropCelebrationID, visibleAtCompletion ? Self.workoutID : nil,
+                panel.isVisible = true
+                XCTAssertEqual(panel.chest.freshOpenID, visibleAtCompletion ? Self.workoutID : nil,
                                "Returning to the screen must not revive an inactive opening.")
             }
         }
@@ -101,11 +96,33 @@ final class CommonDropPresentationTests: XCTestCase {
         let api = ControlledWorkoutRead(Self.response(items: Self.commonItems, duplicate: true))
         let model = Self.history(fixture, opener: api)
         await model.refresh()
-        let succeeded = await model.openDrop(workoutID: Self.workoutID, mayCelebrate: { true })
-        XCTAssertTrue(succeeded)
-        XCTAssertEqual(model.openedDrop, try Self.validatedDrop(items: Self.commonItems, duplicate: true))
-        XCTAssertNil(model.openedDropCelebrationID)
+        let panel = try Self.logPanel(fixture, model)
+        try await panel.tap().value
+        XCTAssertEqual(panel.chest.reveal.state,
+                       .opened(try Self.validatedDrop(items: Self.commonItems, duplicate: true)))
+        XCTAssertNil(panel.chest.freshOpenID)
+        XCTAssertEqual(panel.feedback.sizes, [])
         XCTAssertTrue(model.openingDropIDs.isEmpty)
+        XCTAssertNil(model.drops.unopened(for: Self.workoutID))
+    }
+
+    /// The result screen opened the drop while the Log was elsewhere: its row
+    /// can no longer open anything, and what it shows is not a new find.
+    func testAdventureLogDropOpenedBeforeArrivesOpenAndNeverCelebrates() async throws {
+        let fixture = try CommonDropReadFixture()
+        defer { fixture.close() }
+        fixture.settings.appWriteKey = "fixture-write"
+        let api = ControlledWorkoutRead(Self.response())
+        let model = Self.history(fixture, opener: api)
+        await model.refresh()
+        model.dropWasOpened(workoutID: Self.workoutID)
+        let panel = try Self.logPanel(fixture, model)
+        XCTAssertEqual(panel.chest.reveal.state, .opened(try Self.validatedDrop(duplicate: true)))
+        XCTAssertNil(panel.open(), "An open chest has nothing to ask for.")
+        XCTAssertNil(panel.chest.freshOpenID)
+        XCTAssertEqual(panel.feedback.sizes, [])
+        let calls = await api.calls
+        XCTAssertEqual(calls, 0)
     }
 
     func testAdventureLogAccountRotationCannotEraseANewerOpenInFlight() async throws {
@@ -116,6 +133,93 @@ final class CommonDropPresentationTests: XCTestCase {
         try await checkLogRotation(changesAccount: false, completesNewFirst: true)
     }
 
+    /// Tapping the casket used to open it and show the items at once. It now
+    /// arrives sealed, and the bag keeps it until the server has answered.
+    func testClueCasketArrivesSealedAndStaysInTheBagUntilItIsOpened() async throws {
+        let fixture = try CommonDropReadFixture()
+        defer { fixture.close() }
+        fixture.settings.appWriteKey = "fixture-write"
+        let api = ControlledWorkoutRead(Self.response())
+        let store = Self.clues(fixture, opener: api)
+        await store.refresh()
+        let panel = try Self.cluePanel(fixture, store)
+        XCTAssertEqual(panel.detail.title, "Clue scroll")
+        XCTAssertEqual(panel.chest.reveal.casket, .clue)
+        XCTAssertEqual(panel.chest.reveal.state, .sealed)
+        let callsBeforeTheTap = await api.calls
+        XCTAssertEqual(callsBeforeTheTap, 0, "Nothing is asked for until the chest is tapped.")
+        try await withHeldOpen(api, panel) { opening in
+            XCTAssertEqual(panel.chest.reveal.state, .opening)
+            XCTAssertEqual(store.openingIDs, [Self.clueID])
+            XCTAssertNotNil(store.bag.entry(for: Self.clueID), "Only a finished opening empties the slot.")
+            XCTAssertNil(store.sealedReward(for: Self.clueID), "One chest at a time for one casket.")
+            await api.release(1)
+            await opening.value
+            XCTAssertEqual(panel.chest.reveal.state, .opened(try Self.validatedDrop()))
+            XCTAssertEqual(panel.chest.freshOpenID, Self.workoutID)
+            XCTAssertEqual(panel.feedback.sizes, [.medium])
+            XCTAssertNil(store.bag.entry(for: Self.clueID))
+            XCTAssertTrue(store.openingIDs.isEmpty)
+        }
+        let calls = await api.calls
+        XCTAssertEqual(calls, 1)
+    }
+
+    func testClueFailureSaysWhyKeepsTheCasketAndCanBeTriedAgain() async throws {
+        let fixture = try CommonDropReadFixture()
+        defer { fixture.close() }
+        fixture.settings.appWriteKey = ""
+        let api = ControlledWorkoutRead(Self.response())
+        let store = Self.clues(fixture, opener: api)
+        await store.refresh()
+        let panel = try Self.cluePanel(fixture, store)
+        try await panel.tap().value
+        XCTAssertEqual(panel.chest.reveal.state, .failed(WorkoutLogDropCopy.writeKeyMissing))
+        let callsWithoutTheKey = await api.calls
+        XCTAssertEqual(callsWithoutTheKey, 0, "Without the write key no request is sent.")
+
+        // Set directly, so the connection keeps its version and the same
+        // chest can try again.
+        fixture.settings.appWriteKey = "fixture-write"
+        await api.fail(.conflict)
+        try await panel.tap().value
+        XCTAssertEqual(panel.chest.reveal.state, .failed(WorkoutLogDropCopy.pending))
+        XCTAssertNotNil(store.bag.entry(for: Self.clueID))
+        XCTAssertTrue(store.openingIDs.isEmpty)
+        XCTAssertEqual(panel.feedback.sizes, [])
+
+        await api.succeed(Self.response())
+        try await panel.tap().value
+        XCTAssertEqual(panel.chest.reveal.state, .opened(try Self.validatedDrop()))
+        XCTAssertEqual(panel.feedback.sizes, [.medium])
+        XCTAssertNil(store.bag.entry(for: Self.clueID))
+    }
+
+    /// A listing read before the opening still names the casket as unopened.
+    func testClueListingReadBeforeTheOpeningCannotPutTheCasketBack() async throws {
+        let fixture = try CommonDropReadFixture()
+        defer { fixture.close() }
+        fixture.settings.appWriteKey = "fixture-write"
+        let listings = ControlledWorkoutRead(Self.listing)
+        let store = Self.clues(fixture, opener: ControlledWorkoutRead(Self.response()), drops: listings)
+        await store.refresh()
+        let panel = try Self.cluePanel(fixture, store)
+        await listings.holdNext()
+        let stale = Task { await store.refresh() }
+        do {
+            try await listings.waitForCalls(2)
+            try await panel.tap().value
+        } catch {
+            await listings.releaseAll()
+            await stale.value
+            throw error
+        }
+        XCTAssertNil(store.bag.entry(for: Self.clueID))
+        await listings.release(2)
+        await stale.value
+        XCTAssertNil(store.bag.entry(for: Self.clueID))
+    }
+
     func testClueDelayedInvisibleOrInactiveOpenKeepsReceiptWithoutCelebration() async throws {
         for becomesInactive in [false, true] {
             let fixture = try CommonDropReadFixture()
@@ -124,25 +228,80 @@ final class CommonDropPresentationTests: XCTestCase {
             let api = ControlledWorkoutRead(Self.response(items: Self.commonItems))
             let store = Self.clues(fixture, opener: api)
             await store.refresh()
-            var visible = true
-            try await withHeldOpen(api, operation: {
-                await store.openCasket(Self.clueID, mayCelebrate: { visible })
-            }) { opening in
-                XCTAssertNil(store.openedCasket)
-                XCTAssertNil(store.openedCasketCelebrationID)
-                if becomesInactive { store.setActive(false) } else { visible = false }
+            let panel = try Self.cluePanel(fixture, store)
+            try await withHeldOpen(api, panel) { opening in
+                XCTAssertEqual(panel.chest.reveal.state, .opening)
+                XCTAssertNil(panel.chest.freshOpenID)
+                if becomesInactive {
+                    // Going to the background pauses the store and ends the visit.
+                    store.setActive(false)
+                    panel.chest.leave()
+                } else {
+                    panel.isVisible = false
+                }
                 await api.release(1)
-                let succeeded = await opening.value
-                XCTAssertTrue(succeeded)
-                XCTAssertEqual(store.openedCasket, try Self.validatedDrop(items: Self.commonItems))
-                XCTAssertNil(store.openedCasketCelebrationID)
+                await opening.value
+                XCTAssertEqual(panel.chest.reveal.state, .opened(try Self.validatedDrop(items: Self.commonItems)))
+                XCTAssertNil(panel.chest.freshOpenID)
+                XCTAssertEqual(panel.feedback.sizes, [])
                 XCTAssertNil(store.bag.entry(for: Self.clueID))
                 XCTAssertTrue(store.openingIDs.isEmpty)
-                visible = true
+                panel.isVisible = true
                 store.setActive(true)
-                XCTAssertNil(store.openedCasketCelebrationID)
+                XCTAssertNil(panel.chest.freshOpenID)
             }
         }
+    }
+
+    /// The bag's clue casket and the drop on its workout's Log row are one
+    /// bundle, so opening it in the bag must take the offer off the row.
+    func testACasketOpenedInTheBagIsNoLongerOfferedByTheLog() async throws {
+        let fixture = try CommonDropReadFixture()
+        defer { fixture.close() }
+        fixture.settings.appWriteKey = "fixture-write"
+        let api = ControlledWorkoutRead(Self.response())
+        let log = Self.history(fixture, opener: api)
+        let bag = Self.clues(fixture, opener: api)
+        await log.refresh()
+        await bag.refresh()
+        XCTAssertNotNil(log.drops.unopened(for: Self.workoutID))
+        let casket = try XCTUnwrap(bag.sealedReward(for: Self.clueID, opened: { log.dropWasOpened(workoutID: $0) }),
+                                   "The bag's casket has no chest to show.")
+        try await DropPanel(casket, settings: fixture.settings).tap().value
+        XCTAssertNil(bag.bag.entry(for: Self.clueID))
+        XCTAssertNil(log.drops.unopened(for: Self.workoutID), "The Log still offers a casket the player has opened.")
+    }
+
+    /// The Log reads its drops and its workouts together, on every tab. A
+    /// casket opened between the two answers was still shut in the first.
+    func testALogReadUnderWayCannotOfferACasketOpenedInTheBag() async throws {
+        let fixture = try CommonDropReadFixture()
+        defer { fixture.close() }
+        fixture.settings.appWriteKey = "fixture-write"
+        let api = ControlledWorkoutRead(Self.response())
+        let workouts = ControlledWorkoutRead(workoutHistoryFixture(id: Self.workoutID))
+        let log = Self.history(fixture, opener: api, workouts: workouts)
+        let bag = Self.clues(fixture, opener: api)
+        await log.refresh()
+        await bag.refresh()
+        await workouts.holdNext()
+        let underWay = Task { await log.refresh() }
+        do {
+            try await workouts.waitForCalls(2)
+            let casket = try XCTUnwrap(bag.sealedReward(for: Self.clueID, opened: { log.dropWasOpened(workoutID: $0) }),
+                                       "The bag's casket has no chest to show.")
+            try await DropPanel(casket, settings: fixture.settings).tap().value
+        } catch {
+            await workouts.releaseAll()
+            _ = await underWay.value
+            throw error
+        }
+        XCTAssertNil(log.drops.unopened(for: Self.workoutID))
+        await workouts.release(2)
+        _ = await underWay.value
+        XCTAssertNil(log.drops.unopened(for: Self.workoutID), "A read from before the opening put the casket back.")
+        await log.refresh()
+        XCTAssertNotNil(log.drops.unopened(for: Self.workoutID), "The next read is believed again.")
     }
 
     func testClueDuplicateKeepsReceiptWithoutCelebration() async throws {
@@ -152,10 +311,11 @@ final class CommonDropPresentationTests: XCTestCase {
         let api = ControlledWorkoutRead(Self.response(duplicate: true))
         let store = Self.clues(fixture, opener: api)
         await store.refresh()
-        let succeeded = await store.openCasket(Self.clueID, mayCelebrate: { true })
-        XCTAssertTrue(succeeded)
-        XCTAssertEqual(store.openedCasket, try Self.validatedDrop(duplicate: true))
-        XCTAssertNil(store.openedCasketCelebrationID)
+        let panel = try Self.cluePanel(fixture, store)
+        try await panel.tap().value
+        XCTAssertEqual(panel.chest.reveal.state, .opened(try Self.validatedDrop(duplicate: true)))
+        XCTAssertNil(panel.chest.freshOpenID)
+        XCTAssertEqual(panel.feedback.sizes, [])
         XCTAssertNil(store.bag.entry(for: Self.clueID))
     }
 
@@ -167,13 +327,8 @@ final class CommonDropPresentationTests: XCTestCase {
             let api = ControlledWorkoutRead(Self.response())
             let store = Self.clues(fixture, opener: api)
             await store.refresh()
-            var admissionCalls = 0
-            try await withHeldOpen(api, operation: {
-                await store.openCasket(Self.clueID, mayCelebrate: {
-                    admissionCalls += 1
-                    return true
-                })
-            }) { opening in
+            let panel = try Self.cluePanel(fixture, store)
+            try await withHeldOpen(api, panel) { opening in
                 let oldVersion = fixture.settings.configurationVersion
                 XCTAssertTrue(fixture.settings.save(serverURLString: fixture.settings.serverURLString,
                     readKey: changesAccount ? "account-b" : fixture.settings.readKey,
@@ -182,14 +337,14 @@ final class CommonDropPresentationTests: XCTestCase {
                 await store.refresh()
                 XCTAssertNotNil(store.bag.entry(for: Self.clueID))
                 await api.release(1)
-                let succeeded = await opening.value
-                XCTAssertFalse(succeeded)
-                XCTAssertEqual(admissionCalls, 0)
-                XCTAssertNil(store.openedCasket)
-                XCTAssertNil(store.openedCasketCelebrationID)
+                await opening.value
+                XCTAssertEqual(panel.chest.reveal.state, .opening,
+                               "Neither the old connection's items nor its error may be shown.")
+                XCTAssertEqual(panel.visibilityReads, 0)
+                XCTAssertNil(panel.chest.freshOpenID)
+                XCTAssertEqual(panel.feedback.sizes, [])
                 XCTAssertNotNil(store.bag.entry(for: Self.clueID))
                 XCTAssertTrue(store.openingIDs.isEmpty)
-                XCTAssertNil(store.casketErrorMessage)
             }
         }
     }
@@ -259,8 +414,9 @@ final class CommonDropPresentationTests: XCTestCase {
         let api = ControlledWorkoutRead(Self.response())
         let model = Self.history(fixture, opener: api)
         await model.refresh()
+        let oldPanel = try Self.logPanel(fixture, model)
         await api.holdNext()
-        let old = Task { await model.openDrop(workoutID: Self.workoutID, mayCelebrate: { true }) }
+        let old = try oldPanel.tap()
         var tasks = [old]
         do {
             try await api.waitForCalls(1)
@@ -278,29 +434,31 @@ final class CommonDropPresentationTests: XCTestCase {
             let replacementItems = [SessionDropItemPayload(itemID: "stack_pin_dirk", quantity: 3)]
             await api.succeed(Self.response(items: replacementItems))
             await api.holdNext()
-            let current = Task { await model.openDrop(workoutID: Self.workoutID, mayCelebrate: { true }) }
+            let panel = try Self.logPanel(fixture, model)
+            let current = try panel.tap()
             tasks.append(current)
             try await api.waitForCalls(2)
             if completesNewFirst {
                 await api.release(2)
-                let result = await current.value
-                XCTAssertTrue(result)
+                await current.value
             }
             await api.release(1)
-            let obsoleteResult = await old.value
-            XCTAssertFalse(obsoleteResult)
+            await old.value
+            XCTAssertEqual(oldPanel.chest.reveal.state, .opening, "The obsolete answer belongs to no screen.")
+            XCTAssertEqual(oldPanel.feedback.sizes, [])
             if !completesNewFirst {
                 XCTAssertEqual(model.openingDropIDs, [Self.workoutID],
                                "An obsolete defer must not clear the new request's ownership.")
-                XCTAssertNil(model.openedDrop)
+                XCTAssertNotNil(model.drops.unopened(for: Self.workoutID))
+                XCTAssertEqual(panel.chest.reveal.state, .opening)
                 await api.release(2)
-                let result = await current.value
-                XCTAssertTrue(result)
+                await current.value
             }
-            XCTAssertEqual(model.openedDrop, try Self.validatedDrop(items: replacementItems))
-            XCTAssertEqual(model.openedDropCelebrationID, Self.workoutID)
+            XCTAssertEqual(panel.chest.reveal.state, .opened(try Self.validatedDrop(items: replacementItems)))
+            XCTAssertEqual(panel.chest.freshOpenID, Self.workoutID)
+            XCTAssertEqual(panel.feedback.sizes, [.small])
             XCTAssertTrue(model.openingDropIDs.isEmpty)
-            XCTAssertNil(model.dropErrorMessage)
+            XCTAssertNil(model.drops.unopened(for: Self.workoutID))
         } catch {
             await drain(api, tasks: tasks)
             throw error
@@ -310,11 +468,10 @@ final class CommonDropPresentationTests: XCTestCase {
 
     /// Every exit releases held continuations and awaits the fixture's tasks.
     /// No simulator, shared resource or cache belonging to another test is touched.
-    private func withHeldOpen(_ api: ControlledWorkoutRead<OpenDropsResponse>,
-                              operation: @escaping @MainActor () async -> Bool,
-                              exercise: @MainActor (Task<Bool, Never>) async throws -> Void) async throws {
+    private func withHeldOpen(_ api: ControlledWorkoutRead<OpenDropsResponse>, _ panel: DropPanel,
+                              exercise: @MainActor (Task<Void, Never>) async throws -> Void) async throws {
         await api.holdNext()
-        let opening = Task { await operation() }
+        let opening = try panel.tap()
         do {
             try await api.waitForCalls(1)
             try await exercise(opening)
@@ -325,10 +482,10 @@ final class CommonDropPresentationTests: XCTestCase {
         await drain(api, tasks: [opening])
     }
 
-    private func drain(_ api: ControlledWorkoutRead<OpenDropsResponse>, tasks: [Task<Bool, Never>]) async {
+    private func drain(_ api: ControlledWorkoutRead<OpenDropsResponse>, tasks: [Task<Void, Never>]) async {
         for task in tasks { task.cancel() }
         await api.releaseAll()
-        for task in tasks { _ = await task.value }
+        for task in tasks { await task.value }
     }
 
     private func originalPNG<Content: View>(_ view: Content, width: CGFloat,
@@ -377,16 +534,31 @@ final class CommonDropPresentationTests: XCTestCase {
     }
 
     private static func history(_ fixture: CommonDropReadFixture,
-                                opener: ControlledWorkoutRead<OpenDropsResponse>) -> PhoneAdventureLogViewModel {
+                                opener: ControlledWorkoutRead<OpenDropsResponse>,
+                                workouts: ControlledWorkoutRead<WorkoutListPayload>? = nil) -> PhoneAdventureLogViewModel {
         let history = workoutHistoryFixture(id: workoutID)
         let drops = listing
         return PhoneAdventureLogViewModel(settings: fixture.settings, cache: fixture.historyCache,
-            request: { _, _ in history }, dropsRequest: { _, _ in drops },
+            request: { _, _ in try await workouts?.read() ?? history }, dropsRequest: { _, _ in drops },
             openDropRequest: { _, _, _, _ in try await opener.read() })
     }
 
+    /// The chests the Log and the bag themselves hand to their panels.
+    private static func logPanel(_ fixture: CommonDropReadFixture,
+                                 _ model: PhoneAdventureLogViewModel) throws -> DropPanel {
+        DropPanel(try XCTUnwrap(model.sealedReward(for: workoutID), "The Log row has no chest to show."),
+                  settings: fixture.settings)
+    }
+
+    private static func cluePanel(_ fixture: CommonDropReadFixture,
+                                  _ store: PhoneClueScrollStore) throws -> DropPanel {
+        DropPanel(try XCTUnwrap(store.sealedReward(for: clueID), "The bag's casket has no chest to show."),
+                  settings: fixture.settings)
+    }
+
     private static func clues(_ fixture: CommonDropReadFixture,
-                              opener: ControlledWorkoutRead<OpenDropsResponse>) -> PhoneClueScrollStore {
+                              opener: ControlledWorkoutRead<OpenDropsResponse>,
+                              drops listings: ControlledWorkoutRead<SessionDropsPayload>? = nil) -> PhoneClueScrollStore {
         let scroll = ClueScrollPayload(id: "common-component-scroll", template: "sets_above_intensity",
             conditionText: "Three sets above 85% on any horizontal push", skill: "chest",
             target: 3, progress: 3, issuedAt: Date(timeIntervalSince1970: 1_799_900_000),
@@ -395,7 +567,37 @@ final class CommonDropPresentationTests: XCTestCase {
         let drops = listing
         return PhoneClueScrollStore(settings: fixture.settings,
             fetchQuests: { _, _ in .init(active: [], completed: [scroll]) },
-            fetchDrops: { _, _ in drops }, openDrop: { _, _, _, _ in try await opener.read() })
+            fetchDrops: { _, _ in try await listings?.read() ?? drops },
+            openDrop: { _, _, _, _ in try await opener.read() })
+    }
+}
+
+/// One chest as a panel shows it, tapped by the test. `isVisible` is what the
+/// panel answers when the opening asks whether the player is still looking.
+@MainActor
+private final class DropPanel {
+    let detail: PhoneSealedRewardDetail
+    let feedback = CelebrationFeedbackRecorder()
+    var isVisible = true
+    private(set) var visibilityReads = 0
+    private let settings: ConnectionSettings
+
+    var chest: SealedRewardOpening { detail.chest }
+
+    init(_ detail: PhoneSealedRewardDetail, settings: ConnectionSettings) {
+        self.detail = detail
+        self.settings = settings
+    }
+
+    func open() -> Task<Void, Never>? {
+        chest.open(settings: settings, itemLog: nil, feedback: feedback, isOnScreen: {
+            self.visibilityReads += 1
+            return self.isVisible
+        }, request: detail.request, opened: detail.opened)
+    }
+
+    func tap() throws -> Task<Void, Never> {
+        try XCTUnwrap(open(), "A tap on a shut chest must start opening it.")
     }
 }
 

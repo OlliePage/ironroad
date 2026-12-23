@@ -1,7 +1,8 @@
-# Catalogue items with no exported picture yet (CatalogueArtTests).
+# Catalogue items with no exported picture yet (CatalogueArtTests, and
+# `ironroad-content check`).
 # One ItemCatalog id per line; '#' starts a comment. This list may only
-# shrink: when an item's imageset lands, delete its line here, or the test
-# fails. Each of these needs commissioned art, approval and a native export
+# shrink: when an item's imageset lands, delete its line here, or both
+# fail. Each of these needs commissioned art, approval and a native export
 # first; the app draws the bronze box for them meanwhile.
 
 # Weapons, armour, food and potions from the fight drop table.

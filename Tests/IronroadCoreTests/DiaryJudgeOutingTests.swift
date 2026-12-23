@@ -107,6 +107,18 @@ struct DiaryJudgeOutingTests {
         #expect(hours.progress?.text == "2.5 of 10 hours")
     }
 
+    @Test("Hours towards an open goal never read as the whole of it, nor as nothing once something counts")
+    func hoursStopShortOfAnOpenGoal() {
+        for (minutes, shown) in [(118.0, "1.9"), (119.9, "1.9"), (90, "1.5"), (2, "0.1")] {
+            let open = standing(.totalDuration(DiaryOutingKind.mobility, seconds: 7_200),
+                                [outing("yoga", .yoga, startHours: 0, minutes: minutes)])
+            #expect(open.completion == nil)
+            #expect(open.progress?.text == "\(shown) of 2 hours", "after \(minutes) minutes")
+        }
+        let none = standing(.totalDuration(DiaryOutingKind.mobility, seconds: 7_200), [])
+        #expect(none.progress?.text == "0 of 2 hours")
+    }
+
     @Test("A single outing's ascent and a long hike judge separately")
     func ascentAndDuration() {
         let hike = outing("ben", .hiking, startHours: 0, minutes: 420, metres: 17_000, ascent: 1_352)

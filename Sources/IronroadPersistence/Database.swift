@@ -23,6 +23,31 @@ public struct IronroadDatabase: Sendable {
         self.writer = writer
     }
 
+    public enum OpenError: Error, Sendable, Equatable {
+        case notFound(String)
+    }
+
+    /// Opens a server's database for an operator command that only reads it, or
+    /// erases one account. Unlike `init(path:)` it never creates the file, so a
+    /// mistyped path cannot pass for an empty server, and never migrates it,
+    /// which is for the server to do when it starts. It waits for a lock that a
+    /// running server holds instead of failing at once.
+    public static func existing(path: String, readOnly: Bool, waitingUpTo seconds: TimeInterval = 10) throws -> IronroadDatabase {
+        guard FileManager.default.fileExists(atPath: path) else { throw OpenError.notFound(path) }
+        var configuration = configuration(enableWAL: false)
+        configuration.readonly = readOnly
+        configuration.busyMode = .timeout(seconds)
+        do {
+            return IronroadDatabase(writer: try DatabaseQueue(path: path, configuration: configuration))
+        } catch let error as DatabaseError where readOnly && error.resultCode == .SQLITE_CANTOPEN {
+            // A stopped server leaves no `-wal` file. SQLite makes one for a read-only
+            // connection, but Apple's build refuses the database until there is one,
+            // which stops a rehearsal on a Mac. An empty file is all it needs.
+            try? Data().write(to: URL(fileURLWithPath: path + "-wal"), options: .withoutOverwriting)
+            return IronroadDatabase(writer: try DatabaseQueue(path: path, configuration: configuration))
+        }
+    }
+
     public static func inMemory() throws -> IronroadDatabase {
         let queue = try DatabaseQueue(
             configuration: configuration(enableWAL: false)
@@ -2603,6 +2628,64 @@ public struct IronroadDatabase: Sendable {
         }
         migrator.registerMigration("v79-random-event-progress") { db in
             try migrateRandomEventProgress(in: db)
+        }
+        // `nt-push-registration-recovery`: why a registration was switched
+        // off, so the device can read it back and register again. Added in
+        // place, because every push delivery table references this one. No
+        // CHECK, which an added column cannot carry portably
+        // (MigrationPortabilityTests): `PushDisabledReason` is the only thing
+        // ever written here. Rows switched off before this keep NULL, which
+        // means "not recorded".
+        migrator.registerMigration("v80-push-disabled-reason") { db in
+            try db.execute(sql: """
+                ALTER TABLE device_push_registration
+                ADD COLUMN disabled_reason TEXT
+                """)
+        }
+        // `qa-session-recovery`: what the server answered when it accepted a
+        // fight, so that a phone whose answer was lost can be told again. The
+        // plays and fingerprint that recognise the same submission are already
+        // on the row (`choices_json` and `fingerprint`, v11). NULL for a fight
+        // never submitted, or submitted before this migration. Additive
+        // column, no CHECK; see `MigrationPortabilityTests`.
+        migrator.registerMigration("v81-fight-submission-result") { db in
+            try db.execute(sql: "ALTER TABLE fight ADD COLUMN result_json TEXT")
+        }
+        migrator.registerMigration("v82-comeback-source") { db in
+            try migrateComebackSource(in: db)
+        }
+        migrator.registerMigration("v83-worn-gear-record") { db in
+            try migrateWornGearRecord(in: db)
+        }
+        // `it-potions`: which session drop table a workout was rolled on, so
+        // that new odds never re-judge a stored workout. Everything stored
+        // before this was rolled on table 1. Additive column, no CHECK; see
+        // `MigrationPortabilityTests`. With it, the drinks players have taken
+        // and the workouts that used them (`SQLiteItemDrinkStore`).
+        migrator.registerMigration("v84-drop-table-version-and-drinking") { db in
+            try db.execute(sql: "ALTER TABLE session_drop_roll ADD COLUMN table_version INTEGER NOT NULL DEFAULT 1")
+            try migrateItemDrinking(in: db)
+        }
+        // `pl-auth`: the players, and the people waiting to be let in
+        // (`SQLiteAccountStore`).
+        migrator.registerMigration("v86-accounts") { db in
+            try migrateAccounts(in: db)
+        }
+        migrator.registerMigration("v87-activity-chests") { db in
+            try migrateActivityChests(in: db)
+        }
+        // The level each skill held when an activity was graded, and what it was
+        // paid by, for the activity's receipt to name. Its XP cannot say: a
+        // muscle that is catching up earns what a higher level would. Everything
+        // graded before this keeps NULL. Additive column, no CHECK; see
+        // `MigrationPortabilityTests`.
+        migrator.registerMigration("v88-activity-graded-levels") { db in
+            try db.execute(sql: "ALTER TABLE workout_base_award ADD COLUMN graded_levels_json TEXT")
+        }
+        // `pl-auth`: the sign-ins, and the fingerprints of their keys
+        // (`SQLiteSignInStore`).
+        migrator.registerMigration("v90-sign-in-keys") { db in
+            try migrateSignInKeys(in: db)
         }
         return migrator
     }

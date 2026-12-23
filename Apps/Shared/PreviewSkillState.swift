@@ -34,6 +34,8 @@ struct SkillSnapshot: Identifiable, Sendable {
     let isLagging: Bool
     var decayWarning: SkillDecayWarning? = nil
     var peakLevel: Int? = nil
+    /// The best level any lifting skill ever reached, which outfits ask for.
+    var bestLiftingLevel: Int? = nil
     var decayedXP: Double? = nil
     var decayStartsAt: Date? = nil
     var decayClockIsKnown: Bool = false

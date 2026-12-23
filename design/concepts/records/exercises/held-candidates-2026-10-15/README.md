@@ -6,6 +6,11 @@ grip, load alignment, contact, exercise phase or target highlighting. Current
 AD-036 excludes batches 26–28. Original PRs #218, #219 and #220 remain open
 for independent visual review and owner acceptance.
 
+**Update, 22 December 2026.** The hold below describes 15 October. Since then 22 of the 24 lifts
+have a picture in the app: eleven of these originals and a corrected Dumbbell Snatch (AD-045), and
+ten newer drawings from `design/reviews/2026-10-16-lift-support-corrections/` (AD-046, AD-047).
+Clean and Hang Clean still need a new drawing. Drafts #218, #219 and #220 are closed.
+
 [Current QA HOLD gallery](index.html) · [Exact manifest](preservation.json)
 
 The archive preserves 93 unique historical Git blobs / 20,225,778 bytes.

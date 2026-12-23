@@ -28,8 +28,9 @@ public struct GearDropRoll: Sendable, Equatable {
     }
 }
 
-/// The weapons and armour that can drop from a workout, one independent
-/// roll each, read from the `gear_drop` rows of the compiled content.
+/// The weapons and armour that can drop from a workout, and the ingredients
+/// for mixing, one independent roll each, read from the `gear_drop` rows of
+/// the compiled content.
 public struct GearDropTable: Sendable, Equatable {
     /// A full-size workout: the cap every workout table shares (item concepts doc, line 81).
     public static let fullSizeBaseXP = 1_250.0
@@ -41,18 +42,29 @@ public struct GearDropTable: Sendable, Equatable {
         self.entries = entries.sorted { $0.itemID.rawValue < $1.itemID.rawValue }
     }
 
+    /// The weapons and armour, which every workout rolls for.
+    public static let builtIn = builtInTables.gear
+
+    /// The weapons and armour with the mixing ingredients beside them, rolled
+    /// for only while mixing is switched on. A workout keeps the rolls it was
+    /// given, so moving that switch changes no stored workout.
+    public static let builtInWithIngredients = builtInTables.withIngredients
+
     /// Decoded once from the compiled content, without `ContentChecker`, the
     /// way `ItemCatalog.all` is (the checker reads the catalogue, so calling
     /// it from here could recurse during static initialisation).
-    public static let builtIn: GearDropTable = {
+    private static let builtInTables: (gear: GearDropTable, withIngredients: GearDropTable) = {
         guard let data = BuiltInContent.json.data(using: .utf8) else {
             preconditionFailure("GearDropTable.builtIn: BuiltInContent.json is not valid UTF-8")
         }
         do {
             let document = try JSONDecoder().decode(ContentDocument.self, from: data)
-            return GearDropTable(entries: document.gearDrops.map {
-                GearDropEntry(itemID: ItemID(rawValue: $0.itemID), oneIn: $0.oneIn)
-            })
+            let gearKinds: Set<String> = [ItemKind.weapon.rawValue, ItemKind.armour.rawValue]
+            let gearIDs = Set(document.items.filter { gearKinds.contains($0.kind) }.map(\.id))
+            func table(_ rows: [GearDropRow]) -> GearDropTable {
+                GearDropTable(entries: rows.map { GearDropEntry(itemID: ItemID(rawValue: $0.itemID), oneIn: $0.oneIn) })
+            }
+            return (table(document.gearDrops.filter { gearIDs.contains($0.itemID) }), table(document.gearDrops))
         } catch {
             preconditionFailure("GearDropTable.builtIn: BuiltInContent.json failed to decode: \(error)")
         }

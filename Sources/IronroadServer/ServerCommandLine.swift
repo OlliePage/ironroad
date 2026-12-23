@@ -23,6 +23,12 @@ public enum ServerCommand: Sendable, Equatable {
     case listUsers
     case listItems(filter: String?)
     case listExercisesWithoutArt
+    // `pl-auth`: who plays here, and who is waiting to be let in.
+    case accountList
+    // `pl-data-deletion`: one account's data, copied out or deleted. An erase
+    // only looks unless it is told to apply, with the id given twice.
+    case accountExport(userID: String, path: String)
+    case accountErase(userID: String, apply: Bool, includingOwner: Bool)
     case help
 }
 
@@ -40,6 +46,9 @@ public enum ServerCommandLine {
       ironroad-server list-users
       ironroad-server list-items [filter]
       ironroad-server list-exercises-without-art
+      ironroad-server account-list
+      ironroad-server account-export --user <user-id> --to <new-file>
+      ironroad-server account-erase --user <user-id> [--apply --confirm <same-user-id> [--erase-owner-account]]
       ironroad-server --help
     """
 
@@ -63,6 +72,16 @@ public enum ServerCommandLine {
         }
         if arguments.first == "grant-item" {
             return try parseGrantItem(Array(arguments.dropFirst()))
+        }
+        if arguments == ["account-list"] { return .accountList }
+        if arguments.first == "account-export" {
+            let values = try parseFlags(Array(arguments.dropFirst()), withValue: ["--user", "--to"])
+            guard let user = values["--user"], isAccountID(user), let path = values["--to"], !path.isEmpty, !path.hasPrefix("-")
+            else { throw ParseError.invalidArguments }
+            return .accountExport(userID: user, path: path)
+        }
+        if arguments.first == "account-erase" {
+            return try parseAccountErase(Array(arguments.dropFirst()))
         }
         if arguments.first == "reattribute" {
             let (operation, dryRun) = try parseOperationAndDryRun(Array(arguments.dropFirst()))
@@ -153,6 +172,46 @@ public enum ServerCommandLine {
         else { throw ParseError.invalidArguments }
         return .grantItem(userID: user, itemID: item, quantity: quantity, operationID: operation)
     }
+
+    /// `--confirm` repeats the exact id, and is refused without `--apply`.
+    /// `--erase-owner-account` is refused where it would do nothing, so nobody
+    /// learns to type it out of habit. An owner erase without it does parse,
+    /// because the erase's own refusal explains more than the usage text can.
+    private static func parseAccountErase(_ flags: [String]) throws -> ServerCommand {
+        let values = try parseFlags(flags, withValue: ["--user", "--confirm"], alone: ["--apply", "--erase-owner-account"])
+        let apply = values["--apply"] != nil
+        let includingOwner = values["--erase-owner-account"] != nil
+        guard let user = values["--user"], isAccountID(user),
+              values["--confirm"] == (apply ? user : nil),
+              !includingOwner || (apply && user == UserID.owner.rawValue)
+        else { throw ParseError.invalidArguments }
+        return .accountErase(userID: user, apply: apply, includingOwner: includingOwner)
+    }
+
+    /// Known flags only, each at most once, in any order. A flag that takes no
+    /// value is present as an empty string.
+    private static func parseFlags(_ flags: [String], withValue: Set<String>, alone: Set<String> = []) throws -> [String: String] {
+        var values: [String: String] = [:]
+        var index = 0
+        while index < flags.count {
+            let flag = flags[index]
+            guard values[flag] == nil else { throw ParseError.invalidArguments }
+            if alone.contains(flag) {
+                values[flag] = ""
+                index += 1
+            } else if withValue.contains(flag), index + 1 < flags.count {
+                values[flag] = flags[index + 1]
+                index += 2
+            } else {
+                throw ParseError.invalidArguments
+            }
+        }
+        return values
+    }
+
+    /// `--apply` is a valid user id, so a flag whose value was forgotten would
+    /// otherwise become the account.
+    private static func isAccountID(_ value: String) -> Bool { !value.hasPrefix("-") && (try? UserID(value)) != nil }
 
     /// `--operation <name>` exactly once, `--dry-run` at most once, any order.
     private static func parseOperationAndDryRun(_ flags: [String]) throws -> (String, Bool) {

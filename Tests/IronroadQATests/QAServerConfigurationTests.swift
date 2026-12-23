@@ -119,6 +119,27 @@ struct QAServerConfigurationTests {
         expectSameErrorAsProduction(["LIFTING_VISITORS_ENABLED": "yes"])
     }
 
+    /// Without it nobody could mix or drink on a dev server before production does.
+    @Test("QA mixing and drinking follow the production flag and default to off, and the entrypoint passes it to both its takers")
+    func itemMixingGate() throws {
+        #expect(try QAServerConfiguration.fromEnvironment(environment(), fileExists: alwaysExists).mixingEnabled == false)
+        for (raw, expected) in [("true", true), ("1", true), ("false", false), ("0", false)] {
+            let configuration = try QAServerConfiguration.fromEnvironment(
+                environment(extra: ["IRONROAD_ITEM_MIXING": raw]), fileExists: alwaysExists)
+            #expect(configuration.mixingEnabled == expected)
+        }
+        expectSameErrorAsProduction(["IRONROAD_ITEM_MIXING": "yes"])
+
+        // The stores drop the ingredients and spend the boost; the composition serves the routes.
+        let entrypoint = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("Sources/ironroad-qa-server/Entrypoint.swift")
+        let source = try String(contentsOf: entrypoint, encoding: .utf8)
+        #expect(source.components(separatedBy: "mixingEnabled: configuration.mixingEnabled").count == 3)
+    }
+
     @Test("QA rejects ambiguous digest opt-in through production validation")
     func invalidDecayDigestGate() {
         expectSameErrorAsProduction(["DECAY_DIGEST_ENABLED": "yes"])
@@ -133,6 +154,23 @@ struct QAServerConfigurationTests {
                 environment(extra: ["DIARIES_ENABLED": raw]), fileExists: alwaysExists)
             #expect(configuration.diariesEnabled == expected)
         }
+    }
+
+    /// Without the forecast every read of it answers 503, so a report about it
+    /// could not be replayed.
+    @Test("QA serves the forecast by default, unlike production, and still honours an explicit override")
+    func xpForecastGate() async throws {
+        #expect(try QAServerConfiguration.fromEnvironment(environment(), fileExists: alwaysExists).xpForecastEnabled)
+        for (raw, expected) in [("true", true), ("1", true), ("false", false), ("0", false)] {
+            let configuration = try QAServerConfiguration.fromEnvironment(
+                environment(extra: ["IRONROAD_XP_FORECAST": raw]), fileExists: alwaysExists)
+            #expect(configuration.xpForecastEnabled == expected)
+        }
+        expectSameErrorAsProduction(["IRONROAD_XP_FORECAST": "yes"])
+
+        // The stash has workouts to plan again but no Hevy routines.
+        let stash = FixtureStash(directory: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+        #expect(try await stash.routineLibrary(fetchedAt: .now).isEmpty)
     }
 
     /// The QA server once built its `ServerSettings` without
@@ -205,10 +243,41 @@ struct QAServerConfigurationTests {
         }
     }
 
+    /// Without it a server set to 8 would score under 8 and forecast under 7.
+    @Test("Both servers forecast under the version they score under", arguments: ["ironroad-server", "ironroad-qa-server"])
+    func scoringVersionReachesTheForecast(target: String) throws {
+        let entrypoint = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Sources/\(target)/Entrypoint.swift")
+        let source = try String(contentsOf: entrypoint, encoding: .utf8)
+        let call = try #require(source.components(separatedBy: "XPForecastService(").last?.components(separatedBy: "bonusWeekends:").first)
+        #expect(call.contains("scoringVersion: configuration.scoringVersion"), "\(target)")
+    }
+
+    @Test("QA scores new workouts under production's own switch: 7 unless it says 8, and never anything else")
+    func scoringVersionSwitch() throws {
+        for (extra, version) in [([:], ScoringVersion.v7), (["IRONROAD_SCORING_VERSION": "7"], .v7), (["IRONROAD_SCORING_VERSION": "8"], .v8)] {
+            let configuration = try QAServerConfiguration.fromEnvironment(environment(extra: extra), fileExists: alwaysExists)
+            #expect(configuration.scoringVersion == version)
+            let settings = configuration.serverSettings(for: .owner, energyXPDeadlinePolicy: .default)
+            #expect(settings.scoringVersion == version)
+            #expect(throws: Never.self) { try settings.validateActivityScoringGate() }
+        }
+        for raw in ["6", "9", "v8", ""] { expectSameErrorAsProduction(["IRONROAD_SCORING_VERSION": raw]) }
+    }
+
     @Test("QA rejects ambiguous diaries opt-in through production validation")
     func invalidDiariesGate() {
         expectSameErrorAsProduction(["DIARIES_ENABLED": "yes"])
         expectSameErrorAsProduction(["DIARIES_ENABLED": ""])
+    }
+
+    /// The entrypoint reads the value itself, trusting this to have refused
+    /// anything but true, false, 1 or 0.
+    @Test("QA rejects an ambiguous comeback bonus opt-in through production validation")
+    func invalidComebackGate() {
+        expectSameErrorAsProduction(["IRONROAD_COMEBACK_BONUS": "yes"])
+        expectSameErrorAsProduction(["IRONROAD_COMEBACK_BONUS": ""])
     }
 
 
@@ -266,6 +335,54 @@ struct QAServerConfigurationTests {
             fileExists: alwaysExists
         )
         #expect(withKey.contentPublishAPIKey == strongPublishKey)
+    }
+
+    @Test("OPERATOR_API_KEY reaches the settings the server starts with, and stays nil when absent")
+    func operatorKeyPassesThrough() throws {
+        func settings(_ extra: [String: String]) throws -> ServerSettings {
+            try QAServerConfiguration.fromEnvironment(environment(extra: extra), fileExists: alwaysExists)
+                .serverSettings(for: .owner, energyXPDeadlinePolicy: .default)
+        }
+        #expect(try settings([:]).operatorAPIKey == nil)
+        let strongOperatorKey = "operator-key-9d4c17f2a86e4b03b5e1c72f80a3d649"
+        #expect(try settings(["OPERATOR_API_KEY": strongOperatorKey]).operatorAPIKey == strongOperatorKey)
+    }
+
+    @Test("Sign-in is off on the test server too, and its settings reach the server that starts")
+    func signInPassesThrough() throws {
+        func configuration(_ extra: [String: String]) throws -> QAServerConfiguration {
+            try QAServerConfiguration.fromEnvironment(environment(extra: extra), fileExists: alwaysExists)
+        }
+        func settings(_ extra: [String: String]) throws -> ServerSettings {
+            try configuration(extra).serverSettings(for: .owner, energyXPDeadlinePolicy: .default)
+        }
+        #expect(try settings([:]).signIn == .off)
+        #expect(try settings([:]).readAPIKey == strongReadKey)
+
+        let address = ["IRONROAD_PUBLIC_URL": "https://ironroad-dev.fly.dev"]
+        let alone = ["IRONROAD_SIGN_IN": "owner", "IRONROAD_SHARED_KEYS": "false"].merging(address) { $1 }
+        #expect(try settings(alone).signIn == .owner)
+        #expect(try settings(alone).readAPIKey == nil)
+        #expect(try settings(alone).appWriteAPIKey == nil)
+        #expect(try settings(alone).notificationWriteAPIKey == nil)
+        #expect(try configuration(alone).ownersReadKey == strongReadKey)
+
+        // The players here are made up, so the shared keys, which the tools
+        // that drive this server use, may stay beside them.
+        let friends = ["IRONROAD_SIGN_IN": "friends"].merging(address) { $1 }
+        #expect(try settings(friends).signIn == .friends)
+        #expect(try settings(friends).readAPIKey == strongReadKey)
+        #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(environment(extra: friends.merging(["HEVY_API_KEY": "hevy-key"]) { $1 }))
+        }
+    }
+
+    @Test("QA refuses every other sign-in setting that production refuses", arguments: [
+        ["IRONROAD_SHARED_KEYS": "false"], ["IRONROAD_SIGN_IN": "owner"], ["IRONROAD_SIGN_IN": "on"], ["IRONROAD_SHARED_KEYS": ""],
+        ["IRONROAD_PUBLIC_URL": "http://ironroad-dev.fly.dev"], ["READ_API_KEY": "irk1_8f2b41c07e9d4a6583ba1e7c9d05f3a26f2a9c31"]
+    ])
+    func signInRefusals(changes: [String: String]) {
+        expectSameErrorAsProduction(changes)
     }
 
     @Test("A Hevy key in the environment is ignored, blank or not")

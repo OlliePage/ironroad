@@ -83,11 +83,11 @@ and Sabatons 400). The shop is closed, so no price is used yet.
 
 ## Shape
 
-- `ScoringVersion.v9` is version 7 plus a `GearLedLifting` value: the share a
-  set pays and the smaller bonus. It is registered but is not `current`.
-  Version 8 is reserved by
-  [OlliePage/ironroad#426](https://github.com/OlliePage/ironroad/pull/426). A test
-  compares version 9 with today's version and fails if only today's moves on.
+- `ScoringVersion.v9` is version 8 plus a `GearLedLifting` value: the share a
+  set pays and the smaller bonus. It is registered but is not `current`. So XP
+  for custom exercises, the neglect bonus and the cap on one very long set go live
+  with it, and the neglect bonus lends a lagging skill the average's smaller bonus. A test compares
+  version 9 with version 8 and fails if anything but the lifting pay differs.
 - `Outfits.swift` holds the grades, the versioned find rules, the ladder (four
   grades of five pieces, checked when it is made), a workout's frozen draw and
   its frozen worn pieces.
@@ -137,7 +137,7 @@ before the server promises nothing it does not pay:
 
 ## Rollout
 
-Deploy the server and release the app build on the same day, in either order.
+Deploy the server first and release the app build the same day.
 Until a phone updates, it shows a new outfit piece by its raw id and cannot rework
 a planned workout's forecast. Every workout that arrives after the deploy counts
 gear; every older one keeps its XP.

@@ -79,18 +79,21 @@ struct OutcomeRouteTests {
             presentation: DecayDigestContentV1.make(skills: skills, forecastAt: forecastAt), seenAt: nil).validated()
     }
 
-    @Test("Acknowledgement preserves pet-win and Bonus weekend receipt evidence")
+    @Test("Acknowledgement preserves pet-win, Bonus weekend and comeback receipt evidence")
     func seenPreservesRewardEvidence() async throws {
         let value = Self.outcome()
         var json = try #require(JSONSerialization.jsonObject(with: APIJSONCoding.encode(value)) as? [String: Any])
         json["petWins"] = ["chest"]
         json["bonusWeekend"] = try JSONSerialization.jsonObject(with: APIJSONCoding.encode(BonusWeekend(startsAt: value.occurredAt)))
+        let comeback = Comeback(gapStartedAt: value.occurredAt.addingTimeInterval(-9 * 86_400))
+        json["comeback"] = try JSONSerialization.jsonObject(with: APIJSONCoding.encode(comeback))
         let original = try APIJSONCoding.decode(WorkoutOutcomePayload.self, from: JSONSerialization.data(withJSONObject: json))
         let store = InMemoryWorkoutOutcomeStore(outcomes: [original])
         let seen = try #require(try await store.markSeen(eventID: original.id,
             at: original.finalizedAt.addingTimeInterval(1), for: .owner))
         #expect(seen.petWins == original.petWins)
         #expect(seen.bonusWeekend == original.bonusWeekend)
+        #expect(original.comeback == comeback && seen.comeback == comeback)
         #expect(seen.kinetics == original.kinetics && seen.progression == original.progression)
     }
 
@@ -116,6 +119,48 @@ struct OutcomeRouteTests {
                     #expect(String(decoding: Data(buffer: response.body), as: UTF8.self).contains("\"kinetics\"") == enabled)
                 }
             }
+        }
+    }
+
+    /// Installed apps refuse an outcome with a key they do not know, and refuse
+    /// the whole unseen list with it. Without the header they must get exactly
+    /// the receipt they always got; with it, every field.
+    @Test("Pet wins, the bonus weekend and a comeback are opt-in on list, detail and acknowledgement")
+    func outcomeExtrasWireCompatibility() async throws {
+        let bonus = BonusWeekend(startsAt: Date(timeIntervalSince1970: 0))
+        let gap = Comeback(gapStartedAt: Date(timeIntervalSince1970: -700_000))
+        for capability: String? in [nil, "0", "true", "1"] {
+            let weekend = capability == "1" ? bonus : nil
+            let comeback = capability == "1" ? gap : nil
+            let petWins: [Skill] = capability == "1" ? [.chest, .triceps] : []
+            let expected = Self.outcome(bonusWeekend: weekend, comeback: comeback, petWins: petWins)
+            let list = try APIJSONCoding.encode(WorkoutOutcomeListPayload(
+                page: .init(outcomes: [expected], unseenCount: 1, hasMore: false)))
+            let detail = try APIJSONCoding.encode(expected)
+            let seen = try APIJSONCoding.encode(Self.outcome(seenAt: Self.now, bonusWeekend: weekend,
+                                                             comeback: comeback, petWins: petWins))
+
+            let stored = Self.outcome(bonusWeekend: bonus, comeback: gap, petWins: [.chest, .triceps])
+            let store = InMemoryWorkoutOutcomeStore(outcomes: [stored])
+            try await makeApplication(outcomes: store).test(.router) { client in
+                var headers: HTTPFields = [.authorization: Self.readKey]
+                if let capability { headers[.init("X-Ironroad-Outcome-Extras")!] = capability }
+                for (uri, body) in [("/outcomes?state=unseen", list), ("/outcomes/\(Self.eventID)", detail)] {
+                    try await client.execute(uri: uri, method: .get, headers: headers) { response in
+                        #expect(response.status == .ok)
+                        #expect(Data(buffer: response.body) == body, "\(uri) with \(capability ?? "no header")")
+                    }
+                }
+                headers[.authorization] = Self.notificationKey
+                headers[.contentType] = "application/json"
+                try await client.execute(uri: "/outcomes/\(Self.eventID)/seen", method: .post,
+                    headers: headers, body: ByteBuffer(string: #"{"schemaVersion":1}"#)) { response in
+                    #expect(response.status == .ok)
+                    #expect(Data(buffer: response.body) == seen, "seen with \(capability ?? "no header")")
+                }
+            }
+            // Left off the wire for an old reader, never out of the record.
+            #expect(try await store.outcome(eventID: Self.eventID, for: .owner)?.petWins == stored.petWins)
         }
     }
 
@@ -302,13 +347,17 @@ struct OutcomeRouteTests {
             readAPIKey: Self.readKey,
             appWriteAPIKey: Self.appWriteKey,
             notificationWriteAPIKey: Self.notificationKey,
-            currentUser: DigestRouteUserResolver(id: user),
+            callers: SharedKeyCallers(authenticator: AppAuthenticator(
+                readAPIKey: Self.readKey, appWriteAPIKey: Self.appWriteKey,
+                notificationWriteAPIKey: Self.notificationKey), user: user),
             workoutOutcomes: outcomes,
             now: { Self.now }
         ))
     }
 
-    private static func outcome(kinetics: KineticsForgeReceipt? = nil) -> WorkoutOutcomePayload {
+    private static func outcome(seenAt: Date? = nil, kinetics: KineticsForgeReceipt? = nil,
+                                bonusWeekend: BonusWeekend? = nil, comeback: Comeback? = nil,
+                                petWins: [Skill] = []) -> WorkoutOutcomePayload {
         WorkoutOutcomePayload(
             id: eventID,
             source: .hevy,
@@ -346,7 +395,7 @@ struct OutcomeRouteTests {
                 actionTitle: "View levels",
                 route: .workoutOutcome
             ),
-            seenAt: nil, kinetics: kinetics
+            seenAt: seenAt, kinetics: kinetics, bonusWeekend: bonusWeekend, comeback: comeback, petWins: petWins
         )
     }
 }
@@ -369,11 +418,6 @@ private struct UnavailableOutcomeStore: WorkoutOutcomeStore {
 
 private struct FixtureError: Error {
     let message: String
-}
-
-private struct DigestRouteUserResolver: CurrentUserResolving {
-    let id: UserID
-    func user(origin: CurrentUserOrigin) throws -> UserID { id }
 }
 
 private actor DigestRouteStore: WorkoutOutcomeStore {

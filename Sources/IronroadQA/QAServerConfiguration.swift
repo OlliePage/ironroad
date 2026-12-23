@@ -165,17 +165,24 @@ public struct QAServerConfiguration: Sendable, Equatable {
     }
 
     public let webhookSecret: String
-    public let readAPIKey: String
-    public let appWriteAPIKey: String
+    public let readAPIKey: String?
+    public let appWriteAPIKey: String?
     /// A real credential, not a placeholder. Unlike `HEVY_API_KEY` — which is
     /// faked precisely so the QA server can never reach Hevy — this one gates
     /// notification receipt and device-registration routes the rig will want
     /// to exercise, so QA holds a genuine value of its own.
-    public let notificationWriteAPIKey: String
+    public let notificationWriteAPIKey: String?
+    /// Production's own `ownersReadKey` and `signIn`. Sign-in stays off here
+    /// too, except when signing in is itself being tested.
+    public let ownersReadKey: String?
+    public let signIn: SignInMode
     /// `POST /content` (Task 7). Optional, exactly as production's own is:
     /// `nil` when the operator has not set one, so a QA server can boot
     /// without it and serve the route as `content_publishing_unavailable`.
     public let contentPublishAPIKey: String?
+    /// Optional, as production's own is: without it nothing opens
+    /// `GET /operator/summary`.
+    public let operatorAPIKey: String?
     public let bodyMassKilograms: Double
     public let failedIngestRetryIntervalSeconds: Int
     public let workoutImportIntervalSeconds: Int
@@ -188,14 +195,21 @@ public struct QAServerConfiguration: Sendable, Equatable {
     /// choice, not production's, set in `derived` before delegation — see
     /// `fromEnvironment`'s comment at that assignment.
     public let diariesEnabled: Bool
+    /// On by default here as well, so that a report about the forecast can be replayed.
+    public let xpForecastEnabled: Bool
     public let liftingVisitorsEnabled: Bool
     /// Roadwarden arrivals and proof completion require explicit server opt-in.
     /// The phone capability gate still applies independently.
     public let roadwardenEnabled: Bool
+    /// Ingredient drops, mixing and drinking: off until asked for, as in production.
+    public let mixingEnabled: Bool
     /// Defaults on here as well: `ScoringVersion.current` carries activity
     /// rules, and `ServerComposition.build` refuses to boot when they are
     /// ahead of this flag.
     public let activityScoringEnabled: Bool
+    /// Production's own `IRONROAD_SCORING_VERSION`, 7 unless it says 8, so the
+    /// next version can be rehearsed here before production is switched to it.
+    public let scoringVersion: ScoringVersion
     /// The outfits production would run with; `IRONROAD_GEAR_ENGINE` as there.
     public let outfits: OutfitLadder?
     public let host: String
@@ -211,10 +225,13 @@ public struct QAServerConfiguration: Sendable, Equatable {
 
     private init(
         webhookSecret: String,
-        readAPIKey: String,
-        appWriteAPIKey: String,
-        notificationWriteAPIKey: String,
+        readAPIKey: String?,
+        appWriteAPIKey: String?,
+        notificationWriteAPIKey: String?,
+        ownersReadKey: String?,
+        signIn: SignInMode,
         contentPublishAPIKey: String?,
+        operatorAPIKey: String?,
         bodyMassKilograms: Double,
         failedIngestRetryIntervalSeconds: Int,
         workoutImportIntervalSeconds: Int,
@@ -224,9 +241,12 @@ public struct QAServerConfiguration: Sendable, Equatable {
         energyCheckIntervalSeconds: Int = 300,
         decayDigestEnabled: Bool = false,
         diariesEnabled: Bool = false,
+        xpForecastEnabled: Bool = false,
         liftingVisitorsEnabled: Bool = false,
         roadwardenEnabled: Bool = false,
+        mixingEnabled: Bool = false,
         activityScoringEnabled: Bool = false,
+        scoringVersion: ScoringVersion = .current,
         outfits: OutfitLadder? = nil,
         host: String,
         port: Int,
@@ -240,7 +260,10 @@ public struct QAServerConfiguration: Sendable, Equatable {
         self.readAPIKey = readAPIKey
         self.appWriteAPIKey = appWriteAPIKey
         self.notificationWriteAPIKey = notificationWriteAPIKey
+        self.ownersReadKey = ownersReadKey
+        self.signIn = signIn
         self.contentPublishAPIKey = contentPublishAPIKey
+        self.operatorAPIKey = operatorAPIKey
         self.bodyMassKilograms = bodyMassKilograms
         self.failedIngestRetryIntervalSeconds = failedIngestRetryIntervalSeconds
         self.workoutImportIntervalSeconds = workoutImportIntervalSeconds
@@ -250,9 +273,12 @@ public struct QAServerConfiguration: Sendable, Equatable {
         self.energyCheckIntervalSeconds = energyCheckIntervalSeconds
         self.decayDigestEnabled = decayDigestEnabled
         self.diariesEnabled = diariesEnabled
+        self.xpForecastEnabled = xpForecastEnabled
         self.liftingVisitorsEnabled = liftingVisitorsEnabled
         self.roadwardenEnabled = roadwardenEnabled
+        self.mixingEnabled = mixingEnabled
         self.activityScoringEnabled = activityScoringEnabled
+        self.scoringVersion = scoringVersion
         self.outfits = outfits
         self.host = host
         self.port = port
@@ -318,6 +344,8 @@ public struct QAServerConfiguration: Sendable, Equatable {
             appWriteAPIKey: appWriteAPIKey,
             notificationWriteAPIKey: notificationWriteAPIKey,
             contentPublishAPIKey: contentPublishAPIKey,
+            operatorAPIKey: operatorAPIKey,
+            signIn: signIn,
             bodyMassKilograms: bodyMassKilograms(for: user),
             failedIngestRetryInterval: .seconds(failedIngestRetryIntervalSeconds),
             energyXPDeadlinePolicy: energyXPDeadlinePolicy,
@@ -326,7 +354,8 @@ public struct QAServerConfiguration: Sendable, Equatable {
             energyCheckIntervalSeconds: energyCheckIntervalSeconds,
             archiveDirectory: archiveDirectory,
             workoutImportIntervalSeconds: workoutImportIntervalSeconds,
-            activityScoringEnabled: activityScoringEnabled
+            activityScoringEnabled: activityScoringEnabled,
+            scoringVersion: scoringVersion
         )
     }
 
@@ -386,12 +415,14 @@ public struct QAServerConfiguration: Sendable, Equatable {
         derived["WEBHOOK_ARCHIVE_DIR"] = dataDirectory
             .appendingPathComponent(defaults.archiveDirectoryName, isDirectory: true)
             .path
-        // Diaries default ON here, unlike every other flag delegated below:
-        // the rig is the one place a permanent completion is safe to tick.
+        // Diaries default ON here, unlike most flags delegated below: the
+        // rig is the one place a permanent completion is safe to tick. So
+        // does the forecast, which only reads.
         // Only the *default* changes — an explicit value, valid or not,
         // still reaches production's own parser unmodified, so an operator
         // typo is rejected exactly as it would be in production.
         derived["DIARIES_ENABLED"] = environment["DIARIES_ENABLED"] ?? "true"
+        derived["IRONROAD_XP_FORECAST"] = environment["IRONROAD_XP_FORECAST"] ?? "true"
         // Activity scoring defaults ON for a different reason: the current
         // scoring version carries activity rules, so with the flag off the
         // server refuses to boot at all.
@@ -400,7 +431,11 @@ public struct QAServerConfiguration: Sendable, Equatable {
         // Every credential, range and format rule below is production's own
         // code, reached unmodified. A rejection is production's own
         // `ServerConfiguration.ConfigurationError`, propagated as-is.
-        let base = try ServerConfiguration.fromEnvironment(derived)
+        //
+        // The one rule left out keeps friends away from shared keys that open
+        // a real record. The players here are made up, and the tools that
+        // drive this server use those keys.
+        let base = try ServerConfiguration.fromEnvironment(derived, allowsFriendsBesideSharedKeys: true)
 
         let certificatePath = environment["QA_TLS_CERTIFICATE"] ?? defaults.certificatePath
         let privateKeyPath = environment["QA_TLS_PRIVATE_KEY"] ?? defaults.privateKeyPath
@@ -431,7 +466,10 @@ public struct QAServerConfiguration: Sendable, Equatable {
             readAPIKey: base.readAPIKey,
             appWriteAPIKey: base.appWriteAPIKey,
             notificationWriteAPIKey: base.notificationWriteAPIKey,
+            ownersReadKey: base.ownersReadKey,
+            signIn: base.signIn,
             contentPublishAPIKey: base.contentPublishAPIKey,
+            operatorAPIKey: base.operatorAPIKey,
             bodyMassKilograms: base.bodyMassKilograms,
             failedIngestRetryIntervalSeconds: base.failedIngestRetryIntervalSeconds,
             workoutImportIntervalSeconds: base.workoutImportIntervalSeconds,
@@ -441,9 +479,12 @@ public struct QAServerConfiguration: Sendable, Equatable {
             energyCheckIntervalSeconds: base.energyCheckIntervalSeconds,
             decayDigestEnabled: base.decayDigestEnabled,
             diariesEnabled: base.diariesEnabled,
+            xpForecastEnabled: base.xpForecastEnabled,
             liftingVisitorsEnabled: base.liftingVisitorsEnabled,
             roadwardenEnabled: base.roadwardenEnabled,
+            mixingEnabled: base.mixingEnabled,
             activityScoringEnabled: base.activityScoringEnabled,
+            scoringVersion: base.scoringVersion,
             outfits: base.outfits,
             host: base.host,
             port: base.port,
