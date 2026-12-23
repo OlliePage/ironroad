@@ -4100,7 +4100,8 @@
         "ch-row-picture-fix",
         "sh-small-faults-dec",
         "sh-small-faults-next",
-        "sh-december-test-finds"
+        "sh-december-test-finds",
+        "sh-body-weight-retry"
       ],
       "evidence": [],
       "updated": "2026-12-23"
@@ -12266,6 +12267,20 @@
       ],
       "updated": "2026-12-23",
       "branch": "claude/keen-dirac-1qeos2"
+    },
+    {
+      "id": "sh-body-weight-retry",
+      "area": "shell",
+      "title": "Body weight: Retry and Discard each do their own job",
+      "status": "active",
+      "size": "S",
+      "summary": "When the server refuses a weight, the Body weight page shows Retry and 'Discard pending attempt' in one row of its list. A list can press both on one touch, so Retry may also drop the reading it was meant to send. Each gets a touch of its own. Rare: the server refuses a weight only when the phone's clock runs over five minutes fast.",
+      "session": "claude/watch-inventory-items — Retry and Discard each react to their own touch",
+      "depends": [
+        "sh-small-faults-dec"
+      ],
+      "evidence": [],
+      "updated": "2026-12-23"
     }
   ],
   "branches": [
