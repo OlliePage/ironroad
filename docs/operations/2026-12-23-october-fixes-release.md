@@ -72,7 +72,7 @@ out 6 from before the Hevy connection", and `scripts/verify-notifications.sh`.
 
 - Going back needs no restore. With Docker quit, from a checkout at `36d638b01408`: `fly deploy -a ironroad --image registry.fly.io/ironroad:deployment-01M501RRQD3J8JXEH0VN4H302R --only-machines 7811d23eb2e278 --ha=false --strategy immediate`. The old server ignores the new tables and columns.
 - Data, only if something had damaged it: restore `vs_1G0mNKMBRAAGsZZDD0j4Q` (07:47:03 UTC) (runbook section 7), which loses everything recorded after it.
-- The new phone build sends two things that server v37 refuses, so after the upload a rollback of the server also needs the phone kept on the build before.
+- The new phone build, 3607, sends two things that server v37 refuses. Now that it is out, a rollback of the server also needs the phone put back on the build before.
 
 ## Evidence
 
@@ -81,4 +81,36 @@ out 6 from before the Hevy connection", and `scripts/verify-notifications.sh`.
 
 ## Apps
 
-Not uploaded yet. The build follows once every test that taps through the iPhone app has passed.
+**TestFlight build 3607 (0.1.0) has been with the testing group since 17:27 UTC on 23 December 2026.** It is
+built from master `a44e2e9a`: the release above, the lamp and button fixes of
+[#431](https://github.com/OlliePage/ironroad/pull/431), merged at 16:25 UTC, and one commit that only moves the roadmap.
+
+- **Before the upload**, at `0fdf4dbe`, whose app code is the build's: every test inside the iPhone app (1,094 of
+  1,096; one needs a practice server, and one reads the source files and was checked by hand) and inside the
+  Watch app (238), 20 tap tests for the lamp and the buttons, four screen tests, and the 5,035 package tests on
+  Linux. The upload then ran the package tests once more, on this Mac, where there are 5,039. All passed.
+- **After it**, as Ollie decided: the other tests that tap through the iPhone app. They were running when this was
+  written.
+- Run from the main checkout as `IRONROAD_SLOW_MAC=12 make update`. The setting lengthens the time limits for a
+  slow Mac and leaves out no check. This run would have kept within the usual limits.
+
+| Stage | This run | Build 3557, 1 October, at full speed |
+|---|---|---|
+| Checks and packages | 2 min 44 s | 54 s |
+| Package tests, and the archive beside them | 45 min 31 s | 15 min 58 s |
+| Checks of the archive, export and its checks | 2 min 24 s | 21 s |
+| Upload | 6 min 1 s | |
+| Apple's processing | 3 min 11 s | |
+| In all | 59 min 52 s | 24 min 29 s |
+
+- Signing: this Mac's keychain holds no Apple Distribution certificate, and none was needed. The App Store key
+  signed in Apple's cloud. [testflight.md](testflight.md) said that it could not, and no longer does.
+- Privacy, read off the archive that was uploaded: what the iPhone app, the Watch app, the Watch face and the
+  notification service declare is what the [audit](../product/2026-12-22-privacy-audit.md) lists. Two extensions
+  lack a file they need, the skills widget and the level-up notification's own page. TestFlight takes such a build,
+  and took them in October. The next release adds both files.
+- After a successful upload the script tidies up. It removed the rebuildable output of builds 3556, 3557 and this
+  one (17.3 GiB). Archives, receipts and logs stay.
+- The script's own notice to the iPhone was not sent: this Mac has no push setup for it
+  ([app-updates.md](app-updates.md)).
+- Receipt, on the Mac only: `MacOffload/Development/Scratch/ironroad/testflight/runs/20261223T162729Z-e9f6eee3/`.

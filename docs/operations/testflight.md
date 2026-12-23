@@ -45,12 +45,12 @@ from Apple's paginated history and retained local runs. Do not supply
   existing Ironroad app (`uk.co.ollie.ironroad`, team `4YXXQUP56L`) configured with
   its private automatic internal group. The uploader validates that group; it
   does not create testers or change access.
-- Use the shared Developer API key configuration described below. For this
-  account's verified CLI route, a local **Apple Distribution** identity with its
-  private key must be accessible in Keychain, and current distribution profiles
-  for all six bundles must include that certificate. Approve a legitimate
-  Keychain signing prompt if macOS presents one. Xcode account sign-in alone did
-  not make CLI export work; this Developer API key could not use cloud signing.
+- Use the shared Developer API key configuration described below. The key signs in
+  Apple's cloud, so the Mac needs no **Apple Distribution** certificate and no
+  distribution profiles: build 3607 went out that way on 23 December 2026, from a
+  Mac whose Keychain holds a development certificate only. If the export stops with
+  `Cloud signing permission error`, Apple has refused the key. Repair the key's
+  access and resume; do not make a certificate for it.
 
 Credentials live outside Git. The shared file
 `~/.config/appstoreconnect/testflight.json` contains `key_id`, `issuer_id` and
@@ -114,10 +114,10 @@ Once the build is available, the Mac sends the iPhone mapped in the updater's
 it gets no separate push. The notice follows the push environment the phone's
 installation is registered with on the server; a TestFlight build registers as
 production, a direct Xcode install as sandbox. It shares the direct updater's
-notice ledger, so resuming an available run does not announce the same build
-twice, and a failed send is retried with the same APNs identity on the next resume.
+notice ledger, so the same build is not announced twice.
 A notice failure prints “Notification failed”, is saved as `noticeError` in
-`upload-state.json`, and leaves the release successful. Sending needs `fly` access
+`upload-state.json`, and leaves the release successful. Do not resume the run for
+it (see “Resume a failed or interrupted run”). Sending needs `fly` access
 and, the first time the registration helper's source changes, Docker (Colima) to
 compile it; the helper is cached by source digest after that.
 
@@ -147,6 +147,11 @@ Keep its directory and use the entrypoint's `upload --resume` option with the ex
 before choosing recovery. Resume accepts only a direct run directory under the
 runs root of the SSD mounted on this Mac, so resume a run on the Mac that started
 it. Changing a path in a receipt does not prove the source or archive identity.
+
+**Never resume a run whose `upload-state.json` says `available`.** Its source went
+when the release tidied up, so the resume stops at the source check and writes
+`needs-attention` over `available`. The next release then takes the run for one that
+never shipped and deletes its archive, which holds the symbols for crash reports.
 
 | Failure point | Recovery |
 | --- | --- |
