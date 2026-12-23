@@ -1,0 +1,274 @@
+"""The 20-minute release: the release image applies the migrations itself,
+its build starts early, and the receipt says how long the release took.
+
+No network, Swift, Docker or live copy: Docker and Fly are the stand-ins of
+test_snapshot_rehearsal_bootcheck."""
+
+import contextlib
+from contextlib import redirect_stderr, redirect_stdout
+import io
+from pathlib import Path
+import sys
+import threading
+import unittest
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).parents[1]))
+sys.path.insert(0, str(Path(__file__).parent))
+import snapshot_rehearsal as rehearsal
+import test_snapshot_rehearsal_bootcheck as boot
+
+
+class SpeedCase(boot.BootCheckCase):
+    def setUp(self):
+        super().setUp()
+        # As it is after `stop`: downloaded, and nothing rehearsed or built.
+        rehearsal.State("test").update(
+            downloaded=True,
+            rehearsal_passed_attempt=None,
+            rehearsal_source=None,
+            rehearsal_exit=None,
+            rehearsed_ledger=None,
+        )
+
+
+class ReleaseImageRehearsalTests(SpeedCase):
+    def test_rehearse_works_out_the_ledger_without_building_anything(self):
+        with patch.object(rehearsal, "select_build_work_root") as root:
+            output = self.step("rehearse")
+        root.assert_not_called()
+        self.assertEqual(self.host.commands, [])
+        self.assertEqual(self.saved("rehearsed_ledger"), boot.MIGRATIONS)
+        self.assertEqual(self.saved("appended_migrations"), ["v3-new"])
+        self.assertEqual(self.saved("rehearsal_method"), "release image")
+        self.assertIn("The boot check must see the release image append: v3-new", output)
+
+    def test_the_release_image_then_applies_and_proves_them(self):
+        self.step("rehearse")
+        self.step("bootcheck")
+        self.assertEqual(self.saved()["status"], "passed")
+        self.assertEqual(self.way_back()["status"], "passed")
+        self.assertIn("Ready to deploy: yes", self.step("report"))
+
+    def test_it_is_not_called_passed_before_the_image_has_run(self):
+        self.step("rehearse")
+        output = self.step("report")
+        self.assertNotIn("PASSED", output)
+        self.assertIn("Rehearsal waits for the boot check (attempt 1)", output)
+        self.assertIn("Ready to deploy: no", output)
+
+    def test_an_image_that_leaves_a_migration_out_stops_the_release(self):
+        self.step("rehearse")
+        self.host.servers[boot.NEW_DIGEST] = boot.older_server
+        with self.assertRaises(rehearsal.RehearsalError):
+            self.step("bootcheck")
+        self.assertIn("Ready to deploy: no", self.step("report"))
+
+    def test_a_history_this_commit_does_not_know_stops_before_any_build(self):
+        with patch.object(
+            rehearsal, "check_git_tree", lambda: (boot.HEAD, boot.HEAD, ["v1", "v3-new"])
+        ):
+            with self.assertRaises(rehearsal.RehearsalError) as stop:
+                self.step("rehearse")
+        self.assertIn("unregistered migration", str(stop.exception))
+        self.assertIsNone(self.saved("rehearsal_passed_attempt"))
+        self.assertEqual(self.host.commands, [])
+
+    def test_the_boot_check_cannot_be_skipped_when_it_is_the_rehearsal(self):
+        self.step("rehearse")
+        self.options.skip_bootcheck = True
+        with self.assertRaises(rehearsal.RehearsalError) as stop:
+            self.step("bootcheck")
+        self.assertIn("--local-build", str(stop.exception))
+        self.assertIsNone(self.saved())
+
+    def test_skipping_it_is_refused_before_anything_is_created(self):
+        with redirect_stderr(io.StringIO()) as errors, self.assertRaises(SystemExit):
+            rehearsal.parse_arguments(["all", "--skip-bootcheck"])
+        self.assertIn("--local-build", errors.getvalue())
+        _, options = rehearsal.parse_arguments(["all", "--skip-bootcheck", "--local-build"])
+        self.assertTrue(options.local_build)
+
+    def test_the_local_checks_ask_for_neither_swift_nor_a_build_folder(self):
+        commands = []
+
+        def run(arguments, **_):
+            commands.append(arguments)
+            return rehearsal.Result(0, "", "")
+
+        with (
+            patch.object(rehearsal, "run", run),
+            patch.object(rehearsal, "select_build_work_root") as root,
+            redirect_stdout(io.StringIO()),
+        ):
+            rehearsal.preflight(rehearsal.State("test"), self.options, docker=False)
+        root.assert_not_called()
+        self.assertEqual(commands, [["sqlite3", "--version"]])
+
+
+class EarlyImageBuildTests(SpeedCase):
+    """`all --preapprove-rehearsal` builds the image while the snapshot is
+    taken, restored and downloaded."""
+
+    def setUp(self):
+        super().setUp()
+        rehearsal.State("test").update(
+            release_image_source=None,
+            release_image_pushed_at=None,
+            release_image_tag_ref=None,
+        )
+        self.options.preapprove_rehearsal = True
+        self.builds = []
+        self.deployed_by_mistake = False
+        self.fails = False
+        original = self.host.fly
+
+        def fly(arguments):
+            if arguments[:2] == ["deploy", "--build-only"]:
+                self.builds.append(arguments)
+                if self.deployed_by_mistake:
+                    self.host.serving = {"digest": boot.NEW_DIGEST, "version": 38, "tag": boot.NEW_TAG}
+                if self.fails:
+                    return 1, ""
+                self.host.registry[self.tag] = boot.NEW_DIGEST
+                return 0, f"image: {self.tag}\n"
+            return original(arguments)
+
+        self.host.fly = fly
+        self.tag = f"registry.fly.io/ironroad:rehearsed-{boot.HEAD[:12]}"
+
+    def early(self):
+        self.output = io.StringIO()
+        with redirect_stdout(self.output):
+            state = rehearsal.State("test")
+            build = rehearsal.EarlyImageBuild(state, self.options)
+            build.start()
+            build.wait()
+        return state, build
+
+    def test_the_boot_check_uses_the_image_built_early(self):
+        state, build = self.early()
+        build.check()
+        with redirect_stdout(io.StringIO()):
+            rehearsal.rehearse(state, self.options)
+            rehearsal.bootcheck(state, self.options)
+        self.assertEqual(len(self.builds), 1)
+        self.assertEqual(self.saved()["status"], "passed")
+        self.assertEqual(self.saved("release_image_tag_ref"), self.tag)
+
+    def test_it_never_prompts_so_it_waits_for_the_approval_given_at_the_start(self):
+        self.options.preapprove_rehearsal = False
+        _, build = self.early()
+        self.assertFalse(build.started)
+        self.assertEqual((self.builds, self.prompted), ([], 0))
+
+    def test_an_image_already_built_from_this_commit_is_not_built_again(self):
+        self.early()
+        self.early()
+        self.assertEqual(len(self.builds), 1)
+
+    def test_a_deploy_by_mistake_stops_the_very_next_step(self):
+        self.deployed_by_mistake = True
+        _, build = self.early()
+        with self.assertRaises(rehearsal.RehearsalError) as stop:
+            build.check()
+        self.assertIn("A DEPLOY MAY HAVE HAPPENED", str(stop.exception))
+        self.assertTrue(self.saved("build_changed_production"))
+
+    def test_a_build_that_fails_stops_the_very_next_step(self):
+        self.fails = True
+        _, build = self.early()
+        with self.assertRaises(rehearsal.RehearsalError):
+            build.check()
+        self.assertIsNone(self.saved("release_image_pushed_at"))
+
+    def everything(self, *arguments):
+        """`all`, with every step but the image build standing in."""
+        order, release = [], threading.Event()
+        original = self.host.fly
+
+        def fly(arguments):
+            if arguments[:2] == ["deploy", "--build-only"]:
+                release.wait(10)
+                order.append("image built")
+            return original(arguments)
+
+        def step(name):
+            def stand_in(state, options):
+                order.append(name)
+                if name == "stop":
+                    release.set()
+
+            return stand_in
+
+        self.host.fly = fly
+        with contextlib.ExitStack() as stack:
+            for name in ("preflight", *rehearsal.STEPS):
+                stand_in = (lambda *_, **__: None) if name == "preflight" else step(name)
+                stack.enter_context(patch.object(rehearsal, name, stand_in))
+            stack.enter_context(redirect_stdout(io.StringIO()))
+            self.errors = stack.enter_context(redirect_stderr(io.StringIO()))
+            code = rehearsal.main(["all", "--label", "test", *arguments])
+        return code, order
+
+    def test_the_other_steps_run_while_it_builds_and_the_boot_check_waits(self):
+        code, order = self.everything("--preapprove-rehearsal")
+        self.assertEqual(code, 0)
+        self.assertLess(order.index("inventory"), order.index("snapshot"))
+        self.assertLess(order.index("stop"), order.index("image built"))
+        self.assertLess(order.index("image built"), order.index("bootcheck"))
+
+    def test_a_failed_build_stops_the_release_before_the_boot_check(self):
+        self.fails = True
+        code, order = self.everything("--preapprove-rehearsal")
+        self.assertEqual(code, 1)
+        self.assertNotIn("bootcheck", order)
+        self.assertIn("The release image", self.errors.getvalue())
+
+    def test_two_writers_never_lose_each_others_notes(self):
+        state = rehearsal.State("test")
+
+        def write(name):
+            for number in range(60):
+                state.update(**{f"{name}{number}": number})
+
+        threads = [threading.Thread(target=write, args=(name,)) for name in ("a", "b", "c")]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+        saved = rehearsal.State("test")
+        for name in ("a", "b", "c"):
+            self.assertEqual([saved[f"{name}{n}"] for n in range(60)], list(range(60)))
+
+
+class TimeTakenTests(SpeedCase):
+    def test_the_receipt_says_how_long_each_part_took_against_the_limit(self):
+        state = rehearsal.State("test")
+        state.update(
+            inventory_at="2026-12-23T10:00:00+00:00",
+            snapshot_at="2026-12-23T10:01:00+00:00",
+            fetched_at="2026-12-23T10:04:30+00:00",
+            bootcheck={"finished_at": "2026-12-23T10:12:00+00:00"},
+            post_deploy_verified_at="2026-12-23T10:16:00+00:00",
+        )
+        self.assertEqual(
+            rehearsal.time_taken(state),
+            "Time since the inventory: 16 minutes of the 20 allowed (snapshot 1.0, fetch 4.5, "
+            "bootcheck 12.0, live 16.0).",
+        )
+
+    def test_over_the_limit_is_said_plainly(self):
+        state = rehearsal.State("test")
+        state.update(
+            inventory_at="2026-12-23T10:00:00+00:00",
+            post_deploy_verified_at="2026-12-23T10:31:00+00:00",
+        )
+        self.assertIn("31 minutes, OVER the 20 allowed", rehearsal.time_taken(state))
+
+    def test_nothing_is_said_before_there_is_an_inventory(self):
+        self.assertEqual(rehearsal.time_taken(rehearsal.State("test")), "")
+
+
+if __name__ == "__main__":
+    unittest.main()

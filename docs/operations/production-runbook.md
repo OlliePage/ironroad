@@ -387,6 +387,55 @@ the database. `account-erase --apply` is a **PRODUCTION MUTATION** that only a
 snapshot can undo. Follow [account-data.md](account-data.md), which lists what to
 stop first and what neither command reaches.
 
+## A release in 20 minutes
+
+Ollie, 23 December 2026: a release of this project must take no more than 20
+minutes. That is from their go-ahead on finished, merged code to the server
+live and the build on the phone. Start both halves together, in two terminals
+on the Mac, from the same up-to-date `master`:
+
+```sh
+make update-after-server
+python3 scripts/snapshot_rehearsal.py all --preapprove-rehearsal
+```
+
+| Minute (planned) | Server | iPhone and Watch |
+|---|---|---|
+| 0 to 8 | Snapshot, restore and download, while Fly builds the release image | Package tests, script tests, `scripts/app_check.py` and the signed archive, side by side |
+| 8 to 11 | The image migrates a copy of the live data twice, then today's server opens the result | Audit and export |
+| 11 to 14 | Log Docker out and quit it, `predeploy`, the deploy command it prints, `predeploy` again, section 5's reads | Waits for that second `predeploy`, then uploads |
+| 14 to 20 | | Apple processes the build |
+
+The minutes are a plan until a release has been timed. `report` prints how long
+the server's half took against the limit, and `make update` prints each of its
+stages. What was measured before: `make update` alone took 16 minutes in October
+2026, before it tested the app on simulators. If a release goes over, fix the
+slowest part before the next one.
+
+**What a release waits for.** Whatever protects the data or stops a broken app:
+
+- the package tests, the script tests, and every iPhone and Watch unit test;
+- four screen tests: the app opens, connects, moves between its screens and
+  starts a fight;
+- the migrations and the way back, tested on a copy of the live data by the
+  exact images concerned, with a snapshot under 30 minutes old;
+- the checks on the live server afterwards.
+
+**What it never waits for.** These run on the branch while the work is being
+done, or after the release:
+
+- every other screen test (`make app-check-full`, an hour or more);
+- the Linux migration gate below, which belongs to the change that adds a
+  migration;
+- the slow Python suites, the character conformance run and screenshots;
+- evidence pages and roadmap releases.
+
+A failure there is fixed in the next build. It stops or undoes a release only if
+it shows lost data, a crash at launch, or an app that cannot connect. No test is
+switched off to save time.
+
+For a release with no server change, `make update` is the whole of it.
+
 ## 1. Release preflight
 
 Do this from the repository root. Stop if any gate fails.
@@ -399,7 +448,8 @@ Do this from the repository root. Stop if any gate fails.
    git log -1 --oneline
    ```
 
-2. Run the clean-checkout gates used by this repository.
+2. The two commands in "A release in 20 minutes" run every gate a release waits
+   for, so do not run these first. They are for the branch, before the merge:
 
    ```sh
    ./scripts/test.sh
@@ -618,7 +668,7 @@ scored workout already carries. A direct production upgrade from the
 currently deployed pre-Energy schema is expected to have no v5 prototype
 outcomes to remove.
 
-### Linux SQLite gate (before every release with a new migration)
+### Linux SQLite gate (for every change that adds a migration)
 
 The Mac suite runs on macOS's SQLite (3.5x); the server runs Ubuntu jammy's
 SQLite 3.37.2. A statement can pass every Mac test and still crash the server
@@ -628,7 +678,9 @@ with a bare `SQL logic error` (the cause is recorded in
 `Sources/IronroadPersistence/EnergyRulesV3Migration.swift`). The snapshot
 rehearsal below caught it, but only after the release image was built.
 
-Run the gate on the release commit before the rehearsal. It needs Docker
+Run the gate on the branch that adds the migration, before it is merged. A
+release does not repeat it: the boot check runs the same SQLite on a copy of the
+live data. It needs Docker
 (`DOCKER_CONTEXT=colima` on the Mac mini), reads the checkout read-only, and
 writes only under the work directory (about 4 GiB; reuse it so later runs only
 recompile what changed):
@@ -685,7 +737,9 @@ build plan. A missing or unusable plan stops the rehearsal before migration.
 Validation reads use SQLite query-only mode, allowing required WAL bookkeeping
 files to be created for closed copies while refusing SQL writes.
 
-The snapshot workflow passes a separate work directory for each attempt, plus
+The snapshot workflow uses this helper only with `--local-build`; otherwise it
+compiles nothing and needs no build root. With it, the workflow passes a separate
+work directory for each attempt, plus
 one shared `<build root>/package-cache` so SwiftPM reuses downloaded packages
 across attempts and releases (only downloads are shared; every attempt still
 compiles from scratch). Compiler jobs default to the logical CPU count on a Mac
@@ -694,7 +748,7 @@ Its default build root is on the designated SSD. On the laptop, name an absolute
 local directory; from `~/Developer/ironroad`:
 
 ```sh
-python3 scripts/snapshot_rehearsal.py all --build-work-root "$PWD/.git/snapshot-rehearsal-build"
+python3 scripts/snapshot_rehearsal.py all --local-build --build-work-root "$PWD/.git/snapshot-rehearsal-build"
 ```
 
 Given without a path, `--build-work-root` prompts for one instead, so a path
@@ -724,9 +778,13 @@ where it stopped, and never deletes anything. Before each create it records the 
 and on resume it adopts an existing matching snapshot, volume or Machine instead of making
 another. It confirms the isolated Machine's mounts, services and deploy metadata from
 `fly machine list --json` before every use. Every rehearsal attempt uses a fresh copy of
-the download, with its own log. Its `bootcheck` step boots the exact amd64 release image
-twice against a second copy, offline, as 19 September did, then starts the image that
-production runs now on a copy of the result (section 7 says why). Its `predeploy` step is run
+the download, with its own log. `rehearse` works out which migrations the release must add,
+and compiles nothing; with `--local-build` it also builds this checkout and migrates a copy on
+the Mac first, as releases did until 23 December 2026 (4 to 14 minutes). With
+`--preapprove-rehearsal`, Fly builds the release image while the snapshot is taken, restored
+and downloaded. The `bootcheck` step boots that exact amd64 image twice against a second copy,
+offline, as 19 September did, so the image itself applies the migrations; then it starts the
+image that production runs now on a copy of the result (section 7 says why). Its `predeploy` step is run
 before and after `fly deploy`; before, it fails if the newest snapshot is over 30 minutes
 old (`freshsnapshot` takes a new one each time), and after, it fails unless production
 runs the boot-checked image. The release note

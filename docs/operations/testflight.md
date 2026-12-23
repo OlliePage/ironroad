@@ -10,6 +10,13 @@ uploader below and waits for internal tester availability. `make update-foregrou
 is the same TestFlight route. `make update-check` checks read-only Apple access and
 the existing automatic internal group; it does not build or upload.
 
+When the release also changes the server, run `make update-after-server` instead,
+beside the server's rehearsal: it builds and tests at once, and uploads only when
+the rehearsal's receipt says a server built from the same code is live. See "A
+release in 20 minutes" in the [runbook](production-runbook.md). If the server is
+not live after 40 minutes it stops, with the tested build kept; resume it with
+`python3 scripts/prepare_testflight.py upload --after-server --resume <run folder>`.
+
 Use `make help` for the command summary. Direct installation remains available as
 `make update-local` (also `make update-device`), `make update-phone`, and
 `make update-watch`. Local progress and installed-version checks are
@@ -73,8 +80,14 @@ The printed `Upload run:` directory is under:
 is mounted: `/Volumes/2TB_SSD_Storage` on the M5 Mac mini, `/Volumes/1TB_SSD_Storage`
 on the other Mac. Each is checked against its own volume UUID before anything is written.
 
-The exact clean source runs all script tests and the real Swift suite
-(`scripts/test.sh`) beside a generic iOS Release archive. The tests and the archive
+The exact clean source runs all script tests, the real Swift suite
+(`scripts/test.sh`) and the app check (`scripts/app_check.py`: every iPhone and
+Watch unit test and four screen tests, on simulators) beside a generic iOS
+Release archive. The app check makes an iPhone simulator called "Ironroad release
+check" the first time, and uses the Watch simulator `Apple Watch Series 11 (46mm)`;
+`IRONROAD_PHONE_SIMULATOR` and `IRONROAD_WATCH_SIMULATOR` name others. If the
+simulators themselves are broken, `upload --skip-app-check "<reason>"` leaves it
+out and records why. Never use that for a failing test. The tests and the archive
 are joined before anything is audited or exported: if the tests fail the archive is
 discarded, so nothing is exported or uploaded unless the tests passed on that exact
 commit. The pinned packages (`Package.resolved` stays authoritative) are fetched
