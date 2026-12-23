@@ -166,7 +166,7 @@ final class WatchResultStore: ObservableObject {
 
     private nonisolated static func bounded(_ values: [ProgressionInboxItem],
                                             prioritizing priority: Set<String>) -> [ProgressionInboxItem] {
-        Array(values.sorted {
+        Array(values.withoutDeletedWorkouts().sorted {
             if priority.contains($0.id) != priority.contains($1.id) { return priority.contains($0.id) }
             if $0.finalizedAt != $1.finalizedAt { return $0.finalizedAt > $1.finalizedAt }
             return $0.id > $1.id

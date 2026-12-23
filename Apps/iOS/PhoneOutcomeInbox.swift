@@ -745,10 +745,26 @@ final class PhoneOutcomeInbox: ObservableObject {
         if let index = next.entries.firstIndex(where: { $0.id == item.id }) {
             next.entries[index] = item
         } else { next.entries.append(item) }
+        next.entries = next.entries.withoutDeletedWorkouts()
         next.entries.sort {
             $0.finalizedAt == $1.finalizedAt ? $0.id < $1.id : $0.finalizedAt > $1.finalizedAt
         }
         if next != notificationHistory { saveNotificationHistory(next) }
+    }
+
+    /// A workout deleted here is off the Log, so its result leaves the bell.
+    /// The server reports a deletion only when it changed a level.
+    func workoutWasDeleted(_ workoutID: String) {
+        let gone = Set(notifications.filter { $0.workoutOutcome?.workoutID == workoutID }.map(\.id))
+        guard !gone.isEmpty else { return }
+        var next = notificationHistory
+        next.entries.removeAll { gone.contains($0.id) }
+        next.clearedIDs.formUnion(gone)
+        guard saveNotificationHistory(next) else { return }
+        renderedEventIDs.formUnion(gone)
+        queuedBanners.removeAll { gone.contains($0.id) }
+        for id in gone { dismissBanner(eventID: id) }
+        publishPage()
     }
 
     func markAllNotificationsRead() {

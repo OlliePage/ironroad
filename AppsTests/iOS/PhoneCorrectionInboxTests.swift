@@ -27,6 +27,16 @@ struct PhoneCorrectionInboxTests {
         }
     }
 
+    @Test("A deletion made in Hevy takes the workout's result out of the bell and stays itself")
+    func reportedDeletionTakesTheResult() async throws {
+        let deletion = try phoneCorrectionFixture(cause: .hevyDelete, sourceWorkoutID: "workout-1")
+        let server = MixedInboxHTTPServer(items: [.outcome(try phoneOutcomeFixture()), .correction(deletion)])
+        let client = server.client()
+        let inbox = PhoneOutcomeInbox(clientProvider: { client })
+        await inbox.refresh()
+        #expect(inbox.notifications == [.correction(deletion)])
+    }
+
     @Test("A sole correction opens on launch using the mixed item count")
     func correctionOnlyLaunch() async throws {
         let correction = try phoneCorrectionFixture()

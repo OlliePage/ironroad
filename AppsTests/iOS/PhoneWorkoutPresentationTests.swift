@@ -212,9 +212,11 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
     }
 
     /// Home passes whichever workout is latest. A page open when another lands
-    /// stays with its own, and so does its result button.
+    /// stays with its own, as last read.
     func testAnOpenPageStaysWithItsWorkoutWhenANewerOneLands() async throws {
         let (opened, detail) = Self.adjustmentFixtures()
+        let renamed = WorkoutSummaryPayload(id: opened.id, title: "Back day", startedAt: opened.startedAt,
+            endedAt: opened.endedAt, exerciseCount: 1, attributions: opened.attributions, detailsAvailable: true)
         let newer = WorkoutSummaryPayload(id: "legs", title: "Leg day", startedAt: opened.endedAt,
             endedAt: opened.endedAt.addingTimeInterval(3_600), exerciseCount: 1, attributions: opened.attributions,
             detailsAvailable: true)
@@ -225,12 +227,15 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
         let host = try WorkoutViewHost(FromHome(latest: latest, settings: Self.adjustmentSettings(),
                                                 detail: { try await read.read() }))
         _ = try await host.renderedText(test: self, name: "log-detail-opened", until: { $0.contains("latest: pull day") })
+        latest.workout = renamed
+        let reread = try await host.renderedText(test: self, name: "log-detail-renamed", until: { $0.contains("latest: back day") })
         latest.workout = newer
         let after = try await host.renderedText(test: self, name: "log-detail-newer-landed", until: { $0.contains("latest: leg day") })
         await read.releaseAll()
         host.close()
+        XCTAssertEqual(reread.components(separatedBy: "back day").count - 1, 2, reread)
         XCTAssertEqual(after.components(separatedBy: "leg day").count - 1, 1, after)
-        XCTAssertTrue(after.contains("pull day"), after)
+        XCTAssertTrue(after.contains("back day"), after)
     }
 
     /// An entry from Apple Health has no sets to show and is missing nothing, so while

@@ -218,11 +218,11 @@ final class WorkoutLogDropPresentationTests: XCTestCase {
             unseenOutcomeCount: 0, openOutcomeInbox: {}, viewModel: model))
         defer { host.close() }
         let text = try await host.renderedText(test: self, name: "workout-log-unopened-drop") {
-            $0.contains("session drop")
+            $0.contains("loot box")
         }
-        XCTAssertTrue(text.contains("session drop"), text)
+        XCTAssertTrue(text.contains("loot box"), text)
         XCTAssertTrue(text.contains("unopened"), text)
-        XCTAssertEqual(text.components(separatedBy: "session drop").count - 1, 1,
+        XCTAssertEqual(text.components(separatedBy: "loot box").count - 1, 1,
                        "Only the workout that rolled an unopened drop carries one. \(text)")
         XCTAssertFalse(text.contains("lamp"), "The row must not reveal the drop. \(text)")
         XCTAssertTrue(text.contains("bench day") && text.contains("leg day"), text)

@@ -53,6 +53,29 @@ struct PhoneNotificationArchiveTests {
         #expect(await api.markedEventIDs() == [outcome.id])
     }
 
+    /// The server reports a deletion only when it changed a level, so the Log
+    /// tells the bell itself. A page read before it can still list the result.
+    @Test func deletingAWorkoutTakesItsResultOutOfTheBell() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let deleted = try phoneOutcomeFixture()
+        let kept = try phoneOutcomeFixture(id: phoneEventID(2), workoutID: "workout-2")
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([deleted, kept], unseenCount: 2))
+        let inbox = PhoneOutcomeInbox(clientProvider: { api }, notificationArchive: .init(directory: directory))
+        await inbox.refresh()
+        #expect(inbox.unreadNotificationCount == 2)
+        inbox.workoutWasDeleted("workout-1")
+        #expect(inbox.notifications.map(\.id) == [kept.id])
+        #expect(inbox.items.map(\.id) == [kept.id])
+        #expect(inbox.unseenCount == 1)
+        #expect(inbox.banner?.id == kept.id)
+        await inbox.refresh()
+        #expect(inbox.notifications.map(\.id) == [kept.id])
+        let relaunched = PhoneOutcomeInbox(clientProvider: { api }, notificationArchive: .init(directory: directory))
+        await relaunched.refresh()
+        #expect(relaunched.notifications.map(\.id) == [kept.id])
+    }
+
     @Test func openingMarksReadWithoutRemovingAndScopesStaySeparate() async throws {
         let archive = PhoneNotificationArchive()
         let outcome = try phoneOutcomeFixture()

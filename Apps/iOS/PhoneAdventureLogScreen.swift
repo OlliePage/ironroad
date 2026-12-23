@@ -348,7 +348,9 @@ struct PhoneAdventureLogScreen: View {
                 .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                     Button(role: .destructive) {
                         Task {
-                            if await viewModel.removeWorkout(id: workout.id) { await removalDidComplete() }
+                            guard await viewModel.removeWorkout(id: workout.id) else { return }
+                            outcomeInbox?.workoutWasDeleted(workout.id)
+                            await removalDidComplete()
                         }
                     } label: { Label("Delete", systemImage: "trash") }
                     .tint(.red)
@@ -631,6 +633,9 @@ struct PhoneWorkoutDetailScreen: View {
         .toolbarBackground(.visible, for: .navigationBar)
         .task(id: settings.configurationVersion) {
             await refreshIfCurrent()
+        }
+        .onChange(of: passedSummary) { _, latest in
+            if latest.id == openedSummary.id { openedSummary = latest }
         }
         .onChange(of: xpFinalizationRevision) { _, _ in
             Task { await refreshIfCurrent() }
