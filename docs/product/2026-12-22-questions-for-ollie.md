@@ -50,7 +50,8 @@ quarter of today's XP, and a full outfit multiplies it by 1.5 to 7. It is built 
     Suggested: stop counting workouts from before the Hevy connection on 9 September. (`pl-alerting`)
 14. *Settled by Claude (D34).* Which alert route? Suggested: a free heartbeat service that emails you when the server goes quiet. It
     needs one free account and one Fly secret. (`pl-alerting`)
-15. When may the next production deploy run? (`go-server-current`)
+15. *Answered by Ollie on 23 December 2026: December's release may, each step once its checks pass.* When may the next
+    production deploy run? (`go-server-current`)
 
 ## Accounts and friends
 
@@ -123,11 +124,11 @@ quarter of today's XP, and a full outfit multiplies it by 1.5 to 7. It is built 
 
 ## From the October TestFlight reports
 
-Asked by the session that fixed them. Only 53 needs an answer before the deploy.
+Asked by the session that fixed them. 53 is answered; the others can wait.
 
 53. Loot that past runs, rides and swims won but never received is paid once, at the deploy, as unopened loot
     boxes (`v87-activity-chests`), Preservation Potions among it. Should it count only from now on instead?
-    *Suggested:* pay it, as with any loot already won.
+    **Answered on 23 December 2026:** pay it. Ollie gave the go-ahead for the release after reading that it does.
 54. You log a pair of dumbbells as its combined weight (your answer of 24 September). The achievements read that
     figure as one dumbbell, so ten "in each hand" tasks tick at half the intended load, and three tonnage tasks count
     the pair. Should they halve what you log? Nothing is changed until you say. *Suggested:* yes, and keep every tick

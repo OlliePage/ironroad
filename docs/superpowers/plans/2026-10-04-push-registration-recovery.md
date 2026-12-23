@@ -25,9 +25,8 @@ in whichever queue sent the notice: `push_delivery`, `level_up_push_delivery`,
 `diary_tier_push_delivery`, `xp_forecast_nudge_push_delivery` or
 `bonus_weekend_push_delivery`. If none has one, Apple did not cause it.
 
-Still open: regenerating the Xcode project on a Mac with a native build and
-tests, running the list on production, and the on-device acceptance below. Also
-check on a real Watch: let a notice arrive, look at it, then open the app and
+Still open: running the list on production, and the on-device acceptance below.
+Also check on a real Watch: let a notice arrive, look at it, then open the app and
 confirm that it asks the server. watchOS may start the app as "inactive" rather
 than "background" to show a notice, and looking at one would then use up that
 opening's question. The apps' notification tests that can run on Linux pass

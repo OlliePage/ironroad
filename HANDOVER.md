@@ -1,8 +1,9 @@
 # Ironroad — handover
 
 **THE SEVEN TESTFLIGHT REPORTS OF OCTOBER, 2026-12-22 (`claude/tf-october-reports`).**
-All seven open reports are fixed on one branch; nothing is deployed or uploaded.
-The full account, with the cause of each, is in
+All seven open reports are fixed. What is deployed and uploaded is at the top of
+[the joint release page](docs/operations/2026-12-22-joint-release.md). The full
+account, with the cause of each, is in
 [the plan](docs/superpowers/plans/2026-12-22-tf-october-reports.md). Rules a
 later change must keep:
 - **Deploy the server before the phone build.** Every field this work added is
@@ -87,8 +88,7 @@ Known behaviour:
 **Deploy the server before an app with this goes out.** It can go out alone. The
 XP no longer depends on the order, but the limit on pushes does: against an
 older server the app brings a burst of notices for old outings (218 pushes for
-twenty outings on two devices in a test). Before building it, regenerate the
-Xcode project for `HealthActivityAdapter.swift` and run the native tests.
+twenty outings on two devices in a test).
 
 **THE REHEARSAL TRIES THE WAY BACK, 2026-12-22 (`pl-rehearsal-rollback`).**
 After the release image has started twice on a copy of the snapshot, the boot
@@ -1520,8 +1520,8 @@ operator checks without inferring success from unit tests. The next feature is
 the complete dated XP contract that unlocks both Today and weekly summaries;
 body growth and wider inventory stacks remain separate. The next-unlock lookup
 is built (22 December 2026): `NextWearable` in Core and the "Next to wear"
-panel on the Watch skill page, which still needs a Mac build and a look on the
-Watch. When the shop or the world opens, add its gear to
+panel on the Watch skill page, which still needs a look on the Watch itself.
+When the shop or the world opens, add its gear to
 `NextWearable.obtainable`: no test fails if that is forgotten, and the panel
 would simply say nothing about it.
 Do not reopen AD-018 or rebuild the existing screens as if they were missing.
@@ -1749,9 +1749,8 @@ pinned to the map by `WorldMapRegionTests.journeyMirrorsTheBoss`.
 whether a node offers a fight, for a walk, a lost answer, a tap and whether the
 stop is a button at all. The opened map says "Boss beaten". The phone reads the
 journey again when a fight ends, when its answer is lost and when its card
-closes, and answers the 410 with "You have already beaten this boss." Those
-phone edits are not yet compiled. Not built: a beaten look for the boss's
-marker. The Lowlands campfire stays two legs from the boss (D14). QA
+closes, and answers the 410 with "You have already beaten this boss." Not
+built: a beaten look for the boss's marker. The Lowlands campfire stays two legs from the boss (D14). QA
 affordance: the QA server runs the real routes, so beating the Anvil there
 closes it, and `ironroad-qa reset` stands it up again. Proved by
 `SQLiteBeatenBossTests`, `LostAnswerRetryTests`, `JourneyWalkTests`,
@@ -1793,8 +1792,7 @@ item yet; when it lands, pass them in both `FightSession` and
 `FightEncounterCard`. QA affordance: the preview in `FightEncounterCard.swift`
 shows an unmet creature at Prayer 39, 40, 60 and 80.
 The rule is proved by `AuraSightTests`, `MaxHitTests`, `FightSessionTests` and
-`FightCopyTests`; `FightEncounterCard` and `FightEnemyPlate` were edited on
-Linux and still need an Xcode build.
+`FightCopyTests`.
 
 **The bestiary (`fi-compendium`).** `BestiaryPresentation` in
 `Apps/Shared/Orchestration` turns `GET /fights/records` into what the bestiary
@@ -2130,7 +2128,7 @@ nothing. The map itself is still reached only in a DEBUG
 **The phone after a knock-out (`wd-region-lifecycle`, 2026-12-22).** Every walk
 goes out with the leg its card was priced from, and the journey is read again
 when a fight ends or its result gets no answer (`PhoneJourneyWalkBridge` in
-`Apps/iOS/PhoneRootScreen.swift`, edited on Linux and not yet built in Xcode).
+`Apps/iOS/PhoneRootScreen.swift`).
 Still needed before the world opens:
 
 1. If the fight interrupted a walk, drop the steps still queued
@@ -2395,8 +2393,8 @@ sleep access on that phone, so a new phone, even one set up from a backup,
 starts with Sleep recovery off and counts standard nights until the player
 switches it on once. Someone whose setting is already off after the October
 update must also switch it on once more, because the app can't tell a wrong off
-from a chosen one. Still open: what happened on the tester's phone, an Xcode
-build, and an install-over-install check on a real phone.
+from a chosen one. Still open: what happened on the tester's phone, and an
+install-over-install check on a real phone.
 
 ---
 

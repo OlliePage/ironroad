@@ -53,7 +53,7 @@ legal advice.
 only other company that holds it, and `account-erase` removes it.
 
 `account-erase` deletes every row of one account at once, and `account-export` copies them to a file. Both are
-written, with a guide in `docs/operations/account-data.md`, but not yet merged to `master`, deployed or tried
+written, with a guide in `docs/operations/account-data.md`, but not yet deployed or tried
 on real data. Neither reaches the copies and logs above, files on an operator's computer or the test servers.
 The guide says what to do about each.
 
@@ -416,16 +416,14 @@ only. The Watch has no Health or Fitness entry because it only shows results the
 here reads a location. User ID is left out until sign-in exists. Add it in the first build that contains
 the sign-in button, even if the server's switch is still off, because that switch needs no new build.
 
-**To check on a Mac:**
+**Checked on a Mac** (23 December 2026, `fd9a3b75`):
 
-1. `scripts/regenerate-project.sh --check` should pass: the project holds the new file. Without it `make update`
-   and `make update-local` stop (`prepare_testflight.py:259`, `update_apps.py:839`).
-2. In Xcode's Organizer, choose Generate Privacy Report for the archive and compare it with the table.
-3. Run `nm -u` on the programs of the widget and of the notification content extension, and look for
-   `NSUserDefaults`. They get it only through two unused types in the shared code
-   (`XPForecastFolderFolding.swift:12`, `ScreenReaderPointer.swift:12`), which the build may drop. If it is
-   there, give that extension the same file as the Watch face. The content extension lists its files one by
-   one in `project.yml`, so it also needs a line there.
+- `scripts/regenerate-project.sh --check` passes: the project holds the new files.
+- The widget and the notification content extension need no file. `nm -u` on their simulator programs finds
+  no `NSUserDefaults` and none of the other interfaces Apple lists.
+
+**Still to check, at the release:** in Xcode's Organizer, choose Generate Privacy Report for the archive and
+compare it with the table.
 
 `PrivacyManifestScanTests` fails when an app or extension's own code starts to use one of Apple's five kinds
 of listed interface without giving a reason. It looks for the names Swift code would use, not for the C calls
@@ -518,7 +516,7 @@ asks for them for TestFlight alone.
 Swift, `project.yml` and the app spec were out of bounds for the audit, so these were only reported. Numbers 1, 2,
 3 and 13 were put right the same day.
 
-1. *Fixed; the next build shows it.* **Two lines in the app were not true.** The Log said a mindful session's
+1. *Fixed; builds after 3606 show it.* **Two lines in the app were not true.** The Log said a mindful session's
    details "stayed on the phone", and a mobility session's too, though the app never sends that kind of award.
    The mindful session's own page said "These details stay on this device" under its Health id, start, end and
    length. The id and the end are sent, and the XP gives away the other two (entry 5). Only the app and device
@@ -526,7 +524,7 @@ Swift, `project.yml` and the app spec were out of bounds for the audit, so these
    `testHealthAwardPagesSayWhatTheServerIsSent` holds them to it. A third line, "Only the finished XP reaches
    your server" (`CardioAwardPersistence.swift`), was corrected as well.
 2. *Fixed.* **`ironroad-app-spec.md:886`** said "Health data never leaves the phone". It does.
-3. *Fixed; the next build shows it.* **The Health permission text was incomplete** (`project.yml:96`). It named workouts, sleep, mindful minutes
+3. *Fixed; builds after 3606 show it.* **The Health permission text was incomplete** (`project.yml:96`). It named workouts, sleep, mindful minutes
    and weight, but not heart rate, resting heart rate, active energy, cycling power or date of birth. Apple
    wants a full description.
 4. **The app has no link to a privacy policy.** Apple requires one in the app as well as in App Store
