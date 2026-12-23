@@ -64,6 +64,31 @@ class ReleaseImageRehearsalTests(SpeedCase):
             self.step("bootcheck")
         self.assertIn("Ready to deploy: no", self.step("report"))
 
+    def test_an_image_that_changes_a_protected_table_stops_the_release(self):
+        # The local build compared these before and after the migrations. With
+        # nothing built here, only the boot check does.
+        self.step("rehearse")
+        def migrates_and_loses_a_row(database):
+            answer = boot.release_server(database)
+            boot.change(database, "DELETE FROM xp_award WHERE id = 2")
+            return answer
+
+        self.host.servers[boot.NEW_DIGEST] = migrates_and_loses_a_row
+        with self.assertRaises(rehearsal.RehearsalError) as stop:
+            self.step("bootcheck")
+        self.assertIn("Changed: {'xp_award': ['2', '1']}", str(stop.exception))
+        checks = self.saved()["boots"][0]["checks"]
+        self.assertEqual([name for name, ok in checks.items() if not ok], ["protected_tables_unchanged"])
+        self.assertIn("Ready to deploy: no", self.step("report"))
+
+    def test_the_protected_tables_are_the_same_ones_the_local_build_compares(self):
+        self.step("rehearse")
+        self.step("bootcheck")
+        helper = (Path(rehearsal.ROOT) / "scripts/rehearse-sqlite-migrations.sh").read_text()
+        listed = helper.split("protected_tables=(\n", 1)[1].split("\n)", 1)[0].split()
+        self.assertEqual(len(listed), 15)
+        self.assertLessEqual(set(listed), set(self.saved()["protected_tables"]))
+
     def test_a_history_this_commit_does_not_know_stops_before_any_build(self):
         with patch.object(
             rehearsal, "check_git_tree", lambda: (boot.HEAD, boot.HEAD, ["v1", "v3-new"])

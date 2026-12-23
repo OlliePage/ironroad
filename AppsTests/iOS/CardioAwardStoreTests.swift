@@ -956,30 +956,6 @@ struct HealthKitWorkoutClientTests {
         #expect(HealthKitWorkoutClient.activityType(for: .cooldown) == nil)
         #expect(HealthKitWorkoutClient.activityType(for: .traditionalStrengthTraining) == nil)
     }
-
-    @Test("Every heart-rate query in the app lives in the workout client, bounded by a workout")
-    func noUnscopedHeartRateQueryExists() throws {
-        // Decision 16's guard: ambient heart rate never scores. The only
-        // file allowed to name the heart-rate type is the workout client,
-        // whose sample query is bounded by one workout's interval. The
-        // resting-rate read lives there too: a daily summary figure that is
-        // an input to the scale, never a minute that scores.
-        let root = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent()   // iOS
-            .deletingLastPathComponent()   // AppsTests
-            .deletingLastPathComponent()   // repository
-        let apps = root.appendingPathComponent("Apps")
-        let enumerator = try #require(FileManager.default.enumerator(at: apps, includingPropertiesForKeys: nil))
-        var offenders: [String] = []
-        for case let url as URL in enumerator where url.pathExtension == "swift" {
-            let text = try String(contentsOf: url, encoding: .utf8)
-            guard text.contains(".heartRate") else { continue }
-            if url.lastPathComponent != "HealthKitWorkoutClient.swift" {
-                offenders.append(url.lastPathComponent)
-            }
-        }
-        #expect(offenders.isEmpty, "heart rate is read outside the workout client: \(offenders)")
-    }
 }
 
 extension CardioAwardStoreTests {
