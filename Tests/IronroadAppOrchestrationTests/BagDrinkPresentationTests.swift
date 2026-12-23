@@ -18,10 +18,10 @@ struct BagDrinkPresentationTests {
         .reply(ItemDrinkResponse(bag: bag, itemID: item, message: "You drink the creatine shake. " + waitingLine, duplicate: duplicate))
     }
 
-    @Test("A creatine shake offers Drink, one that is also an ingredient offers Use after it, and nothing else in the bag gains a menu", arguments: [
+    @Test("A creatine shake or a potion offers Drink, one that is also an ingredient offers Use after it, and nothing else in the bag gains a menu", arguments: [
         ("creatine_shake", [.drink, .use]), ("fortified_creatine_shake", [.drink]), ("whey_shake", [.use]),
         ("fortified_whey_shake", [.use]), ("whey_lump", [.use]), ("creatine_salts", [.use]),
-        ("lamp_lesser", []), ("bread", []), ("bonus_xp_potion", []), ("no_such_item", [])
+        ("lamp_lesser", []), ("bread", []), ("bonus_xp_potion", [.drink]), ("preservation_potion", []), ("no_such_item", [])
     ] as [(ItemID, [BagDrinkPresentation.Action])])
     func menu(item: ItemID, actions: [BagDrinkPresentation.Action]) {
         #expect(BagDrinkPresentation.actions(for: item, mixingAvailable: true) == actions)
@@ -107,7 +107,7 @@ struct BagDrinkPresentationTests {
     }
 
     @Test("A refusal is told in the server's own sentence", arguments: [
-        ItemDrinking.alreadyWaitingMessage, "Your bag does not hold that drink.",
+        ItemDrinking.alreadyWaitingMessage(for: "creatine_shake"), "Your bag does not hold that drink.",
         "Drinking that does nothing, so it stays in your bag.", "This drinking request has already been used."
     ])
     func refusal(sentence: String) {

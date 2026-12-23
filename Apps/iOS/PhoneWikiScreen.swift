@@ -168,6 +168,9 @@ struct PhoneWikiScreen: View {
                             + " → " + (ItemCatalog.item(recipe.outputID)?.name ?? recipe.outputID.rawValue))
                     }
                     .accessibilityIdentifier("phone.wiki.mixing.recipes")
+                    heading("Drinks")
+                    ForEach(ItemDrinking.guide, id: \.self) { paragraph($0) }
+                        .accessibilityIdentifier("phone.wiki.drinks")
                 }
             case .fitness: EmptyView()
             }

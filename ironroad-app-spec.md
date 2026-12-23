@@ -821,7 +821,7 @@ Two further variants worth considering, orthogonal to the session that dropped t
 
 Rarity is the tuning knob rather than the values: echo common, focused uncommon, amplified rare.
 
-**Bonus XP potion** (uncommon). Doubles XP on your next session, banked until you use it. Timing it against a big leg day is the whole appeal.
+**Bonus XP potion** (uncommon). Doubles XP on your next session, banked until you use it. Timing it against a big leg day is the whole appeal. As built (Claude, 23 December 2026): drinking one from the bag doubles the lifting XP of the next workout with lifting in it, and one drink waits at a time, a creatine shake included. A potion waits out a session the comeback bonus already doubles. On from the release after December's (`IRONROAD_ITEM_MIXING` in `fly.toml`).
 
 ### Freedom to combine
 
@@ -832,16 +832,16 @@ Two consequences of that principle:
 - **No per-item hold caps.** Nothing caps how many lamps or potions you may hold. The intended bag limit is 28 slots and lamps stack; the current server does not enforce capacity on grants, drops or purchases. A clue scroll is a bag item and takes one slot (Ollie, 2026-09-14; [the clue-scroll amendment](docs/product/2026-09-14-clue-scrolls-in-the-bag.md)).
 - **No expiry on resources.** A lamp that expires can't be saved for the right moment. Clue scrolls have no expiry either (decision 20).
 
-The freedom is close to free, because the two mechanics that need honest numbers — the pet curve and the neglect bonus — both read earned XP, which lamps and potions never touch.
+The freedom is close to free, because the two mechanics that need honest numbers — the pet curve and the neglect bonus — both read earned XP, which lamps never touch. A potion's extra does count as earned: see the note below.
 
-**Decided (decision 2):** multipliers stack multiplicatively, uncapped. Bonus weekends are 1.5× and may never exceed 2×; the one live combination, comeback against a weekend at 3.3×, is shipped deliberately because the only exploit it creates is taking a rest week. A creatine shake multiplies lifting XP by a further 1.1×, which makes that 3.63×.
+**Decided (decision 2):** multipliers stack multiplicatively, uncapped. Bonus weekends are 1.5× and may never exceed 2×; the one live combination, comeback against a weekend at 3.3×, is shipped deliberately because the only exploit it creates is taking a rest week. A creatine shake multiplies lifting XP by a further 1.1×, which makes that 3.63×. A Bonus XP potion never joins the comeback bonus, because the pair on a weekend would make 6.6×, where skipping training pays (Claude, 23 December 2026).
 
 ### The earned / granted ledger
 
 Every skill tracks two totals: **earned XP** from training and **granted XP** from lamps, potions and bonus events. Level is the sum, and the level is what the game runs on.
 
 > **Bonuses on a session's own XP count as earned (22 December 2026).** A bonus weekend, the
-> comeback bonus and a creatine shake multiply what training paid, and the result is earned XP. The
+> comeback bonus, a creatine shake and a Bonus XP potion multiply what training paid, and the result is earned XP. The
 > weekend was built that way in October; the rest follow it (D47 in
 > `docs/product/2026-12-22-decisions-made-for-ollie.md`).
 

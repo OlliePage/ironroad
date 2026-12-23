@@ -2171,12 +2171,14 @@ Behind `IRONROAD_ITEM_MIXING`, which defaults to false and which `fly.toml` turn
 on from the release after December's (`pr-comeback-shakes-on`). With it on, Whey Shake and Lump of Whey drop 1 in 15 and Creatine
 Salts 1 in 40 for a full-size session, as `gear_drop` rows with stored rolls,
 so moving the switch changes no stored workout. `POST /bag/drink`
-(`SQLiteItemDrinkStore`) takes a Creatine Shake or Thick Creatine Shake and
-leaves one boost waiting. The next newly scored workout with lifting XP earns
-10% more lifting XP; the factor is written once in `item_drink_source` and
-every replay repeats it. The player reads "Your next lifting XP is 10%
-higher." Use those words wherever the boost is described: rowing and running
-pay muscles too and never use it. On the phone, `BagDrinkPresentation` decides the Drink
+(`SQLiteItemDrinkStore`) takes a Creatine Shake, a Thick Creatine Shake or a Bonus
+XP Potion and leaves one boost waiting. The next newly scored workout with lifting XP
+earns 10% more lifting XP, or double for the potion; the factor is written once in
+`item_drink_source` and every replay repeats it. The player reads "Your next lifting XP
+is 10% higher." or "is doubled." Use those words wherever the boost is described: rowing
+and running pay muscles too and never use it. No workout is doubled twice: a potion waits
+for one the comeback bonus is not already doubling (`WorkoutDrinkPayload.isUsed`, which
+the server, the plan and the economy check all ask). On the phone, `BagDrinkPresentation` decides the Drink
 row, the strip under the bag's grid and what each answer means. `waitingDrinks` in
 the bag, sent only while the switch is on, says a boost waits; `drinks` on the Log's
 row and page says which workout used it and at what factor. Never add it to
@@ -2184,11 +2186,11 @@ row and page says which workout used it and at what factor. Never add it to
 The dev server reads the same switch. The phone's files are not compiled yet: run
 `scripts/regenerate-project.sh` first, because `BagDrinkPresentation.swift` is a new
 shared file. The economy check found shakes add 0.3% to a player's
-lifting XP (`docs/analysis/2026-12-23-economy-rehearsal.md`). To go back to a server older than this, switch mixing off
+lifting XP and potions 10% (`docs/analysis/2026-12-23-economy-rehearsal.md`). To go back to a server older than this, switch mixing off
 first: that server can drink a shake but never says one waits. The XP plan gives a
-waiting shake to the first planned session with lifting in it
-(`XPForecast.drinkSessionID`), and the picker leaves it out, as it does a comeback
-bonus. The phone reads the plan again when what is worn or a waiting shake changes
+waiting drink to the planned session that will use it (`XPForecast.drinkSessionID`),
+and the picker leaves it out, as it does a comeback bonus. The phone reads the plan
+again when what is worn or a waiting drink changes
 (`PhoneBagStore.onPayChanged`). Still to build: places in the item log for the shakes
 that mixing makes. The rules are in `docs/superpowers/specs/2026-10-05-it-mixing.md`.
 

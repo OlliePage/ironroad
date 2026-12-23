@@ -19,7 +19,7 @@ public struct SQLiteXPForecastStore: XPForecastStore {
     /// `bodyMassResolver` is the projection's own dated resolver, so a
     /// replayed workout reads the same body mass it was scored with.
     /// `mixingEnabled` is the scorer's own switch: without it no workout
-    /// spends a waiting shake, so no plan may count one.
+    /// spends a waiting drink, so no plan may count one.
     public init(database: IronroadDatabase, bodyMassResolver: @escaping ProjectionBodyMassResolver, mixingEnabled: Bool = false) {
         self.database = database
         self.bodyMassResolver = bodyMassResolver

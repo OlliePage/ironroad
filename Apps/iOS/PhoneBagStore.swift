@@ -38,7 +38,7 @@ final class PhoneBagStore: ObservableObject {
     @Published private(set) var lastSuccessfulReadStartedAt: Date?
     @Published private(set) var lastSmallCelebration: SmallCelebrationNotice?
     /// Called when a bag from the server changes what the next workout pays:
-    /// something was put on or taken off, or a shake began or stopped waiting.
+    /// something was put on or taken off, or a drink began or stopped waiting.
     var onPayChanged: (() -> Void)?
 
     private let settings: ConnectionSettings

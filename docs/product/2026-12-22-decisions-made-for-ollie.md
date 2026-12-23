@@ -73,6 +73,8 @@ should build it and turn it on."
 | S1 | The comeback bonus pays at most once every four weeks. | Without a limit, someone who trains every eighth day was paid double every time ([the economy check](../analysis/2026-12-23-economy-rehearsal.md)). | `Comeback.minimumWait`, until the first double is paid |
 | S2 | The comeback bonus goes live with the release after December's. | That release carries the app build that says why a session paid double, which is all it was waiting for. | `IRONROAD_COMEBACK_BONUS = "false"` in `fly.toml` |
 | S3 | Whey and creatine drops, mixing and creatine shakes go live with the same release. | The same build brings the Drink button. Shakes add 0.3% to a player's lifting XP. | `IRONROAD_ITEM_MIXING = "false"` in `fly.toml` |
+| S4 | A Bonus XP Potion works from the same release. It doubles the next workout with lifting in it, and only one drink waits at a time. | They have dropped since September and did nothing. They add 10% to a player's lifting XP, and the first level 99 stays inside your 260 to 365 workouts, at 293. | The same switch as S3, or `ItemDrinking.potionMultiplier` |
+| S5 | A potion never lands on a workout that the comeback bonus already doubles. It waits for the next one. | Together on a bonus weekend they would pay 6.6 times, and you kept bonus weekends at 1.5 because skipping training pays at that figure. | `WorkoutDrinkPayload.isUsed` |
 
 ## From the October TestFlight reports
 

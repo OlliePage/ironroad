@@ -2209,8 +2209,8 @@ public enum WebhookRouter {
                 case .noEffect:
                     return apiError(.badRequest, code: "drink_has_no_effect",
                         message: "Drinking that does nothing, so it stays in your bag.")
-                case .alreadyWaiting:
-                    return apiError(.conflict, code: "boost_already_waiting", message: ItemDrinking.alreadyWaitingMessage)
+                case .alreadyWaiting(let waiting):
+                    return apiError(.conflict, code: "boost_already_waiting", message: ItemDrinking.alreadyWaitingMessage(for: waiting))
                 case .notHeld:
                     return apiError(.conflict, code: "drink_not_held", message: "Your bag does not hold that drink.")
                 case .requestConflict:

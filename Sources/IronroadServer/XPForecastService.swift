@@ -22,7 +22,7 @@ public struct XPForecastInputs: Sendable {
     public let comebackGapStartedAt: Date?
     /// The gaps the comeback bonus has already paid for.
     public let paidComebackGaps: [Comeback.PaidGap]
-    /// A shake already drunk that no workout has used yet, while shakes are on.
+    /// A shake or potion already drunk that no workout has used yet, while mixing is on.
     public let waitingDrink: WorkoutDrinkPayload?
 
     public init(stream: [ProjectionEntry], rawDecayPauses: [SkillDecay.PauseInterval], kineticsWallet: KineticsWallet,
@@ -693,7 +693,7 @@ public struct XPForecastService: Sendable {
         /// The latest real sets per exercise id, for "previous".
         let previous: [String: XPForecastPreviousPayload]
 
-        /// `state` with no comeback bonus or waiting shake in it, for the
+        /// `state` with no comeback bonus or waiting drink in it, for the
         /// picker. Any session it offers could be the one that uses them, and
         /// the app adds up all that are ticked, so each is worth its own XP
         /// there and the saved plan is what counts them, once.

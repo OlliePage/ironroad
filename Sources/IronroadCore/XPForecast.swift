@@ -54,7 +54,7 @@ public enum XPForecast {
         public var comebackGapStartedAt: Date?
         /// The gaps the comeback bonus has already paid for.
         public var paidComebackGaps: [Comeback.PaidGap]
-        /// A shake already drunk that no workout has used yet, while drinks
+        /// A shake or potion already drunk that no workout has used yet, while drinks
         /// can be drunk. The next workout with any lifting XP spends it.
         public var waitingDrink: WorkoutDrinkPayload?
 
@@ -199,7 +199,9 @@ public enum XPForecast {
         /// The planned session is the first back after a gap, so it is doubled.
         case comebackBonus
         /// This is the session that uses the shake already drunk.
-        case waitingDrink
+        case waitingShake
+        /// This is the session that uses the potion already drunk.
+        case waitingPotion
 
         public var copy: String {
             switch self {
@@ -216,8 +218,10 @@ public enum XPForecast {
             case .heartRateEffortRepeated: "Repeats the heart-rate effort of your earlier session."
             case .comebackBonus:
                 "Includes a comeback bonus, \(SessionBonus(kind: .comeback, multiplier: Comeback.multiplier).figure)."
-            case .waitingDrink:
+            case .waitingShake:
                 "Includes your shake, \(DiaryFormat.ratio(ItemDrinking.boostMultiplier))× lifting XP."
+            case .waitingPotion:
+                "Includes your potion, \(DiaryFormat.ratio(ItemDrinking.potionMultiplier))× lifting XP."
             }
         }
     }
@@ -442,7 +446,7 @@ public enum XPForecast {
         public let assumptions: [Assumption]
         /// 2 for the planned session the comeback bonus doubles, else 1.
         public let comebackMultiplier: Double
-        /// 1.1 for the planned session that uses the shake already drunk,
+        /// 1.1 or 2 for the planned session that uses the drink already drunk,
         /// else 1. It raises that session's lifting XP and nothing else.
         public let drinkMultiplier: Double
         public let nextLevels: [Skill: NextLevel]
@@ -505,7 +509,7 @@ public enum XPForecast {
     /// Forecasts `sessions` from `state` through `horizon`, beside no
     /// training over the same period. Sessions after `horizon` earn nothing,
     /// so one plan serves the week, the month and the comparison screen; they
-    /// only help to tell which session the comeback bonus and a waiting shake
+    /// only help to tell which session the comeback bonus and a waiting drink
     /// are for.
     public static func forecast(
         state: State,
@@ -535,7 +539,8 @@ public enum XPForecast {
         var results: [SessionForecast] = []
 
         let comebackID = comebackSessionID(in: sessions, asOf: state.asOf, gapStartedAt: state.comebackGapStartedAt, paidGaps: state.paidComebackGaps)
-        let drinkID = try drinkSessionID(in: sessions, asOf: state.asOf, drink: state.waitingDrink)
+        let drinkID = try drinkSessionID(in: sessions, asOf: state.asOf, drink: state.waitingDrink, comebackID: comebackID)
+        let drinkLine = state.waitingDrink?.itemID == "bonus_xp_potion" ? Assumption.waitingPotion : .waitingShake
 
         for session in ordered {
             let comeback = session.id == comebackID ? Comeback.multiplier : 1
@@ -589,9 +594,9 @@ public enum XPForecast {
                 activities: session.activities,
                 kineticsForged: receipt?.forged ?? 0, kineticsWalletAfter: wallet,
                 coverage: session.coverage,
-                assumptions: session.assumptions + (comeback > 1 ? [.comebackBonus] : []) + (drink > 1 ? [.waitingDrink] : []),
+                assumptions: session.assumptions + (comeback > 1 ? [.comebackBonus] : []) + (drink > 1 ? [drinkLine] : []),
                 comebackMultiplier: comeback, drinkMultiplier: drink,
-                // Repeats of a return are not returns, and have no shake, so they count at the normal rate.
+                // Repeats of a return are not returns, and have no drink, so they count at the normal rate.
                 nextLevels: nextLevels(after: afterStanding, xp: Dictionary(uniqueKeysWithValues: xp.map { skill, amount in
                     (skill, (amount - (fromDrink[skill] ?? 0)) / comeback)
                 })),
@@ -638,7 +643,7 @@ public enum XPForecast {
             }
         })
         let comebackID = comebackSessionID(in: repeats, asOf: state.asOf, gapStartedAt: state.comebackGapStartedAt, paidGaps: state.paidComebackGaps)
-        let drinkID = try drinkSessionID(in: repeats, asOf: state.asOf, drink: state.waitingDrink)
+        let drinkID = try drinkSessionID(in: repeats, asOf: state.asOf, drink: state.waitingDrink, comebackID: comebackID)
         for session in repeats {
             let comeback = session.id == comebackID ? Comeback.multiplier : 1
             let drink = session.id == drinkID ? state.waitingDrink?.multiplier ?? 1 : 1
@@ -819,15 +824,17 @@ public enum XPForecast {
         sessions.sorted { (start($0, asOf: asOf), entryID($0.id)) < (start($1, asOf: asOf), entryID($1.id)) }
     }
 
-    /// The one planned session that uses a shake already drunk: the first to
-    /// begin that pays any lifting XP, which is when a real workout spends it
-    /// (`spendWaitingDrink`). `sessions` must hold every planned session, not
-    /// just some of them.
-    static func drinkSessionID(in sessions: [PlannedSession], asOf: Date, drink: WorkoutDrinkPayload?) throws -> String? {
+    /// The one planned session that uses a shake or potion already drunk: the
+    /// first to begin that pays any lifting XP and can use it beside the
+    /// comeback bonus, which `comebackID` gets. That is when a real workout
+    /// spends it (`spendWaitingDrink`). `sessions` must hold every planned
+    /// session, not just some of them.
+    static func drinkSessionID(in sessions: [PlannedSession], asOf: Date, drink: WorkoutDrinkPayload?, comebackID: String?) throws -> String? {
         guard let drink, drink.multiplier > 1 else { return nil }
         return try byStart(sessions, asOf: asOf).first { session in
-            try LiftingXP.calculate(exercises: session.exercises, at: session.plannedAt)
-                .xpBySkill.contains { $0.key.isLifting && $0.value > 0 }
+            try drink.isUsed(withComeback: session.id == comebackID ? Comeback.multiplier : 1)
+                && LiftingXP.calculate(exercises: session.exercises, at: session.plannedAt)
+                    .xpBySkill.contains { $0.key.isLifting && $0.value > 0 }
         }?.id
     }
 

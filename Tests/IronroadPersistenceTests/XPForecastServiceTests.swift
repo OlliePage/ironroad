@@ -299,7 +299,7 @@ struct XPForecastServiceTests {
         #expect(abs(boosted[0].xp - normal[0].xp * 1.1) < 1e-6)
         #expect(boosted.map(\.scoringContext?.drinkMultiplier) == [1.1, nil])
         #expect(abs(try #require(boosted[0].whatIfContext).creditedXP().total - boosted[0].xp) < 1e-6)
-        let line = XPForecast.Assumption.waitingDrink.copy
+        let line = XPForecast.Assumption.waitingShake.copy
         #expect(boosted.map(\.assumptions) == [normal[0].assumptions + [line], normal[1].assumptions])
 
         for (index, date) in planned.enumerated() {
@@ -1001,7 +1001,7 @@ struct XPForecastPickerComebackTests {
         let page = try #require(try await shaken.forecasts.routineDetail(routineID: nil, planID: planID, plannedAt: nil, timeZone: london,
                                                                          energy: .normal, for: .owner).session)
         #expect(abs(page.xp - own * 1.1) < 1e-6)
-        #expect(page.assumptions.contains(XPForecast.Assumption.waitingDrink.copy))
+        #expect(page.assumptions.contains(XPForecast.Assumption.waitingShake.copy))
     }
 
     @Test("Switched off, the picker sends what it sends when the bonus has never been set up")

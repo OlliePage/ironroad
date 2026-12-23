@@ -26,12 +26,13 @@ gives the go-ahead for it separately. Each piece adds its line below in the chan
 | Every player has an account, starting with the owner's, and keys of a player's own that nothing hands out yet. `list-users` shows only players with an account, and `grant-item` refuses any other id | `v86-accounts`, `v90-sign-in-keys` | `IRONROAD_SIGN_IN`, off; `IRONROAD_SHARED_KEYS`, on. `READ_API_KEY` must be set on the first start: the owner's account is made from it |
 | The first session after a week or more away earns double XP, at most once every four weeks. The phone, the Watch, the receipt and the plan say why ([more](comeback-bonus.md)) | none | `IRONROAD_COMEBACK_BONUS = "true"`, in `fly.toml` |
 | Whey and creatine drop from workouts and mix into shakes in the bag. Drinking a creatine shake adds 10% to the next lifting XP, and the Log names it. Until a phone has the new build it can mix a shake but not drink it | none | `IRONROAD_ITEM_MIXING = "true"`, in `fly.toml` |
+| Bonus XP Potions, which have dropped since September and did nothing, can be drunk from the bag. One doubles the next lifting XP, though never a workout the comeback bonus already doubles. The XP plan counts a shake or potion that is waiting | none | the same switch |
 
 ## Order
 
 1. The December release is live, and its checks have passed.
 2. The economy has been measured with every bonus on together (`qa-economy-balance`). Done on
-   23 December: a hard trainee's first level 99 comes after 315 workouts, inside the 260 to 365
+   23 December: a hard trainee's first level 99 comes after 293 workouts, inside the 260 to 365
    Ollie asked for, so no number changes.
    [What was found](../analysis/2026-12-23-economy-rehearsal.md) holds nothing up here.
 3. Merge #428 with a merge commit, not a squash, so that GitHub closes #426 with it. Then follow
@@ -44,7 +45,7 @@ gives the go-ahead for it separately. Each piece adds its line below in the chan
    the rehearsal says. Nor is it once a workout has been scored under version 9: no
    earlier server can replay that player's history. Turn the outfits off instead
    (runbook, section 7).
-5. To stop the comeback bonus or the shakes, turn the switch off. That changes nothing already
+5. To stop the comeback bonus, or the shakes and potions, turn its switch off. That changes nothing already
    paid. An older server is no way back from either: one from before December's takes the extra off
    again when it works XP out afresh, and December's own has no four-week limit on the comeback
    bonus (runbook, section 7).

@@ -1424,9 +1424,9 @@
       "id": "it-potions",
       "area": "items",
       "title": "Potions",
-      "status": "active",
+      "status": "branch",
       "size": "S",
-      "summary": "Potions are drunk from the bag and nowhere else. Preservation Potions no longer drop (Ollie, 22 Dec), because nothing pauses decay. A Creatine Shake can be drunk from the phone's bag, which says a boost is waiting until a workout uses it, and the Log names the shake on that workout. It raises that workout's lifting XP by 10%, behind IRONROAD_ITEM_MIXING. Left: the Bonus XP potion, which drops and does nothing yet; it will double the lifting XP of the next gym session. A waiting boost must also show in the XP forecast.",
+      "summary": "Potions are drunk from the bag and nowhere else. A Creatine Shake adds 10% to the next workout's lifting XP, and a Bonus XP Potion, which has dropped since September and did nothing, now doubles it. One drink waits at a time. A potion never lands on a workout the comeback bonus already doubles, so saving one up is no reason to skip training. The bag says a drink is waiting, the XP plan counts it, and the Log names it on the workout that used it. All behind IRONROAD_ITEM_MIXING, on with the release after December's. Potions add 10% to lifting XP, and a hard trainee's first level 99 still comes after 293 workouts, inside the 260 to 365 asked for. Preservation Potions no longer drop (Ollie, 22 Dec), because nothing pauses decay.",
       "depends": [
         "it-drop-table",
         "pr-decay",
@@ -1436,11 +1436,11 @@
         "Sources/IronroadPersistence/SQLiteItemDrinkStore.swift",
         "Tests/IronroadAppOrchestrationTests/BagDrinkPresentationTests.swift",
         "Tests/IronroadPersistenceTests/SQLiteItemDrinkStoreTests.swift",
+        "docs/analysis/2026-12-23-economy-rehearsal.md",
         "ironroad-app-spec.md#what-drops"
       ],
       "updated": "2026-12-23",
-      "branch": "claude/keen-dirac-1qeos2",
-      "session": "claude/keen-dirac-1qeos2 — counting a waiting creatine shake in the XP plan, so the plan no longer reads a tenth low"
+      "branch": "claude/keen-dirac-1qeos2"
     },
     {
       "id": "it-charged-items",
@@ -5193,7 +5193,7 @@
       "title": "Full-career progression and economy rehearsal",
       "status": "paused",
       "size": "M",
-      "summary": "A repeatable rehearsal of whole careers. The report half is done: what a beginner, a mid-game, a maxed, a lopsided and a returning player earn, find and could buy, with each bonus on and off, counted in workouts. With the release after December's on, a hard trainee's first level 99 comes after 315 workouts, inside the 260 to 365 Ollie asked for. It reports and never changes a number. Left: the same questions on a signed phone, once players can see fights, deaths and regions.",
+      "summary": "A repeatable rehearsal of whole careers. The report half is done: what a beginner, a mid-game, a maxed, a lopsided and a returning player earn, find and could buy, with each bonus on and off, counted in workouts. With the release after December's on, a hard trainee's first level 99 comes after 293 workouts, inside the 260 to 365 Ollie asked for. It reports and never changes a number. Left: the same questions on a signed phone, once players can see fights, deaths and regions.",
       "depends": [
         "pr-level-multiplier",
         "in-strength-term",

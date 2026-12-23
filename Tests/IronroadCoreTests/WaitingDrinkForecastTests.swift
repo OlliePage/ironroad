@@ -6,6 +6,7 @@ private let now = Date(timeIntervalSince1970: 1_800_000_000)
 private func day(_ days: Double) -> Date { now.addingTimeInterval(days * 86_400) }
 private let current = ScoringVersion.current
 private let shake = WorkoutDrinkPayload(itemID: "creatine_shake", multiplier: 1.1)
+private let potion = WorkoutDrinkPayload(itemID: "bonus_xp_potion", multiplier: 2)
 
 /// Some Prayer in it, which a shake must not touch.
 private let bench = LiftingXP.Exercise(
@@ -25,7 +26,7 @@ private func activity(_ id: String, at date: Date, energy: Double = 1) -> Projec
                                     energyMultiplier: energy))
 }
 
-@Suite("XP forecast: a creatine shake already drunk")
+@Suite("XP forecast: a creatine shake or potion already drunk")
 struct WaitingDrinkForecastTests {
     private static let history = (0..<6).map { workout("h\($0)", at: day(-40 + Double($0) * 4)) }
 
@@ -92,6 +93,15 @@ struct WaitingDrinkForecastTests {
         #expect(abs(both.sessions[0].xpBySkill[.endurance]! - plain.sessions[0].xpBySkill[.endurance]! * 2) < 1e-6)
     }
 
+    @Test("No session is doubled twice, so a potion waits for the one after a comeback")
+    func aPotionWaitsOutAComeback() throws {
+        let sessions = [plan(1), plan(2, lifting: false), plan(3), plan(4)]
+        let back = try forecast(potion, sessions, lastSessionEnded: day(-10)).sessions
+        #expect(back.map(\.comebackMultiplier) == [2, 1, 1, 1])
+        #expect(back.map(\.drinkMultiplier) == [1, 1, 2, 1])
+        #expect(try forecast(potion, sessions).sessions.map(\.drinkMultiplier) == [2, 1, 1, 1])
+    }
+
     /// As with the comeback bonus: left undone from this morning, a session can
     /// begin now, although it waits at the end of the day.
     @Test("A session left from this morning is the next workout, ahead of this evening's")
@@ -103,13 +113,14 @@ struct WaitingDrinkForecastTests {
     }
 
     /// The figure alone would look like a mistake beside the next one.
-    @Test("Only the session that uses the shake says so")
+    @Test("Only the session that uses the drink says so, and names it")
     func onlyThatSessionSaysSo() throws {
-        let line = XPForecast.Assumption.waitingDrink
-        #expect(line.copy == "Includes your shake, 1.1× lifting XP.")
-        #expect(try forecast(shake, [plan(1, lifting: false), plan(2), plan(3)]).sessions.map(\.assumptions) == [[], [line], []])
+        for (drink, copy) in [(shake, "Includes your shake, 1.1× lifting XP."), (potion, "Includes your potion, 2× lifting XP.")] {
+            let lines = try forecast(drink, [plan(1, lifting: false), plan(2), plan(3)]).sessions.map { $0.assumptions.map(\.copy) }
+            #expect(lines == [[], [copy], []])
+            #expect(DisplayCopyRegistry.allDisplayStrings().contains { $0.text == copy })
+        }
         #expect(try forecast(nil, [plan(1), plan(2)]).sessions.map(\.assumptions) == [[], []])
-        #expect(DisplayCopyRegistry.allDisplayStrings().contains { $0.text == line.copy })
     }
 
     /// "43 in 2 workouts" counts repeats of a session, and a repeat has no shake.
@@ -157,8 +168,8 @@ struct WaitingDrinkForecastTests {
         let push = XPForecast.PlannedSession(id: "push", title: "Push", plannedAt: day(1), scoringVersion: current.id, exercises: [bench],
             bodyMassKilograms: 80, energyMultiplier: 1, coverage: .init(exerciseCount: 1, estimatedExerciseCount: 1, notEstimated: []))
         let weeks = (0..<40).map { push.moved(to: day(1 + Double($0) * 7), id: "push#\($0)") }
-        func reached(_ drink: WorkoutDrinkPayload?) throws -> [Date] {
-            let start = try state(drink, history: [])
+        func reached(_ drink: WorkoutDrinkPayload?, lastSessionEnded: Date? = nil) throws -> [Date] {
+            let start = try state(drink, lastSessionEnded: lastSessionEnded, history: [])
             let planned = try XPForecast.forecast(state: start, sessions: weeks, horizon: day(300)).sessions
             let powers = Set(planned.map(\.after.power)).sorted().dropFirst()
             return try powers.map { power in
@@ -173,5 +184,7 @@ struct WaitingDrinkForecastTests {
         // Large enough to bring a level forward, which a tenth of one session rarely does.
         let strong = WorkoutDrinkPayload(itemID: "creatine_shake", multiplier: 6)
         #expect(try reached(strong) != reached(nil))
+        // Kept for the week after a comeback here too.
+        #expect(try reached(strong, lastSessionEnded: day(-10)) != reached(nil, lastSessionEnded: day(-10)))
     }
 }

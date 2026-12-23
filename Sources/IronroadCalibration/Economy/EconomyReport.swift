@@ -156,11 +156,13 @@ public enum EconomyReport: PacingReport {
                 return try run(player, switches, .workouts(workouts)).map { $0.paid.reduce(0, +) }.reduce(0, +)
             }
             let plain = try total { _ in }
-            return try [player.title] + [total { $0.weekends = true }, total { $0.comeback = true }, total { $0.shakes = true },
-                                         total { $0.weekends = true; $0.comeback = true; $0.shakes = true }].map { extra($0 / plain) }
+            return try [player.title] + [
+                total { $0.weekends = true }, total { $0.comeback = true }, total { $0.shakes = true }, total { $0.potions = true },
+                total { $0.weekends = true; $0.comeback = true; $0.shakes = true; $0.potions = true }
+            ].map { extra($0 / plain) }
         }
-        return "## What each bonus adds over four years\n\nLifting XP, against the release without any of the three.\n\n"
-            + table(["Trains", "Bonus weekends", "Comeback bonus", "Creatine shakes", "All three"], rows)
+        return "## What each bonus adds over four years\n\nLifting XP, against the release without any of the four.\n\n"
+            + table(["Trains", "Bonus weekends", "Comeback bonus", "Creatine shakes", "Bonus XP Potions", "All four"], rows)
     }
 
     private static func stacked() throws -> String {
@@ -185,7 +187,8 @@ public enum EconomyReport: PacingReport {
             ## The biggest jump one session can give
 
             The skill that gains most from any one session, hard style. "Everything at once" is a full outfit on a bonus \
-            weekend, the first session back after a week, with a shake drunk and fresh legs.
+            weekend, the first session back after a week, with a shake drunk and fresh legs. A Bonus XP Potion waits for a \
+            session without the comeback bonus, so it never goes past this.
 
 
             """ + table(["Player", "Today", "The release, nothing on", "Full outfit", "Everything at once"], rows)
@@ -241,7 +244,8 @@ public enum EconomyReport: PacingReport {
         the first lifting skill to get there.
         - Each player's six bonus weekends a year are drawn the way the server draws them, and players start on different days of \
         the week. Someone who chases them moves two sessions they would have done anyway.
-        - A shake is mixed and drunk as soon as both ingredients have dropped, and the next workout uses it.
+        - A Bonus XP Potion is drunk as soon as it drops and nothing else is waiting. Otherwise a shake is mixed and drunk as \
+        soon as both ingredients have. The next workout uses it, except that a potion waits for one without the comeback bonus.
         - Energy is neutral except where fresh legs are named. Lamps, pets, cardio and the Barbell's 5% are left out, and so are \
         fights, deaths and regions, which players cannot see yet.
         """

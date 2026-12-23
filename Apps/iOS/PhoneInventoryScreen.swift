@@ -235,7 +235,7 @@ struct PhoneInventoryScreen: View {
                     .toolbar { Button("Done") { showsLampRecovery = false }.frame(minWidth: 44, minHeight: 44) }
             }
         }
-        .sheet(item: $selectedBagItem) { selection in PhoneBagItemDetail(stack: selection.stack, outfitsCount: outfitsCount) }
+        .sheet(item: $selectedBagItem) { selection in PhoneBagItemDetail(stack: selection.stack, outfitsCount: outfitsCount, mixingAvailable: mixingAvailable) }
         .fullScreenCover(item: $rubbingLamp) { selection in
             if let grade = LampGrade(itemID: selection.stack.itemID) {
                 PhoneLampRitualScreen(grade: grade,
@@ -262,7 +262,7 @@ struct PhoneInventoryScreen: View {
                     }
                     ForEach(bagItems, id: \.itemID) { stack in
                         NavigationLink {
-                            PhoneBagItemDetail(stack: stack, outfitsCount: outfitsCount, embedded: true)
+                            PhoneBagItemDetail(stack: stack, outfitsCount: outfitsCount, mixingAvailable: mixingAvailable, embedded: true)
                         } label: {
                             HStack {
                                 PhoneBagItemArt(stack: stack, fit: .slot).frame(width: 48, height: 48)

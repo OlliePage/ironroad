@@ -5,7 +5,7 @@ import IronroadServer
 
 public enum SQLiteItemDrinkStoreError: Error { case invalidRequest }
 
-/// One writer transaction takes the shake out of the bag and leaves its boost
+/// One writer transaction takes the drink out of the bag and leaves its boost
 /// waiting, beside the answer a retry repeats. It has no XP, loot or decay
 /// dependency: scoring a workout is what spends the boost (`spendWaitingDrink`).
 public struct SQLiteItemDrinkStore: ItemDrinkStore {
@@ -25,11 +25,12 @@ public struct SQLiteItemDrinkStore: ItemDrinkStore {
                 return .drunk(ItemDrinkResponse(bag: try bagReadBag(db, for: user), itemID: original.itemID,
                                                 message: original.message, duplicate: true))
             }
-            guard let message = ItemDrinking.message(for: request.itemID) else { return .noEffect }
+            guard let message = ItemDrinking.message(for: request.itemID),
+                  let factor = ItemDrinking.multiplier(for: request.itemID) else { return .noEffect }
             let held = try Int.fetchOne(db, sql: "SELECT quantity FROM bag_item WHERE user_id = ? AND item_id = ?",
                                         arguments: [user.rawValue, request.itemID.rawValue]) ?? 0
             guard held > 0 else { return .notHeld }
-            guard try waitingDrink(in: db, for: user) == nil else { return .alreadyWaiting }
+            if let waiting = try waitingDrink(in: db, for: user) { return .alreadyWaiting(payload(waiting).itemID) }
             try bagAdjust(db, item: request.itemID, by: -1, at: date, for: user)
             let response = ItemDrinkResponse(bag: try bagReadBag(db, for: user), itemID: request.itemID,
                                              message: message, duplicate: false)
@@ -37,7 +38,7 @@ public struct SQLiteItemDrinkStore: ItemDrinkStore {
             try db.execute(sql: """
                 INSERT INTO item_drink_operation (user_id, request_id, item_id, factor, response_json, drunk_at)
                 VALUES (?, ?, ?, ?, ?, ?)
-                """, arguments: [user.rawValue, operationID, request.itemID.rawValue, ItemDrinking.boostMultiplier, json,
+                """, arguments: [user.rawValue, operationID, request.itemID.rawValue, factor, json,
                                  date.timeIntervalSince1970])
             // The bag above was read before this drink was waiting.
             return .drunk(ItemDrinkResponse(bag: try bagReadBag(db, for: user), itemID: request.itemID,
@@ -82,11 +83,16 @@ private func waitingDrink(in db: Database, for user: UserID) throws -> Row? {
         """, arguments: [user.rawValue])
 }
 
+/// The drink in a row with its `item_id` and `factor`.
+private func payload(_ row: Row) -> WorkoutDrinkPayload {
+    WorkoutDrinkPayload(itemID: ItemID(rawValue: row["item_id"]), multiplier: row["factor"])
+}
+
 /// The waiting drink and the factor it will pay, which is what the XP Forecast plans with.
 func readWaitingDrink(in db: Database, for user: UserID) throws -> WorkoutDrinkPayload? {
     // Migration suites still read bags on schemas older than v84.
-    guard try db.tableExists("item_drink_source"), let drink = try waitingDrink(in: db, for: user) else { return nil }
-    return WorkoutDrinkPayload(itemID: ItemID(rawValue: drink["item_id"]), multiplier: drink["factor"])
+    guard try db.tableExists("item_drink_source") else { return nil }
+    return try waitingDrink(in: db, for: user).map(payload)
 }
 
 /// The waiting drink as every bag read shows it (`BagPayload.waitingDrinks`).
@@ -95,10 +101,12 @@ func readWaitingDrinks(in db: Database, for user: UserID) throws -> [ItemID] {
 }
 
 /// Pays the waiting drink, if there is one, into a workout being scored for
-/// the first time. It belongs to that commit, so a workout that fails to
-/// score leaves the drink waiting.
+/// the first time. Call it once that workout's comeback bonus is decided,
+/// because a potion waits for one without. It belongs to that commit, so a
+/// workout that fails to score leaves the drink waiting.
 func spendWaitingDrink(on workoutID: String, in db: Database, for user: UserID) throws {
-    guard let drink = try waitingDrink(in: db, for: user) else { return }
+    guard let drink = try waitingDrink(in: db, for: user),
+          payload(drink).isUsed(withComeback: try readComeback(sourceID: workoutID, in: db, for: user)?.multiplier ?? 1) else { return }
     try db.execute(sql: "INSERT INTO item_drink_source (user_id, workout_id, request_id, factor) VALUES (?, ?, ?, ?)",
                    arguments: [user.rawValue, workoutID, drink["request_id"] as String, drink["factor"] as Double])
 }
@@ -119,7 +127,6 @@ func readUsedDrinks(workoutID: String, in db: Database, for user: UserID) throws
         JOIN item_drink_operation AS operation
             ON operation.user_id = source.user_id AND operation.request_id = source.request_id
         WHERE source.user_id = ? AND source.workout_id = ?
-        """, arguments: [user.rawValue, workoutID])
-        .map { WorkoutDrinkPayload(itemID: ItemID(rawValue: $0["item_id"]), multiplier: $0["factor"]) }
+        """, arguments: [user.rawValue, workoutID]).map(payload)
     return drinks.isEmpty ? nil : drinks
 }

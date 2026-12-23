@@ -17,8 +17,9 @@ kill_timeout = 300
   IRONROAD_BONUS_WEEKENDS = "true"
   # The last two that were built and left off, on from the same release. The
   # first session after a week or more away pays double, at most once every four
-  # weeks. Whey and creatine drop from workouts, and a creatine shake adds 10% to
-  # the next lifting XP. "false" stops either; nothing already paid changes.
+  # weeks. Whey and creatine drop from workouts, a creatine shake adds 10% to the
+  # next lifting XP and a Bonus XP Potion doubles it. "false" stops either;
+  # nothing already paid changes.
   IRONROAD_COMEBACK_BONUS = "true"
   IRONROAD_ITEM_MIXING = "true"
   # New workouts are scored under version 9 while the lifting outfits count, and

@@ -87,11 +87,33 @@ struct EconomyRehearsalTests {
 
     @Test("A creatine shake lifts the next workout by a tenth, about once in forty")
     func shakes() throws {
-        let without = try Self.career(Self.maxed, .weekends, workouts: 900), with = try Self.career(Self.maxed, .release, workouts: 900)
+        var switches = Switches.weekends
+        switches.shakes = true
+        let without = try Self.career(Self.maxed, .weekends, workouts: 900), with = try Self.career(Self.maxed, switches, workouts: 900)
         #expect(without.shakeWorkouts.isEmpty && (8...45).contains(with.shakeWorkouts.count), "\(with.shakeWorkouts.count)")
         for (index, pay) in zip(without.paid, with.paid).enumerated() {
             #expect(abs(pay.1 / pay.0 - (with.shakeWorkouts.contains(index) ? 1.1 : 1)) < 1e-9, "workout \(index)")
         }
+    }
+
+    @Test("A Bonus XP Potion doubles the next workout, about once in ten, and no workout uses two drinks")
+    func potions() throws {
+        let without = try Self.career(Self.maxed, .weekends, workouts: 900), with = try Self.career(Self.maxed, .release, workouts: 900)
+        #expect(without.potionWorkouts.isEmpty && (60...120).contains(with.potionWorkouts.count), "\(with.potionWorkouts.count)")
+        // The potion is drunk first, so a shake waits for a workout without one.
+        #expect(!with.shakeWorkouts.isEmpty && Set(with.shakeWorkouts).isDisjoint(with: with.potionWorkouts))
+        for (index, pay) in zip(without.paid, with.paid).enumerated() {
+            let drink = with.potionWorkouts.contains(index) ? 2 : with.shakeWorkouts.contains(index) ? 1.1 : 1
+            #expect(abs(pay.1 / pay.0 - drink) < 1e-9, "workout \(index)")
+        }
+    }
+
+    @Test("No workout is doubled twice, however often a player takes a week off")
+    func onePotionOrOneComeback() throws {
+        let rhythm = GearPacing.PlayStyle(title: "Every eighth day", sessions: GearPacing.regular.sessions, daysBetween: 8)
+        let career = try Self.career(.init(title: "Rare", style: rhythm), .release, workouts: 400)
+        #expect(career.comebackWorkouts.count == 100 && career.potionWorkouts.count > 15)
+        #expect(Set(career.comebackWorkouts).isDisjoint(with: career.potionWorkouts))
     }
 
     @Test("Everything on one session multiplies together")

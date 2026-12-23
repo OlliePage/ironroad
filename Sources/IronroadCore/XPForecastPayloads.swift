@@ -369,7 +369,7 @@ public struct XPForecastScoringContextPayload: Codable, Sendable, Equatable {
                 rollingBest: bests[exercise.id])
         }
         let factor = (trainingMultiplier ?? 1) * (comebackMultiplier ?? 1), drink = drinkMultiplier ?? 1
-        // As in a replay, a shake raises the lifting skills and no other.
+        // As in a replay, a drink raises the lifting skills and no other.
         func credited(_ xpBySkill: [Skill: Double]) -> Double {
             xpBySkill.reduce(0) { $0 + $1.value * ($1.key.isLifting ? drink : 1) } * factor * energyMultiplier
         }

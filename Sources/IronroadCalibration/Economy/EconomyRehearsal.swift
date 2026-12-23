@@ -18,7 +18,9 @@ public enum EconomyRehearsal {
         public var neglect = false
         public var weekends = false
         public var comeback = false
+        /// One switch on the server, `IRONROAD_ITEM_MIXING`, and two here so that each is measured alone.
         public var shakes = false
+        public var potions = false
         /// The merchant opens to players and sells outfit pieces. Not built: see `prices`.
         public var merchant = false
 
@@ -26,10 +28,12 @@ public enum EconomyRehearsal {
         public static let outfits = Switches(title: "Outfits only", outfits: true)
         public static let neglect = Switches(title: "Outfits and neglect", outfits: true, neglect: true)
         public static let weekends = Switches(title: "And bonus weekends", outfits: true, neglect: true, weekends: true)
-        /// With the comeback bonus and creatine shakes too.
-        public static let release = Switches(title: "The release", outfits: true, neglect: true, weekends: true, comeback: true, shakes: true)
+        /// With the comeback bonus, creatine shakes and Bonus XP Potions too.
+        public static let release = Switches(title: "The release", outfits: true, neglect: true, weekends: true, comeback: true,
+                                             shakes: true, potions: true)
         /// `IRONROAD_GEAR_ENGINE=false`, the way back.
-        public static let outfitsOff = Switches(title: "The release, outfits off", neglect: true, weekends: true, comeback: true, shakes: true)
+        public static let outfitsOff = Switches(title: "The release, outfits off", neglect: true, weekends: true, comeback: true,
+                                                shakes: true, potions: true)
 
         /// The version new workouts are scored under. No server can switch the
         /// neglect bonus off alone, so without it this is the same version less
@@ -88,10 +92,11 @@ public enum EconomyRehearsal {
         /// Lifting XP each workout paid, and the most levels one skill gained from one.
         public internal(set) var paid: [Double] = []
         public internal(set) var biggestJump = 0
-        /// Which workouts, counted from 0, fell on a bonus weekend, earned the comeback bonus or used up a shake.
+        /// Which workouts, counted from 0, fell on a bonus weekend, earned the comeback bonus or used up a drink.
         public internal(set) var weekendWorkouts: [Int] = []
         public internal(set) var comebackWorkouts: [Int] = []
         public internal(set) var shakeWorkouts: [Int] = []
+        public internal(set) var potionWorkouts: [Int] = []
         public internal(set) var finds = 0
         public internal(set) var repeats = 0
         public internal(set) var firstWornByGrade: [OutfitGrade: Int] = [:]
@@ -148,7 +153,9 @@ public enum EconomyRehearsal {
         var owned: Set<ItemID> = []
         var kitchen = SeededStream(seed: UInt64(seed), name: "creatine-shake")
         var ingredients: [ItemID: Int] = [:]
-        var hasShake = false
+        var cabinet = SeededStream(seed: UInt64(seed), name: "bonus-xp-potion")
+        var potions = 0
+        var waiting: WorkoutDrinkPayload?
         var purse = Purse(), sinceFind = 0
 
         training: for index in 0..<GearPacing.horizon {
@@ -167,7 +174,8 @@ public enum EconomyRehearsal {
             let exercises = sessions[index % sessions.count].map { $0.exercise(after: player.trained + index) }
             let comeback = switches.comeback ? Comeback.earned(start: date, previousEnd: previousEnd, paidGaps: paidGaps) : nil
             if let comeback { paidGaps.append(.init(startedAt: comeback.gapStartedAt, endedAt: date)) }
-            let bonus = Bonus(weekend: switches.weekends && diary.isBonusWeekend(date), comeback: comeback != nil, shake: hasShake)
+            let used = waiting.flatMap { $0.isUsed(withComeback: comeback == nil ? 1 : Comeback.multiplier) ? $0 : nil }
+            let bonus = Bonus(weekend: switches.weekends && diary.isBonusWeekend(date), comeback: comeback != nil, drink: used)
             try fold.append(.workout(entry("workout-\(workout)", at: date, exercises, worn: outfit?.worn ?? [], bonus, version: version)))
             previousEnd = date.addingTimeInterval(sessionLength)
 
@@ -178,7 +186,10 @@ public enum EconomyRehearsal {
             career.kinetics += try purse.forge(from: before, to: after)
             if bonus.weekend { career.weekendWorkouts.append(index) }
             if bonus.comeback { career.comebackWorkouts.append(index) }
-            if bonus.shake { career.shakeWorkouts.append(index) }
+            if let used {
+                if used.itemID == potion { career.potionWorkouts.append(index) } else { career.shakeWorkouts.append(index) }
+                waiting = nil
+            }
             let level = (best: best(after), slowest: slowest(of: trained, after))
             for goal in GearPacing.levels {
                 if levelBefore.best < goal, level.best >= goal { note(workout, &career.workoutsToBest[goal]) }
@@ -209,15 +220,26 @@ public enum EconomyRehearsal {
                     if owned.insert(find.itemID).inserted { career.lastNewPiece = workout } else { career.repeats += 1 }
                 }
             }
+            let work = fold.lastBaseAward?.unmodifiedBaseXP ?? 0
             if switches.shakes {
-                let recipe: [ItemID] = ["creatine_salts", "whey_shake"]
-                let work = fold.lastBaseAward?.unmodifiedBaseXP ?? 0
                 for drop in GearDropTable.builtInWithIngredients.entries where recipe.contains(drop.itemID)
                     && kitchen.nextUnit() < GearDropTable.chance(oneIn: drop.oneIn, baseWorkoutXP: work) {
                     ingredients[drop.itemID, default: 0] += 1
                 }
-                hasShake = recipe.allSatisfy { ingredients[$0, default: 0] > 0 }
-                if hasShake { recipe.forEach { ingredients[$0, default: 0] -= 1 } }
+            }
+            if switches.potions {
+                for drop in SessionDropTable.default.entries where drop.itemID == potion
+                    && cabinet.nextUnit() < SessionDropTable.chance(entry: drop, baseWorkoutXP: work) { potions += 1 }
+            }
+            // Only one drink waits at a time, and the stronger goes first.
+            if waiting == nil {
+                if potions > 0 {
+                    potions -= 1
+                    waiting = drink(potion)
+                } else if recipe.allSatisfy({ ingredients[$0, default: 0] > 0 }) {
+                    recipe.forEach { ingredients[$0, default: 0] -= 1 }
+                    waiting = drink(shake)
+                }
             }
             switch finish {
             case .best(let goal) where level.best >= goal, .all(let goal) where level.slowest >= goal, .workouts(let goal) where workout >= goal:
@@ -240,12 +262,13 @@ public enum EconomyRehearsal {
     /// The XP one session of the player's style pays each lifting skill in a
     /// full outfit of `grade`. `stacked` puts everything that multiplies XP on
     /// it at once: a bonus weekend, the comeback bonus, a shake and fresh legs.
+    /// A potion would wait for a session without the comeback bonus.
     public static func session(_ index: Int, player: Player, switches: Switches, wearing grade: OutfitGrade?,
                                stacked: Bool) throws -> [Skill: Double] {
         let version = switches.version, ladder = OutfitLadder.live, date = Date(timeIntervalSince1970: 1_790_000_000)
         let sessions = try player.style.sessions.map { try $0.map(GearPacing.PreparedLift.init) }
         let outfit = (grade.map(ladder.pieces) ?? []).reduce(into: [WornSlot: ItemID]()) { $0[$1.slot!] = $1.id }
-        let bonus = Bonus(weekend: stacked, comeback: stacked, shake: stacked, freshLegs: stacked)
+        let bonus = Bonus(weekend: stacked, comeback: stacked, drink: stacked ? drink(shake) : nil, freshLegs: stacked)
         var fold = Projection.Accumulator(versions: [version.id: version])
         try fold.append(.workout(history(of: player, lifts: Array(sessions.joined()), at: date.addingTimeInterval(-86_400), version: version)))
         let before = fold.currentTotals
@@ -284,8 +307,16 @@ public enum EconomyRehearsal {
     private struct Bonus {
         var weekend = false
         var comeback = false
-        var shake = false
+        var drink: WorkoutDrinkPayload?
         var freshLegs = false
+    }
+
+    private static let shake: ItemID = "creatine_shake", potion: ItemID = "bonus_xp_potion"
+    /// One `ItemRecipeBook` way to a shake.
+    private static let recipe: [ItemID] = ["creatine_salts", "whey_shake"]
+
+    private static func drink(_ item: ItemID) -> WorkoutDrinkPayload? {
+        ItemDrinking.multiplier(for: item).map { WorkoutDrinkPayload(itemID: item, multiplier: $0) }
     }
 
     private static func entry(_ id: String, at date: Date, _ exercises: [LiftingXP.Exercise], worn: [WornOutfitPiece], _ bonus: Bonus,
@@ -296,7 +327,7 @@ public enum EconomyRehearsal {
             bodyMassKilograms: GearPacing.bodyMassKilograms, deleted: false,
             modifiersByExerciseID: OutfitAtIngest.modifiers(worn: worn, exercises: exercises, over: [:], version: version),
             trainingMultiplier: bonus.weekend ? BonusWeekend.multiplier : 1, comebackMultiplier: bonus.comeback ? Comeback.multiplier : 1,
-            drinkMultiplier: bonus.shake ? ItemDrinking.boostMultiplier : 1)
+            drinkMultiplier: bonus.drink?.multiplier ?? 1)
     }
 
     private static let sessionLength: TimeInterval = 3_600
