@@ -249,7 +249,8 @@ git diff --check
 After deploying the routes with push disabled, load the four verification
 values silently. The script stores authentication headers only in a temporary
 mode-600 directory, never prints them, performs no successful mutation, and
-never sends a fake token to APNs.
+never sends a fake token to APNs. On a Mac, type `bash` first: in zsh these
+prompts fail and leave the keys empty.
 
 ```sh
 export IRONROAD_SERVER_URL='https://ironroad.fly.dev'

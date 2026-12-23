@@ -436,7 +436,9 @@ Do this from the repository root. Stop if any gate fails.
    runbook must show them staged before deploy. Values must not be displayed.
 
 4. **READ-ONLY:** take a redacted baseline. Read keys are entered silently and
-   sent through stdin so they do not appear in the process list.
+   sent through stdin so they do not appear in the process list. The key
+   prompts here and in section 5 are for bash. On a Mac, type `bash` first: in
+   zsh they fail and leave the key empty, so every answer is `401`.
 
    ```sh
    curl -fsS https://ironroad.fly.dev/health -o /dev/null
@@ -1014,7 +1016,7 @@ deliberately does not call Hevy or inspect personal data.
 
 ### Authenticated read checks
 
-Enter the key silently and emit only summaries:
+Enter the key silently (in `bash`, not zsh) and emit only summaries:
 
 ```sh
 read -rsp 'READ_API_KEY: ' ops_read_key; printf '\n'
@@ -1113,7 +1115,7 @@ fish for an equipment drop.
    its retained evidence/deadline policy.
 6. If Hevy permits a test redelivery, redeliver the same event once. Otherwise,
    wait for a natural retry only; do not create one through raw SQL. Expected
-   log: `Duplicate webhook delivery ignored`, with no new award, debit, set
+   log: `Duplicate workout delivery ignored`, with no new award, debit, set
    trace or equipment roll.
 
 An accepted webhook followed by `Workout ingest failed` is not lost. The

@@ -74,17 +74,21 @@ before the merge, and so does the release note that says "including ones you've 
    IS NULL GROUP BY item_id`. For "before", open the downloaded database read-only
    (`<label>/download-N/ironroad.sqlite`). For "after", use the rehearsal copy
    (`<label>/attempts/attempt-N/ironroad-<label>.attempt-N.rehearsal.sqlite`), which `rehearse` makes
-   and migrates in one go.
+   and migrates in one go. If `sqlite3 -readonly` says `unable to open database file`, there is no
+   `-wal` file beside the copy: open `file:<path>?immutable=1` instead.
    Read off the rehearsal copy what deleted runs, rides and swims still hold, which is what the new
    server takes back:
 
    ```sql
-   SELECT event.user_id, event.skill, COUNT(*), SUM(event.xp)
-   FROM xp_event event
-   JOIN activity ON activity.user_id = event.user_id AND activity.activity_id = event.workout_id
-   JOIN workout_log log ON log.user_id = event.user_id AND log.workout_id = event.workout_id
-   WHERE event.kind = 'earned' AND log.deleted_at IS NOT NULL
-   GROUP BY event.user_id, event.skill;
+   SELECT held.user_id, held.skill, COUNT(DISTINCT held.workout_id) AS activities,
+          ROUND(SUM(held.xp), 1) AS xp, ROUND(SUM(held.bonus), 1) AS muscle_memory
+   FROM (SELECT user_id, workout_id, skill, xp, 0 AS bonus FROM xp_event WHERE kind = 'earned'
+         UNION ALL
+         SELECT user_id, workout_id, skill, 0, xp_bonus FROM muscle_memory_event) held
+   JOIN activity ON activity.user_id = held.user_id AND activity.activity_id = held.workout_id
+   JOIN workout_log log ON log.user_id = held.user_id AND log.workout_id = held.workout_id
+   WHERE log.deleted_at IS NOT NULL
+   GROUP BY held.user_id, held.skill;
    ```
 
    The rehearsal itself does not show this: it runs with that pass switched off
