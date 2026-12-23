@@ -53,35 +53,6 @@ struct LampHoldGateTests {
         #expect(watch(&gate, from: 20, to: 21.1) == 1)
     }
 
-    @Test("Confirming latches once and shares the latch with the timed hold")
-    func confirm() {
-        var gate = LampHoldGate()
-        gate.begin(at: 0)
-        #expect(watch(&gate, from: 0, to: 0.95) == 0)
-        let first = gate.confirm()
-        let second = gate.confirm()
-        #expect(first)
-        #expect(!second)
-        #expect(watch(&gate, from: 0.95, to: 2) == 0)
-        gate.reset()
-        gate.begin(at: 10)
-        #expect(watch(&gate, from: 10, to: 11.1) == 1)
-        let late = gate.confirm()
-        #expect(!late)
-    }
-
-    /// The Watch reports the release before the completed long press, so the
-    /// gate has already been cancelled when the gesture speaks.
-    @Test("A completed long press still counts when the release is reported first")
-    func confirmAfterRelease() {
-        var gate = LampHoldGate()
-        gate.begin(at: 0)
-        #expect(watch(&gate, from: 0, to: 0.98) == 0)
-        gate.cancel()
-        let confirmed = gate.confirm()
-        #expect(confirmed)
-    }
-
     @Test("A release check at the threshold submits even when no frame saw it cross the line")
     func releaseJustPastTheLine() {
         var gate = LampHoldGate()
@@ -89,10 +60,8 @@ struct LampHoldGateTests {
         #expect(watch(&gate, from: 30, to: 30.9) == 0)
         let atRelease = gate.shouldSubmit(at: 31.05)
         let again = gate.shouldSubmit(at: 31.05)
-        let confirmed = gate.confirm()
         #expect(atRelease)
         #expect(!again)
-        #expect(!confirmed)
     }
 
     /// The finger lifts after 0.3 s while the app is frozen. The next frame is
@@ -103,16 +72,12 @@ struct LampHoldGateTests {
         gate.begin(at: 0)
         #expect(watch(&gate, from: 0, to: 0.3) == 0)
         let firstFrameAfter = gate.shouldSubmit(at: 0.3 + freeze)
-        let gestureSaysComplete = gate.confirm()
-        // The Watch asks once more as it handles the release.
+        // Both apps ask once more as they handle the release.
         let atRelease = gate.shouldSubmit(at: 0.3 + freeze + 0.02)
         #expect(!firstFrameAfter)
-        #expect(!gestureSaysComplete)
         #expect(!atRelease)
         #expect(gate.progress(at: 0.3 + freeze + 0.02) < 0.75)
         gate.cancel()
-        let afterRelease = gate.confirm()
-        #expect(!afterRelease)
         #expect(!gate.hasSubmitted)
     }
 
@@ -121,9 +86,7 @@ struct LampHoldGateTests {
         var gate = LampHoldGate()
         gate.begin(at: 5)
         let firstFrame = gate.shouldSubmit(at: 9)
-        let gestureSaysComplete = gate.confirm()
         #expect(!firstFrame)
-        #expect(!gestureSaysComplete)
     }
 
     @Test("A finger that stays down through a freeze still spends the lamp, a little later")
@@ -137,11 +100,10 @@ struct LampHoldGateTests {
         #expect(watch(&gate, from: 1.6, to: 2) == 1)
     }
 
-    @Test("Nothing pressed, nothing confirmed")
-    func confirmWithoutAPress() {
+    @Test("Nothing pressed, nothing submitted")
+    func withoutAPress() {
         var gate = LampHoldGate()
-        let confirmed = gate.confirm()
-        #expect(!confirmed)
+        #expect(watch(&gate, from: 0, to: 3) == 0)
         #expect(!gate.hasSubmitted)
     }
 
@@ -154,7 +116,5 @@ struct LampHoldGateTests {
         gate.begin(at: 2)
         #expect(watch(&gate, from: 2, to: 2.5) == 0)
         #expect(abs(gate.progress(at: 2.5) - 0.5) < 1e-9)
-        let confirmed = gate.confirm()
-        #expect(!confirmed)
     }
 }

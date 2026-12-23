@@ -33,8 +33,8 @@ final class IronroadLampRitualTests: XCTestCase {
                       "Slot 2 opened another item's ritual, not the Lesser Lamp: the review slot order was not reset")
     }
 
-    /// A hold takes one second of frames the app has drawn, so a busy Mac that
-    /// draws few of them needs a longer press.
+    /// The app counts at most a fifth of a second for each frame it draws, so
+    /// a busy Mac that draws few of them needs a longer press.
     private static let fullHold: TimeInterval = 3
 
     func testEarlyReleaseSpendsNothingAndAFullHoldShowsTheResult() {

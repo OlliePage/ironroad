@@ -2,8 +2,8 @@ import Foundation
 
 /// The press-and-hold that replaces the confirmation dialog. Times come from
 /// a monotonic clock (`ProcessInfo.systemUptime`), so a clock change cannot
-/// complete or stall a hold. Submission latches: a repeated gesture callback
-/// or a finger still down cannot send a second request.
+/// complete or stall a hold. Submission latches: a repeated call or a finger
+/// still down cannot send a second request.
 ///
 /// Only time the app has watched the finger counts. A frozen app draws no
 /// frames and hears of no release, so the first frame after a freeze can come
@@ -11,17 +11,17 @@ import Foundation
 /// `longestFrame`, however long ago the last one was.
 public struct LampHoldGate: Sendable, Equatable {
     public static let duration: TimeInterval = 1.0
+    /// For the gesture that reports the finger. SwiftUI lets go of a press when
+    /// the gesture's own time is up, and that clock runs on through a freeze,
+    /// so it must outlast every hold. The gate alone says when one is full.
+    public static let gestureDuration: TimeInterval = 60
     /// The most one frame can add to a hold. A healthy app draws one every
     /// sixtieth of a second, so this only bites when the app has stalled.
     static let longestFrame: TimeInterval = 0.2
-    /// How much of the hold must have been watched before the gesture system's
-    /// own word that a long press completed is taken for the rest.
-    static let watchedShare = 0.75
 
     /// When the finger was last seen down; nil while nothing is pressed.
     private var lastSeen: TimeInterval?
-    /// What this press has counted so far. A release keeps it until the next
-    /// press, because the Watch can report the release before the long press.
+    /// What this press has counted so far.
     private var held: TimeInterval = 0
     public private(set) var hasSubmitted = false
 
@@ -44,21 +44,13 @@ public struct LampHoldGate: Sendable, Equatable {
         lastSeen = nil
     }
 
-    /// Asked at every frame, and once more by the Watch at the release.
+    /// Asked at every frame, and once more at the release for a hold that filled
+    /// up after the last one.
     public mutating func shouldSubmit(at time: TimeInterval) -> Bool {
         guard !hasSubmitted, lastSeen != nil else { return false }
         held = watched(until: time)
         lastSeen = time
         guard held >= Self.duration else { return false }
-        hasSubmitted = true
-        return true
-    }
-
-    /// The gesture system reporting a completed long press. Its clock runs on
-    /// through a freeze as well, so most of the hold must have been watched.
-    /// Latches like `shouldSubmit`, so whichever path comes first wins.
-    public mutating func confirm() -> Bool {
-        guard !hasSubmitted, held >= Self.duration * Self.watchedShare else { return false }
         hasSubmitted = true
         return true
     }

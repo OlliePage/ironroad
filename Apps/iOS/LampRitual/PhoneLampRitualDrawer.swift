@@ -1,9 +1,9 @@
 import IronroadCore
 import SwiftUI
 
-/// Press and hold for one second. `onLongPressGesture` cancels on release or
-/// drag-off; `LampHoldGate` latches so the spend is requested once, and counts
-/// only the time it has watched, so a tap during a freeze is not a hold.
+/// Press and hold for one second. `onLongPressGesture` only reports the finger
+/// and cancels on release or drag-off. `LampHoldGate` counts the hold and
+/// latches, so the spend is requested once and a tap during a freeze is no hold.
 struct PhoneLampHoldButton: View {
     let skillName: String
     let quantity: Int
@@ -41,12 +41,13 @@ struct PhoneLampHoldButton: View {
             }
         }
         .contentShape(Capsule())
-        .onLongPressGesture(minimumDuration: LampHoldGate.duration, maximumDistance: 24, perform: {
-            if gate.confirm() { finish() }
-        }, onPressingChanged: { isPressing in
+        .onLongPressGesture(minimumDuration: LampHoldGate.gestureDuration, maximumDistance: 24) {
+            // Nothing to do here: the gate says when the hold is full.
+        } onPressingChanged: { isPressing in
             pressing = isPressing
+            let now = ProcessInfo.processInfo.systemUptime
             if isPressing {
-                gate.begin(at: ProcessInfo.processInfo.systemUptime)
+                gate.begin(at: now)
                 #if DEBUG
                 Self.freezeForReview()
                 #endif
@@ -58,12 +59,15 @@ struct PhoneLampHoldButton: View {
                         player.playSingleTap(intensity: 0.3 + 0.2 * Float(step))
                     }
                 }
+            } else if gate.shouldSubmit(at: now) {
+                // The hold filled up between the last frame and the release.
+                finish()
             } else {
                 haptics?.cancel()
                 gate.cancel()
                 onProgress(0)
             }
-        })
+        }
         .onDisappear { haptics?.cancel(); gate.cancel(); onProgress(0); player.shutdown() }
     }
 
