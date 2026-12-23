@@ -352,6 +352,25 @@ struct WatchInventoryCapacityTests {
         }
     }
 
+    @Test("The page says that it is reading, or what went wrong, until both reads are in")
+    func saysHowItsReadsWent() async throws {
+        let fixture = EquipmentReadFixture()
+        defer { fixture.clean() }
+        let model = WatchEquipmentReadModel(settings: fixture.settings, rootURL: fixture.root, request: { _, _ in .empty })
+        let away = WatchBagReadModel(settings: fixture.settings, rootURL: fixture.root,
+            request: { _, _ in throw SkillsAPIError.transport })
+        let page = inventory(model, fixture, bag: away)
+        #expect(page.readNote == "Reading inventory…")
+        await model.refresh()
+        #expect(page.readNote == "Reading inventory…", "The bag is not in yet.")
+        await away.refresh()
+        #expect(page.readNote == WatchReadFailure.unavailable.message)
+        let bag = WatchBagReadModel(settings: fixture.settings, rootURL: fixture.root,
+            request: { _, _ in .init(stacks: [], worn: [], coins: 0) })
+        await bag.refresh()
+        #expect(inventory(model, fixture, bag: bag).readNote == nil)
+    }
+
     private func inventory(_ model: WatchEquipmentReadModel, _ fixture: EquipmentReadFixture,
                            bag: WatchBagReadModel? = nil) -> WatchInventoryScreen {
         WatchInventoryScreen(model: model, skills: .preview(kineticsBalance: 250), settings: fixture.settings,

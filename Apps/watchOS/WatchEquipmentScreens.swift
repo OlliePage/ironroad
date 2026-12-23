@@ -59,6 +59,9 @@ struct WatchInventoryScreen: View {
             .filter { !placed.contains($0) }
     }
 
+    /// What to say about the reads behind the page: nothing once both are in.
+    var readNote: String? { nil }
+
     var body: some View {
         GeometryReader { proxy in
             WatchMasterScreen(title: "Inventory") {
