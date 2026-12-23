@@ -26,7 +26,7 @@ enum PhonePauseCurtainShellProof {
 
     @MainActor static func makeStore(settings: ConnectionSettings) -> PhoneDecayPauseStore {
         precondition(DeveloperLaunchMode.isIsolated)
-        let api = PauseShellAPI(failsResume: CommandLine.arguments.contains("--pause-shell-fail-resume"))
+        let api = PauseShellAPI(failsFirstResume: CommandLine.arguments.contains("--pause-shell-fail-resume"))
         let cache = FileManager.default.temporaryDirectory
             .appendingPathComponent("PauseShellProof-" + UUID().uuidString, isDirectory: true)
         return PhoneDecayPauseStore(settings: settings, cache: .decayPause(rootURL: cache),
@@ -36,9 +36,9 @@ enum PhonePauseCurtainShellProof {
 
 private actor PauseShellAPI: DecayPauseAPI {
     private var startedAt: Date?
-    private let failsResume: Bool
+    private var failsNextResume: Bool
 
-    init(failsResume: Bool) { self.failsResume = failsResume }
+    init(failsFirstResume: Bool) { failsNextResume = failsFirstResume }
 
     func state() async throws -> DecayPauseStatePayload { payload() }
     func start() async throws -> DecayPauseStatePayload {
@@ -46,7 +46,10 @@ private actor PauseShellAPI: DecayPauseAPI {
         return payload()
     }
     func end() async throws -> DecayPauseStatePayload {
-        if failsResume { throw DecayPauseClientError.transport }
+        if failsNextResume {
+            failsNextResume = false
+            throw DecayPauseClientError.transport
+        }
         startedAt = nil
         return payload()
     }
