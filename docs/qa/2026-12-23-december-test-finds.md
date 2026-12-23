@@ -125,7 +125,7 @@ in the default style reacts as a whole. The scan names them.
 | `IronroadLampRitualTests` | Two more stop the app during a press: a hold through 0.9 seconds still spends the lamp, a tap that ends inside 1.2 seconds does not | The tap: on the first fix (`92359d6c`), where the loop spent the lamp. The hold: not yet |
 | `WatchLampRitualUITests` | New, with the same two and a short press followed by a full hold. No test had pressed the Watch's lamp before | Not for the lamp's sake. At `92359d6c` they could not find the button, because the page's own test name covered it, and on the first fix they passed |
 | `testTouchesOnTheDrawerNeverChooseTheSkillHiddenBehindIt` | New: touches four clear places on the lamp's drawer, two of them just beside its button | Before its fix (`70e86b7f`): three of the four touches changed the skill |
-| `testSlidingOffTheButtonSpendsNothing` | New, on both devices: a finger that slides off the hold after 0.3 seconds and stays down spends nothing | RED-SLIDE |
+| `testSlidingOffTheButtonSpendsNothing` | New, on both devices: a finger that slides off the hold after 0.3 seconds and stays down spends nothing | On the iPhone: the app as merged (`36d638b0`), and this branch before its fix (`70e86b7f`). On the Watch: before its fix (`af6d3cbb`) |
 | `IronroadLampRitualTests`, the older ones | Hold for three seconds, or 1.6 where the next step needs the reveal, instead of 1.4 | Not applicable: a busy Mac gives the app few looks at the finger |
 
 ### Tests that asked the wrong question
