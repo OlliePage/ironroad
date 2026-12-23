@@ -12109,14 +12109,15 @@
       "id": "sh-small-faults-next",
       "area": "shell",
       "title": "Small faults left after the December release",
-      "status": "designed",
+      "status": "active",
       "size": "S",
       "summary": "Seen while finishing the December release and left for later. If a workout lands while the latest one's page is open from Home, that page's result button opens the newer one. A set stepped back to its first weight before the plan has been worked out keeps the saved weight. Muscle memory from a run inside a gym workout never shows in the Log. An unmet lift goal can print the same figure as the best so far. A plan that is full is explained as routines that could not be read. The Log's row calls a loot box a session drop. A result stays in the inbox after its workout is deleted. Food, draughts and cosmetics have no picture on the Watch. On an iPhone set to larger display zoom, Home's Energy card breaks 100 over two lines.",
       "depends": [
         "sh-small-faults-dec"
       ],
       "evidence": [],
-      "updated": "2026-12-23"
+      "updated": "2026-12-23",
+      "session": "claude/keen-dirac-1qeos2 — The nine small faults, those testable on Linux first"
     },
     {
       "id": "it-lifting-outfits",
