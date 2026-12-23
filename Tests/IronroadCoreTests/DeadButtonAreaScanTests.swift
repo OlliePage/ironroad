@@ -17,17 +17,21 @@ import Testing
 @Suite("Dead button area scan")
 struct DeadButtonAreaScanTests {
     /// Rows of a `List` in the default style, which react as a whole. The scan
-    /// cannot see the `List` around them, so they are counted here.
-    private static let listRows = [
-        "Apps/iOS/PhoneInventoryScreen.swift": 2,
-        "Apps/iOS/SettingsScreen.swift": 2,
+    /// cannot see the `List` around them, so each is named here by a call that
+    /// only it makes.
+    private static let listRows: [(path: String, call: String)] = [
+        ("Apps/iOS/PhoneInventoryScreen.swift", "PhoneInventoryItemDetail("),
+        ("Apps/iOS/PhoneInventoryScreen.swift", "PhoneBagItemDetail("),
+        ("Apps/iOS/SettingsScreen.swift", "showsDeveloperSettings.toggle("),
+        ("Apps/iOS/SettingsScreen.swift", "showsIndividualKeys.toggle("),
     ]
 
     /// Paint or a stated shape inside a label: the whole of it takes the tap.
-    private static let covers = ["contentShape(", ".background", "Surface(", "Panel", ".fill("]
+    /// The lamp's own panel is not one of them, because it refuses touches.
+    private static let covers = ["contentShape(", ".background", "Surface(", "WatchMasterPanel", ".fill("]
 
-    /// Lines of the controls in `source` that show more than they react to.
-    static func deadControls(in source: String, onWatch: Bool = false) -> [Int] {
+    /// The controls in `source` that show more than they react to.
+    static func deadControls(in source: String, onWatch: Bool = false) -> [SwiftCallChain.Call] {
         ["Button", "NavigationLink"]
             .filter(source.contains)
             .flatMap { SwiftCallChain.calls(named: $0, in: source) }
@@ -37,7 +41,7 @@ struct DeadButtonAreaScanTests {
                     && !covers.contains(where: control.content.contains)
                     && (hasClearRoom(control.content) || isPaintedFromOutside(control.modifiers))
             }
-            .map(\.line).sorted()
+            .sorted { $0.line < $1.line }
     }
 
     /// A stretch of the label that draws nothing.
@@ -59,10 +63,16 @@ struct DeadButtonAreaScanTests {
     func everyControlReactsWhereItIsDrawn() throws {
         var plain = 0
         var offenders: [String] = []
+        var rows = Self.listRows
         for file in try SwiftLiteralMask.swiftFiles(under: "Apps") {
             plain += file.source.components(separatedBy: ".buttonStyle(.plain)").count - 1
-            let lines = Self.deadControls(in: file.source, onWatch: file.path.contains("/watchOS/"))
-            if lines.count != Self.listRows[file.path, default: 0] { offenders += lines.map { "\(file.path):\($0)" } }
+            for control in Self.deadControls(in: file.source, onWatch: file.path.contains("/watchOS/")) {
+                if let row = rows.firstIndex(where: { $0.path == file.path && control.content.contains($0.call) }) {
+                    rows.remove(at: row)
+                } else {
+                    offenders.append("\(file.path):\(control.line)")
+                }
+            }
         }
         // A wrong path or a broken parser would otherwise pass vacuously.
         #expect(plain >= 100, "found only \(plain) plain controls under Apps")
@@ -70,6 +80,7 @@ struct DeadButtonAreaScanTests {
             Part of what is drawn here ignores a tap. Give the label its size and paint, \
             and add .contentShape(Rectangle()) to it: \(offenders.joined(separator: ", "))
             """)
+        #expect(rows.isEmpty, "Take these rows off the list, the scan no longer finds them: \(rows)")
     }
 
     @Test("The scan tells a control that reacts all over from one that does not")
@@ -99,7 +110,8 @@ struct DeadButtonAreaScanTests {
             }
         }
         """#
-        #expect(Self.deadControls(in: source) == [4, 13, 15, 19])
-        #expect(Self.deadControls(in: source, onWatch: true) == [4, 15], "the Watch draws a button in the default style")
+        #expect(Self.deadControls(in: source).map(\.line) == [4, 13, 15, 19])
+        #expect(Self.deadControls(in: source, onWatch: true).map(\.line) == [4, 15],
+                "the Watch draws a button in the default style")
     }
 }
