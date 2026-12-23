@@ -49,6 +49,16 @@ final class WatchLampRitualUITests: XCTestCase {
         XCTAssertTrue(reward(app).waitForExistence(timeout: 10))
     }
 
+    /// Sliding the finger away is how a player changes their mind mid-hold.
+    func testSlidingOffTheButtonSpendsNothing() {
+        let app = openRitual()
+        let finger = hold(app).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        finger.press(forDuration: 0.3, thenDragTo: finger.withOffset(CGVector(dx: 0, dy: -100)),
+                     withVelocity: .fast, thenHoldForDuration: 2)
+        XCTAssertFalse(reward(app).waitForExistence(timeout: 3))
+        XCTAssertTrue(hold(app).exists, "The lamp was spent by a finger that had left the button")
+    }
+
     /// The finger stays down, so the lamp is still rubbed, only a little later.
     func testAHoldThroughAFreezeStillSpendsTheLamp() {
         let app = openRitual(freezingEachPressFor: 0.9)
