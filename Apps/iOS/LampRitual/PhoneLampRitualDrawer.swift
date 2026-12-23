@@ -2,7 +2,8 @@ import IronroadCore
 import SwiftUI
 
 /// Press and hold for one second. `onLongPressGesture` cancels on release or
-/// drag-off; `LampHoldGate` latches so the spend is requested once.
+/// drag-off; `LampHoldGate` latches so the spend is requested once, and counts
+/// only the time it has watched, so a tap during a freeze is not a hold.
 struct PhoneLampHoldButton: View {
     let skillName: String
     let quantity: Int

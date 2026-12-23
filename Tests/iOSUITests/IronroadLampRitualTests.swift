@@ -32,6 +32,10 @@ final class IronroadLampRitualTests: XCTestCase {
                       "Slot 2 opened another item's ritual, not the Lesser Lamp: the review slot order was not reset")
     }
 
+    /// A hold takes one second of frames the app has drawn, so a busy Mac that
+    /// draws few of them needs a longer press. Holding on past the end is harmless.
+    private static let fullHold: TimeInterval = 3
+
     func testEarlyReleaseSpendsNothingAndAFullHoldShowsTheResult() {
         let app = launch()
         openRitual(app)
@@ -42,7 +46,7 @@ final class IronroadLampRitualTests: XCTestCase {
         XCTAssertTrue(hold.waitForExistence(timeout: 5))
         hold.press(forDuration: 0.3)
         XCTAssertFalse(app.descendants(matching: .any)["phone.lamp.ritual.result"].waitForExistence(timeout: 2))
-        hold.press(forDuration: 1.4)
+        hold.press(forDuration: Self.fullHold)
         XCTAssertTrue(app.descendants(matching: .any)["phone.lamp.ritual.result"].waitForExistence(timeout: 8))
     }
 
@@ -60,7 +64,7 @@ final class IronroadLampRitualTests: XCTestCase {
         openRitual(app)
         app.buttons["phone.lamp.ritual.quantity.2"].tap()
         app.buttons["phone.lamp.ritual.skill.quads"].tap()
-        app.descendants(matching: .any)["phone.lamp.ritual.hold"].press(forDuration: 1.4)
+        app.descendants(matching: .any)["phone.lamp.ritual.hold"].press(forDuration: Self.fullHold)
         let reveal = app.descendants(matching: .any)["phone.lamp.ritual.reveal"]
         XCTAssertTrue(reveal.waitForExistence(timeout: 8))
         reveal.tap()
@@ -83,7 +87,7 @@ final class IronroadLampRitualTests: XCTestCase {
         app.launch()
         openRitual(app)
         app.buttons["phone.lamp.ritual.skill.quads"].tap()
-        app.descendants(matching: .any)["phone.lamp.ritual.hold"].press(forDuration: 1.4)
+        app.descendants(matching: .any)["phone.lamp.ritual.hold"].press(forDuration: Self.fullHold)
         let check = app.buttons["phone.lamp.ritual.check-result"]
         XCTAssertTrue(check.waitForExistence(timeout: 8))
         XCTAssertFalse(app.buttons["phone.lamp.ritual.skill.quads"].exists)

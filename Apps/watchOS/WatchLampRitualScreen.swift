@@ -198,8 +198,9 @@ struct WatchLampRitualScreen: View {
         }
         .opacity(option.isAvailable ? 1 : 0.45)
         .onLongPressGesture(minimumDuration: LampHoldGate.duration, maximumDistance: 20, perform: {
-            // SwiftUI calls this only after a complete hold, even when the release
-            // reached onPressingChanged first and cleared the timed start.
+            // SwiftUI calls this after a complete hold, even when the release reached
+            // onPressingChanged first. Its clock runs on while the app is frozen, so
+            // the gate still asks to have watched most of the hold itself.
             guard option.isAvailable, store.status != .sending else { return }
             if gate.confirm() { submit(option) }
         }, onPressingChanged: { pressing in
