@@ -11953,7 +11953,7 @@
         "scripts/tests/test_snapshot_rehearsal_speed.py",
         "scripts/tests/test_app_check.py",
         "Tests/IronroadCoreTests/HeartRateQueryScanTests.swift",
-        "scripts/app_check.py: never run yet, needs the Mac; no release timed yet"
+        "scripts/app_check.py: never run yet, needs the Mac; the server half timed once, 23 December 2026: about 4 minutes of work, plus 13 lost to a fault since fixed"
       ],
       "updated": "2026-12-23",
       "branch": "claude/compassionate-meitner-1sjk5z"

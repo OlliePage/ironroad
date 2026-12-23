@@ -7,6 +7,7 @@ test_snapshot_rehearsal_bootcheck."""
 import contextlib
 from contextlib import redirect_stderr, redirect_stdout
 import io
+import os
 from pathlib import Path
 import sys
 import threading
@@ -30,6 +31,38 @@ class SpeedCase(boot.BootCheckCase):
             rehearsal_exit=None,
             rehearsed_ledger=None,
         )
+
+
+class FlyHelperTests(unittest.TestCase):
+    """Fly's shared background helper held a dead tunnel through 13 minutes of
+    the release of 23 December 2026. Each command now runs a helper of its own."""
+
+    def seen_by(self, program, **environment):
+        ask = [program, "-c", "echo ${FLY_AGENT_ISOLATED:-shared}"]
+        with (
+            patch.object(rehearsal, "FLY", "sh"),
+            patch.dict(os.environ, environment),
+            redirect_stdout(io.StringIO()),
+        ):
+            if "FLY_AGENT_ISOLATED" not in environment:
+                os.environ.pop("FLY_AGENT_ISOLATED", None)
+            return rehearsal.run(ask).stdout.strip()
+
+    def test_a_fly_command_runs_its_own_helper(self):
+        self.assertEqual(self.seen_by("sh", TMPDIR="/tmp"), "1")
+
+    def test_no_other_program_is_told_anything(self):
+        self.assertEqual(self.seen_by("bash", TMPDIR="/tmp"), "shared")
+
+    def test_the_operator_can_ask_for_the_shared_one(self):
+        self.assertEqual(
+            self.seen_by("sh", TMPDIR="/tmp", FLY_AGENT_ISOLATED="0"), "0"
+        )
+
+    def test_a_long_temporary_folder_keeps_the_shared_one(self):
+        # The private helper's socket goes there, and Fly refuses a path over
+        # the length a socket may have.
+        self.assertEqual(self.seen_by("sh", TMPDIR="/tmp/" + "x" * 80), "shared")
 
 
 class ReleaseImageRehearsalTests(SpeedCase):

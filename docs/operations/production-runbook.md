@@ -410,11 +410,17 @@ Before starting, make sure that the Mac has Docker (the boot check needs it) and
 is running at full speed. On 23 December 2026 one ran at 0.79 GHz instead of
 about 4.4, and every build and test took roughly five times as long.
 
-The minutes are a plan until a release has been timed. `report` prints how long
-the server's half took against the limit, and `make update` prints each of its
-stages. What was measured before: `make update` alone took 16 minutes in October
-2026, before it tested the app on simulators. If a release goes over, fix the
-slowest part before the next one.
+**The server's half has been timed once**, on 23 December 2026, on a Mac running
+at about a fifth of its speed. From the inventory to the end of the boot check
+took 16.8 minutes. Thirteen of those were lost to a dead tunnel in Fly's shared
+background helper, so the work itself took about four. The script now gives each
+Fly command a helper of its own (`FLY_AGENT_ISOLATED=1`). The deploy took about
+10 seconds, and the server was down for about 4 of them.
+
+The app's half is still a plan. `make update` alone took 16 minutes in October
+2026, before it tested the app on simulators, and it prints how long each of its
+stages took. `report` prints the server's half against the limit. If a release
+goes over, fix the slowest part before the next one.
 
 **What a release waits for.** Whatever protects the data or stops a broken app:
 
