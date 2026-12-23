@@ -1,6 +1,7 @@
 # The seven open TestFlight reports of October 2026
 
-Status: in progress on `claude/tf-october-reports`. Nothing deployed or uploaded.
+Status: built and tested on `claude/tf-october-reports`; what was run and what was not is on the
+[evidence page](../../qa/2026-12-22-october-testflight-reports.md). Nothing deployed or uploaded.
 App: Iron Road (6817876444), builds 3604 and 3605, iPhone18,1, iOS 27.0.1.
 Raw reports and screenshots stay outside Git; each row below carries the marker's last part (`testflight:local-apple:6817876444:<id>`).
 
@@ -53,7 +54,7 @@ A deletion also puts right what the activity had already changed for others (`se
 
 Activities deleted on an older server get the same treatment from the sweep that already runs every five minutes. It finds nothing on every later pass. Each repair is named for the moment it ran, so it works again if this release is rolled back (the older server pays a deleted activity again at its next replay) and then put back. A level that changes is noted in the inbox as "Stats updated", without an alert.
 
-What stands: Kinetics an activity has already forged (decision D5), rewards already opened, diary tiers already claimed, and an activity whose parent Hevy workout was deleted, which goes back to its own Log row and keeps its XP until that row is deleted too (decision D4).
+What stands (D4 and D5 of the [activity-scoring plan](2026-09-19-source-agnostic-activity-scoring.md)): Kinetics an activity has already forged, rewards already opened, diary tiers already claimed, and an activity whose parent Hevy workout was deleted, which goes back to its own Log row and keeps its XP until that row is deleted too.
 
 ## Which lift set a new best
 
@@ -130,7 +131,7 @@ Cause: the phone read the week's forecast when Home first appeared and kept that
 
 Change:
 - The phone reads the forecast again when the player's progress or Energy moves, on coming back from the background, on a pull to refresh and when the day changes. Nothing asks on a timer, because each forecast replays the whole history on the server. A read that fails is tried again after the next workout check.
-- On the server, today's plan stays ahead until the local day ends. A gym workout finished that day settles every plan for the day except one saved after it, whatever the workout was. A workout that earned nothing still makes its day done, with its title and 0 XP.
+- On the server, today's plan stays ahead until the local day ends. A gym workout finished that day settles every plan for the day except one added, or moved to that day, after it, whatever the workout was. A workout that earned nothing still makes its day done, with its title and 0 XP.
 - What only Apple Health recorded settles a plan to do the same activity again, and no other. A planned swim can only be finished that way, but a walk to work should not cancel an evening session.
 - A finished today can still take another session.
 - A day is done only when something finished on it and nothing is still ahead. A day with both shows what was earned first, then each session ahead, on the week strip, Home, the planning screen and the month.

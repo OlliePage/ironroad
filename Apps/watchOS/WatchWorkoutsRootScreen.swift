@@ -282,7 +282,7 @@ struct WatchResultsScreen: View {
                     }
                 } label: {
                     WatchWorkoutRecordLabel(title: item.workoutOutcome?.workoutTitle ?? "Stats updated",
-                        date: item.finalizedAt, detail: item.seenAt == nil ? "View result" : "View saved result")
+                        date: item.listedAt, detail: item.seenAt == nil ? "View result" : "View saved result")
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("watch.results.\(item.id)")

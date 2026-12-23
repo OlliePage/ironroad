@@ -154,7 +154,7 @@ struct PhoneNotificationOverlay: View {
                     }
                 }
                 HStack {
-                    Text(item.finalizedAt, format: .dateTime.month(.abbreviated).day().hour().minute())
+                    Text(item.listedAt, format: .dateTime.month(.abbreviated).day().hour().minute())
                         .font(.system(size: 10))
                     Spacer()
                     Image(systemName: "chevron.right").resizable().scaledToFit().frame(width: 11, height: 11)

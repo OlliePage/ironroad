@@ -184,9 +184,11 @@ struct SQLiteHealthActivityStoreTests {
     }
 
     /// The claim carries the phone's word for when the outing started, and the
-    /// server holds the outing itself.
-    @Test(arguments: [(-1_000.0, false), (-0.002, false), (0.0, true), (60.0, true)])
-    func roadwardenCountsOnlyAnOutingStartedOnceHeHadArrived(secondsAfterArrival: Double, counts: Bool) async throws {
+    /// server holds the outing itself. One deleted from the Log never happened.
+    @Test(arguments: [(-1_000.0, false, false), (-0.002, false, false), (0.0, false, true), (60.0, false, true), (60.0, true, false)])
+    func roadwardenCountsOnlyAnOutingStartedOnceHeHadArrived(
+        secondsAfterArrival: Double, isDeleted: Bool, counts: Bool
+    ) async throws {
         let database = try IronroadDatabase.inMemory()
         let stores = SQLiteStoreSet(
             database: database, user: .owner, energyXPDeadlinePolicy: .default, now: { now }, randomEventsEnabled: true,
@@ -202,6 +204,10 @@ struct SQLiteHealthActivityStoreTests {
         let start = event.arrivedAt.addingTimeInterval(secondsAfterArrival)
         let (outing, record) = run(active: 5_400, distance: 16_000, id: second, endedAt: start.addingTimeInterval(5_400))
         _ = try await stores.healthActivities.record(outing, record: record, receivedAt: now, for: .owner)
+        if isDeleted {
+            let log = SQLiteWorkoutHistoryStore(database: database, bodyMassResolver: { _, _, _ in 80 }, now: { now })
+            #expect(try await log.removeWorkout(id: "activity-health-\(second)", for: .owner))
+        }
         let claim = RandomEventCompletionRequest(
             awardID: "derived-\(second)", startedAt: max(start, event.arrivedAt), endedAt: outing.endedAt)
         if counts {

@@ -261,8 +261,10 @@ player then deletes it in Health (`CardioAwardStore.swift:445-448`, `BodyMassHea
 - **Kept:** in the Keychain. The Watch gets every key but the one that changes the game
   (`ConnectionSettings.swift:472-474,1589-1609`). The Watch face gets the read key and the few results it
   shows (`WatchComplicationData.swift:88-107`). The iPhone widget gets only levels and a picture choice
-  (`SkillsWidgetData.swift:19-49`). The notification extensions get only the notice they draw
-  (`LevelUpNotificationContentController.swift:30-38`).
+  (`SkillsWidgetData.swift:19-49`). The notification extensions get no keys, only the notice they draw
+  (`LevelUpNotificationContentController.swift:30-38`). A level-up notice also lists the workout's other
+  level-ups, so that the extension can show one whose own push went missing. It keeps on the phone which
+  notices it has shown and when (`LevelUpNotificationService.swift:230-238`), and sends nothing.
 - The keys are not personal, but the read key opens the whole record, and one set serves everyone today
   (`AppAuthenticator.swift:7-12`).
 
@@ -396,17 +398,12 @@ item here is collected.
 - **To Apple:** a request to end the link when an account is deleted.
 
 Other planned work adds more: each friend's own Hevy key on the server (`pl-hevy-per-user`), and friends
-seeing each other's total level and skill grid (`sh-friends`). `pl-alerting` will call an outside address so
-that the owner gets an email when the server stops. Check, once it is built, that the call says nothing
-about a player.
-
-The welcome for new players (`sh-onboarding`) is designed with all four Health switches on. It must start with
-them off: [fault 13](#faults-found-for-other-work).
+seeing each other's total level and skill grid (`sh-friends`).
 
 ## Privacy manifests
 
 Every key, value and reason code below was checked on 22 December 2026 against Apple's lists of allowed
-values. All three files pass.
+values. The first three files pass. The fourth is a copy of the third.
 
 | File | Change | Reason |
 |---|---|---|
@@ -419,6 +416,7 @@ values. All three files pass.
 | | Added System Boot Time, `35F9.1` | Holding a lamp (`WatchLampRitualScreen.swift:194-212`) |
 | | Kept User Defaults `CA92.1` and "no tracking" | Still right |
 | `Apps/WatchComplications/PrivacyInfo.xcprivacy` | New: User Defaults `CA92.1`, nothing collected | Apple wants the file in each bundle whose code uses the API. This extension compiles `AppSoundPreference.swift:38-44`. It only asks the server for numbers to show. |
+| `Apps/NotificationService/PrivacyInfo.xcprivacy` | New: User Defaults `CA92.1`, nothing collected | The extension keeps a list of the level-up notices it has shown (`LevelUpNotificationService.swift:230-238`). |
 
 Every collected type is marked linked to the person, not used for tracking, and for app functionality
 only. The Watch has no Health or Fitness entry because it only shows results the server worked out.
@@ -429,15 +427,18 @@ the sign-in button, even if the server's switch is still off, because that switc
 
 **To check on a Mac:**
 
-1. Run `scripts/regenerate-project.sh`, already step 1 of the joint release. Until then the new file is not
-   in the project, and `make update` and `make update-local` stop (`prepare_testflight.py:259`,
-   `update_apps.py:839`).
+1. `scripts/regenerate-project.sh --check` should pass: the project holds the new file. Without it `make update`
+   and `make update-local` stop (`prepare_testflight.py:259`, `update_apps.py:839`).
 2. In Xcode's Organizer, choose Generate Privacy Report for the archive and compare it with the table.
-3. Run `nm -u` on the widget's and both notification extensions' programs and look for `NSUserDefaults`.
-   They get it only through two unused types in the shared code (`XPForecastFolderFolding.swift:12`,
-   `ScreenReaderPointer.swift:12`), which the build may drop. If it is there, give that extension the same
-   file as the Watch face. The two notification extensions list their files one by one in `project.yml`,
-   so they also need a line there.
+3. Run `nm -u` on the programs of the widget and of the notification content extension, and look for
+   `NSUserDefaults`. They get it only through two unused types in the shared code
+   (`XPForecastFolderFolding.swift:12`, `ScreenReaderPointer.swift:12`), which the build may drop. If it is
+   there, give that extension the same file as the Watch face. The content extension lists its files one by
+   one in `project.yml`, so it also needs a line there.
+
+`PrivacyManifestScanTests` fails when an app or extension's own code starts to use one of Apple's five kinds
+of listed interface without giving a reason. It looks for the names Swift code would use, not for the C calls
+`stat`, `fstat` and `lstat`.
 
 No warning from Apple about this is recorded in the repository. One would be an email mentioning
 `ITMS-91053`.

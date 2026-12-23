@@ -75,8 +75,17 @@ public enum RoutinePlanAdapter {
         var notEstimated: [XPForecast.NotEstimated] = []
         let routineExercises = routine.exercises ?? []
 
+        // The number each set has in the plan. A set added for this plan keeps
+        // the one its change was saved with, where the next change looks for it.
+        var setNumbers: [[Int]] = []
         let exercises = routineExercises.enumerated().map { exerciseIndex, exercise in
             let planned = exercise.sets ?? []
+            // A hold is scored by its seconds; a plan changes its repetitions.
+            let isTimed = HevyExerciseType(rawValue: exercise.exerciseTemplateID.flatMap { templates[$0]?.type }) == .timed
+            func holdSeconds(_ repetitions: Double?) -> Double? {
+                guard isTimed, let repetitions, let tempo = context.version.lifting.holdSecondsPerRepetition else { return nil }
+                return repetitions * tempo
+            }
             var sets = planned.enumerated().map { setIndex, set in
                 let override = byPosition[Position(exerciseIndex, setIndex)]
                 let type = override?.kind.map(HevySetType.init(rawValue:)) ?? set.type
@@ -86,18 +95,24 @@ public enum RoutinePlanAdapter {
                     index: set.index, type: type,
                     weightKg: override?.weightKilograms ?? set.weightKg,
                     reps: override?.repetitions ?? set.plannedRepetitions,
-                    distanceMeters: set.distanceMeters, durationSeconds: set.durationSeconds,
+                    distanceMeters: set.distanceMeters,
+                    durationSeconds: holdSeconds(override?.repetitions) ?? set.durationSeconds,
                     rpe: set.rpe, customMetric: set.customMetric
                 )
             }
-            // Sets added for this plan only, after the routine's own.
-            for added in overrides.filter({ $0.exerciseIndex == exerciseIndex && $0.setIndex >= planned.count })
-                .sorted(by: { $0.setIndex < $1.setIndex }) {
+            // Sets added for this plan only, after the routine's own. One sent
+            // without a weight has the last set's: the added or assisting
+            // weight of a bodyweight exercise is not the plan's to change.
+            let extra = overrides.filter { $0.exerciseIndex == exerciseIndex && $0.setIndex >= planned.count }
+                .sorted { $0.setIndex < $1.setIndex }
+            for added in extra {
                 let type = HevySetType(rawValue: added.kind ?? "normal")
                 if type == .failure { hasFailureSet = true }
-                sets.append(HevySet(index: Double(sets.count), type: type, weightKg: added.weightKilograms,
-                                    reps: added.repetitions))
+                sets.append(HevySet(index: Double(sets.count), type: type,
+                                    weightKg: added.weightKilograms ?? planned.last?.weightKg, reps: added.repetitions,
+                                    durationSeconds: holdSeconds(added.repetitions)))
             }
+            setNumbers.append(Array(planned.indices) + extra.map(\.setIndex))
             return HevyExercise(
                 index: exercise.index, title: exercise.title, notes: exercise.notes,
                 exerciseTemplateID: exercise.exerciseTemplateID, supersetsID: exercise.supersetID,
@@ -159,7 +174,7 @@ public enum RoutinePlanAdapter {
                let setIndex = skipped.sourceSetIndex, let set = exercises[index].sets?[setIndex] {
                 if unweighted[templateID] == nil { unweightedOrder.append(templateID) }
                 unweighted[templateID, default: []].append(.init(
-                    coordinate: .init(exerciseIndex: index, setIndex: setIndex), repetitions: set.reps ?? 0,
+                    coordinate: .init(exerciseIndex: index, setIndex: setNumbers[index][setIndex]), repetitions: set.reps ?? 0,
                     kind: set.type?.liftingSetKind ?? .normal))
             }
         }
@@ -230,6 +245,12 @@ public enum RoutinePlanAdapter {
                 },
                 sets: sets.sorted { ($0.coordinate.exerciseIndex, $0.coordinate.setIndex) < ($1.coordinate.exerciseIndex, $1.coordinate.setIndex) })
         }
+        let coordinates: [String: [WorkoutSetCoordinate]] = adapted.setSourcesByExerciseID.mapValues { sources in
+            sources.map { source in
+                let setNumber = setNumbers[source.sourceExerciseIndex][source.sourceSetIndex]
+                return WorkoutSetCoordinate(exerciseIndex: source.sourceExerciseIndex, setIndex: setNumber)
+            }
+        }
         return XPForecast.PlannedSession(
             id: context.sessionID,
             title: routine.title ?? "Routine",
@@ -250,9 +271,7 @@ public enum RoutinePlanAdapter {
                             notEstimated: notEstimated),
             assumptions: assumptions,
             exerciseTitles: titles,
-            sourceCoordinatesByExerciseID: adapted.setSourcesByExerciseID.mapValues { sources in
-                sources.map { WorkoutSetCoordinate(exerciseIndex: $0.sourceExerciseIndex, setIndex: $0.sourceSetIndex) }
-            },
+            sourceCoordinatesByExerciseID: coordinates,
             bodyMassExerciseIDs: bodyMassExerciseIDs,
             unweightedExercises: unweightedExercises, bonusWeekend: context.bonusWeekend, startsAt: context.startsAt
         )

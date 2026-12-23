@@ -517,9 +517,10 @@ struct PhoneWorkoutRow: View {
         .modifier(PhonePersonalBestSheen(workoutID: workout.id, hasNewBest: workout.hasNewBest, accountScope: accountScope, store: sheenStore))
     }
 
-    private var metadata: String {
+    var metadata: String {
         // An entry with no Hevy workout behind it has no exercises to count, so
-        // it says which app recorded it instead.
+        // it says which app recorded it instead. Beside the XP figure that fills
+        // the line, so how long it took goes beneath rather than after a dot.
         let recorded = ActivityReceipts.recordingApp(entryID: workout.id).map(ActivityReceipts.recordedLine(for:))
         let exerciseNoun = workout.exerciseCount == 1 ? "exercise" : "exercises"
         var parts = [recorded ?? "\(workout.exerciseCount) \(exerciseNoun)"]
@@ -529,7 +530,7 @@ struct PhoneWorkoutRow: View {
         ) {
             parts.append(duration)
         }
-        return parts.joined(separator: "  ·  ")
+        return parts.joined(separator: recorded == nil ? "  ·  " : "\n")
     }
 }
 

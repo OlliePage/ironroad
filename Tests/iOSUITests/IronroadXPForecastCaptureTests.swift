@@ -202,9 +202,6 @@ final class IronroadXPForecastCaptureTests: XCTestCase {
         tap("phone.forecast.plan.compare")
         XCTAssertTrue(element("phone.forecast.compare").waitForExistence(timeout: 10))
         capture("3b · Next week's plan beside a rest")
-        tap("phone.panel.back")
-        XCTAssertTrue(element("phone.forecast.plan.day.12").waitForExistence(timeout: 10))
-        XCTAssertFalse(element("phone.forecast.plan.day.12").waitForNonExistence(timeout: 3), "Back must not turn the page.")
     }
 
     /// The last of October, with a run planned on it, is also the first
@@ -235,6 +232,11 @@ final class IronroadXPForecastCaptureTests: XCTestCase {
         XCTAssertFalse(element("phone.forecast.plan.day.12").waitForNonExistence(timeout: 2))
         tap("phone.forecast.plan.week.next")
         XCTAssertTrue(element("phone.forecast.plan.day.19").waitForExistence(timeout: 10))
+        tap("phone.forecast.plan.compare")
+        XCTAssertTrue(element("phone.forecast.compare").waitForExistence(timeout: 10))
+        tap("phone.panel.back")
+        XCTAssertTrue(element("phone.forecast.plan.day.19").waitForExistence(timeout: 10))
+        XCTAssertFalse(element("phone.forecast.plan.day.19").waitForNonExistence(timeout: 3), "Back must not turn the page.")
     }
 
     func testTwoWorkoutDayHasOneBreakdownButton() {
@@ -254,6 +256,22 @@ final class IronroadXPForecastCaptureTests: XCTestCase {
         sleep(1)
         tap("phone.home.forecast.session.plan-04")
         XCTAssertTrue(element("phone.forecast.session").waitForExistence(timeout: 10))
+    }
+
+    /// The strips on Home and on the planning page share their day. Picking one
+    /// with a lone workout must not turn the page into that workout's, which is
+    /// where the button behind it leads from then on.
+    func testPickingAnotherDayLeavesThePlanningPageOpen() {
+        launch("mid")
+        tap("phone.home.forecast.toggle")
+        tap("phone.forecast.day.10")
+        tap("phone.home.forecast.breakdown")
+        XCTAssertTrue(element("phone.forecast.plan").waitForExistence(timeout: 10))
+        tap("phone.forecast.plan.day.8")
+        XCTAssertFalse(element("phone.forecast.session").waitForExistence(timeout: 3))
+        XCTAssertTrue(element("phone.forecast.plan").exists)
+        XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "phone.forecast.plan.remove").count, 1)
+        capture("4f · Plan your week, another day picked")
     }
 
     /// Board 8: where a tapped planner nudge lands. The debug launch switch
@@ -325,6 +343,7 @@ final class IronroadXPForecastCaptureTests: XCTestCase {
         tap("phone.forecast.sets.more")
         tap("phone.panel.back")
         XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.alerts.firstMatch.label.hasPrefix("That change may not have been saved."), app.alerts.firstMatch.label)
         capture("5a · A set change that was not saved")
         app.alerts.buttons["OK"].tap()
         tap("phone.panel.back")
@@ -336,7 +355,27 @@ final class IronroadXPForecastCaptureTests: XCTestCase {
         tap("phone.forecast.picker.routine.r-hills")
         app.buttons["Add"].tap()
         XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.alerts.firstMatch.label.hasPrefix("It may not have been added."), app.alerts.firstMatch.label)
         capture("2g · A routine that was not added")
+    }
+
+    /// The player changes a set, puts the phone away and trains. The change
+    /// goes out as the app is left, not once its page is, which may be never.
+    func testLeavingTheAppSendsASetChange() {
+        launchTapped("mid", nudge: "trainingDay:2026-10-08:plan-03", with: "--ironroad-xp-forecast-refuses-changes")
+        XCTAssertTrue(element("phone.forecast.session").waitForExistence(timeout: 10))
+        tapFirst(prefix: "phone.forecast.session.exercise.")
+        XCTAssertTrue(element("phone.forecast.sets").waitForExistence(timeout: 10))
+        tap("phone.forecast.sets.reps.0")
+        tap("phone.forecast.sets.more")
+        XCUIDevice.shared.press(.home)
+        let deadline = Date().addingTimeInterval(10)
+        while app.state == .runningForeground, Date() < deadline { usleep(100_000) }
+        app.activate()
+        // Nothing says so but a server that refuses it.
+        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(element("phone.forecast.sets").exists)
+        capture("5b · A set change sent as the app was left")
     }
 
     private func launchTapped(_ scenario: String, nudge: String, with extra: String...) {

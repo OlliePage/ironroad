@@ -143,6 +143,46 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
         XCTAssertNotNil(text.range(of: #"226[,.\s]*857"#, options: .regularExpression), text)
     }
 
+    /// The three suggested routes at the 348 points the panel leaves on a
+    /// 402-point phone, the 321 on a 375-point one and the 266 on a 320-point
+    /// one: first with the longest skill name among them, then with rows that
+    /// only just fit beside their figures on the 375-point phone.
+    func testHomeShowsEveryRoutesNameAndFigureWhole() async throws {
+        let read = WorkoutReadFixture()
+        defer { read.removeCache() }
+        let close = read.skills(api: ControlledWorkoutRead(SkillsPayload(skills: Skill.allCases.map { skill in
+            let level = [.hamstrings, .glutes, .endurance].contains(skill) ? 30 : skill.powerGroup == .primary ? 40 : 35
+            let xp = Double(LevelCurve.xp(forLevel: level))
+            return .init(skill: skill.rawValue, displayName: skill.displayName, level: level, earnedXP: xp,
+                         grantedXP: 0, totalXP: xp, xpToNextLevel: nil, progress: 0)
+        }, totalLevel: 0)))
+        await close.refresh()
+        let now = RecoveryEnergyPreviewFixtures.now
+        let workout = WorkoutSummaryPayload(id: "home-routes", title: "Legs A", startedAt: now.addingTimeInterval(-3600),
+            endedAt: now, exerciseCount: 1, attributions: [.init(skill: .quads, xp: 900)], detailsAvailable: true)
+        for (name, grid) in [("home-suggested-routes", SkillGridViewModel.preview()), ("home-close-routes", close)] {
+            let routes = FitnessLevelGuide(
+                levelsBySkill: Dictionary(uniqueKeysWithValues: grid.snapshots.map { ($0.skill, $0.level) }),
+                totalXPBySkill: Dictionary(uniqueKeysWithValues: grid.snapshots.map { ($0.skill, $0.totalXP) })).routes.prefix(3)
+            XCTAssertTrue(routes.contains { $0.skill == (grid === close ? .hamstrings : .conditioning) && $0.xpNeeded > 9_999 }, "\(routes)")
+            // Vision reads the house face's pixel comma as a stop, a space or nothing.
+            let parts = routes.flatMap {
+                [$0.skill.displayName.lowercased(),
+                 XPFormat.whole(Double($0.xpNeeded)).replacingOccurrences(of: ",", with: #"[,.\s]*"#) + #"\s*xp"#]
+            }
+            func isWhole(_ part: String, in text: String) -> Bool { text.range(of: part, options: .regularExpression) != nil }
+            for width in [348, 321, 266] as [CGFloat] {
+                let fixture = WorkoutReadFixture()
+                defer { fixture.removeCache() }
+                let host = try await homeHost(fixture, workout: workout, energy: RecoveryEnergyPreviewFixtures.noHistory, width: width, skills: grid)
+                defer { host.close() }
+                let text = try await host.renderedText(test: self, name: "\(name)-\(Int(width))",
+                    until: { text in parts.allSatisfy { isWhole($0, in: text) } })
+                for part in parts { XCTAssertTrue(isWhole(part, in: text), "\(part) at \(width) points: \(text)") }
+            }
+        }
+    }
+
     /// An entry from Apple Health has no exercises to count and is missing
     /// nothing, so Home's card reads as its Log row does. 266 points is what a
     /// 320-point phone leaves the panel.
@@ -453,8 +493,8 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
 
     /// Home over one saved workout while the server pays full XP. `width` is the
     /// panel's content width; nil fills the window.
-    private func homeHost(_ fixture: WorkoutReadFixture, workout: WorkoutSummaryPayload,
-                          energy: RecoveryEnergyDeviceSnapshot, width: CGFloat? = nil) async throws -> WorkoutViewHost {
+    private func homeHost(_ fixture: WorkoutReadFixture, workout: WorkoutSummaryPayload, energy: RecoveryEnergyDeviceSnapshot,
+                          width: CGFloat? = nil, skills: SkillGridViewModel = .preview()) async throws -> WorkoutViewHost {
         let history = fixture.history(api: ControlledWorkoutRead(.init(workouts: [workout])))
         await history.refresh()
         let sync = PhoneWorkoutSyncStatusViewModel(settings: fixture.settings,
@@ -462,7 +502,7 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
             request: { _, _ in WorkoutSyncPayload(configured: true).withLivePolicy(.immediateNeutral) })
         await sync.refresh()
         return try WorkoutViewHost(NavigationStack {
-            PhoneHomeScreen(viewModel: .preview(), settings: fixture.settings, energyStore: .preview(snapshot: energy),
+            PhoneHomeScreen(viewModel: skills, settings: fixture.settings, energyStore: .preview(snapshot: energy),
                 history: history, syncStatus: sync, unseenOutcomeCount: 0, openOutcomeInbox: {}, refreshWorkoutProgress: {})
                 .frame(width: width, height: 560)
         })

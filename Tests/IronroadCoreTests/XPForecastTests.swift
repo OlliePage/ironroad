@@ -393,6 +393,15 @@ struct XPForecastTests {
         #expect(notice.unweighed.map(\.exerciseID) == ["BENCH", "OHP"])
         #expect(notice.others.map(\.line) == ["Not yet known to the road", "Timed work is not estimated."])
 
+        // The page behind a row stays open while its change is saved, so the
+        // row after it must not take its place.
+        let benchWeighed = XPForecastCoveragePayload(exerciseCount: 4, estimatedExerciseCount: 1, isComplete: false,
+                                                     notEstimated: Array(coverage.notEstimated.dropFirst()))
+        let left = XPForecastGapNotice(coverage: benchWeighed, exercises: exercises)
+        #expect(left.unweighed.map(\.title) == ["Press"])
+        #expect(left.unweighed.map(\.id) == notice.unweighed.dropFirst().map(\.id))
+        #expect(Set((notice.unweighed + notice.others).map(\.id)).count == 4)
+
         // An older server sends one entry per set and no kind: one line, never one per set.
         let legacy = XPForecastCoveragePayload(exerciseCount: 1, estimatedExerciseCount: 0, isComplete: false, notEstimated: (0..<4).map {
             .init(exerciseTitle: "Bench", reason: "No positive weight was logged for a weighted exercise.", exerciseIndex: 0, setIndex: $0)

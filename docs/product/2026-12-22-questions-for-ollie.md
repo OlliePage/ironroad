@@ -111,7 +111,7 @@ quarter of today's XP, and a full outfit multiplies it by 1.5 to 7. It is built 
 44. What are Skill Grid Fragments for, now that grid styles are rejected? Should they stop dropping? Also the
     Core diary's Elite cosmetic. (`it-cosmetics`)
 45. Are achievement points still wanted, now that diaries pay lamps? (`it-achievements`)
-46. *Answered by a tester on 18 October: "It needs to show much more detail than this". Being built.* Cardio workouts: are receipts enough, or do you want duration, distance and heart rate? (`sh-cardio-workout-details`)
+46. *Answered by a tester on 18 October: "It needs to show much more detail than this". In the December release.* Cardio workouts: are receipts enough, or do you want duration, distance and heart rate? (`sh-cardio-workout-details`)
 47. Live cardio on the Watch: does Ironroad record the workout, or show XP for one recorded elsewhere?
     (`sh-watch-live-cardio`)
 48. Watch trend: per skill, or one total? (`sh-watch-activity-trends`)
@@ -124,17 +124,19 @@ quarter of today's XP, and a full outfit multiplies it by 1.5 to 7. It is built 
 
 ## From the October TestFlight reports
 
-Asked by the session that fixed them. Only T1 needs an answer before the deploy.
+Asked by the session that fixed them. Only 53 needs an answer before the deploy.
 
-- **T1.** Loot that past runs, rides and swims won but never received is paid once, at the deploy, as unopened loot
-  boxes (`v87-activity-chests`). Should it count only from now on instead? *Suggested:* pay it.
-- **T2.** You log a pair of dumbbells as its combined weight (your answer of 24 September). The achievements read that
-  figure as one dumbbell, so ten "in each hand" tasks tick at half the intended load, and three tonnage tasks count
-  the pair. Should they halve what you log? Nothing is changed until you say. *Suggested:* yes, and keep every tick
-  already earned.
-- **T3.** When Skills opens, the floating bar covers Total level. You said on 4 October that it stays where it is, so
-  it does. Should the page start a little lower, so that it can be read? *Suggested:* yes.
-- **T4.** The Barbell is about 7 in 10 gear finds, because only four other pieces can drop yet (audit finding
-  F26). Is that right for now? *Suggested:* yes, until `it-self-serve-catalogue`.
-- **T5.** Pets are listed on Collections and again on each skill. Keep both? *Suggested:* keep both.
-- **Question 50** above (audit finding F18). *Suggested:* draw the dark track behind the bar on each tile.
+53. Loot that past runs, rides and swims won but never received is paid once, at the deploy, as unopened loot
+    boxes (`v87-activity-chests`), Preservation Potions among it. Should it count only from now on instead?
+    *Suggested:* pay it, as with any loot already won.
+54. You log a pair of dumbbells as its combined weight (your answer of 24 September). The achievements read that
+    figure as one dumbbell, so ten "in each hand" tasks tick at half the intended load, and three tonnage tasks count
+    the pair. Should they halve what you log? Nothing is changed until you say. *Suggested:* yes, and keep every tick
+    already earned.
+55. When Skills opens, the floating bar covers Total level. You said on 4 October that it stays where it is, so
+    it does. Should the page start a little lower, so that it can be read? *Suggested:* yes.
+56. The Barbell is about 7 in 10 gear finds, because only four other pieces can drop yet (audit finding
+    F26). Is that right for now? *Suggested:* yes, until `it-self-serve-catalogue`.
+57. Pets are listed on Collections and again on each skill. Keep both? *Suggested:* keep both.
+
+And question 50 above (audit finding F18). *Suggested:* draw the dark track behind the bar on each tile.

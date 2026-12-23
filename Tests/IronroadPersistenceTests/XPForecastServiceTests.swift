@@ -465,6 +465,35 @@ struct XPForecastServiceTests {
         #expect(stillPlanned.sessions.count == 1)
     }
 
+    @Test("A set added after a Reset is the one the next visit changes")
+    func addedSetIsFoundAgain() async throws {
+        let forecast = service(try await seededDatabase(), source: LibrarySource(routines: [
+            routine("push", title: "Push A", template: "BENCH", weight: 80)
+        ]))
+        _ = try await forecast.refreshLibrary(plannedAt: nil, weekStart: nil, weekEnd: nil, timeZone: london, energy: nil, for: .owner)
+        let id = try await forecast.createPlan(.init(routineID: "push", plannedAt: days(1), timeZone: london), for: .owner).id
+        func planned() async throws -> (exercise: XPForecastExercisePayload, sets: [XPForecastSetEdit.SetInput]) {
+            let week = try await forecast.forecast(from: days(-2), to: days(5), timeZone: london, energy: nil, for: .owner)
+            let session = try #require(week.sessions.first)
+            return (try #require(session.exercises.first), try #require(session.scoringContext?.exercises.first).sets)
+        }
+        func visit(_ change: (inout XPForecastSetEdit) -> Void) async throws {
+            let before = try await planned()
+            var edit = XPForecastSetEdit(before.exercise, sets: before.sets)
+            change(&edit)
+            let saved = try #require(try await forecast.plans(timeZone: nil, for: .owner).plans.first)
+            _ = try await forecast.updatePlan(id: id, .init(plannedAt: days(1), timeZone: london, overrides: edit.applied(to: saved.overrides),
+                                                            refreshSource: false), for: .owner)
+        }
+        try await visit { $0.sets.append(.init(weightKilograms: 50, repetitions: 12, kind: "normal")) }
+        try await visit {
+            $0.reset()
+            $0.sets.append(.init(weightKilograms: 50, repetitions: 12, kind: "normal"))
+        }
+        try await visit { $0.sets[4] = .init(weightKilograms: 50, repetitions: 10, kind: "normal") }
+        #expect(try await planned().sets.map(\.repetitions) == [8, 8, 8, 8, 10])
+    }
+
     @Test("Past days cannot be planned; a plan keeps its instant and zone across the clocks changing")
     func scheduling() async throws {
         let database = try await seededDatabase()
@@ -1038,6 +1067,21 @@ struct XPForecastDayRuleTests {
         try await fixture.finishWorkout("evening", endingAt: "2026-10-07T19:30:00Z")
         let night = try await fixture.week(at: "2026-10-07T20:00:00Z")
         #expect(night.sessions.isEmpty)
+    }
+
+    @Test("A change to a session's sets that arrives after its workout leaves it done")
+    func setsChangedAfterTheWorkout() async throws {
+        let fixture = try await TodayFixture()
+        let push = try await fixture.plan(at: "2026-10-07T17:00:00Z")
+        try await fixture.finishWorkout("evening", endingAt: "2026-10-07T18:00:00Z")
+        fixture.clock.set(instant("2026-10-07T18:05:00Z"))
+        let changed = try await fixture.forecasts.updatePlan(id: push, .init(
+            plannedAt: instant("2026-10-07T17:00:00Z"), timeZone: london,
+            overrides: [.init(exerciseIndex: 0, setIndex: 0, weightKilograms: 82.5, repetitions: 8, kind: "normal")],
+            refreshSource: false), for: .owner)
+        #expect(changed.overrides.count == 1)
+        let week = try await fixture.week(at: "2026-10-07T18:06:00Z")
+        #expect(week.sessions.isEmpty && week.actualDays.map(\.day).contains("2026-10-07"))
     }
 
     @Test("What only Health recorded makes the day done but leaves today's plan ahead")

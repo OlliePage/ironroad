@@ -397,6 +397,40 @@ struct RoutinePlanAdapterTests {
         #expect(routine.exercises?[0].sets?[1].weightKg == 80)
     }
 
+    /// One exercise of the given Hevy type, estimated with its changes.
+    private func changed(_ type: String, _ sets: [HevyRoutineSet], _ overrides: [RoutinePlanOverride]) -> XPForecast.PlannedSession {
+        RoutinePlanAdapter.plannedSession(
+            routine: HevyRoutine(id: "r", title: "Core", exercises: [.init(index: 0, title: "Hold", exerciseTemplateID: "HOLD", sets: sets)]),
+            templates: ["HOLD": .init(id: "HOLD", title: "Hold", type: type, primaryMuscleGroup: .abdominals, isCustom: false)],
+            overrides: overrides, context: context())
+    }
+
+    @Test("A hold is estimated at the repetitions the plan gives it, in a changed set and an added one")
+    func changedHold() {
+        let session = changed("duration", (0..<2).map { .init(index: Double($0), type: .normal, durationSeconds: 60) },
+                              [.init(exerciseIndex: 0, setIndex: 1, repetitions: 21), .init(exerciseIndex: 0, setIndex: 2, repetitions: 20)])
+        #expect(session.exercises.first?.sets.map(\.repetitions) == [20, 21, 20])
+        #expect(session.coverage.isComplete)
+    }
+
+    @Test("A set added to a bodyweight exercise keeps the weight added or taken off in the one before it",
+          arguments: [("bodyweight_weighted", 100.0), ("bodyweight_assisted", 60.0)])
+    func addedBodyweightSet(type: String, load: Double) {
+        let session = changed(type, [.init(index: 0, type: .normal, weightKg: 20, reps: 8)],
+                              [.init(exerciseIndex: 0, setIndex: 1, repetitions: 6, kind: "normal")])
+        #expect(session.exercises.first?.sets.map(\.weightKilograms) == [load, load])
+        #expect(!session.assumptions.contains(.noAddedWeightPlanned))
+    }
+
+    @Test("An added set keeps the number it was saved with, so the next change to it finds it", arguments: [60.0, nil])
+    func addedSetKeepsItsNumber(weight: Double?) {
+        let session = changed("weight_reps", (0..<3).map { .init(index: Double($0), type: .normal, weightKg: weight, reps: 8) },
+                              [.init(exerciseIndex: 0, setIndex: 4, weightKilograms: weight, repetitions: 6, kind: "normal")])
+        let numbers = weight == nil ? session.unweightedExercises.first?.sets.map(\.coordinate.setIndex)
+            : session.sourceCoordinatesByExerciseID["HOLD"]?.map(\.setIndex)
+        #expect(numbers == [0, 1, 2, 4])
+    }
+
     @Test("A planned routine forecasts what the same workout would score at ingest",
           arguments: [ScoringVersion.current, .v8])
     func parityWithIngest(_ version: ScoringVersion) throws {

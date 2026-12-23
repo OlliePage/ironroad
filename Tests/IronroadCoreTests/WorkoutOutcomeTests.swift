@@ -14,6 +14,13 @@ struct WorkoutOutcomeTests {
         }
     }
 
+    @Test("A result that arrives late is listed under the day of its training, as its page is")
+    func listedUnderItsDay() throws {
+        let outcome = fixture()
+        try #require(outcome.occurredAt != outcome.finalizedAt)
+        #expect(ProgressionInboxItem.outcome(outcome).listedAt == outcome.occurredAt)
+    }
+
     @Test("A workout receipt cannot masquerade as a correction")
     func correctionPresentationIsNotAWorkout() throws {
         let presentation = try CorrectionContentV1.make(cause: .rescore, skills: [

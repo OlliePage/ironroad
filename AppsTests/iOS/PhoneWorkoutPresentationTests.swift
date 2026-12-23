@@ -64,6 +64,19 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
         XCTAssertFalse(text.contains("0 min"), text)
     }
 
+    /// "Recorded in Apple Health" fills the column beside the XP figure, so how long it took
+    /// goes on a line of its own. On one line the row broke after the dot and left it hanging.
+    func testAnAppleHealthRowPutsItsLengthOnALineOfItsOwn() {
+        let ended = Date(timeIntervalSince1970: 1_792_068_900)
+        func metadata(_ id: String, exercises: Int) -> String {
+            PhoneWorkoutRow(workout: WorkoutSummaryPayload(id: id, title: "Cycling",
+                startedAt: ended.addingTimeInterval(-900), endedAt: ended, exerciseCount: exercises,
+                attributions: [.init(skill: .endurance, xp: 38_210)], detailsAvailable: exercises > 0)).metadata
+        }
+        XCTAssertEqual(metadata("activity-health-ride", exercises: 0), "Recorded in Apple Health\n15 min")
+        XCTAssertEqual(metadata("workout", exercises: 5), "5 exercises  ·  15 min")
+    }
+
     /// An activity takes a row of its own once its Hevy workout is deleted, and
     /// that row must not credit Apple Health with Hevy's recording.
     func testARowNamesTheAppThatRecordedItsActivity() async throws {
@@ -209,7 +222,7 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
         XCTAssertEqual(Set(Mirror(reflecting: award).children.compactMap(\.label)),
                        ["awardID", "source", "skill", "xp", "occurredAt", "formulaVersion"])
         for text in [HealthAwardCopy.credited(.mindfulSession), HealthAwardCopy.credited(.mobilitySession), HealthAwardCopy.mindfulRecord] {
-            XCTAssertTrue(text.contains("Your server gets") && text.contains("finish time") && text.contains("XP"), text)
+            XCTAssertTrue(["Your server gets", "ID", "finish time", "XP"].allSatisfy(text.contains), text)
         }
 
         let session = WorkoutSummaryPayload(id: id, title: "Mindful minutes", startedAt: nil, endedAt: ended, exerciseCount: 0,
@@ -1004,6 +1017,28 @@ final class WorkoutViewHost {
             tries += 1
             try await Task.sleep(for: .milliseconds(50))
         }
+    }
+
+    /// Starts typing in a field, with the keyboard up to just under it as the
+    /// app's shell leaves it. Returns where the field ends up: 60 points clear
+    /// of the keyboard if the page scrolls, or where it still is after a wait.
+    func typing(in placeholder: String) async throws -> (field: CGRect, keyboard: CGRect) {
+        func find(in view: UIView) -> UITextField? {
+            if let field = view as? UITextField, field.placeholder == placeholder { return field }
+            return view.subviews.lazy.compactMap { find(in: $0) }.first
+        }
+        let input = try XCTUnwrap(find(in: window), "No field says \(placeholder)")
+        var field = input.convert(input.bounds, to: nil)
+        let top = field.maxY + 10
+        let keyboard = CGRect(x: 0, y: top, width: window.bounds.width, height: window.bounds.maxY - top)
+        XCTAssertTrue(input.becomeFirstResponder())
+        NotificationCenter.default.post(name: UIResponder.keyboardWillChangeFrameNotification, object: nil,
+                                        userInfo: [UIResponder.keyboardFrameEndUserInfoKey: keyboard])
+        for _ in 0..<80 where field.maxY >= top - 60 {
+            try await Task.sleep(for: .milliseconds(100))
+            field = input.convert(input.bounds, to: nil)
+        }
+        return (field, keyboard)
     }
 
     private func recognizedText(coarseScale: CGFloat = 1) throws -> (image: UIImage, text: String) {

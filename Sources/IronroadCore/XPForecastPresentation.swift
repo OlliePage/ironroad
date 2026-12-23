@@ -153,7 +153,10 @@ public enum XPForecastText {
 /// into the weight editor) and, under the same heading, any other gap on a
 /// line of its own.
 public struct XPForecastGapNotice: Equatable, Sendable {
-    public struct Row: Equatable, Sendable {
+    public struct Row: Equatable, Sendable, Identifiable {
+        /// The gap itself, not its place in the list: the page behind a row
+        /// stays open while the rows before it go.
+        public let id: String
         public let title: String
         /// The exercise to open in the weight editor; nil when there is nothing to weigh.
         public let exerciseID: String?
@@ -180,9 +183,10 @@ public struct XPForecastGapNotice: Equatable, Sendable {
                 let id = exercises.first { exercise in
                     exercise.sets.contains { $0.exerciseIndex == gap.exerciseIndex }
                 }?.exerciseID
-                unweighed.append(Row(title: gap.exerciseTitle, exerciseID: id, line: nil))
+                unweighed.append(Row(id: key, title: gap.exerciseTitle, exerciseID: id, line: nil))
             } else {
-                others.append(Row(title: gap.exerciseTitle, exerciseID: nil, line: gap.notEstimatedKind?.shortLine ?? gap.reason))
+                others.append(Row(id: key, title: gap.exerciseTitle, exerciseID: nil,
+                                  line: gap.notEstimatedKind?.shortLine ?? gap.reason))
             }
         }
         self.unweighed = unweighed

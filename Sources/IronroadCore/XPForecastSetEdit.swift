@@ -6,39 +6,89 @@ public struct XPForecastSetEdit: Sendable, Equatable {
     public typealias SetInput = XPForecastScoringContextPayload.SetInput
 
     public let exercise: XPForecastExercisePayload
-    /// The sets as the plan had them, with the changes already saved in it.
+    /// The sets as the page found them, with the changes already in the plan.
     public let opened: [SetInput]
     /// The same sets as the player has them now, then any that were added.
     public var sets: [SetInput]
-    public private(set) var wasReset = false
+    /// The sets as the plan has them now: as found, until a change is saved.
+    private var saved: [SetInput]
+    /// The sets whose change has gone out and got no answer, by the save that
+    /// sent it. The plan may have it, so they are not settled by going back to
+    /// what it had before.
+    private var unanswered: [Int: Set<Int>] = [:]
+    private var saves = 0
+    private var resets = 0
+    private var savedResets = 0
 
     public init(_ exercise: XPForecastExercisePayload, sets: [SetInput]) {
         self.exercise = exercise
         self.opened = sets
         self.sets = sets
+        self.saved = sets
     }
 
     /// Takes away every change to the exercise, those of this visit too.
     public mutating func reset() {
         sets = opened
-        wasReset = true
+        saved = opened
+        unanswered = [:]
+        resets += 1
+    }
+
+    /// What there is to save, if anything. From here on the plan may have it.
+    public mutating func sending() -> Self? {
+        guard !isUntouched else { return nil }
+        saves += 1
+        unanswered[saves] = Set(sets.indices.filter(isChanged))
+        return self
+    }
+
+    /// The plan has `sent` in it now, so what is left to save is what was
+    /// done after it.
+    public mutating func wasSaved(_ sent: Self) {
+        guard sent.resets == resets else { return }
+        saved = sent.sets
+        savedResets = sent.resets
+        // One that went out later may still change them.
+        unanswered = unanswered.filter { $0.key > sent.saves }
+    }
+
+    /// The server has answered that it took nothing of `sent`.
+    public mutating func wasRefused(_ sent: Self) { unanswered[sent.saves] = nil }
+
+    /// The visit once the forecast has been read again: one that has nothing
+    /// to save goes on from the sets as they are now. What it saved itself
+    /// comes back too, and changes nothing.
+    public func readAgain(_ exercise: XPForecastExercisePayload, sets planned: [SetInput]) -> Self {
+        isUntouched && !planned.elementsEqual(sets, by: Self.isSame) ? Self(exercise, sets: planned) : self
+    }
+
+    /// A hold's reps are its seconds over the tempo, and come back a hair off.
+    private static func isSame(_ one: SetInput, _ other: SetInput) -> Bool {
+        one.kind == other.kind && abs(one.weightKilograms - other.weightKilograms) < 0.001
+            && abs(one.repetitions - other.repetitions) < 0.001
+    }
+
+    private var wasReset: Bool { resets > savedResets }
+
+    private func isChanged(_ index: Int) -> Bool {
+        unanswered.values.contains { $0.contains(index) } || index >= saved.count || !Self.isSame(saved[index], sets[index])
     }
 
     /// Whether there is nothing to save.
-    public var isUntouched: Bool { !wasReset && sets == opened }
+    public var isUntouched: Bool { !wasReset && !sets.indices.contains(where: isChanged) }
 
     /// The plan's changes with this visit's in them. A set the visit left
     /// alone keeps the change saved for it; only Reset takes those away.
-    public func applied(to saved: [XPForecastOverridePayload]) -> [XPForecastOverridePayload] {
+    public func applied(to planned: [XPForecastOverridePayload]) -> [XPForecastOverridePayload] {
         let positions = exercise.sets.compactMap { set in set.exerciseIndex.map { ($0, set.setIndex) } }
-        guard let last = positions.max(by: { $0 < $1 }) else { return saved }
-        var changes = saved
+        guard let last = positions.max(by: { $0 < $1 }) else { return planned }
+        var changes = planned
         if wasReset {
             let occurrences = Set(positions.map(\.0))
             changes.removeAll { occurrences.contains($0.exerciseIndex) }
         }
-        for (index, set) in sets.enumerated() {
-            if index < opened.count, opened[index] == set { continue }
+        for (index, set) in sets.enumerated() where isChanged(index) {
             // Added sets go after the last set of the exercise's last occurrence.
             let position = index < positions.count ? positions[index] : (last.0, last.1 + 1 + (index - positions.count))
             changes.removeAll { ($0.exerciseIndex, $0.setIndex) == position }

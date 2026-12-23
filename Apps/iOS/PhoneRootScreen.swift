@@ -629,12 +629,11 @@ struct PhoneRootScreen: View {
             bonusWeekendRouter.pending = false
         }
         .task(id: forecastNudgeRouter.pending) {
-            guard let nudge = forecastNudgeRouter.pending else { return }
-            if XPForecastFeature.isEnabled() || XPForecastDemo.isEnabled {
+            await forecastNudgeRouter.open { nudge in
+                guard XPForecastFeature.isEnabled() || XPForecastDemo.isEnabled else { return }
                 openDestination(.home)
                 await xpForecast.open(nudge)
             }
-            forecastNudgeRouter.finish(nudge)
         }
         .overlay(alignment: .top) {
             if announcesRandomEvent {

@@ -207,14 +207,26 @@ struct QAServerConfigurationTests {
 
         // The check above is only worth anything if the entrypoint boots
         // with these settings rather than building its own by hand again.
+        let source = try entrypointSource()
+        #expect(source.contains("configuration.serverSettings("))
+        #expect(!source.contains("ServerSettings("))
+    }
+
+    /// The forecast scores the whole history again. At the configured weight,
+    /// and not the one weighed in that day, it would disagree with the Log.
+    @Test("The QA forecast weighs the player as its own scorer does")
+    func forecastReadsWeighIns() throws {
+        #expect(try entrypointSource().contains(
+            "SQLiteXPForecastStore(database: database, bodyMassResolver: storeSet.bodyMassProvider.resolver)"))
+    }
+
+    private func entrypointSource() throws -> String {
         let entrypoint = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
             .deletingLastPathComponent()
             .deletingLastPathComponent()
             .appendingPathComponent("Sources/ironroad-qa-server/Entrypoint.swift")
-        let source = try String(contentsOf: entrypoint, encoding: .utf8)
-        #expect(source.contains("configuration.serverSettings("))
-        #expect(!source.contains("ServerSettings("))
+        return try String(contentsOf: entrypoint, encoding: .utf8)
     }
 
     @Test("QA runs with the lifting outfits unless they are turned off, as production does")

@@ -176,11 +176,10 @@ struct PhoneDiaryRewardChestScreen: View {
     @ViewBuilder
     private func rewardArt(_ item: DiaryRewardItemPayload, layout: Layout) -> some View {
         if let grade = Layout.lampGrade(item.itemID) {
-            let drawn = Layout.drawnLamp(grade)
-            let side = layout.rewardWidth / drawn.width
+            let picture = layout.lampPicture(grade)
             Image(RandomEventArtwork().lamp(for: grade)).resizable()
-                .frame(width: side, height: side)
-                .offset(x: (0.5 - drawn.midX) * side, y: (0.5 - drawn.midY) * side)
+                .frame(width: picture.side, height: picture.side)
+                .offset(picture.offset)
         } else if item.itemID == "summit_hood" {
             PixelSpriteView(sprite: .hood, scale: layout.hoodPixel)
         } else {
@@ -297,6 +296,14 @@ extension PhoneDiaryRewardChestScreen {
                               height: CGFloat(PixelSprite.hood.height) * hoodPixel)
             }
             return CGSize(width: rewardWidth * 0.9, height: rewardWidth * 0.9)
+        }
+
+        /// A lamp's square picture, drawn so large that the lamp in it fills
+        /// its place, and moved until the lamp stands in the middle.
+        func lampPicture(_ grade: RandomEventLampGrade) -> (side: CGFloat, offset: CGSize) {
+            let drawn = Self.drawnLamp(grade)
+            let side = rewardWidth / drawn.width
+            return (side, CGSize(width: (0.5 - drawn.midX) * side, height: (0.5 - drawn.midY) * side))
         }
 
         /// A reward at rest: side by side, standing on one line just above

@@ -58,14 +58,24 @@ the [production runbook](production-runbook.md); this page is only what is diffe
 
 ## Order
 
+**First, one question needs Ollie's answer:** number 53 in
+[Questions only Ollie can answer](../product/2026-12-22-questions-for-ollie.md#from-the-october-testflight-reports).
+Should loot that past runs, rides and swims won be paid at this deploy? The code pays it. If the
+answer is "only from now on", stop. Leaving `v87-activity-chests` out would not be enough, because the
+server also pays those loot boxes later, whenever it works that XP out afresh. The code has to change
+before the merge, and so does the release note that says "including ones you've already done".
+
 1. Merge this release's pull request, and not #426: what that holds after `a2e58c49` is for later.
    Its migrations go out in one deploy. `v87-activity-chests` counts on nothing having been scored
    between `v84` and itself.
 2. Run the runbook's sections 1 to 3 on the merged commit. The Linux SQLite gate matters, because
-   this release adds migrations. `v87-activity-chests` also adds rows, so count them on the
-   rehearsal copy before and after: `SELECT item_id, SUM(quantity) FROM session_drop WHERE
-   workout_id LIKE 'activity-%' AND opened_at IS NULL GROUP BY item_id`.
-   Read off the same copy what deleted runs, rides and swims still hold, which is what the new
+   this release adds migrations. `v87-activity-chests` also adds rows, so count them before and after:
+   `SELECT item_id, SUM(quantity) FROM session_drop WHERE workout_id LIKE 'activity-%' AND opened_at
+   IS NULL GROUP BY item_id`. For "before", open the downloaded database read-only
+   (`<label>/download-N/ironroad.sqlite`). For "after", use the rehearsal copy
+   (`<label>/attempts/attempt-N/ironroad-<label>.attempt-N.rehearsal.sqlite`), which `rehearse` makes
+   and migrates in one go.
+   Read off the rehearsal copy what deleted runs, rides and swims still hold, which is what the new
    server takes back:
 
    ```sql
@@ -91,9 +101,10 @@ the [production runbook](production-runbook.md); this page is only what is diffe
    Deploy with the exact command `predeploy` prints under `TO DEPLOY NOW`, which releases the image
    that was rehearsed. Never a bare `fly deploy`, which builds a new one nobody has tested.
 4. Check the server: section 5 of the runbook and `scripts/verify-notifications.sh`, which now
-   tests the new route. The runbook expects a total level no lower than the baseline. If the query
-   above returned rows, a total level lower by what that XP was worth is expected, and is no reason
-   to roll back.
+   tests the new route. If a notification switch has ever been changed, set
+   `EXPECT_DEFAULT_NOTIFICATION_PREFERENCES=0` first, or the script fails at the switches.
+   The runbook expects a total level no lower than the baseline. If the query above returned rows, a
+   total level lower by what that XP was worth is expected, and is no reason to roll back.
    `/health/report` should answer 200, with `unscoredWorkouts` saying "Leaves out 6 from before the
    Hevy connection." If it still answers 503, the second health report command in section 5 names the
    signal: failed notifications of all nine kinds count for the first time.
@@ -101,29 +112,33 @@ the [production runbook](production-runbook.md); this page is only what is diffe
    gives the reason. `Could not decode the Hevy response` names the field the server could not read.
    Anything else means Hevy was out of reach, busy or refusing the key, and is not a fault in this
    release.
+   Then write in `HANDOVER.md`, under "Worn gear is remembered", when `v83-worn-gear-record` ran.
 5. Upload the TestFlight build with `make update`.
 
 ## On Ollie's own iPhone and Watch, afterwards
 
-1. Put a stat on the Watch face, including Hitpoints and Total level, and check it matches the app
+1. Open Settings. If Sleep recovery is off, switch it on once: the app can't tell a wrong off from a
+   chosen one. Check after the next update that it is still on.
+2. Put a stat on the Watch face, including Hitpoints and Total level, and check it matches the app
    (six checks at the end of the
    [Watch stats spec](../superpowers/specs/2026-10-05-nt-watch-stat-complications.md)).
-2. Let a notification arrive, look at it, then open the app. The server logs nothing when the app
+3. Let a notification arrive, look at it, then open the app. The server logs nothing when the app
    asks about its registration, only a failure (`Could not read device push registration`). Check
    with `python3 scripts/update_push.py --list-installations` that the iPhone and the Watch are both
    still listed as on.
-3. Record an indoor bike ride and compare its XP with the minutes and effort, not the distance.
-4. Open the Log. Runs, rides and swims recorded since late September show a loot box if they won
-   something; a run logged in Hevy shows it on its workout's row. Entries older than the newest 50
-   are listed below them for as long as a loot box waits on them, and go once it is opened.
+4. Record an indoor bike ride and compare its XP with the minutes and effort, not the distance.
+5. Open the Log. Runs, rides and swims recorded since late September show a loot box if they won
+   something; a run logged in Hevy shows it on its workout's row. One whose clue reward is already
+   opened gains nothing more. Entries older than the newest 50 are listed below them for as long as
+   a loot box waits on them, and go once it is opened.
 
 ## If something goes wrong
 
 Follow the runbook's section 7. The new migrations add tables, columns and unopened loot boxes. The
 only stored rows they change are clue rewards still unopened on a run, ride or swim, which can gain
 one more of the same item. So the previous server should be able to open the database. This was tried
-on 22 December on practice data (19 sessions, both servers' own code on Linux), with the migrations up
-to v84 but not yet with `v87-activity-chests`:
+on 22 December on practice data (19 gym sessions and 9 runs, both servers' own code on Linux), with
+every migration of this release:
 
 - The server that is live today (`c58f89f`) starts on a database the new one has upgraded, leaves
   workouts, XP and events as they were, and stops cleanly.

@@ -133,7 +133,7 @@ struct PhoneHomeScreen: View {
                     }
                 }
                 .foregroundStyle(IronroadStyle.figure)
-                .frame(width: 106)
+                .frame(width: 92)
                 .accessibilityIdentifier("phone.home.fitness")
 
                 Rectangle().fill(IronroadStyle.phoneBronze.opacity(0.45)).frame(width: 1)
@@ -222,18 +222,10 @@ struct PhoneHomeScreen: View {
                         Text("Suggested routes · any one")
                             .ironroadText(.body, size: 13).foregroundStyle(IronroadStyle.muted)
                     }
-                    ForEach(fitnessGuide.routes.prefix(3)) { route in
-                        HStack(spacing: 5) {
-                            SkillIcon(skill: route.skill).frame(width: 19, height: 19)
-                            Text(route.skill.displayName).foregroundStyle(IronroadStyle.cream)
-                                .lineLimit(1).layoutPriority(2)
-                            Spacer(minLength: 2)
-                            IronroadStyle.numberText("\(XPFormat.whole(route.xpNeeded)) XP", size: 12).foregroundStyle(IronroadStyle.muted)
-                                .lineLimit(1).layoutPriority(1)
-                            Text("+\(route.gain)").foregroundStyle(IronroadStyle.figure)
-                                .lineLimit(1).layoutPriority(3)
-                        }
-                        .font(IronroadStyle.gameFont(size: 15))
+                    ViewThatFits(in: .horizontal) {
+                        fitnessRouteRows(size: 15)
+                        fitnessRouteRows(size: 13)
+                        fitnessRouteRows(size: 13, figureBelow: true)
                     }
                 }
             } else {
@@ -249,6 +241,35 @@ struct PhoneHomeScreen: View {
                 }
                 .buttonStyle(.plain).foregroundStyle(IronroadStyle.header)
                 .accessibilityIdentifier("phone.home.fitness-wiki")
+            }
+        }
+    }
+
+    /// Where even the smaller size is too wide, the figure goes under the
+    /// name: cut short, it would read as another figure.
+    private func fitnessRouteRows(size: CGFloat, figureBelow: Bool = false) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            ForEach(fitnessGuide.routes.prefix(3)) { route in
+                let name = HStack(spacing: 5) {
+                    SkillIcon(skill: route.skill).frame(width: 19, height: 19)
+                    Text(route.skill.displayName).foregroundStyle(IronroadStyle.cream)
+                }
+                let figure = HStack(spacing: 5) {
+                    IronroadStyle.numberText("\(XPFormat.whole(route.xpNeeded)) XP", size: 12)
+                        .foregroundStyle(IronroadStyle.muted)
+                    Text("+\(route.gain)").foregroundStyle(IronroadStyle.figure)
+                }
+                Group {
+                    if figureBelow {
+                        VStack(alignment: .leading, spacing: 0) { name; figure }
+                    } else {
+                        // The figure takes its width first: with equal shares, a name
+                        // could be cut short beside empty space.
+                        HStack(spacing: 0) { name; Spacer(minLength: 4); figure.layoutPriority(1) }
+                    }
+                }
+                .lineLimit(1)
+                .font(IronroadStyle.gameFont(size: size))
             }
         }
     }

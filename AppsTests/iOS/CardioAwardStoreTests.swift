@@ -1111,6 +1111,22 @@ final class CardioSettingsPresentationTests: XCTestCase {
         }
     }
 
+    func testAHeartRateBeingTypedMovesUpClearOfTheKeyboard() async throws {
+        let harness = Harness()
+        defer { harness.tearDown() }
+        await harness.store.start()
+        await harness.store.setEnabled(true)
+        for entry in ["Set a maximum in bpm", "Set a resting rate in bpm"] {
+            let host = try WorkoutViewHost(PhoneSettingsPage(title: "Workouts from Health", identifier: "cardio-test") {
+                SettingsCardioSection(store: harness.store)
+            }.ignoresSafeArea(.keyboard).preferredColorScheme(.dark))
+            defer { host.close() }
+            try await Task.sleep(for: .milliseconds(350))
+            let (field, keyboard) = try await host.typing(in: entry)
+            XCTAssertLessThan(field.maxY, keyboard.minY - 60, entry)
+        }
+    }
+
     func testRestingRateSourcesAndRecordedReserveWorkingRender() async throws {
         let harness = Harness()
         defer { harness.tearDown() }
