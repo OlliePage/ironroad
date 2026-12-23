@@ -601,9 +601,9 @@
       "id": "pr-comeback-neglect",
       "area": "progression",
       "title": "Comeback and neglect bonuses",
-      "status": "active",
+      "status": "branch",
       "size": "M",
-      "summary": "Both bonuses are built and neither is switched on. Comeback: double XP for the first session after seven idle days, behind IRONROAD_COMEBACK_BONUS. Neglect: a muscle more than ten levels behind the lifting average earns at the average's rate until the gap closes, in scoring version 8, which is not current. Ollie 22 Dec: gym sessions and recorded activities break the seven-day gap; mindful minutes don't.",
+      "summary": "Both bonuses are built and neither is switched on. Comeback: double XP for the first session after seven idle days, behind IRONROAD_COMEBACK_BONUS. The phone, the Watch, the receipt and the plan now say why a session paid double. Neglect: a muscle more than ten levels behind the lifting average earns at the average's rate until the gap closes, in scoring version 8, which is not current. Ollie 22 Dec: gym sessions and recorded activities break the seven-day gap; mindful minutes don't. Before either goes on: the app build that carries these lines, and the economy rehearsal.",
       "depends": [
         "pr-muscle-memory",
         "pr-bonus-events",
@@ -611,12 +611,14 @@
       ],
       "evidence": [
         "Tests/IronroadCoreTests/NeglectBonusTests.swift",
+        "Tests/IronroadCoreTests/SessionBonusTests.swift",
         "Tests/IronroadPersistenceTests/SQLiteComebackTests.swift",
+        "Tests/IronroadQATests/QAComebackRouteTests.swift",
+        "docs/operations/comeback-bonus.md",
         "ironroad-app-spec.md"
       ],
       "updated": "2026-12-22",
-      "branch": "claude/compassionate-meitner-1sjk5z",
-      "session": "claude/compassionate-meitner-1sjk5z — a doubled session says why, on the phone, the Watch, the receipt and the plan, so the comeback bonus can be switched on"
+      "branch": "claude/compassionate-meitner-1sjk5z"
     },
     {
       "id": "pr-level-multiplier",
@@ -1421,9 +1423,9 @@
       "id": "it-potions",
       "area": "items",
       "title": "Potions",
-      "status": "active",
+      "status": "paused",
       "size": "S",
-      "summary": "Potions are drunk from the bag and nowhere else. Preservation Potions no longer drop (Ollie, 22 Dec), because nothing pauses decay. The server can take a Creatine Shake, which raises the next workout's lifting XP by 10%, behind IRONROAD_ITEM_MIXING. Left: a Drink row on the phone, a sign that a boost is waiting or was used, and the boost in the XP forecast. The Bonus XP potion already drops and does nothing yet; it will double the lifting XP of the next gym session.",
+      "summary": "Potions are drunk from the bag and nowhere else. Preservation Potions no longer drop (Ollie, 22 Dec), because nothing pauses decay. A Creatine Shake can be drunk from the phone's bag, which says a boost is waiting until a workout uses it, and the Log names the shake on that workout. It raises that workout's lifting XP by 10%, behind IRONROAD_ITEM_MIXING. Left: the Bonus XP potion, which drops and does nothing yet; it will double the lifting XP of the next gym session. A waiting boost must also show in the XP forecast.",
       "depends": [
         "it-drop-table",
         "pr-decay",
@@ -1431,12 +1433,13 @@
       ],
       "evidence": [
         "Sources/IronroadPersistence/SQLiteItemDrinkStore.swift",
+        "Tests/IronroadAppOrchestrationTests/BagDrinkPresentationTests.swift",
         "Tests/IronroadPersistenceTests/SQLiteItemDrinkStoreTests.swift",
         "ironroad-app-spec.md#what-drops"
       ],
       "updated": "2026-12-22",
       "branch": "claude/compassionate-meitner-1sjk5z",
-      "session": "claude/compassionate-meitner-1sjk5z — a Drink row in the bag, a line that says a boost is waiting, and one in the Log that says it was used"
+      "pauseReason": "The Drink button is built. The Bonus XP potion and the boost in the XP forecast are the next piece."
     },
     {
       "id": "it-charged-items",
@@ -2791,7 +2794,7 @@
       "id": "fi-prayer-effects",
       "area": "fights",
       "title": "Five prayers that change kind and timing",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Stone Skin negates the telegraphed heavy move; Iron Grip makes the next attack read your highest lifting skill instead of the weapon's two; Second Wind turns Chi into hit points; Quickening takes the turn order; the fifth (Temper, a placeholder name) converts Stamina to Chi and back. No prayer changes a number: play chooses, it never multiplies. Replaces Ward, Strength, Eagle Eye, Steady and Redemption. Decision 31.",
       "depends": [
@@ -2799,11 +2802,13 @@
         "fi-damage-skills"
       ],
       "evidence": [
+        "Tests/IronroadCoreTests/PrayerEffectTests.swift",
+        "docs/product/2026-09-03-fights-monsters-and-loot.md",
         "docs/product/2026-09-06-grill-session-decisions.md#31-the-five-prayers-change-kind-and-timing-never-magnitude",
         "research/art/ironroad-art-brief.md"
       ],
       "updated": "2026-12-22",
-      "session": "claude/compassionate-meitner-1sjk5z — five prayers played as cards, under fight rules v6; older apps keep today's five"
+      "branch": "claude/compassionate-meitner-1sjk5z"
     },
     {
       "id": "fi-telegraph",
@@ -3365,17 +3370,19 @@
       "title": "Authentication and registration",
       "status": "active",
       "size": "L",
-      "summary": "Friends sign in with Apple, and only people Ollie has let in can play (Ollie, 22 December). The design is adopted, in 25 steps. Built: every player's route asks in one place who is calling, the release checks have a key of their own, and Apple's signed note can be checked. Next: the account tables. Nothing changes for the installed apps until step 15. Decision 26.",
+      "summary": "Friends sign in with Apple, and only people Ollie has let in can play (Ollie, 22 December). The design is adopted, in 25 steps, and the first 5 are built: every player's route asks in one place who is calling, the release checks have a key of their own, the owner has an account, a player can have a key of their own, and Apple's signed note can be checked. Nothing hands out a key yet. Next: the sign-in routes (step 6). Nothing changes for the installed apps until step 15. Decision 26.",
       "depends": [
         "pl-user-seams",
         "pl-notification-scoping"
       ],
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#26-accounts-friends-see-the-grid-and-are-ranked-on-total-level",
-        "docs/superpowers/specs/2026-12-22-sign-in-design.md"
+        "docs/superpowers/specs/2026-12-22-sign-in-design.md",
+        "Tests/IronroadPersistenceTests/SQLiteAccountStoreTests.swift",
+        "Tests/IronroadPersistenceTests/SignInServerTests.swift"
       ],
       "updated": "2026-12-22",
-      "session": "claude/compassionate-meitner-1sjk5z — claude/compassionate-meitner-1sjk5z — design adopted; building the server steps that need no Mac, switched off"
+      "session": "claude/compassionate-meitner-1sjk5z — steps 1 to 5 of the design are built and switched off; the sign-in routes are next"
     },
     {
       "id": "pl-hevy-per-user",
@@ -7101,7 +7108,7 @@
       "id": "it-self-serve-catalogue",
       "area": "items",
       "title": "Self-serve item catalogue",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "Ollie, 2026-09-22: add items without spending tokens. Every item (name, slot, two-handed, stats, XP bonus, drop odds, sell price) becomes a row in a repository SQLite file he edits in DataGrip; art is a PNG dropped in a folder named by item id; a validator refuses bad odds, missing art, duplicate ids and unknown effect kinds; one publish command sends the list and art to the server and the phone downloads them, so no app rebuild. New effect kinds still need code once. Not the live database edited by hand: a tracked file keeps history and review. Live since 14 October: items, moves, odds and recipes are rows, and the check refuses bad ones. Left: a new item still needs four edits in Swift, three of which nothing notices when forgotten, and publishing a list and its pictures without an app build. Builds on it-repeat-drops (odds as table rows) and serves it-equipment-ladder's sixty to seventy items.",
       "depends": [
@@ -7110,11 +7117,14 @@
         "pl-content-pipeline"
       ],
       "evidence": [
+        "Tests/IronroadContentTests/ContentCheckCommandTests.swift",
+        "Tests/IronroadContentTests/RowsOnlyWeaponTests.swift",
+        "docs/operations/content.md",
         "docs/superpowers/specs/2026-10-14-items-in-content-database-design.md",
         "https://github.com/OlliePage/ironroad/pull/322"
       ],
       "updated": "2026-12-22",
-      "session": "claude/compassionate-meitner-1sjk5z — a new item takes rows and a picture, not Swift in four places"
+      "branch": "claude/compassionate-meitner-1sjk5z"
     },
     {
       "id": "sh-skill-records",
@@ -7643,7 +7653,7 @@
       "title": "Mixing: use one bag item on another",
       "status": "paused",
       "size": "M",
-      "summary": "Ollie's idea: use one bag item on another to make a third (Creatine Salts into a Whey Shake makes a Creatine Shake). Recipes are data rows, so new ones need no code. The server now drops the ingredients too (Whey Shake and Lump of Whey 1 in 15 each, Creatine Salts 1 in 40; Ollie, 22 Dec), all behind IRONROAD_ITEM_MIXING. Mixing on the phone is built and in the installed app. Left: drinking on the phone (it-potions) and places for the ingredients in the item log (it-self-serve-catalogue). Keep the switch off until then.",
+      "summary": "Ollie's idea: use one bag item on another to make a third (Creatine Salts into a Whey Shake makes a Creatine Shake). Recipes are data rows, so new ones need no code. The server now drops the ingredients too (Whey Shake and Lump of Whey 1 in 15 each, Creatine Salts 1 in 40; Ollie, 22 Dec), all behind IRONROAD_ITEM_MIXING. Mixing on the phone is in the installed app, drinking is built for the next one, and the ingredients have their places in the item log. Left: a place in the log for the shakes that mixing makes, and the economy rehearsal. Keep the switch off until the app with the Drink button is out.",
       "depends": [
         "it-catalogue",
         "it-mixing-mechanics"
@@ -11230,37 +11240,20 @@
       "id": "pr-hold-jump",
       "area": "progression",
       "title": "One set far past your best pays far too much",
-      "status": "active",
+      "status": "branch",
       "size": "S",
-      "summary": "A set far longer than any before it pays far too much. A 30-second plank followed in a later session by a 300-second one pays 28,168 Core XP under the live scoring version 7, and 5 repetitions followed by 100 at the same weight has the same fault. Cause: from version 7 a set is measured only against the best from before the session, so every extra repetition keeps full value. Fix: version 8, which nothing has been scored under yet, counts 30 repetitions (a 90-second hold), or as many as the best already predicted, whichever is more. Versions 1 to 7 stay as they are.",
+      "summary": "A set far longer than any before it pays far too much. A 30-second plank followed in a later session by a 300-second one pays 28,168 Core XP under the live scoring version 7, and 5 repetitions followed by 100 at the same weight has the same fault. Cause: from version 7 a set is measured only against the best from before the session, so every extra repetition keeps full value. Fixed in version 8, which nothing has been scored under yet: one set counts as at most 30 repetitions (a 90-second hold), or as many as the best already predicted, whichever is more. Versions 1 to 7 stay as they are. The server setting IRONROAD_SCORING_VERSION switches version 8 on; it is 7 until the economy rehearsal has run.",
       "depends": [
         "in-xp-engine"
       ],
       "evidence": [
-        "Sources/IronroadCore/LiftingXP.swift"
+        "Sources/IronroadCore/LiftingXP.swift",
+        "Tests/IronroadCoreTests/RepetitionCapTests.swift",
+        "Tests/IronroadPersistenceTests/ScoringReplayAgreementTests.swift",
+        "docs/superpowers/specs/2026-09-14-timed-holds-design.md"
       ],
       "updated": "2026-12-22",
-      "session": "claude/compassionate-meitner-1sjk5z — the cap joins version 8, with a switch to turn it on, the skill page saying why, and the what-if editor asking for an update"
-    },
-    {
-      "id": "pr-bonus-weekends-on",
-      "area": "progression",
-      "title": "Bonus weekends switched on",
-      "status": "branch",
-      "size": "S",
-      "summary": "Ollie gave the word on 22 December: surprise bonus weekends go live in the release after December's, together with the lifting outfits. Six weekends a year, shared by everyone and never announced beforehand, pay one and a half times the XP for workouts and recorded activities, on top of any outfit worn. December's release has to come first, because it stops older apps failing to read a workout result that carries a bonus weekend.",
-      "depends": [
-        "pr-bonus-events",
-        "nt-outcome-extra-fields"
-      ],
-      "evidence": [
-        "Tests/IronroadPersistenceTests/GearEngineTests.swift",
-        "Tests/IronroadServerTests/ServerConfigurationTests.swift",
-        "docs/operations/production-runbook.md",
-        "fly.toml"
-      ],
-      "updated": "2026-12-22",
-      "branch": "claude/keen-dirac-1qeos2"
+      "branch": "claude/compassionate-meitner-1sjk5z"
     },
     {
       "id": "tf-energy-receipt-multiplier",
@@ -11570,29 +11563,34 @@
       "id": "it-diaries-cycling-prayer",
       "area": "items",
       "title": "A Cycling diary and a Prayer diary",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Two more diaries, exactly as written down on 28 September: 17 Cycling tasks fed by rides from Hevy and Apple Health, and 16 Prayer tasks fed by the mindful time the server already holds. Players see nothing until the new list is published, after the server deploy and the app update that sends rides.",
-      "session": "claude/compassionate-meitner-1sjk5z — the 33 tasks written down on 28 September, counted from rides and from the Prayer awards the server already holds",
       "depends": [
         "it-diaries"
       ],
-      "evidence": [],
-      "updated": "2026-12-22"
+      "evidence": [
+        "Tests/IronroadCoreTests/DiaryRidesAndSittingsTests.swift",
+        "docs/operations/content.md"
+      ],
+      "updated": "2026-12-22",
+      "branch": "claude/compassionate-meitner-1sjk5z"
     },
     {
       "id": "it-diary-reward-names",
       "area": "items",
       "title": "Simpler names for the seven Elite diary rewards",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Ollie asked on 24 September for simpler names that are still interesting. The seven worn rewards for finishing a diary get new names; what they are, how they look and who has won them stay the same.",
-      "session": "claude/compassionate-meitner-1sjk5z — seven new names in the catalogue; ids, slots, prices and pictures stay",
       "depends": [
         "it-diaries"
       ],
-      "evidence": [],
-      "updated": "2026-12-22"
+      "evidence": [
+        "Tests/IronroadContentTests/ItemCatalogFixtureTests.swift"
+      ],
+      "updated": "2026-12-22",
+      "branch": "claude/compassionate-meitner-1sjk5z"
     },
     {
       "id": "in-activity-instant-settle",
@@ -12044,6 +12042,26 @@
         "design/items/approved/lifting-outfits-v1/README.md",
         "docs/art/decision-log.md",
         "docs/superpowers/specs/2026-12-22-gear-engine-design.md"
+      ],
+      "updated": "2026-12-22",
+      "branch": "claude/keen-dirac-1qeos2"
+    },
+    {
+      "id": "pr-bonus-weekends-on",
+      "area": "progression",
+      "title": "Bonus weekends switched on",
+      "status": "branch",
+      "size": "S",
+      "summary": "Ollie gave the word on 22 December: surprise bonus weekends go live in the release after December's, together with the lifting outfits. Six weekends a year, shared by everyone and never announced beforehand, pay one and a half times the XP for workouts and recorded activities, on top of any outfit worn. December's release has to come first, because it stops older apps failing to read a workout result that carries a bonus weekend.",
+      "depends": [
+        "pr-bonus-events",
+        "nt-outcome-extra-fields"
+      ],
+      "evidence": [
+        "Tests/IronroadPersistenceTests/GearEngineTests.swift",
+        "Tests/IronroadServerTests/ServerConfigurationTests.swift",
+        "docs/operations/production-runbook.md",
+        "fly.toml"
       ],
       "updated": "2026-12-22",
       "branch": "claude/keen-dirac-1qeos2"
