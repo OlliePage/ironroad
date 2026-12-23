@@ -15,7 +15,8 @@ final class IronroadAchievementsTabTests: XCTestCase {
     }
 
     override func tearDownWithError() throws {
-        if testRun?.hasSucceeded == false {
+        // `hasSucceeded` is not final until the run stops, after tearDown.
+        if (testRun?.totalFailureCount ?? 0) > 0 {
             let shot = XCTAttachment(screenshot: app.screenshot())
             shot.name = "Failed interaction"; shot.lifetime = .keepAlways; add(shot)
             let tree = XCTAttachment(string: app.debugDescription)
@@ -134,7 +135,8 @@ final class IronroadVisitorLifecycleUITests: XCTestCase {
     }
 
     override func tearDownWithError() throws {
-        if testRun?.hasSucceeded == false, let app, app.state == .runningForeground {
+        // `hasSucceeded` is not final until the run stops, after tearDown.
+        if (testRun?.totalFailureCount ?? 0) > 0, let app, app.state == .runningForeground {
             let shot = XCTAttachment(screenshot: app.screenshot())
             shot.lifetime = .keepAlways; add(shot)
             let tree = XCTAttachment(string: app.debugDescription)

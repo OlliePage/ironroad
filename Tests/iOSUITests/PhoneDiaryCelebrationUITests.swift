@@ -18,7 +18,8 @@ final class PhoneDiaryCelebrationUITests: XCTestCase {
     }
 
     override func tearDownWithError() throws {
-        if testRun?.hasSucceeded == false {
+        // `hasSucceeded` is not final until the run stops, after tearDown.
+        if (testRun?.totalFailureCount ?? 0) > 0 {
             let shot = XCTAttachment(screenshot: app.screenshot())
             shot.name = "Failed interaction"; shot.lifetime = .keepAlways; add(shot)
         }
