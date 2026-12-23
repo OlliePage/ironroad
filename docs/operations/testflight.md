@@ -168,6 +168,7 @@ it. Changing a path in a receipt does not prove the source or archive identity.
 | Tests or preparation | Fix the cause. Resume preserves the original clean source and reuses a passing test gate only for its exact SHA. Source changes require a fresh release. |
 | Local export/signing | Repair signing access or profiles, then resume. An audited archive checkpoint is verified and re-audited, so export can retry without rebuilding. |
 | Upload attempted, connection failed or processing timed out | Resume verifies the retained source, archive and IPA, then polls the recorded app/version/platform/build. It never submits another upload, even when the earlier result was uncertain. |
+| On TestFlight, but the notice failed | Resume. The tidy-up has removed the source by then, so nothing is checked again: it only sends the notice. |
 | Changed source or artefact | Stop and investigate the mismatch. Do not edit receipts, restamp hashes or replace the archived app. |
 
 Native recovery still needs 60 GiB free. Once upload has been attempted,
