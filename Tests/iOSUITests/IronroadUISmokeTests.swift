@@ -825,18 +825,25 @@ final class IronroadDetailScreenTests: XCTestCase {
 
     func testAnItemOpensInsideTheCollectionAndBackReturnsToIt() {
         launch("--ironroad-demo-item-log")
-        let item = app.buttons["phone.item-log.ironbound_barbell"]
-        XCTAssertTrue(item.waitForExistence(timeout: 10))
+        let barbell = app.buttons["phone.item-log.ironbound_barbell"], lamp = app.buttons["phone.item-log.lamp_lesser"]
+        XCTAssertTrue(barbell.waitForExistence(timeout: 10))
         capture("collections-items-first")
-        item.tap()
+        // `isHittable` can be false for a card that a tap opens, so touch the screen where the lamp is.
+        let whereTheLampIs = app.windows.firstMatch.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: lamp.frame.midX, dy: lamp.frame.midY))
+        barbell.tap()
         let detail = element("phone.adventure-log.collection.detail")
         XCTAssertTrue(detail.waitForExistence(timeout: 5), "The item opens inside the panel, not in a sheet.")
         XCTAssertTrue(app.staticTexts["Found 1 time"].exists)
-        XCTAssertFalse(item.isHittable, "The collection under it takes no touches.")
         capture("item-detail-in-panel")
+        whereTheLampIs.tap()
+        XCTAssertFalse(app.staticTexts["Found 4 times"].waitForExistence(timeout: 1),
+                       "The collection under it takes no touches.")
         app.buttons["phone.panel.back"].tap()
         XCTAssertTrue(detail.waitForNonExistence(timeout: 5))
-        XCTAssertTrue(item.isHittable)
+        whereTheLampIs.tap()
+        XCTAssertTrue(app.staticTexts["Found 4 times"].waitForExistence(timeout: 5),
+                      "Back returns to the collection, where it was left.")
     }
 
     private func launch(_ arguments: String...) {
