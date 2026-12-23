@@ -11,6 +11,9 @@ final class WatchScopedRead<Value: Codable & Sendable>: ObservableObject {
     @Published private(set) var failure: WatchReadFailure?
     @Published private(set) var lastSuccessfulUpdate: Date?
     @Published private(set) var cacheError: String?
+    /// The server has answered since this began or the connection changed.
+    /// Until then `value` is what an earlier launch saved.
+    private(set) var hasAnswered = false
     private let settings: ConnectionSettings
     private let cache: ReadSnapshotCache<Value>
     private let cacheContext: String
@@ -53,6 +56,7 @@ final class WatchScopedRead<Value: Codable & Sendable>: ObservableObject {
             let payload = try await request(configuration.url, configuration.key)
             guard accepts(owner, scope) else { return }
             try validate(payload)
+            hasAnswered = true
             value = payload
             failure = nil
             let date = now()
@@ -76,6 +80,7 @@ final class WatchScopedRead<Value: Codable & Sendable>: ObservableObject {
         identity = next
         cancelRefresh()
         guard changesScope else { return }
+        hasAnswered = false
         value = nil; failure = nil; lastSuccessfulUpdate = nil; cacheError = nil
         guard next.scope != "unconfigured" else { return }
         do {
