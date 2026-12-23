@@ -4099,10 +4099,12 @@
         "en-multiplier-on",
         "ch-row-picture-fix",
         "sh-small-faults-dec",
-        "sh-small-faults-next"
+        "sh-small-faults-next",
+        "sh-december-test-finds",
+        "sh-body-weight-retry"
       ],
       "evidence": [],
-      "updated": "2026-12-22"
+      "updated": "2026-12-23"
     },
     {
       "id": "go-living-world",
@@ -5854,7 +5856,7 @@
       "id": "sh-watch-inventory-grid",
       "area": "shell",
       "title": "Watch 28-slot inventory and item inspection",
-      "status": "paused",
+      "status": "active",
       "size": "M",
       "summary": "Scrollable 28-space inventory, four/three/two column layouts, stable stacks and worn state. Reconcile bag projection; never truncate API overflow; occupied cells open read-only item detail.",
       "depends": [
@@ -5868,9 +5870,9 @@
         "docs/product/2026-09-09-watch-visual-contract.md",
         "docs/superpowers/plans/2026-09-09-watch-visual-delivery.md"
       ],
-      "updated": "2026-09-09",
-      "branch": "codex/watch-native-master",
-      "pauseReason": "28-space owned-equipment grid built; combined Bag stack projection and full-capacity payload proof remain separate."
+      "updated": "2026-12-23",
+      "branch": "claude/watch-inventory-items",
+      "session": "claude/watch-inventory-items — every item in the Watch's Inventory opens its own page, and Equipment shows all eight worn pieces"
     },
     {
       "id": "sh-watch-connection-settings",
@@ -7177,7 +7179,7 @@
       "id": "it-achievements",
       "area": "items",
       "title": "Achievements",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "One permanent checklist answering 'which challenges have I beaten?', the counterpart of OSRS combat achievements: the diaries, which now hold the five strength standards, and, once fights are live, fight tasks, each tiered Easy to Elite. The checklist itself is live, and the Cycling and Prayer diaries are being built. Left: a tag on the list for a reward that is waiting, a total, the last few things finished, and fight tasks. Nothing on record says what points or unlocks would be (question 45). Lifetime-count milestones may appear here as tasks that read sh-skill-records' counts; the count itself stays a stat.",
       "depends": [
@@ -7191,7 +7193,8 @@
         "docs/product/2026-09-22-collections-achievements-and-quests.md",
         "docs/product/2026-09-28-diary-rebalance.md"
       ],
-      "updated": "2026-12-22"
+      "updated": "2026-12-23",
+      "session": "claude/watch-inventory-items — a tag for a waiting reward, a total, and the last few things finished on the Achievements list"
     },
     {
       "id": "it-item-concepts",
@@ -12166,6 +12169,20 @@
       "branch": "claude/keen-dirac-1qeos2"
     },
     {
+      "id": "sh-december-test-finds",
+      "area": "shell",
+      "title": "Faults the December test runs turned up",
+      "status": "active",
+      "size": "S",
+      "summary": "Two faults the tap-through tests found before the December upload. If the app froze for a moment, a short tap could spend a lamp, on the iPhone and the Watch: now only time the app has watched the finger counts. And four controls on the iPhone, the forge's bar, the Power level heading, Add another and Add set, ignored a touch beside their words. They and 15 more built the same way now react wherever they are drawn.",
+      "session": "claude/december-test-finds — a lamp needs a watched hold and a freeze no longer ends one, and buttons react wherever they are drawn",
+      "depends": [
+        "sh-small-faults-dec"
+      ],
+      "evidence": [],
+      "updated": "2026-12-23"
+    },
+    {
       "id": "it-lifting-outfits",
       "area": "items",
       "title": "Lifting outfits, and gear counts for XP",
@@ -12250,6 +12267,20 @@
       ],
       "updated": "2026-12-23",
       "branch": "claude/keen-dirac-1qeos2"
+    },
+    {
+      "id": "sh-body-weight-retry",
+      "area": "shell",
+      "title": "Body weight: Retry and Discard each do their own job",
+      "status": "active",
+      "size": "S",
+      "summary": "When the server refuses a weight, the Body weight page shows Retry and 'Discard pending attempt' in one row of its list. A list can press both on one touch, so Retry may also drop the reading it was meant to send. Each gets a touch of its own. Rare: the server refuses a weight only when the phone's clock runs over five minutes fast.",
+      "session": "claude/watch-inventory-items — Retry and Discard each react to their own touch",
+      "depends": [
+        "sh-small-faults-dec"
+      ],
+      "evidence": [],
+      "updated": "2026-12-23"
     }
   ],
   "branches": [
