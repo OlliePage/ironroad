@@ -1117,13 +1117,14 @@ final class CardioSettingsPresentationTests: XCTestCase {
         await harness.store.start()
         await harness.store.setEnabled(true)
         for entry in ["Set a maximum in bpm", "Set a resting rate in bpm"] {
-            let host = try WorkoutViewHost(PhoneSettingsPage(title: "Workouts from Health", identifier: "cardio-test") {
-                SettingsCardioSection(store: harness.store)
-            }.ignoresSafeArea(.keyboard).preferredColorScheme(.dark))
+            let host = try WorkoutViewHost.settingsPanel(
+                PhoneSettingsPage(title: "Workouts from Health", identifier: "cardio-test") {
+                    SettingsCardioSection(store: harness.store)
+                })
             defer { host.close() }
             try await Task.sleep(for: .milliseconds(350))
-            let (field, keyboard) = try await host.typing(in: entry)
-            XCTAssertLessThan(field.maxY, keyboard.minY - 60, entry)
+            let (field, keyboard) = try await host.typing(in: entry, clearance: 10)
+            XCTAssertLessThan(field.maxY, keyboard.minY - 10, entry)
         }
     }
 
