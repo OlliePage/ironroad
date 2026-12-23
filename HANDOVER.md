@@ -104,7 +104,9 @@ because the fault can be the Mac's. Section 7 of the production runbook says
 what PROVEN does not show. The runbook also no longer names v10 as the live
 release, lists the migrations by hand, builds a fresh image at deploy or says
 to keep push off. Only stand-ins for Docker and Fly have run the new step; its
-first real run is the next rehearsal on the Mac.
+first real run is the next rehearsal on the Mac. The release image also applies
+the migrations itself now, in the boot check, so the rehearsal compiles nothing
+on the Mac. `--local-build` still does it the old way first.
 
 **WORN GEAR IS REMEMBERED FROM v83 ON, 2026-12-22 (`fi-worn-gear-record`).**
 Every change to what a traveller wears adds a dated row to `worn_gear_record`,

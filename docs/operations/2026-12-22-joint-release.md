@@ -72,11 +72,11 @@ before the merge, and so does the release note that says "including ones you've 
    this release adds migrations. `v87-activity-chests` also adds rows, so count them before and after:
    `SELECT item_id, SUM(quantity) FROM session_drop WHERE workout_id LIKE 'activity-%' AND opened_at
    IS NULL GROUP BY item_id`. For "before", open the downloaded database read-only
-   (`<label>/download-N/ironroad.sqlite`). For "after", use the rehearsal copy
-   (`<label>/attempts/attempt-N/ironroad-<label>.attempt-N.rehearsal.sqlite`), which `rehearse` makes
-   and migrates in one go. If `sqlite3 -readonly` says `unable to open database file`, there is no
-   `-wal` file beside the copy: open `file:<path>?immutable=1` instead.
-   Read off the rehearsal copy what deleted runs, rides and swims still hold, which is what the new
+   (`<label>/download-N/ironroad.sqlite`). For "after", use the copy the release image has upgraded
+   in the boot check (`<label>/bootcheck-N/data/ironroad.sqlite`). If `sqlite3 -readonly` says `unable
+   to open database file`, there is no `-wal` file beside the copy: open `file:<path>?immutable=1`
+   instead.
+   Read off the upgraded copy what deleted runs, rides and swims still hold, which is what the new
    server takes back:
 
    ```sql
@@ -98,8 +98,8 @@ before the merge, and so does the release note that says "including ones you've 
 3. **Deploy the server first.** The new phone build sends two things an older server refuses: the leg
    a walk was priced from, and the question about its notifications. It also sends back the outings
    refused since 2 October, and only the new server knows not to send a notice for each one.
-   While the migration rehearsal's copy of the production database is at hand, run `account-export`
-   and a dry run of `account-erase` on that copy for `owner`. Neither has met real data yet, and both
+   While that upgraded copy of the production database is at hand, copy it once more and run
+   `account-export` and a dry run of `account-erase` on that for `owner`. Neither has met real data yet, and both
    refuse a database whose tables differ from their list. Delete the copy once step 4 has passed, not
    before: until then the rehearsal can still use it to test the way back.
    Deploy with the exact command `predeploy` prints under `TO DEPLOY NOW`, which releases the image

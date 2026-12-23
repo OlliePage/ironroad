@@ -141,7 +141,8 @@ class SnapshotRehearsalWorkdirTests(unittest.TestCase):
         # the /var -> /private/var symlink, so compare against the real path.
         self.root = Path(self.temporary.name).resolve()
         self.state = FakeState(self.root)
-        self.options = SimpleNamespace(build_work_root=False)
+        # These are the --local-build rehearsal; the default builds nothing here.
+        self.options = SimpleNamespace(build_work_root=False, local_build=True)
 
     def test_rehearse_passes_per_attempt_workdir_and_records_it(self):
         build_root = self.root / "build root with spaces"
@@ -342,7 +343,7 @@ class SnapshotRehearsalWorkdirTests(unittest.TestCase):
 
     def test_prompt_is_answered_once_in_preflight_and_reused_by_rehearse(self):
         local = self.root / "laptop build root"
-        options = SimpleNamespace(build_work_root=True)
+        options = SimpleNamespace(build_work_root=True, local_build=True)
         with (
             patch.object(rehearsal, "answer", return_value=str(local)) as answer,
             patch.object(

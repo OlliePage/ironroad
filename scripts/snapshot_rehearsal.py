@@ -2,8 +2,8 @@
 """Snapshot-backed migration rehearsal for a production release.
 
 Runs sections 2 and 3 of docs/operations/production-runbook.md from the
-operator's Mac, which needs `fly` signed in to the ironroad app plus `swift`,
-`sqlite3` and, for the boot check, Docker. Every command is printed before it
+operator's Mac, which needs `fly` signed in to the ironroad app plus `sqlite3`
+and Docker. Every command is printed before it
 runs, and long output streams as it arrives. Each production mutation (a
 snapshot, a restored volume, an isolated Machine, starting or stopping that
 Machine, pushing the release image) asks for a typed "yes" first. Nothing is
@@ -14,6 +14,11 @@ Private database copies stay under this checkout's shared Git directory in
 ironroad-rehearsals/<label>/, mode 0700 directories and 0600 files, never in
 the working tree. Every download, rehearsal attempt and boot check gets its
 own numbered folder, copy and log; an earlier attempt's copy is never reused.
+
+The release image applies the migrations itself, on a copy of the snapshot, so
+nothing is compiled on this Mac: a release must take 20 minutes at most.
+`--local-build` also compiles this checkout and runs its migrations here first,
+as every release did before 23 December 2026.
 
 The boot check starts the release image twice on a copy of the snapshot, then
 starts the image production runs now on a copy of the result, to show whether
@@ -28,13 +33,15 @@ never stops a deploy, and the command to go back is only ever printed.
     python3 scripts/snapshot_rehearsal.py predeploy      # before AND after `fly deploy`
     python3 scripts/snapshot_rehearsal.py freshsnapshot  # a new snapshot just before deploy
 
-The rehearse step's Swift builds default to the 2 TB SSD. On the laptop, name a
-local build/cache root once, from ~/Developer/ironroad; it is saved and reused:
+With --local-build, the Swift builds default to the 2 TB SSD. On the laptop,
+name a local build/cache root once, from ~/Developer/ironroad; it is saved and
+reused:
 
-    python3 scripts/snapshot_rehearsal.py all --build-work-root "$PWD/.git/snapshot-rehearsal-build"
+    python3 scripts/snapshot_rehearsal.py all --local-build --build-work-root "$PWD/.git/snapshot-rehearsal-build"
 """
 
 import argparse
+import contextlib
 import datetime
 import json
 import os
@@ -119,6 +126,7 @@ BUILD_INPUTS = (
     "Dockerfile",
     "fly.toml",
 )
+RELEASE_LIMIT_MINUTES = 20
 LISTENING = "Server started and listening"
 CLEAN_SHUTDOWN = "Shut down cleanly"
 
@@ -287,9 +295,10 @@ def confirm(
     if preapprove and preapprovable:
         print("Pre-approved at start (--preapprove-rehearsal): yes")
         if state is not None:
-            record = list(state["preapproved"] or [])
-            record.append({"action": action, "kind": kind, "at": now()})
-            state.update(preapproved=record)
+            with getattr(state, "lock", contextlib.nullcontext()):
+                record = list(state["preapproved"] or [])
+                record.append({"action": action, "kind": kind, "at": now()})
+                state.update(preapproved=record)
         return
     if answer('Type "yes" to continue, anything else to stop: ') != "yes":
         raise RehearsalError(
@@ -415,18 +424,23 @@ class State:
             if self.path.exists()
             else {"label": label}
         )
+        # The early image build writes its notes beside the other steps.
+        self.lock = threading.RLock()
 
     def __getitem__(self, key):
         return self.values.get(key)
 
     def update(self, **values):
-        self.values.update(values)
-        # Write beside, then replace: an interrupted write never leaves a
-        # half-written receipt where the last good one was.
-        temporary = self.path.with_name("state.json.writing")
-        temporary.write_text(json.dumps(self.values, indent=2, sort_keys=True) + "\n")
-        os.chmod(temporary, 0o600)
-        os.replace(temporary, self.path)
+        with self.lock:
+            self.values.update(values)
+            # Write beside, then replace: an interrupted write never leaves a
+            # half-written receipt where the last good one was.
+            temporary = self.path.with_name("state.json.writing")
+            temporary.write_text(
+                json.dumps(self.values, indent=2, sort_keys=True) + "\n"
+            )
+            os.chmod(temporary, 0o600)
+            os.replace(temporary, self.path)
 
     def require(self, *keys):
         missing = [key for key in keys if not self.values.get(key)]
@@ -1589,21 +1603,26 @@ def check_docker(options):
 
 def preflight(state, options, docker=True):
     """Everything local that could stop a later step, checked before any Fly
-    resource is created: the path, the git tree, the rehearse step's
+    resource is created: the path, the git tree, a local build's
     build/cache root and Docker. The build root is not checked once this
     commit's rehearsal has passed, nor Docker once the boot check is behind
     this rehearsal."""
     print("Checking this Mac before anything is created on Fly:")
-    for tool, purpose in (
-        ("swift", "the rehearse step builds and runs the migrations with it"),
-        ("sqlite3", "every copy is made and checked with it"),
-    ):
+    local_build = builds_locally(options)
+    tools = [("sqlite3", "every copy is made and checked with it")]
+    if local_build:
+        tools.insert(
+            0, ("swift", "the rehearse step builds and runs the migrations with it")
+        )
+    for tool, purpose in tools:
         try:
             run([tool, "--version"], timeout=120)
         except RehearsalError as error:
             raise RehearsalError(f"{error} It is needed because {purpose}.") from error
     head, _, _ = check_git_tree()
-    if not (state["rehearsal_passed_attempt"] and state["rehearsal_source"] == head):
+    if local_build and not (
+        state["rehearsal_passed_attempt"] and state["rehearsal_source"] == head
+    ):
         # A laptop without the SSD must stop here, not after the snapshot,
         # volume and Machine exist. rehearse() checks the saved root again.
         print(
@@ -1683,14 +1702,85 @@ def select_build_work_root(state, options):
     return root
 
 
+RELEASE_IMAGE = "release image"
+
+
+def builds_locally(options):
+    return getattr(options, "local_build", False)
+
+
+def plan_for_release_image(state, head, origin, registered):
+    """LOCAL: work out, from a checked copy of the download, exactly which
+    migrations the release image must append. The boot check then has that
+    image apply them, on a copy of the same download, with the container's own
+    SQLite, and compares. Compiling this checkout to do it here first took 4
+    to 14 minutes, and used macOS's SQLite, which production never does."""
+    sys.path.insert(0, str(ROOT / "tools/qa"))
+    from migration_ledger import expected_applied_identifiers
+
+    attempts_root = state.directory / "attempts"
+    attempts_root.mkdir(mode=0o700, exist_ok=True)
+    number = next_numbered(attempts_root, "attempt")
+    directory = private_directory(attempts_root / f"attempt-{number}")
+    copy = directory / f"ironroad-{state['label']}.attempt-{number}.rehearsal.sqlite"
+    run(
+        [
+            ROOT / "scripts/verify-sqlite-backup.sh",
+            Path(state["download_dir"]) / DATABASE,
+            copy,
+        ]
+    )
+    before = ledger(copy)
+    try:
+        after = expected_applied_identifiers(before, registered)
+    except ValueError as error:
+        raise RehearsalError(
+            f"The live database and commit {head[:12]} disagree about their migrations; do not deploy it. {error}"
+        ) from error
+    appended = after[len(before) :]
+    record = {
+        "attempt": number,
+        "source": head,
+        "origin_master": origin,
+        "head_equals_origin_master": head == origin,
+        "download": state["download_dir"],
+        "copy": str(copy),
+        "method": RELEASE_IMAGE,
+        "ledger_before": before,
+        "ledger_after": after,
+        "exit": 0,
+        "finished_at": now(),
+    }
+    state.update(
+        rehearsal_attempts=list(state["rehearsal_attempts"] or []) + [record],
+        rehearsal_method=RELEASE_IMAGE,
+        rehearsal_passed_attempt=number,
+        rehearsal_exit=0,
+        rehearsal_source=head,
+        newest_migration=registered[-1],
+        rehearsed_ledger=after,
+        appended_migrations=appended,
+        rehearsed_at=now(),
+    )
+    print(
+        f"Attempt {number}, commit {head[:12]}. The boot check must see the release image append: "
+        f"{', '.join(appended) or 'nothing'}."
+    )
+
+
 def rehearse(state, options):
-    """LOCAL: a fresh copy of the download per attempt, migrated by this checkout."""
+    """LOCAL: a fresh copy of the download per attempt. The release image
+    migrates one in the boot check; with --local-build this checkout migrates
+    one here as well."""
     state.require("downloaded", "download_dir")
     head, origin, registered = check_git_tree()
     if state["rehearsal_passed_attempt"] and state["rehearsal_source"] == head:
         print(
             f"Attempt {state['rehearsal_passed_attempt']} already passed from {head[:12]}; skipping."
         )
+        return
+    if not builds_locally(options):
+        plan_for_release_image(state, head, origin, registered)
         return
     build_root = select_build_work_root(state, options)
     attempts_root = state.directory / "attempts"
@@ -1720,6 +1810,7 @@ def rehearse(state, options):
     # A new attempt supersedes any earlier result until it finishes.
     state.update(
         rehearsal_attempts=attempts,
+        rehearsal_method="local build",
         rehearsal_passed_attempt=None,
         rehearsed_at=None,
         rehearsal_exit=None,
@@ -2010,10 +2101,151 @@ def boot_on_copy(image, name, data, log_path, record, expected):
     }
 
 
+def build_release_image(state, options, head, log=None):
+    """REGISTRY PUSH: build this commit's image on Fly and push it, once."""
+    if state["release_image_source"] == head and state["release_image_pushed_at"]:
+        return
+    tag = f"rehearsed-{head[:12]}"
+    confirm(
+        f"build commit {head[:12]} on Fly's remote builder and push it to the app's registry as "
+        f"registry.fly.io/{APP}:{tag}, using `fly deploy --build-only`. That mode is meant to "
+        "build and push without deploying, but the script does not take that on trust: it reads "
+        "the newest release and the serving Machine's image before and after, and stops loudly "
+        "if either changed.",
+        kind="REGISTRY PUSH",
+        state=state,
+        preapprove=options.preapprove_rehearsal,
+        preapprovable=True,
+    )
+    # The prompt may have waited a long time; the tree is checked again
+    # so the build is exactly the rehearsed commit.
+    again, _, _ = check_git_tree()
+    if again != head:
+        raise RehearsalError(
+            f"HEAD moved from {head[:12]} to {again[:12]} while the prompt waited; nothing was built."
+        )
+    state.update(
+        release_image_source=head,
+        release_image_tag_ref=f"registry.fly.io/{APP}:{tag}",
+        release_image_pushed_at=None,
+        release_image_digest_ref=None,
+        release_image_build_requested_at=now(),
+    )
+    before = production_marker(state)
+    state.update(production_before_build=before)
+    built = None
+    try:
+        built = run(
+            [
+                FLY,
+                "deploy",
+                "--build-only",
+                "--push",
+                "--remote-only",
+                "--image-label",
+                tag,
+                "-a",
+                APP,
+            ],
+            cwd=ROOT,
+            timeout=3600,
+            echo=log is None,
+            show_stderr=log is None,
+            log=log,
+        )
+    finally:
+        # Checked even when the build fails: the question is whether
+        # anything reached production, not whether the build worked. A
+        # listing that no longer matches inventory counts as a change.
+        try:
+            after = production_marker(state)
+        except RehearsalError as error:
+            after = {"unreadable": str(error)}
+        state.update(production_after_build=after)
+        if after != before:
+            state.update(build_changed_production=True)
+            raise RehearsalError(
+                "STOP. A DEPLOY MAY HAVE HAPPENED. During `fly deploy --build-only` the newest "
+                f"release or the serving image changed: before {before}, after {after}. Do not run "
+                "anything else. Check `fly releases -a ironroad --image` and `fly status -a ironroad`, "
+                "then follow section 7 of the production runbook with the rehearsal snapshot."
+            )
+    print(
+        f"Production unchanged by the build: release v{after['release_version']}, "
+        f"serving image {after['serving_digest']}."
+    )
+    named = set(
+        re.findall(
+            r"registry\.fly\.io/" + APP + r":[A-Za-z0-9_.-]+",
+            built.stdout + built.stderr,
+        )
+    )
+    if len(named) == 1 and named != {state["release_image_tag_ref"]}:
+        print(f"flyctl named the image {next(iter(named))}; using that name.")
+        state.update(release_image_tag_ref=next(iter(named)))
+    state.update(release_image_pushed_at=now())
+
+
+class EarlyImageBuild:
+    """Builds the release image while the snapshot is taken, restored and
+    downloaded, which need nothing from it. It asks nothing, so it starts only
+    with the approval given at the start. What stopped it is raised by the next
+    `check`, before another step runs; the boot check waits for it."""
+
+    def __init__(self, state, options):
+        self.state, self.options = state, options
+        self.error = None
+        self.thread = threading.Thread(target=self.build, daemon=True)
+        self.started = False
+
+    def start(self):
+        if not getattr(self.options, "preapprove_rehearsal", False):
+            return
+        if self.options.skip_bootcheck:
+            return
+        self.head, _, _ = check_git_tree()
+        if (
+            self.state["release_image_source"] == self.head
+            and self.state["release_image_pushed_at"]
+        ):
+            return
+        self.log_path = self.state.directory / (
+            f"image-build-{next_numbered(self.state.directory, 'image-build')}"
+        )
+        private_file(self.log_path, "")
+        print(f"\nBuilding the release image beside the next steps. Log: {self.log_path}")
+        self.started = True
+        self.thread.start()
+
+    def build(self):
+        try:
+            with open(self.log_path, "a") as log:
+                build_release_image(self.state, self.options, self.head, log=log)
+        except (RehearsalError, OSError) as error:
+            self.error = error
+
+    def check(self):
+        if self.error is not None:
+            raise RehearsalError(
+                f"The release image, building beside the other steps: {self.error}"
+            )
+
+    def wait(self):
+        if self.started and self.thread.is_alive():
+            print("\nWaiting for the release image to finish building.", flush=True)
+        if self.started:
+            self.thread.join()
+
+
 def bootcheck(state, options):
     """Boot the exact amd64 release image twice on a copy of the snapshot,
     then see whether the image it would replace still starts on the result."""
     refuse_after_production_change(state)
+    if options.skip_bootcheck and state["rehearsal_method"] == RELEASE_IMAGE:
+        raise RehearsalError(
+            "The boot check is what rehearses the migrations, so it cannot be skipped. To do without it, "
+            f"rehearse them on this Mac first: `{command(state, 'all', '--local-build', '--skip-bootcheck')}`."
+        )
     if options.skip_bootcheck:
         state.update(
             bootcheck={
@@ -2049,83 +2281,7 @@ def bootcheck(state, options):
             f"{state['rehearsal_source'][:12]}. Run `{command(state, 'rehearse')}` first."
         )
     check_docker(options)
-    if state["release_image_source"] != head or not state["release_image_pushed_at"]:
-        tag = f"rehearsed-{head[:12]}"
-        confirm(
-            f"build commit {head[:12]} on Fly's remote builder and push it to the app's registry as "
-            f"registry.fly.io/{APP}:{tag}, using `fly deploy --build-only`. That mode is meant to "
-            "build and push without deploying, but the script does not take that on trust: it reads "
-            "the newest release and the serving Machine's image before and after, and stops loudly "
-            "if either changed.",
-            kind="REGISTRY PUSH",
-            state=state,
-            preapprove=options.preapprove_rehearsal,
-            preapprovable=True,
-        )
-        # The prompt may have waited a long time; the tree is checked again
-        # so the build is exactly the rehearsed commit.
-        again, _, _ = check_git_tree()
-        if again != head:
-            raise RehearsalError(
-                f"HEAD moved from {head[:12]} to {again[:12]} while the prompt waited; nothing was built."
-            )
-        state.update(
-            release_image_source=head,
-            release_image_tag_ref=f"registry.fly.io/{APP}:{tag}",
-            release_image_pushed_at=None,
-            release_image_digest_ref=None,
-            release_image_build_requested_at=now(),
-        )
-        before = production_marker(state)
-        state.update(production_before_build=before)
-        built = None
-        try:
-            built = run(
-                [
-                    FLY,
-                    "deploy",
-                    "--build-only",
-                    "--push",
-                    "--remote-only",
-                    "--image-label",
-                    tag,
-                    "-a",
-                    APP,
-                ],
-                cwd=ROOT,
-                timeout=3600,
-            )
-        finally:
-            # Checked even when the build fails: the question is whether
-            # anything reached production, not whether the build worked. A
-            # listing that no longer matches inventory counts as a change.
-            try:
-                after = production_marker(state)
-            except RehearsalError as error:
-                after = {"unreadable": str(error)}
-            state.update(production_after_build=after)
-            if after != before:
-                state.update(build_changed_production=True)
-                raise RehearsalError(
-                    "STOP. A DEPLOY MAY HAVE HAPPENED. During `fly deploy --build-only` the newest "
-                    f"release or the serving image changed: before {before}, after {after}. Do not run "
-                    "anything else. Check `fly releases -a ironroad --image` and `fly status -a ironroad`, "
-                    "then follow section 7 of the production runbook with the rehearsal snapshot."
-                )
-        print(
-            f"Production unchanged by the build: release v{after['release_version']}, "
-            f"serving image {after['serving_digest']}."
-        )
-        named = set(
-            re.findall(
-                r"registry\.fly\.io/" + APP + r":[A-Za-z0-9_.-]+",
-                built.stdout + built.stderr,
-            )
-        )
-        if len(named) == 1 and named != {state["release_image_tag_ref"]}:
-            print(f"flyctl named the image {next(iter(named))}; using that name.")
-            state.update(release_image_tag_ref=next(iter(named)))
-        state.update(release_image_pushed_at=now())
+    build_release_image(state, options, head)
     tag_ref = state["release_image_tag_ref"]
     if not state["release_image_digest_ref"]:
         digests = pull_for_amd64(state, options, tag_ref, "the release image")
@@ -2728,6 +2884,7 @@ def predeploy(state, options):
             f"ends in {last_migration}. The image has no sqlite3, and the runbook forbids copying the "
             "live file, so this is the read-only proof available."
         )
+        print(time_taken(state))
     else:
         print("TO DEPLOY NOW")
         only = record.get("flyctl_only_machines")
@@ -2766,13 +2923,16 @@ def report(state, options):
         boot_line = f"Boot check {boot['status'].upper()}"
     else:
         boot_line = "Boot check not yet run for the current attempt"
+    if passed and state["rehearsal_method"] == RELEASE_IMAGE:
+        proven = boot.get("status") == "passed" and current
+        rehearsed = "PASSED by the release image" if proven else "waits for the boot check"
+        rehearsed += f" (attempt {state['rehearsal_passed_attempt']})"
+    elif passed:
+        rehearsed = f"PASSED (attempt {state['rehearsal_passed_attempt']})"
+    else:
+        rehearsed = "has not passed"
     print(
-        "\nRehearsal "
-        + (
-            f"PASSED (attempt {state['rehearsal_passed_attempt']})"
-            if passed
-            else "has not passed"
-        )
+        f"\nRehearsal {rehearsed}"
         + f". {boot_line}. Receipt: {state.path}"
     )
     changed = production_has_changed(state)
@@ -2780,6 +2940,8 @@ def report(state, options):
     print("Workout XP policy: " + str(boot.get("workout_xp_finalization_policy", "not yet measured")))
     print("Pending workout outcomes: " + str(boot.get("pending_outcome_count", "not yet measured")) + " (before boot)")
     print("Pending workout outcomes after boot: " + str(boot.get("pending_outcome_count_after_boot", "not yet measured")))
+    if time_taken(state):
+        print(time_taken(state))
     print(way_back(state))
     print(
         "Ready to deploy: "
@@ -2811,6 +2973,37 @@ STATUS_KEYS = {
     "rehearse": "rehearsed_at",
     "freshsnapshot": "predeploy_snapshot_at",
 }
+
+
+def time_taken(state):
+    """How long since the inventory each step finished, against the limit."""
+    if not state["inventory_at"]:
+        return ""
+    start = parse_time(state["inventory_at"])
+    finished = [
+        (step, state[key])
+        for step, key in STATUS_KEYS.items()
+        if step not in ("inventory", "freshsnapshot")
+    ]
+    finished += [
+        ("bootcheck", (state["bootcheck"] or {}).get("finished_at")),
+        ("live", state["post_deploy_verified_at"]),
+    ]
+    parts = [
+        (step, (parse_time(value) - start).total_seconds() / 60)
+        for step, value in finished
+        if value
+    ]
+    if not parts:
+        return ""
+    total = max(minutes for _, minutes in parts)
+    verdict = (
+        f"minutes, OVER the {RELEASE_LIMIT_MINUTES} allowed"
+        if total > RELEASE_LIMIT_MINUTES
+        else f"minutes of the {RELEASE_LIMIT_MINUTES} allowed"
+    )
+    listed = ", ".join(f"{step} {minutes:.1f}" for step, minutes in parts)
+    return f"Time since the inventory: {total:.0f} {verdict} ({listed})."
 
 
 def status(state, options):
@@ -2856,9 +3049,15 @@ def parse_arguments(argv):
         "rehearsal. Otherwise reuse the saved root or the verified 2 TB SSD default",
     )
     parser.add_argument(
+        "--local-build",
+        action="store_true",
+        help="also compile this checkout and run its migrations on this Mac before the boot check "
+        "(4 to 14 minutes). The release image applies them either way",
+    )
+    parser.add_argument(
         "--skip-bootcheck",
         action="store_true",
-        help="record the exact-image boot check as NOT RUN instead of running it",
+        help="needs --local-build, because otherwise the boot check is the rehearsal: record the exact-image boot check as NOT RUN instead of running it",
     )
     parser.add_argument(
         "--preapprove-rehearsal",
@@ -2876,6 +3075,11 @@ def parse_arguments(argv):
         "resumes the same --label",
     )
     options = parser.parse_args(argv)
+    if options.skip_bootcheck and options.step == "all" and not options.local_build:
+        parser.error(
+            "--skip-bootcheck needs --local-build: without a local build, the boot check is what "
+            "rehearses the migrations"
+        )
     if (
         isinstance(options.build_work_root, str)
         and not Path(options.build_work_root).is_absolute()
@@ -2940,8 +3144,12 @@ def main(argv):
     steps = STEPS if options.step == "all" else (options.step,)
     functions = {name: globals()[name] for name in STEPS + EXTRA_STEPS}
     resume = command(
-        state, options.step, *(["--skip-bootcheck"] if options.skip_bootcheck else [])
+        state,
+        options.step,
+        *(["--local-build"] if options.local_build else []),
+        *(["--skip-bootcheck"] if options.skip_bootcheck else []),
     )
+    early = EarlyImageBuild(state, options)
     try:
         if options.step in ("all", "snapshot"):
             print("\n== local checks ==", flush=True)
@@ -2952,10 +3160,20 @@ def main(argv):
             )
             preflight(state, options, docker=not finished)
         for step in steps:
+            early.check()
+            if step == "bootcheck":
+                early.wait()
+                early.check()
             print(f"\n== {step} ==", flush=True)
             functions[step](state, options)
+            if step == "inventory" and options.step == "all":
+                early.start()
     except RehearsalError as error:
         sys.stdout.flush()
+        # Whether its build reached production must be known before stopping.
+        early.wait()
+        if early.error is not None and str(early.error) not in str(error):
+            print(f"\nThe release image: {early.error}", file=sys.stderr)
         print(f"\nSTOPPED: {error}", file=sys.stderr)
         print(
             f"Progress is saved in {state.path}. To resume:\n  {resume}",

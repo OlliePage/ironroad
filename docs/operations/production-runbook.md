@@ -684,11 +684,15 @@ build plan. A missing or unusable plan stops the rehearsal before migration.
 Validation reads use SQLite query-only mode, allowing required WAL bookkeeping
 files to be created for closed copies while refusing SQL writes.
 
-The snapshot workflow passes a separate work directory for each attempt, plus
+The snapshot workflow uses this helper only with `--local-build`; otherwise it
+compiles nothing and needs no build root. With it, the workflow passes a separate
+work directory for each attempt, plus
 one shared `<build root>/package-cache` so SwiftPM reuses downloaded packages
 across attempts and releases (only downloads are shared; every attempt still
 compiles from scratch). Compiler jobs default to the logical CPU count on a Mac
 with 32 GiB or more and 2 below that; `IRONROAD_REHEARSAL_JOBS` overrides it.
+The local build opens a debugger session for a moment, and a Mac whose developer
+mode is off (`DevToolsSecurity -status`) then asks for a password on its screen.
 The script gives up on a command that takes too long: an hour for the compile, 15
 minutes for a server to start listening. Those limits fit a healthy Mac. On one
 that is running slowly, put `IRONROAD_SLOW_MAC=6` before the command to give
@@ -697,7 +701,7 @@ Its default build root is on the designated SSD. On the laptop, name an absolute
 local directory; from `~/Developer/ironroad`:
 
 ```sh
-python3 scripts/snapshot_rehearsal.py all --build-work-root "$PWD/.git/snapshot-rehearsal-build"
+python3 scripts/snapshot_rehearsal.py all --local-build --build-work-root "$PWD/.git/snapshot-rehearsal-build"
 ```
 
 Given without a path, `--build-work-root` prompts for one instead, so a path
@@ -727,9 +731,13 @@ where it stopped, and never deletes anything. Before each create it records the 
 and on resume it adopts an existing matching snapshot, volume or Machine instead of making
 another. It confirms the isolated Machine's mounts, services and deploy metadata from
 `fly machine list --json` before every use. Every rehearsal attempt uses a fresh copy of
-the download, with its own log. Its `bootcheck` step boots the exact amd64 release image
-twice against a second copy, offline, as 19 September did, then starts the image that
-production runs now on a copy of the result (section 7 says why). Its `predeploy` step is run
+the download, with its own log. `rehearse` works out which migrations the release must add,
+and compiles nothing; with `--local-build` it also builds this checkout and migrates a copy on
+the Mac first, as releases did until 23 December 2026 (4 to 14 minutes). With
+`--preapprove-rehearsal`, Fly builds the release image while the snapshot is taken, restored
+and downloaded. The `bootcheck` step boots that exact amd64 image twice against a second copy,
+offline, as 19 September did, so the image itself applies the migrations; then it starts the
+image that production runs now on a copy of the result (section 7 says why). Its `predeploy` step is run
 before and after `fly deploy`; before, it fails if the newest snapshot is over 30 minutes
 old (`freshsnapshot` takes a new one each time), and after, it fails unless production
 runs the boot-checked image. The release note
