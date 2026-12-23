@@ -603,7 +603,7 @@
       "title": "Comeback and neglect bonuses",
       "status": "branch",
       "size": "M",
-      "summary": "Both bonuses are built. Comeback: double XP for the first session after seven idle days, behind IRONROAD_COMEBACK_BONUS. The phone, the Watch, the receipt and the plan now say why a session paid double. Neglect: a muscle more than ten levels behind the lifting average earns at the average's rate until the gap closes, in scoring version 8; it goes live with the lifting outfits (pr-neglect-bonus-on). Ollie 22 Dec: gym sessions and recorded activities break the seven-day gap; mindful minutes don't. Before the comeback bonus goes on: the app build that carries these lines, and the economy rehearsal.",
+      "summary": "Both bonuses are built. Comeback: double XP for the first session after seven idle days, behind IRONROAD_COMEBACK_BONUS. The phone, the Watch, the receipt and the plan now say why a session paid double. Neglect: a muscle more than ten levels behind the lifting average earns at the average's rate until the gap closes, in scoring version 8; it goes live with the lifting outfits (pr-neglect-bonus-on). Ollie 22 Dec: gym sessions and recorded activities break the seven-day gap; mindful minutes don't. The comeback bonus goes on with the release after December's, whose app build carries these lines, and pays at most once every four weeks (pr-comeback-shakes-on). Without that limit, someone who trains every eighth day would be paid double every time (economy rehearsal, 23 Dec).",
       "depends": [
         "pr-muscle-memory",
         "pr-bonus-events",
@@ -614,6 +614,7 @@
         "Tests/IronroadCoreTests/SessionBonusTests.swift",
         "Tests/IronroadPersistenceTests/SQLiteComebackTests.swift",
         "Tests/IronroadQATests/QAComebackRouteTests.swift",
+        "docs/analysis/2026-12-23-economy-rehearsal.md",
         "docs/operations/comeback-bonus.md",
         "ironroad-app-spec.md"
       ],
@@ -1572,7 +1573,7 @@
       "title": "The equipment ladder",
       "status": "designed",
       "size": "L",
-      "summary": "A full tier ladder on the five heavy slots (torso, legs, head, hands, feet) and a smaller set of distinctive pieces on the six light ones, sixty to seventy items authored one tier per region; per-skill wear requirements stay, judged by best-ever level (EP5 and EP13 replaced that part of decision 32). Reforging is cut. Decision 32. Ollie 24 Sep: first cut is the 38 no-new-rules concept items plus the Blued-Steel, Star-Iron and Lodestone Barbells; mixing (it-mixing) is built first; prayer armour may require Prayer; gear for a Health-tracked skill drops only from its own kind of workout; level-99 capes are awarded at 99; chalk makes heavy weapons hit harder; newcomers accept the wait for a first wearable; the legendary rate stays at 1 in 15,000. Ollie approved the Armoury draft's numbers on 14 October. Four of the 38 are live (Stack-Pin Dirk, Plate Flail, Braemar Hammer, Fellrunner's Spear). The four lifting outfits, Leather, Ironbound, Plate and Blackiron, are built in it-lifting-outfits with 13 new items, and their pieces ask for any lifting level instead of Endurance or Flexibility. Next to wear only lists items that name a skill, so it still needs teaching about them.",
+      "summary": "A full tier ladder on the five heavy slots (torso, legs, head, hands, feet) and a smaller set of distinctive pieces on the six light ones, sixty to seventy items authored one tier per region; per-skill wear requirements stay, judged by best-ever level (EP5 and EP13 replaced that part of decision 32). Reforging is cut. Decision 32. Ollie 24 Sep: first cut is the 38 no-new-rules concept items plus the Blued-Steel, Star-Iron and Lodestone Barbells; mixing (it-mixing) is built first; prayer armour may require Prayer; gear for a Health-tracked skill drops only from its own kind of workout; level-99 capes are awarded at 99; chalk makes heavy weapons hit harder; newcomers accept the wait for a first wearable; the legendary rate stays at 1 in 15,000. Ollie approved the Armoury draft's numbers on 14 October. Four of the 38 are live (Stack-Pin Dirk, Plate Flail, Braemar Hammer, Fellrunner's Spear). The four lifting outfits, Leather, Ironbound, Plate and Blackiron, are built in it-lifting-outfits with 13 new items, and their pieces ask for any lifting level instead of Endurance or Flexibility. Next to wear only lists items that name a skill, so it still needs teaching about them. Every outfit piece can be found at any level (23 Dec): finds weaker than the player's own grade come from every lower grade evenly.",
       "depends": [
         "it-catalogue",
         "wd-region-tiers",
@@ -1584,9 +1585,10 @@
         "it-equipment-pilot-gameplay"
       ],
       "evidence": [
+        "docs/analysis/2026-12-23-economy-rehearsal.md",
         "docs/product/2026-09-06-grill-session-decisions.md#32-the-equipment-catalogue-expands-reforging-is-cut"
       ],
-      "updated": "2026-12-22"
+      "updated": "2026-12-23"
     },
     {
       "id": "wd-shell",
@@ -1935,7 +1937,7 @@
       "title": "Kinetics is the priced currency (Ollie, 24 Sep), superseding decision 22's Move Points pricing",
       "status": "designed",
       "size": "L",
-      "summary": "Coins are gone (it-coins-removed, live since 14 October), and the shop refuses every sale and purchase until this is built. What remains here: junk sells for fractional Kinetics by rarity (Assumption A8's shape carries over — common 0.25, uncommon 0.5, rare 1.0; gear 2, 4, 8 by tier — priced in Kinetics, not Move Points as decision 22 originally named), buying costs four times selling, the death pile is priced in Kinetics, and every figure is a fixed-point Int in thousandths, never a Double. Needs a Kinetics debit ledger as its own append-only table, kept outside SQLiteKineticsStore.reconcileKinetics's replay loop. Sales are world state and never replay. Reforging is cut. Decisions 22 and 32, currency renamed by Ollie's 24 Sep answer. Ollie 22 Dec: those sell prices and the four-times shop price stand in Kinetics.",
+      "summary": "Coins are gone (it-coins-removed, live since 14 October), and the shop refuses every sale and purchase until this is built. What remains here: junk sells for fractional Kinetics by rarity (Assumption A8's shape carries over — common 0.25, uncommon 0.5, rare 1.0; gear 2, 4, 8 by tier — priced in Kinetics, not Move Points as decision 22 originally named), buying costs four times selling, the death pile is priced in Kinetics, and every figure is a fixed-point Int in thousandths, never a Double. Needs a Kinetics debit ledger as its own append-only table, kept outside SQLiteKineticsStore.reconcileKinetics's replay loop. Sales are world state and never replay. Reforging is cut. Decisions 22 and 32, currency renamed by Ollie's 24 Sep answer. Ollie 22 Dec: those sell prices and the four-times shop price stand in Kinetics. Measured 23 Dec: all seven outfit pieces the merchant can stock would cost 128 Kinetics together, which a level-70 player forges in 13 workouts, so look at the prices again before the shop opens. Most outfit finds are second copies (47 of 64 by the first level 99), and selling them would give them a use.",
       "depends": [
         "wd-coins-shop",
         "wd-move-points-projection",
@@ -1943,10 +1945,11 @@
         "it-catalogue"
       ],
       "evidence": [
+        "docs/analysis/2026-12-23-economy-rehearsal.md",
         "docs/product/2026-09-06-grill-session-decisions.md#22-coins-are-deleted-everything-is-priced-in-move-points",
         "docs/superpowers/plans/2026-09-24-it-coins-removed.md"
       ],
-      "updated": "2026-12-22"
+      "updated": "2026-12-23"
     },
     {
       "id": "wd-generator-window",
@@ -3835,6 +3838,7 @@
         "pr-level-multiplier",
         "pr-bonus-events",
         "pr-comeback-neglect",
+        "pr-comeback-shakes-on",
         "pr-pause",
         "pr-strength-standards",
         "pr-weigh-ins",
@@ -5187,9 +5191,9 @@
       "id": "qa-economy-balance",
       "area": "quality",
       "title": "Full-career progression and economy rehearsal",
-      "status": "active",
+      "status": "paused",
       "size": "M",
-      "summary": "A repeatable rehearsal of whole careers, first as a report: what a beginner, a mid-game, a maxed, a lopsided and a returning player earn, find and can buy, with each bonus on and off, counted in workouts. It reports and never changes a number. The gear half is already measured (pr-gear-grade-options). Afterwards the same questions on a signed phone, with fights, deaths and regions.",
+      "summary": "A repeatable rehearsal of whole careers. The report half is done: what a beginner, a mid-game, a maxed, a lopsided and a returning player earn, find and could buy, with each bonus on and off, counted in workouts. With the release after December's on, a hard trainee's first level 99 comes after 315 workouts, inside the 260 to 365 Ollie asked for. It reports and never changes a number. Left: the same questions on a signed phone, once players can see fights, deaths and regions.",
       "depends": [
         "pr-level-multiplier",
         "in-strength-term",
@@ -5198,11 +5202,15 @@
         "fi-hit-points"
       ],
       "evidence": [
-        "docs/roadmap/2026-09-08-full-game-audit.md"
+        "Tests/IronroadCalibrationTests/EconomyRehearsalTests.swift",
+        "docs/analysis/2026-12-23-economy-rehearsal.md",
+        "docs/roadmap/2026-09-08-full-game-audit.md",
+        "qa/calibration/economy/report.md"
       ],
       "updated": "2026-12-23",
       "releaseRequired": true,
-      "session": "claude/keen-dirac-1qeos2 — being measured now, on the joined branch (pull request 428), because Ollie asked for it on 23 December; it was planned for 25 December on claude/compassionate-meitner-1sjk5z"
+      "branch": "claude/keen-dirac-1qeos2",
+      "pauseReason": "The report half is done, on pull request 428. The phone half waits until players can see fights, deaths and regions (go-game-loop)."
     },
     {
       "id": "qa-content-complete",
@@ -5355,12 +5363,13 @@
         "go-living-world",
         "go-friends",
         "pl-teardown-gate",
-        "pl-rehearsal-rollback"
+        "pl-rehearsal-rollback",
+        "pl-release-20-minutes"
       ],
       "evidence": [
         "docs/roadmap/2026-09-08-full-game-audit.md"
       ],
-      "updated": "2026-12-22",
+      "updated": "2026-12-23",
       "releaseRequired": true
     },
     {
@@ -7655,7 +7664,7 @@
       "title": "Mixing: use one bag item on another",
       "status": "paused",
       "size": "M",
-      "summary": "Ollie's idea: use one bag item on another to make a third (Creatine Salts into a Whey Shake makes a Creatine Shake). Recipes are data rows, so new ones need no code. The server now drops the ingredients too (Whey Shake and Lump of Whey 1 in 15 each, Creatine Salts 1 in 40; Ollie, 22 Dec), all behind IRONROAD_ITEM_MIXING. Mixing on the phone is in the installed app, drinking is built for the next one, and the ingredients have their places in the item log. Left: a place in the log for the shakes that mixing makes, and the economy rehearsal. Keep the switch off until the app with the Drink button is out.",
+      "summary": "Ollie's idea: use one bag item on another to make a third (Creatine Salts into a Whey Shake makes a Creatine Shake). Recipes are data rows, so new ones need no code. The server now drops the ingredients too (Whey Shake and Lump of Whey 1 in 15 each, Creatine Salts 1 in 40; Ollie, 22 Dec), all behind IRONROAD_ITEM_MIXING. Mixing on the phone is in the installed app, drinking is built for the next one, and the ingredients have their places in the item log. The economy rehearsal (23 Dec) found shakes add 0.3% to lifting XP. The switch goes on with the release after December's, whose app build brings the Drink button (pr-comeback-shakes-on). Left: a place in the log for the shakes that mixing makes.",
       "depends": [
         "it-catalogue",
         "it-mixing-mechanics"
@@ -7663,12 +7672,13 @@
       "evidence": [
         "Tests/IronroadCoreTests/ItemMixingTests.swift",
         "Tests/IronroadServerTests/ItemMixRouteTests.swift",
+        "docs/analysis/2026-12-23-economy-rehearsal.md",
         "docs/product/2026-09-23-item-concepts-and-drop-table.md",
         "docs/superpowers/specs/2026-10-05-it-mixing.md"
       ],
-      "updated": "2026-12-22",
+      "updated": "2026-12-23",
       "branch": "claude/compassionate-meitner-1sjk5z",
-      "pauseReason": "Waits for drinking on the phone (it-potions) and for the ingredients' places in the item log (it-self-serve-catalogue). Then the switch can go on."
+      "pauseReason": "Built, and switched on for the release after December's. What is left is a place in the item log for the shakes that mixing makes, which means counting what a player has made as well as what they have found."
     },
     {
       "id": "it-visitor-rework",
@@ -11884,6 +11894,27 @@
       "branch": "claude/compassionate-meitner-1sjk5z"
     },
     {
+      "id": "pl-release-20-minutes",
+      "area": "platform",
+      "title": "A release takes 20 minutes at most",
+      "status": "branch",
+      "size": "M",
+      "summary": "Ollie's limit of 23 December 2026: from the go-ahead to the phone in 20 minutes at most. The server's rehearsal and the TestFlight build run side by side; the release image applies the migrations itself, with no second local build; the app's unit tests and a few screen tests gate a release, and the full set of screen tests runs afterwards.",
+      "depends": [
+        "release-speed",
+        "pl-rehearsal-rollback"
+      ],
+      "evidence": [
+        "docs/operations/production-runbook.md (A release in 20 minutes)",
+        "scripts/tests/test_snapshot_rehearsal_speed.py",
+        "scripts/tests/test_app_check.py",
+        "Tests/IronroadCoreTests/HeartRateQueryScanTests.swift",
+        "scripts/app_check.py: never run yet, needs the Mac; no release timed yet"
+      ],
+      "updated": "2026-12-23",
+      "branch": "claude/compassionate-meitner-1sjk5z"
+    },
+    {
       "id": "nt-outcome-extra-fields",
       "area": "outcomes",
       "title": "A pet win or bonus weekend no longer blocks workout results",
@@ -11984,15 +12015,16 @@
       "title": "The Linux tests finish in about two minutes",
       "status": "branch",
       "size": "S",
-      "summary": "The full test suite takes ten to thirteen minutes on a four-core cloud machine, because over a thousand tests each replay the whole database history and queue for one lock inside SQLite. Build one migrated database and copy it for each test.",
+      "summary": "The full test suite takes ten to thirteen minutes on a four-core cloud machine, because over a thousand tests each replay the whole database history and queue for one lock inside SQLite. Build one migrated database and copy it for each test, and stop SQLite counting its own memory while tests run, which was the lock. All 5,483 tests now take about two minutes.",
       "depends": [
         "pl-linux-server-build"
       ],
       "evidence": [
         "Sources/IronroadPersistence/Database.swift",
-        "Tests/IronroadPersistenceTests/DatabaseTests.swift"
+        "Tests/IronroadPersistenceTests/DatabaseTests.swift",
+        "Tests/QuietSQLite/QuietSQLite.c"
       ],
-      "updated": "2026-12-22",
+      "updated": "2026-12-23",
       "branch": "claude/keen-dirac-1qeos2"
     },
     {
@@ -12052,22 +12084,23 @@
       "id": "pr-bonus-weekends-on",
       "area": "progression",
       "title": "Bonus weekends switched on",
-      "status": "active",
+      "status": "branch",
       "size": "S",
-      "summary": "Ollie gave the word on 22 December: surprise bonus weekends go live in the release after December's, together with the lifting outfits. Six weekends a year, shared by everyone and never announced beforehand, pay one and a half times the XP for workouts and recorded activities, on top of any outfit worn. December's release has to come first, because it stops older apps failing to read a workout result that carries a bonus weekend.",
+      "summary": "Ollie gave the word on 22 December: surprise bonus weekends go live in the release after December's, together with the lifting outfits. Six weekends a year, shared by everyone and never announced beforehand, pay one and a half times the XP for workouts and recorded activities, on top of any outfit worn. A workout counts if it starts or ends inside the weekend. December's release has to come first, because it stops older apps failing to read a workout result that carries a bonus weekend.",
       "depends": [
         "pr-bonus-events",
         "nt-outcome-extra-fields"
       ],
       "evidence": [
+        "Tests/IronroadCoreTests/BonusWeekendTests.swift",
         "Tests/IronroadPersistenceTests/GearEngineTests.swift",
+        "Tests/IronroadPersistenceTests/SQLiteBonusWeekendTests.swift",
         "Tests/IronroadServerTests/ServerConfigurationTests.swift",
         "docs/operations/production-runbook.md",
         "fly.toml"
       ],
       "updated": "2026-12-23",
-      "branch": "claude/keen-dirac-1qeos2",
-      "session": "claude/keen-dirac-1qeos2 — showing when a bonus weekend ends in the player's own time"
+      "branch": "claude/keen-dirac-1qeos2"
     },
     {
       "id": "pr-neglect-bonus-on",
@@ -12090,6 +12123,21 @@
       ],
       "updated": "2026-12-23",
       "branch": "claude/keen-dirac-1qeos2"
+    },
+    {
+      "id": "pr-comeback-shakes-on",
+      "area": "progression",
+      "title": "Comeback bonus and creatine shakes switched on",
+      "status": "active",
+      "size": "S",
+      "summary": "The last two bonuses that were built and left off go live in the release after December's, because its app build is what both were waiting for. The first session after a week or more away pays double, at most once every four weeks, so that training every eighth day isn't doubled every time. Whey and creatine drop from workouts, mix into shakes in the bag, and a creatine shake adds 10% to the next lifting XP. Claude's call, on Ollie's rule that what is built gets switched on; each keeps its own switch.",
+      "session": "claude/keen-dirac-1qeos2 — limiting the comeback bonus to once every four weeks, then switching both on",
+      "depends": [
+        "pr-comeback-neglect",
+        "it-mixing"
+      ],
+      "evidence": [],
+      "updated": "2026-12-23"
     }
   ],
   "branches": [
