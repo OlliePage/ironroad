@@ -76,6 +76,22 @@ struct PhoneNotificationArchiveTests {
         #expect(relaunched.notifications.map(\.id) == [kept.id])
     }
 
+    /// Neither a page read just before the deletion nor undoing a clear brings
+    /// a deleted workout's result back.
+    @Test func aDeletedWorkoutsResultStaysOutOfTheBell() async throws {
+        let first = try phoneOutcomeFixture()
+        let second = try phoneOutcomeFixture(id: phoneEventID(2), workoutID: "workout-2")
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([first, second], unseenCount: 2))
+        let inbox = PhoneOutcomeInbox(clientProvider: { api })
+        inbox.workoutWasDeleted("workout-1")
+        await inbox.refresh()
+        #expect(inbox.notifications.map(\.id) == [second.id])
+        inbox.clearNotifications()
+        inbox.workoutWasDeleted("workout-2")
+        inbox.undoClearNotifications()
+        #expect(inbox.notifications.isEmpty)
+    }
+
     @Test func openingMarksReadWithoutRemovingAndScopesStaySeparate() async throws {
         let archive = PhoneNotificationArchive()
         let outcome = try phoneOutcomeFixture()

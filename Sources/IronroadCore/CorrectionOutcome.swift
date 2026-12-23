@@ -155,13 +155,14 @@ public enum ProgressionInboxItem: Codable, Equatable, Sendable, Identifiable {
 }
 
 extension Sequence where Element == ProgressionInboxItem {
-    /// Without the result of any workout that one of these says was deleted:
-    /// it is off the Log, so its result has nothing left to open on.
-    public func withoutDeletedWorkouts() -> [ProgressionInboxItem] {
+    /// Without the result of any workout that one of these says was deleted, or
+    /// that is among `others`, deleted on this device: it is off the Log, so
+    /// its result has nothing left to open on.
+    public func withoutDeletedWorkouts(and others: Set<String> = []) -> [ProgressionInboxItem] {
         let deleted = Set(compactMap { item -> String? in
             guard case .correction(let value) = item, value.cause == .hevyDelete else { return nil }
             return value.sourceWorkoutID
-        })
+        }).union(others)
         return filter { item in item.workoutOutcome?.workoutID.map(deleted.contains) != true }
     }
 }

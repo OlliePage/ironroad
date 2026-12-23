@@ -57,6 +57,9 @@ struct CorrectionOutcomeTests {
         let edit = ProgressionInboxItem.correction(try fixture(cause: .hevyEdit))
         #expect([deletion, its, another].withoutDeletedWorkouts() == [deletion, another])
         #expect([edit, its, another].withoutDeletedWorkouts() == [edit, its, another])
+        // One deleted on this device goes too, reported or not.
+        #expect([its, another].withoutDeletedWorkouts(and: ["workout-1"]) == [another])
+        #expect([deletion, its, another].withoutDeletedWorkouts(and: ["workout-2"]) == [deletion])
     }
 
     @Test("A present malformed tagged item cannot decode as a legacy workout")
