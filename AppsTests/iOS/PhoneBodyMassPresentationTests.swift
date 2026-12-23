@@ -124,10 +124,10 @@ final class PhoneBodyMassPresentationTests: XCTestCase {
         let fixture = MassModelFixture()
         defer { fixture.close() }
         await fixture.model.refresh()
-        let host = try makeHost(fixture.model)
+        let host = try WorkoutViewHost.settingsPanel(PhoneBodyMassScreen(store: fixture.model, refresh: {}))
         defer { host.close() }
         try await settle()
-        let (field, keyboard) = try await host.typing(in: "e.g. 82.4")
+        let (field, keyboard) = try await host.typing(in: "e.g. 82.4", clearance: 60)
         XCTAssertLessThan(field.maxY, keyboard.minY - 60)
     }
 

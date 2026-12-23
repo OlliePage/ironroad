@@ -1019,22 +1019,38 @@ final class WorkoutViewHost {
         }
     }
 
-    /// Starts typing in a field, with the keyboard up to just under it as the
-    /// app's shell leaves it. Returns where the field ends up: 60 points clear
-    /// of the keyboard if the page scrolls, or where it still is after a wait.
-    func typing(in placeholder: String) async throws -> (field: CGRect, keyboard: CGRect) {
+    /// A Settings page where the app shows it: pushed onto a stack, in a panel that
+    /// stays put when the keyboard comes. Outside a stack a page gets no room for one.
+    static func settingsPanel(_ page: some View) throws -> WorkoutViewHost {
+        try WorkoutViewHost(VStack(spacing: 0) {
+            Color.black.frame(height: 200)
+            NavigationStack { page }
+            Color.black.frame(height: 140)
+        }.ignoresSafeArea(.keyboard).environment(\.locale, Locale(identifier: "en_GB")).preferredColorScheme(.dark))
+    }
+
+    /// Starts typing in a field and returns where it ends up, and the simulator's own
+    /// keyboard: only that one makes the system give the page room to scroll.
+    func typing(in placeholder: String, clearance: CGFloat) async throws -> (field: CGRect, keyboard: CGRect) {
         func find(in view: UIView) -> UITextField? {
             if let field = view as? UITextField, field.placeholder == placeholder { return field }
             return view.subviews.lazy.compactMap { find(in: $0) }.first
         }
         let input = try XCTUnwrap(find(in: window), "No field says \(placeholder)")
-        var field = input.convert(input.bounds, to: nil)
-        let top = field.maxY + 10
-        let keyboard = CGRect(x: 0, y: top, width: window.bounds.width, height: window.bounds.maxY - top)
+        var keyboard = CGRect.null
+        let watcher = NotificationCenter.default.addObserver(
+            forName: UIResponder.keyboardDidShowNotification, object: nil, queue: nil) { note in
+            let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect
+            MainActor.assumeIsolated { keyboard = frame ?? .null }
+        }
+        defer { NotificationCenter.default.removeObserver(watcher) }
         XCTAssertTrue(input.becomeFirstResponder())
-        NotificationCenter.default.post(name: UIResponder.keyboardWillChangeFrameNotification, object: nil,
-                                        userInfo: [UIResponder.keyboardFrameEndUserInfoKey: keyboard])
-        for _ in 0..<80 where field.maxY >= top - 60 {
+        for _ in 0..<100 where keyboard.isNull { try await Task.sleep(for: .milliseconds(100)) }
+        guard !keyboard.isNull else {
+            throw XCTSkip("No keyboard came up. The simulator may have a hardware keyboard connected.")
+        }
+        var field = input.convert(input.bounds, to: nil)
+        for _ in 0..<80 where field.maxY >= keyboard.minY - clearance {
             try await Task.sleep(for: .milliseconds(100))
             field = input.convert(input.bounds, to: nil)
         }
