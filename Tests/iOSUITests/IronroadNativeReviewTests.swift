@@ -356,8 +356,12 @@ final class IronroadNativeReviewTests: XCTestCase {
         capture("01-closed-world")
         XCTAssertFalse(app.buttons["phone.navigation.map"].isEnabled)
         let top = ["skills", "quests", "inventory", "worn-equipment", "wiki"].map { app.buttons["phone.navigation.\($0)"] }
-        XCTAssertTrue(top.allSatisfy(\.isHittable))
+        XCTAssertTrue(top.allSatisfy { app.frame.contains($0.frame) })
         for pair in zip(top, top.dropFirst()) { XCTAssertLessThan(pair.0.frame.minX, pair.1.frame.minX) }
+        // Each of the five is tapped on this tour and has to open its page.
+        // `isHittable` cannot stand in for that: since 4 October the system's
+        // hit test often finds nothing on the bar, while a tap there works.
+        open("wiki", screen: "phone.wiki.index")
 
         open("home", screen: "phone.home.screen")
         capture("02-home")

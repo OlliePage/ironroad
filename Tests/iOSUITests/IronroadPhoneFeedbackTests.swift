@@ -3,8 +3,8 @@ import XCTest
 extension XCUIElement {
     /// A tap inside the control but well away from its words. What is drawn as
     /// a button must react wherever it is touched, not only on the label.
-    func tapNearItsCorner() {
-        coordinate(withNormalizedOffset: CGVector(dx: 0.06, dy: 0.85)).tap()
+    func tapNearItsCorner(_ corner: CGVector = CGVector(dx: 0.06, dy: 0.85)) {
+        coordinate(withNormalizedOffset: corner).tap()
     }
 }
 

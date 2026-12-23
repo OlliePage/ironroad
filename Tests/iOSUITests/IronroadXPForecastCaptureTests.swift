@@ -159,6 +159,9 @@ final class IronroadXPForecastCaptureTests: XCTestCase {
         tap("phone.home.forecast.toggle")
         XCTAssertTrue(element("phone.home.forecast.compare").waitForExistence(timeout: 10))
         capture("4b · Home, mid-week")
+        // The next session's row is one link, the empty stretch over its levels too.
+        ready("phone.home.forecast.next-session").tapNearItsCorner(CGVector(dx: 0.9, dy: 0.15))
+        XCTAssertTrue(element("phone.forecast.session").waitForExistence(timeout: 10))
         app.terminate()
         launch("missed")
         tap("phone.home.forecast.toggle")
@@ -225,7 +228,7 @@ final class IronroadXPForecastCaptureTests: XCTestCase {
         tap("phone.home.forecast.toggle")
         XCTAssertTrue(element("phone.home.forecast.compare").waitForExistence(timeout: 10))
         tap("phone.forecast.day.11")
-        tap("phone.home.forecast.add")
+        tapNearCorner("phone.home.forecast.add")
         XCTAssertTrue(element("phone.forecast.plan.day.7").waitForExistence(timeout: 10))
         tap("phone.forecast.plan.week.next")
         XCTAssertTrue(element("phone.forecast.plan.day.12").waitForExistence(timeout: 10))
