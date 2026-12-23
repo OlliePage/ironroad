@@ -5855,7 +5855,7 @@
       "id": "sh-watch-inventory-grid",
       "area": "shell",
       "title": "Watch 28-slot inventory and item inspection",
-      "status": "paused",
+      "status": "active",
       "size": "M",
       "summary": "Scrollable 28-space inventory, four/three/two column layouts, stable stacks and worn state. Reconcile bag projection; never truncate API overflow; occupied cells open read-only item detail.",
       "depends": [
@@ -5869,9 +5869,9 @@
         "docs/product/2026-09-09-watch-visual-contract.md",
         "docs/superpowers/plans/2026-09-09-watch-visual-delivery.md"
       ],
-      "updated": "2026-09-09",
-      "branch": "codex/watch-native-master",
-      "pauseReason": "28-space owned-equipment grid built; combined Bag stack projection and full-capacity payload proof remain separate."
+      "updated": "2026-12-23",
+      "branch": "claude/watch-inventory-items",
+      "session": "claude/watch-inventory-items — every item in the Watch's Inventory opens its own page, and Equipment shows all eight worn pieces"
     },
     {
       "id": "sh-watch-connection-settings",
