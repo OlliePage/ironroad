@@ -4226,7 +4226,8 @@
         "tf-progression-adjustments",
         "in-activity-instant-settle",
         "sh-lamp-small-faults",
-        "pl-privacy-extension-files"
+        "pl-privacy-extension-files",
+        "sh-energy-card-narrow"
       ],
       "evidence": [],
       "updated": "2026-12-23"
@@ -12328,6 +12329,20 @@
       "session": "claude/watch-inventory-items — Add the two missing privacy files and make the scan look at the linked package",
       "depends": [
         "pl-privacy"
+      ],
+      "evidence": [],
+      "updated": "2026-12-23"
+    },
+    {
+      "id": "sh-energy-card-narrow",
+      "area": "shell",
+      "title": "The Energy card fits the narrowest iPhone",
+      "status": "active",
+      "size": "S",
+      "summary": "On a 320-point phone Home's Energy card breaks 100 into 10 and 0, and WORKOUTS into WORKOUT and S. The figure keeps its own width and the two columns of text stand closer.",
+      "session": "claude/watch-inventory-items — keeping the figure on one line, test first",
+      "depends": [
+        "sh-energy-truth"
       ],
       "evidence": [],
       "updated": "2026-12-23"
