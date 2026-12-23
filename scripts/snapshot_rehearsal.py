@@ -154,6 +154,17 @@ class CommandTimedOut(RehearsalError):
         self.result = result
 
 
+def fly_environment():
+    """The environment for a Fly command: it runs a background helper of its own
+    (FLY_AGENT_ISOLATED, flyctl v0.5). The shared one can hold a dead tunnel, and
+    then every connection waits on it. The private one puts its socket in the
+    temporary folder, so it is left out where that path would be too long."""
+    socket = os.path.join(os.environ.get("TMPDIR", "/tmp"), "fly-agent-0123456789/agent.sock")
+    if len(socket) > 100:
+        return None
+    return {"FLY_AGENT_ISOLATED": "1", **os.environ}
+
+
 def run(
     arguments,
     *,
@@ -185,6 +196,7 @@ def run(
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             cwd=cwd,
+            env=fly_environment() if arguments[0] == FLY else None,
             bufsize=1,
         )
     except FileNotFoundError as error:
