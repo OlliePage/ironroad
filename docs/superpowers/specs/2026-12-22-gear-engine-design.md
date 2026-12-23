@@ -148,7 +148,7 @@ gear; every older one keeps its XP.
   they are and new ones score as before.
 - **Do not put an older server back** once it has scored a workout. That server does
   not know version 9 and refuses to score anything more for that player.
-- **Never run `ironroad-server rescore --to 9`.** It would cut every older workout to
+- **`ironroad-server rescore --to 9` is refused.** It would cut every older workout to
   a quarter.
 
 ## Proof

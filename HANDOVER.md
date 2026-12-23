@@ -288,9 +288,8 @@ start with nothing on. Runs, rides and rows pay leg, back and core skills at the
 same quarter rate, and a lost fight never takes an outfit piece. Deploy the server
 and release the app build on the same day. To stop it, set
 `IRONROAD_GEAR_ENGINE=false`; do not put an older server back once it has scored a
-workout, because that server refuses version 9. Never run
-`ironroad-server rescore --to 9`, which would cut every older workout to a quarter.
-See
+workout, because that server refuses version 9. `ironroad-server rescore --to 9`
+is refused, because it would cut every older workout to a quarter. See
 [the design](docs/superpowers/specs/2026-12-22-gear-engine-design.md).
 
 **BONUS WEEKENDS ON, 2026-12-22 (`pr-bonus-weekends-on`).** Ollie gave the word, so

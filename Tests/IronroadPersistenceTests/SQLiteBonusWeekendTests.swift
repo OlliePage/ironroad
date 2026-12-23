@@ -10,13 +10,13 @@ import IronroadServer
         let database = try IronroadDatabase.inMemory()
         let now = Date(timeIntervalSince1970: 1_800_057_600)
         try await database.writer.write { db throws in
-            #expect(try stampBonusWeekend(workoutID: "old", occurredAt: now, receivedAt: now, in: db, for: .owner) == nil)
+            #expect(try stampBonusWeekend(workoutID: "old", startedAt: nil, occurredAt: now, receivedAt: now, in: db, for: .owner) == nil)
         }
         let store = SQLiteBonusWeekendStore(database: database)
         try await store.configure(enabled: true, at: now, seed: 42)
         try await database.writer.write { db throws in
-            #expect(try stampBonusWeekend(workoutID: "old", occurredAt: now, receivedAt: now, in: db, for: .owner) == nil)
-            #expect(try stampBonusWeekend(workoutID: "backdated", occurredAt: now.addingTimeInterval(-1), receivedAt: now, in: db, for: .owner) == nil)
+            #expect(try stampBonusWeekend(workoutID: "old", startedAt: nil, occurredAt: now, receivedAt: now, in: db, for: .owner) == nil)
+            #expect(try stampBonusWeekend(workoutID: "backdated", startedAt: nil, occurredAt: now.addingTimeInterval(-1), receivedAt: now, in: db, for: .owner) == nil)
         }
     }
     @Test func derivedAwardFactorIsOriginalAndRebuildUsesItWithFlagOff() async throws {
@@ -88,6 +88,33 @@ import IronroadServer
         #expect(replayed.bonusWeekend == enhanced.bonusWeekend)
     }
 
+    /// The phone shows the bonus for a session begun before the weekend ends, so
+    /// one that finishes just after the end has to be paid it.
+    @Test("A workout counts if it starts or ends inside the weekend", arguments: [
+        (minutes: 15.0, fromWeekendsStart: true, counts: true),
+        (minutes: 15, fromWeekendsStart: false, counts: true),
+        (minutes: 30, fromWeekendsStart: false, counts: false),
+        (minutes: -1, fromWeekendsStart: true, counts: false)
+    ])
+    func countsFromEitherEnd(minutes: Double, fromWeekendsStart: Bool, counts: Bool) async throws {
+        let normal = try IronroadDatabase.inMemory(), boosted = try IronroadDatabase.inMemory()
+        try await SQLiteBonusWeekendStore(database: boosted)
+            .configure(enabled: true, at: Date(timeIntervalSince1970: 1_767_225_600), seed: 42)
+        let weekend = try await boosted.writer.read { db throws in
+            BonusWeekend(startsAt: Date(timeIntervalSince1970: try #require(
+                try Double.fetchOne(db, sql: "SELECT MIN(starts_at) FROM bonus_weekend_schedule WHERE year = 2026"))))
+        }
+        // The fixture's workouts last half an hour.
+        let end = (fromWeekendsStart ? weekend.startsAt : weekend.endsAt).addingTimeInterval(minutes * 60)
+        for database in [normal, boosted] {
+            try await SQLiteEnergyCheckReplayTests().process(database, id: "late", at: end, sets: 3, cardio: true)
+        }
+        let ordinary = try #require(try await SQLiteWorkoutHistoryStore(database: normal).workout(id: "late", for: .owner))
+        let paid = try #require(try await SQLiteWorkoutHistoryStore(database: boosted).workout(id: "late", for: .owner))
+        #expect(abs(paid.totalXP - ordinary.totalXP * (counts ? 1.5 : 1)) < 1e-8)
+        #expect(paid.bonusWeekend == (counts ? weekend : nil))
+        #expect(paid.activities?.first?.bonusWeekend == (counts ? weekend : nil))
+    }
     @Test func startNoticeIsOnceOnlyAndUsesBonusPreferenceAndDurableOutbox() async throws {
         let database = try IronroadDatabase.inMemory()
         let store = SQLiteBonusWeekendStore(database: database, pushEnabled: true)

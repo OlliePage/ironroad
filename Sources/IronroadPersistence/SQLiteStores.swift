@@ -771,7 +771,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                 throw SQLiteStoreValidationError.invalidEnergyXPCommitDate
             }
 
-            try stampBonusWeekend(workoutID: workoutID, occurredAt: occurredAt, receivedAt: committedAt, in: db, for: user)
+            try stampBonusWeekend(workoutID: workoutID, startedAt: workout.startedAt, occurredAt: occurredAt, receivedAt: committedAt, in: db, for: user)
             let beforeTotals = try readTotals(in: db, for: user)
             // Claim first. Any later failure, including the debit insert,
             // rolls this marker and every other score row back together.

@@ -1362,14 +1362,19 @@ while they do are stamped scoring version 9.
   That server refuses the version, so it cannot replay that player's history and
   scores nothing more for them. Check with:
   `SELECT COUNT(*) FROM workout_log WHERE scoring_version = 9;`
-- Never run `ironroad-server rescore --to 9`. Workouts from before the deploy were
+- The same goes for the rules that finds are rolled under. Each of these workouts
+  saves which it used (`OutfitRules`, now 2). If a later release brings in rules 3,
+  an image without them stops at the first workout that saved them.
+- A saved outfit that the server can't read stops that player's scoring until it is
+  repaired, as any other unreadable scoring input does. It never guesses the XP.
+- `ironroad-server rescore --to 9` is refused. Workouts from before the deploy were
   lifted without outfits, so it would cut each to a quarter.
 
 ### Bonus weekends: stop them with the switch
 
 Six surprise weekends a year pay 1.5 times the XP (`pr-bonus-weekends-on`). The
 first start with `IRONROAD_BONUS_WEEKENDS = "true"` in `fly.toml` draws the dates
-and keeps them.
+and keeps them. A workout counts if it starts or ends inside the weekend.
 
 - To stop them, set it to `"false"` and deploy the same image. Workouts already
   paid the bonus keep it. Switching them on again brings back the same dates.

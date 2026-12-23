@@ -34,11 +34,11 @@ gives the go-ahead for it separately. Each piece adds its line below in the chan
    Ollie asked for, so no number changes.
    [What was found](../analysis/2026-12-23-economy-rehearsal.md) holds nothing up here.
 3. Merge #428 with a merge commit, not a squash, so that GitHub closes #426 with it. Then follow
-   sections 1 to 5 of the runbook on the merged commit, with its Linux SQLite gate, because this
-   release has three migrations. Stage `OPERATOR_API_KEY` in section 4: the live checks in
-   section 5 use it.
-4. Deploy the server before uploading the app, as in December. This time it also decides whether
-   bike rides count: an older server refuses each ride the new app sends, and the phone never sends
+   "A release in 20 minutes" in the runbook on the merged commit. The Linux SQLite gate for the three
+   migrations is done and isn't repeated: every storage test passes on the server's own SQLite,
+   3.37.2 (23 December). Stage `OPERATOR_API_KEY` in section 4: the live checks in section 5 use it.
+4. The server goes live before the app is uploaded, as in December; `make update-after-server` waits
+   for it. This time the order also decides whether bike rides count: an older server refuses each ride the new app sends, and the phone never sends
    a refused ride again. So once this app build is out, December's server is no way back, whatever
    the rehearsal says. Nor is it once a workout has been scored under version 9: no
    earlier server can replay that player's history. Turn the outfits off instead

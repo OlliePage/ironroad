@@ -1,3 +1,4 @@
+import IronroadCore
 import Testing
 @testable import IronroadServer
 
@@ -35,6 +36,22 @@ struct ServerCommandLineTests {
     ])
     func invalidCommands(arguments: [String]) {
         #expect(throws: ServerCommandLine.ParseError.self) { try ServerCommandLine.parse(arguments) }
+    }
+
+    /// Workouts from before outfits have none saved, so rules that pay for
+    /// outfits would leave each with a quarter of its lifting XP.
+    @Test("A rescore never moves older workouts to rules that pay for outfits")
+    func rescoreRefusesOutfitRules() throws {
+        for version in ScoringVersion.registry.values {
+            let command = ["rescore", "--to", "\(version.id)", "--operation", "s\(version.id)"]
+            if version.gearLed == nil {
+                #expect(try ServerCommandLine.parse(command) == .rescore(version: version.id, operationID: "s\(version.id)"))
+            } else {
+                #expect(throws: ServerCommandLine.ParseError.self) { try ServerCommandLine.parse(command) }
+            }
+        }
+        #expect(ScoringVersion.registry.values.contains { $0.gearLed != nil })
+        #expect(ServerCommandLine.usage.contains("8 at most"))
     }
 
     @Test("Reattribute takes one named operation and an optional dry run, in either order")

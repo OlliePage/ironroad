@@ -37,7 +37,7 @@ public enum ServerCommandLine {
     Usage:
       ironroad-server
       ironroad-server --print-migrations
-      ironroad-server rescore --to <version> --operation <stable-name>
+      ironroad-server rescore --to <version, 8 at most> --operation <stable-name>
       ironroad-server reattribute --operation <stable-name> [--dry-run]
       ironroad-server energy-reprice --operation <stable-name> [--dry-run]
       ironroad-server activity-correction preview --workout <hevy-workout-id> --exercise <index>
@@ -109,6 +109,9 @@ public enum ServerCommandLine {
             }
         }
         guard let version, let operation else { throw ParseError.invalidArguments }
+        // Workouts from before outfits have none saved, so rules that pay for
+        // outfits would cut each to a quarter of its lifting XP, for good.
+        guard ScoringVersion.supported(id: version)?.gearLed == nil else { throw ParseError.invalidArguments }
         do {
             try ProjectionOperations.validateRescore(toScoringVersion: version, operationID: operation)
         } catch { throw ParseError.invalidArguments }
