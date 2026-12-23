@@ -10,7 +10,8 @@ wrong, what changed and what proves it.
 
 - A lamp now needs a full second's hold however slow the app is. On an iPhone that
   drew the hold slowly, a short tap could spend a lamp. On the Watch it took a freeze.
-- Sliding a finger off "Hold to rub" now cancels. The lamp was spent all the same.
+- Sliding a finger off "Hold to rub" now cancels the hold. Before, the lamp was spent
+  all the same. Rubbing along the button is still a hold.
 - With a skill chosen for a lamp, a touch beside "Hold to rub" could switch it to
   another skill. It can't any more.
 - The forge's bar, the Power level heading, "Add another" on the plan page and
@@ -65,8 +66,11 @@ reading whether it does, so a test tried it: press for 0.3 seconds, slide 300 po
 away and stay down for two seconds. The lamp was spent, on the iPhone and on the
 Watch, with the loop above already cured. SwiftUI goes on reporting a long press
 whose finger has left the button, and its `maximumDistance` only fails an action
-that does nothing here. A drag now watches for the finger and ends the hold 24
-points away, 20 on the Watch. The app as merged spent the lamp in this test too
+that does nothing here. A drag now watches for the finger and ends the hold once it
+is more than 24 points outside the button, 20 on the Watch. The first version of that
+went by how far the finger had moved, so rubbing along the button cancelled the hold
+as well. Two reviewers found it by reading, a test on each device showed it, and it was
+never released. The app as merged spent the lamp in the slide test too
 (`36d638b0`), but its log shows that the loop got there first, so that run proves
 nothing about sliding. By reading, it notices the finger in the same way.
 
@@ -78,7 +82,10 @@ lamp on it. In the test Chest became Forearms, then Glutes, then Flexibility. Tw
 reviewers found this by reading. It was so before these fixes wherever a hidden
 tile draws something, such as its icon (by reading, not tried), and the tiles'
 change below had spread it to the whole tile. An empty layer now covers the hidden
-rows, so nothing behind the drawer takes a touch.
+rows, so nothing behind the drawer takes a touch. At first it ended above the home
+bar, and a touch there still turned Chest into Core. Now it reaches the edge of the
+screen. On an iPhone so short that the chosen row itself lies behind the drawer, the
+drawer takes the touches that land on it. That part follows from the layout's sums.
 
 ## The controls
 
@@ -119,15 +126,16 @@ in the default style reacts as a whole. The scan names them.
 
 | Test | Change | Seen failing |
 |---|---|---|
-| `LampHoldGateTests` | Freezes of 0.8 to 60 seconds inside a short tap, and holds counted look by look | 3 of 9 on the gate as merged |
+| `LampHoldGateTests` | Freezes of 0.8 to 60 seconds inside a short tap, holds counted look by look, and where a finger counts as off the button | 3 of the first 9 on the gate as merged, and the tenth on the first version of the slide |
 | `DeadButtonAreaScanTests` | New | On the app as merged: the 18 places. On the lamp's skill tile before its own fix |
 | `testSkipBypassesAnInFlightForge`, `testCompactPhoneLayout`, `testAFinishedTodayCanTakeAnotherSession`, `testWeighingALiftRaisesItsXP` | Tap the four controls beside their words | All four on the app as merged |
 | `testFullAppScreenTour` | Opens the Wiki tab instead of asking `isHittable` of all five; it already opened the other four | On a copy of the app with a clear layer over the bar that swallows taps: it stops at the first tab |
 | `IronroadLampRitualTests`, `WatchLampRitualUITests` | `testAShortPressInASlowAppSpendsNothingAndAFullHoldStillDoes`: a debug switch makes each step of the hold take 0.05 seconds to draw, on any Mac | On the first fix with only the switch added (`9bb7db33`), on the iPhone and on the Watch |
 | `IronroadLampRitualTests` | Two more stop the app during a press: a hold through 0.9 seconds still spends the lamp, a tap that ends inside 1.2 seconds does not | The tap: on the first fix (`92359d6c`), where the loop spent the lamp. The hold: not yet |
 | `WatchLampRitualUITests` | New, with the same two and a short press followed by a full hold. No test had pressed the Watch's lamp before | Not for the lamp's sake. At `92359d6c` they could not find the button, because the page's own test name covered it, and on the first fix they passed |
-| `testTouchesOnTheDrawerNeverChooseTheSkillHiddenBehindIt` | New: touches four clear places on the lamp's drawer, two of them just beside its button | Before its fix (`70e86b7f`): three of the four touches changed the skill |
-| `testSlidingOffTheButtonSpendsNothing` | New, on both devices: a finger that slides off the hold after 0.3 seconds and stays down spends nothing | Before its fix, on the iPhone (`70e86b7f`) and on the Watch (`af6d3cbb`) |
+| `testTouchesOnTheDrawerNeverChooseTheSkillHiddenBehindIt` | New: touches four clear places on the lamp's drawer, two of them just beside its button, and one under the home bar | Before their fixes: three of the four (`70e86b7f`), then the one under the home bar |
+| `testSlidingOffTheButtonSpendsNothing` | New, on both devices: a finger that slides off the hold after 0.3 seconds and stays down spends nothing, and the next full hold works | Before its fix, on the iPhone (`70e86b7f`) and on the Watch (`af6d3cbb`) |
+| `testRubbingAlongTheButtonIsStillAHold` | New, on both devices: a finger that slides along the button and stays down spends the lamp, and one that lifts at once does not | On the first version of the slide, on the iPhone and on the Watch |
 | `IronroadLampRitualTests`, the older ones | Hold for three seconds, or 1.6 where the next step needs the reveal, instead of 1.4 | Not applicable: a busy Mac gives the app few looks at the finger |
 
 ### Tests that asked the wrong question
@@ -147,7 +155,9 @@ The last runs are still going. This section is filled in before the branch is me
 
 ## What was not checked
 
-- No finger has touched either fix on a real iPhone or Watch.
+- No finger has touched these fixes on a real iPhone or Watch.
+- The lamp's drawer on a short iPhone, such as the SE. The tests ran on a 402 by 874
+  point screen.
 - The lamp's fault was seen on a Mac that heat had slowed to a fifth of its speed,
   and then with the debug switch. Whether it has ever happened on a phone or a Watch
   is not known. It needs a step of the hold to take longer than a frame to draw.
