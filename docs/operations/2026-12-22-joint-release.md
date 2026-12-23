@@ -45,7 +45,7 @@ documents, pictures and the roadmap.
 | Check | Result |
 |---|---|
 | `scripts/regenerate-project.sh --check` | The committed project is current |
-| Package tests, through `./scripts/test.sh` | 5,032 tests passed at `01aeab03` and again at `514d52a8` |
+| Package tests, through `./scripts/test.sh` | 5,032 tests passed at `01aeab03`, the last commit that changes the server or the shared code |
 | iPhone tests inside the app | 1,096 tests: 1,094 passed. One is skipped: the upload to a practice server, which is tried on its own before the TestFlight upload. One, a scan of the source files, cannot read them from a simulator here, so the same check was made directly |
 | iPhone tests that tap through the app | Still running when this was merged. They must all pass before the TestFlight upload. The first four failures needed no change to the app; those tests are run again |
 | Watch tests | 238 tests passed |

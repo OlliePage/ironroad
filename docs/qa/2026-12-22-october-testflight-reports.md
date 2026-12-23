@@ -5,7 +5,7 @@ the server number on the newest entry of the release log. What ran on this Mac:
 
 | Suite | Result |
 |---|---|
-| Package tests, `./scripts/test.sh`, at `01aeab03` and again at `514d52a8` | All 5,032 passed |
+| Package tests, `./scripts/test.sh`, at `01aeab03`, the last commit that changes the server or the shared code | All 5,032 passed |
 | iPhone tests inside the app, at `fd9a3b75` | 1,096 tests: 1,094 passed, one is skipped and one was checked by hand, both below |
 | iPhone tests that tap through the app, at `fd9a3b75` | Under way when this was merged. All must pass before the TestFlight upload; the page is brought up to date then |
 | Watch tests, at `2e7488de`; the six files changed since belong to the iPhone app and its tests | All 238 passed |
