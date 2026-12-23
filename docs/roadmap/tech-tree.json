@@ -12179,6 +12179,7 @@
         "sh-small-faults-dec"
       ],
       "evidence": [
+        "AppsTests/watchOS/WatchEquipmentReadTests.swift",
         "Tests/IronroadCoreTests/CorrectionOutcomeTests.swift",
         "Tests/IronroadCoreTests/DiaryJudgeLiftTests.swift",
         "Tests/IronroadCoreTests/XPForecastSetEditTests.swift",

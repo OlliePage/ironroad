@@ -3,10 +3,11 @@
 It is one branch, [#428](https://github.com/OlliePage/ironroad/pull/428). That holds everything in
 [#426](https://github.com/OlliePage/ironroad/pull/426) after `a2e58c49`, the lifting outfits, bonus
 weekends, and the switch-on of the extra XP, the comeback bonus and the creatine shakes that #426
-built.
-Nothing here has been deployed. It goes out after the
-[December release](2026-12-22-joint-release.md) is live on the server and on TestFlight, and Ollie
-gives the go-ahead for it separately. Each piece adds its line below in the change that joins it.
+built. It also holds `claude/watch-inventory-items`, the Mac's own work for this release: a page for
+each item in the Watch's Inventory, totals on Achievements, and small faults in both apps.
+Nothing here has been deployed. The [December release](2026-12-22-joint-release.md) is out, on the
+server and on TestFlight (23 December), so this is next, once Ollie gives the go-ahead for it. Each
+piece adds its line below in the change that joins it.
 
 ## What is new for the server
 
@@ -31,26 +32,20 @@ gives the go-ahead for it separately. Each piece adds its line below in the chan
 
 ## On a Mac, before #428 is merged
 
-1. Build both apps. The Xcode project needs no regenerating: no Swift file was added or removed.
-   These were changed on Linux after December's build and have never been compiled:
-   - iPhone: `FightCardView`, `FightLoadoutStrip`, `FightPixelArt`, `FightPreviewData`,
-     `HealthKitDiaryOutingClient`, `PhoneActivityReceiptView`, `PhoneAdventureLogScreen`,
-     `PhoneBagItemDetail`, `PhoneBagStore`, `PhoneBonusWeekendBanner`, `PhoneBonusWeekendProof`,
-     `PhoneDiaryCelebrationReviewScreen`, `PhoneDiaryCelebrationView`, `PhoneDiaryRewardChestScreen`,
-     `PhoneEnergyCard`, `PhoneEquipmentDiscovery`, `PhoneEquipmentScreen`, `PhoneInventoryScreen`,
-     `PhoneOutcomeInbox`, `PhoneRootScreen`, `PhoneSealedRewardView`, `PhoneWikiScreen`,
-     `PhoneWorkoutOutcomeScreen`, `XPForecastPhoneStore`, `XPForecastSessionScreen`.
-   - Watch: `WatchActivityReceiptView`, `WatchEquipmentDiscovery`, `WatchEquipmentScreens`,
-     `WatchSkillDetailScreen`, `WatchSkillGridScreen`, `WatchWorkoutHub`, `WatchWorkoutOutcomeScreen`.
-   - Both: `EquipmentDiscoveryPresentation`, `PreviewSkillState`, `SkillGridViewModel`,
-     `SkillsAPIClient`.
-2. Run the iPhone and Watch tests that run inside the apps. Changed or new since December's run:
+1. Build both apps from the final commit. The Xcode project needs no regenerating: it lists every
+   Swift file there is. Both have compiled on the Mac once, on 23 December: the iPhone app at
+   `3261daa45`, and the Watch app in a trial join of `daae88a01` with `claude/watch-inventory-items`.
+   The joined iPhone app has not been built. The join broke two calls in the Watch app that git and
+   the Linux tests cannot see (`WatchBagReadModel.worn` and `WatchBagItemFacts.facts`). Both are put
+   right here as in that trial, so an outfit piece's page on the Watch says what it adds.
+2. Run the iPhone and Watch tests that run inside the apps. None of these has run on the joined code:
    `CardioAwardStoreTests`, `CorrectionOutcomeClientTests`, `FightEncounterClientTests`,
    `HealthKitDiaryOutingClientTests`, `PhoneBagMixTests`, `PhoneBagStoreTests`,
    `PhoneCorrectionInboxTests`, `PhoneFightCoordinatorTests`, `PhoneNotificationArchiveTests`,
-   `PhoneOutcomeInboxTests`, `PhoneWorkoutPresentationTests`, `WorkoutLogDropTests`,
-   `XPForecastPhoneStoreTests`, `WatchBagArtTests`, `WatchEquipmentDiscoveryTests`,
-   `WatchOutcomeReducerTests`.
+   `PhoneOutcomeInboxTests`, `PhoneWorkoutHistoryPolicyTests`, `PhoneWorkoutPresentationTests`,
+   `WorkoutLogDropTests`, `XPForecastPhoneStoreTests`, `WatchBagArtTests`,
+   `WatchEquipmentDiscoveryTests`, `WatchEquipmentReadTests`, `WatchLampRitualStoreTests`,
+   `WatchMasterContractTests`, `WatchOutcomeReducerTests`.
 3. Look at these once, on a simulator: the Equipment screen's outfit total, a chest with an outfit
    piece in it, mixing and drinking in the bag, the bonus weekend banner on Home, and a new find on
    the Watch.
@@ -60,7 +55,7 @@ The tests that tap through the iPhone app run on the branch or after the release
 
 ## Order
 
-1. The December release is live, and its checks have passed.
+1. The December release is live: server v38 and TestFlight build 3607. Done on 23 December.
 2. The economy has been measured with every bonus on together (`qa-economy-balance`). Done on
    23 December: a hard trainee's first level 99 comes after 293 workouts, inside the 260 to 365
    Ollie asked for, so no number changes.
@@ -85,7 +80,7 @@ The tests that tap through the iPhone app run on the branch or after the release
    ([the order, and how to take the diaries away again](content.md#the-cycling-and-prayer-diaries-rollout-order)).
    Add this line to What's new that day: "Two new diaries, Cycling and Prayer, each with a lamp for
    every tier you finish."
-7. What's new has an entry for this release at the top of `Apps/Shared/releases.json`: 20 lines, dated
+7. What's new has an entry for this release at the top of `Apps/Shared/releases.json`: 31 lines, dated
    24 December, the earliest day it can go out. On the day, set its date to that day's and its label
    to the server's number, as December's entry has. The date must be later than December's: a player
    who already has December's notes then sees these as new.
