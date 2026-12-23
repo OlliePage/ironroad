@@ -406,6 +406,10 @@ python3 scripts/snapshot_rehearsal.py all --preapprove-rehearsal
 | 11 to 14 | Log Docker out and quit it, `predeploy`, the deploy command it prints, `predeploy` again, section 5's reads | Waits for that second `predeploy`, then uploads |
 | 14 to 20 | | Apple processes the build |
 
+Before starting, make sure that the Mac has Docker (the boot check needs it) and
+is running at full speed. On 23 December 2026 one ran at 0.79 GHz instead of
+about 4.4, and every build and test took roughly five times as long.
+
 The minutes are a plan until a release has been timed. `report` prints how long
 the server's half took against the limit, and `make update` prints each of its
 stages. What was measured before: `make update` alone took 16 minutes in October
