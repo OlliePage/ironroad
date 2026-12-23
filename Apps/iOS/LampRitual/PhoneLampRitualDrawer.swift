@@ -58,7 +58,7 @@ struct PhoneLampHoldButton: View {
             if isPressing {
                 gate.begin(at: now)
                 #if DEBUG
-                LampHoldGate.freezeForReview()
+                LampHoldGate.freezeForReview { pressing }
                 #endif
                 player.start()
                 haptics = Task { @MainActor in
@@ -107,9 +107,12 @@ struct PhoneLampRitualDrawer: View {
     let quantity: Int
     let onSubmit: () -> Void
     let onProgress: (Double) -> Void
+    let onClose: () -> Void
 
     // The render breaks the gain line after its comma, so the reached level starts the second line.
-    private func gainText(_ preview: LampSpend.Outcome) -> String {
+    // Without a gain the skill cannot take this many lamps, and its own line says why.
+    private func gainText(_ preview: LampSpend.Outcome?) -> String {
+        guard let preview else { return option.detail }
         let line = LampRitualCopy.drawerLine(grade: grade, quantity: quantity, outcome: preview)
         guard let comma = line.range(of: ", ") else { return line }
         return line.replacingCharacters(in: comma, with: ",\n")
@@ -125,17 +128,17 @@ struct PhoneLampRitualDrawer: View {
                     .accessibilityIdentifier("phone.lamp.ritual.drawer.skill")
             }
             .padding(.top, 19)
-            if let preview = option.preview {
-                Text(gainText(preview)).font(.system(size: 15)).lineSpacing(3).foregroundStyle(IronroadStyle.cream)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 10)
-            }
+            let preview = option.preview
+            Text(gainText(preview)).font(.system(size: 15)).lineSpacing(3).foregroundStyle(IronroadStyle.cream)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 10)
             PhoneLampRitualBarView(bar: bar, height: 10).padding(.top, 23)
             HStack(spacing: 0) {
                 Text(LampRitualCopy.levelCaption(option.level ?? 0)).foregroundStyle(IronroadStyle.muted)
                 Spacer()
-                Text(LampRitualCopy.levelCaption((option.level ?? 0) + 1))
-                    .foregroundStyle(bar.crossesLevel ? IronroadStyle.figure : IronroadStyle.muted)
+                if let next = LampRitualCopy.nextLevelCaption(after: option.level ?? 0) {
+                    Text(next).foregroundStyle(bar.crossesLevel ? IronroadStyle.figure : IronroadStyle.muted)
+                }
                 if bar.crossesLevel {
                     PhoneLampRitualStar().fill(IronroadStyle.figure).frame(width: 14, height: 14).padding(.leading, 2)
                 }
@@ -145,6 +148,8 @@ struct PhoneLampRitualDrawer: View {
             PhoneLampHoldButton(skillName: option.skill.displayName, quantity: quantity, onSubmit: onSubmit,
                                 onProgress: onProgress)
                 .id("\(option.skill.rawValue)-\(quantity)")
+                .opacity(option.isAvailable ? 1 : 0.45)
+                .allowsHitTesting(option.isAvailable)
                 .padding(.top, 21)
         }
         .padding(.horizontal, 21)
@@ -152,6 +157,14 @@ struct PhoneLampRitualDrawer: View {
         .lampRitualPanel(cornerRadius: 19)
         // On a short iPhone the chosen row lies behind the drawer, and the panel lets a touch through.
         .background { Color.clear.contentShape(Rectangle()) }
+        .overlay(alignment: .top) {
+            // Round the handle, down to the skill's name. On that short iPhone it is also the only way
+            // to another skill, and the number chips take touches 4 points into the drawer.
+            Color.clear.frame(width: 140, height: 37).contentShape(Rectangle())
+                .onTapGesture(perform: onClose)
+                .gesture(DragGesture().onEnded { if $0.translation.height > 30 { onClose() } })
+                .padding(.top, 4)
+        }
         .identifiedBackdrop("phone.lamp.ritual.drawer")
     }
 }

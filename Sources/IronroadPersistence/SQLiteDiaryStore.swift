@@ -333,11 +333,12 @@ public struct SQLiteDiaryStore: DiaryStore {
         return Materialised(payload: payload, standings: standings, newlyCompleted: newlyCompleted)
     }
 
-    /// The immutable Hevy trace and the Health outings the phone has
-    /// submitted, resolved into one `DiaryEvidence` the judge reads.
+    /// The immutable Hevy trace, the Health outings the phone has submitted
+    /// and the mindful sittings it was paid Prayer for, resolved into one
+    /// `DiaryEvidence` the judge reads.
     private func currentEvidence(in db: Database, for user: UserID, at date: Date) throws -> DiaryEvidence {
         let sets = try readSets(in: db, for: user)
-        let healthOutings = try readStoredOutings(in: db, for: user)
+        let healthOutings = try readStoredOutings(in: db, for: user) + readMindfulSittings(in: db, for: user)
         let pauses = try readPauses(in: db, for: user, now: date)
         // `readingResolver` needs the open `Database` and cannot be captured
         // inside `DiaryEvidence`'s `@Sendable` closure, so every distinct set
@@ -452,6 +453,30 @@ private func readStoredOutings(in db: Database, for user: UserID) throws -> [Dia
             startedAt: Date(timeIntervalSince1970: startedAt), endedAt: Date(timeIntervalSince1970: endedAt),
             durationSeconds: row["duration_seconds"], distanceMetres: row["distance_metres"],
             ascentMetres: row["ascent_metres"])
+    }
+}
+
+/// Every mindful sitting the phone has been paid Prayer for. The server
+/// already holds each as a `derived_award`, so the phone sends the diaries
+/// nothing more: one award is one sitting (`DiaryOutings.mindfulSitting`).
+/// Divided by `formula_version`, what the phone priced `xp` with, and never
+/// `scoring_version`, which a rescore rewrites. A row that cannot be read as
+/// a sitting is skipped, the same rule stored outings follow, and one whose
+/// history entry was deleted drops out as a deleted workout does.
+private func readMindfulSittings(in db: Database, for user: UserID) throws -> [DiaryOutingEvidence] {
+    try Row.fetchAll(db, sql: """
+        SELECT award.award_id, award.xp, award.occurred_at, award.formula_version
+        FROM derived_award award
+        WHERE award.user_id = ? AND award.source = 'healthkit.mindful-minutes'
+          AND NOT EXISTS (
+              SELECT 1 FROM workout_log wl
+              WHERE wl.user_id = award.user_id AND wl.workout_id = award.award_id AND wl.deleted_at IS NOT NULL
+          )
+        """, arguments: [user.rawValue]).compactMap { row in
+        let endedAt: Double = row["occurred_at"]
+        return DiaryOutings.mindfulSitting(
+            awardID: row["award_id"], xp: row["xp"], endedAt: Date(timeIntervalSince1970: endedAt),
+            formulaVersion: row["formula_version"])
     }
 }
 

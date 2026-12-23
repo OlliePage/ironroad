@@ -18,7 +18,8 @@ final class IronroadUISmokeTests: XCTestCase {
     }
 
     override func tearDownWithError() throws {
-        if testRun?.hasSucceeded == false {
+        // `hasSucceeded` is not final until the run stops, after tearDown.
+        if (testRun?.totalFailureCount ?? 0) > 0 {
             let shot = XCTAttachment(screenshot: app.screenshot())
             shot.name = "Failed interaction"; shot.lifetime = .keepAlways; add(shot)
             let tree = XCTAttachment(string: app.debugDescription)
@@ -400,7 +401,9 @@ final class IronroadUISmokeTests: XCTestCase {
             && replacementField.frame.maxY > element("phone.settings.connection.screen").frame.minY {
             scrollSettingsStep(up: true)
         }
-        XCTAssertFalse(replacementField.isHittable)
+        // By its place: `isHittable` can be false for a field in plain view.
+        XCTAssertTrue(!replacementField.exists || replacementField.frame.maxY
+            <= element("phone.settings.connection.screen").frame.minY, "The setup code would be in the picture.")
         XCTAssertTrue(confirm.isHittable)
         XCTAssertTrue(button("phone.settings.setup-code.cancel-replacement").isHittable)
         let shot = XCTAttachment(screenshot: app.screenshot())
@@ -513,7 +516,7 @@ final class IronroadUISmokeTests: XCTestCase {
 
         // No Save step: a full code connects and moves on to Home.
         assertVisible("phone.home.screen")
-        XCTAssertFalse(element("phone.settings.connection.screen").isHittable)
+        XCTAssertFalse(element("phone.settings.connection.screen").exists)
 
         // Connection now describes what was saved, with the picker on the
         // code's own world rather than contradicting the address.
@@ -956,7 +959,7 @@ final class IronroadClosedGateTests: XCTestCase {
         XCTAssertTrue(element("phone.shell.overlay").waitForNonExistence(timeout: 5))
         app.buttons["phone.navigation.settings"].tap()
         XCTAssertTrue(element("phone.settings.connection").waitForExistence(timeout: 5))
-        XCTAssertFalse(element("phone.settings.connection.screen").isHittable)
+        XCTAssertFalse(element("phone.settings.connection.screen").exists)
     }
 
     func testReleasePanelsRemainReachableAndSkillsResets() {

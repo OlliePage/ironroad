@@ -51,9 +51,17 @@ class UpdateRoutingTests(unittest.TestCase):
     def test_upload_entrypoint_uses_qualified_uploader_and_propagates_failure(self):
         with patch.object(upload, 'main', return_value=0) as run:
             self.assertEqual(tf.main(['upload']), 0)
-            run.assert_called_once_with(tf, None, timeout=1800)
+            run.assert_called_once_with(tf, None, timeout=1800, after_server=False, skip_app_check=None)
         with patch.object(upload, 'main', side_effect=upload.UploadError('processing failed')):
             self.assertNotEqual(tf.main(['upload']), 0)
+
+    def test_waiting_for_the_server_and_leaving_the_app_check_out_reach_the_uploader(self):
+        with patch.object(upload, 'main', return_value=0) as run:
+            self.assertEqual(tf.main(['upload', '--after-server', '--skip-app-check', 'no simulators']), 0)
+            run.assert_called_once_with(tf, None, timeout=1800, after_server=True, skip_app_check='no simulators')
+            for wrong in (['prepare', '--after-server'], ['check-auth', '--skip-app-check', 'x'], ['upload', '--skip-app-check', ' ']):
+                self.assertEqual(tf.main(wrong), 1)
+            run.assert_called_once()
 
     def test_uses_whichever_approved_ssd_is_mounted(self):
         mounted = {'/Volumes/2TB_SSD_Storage': '74D12A56-7E2E-3D69-8DC7-16D8FA0AA851',

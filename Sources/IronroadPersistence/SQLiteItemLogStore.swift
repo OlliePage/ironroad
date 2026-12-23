@@ -12,21 +12,24 @@ import GRDB
 /// lifetime count per item, not one per source.
 public struct SQLiteItemLogStore: ItemLogStore {
     private let database: IronroadDatabase
+    /// `IRONROAD_ITEM_MIXING`: whether mixing's places are open to everybody.
+    private let mixingEnabled: Bool
 
-    public init(database: IronroadDatabase) {
+    public init(database: IronroadDatabase, mixingEnabled: Bool = false) {
         self.database = database
+        self.mixingEnabled = mixingEnabled
     }
 
     public func itemLog(for user: UserID) async throws -> ItemLogPayload {
         try await database.writer.read { db in
-            try readItemLog(from: db, for: user)
+            try readItemLog(from: db, for: user, mixingEnabled: mixingEnabled)
         }
     }
 }
 
 /// Shared with the open transaction so first-find evidence and bag credit
 /// observe one database state, including concurrent opens from another device.
-func readItemLog(from db: Database, for user: UserID) throws -> ItemLogPayload {
+func readItemLog(from db: Database, for user: UserID, mixingEnabled: Bool = false) throws -> ItemLogPayload {
     var counts: [String: Int] = [:]
 
     // Fight drops: weapons, armour, food, fight-side potions and the
@@ -123,6 +126,18 @@ func readItemLog(from db: Database, for user: UserID) throws -> ItemLogPayload {
         for item in items { try addCount(item.quantity, itemID: item.itemID, into: &counts) }
     }
 
+    // Mixed shakes: what each mix made is in the receipt its retry is
+    // answered from, so a shake stays counted once it is drunk.
+    struct Mixed: Decodable { let output: ItemStack? }
+    for row in try Row.fetchAll(
+        db, sql: "SELECT response_json FROM item_mix_operation WHERE user_id = ?",
+        arguments: [user.rawValue]
+    ) {
+        let json = Data((row["response_json"] as String).utf8)
+        guard let made = try APIJSONCoding.decode(Mixed.self, from: json).output else { continue }
+        try addCount(made.quantity, itemID: made.itemID.rawValue, into: &counts)
+    }
+
     // Pets: bridged from `skill_pet`, ownership only — a pet is
     // never re-rolled once won, and never shown until its source
     // workout's Energy outcome is terminal, matching
@@ -140,7 +155,7 @@ func readItemLog(from db: Database, for user: UserID) throws -> ItemLogPayload {
         counts["pet_\(row["skill"] as String)"] = 1
     }
 
-    return ItemLogBook.payload(counts: counts)
+    return ItemLogBook.payload(counts: counts, mixingAvailable: mixingEnabled)
 }
 
 private func addCounts(

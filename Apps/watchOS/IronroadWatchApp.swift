@@ -64,7 +64,7 @@ struct IronroadWatchApp: App {
             } else if EquipmentDiscoveryProof.isRequested {
                 NavigationStack { WatchEquipmentDiscoveryScreen(settings: settings) }
             } else {
-                rootScreen
+                rootScreen.overlay(alignment: .bottomTrailing) { LampRitualReviewAnswer() }
             }
             #else
             rootScreen
@@ -137,7 +137,7 @@ struct IronroadWatchApp: App {
                         WatchInventoryScreen(model: workouts.equipment, skills: viewModel, settings: settings,
                             bag: workouts.bag, lampRitual: workouts.lampRitual, refresh: { await workouts.refreshEquipment() })
                     case .tab(.wornEquipment):
-                        WatchEquipmentScreen(model: workouts.equipment,
+                        WatchEquipmentScreen(model: workouts.equipment, bag: workouts.bag,
                             refresh: { await workouts.refreshEquipment() })
                     case .tab(.quests):
                         WatchQuestsScreen(model: workouts.quests, refresh: { await workouts.refresh() })

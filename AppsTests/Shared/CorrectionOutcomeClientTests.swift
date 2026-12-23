@@ -185,11 +185,13 @@ func correctionPageData(_ items: [ProgressionInboxItem], unseenCount: Int? = nil
 }
 
 func phoneCorrectionFixture(id: String = phoneEventID(95), seenAt: Date? = nil,
-                            finalizedAt: Date = Date(timeIntervalSince1970: 1_500)) throws -> CorrectionOutcomePayload {
+                            finalizedAt: Date = Date(timeIntervalSince1970: 1_500),
+                            cause: CorrectionCause = .hevyEdit,
+                            sourceWorkoutID: String = "edited-workout") throws -> CorrectionOutcomePayload {
     let skills = [WorkoutOutcomeSkillProgression(skill: .chest, totalXPBefore: 174, totalXPAfter: 83, levelBefore: 3, levelAfter: 2)]
-    return try CorrectionOutcomePayload(id: id, cause: .hevyEdit, sourceWorkoutID: "edited-workout",
+    return try CorrectionOutcomePayload(id: id, cause: cause, sourceWorkoutID: sourceWorkoutID,
         occurredAt: finalizedAt.addingTimeInterval(-5), finalizedAt: finalizedAt, skills: skills,
-        presentation: CorrectionContentV1.make(cause: .hevyEdit, skills: skills), seenAt: seenAt).validated()
+        presentation: CorrectionContentV1.make(cause: cause, skills: skills), seenAt: seenAt).validated()
 }
 
 func phoneDecayDigestFixture(seenAt: Date? = nil) throws -> DecayDigestOutcomePayload {

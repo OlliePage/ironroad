@@ -15,7 +15,8 @@ final class IronroadAchievementsTabTests: XCTestCase {
     }
 
     override func tearDownWithError() throws {
-        if testRun?.hasSucceeded == false {
+        // `hasSucceeded` is not final until the run stops, after tearDown.
+        if (testRun?.totalFailureCount ?? 0) > 0 {
             let shot = XCTAttachment(screenshot: app.screenshot())
             shot.name = "Failed interaction"; shot.lifetime = .keepAlways; add(shot)
             let tree = XCTAttachment(string: app.debugDescription)
@@ -68,6 +69,33 @@ final class IronroadAchievementsTabTests: XCTestCase {
         }
     }
 
+    private func attachScreen(_ name: String) {
+        let screen = XCTAttachment(screenshot: app.screenshot())
+        screen.name = name; screen.lifetime = .keepAlways; add(screen)
+    }
+
+    func testTheListShowsItsTotalAWaitingRewardAndWhatWasFinishedLast() throws {
+        func first(_ prefix: String) -> XCUIElement {
+            app.descendants(matching: .any)
+                .matching(NSPredicate(format: "identifier BEGINSWITH %@", prefix)).firstMatch
+        }
+        let total = first("notice-board.achievements.total")
+        XCTAssertTrue(total.waitForExistence(timeout: 10))
+        XCTAssertNotNil(total.label.range(of: #"^\d+/\d+$"#, options: .regularExpression), "total: \(total.label)")
+        XCTAssertTrue(first("notice-board.diary-reward-tag.").exists, "the sample's unclaimed reward should be tagged")
+        attachScreen("Achievements list")
+
+        let last = first("notice-board.last-finished.")
+        XCTAssertTrue(last.waitForExistence(timeout: 5))
+        app.scrollViews.containing(.any, identifier: last.identifier).firstMatch.swipeUp()
+        attachScreen("Achievements list, last finished")
+        // "notice-board.last-finished.<diary>.<tier>.<task>"
+        let diary = try XCTUnwrap(last.identifier.components(separatedBy: ".").dropFirst(2).first)
+        last.tap()
+        XCTAssertTrue(first("notice-board.diary-page.\(diary)").waitForExistence(timeout: 5),
+                      "a finished task should open its diary, \(diary)")
+    }
+
     func testTappingAchievementsReturnsFromADiaryPageToTheList() {
         let row = app.descendants(matching: .any).matching(identifier: "notice-board.diary-row.barbell").firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 10), "the Barbell diary row should be listed")
@@ -107,7 +135,8 @@ final class IronroadVisitorLifecycleUITests: XCTestCase {
     }
 
     override func tearDownWithError() throws {
-        if testRun?.hasSucceeded == false, let app, app.state == .runningForeground {
+        // `hasSucceeded` is not final until the run stops, after tearDown.
+        if (testRun?.totalFailureCount ?? 0) > 0, let app, app.state == .runningForeground {
             let shot = XCTAttachment(screenshot: app.screenshot())
             shot.lifetime = .keepAlways; add(shot)
             let tree = XCTAttachment(string: app.debugDescription)

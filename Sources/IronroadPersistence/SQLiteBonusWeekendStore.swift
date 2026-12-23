@@ -75,8 +75,10 @@ private func scheduledBonusWeekend(at date: Date, in db: Database) throws -> Bon
 
 /// An insert-once source stamp includes neutral decisions. Flag changes and replay
 /// can never reprice a previously accepted source. Backfill before activation stays neutral.
+/// A session counts if it starts or ends inside the weekend: the forecast shows the
+/// bonus for one begun before the end, so finishing after it must not lose it.
 @discardableResult
-func stampBonusWeekend(workoutID: String, occurredAt: Date, receivedAt: Date, in db: Database, for user: UserID) throws -> BonusWeekend? {
+func stampBonusWeekend(workoutID: String, startedAt: Date?, occurredAt: Date, receivedAt: Date, in db: Database, for user: UserID) throws -> BonusWeekend? {
     guard try db.tableExists("bonus_weekend_source") else { return nil }
     if try Bool.fetchOne(db, sql: "SELECT EXISTS(SELECT 1 FROM bonus_weekend_source WHERE user_id = ? AND workout_id = ?)", arguments: [user.rawValue, workoutID]) == true {
         return try readBonusWeekend(workoutID: workoutID, in: db, for: user)
@@ -86,7 +88,7 @@ func stampBonusWeekend(workoutID: String, occurredAt: Date, receivedAt: Date, in
        state["enabled"] as Bool, let activated: Double = state["activated_at"], occurredAt.timeIntervalSince1970 >= activated,
        occurredAt <= receivedAt {
         try ensureBonusWeekendSchedule(at: occurredAt, in: db)
-        weekend = try scheduledBonusWeekend(at: occurredAt, in: db)
+        weekend = try scheduledBonusWeekend(at: occurredAt, in: db) ?? startedAt.flatMap { try scheduledBonusWeekend(at: $0, in: db) }
     }
     try db.execute(sql: "INSERT INTO bonus_weekend_source(user_id, workout_id, starts_at, factor) VALUES (?, ?, ?, ?)", arguments: [user.rawValue, workoutID, weekend?.startsAt.timeIntervalSince1970, weekend == nil ? 1 : BonusWeekend.multiplier])
     return weekend

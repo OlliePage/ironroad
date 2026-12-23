@@ -37,6 +37,9 @@ public enum LampRitualCopy {
                                     watchPhoneNeedsWriteKey, watchPhoneNotReady, watchPhoneAccountChanged, checking,
                                     watchCheckNeedsPhone, watchRubAnother, levelCaption(7)]
 
+    /// The same button on the page of another lamp than the one just rubbed: it leads to that page's own.
+    public static func watchUse(_ grade: LampGrade) -> String { "Use a \(LampSpendPresentation.lampName(grade))" }
+
     public static func watchNotAccepted(_ reason: LampRelayNotAccepted) -> String {
         switch reason {
         case .busy: watchPhoneBusy
@@ -48,6 +51,11 @@ public enum LampRitualCopy {
     }
 
     public static func levelCaption(_ level: Int) -> String { "Level \(level)" }
+
+    /// The caption at a bar's far end, or nil where there is nothing further.
+    public static func nextLevelCaption(after level: Int) -> String? {
+        level < LevelCurve.maximumLevel ? levelCaption(level + 1) : nil
+    }
 
     public static func promptDetail(quantity: Int) -> String {
         quantity == 1 ? "Gold shows how far one lamp carries each skill"
@@ -97,5 +105,11 @@ public enum LampRitualOrdering {
             return preview.levelAfter > preview.levelBefore
         }
         return options.filter(levels) + options.filter { !levels($0) }
+    }
+
+    /// Where `skill` is now. New XP moves skills between the two groups, and the
+    /// card has to go on showing the one the player turned to.
+    public static func place(of skill: Skill?, in ordered: [LampSpendPresentation.SkillOption]) -> Int {
+        ordered.firstIndex { $0.skill == skill } ?? 0
     }
 }

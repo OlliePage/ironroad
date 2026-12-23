@@ -126,8 +126,20 @@ struct Entrypoint {
                     : "did you mean: " + suggestions.map(\.rawValue).joined(separator: ", ")
                 FileHandle.standardError.write(Data("Unknown item \(itemID); nothing granted. \(hint)\n".utf8))
                 exit(65)
+            } catch SQLiteOperatorItemGrantStore.GrantError.unknownUser {
+                FileHandle.standardError.write(Data("No player has the id \(userID); nothing granted. list-users shows every account.\n".utf8))
+                exit(65)
             } catch {
                 FileHandle.standardError.write(Data("grant-item did not complete; nothing was granted: \(error)\n".utf8))
+                exit(74)
+            }
+        }
+        if command == .accountList {
+            do {
+                print(try AccountList.read(databasePath: operatorDatabasePath()).text)
+                return
+            } catch {
+                FileHandle.standardError.write(Data("account-list failed: \(error)\n".utf8))
                 exit(74)
             }
         }
@@ -397,6 +409,18 @@ struct Entrypoint {
             }
         }
 
+        // The owner's account. Every administrative command has returned above,
+        // so only a server that is about to serve writes it.
+        do {
+            try await SQLiteAccountStore(database: database).prepareOwner(readKey: configuration.ownersReadKey, at: Date())
+        } catch let error as SQLiteAccountStore.StartError {
+            logger.critical("Cannot start: \(error)")
+            exit(78) // EX_CONFIG
+        } catch {
+            logger.critical("Cannot prepare the owner's account: \(error)")
+            exit(74) // EX_IOERR
+        }
+
         // `.shared` needs no shutdown. Administrative mode returns above
         // before constructing any outbound HTTP client.
         let hevy = HevyClient(apiKey: configuration.hevyAPIKey, httpClient: .shared)
@@ -433,6 +457,7 @@ struct Entrypoint {
             diariesEnabled: configuration.diariesEnabled,
             diaryPushEnabled: configuration.diaryPushEnabled,
             mixingEnabled: configuration.mixingEnabled,
+            outfits: configuration.outfits,
             refreshExerciseTemplates: { try await hevy.allExerciseTemplates() }
         )
         ServerConfiguration.logContentFallback(storeSet.contentFallback, logger: logger)
@@ -444,6 +469,8 @@ struct Entrypoint {
             appWriteAPIKey: configuration.appWriteAPIKey,
             notificationWriteAPIKey: configuration.notificationWriteAPIKey,
             contentPublishAPIKey: configuration.contentPublishAPIKey,
+            operatorAPIKey: configuration.operatorAPIKey,
+            signIn: configuration.signIn,
             bodyMassKilograms: configuration.bodyMassKilograms(for: user),
             failedIngestRetryInterval: .seconds(configuration.failedIngestRetryIntervalSeconds),
             energyXPDeadlinePolicy: energyXPDeadlinePolicy,
@@ -461,7 +488,8 @@ struct Entrypoint {
             monitoringThresholds: monitoringThresholds,
             activityScoringEnabled: configuration.activityScoringEnabled,
             activitySettlementInterval: .seconds(configuration.activitySettlementIntervalSeconds),
-            liftHistoryImportEnabled: configuration.liftHistoryImportEnabled
+            liftHistoryImportEnabled: configuration.liftHistoryImportEnabled,
+            scoringVersion: configuration.scoringVersion
         )
 
         // Step 4: build push delivery, if enabled. This stays in the
@@ -527,13 +555,17 @@ struct Entrypoint {
                 diariesEnabled: configuration.diariesEnabled,
                 diaryPushEnabled: configuration.diaryPushEnabled,
                 xpForecast: XPForecastService(
-                    store: SQLiteXPForecastStore(database: database, bodyMassResolver: storeSet.bodyMassProvider.resolver),
+                    store: SQLiteXPForecastStore(database: database, bodyMassResolver: storeSet.bodyMassProvider.resolver,
+                                                 mixingEnabled: configuration.mixingEnabled),
                     templates: storeSet.stores.exerciseTemplates,
                     fetchLibrary: { try await hevy.routineLibrary(fetchedAt: $0) },
                     connection: XPForecastService.connectionTag(apiKey: configuration.hevyAPIKey),
-                    configuredBodyMassKilograms: configuration.bodyMassKilograms(for: user), bonusWeekends: storeSet.bonusWeekends),
+                    configuredBodyMassKilograms: configuration.bodyMassKilograms(for: user),
+                    scoringVersion: configuration.scoringVersion, outfits: configuration.outfits,
+                    bonusWeekends: storeSet.bonusWeekends),
                 xpForecastEnabled: configuration.xpForecastEnabled,
                 mixingEnabled: configuration.mixingEnabled,
+                outfits: configuration.outfits,
                 xpForecastNudges: configuration.xpForecastNudgesEnabled
                     ? SQLiteXPForecastNudgeStore(database: database, pushEnabled: configuration.pushEnabled) : nil,
                 sendHealthHeartbeat: ServerConfiguration.healthHeartbeatURL(logger: logger)

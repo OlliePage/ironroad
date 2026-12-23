@@ -8,6 +8,29 @@ import Testing
 
 @Suite("SQLite game event store")
 struct SQLiteGameEventStoreTests {
+    /// The Log no longer has it, so its result has nothing left to open.
+    @Test("A deleted workout takes its unread result out of the inbox, and no other")
+    func deletedWorkout() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let results = ["first": "evt_10101010101010101010101010101010", "second": "evt_20202020202020202020202020202020"]
+        for (workoutID, eventID) in results.sorted(by: { $0.key < $1.key }) {
+            try await NotificationPersistenceTestSupport.score(database: database, workoutID: workoutID, eventID: eventID)
+            _ = try await NotificationPersistenceTestSupport.finalize(
+                database: database, workoutID: workoutID, finalizedAt: Date(timeIntervalSince1970: 40_000))
+        }
+        let store = SQLiteGameEventStore(database: database)
+        #expect(try await store.unseen(limit: 20, for: .owner).outcomes.map(\.workoutID) == ["first", "second"])
+
+        try await database.writer.write { db in
+            try db.execute(sql: "UPDATE workout_log SET deleted_at = 50000 WHERE workout_id = 'first'")
+        }
+        let page = try await store.unseen(limit: 20, for: .owner)
+        #expect(page.outcomes.map(\.workoutID) == ["second"])
+        #expect(page.unseenCount == 1)
+        // A notification already on the lock screen still opens it.
+        #expect(try await store.outcome(eventID: "evt_10101010101010101010101010101010", for: .owner) != nil)
+    }
+
     @Test("Unseen events are terminal-only, oldest-finalisation-first, and bounded")
     func terminalUnseenPaginationAndLookup() async throws {
         let database = try IronroadDatabase.inMemory()

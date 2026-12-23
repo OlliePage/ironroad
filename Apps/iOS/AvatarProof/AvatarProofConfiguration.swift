@@ -72,6 +72,7 @@ enum DeveloperLaunchMode {
             || arguments.contains(PhoneBonusWeekendProof.launchArgument)
             || arguments.contains(PhoneCommonDropProof.launchArgument)
             || arguments.contains(PhoneNotificationRetryProof.launchArgument)
+            || arguments.contains(PhoneBodyMassRefusedProof.launchArgument)
             || arguments.contains(PhonePauseCurtainProof.launchArgument)
             || arguments.contains(PhonePauseCurtainShellProof.launchArgument)
             || arguments.contains(ApprovedLiftArtworkProof.launchArgument)

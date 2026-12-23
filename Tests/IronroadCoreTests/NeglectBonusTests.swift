@@ -83,6 +83,14 @@ struct NeglectBonusTests {
         }
     }
 
+    @Test("Version 9 lends the average's own smaller bonus, on a quarter of the XP")
+    func gearLedCatchUp() throws {
+        let result = try graded(standing(quads: 40, others: ten(at: 95)), .v9)
+        #expect(result.neglect == .init(liftingAverage: 90, baseXPAtAverage: [.quads: 250]))
+        close(result.multiplierBySkill[.quads], 4.305785) // 1 + 4 × (90/99)²
+        close(result.progressionBeforeEnergy[.quads], 1_076.446281)
+    }
+
     @Test("Exactly ten levels below the average is not neglect; a fraction of a level more is")
     func boundary() throws {
         // (10 × 50 + 39) / 11 = 49.0, so quads are exactly 10 below.
@@ -222,6 +230,81 @@ struct NeglectBonusTests {
         }
         #expect(award.neglect == nil)
         #expect(version.neglect == nil)
+    }
+
+    // MARK: - What the skill page says
+
+    @Test("The skill page says how much more a neglected muscle earns and when it stops")
+    func skillPageRow() {
+        #expect(NeglectBonus.activeEffect(for: .quads, totals: standing(quads: 40, others: ten(at: 95)), version: .v8) == .init(
+            id: "neglect:quads", title: "Neglect bonus",
+            detail: "+242% Quads XP from lifting until it is within 10 levels of your lifting average",
+            sourceKind: "bonus", effectKind: "neglect_xp_multiplier", expiresAt: nil
+        ))
+        // `workedTable`'s other two rows, 1.96× and 5.36×.
+        for (quads, others, percentage) in [
+            (60, ten(at: 93), "+96%"), (25, Array(repeating: 96, count: 5) + Array(repeating: 97, count: 5), "+436%")
+        ] {
+            let row = NeglectBonus.activeEffect(for: .quads, totals: standing(quads: quads, others: others), version: .v8)
+            #expect(row?.detail.hasPrefix("\(percentage) Quads XP") == true, "\(String(describing: row?.detail))")
+        }
+        // Quads earned level 39 against an average of 540 / 11 = 49.09, and a
+        // lamp has carried them to level 49, so the bonus is worth 0.3%.
+        var nearly = standing(quads: 39, others: Array(repeating: 50, count: 9) + [51])
+        nearly[.quads] = nearly[.quads]!.adding(granted: Double(LevelCurve.xp(forLevel: 49) - LevelCurve.xp(forLevel: 39)))
+        #expect(nearly[.quads]!.level == 49)
+        #expect(NeglectBonus.activeEffect(for: .quads, totals: nearly, version: .v8)?.detail.hasPrefix("+1% Quads XP") == true)
+    }
+
+    /// Version 9's level bonus is smaller, `1 + 4 × (L / 99)²`, so the extra is
+    /// too: 42201 over 16201 is 2.604839. It also grades activities from Apple
+    /// Health, so its line is not only about lifting.
+    @Test("Under version 9 the skill page gives that version's figure, for activities as well")
+    func skillPageRowUnderVersionNine() {
+        #expect(NeglectBonus.activeEffect(for: .quads, totals: standing(quads: 40, others: ten(at: 95)), version: .v9)?.detail
+            == "+160% Quads XP until it is within 10 levels of your lifting average")
+    }
+
+    @Test("There is no row under v7, at exactly ten levels behind, once a lamp pays better, or for cardio")
+    func noSkillPageRow() {
+        let behind = standing(quads: 40, others: ten(at: 95))
+        for version in [ScoringVersion.v1, .v2, .v3, .v4, .v5, .v6, .v7] {
+            for skill in Skill.allCases {
+                #expect(NeglectBonus.activeEffect(for: skill, totals: behind, version: version) == nil, "v\(version.id) \(skill)")
+            }
+        }
+        // Everything but quads is where it should be, cardio at level 1 included.
+        for skill in Skill.allCases where skill != .quads {
+            #expect(NeglectBonus.activeEffect(for: skill, totals: behind, version: .v8) == nil, "\(skill)")
+        }
+        // The average is exactly 49 (`boundary`), and then 47.27 with quads
+        // earned at 20 but standing at 70 (`ownMultiplierIsAFloor`).
+        #expect(NeglectBonus.activeEffect(for: .quads, totals: standing(quads: 39, others: ten(at: 50)), version: .v8) == nil)
+        var lifted = standing(quads: 20, others: ten(at: 50))
+        lifted[.quads] = lifted[.quads]!.adding(granted: Double(LevelCurve.xp(forLevel: 70) - LevelCurve.xp(forLevel: 20)))
+        #expect(NeglectBonus.activeEffect(for: .quads, totals: lifted, version: .v8) == nil)
+        #expect(NeglectBonus.activeEffect(for: .quads, totals: [:], version: .v8) == nil)
+    }
+
+    @Test("The row is there exactly when the next session would be paid the bonus", arguments: [8, 9])
+    func skillPageRowMatchesTheGrade(versionID: Int) throws {
+        let version = try #require(ScoringVersion.supported(id: versionID))
+        var paid = 0
+        for quads in stride(from: 1, through: 99, by: 7) {
+            for others in stride(from: 1, through: 99, by: 7) {
+                for lamp in [0.0, 30_000, 3_000_000] {
+                    var totals = standing(quads: quads, others: ten(at: others))
+                    totals[.quads] = totals[.quads]!.adding(granted: lamp)
+                    let atAverage = try #require(try graded(totals, version).neglect).baseXPAtAverage
+                    for skill in Skill.allCases {
+                        let row = NeglectBonus.activeEffect(for: skill, totals: totals, version: version)
+                        #expect((row != nil) == (atAverage[skill] != nil), "\(skill) at \(quads) against \(others) with \(lamp)")
+                    }
+                    paid += atAverage.count
+                }
+            }
+        }
+        #expect(paid > 50, "The bonus must be exercised")
     }
 
     // MARK: - Through a real session
@@ -394,18 +477,28 @@ struct NeglectBonusTests {
     /// One session for these skills, some of them left out of it. One that has a
     /// gap gets up to half as much again as closes it, so that many sessions
     /// close theirs part-way.
-    private func randomBase(_ draws: inout Draws, _ skills: [Skill], earned: [Skill: Double], credited: Double) -> [Skill: Double] {
+    private func randomBase(
+        _ draws: inout Draws, _ skills: [Skill], earned: [Skill: Double], credited: Double, version: ScoringVersion
+    ) -> [Skill: Double] {
         let average = Double(earned.values.map { SkillTotals.level(forTotal: $0) }.reduce(0, +)) / 11
         let line = Double(LevelCurve.xp(forLevel: Int((average - 10).rounded(.up))))
         return Dictionary(uniqueKeysWithValues: skills.map { skill in
-            let closes = (line - earned[skill]!) / (p(average) * credited)
+            // Version 9 pays a quarter of the base, with a bonus of 1 + 4 × (level / 99)².
+            let rate = version.gearLed == nil ? p(average) : 0.25 * (9_801 + 4 * average * average) / 9_801
+            let closes = (line - earned[skill]!) / (rate * credited)
             return (skill, (closes > 0 ? closes : 1_000) * max(0, Double.random(in: -0.5...1.5, using: &draws)))
         })
     }
 
-    @Test("From any start, more work never pays less, two sessions never less than one of the same work, and v8 never less than v7",
-          arguments: [1.0, 90])
-    func moreWorkNeverPaysLess(daysOfRest: Double) throws {
+    @Test("From any start, more work never pays less, two sessions never less than one of the same work, and the bonus never less than none",
+          arguments: [1.0, 90], [ScoringVersion.v8, .v9])
+    func moreWorkNeverPaysLess(daysOfRest: Double, version: ScoringVersion) throws {
+        let without = ScoringVersion(
+            id: 1_000, lifting: version.lifting, levelMultiplierCoefficient: version.levelMultiplierCoefficient,
+            strengthExponent: version.strengthExponent, skillsTakingLevelMultiplier: version.skillsTakingLevelMultiplier,
+            muscleMemory: version.muscleMemory, decay: version.decay, cardio: version.cardio, activity: version.activity,
+            gearLed: version.gearLed)
+        let versions = ScoringVersion.registry.merging([without.id: without]) { $1 }
         var draws = Draws(seed: UInt64(daysOfRest)), neglected = 0, regaining = 0
         var broken: [String: Int] = [:]
         for index in 0..<500 {
@@ -415,17 +508,17 @@ struct NeglectBonusTests {
             // the product of whatever the session is credited by.
             let energy = [0.25, 0.75, 1, 1.1].randomElement(using: &draws)! * [1, 2].randomElement(using: &draws)!
             let skills = Array(Skill.lifting.shuffled(using: &draws).prefix(Int.random(in: 1...4, using: &draws)))
-            let first = randomBase(&draws, skills, earned: earned, credited: weekend * energy)
-            let second = randomBase(&draws, skills, earned: earned, credited: weekend * energy)
+            let first = randomBase(&draws, skills, earned: earned, credited: weekend * energy, version: version)
+            let second = randomBase(&draws, skills, earned: earned, credited: weekend * energy, version: version)
             let together = first.merging(second, uniquingKeysWith: +)
             // Same instant, so the ids alone order them and nothing decays between.
-            func after(_ awards: [(String, [Skill: Double])], _ version: ScoringVersion = .v8) throws -> ProjectionState {
+            func after(_ awards: [(String, [Skill: Double])], _ graded: ScoringVersion? = nil) throws -> ProjectionState {
                 try Projection.replay(stream: past + awards.map { id, base in
-                    .derivedAward(DerivedAwardEntry(id: id, occurredAt: sessionDate, scoringVersion: version.id, xpBySkill: base,
+                    .derivedAward(DerivedAwardEntry(id: id, occurredAt: sessionDate, scoringVersion: (graded ?? version).id, xpBySkill: base,
                                                     source: "test", energyMultiplier: energy, trainingMultiplier: weekend))
-                }, versions: ScoringVersion.registry, evaluateDecayThrough: sessionDate)
+                }, versions: versions, evaluateDecayThrough: sessionDate)
             }
-            let once = try after([("b", together)]), less = try after([("b", second)]), older = try after([("b", together)], .v7)
+            let once = try after([("b", together)]), less = try after([("b", second)]), older = try after([("b", together)], without)
             let split = try after([("a", first), ("b", second)]), extra = try after([("a", first), ("b", together)])
             for skill in together.keys {
                 func least(_ name: String, _ more: Double, _ than: Double) {
@@ -446,8 +539,8 @@ struct NeglectBonusTests {
                     least("an extra session, total", extra.totals[skill]!.total, paid.total)
                     least("split in two, total", split.totals[skill]!.total, paid.total)
                 } else { regaining += 1 }
-                least("than v7, earned", paid.earned, older.totals[skill]!.earned)
-                least("than v7, total", paid.total, older.totals[skill]!.total)
+                least("than without the bonus, earned", paid.earned, older.totals[skill]!.earned)
+                least("than without the bonus, total", paid.total, older.totals[skill]!.total)
                 if paid.earned > older.totals[skill]!.earned { neglected += 1 }
             }
         }

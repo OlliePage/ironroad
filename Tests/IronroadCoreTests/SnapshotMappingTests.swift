@@ -2,14 +2,15 @@ import Testing
 
 @testable import IronroadCore
 
-private func payload(_ levels: [(String, Int)]) -> SkillsPayload {
+/// Each skill at a level it earned, or shown at one level having `earned` another.
+private func payload(_ levels: [(String, Int)], earned: [Skill: Int] = [:]) -> SkillsPayload {
     SkillsPayload(
         skills: levels.map { name, level in
             SkillPayload(
                 skill: name,
                 displayName: name.capitalized,
                 level: level,
-                earnedXP: 0,
+                earnedXP: Double(LevelCurve.xp(forLevel: Skill(rawValue: name).flatMap { earned[$0] } ?? level)),
                 grantedXP: 0,
                 totalXP: 0,
                 xpToNextLevel: 1,
@@ -25,29 +26,20 @@ struct SnapshotMappingTests {
 
     @Test("Every known skill maps to a display state in grid order")
     func mapsInGridOrder() {
-        let states = HeadlineNumbers.displayStates(
-            from: payload(Skill.allCases.map { ($0.rawValue, 50) }),
-            laggingThreshold: 10
-        )
+        let states = HeadlineNumbers.displayStates(from: payload(Skill.allCases.map { ($0.rawValue, 50) }))
         #expect(states.map(\.skill) == Skill.allCases)
     }
 
     @Test("A skill missing from the payload appears at level 1")
     func missingSkillAppears() {
-        let states = HeadlineNumbers.displayStates(
-            from: payload([("chest", 50)]),
-            laggingThreshold: 10
-        )
+        let states = HeadlineNumbers.displayStates(from: payload([("chest", 50)]))
         #expect(states.count == Skill.allCases.count)
         #expect(states.first { $0.skill == .back }?.level == 1)
     }
 
     @Test("A skill the app does not know is ignored")
     func unknownSkillIgnored() {
-        let states = HeadlineNumbers.displayStates(
-            from: payload([("chest", 50), ("newthing", 70)]),
-            laggingThreshold: 10
-        )
+        let states = HeadlineNumbers.displayStates(from: payload([("chest", 50), ("newthing", 70)]))
         #expect(states.count == Skill.allCases.count)
     }
 
@@ -57,10 +49,7 @@ struct SnapshotMappingTests {
             .filter { $0 != .calves }
             .map { ($0.rawValue, 50) }
             + [("calves", 20)]
-        let states = HeadlineNumbers.displayStates(
-            from: payload(levels),
-            laggingThreshold: 10
-        )
+        let states = HeadlineNumbers.displayStates(from: payload(levels))
         #expect(states.first { $0.skill == .calves }?.isLagging == true)
         #expect(states.first { $0.skill == .chest }?.isLagging == false)
     }
@@ -68,8 +57,24 @@ struct SnapshotMappingTests {
     @Test("Cardio and passive skills are never identified as lagging")
     func onlyLiftingLags() {
         let levels = Skill.allCases.map { ($0.rawValue, $0 == .prayer ? 5 : 60) }
-        let states = HeadlineNumbers.displayStates(from: payload(levels), laggingThreshold: 10)
+        let states = HeadlineNumbers.displayStates(from: payload(levels))
         #expect(states.first { $0.skill == .prayer }?.isLagging == false)
+    }
+
+    @Test("Lagging follows the neglect bonus's own rule: more than ten levels behind, on what was earned")
+    func laggingIsTheNeglectRule() {
+        func calves(_ level: Int, earned: Int? = nil, others: Int) -> Bool? {
+            let levels = Skill.lifting.map { ($0.rawValue, $0 == .calves ? level : others) }
+            return HeadlineNumbers.displayStates(from: payload(levels, earned: earned.map { [.calves: $0] } ?? [:]))
+                .first { $0.skill == .calves }?.isLagging
+        }
+        // (10 × 50 + 39) / 11 = 49, exactly ten above, and (10 × 50 + 38) / 11 = 48.9.
+        #expect(calves(39, others: 50) == false)
+        #expect(calves(38, others: 50) == true)
+        // A lamp shows calves at 50, but only 20 was earned; Atrophy shows them
+        // at 20, but 50 was.
+        #expect(calves(50, earned: 20, others: 50) == true)
+        #expect(calves(20, earned: 50, others: 50) == false)
     }
 
     @Test("Untrusted level and progress values are clamped for display")

@@ -88,7 +88,9 @@ struct PhoneLampRitualResult: View {
                     HStack {
                         Text(LampRitualCopy.levelCaption(outcome.levelAfter)).foregroundStyle(IronroadStyle.cream)
                         Spacer()
-                        Text(LampRitualCopy.levelCaption(outcome.levelAfter + 1)).foregroundStyle(IronroadStyle.muted)
+                        if let next = LampRitualCopy.nextLevelCaption(after: outcome.levelAfter) {
+                            Text(next).foregroundStyle(IronroadStyle.muted)
+                        }
                     }
                     .font(IronroadStyle.gameFont(size: 19)).padding(.top, 14)
                 }

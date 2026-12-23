@@ -24,16 +24,17 @@ struct ItemCatalogTests {
             #expect(weapon.moves.count == 2, "\(weapon.id.rawValue)")
             #expect(Set(weapon.moves.map(\.type)).count == 1, "\(weapon.id.rawValue)")
             #expect(weapon.slot == .weapon)
-            #expect(weapon.requirement?.skill.isLifting == true, "\(weapon.id.rawValue)")
+            #expect(weapon.requirement?.skill?.isLifting == true, "\(weapon.id.rawValue)")
         }
     }
 
-    @Test("Every armour piece has defence and a worn slot; requirements, when present, name endurance or flexibility")
+    @Test("Every armour piece has defence and a worn slot; it asks for endurance, flexibility, prayer, any lifting skill or nothing")
     func armourIsWellFormed() {
         for piece in Self.armour {
             #expect(piece.defence > 0, "\(piece.id.rawValue)")
             if let requirement = piece.requirement {
-                #expect([Skill.endurance, .flexibility].contains(requirement.skill), "\(piece.id.rawValue)")
+                // No single skill means any lifting skill will do.
+                #expect(requirement.skill.map(ItemCatalog.armourRequirementSkills.contains) ?? true, "\(piece.id.rawValue)")
             }
             #expect(piece.slot != nil && piece.slot != .weapon)
         }
@@ -43,7 +44,7 @@ struct ItemCatalogTests {
     func weaponSpread() {
         var counts: [Skill: Int] = [:]
         for weapon in Self.weapons {
-            counts[weapon.requirement!.skill, default: 0] += 1
+            counts[weapon.requirement!.skill!, default: 0] += 1
         }
         let share = ItemCatalog.maximumWeaponRequirementSharePercent
         for (skill, count) in counts {
@@ -51,11 +52,12 @@ struct ItemCatalogTests {
         }
     }
 
-    @Test("No armour set asks one skill for every piece")
+    @Test("No armour set asks one skill for every piece; a lifting outfit asks for any of them")
     func setsSpread() {
         let sets = Dictionary(grouping: Self.armour.filter { $0.setID != nil }, by: { $0.setID! })
         #expect(!sets.isEmpty)
         for (setID, pieces) in sets {
+            if pieces.allSatisfy({ $0.requirement != nil && $0.requirement?.skill == nil }) { continue }
             let skills = Set(pieces.compactMap { $0.requirement?.skill })
             #expect(skills.count >= 2, "set \(setID) names only \(skills)")
         }
@@ -148,13 +150,14 @@ struct ItemCatalogTests {
         }
     }
 
-    @Test("Only the Ironbound Barbell is two-handed")
+    /// `ItemCatalogFixtureTests` holds every shipped weapon to its own grip:
+    /// of those, only the Barbell fills both hands.
+    @Test("The Ironbound Barbell is two-handed, and the lookup answers with each item's own row")
     func twoHandedWeapons() {
-        let twoHanded = Self.weapons.filter(\.twoHanded)
-        #expect(twoHanded.map(\.id.rawValue) == ["ironbound_barbell"])
         #expect(ItemCatalog.isTwoHanded("ironbound_barbell"))
-        for weapon in Self.weapons where weapon.id.rawValue != "ironbound_barbell" {
-            #expect(!ItemCatalog.isTwoHanded(weapon.id), "\(weapon.id.rawValue)")
+        #expect(!ItemCatalog.isTwoHanded("iron_maul"))
+        for item in ItemCatalog.all {
+            #expect(ItemCatalog.isTwoHanded(item.id) == item.twoHanded, "\(item.id.rawValue)")
         }
         #expect(!ItemCatalog.isTwoHanded("no_such_item"))
     }

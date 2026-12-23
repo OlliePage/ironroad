@@ -171,8 +171,9 @@ Webhooks, source discovery and retries share the same durable workout claim.
 Only startup recovery may reclaim an old in-flight job; a slow live request
 keeps its claim. Neither a queued ID nor a successful handoff proves an award.
 
-**READ-ONLY:** `GET /sync`, authenticated with the raw `READ_API_KEY` header,
-reports these distinct facts:
+**READ-ONLY:** the `sync` part of `GET /operator/summary`, which section 5 reads
+with `OPERATOR_API_KEY`, reports these distinct facts. They are the ones a phone
+gets from `GET /sync`:
 
 - `configured`: whether periodic source discovery is running in this composition.
 - `connectedAt`, `bootstrapCompletedAt`, `bootstrapWorkoutID`: the durable
@@ -365,11 +366,14 @@ becomes root-owned. Underneath:
 
 ```sh
 ironroad-server list-users                      # READ-ONLY
+ironroad-server account-list                    # READ-ONLY, says more about each player
 ironroad-server list-items [filter]             # READ-ONLY, no database
 ironroad-server grant-item --user <id> --item <item-id> --quantity <1-1000> --operation <name>
 ```
 
 An unknown item is refused with close matches and nothing written (exit 65).
+So is a player id that has no account, once the database has any account; use
+`list-users` to see the ids.
 A grant credits the bag through the shared bag writer and records one row in
 `operator_item_grant` (migration `v68-operator-item-grant`) in the same
 transaction. Repeating a grant adds again, by owner direction on 4 October
@@ -383,6 +387,69 @@ the database. `account-erase --apply` is a **PRODUCTION MUTATION** that only a
 snapshot can undo. Follow [account-data.md](account-data.md), which lists what to
 stop first and what neither command reaches.
 
+## A release in 20 minutes
+
+Ollie, 23 December 2026: a release of this project must take no more than 20
+minutes. That is from their go-ahead on finished, merged code to the server
+live and the build on the phone. Start both halves together, in two terminals
+on the Mac, from the same up-to-date `master`:
+
+```sh
+make update-after-server
+python3 scripts/snapshot_rehearsal.py all --preapprove-rehearsal
+```
+
+| Minute (planned) | Server | iPhone and Watch |
+|---|---|---|
+| 0 to 8 | Snapshot, restore and download, while Fly builds the release image | Package tests, script tests, `scripts/app_check.py` and the signed archive, side by side |
+| 8 to 11 | The image migrates a copy of the live data twice, then today's server opens the result | Audit and export |
+| 11 to 14 | Log Docker out and quit it, `predeploy`, the deploy command it prints, `predeploy` again, section 5's reads | Waits for that second `predeploy`, then uploads |
+| 14 to 20 | | Apple processes the build |
+
+Before starting, make sure that the Mac has Docker (the boot check needs it) and
+is running at full speed. On 23 December 2026 one ran at 0.79 GHz instead of
+about 4.4, and every build and test took roughly five times as long.
+
+**The server's half has been timed once**, on 23 December 2026, on a Mac running
+at about a fifth of its speed. From the inventory to the end of the boot check
+took 16.8 minutes. Thirteen of those were lost to a dead tunnel in Fly's shared
+background helper, so the work itself took about four. The script now gives each
+Fly command a helper of its own (`FLY_AGENT_ISOLATED=1`). The deploy took about
+10 seconds, and the server was down for about 4 of them.
+
+**The app's half is not there yet.** `make update` took 59 minutes 52 seconds for
+build 3607 on 23 December 2026, on the same slow Mac: 45.5 of them for the
+archive and the package tests, side by side, with the package tests finishing
+last. On a Mac at full speed, build 3557 took 24.5 minutes. Neither run tested the
+app on simulators. The upload (6 minutes) and Apple's processing (3) come after
+everything else, so all that goes before them must fit in about 11 minutes.
+`make update` prints how long each of its stages took, and `report` prints the server's half against the limit. If a release
+goes over, fix the slowest part before the next one.
+
+**What a release waits for.** Whatever protects the data or stops a broken app:
+
+- the package tests, the script tests, and every iPhone and Watch unit test;
+- four screen tests: the app opens, connects, moves between its screens and
+  starts a fight;
+- the migrations and the way back, tested on a copy of the live data by the
+  exact images concerned, with a snapshot under 30 minutes old;
+- the checks on the live server afterwards.
+
+**What it never waits for.** These run on the branch while the work is being
+done, or after the release:
+
+- every other screen test (`make app-check-full`, an hour or more);
+- the Linux migration gate below, which belongs to the change that adds a
+  migration;
+- the slow Python suites, the character conformance run and screenshots;
+- evidence pages and roadmap releases.
+
+A failure there is fixed in the next build. It stops or undoes a release only if
+it shows lost data, a crash at launch, or an app that cannot connect. No test is
+switched off to save time.
+
+For a release with no server change, `make update` is the whole of it.
+
 ## 1. Release preflight
 
 Do this from the repository root. Stop if any gate fails.
@@ -395,7 +462,8 @@ Do this from the repository root. Stop if any gate fails.
    git log -1 --oneline
    ```
 
-2. Run the clean-checkout gates used by this repository.
+2. The two commands in "A release in 20 minutes" run every gate a release waits
+   for, so do not run these first. They are for the branch, before the merge:
 
    ```sh
    ./scripts/test.sh
@@ -433,29 +501,28 @@ Do this from the repository root. Stop if any gate fails.
    `READ_API_KEY`. The Energy/notification-capable image additionally requires
    distinct `APP_WRITE_API_KEY` and `NOTIFICATION_WRITE_API_KEY` values; they
    may be absent at this initial inventory, but section 4 and the notification
-   runbook must show them staged before deploy. Values must not be displayed.
+   runbook must show them staged before deploy. The server starts without
+   `OPERATOR_API_KEY`, but the checks in this runbook use it, so section 4 stages
+   it too. Values must not be displayed.
 
-4. **READ-ONLY:** take a redacted baseline. Read keys are entered silently and
-   sent through stdin so they do not appear in the process list. The key
-   prompts here and in section 5 are for bash. On a Mac, type `bash` first: in
-   zsh they fail and leave the key empty, so every answer is `401`.
+4. **READ-ONLY:** take a redacted baseline. The operator's key is entered
+   silently and sent through stdin so it does not appear in the process list.
+   The key prompts here and in section 5 are for bash. On a Mac, type `bash`
+   first: in zsh they fail and leave the key empty, so every answer is `401`.
 
    ```sh
    curl -fsS https://ironroad.fly.dev/health -o /dev/null
 
-   read -rsp 'READ_API_KEY: ' ops_read_key; printf '\n'
-   printf 'Authorization: %s\n' "$ops_read_key" \
-     | curl -fsS --header @- https://ironroad.fly.dev/skills \
-     | jq '{skillCount: (.skills | length), totalLevel}'
-   printf 'Authorization: %s\n' "$ops_read_key" \
-     | curl -fsS --header @- https://ironroad.fly.dev/workouts \
-     | jq '{workoutCount: (.workouts | length), latest: (.workouts[0] // null | {id, totalXP})}'
-   unset ops_read_key
+   read -rsp 'OPERATOR_API_KEY: ' ops_operator_key; printf '\n'
+   printf 'Authorization: %s\n' "$ops_operator_key" \
+     | curl -fsS --header @- https://ironroad.fly.dev/operator/summary \
+     | jq '{skillCount, totalLevel, latestWorkout, energyFeeds}'
+   unset ops_operator_key
    ```
 
-   Store only the redacted counts, total level, latest workout ID and release
-   ID. The list endpoint is bounded, so `workoutCount` is a comparison marker,
-   not the lifetime database row count.
+   Store only these counts, the total level, the latest workout ID and the
+   release ID. If the summary does not answer, section 5 says what to read
+   instead.
 
 5. Check that no workout is being completed during the window. Inspect recent
    logs for active ingest, failures or a restart loop.
@@ -617,7 +684,7 @@ scored workout already carries. A direct production upgrade from the
 currently deployed pre-Energy schema is expected to have no v5 prototype
 outcomes to remove.
 
-### Linux SQLite gate (before every release with a new migration)
+### Linux SQLite gate (for every change that adds a migration)
 
 The Mac suite runs on macOS's SQLite (3.5x); the server runs Ubuntu jammy's
 SQLite 3.37.2. A statement can pass every Mac test and still crash the server
@@ -627,7 +694,9 @@ with a bare `SQL logic error` (the cause is recorded in
 `Sources/IronroadPersistence/EnergyRulesV3Migration.swift`). The snapshot
 rehearsal below caught it, but only after the release image was built.
 
-Run the gate on the release commit before the rehearsal. It needs Docker
+Run the gate on the branch that adds the migration, before it is merged. A
+release does not repeat it: the boot check runs the same SQLite on a copy of the
+live data. It needs Docker
 (`DOCKER_CONTEXT=colima` on the Mac mini), reads the checkout read-only, and
 writes only under the work directory (about 4 GiB; reuse it so later runs only
 recompile what changed):
@@ -853,12 +922,14 @@ isolated rehearsal, the no-pending-outcomes check and the first real workout's
 receipt/card/log agreement remain required. The original timing requirements
 below remain the reference for the recorded waiver.
 
-Before deployment, confirm `/health/report` has `overdueEnergy` and
-`energySnapshotStale` OK, and the rehearsal reports zero pending outcomes
-and `energyEvidence`. After deployment, read back the serving policy with
-`fly config show -a ironroad` and `/sync`; record the actual release and image,
-then observe the first real workout's tier receipt, cached-Energy log and
-matching Home card. Only that evidence supports a live acceptance claim.
+Before deployment, confirm with `OPERATOR_API_KEY` (section 5) that
+`/health/report` has `overdueEnergy` and `energySnapshotStale` OK, and that the
+rehearsal reports zero pending outcomes and `energyEvidence`. After deployment,
+read back the serving policy with `fly config show -a ironroad` and
+`sync.workoutXPFinalizationPolicy` in the operator's summary; record the actual
+release and image, then observe the first real workout's tier receipt,
+cached-Energy log and matching Home card. Only that evidence supports a live
+acceptance claim.
 The three rollback levers are recorded in **Cached Energy rollback levers**
 below; returning new scores to neutral alone does not stop later checks.
 
@@ -901,6 +972,46 @@ same decayed totals as Stats. Energy `baseXP`/`awardedXP` and workout set detail
 continue to describe the set trace; the separate bonus explains any difference
 from the progression receipt. Existing frozen receipts retain their old copy.
 
+### Scoring version
+
+New Hevy workouts and new Apple Health activities are scored under version 9 while
+the lifting outfits count, which they do unless `IRONROAD_GEAR_ENGINE` is `false`.
+`IRONROAD_SCORING_VERSION` decides only what new Hevy workouts are scored under
+without them. It accepts exactly `7` (default) or `8`; blank and every other value,
+`9` included, fail boot. `fly.toml` says `8`, so switching the outfits off loses
+nothing else. A workout already scored keeps the version stamped on it, through
+edits and replays too, so changing either setting never moves XP already earned.
+
+Version 8 adds three rules to version 7, and version 9 has them as well:
+
+- a muscle more than ten levels below the lifting average earns at the average's
+  rate until it catches up, and its page says so on a "Neglect bonus" line;
+- exercises a player made in Hevy can earn XP;
+- one set counts as at most 30 repetitions (a 90-second hold), or as many as the
+  best ever already predicted at that weight, whichever is more. A warm-up counts
+  as at most 30. Working sets in an exercise with no history are not limited.
+
+They are frozen from the first workout stamped 8 or 9, which the release after
+December's brings. The best still records the whole set, so going past the limit
+pays nothing more that day and less in the sessions after it. The
+[holds design](../superpowers/specs/2026-09-14-timed-holds-design.md), under
+"Update, 22 December 2026", has the figures and the other choice.
+
+Deploy the server first and release the app build the same day. Any earlier build,
+December's included, does not know version 9, and its what-if editor shows 0 XP. The
+XP paid and the server's own forecast are right throughout. The page of a muscle
+that is far enough behind shows its line as soon as the new server starts, before
+any new workout. The way back is in section 7, "Gear engine".
+
+With the outfits off, Apple Health activities are scored under the version the phone
+sends, which is 7 until an app build changes it. An outing recorded in both Hevy and
+Apple Health is one activity, and it keeps the version of whichever record reached
+the server first. So while the setting is 8, one that also feeds a muscle far behind
+(a run, walk, hike, ride, row or swim) then earns the neglect bonus only when Hevy's
+record came first. Neither order pays less than version 7 would. The forecast prices
+one planned from Hevy as if Hevy's record will be first, so it can promise more than
+is paid.
+
 ### Existing deployment sequence
 
 Use a short no-workout maintenance window. The correct mixed-version order is
@@ -927,6 +1038,23 @@ server schema/read compatibility first, then the iPhone writer, then Watch.
    This is a **PRODUCTION MUTATION**. The list must show the name as staged;
    only the digest is retained. Do not re-enable shell tracing in a terminal
    that still contains secret variables.
+
+   Stage `OPERATOR_API_KEY` once, the same way. It opens the operator's summary
+   and the two reports in section 9, and nothing else. It too must be a random
+   value of at least 32 characters, distinct from every other credential, or the
+   new server will not start:
+
+   ```sh
+   set +x
+   read -rsp 'New OPERATOR_API_KEY: ' ops_new_operator_key; printf '\n'
+   printf 'OPERATOR_API_KEY=%s\n' "$ops_new_operator_key" \
+     | fly secrets import --stage -a ironroad
+   unset ops_new_operator_key
+   fly secrets list -a ironroad
+   ```
+
+   No phone or Watch holds this key, so it can be changed before any deploy. An
+   image from before it ignores it.
 
 3. **First non-root image only:** the new container runs as numeric UID/GID
    `10001:10001`, while an existing Fly mount keeps its old ownership instead
@@ -1027,50 +1155,53 @@ curl -sS -o /dev/null -w 'equipment without key %{http_code}\n' \
   https://ironroad.fly.dev/equipment
 curl -sS -o /dev/null -w 'energy without key %{http_code}\n' \
   'https://ironroad.fly.dev/energy/workout-debits?after=0&limit=1'
+curl -sS -o /dev/null -w 'summary without key %{http_code}\n' \
+  https://ironroad.fly.dev/operator/summary
 ```
 
-Expected: `200`, then `401`, `401`, `401`. `/health` is liveness only and
+Expected: `200`, then `401` four times. `/health` is liveness only and
 deliberately does not call Hevy or inspect personal data.
 
 ### Authenticated read checks
 
-Enter the key silently (in `bash`, not zsh) and emit only summaries:
+Enter the operator's key silently (in `bash`, not zsh). The summary only reads,
+and only `owner`'s record:
 
 ```sh
-read -rsp 'READ_API_KEY: ' ops_read_key; printf '\n'
+read -rsp 'OPERATOR_API_KEY: ' ops_operator_key; printf '\n'
 
-printf 'Authorization: %s\n' "$ops_read_key" \
-  | curl -fsS --header @- https://ironroad.fly.dev/skills \
-  | jq '{skillCount: (.skills | length), totalLevel}'
+printf 'Authorization: %s\n' "$ops_operator_key" \
+  | curl -fsS --header @- https://ironroad.fly.dev/operator/summary \
+  | jq .
 
-printf 'Authorization: %s\n' "$ops_read_key" \
-  | curl -fsS --header @- https://ironroad.fly.dev/equipment \
-  | jq '{items: [.items[] | {id: .item.id, equipped: .isEquipped}]}'
-
-printf 'Authorization: %s\n' "$ops_read_key" \
-  | curl -fsS --header @- \
-    'https://ironroad.fly.dev/energy/workout-debits?after=0&limit=1' \
-  | jq '{schemaVersion, debitCount: (.debits | length), nextCursor, hasMore}'
-
-printf 'Authorization: %s\n' "$ops_read_key" \
-  | curl -fsS --header @- \
-    'https://ironroad.fly.dev/energy/xp-challenges?limit=100' \
-  | jq '{schemaVersion, pendingCount: (.challenges | length), oldestDeadline: ([.challenges[].deadlineAt] | min // null)}'
-
-printf 'Authorization: %s\n' "$ops_read_key" \
+printf 'Authorization: %s\n' "$ops_operator_key" \
   | curl -sS --header @- -o /dev/null -w 'health report %{http_code}\n' \
     https://ironroad.fly.dev/health/report
 
-printf 'Authorization: %s\n' "$ops_read_key" \
+printf 'Authorization: %s\n' "$ops_operator_key" \
   | curl -sS --header @- https://ironroad.fly.dev/health/report \
   | jq '{status, signals: [.signals[] | select(.status != "ok" or .note) | {id, status, value, note}]}'
 
-unset ops_read_key
+unset ops_operator_key
 ```
 
-Expected: fifteen skills; total level no lower than baseline; valid JSON for
-equipment, debit feed and challenge feed. Inventory may be empty. A pending
-challenge during phone rollout is not itself a failure.
+Expected from the summary:
+
+- `skillCount` is 15 and `totalLevel` is no lower than baseline.
+- `latestWorkout` is the baseline's, unless one has come in since.
+- `equipment` lists what is owned and what is worn. It may be empty.
+- `energyFeeds` counts the workout debits, and the XP challenges up to 100. A
+  pending challenge during phone rollout is not itself a failure.
+- `sync.configured` is true, and `sync.workoutXPFinalizationPolicy` is
+  `WORKOUT_XP_FINALIZATION_POLICY` from `fly.toml`.
+- `writeStoresReady` is true. `false` means this release started without a store
+  that some write needs, so that write is answering `503`.
+
+`401` means this is not the key Fly holds. `404` is an image from before the
+summary. `503` is a server with no operator key (`fly secrets list` shows
+whether it has one), or one that could not read its record (the log says why).
+Until a server with the key is running, enter `READ_API_KEY` the same way and
+read `/skills`, `/workouts`, `/equipment`, `/sync` and `/health/report` instead.
 
 Expected from the report: `health report 200`. A `warn` still answers `200`;
 `503` means at least one signal is `critical`. The second command lists every
@@ -1081,9 +1212,11 @@ note, so `503` is no longer the usual answer.
 
 ### Non-mutating write-key proof
 
-There is no write-health endpoint. An authenticated, intentionally malformed
-equipment body is rejected with `400` before it reaches the store and therefore
-proves routing/authentication without equipping anything:
+Needed only when `APP_WRITE_API_KEY` is new or has changed (section 10), because
+`writeStoresReady` covers the routes at every release. An authenticated,
+intentionally malformed equipment body is rejected with `400` before it reaches
+the store and therefore proves routing/authentication without equipping
+anything:
 
 ```sh
 read -rsp 'APP_WRITE_API_KEY: ' ops_write_key; printf '\n'
@@ -1121,16 +1254,18 @@ fish for an equipment drop.
    `Bearer ` prefix. A Fly digest is an equality check, not a value to enter in
    Hevy. Use the verified production credential record; do not copy local `.env`
    or add/strip a prefix. Subscription success alone does not prove delivery.
-2. Record the redacted `/skills` and `/workouts` baseline.
+2. Record `totalLevel`, `latestWorkout` and `energyFeeds` from the operator's
+   summary (section 5).
 3. Log and finish one short, recognisable real workout in Hevy.
 4. Hevy should receive a prompt 2xx acknowledgement. Within normal processing
    time, `fly logs --no-tail` should contain `Workout scored` followed by
    `Workout ingested` for the same workout ID. Do not retain full logs publicly.
-5. The authenticated `/workouts` response should contain that ID once. Its
-   detail route must reconcile set → exercise → workout XP. `/energy/workout-
-   debits` must contain one debit. Under `immediateNeutral`, the terminal outcome
-   exists without the phone; an older `energyEvidence` workout instead follows
-   its retained evidence/deadline policy.
+5. In the summary, `latestWorkout` should now be that ID and
+   `energyFeeds.workoutDebits` one higher. The phone should show the workout
+   once, and its page must reconcile set → exercise → workout XP. Under
+   `immediateNeutral`, the terminal outcome exists without the phone; an older
+   `energyEvidence` workout instead follows its retained evidence/deadline
+   policy.
 6. If Hevy permits a test redelivery, redeliver the same event once. Otherwise,
    wait for a natural retry only; do not create one through raw SQL. Expected
    log: `Duplicate workout delivery ignored`, with no new award, debit, set
@@ -1189,7 +1324,9 @@ PROVEN is an answer about one snapshot. It does not show:
 - whether the old server can read what the new one has written since the deploy.
   On [11 October](2026-10-11-energy-rules-v2-release.md), for example, a server
   from before Energy rules v2 could not read a v2 debit or a negative balance;
-- how a newer phone or Watch build gets on with the old server.
+- how a newer phone or Watch build gets on with the old server. Once an iPhone
+  build that sends bike rides is out, for example, a server from before the
+  Cycling diary refuses each ride, and the phone never sends it again.
 
 It counts for most in the first minutes after a deploy, and for less the longer
 the new server has been running.
@@ -1200,9 +1337,10 @@ Use the smallest applicable lever; these preserve the database:
 
 1. Return **new** workouts to `1.00×`: set
    `WORKOUT_XP_FINALIZATION_POLICY = "immediateNeutral"` in `fly.toml` and
-   deploy through the authorised release process. The phone card follows
-   the live `/sync` policy on its next poll. Previously cached workouts
-   retain their current tier and remain eligible for checks.
+   deploy through the authorised release process. Read it back as
+   `sync.workoutXPFinalizationPolicy` in the operator's summary (section 5);
+   the phone card follows the same policy on its next poll. Previously cached
+   workouts retain their current tier and remain eligible for checks.
 2. Stop corrections: set `ENERGY_CHECKS_ENABLED = "false"` and deploy.
    The sweep stops and cached/provisional challenges disappear. Previously
    applied checks and floor credits remain. Lever 1 alone does not stop
@@ -1241,6 +1379,74 @@ exercised here and should not be assumed safe without checking. The only
 older-image recovery is a maintenance restoration of a tested snapshot from
 before that compatibility boundary, with explicit acceptance that every
 canonical change after the snapshot will be lost.
+
+### Gear engine: use the switch, not an older image
+
+Lifting outfits count for XP by default (`it-lifting-outfits`). Workouts scored
+while they do are stamped scoring version 9.
+
+- To stop it, set `IRONROAD_GEAR_ENGINE = "false"` in `fly.toml` and deploy the
+  same image. New workouts then score under `IRONROAD_SCORING_VERSION`: keep it at
+  8, or players also lose the neglect bonus and XP for lifts they added to Hevy,
+  and one very long set can earn a huge burst again.
+  Workouts already scored keep their XP.
+- Once any workout is stamped version 9, do not attach an image that predates it.
+  That server refuses the version, so it cannot replay that player's history and
+  scores nothing more for them. Check with:
+  `SELECT COUNT(*) FROM workout_log WHERE scoring_version = 9;`
+- The same goes for the rules that finds are rolled under. Each of these workouts
+  saves which it used (`OutfitRules`, now 2). If a later release brings in rules 3,
+  an image without them stops at the first workout that saved them.
+- A saved outfit that the server can't read stops that player's scoring until it is
+  repaired, as any other unreadable scoring input does. It never guesses the XP.
+- `ironroad-server rescore --to 9` is refused. Workouts from before the deploy were
+  lifted without outfits, so it would cut each to a quarter.
+
+### Bonus weekends: stop them with the switch
+
+Six surprise weekends a year pay 1.5 times the XP (`pr-bonus-weekends-on`). The
+first start with `IRONROAD_BONUS_WEEKENDS = "true"` in `fly.toml` draws the dates
+and keeps them. A workout counts if it starts or ends inside the weekend.
+
+- To stop them, set it to `"false"` and deploy the same image. Workouts already
+  paid the bonus keep it. Switching them on again brings back the same dates.
+- To see whether one is running, look for `bonusWeekend` in `GET /skills`. The
+  coming dates are only in the `bonus_weekend_schedule` table; reading it spoils
+  the surprise.
+
+### Comeback bonus, creatine shakes and Bonus XP Potions: stop them with their switches
+
+Each has its own setting in `fly.toml` (`pr-comeback-shakes-on`). Set it to `"false"`
+and deploy the same image. Workouts already paid keep what they earned.
+
+- `IRONROAD_COMEBACK_BONUS`: no new session is doubled. One scored while it is off
+  keeps its normal XP for good, even once the switch is on again.
+- `IRONROAD_ITEM_MIXING`: whey and creatine stop dropping, and nothing can be mixed
+  or drunk, potions included. What is in the bag stays, and a drink already taken
+  waits until the switch is on again. Potions go on dropping, as they always have.
+- After the first double or the first drink used, never run a server from before the
+  [December 2026 release](2026-12-22-joint-release.md). It does not know about the
+  extra, so the next time it works XP out it takes it off, and the player's total
+  goes down. December's own server keeps the extra, but has no four-week limit on
+  the comeback bonus. If you go back to it before any workout is stamped version 9
+  ("Gear engine", above), set `IRONROAD_COMEBACK_BONUS` to `"false"` first.
+
+### Going back from scoring version 8
+
+This setting does nothing while the lifting outfits count, so switch those off first
+("Gear engine", above). Then set `IRONROAD_SCORING_VERSION = "7"` in `fly.toml` and
+deploy it with the image that is already running, through the authorised release
+process. New workouts are scored under version 7 from then on. Workouts already
+stamped 8 or 9 keep their version and their XP, and the "Neglect bonus" lines go.
+
+The setting does not reach Apple Health activities. Once an app build sends 8, they
+stay on version 8, with its neglect bonus, until a build sends 7 again.
+
+Once any workout is stamped 8, **never go back to the server image of the
+[December 2026 joint release](2026-12-22-joint-release.md)**, even where the
+rehearsal says PROVEN. Its version 8 does not limit repetitions, so an edit or a
+replay of such a workout would score it under different rules. An image older than
+that does not know version 8 at all and cannot replay the workout.
 
 ### Server is unhealthy before migration completes
 
@@ -1304,7 +1510,10 @@ selected snapshot.
 4. Select an image that is compatible with the restored snapshot's migration
    ledger: `--print-migrations` (section 3) must list every migration in it. An
    image that lists more applies those when it starts. Never pair the snapshot
-   with the pre-Energy image.
+   with the pre-Energy image. A snapshot from before `v86-accounts` has no account
+   for `owner`, which the server makes from `READ_API_KEY` as it starts. If that
+   secret has gone, because the shared keys are off, set it again first, to the read
+   key the owner's iPhone last used.
 5. **PRODUCTION MUTATION:** clone the stopped source configuration while
    explicitly attaching the tested restored volume. Keep it out of service
    discovery during validation:
@@ -1495,6 +1704,10 @@ What the email cannot tell you:
   read-only shows within about a day, when `reconciliationStale` turns critical.
 
 ### Signals, and checks still made by hand
+
+`GET /health/report` and `GET /reconciliation` open to `OPERATOR_API_KEY`,
+entered as in section 5. The shared `READ_API_KEY` opens both as well until the
+shared keys are turned off.
 
 - `GET /health/report`: weekly, for `warn`. The checks marked **covered** below
   need making by hand only when the report itself cannot be reached.
@@ -1794,8 +2007,8 @@ Going back to the previous image (PROVEN / does NOT WORK / NOT TESTED):
 Baseline total level / latest workout ID:
 Post-deploy total level / latest workout ID:
 Public 200 + negative 401 checks:
-Authenticated skills/equipment/Energy checks:
-Write-key malformed-body 400 check:
+Operator's summary (skills, equipment, Energy feeds, sync, write stores):
+Write-key malformed-body 400 check, if that key is new or changed:
 Physical iPhone + paired Watch proof:
 Real Hevy workout + duplicate/idempotency proof:
 Recovery image / compatible migration ledger / snapshot selected:

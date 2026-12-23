@@ -54,16 +54,20 @@ public enum XPForecast {
         public var comebackGapStartedAt: Date?
         /// The gaps the comeback bonus has already paid for.
         public var paidComebackGaps: [Comeback.PaidGap]
+        /// A shake or potion already drunk that no workout has used yet, while drinks
+        /// can be drunk. The next workout with any lifting XP spends it.
+        public var waitingDrink: WorkoutDrinkPayload?
 
         public init(accumulator: Projection.Accumulator, asOf: Date, kineticsWallet: KineticsWallet,
                     assumedPendingEnergy: Bool = false, comebackGapStartedAt: Date? = nil,
-                    paidComebackGaps: [Comeback.PaidGap] = []) {
+                    paidComebackGaps: [Comeback.PaidGap] = [], waitingDrink: WorkoutDrinkPayload? = nil) {
             self.accumulator = accumulator
             self.asOf = asOf
             self.kineticsWallet = kineticsWallet
             self.assumedPendingEnergy = assumedPendingEnergy
             self.comebackGapStartedAt = comebackGapStartedAt
             self.paidComebackGaps = paidComebackGaps
+            self.waitingDrink = waitingDrink
         }
     }
 
@@ -192,6 +196,12 @@ public enum XPForecast {
         /// heart-rate figure, since the samples never leave the phone. The
         /// service names the session's date in place of this copy.
         case heartRateEffortRepeated
+        /// The planned session is the first back after a gap, so it is doubled.
+        case comebackBonus
+        /// This is the session that uses the shake already drunk.
+        case waitingShake
+        /// This is the session that uses the potion already drunk.
+        case waitingPotion
 
         public var copy: String {
             switch self {
@@ -206,6 +216,12 @@ public enum XPForecast {
             case .pendingEnergyAtTodaysTier: "Recent sessions still settling count at today's Energy."
             case .pauseStaysOn: "Assumes your decay pause stays on."
             case .heartRateEffortRepeated: "Repeats the heart-rate effort of your earlier session."
+            case .comebackBonus:
+                "Includes a comeback bonus, \(SessionBonus(kind: .comeback, multiplier: Comeback.multiplier).figure)."
+            case .waitingShake:
+                "Includes your shake, \(DiaryFormat.ratio(ItemDrinking.boostMultiplier))× lifting XP."
+            case .waitingPotion:
+                "Includes your potion, \(DiaryFormat.ratio(ItemDrinking.potionMultiplier))× lifting XP."
             }
         }
     }
@@ -430,6 +446,9 @@ public enum XPForecast {
         public let assumptions: [Assumption]
         /// 2 for the planned session the comeback bonus doubles, else 1.
         public let comebackMultiplier: Double
+        /// 1.1 or 2 for the planned session that uses the drink already drunk,
+        /// else 1. It raises that session's lifting XP and nothing else.
+        public let drinkMultiplier: Double
         public let nextLevels: [Skill: NextLevel]
         /// The projected totals and rolling bests just before the session,
         /// so a client can re-score it with `WorkoutScoring.calculate`.
@@ -490,7 +509,8 @@ public enum XPForecast {
     /// Forecasts `sessions` from `state` through `horizon`, beside no
     /// training over the same period. Sessions after `horizon` earn nothing,
     /// so one plan serves the week, the month and the comparison screen; they
-    /// only help to tell which session the comeback bonus is for.
+    /// only help to tell which session the comeback bonus and a waiting drink
+    /// are for.
     public static func forecast(
         state: State,
         sessions: [PlannedSession],
@@ -519,19 +539,24 @@ public enum XPForecast {
         var results: [SessionForecast] = []
 
         let comebackID = comebackSessionID(in: sessions, asOf: state.asOf, gapStartedAt: state.comebackGapStartedAt, paidGaps: state.paidComebackGaps)
+        let drinkID = try drinkSessionID(in: sessions, asOf: state.asOf, drink: state.waitingDrink, comebackID: comebackID)
+        let drinkLine = state.waitingDrink?.itemID == "bonus_xp_potion" ? Assumption.waitingPotion : .waitingShake
 
         for session in ordered {
             let comeback = session.id == comebackID ? Comeback.multiplier : 1
+            let drink = session.id == drinkID ? state.waitingDrink?.multiplier ?? 1 : 1
             let before = try accumulator.totals(evaluateDecayThrough: session.plannedAt)
             let bestsBefore = accumulator.rollingBests
             var lifting: WorkoutScoring.Result?
             var xp: [Skill: Double] = [:]
             var memory: [Skill: Double] = [:]
+            var fromDrink: [Skill: Double] = [:]
             var receipt: KineticsForgeReceipt?
-            for entry in entries(for: session, comebackMultiplier: comeback) {
+            for entry in entries(for: session, comebackMultiplier: comeback, drinkMultiplier: drink) {
                 let creditedBefore = credited(accumulator.currentTotals)
                 try accumulator.append(entry)
-                if case .workout = entry { lifting = accumulator.lastWorkoutScoringResult }
+                var entryDrink = 1.0
+                if case .workout = entry { (lifting, entryDrink) = (accumulator.lastWorkoutScoringResult, drink) }
                 let creditedAfter = credited(accumulator.currentTotals)
                 var entryXP = 0.0
                 for skill in Skill.allCases {
@@ -539,6 +564,7 @@ public enum XPForecast {
                     let bonus = (creditedAfter.memory[skill] ?? 0) - (creditedBefore.memory[skill] ?? 0)
                     if gained + bonus > 0 { xp[skill, default: 0] += gained + bonus }
                     if bonus > 0 { memory[skill, default: 0] += bonus }
+                    if skill.isLifting, entryDrink > 1 { fromDrink[skill] = (gained + bonus) * (1 - 1 / entryDrink) }
                     entryXP += gained + bonus
                 }
                 // Production forges once per award (a workout, or each
@@ -564,13 +590,16 @@ public enum XPForecast {
                 id: session.id, title: session.title, plannedAt: session.plannedAt,
                 before: beforeStanding, after: afterStanding,
                 xpBySkill: xp, muscleMemoryBySkill: memory,
-                exercises: exerciseForecasts(lifting, session: session, comebackMultiplier: comeback),
+                exercises: exerciseForecasts(lifting, session: session, comebackMultiplier: comeback, drinkMultiplier: drink),
                 activities: session.activities,
                 kineticsForged: receipt?.forged ?? 0, kineticsWalletAfter: wallet,
-                coverage: session.coverage, assumptions: session.assumptions,
-                comebackMultiplier: comeback,
-                // Repeats of a return are not returns, so they count at the normal rate.
-                nextLevels: nextLevels(after: afterStanding, xp: xp.mapValues { $0 / comeback }),
+                coverage: session.coverage,
+                assumptions: session.assumptions + (comeback > 1 ? [.comebackBonus] : []) + (drink > 1 ? [drinkLine] : []),
+                comebackMultiplier: comeback, drinkMultiplier: drink,
+                // Repeats of a return are not returns, and have no drink, so they count at the normal rate.
+                nextLevels: nextLevels(after: afterStanding, xp: Dictionary(uniqueKeysWithValues: xp.map { skill, amount in
+                    (skill, (amount - (fromDrink[skill] ?? 0)) / comeback)
+                })),
                 totalsBefore: before, rollingBestsBefore: bestsBefore
             ))
         }
@@ -614,9 +643,11 @@ public enum XPForecast {
             }
         })
         let comebackID = comebackSessionID(in: repeats, asOf: state.asOf, gapStartedAt: state.comebackGapStartedAt, paidGaps: state.paidComebackGaps)
+        let drinkID = try drinkSessionID(in: repeats, asOf: state.asOf, drink: state.waitingDrink, comebackID: comebackID)
         for session in repeats {
             let comeback = session.id == comebackID ? Comeback.multiplier : 1
-            for entry in entries(for: session, comebackMultiplier: comeback) { try accumulator.append(entry) }
+            let drink = session.id == drinkID ? state.waitingDrink?.multiplier ?? 1 : 1
+            for entry in entries(for: session, comebackMultiplier: comeback, drinkMultiplier: drink) { try accumulator.append(entry) }
             let totals = try accumulator.totals(evaluateDecayThrough: session.plannedAt)
             if Standing(totals: totals).power >= target { return session.plannedAt }
         }
@@ -784,20 +815,42 @@ public enum XPForecast {
     /// go back.
     static let plannedSessionAllowance: TimeInterval = 3_600
 
+    /// One whose time has passed is taken to begin now.
+    private static func start(_ session: PlannedSession, asOf: Date) -> Date { max(session.startsAt, asOf) }
+
+    /// The order planned sessions begin in. One whose time has passed comes
+    /// before those still ahead, although it waits at the end of the day.
+    private static func byStart(_ sessions: [PlannedSession], asOf: Date) -> [PlannedSession] {
+        sessions.sorted { (start($0, asOf: asOf), entryID($0.id)) < (start($1, asOf: asOf), entryID($1.id)) }
+    }
+
+    /// The one planned session that uses a shake or potion already drunk: the
+    /// first to begin that pays any lifting XP and can use it beside the
+    /// comeback bonus, which `comebackID` gets. That is when a real workout
+    /// spends it (`spendWaitingDrink`). `sessions` must hold every planned
+    /// session, not just some of them.
+    static func drinkSessionID(in sessions: [PlannedSession], asOf: Date, drink: WorkoutDrinkPayload?, comebackID: String?) throws -> String? {
+        guard let drink, drink.multiplier > 1 else { return nil }
+        return try byStart(sessions, asOf: asOf).first { session in
+            try drink.isUsed(withComeback: session.id == comebackID ? Comeback.multiplier : 1)
+                && LiftingXP.calculate(exercises: session.exercises, at: session.plannedAt)
+                    .xpBySkill.contains { $0.key.isLifting && $0.value > 0 }
+        }?.id
+    }
+
     /// The one planned session the comeback bonus doubles: the first after a
-    /// long enough gap that has not been paid for, measured from the last
+    /// long enough gap that has not been paid for, and long enough after the
+    /// last double (`Comeback.earned`). The gap is measured from the last
     /// recorded session and then from the plan before it. `sessions` must hold
-    /// every planned session, not just some of them. One whose time has passed
-    /// is measured as if it began now, so it comes before those still ahead,
-    /// although it waits at the end of the day.
+    /// every planned session, not just some of them.
     static func comebackSessionID(in sessions: [PlannedSession], asOf: Date, gapStartedAt: Date?, paidGaps: [Comeback.PaidGap]) -> String? {
-        guard let gapStartedAt else { return nil }
-        func start(_ session: PlannedSession) -> Date { max(session.startsAt, asOf) }
-        let byStart = sessions.sorted { (start($0), entryID($0.id)) < (start($1), entryID($1.id)) }
-        guard let first = byStart.first else { return nil }
-        if Comeback.earned(start: start(first), previousEnd: gapStartedAt, paidGaps: paidGaps) != nil { return first.id }
-        return zip(byStart, byStart.dropFirst()).first { previous, session in
-            start(session).timeIntervalSince(start(previous)) > Comeback.minimumGap + plannedSessionAllowance
+        let sessions = byStart(sessions, asOf: asOf)
+        guard let gapStartedAt, let first = sessions.first else { return nil }
+        if Comeback.earned(start: start(first, asOf: asOf), previousEnd: gapStartedAt, paidGaps: paidGaps) != nil { return first.id }
+        return zip(sessions, sessions.dropFirst()).first { previous, session in
+            let (began, before) = (start(session, asOf: asOf), start(previous, asOf: asOf))
+            return began.timeIntervalSince(before) > Comeback.minimumGap + plannedSessionAllowance
+                && Comeback.earned(start: began, previousEnd: before, paidGaps: paidGaps) != nil
         }?.1.id
     }
 
@@ -805,7 +858,7 @@ public enum XPForecast {
         key.map { "plan:\(sessionID)\u{1}\($0)" } ?? "plan:\(sessionID)"
     }
 
-    static func entries(for session: PlannedSession, comebackMultiplier: Double) -> [ProjectionEntry] {
+    static func entries(for session: PlannedSession, comebackMultiplier: Double, drinkMultiplier: Double) -> [ProjectionEntry] {
         var entries: [ProjectionEntry] = []
         if !session.exercises.isEmpty {
             entries.append(.workout(WorkoutEntry(
@@ -813,7 +866,7 @@ public enum XPForecast {
                 scoringVersion: session.scoringVersion, exercises: session.exercises,
                 energyMultiplier: session.energyMultiplier, bodyMassKilograms: session.bodyMassKilograms,
                 deleted: false, modifiersByExerciseID: session.modifiersByExerciseID, trainingMultiplier: session.trainingMultiplier,
-                comebackMultiplier: comebackMultiplier
+                comebackMultiplier: comebackMultiplier, drinkMultiplier: drinkMultiplier
             )))
         }
         for activity in session.activities where !activity.baseXPBySkill.isEmpty {
@@ -848,14 +901,17 @@ public enum XPForecast {
     }
 
     private static func exerciseForecasts(_ result: WorkoutScoring.Result?, session: PlannedSession,
-                                          comebackMultiplier: Double) -> [ExerciseForecast] {
+                                          comebackMultiplier: Double, drinkMultiplier: Double) -> [ExerciseForecast] {
         guard let result else { return [] }
         let rows = Dictionary(grouping: result.progressionBeforeEnergy.setResults, by: \.exerciseID)
         return session.exercises.map { exercise in
             let sets = (rows[exercise.id] ?? []).map { row in
                 LiftingXP.SetResult(
                     exerciseID: row.exerciseID, setIndex: row.setIndex,
-                    xpBySkill: row.xpBySkill.mapValues { $0 * session.trainingMultiplier * comebackMultiplier * session.energyMultiplier },
+                    xpBySkill: Dictionary(uniqueKeysWithValues: row.xpBySkill.map { skill, xp in
+                        (skill, xp * session.trainingMultiplier * comebackMultiplier * (skill.isLifting ? drinkMultiplier : 1)
+                            * session.energyMultiplier)
+                    }),
                     isScored: row.isScored, message: row.message
                 )
             }

@@ -9,9 +9,11 @@ struct PrivacyManifestScanTests {
         let name: String
         var isBundleOfItsOwn = false
         var paths: [String] = []
+        var products: [String] = []
     }
 
-    /// Each target of `project.yml` with the sources it lists.
+    /// Each target of `project.yml` with the sources it lists and the parts of
+    /// this repository's own package it links.
     private func targets() throws -> [Target] {
         var targets: [Target] = []
         var isTargets = false
@@ -25,14 +27,16 @@ struct PrivacyManifestScanTests {
                 targets[targets.count - 1].isBundleOfItsOwn = true
             } else if words.hasPrefix("- path: ") {
                 targets[targets.count - 1].paths.append(String(words.dropFirst("- path: ".count)))
+            } else if words.hasPrefix("product: ") {
+                targets[targets.count - 1].products.append(String(words.dropFirst("product: ".count)))
             }
         }
         return targets.filter(\.isBundleOfItsOwn)
     }
 
-    /// Every file a target's sources hold.
-    private func files(of target: Target) throws -> [String] {
-        try target.paths.flatMap { path -> [String] in
+    /// Every file that `paths` name or hold.
+    private func files(in paths: [String]) throws -> [String] {
+        try paths.flatMap { path -> [String] in
             let url = SwiftLiteralMask.repositoryRoot.appendingPathComponent(path)
             var isFolder: ObjCBool = false
             guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isFolder), isFolder.boolValue else { return [path] }
@@ -50,6 +54,15 @@ struct PrivacyManifestScanTests {
                                                   "statfs", "statvfs"],
         "NSPrivacyAccessedAPICategoryActiveKeyboards": ["activeInputModes"],
     ]
+
+    /// The Swift among `files` that gives one of those names away, without its
+    /// comments and quoted words.
+    private func code(in files: [String]) throws -> [String] {
+        let names = Self.interfaces.values.flatMap { $0 }
+        return try files.filter { $0.hasSuffix(".swift") }.map(SwiftLiteralMask.source)
+            .filter { text in names.contains(where: text.contains) }
+            .map { SwiftLiteralMask.maskedLines($0).joined(separator: "\n") }
+    }
 
     /// The kinds a manifest gives at least one reason for.
     private func explained(by manifest: String) throws -> Set<String> {
@@ -97,13 +110,18 @@ struct PrivacyManifestScanTests {
     func eachBundleSaysWhy() throws {
         let targets = try targets()
         #expect(targets.count == 6)
+        var shared: [String: [String]] = [:]
         var unsaid: [String] = []
         for target in targets {
-            let files = try files(of: target)
-            let code = try files.filter { $0.hasSuffix(".swift") }.map {
-                try SwiftLiteralMask.maskedLines(SwiftLiteralMask.source($0)).joined(separator: "\n")
+            let files = try files(in: target.paths)
+            #expect(files.contains { $0.hasSuffix(".swift") }, "\(target.name) has no code")
+            // A Release build puts all of a linked product into the bundle,
+            // the parts it never calls included.
+            #expect(!target.products.isEmpty, "\(target.name) links nothing from the package")
+            for product in target.products where shared[product] == nil {
+                shared[product] = try code(in: self.files(in: ["Sources/" + product]))
             }
-            #expect(!code.isEmpty, "\(target.name) has no code")
+            let code = try code(in: files) + target.products.flatMap { shared[$0] ?? [] }
             let manifests = try files.filter { $0.hasSuffix("/PrivacyInfo.xcprivacy") }.map { try SwiftLiteralMask.source($0) }
             unsaid += try unexplained(in: code, by: manifests).map { "\(target.name): \($0)" }
         }

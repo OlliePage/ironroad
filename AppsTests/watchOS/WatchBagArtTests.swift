@@ -107,6 +107,13 @@ struct WatchBagArtTests {
         #expect(UIImage(named: entry.assetName) != nil, "\(entry.assetName)")
     }
 
+    @Test("The Roadwarden's boots draw the small copy of the iPhone's picture, not the shippingbox symbol")
+    func roadwardenBootsDrawTheirPicture() throws {
+        let entry = try #require(WatchBagArt.entry(forUnownedBagID: BagInventoryProjection.Row.id(for: "roadwarden_boots")))
+        #expect(entry.assetName == "RoadwardenBootsIcon" && !entry.isSystemImage)
+        #expect(UIImage(named: entry.assetName) != nil)
+    }
+
     @Test("A ledger-side item with its own worn slot (the Ironbound Barbell) is never treated as a bag stack, even under the bag: prefix")
     func wornLedgerSideItemIsExcludedFromStackArt() {
         #expect(WatchBagArt.entry(forUnownedBagID: BagInventoryProjection.Row.id(for: "ironbound_barbell")) == nil)

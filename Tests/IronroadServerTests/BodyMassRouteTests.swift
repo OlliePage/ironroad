@@ -17,10 +17,6 @@ struct BodyMassRouteTests {
         measuredAt: date, source: .manual)
 
     private struct NoProcessor: WorkoutProcessor { func process(workoutID: String) async throws {} }
-    private struct Resolver: CurrentUserResolving {
-        func user(origin: CurrentUserOrigin) throws -> UserID { SelfUser.value }
-        private enum SelfUser { static let value = BodyMassRouteTests.user }
-    }
     private actor Store: BodyMassStore {
         private(set) var calls: [(BodyMassReadingRequest, Date, UserID)] = []
         private(set) var reads: [(Date, UserID)] = []
@@ -51,7 +47,9 @@ struct BodyMassRouteTests {
             runner: ImmediateBackgroundRunner())
         return Application(router: WebhookRouter.build(ingest: ingest, webhookPath: "/webhooks/hevy",
             xpStore: InMemorySkillXPStore(), readAPIKey: Self.readKey, appWriteAPIKey: writeKey,
-            bodyMass: store, currentUser: Resolver(), now: { Self.date }))
+            bodyMass: store, callers: SharedKeyCallers(authenticator: AppAuthenticator(
+                readAPIKey: Self.readKey, appWriteAPIKey: writeKey, notificationWriteAPIKey: nil), user: Self.user),
+            now: { Self.date }))
     }
     private struct ErrorEnvelope: Decodable {
         struct Detail: Decodable { let code: String; let reason: String? }

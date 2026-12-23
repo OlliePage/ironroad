@@ -57,6 +57,9 @@ production activation, deployment or TestFlight upload occurred. The activation
 PR adds the player-facing release note under the repository's off-flag rule.
 Base integration preserves Mixing's v77 migration, followed by Bonus weekends' v78.
 
+**22 December 2026:** Ollie switched them on, so `fly.toml` now sets true. They go
+live in the release after December's (`pr-bonus-weekends-on`).
+
 
 After master integration, SwiftPM reused one unchanged HevyKit test object with
 the old ContentDocument initializer, while Core had rebuilt Mixing's new recipes

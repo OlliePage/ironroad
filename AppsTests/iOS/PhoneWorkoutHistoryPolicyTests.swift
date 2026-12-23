@@ -31,6 +31,36 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
         XCTAssertFalse(text.contains("reintro") || text.contains("4 to 6 weeks") || text.contains("0.25"), text)
     }
 
+    /// 238 points is the card's width on a 320-point phone. It broke 100 into 10
+    /// and 0 there, which reads as "10 /100 0", and WORKOUTS into WORKOUT and S.
+    func testEnergyCardBreaksNoFigureAndNoWordOnTheNarrowestPhone() async throws {
+        let card = PhoneEnergyCard(store: .preview(snapshot: .init(storeInstanceID: "energy-card-narrow", revision: 1,
+            balance: 100, band: .energized, entries: [], sleepState: .notEnabled,
+            refreshedAt: RecoveryEnergyPreviewFixtures.now)), latestPolicy: .energyEvidence)
+        let host = try WorkoutViewHost(NavigationStack { card.frame(width: 238) })
+        defer { host.close() }
+        func isWhole(_ text: String) -> Bool {
+            text.filter { !$0.isWhitespace }.contains("100/100") && text.contains("workouts")
+        }
+        let text = try await host.renderedText(test: self, name: "energy-card-238", until: isWhole)
+        XCTAssertTrue(isWhole(text), text)
+    }
+
+    /// The guide behind the Power level is as wide on every iPhone. It broke
+    /// Conditioning into Conditionin and g beside a figure of five digits.
+    func testPowerGuideBreaksNoSkillsName() async throws {
+        let guide = FitnessLevelGuide(levelsBySkill: [.chest: 62, .back: 64, .shoulders: 58, .biceps: 55, .triceps: 57,
+            .forearms: 44, .quads: 61, .hamstrings: 52, .glutes: 54, .calves: 38, .core: 47, .endurance: 66,
+            .conditioning: 49, .flexibility: 33, .prayer: 45])
+        let route = try XCTUnwrap(guide.routes.prefix(3).first { $0.skill == .conditioning })
+        XCTAssertTrue((10_000...99_999).contains(route.xpNeeded), "\(route.xpNeeded)")
+        let host = try WorkoutViewHost(PhoneFitnessGuide(guide: guide, openWiki: {}))
+        defer { host.close() }
+        let text = try await host.renderedText(test: self, name: "power-guide", until: { $0.contains("conditioning") })
+        XCTAssertTrue(text.contains("conditioning"), text)
+        XCTAssertTrue(text.contains("levels"), "The figures keep their place: \(text)")
+    }
+
     /// The Energy page names a workout as the Energy card on Home does.
     func testEnergyPageListsAWorkoutByItsShortTitle() async throws {
         let now = RecoveryEnergyPreviewFixtures.now
@@ -213,9 +243,10 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
             until: { $0.contains("your progress") })
         try host.scrollMainContentToBottom()
         let text = try await host.renderedText(test: self, name: "home-latest-from-apple-health\(size)",
-            until: { $0.contains("cycling") && $0.contains("apple") && $0.filter { !$0.isWhitespace }.contains("15m") })
+            until: { $0.contains("cycling") && $0.contains("health") && $0.filter { !$0.isWhitespace }.contains("15m") })
         // The line wraps beside the XP figure, so its words are read one by one.
-        XCTAssertTrue(text.contains("recorded") && text.contains("apple"), text)
+        // Vision can read Apple as Aople.
+        XCTAssertTrue(text.contains("recorded") && text.contains("health"), text)
         XCTAssertTrue(text.filter { !$0.isWhitespace }.contains("15m"), text)
         XCTAssertFalse(text.contains("exercises"), text)
         XCTAssertFalse(text.contains("summary only"), text)

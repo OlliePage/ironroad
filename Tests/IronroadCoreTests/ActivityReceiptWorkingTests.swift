@@ -124,6 +124,37 @@ struct ActivityReceiptWorkingTests {
         ])
     }
 
+    @Test func aGearLedRideIsWorkedOutToItsHeadlineTotalToo() throws {
+        var sample = ActivityAwardSample.fastRide
+        sample.version = .v9
+        let working = try #require(try sample.receipt().working(bonus: sample.bonus))
+        #expect(printed(working.credits) == [
+            "Endurance: all of it, × 1.405 for level 21 = 16267",
+            "Endurance: muscle memory = 277",
+            "Quads: 8.3% (955 XP), × 1.72 for level 42 = 1643",
+            "Glutes: 8.3% (955 XP), × 1.94 for level 48 = 1853"
+        ])
+        #expect(working.credits.compactMap(\.xp).reduce(0, +) == working.total)
+    }
+
+    @Test func aMuscleCatchingUpHasItsBonusNamed() throws {
+        let sample = ActivityAwardSample.behind(version: .v9)
+        let working = try #require(try sample.receipt().working(bonus: sample.bonus))
+        #expect(printed(working.credits) == [
+            "Endurance: all of it, × 1.405 for level 21 = 16267",
+            "Endurance: muscle memory = 277",
+            "Quads: 8.3% (955 XP), × 1.118 for level 17, × 1.701 neglect bonus = 1816",
+            "Glutes: 8.3% (955 XP), × 2.02 for level 50 = 1930"
+        ])
+        #expect(working.credits.compactMap(\.xp).reduce(0, +) == working.total)
+        #expect(working.notes == [
+            "Levels are the ones you held just before this activity.",
+            "A muscle more than 10 levels below your lifting average earns a neglect bonus until it closes the gap.",
+            "Energy does not change XP from Apple Health.",
+            "Figures here are rounded, so they can differ slightly from the rows above or from working it out by hand."
+        ])
+    }
+
     @Test func underAHevyExerciseTheSumLeavesMuscleMemoryOut() throws {
         let working = try #require(try ActivityAwardSample.fastRide.receipt().working(bonus: nil))
         #expect(!working.credits.contains { $0.text.contains("muscle memory") })
@@ -200,6 +231,33 @@ struct ActivityReceiptWorkingTests {
         #expect(!working.notes.contains("Energy does not change XP from Apple Health."))
     }
 
+    @Test func aComebackIsAStepBetweenTheWeekendAndEnergy() throws {
+        var row = ActivityAwardSample(activity: .rowing, source: .hevy, active: 300, metres: 1_000, levels: [:])
+        row.weekend = 1.5
+        row.comeback = 2
+        row.energy = 0.75
+        #expect(try printed(#require(try row.receipt().working(bonus: nil)).steps) == [
+            "1,000 m at the 2:30 per 500 m reference takes 5 minutes", "5 minutes at 140 XP a minute = 700",
+            "Bonus weekend, × 1.5 = 1050", "Comeback bonus, × 2 = 2100", "Energy multiplier, × 0.75 = 1575"
+        ])
+    }
+
+    /// Each skill's share is a share of the doubled XP the steps come to.
+    @Test func aDoubledRideIsWorkedOutToItsHeadlineTotal() throws {
+        var ride = ActivityAwardSample.referenceRide
+        ride.comeback = 2
+        let working = try #require(try ride.receipt().working(bonus: []))
+        #expect(printed(working.steps) == [
+            "6.25 km at the 25 km/h reference takes 15 minutes", "15 minutes at 210 XP a minute = 3150", "Comeback bonus, × 2 = 6300"
+        ])
+        #expect(printed(working.credits) == [
+            "Endurance: all of it, × 1.405 for level 21 = 8851",
+            "Quads: 33% (2,079 XP), × 2.62 for level 42 = 5447",
+            "Glutes: 33% (2,079 XP), × 3.116 for level 48 = 6477"
+        ])
+        #expect(working.total == 20_775)
+    }
+
     @Test func aSingleMinuteIsNotAPlural() throws {
         let minute = ActivityAwardSample(activity: .walking, active: 60, levels: [:])
         #expect(try printed(#require(try minute.receipt().working(bonus: [])).steps).first == "1 minute at 70 XP a minute = 70")
@@ -211,6 +269,7 @@ struct ActivityReceiptWorkingTests {
             ride.metres = 1_200 + Double(step) * 37.77
             ride.levels = [.endurance: 1 + step % 99, .quads: 1 + (step * 7) % 99, .glutes: 1 + (step * 13) % 99]
             ride.muscleMemory = [.endurance: Double(step) * 0.77, .glutes: Double(step % 9) * 1.13]
+            ride.comeback = step % 2 == 0 ? nil : 2
             let receipt = try ride.receipt()
             let working = try #require(try ride.receipt().working(bonus: ride.bonus), "step \(step)")
             let headline = receipt.credited.reduce(0) { $0 + $1.xp }
@@ -275,14 +334,58 @@ struct ActivityReceiptWorkingTests {
         #expect(paying(1, pace: 1.4).working(bonus: nil) == nil, "the minutes do not come to the base")
     }
 
+    /// The comeback doubles the whole ride, so it is a step before the skills
+    /// are paid. Catching up belongs to one skill, so it stays on its line.
+    @Test func aComebackAndCatchingUpAreNamedApart() throws {
+        var ride = ActivityAwardSample.behind(version: .v9)
+        ride.comeback = 2
+        let working = try #require(try ride.receipt().working(bonus: ride.bonus))
+        #expect(printed(working.steps).contains { $0.hasPrefix("Comeback bonus, × 2") })
+        #expect(printed(working.credits).contains("Quads: 8.3% (1,910 XP), × 1.118 for level 17, × 1.701 neglect bonus = 3633"))
+    }
+
+    /// An app from before the neglect bonus reads everything but the bonus.
+    @Test func anAppThatDoesNotKnowTheNeglectBonusHidesTheSum() throws {
+        let sample = ActivityAwardSample.behind(version: .v9)
+        let sent = try JSONEncoder().encode(sample.receipt())
+        #expect(try JSONDecoder().decode(ActivityReceiptPayload.self, from: sent).working(bonus: sample.bonus) != nil)
+        let text = String(decoding: sent, as: UTF8.self)
+        #expect(text.contains("\"neglectMultiplier\""))
+        let older = Data(text.replacingOccurrences(of: "\"neglectMultiplier\"", with: "\"unknownToThisApp\"").utf8)
+        let receipt = try JSONDecoder().decode(ActivityReceiptPayload.self, from: older)
+        #expect(receipt.basis?.skills.count == 3)
+        #expect(receipt.working(bonus: sample.bonus) == nil)
+    }
+
+    /// An app installed before the comeback had a line does not know the factor
+    /// the server now sends. The figures it can show fall short of the rows, so
+    /// it goes on showing the activity with no sum.
+    @Test func anAppThatDoesNotKnowTheComebackShowsNoSum() throws {
+        var ride = ActivityAwardSample.fastRide
+        ride.comeback = 2
+        let receipt = try ride.receipt()
+        #expect(receipt.working(bonus: ride.bonus) != nil)
+
+        var sent = try #require(try JSONSerialization.jsonObject(with: APIJSONCoding.encode(receipt)) as? [String: Any])
+        var basis = try #require(sent["basis"] as? [String: Any])
+        #expect(basis.removeValue(forKey: "comebackMultiplier") != nil)
+        sent["basis"] = basis
+        let older = try APIJSONCoding.decode(ActivityReceiptPayload.self, from: JSONSerialization.data(withJSONObject: sent))
+        #expect(older.basis != nil)
+        #expect(older.working(bonus: ride.bonus) == nil)
+        #expect(older.facts == receipt.facts)
+        #expect(older.credits(bonus: ride.bonus) == receipt.credits(bonus: ride.bonus))
+    }
+
     /// Every line a receipt can print is held to the rules its fixed strings
     /// are, and a line of its own never repeats the explanation's phrase.
     @Test func everyLineKeepsToTheAppsOwnWords() throws {
         var bonusRow = ActivityAwardSample(activity: .rowing, source: .hevy, active: 290, metres: 1_000, levels: [.back: 12])
         bonusRow.weekend = 1.5
+        bonusRow.comeback = 2
         bonusRow.energy = 1.1
         let samples: [ActivityAwardSample] = [
-            .fastRide, .referenceRide, bonusRow,
+            .fastRide, .referenceRide, bonusRow, .behind(version: .v9),
             .init(activity: .cycling, active: 900, elapsed: 1_800, watts: 187, levels: [.quads: 60]),
             .init(activity: .cycling, active: 900, watts: 900, levels: [:]),
             .init(activity: .cycling, active: 900, watts: 4, levels: [:]),

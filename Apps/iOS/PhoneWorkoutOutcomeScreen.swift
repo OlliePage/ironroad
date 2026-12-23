@@ -540,7 +540,7 @@ struct PhoneWorkoutOutcomeScreen: View {
 
     private func finalFacts(_ outcome: WorkoutOutcomePayload) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            if outcome.bonusWeekend != nil { PhoneBonusWeekendReceiptLine() }
+            ForEach(outcome.bonuses) { PhoneBonusWeekendReceiptLine(bonus: $0) }
             if outcome.progression != nil || outcome.kinetics != nil {
                 PhoneFoldSection(title: "WORKOUT DETAILS", isExpanded: $detailsExpanded, seed: 9_310,
                                  toggleIdentifier: "phone.outcome.details") {

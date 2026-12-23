@@ -1,0 +1,54 @@
+{
+  "damageSkills": {
+    "moor_cudgel": ["back", "shoulders"],
+    "rusted_dirk": ["forearms", "triceps"],
+    "wood_axe": ["back", "shoulders"],
+    "pitch_torch": ["forearms", "triceps"],
+    "iron_maul": ["back", "shoulders"],
+    "ash_spear": ["forearms", "triceps"],
+    "quarry_blade": ["forearms", "triceps"],
+    "ember_brand": ["forearms", "triceps"],
+    "reeve_hammer": ["back", "shoulders"],
+    "hart_spear": ["forearms", "triceps"],
+    "abbot_blade": ["forearms", "triceps"],
+    "ash_king_brand": ["forearms", "triceps"],
+    "ironbound_barbell": ["back", "shoulders"],
+    "stack_pin_dirk": ["forearms", "triceps"],
+    "plate_flail": ["back", "shoulders"],
+    "braemar_hammer": ["back", "shoulders"],
+    "fellrunners_spear": ["forearms", "triceps"]
+  },
+  "itemLog": {
+    "workouts": [
+      "ironbound_barbell", "stack_pin_dirk", "plate_flail", "braemar_hammer", "fellrunners_spear",
+      "wayfarer_boots", "wayfarer_shield", "road_amulet", "preservation_potion", "bonus_xp_potion",
+      "lamp_lesser", "lamp_standard", "lamp_greater", "lamp_radiant", "knurled_tabard", "twinbell_bracers",
+      "chalked_cape", "mile_eaters_leggings", "summit_hood", "tidewater_amulet", "lotus_band"
+    ],
+    "monsters": [
+      "moor_cudgel", "rusted_dirk", "wood_axe", "pitch_torch", "iron_maul", "ash_spear", "quarry_blade",
+      "ember_brand", "reeve_hammer", "hart_spear", "abbot_blade", "ash_king_brand", "leather_jerkin",
+      "leather_hood", "leather_leggings", "chain_hauberk", "chain_coif", "chain_leggings", "plate_cuirass",
+      "plate_helm", "plate_greaves", "bread", "stew", "pie", "strength_draught", "hawkeye_tonic",
+      "stoneskin_draught", "tattered_cape"
+    ],
+    "clues": [
+      "fragment_iron_frame", "fragment_ash_icons", "fragment_moor_palette"
+    ],
+    "visitors": [
+      "llama_wool_scarf", "roadwarden_boots", "stoker_gauntlets", "quarryman_ring", "ironbelly_sash",
+      "willow_wreath"
+    ]
+  },
+  "hiddenUntilFound": ["preservation_potion"],
+  "descriptions": {
+    "wayfarer_boots": "The left boot has been repaired twice. The right refuses to discuss it.",
+    "lamp_lesser": "On the underside, a maker's mark: ‘Tested in draughts.’",
+    "bread": "Wrapped in a cloth someone would like back.",
+    "tattered_cape": "The last owner mended it in blue. You can count where they ran out.",
+    "roadwarden_boots": "A spare lace is tucked inside. Someone thought ahead."
+  },
+  "commonDrops": [
+    "fragment_iron_frame", "fragment_ash_icons", "fragment_moor_palette", "lamp_lesser", "stack_pin_dirk"
+  ]
+}

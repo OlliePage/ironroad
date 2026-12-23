@@ -10,7 +10,13 @@ final class WatchScopedRead<Value: Codable & Sendable>: ObservableObject {
     @Published private(set) var isLoading = false
     @Published private(set) var failure: WatchReadFailure?
     @Published private(set) var lastSuccessfulUpdate: Date?
+    /// When the server was asked for `value`, which tells how things stood then
+    /// and not when the answer came in. Nil for what an earlier launch saved.
+    @Published private(set) var lastSuccessfulReadStartedAt: Date?
     @Published private(set) var cacheError: String?
+    /// The server has answered since this began or the connection changed.
+    /// Until then `value` is what an earlier launch saved.
+    private(set) var hasAnswered = false
     private let settings: ConnectionSettings
     private let cache: ReadSnapshotCache<Value>
     private let cacheContext: String
@@ -47,16 +53,19 @@ final class WatchScopedRead<Value: Codable & Sendable>: ObservableObject {
         generation &+= 1
         let owner = generation
         let scope = ReadRequestIdentity.current(settings)
+        let startedAt = now()
         isLoading = true
         defer { if owner == generation { isLoading = false } }
         do {
             let payload = try await request(configuration.url, configuration.key)
             guard accepts(owner, scope) else { return }
             try validate(payload)
+            hasAnswered = true
             value = payload
             failure = nil
             let date = now()
             lastSuccessfulUpdate = date
+            lastSuccessfulReadStartedAt = startedAt
             do {
                 try cache.save(payload, at: date, scope: diskScope(scope))
                 cacheError = nil
@@ -76,7 +85,8 @@ final class WatchScopedRead<Value: Codable & Sendable>: ObservableObject {
         identity = next
         cancelRefresh()
         guard changesScope else { return }
-        value = nil; failure = nil; lastSuccessfulUpdate = nil; cacheError = nil
+        hasAnswered = false
+        value = nil; failure = nil; lastSuccessfulUpdate = nil; lastSuccessfulReadStartedAt = nil; cacheError = nil
         guard next.scope != "unconfigured" else { return }
         do {
             if let saved = try cache.load(scope: diskScope(next)) {

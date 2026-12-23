@@ -171,6 +171,8 @@ public enum DiaryCopy {
     // MARK: - Phone chrome
 
     public static let screenTitle = "Achievement Diaries"
+    public static let rewardWaitingTag = "Reward"
+    public static let lastFinishedHeading = "Last finished"
     public static let boardTab = "Board"
     public static let achievementsTab = "Achievements"
     public static let claim = "Claim"
@@ -249,6 +251,9 @@ public enum DiaryCopy {
             case .pilates: "Pilates"
             case .stretching: "stretching"
             case .mindAndBody: "mind and body"
+            case .cycling: "outdoor rides"
+            case .indoorCycling: "indoor rides"
+            case .mindful: "mindful sittings"
             }
         }
         return "\(sentenceCase(list(words))) all count."
@@ -340,7 +345,8 @@ public enum DiaryCopy {
         strings += DiaryTier.allCases.map(tierName)
         strings += DiaryTier.allCases.map(tierCompleteHeadline)
         strings += DiaryTier.allCases.flatMap { [rewardSubLabel(tier: $0, isCosmetic: false), rewardSubLabel(tier: $0, isCosmetic: true)] }
-        strings += [collapsedNotice(count: 12), screenTitle, boardTab, achievementsTab, claim, claimed,
+        strings += [collapsedNotice(count: 12), screenTitle, rewardWaitingTag, lastFinishedHeading,
+                    boardTab, achievementsTab, claim, claimed,
                     rewardLabel, switchedOff, notConnected, refreshFailed, healthLine, doneLabel, notYetLabel,
                     taskCount(completed: 13, of: 21), untick, restore, struckHint, swipeOfflineMessage,
                     taskChangedMessage, countsTowardsHeading,
@@ -367,6 +373,13 @@ public enum DiaryCopy {
         let yoga = DiaryOutingEvidence(
             id: "sample", source: .health, kind: .yoga, startedAt: Date(timeIntervalSince1970: 0),
             endedAt: Date(timeIntervalSince1970: 2_700), durationSeconds: 2_700, distanceMetres: nil, ascentMetres: nil)
+        let hour = DateInterval(start: Date(timeIntervalSince1970: 0), duration: 3_600)
+        let ridesAndSitting = [DiaryOutingKind.cycling, .indoorCycling, .mindful].map { kind in
+            DiaryOutingEvidence(
+                id: "sample", source: .health, kind: kind, startedAt: hour.start, endedAt: hour.end,
+                durationSeconds: hour.duration, distanceMetres: kind == .mindful ? nil : 24_000, ascentMetres: nil)
+        }
+        strings += ridesAndSitting.map(DiaryJudge.summary(of:)) + ["Mindful time for under a minute"]
         strings += [
             DiaryJudge.summary(of: bench), DiaryJudge.summary(of: run), DiaryJudge.summary(of: yoga),
             "Pull Up, 12 repetitions", "Handstand Hold, 31 seconds", "10 different lifts",

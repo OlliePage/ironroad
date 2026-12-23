@@ -454,12 +454,12 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
 
     // MARK: Move Points read model
 
-    /// One award per workout that has ever contributed set XP, excluding any
-    /// workout whose Energy outcome is still `pending` — that exclusion,
-    /// not a zeroed value, is how a pending outcome contributes nothing.
-    /// Reprocessing a workout replays into the same figure because the fold
-    /// is over `workout_set_xp`, an immutable append-only trace, joined
-    /// live to whatever the workout's outcome currently is.
+    /// One award per workout, excluding any whose Energy outcome is still
+    /// `pending` — that exclusion, not a zeroed value, is how a pending
+    /// outcome contributes nothing. Each is worth the XP it earned before the
+    /// level bonus (`workout_base_award`), joined live to whatever the
+    /// workout's outcome currently is. A version 1 workout, which had no level
+    /// bonus and no such row, is worth the XP it was paid.
     func readAwards(_ db: Database, for user: UserID) throws -> [Journey.Award] {
         let frozen = try readHistoricalEnergySources(in: db, for: user)
         return try Row.fetchAll(

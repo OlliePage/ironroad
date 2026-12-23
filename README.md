@@ -124,13 +124,15 @@ NOTIFICATION_WRITE_API_KEY=… \
 swift run ironroad-server
 ```
 
-All six variables are required and the server refuses to boot without them —
-a receiver that starts without a Hevy key would answer 200 to every delivery
-and score nothing. The webhook secret and read key must be distinct, strong
-values of at least 32 characters; the app write key must be equally strong and
-different from both. The notification write key must be equally strong and
-different from every other credential. Set `ALLOW_WEAK_WEBHOOK_SECRET=1` to
-override only the webhook-secret check locally.
+All six variables are required and the server refuses to boot without them — a
+receiver that starts without a Hevy key would answer 200 to every delivery and
+score nothing. The last three stop being required once `IRONROAD_SHARED_KEYS`
+is `false`. The webhook secret and read key must be distinct, strong values of
+at least 32 characters; the app write key must be equally strong and different
+from both. The notification write key must be equally strong and different from
+every other credential. Set `ALLOW_WEAK_WEBHOOK_SECRET=1` to override only the
+webhook-secret check locally. No configured key may begin with `irk1_`, which
+marks a player's own key.
 
 | Variable | Default | Purpose |
 |---|---|---|
@@ -141,6 +143,10 @@ override only the webhook-secret check locally.
 | `APP_WRITE_API_KEY` | *required* | iPhone-only credential for body-mass readings, Energy finalisation and existing app mutations |
 | `NOTIFICATION_WRITE_API_KEY` | *required* | Scoped iPhone/Watch credential accepted only for push registration/disable, reading that registration back, the device's time zone, and seen receipts |
 | `CONTENT_PUBLISH_API_KEY` | *unset* | Optional. Accepted only by `POST /content` (`tools/content/content.py publish`). Unset means publishing answers `503 content_publishing_unavailable`; the diary list still serves whatever was last published, or the built-in list. |
+| `OPERATOR_API_KEY` | *unset* | Optional. Opens `GET /operator/summary`, `GET /health/report` and `GET /reconciliation`, and nothing else. At least 32 random characters, different from every other key. Unset means the summary answers `503 operator_unavailable`; the other two still open to `READ_API_KEY` until the shared keys are turned off. Setting it: section 4 of the [production runbook](docs/operations/production-runbook.md). |
+| `IRONROAD_SIGN_IN` | `off` | Whose own keys work, beside the shared ones: `off` nobody's, `owner` only the owner's, `friends` everyone's who has been let in, `closed` everyone's who already has one while nobody can sign in. Nothing hands out a key yet. Anything but `off` needs `IRONROAD_PUBLIC_URL`, and `friends` is refused while the shared keys are on. See section 4 of the [sign-in design](docs/superpowers/specs/2026-12-22-sign-in-design.md). |
+| `IRONROAD_SHARED_KEYS` | `true` | `false` turns off `READ_API_KEY`, `APP_WRITE_API_KEY` and `NOTIFICATION_WRITE_API_KEY`: they are no longer required and open nothing. Refused while `IRONROAD_SIGN_IN` is `off`, because nobody could get in. `READ_API_KEY` is then only used to make the owner's account in a database that has none, and must still be strong and different from every other credential if it is set. |
+| `IRONROAD_PUBLIC_URL` | *unset* | This server's own address, exactly as the app has it, such as `https://ironroad.fly.dev`. Not a secret. Needed once sign-in is on. |
 | `HEALTH_HEARTBEAT_URL` | *unset* | Optional, and a secret. An `https` address at an outside heartbeat service. The server calls it every five minutes unless its health report is critical, and the service emails when the calls stop. Unset or blank means no calls. A malformed value is logged without being repeated, and the server starts without it. Setting it up: section 9 of the [production runbook](docs/operations/production-runbook.md). |
 | `DATABASE_PATH` | `./ironroad.sqlite` | SQLite database; set to `/data/ironroad.sqlite` on Fly |
 | `FAILED_INGEST_RETRY_INTERVAL_SECONDS` | `300` | How often failed post-acknowledgement workout jobs are retried; accepted range 30–86,400 seconds |
@@ -155,7 +161,7 @@ override only the webhook-secret check locally.
 | `LOG_LEVEL` | `info` | |
 | `PUSH_ENABLED` | `false` | Enables delivery-intent creation and the APNs worker; leave false through migration verification |
 | `DECAY_DIGEST_ENABLED` | `false` | Enables durable 48-hour level-drop forecasts after nightly decay, at most one per account per rolling seven days. Push also requires `PUSH_ENABLED` and the decay-warning preference. Keep disabled until compatible phone/Watch clients and migration are qualified; see [digest rollout](docs/operations/2026-09-16-weekly-decay-digest.md). |
-| `DIARIES_ENABLED` | `false` (the QA server defaults it `true`) | Switches on the seven OSRS-style achievement diaries: `GET /diaries`, `POST /diaries/outings`, `POST /diaries/seen` and `POST /diaries/{diary}/{tier}/claim`. The store is always built; while this is off, every route answers 503 `diaries_unavailable`. Off in production because completions are permanent. |
+| `DIARIES_ENABLED` | `false` (the QA server defaults it `true`) | Switches on the OSRS-style achievement diaries: `GET /diaries`, `POST /diaries/outings`, `POST /diaries/seen` and `POST /diaries/{diary}/{tier}/claim`. The store is always built; while this is off, every route answers 503 `diaries_unavailable`. On in production (`fly.toml`). |
 | `LIFTING_VISITORS_ENABLED` | `false` | Lets the Quarryman and the Ironbelly arrive after a scored Hevy workout and be judged from its sets, paying a lamp and sometimes a cosmetic into the bag; arrival pushes also require `PUSH_ENABLED` and the Bonus events preference. Stays off by Ollie's decision of 2026-09-23 ("keep random events off if it cant be shown") until `it-random-events-ui` ships and the phone can show these visitors: one visit may be live at a time, so a hidden one would also block the Roadwarden. A visitor failure is logged and skipped and never costs the workout its XP. Needs migration `v49-visitor-arrival-push`. See [the plan](docs/superpowers/plans/2026-09-23-it-random-events-server.md). |
 | `PUSH_BATCH_SIZE` | `20` | Maximum delivery claims per worker pass; accepted range 1–100 |
 | `PUSH_POLL_INTERVAL_SECONDS` | `2` | Idle polling interval; accepted range 0.25–60 seconds |
@@ -304,15 +310,18 @@ not do.
 
 The fight engine lives in `IronroadCore` (`FightHand`, `FightState`, `FightEngine`)
 and is pure: a fight reads levels, gear and the prayer level, never a session,
-a day or Energy. The hand is derived from the worn weapon and the bag; a turn is
-any number of card plays on a Stamina budget, then End Turn; prayers light and
-drain Chi. The server opens a fight with a seed (`POST /fights`), the phone
+a day or Energy. The hand is derived from the worn weapon, the unlocked prayers
+and the bag; a turn is any number of cards, paid for in Stamina or, for a
+prayer, in Chi, then End Turn. The server opens a fight with a seed
+(`POST /fights`), the phone
 plays, and the server replays the submitted plays through the same engine
 (`POST /fights/:id/plays`) before paying out. Sending the same plays again after
 a lost answer returns the first result and pays nothing twice. A fight is an encounter
 (decision 10): while one is open a second `POST /fights` answers
 `409 encounter_open`, `GET /fights/open` returns the same seed and board to
-resume it, and it ends only by a win, a death or a Flee. A boss already
+resume it, and it ends only by a win, a death or a Flee. A phone names the newest
+fight rules it can play in `X-Ironroad-Fight-Rules`; one too old for the open
+fight is answered `400 rules_unsupported` instead. A boss already
 beaten in that region answers `410 boss_defeated` instead. The encounter card
 reads `GET /fights/preview/:speciesID`, which carries no seed, so walking on
 opens nothing and pressing Fight is what issues the seed. Fighting never
@@ -400,7 +409,10 @@ leaves one boost waiting (migration `v84-drop-table-version-and-drinking`). The
 next newly scored workout with any lifting XP spends it and earns 10% more
 lifting XP. A second shake answers `409 boost_already_waiting`, and a drink with
 no effect, such as a Whey Shake, answers `400 drink_has_no_effect`; both stay in
-the bag. The request id makes a retry repeat the first answer. See
+the bag. The request id makes a retry repeat the first answer. While a boost waits, `GET /bag` and
+the bag in the answers to wearing, mixing and drinking carry `waitingDrinks` beside
+`mixingAvailable`. The workout that used it carries `drinks` (`itemID`, `multiplier`) in
+`GET /workouts` and `GET /workouts/{id}`, whether or not the switch is still on. See
 `docs/superpowers/specs/2026-10-05-it-mixing.md`.
 
 ### Move Points and the journey
@@ -659,8 +671,9 @@ logged rather than raised, so a Hevy outage never stops the server.
 curl -H "Authorization: $READ_API_KEY" http://127.0.0.1:8080/reconciliation
 ```
 
-`GET /reconciliation` answers 503 when the server was composed without the
-store, otherwise the same read key as `/skills` returns `lastPassAt`, `since`
+`GET /reconciliation` takes `OPERATOR_API_KEY` or, for now, the read key. It
+answers 503 when the server was composed without the store, otherwise
+`lastPassAt`, `since`
 and up to `ReconciliationConstants.maximumRevisionsListed` (200) revisions,
 newest first: each carries the `workoutID`, its `kind` (`edited`, `deleted` or
 `unscored`), Hevy's own timestamp, the moment Ironroad originally scored it
@@ -670,7 +683,7 @@ rows, both `null`/`0` for `unscored`.
 
 ### Monitoring
 
-`GET /health/report` (read key) judges eleven signals against named thresholds
+`GET /health/report` (`OPERATOR_API_KEY` or, for now, the read key) judges eleven signals against named thresholds
 (`Sources/IronroadServer/Monitoring.swift`'s `MonitoringThresholds`), a silent
 Hevy feed first among them. It answers `200` for `ok` and `warn`, `503` for `critical`,
 and is never cached (`Cache-Control: no-store`); a store error itself makes
@@ -680,8 +693,7 @@ stays Fly's own liveness check.
 
 The report starts with an empty write, so it is `critical` too while something
 else holds the database locked. It does not see a disk that has stopped saving
-(runbook §9). Nobody outside needs the read key to learn that something is
-wrong. With `HEALTH_HEARTBEAT_URL` set, `HealthHeartbeatService` builds the same
+(runbook §9). Nobody outside needs a key to learn that something is wrong. With `HEALTH_HEARTBEAT_URL` set, `HealthHeartbeatService` builds the same
 report every five minutes and, unless it is `critical`, calls that address once.
 The service behind it emails when the calls stop. The production runbook's §9
 says how to set it up and what each signal means.
@@ -710,6 +722,23 @@ are deployment-wide, not scoped to one account — the outbox and the volume
 both are, by their nature. Thresholds are code-configured
 (`ServerSettings.monitoringThresholds`), not an environment variable — see
 HANDOVER.
+
+### Operator's summary
+
+`GET /operator/summary` (`OPERATOR_API_KEY` only) answers the release checks in
+section 5 of the [production runbook](docs/operations/production-runbook.md) in
+one call. It is about `owner`, changes nothing and is never cached. It answers
+`503 operator_unavailable` while no key is set.
+
+```sh
+curl -H "Authorization: $OPERATOR_API_KEY" http://127.0.0.1:8080/operator/summary
+```
+
+The body is `{skillCount, totalLevel, latestWorkout?: {id, totalXP}, equipment:
+[{id, isEquipped}], energyFeeds: {workoutDebits, xpChallenges}, sync,
+writeStoresReady}`. `sync` is everything `GET /sync` says, with the dates
+written out. `writeStoresReady` says whether every store a write needs was wired
+when the server started.
 
 ### Energy and sleep recovery
 
@@ -1071,8 +1100,8 @@ Both shares are tunable via `MuscleGroupAttribution.Constants`.
   `distance_duration`, `bodyweight_weighted`, `short_distance_weight`,
   `bodyweight_assisted`, `steps_duration` and `floors_duration`. Unknown values
   remain unscored. The live account also contains 13 custom templates. Up to
-  scoring version 7 they are surfaced and skipped. Version 8 (registered, not
-  current) scores the seven that train a muscle, while the six stretches and
+  scoring version 7 they are surfaced and skipped. Versions 8 and 9 score the
+  seven that train a muscle, while the six stretches and
   warm-ups still score nothing. A custom with no row in the attribution table
   scores at most its weighted sets; `docs/operations/content.md` has the exact
   rule.

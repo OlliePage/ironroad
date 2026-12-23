@@ -93,7 +93,7 @@ leg and the boss leg, each at `s_mm = 0`, of all three shipped regions, all
 composed at `weather = overcast`, `light = day`, `node_state.state =
 revealed`.
 
-## The Swift port and the parity sweep
+## The Swift port and the parity sweeps
 
 `Sources/IronroadCore/World/` is the app's port of `generate` (with the road
 sampler, `frame`, `noise2` and the canonical serialiser). Three golden regions
@@ -112,6 +112,20 @@ python tools/world/parity_sweep.py --check  # exit 1 if it is stale
 fingerprint every `ironroad_world` module. `tests/test_parity_sweep.py` fails
 if the sweep is stale; `WorldGeneratorParityTests` in the Swift suite fails if
 the port disagrees with any row.
+
+The composer has the same arrangement. The six golden vistas all stand at
+`s_mm = 0` under one weather and light, so
+`assets/world/parity/1.0.0/composer-sweep.json` holds the hash of every prop in
+67 regions and of 815 scenes chosen where a port is likeliest to go wrong, with
+the ground, cameras and weather beside them.
+
+```
+python tools/world/composer_sweep.py          # rewrite the sweep
+python tools/world/composer_sweep.py --check  # exit 1 if it is stale
+```
+
+`tests/test_composer_sweep.py` and `WorldComposerParityTests` guard its two
+sides. The registries both ports read are `emit_swift_registry.py`'s output.
 
 ## Tests
 

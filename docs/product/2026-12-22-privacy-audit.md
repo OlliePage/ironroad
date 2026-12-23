@@ -84,6 +84,8 @@ player then deletes it in Health (`CardioAwardStore.swift:445-448`, `BodyMassHea
   (`HealthKitDiaryOutingClient.swift:37-64`, `WebhookRouter.swift:889`). These go back to the first
   session the game has scored, or 30 days if there is none (`SQLiteDiaryStore.swift:514-520`,
   `PhoneDiaryStore.swift:368`). Older workouts copied from Hevy only for counting (entry 7) do not set that date.
+  The Cycling diary, added after this audit was read, sends rides as well, just as far back, and says whether
+  each was indoors. An indoor ride's distance and climb are sent and kept, although the diaries do not count them.
 - **Leaves the phone, for a visitor's request:** the start, end and XP id of the workout that met it, and
   whether the switch is on (`RandomEventPayloads.swift:133-138`, `WebhookRouter.swift:797,815`).
 - **Also kept on the iPhone,** left out of backups: each workout's kind, times and score
@@ -152,7 +154,8 @@ player then deletes it in Health (`CardioAwardStore.swift:445-448`, `BodyMassHea
 - **What the XP gives away:** the length, almost exactly, and so the start. The XP is 136 a minute for the first
   60 minutes of a day and 68 for the next 30, and it is sent unrounded (`CardioXP.swift:100,455-465`,
   `ScoringVersion.swift:173-174`). Only time past those 90 minutes, or shared with sleep or another session,
-  hides anything.
+  hides anything. For the Prayer diary, added after this audit was read, the server works the length out
+  (`mindfulSitting` in `DiaryOutings.swift`), and writes it down beside any achievement the player unticks.
 - **Also kept on the iPhone,** left out of backups: the periods already counted
   (`PrayerAwardPersistence.swift:34-47,175-178`).
 
@@ -375,13 +378,19 @@ assistant working beside a fetched copy of the live database
 (`2026-10-12-exercise-attribution-release.md:15,20,25`). So far that is the owner's own data. OpenAI's Codex
 has worked in this repository too; no record shows it reading live data.
 
-## What signing in will add (not built)
+## What signing in will add (partly built)
 
-From [the design](../superpowers/specs/2026-12-22-sign-in-design.md). Nothing here is collected today.
+From [the design](../superpowers/specs/2026-12-22-sign-in-design.md). Nobody can sign in yet, so only the first
+item here is collected.
 
-- **On the server:** Apple's identifier for the person, a label the owner types, dates, and one-way
-  fingerprints of the keys (lines 70-73). People waiting to be let in are forgotten after 14 days
-  (line 354). Ended sign-ins stay, as dates (line 359).
+- **On the server already,** from the release that carries steps 3 and 4 of the design: an account for the owner,
+  with the date it was made, a one-way fingerprint of the read key, and when a shared key was last used. That
+  last date is written down once a day at most (`SQLiteAccountStore.swift`, `SQLiteSignInStore.swift`). Product
+  Interaction, which both apps already declare, covers it.
+- **On the server once people sign in:** Apple's identifier for the person, a label the owner types, dates, and
+  one-way fingerprints of the keys (lines 70-73). The dates are when the account was made, linked to Apple, closed
+  and marked for erasing, and when each sign-in began, was last used and ended, with why it ended. People waiting
+  to be let in are forgotten after 14 days (line 354). Ended sign-ins stay, as dates (line 359).
 - **On the iPhone:** Apple's identifier for the person and a tag for the account (lines 596-601).
 - **Never kept:** a name, an email or internet address, or the signed note Apple gives the phone (lines
   266-277). The app does not ask Apple for a name or email.
@@ -570,9 +579,10 @@ Swift, `project.yml` and the app spec were out of bounds for the audit, so these
 - **The live server:** its release, settings, the 14-day copy setting and what it holds.
 - **What a deleted app leaves in the Keychain.** The account guide says entries can remain; Apple's own
   documentation was not found to say either way.
-- **Whether iOS keeps server answers in its web cache.** The apps ask for fresh ones, but only the health
-  report is marked not to be stored (`WebhookRouter.swift:1119`). The sign-in design will mark every answer
-  that way (line 437).
+- **Whether iOS keeps server answers in its web cache.** The apps ask for fresh ones. From the release
+  that carries steps 1 and 2 of the sign-in design, the server also marks every player's answer, the health
+  report and the operator's summary not to be stored (`PlayerRoutes.swift`). Nobody has checked on a phone
+  what earlier answers left behind.
 - **Which Claude account handled the owner's live data, and its settings.** They decide how long Anthropic keeps it, and
   whether its data processing agreement applied.
 - **The built apps.** Nothing here was compiled, archived or installed.

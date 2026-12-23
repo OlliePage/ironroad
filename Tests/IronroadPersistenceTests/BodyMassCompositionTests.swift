@@ -37,11 +37,13 @@ struct BodyMassCompositionTests {
             fetchWorkout: { _ in workout }, currentUser: SingleOwnerUserResolver(), now: { now },
             logger: .init(label: "test.body-mass-composition"))
         let runner = composition.runner
+        let readKey = try #require(settings.readAPIKey)
+        let writeKey = try #require(settings.appWriteAPIKey)
         try await Application(router: composition.router).test(.router) { client in
             for (id, mass, ago) in [(1, 70.0, 2.0), (2, 90.0, 1.0)] {
                 let reading = BodyMassReadingRequest(readingID: String(format: "mass-00000000-0000-0000-0000-%012d", id),
                     kilograms: mass, measuredAt: now.addingTimeInterval(-ago * 86_400), source: .manual)
-                try await client.execute(uri: "/body-mass", method: .post, headers: [.authorization: settings.appWriteAPIKey],
+                try await client.execute(uri: "/body-mass", method: .post, headers: [.authorization: writeKey],
                     body: ByteBuffer(bytes: APIJSONCoding.encode(reading))) { response in
                     #expect(response.status == .ok)
                     let receipt = try APIJSONCoding.decode(BodyMassReceiptPayload.self, from: Data(buffer: response.body))
@@ -49,7 +51,7 @@ struct BodyMassCompositionTests {
                     #expect(receipt.measuredAt == reading.measuredAt)
                 }
             }
-            try await client.execute(uri: "/body-mass", method: .get, headers: [.authorization: settings.readAPIKey]) { response in
+            try await client.execute(uri: "/body-mass", method: .get, headers: [.authorization: readKey]) { response in
                 #expect(response.status == .ok)
                 let state = try APIJSONCoding.decode(BodyMassStatePayload.self, from: Data(buffer: response.body))
                 #expect(state.averageKilograms == 80)
@@ -61,7 +63,7 @@ struct BodyMassCompositionTests {
                 #expect(response.status == .ok)
             }
             await runner.drain()
-            let skills = try await client.execute(uri: "/skills", method: .get, headers: [.authorization: settings.readAPIKey]) { response in
+            let skills = try await client.execute(uri: "/skills", method: .get, headers: [.authorization: readKey]) { response in
                 #expect(response.status == .ok)
                 return try APIJSONCoding.decode(SkillsPayload.self, from: Data(buffer: response.body))
             }
@@ -71,7 +73,7 @@ struct BodyMassCompositionTests {
                 #expect(abs(chest.totalXP - 2367.3102604681) < 1e-8)
                 #expect(chest.level == 14)
             }
-            let page = try await client.execute(uri: "/outcomes?state=unseen", method: .get, headers: [.authorization: settings.readAPIKey]) { response in
+            let page = try await client.execute(uri: "/outcomes?state=unseen", method: .get, headers: [.authorization: readKey]) { response in
                 return try APIJSONCoding.decode(WorkoutOutcomeListPayload.self, from: Data(buffer: response.body))
             }
             let outcome = try #require(page.outcomes.first)

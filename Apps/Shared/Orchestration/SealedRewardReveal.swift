@@ -130,13 +130,15 @@ public enum SealedRewardRevealCopy {
 
     public static func result(for opened: OpenedWorkoutDrop) -> String {
         if opened.items.isEmpty { return empty }
-        return opened.alreadyOpened ? alreadyOpened : addedToBag
+        return ([opened.alreadyOpened ? alreadyOpened : addedToBag]
+            + opened.items.compactMap { EquipmentBoostSummary.chestLine($0.itemID) }).joined(separator: "\n")
     }
 
     static var all: [String] {
         let fixed = [sealed, sealedElsewhere, opening, opened, stillSealed, openAction, addedToBag, itemsFound, commonAdded, alreadyOpened,
                      empty, unreadable, openOnPhone, continueToReward, done, takeAll]
-        return fixed + [false, true].compactMap { clueCasket -> String? in
+        let pieces = OutfitLadder.live.itemIDs.compactMap(EquipmentBoostSummary.chestLine)
+        return fixed + pieces + [false, true].compactMap { clueCasket -> String? in
             SealedRewardReveal(reward: .sealed(dropID: "sample", clueCasket: clueCasket)).map { heading($0.casket) }
         }
     }

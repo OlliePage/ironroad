@@ -22,12 +22,18 @@ fly ssh console -a ironroad --machine <literal-machine-id> \
   --command 'setpriv --reuid=10001 --regid=10001 --clear-groups /app/ironroad-server list-users'
 ```
 
+`account-list`, run the same way, says more about each one: whether they are
+signed in, when that sign-in was last used, and how the last one ended. For
+`owner` it also says when a shared key was last used. Then come the people waiting
+to be let in. A last use can be a day behind, because the server writes one down
+once a day at most.
+
 Today the server gives every request to one account, `owner`, so erasing it
 empties the game.
 
 To rehearse, run the same commands on a
 [private copy](production-runbook.md#3-rehearse-the-current-migration-ledger-on-a-copy)
-with `DATABASE_PATH=<copy> ironroad-server …`. None of the three commands makes
+with `DATABASE_PATH=<copy> ironroad-server …`. None of these commands makes
 a database that is not there, or migrates one. `account-export` and
 `account-erase` also refuse one that has not had exactly the migrations their own
 build knows.
@@ -67,7 +73,9 @@ The file is JSON and explains itself. It holds:
 - the custom exercises that the account's own rows use (see below);
 - the time, and the last migration the database had;
 - each credential it holds back: notification tokens, the one-time codes of
-  Energy readings, and the fingerprint of the Hevy key;
+  Energy readings, the fingerprint of the Hevy key, the fingerprints of the keys
+  their iPhone and Watch sign in with, Apple's identifier for the player, and the
+  name their iPhone gives their files;
 - everything it does not cover.
 
 It never replaces a file. If the connection drops part way, delete the
@@ -208,6 +216,10 @@ workout.
 Do step 9 before the settings go back on, not after. With import on, the server
 writes `workout_import_state` for `owner` as it starts, and whoever plays next is
 `owner` too. Never erase again without checking whose rows they are.
+
+The erase takes the row in `account` as well. The server makes it again, from
+`READ_API_KEY`, the next time it starts. So one row there after a restart does not
+mean that a phone is still sending.
 
 ## After restoring a backup
 

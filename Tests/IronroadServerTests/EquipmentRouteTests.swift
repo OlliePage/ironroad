@@ -79,7 +79,9 @@ struct EquipmentRouteTests {
 
     private func makeApplication(
         equipment: (any EquipmentStore)?,
-        writeKey: String? = Self.writeKey
+        writeKey: String? = Self.writeKey,
+        xpStore: InMemorySkillXPStore = InMemorySkillXPStore(),
+        scoringVersion: ScoringVersion = .current
     ) -> some ApplicationProtocol {
         let ingest = WebhookIngestService(
             authenticator: WebhookAuthenticator(expectedHeader: Self.webhookSecret),
@@ -91,11 +93,12 @@ struct EquipmentRouteTests {
         return Application(router: WebhookRouter.build(
             ingest: ingest,
             webhookPath: "/webhooks/hevy",
-            xpStore: InMemorySkillXPStore(),
+            xpStore: xpStore,
             readAPIKey: Self.readKey,
             appWriteAPIKey: writeKey,
             skillLedger: EmptySkillLedger(),
-            equipment: equipment
+            equipment: equipment,
+            scoringVersion: scoringVersion
         ))
     }
 
@@ -161,6 +164,23 @@ struct EquipmentRouteTests {
                 #expect(ledger.activeEffects.count == 1)
                 #expect(ledger.activeEffects.first?.title == "Ironbound Barbell")
             }
+        }
+    }
+
+    @Test("The neglect bonus is listed after the gear, and gear is still listed without it")
+    func gearAndNeglectBonus() async throws {
+        let xpStore = InMemorySkillXPStore()
+        try await xpStore.append(workoutID: "past", xpBySkill: Dictionary(uniqueKeysWithValues: Skill.lifting.map {
+            ($0, Double(LevelCurve.xp(forLevel: $0 == .chest ? 40 : 95)))
+        }), kind: .earned, occurredAt: Date(timeIntervalSince1970: 1_788_270_000), for: .owner)
+        for (version, titles) in [(ScoringVersion.v7, ["Ironbound Barbell"]), (.v8, ["Ironbound Barbell", "Neglect bonus"])] {
+            try await makeApplication(equipment: RecordingEquipmentStore(equipped: true), xpStore: xpStore, scoringVersion: version)
+                .test(.router) { client in
+                    try await client.execute(uri: "/skills/chest/ledger", method: .get, headers: [.authorization: Self.readKey]) { response in
+                        let ledger = try Self.decode(response.body, as: SkillLedgerPayload.self)
+                        #expect(ledger.activeEffects.map(\.title) == titles, "v\(version.id)")
+                    }
+                }
         }
     }
 

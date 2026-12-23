@@ -140,7 +140,9 @@ def command(args, cwd=ROOT, timeout=120, build=False, retryable=False, activity=
     if build:
         # Xcode script-phase logs must not inherit unrelated service secrets.
         allowed = {"HOME", "PATH", "USER", "LOGNAME", "TMPDIR", "LANG", "LC_ALL",
-                   "DEVELOPER_DIR", "SSH_AUTH_SOCK", "SHELL", "TERM"}
+                   "DEVELOPER_DIR", "SSH_AUTH_SOCK", "SHELL", "TERM",
+                   # app_check.SETTINGS
+                   "IRONROAD_PHONE_SIMULATOR", "IRONROAD_WATCH_SIMULATOR", "IRONROAD_APP_CHECK_BUILD"}
         env = {key: value for key, value in env.items() if key in allowed}
     timeout = time_limit(timeout)
     if cancel is not None and cancel.is_set():

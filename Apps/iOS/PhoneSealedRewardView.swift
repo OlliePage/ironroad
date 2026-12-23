@@ -282,7 +282,7 @@ struct PhoneSealedRewardView: View {
     private var footerOnceOpen: some View {
         VStack(spacing: 10) {
             statusText(SealedRewardRevealCopy.opened)
-            resultText(SealedRewardRevealCopy.addedToBag)
+            resultText(opened.map(SealedRewardRevealCopy.result(for:)) ?? SealedRewardRevealCopy.addedToBag)
             if takeAll != nil { takeAllLabel }
         }
     }

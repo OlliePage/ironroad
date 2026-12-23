@@ -35,24 +35,26 @@ struct LampSpendPresentationTests {
         #expect(chest.detail.hasPrefix("Level 94 → 95 · +"))
     }
 
-    @Test("A skill at 99 is offered but disabled, and one that can take fewer lamps says how many")
+    @Test("A skill at 99 is offered but disabled, and one that can take fewer lamps still opens and says how many")
     func maximumLevelOptions() {
         let options = LampSpendPresentation.options(
             grade: .radiant, quantity: 2,
             totalXPBySkill: totals(50, overrides: [.chest: start(of: 99), .back: start(of: 99) - 100])
         )
         #expect(!options[0].isAvailable)
+        #expect(!options[0].takesSome)
         #expect(options[0].detail == "Level 99 · already at the maximum")
         #expect(!options[1].isAvailable)
+        #expect(options[1].takesSome)
         #expect(options[1].detail == "Level 98 · only 1 can be rubbed here")
-        #expect(options[2].isAvailable)
+        #expect(options[2].isAvailable && options[2].takesSome)
     }
 
     @Test("A skill the phone has no level for is not offered as available")
     func missingTotals() {
         let options = LampSpendPresentation.options(grade: .lesser, quantity: 1, totalXPBySkill: [.chest: start(of: 5)])
         #expect(options[0].isAvailable)
-        #expect(options.dropFirst().allSatisfy { !$0.isAvailable && $0.detail == "Level not loaded" })
+        #expect(options.dropFirst().allSatisfy { !$0.isAvailable && !$0.takesSome && $0.detail == "Level not loaded" })
     }
 
     @Test("The count runs from one to what is held, within the per-spend limit")

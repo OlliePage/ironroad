@@ -27,6 +27,7 @@ public struct SQLiteHealthActivityStore: HealthActivityStore {
     private let mixingEnabled: Bool
     private let dropRoll: @Sendable () -> Double
     private let pilotDropRoll: @Sendable () -> Double
+    private let outfits: OutfitLadder?
     private let logger: Logger
 
     public init(
@@ -41,6 +42,8 @@ public struct SQLiteHealthActivityStore: HealthActivityStore {
         mixingEnabled: Bool = false,
         dropRoll: @escaping @Sendable () -> Double = { Double.random(in: 0..<1) },
         pilotDropRoll: @escaping @Sendable () -> Double = { Double.random(in: 0..<1) },
+        // With outfits, a new activity counts under v9, as a new workout does.
+        outfits: OutfitLadder? = nil,
         logger: Logger = Logger(label: "ironroad.health-activities")
     ) {
         self.database = database
@@ -54,6 +57,7 @@ public struct SQLiteHealthActivityStore: HealthActivityStore {
         self.mixingEnabled = mixingEnabled
         self.dropRoll = dropRoll
         self.pilotDropRoll = pilotDropRoll
+        self.outfits = outfits
         self.logger = logger
     }
 
@@ -74,7 +78,8 @@ public struct SQLiteHealthActivityStore: HealthActivityStore {
                 sameBody = sameBody && (existing["distance_metres"] as Double?) == record.distanceMetres
                 sameBody = sameBody && (existing["average_watts"] as Double?) == record.averageWatts
                 sameBody = sameBody && (existing["heart_rate_base_xp"] as Double?) == record.heartRateBaseXP
-                sameBody = sameBody && (existing["rules_version"] as Int) == submission.formulaVersion
+                // The phone's version, or v9 where this server counted outfits.
+                sameBody = sameBody && [submission.formulaVersion, ScoringVersion.v9.id].contains(existing["rules_version"] as Int)
                 guard sameBody else { return .conflict }
                 let activityID: String = existing["activity_id"]
                 guard let linkState = ActivityLinkState(rawValue: existing["link_state"] as String) else {
@@ -103,7 +108,8 @@ public struct SQLiteHealthActivityStore: HealthActivityStore {
             }
             let previouslyVisible = try visibleEnergyHistoryActivityIDs(in: db, for: user)
             let resolution = try resolveActivity(
-                ActivityAwardRequest(record: record, rulesVersion: submission.formulaVersion),
+                ActivityAwardRequest(record: record,
+                                     rulesVersion: outfits == nil ? submission.formulaVersion : ScoringVersion.v9.id),
                 causeKey: "health-import:\(record.recordID)", recordedAt: receivedAt,
                 settlementRules: HealthSessionRewardRules(clueScrollRules: clueScrollRules,
                     randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,

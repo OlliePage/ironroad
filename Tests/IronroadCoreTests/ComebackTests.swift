@@ -57,16 +57,39 @@ private func replay(_ stream: [ProjectionEntry], through date: Date = now) throw
         #expect(Comeback.earned(start: day(-6), previousEnd: day(-14), paidGaps: [paid]) == nil)
         #expect(Comeback.earned(start: day(-6), previousEnd: day(-40), paidGaps: [paid]) == nil)
         // An edit has since moved the session it doubled to an earlier date.
-        // Only the rest after the paid gap counts, and it must be long enough
-        // on its own.
+        // Only the rest after the paid gap counts.
         #expect(Comeback.earned(start: day(-4), previousEnd: day(-19), paidGaps: [paid]) == nil)
-        #expect(Comeback.earned(start: day(1.9), previousEnd: day(-19), paidGaps: [paid]) == nil)
-        #expect(Comeback.earned(start: day(2), previousEnd: day(-19), paidGaps: [paid]) == Comeback(gapStartedAt: day(-5)))
+        #expect(Comeback.earned(start: day(23), previousEnd: day(-19), paidGaps: [paid]) == Comeback(gapStartedAt: day(-5)))
+        // A long paid gap still covers a late arrival from its first weeks.
+        let long = Comeback.PaidGap(startedAt: day(-90), endedAt: day(-5))
+        #expect(Comeback.earned(start: day(-60), previousEnd: day(-90), paidGaps: [long]) == nil)
         // A later gap is its own gap, even straight after a session with no
         // length, and so is an earlier one.
-        #expect(Comeback.earned(start: day(3), previousEnd: day(-4.9), paidGaps: [paid]) != nil)
-        #expect(Comeback.earned(start: day(3), previousEnd: day(-5), paidGaps: [paid]) != nil)
-        #expect(Comeback.earned(start: day(-21), previousEnd: day(-40), paidGaps: [paid]) != nil)
+        #expect(Comeback.earned(start: day(24), previousEnd: day(-4.9), paidGaps: [paid]) != nil)
+        #expect(Comeback.earned(start: day(24), previousEnd: day(-5), paidGaps: [paid]) != nil)
+        #expect(Comeback.earned(start: day(-33), previousEnd: day(-45), paidGaps: [paid]) != nil)
+    }
+
+    /// Without it, someone who trains every eighth day is paid double every time.
+    @Test func itPaysAtMostOnceEveryFourWeeks() {
+        #expect(Comeback.minimumWait == 2_419_200)
+        let paid = Comeback.PaidGap(startedAt: day(-8), endedAt: now)
+        #expect(Comeback.earned(start: day(8), previousEnd: day(0.1), paidGaps: [paid]) == nil)
+        #expect(Comeback.earned(start: day(28).addingTimeInterval(-1), previousEnd: day(20), paidGaps: [paid]) == nil)
+        #expect(Comeback.earned(start: day(28), previousEnd: day(20), paidGaps: [paid]) == Comeback(gapStartedAt: day(20)))
+        // A session from before it that arrives late has to keep its distance too.
+        #expect(Comeback.earned(start: day(-28).addingTimeInterval(1), previousEnd: day(-40), paidGaps: [paid]) == nil)
+        #expect(Comeback.earned(start: day(-28), previousEnd: day(-40), paidGaps: [paid]) == Comeback(gapStartedAt: day(-40)))
+
+        // Every eighth day for a year: the second session, then every fourth.
+        var paidGaps: [Comeback.PaidGap] = [], doubled: [Int] = []
+        for session in 0..<46 {
+            let start = day(Double(session) * 8), previous = session == 0 ? nil : start.addingTimeInterval(-8 * 86_400 + 3_600)
+            guard let comeback = Comeback.earned(start: start, previousEnd: previous, paidGaps: paidGaps) else { continue }
+            doubled.append(session)
+            paidGaps.append(.init(startedAt: comeback.gapStartedAt, endedAt: start))
+        }
+        #expect(doubled == Array(stride(from: 1, to: 46, by: 4)))
     }
 
     /// Naming the sources makes a new one fail here until someone decides.
@@ -225,18 +248,34 @@ private func replay(_ stream: [ProjectionEntry], through date: Date = now) throw
         // Begun now it is an hour short of a return, and this evening's is no
         // return after it.
         #expect(try factors(today, lastSessionEnded: day(-7).addingTimeInterval(3_600)) == [1, 1])
-        // The picker and a routine's page price this evening's up to its own
-        // time, where the late one, listed after it, is not reached.
+        // This evening's own page prices it up to its own time, where the late
+        // one, listed after it, is not reached.
         let alone = try XPForecast.forecast(state: try state(lastSessionEnded: day(-10)), sessions: today, horizon: day(0.2))
         #expect(alone.sessions.map(\.comebackMultiplier) == [1])
+    }
+
+    /// The figure alone would look like a mistake beside the next one.
+    @Test func onlyTheDoubledSessionSaysItIncludesAComebackBonus() throws {
+        let push = XPForecast.PlannedSession(id: "push", title: "Push", plannedAt: day(1), scoringVersion: current.id, exercises: [bench],
+            bodyMassKilograms: 80, energyMultiplier: 1, coverage: .init(exerciseCount: 1, estimatedExerciseCount: 1, notEstimated: []),
+            assumptions: [.repRangeFromBottom, .latestBodyMass])
+        func assumptions(lastSessionEnded: Date?) throws -> [[XPForecast.Assumption]] {
+            try XPForecast.forecast(state: try state(lastSessionEnded: lastSessionEnded), sessions: [push, push.moved(to: day(3), id: "next")],
+                                    horizon: day(5)).sessions.map(\.assumptions)
+        }
+        #expect(try assumptions(lastSessionEnded: day(-10)) == [push.assumptions + [.comebackBonus], push.assumptions])
+        // A recent session, and the bonus switched off.
+        #expect(try assumptions(lastSessionEnded: day(-1)) == [push.assumptions, push.assumptions])
+        #expect(try assumptions(lastSessionEnded: nil) == [push.assumptions, push.assumptions])
+        #expect(XPForecast.Assumption.comebackBonus.copy == "Includes a comeback bonus, 2× XP.")
     }
 
     @Test func onlyTheFirstReturnInAPlanIsDoubled() throws {
         #expect(try factors([plan(1), plan(12), plan(30)], lastSessionEnded: day(-1)) == [1, 2, 1])
         #expect(try factors([plan(1), plan(30)], lastSessionEnded: day(-10)) == [2, 1])
-        // The gap now running has paid, so the first return is a later one.
+        // A return paid two days ago, so the next to pay is four weeks after it.
         let paid = Comeback.PaidGap(startedAt: day(-20), endedAt: day(-2))
-        #expect(try factors([plan(1), plan(12)], lastSessionEnded: day(-10), paidGaps: [paid]) == [1, 2])
+        #expect(try factors([plan(1), plan(12), plan(25), plan(40)], lastSessionEnded: day(-10), paidGaps: [paid]) == [1, 1, 1, 2])
     }
 
     @Test func theWhatIfScorerAgreesWithADoubledForecast() throws {

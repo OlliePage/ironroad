@@ -1,5 +1,107 @@
 # Ironroad — handover
 
+**A RELEASE TAKES 20 MINUTES AT MOST, 2026-12-23 (`pl-release-20-minutes`).**
+Ollie: "That's Insane that it takes 2hrs to release a hobby project with 1 user.
+That needs reducing to no more than 20 minutes". The path is "A release in 20
+minutes" in `docs/operations/production-runbook.md`: two commands side by side.
+- The full set of screen tests never stands in front of a release. Every app unit
+  test and four screen tests do (`scripts/app_check.py`); the rest is
+  `make app-check-full`, on the branch or afterwards.
+- The server's rehearsal compiles nothing. The release image migrates the copy of
+  the live data itself, and Fly builds that image while the copy is fetched.
+- `make update-after-server` builds and tests the app at the same time, and sends
+  it to Apple only once the server is live.
+- **Not yet proved:** no release has been timed this way, and `app_check.py` has
+  never run, because it was written without Xcode. Run `make app-check` once on
+  the Mac before relying on it, then time the next release.
+
+**VERSION 8'S RULES GO LIVE INSIDE VERSION 9, WITH THE OUTFITS, 2026-12-23
+(`pr-neglect-bonus-on`; built in `pr-hold-jump`, `in-custom-templates` and
+`pr-comeback-neglect`).** Version 8 is version 7 with three more rules, and version 9
+is version 8 with the outfits' pay. A server that counts outfits therefore applies
+all three to new Hevy workouts and to new Apple Health activities. On 22 December
+Ollie approved the join with the first two switched on, for the release after
+December's; the third comes with them, because a version is one set of rules:
+- a muscle more than ten levels behind earns at the lifting average's rate
+  (`NeglectBonus`). Its skill page says so while the bonus would pay, and an
+  activity's working shows the bonus apart from the muscle's own level;
+- the exercises a player made in Hevy can earn XP;
+- one set counts as at most 30 repetitions (a 90-second hold), or as many as the
+  best ever already predicted at that load, whichever is more
+  (`LiftingXP.countedRepetitions`). A warm-up counts as at most 30. Working sets
+  in an exercise with no history are not limited. Under version 7 a 300-second
+  hold after a best of 30 seconds pays 25,351.5 XP before the level bonus; under
+  version 8 it pays 5,166.9, and under version 9 a quarter of that.
+
+Two settings decide the version of new work:
+- `IRONROAD_GEAR_ENGINE`, on unless it says false, gives version 9 to workouts and
+  activities alike.
+- `IRONROAD_SCORING_VERSION` is what new Hevy workouts fall back to with outfits off:
+  8 in `fly.toml`, 7 if unset, and anything else refuses to boot. So switching the
+  outfits off keeps the three rules.
+
+Known behaviour:
+- A workout keeps the version it was first scored under, through edits and
+  replays, whichever way the settings move.
+- The best still records the whole set, so going past the limit pays nothing more
+  that day and less in the sessions after it. After a 30-second hold, three holds
+  of 90 seconds bring the four sessions to 10,323 XP before the level bonus; one
+  of 300 and two of 90 bring them to 7,116. Those are version 8's figures; version
+  9 pays a quarter of each. Ollie was given them on 22 December. After the first
+  workout stamped 8 or 9, a change needs a new version. The other choice is in the
+  holds design (`docs/superpowers/specs/2026-09-14-timed-holds-design.md`, "Update,
+  22 December 2026").
+- An app build from before this release, December's included, does not know version
+  9 and shows 0 XP in the what-if editor. From this release on, a build that does
+  not know the server's version says "Update the app to try changes here." So the
+  server goes first and the app build follows the same day.
+- With outfits off, Apple Health activities are scored under the version the phone
+  sends, 7, so they earn no neglect bonus. An outing in both Hevy and Apple Health
+  then keeps the version of whichever record arrived first. The forecast follows
+  the same rule.
+- The way back is `IRONROAD_GEAR_ENGINE=false` on the same image, never the December
+  server image: it does not know version 9, and its version 8 does not limit
+  repetitions (runbook, section 7).
+
+Numbering: 8 and 9 are both taken. 10 is the next free number.
+
+**CYCLING AND PRAYER DIARIES BUILT, WAITING FOR A PUBLISH, 2026-12-22 (`it-diaries-cycling-prayer`).**
+The 33 tasks written down on 28 September are in `content/ironroad-content.sqlite`,
+with a lamp for every tier. Players see neither diary until the list is published,
+and the order matters: server, then app build, then `content.py publish`
+(`docs/operations/content.md`, *The Cycling and Prayer diaries: rollout order*).
+An older server refuses a ride and the phone never sends it again, so once the
+app build is out the server does not go back.
+- Rides come from Apple Health and from Hevy's Cycling, Recumbent Bike and
+  Spinning. An indoor ride ticks "Log a ride." and nothing else: its distance and
+  climb are dropped in `DiaryOutingEvidence.init`. When Health marks a ride as
+  indoor, every other copy of it is read as indoor too
+  (`DiaryOutings.markingIndoorCopies`), and the achievement sheet's examples
+  follow the same rule. Only Health's mark does this, and only where it covers at
+  least half of that copy's riding time; a ride logged without a time is given the
+  least time its distance could have taken. Until the phone has sent the marked
+  copy, Hevy's can tick a distance task, and the tick goes when it arrives. A ride
+  averaging over 60 km/h does not count.
+- Mindful time needs nothing from the phone. `DiaryOutings.mindfulSitting` turns
+  each Prayer award back into minutes with the award's `formula_version`. Never
+  use `scoring_version`, which a rescore rewrites. Past a day's first hour these
+  are credited minutes, so a later sitting reads shorter than it was. A mindful
+  award is answered first, and the diaries are judged behind it in the background.
+- The diaries round minutes and hours down, so a goal set in minutes or hours
+  never reads as met while it is open. Pace, climb and total distance still round
+  to the nearest.
+- One judging pass sends each diary at most one lock-screen notice, for the
+  highest tier it finished. Every tier's reward stays claimable.
+- Conditioning, the third diary in `docs/product/2026-09-28-diary-rebalance.md`,
+  is not built.
+
+**THE SEVEN ELITE DIARY REWARDS HAVE PLAINER NAMES, 2026-12-22 (`it-diary-reward-names`).**
+Barbell Vest, Twin Bell Gloves, Chalk Cape, Marathon Leggings, Mountain Hood, Sea
+Glass Necklace and Lotus Ring. Only `item.name` changed; the ids still spell the
+old names. A claim stored earlier keeps the old name in its row and still counts,
+because claims are read by id. Claude chose the names for Ollie, who can change
+any of them (D40).
+
 **THE SEVEN TESTFLIGHT REPORTS OF OCTOBER, 2026-12-22 (`claude/tf-october-reports`).**
 All seven open reports are fixed. What is deployed and uploaded is at the top of
 [the joint release page](docs/operations/2026-12-22-joint-release.md). The full
@@ -40,7 +142,7 @@ later change must keep:
   still shut; `GET /drops` leaves opened chests out before shut ones.
 - **Only qualifying sets are ever shown for an achievement.** `DiaryGuide`
   works each example out from the rules that tick the task, and
-  `DiaryGuideTests` asks the judge about all 167 built-in tasks.
+  `DiaryGuideTests` asks the judge about every built-in task.
 - **A day on the forecast is done once a gym workout has finished on it and
   nothing is still ahead on it.** A plan added, or moved to that day, after that
   workout is still ahead, and the day then shows what was earned and what is to
@@ -129,15 +231,15 @@ and players see nothing.
   then. For a date before v83 ran, no row means that nobody knows. **v83 ran on
   the live server at 07:53:40 UTC on 23 December 2026, with Server v38.**
 
-**COMEBACK BONUS BUILT, OFF BY DEFAULT, 2026-12-22 (`pr-comeback-neglect`).**
-The first session back after seven days or more without one can now pay
+**COMEBACK BONUS BUILT, 2026-12-22 (`pr-comeback-neglect`); switched on the next day,
+below.** The first session back after seven days or more without one can now pay
 double. Gym sessions and recorded activities count as training; mindful
 minutes don't (Ollie's answer 5,
 `docs/product/2026-12-22-owner-answers.md`). `Comeback` in Core holds the
 rule. Migration `v82-comeback-source` records what each session earned once,
 when it is first scored, with both ends of the gap it was judged on, so
 neither the switch nor a later edit reprices anything or reopens a gap that
-has paid. `IRONROAD_COMEBACK_BONUS` defaults to false and `fly.toml` says so.
+has paid. `IRONROAD_COMEBACK_BONUS` defaults to false.
 The forecast counts the bonus when it is on, and the QA server reads the same
 switch.
 
@@ -153,17 +255,66 @@ Known behaviour:
 - A deleted session did not happen, whatever recorded it: its XP goes back, so
   it neither ends a gap nor holds one as paid.
 
-Before switching it on:
-- Everyone needs a build that can read `comeback` in a workout result, the
-  first to send `X-Ironroad-Outcome-Extras`. An older build still gets the
-  result, without a word about the bonus.
-- An activity's receipt keeps its facts but loses its sum when a comeback
-  doubled it: `ActivityXPBasisPayload` has no factor for the bonus yet.
-- The phone and Watch receipts need a line that names the bonus, as they have
-  for a bonus weekend.
-- The forecast's picker prices each routine as if it were the return, so two
-  ticks, or one tick before a return already saved, count the double twice in
-  SELECTED and THIS WEEK (`XPForecastPhoneStore.pickedEstimate`).
+What a doubled session says: "Comeback bonus" and "2× XP", in the strip a bonus
+weekend uses, and under it when both paid. The phone shows it on the result, in
+the Log, on the workout's page and on an activity's receipt; the Watch on the
+result, the workout's page and the receipt. The Watch's result and workout page
+now name a bonus weekend too. An activity's sum has a line for it
+(`comebackMultiplier` in `ActivityXPBasisPayload`); an app without that field
+hides the sum. A planned session that would be doubled says "Includes a comeback
+bonus, 2× XP." The picker shows each session's own XP, so two ticks no longer
+count the double twice, and the saved plan adds it once. Beside a return already
+saved, a later row in the picker can read up to 11 per cent low until it is saved.
+`SessionBonus` in Core is the one list of these lines. The iPhone and Watch files
+were written without Xcode: build both apps and run their tests before relying on
+them. One native test is still to write, in `PhoneOutcomeInboxTests`: two results
+that differ only in `comeback` must not share a small-XP notice.
+
+The extra XP counts as earned, as a bonus weekend's does, so pets and the neglect
+bonus count it (D47). After the first double a change would move figures people
+have seen.
+
+Before switching it on (`docs/operations/comeback-bonus.md` has the steps):
+- The live server, and the builds on Ollie's iPhone and Watch, must all have
+  those lines. An older build still gets the result, without a word about the
+  bonus, and shows no sum for a doubled run, ride or swim.
+- After the first double, no server from before `v82-comeback-source` may run:
+  it would pay that session once.
+
+**GEAR ENGINE ON BY DEFAULT, 2026-12-22 (`it-lifting-outfits`).** Option B
+(decision 40, EP15, EP16) goes live with the next server deploy: lifting sets pay
+a quarter of today's XP with a smaller level bonus, four real outfits (Leather,
+Ironbound, Plate, Blackiron) multiply it by up to 7, and each workout rolls once
+for a piece. Ollie chose both that it ships switched on and that existing players
+start with nothing on. Runs, rides and rows pay leg, back and core skills at the
+same quarter rate, and a lost fight never takes an outfit piece. Deploy the server
+and release the app build on the same day. To stop it, set
+`IRONROAD_GEAR_ENGINE=false`; do not put an older server back once it has scored a
+workout, because that server refuses version 9. `ironroad-server rescore --to 9`
+is refused, because it would cut every older workout to a quarter. See
+[the design](docs/superpowers/specs/2026-12-22-gear-engine-design.md).
+
+**THE COMEBACK BONUS AND CREATINE SHAKES ARE ON, 2026-12-23 (`pr-comeback-shakes-on`).**
+Both go live in the same deploy as the outfits and bonus weekends, because the app
+build in that release is what they were waiting for. Claude made the call, on Ollie's
+rule that something built and switched off is forgotten; Ollie can overrule it before
+the merge. `fly.toml` holds both switches, `IRONROAD_COMEBACK_BONUS` and
+`IRONROAD_ITEM_MIXING`, and the code still defaults to off.
+- The comeback bonus pays at most once every four weeks (`Comeback.minimumWait`),
+  counted between the starts of two doubled sessions, either way round, so a late
+  arrival keeps its distance too. Change it before the first double or not at all:
+  scoring, the forecast and the economy check all ask `Comeback.earned`.
+- An app from before this release is safe with both. It ignores a waiting shake,
+  already knows the ingredients, and is sent the comeback line only if it asks
+  (`X-Ironroad-Outcome-Extras`). It can mix a shake but has no Drink button.
+- To stop either, set its switch to `"false"` (runbook, section 7).
+
+**BONUS WEEKENDS ON, 2026-12-22 (`pr-bonus-weekends-on`).** Ollie gave the word, so
+`fly.toml` runs the six surprise weekends a year built in October: 1.5 times the XP
+for workouts and activities, on top of a worn outfit. They go live in the same
+deploy as the gear engine, after the December release, which keeps a bonus weekend
+out of results sent to apps that cannot read one. To stop them, set
+`IRONROAD_BONUS_WEEKENDS=false`.
 
 **NO SETTLEMENT WINDOW, 2026-10-15 (`in-activity-instant-settle`).** Ollie
 answered owner question 10: an activity settles the moment it is recorded,
@@ -767,6 +918,9 @@ for an event node). Ollie chose a retry: since 2026-09-22 a refused attempt is
 rebuilt under a derived seed (contract §4.8 step 25, W-GEN-02), in both Python
 and Swift, and every region that already worked is byte-identical. Nothing on
 the phone uses the port yet. Read [the port record](docs/world/2026-09-22-generator-swift-port.md).
+The composer, which decides what stands along the roads and what is in view,
+followed on 2026-12-22 under the same rule, with its own sweep
+(`tools/world/composer_sweep.py`): [its record](docs/world/2026-12-22-composer-swift-port.md).
 
 **POWER AND WORKOUT REWARDS — 2026-09-19.** Ollie approved a 70/30 Power
 headline: seven primary skills (Chest, Back, Quads, Hamstrings, Glutes, Endurance,
@@ -819,9 +973,9 @@ rehearsal, now read `SQLiteTestRowSnapshot` values; and a synthetic v40
 upgrade to the latest migration, plus a closed-WAL repeat, passed. The `Row`
 fix is [PR #159](https://github.com/OlliePage/ironroad/pull/159)'s (node
 `qa-test-row-sendable`): this branch carries byte-identical copies of its two
-test files, so either PR can merge first and the other still merges cleanly. The laptop command is
+test files, so either PR can merge first and the other still merges cleanly. The laptop command was
 `python3 scripts/snapshot_rehearsal.py all --build-work-root "$PWD/.git/snapshot-rehearsal-build"`,
-run from `~/Developer/ironroad`. Its local checks refuse a missing SSD before
+run from `~/Developer/ironroad` (since 23 December the build needs `--local-build`). Its local checks refuse a missing SSD before
 anything is created on Fly.
 The 24 September SSD follow-up removes the snapshot caller’s obsolete space-in-path
 restriction and repairs its closed-WAL reads. It passes 35 Python checks and
@@ -1271,24 +1425,39 @@ VoiceOver traversal remains W8 operator evidence. The backend is now live in v7;
 the final phone and Watch builds are installed; physical behavior remains
 recorded separately in the release record.
 
-Rows, stores and routes are scoped by a `UserID`. `SingleOwnerUserResolver` in
-`Sources/IronroadServer/CurrentUser.swift` is the **only** place that decides
-which account a request belongs to, and it ignores the request entirely - the
-read key authenticates the deployment rather than a person. Migration
-`v9-user-scoping` added `user_id` to every user-owned table.
+Rows, stores and routes are scoped by a `UserID`. Every player's route is
+registered through `PlayerRoutes` (`Sources/IronroadServer/PlayerRoutes.swift`),
+which asks `CallerIdentifying` once who is calling and hands the route a
+`Caller`. Add a new route with `players.get`, `.post`, `.put` or `.delete` and
+the scope of its key; it cannot check a key itself or pick an account.
+`ServerCallers` answers. A key that begins `irk1_` belongs to one player's
+sign-in (`SQLiteSignInStore`), but none works while `IRONROAD_SIGN_IN` is `off`,
+its default, and nothing hands one out yet. Every other key is a shared one
+(`SharedKeyCallers`), which belongs to the deployment rather than a person, so it
+always says `owner`. A route that replays a player's whole history passes
+`cost: .replay`, which has a lower limit.
+`SingleOwnerUserResolver` now speaks only for Hevy deliveries and background
+work. Section 6 of `docs/superpowers/specs/2026-12-22-sign-in-design.md` lists
+everything else that still assumes one player. Migration `v9-user-scoping`
+added `user_id` to every user-owned table.
 
 Two mechanical checks keep the seam honest, and both now pass:
 
 ```sh
-# Seven hits: the v9 backfill (Database.swift), a doc comment naming
+# Sixteen hits: the v9 backfill (Database.swift), a doc comment naming
 # SingleOwnerUserResolver's body (ironroad-qa-server/Entrypoint.swift), the
 # two in-memory fakes' default seed key (InMemoryWorkoutOutcomeStore,
 # InMemoryNotificationPreferenceStore in WorkoutOutcomes.swift) - test
 # doubles, not a route or a store, so seeding them for the one account that
-# exists is not the seam leaking - and three in account-erase
+# exists is not the seam leaking - three in account-erase
 # (ServerCommandLine.swift once, SQLiteAccountErasure.swift twice), which
-# refuse to erase the server's own account without its flag. They protect an
-# account and never choose one for a request.
+# refuse to erase the server's own account without its flag, two where the
+# server makes the owner's account as it starts (SQLiteAccountStore.swift), two
+# in account-list (AccountList.swift), one for IRONROAD_SIGN_IN=owner
+# (ServerCallers.swift), and four routes
+# that are nobody's as a player and act on the owner by design: the health
+# report, reconciliation and the operator's summary (WebhookRouter.swift), and
+# the test server's replay (QAProjectionRoutes.swift).
 grep -rn "\.owner\b" Sources/ --include="*.swift" \
     | grep -v CurrentUser.swift | grep -v UserID.swift
 
@@ -1356,14 +1525,28 @@ workout IDs; this does not add authentication or a composite-key migration.
 See [the account-isolation evidence](docs/operations/2026-09-15-workout-history-scoping.md).
 
 **Accounts are decided (decision 26) and designed** in
-`docs/superpowers/specs/2026-12-22-sign-in-design.md`. Its step 5, checking
-Apple's signed note, is built in `SignInTickets.swift`, `ApplePublicKeys.swift`
-and `AppleNoteCheck.swift` in `Sources/IronroadServer`; no route calls it yet.
+`docs/superpowers/specs/2026-12-22-sign-in-design.md`. Its steps 1 and 2 are built: `PlayerRoutes` asks who is calling on every
+player's route, and `OPERATOR_API_KEY` opens the health report, the
+reconciliation list and `GET /operator/summary`, which the release checks use.
+So is step 5, checking Apple's signed note, in `SignInTickets.swift`,
+`ApplePublicKeys.swift` and `AppleNoteCheck.swift` in `Sources/IronroadServer`;
+no route calls that yet. So are steps 3 and 4, with nothing for a player to see.
+Migration `v86-accounts` adds `account` and `join_request`. The running server
+makes the `owner` row as it starts, from `READ_API_KEY`, and refuses to start if
+it has neither (section 7 of the production runbook). `ironroad-server
+account-list` shows who plays and who is waiting. `list-users` shows only players
+who have an account, and `grant-item` refuses any other id. `v90-sign-in-keys`
+adds `sign_in` and `access_key`, for keys of a player's own (`SQLiteSignInStore`),
+with limits for each player (`PlayerRequestLimiter`) and a daily pass that ends
+what has run out (`AccountUpkeepService`). `IRONROAD_SIGN_IN` is `off` and
+`IRONROAD_SHARED_KEYS` is `true` by default, and nothing hands out a key until
+step 6. Step 12 switches off a player's notification registrations in the place
+marked in `SQLiteSignInStore.end`.
+
 Friends see the grid and are ranked on total level. Authentication, per-user
 Hevy keys, webhook routing by secret, push tokens per user, deletion and a
 privacy policy are the nodes `pl-auth`, `pl-hevy-per-user`, `sh-friends`,
-`sh-leaderboard`, `pl-privacy-policy`, `pl-data-deletion`. The resolver stays
-the only place that decides identity.
+`sh-leaderboard`, `pl-privacy-policy`, `pl-data-deletion`. `CallerIdentifying` stays the only place that decides who a request is from.
 
 **An operator can export or erase one account** (`pl-data-deletion`).
 `ironroad-server account-export` and `account-erase` are run by hand on the
@@ -1645,14 +1828,15 @@ mechanic that arrives without that paragraph is not finished.
 
 ## Fights, monsters and loot
 
-**What exists.** One pure fight engine in `IronroadCore`, at rules `v2`:
+**What exists.** One pure fight engine in `IronroadCore`, at rules `v6`:
 `FightHand.cards` derives a fixed hand from the worn weapon, the character's
-defence and armour and the bag; `FightState` steps one `FightPlay` at a time
-(a card, a prayer toggle, End Turn or Run) on a Stamina budget, with Block,
-Chi drain from lit prayers and stagger; `FightEngine.run` folds a play list
-into a `FightLog` whose fingerprint the server checks. `SpeciesRegistry`,
-`ItemCatalog` and `PrayerRegistry` are the content; every number the fight
-uses is a named `CombatRules` field or a registry constant. Persistence adds
+defence and armour, the unlocked prayers and the bag; `FightState` steps one
+`FightPlay` at a time (a card, End Turn or Run, and a prayer switch in a fight
+from before v6) on Stamina and Chi, with Block and stagger; `FightEngine.run`
+folds a play list into a `FightLog` whose fingerprint the server checks.
+`SpeciesRegistry`, `ItemCatalog` and `PrayerRegistry` are the content; every
+number the fight uses is a named `CombatRules` field or a registry constant.
+Persistence adds
 four tables (`fight`, `bag_item`, `fight_drop`, `pile_item`; the `choices_json`
 column keeps its v11 name and holds the plays). Routes: `POST /fights` opens
 with a server-issued seed, `POST /fights/:id/plays` replays and pays out (the
@@ -1696,7 +1880,13 @@ transaction and a unique partial index on `fight` backs it; `POST /fights`
 answers `409 encounter_open` to a client sending `X-Ironroad-Encounters: 1`
 and hands a client without it (every build before this one) the open ticket
 instead, so an older phone is never stranded. `GET /fights/open` returns
-the ticket exactly as issued. The phone checks it on every den tap and shows
+the ticket exactly as issued. Since rules v6 both hand a fight only to a phone
+that can play its rules, and answer any other `400 rules_unsupported`: another
+of the player's phones may have opened it. The phone then says to update the
+app (`FightNeedsNewerApp`). Builds before v6 show their words for a refused
+Energy XP claim there instead, and leave `X-Ironroad-Fight-Rules` off the open
+read, so a phone that names nothing is taken to play up to v5. The phone checks
+the open fight on every den tap and shows
 the open encounter's card (RESUME, LATER) whichever den was tapped; a fresh
 card reads the seedless `GET /fights/preview/:speciesID`, so WALK ON writes
 nothing and FIGHT issues the seed. Resuming restarts at turn 1 with the same
@@ -1767,13 +1957,47 @@ table edit changes new fights only. `CombatRules.v3` is frozen beside v2, and
 a fight given no rules runs under the version its input names, so every v2
 log still replays byte for byte (golden `ce361afe81335e0c`; v3 golden
 `7d1e8d5178f586b7`). The phone names the newest rules it can play in
-`X-Ironroad-Fight-Rules` on `POST /fights` and the preview; the server opens
-the newest it supports at or below that, and v2 for a build that sends no
-header, so the installed phone keeps playing until it updates. The encounter
+`X-Ironroad-Fight-Rules` on `POST /fights`, the preview and, since v6, the read
+of an open fight; the server opens the newest it supports at or below that, and
+v2 for a build that sends no header, so the installed phone keeps playing until
+it updates. The encounter
 card's MAX HIT is now the true ceiling of your best attack against the
 creature (`MaxHit.playerCeiling`); it counts the creature's weakness and its
 resistances only once the trait line shows them (aura sight, below), so the
 number gives neither away.
+
+**Fight rules v6: five prayers played as cards (decision 31,
+`fi-prayer-effects`, 2026-12-22).** Stone Skin, Iron Grip, Second Wind,
+Quickening and Temper replace the five switches. Each is a card after Catch
+Breath, paid for in Chi when it is played; nothing drains, and none changes a
+number. Their levels, Chi and limits are one table, `PrayerRegistry`: Claude's
+choices for Ollie (D46), frozen with v6, so different figures need a v7.
+`FightState.prayerRefusal` alone says whether a prayer can be played, and the
+engine, the hand and the row of seals all ask it. Iron Grip reads
+`CombatStatistics.highestLifting`, snapshotted at open and absent below v6.
+`heaviestEvery` counts enemy turns, so a Quickening puts a heavy move off and
+never skips it. v2 to v5 keep the older switches: two recorded v5 fights light
+all five (goldens `320d2b4fbfa69a3e` and `627e62d815e2251f`), and 7,200 random
+fights under v2 to v5 gave the same bytes from the engine before and after. The
+v6 golden, `54781b18ebf539fa`, plays all five. An installed phone names v5 and
+keeps its switches until it updates, and a fight it left open resumes under v5
+in the new app. Rolling the server back closes an open v6 fight as
+`rules_retired`, without a death, when the next fight opens; a phone that was in
+the middle of one is told that nothing was recorded (`FightNotRecorded`). On the
+fight screen only a lock label may name a skill, so the card's kind and the row of
+seals both say Chi. The tell line says what a Stone Skin or a Quickening did before it shows the next tell, which
+the intent panel carries as well (`FightCopy.tellLine`). A Chi cost wears the
+halo, a gold star, because `PlayerTypographyScanTests` lets in no new system
+symbol. Measured on all eighteen creatures at Prayer 99, bare-handed, the new
+five bring the first winning level forward by 9.3 on average and the old five by
+9.1, and neither by more than 16. That is the best of some thirty ways of using
+them for each creature. QA affordance: the replay route, with an input under
+rules 6. `FightCardView`, `FightPixelArt`, `FightLoadoutStrip`,
+`FightPreviewData` and `SkillsAPIClient` (`openEncounter`, `FightNeedsNewerApp`)
+were edited on Linux and still need an Xcode build and a look: the hand can now
+hold ten cards. Proved by `PrayerEffectTests`, `FightPropertyTests`,
+`FightEngineTests`, `FightSessionTests`, `SQLiteFightStoreTests` and
+`FightRouteTests`.
 
 **Aura sight (`fi-aura-sight`).** A high enough Prayer level shows what fights
 would otherwise have to teach: a creature's weakness from Prayer 40, its
@@ -1938,23 +2162,57 @@ was rolled on, and every replay judges its unopened loot by that one, so new
 odds never change a stored workout. To change a rate, write a new table with
 the next number; never edit one that has shipped, and never add, remove or
 move a row. The item log leaves the potion out until the player has found one
-(`ItemLogCatalogue.retiredIDs`), so code that looks for a slot there must
+(`log_when_found`
+is 1 on its row in the content file), so code that looks for a slot there must
 treat a missing one as not yet found.
 
 **Ingredient drops and drinking (`it-mixing`, `it-potions`, 2026-12-22).**
-Behind `IRONROAD_ITEM_MIXING`, which defaults to false and which no deploy
-file sets. With it on, Whey Shake and Lump of Whey drop 1 in 15 and Creatine
+Behind `IRONROAD_ITEM_MIXING`, which defaults to false and which `fly.toml` turns
+on from the release after December's (`pr-comeback-shakes-on`). With it on, Whey Shake and Lump of Whey drop 1 in 15 and Creatine
 Salts 1 in 40 for a full-size session, as `gear_drop` rows with stored rolls,
 so moving the switch changes no stored workout. `POST /bag/drink`
-(`SQLiteItemDrinkStore`) takes a Creatine Shake or Thick Creatine Shake and
-leaves one boost waiting. The next newly scored workout with lifting XP earns
-10% more lifting XP; the factor is written once in `item_drink_source` and
-every replay repeats it. The player reads "Your next lifting XP is 10%
-higher." Use those words wherever the boost is described: rowing and running
-pay muscles too and never use it. Still to build: a Drink row on the phone, a
-sign that a boost is waiting or was used, places in the item log for the
-whey, creatine and shakes, and the waiting boost in the XP forecast. The
-rules are in `docs/superpowers/specs/2026-10-05-it-mixing.md`.
+(`SQLiteItemDrinkStore`) takes a Creatine Shake, a Thick Creatine Shake or a Bonus
+XP Potion and leaves one boost waiting. The next newly scored workout with lifting XP
+earns 10% more lifting XP, or double for the potion; the factor is written once in
+`item_drink_source` and every replay repeats it. The player reads "Your next lifting XP
+is 10% higher." or "is doubled." Use those words wherever the boost is described: rowing
+and running pay muscles too and never use it. No workout is doubled twice: a potion waits
+for one the comeback bonus is not already doubling (`WorkoutDrinkPayload.isUsed`, which
+the server, the plan and the economy check all ask). On the phone, `BagDrinkPresentation` (in
+`BagInventoryProjection.swift`) decides the Drink row, the strip under the bag's grid and what each answer means. `waitingDrinks` in
+the bag, sent only while the switch is on, says a boost waits; `drinks` on the Log's
+row and page says which workout used it and at what factor. Never add it to
+`WorkoutOutcomePayload`: installed apps refuse that whole list over one unknown key.
+The dev server reads the same switch. The phone's files are not compiled yet.
+The economy check found shakes add 0.3% to a player's
+lifting XP and potions 10% (`docs/analysis/2026-12-23-economy-rehearsal.md`). To go back to a server older than this, switch mixing off
+first: that server can drink a shake but never says one waits. The XP plan gives a
+waiting drink to the planned session that will use it (`XPForecast.drinkSessionID`),
+and the picker leaves it out, as it does a comeback bonus. The phone reads the plan
+again when what is worn or a waiting drink changes
+(`PhoneBagStore.onPayChanged`). While mixing is on, the item log has a place for
+everything it takes or makes, and counts a mixed shake from the mix's own receipt
+(`item_mix_operation`). The rules are in `docs/superpowers/specs/2026-10-05-it-mixing.md`.
+
+**A new item takes rows and a picture (`it-self-serve-catalogue`, 2026-12-22).**
+The content file is at version 4. `item` now also holds `damage_skills`,
+`log_group`, `log_when_found`, `examine` and `rarity`, which used to be four lists
+in Swift. `ItemCatalog.allDetails` decodes the compiled content once, and
+`DamageSkills`, `ItemLogCatalogue`, `ItemExamine` and `OpenedDropCelebration` all
+read from it. The new fields stay off `ItemDefinition`, because every Equipment
+Pilot find is stored with a copy of one. A blank `rarity` means that nobody has
+recorded one. It is not the same as common, and nothing may guess it.
+`ironroad-content check` refuses a forgotten cell, a missing picture, gear that
+workouts drop but that is also on sale ("found, not bought"), and most of the
+weapon and armour rows that the item tests would refuse. It also compares the file
+with the compiled copy, and refuses an item whose row or `log_group` has gone,
+because players' bags and logs hold it by id. `--never-shipped <item id>` lets go
+of one that no release has had. **When two branches have both changed the content
+file,** keep one side's file and take the other side's compiled copy, then run the
+check: it names each item the join lost. The steps are in
+`docs/operations/content.md`, with a rollback that brings back the diary tables
+alone; do not copy a whole older file over this one. Fight and gathering loot stay
+in Swift, because the phone works out a fight's loot itself.
 
 **Assumptions the next session may want to revisit, per the plan.** Every one
 of the fourteen numbers in `SessionDropTable.default` (Decision 2): the
@@ -2434,7 +2692,14 @@ cost money on a private repository and this hobby project must cost nothing
 (Ollie, 2026-09-06), so the push/pull_request triggers are off and the file is
 reference material, not a gate. `./scripts/test.sh` on the
 Dockerfile's pinned Swift 6.2.4 toolchain is the Linux gate a contributor
-actually runs.
+actually runs. On four cores its 5,483 tests take about two minutes
+(2026-12-23). If that creeps back to five, look at `Tests/QuietSQLite` first.
+
+A crash there ("Bad pointer dereference") just after adding a stored property to a
+shared struct is probably a stale build, not a bug: the incremental build can leave
+test objects two modules away with the old memory layout. Delete `Ironroad*.build` and
+`Modules/Ironroad*` under `.build/<platform>/debug`, then build again (seen and fixed
+that way on 2026-12-23).
 
 ### Branch prune — 2026-09-06
 
@@ -2692,11 +2957,11 @@ transient ledger fault never stops `FailedWorkoutRetryService` or
    same way the spec composes Energy with the level multiplier `P`.
    `docs/operations/qa-rig.md` ("Regaining it") has the proof recipe.
    *Deliberately absent, each for a reason:* the **comeback bonus** was
-   left out here and has since been built, off by default
+   left out here and has since been built and switched on
    (`IRONROAD_COMEBACK_BONUS`, migration `v82-comeback-source`); decision 2
    settled that it stacks with muscle memory; the **neglect bonus** was left
    out here too and has since been built in scoring version 8 (`NeglectBonus`,
-   applied by `WorkoutScoring.grade`), which is registered but not current; the
+   applied by `WorkoutScoring.grade`), and version 9 carries it; the
    outcome finaliser's level transition (`readEffectiveSkillTotals` in
    `SQLiteWorkoutOutcomeFinalizer.swift`) reads `xp_event` only, exactly as it
    already does for decay, so a level-up notification and the grid can
@@ -2704,14 +2969,12 @@ transient ledger fault never stops `FailedWorkoutRetryService` or
    `InMemorySkillXPStore` the route tests use has no muscle memory; and there
    is no phone UI for it.
 3. **Comeback/neglect bonuses, bonus weekends** — decision 2 settled the
-   stacking. Bonus weekends and the comeback bonus are built and off by
-   default (`IRONROAD_BONUS_WEEKENDS`, `IRONROAD_COMEBACK_BONUS`). The neglect
-   bonus is built in scoring version 8, which is registered but not current, so
-   nothing earns it yet. Before version 8 becomes current, ship apps that know
-   it: an older one shows 0 XP in the forecast's what-if editor. An activity's
-   receipt also needs a step for the bonus: its sum works a skill's level out
-   from what it was paid (`ActivityXPBasisPayload.workingOut`), so under version
-   8 the sum goes missing, or names the lifting average as the level held.
+   stacking. Bonus weekends and the comeback bonus are on in `fly.toml`
+   (`IRONROAD_BONUS_WEEKENDS`, `IRONROAD_COMEBACK_BONUS`).
+   The neglect bonus is built in scoring version 8 and goes live with version 9,
+   the gear engine, which is built on it. Release the app the same day as the
+   server: one that does not know version 9 shows 0 XP in the forecast's what-if
+   editor.
 4. **HealthKit reads for XP** — cardio is live (see *Cardio from Apple
    Health* at the top; the maximum-heart-rate follow-up is on
    `claude/vibrant-wright-vjn826`); mindfulness and flexibility remain
@@ -3298,9 +3561,9 @@ These cost real time to establish. Don't rediscover them.
   unrecognised rather than being guessed.
 - The account has **13 custom templates**: eight `reps_only` and five
   `weight_reps`. Up to scoring version 7 the adapter reports and skips them.
-  Version 8 (registered, not current) scores them through the authored table,
+  Versions 8 and 9 score them through the authored table,
   where all 13 have a row: seven earn XP and the six stretches and warm-ups
-  earn none. A custom with no row has not been reviewed, so under version 8 only
+  earn none. A custom with no row has not been reviewed, so under those versions only
   its loaded work scores: Hevy's type is weight and reps or weighted bodyweight,
   its main muscle has a skill, and the set carries a weight above zero. The rest
   is skipped with a reason of its own until it gets a row

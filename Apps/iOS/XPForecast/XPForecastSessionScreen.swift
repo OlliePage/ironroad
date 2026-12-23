@@ -185,10 +185,12 @@ struct XPForecastSetScreen: View {
     /// As last read. The link that opened the page may be gone by then, with
     /// the notice that this exercise has no weight yet.
     private var current: XPForecastSessionPayload { store.session(planID: session.planID) ?? session }
-    private var context: XPForecastScoringContextPayload? { current.scoringContext }
+    private var context: XPForecastScoringContextPayload? { current.whatIfContext }
     private var exercise: XPForecastExercisePayload? { current.exercises.first { $0.exerciseID == exerciseID } }
     private var plannedSets: [XPForecastScoringContextPayload.SetInput] {
-        context?.exercises.first { $0.id == exerciseID }?.sets ?? []
+        let sets = context?.exercises.first { $0.id == exerciseID }?.sets ?? []
+        let changes = store.changesNotWorkedOut(planID: session.planID)
+        return exercise.map { XPForecastSetEdit.planned($0, sets: sets, changes: changes) } ?? sets
     }
     private var sets: [XPForecastScoringContextPayload.SetInput] { edit?.sets ?? [] }
     /// A bodyweight exercise has no weight of the plan's to change.
@@ -244,7 +246,7 @@ struct XPForecastSetScreen: View {
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .accessibilityIdentifier("phone.forecast.sets.reset")
             } else {
-                XPForecastStateView(title: "NOT ESTIMATED", message: "This exercise has no sets that can be estimated.")
+                XPForecastStateView(title: "NOT ESTIMATED", message: current.whatIfEmptyMessage)
             }
         }
         .onAppear {
@@ -259,7 +261,7 @@ struct XPForecastSetScreen: View {
             }
         }
         .onChange(of: plannedSets) {
-            // Opened again before the last change had been worked out.
+            // The last visit's change is saved by now, or the plan has been read again.
             if let exercise { edit = edit?.readAgain(exercise, sets: plannedSets) }
         }
         // The phone may be put away with the page open, and the app ended there.

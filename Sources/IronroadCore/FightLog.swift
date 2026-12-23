@@ -81,6 +81,16 @@ public enum FightEvent: Codable, Sendable, Equatable {
     /// Chi could not cover the drain: every prayer went out and the pool is spent.
     case prayersFaded
     case redeemed(healed: Int)
+    /// Rules v6: Chi paid for a prayer's card. A prayer the card leaves in
+    /// force is then `prayerLit`, and `prayerSnuffed` if it goes out unused.
+    case chiSpent(amount: Int, chi: Int)
+    /// Stone Skin: the enemy's heavy move did nothing.
+    case negated(move: String)
+    case secondWind(healed: Int)
+    /// Temper: how many points moved, and what both pools hold after.
+    case tempered(TemperTrade, amount: Int, stamina: Int, chi: Int)
+    /// Quickening: the turn that starts next is the player's again.
+    case quickened
     case ranAway(success: Bool, chancePercent: Int)
     case turnEnded(turn: Int)
     case buffExpired(effect: PotionEffect)
@@ -93,6 +103,8 @@ public enum FightError: Error, Equatable, Sendable {
     case unsupportedRules(Int)
     /// A v3 input whose snapshot lacks one damage figure per attack card.
     case missingMaxHitByAttack
+    /// A v6 input whose snapshot lacks the figure Iron Grip reads.
+    case missingHighestLifting
     case fightIsOver
     case cardNotInHand(CardID)
     case staminaUnaffordable(CardID)
@@ -102,6 +114,8 @@ public enum FightError: Error, Equatable, Sendable {
     case prayerAlreadyLit(PrayerID)
     case prayerNotLit(PrayerID)
     case chiUnaffordable(PrayerID)
+    /// Rules v6: a prayer that would do nothing now is refused, not wasted.
+    case prayerUseless(PrayerID)
     case runLocked
     case runUnaffordable
     case playsAfterEnd

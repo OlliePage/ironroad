@@ -1,3 +1,4 @@
+import IronroadCore
 import Testing
 @testable import IronroadServer
 
@@ -35,6 +36,22 @@ struct ServerCommandLineTests {
     ])
     func invalidCommands(arguments: [String]) {
         #expect(throws: ServerCommandLine.ParseError.self) { try ServerCommandLine.parse(arguments) }
+    }
+
+    /// Workouts from before outfits have none saved, so rules that pay for
+    /// outfits would leave each with a quarter of its lifting XP.
+    @Test("A rescore never moves older workouts to rules that pay for outfits")
+    func rescoreRefusesOutfitRules() throws {
+        for version in ScoringVersion.registry.values {
+            let command = ["rescore", "--to", "\(version.id)", "--operation", "s\(version.id)"]
+            if version.gearLed == nil {
+                #expect(try ServerCommandLine.parse(command) == .rescore(version: version.id, operationID: "s\(version.id)"))
+            } else {
+                #expect(throws: ServerCommandLine.ParseError.self) { try ServerCommandLine.parse(command) }
+            }
+        }
+        #expect(ScoringVersion.registry.values.contains { $0.gearLed != nil })
+        #expect(ServerCommandLine.usage.contains("8 at most"))
     }
 
     @Test("Reattribute takes one named operation and an optional dry run, in either order")
@@ -111,7 +128,7 @@ struct ServerCommandLineTests {
     func rejectsABatchOrAMissingDigest(arguments: [String]) {
         #expect(throws: ServerCommandLine.ParseError.self) { try ServerCommandLine.parse(arguments) }
     }
-    @Test("grant-item, list-users and list-items parse, flags in any order")
+    @Test("grant-item, list-users, account-list and list-items parse, flags in any order")
     func parsesOperatorItemCommands() throws {
         #expect(try ServerCommandLine.parse([
             "grant-item", "--user", "owner", "--item", "lamp_lesser", "--quantity", "3", "--operation", "lamps-2026-10-04"
@@ -120,6 +137,7 @@ struct ServerCommandLineTests {
             "grant-item", "--operation", "op", "--quantity", "1000", "--item", "coins", "--user", "owner"
         ]) == .grantItem(userID: "owner", itemID: "coins", quantity: 1000, operationID: "op"))
         #expect(try ServerCommandLine.parse(["list-users"]) == .listUsers)
+        #expect(try ServerCommandLine.parse(["account-list"]) == .accountList)
         #expect(try ServerCommandLine.parse(["list-items"]) == .listItems(filter: nil))
         #expect(try ServerCommandLine.parse(["list-items", "lamp"]) == .listItems(filter: "lamp"))
     }
@@ -134,7 +152,8 @@ struct ServerCommandLineTests {
         ["grant-item", "--user", "owner", "--item", "", "--quantity", "3", "--operation", "op"],
         ["grant-item", "--user", "owner", "--user", "friend", "--quantity", "3", "--operation", "op"],
         ["grant-item", "--user", "owner", "--item", "lamp_lesser", "--quantity", "3", "--operation", "op", "--extra", "x"],
-        ["list-users", "owner"], ["list-items", "a", "b"], ["list-items", "--all"]
+        ["list-users", "owner"], ["account-list", "owner"], ["account-list", "--all"],
+        ["list-items", "a", "b"], ["list-items", "--all"]
     ])
     func rejectsMalformedOperatorItemCommands(arguments: [String]) {
         #expect(throws: ServerCommandLine.ParseError.self) { try ServerCommandLine.parse(arguments) }

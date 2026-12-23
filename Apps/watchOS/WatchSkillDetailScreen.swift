@@ -40,7 +40,8 @@ struct WatchSkillDetailScreen: View {
                 Text("All-time components. Current XP includes the progression rules.")
                     .font(.caption2).foregroundStyle(WatchMasterStyle.muted)
             }.accessibilityIdentifier("watch.skill.\(snapshot.skill.rawValue).xp-ledger")
-            if let next = NextWearablePresentation(skill: snapshot.skill, peakLevel: snapshot.peakLevel) {
+            if let next = NextWearablePresentation(skill: snapshot.skill, peakLevel: snapshot.peakLevel,
+                                                       bestLiftingLevel: snapshot.bestLiftingLevel) {
                 WatchMasterPanel {
                     HStack { WatchMasterIcon(name: "NavEquipment"); Text(NextWearablePresentation.title).foregroundStyle(WatchMasterStyle.gold) }
                     ForEach(next.items) { item in

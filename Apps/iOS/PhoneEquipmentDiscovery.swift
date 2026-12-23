@@ -61,7 +61,7 @@ struct PhoneEquipmentDiscoveryScreen: View {
                 .font(.caption.bold()).tracking(2).foregroundStyle(IronroadStyle.figure)
             Text(find.item.name).font(.system(.title, design: .serif).bold())
                 .multilineTextAlignment(.center)
-            ForEach(EquipmentDiscoveryPresentation.benefits(find.item), id: \.self) { fact in
+            ForEach(EquipmentBoostSummary.facts(find.item, liftingXPMultiplier: find.liftingXPMultiplier), id: \.self) { fact in
                 Text(fact).font(.body).frame(maxWidth: .infinity, alignment: .leading)
             }
             Text(EquipmentDiscoveryPresentation.ownership(find))

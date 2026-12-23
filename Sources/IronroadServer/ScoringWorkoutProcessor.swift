@@ -57,6 +57,10 @@ public protocol WorkoutScoreStore: Sendable {
     /// workout calculation, never a workout already in flight.
     func equipmentState() async throws -> EquipmentStatePayload
 
+    /// The worn pieces of `ladder` that count at the player's best-ever
+    /// levels. Read in the same gate, and only while the gear engine is on.
+    func wornOutfit(from ladder: OutfitLadder) async throws -> [WornOutfitPiece]
+
     /// Production persists every winning equipment roll beside the award,
     /// trace, Energy debit and rolling bests. A retry can therefore never
     /// mint any of them twice.
@@ -336,6 +340,8 @@ public extension WorkoutScoreStore {
         .empty
     }
 
+    func wornOutfit(from ladder: OutfitLadder) async throws -> [WornOutfitPiece] { [] }
+
     /// Source-compatible fallback for test and legacy split stores. Production
     /// SQLite provides its own witness and persists all rows atomically.
     func commit(
@@ -575,15 +581,11 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
     private let templates: any ExerciseTemplateProviding
     private let scoreStore: any WorkoutScoreStore
     private let configuration: BodyweightConfiguration
-    /// `nil` (the default) means "score with the constants of whichever
-    /// version this workout is stamped with" — resolved fresh in
-    /// `processSerially` from `ScoringVersion.current` so the stamp and the
-    /// constants used to produce the XP behind it can never diverge
-    /// (S1-projection ruling B, 2026-09-06: flipping `ScoringVersion
-    /// .current` must not silently leave ingest scoring at a stale base
-    /// while stamping a newer version onto the row). Non-nil overrides that
-    /// for a test that genuinely wants a constants value independent of the
-    /// stamped version.
+    /// The version a workout is stamped with, and scored under, when nothing
+    /// has scored it before: `ServerSettings.scoringVersion` on a server. An
+    /// edited workout keeps the version it already has. One value for both, so
+    /// a stamp can never name rules that were not used (S1-projection ruling
+    /// B, 2026-09-06).
     private let scoringVersion: ScoringVersion
     private let bodyMassKilogramsAt: (@Sendable (Date) async throws -> Double)?
     private let dropRoll: @Sendable () -> Double
@@ -595,6 +597,9 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
     private let clueScrollRules: ClueScrollRules
     /// Whether the mixing ingredients roll beside the weapons.
     private let mixingEnabled: Bool
+    /// The gear engine (`it-progression-contracts`), or nil while it is off.
+    private let outfits: OutfitLadder?
+    private let drawOutfit: @Sendable (OutfitLadder) -> OutfitDraw
     private let logger: Logger
     private let serialization = ScoringSerializationGate()
     /// `nt-diary-notices`: re-runs diary materialisation for this workout's
@@ -621,6 +626,11 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         gearRoll: @escaping @Sendable (ItemID) -> Double = { _ in Double.random(in: 0..<1) },
         clueScrollRules: ClueScrollRules = .default,
         mixingEnabled: Bool = false,
+        // With outfits, new workouts score under v9, whatever `scoringVersion` says.
+        outfits: OutfitLadder? = nil,
+        drawOutfit: @escaping @Sendable (OutfitLadder) -> OutfitDraw = {
+            $0.draw(findRoll: .random(in: 0..<1), gradeRoll: .random(in: 0..<1), pickRoll: .random(in: 0..<1))
+        },
         logger: Logger = Logger(label: "ironroad.scoring"),
         diaryMaterialise: (@Sendable (Date) async throws -> Void)? = nil
     ) {
@@ -628,12 +638,14 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         self.templates = templates
         self.scoreStore = scoreStore
         self.configuration = configuration
-        self.scoringVersion = scoringVersion
+        self.scoringVersion = outfits == nil ? scoringVersion : .v9
         self.bodyMassKilogramsAt = bodyMassKilogramsAt
         self.dropRoll = dropRoll
         self.gearRoll = gearRoll
         self.clueScrollRules = clueScrollRules
         self.mixingEnabled = mixingEnabled
+        self.outfits = outfits
+        self.drawOutfit = drawOutfit
         self.logger = logger
         self.diaryMaterialise = diaryMaterialise
     }
@@ -858,15 +870,23 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
             taggedExerciseIDs: taggedExerciseIDs(templatesByID: templatesByID)
         )
         if let revision { modifiers.merge(revision.context.modifiersByTemplateID) { _, recorded in recorded } }
+        // An edit keeps the outfit and the find the workout first arrived
+        // with, or the lack of them. Only a new workout reads and rolls.
+        var outfit = revision?.context.originalInput.outfit
+        if revision == nil, let outfits {
+            outfit = OutfitAtIngest(worn: try await scoreStore.wornOutfit(from: outfits), draw: drawOutfit(outfits))
+        }
         let scoring = try WorkoutScoring.calculate(
             exercises: exercises, at: occurredAt, version: stampedScoringVersion,
-            totalsBefore: context.totals, bodyMassKilograms: mass, modifiersByExerciseID: modifiers
+            totalsBefore: context.totals, bodyMassKilograms: mass,
+            modifiersByExerciseID: OutfitAtIngest.modifiers(
+                worn: outfit?.worn ?? [], exercises: exercises, over: modifiers, version: stampedScoringVersion)
         )
         let baseResult = scoring.unmodified
         let result = scoring.progressionBeforeEnergy
         let scoringInput = makeScoringInput(workout: workout, adapted: adapted, templates: templatesByID,
                                            modifiers: modifiers, bodyMassKilograms: mass, equipmentBoosts: historicalBoosts,
-                                           version: stampedScoringVersion)
+                                           outfit: outfit, version: stampedScoringVersion)
         // Preserve eligible template attribution even when today's mass made
         // every assisted set unscorable. A later dated reading can change it.
         for inputExercise in scoringInput.exercises {
@@ -1057,7 +1077,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
     private func makeScoringInput(
         workout: HevyWorkout, adapted: AdaptedWorkout, templates: [String: HevyExerciseTemplate],
         modifiers: [String: [Skill: Double]], bodyMassKilograms: Double, equipmentBoosts: [EquipmentXPBoost],
-        version: ScoringVersion
+        outfit: OutfitAtIngest?, version: ScoringVersion
     ) -> WorkoutScoringInput {
         var loadsBySource: [WorkoutSetCoordinate: Double] = [:]
         for exercise in adapted.exercises {
@@ -1086,7 +1106,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
                              }, modifiersBySkill: modifiers[id] ?? [:],
                              isCustomTemplate: template.isCustom == true ? true : nil,
                              requiresLoggedWeight: scoring == .weightedSetsOnly ? true : nil)
-            }, equipmentBoostsAtIngest: equipmentBoosts)
+            }, equipmentBoostsAtIngest: equipmentBoosts, outfit: outfit)
     }
 
     /// Hevy exposes no equipment field. Its standard template title is the

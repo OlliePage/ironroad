@@ -511,6 +511,31 @@ struct ActivityReceiptTests {
         }
     }
 
+    /// The same time off, with the next row inside a gym workout. The workout
+    /// shows that row's XP as its own, so its muscle memory belongs there too.
+    @Test func aRowInsideAGymWorkoutBringsItsMuscleMemoryToThatWorkout() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try arrive(healthRow("health-old", start: -90 * 86_400, active: 10_800, metres: 40_000, duration: 10_800), database)
+        try seedHevyWorkout("w", database)
+        try arrive(hevyRow(), database)
+        try freeze("activity-health-old", at: t0, database)
+        let store = SQLiteWorkoutHistoryStore(database: database)
+        // The workout and its row are saved one after the other.
+        for saved in [[], ["w"], ["w", "activity-hevy-w-4"]] {
+            if let id = saved.last { try freeze(id, at: t0.addingTimeInterval(5_400), database) }
+            let detail = try #require(try await store.workout(id: "w", for: .owner))
+            let row = try #require(detail.activities?.first, "saved: \(saved)")
+            let memory = Dictionary(uniqueKeysWithValues: try #require(row.basis).skills.map { ($0.skill, $0.muscleMemoryXP) })
+                .filter { $0.value > 0 }
+            #expect(!memory.isEmpty, "saved: \(saved): without muscle memory this proves nothing")
+            #expect(agree(bySkill(detail.bonusAttributions ?? []), memory), "saved: \(saved)")
+            let entry = try #require(try await store.recentWorkouts(limit: 5, for: .owner).first { $0.id == "w" })
+            #expect(agree(bySkill(entry.bonusAttributions ?? []), memory), "saved: \(saved)")
+            let paid = row.credited.reduce(0) { $0 + $1.xp } + memory.values.reduce(0, +)
+            #expect(abs(entry.totalXPIncludingMuscleMemory - paid) < 1e-6, "saved: \(saved)")
+        }
+    }
+
     @Test func theLevelsInTheSumAreTheOnesHeldJustBefore() async throws {
         let database = try IronroadDatabase.inMemory()
         try arrive(healthRow("health-first", activity: .cycling, start: -86_400, active: 7_200, metres: 50_000, duration: 7_200), database)
@@ -523,6 +548,76 @@ struct ActivityReceiptTests {
         for line in basis.skills {
             #expect(line.levelBefore == held[line.skill], "\(line.skill)")
         }
+    }
+
+    /// Earned XP in every lifting skill: level 50, except `quads`.
+    private func trainLifting(quads: Double, _ database: IronroadDatabase) async throws {
+        let awards = SQLiteDerivedAwardStore(database: database, dropRoll: { 0.999 }, gearRoll: { _ in 0.999 },
+                                             pilotDropRoll: { 0.999 })
+        let source = try #require(DerivedAwardSources.source(id: "healthkit.workout.endurance"))
+        for (index, skill) in Skill.lifting.enumerated() {
+            let at = t0.addingTimeInterval(Double(index - 20) * 3_600)
+            _ = try await awards.record(
+                DerivedAwardRequest(awardID: "derived-past-\(skill.rawValue)", source: source.id, skill: skill,
+                                    xp: skill == .quads ? quads : Double(LevelCurve.xp(forLevel: 50)), occurredAt: at, formulaVersion: 1),
+                source: source, receivedAt: at, scoringVersion: 1, for: .owner)
+        }
+    }
+
+    /// A muscle more than ten levels below the lifting average is paid at the
+    /// average's level until it catches up. The sum still names the level it
+    /// holds, whether the ride leaves it behind or closes the gap part-way.
+    @Test(arguments: [8, 9], [
+        (xp: Double(LevelCurve.xp(forLevel: 17)), level: 17), (xp: Double(LevelCurve.xp(forLevel: 39)) - 100, level: 38)
+    ]) func aMuscleCatchingUpIsShownAtItsOwnLevel(versionID: Int, quads: (xp: Double, level: Int)) async throws {
+        let version = try #require(ScoringVersion.supported(id: versionID))
+        let database = try IronroadDatabase.inMemory()
+        try await trainLifting(quads: quads.xp, database)
+        try arrive(ActivityAwardRequest(record: fastRide.record, rulesVersion: version.id), database)
+        let store = SQLiteWorkoutHistoryStore(database: database)
+        for frozen in [false, true] {
+            if frozen { try freeze("activity-health-ride", at: t0.addingTimeInterval(3_960), database) }
+            let detail = try #require(try await store.workout(id: "activity-health-ride", for: .owner))
+            let basis = try #require(detail.activity?.basis, "frozen: \(frozen)")
+            #expect(basis.skills.map(\.skill) == ["endurance", "quads", "glutes"], "frozen: \(frozen)")
+            #expect(basis.skills.map(\.levelBefore) == [1, quads.level, 50], "frozen: \(frozen)")
+            for (line, skill) in zip(basis.skills, [Skill.endurance, .quads, .glutes]) {
+                let own = version.levelMultiplier(for: skill, atLevel: try #require(line.levelBefore))
+                #expect(abs(line.levelMultiplier - own) < 1e-9, "\(skill), frozen: \(frozen)")
+            }
+            let earned = Dictionary(uniqueKeysWithValues: basis.skills.map { ($0.skill, $0.earnedXP) })
+            #expect(agree(earned, bySkill(detail.attributions)), "frozen: \(frozen)")
+        }
+    }
+
+    /// Training that arrives late moves the level a later ride is graded at. The
+    /// ride's saved entry keeps the level it was saved with, as it keeps its XP.
+    @Test func aSavedEntryKeepsTheLevelsItWasSavedWith() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await trainLifting(quads: Double(LevelCurve.xp(forLevel: 17)), database)
+        try arrive(ActivityAwardRequest(record: fastRide.record, rulesVersion: 9), database)
+        try freeze("activity-health-ride", at: t0.addingTimeInterval(3_960), database)
+        let late = healthRow("health-late", activity: .cycling, start: -3_600, active: 7_200, metres: 50_000, duration: 7_200)
+        try arrive(ActivityAwardRequest(record: late.record, rulesVersion: 9), database)
+
+        let regraded = try #require(try receipt("activity-health-ride", database)?.basis)
+        #expect(try #require(regraded.skills[1].levelBefore) > 17, "the late ride must reach the quads, or this proves nothing")
+        let detail = try #require(try await SQLiteWorkoutHistoryStore(database: database)
+            .workout(id: "activity-health-ride", for: .owner))
+        let saved = try #require(detail.activity?.basis)
+        #expect(saved.skills.map(\.levelBefore) == [1, 17, 50])
+        let earned = Dictionary(uniqueKeysWithValues: saved.skills.map { ($0.skill, $0.earnedXP) })
+        #expect(agree(earned, bySkill(detail.attributions)))
+    }
+
+    /// Before version 8 no muscle was paid to catch up, so an activity graded
+    /// then, with no levels kept, still has them read back out of its XP.
+    @Test func anActivityWithNoLevelsKeptStillHasItsSum() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try arrive(fastRide, database)
+        let kept = try #require(try receipt("activity-health-ride", database)?.basis)
+        try await database.writer.write { try $0.execute(sql: "UPDATE workout_base_award SET graded_levels_json = NULL") }
+        #expect(try receipt("activity-health-ride", database)?.basis == kept)
     }
 
     /// A Hevy row with a distance then outranks the timed recording and pays

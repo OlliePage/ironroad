@@ -48,7 +48,10 @@ struct NextWearablePresentationTests {
                         "\(skill.rawValue) \(peak)")
             }
         }
-        #expect(NextWearablePresentation(skill: .forearms, peakLevel: 1)?.items.map(\.name) == ["Stack-Pin Dirk"])
+        #expect(NextWearablePresentation(skill: .forearms, peakLevel: 1)?.items.map(\.name).contains("Stack-Pin Dirk") == true)
+        // The best level in any lifting skill decides for outfit pieces.
+        #expect(NextWearablePresentation(skill: .chest, peakLevel: 1, bestLiftingLevel: 60)?.items.map(\.name).sorted()
+            == ["Blackiron Gauntlets", "Blackiron Helm"])
     }
 
     @Test("With no best-ever level to go by there is no row, rather than a guess from today's level")

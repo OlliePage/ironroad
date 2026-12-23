@@ -204,7 +204,9 @@ struct AccountTableManifestTests {
             "recovery_energy_debit_revision.operation_key",
             // The seed a reward roll is drawn from, a digest of what is worn, and a picture's name.
             "activity_settlement.seed_key", "equipment_discovery_action.expected_equipment_state_token",
-            "game_event_presentation.icon_token"
+            "game_event_presentation.icon_token",
+            // When a shared key last worked.
+            "account.shared_keys_used_at"
         ]
         let redacted = Set(AccountTableManifest.redactions.map { "\($0.table).\($0.column)" })
         let found = try accountColumns().filter { soundsLikeACredential($0.name) }.map { "\($0.table).\($0.name)" }

@@ -3,18 +3,16 @@ import IronroadCore
 /// Presentation for an already credited workout bundle, never a prediction
 /// from its sealed outcome, odds, kind, quantity or current bag contents.
 public enum OpenedDropCelebration {
-    // Binding app spec: What drops / Lamp grades; IDs joined by the completed
-    // 2026-09-06 session-drop plan. The current gear-drop Dirk's explicit
-    // Common label is in the approved 2026-10-14 Armoury starting catalogue.
-    // Other discovery channels keep their own independently accepted rules.
-    private static let commonIDs: Set<ItemID> = [
-        "fragment_iron_frame", "fragment_ash_icons", "fragment_moor_palette",
-        "lamp_lesser", "stack_pin_dirk"
-    ]
-
+    // Only an item recorded as common in the content file gets the small one,
+    // so an unknown id or a blank `rarity` keeps the casket. The common ones
+    // come from the binding app spec (What drops / Lamp grades) for the
+    // fragments and the Lesser Lamp, and from the approved 2026-10-14 Armoury
+    // starting catalogue for the Dirk and the whey. Other discovery channels
+    // keep their own independently accepted rules.
     public static func size(for drop: OpenedWorkoutDrop,
                             casket: SealedRewardReveal.Casket) -> CelebrationSize {
-        guard casket == .loot, isValid(drop), drop.items.allSatisfy({ commonIDs.contains($0.itemID) })
+        guard casket == .loot, isValid(drop),
+              drop.items.allSatisfy({ ItemCatalog.rarity(of: $0.itemID) == .common })
         else { return .medium }
         return .small
     }

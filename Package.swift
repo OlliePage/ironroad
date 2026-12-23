@@ -41,6 +41,8 @@ let package = Package(
         // Phase 1 plan): writes `ActivityCalibrationReport.render()` to a new
         // file. No production target depends on it either.
         .executableTarget(name: "ironroad-activity-calibrate", dependencies: ["IronroadCalibration"]),
+        // Offline too: writes `GearPacingReport.render()` to a new file.
+        .executableTarget(name: "ironroad-gear-calibrate", dependencies: ["IronroadCalibration"]),
         .testTarget(name: "IronroadCalibrationTests", dependencies: ["IronroadCalibration", "IronroadCore", "HevyKit"]),
 
         // Small dependency-free policies used by the Apple app's serialized
@@ -175,7 +177,8 @@ let package = Package(
 
         .testTarget(
             name: "IronroadCoreTests",
-            dependencies: ["IronroadCore"],
+            // `CatalogueArtTests` reads the pictures with the content tool's scan.
+            dependencies: ["IronroadCore", "IronroadContent"],
             // Read off disk by `PlayerTypographyScanTests`,
             // `HouseNumberCommaScanTests` and `PresentationScanTests` via
             // `#filePath`, not bundled.
@@ -198,10 +201,13 @@ let package = Package(
             exclude: ["Fixtures"]
         ),
         .testTarget(name: "HevyKitTests", dependencies: ["HevyKit"]),
+        // Keeps the database tests quick on Linux. No product depends on it.
+        .target(name: "QuietSQLite", path: "Tests/QuietSQLite", linkerSettings: [.linkedLibrary("sqlite3")]),
         .testTarget(
             name: "IronroadPersistenceTests",
             dependencies: [
                 "IronroadPersistence",
+                "QuietSQLite",
                 .product(name: "HummingbirdTesting", package: "hummingbird"),
                 .product(name: "GRDB", package: "GRDB.swift"),
                 .product(name: "Logging", package: "swift-log")

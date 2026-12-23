@@ -807,6 +807,72 @@ struct ScoringReplayAgreementTests {
         #expect(stored.attributionCount == 0)
     }
 
+    // MARK: - v8: the repetition cap
+
+    /// A session of one hold at 80 kg of body weight, `day` days after `date`.
+    private func hold(_ id: String, seconds: Double, day: Double) -> HevyWorkout {
+        fixture(id: id, type: "duration", weight: nil, at: date.addingTimeInterval(day * 86_400), durationSeconds: seconds)
+    }
+
+    private func holdProcessor(_ database: IronroadDatabase, _ workout: HevyWorkout, _ version: ScoringVersion) -> ScoringWorkoutProcessor {
+        processor(database: database, workout: workout, type: "duration", version: version, muscle: .abdominals)
+    }
+
+    @Test("A hold far past the best pays for 90 seconds of it under v8, and a full replay agrees", arguments: [
+        (ScoringVersion.v7, 25_351.5), (.v8, 5_166.9)
+    ])
+    func cappedHoldReplaysAsIngested(_ version: ScoringVersion, _ jump: Double) async throws {
+        let database = try IronroadDatabase.inMemory()
+        for (index, seconds) in [30.0, 300, 90].enumerated() {
+            let workout = hold("hold-\(index)", seconds: seconds, day: Double(index) - 2)
+            try await holdProcessor(database, workout, version).process(workoutID: workout.id!)
+        }
+        let before = try await snapshot(database)
+        for (id, expected) in [("hold-0", 1_406.25), ("hold-1", jump), ("hold-2", 271.3)] {
+            let paid = try await baseXP(database, id)
+            #expect(abs(paid - expected) < 0.05, "\(id): \(paid)")
+        }
+        // The hold is still recorded in full: it is the best the third session
+        // was measured against, and what the history shows.
+        let expectedPeak = 80.0 * (1.0 + 100.0 / 30.0)
+        #expect(abs((before.bests["exercise"]?.peak ?? -1) - expectedPeak) < 1e-9)
+        #expect(try await onlySet(database, "hold-1").durationSeconds == 300)
+        try await replayEverything(database)
+        expectSame(before, try await snapshot(database))
+    }
+
+    @Test("A history of 7s and 8s replays each under its own stamp, and an edited 7 is still paid as a 7")
+    func mixedVersionsKeepTheirStamps() async throws {
+        let database = try IronroadDatabase.inMemory()
+        for (id, seconds, day, version) in [("a", 30.0, -3.0, ScoringVersion.v7), ("b", 300, -2, .v7), ("c", 90, -1, .v8), ("d", 1_200, 0, .v8)] {
+            try await holdProcessor(database, hold(id, seconds: seconds, day: day), version).process(workoutID: id)
+        }
+        func expectPaid(_ expected: [String: Double]) async throws {
+            for (id, xp) in expected {
+                let paid = try await baseXP(database, id)
+                #expect(abs(paid - xp) < 0.05, "\(id): \(paid)")
+            }
+            let stamps = try await database.writer.read { db in
+                try Int.fetchAll(db, sql: "SELECT scoring_version FROM workout_log ORDER BY workout_id")
+            }
+            #expect(stamps == [7, 7, 8, 8])
+        }
+        // 1,200 seconds against a best of 300 counts for the 300.
+        try await expectPaid(["a": 1_406.25, "b": 25_351.5, "c": 271.3, "d": 1_331.4])
+        let before = try await snapshot(database)
+        try await replayEverything(database)
+        expectSame(before, try await snapshot(database))
+
+        // The server has moved to 8 by the time the second hold is corrected
+        // to 240 seconds: it keeps its 7, and all 80 of its repetitions.
+        let edited = hold("b", seconds: 240, day: -2)
+        #expect(try await holdProcessor(database, edited, .v8).reingest(workoutID: "b", causeKey: "edit-b", at: date) != nil)
+        try await expectPaid(["a": 1_406.25, "b": 18_656.0, "c": 412.0, "d": 1_487.6])
+        let corrected = try await snapshot(database)
+        try await replayEverything(database)
+        expectSame(corrected, try await snapshot(database))
+    }
+
     // MARK: - v8: neglect
 
     /// Ten sessions, one for each lifting skill but quads, each worth level 20.

@@ -485,6 +485,12 @@ public struct ProjectedBaseAward: Sendable, Equatable {
     public let workoutID: String
     public let baseXPBeforeP: Double?
     public let unmodifiedBaseXP: Double?
+    /// What this workout's outfit find is judged on. Nil unless its scoring
+    /// version is gear-led.
+    public var outfitFindBasis: OutfitFindBasis? = nil
+    /// What an activity's skills were graded at, for its receipt to name. Nil
+    /// for a workout, whose calculation receipt keeps its own.
+    public var gradedLevels: [Skill: GradedLevel]? = nil
 }
 
 /// Everything one call to `Projection.replay` produces.
@@ -611,6 +617,7 @@ private struct Fold {
         }
         let base: Double?
         let unmodified: Double?
+        var geared: Double?
         if let frozen = workout.frozen {
             guard frozen.xpBySkill.values.allSatisfy({ $0.isFinite && $0 >= 0 }),
                   frozen.rawMuscleMemoryBonus.values.allSatisfy({ $0.isFinite && $0 >= 0 }),
@@ -666,13 +673,17 @@ private struct Fold {
                     ))
                 }
             }
-            base = result.baseBeforeP.xpBySkill.values.reduce(0, +)
+            base = result.journeyBaseXP
             unmodified = result.unmodified.xpBySkill.values.reduce(0, +)
+            if version.gearLed != nil { geared = result.gearedXP }
         }
-        for value in [base, unmodified].compactMap({ $0 }) {
+        for value in [base, unmodified, geared].compactMap({ $0 }) {
             guard value.isFinite, value >= 0 else { throw Projection.Error.invalidEntry }
         }
-        baseAwards.append(ProjectedBaseAward(workoutID: workout.id, baseXPBeforeP: base, unmodifiedBaseXP: unmodified))
+        baseAwards.append(ProjectedBaseAward(
+            workoutID: workout.id, baseXPBeforeP: base, unmodifiedBaseXP: unmodified,
+            outfitFindBasis: geared.map { .init(gearedXP: $0, bestLiftingLevel: bestLiftingLevel()) }
+        ))
         if let base, let energy = workout.energyMultiplier {
             movePointAwards.append(ProjectedMovePointAward(
                 workoutID: workout.id, movePoints: Journey.movePoints(baseSessionXP: base, multiplier: energy)
@@ -702,7 +713,8 @@ private struct Fold {
                    workoutID: award.id, occurredAt: award.occurredAt, scoringVersion: version.id)
         }
         let base = award.xpBySkill.values.reduce(0, +)
-        baseAwards.append(ProjectedBaseAward(workoutID: award.id, baseXPBeforeP: base, unmodifiedBaseXP: base))
+        baseAwards.append(ProjectedBaseAward(workoutID: award.id, baseXPBeforeP: base, unmodifiedBaseXP: base,
+                                             gradedLevels: graded.levels))
         if award.energyMultiplier != nil {
             movePointAwards.append(ProjectedMovePointAward(workoutID: award.id, movePoints: Journey.movePoints(baseSessionXP: base, multiplier: energy)))
         }
@@ -745,6 +757,10 @@ private struct Fold {
 
     private func total(for skill: Skill) -> Double {
         currentTotals()[skill]!.total
+    }
+
+    private func bestLiftingLevel() -> Int {
+        currentTotals().values.filter(\.skill.isLifting).map(\.peakLevel).max() ?? LevelCurve.minimumLevel
     }
 
     private func levelForXP(_ xp: Double) -> Int {

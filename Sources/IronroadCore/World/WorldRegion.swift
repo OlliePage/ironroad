@@ -152,6 +152,29 @@ public struct WorldRegion: Sendable, Equatable {
         legs.filter { $0.to == id && (kind == nil || $0.kind == kind) }.sorted { $0.ordinal < $1.ordinal }
     }
 
+    /// The road out of the entrance and the road into the boss, which carry
+    /// the two aprons (§6).
+    func endLegs() throws(WorldGraphError) -> (entry: Leg, boss: Leg) {
+        let (entrance, boss) = (try entranceID(), try bossID())
+        guard let first = outgoing(entrance, kind: "road").first else { throw .notUnique("road from the entrance", []) }
+        guard let last = incoming(boss, kind: "road").first else { throw .notUnique("road to the boss", []) }
+        return (first, last)
+    }
+
+    /// The road leg whose end gives a node its stage's frame (§5), and which
+    /// the road behind the node follows: at a rejoin, the main path's. Nil
+    /// for the entrance, which no road leads to.
+    func givingLeg(_ id: String) -> Leg? {
+        let roads = incoming(id, kind: "road")
+        return roads.first { node($0.from).lane == 0 } ?? roads.first
+    }
+
+    /// The biome whose band owns the legs leaving a node at `depth` (§4.3 step 13).
+    func biome(atDepth depth: Int) -> WorldBiome {
+        let band = biomeBands.first { $0.fromDepth <= depth && depth < $0.toDepth } ?? biomeBands[biomeBands.count - 1]
+        return WorldRegistry.biome(band.biome)
+    }
+
     private var roadLegsByOrdinal: [Leg] {
         legs.filter { $0.kind == "road" }.sorted { $0.ordinal < $1.ordinal }
     }

@@ -6,90 +6,200 @@ extension WorldRegistry {
     /// The character contract's fifteen skill ids, §2.1 order.
     public static let skillIDs: [String] = ["chest", "back", "shoulders", "biceps", "triceps", "forearms", "quads", "hamstrings", "glutes", "calves", "core", "endurance", "conditioning", "flexibility", "prayer"]
 
-    /// §2.3 and Appendix E: the fields the generator reads.
+    /// §2.3 and Appendix E: the fields the generator and the composer read.
     public static let biomes: [WorldBiome] = [
         WorldBiome(
             ordinal: 0, id: "lowland_moor", affinity: [], floorPermille: 1000,
             heads: ["Moor", "Grey", "Low", "Sedge", "Peat", "Long"],
-            tails: ["Gate", "Cairn", "Ford", "Hollow", "Rise", "Ditch"]
+            tails: ["Gate", "Cairn", "Ford", "Hollow", "Rise", "Ditch"],
+            amplitudeMM: 1500, baseMM: 0, waterMM: nil, waterSide: "none",
+            near: [WorldPropRow("tree", per100M: 20), WorldPropRow("rock", per100M: 8)],
+            mid: [WorldPropRow("tree", per100M: 10), WorldPropRow("rock", per100M: 6), WorldPropRow("ruin", per100M: 1)],
+            far: [WorldPropRow("tree", per100M: 5), WorldPropRow("rock", per100M: 3)],
+            framing: ["tree_moor_01", "rock_moor_01"], focal: ["ruin", "tree"],
+            assets: ["tree": ["tree_moor_01", "tree_moor_02", "tree_moor_03"], "rock": ["rock_moor_01", "rock_moor_02", "rock_moor_03"], "ruin": ["ruin_moor_01", "ruin_moor_02", "ruin_moor_03"]],
+            markerAssets: ["marker_moor_01", "marker_moor_02", "marker_moor_03"]
         ),
         WorldBiome(
             ordinal: 1, id: "basalt_quarry", affinity: ["chest", "back", "shoulders", "quads", "glutes"], floorPermille: 350,
             heads: ["Basalt", "Black", "Split", "Cold", "Hewn", "Slag"],
-            tails: ["Face", "Cut", "Tip", "Step", "Shelf", "Pit"]
+            tails: ["Face", "Cut", "Tip", "Step", "Shelf", "Pit"],
+            amplitudeMM: 4000, baseMM: 0, waterMM: nil, waterSide: "none",
+            near: [WorldPropRow("rock", per100M: 24), WorldPropRow("structure", per100M: 2)],
+            mid: [WorldPropRow("rock", per100M: 12), WorldPropRow("ruin", per100M: 2), WorldPropRow("structure", per100M: 1)],
+            far: [WorldPropRow("rock", per100M: 6), WorldPropRow("ruin", per100M: 1)],
+            framing: ["rock_basalt_01", "rock_basalt_02"], focal: ["ruin", "structure"],
+            assets: ["rock": ["rock_basalt_01", "rock_basalt_02", "rock_basalt_03"], "structure": ["structure_quarry_01", "structure_quarry_02", "structure_quarry_03"], "ruin": ["ruin_quarry_01", "ruin_quarry_02", "ruin_quarry_03"]],
+            markerAssets: ["marker_quarry_01", "marker_quarry_02", "marker_quarry_03"]
         ),
         WorldBiome(
             ordinal: 2, id: "pine_scarp", affinity: ["quads", "calves", "hamstrings"], floorPermille: 350,
             heads: ["Pine", "High", "Scarp", "Needle", "Ridge", "Far"],
-            tails: ["Path", "Ledge", "Turn", "Stair", "Crag", "Watch"]
+            tails: ["Path", "Ledge", "Turn", "Stair", "Crag", "Watch"],
+            amplitudeMM: 8000, baseMM: 0, waterMM: nil, waterSide: "none",
+            near: [WorldPropRow("tree", per100M: 28), WorldPropRow("rock", per100M: 6)],
+            mid: [WorldPropRow("tree", per100M: 14), WorldPropRow("rock", per100M: 5), WorldPropRow("ruin", per100M: 1)],
+            far: [WorldPropRow("tree", per100M: 8), WorldPropRow("rock", per100M: 2)],
+            framing: ["tree_pine_01", "tree_pine_02"], focal: ["tree", "ruin"],
+            assets: ["tree": ["tree_pine_01", "tree_pine_02", "tree_pine_03"], "rock": ["rock_scarp_01", "rock_scarp_02", "rock_scarp_03"], "ruin": ["ruin_scarp_01", "ruin_scarp_02", "ruin_scarp_03"]],
+            markerAssets: ["marker_scarp_01", "marker_scarp_02", "marker_scarp_03"]
         ),
         WorldBiome(
             ordinal: 3, id: "flooded_causeway", affinity: ["endurance", "conditioning"], floorPermille: 350,
             heads: ["Drowned", "Reed", "Still", "Salt", "Grey", "Low"],
-            tails: ["Causeway", "Ford", "Shallows", "Stake", "Weir", "Mere"]
+            tails: ["Causeway", "Ford", "Shallows", "Stake", "Weir", "Mere"],
+            amplitudeMM: 300, baseMM: -350, waterMM: -50, waterSide: "both",
+            near: [WorldPropRow("rock", per100M: 6), WorldPropRow("structure", per100M: 3)],
+            mid: [WorldPropRow("rock", per100M: 4), WorldPropRow("ruin", per100M: 2)],
+            far: [WorldPropRow("ruin", per100M: 1), WorldPropRow("rock", per100M: 2)],
+            framing: ["rock_wet_01", "rock_wet_02"], focal: ["ruin", "structure"],
+            assets: ["rock": ["rock_wet_01", "rock_wet_02", "rock_wet_03"], "structure": ["structure_causeway_01", "structure_causeway_02", "structure_causeway_03"], "ruin": ["ruin_causeway_01", "ruin_causeway_02", "ruin_causeway_03"]],
+            markerAssets: ["marker_causeway_01", "marker_causeway_02", "marker_causeway_03"]
         ),
         WorldBiome(
             ordinal: 4, id: "shingle_coast", affinity: ["endurance", "conditioning"], floorPermille: 350,
             heads: ["Shingle", "Salt", "Wind", "Gull", "Wrack", "Cold"],
-            tails: ["Strand", "Head", "Point", "Stair", "Reach", "Skerry"]
+            tails: ["Strand", "Head", "Point", "Stair", "Reach", "Skerry"],
+            amplitudeMM: 600, baseMM: -400, waterMM: -50, waterSide: "right",
+            near: [WorldPropRow("rock", per100M: 12), WorldPropRow("tree", per100M: 4)],
+            mid: [WorldPropRow("rock", per100M: 8), WorldPropRow("ruin", per100M: 1)],
+            far: [WorldPropRow("rock", per100M: 4), WorldPropRow("ruin", per100M: 1)],
+            framing: ["rock_shingle_01", "tree_wind_01"], focal: ["ruin", "rock"],
+            assets: ["rock": ["rock_shingle_01", "rock_shingle_02", "rock_shingle_03"], "tree": ["tree_wind_01", "tree_wind_02", "tree_wind_03"], "ruin": ["ruin_coast_01", "ruin_coast_02", "ruin_coast_03"]],
+            markerAssets: ["marker_coast_01", "marker_coast_02", "marker_coast_03"]
         ),
         WorldBiome(
             ordinal: 5, id: "still_grove", affinity: ["prayer", "flexibility"], floorPermille: 350,
             heads: ["Still", "Green", "Quiet", "Moss", "Deep", "Old"],
-            tails: ["Grove", "Shrine", "Well", "Bower", "Stone", "Yew"]
+            tails: ["Grove", "Shrine", "Well", "Bower", "Stone", "Yew"],
+            amplitudeMM: 1200, baseMM: 0, waterMM: nil, waterSide: "none",
+            near: [WorldPropRow("tree", per100M: 26), WorldPropRow("light", per100M: 2)],
+            mid: [WorldPropRow("tree", per100M: 12), WorldPropRow("ruin", per100M: 1), WorldPropRow("structure", per100M: 1)],
+            far: [WorldPropRow("tree", per100M: 6)],
+            framing: ["tree_grove_01", "tree_grove_02"], focal: ["structure", "tree"],
+            assets: ["tree": ["tree_grove_01", "tree_grove_02", "tree_grove_03"], "light": ["light_grove_01", "light_grove_02", "light_grove_03"], "ruin": ["ruin_grove_01", "ruin_grove_02", "ruin_grove_03"], "structure": ["structure_grove_01", "structure_grove_02", "structure_grove_03"]],
+            markerAssets: ["marker_grove_01", "marker_grove_02", "marker_grove_03"]
         ),
         WorldBiome(
             ordinal: 6, id: "forge_road", affinity: ["chest", "triceps", "shoulders", "forearms"], floorPermille: 350,
             heads: ["Iron", "Ember", "Cinder", "Black", "Hammer", "Bell"],
-            tails: ["Road", "Yard", "Gate", "Chimney", "Trough", "Mile"]
+            tails: ["Road", "Yard", "Gate", "Chimney", "Trough", "Mile"],
+            amplitudeMM: 400, baseMM: 0, waterMM: nil, waterSide: "none",
+            near: [WorldPropRow("structure", per100M: 4), WorldPropRow("light", per100M: 3), WorldPropRow("rock", per100M: 6)],
+            mid: [WorldPropRow("structure", per100M: 2), WorldPropRow("ruin", per100M: 2), WorldPropRow("rock", per100M: 4)],
+            far: [WorldPropRow("ruin", per100M: 2), WorldPropRow("rock", per100M: 2)],
+            framing: ["rock_cinder_01", "rock_cinder_02"], focal: ["structure", "ruin"],
+            assets: ["structure": ["structure_forge_01", "structure_forge_02", "structure_forge_03"], "light": ["light_forge_01", "light_forge_02", "light_forge_03"], "rock": ["rock_cinder_01", "rock_cinder_02", "rock_cinder_03"], "ruin": ["ruin_forge_01", "ruin_forge_02", "ruin_forge_03"]],
+            markerAssets: ["marker_forge_01", "marker_forge_02", "marker_forge_03"]
         ),
         WorldBiome(
             ordinal: 7, id: "high_fell", affinity: ["core", "flexibility", "endurance"], floorPermille: 350,
             heads: ["High", "Fell", "Wind", "Bare", "Thin", "Wide"],
-            tails: ["Top", "Saddle", "Tarn", "Edge", "Track", "Cairn"]
+            tails: ["Top", "Saddle", "Tarn", "Edge", "Track", "Cairn"],
+            amplitudeMM: 6000, baseMM: 0, waterMM: nil, waterSide: "none",
+            near: [WorldPropRow("rock", per100M: 10), WorldPropRow("tree", per100M: 4)],
+            mid: [WorldPropRow("rock", per100M: 8), WorldPropRow("ruin", per100M: 1)],
+            far: [WorldPropRow("rock", per100M: 5), WorldPropRow("ruin", per100M: 1)],
+            framing: ["rock_fell_01", "tree_thorn_01"], focal: ["ruin", "rock"],
+            assets: ["rock": ["rock_fell_01", "rock_fell_02", "rock_fell_03"], "tree": ["tree_thorn_01", "tree_thorn_02", "tree_thorn_03"], "ruin": ["ruin_fell_01", "ruin_fell_02", "ruin_fell_03"]],
+            markerAssets: ["marker_fell_01", "marker_fell_02", "marker_fell_03"]
         ),
     ]
 
     /// §2.4.
     public static let weatherStates: [String] = ["clear", "overcast", "drizzle", "rain", "mist", "wind"]
 
+    /// §2.4: how far along the road the far band shows in each weather.
+    public static let weatherVisibilityMM: [String: Int] = ["clear": 300000, "overcast": 300000, "drizzle": 220000, "rain": 160000, "mist": 90000, "wind": 300000]
+
+    /// §2.5.
+    public static let lightRigs: [String] = ["dawn", "day", "dusk", "night", "storm"]
+
+    /// §2.6: the three bands props stand in, and how far from the road each reaches.
+    public static let bands: [WorldBand] = [
+        WorldBand(id: "near", uLoMM: 1200, uHiMM: 8000, rowBudget: 16),
+        WorldBand(id: "mid", uLoMM: 8000, uHiMM: 40000, rowBudget: 40),
+        WorldBand(id: "far", uLoMM: 40000, uHiMM: 300000, rowBudget: 80),
+    ]
+
+    /// §2.6 and §11.3: how a class stands until a prop's own spec exists.
+    public static let propClasses: [String: WorldPropClass] = [
+        "tree": WorldPropClass(footprintMM: 400, heightMM: 6000),
+        "rock": WorldPropClass(footprintMM: 300, heightMM: 1500),
+        "ruin": WorldPropClass(footprintMM: 1000, heightMM: 5000),
+        "structure": WorldPropClass(footprintMM: 1000, heightMM: 3000),
+        "marker": WorldPropClass(footprintMM: 100, heightMM: 800),
+        "light": WorldPropClass(footprintMM: 100, heightMM: 1200),
+        "creature": WorldPropClass(footprintMM: 200, heightMM: 1200),
+        "boss": WorldPropClass(footprintMM: 2000, heightMM: 4000),
+    ]
+
+    /// §2.1: the stage each node kind sets.
+    public static let nodeStages: [String: String] = ["waypoint": "stage_waypoint", "campfire": "stage_campfire", "merchant": "stage_merchant", "treasure": "stage_treasure", "event": "stage_event", "boss": "stage_boss", "den": "stage_den", "gather": "stage_gather"]
+
+    /// §5: the radius a stage keeps clear of props; a boss's is its own.
+    public static let stageRadiusMM = 4000
+
+    /// §5's table. An `all` row belongs to every node's stage.
+    public static let stageSockets: [WorldStageSocket] = [
+        WorldStageSocket(stage: "all", socket: "character_mark", xMM: 0, yMM: 0, zMM: 0, yawDeg: 0),
+        WorldStageSocket(stage: "all", socket: "pet_mark", xMM: 350, yMM: 0, zMM: -900, yawDeg: 0),
+        WorldStageSocket(stage: "stage_waypoint", socket: "marker", xMM: 900, yMM: 0, zMM: 600, yawDeg: 0),
+        WorldStageSocket(stage: "stage_campfire", socket: "fire", xMM: 550, yMM: 0, zMM: 300, yawDeg: 0),
+        WorldStageSocket(stage: "stage_campfire", socket: "bedroll", xMM: -600, yMM: 0, zMM: -100, yawDeg: 0),
+        WorldStageSocket(stage: "stage_campfire", socket: "anvil", xMM: -1800, yMM: 0, zMM: 1200, yawDeg: 90),
+        WorldStageSocket(stage: "stage_campfire", socket: "npc", xMM: -2300, yMM: 0, zMM: 1400, yawDeg: 90),
+        WorldStageSocket(stage: "stage_merchant", socket: "stall", xMM: -2200, yMM: 0, zMM: 1600, yawDeg: 90),
+        WorldStageSocket(stage: "stage_merchant", socket: "npc", xMM: -1600, yMM: 0, zMM: 1300, yawDeg: 129),
+        WorldStageSocket(stage: "stage_treasure", socket: "chest", xMM: 800, yMM: 0, zMM: 1000, yawDeg: 180),
+        WorldStageSocket(stage: "stage_event", socket: "cairn", xMM: 0, yMM: 0, zMM: 1800, yawDeg: 0),
+        WorldStageSocket(stage: "stage_event", socket: "npc", xMM: 1200, yMM: 0, zMM: 1600, yawDeg: 0),
+        WorldStageSocket(stage: "stage_boss", socket: "boss_mark", xMM: 0, yMM: 0, zMM: 6000, yawDeg: 180),
+        WorldStageSocket(stage: "stage_boss", socket: "pile_mark", xMM: 1200, yMM: 0, zMM: 4000, yawDeg: 0),
+        WorldStageSocket(stage: "stage_boss", socket: "sentry", xMM: -1500, yMM: 0, zMM: 2000, yawDeg: 143),
+        WorldStageSocket(stage: "stage_shortcut", socket: "gate", xMM: 0, yMM: 0, zMM: 2000, yawDeg: 0),
+        WorldStageSocket(stage: "stage_den", socket: "monster_mark", xMM: 0, yMM: 0, zMM: 3000, yawDeg: 180),
+        WorldStageSocket(stage: "stage_den", socket: "pile_mark", xMM: 1200, yMM: 0, zMM: 2000, yawDeg: 0),
+        WorldStageSocket(stage: "stage_gather", socket: "yield_mark", xMM: -600, yMM: 0, zMM: 800, yawDeg: 180),
+    ]
+
     /// §2.8.
     public static let bosses: [WorldBoss] = [
         WorldBoss(
             ordinal: 0, id: "anvil", name: "The Anvil", tier: 1, lean: "max_hit",
-            weakness: "crush", art: "boss_anvil"
+            weakness: "crush", stageRadiusMM: 8000, art: "boss_anvil"
         ),
         WorldBoss(
             ordinal: 1, id: "warden", name: "The Drowned Warden", tier: 1, lean: "defence",
-            weakness: "pierce", art: "boss_warden"
+            weakness: "pierce", stageRadiusMM: 8000, art: "boss_warden"
         ),
         WorldBoss(
             ordinal: 2, id: "ash_king", name: "The Ash King", tier: 2, lean: "accuracy",
-            weakness: "fire", art: "boss_ash_king"
+            weakness: "fire", stageRadiusMM: 10000, art: "boss_ash_king"
         ),
         WorldBoss(
             ordinal: 3, id: "cairn_wight", name: "The Cairn Wight", tier: 2, lean: "defence",
-            weakness: "crush", art: "boss_cairn_wight"
+            weakness: "crush", stageRadiusMM: 8000, art: "boss_cairn_wight"
         ),
         WorldBoss(
             ordinal: 4, id: "reeve", name: "The Iron Reeve", tier: 3, lean: "max_hit",
-            weakness: "slash", art: "boss_reeve"
+            weakness: "slash", stageRadiusMM: 10000, art: "boss_reeve"
         ),
         WorldBoss(
             ordinal: 5, id: "pale_hart", name: "The Pale Hart", tier: 3, lean: "accuracy",
-            weakness: "pierce", art: "boss_pale_hart"
+            weakness: "pierce", stageRadiusMM: 12000, art: "boss_pale_hart"
         ),
         WorldBoss(
             ordinal: 6, id: "moss_witch", name: "The Moss Witch", tier: 1, lean: "accuracy",
-            weakness: "fire", art: "boss_moss_witch"
+            weakness: "fire", stageRadiusMM: 8000, art: "boss_moss_witch"
         ),
         WorldBoss(
             ordinal: 7, id: "quarry_king", name: "The Quarry King", tier: 2, lean: "max_hit",
-            weakness: "slash", art: "boss_quarry_king"
+            weakness: "slash", stageRadiusMM: 10000, art: "boss_quarry_king"
         ),
         WorldBoss(
             ordinal: 8, id: "drowned_abbot", name: "The Drowned Abbot", tier: 3, lean: "defence",
-            weakness: "crush", art: "boss_drowned_abbot"
+            weakness: "crush", stageRadiusMM: 10000, art: "boss_drowned_abbot"
         ),
     ]
 

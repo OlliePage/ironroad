@@ -146,6 +146,18 @@ struct EquipmentTests {
         ).isEmpty)
     }
 
+    @Test("A worn outfit shows on lifting skills only, beside the Barbell")
+    func outfitEffect() throws {
+        let effects = EquipmentCatalog.activeEffects(for: .chest, equippedItemIDs: [.ironboundBarbell], liftingXPMultiplier: 1.5)
+        #expect(effects.map(\.title) == ["Ironbound Barbell", "Lifting outfit"])
+        #expect(effects.last?.detail == "+50% Chest XP from every lift")
+        #expect(effects.last?.sourceKind == "equipment")
+        #expect(Set(effects.map(\.id)).count == 2)
+        for (skill, multiplier) in [(Skill.endurance, 1.5), (.prayer, 1.5), (.chest, 1), (.chest, nil)] {
+            #expect(EquipmentCatalog.activeEffects(for: skill, equippedItemIDs: [], liftingXPMultiplier: multiplier).isEmpty)
+        }
+    }
+
     @Test("Unequip encodes explicit null while a missing itemID is rejected")
     func explicitUnequipWireShape() throws {
         let encoded = try JSONEncoder().encode(EquipmentSlotUpdateRequest(itemID: nil))

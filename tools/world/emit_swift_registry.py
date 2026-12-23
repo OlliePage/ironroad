@@ -21,6 +21,8 @@ def s(x): return '"' + x + '"'
 def strs(xs): return "[" + ", ".join(s(x) for x in xs) + "]"
 def ints(xs, per=None):
     return "[" + ", ".join(str(x) for x in xs) + "]"
+def rows(xs): return "[" + ", ".join(f"WorldPropRow({s(cls)}, per100M: {n})" for cls, n in xs) + "]"
+def table_of(pairs): return "[" + ", ".join(f"{s(k)}: {v}" for k, v in pairs) + "]"
 
 out = []
 w = out.append
@@ -32,25 +34,63 @@ w("extension WorldRegistry {")
 w("    /// The character contract's fifteen skill ids, §2.1 order.")
 w("    public static let skillIDs: [String] = " + strs(c.SKILL_IDS))
 w("")
-w("    /// §2.3 and Appendix E: the fields the generator reads.")
+w("    /// §2.3 and Appendix E: the fields the generator and the composer read.")
 w("    public static let biomes: [WorldBiome] = [")
 for b in c.BIOMES:
     w(f"        WorldBiome(")
     w(f"            ordinal: {b.ordinal}, id: {s(b.id)}, affinity: {strs(b.affinity)}, floorPermille: {b.floor_permille},")
     w(f"            heads: {strs(b.heads)},")
-    w(f"            tails: {strs(b.tails)}")
+    w(f"            tails: {strs(b.tails)},")
+    w(f"            amplitudeMM: {b.amplitude_mm}, baseMM: {b.base_mm}, waterMM: {'nil' if b.water_mm is None else b.water_mm}, waterSide: {s(b.water_side)},")
+    w(f"            near: {rows(b.props_near)},")
+    w(f"            mid: {rows(b.props_mid)},")
+    w(f"            far: {rows(b.props_far)},")
+    w(f"            framing: {strs(b.framing)}, focal: {strs(b.focal)},")
+    w(f"            assets: {table_of((cls, strs(ids)) for cls, ids in b.assets)},")
+    w(f"            markerAssets: {strs(b.marker_assets)}")
     w(f"        ),")
 w("    ]")
 w("")
 w("    /// §2.4.")
 w("    public static let weatherStates: [String] = " + strs([x.id for x in c.WEATHER_STATES]))
 w("")
+w("    /// §2.4: how far along the road the far band shows in each weather.")
+w("    public static let weatherVisibilityMM: [String: Int] = " + table_of((x.id, x.visibility_mm) for x in c.WEATHER_STATES))
+w("")
+w("    /// §2.5.")
+w("    public static let lightRigs: [String] = " + strs([x.id for x in c.LIGHT_RIGS]))
+w("")
+w("    /// §2.6: the three bands props stand in, and how far from the road each reaches.")
+w("    public static let bands: [WorldBand] = [")
+for b in c.BANDS:
+    if b.id in c.BUDGETS:
+        w(f"        WorldBand(id: {s(b.id)}, uLoMM: {b.u_lo_mm}, uHiMM: {b.u_hi_mm}, rowBudget: {c.BUDGETS[b.id]}),")
+w("    ]")
+w("")
+w("    /// §2.6 and §11.3: how a class stands until a prop's own spec exists.")
+w("    public static let propClasses: [String: WorldPropClass] = [")
+for cls, footprint in c.CLASS_MIN_FOOTPRINT_MM.items():
+    w(f"        {s(cls)}: WorldPropClass(footprintMM: {footprint}, heightMM: {c.CLASS_DEFAULT_HEIGHT_MM[cls]}),")
+w("    ]")
+w("")
+w("    /// §2.1: the stage each node kind sets.")
+w("    public static let nodeStages: [String: String] = " + table_of((k.id, s(k.stage)) for k in c.NODE_KINDS))
+w("")
+w("    /// §5: the radius a stage keeps clear of props; a boss's is its own.")
+w(f"    public static let stageRadiusMM = {c.STAGE_RADIUS_DEFAULT}")
+w("")
+w("    /// §5's table. An `all` row belongs to every node's stage.")
+w("    public static let stageSockets: [WorldStageSocket] = [")
+for x in c.STAGE_SOCKETS:
+    w(f"        WorldStageSocket(stage: {s(x.stage)}, socket: {s(x.socket)}, xMM: {x.x_mm}, yMM: {x.y_mm}, zMM: {x.z_mm}, yawDeg: {x.yaw_deg}),")
+w("    ]")
+w("")
 w("    /// §2.8.")
 w("    public static let bosses: [WorldBoss] = [")
 for b in c.BOSSES:
     w(f"        WorldBoss(")
     w(f"            ordinal: {b.ordinal}, id: {s(b.id)}, name: {s(b.name)}, tier: {b.tier}, lean: {s(b.lean)},")
-    w(f"            weakness: {s(b.weakness)}, art: {s(b.art)}")
+    w(f"            weakness: {s(b.weakness)}, stageRadiusMM: {b.stage_radius_mm}, art: {s(b.art)}")
     w(f"        ),")
 w("    ]")
 w("")

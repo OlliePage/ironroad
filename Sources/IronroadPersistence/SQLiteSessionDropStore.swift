@@ -88,8 +88,8 @@ public struct SQLiteSessionDropStore: SessionDropStore {
                 if let before = try? readItemLog(from: db, for: user) {
                     let known = Dictionary(uniqueKeysWithValues: before.groups.flatMap(\.entries)
                         .map { ($0.id, $0.obtained) })
-                    // The log leaves out an item that has stopped dropping until
-                    // the player has one, so a slot it did not list is new too.
+                    // The log leaves some items out until the player has one, so
+                    // a slot it did not list is new too.
                     newItemIDs = items.map(\.itemID)
                         .filter { ItemLogCatalogue.slot(withID: $0) != nil && known[$0] != true }
                 } else {

@@ -146,12 +146,16 @@ struct PhoneBodyMassScreen: View {
                     Text(error).font(.footnote)
                 }
                 if (store.pending != nil || store.storageErrorMessage != nil), !store.isSaving {
+                    // Two buttons in one list row: without a style of their
+                    // own, a touch on either presses both.
                     Button("Retry") { Task { await refresh() } }
+                        .buttonStyle(.borderless)
                         .disabled(!store.isActive)
                         .accessibilityIdentifier("phone.body-mass.retry")
                 }
                 if store.canDiscardRejectedReading {
                     Button("Discard pending attempt") { store.discardRejectedReading() }
+                        .buttonStyle(.borderless)
                         .accessibilityIdentifier("phone.body-mass.discard")
                     Text("This removes the retry on this phone. It does not delete a recorded measurement.")
                         .font(.caption)

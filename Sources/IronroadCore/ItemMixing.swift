@@ -26,6 +26,8 @@ public struct ItemRecipeBook: Sendable {
         let ids = [first.rawValue, second.rawValue].sorted()
         return recipes.first { $0.inputs.count == 2 && $0.inputs.map(\.itemID.rawValue).sorted() == ids }
     }
+    /// Everything mixing takes or makes.
+    public var itemIDs: Set<ItemID> { Set(recipes.flatMap { $0.inputs.map(\.itemID) + [$0.outputID] }) }
     /// What the recipes need and none of them makes, so a workout has to supply it.
     public var rawIngredientIDs: Set<ItemID> {
         Set(recipes.flatMap { $0.inputs.map(\.itemID) }).subtracting(recipes.map(\.outputID))

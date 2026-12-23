@@ -153,6 +153,8 @@ enum FightPixelArt {
             return bowl
         case .drink:
             return bottle
+        case .prayer, .temper:
+            return halo
         }
     }
 
@@ -175,6 +177,8 @@ enum FightIdentifiers {
         case .catchBreath: "phone.fight.card.catch-breath"
         case .eat(let item): "phone.fight.card.eat-\(item.rawValue)"
         case .drink(let item): "phone.fight.card.drink-\(item.rawValue)"
+        case .prayer(let prayer): "phone.fight.card.prayer-\(prayer.rawValue)"
+        case .temper(let trade): "phone.fight.card.temper-\(trade.rawValue)"
         }
     }
 

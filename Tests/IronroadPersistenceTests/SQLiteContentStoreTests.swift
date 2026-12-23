@@ -176,6 +176,35 @@ struct SQLiteContentStoreTests {
             == before.diaryCatalogueSource.current.catalogue.rewards(diary: "gen", tier: .easy))
     }
 
+    @Test("The list published before rides and mindful time existed still loads and still serves its own diaries")
+    func listPublishedBeforeTheNewKindsStillLoads() async throws {
+        let newKinds: Set<String> = [
+            DiaryOutingKind.cycling.rawValue, DiaryOutingKind.indoorCycling.rawValue, DiaryOutingKind.mindful.rawValue
+        ]
+        let full = DiaryCatalogue.builtIn.document
+        var older = full
+        older.tasks = full.tasks.filter { newKinds.isDisjoint(with: ContentList.split($0.activities)) }
+        let kept = Set(older.tasks.map(\.diaryID))
+        older.diaries = full.diaries.filter { kept.contains($0.id) }
+        older.rewards = full.rewards.filter { kept.contains($0.diaryID) }
+
+        let database = try IronroadDatabase.inMemory()
+        let source = DiaryCatalogueSource(version: 0, catalogue: .builtIn)
+        let publisher = SQLiteContentStore(database: database, source: source)
+        _ = try await publisher.publish(older, at: now)
+
+        let booted = SQLiteStoreSet(database: database, user: .owner, energyXPDeadlinePolicy: .default,
+            refreshExerciseTemplates: { [] })
+        #expect(booted.contentFallback == nil)
+        #expect(booted.diaryCatalogueSource.current.version == 1)
+        #expect(booted.diaryCatalogueSource.current.catalogue.document == older)
+
+        // Publishing the list in this build then only adds to it.
+        let receipt = try await publisher.publish(full, at: now.addingTimeInterval(10))
+        #expect(receipt.changed.isEmpty && receipt.removed.isEmpty)
+        #expect(Set(receipt.added) == Set(full.tasks.map(\.id)).subtracting(older.tasks.map(\.id)))
+    }
+
     @Test("Concurrent reads while publishing only ever see one whole catalogue version, ticked consistently with it")
     func readDuringPublishSeesOneWholeList() async throws {
         let database = try IronroadDatabase.inMemory()

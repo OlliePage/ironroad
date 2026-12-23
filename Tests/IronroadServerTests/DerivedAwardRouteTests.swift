@@ -38,7 +38,8 @@ struct DerivedAwardRouteTests {
 
     private func makeApplication(
         derivedAwards: (any DerivedAwardStore)?,
-        appWriteAPIKey: String? = writeKey
+        appWriteAPIKey: String? = writeKey,
+        diaryMaterialise: (@Sendable (Date, UserID) async -> Void)? = nil
     ) -> some ApplicationProtocol {
         let ingest = WebhookIngestService(
             authenticator: WebhookAuthenticator(expectedHeader: Self.webhookSecret),
@@ -54,6 +55,7 @@ struct DerivedAwardRouteTests {
             readAPIKey: Self.readKey,
             appWriteAPIKey: appWriteAPIKey,
             derivedAwards: derivedAwards,
+            diaryMaterialise: diaryMaterialise,
             now: { Self.instant }
         ))
     }
@@ -229,6 +231,64 @@ struct DerivedAwardRouteTests {
         }
         let calls = await store.calls
         #expect(calls.isEmpty, "\(scenario.name) should never reach the store")
+    }
+
+    /// Counts the times the diaries were asked to judge, and for whom.
+    private actor DiaryJudgeRecorder {
+        private(set) var calls: [(date: Date, user: UserID)] = []
+        func judge(_ date: Date, _ user: UserID) { calls.append((date, user)) }
+    }
+
+    private var mindfulBody: String {
+        body(source: "healthkit.mindful-minutes", skill: "prayer", xp: "1360", formulaVersion: "7")
+    }
+
+    @Test("A recorded mindful award has the diaries judged once, for its own account, as it arrives")
+    func mindfulAwardJudgesTheDiaries() async throws {
+        let store = RecordingDerivedAwardStore()
+        await store.setResult(.recorded(SkillTotals(skill: .prayer, earned: 1_360, granted: 0)))
+        let diaries = DiaryJudgeRecorder()
+        try await makeApplication(derivedAwards: store, diaryMaterialise: { await diaries.judge($0, $1) })
+            .test(.router) { client in
+                try await client.execute(
+                    uri: "/awards/derived", method: .post,
+                    headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                    body: ByteBuffer(string: mindfulBody)
+                ) { response in
+                    #expect(response.status == .ok)
+                }
+            }
+        let calls = await diaries.calls
+        #expect(calls.count == 1)
+        #expect(calls.first?.user == .owner)
+        // The server's own clock, never the sitting's: a notice queued for a
+        // sitting sent days late would already have expired.
+        #expect(calls.first?.date == Self.instant)
+    }
+
+    @Test("Any other award, and a mindful one that recorded nothing new, leaves the diaries alone")
+    func otherAwardsDoNotJudgeTheDiaries() async throws {
+        let prayer = SkillTotals(skill: .prayer, earned: 1_360, granted: 0)
+        let scenarios: [(String, String, DerivedAwardRecordResult)] = [
+            ("another source", Self.validBody, .recorded(SkillTotals(skill: .endurance, earned: 1_250.5, granted: 0))),
+            ("a repeat", mindfulBody, .duplicate(prayer)),
+            ("a conflict", mindfulBody, .conflict)
+        ]
+        for (name, body, result) in scenarios {
+            let store = RecordingDerivedAwardStore()
+            await store.setResult(result)
+            let diaries = DiaryJudgeRecorder()
+            try await makeApplication(derivedAwards: store, diaryMaterialise: { await diaries.judge($0, $1) })
+                .test(.router) { client in
+                    try await client.execute(
+                        uri: "/awards/derived", method: .post,
+                        headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                        body: ByteBuffer(string: body)
+                    ) { _ in }
+                }
+            #expect(await store.calls.count == 1, "\(name)")
+            #expect(await diaries.calls.isEmpty, "\(name)")
+        }
     }
 
     @Test("A body over the byte cap answers 413")
