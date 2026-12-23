@@ -12223,6 +12223,7 @@
         "Tests/IronroadCalibrationTests/GearEngineCareerTests.swift",
         "Tests/IronroadCoreTests/OutfitCopyTests.swift",
         "Tests/IronroadCoreTests/OutfitTests.swift",
+        "Tests/IronroadPersistenceTests/CapturedFixtureTotalLevelTests.swift",
         "Tests/IronroadPersistenceTests/GearEngineTests.swift",
         "design/items/approved/lifting-outfits-v1/README.md",
         "docs/art/decision-log.md",
