@@ -23,6 +23,7 @@ import uuid
 
 from update_apps import UpdateError, RunOutput, atomic_json, command, raw_output, command_diagnostics, run_concurrently
 from release_progress import Progress
+from slow_mac import time_limit
 
 ROOT = Path(__file__).resolve().parents[1]
 # Each Mac has its own approved SSD (M5 Mac mini: 2 TB; Ollie's other Mac: 1 TB). The UUID
@@ -74,7 +75,7 @@ def captured_command(arguments, *, timeout):
         # files use the OS temporary location and are closed on every exit path.
         with tempfile.TemporaryFile(dir=os.environ.get('TMPDIR')) as stdout, tempfile.TemporaryFile(dir=os.environ.get('TMPDIR')) as stderr:
             try:
-                result = subprocess.run(arguments, stdout=stdout, stderr=stderr, timeout=timeout, check=True)
+                result = subprocess.run(arguments, stdout=stdout, stderr=stderr, timeout=time_limit(timeout), check=True)
                 result.check_returncode()
             finally:
                 stdout.seek(0); stderr.seek(0)

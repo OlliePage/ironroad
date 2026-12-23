@@ -687,6 +687,10 @@ one shared `<build root>/package-cache` so SwiftPM reuses downloaded packages
 across attempts and releases (only downloads are shared; every attempt still
 compiles from scratch). Compiler jobs default to the logical CPU count on a Mac
 with 32 GiB or more and 2 below that; `IRONROAD_REHEARSAL_JOBS` overrides it.
+The script gives up on a command that takes too long: an hour for the compile, 15
+minutes for a server to start listening. Those limits fit a healthy Mac. On one
+that is running slowly, put `IRONROAD_SLOW_MAC=6` before the command to give
+everything six times as long (1 to 20). It skips no check.
 Its default build root is on the designated SSD. On the laptop, name an absolute
 local directory; from `~/Developer/ironroad`:
 

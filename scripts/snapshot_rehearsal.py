@@ -50,6 +50,8 @@ import threading
 import time
 import tomllib
 
+from slow_mac import time_limit
+
 
 ROOT = Path(__file__).resolve().parents[1]
 BUILD_SSD = Path("/Volumes/2TB_SSD_Storage")
@@ -146,6 +148,14 @@ class CommandTimedOut(RehearsalError):
         self.result = result
 
 
+def local_limit(seconds):
+    """A time limit for something this Mac does, longer on one called slow."""
+    try:
+        return time_limit(seconds)
+    except ValueError as error:
+        raise RehearsalError(str(error)) from error
+
+
 def run(
     arguments,
     *,
@@ -164,6 +174,7 @@ def run(
     on a question nobody can see.
     """
     arguments = [str(argument) for argument in arguments]
+    timeout = local_limit(timeout)
     print("$ " + shlex.join(arguments), flush=True)
     lock = threading.Lock()
     if log is not None:
@@ -1951,7 +1962,7 @@ def boot_on_copy(image, name, data, log_path, record, expected):
         ]
     )
     listened = False
-    deadline = time.monotonic() + 900
+    deadline = time.monotonic() + local_limit(900)
     while time.monotonic() < deadline:
         logs = run([DOCKER, "logs", name], echo=False, check=False)
         if LISTENING in logs.stdout + logs.stderr:
@@ -1965,7 +1976,8 @@ def boot_on_copy(image, name, data, log_path, record, expected):
         if running.stdout.strip() != "true":
             break
         time.sleep(POLL_SECONDS)
-    run([DOCKER, "stop", "--time", "120", name], timeout=300, check=False)
+    grace = str(round(local_limit(120)))
+    run([DOCKER, "stop", "--time", grace, name], timeout=300, check=False)
     exit_code = run(
         [DOCKER, "inspect", "--format", "{{.State.ExitCode}}", name], echo=False
     ).stdout.strip()
