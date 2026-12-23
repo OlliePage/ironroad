@@ -166,7 +166,7 @@ public enum WorkoutOutcomePresenter {
 
         let arguments = WorkoutOutcomeContentArguments(
             workoutTitle: workoutTitle,
-            wholeXP: Int(facts.totalXP.rounded(.down)),
+            wholeXP: Int(facts.totalXP.rounded(.toNearestOrEven)),   // as `XPFormat` writes it on every page
             skillAwards: levelAwards,
             levelChanges: levelChanges,
             reward: facts.reward

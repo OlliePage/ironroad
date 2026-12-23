@@ -132,7 +132,7 @@ extension CelebrationPresentationTests {
                     skillAwards: base.skillAwards, reward: base.reward, progression: base.progression),
                 preferences: .defaults, content: EnglishWorkoutOutcomeContentV2()).presentation
             #expect(presentation.contentVersion == 2)
-            #expect(presentation.body == "1 XP earned from A. Current stats updated.")
+            #expect(presentation.body == "2 XP earned from A. Current stats updated.")
             let outcome = try WorkoutOutcomePayload(schemaVersion: base.schemaVersion,
                 id: base.id, source: base.source, sourceWorkoutID: base.sourceWorkoutID,
                 workoutID: base.workoutID, workoutTitle: base.workoutTitle,
@@ -226,8 +226,9 @@ private func celebrationXPFixture(source: WorkoutOutcomeSource = .hevy, schema: 
             .init(skill: skill, totalXPBefore: skill == .chest ? 50 : 0,
                 totalXPAfter: skill == .chest ? 25 : 0, levelBefore: 1, levelAfter: 1)
         }) : nil
-    // The saved summary provider floored accepted 1.75 XP before freezing this
-    // exact copy. This literal is independent of the notice factory under test.
+    // Until December the provider rounded 1.75 XP down before freezing this
+    // copy, and results stored then keep it. This literal is independent of the
+    // notice factory under test.
     let presentation = WorkoutOutcomePresentationPayload(contentVersion: 1, category: .workoutSummary,
         categoryIdentifier: .workoutSummary, title: "Scored",
         body: awardXP == 100 ? "+100 XP from A." : (awardXP < 1 ? "+0 XP from A." : "+1 XP from A."),
