@@ -3,13 +3,14 @@
 Roadmap card `sh-december-test-finds`. The tests that tap through the iPhone app
 ran on after the [December release](2026-12-22-october-testflight-reports.md) was
 merged and its server deployed. They found two faults in the app, and a review of
-the fixes found a third. All are older than that release. This page says what was
+the fixes found two more. All are older than that release. This page says what was
 wrong, what changed and what proves it.
 
 ## What a player notices
 
 - A lamp now needs a full second's hold however slow the app is. On an iPhone that
   drew the hold slowly, a short tap could spend a lamp. On the Watch it took a freeze.
+- Sliding a finger off "Hold to rub" now cancels. The lamp was spent all the same.
 - With a skill chosen for a lamp, a touch beside "Hold to rub" could switch it to
   another skill. It can't any more.
 - The forge's bar, the Power level heading, "Add another" on the plan page and
@@ -58,6 +59,25 @@ still for another reason:
 
 A normal hold still takes one second.
 
+**Sliding off.** The [design](../superpowers/specs/2026-10-03-lamp-ritual-design.md)
+says that dragging off the button cancels the hold. A reviewer could not tell by
+reading whether it does, so a test tried it: press for 0.3 seconds, slide 300 points
+away and stay down for two seconds. The lamp was spent, on the app as merged as
+well (`36d638b0`): "Quads +22 XP", and two Lesser Lamps left of three. SwiftUI goes
+on reporting a long press whose finger has left the button, and its
+`maximumDistance` only fails an action that does nothing here. A drag now watches
+for the finger and ends the hold 24 points away, 20 on the Watch.
+
+**The drawer.** Once a skill is chosen, a drawer covers the other rows of skill
+tiles. A mask hides them, but a mask does not stop a touch, and the drawer's panel
+lets touches through. So a touch on a clear part of the drawer, or just above its
+button, chose a skill nobody could see, and the next full hold would have spent the
+lamp on it. In the test Chest became Forearms, then Glutes, then Flexibility. Two
+reviewers found this by reading. It was so before these fixes wherever a hidden
+tile draws something, such as its icon (by reading, not tried), and the tiles'
+change below had spread it to the whole tile. An empty layer now covers the hidden
+rows, so nothing behind the drawer takes a touch.
+
 ## The controls
 
 Three taps on the forge's bar, at 08:57 to 09:00, did nothing. The bar's size and
@@ -90,15 +110,6 @@ The review found a nineteenth by reading: the lamp's skill tiles, dead in their 
 corners. The scan had taken their panel for paint that a tap lands on, but that
 panel refuses touches. The tiles now claim all of themselves too.
 
-That made an older fault worse, and two of the last reviewers caught it before the
-upload. Once a skill is chosen, a drawer covers the other rows of tiles. A mask
-hides them, but a mask does not stop a touch, and the drawer's panel lets touches
-through. So a touch on a clear part of the drawer, or just beside its button, chose
-a skill the player could not see, and the next full hold would have spent the lamp
-on it. Before the tiles claimed all of themselves this needed a touch on something
-the hidden tile draws, such as its icon (by reading, not tried). An empty layer
-now covers every hidden row, so nothing behind the drawer takes a touch.
-
 Four rows of a `List` have the same pattern and are left alone, because a list row
 in the default style reacts as a whole. The scan names them.
 
@@ -113,8 +124,8 @@ in the default style reacts as a whole. The scan names them.
 | `IronroadLampRitualTests`, `WatchLampRitualUITests` | `testAShortPressInASlowAppSpendsNothingAndAFullHoldStillDoes`: a debug switch makes each step of the hold take 0.05 seconds to draw, on any Mac | On the first fix with only the switch added (`9bb7db33`), on the iPhone and on the Watch |
 | `IronroadLampRitualTests` | Two more stop the app during a press: a hold through 0.9 seconds still spends the lamp, a tap that ends inside 1.2 seconds does not | The tap: on the first fix (`92359d6c`), where the loop spent the lamp. The hold: not yet |
 | `WatchLampRitualUITests` | New, with the same two and a short press followed by a full hold. No test had pressed the Watch's lamp before | Not for the lamp's sake. At `92359d6c` they could not find the button, because the page's own test name covered it, and on the first fix they passed |
-| `testTouchesOnTheDrawerNeverChooseTheSkillHiddenBehindIt` | New: touches four clear places on the lamp's drawer, two of them just beside its button | RED-DRAWER |
-| `testSlidingOffTheButtonSpendsNothing` | New: a finger that slides off the hold after 0.3 seconds and stays down spends nothing. A reviewer could not tell by reading | RED-SLIDE |
+| `testTouchesOnTheDrawerNeverChooseTheSkillHiddenBehindIt` | New: touches four clear places on the lamp's drawer, two of them just beside its button | Before its fix (`70e86b7f`): three of the four touches changed the skill |
+| `testSlidingOffTheButtonSpendsNothing` | New, on both devices: a finger that slides off the hold after 0.3 seconds and stays down spends nothing | RED-SLIDE |
 | `IronroadLampRitualTests`, the older ones | Hold for three seconds, or 1.6 where the next step needs the reveal, instead of 1.4 | Not applicable: a busy Mac gives the app few looks at the finger |
 
 ### Tests that asked the wrong question

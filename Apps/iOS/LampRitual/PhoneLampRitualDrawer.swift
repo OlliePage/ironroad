@@ -1,10 +1,14 @@
 import IronroadCore
 import SwiftUI
 
-/// Press and hold for one second. `onLongPressGesture` only reports the finger
-/// and cancels on release or drag-off. `LampHoldGate` counts the hold and
-/// latches, so the spend is requested once and a tap during a freeze is no hold.
+/// Press and hold for one second. `onLongPressGesture` only reports the finger,
+/// and goes on reporting one that has slid away, so a drag watches for that.
+/// `LampHoldGate` counts the hold and latches, so the spend is requested once
+/// and a tap during a freeze is no hold.
 struct PhoneLampHoldButton: View {
+    /// How far a finger may wander before the hold is off.
+    private static let reach: CGFloat = 24
+
     let skillName: String
     let quantity: Int
     let onSubmit: () -> Void
@@ -44,7 +48,7 @@ struct PhoneLampHoldButton: View {
         }
         .task(id: pressing) { if pressing { await LampHoldGate.keepLooking { looks += 1 } } }
         .contentShape(Capsule())
-        .onLongPressGesture(minimumDuration: LampHoldGate.gestureDuration, maximumDistance: 24) {
+        .onLongPressGesture(minimumDuration: LampHoldGate.gestureDuration, maximumDistance: Self.reach) {
             // Nothing to do here: the gate says when the hold is full.
         } onPressingChanged: { isPressing in
             pressing = isPressing
@@ -66,12 +70,19 @@ struct PhoneLampHoldButton: View {
                 // The hold filled up between the last look and the release.
                 finish()
             } else {
-                haptics?.cancel()
-                gate.cancel()
-                onProgress(0)
+                letGo()
             }
         }
-        .onDisappear { haptics?.cancel(); gate.cancel(); onProgress(0); player.shutdown() }
+        .simultaneousGesture(DragGesture(minimumDistance: Self.reach).onChanged { _ in letGo() })
+        .onDisappear { letGo(); player.shutdown() }
+    }
+
+    /// Lifted too early, slid away or gone from the screen: nothing is spent.
+    private func letGo() {
+        haptics?.cancel()
+        pressing = false
+        gate.cancel()
+        onProgress(0)
     }
 
     private func finish() {

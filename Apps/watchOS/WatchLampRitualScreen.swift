@@ -216,18 +216,20 @@ struct WatchLampRitualScreen: View {
                 // A full hold released before a look saw it cross the line.
                 submit(option)
             } else {
-                gate.cancel()
-                if !gate.hasSubmitted { heldSkill = nil }
+                endHold()
             }
         }
+        // The long press goes on reporting a finger that has slid away.
+        .simultaneousGesture(DragGesture(minimumDistance: 20).onChanged { _ in endHold() })
         .disabled(!option.isAvailable || sending)
         .onDisappear { endHold() }
         .position(x: 102.5, y: 224.5)
         .accessibilityIdentifier("watch.lamp.hold")
     }
 
-    /// A press that ended without a rub, or a screen that moved on: nothing may
-    /// be left armed for `shouldSubmit` to fire later without a finger down.
+    /// A press that ended without a rub, a finger that slid away or a screen that
+    /// moved on: nothing may be left armed for `shouldSubmit` to fire later
+    /// without a finger down.
     private func endHold() {
         holding = false
         gate.cancel()
