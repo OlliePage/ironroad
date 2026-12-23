@@ -78,6 +78,11 @@ struct WatchLampRitualScreen: View {
                               sensitivity: .low, isContinuous: false, isHapticFeedbackEnabled: true)
         .navigationTitle("")
         .containerIdentifier("watch.lamp")
+        #if DEBUG
+        .overlay(alignment: .bottom) {
+            if LampHoldGate.reviewFreezes > 0 { Text("Froze").accessibilityIdentifier("lamp.review.froze") }
+        }
+        #endif
         .task {
             // The store outlives this screen: a reward or a known failure from an
             // earlier visit is finished, so the ritual reopens on choosing. A
@@ -210,7 +215,7 @@ struct WatchLampRitualScreen: View {
                 heldSkill = option.skill
                 gate.begin(at: ProcessInfo.processInfo.systemUptime)
                 #if DEBUG
-                LampHoldGate.freezeForReview()
+                LampHoldGate.freezeForReview { holding }
                 #endif
                 WKInterfaceDevice.current().play(.start)
             } else if gate.shouldSubmit(at: ProcessInfo.processInfo.systemUptime) {

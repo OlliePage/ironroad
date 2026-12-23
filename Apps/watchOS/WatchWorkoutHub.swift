@@ -245,14 +245,7 @@ final class WatchWorkoutHub: ObservableObject {
         if let lampRitual {
             self.lampRitual = lampRitual
         } else if CommandLine.arguments.contains("--watch-lamp-ritual-review") {
-            // `--watch-lamp-ritual-review-away` stands in for an iPhone out of reach (W4).
-            let away = CommandLine.arguments.contains("--watch-lamp-ritual-review-away")
-            self.lampRitual = WatchLampRitualStore(settings: settings, defaults: UserDefaults(suiteName: "lamp-ritual-review")!) { request in
-                try await Task.sleep(for: .milliseconds(500))
-                if away { throw LampRelayTransportError.phoneUnavailable }
-                return Self.lampRitualReviewReply(request,
-                    totalXP: skills.snapshots.first { $0.skill == request.skill }?.totalXP)
-            }
+            self.lampRitual = Self.lampRitualReviewStore(settings: settings, skills: skills)
         } else {
             self.lampRitual = WatchLampRitualStore(settings: settings)
         }
@@ -284,6 +277,40 @@ final class WatchWorkoutHub: ObservableObject {
     }
 
     #if DEBUG
+    /// The lamp review's iPhone. Each launch starts with no rub outstanding.
+    /// - `--watch-lamp-ritual-review-away`: it is out of reach (W4).
+    /// - `IRONROAD_LAMP_REVIEW_REPLY_SECONDS`: how long it takes to answer, half a second unless set.
+    /// - `IRONROAD_LAMP_REVIEW_LOSE_FIRST_REPLY`: the first rub gets lost on its way to the server.
+    /// - `IRONROAD_LAMP_REVIEW_NEW_XP`: while the first rub is sent a workout lands, which puts
+    ///   Hamstrings one Lesser Lamp short of its next level too.
+    private static func lampRitualReviewStore(settings: ConnectionSettings, skills: SkillGridViewModel) -> WatchLampRitualStore {
+        let environment = ProcessInfo.processInfo.environment
+        let away = CommandLine.arguments.contains("--watch-lamp-ritual-review-away")
+        let seconds = environment["IRONROAD_LAMP_REVIEW_REPLY_SECONDS"].flatMap { Double($0) } ?? 0.5
+        var losesReply = environment["IRONROAD_LAMP_REVIEW_LOSE_FIRST_REPLY"] == "1"
+        var workoutLands = environment["IRONROAD_LAMP_REVIEW_NEW_XP"] == "1"
+        let suite = "lamp-ritual-review", server = LampRitualReviewServer.shared
+        let defaults = UserDefaults(suiteName: suite)!
+        defaults.removePersistentDomain(forName: suite)
+        return WatchLampRitualStore(settings: settings, defaults: defaults) { request in
+            try await Task.sleep(for: .seconds(seconds))
+            if workoutLands {
+                workoutLands = false
+                server.award(WatchMasterProof.hamstringsWorkoutXP, to: .hamstrings)
+            }
+            if away { throw LampRelayTransportError.phoneUnavailable }
+            if losesReply {
+                losesReply = false
+                return .pending
+            }
+            let reply = lampRitualReviewReply(request, totalXP: skills.snapshots.first { $0.skill == request.skill }?.totalXP)
+            if case .confirmed(let response) = reply {
+                server.spend(1, of: ItemID(rawValue: request.itemID), awarding: response.xp, to: request.skill)
+            }
+            return reply
+        }
+    }
+
     /// The review fake's answer: the same Core rule the card previews, on the
     /// demo totals the review shows, so the reward never contradicts the card.
     static func lampRitualReviewReply(_ request: LampRelayRequest, totalXP: Double?) -> LampRelayReply {

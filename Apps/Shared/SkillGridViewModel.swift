@@ -356,8 +356,10 @@ final class LampRitualReviewServer {
 
     func spend(_ quantity: Int, of item: ItemID, awarding xp: Int, to skill: Skill) {
         spent[item, default: 0] += quantity
-        awarded[skill, default: 0] += xp
+        award(xp, to: skill)
     }
+
+    func award(_ xp: Int, to skill: Skill) { awarded[skill, default: 0] += xp }
 
     func remaining(_ stack: ItemStack) -> ItemStack? {
         let left = stack.quantity - (spent[stack.itemID] ?? 0)

@@ -210,6 +210,40 @@ struct WatchLampRitualStoreTests {
         func wait() async -> LampRelayReply { await withCheckedContinuation { continuation = $0 } }
     }
 
+    @Test("A rub under way says which lamp and skill it is for, until its reward has been seen")
+    func rubOnShow() async {
+        defer { cleanUp() }
+        let gate = Gate()
+        let store = WatchLampRitualStore(settings: makeSettings(), defaults: defaults) { _ in await gate.wait() }
+        #expect(store.rubOnShow == nil)
+        let rub = Task { await store.rub(grade: .radiant, skill: .chest) }
+        while gate.continuation == nil { await Task.yield() }
+        #expect(store.rubOnShow == .init(grade: .radiant, skill: .chest))
+        guard let request = store.outstanding else { Issue.record("The rub was not saved"); return }
+        gate.continuation?.resume(returning: .confirmed(response(for: request)))
+        await rub.value
+        #expect(store.outstanding == nil)
+        #expect(store.rubOnShow == .init(grade: .radiant, skill: .chest))
+        store.acknowledge()
+        #expect(store.rubOnShow == nil)
+    }
+
+    @Test("A rub waiting for Check result says which lamp it was, and one that never left does not")
+    func rubOnShowAfterAFailure() async {
+        defer { cleanUp() }
+        let pending = WatchLampRitualStore(settings: makeSettings(), defaults: defaults) { _ in .pending }
+        await pending.rub(grade: .greater, skill: .back)
+        #expect(pending.rubOnShow == .init(grade: .greater, skill: .back))
+        let suite = "lamp-ritual-\(UUID().uuidString)"
+        defer { UserDefaults(suiteName: suite)!.removePersistentDomain(forName: suite) }
+        let away = WatchLampRitualStore(settings: makeSettings(), defaults: UserDefaults(suiteName: suite)!) { _ in
+            throw LampRelayTransportError.phoneUnavailable
+        }
+        await away.rub(grade: .greater, skill: .back)
+        #expect(away.status == .phoneAway)
+        #expect(away.rubOnShow == nil)
+    }
+
     @Test("An earlier account's reply does not change the screen of the account now sending")
     func replyForAnotherAccountLeavesSendingAlone() async {
         defer { cleanUp() }

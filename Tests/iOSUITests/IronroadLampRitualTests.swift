@@ -2,10 +2,12 @@ import XCTest
 
 final class IronroadLampRitualTests: XCTestCase {
     private func launch(freezingEachPressFor freeze: TimeInterval? = nil,
-                        drawingEachStepFor slow: TimeInterval? = nil) -> XCUIApplication {
+                        drawingEachStepFor slow: TimeInterval? = nil,
+                        environment: [String: String] = [:]) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["--ironroad-ui-smoke", "--ironroad-inventory-review", "--ironroad-lamp-ritual-review",
                                "--ironroad-demo-inventory"]
+        app.launchEnvironment = environment
         if let freeze { app.launchEnvironment["IRONROAD_LAMP_REVIEW_FREEZE"] = String(freeze) }
         if let slow { app.launchEnvironment["IRONROAD_LAMP_REVIEW_SLOW"] = String(slow) }
         app.launch()
@@ -54,8 +56,10 @@ final class IronroadLampRitualTests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["phone.lamp.ritual.result"].waitForExistence(timeout: 8))
     }
 
-    /// The app stops 0.3 seconds into the press, for most of a second. The
-    /// finger stays down, so the lamp is still rubbed, only a little later.
+    private func froze(_ app: XCUIApplication) -> Bool { app.staticTexts["lamp.review.froze"].exists }
+
+    /// The app stops early in the press, for most of a second. The finger stays
+    /// down, so the lamp is still rubbed, only a little later.
     func testAHoldThroughAFreezeStillRubsTheLamp() {
         let app = launch(freezingEachPressFor: 0.9)
         openRitual(app)
@@ -64,6 +68,7 @@ final class IronroadLampRitualTests: XCTestCase {
         XCTAssertTrue(hold.waitForExistence(timeout: 5))
         hold.press(forDuration: Self.fullHold + 1)
         XCTAssertTrue(app.descendants(matching: .any)["phone.lamp.ritual.result"].waitForExistence(timeout: 8))
+        XCTAssertTrue(froze(app), "The app never stood still, so this proves nothing")
     }
 
     /// The finger lifts while the app stands still, so the app hears of it only
@@ -77,6 +82,7 @@ final class IronroadLampRitualTests: XCTestCase {
         hold.press(forDuration: 0.6)
         XCTAssertFalse(app.descendants(matching: .any)["phone.lamp.ritual.reveal"].waitForExistence(timeout: 2))
         XCTAssertTrue(hold.exists, "The lamp was spent by a tap")
+        XCTAssertTrue(froze(app), "The app never stood still, so this proves nothing")
     }
 
     /// Each step of the hold takes three frames to draw, as in an app that is hot
@@ -154,6 +160,45 @@ final class IronroadLampRitualTests: XCTestCase {
         XCTAssertEqual(skill.label, chosen, "A touch under the home bar changed the skill")
     }
 
+    /// Chest is two Lesser Lamps short of 99, so three do not fit. The drawer
+    /// has to say so, and its button must not fill up for nothing.
+    func testASkillThatCannotTakeTheLampsSaysSoAndItsButtonRests() {
+        let app = launch(environment: ["IRONROAD_LAMP_REVIEW_NEAR_99": "1"])
+        openRitual(app)
+        app.buttons["phone.lamp.ritual.skill.chest"].tap()
+        let hold = app.descendants(matching: .any)["phone.lamp.ritual.hold"]
+        XCTAssertTrue(hold.waitForExistence(timeout: 5))
+        app.buttons["phone.lamp.ritual.quantity.3"].tap()
+        XCTAssertTrue(app.staticTexts["Level 98 · only 2 can be rubbed here"].waitForExistence(timeout: 4))
+        hold.press(forDuration: Self.fullHold)
+        XCTAssertFalse(app.descendants(matching: .any)["phone.lamp.ritual.reveal"].waitForExistence(timeout: 2))
+        app.buttons["phone.lamp.ritual.quantity.2"].tap()
+        hold.press(forDuration: Self.fullHold)
+        XCTAssertTrue(app.descendants(matching: .any)["phone.lamp.ritual.result"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.staticTexts["Chest level 99!"].exists)
+    }
+
+    /// On a short iPhone the chosen row lies behind the drawer, so its handle is
+    /// the way back to the other skills.
+    func testTheDrawersHandleGoesBackToTheSkills() {
+        let app = launch()
+        openRitual(app)
+        let drawer = app.descendants(matching: .any)["phone.lamp.ritual.drawer"]
+        let handle = drawer.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0)).withOffset(CGVector(dx: 0, dy: 12))
+        for pulls in [false, true] {
+            app.buttons["phone.lamp.ritual.skill.chest"].tap()
+            XCTAssertTrue(drawer.waitForExistence(timeout: 5))
+            if pulls {
+                handle.press(forDuration: 0.1, thenDragTo: handle.withOffset(CGVector(dx: 0, dy: 90)))
+            } else {
+                handle.tap()
+            }
+            XCTAssertTrue(app.staticTexts["Where should the light go?"].waitForExistence(timeout: 4),
+                          pulls ? "Pulling the handle down left the drawer open" : "Tapping the handle left the drawer open")
+            XCTAssertFalse(drawer.exists)
+        }
+    }
+
     func testMenuKeepsRubExamineCancel() {
         let app = launch()
         lesserLampSlot(app).tap()
@@ -183,6 +228,10 @@ final class IronroadLampRitualTests: XCTestCase {
         let oneLamp = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "One Lesser Lamp:")).firstMatch
         XCTAssertTrue(oneLamp.waitForExistence(timeout: 4))
         XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "2 Lesser Lamps")).firstMatch.exists)
+        // The row on show above the drawer is the skill's own, not the grid's first.
+        let row = app.buttons["phone.lamp.ritual.skill.quads"]
+        XCTAssertTrue(row.waitForExistence(timeout: 2))
+        XCTAssertLessThan(row.frame.maxY, app.descendants(matching: .any)["phone.lamp.ritual.drawer"].frame.minY)
     }
 
     func testALostReplyKeepsCheckResultAcrossReopenAndCheckingShowsTheQuietDuplicateResult() {

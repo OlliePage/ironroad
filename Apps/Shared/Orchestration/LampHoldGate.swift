@@ -91,11 +91,22 @@ public struct LampHoldGate: Sendable, Equatable {
 #if DEBUG
 /// For the tests that press a lamp.
 extension LampHoldGate {
-    /// `IRONROAD_LAMP_REVIEW_FREEZE` stops the app for that many seconds, 0.3
-    /// seconds into every press.
-    public static func freezeForReview() {
+    /// How often the app has stopped with the finger down. The lamp's page shows
+    /// it, because a press that met no freeze proves nothing about one.
+    @MainActor public private(set) static var reviewFreezes = 0
+
+    /// `IRONROAD_LAMP_REVIEW_FREEZE` stops the app for that many seconds, a tenth
+    /// of a second into every press.
+    @MainActor
+    public static func freezeForReview(whilePressed isPressed: @escaping @MainActor () -> Bool) {
         guard let seconds = reviewSeconds("IRONROAD_LAMP_REVIEW_FREEZE") else { return }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { Thread.sleep(forTimeInterval: seconds) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+            MainActor.assumeIsolated {
+                guard isPressed() else { return }
+                reviewFreezes += 1
+                Thread.sleep(forTimeInterval: seconds)
+            }
+        }
     }
 
     /// `IRONROAD_LAMP_REVIEW_SLOW` makes each drawing of a held lamp take that

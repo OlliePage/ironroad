@@ -58,7 +58,7 @@ struct PhoneLampHoldButton: View {
             if isPressing {
                 gate.begin(at: now)
                 #if DEBUG
-                LampHoldGate.freezeForReview()
+                LampHoldGate.freezeForReview { pressing }
                 #endif
                 player.start()
                 haptics = Task { @MainActor in

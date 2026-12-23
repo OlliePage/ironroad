@@ -64,6 +64,11 @@ struct PhoneLampRitualScreen: View {
         }
         .foregroundStyle(IronroadStyle.cream)
         .identifiedBackdrop("phone.lamp.ritual")
+        #if DEBUG
+        .overlay(alignment: .bottom) {
+            if LampHoldGate.reviewFreezes > 0 { Text("Froze").accessibilityIdentifier("lamp.review.froze") }
+        }
+        #endif
         .onChange(of: held) { _, value in
             quantity = min(quantity, max(1, value))
             if value <= 3 { showsMore = false }

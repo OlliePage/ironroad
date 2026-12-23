@@ -37,6 +37,12 @@ final class WatchLampRitualStore: ObservableObject {
     /// The current account's waiting rub, if any.
     var outstanding: LampRelayRequest? { saved[currentScope] }
 
+    struct Rub: Equatable { let grade: LampGrade, skill: Skill }
+
+    /// The rub the page is about: one being sent, waiting for Check result or
+    /// just rewarded. The page can be opened for another lamp in the meantime.
+    var rubOnShow: Rub? { nil }
+
     /// Check result is asking the iPhone about the waiting rub, as opposed to a new rub being sent.
     var isChecking: Bool { status == .sending && checking.contains(currentScope) }
 

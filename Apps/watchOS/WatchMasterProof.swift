@@ -34,10 +34,12 @@ enum WatchMasterProof {
     }
     static var skillsPayload: SkillsPayload {
         let levels = [30,29,1,14,12,1,lampRitualReview ? 27 : 24,20,1,1,14,1,1,1,1]
-        return .init(skills: zip(Skill.allCases, levels).map { skill, level in
+        return .init(skills: zip(Skill.allCases, levels).map { skill, starting in
+            let xp = xp(level: starting, progress: lampRitualReview && skill == .quads ? 0.985 : 0.62)
+                + (LampRitualReviewServer.shared.awarded[skill] ?? 0)
+            let level = LampSpend.level(forTotalXP: Double(xp))
             let floor = LevelCurve.xp(forLevel: level)
             let ceiling = LevelCurve.xp(forLevel: level + 1)
-            let xp = floor + Int(Double(ceiling - floor) * (lampRitualReview && skill == .quads ? 0.985 : 0.62))
             return .init(skill: skill.rawValue, displayName: skill.displayName, level: level,
                 earnedXP: Double(xp), grantedXP: 0, totalXP: Double(xp),
                 xpToNextLevel: LevelCurve.xpToNextLevel(fromXP: xp), progress: Double(xp - floor) / Double(ceiling - floor),
@@ -48,14 +50,19 @@ enum WatchMasterProof {
         // that the compact island has to squeeze.
         }, totalLevel: levels.reduce(0,+), kinetics: .init(balance: kineticsBalance, remainderUnits: 2_000_000))
     }
+    private static func xp(level: Int, progress: Double) -> Int {
+        let floor = LevelCurve.xp(forLevel: level)
+        return floor + Int(Double(LevelCurve.xp(forLevel: level + 1) - floor) * progress)
+    }
+    /// Takes Hamstrings, 20 above, as close to its next level as Quads is.
+    static var hamstringsWorkoutXP: Int { xp(level: 20, progress: 0.985) - xp(level: 20, progress: 0.62) }
     static func hub(settings: ConnectionSettings, notifications: WatchNotificationCoordinator) -> WatchWorkoutHub {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("watch-master-" + UUID().uuidString)
-        let skillPayload = skillsPayload
         let review = lampRitualReview
         let readDate: @Sendable () -> Date = { review ? Date() : date }
         let skills = SkillGridViewModel(settings: settings,
             cache: .init(kind: "skills", rootURL: root, validate: ReadPayloadValidation.skills),
-            now: readDate, request: { _, _ in skillPayload })
+            now: readDate, request: { _, _ in await skillsPayload })
         let history = WatchWorkoutListViewModel(settings: settings,
             cache: .init(kind: "history", rootURL: root, validate: ReadPayloadValidation.workouts), now: { date },
             request: { _, _ in .init(workouts: [.init(id: "proof-push", title: "Push workout",
@@ -75,10 +82,7 @@ enum WatchMasterProof {
         // A held lamp stack proves `sh-watch-bag-stack-art`'s Inventory fix
         // (real Roadwarden art and a count, not the empty reserved box) on a
         // real review capture rather than only in unit tests.
-        let bag = WatchBagReadModel(settings: settings, rootURL: root, now: readDate, request: { _, _ in
-            .init(stacks: ["lamp_lesser", "lamp_standard", "lamp_greater", "lamp_radiant"].map { .init(itemID: $0, quantity: 3) },
-                  worn: [], coins: 0)
-        })
+        let bag = WatchBagReadModel(settings: settings, rootURL: root, now: readDate, request: { _, _ in await bagPayload })
         // Real accounts get a `bag:lamp_lesser` slot from the phone's own
         // arrangement sync (`PhoneInventoryScreen.availableIDs`); this fixture
         // has no phone, so it seeds the same slot directly or the fixture bag
@@ -110,6 +114,12 @@ enum WatchMasterProof {
         })
         return WatchWorkoutHub(settings: settings, notifications: notifications, skills: skills, history: history,
             source: source, results: results, equipment: equipment, bag: bag, character: character, journey: journey, quests: quests)
+    }
+    /// Three of each lamp, less those the lamp review has rubbed.
+    private static var bagPayload: BagPayload {
+        let lamps: [ItemID] = ["lamp_lesser", "lamp_standard", "lamp_greater", "lamp_radiant"]
+        return .init(stacks: lamps.compactMap { LampRitualReviewServer.shared.remaining(ItemStack(itemID: $0, quantity: 3)) },
+                     worn: [], coins: 0)
     }
     static func detail(settings: ConnectionSettings) -> WatchWorkoutDetailViewModel {
         if let entry = ApprovedLiftArtworkProof.selected {
