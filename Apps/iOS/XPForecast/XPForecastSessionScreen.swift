@@ -228,7 +228,7 @@ struct XPForecastSetScreen: View {
 
                 Button { addSet() } label: {
                     IronroadStyle.numberText("+ Add set  (\(addSetDelta(current: scored.exercise)) XP)", size: 15).foregroundStyle(IronroadStyle.figure)
-                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
                         .overlay {
                             RoundedRectangle(cornerRadius: 8).strokeBorder(IronroadStyle.phoneBronze, style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
                         }
@@ -317,7 +317,7 @@ struct XPForecastSetScreen: View {
     private func field(_ text: String, active: Bool, tap: @escaping () -> Void) -> some View {
         Button(action: tap) {
             Text(text).font(IronroadStyle.gameFont(size: 15)).foregroundStyle(IronroadStyle.cream)
-                .frame(maxWidth: .infinity, minHeight: 34)
+                .frame(maxWidth: .infinity, minHeight: 34).contentShape(Rectangle())
                 .overlay { RoundedRectangle(cornerRadius: 5).strokeBorder(active ? IronroadStyle.figure : IronroadStyle.frame, lineWidth: 1) }
         }
         .buttonStyle(.plain)
@@ -674,7 +674,7 @@ struct XPForecastMonthScreen: View {
                         .phoneShellNavigationDepth(PhoneShellNavigationDepth.secondPush)
                 } label: {
                     Label("Add to day", systemImage: "plus").font(IronroadStyle.gameFont(size: 16)).foregroundStyle(IronroadStyle.figure)
-                        .frame(minHeight: 44)
+                        .frame(minHeight: 44).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .phoneLinkIndicatorHidden()

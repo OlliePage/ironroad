@@ -17,6 +17,7 @@ struct WatchLampRitualScreen: View {
     @State private var crown = 0.0
     @State private var gate = LampHoldGate()
     @State private var holding = false
+    @State private var looks = 0
     @State private var heldSkill: Skill?
     @State private var levelsNeededSince = Date()
     /// True only once a bag read started after the last spend has succeeded.
@@ -76,7 +77,7 @@ struct WatchLampRitualScreen: View {
         .digitalCrownRotation($crown, from: 0, through: Double(max(1, ordered.count - 1)), by: 1,
                               sensitivity: .low, isContinuous: false, isHapticFeedbackEnabled: true)
         .navigationTitle("")
-        .accessibilityIdentifier("watch.lamp")
+        .containerIdentifier("watch.lamp")
         .task {
             // The store outlives this screen: a reward or a known failure from an
             // earlier visit is finished, so the ritual reopens on choosing. A
@@ -188,34 +189,40 @@ struct WatchLampRitualScreen: View {
 
     private func holdButton(_ option: LampSpendPresentation.SkillOption) -> some View {
         let sending = store.status == .sending
-        return TimelineView(.animation(paused: !holding)) { context in
-            LampButton(text: holding || sending ? LampRitualCopy.rubbing : LampRitualCopy.holdToRub,
-                       width: 165, height: 33,
-                       progress: sending ? 1 : gate.progress(at: ProcessInfo.processInfo.systemUptime))
-                .onChange(of: context.date) { _, _ in
-                    if gate.shouldSubmit(at: ProcessInfo.processInfo.systemUptime) { submit(option) }
-                }
+        #if DEBUG
+        LampHoldGate.drawSlowlyForReview(whileHeld: holding)
+        #endif
+        let size = CGSize(width: 165, height: 33), slack: CGFloat = 20
+        return LampButton(text: holding || sending ? LampRitualCopy.rubbing : LampRitualCopy.holdToRub,
+                          width: size.width, height: size.height,
+                          progress: sending ? 1 : gate.progress(at: ProcessInfo.processInfo.systemUptime))
+        .onChange(of: looks) { _, _ in
+            if gate.shouldSubmit(at: ProcessInfo.processInfo.systemUptime) { submit(option) }
         }
+        .task(id: holding) { if holding { await LampHoldGate.keepLooking { looks += 1 } } }
         .opacity(option.isAvailable ? 1 : 0.45)
-        .onLongPressGesture(minimumDuration: LampHoldGate.duration, maximumDistance: 20, perform: {
-            // SwiftUI calls this only after a complete hold, even when the release
-            // reached onPressingChanged first and cleared the timed start.
-            guard option.isAvailable, store.status != .sending else { return }
-            if gate.confirm() { submit(option) }
-        }, onPressingChanged: { pressing in
+        .onLongPressGesture(minimumDuration: LampHoldGate.gestureDuration, maximumDistance: .infinity) {
+            // Nothing to do here: the gate says when the hold is full.
+        } onPressingChanged: { pressing in
             guard option.isAvailable, store.status != .sending else { return }
             holding = pressing
             if pressing {
                 heldSkill = option.skill
                 gate.begin(at: ProcessInfo.processInfo.systemUptime)
+                #if DEBUG
+                LampHoldGate.freezeForReview()
+                #endif
                 WKInterfaceDevice.current().play(.start)
             } else if gate.shouldSubmit(at: ProcessInfo.processInfo.systemUptime) {
-                // A full hold released before a frame tick saw it cross the line.
+                // A full hold released before a look saw it cross the line.
                 submit(option)
             } else {
-                gate.cancel()
-                if !gate.hasSubmitted { heldSkill = nil }
+                endHold()
             }
+        }
+        // The long press goes on reporting a finger that has slid off.
+        .simultaneousGesture(DragGesture(minimumDistance: slack).onChanged { drag in
+            if LampHoldGate.hasLeft(size, finger: drag.location, slack: slack) { endHold() }
         })
         .disabled(!option.isAvailable || sending)
         .onDisappear { endHold() }
@@ -223,8 +230,9 @@ struct WatchLampRitualScreen: View {
         .accessibilityIdentifier("watch.lamp.hold")
     }
 
-    /// A press that ended without a rub, or a screen that moved on: nothing may
-    /// be left armed for `shouldSubmit` to fire later without a finger down.
+    /// A press that ended without a rub, a finger that slid off or a screen that
+    /// moved on: nothing may be left armed for `shouldSubmit` to fire later
+    /// without a finger down.
     private func endHold() {
         holding = false
         gate.cancel()

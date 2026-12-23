@@ -74,7 +74,7 @@ struct PhoneFitnessGuide: View {
                 HStack(spacing: 7) {
                     PhoneWikiIcon().frame(width: 22, height: 20)
                     Text("All routes & how it works").font(IronroadStyle.gameFont(size: 14))
-                }.frame(maxWidth: .infinity, minHeight: 34)
+                }.frame(maxWidth: .infinity, minHeight: 34).contentShape(Rectangle())
             }
             .buttonStyle(.plain).foregroundStyle(IronroadStyle.header)
             .accessibilityIdentifier("phone.fitness.read-guide")

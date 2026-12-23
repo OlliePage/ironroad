@@ -4221,10 +4221,11 @@
         "tf-workout-detail-trim",
         "tf-lamp-ritual-pacing",
         "tf-progression-adjustments",
-        "in-activity-instant-settle"
+        "in-activity-instant-settle",
+        "sh-lamp-small-faults"
       ],
       "evidence": [],
-      "updated": "2026-10-15"
+      "updated": "2026-12-23"
     },
     {
       "id": "go-update-progress",
@@ -12172,14 +12173,16 @@
       "id": "sh-december-test-finds",
       "area": "shell",
       "title": "Faults the December test runs turned up",
-      "status": "active",
+      "status": "merged",
       "size": "S",
-      "summary": "Two faults the tap-through tests found before the December upload. If the app froze for a moment, a short tap could spend a lamp, on the iPhone and the Watch: now only time the app has watched the finger counts. And four controls on the iPhone, the forge's bar, the Power level heading, Add another and Add set, ignored a touch beside their words. They and 15 more built the same way now react wherever they are drawn.",
-      "session": "claude/december-test-finds — a lamp needs a watched hold and a freeze no longer ends one, and buttons react wherever they are drawn",
+      "summary": "Faults the tap-through tests and a review found before the December upload. In an app that drew slowly, a short tap could spend a lamp, because the hold's own drawing kept the app from hearing the finger lift: the hold is now counted between redraws. Sliding the finger off the hold spent the lamp too, and now cancels, while rubbing along the button is still a hold. Both are fixed on the iPhone and the Watch. On the iPhone a touch beside the hold could switch the lamp to a skill hidden behind the drawer, and now can't. And four controls on the iPhone, the forge's bar, the Power level heading, Add another and Add set, ignored a touch beside their words. They and 15 more built the same way now react wherever they are drawn.",
       "depends": [
         "sh-small-faults-dec"
       ],
-      "evidence": [],
+      "evidence": [
+        "docs/qa/2026-12-23-december-test-finds.md",
+        "teardown 2026-12-23: kept resources — the 2 TB drive that the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
+      ],
       "updated": "2026-12-23"
     },
     {
@@ -12278,6 +12281,20 @@
       "session": "claude/watch-inventory-items — Retry and Discard each react to their own touch",
       "depends": [
         "sh-small-faults-dec"
+      ],
+      "evidence": [],
+      "updated": "2026-12-23"
+    },
+    {
+      "id": "sh-lamp-small-faults",
+      "area": "shell",
+      "title": "Small faults on the lamp pages",
+      "status": "active",
+      "size": "S",
+      "summary": "Small faults two reviews of the lamp pages found, none of them able to spend a lamp on a skill the player had not chosen. On the Watch new XP could put another skill on the card, because the page remembered the crown's place and not the skill. On the iPhone a skill close to 99 that cannot take the chosen number of lamps left a full, dead button and no words, and after Use another lamp the row on show was not the chosen skill's. The drawer's handle did nothing, and on a short iPhone it is the only way back to the other skills.",
+      "session": "claude/watch-inventory-items — tests first, on the branch for the release after December's",
+      "depends": [
+        "sh-december-test-finds"
       ],
       "evidence": [],
       "updated": "2026-12-23"

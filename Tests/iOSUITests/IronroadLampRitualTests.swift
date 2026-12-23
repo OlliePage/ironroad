@@ -1,10 +1,13 @@
 import XCTest
 
 final class IronroadLampRitualTests: XCTestCase {
-    private func launch() -> XCUIApplication {
+    private func launch(freezingEachPressFor freeze: TimeInterval? = nil,
+                        drawingEachStepFor slow: TimeInterval? = nil) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["--ironroad-ui-smoke", "--ironroad-inventory-review", "--ironroad-lamp-ritual-review",
                                "--ironroad-demo-inventory"]
+        if let freeze { app.launchEnvironment["IRONROAD_LAMP_REVIEW_FREEZE"] = String(freeze) }
+        if let slow { app.launchEnvironment["IRONROAD_LAMP_REVIEW_SLOW"] = String(slow) }
         app.launch()
         return app
     }
@@ -32,6 +35,10 @@ final class IronroadLampRitualTests: XCTestCase {
                       "Slot 2 opened another item's ritual, not the Lesser Lamp: the review slot order was not reset")
     }
 
+    /// The app counts at most a fifth of a second for each frame it draws, so
+    /// a busy Mac that draws few of them needs a longer press.
+    private static let fullHold: TimeInterval = 3
+
     func testEarlyReleaseSpendsNothingAndAFullHoldShowsTheResult() {
         let app = launch()
         openRitual(app)
@@ -41,9 +48,110 @@ final class IronroadLampRitualTests: XCTestCase {
         let hold = app.descendants(matching: .any)["phone.lamp.ritual.hold"]
         XCTAssertTrue(hold.waitForExistence(timeout: 5))
         hold.press(forDuration: 0.3)
-        XCTAssertFalse(app.descendants(matching: .any)["phone.lamp.ritual.result"].waitForExistence(timeout: 2))
-        hold.press(forDuration: 1.4)
+        // The reveal comes first and plays for three seconds, so the result alone would come too late.
+        XCTAssertFalse(app.descendants(matching: .any)["phone.lamp.ritual.reveal"].waitForExistence(timeout: 2))
+        hold.press(forDuration: Self.fullHold)
         XCTAssertTrue(app.descendants(matching: .any)["phone.lamp.ritual.result"].waitForExistence(timeout: 8))
+    }
+
+    /// The app stops 0.3 seconds into the press, for most of a second. The
+    /// finger stays down, so the lamp is still rubbed, only a little later.
+    func testAHoldThroughAFreezeStillRubsTheLamp() {
+        let app = launch(freezingEachPressFor: 0.9)
+        openRitual(app)
+        app.buttons["phone.lamp.ritual.skill.quads"].tap()
+        let hold = app.descendants(matching: .any)["phone.lamp.ritual.hold"]
+        XCTAssertTrue(hold.waitForExistence(timeout: 5))
+        hold.press(forDuration: Self.fullHold + 1)
+        XCTAssertTrue(app.descendants(matching: .any)["phone.lamp.ritual.result"].waitForExistence(timeout: 8))
+    }
+
+    /// The finger lifts while the app stands still, so the app hears of it only
+    /// after a second has gone by.
+    func testATapDuringAFreezeSpendsNothing() {
+        let app = launch(freezingEachPressFor: 1.2)
+        openRitual(app)
+        app.buttons["phone.lamp.ritual.skill.quads"].tap()
+        let hold = app.descendants(matching: .any)["phone.lamp.ritual.hold"]
+        XCTAssertTrue(hold.waitForExistence(timeout: 5))
+        hold.press(forDuration: 0.6)
+        XCTAssertFalse(app.descendants(matching: .any)["phone.lamp.ritual.reveal"].waitForExistence(timeout: 2))
+        XCTAssertTrue(hold.exists, "The lamp was spent by a tap")
+    }
+
+    /// Each step of the hold takes three frames to draw, as in an app that is hot
+    /// or busy. It must still hear the finger lift.
+    func testAShortPressInASlowAppSpendsNothingAndAFullHoldStillDoes() {
+        let app = launch(drawingEachStepFor: 0.05)
+        openRitual(app)
+        app.buttons["phone.lamp.ritual.skill.quads"].tap()
+        let hold = app.descendants(matching: .any)["phone.lamp.ritual.hold"]
+        XCTAssertTrue(hold.waitForExistence(timeout: 5))
+        hold.press(forDuration: 0.3)
+        XCTAssertFalse(app.descendants(matching: .any)["phone.lamp.ritual.reveal"].waitForExistence(timeout: 2))
+        XCTAssertTrue(hold.exists, "The lamp was spent by a short press")
+        hold.press(forDuration: Self.fullHold + 1)
+        XCTAssertTrue(app.descendants(matching: .any)["phone.lamp.ritual.result"].waitForExistence(timeout: 8))
+    }
+
+    /// Sliding the finger away is how a player changes their mind mid-hold.
+    func testSlidingOffTheButtonSpendsNothing() {
+        let app = launch()
+        openRitual(app)
+        app.buttons["phone.lamp.ritual.skill.quads"].tap()
+        let hold = app.descendants(matching: .any)["phone.lamp.ritual.hold"]
+        XCTAssertTrue(hold.waitForExistence(timeout: 5))
+        let finger = hold.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        finger.press(forDuration: 0.3, thenDragTo: finger.withOffset(CGVector(dx: 0, dy: -300)),
+                     withVelocity: .fast, thenHoldForDuration: Self.fullHold)
+        XCTAssertFalse(app.descendants(matching: .any)["phone.lamp.ritual.reveal"].waitForExistence(timeout: 2))
+        XCTAssertTrue(hold.exists, "The lamp was spent by a finger that had left the button")
+        // The next press starts afresh.
+        hold.press(forDuration: Self.fullHold)
+        XCTAssertTrue(app.descendants(matching: .any)["phone.lamp.ritual.result"].waitForExistence(timeout: 8))
+    }
+
+    /// "Rub" invites a finger to move along the button. While it stays on the
+    /// button that is a hold like any other, and lifting it early still cancels.
+    func testRubbingAlongTheButtonIsStillAHold() {
+        let app = launch()
+        openRitual(app)
+        app.buttons["phone.lamp.ritual.skill.quads"].tap()
+        let hold = app.descendants(matching: .any)["phone.lamp.ritual.hold"]
+        XCTAssertTrue(hold.waitForExistence(timeout: 5))
+        let finger = hold.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let along = finger.withOffset(CGVector(dx: 100, dy: 0))
+        finger.press(forDuration: 0.3, thenDragTo: along, withVelocity: .fast, thenHoldForDuration: 0)
+        XCTAssertFalse(app.descendants(matching: .any)["phone.lamp.ritual.reveal"].waitForExistence(timeout: 2))
+        XCTAssertTrue(hold.exists, "The lamp was spent by a short rub")
+        finger.press(forDuration: 0.3, thenDragTo: along, withVelocity: .fast, thenHoldForDuration: Self.fullHold)
+        XCTAssertTrue(app.descendants(matching: .any)["phone.lamp.ritual.result"].waitForExistence(timeout: 8))
+    }
+
+    /// The other skills' rows are hidden behind the drawer, not gone. If a touch
+    /// beside the button chose one of them, the next full hold would spend the
+    /// lamp on a skill the player never picked.
+    func testTouchesOnTheDrawerNeverChooseTheSkillHiddenBehindIt() {
+        continueAfterFailure = true
+        let app = launch()
+        openRitual(app)
+        app.buttons["phone.lamp.ritual.skill.chest"].tap()
+        let drawer = app.descendants(matching: .any)["phone.lamp.ritual.drawer"]
+        let skill = app.staticTexts["phone.lamp.ritual.drawer.skill"]
+        XCTAssertTrue(skill.waitForExistence(timeout: 5))
+        XCTAssertEqual(skill.label, "Chest")
+        let height = drawer.frame.height
+        // The button is 51 points high and ends 16 above the drawer's lower edge.
+        for (place, x, up) in [("in the top right corner", 0.95, height - 26), ("beside the skill's name", 0.75, height - 56),
+                               ("just above the button", 0.5, 77), ("just below the button", 0.5, 8)] {
+            let chosen = skill.label
+            drawer.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 1)).withOffset(CGVector(dx: 0, dy: -up)).tap()
+            XCTAssertEqual(skill.label, chosen, "A touch \(place) changed the skill")
+        }
+        // The grid goes on below the drawer, under the home bar.
+        let chosen = skill.label
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 1)).withOffset(CGVector(dx: 0, dy: -15)).tap()
+        XCTAssertEqual(skill.label, chosen, "A touch under the home bar changed the skill")
     }
 
     func testMenuKeepsRubExamineCancel() {
@@ -60,7 +168,9 @@ final class IronroadLampRitualTests: XCTestCase {
         openRitual(app)
         app.buttons["phone.lamp.ritual.quantity.2"].tap()
         app.buttons["phone.lamp.ritual.skill.quads"].tap()
-        app.descendants(matching: .any)["phone.lamp.ritual.hold"].press(forDuration: 1.4)
+        // The reveal starts when the hold is full and plays for three seconds.
+        // A longer press would eat into it, and the tap below needs it on show.
+        app.descendants(matching: .any)["phone.lamp.ritual.hold"].press(forDuration: 1.6)
         let reveal = app.descendants(matching: .any)["phone.lamp.ritual.reveal"]
         XCTAssertTrue(reveal.waitForExistence(timeout: 8))
         reveal.tap()
@@ -83,7 +193,7 @@ final class IronroadLampRitualTests: XCTestCase {
         app.launch()
         openRitual(app)
         app.buttons["phone.lamp.ritual.skill.quads"].tap()
-        app.descendants(matching: .any)["phone.lamp.ritual.hold"].press(forDuration: 1.4)
+        app.descendants(matching: .any)["phone.lamp.ritual.hold"].press(forDuration: Self.fullHold)
         let check = app.buttons["phone.lamp.ritual.check-result"]
         XCTAssertTrue(check.waitForExistence(timeout: 8))
         XCTAssertFalse(app.buttons["phone.lamp.ritual.skill.quads"].exists)
