@@ -74,7 +74,8 @@ in the default style reacts as a whole. The scan names them.
 | `DeadButtonAreaScanTests` | New | On the app as merged: the 18 places. On the lamp's skill tile before its own fix |
 | `testSkipBypassesAnInFlightForge`, `testCompactPhoneLayout`, `testAFinishedTodayCanTakeAnotherSession`, `testWeighingALiftRaisesItsXP` | Tap the four controls beside their words | All four on the app as merged |
 | `testFullAppScreenTour` | Opens the Wiki tab instead of asking `isHittable` of all five; it already opened the other four | On a copy of the app with a clear layer over the bar that swallows taps: it stops at the first tab |
-| `IronroadLampRitualTests` | Two new tests stop the app for 0.9 seconds during a press: a hold still spends the lamp, a tap does not | To be run |
+| `IronroadLampRitualTests` | Two new tests stop the app during a press: a hold through 0.9 seconds still spends the lamp, a tap that ends inside 1.2 seconds does not | To be run |
+| `WatchLampRitualUITests` | New: the same two on the Watch, and a short press followed by a full hold. No test had pressed the Watch's lamp before | To be run |
 | `IronroadLampRitualTests`, the older ones | Hold for three seconds, or 1.6 where the next step needs the reveal, instead of 1.4 | Not applicable: the hold now needs watched frames, and a busy Mac draws few |
 
 ### Tests that asked the wrong question

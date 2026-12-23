@@ -12175,7 +12175,7 @@
       "status": "active",
       "size": "S",
       "summary": "Two faults the tap-through tests found before the December upload. If the app froze for a moment, a short tap could spend a lamp, on the iPhone and the Watch: now only time the app has watched the finger counts. And four controls on the iPhone, the forge's bar, the Power level heading, Add another and Add set, ignored a touch beside their words. They and 15 more built the same way now react wherever they are drawn.",
-      "session": "claude/december-test-finds — a lamp needs a watched hold and a freeze no longer ends one, and buttons react wherever they are drawn",
+      "session": "claude/december-test-finds — both fixes are in; the app's own tests and the tap tests for them run now, then the TestFlight upload",
       "depends": [
         "sh-small-faults-dec"
       ],
