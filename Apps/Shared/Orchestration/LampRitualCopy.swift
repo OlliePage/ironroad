@@ -37,6 +37,9 @@ public enum LampRitualCopy {
                                     watchPhoneNeedsWriteKey, watchPhoneNotReady, watchPhoneAccountChanged, checking,
                                     watchCheckNeedsPhone, watchRubAnother, levelCaption(7)]
 
+    /// The same button on the page of another lamp than the one just rubbed: it leads to that page's own.
+    public static func watchUse(_ grade: LampGrade) -> String { "Use a \(LampSpendPresentation.lampName(grade))" }
+
     public static func watchNotAccepted(_ reason: LampRelayNotAccepted) -> String {
         switch reason {
         case .busy: watchPhoneBusy

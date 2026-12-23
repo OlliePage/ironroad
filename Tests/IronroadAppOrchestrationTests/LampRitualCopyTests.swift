@@ -92,6 +92,14 @@ struct LampRitualCopyTests {
         #expect(LampRitualCopy.nextLevelCaption(after: 99) == nil)
     }
 
+    @Test("On another lamp's page the Watch's button names the lamp it leads to")
+    func watchUse() {
+        #expect(LampRitualCopy.watchUse(.standard) == "Use a Standard Lamp")
+        for grade in LampGrade.allCases {
+            #expect(DisplayCopyPolicy.violations(in: LampRitualCopy.watchUse(grade)).isEmpty)
+        }
+    }
+
     @Test("The Watch names why the iPhone sent nothing")
     func notAcceptedReasons() {
         #expect(LampRitualCopy.watchNotAccepted(.busy)

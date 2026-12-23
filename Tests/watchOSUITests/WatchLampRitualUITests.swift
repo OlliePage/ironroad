@@ -142,9 +142,9 @@ final class WatchLampRitualUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Lesser Lamp ×2"].exists)
     }
 
-    /// On another lamp's page the button would lead to that lamp, a dearer one
-    /// than the title names.
-    func testARewardOnAnotherLampsPageDoesNotOfferThatLamp() {
+    /// On another lamp's page the button leads to that lamp, a dearer one than
+    /// the reward is for, so it has to name it.
+    func testARewardOnAnotherLampsPageNamesTheLampItOffers() {
         let app = openRitual(environment: ["IRONROAD_LAMP_REVIEW_LOSE_FIRST_REPLY": "1"])
         hold(app).press(forDuration: 3)
         let check = app.descendants(matching: .any)["watch.lamp.check-result"].firstMatch
@@ -153,8 +153,10 @@ final class WatchLampRitualUITests: XCTestCase {
         XCTAssertTrue(check.waitForExistence(timeout: 10))
         check.tap()
         XCTAssertTrue(reward(app).waitForExistence(timeout: 10))
-        // The offer would come once the bag has been read again, which takes a moment here.
-        XCTAssertFalse(another(app).waitForExistence(timeout: 8), "The button leads to the Standard Lamp")
+        XCTAssertTrue(another(app).waitForExistence(timeout: 15), "The page does not lead to its own lamp")
+        XCTAssertTrue(app.staticTexts["Use a Standard Lamp"].exists, "The button does not say which lamp it leads to")
+        another(app).tap()
+        XCTAssertTrue(app.staticTexts["Standard Lamp ×3"].waitForExistence(timeout: 10))
     }
 
     /// Each step of the hold takes three frames to draw, as in an app that is hot

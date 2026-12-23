@@ -366,9 +366,9 @@ struct WatchLampRitualScreen: View {
                 .foregroundStyle(LampStyle.muted).lineLimit(1).minimumScaleFactor(0.7)
                 .frame(width: 190).position(x: 102.5, y: 193)
         }
-        // On another lamp's page the button would lead to that lamp instead.
-        if shownGrade == grade, LampRitualFlow.offersRubAnother(left: held, stockFresh: stockFresh, levelsLive: levelsLive) {
-            LampButton(text: LampRitualCopy.watchRubAnother, width: 165, height: 33)
+        if LampRitualFlow.offersRubAnother(left: held, stockFresh: stockFresh, levelsLive: levelsLive) {
+            LampButton(text: shownGrade == grade ? LampRitualCopy.watchRubAnother : LampRitualCopy.watchUse(grade),
+                       width: 165, height: 33)
                 .onTapGesture {
                     chosen = ordered.first?.skill
                     crown = 0

@@ -158,12 +158,12 @@ struct PhoneLampRitualDrawer: View {
         // On a short iPhone the chosen row lies behind the drawer, and the panel lets a touch through.
         .background { Color.clear.contentShape(Rectangle()) }
         .overlay(alignment: .top) {
-            // Round the handle, down to the skill's icon. On that short iPhone it is also the only way
-            // to another skill, and the number chips end just above the drawer, so it keeps clear of them.
-            Color.clear.frame(width: 140, height: 25).contentShape(Rectangle())
+            // Round the handle, down to the skill's name. On that short iPhone it is also the only way
+            // to another skill, and the number chips take touches 4 points into the drawer.
+            Color.clear.frame(width: 140, height: 37).contentShape(Rectangle())
                 .onTapGesture(perform: onClose)
                 .gesture(DragGesture().onEnded { if $0.translation.height > 30 { onClose() } })
-                .padding(.top, 8)
+                .padding(.top, 4)
         }
         .identifiedBackdrop("phone.lamp.ritual.drawer")
     }

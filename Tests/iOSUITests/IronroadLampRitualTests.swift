@@ -249,7 +249,14 @@ final class IronroadLampRitualTests: XCTestCase {
     func testUseAnotherLampComesBackToARowFurtherDown() {
         let app = launch()
         openRitual(app)
-        app.buttons["phone.lamp.ritual.skill.prayer"].tap()
+        let tile = app.buttons["phone.lamp.ritual.skill.prayer"]
+        XCTAssertTrue(app.buttons["phone.lamp.ritual.skill.quads"].waitForExistence(timeout: 5))
+        // The grid makes a row only when it comes near the screen.
+        for _ in 0..<4 where !tile.exists {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.65)))
+        }
+        tile.tap()
         app.descendants(matching: .any)["phone.lamp.ritual.hold"].press(forDuration: Self.fullHold)
         let again = app.buttons["phone.lamp.ritual.rub-another"]
         XCTAssertTrue(again.waitForExistence(timeout: 12))
