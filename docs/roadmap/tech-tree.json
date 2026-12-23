@@ -12311,7 +12311,7 @@
       "title": "Small faults on the lamp pages",
       "status": "active",
       "size": "S",
-      "summary": "Small faults two reviews of the lamp pages found, none of them able to spend a lamp on a skill the player had not chosen. On the Watch new XP could put another skill on the card, because the page remembered the crown's place and not the skill. On the iPhone a skill close to 99 that cannot take the chosen number of lamps left a full, dead button and no words, and after Use another lamp the row on show was not the chosen skill's. The drawer's handle did nothing, and on a short iPhone it is the only way back to the other skills.",
+      "summary": "Small faults two reviews of the lamp pages found. On the Watch new XP could put another skill on the card, and the next hold rubbed the lamp on that one, because the page remembered the crown's place and not the skill. On the iPhone a skill close to 99 that cannot take the chosen number of lamps left a full, dead button and no words, and after Use another lamp the row on show was not the chosen skill's. The drawer's handle did nothing, and on a short iPhone it is the only way back to the other skills.",
       "session": "claude/watch-inventory-items — tests first, on the branch for the release after December's",
       "depends": [
         "sh-december-test-finds"
@@ -12336,10 +12336,10 @@
     {
       "id": "sh-energy-card-narrow",
       "area": "shell",
-      "title": "The Energy card fits the narrowest iPhone",
+      "title": "Figures and words that broke over two lines stay whole",
       "status": "active",
       "size": "S",
-      "summary": "On a 320-point phone Home's Energy card breaks 100 into 10 and 0, and WORKOUTS into WORKOUT and S. The figure keeps its own width and the two columns of text stand closer.",
+      "summary": "With Display Zoom on, an iPhone can be 320 points wide, and Home's Energy card there breaks 100 into 10 and 0, and WORKOUTS into WORKOUT and S. The release after December's cures the figure (sh-small-faults-next); this adds the room the words need, and a test that holds both. The pop-up behind the Power level breaks Conditioning in two on every iPhone; its three rows now share the largest size at which each stays on one line.",
       "session": "claude/watch-inventory-items — keeping the figure on one line, test first",
       "depends": [
         "sh-energy-truth"
