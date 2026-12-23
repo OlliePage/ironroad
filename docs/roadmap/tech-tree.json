@@ -4231,7 +4231,8 @@
         "in-activity-instant-settle",
         "sh-lamp-small-faults",
         "pl-privacy-extension-files",
-        "sh-energy-card-narrow"
+        "sh-energy-card-narrow",
+        "pl-release-tool-faults"
       ],
       "evidence": [],
       "updated": "2026-12-23"
@@ -12372,6 +12373,21 @@
         "docs/operations/2026-12-23-outfits-release.md",
         "teardown 2026-12-23: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
       ],
+      "updated": "2026-12-23"
+    },
+    {
+      "id": "pl-release-tool-faults",
+      "area": "platform",
+      "title": "Release scripts: faults two real releases found",
+      "status": "active",
+      "size": "M",
+      "summary": "Two releases on 23 December 2026 were the first real runs of the new release path, and each showed faults in the scripts, none in a server or an app. A resumed upload forgot to wait for the server. A rehearsal label used twice could make an old check pass for a new server. The boot check went on waiting for a server that had already crashed. The checks after a deploy let the app go before the live reads. The app check had never been run and ignored the setting for a slow Mac.",
+      "session": "claude/release-tool-faults — Fix the faults the two December releases showed in the release scripts",
+      "depends": [
+        "pl-release-20-minutes",
+        "pl-release-1224"
+      ],
+      "evidence": [],
       "updated": "2026-12-23"
     },
     {
