@@ -4222,7 +4222,8 @@
         "tf-lamp-ritual-pacing",
         "tf-progression-adjustments",
         "in-activity-instant-settle",
-        "sh-lamp-small-faults"
+        "sh-lamp-small-faults",
+        "pl-privacy-extension-files"
       ],
       "evidence": [],
       "updated": "2026-12-23"
@@ -11978,6 +11979,20 @@
       "session": "claude/release-2026-12-23 — Server v38 is live; the tap-through tests are running, the TestFlight upload follows",
       "depends": [
         "pl-release-1011"
+      ],
+      "evidence": [],
+      "updated": "2026-12-23"
+    },
+    {
+      "id": "pl-privacy-extension-files",
+      "area": "platform",
+      "title": "Privacy files for the widget and the notification page",
+      "status": "active",
+      "size": "S",
+      "summary": "Apple asks each bundle that uses saved settings to say why. A Release build links the whole shared package into the skills widget and into the level-up notification's own page, and that package keeps two settings, so both need the file that the apps, the Watch face and the notification service already have. TestFlight took such builds in October and December; App Store review may not.",
+      "session": "claude/watch-inventory-items — Add the two missing privacy files and make the scan look at the linked package",
+      "depends": [
+        "pl-privacy"
       ],
       "evidence": [],
       "updated": "2026-12-23"
