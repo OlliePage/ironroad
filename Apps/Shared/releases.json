@@ -3,6 +3,7 @@
   "releases": [
     {
       "date": "2026-12-24",
+      "label": "Server v39",
       "notes": [
         "Worn lifting outfits now multiply your lifting XP, and lifting without one earns far less.",
         "Workouts can now find pieces of four lifting outfits, from Leather to Blackiron.",

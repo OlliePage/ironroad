@@ -3746,7 +3746,8 @@
         "pl-testflight-poll-transient",
         "pl-release-trim",
         "pl-linux-server-build",
-        "pl-release-1223"
+        "pl-release-1223",
+        "pl-release-1224"
       ],
       "evidence": [],
       "updated": "2026-12-23"
@@ -12331,6 +12332,21 @@
       "session": "claude/watch-inventory-items — Add the two missing privacy files and make the scan look at the linked package",
       "depends": [
         "pl-privacy"
+      ],
+      "evidence": [],
+      "updated": "2026-12-23"
+    },
+    {
+      "id": "pl-release-1224",
+      "area": "platform",
+      "title": "The release after December's: server and TestFlight build",
+      "status": "active",
+      "size": "S",
+      "summary": "Pull request 428 tested on the Mac, merged, rehearsed on a copy of the live data and deployed, followed by its TestFlight build. The Cycling and Prayer diaries are published last.",
+      "session": "claude/keen-dirac-1qeos2 — testing pull request 428 on the Mac, then merge, server, TestFlight and the two diaries",
+      "depends": [
+        "pl-release-1223",
+        "it-lifting-outfits"
       ],
       "evidence": [],
       "updated": "2026-12-23"
