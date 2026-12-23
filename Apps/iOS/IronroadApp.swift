@@ -204,6 +204,8 @@ struct IronroadApp: App {
                     PhoneBonusWeekendProof()
                 } else if PhoneNotificationRetryProof.isRequested {
                     PhoneNotificationRetryProof()
+                } else if PhoneBodyMassRefusedProof.isRequested {
+                    PhoneBodyMassRefusedProof()
                 } else if PhonePauseCurtainProof.isRequested {
                     PhonePauseCurtainProof()
                 } else if RoadwardenProofConfiguration.isRequested {
