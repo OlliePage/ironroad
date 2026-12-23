@@ -68,6 +68,27 @@ final class IronroadAchievementsTabTests: XCTestCase {
         }
     }
 
+    func testTheListShowsItsTotalAWaitingRewardAndWhatWasFinishedLast() throws {
+        func first(_ prefix: String) -> XCUIElement {
+            app.descendants(matching: .any)
+                .matching(NSPredicate(format: "identifier BEGINSWITH %@", prefix)).firstMatch
+        }
+        let total = first("notice-board.achievements.total")
+        XCTAssertTrue(total.waitForExistence(timeout: 10))
+        XCTAssertNotNil(total.label.range(of: #"^\d+/\d+$"#, options: .regularExpression), "total: \(total.label)")
+        XCTAssertTrue(first("notice-board.diary-reward-tag.").exists, "the sample's unclaimed reward should be tagged")
+        let list = XCTAttachment(screenshot: app.screenshot())
+        list.name = "Achievements list"; list.lifetime = .keepAlways; add(list)
+
+        let last = first("notice-board.last-finished.")
+        XCTAssertTrue(last.waitForExistence(timeout: 5))
+        // "notice-board.last-finished.<diary>.<tier>.<task>"
+        let diary = try XCTUnwrap(last.identifier.components(separatedBy: ".").dropFirst(2).first)
+        last.tap()
+        XCTAssertTrue(first("notice-board.diary-page.\(diary)").waitForExistence(timeout: 5),
+                      "a finished task should open its diary, \(diary)")
+    }
+
     func testTappingAchievementsReturnsFromADiaryPageToTheList() {
         let row = app.descendants(matching: .any).matching(identifier: "notice-board.diary-row.barbell").firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 10), "the Barbell diary row should be listed")

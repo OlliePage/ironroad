@@ -240,15 +240,31 @@ public enum DiariesPresentation {
             id: diary.id, name: diary.name, icon: icon(diary.icon),
             countText: DiaryCopy.taskCount(completed: diary.completedCount, of: diary.taskCount),
             fractionText: "\(diary.completedCount)/\(diary.taskCount)",
-            markers: markers, isComplete: isComplete, rewardWaiting: false
+            markers: markers, isComplete: isComplete, rewardWaiting: diary.tiers.contains { $0.reward.claimable }
         )
     }
 
     /// "57/146", over every diary.
-    public static func total(_ payload: DiariesPayload) -> String { "" }
+    public static func total(_ payload: DiariesPayload) -> String {
+        "\(payload.diaries.reduce(0) { $0 + $1.completedCount })/\(payload.diaries.reduce(0) { $0 + $1.taskCount })"
+    }
 
-    /// The tasks finished last, newest first.
-    public static func lastFinished(_ payload: DiariesPayload, limit: Int = 3) -> [DiaryFinishedRow] { [] }
+    /// The tasks finished last, newest first. One workout can finish several
+    /// at the same moment: those keep the server's order.
+    public static func lastFinished(_ payload: DiariesPayload, limit: Int = 3) -> [DiaryFinishedRow] {
+        let finished = payload.diaries.flatMap { diary in
+            diary.tiers.flatMap(\.tasks).compactMap { task in
+                task.completedAt.map { (diary: diary, task: task, at: $0) }
+            }
+        }
+        return finished.enumerated()
+            .sorted { ($0.element.at, $1.offset) > ($1.element.at, $0.offset) }
+            .prefix(limit)
+            .map { _, last in
+                DiaryFinishedRow(id: last.task.id, diary: last.diary.id, text: last.task.text,
+                                 whenText: "\(last.diary.name) · \(SkillLiftsPresentation.date(last.at))")
+            }
+    }
 
     /// Nil when `diary` defines no tasks at all for `tier` — the tier does
     /// not exist for this diary, rather than reading as an untouched one.

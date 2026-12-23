@@ -171,6 +171,8 @@ public enum DiaryCopy {
     // MARK: - Phone chrome
 
     public static let screenTitle = "Achievement Diaries"
+    public static let rewardWaitingTag = "Reward"
+    public static let lastFinishedHeading = "Last finished"
     public static let boardTab = "Board"
     public static let achievementsTab = "Achievements"
     public static let claim = "Claim"
