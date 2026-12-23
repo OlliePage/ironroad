@@ -1,11 +1,13 @@
 import XCTest
 
 final class IronroadLampRitualTests: XCTestCase {
-    private func launch(freezingEachPressFor freeze: TimeInterval? = nil) -> XCUIApplication {
+    private func launch(freezingEachPressFor freeze: TimeInterval? = nil,
+                        drawingEachStepFor slow: TimeInterval? = nil) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["--ironroad-ui-smoke", "--ironroad-inventory-review", "--ironroad-lamp-ritual-review",
                                "--ironroad-demo-inventory"]
         if let freeze { app.launchEnvironment["IRONROAD_LAMP_REVIEW_FREEZE"] = String(freeze) }
+        if let slow { app.launchEnvironment["IRONROAD_LAMP_REVIEW_SLOW"] = String(slow) }
         app.launch()
         return app
     }
@@ -74,6 +76,21 @@ final class IronroadLampRitualTests: XCTestCase {
         hold.press(forDuration: 0.6)
         XCTAssertFalse(app.descendants(matching: .any)["phone.lamp.ritual.reveal"].waitForExistence(timeout: 2))
         XCTAssertTrue(hold.exists, "The lamp was spent by a tap")
+    }
+
+    /// Each step of the hold takes three frames to draw, as in an app that is hot
+    /// or busy. It must still hear the finger lift.
+    func testAShortPressInASlowAppSpendsNothingAndAFullHoldStillDoes() {
+        let app = launch(drawingEachStepFor: 0.05)
+        openRitual(app)
+        app.buttons["phone.lamp.ritual.skill.quads"].tap()
+        let hold = app.descendants(matching: .any)["phone.lamp.ritual.hold"]
+        XCTAssertTrue(hold.waitForExistence(timeout: 5))
+        hold.press(forDuration: 0.3)
+        XCTAssertFalse(app.descendants(matching: .any)["phone.lamp.ritual.reveal"].waitForExistence(timeout: 2))
+        XCTAssertTrue(hold.exists, "The lamp was spent by a short press")
+        hold.press(forDuration: Self.fullHold + 1)
+        XCTAssertTrue(app.descendants(matching: .any)["phone.lamp.ritual.result"].waitForExistence(timeout: 8))
     }
 
     func testMenuKeepsRubExamineCancel() {

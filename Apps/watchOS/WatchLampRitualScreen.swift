@@ -76,7 +76,7 @@ struct WatchLampRitualScreen: View {
         .digitalCrownRotation($crown, from: 0, through: Double(max(1, ordered.count - 1)), by: 1,
                               sensitivity: .low, isContinuous: false, isHapticFeedbackEnabled: true)
         .navigationTitle("")
-        .accessibilityIdentifier("watch.lamp")
+        .containerIdentifier("watch.lamp")
         .task {
             // The store outlives this screen: a reward or a known failure from an
             // earlier visit is finished, so the ritual reopens on choosing. A
@@ -189,6 +189,9 @@ struct WatchLampRitualScreen: View {
     private func holdButton(_ option: LampSpendPresentation.SkillOption) -> some View {
         let sending = store.status == .sending
         return TimelineView(.animation(paused: !holding)) { context in
+            #if DEBUG
+            let _ = LampHoldGate.drawSlowlyForReview(whileHeld: holding)
+            #endif
             LampButton(text: holding || sending ? LampRitualCopy.rubbing : LampRitualCopy.holdToRub,
                        width: 165, height: 33,
                        progress: sending ? 1 : gate.progress(at: ProcessInfo.processInfo.systemUptime))

@@ -22,6 +22,9 @@ struct PhoneLampHoldButton: View {
 
     var body: some View {
         TimelineView(.animation(paused: !pressing)) { context in
+            #if DEBUG
+            let _ = LampHoldGate.drawSlowlyForReview(whileHeld: pressing)
+            #endif
             let progress = gate.progress(at: ProcessInfo.processInfo.systemUptime)
             ZStack(alignment: .leading) {
                 PhoneLampRitualHoldTrack(progress: progress)

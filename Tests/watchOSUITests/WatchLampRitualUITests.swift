@@ -1,16 +1,18 @@
 import XCTest
 
 /// Presses a lamp on the Watch, whose hold has a gesture of its own. The app
-/// can be told to stop 0.3 seconds into every press.
+/// can be told to stop 0.3 seconds into every press, or to draw slowly.
 @MainActor
 final class WatchLampRitualUITests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
 
     /// The review bag puts the Lesser Lamp in the first space.
-    private func openRitual(freezingEachPressFor freeze: TimeInterval? = nil) -> XCUIApplication {
+    private func openRitual(freezingEachPressFor freeze: TimeInterval? = nil,
+                            drawingEachStepFor slow: TimeInterval? = nil) -> XCUIApplication {
         let app = XCUIApplication(bundleIdentifier: "uk.co.ollie.ironroad.watch")
         app.launchArguments = ["--watch-master-proof", "inventory", "--watch-lamp-ritual-review"]
         if let freeze { app.launchEnvironment["IRONROAD_LAMP_REVIEW_FREEZE"] = String(freeze) }
+        if let slow { app.launchEnvironment["IRONROAD_LAMP_REVIEW_SLOW"] = String(slow) }
         app.launch()
         let slot = app.descendants(matching: .any)["watch.inventory.slot.0"].firstMatch
         XCTAssertTrue(slot.waitForExistence(timeout: 30))
@@ -33,6 +35,17 @@ final class WatchLampRitualUITests: XCTestCase {
         hold(app).press(forDuration: 0.3)
         XCTAssertFalse(reward(app).waitForExistence(timeout: 3))
         hold(app).press(forDuration: 3)
+        XCTAssertTrue(reward(app).waitForExistence(timeout: 10))
+    }
+
+    /// Each step of the hold takes three frames to draw, as in an app that is hot
+    /// or busy. It must still hear the finger lift.
+    func testAShortPressInASlowAppSpendsNothingAndAFullHoldStillDoes() {
+        let app = openRitual(drawingEachStepFor: 0.05)
+        hold(app).press(forDuration: 0.3)
+        XCTAssertFalse(reward(app).waitForExistence(timeout: 3))
+        XCTAssertTrue(hold(app).exists, "The lamp was spent by a short press")
+        hold(app).press(forDuration: 4)
         XCTAssertTrue(reward(app).waitForExistence(timeout: 10))
     }
 

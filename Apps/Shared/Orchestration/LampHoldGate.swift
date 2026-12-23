@@ -68,13 +68,24 @@ public struct LampHoldGate: Sendable, Equatable {
 }
 
 #if DEBUG
+/// For the tests that press a lamp.
 extension LampHoldGate {
-    /// For the tests that press a lamp: `IRONROAD_LAMP_REVIEW_FREEZE` stops the
-    /// app for that many seconds, 0.3 seconds into every press.
+    /// `IRONROAD_LAMP_REVIEW_FREEZE` stops the app for that many seconds, 0.3
+    /// seconds into every press.
     public static func freezeForReview() {
-        guard let seconds = ProcessInfo.processInfo.environment["IRONROAD_LAMP_REVIEW_FREEZE"]
-            .flatMap({ TimeInterval($0) }) else { return }
+        guard let seconds = reviewSeconds("IRONROAD_LAMP_REVIEW_FREEZE") else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { Thread.sleep(forTimeInterval: seconds) }
+    }
+
+    /// `IRONROAD_LAMP_REVIEW_SLOW` makes each drawing of a held lamp take that
+    /// many seconds, as in an app that is hot or busy.
+    public static func drawSlowlyForReview(whileHeld isHeld: Bool) {
+        guard isHeld, let seconds = reviewSeconds("IRONROAD_LAMP_REVIEW_SLOW") else { return }
+        Thread.sleep(forTimeInterval: seconds)
+    }
+
+    private static func reviewSeconds(_ name: String) -> TimeInterval? {
+        ProcessInfo.processInfo.environment[name].flatMap { TimeInterval($0) }
     }
 }
 #endif
