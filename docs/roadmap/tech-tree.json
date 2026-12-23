@@ -7678,7 +7678,7 @@
       "id": "it-mixing",
       "area": "items",
       "title": "Mixing: use one bag item on another",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Ollie's idea: use one bag item on another to make a third (Creatine Salts into a Whey Shake makes a Creatine Shake). Recipes are data rows, so new ones need no code. The server now drops the ingredients too (Whey Shake and Lump of Whey 1 in 15 each, Creatine Salts 1 in 40; Ollie, 22 Dec), all behind IRONROAD_ITEM_MIXING. Mixing on the phone is in the installed app, drinking is built for the next one, and while mixing is on all six items have a place in the item log, where a mixed shake counts once for each mix. The economy rehearsal (23 Dec) found shakes add 0.3% to lifting XP. The switch goes on with the release after December's, whose app build brings the Drink button (pr-comeback-shakes-on).",
       "depends": [
@@ -7686,15 +7686,16 @@
         "it-mixing-mechanics"
       ],
       "evidence": [
+        "Tests/IronroadCoreTests/ItemLogTests.swift",
         "Tests/IronroadCoreTests/ItemMixingTests.swift",
+        "Tests/IronroadPersistenceTests/SQLiteItemLogStoreTests.swift",
         "Tests/IronroadServerTests/ItemMixRouteTests.swift",
         "docs/analysis/2026-12-23-economy-rehearsal.md",
         "docs/product/2026-09-23-item-concepts-and-drop-table.md",
         "docs/superpowers/specs/2026-10-05-it-mixing.md"
       ],
       "updated": "2026-12-23",
-      "branch": "claude/keen-dirac-1qeos2",
-      "session": "claude/keen-dirac-1qeos2 — Places in the item log for the shakes that mixing makes"
+      "branch": "claude/keen-dirac-1qeos2"
     },
     {
       "id": "it-visitor-rework",
@@ -12138,15 +12139,21 @@
       "id": "sh-small-faults-next",
       "area": "shell",
       "title": "Small faults left after the December release",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "All nine are fixed. A workout's page opened from Home stays with its workout when a newer one lands, and so does its result button. A changed set opens on what was saved, even before the plan is worked out again. Muscle memory from a run inside a gym workout counts in the Log. An unmet achievement goal never prints the goal's own figure as the best so far. A full plan says it is full. The Log's row says loot box. Deleting a workout from the Log takes its result out of the iPhone's bell; one deleted in Hevy leaves the bell and the Watch when the deletion changed a level. Home's Energy card keeps 100 on one line on a zoomed iPhone. The Watch draws the Roadwarden's Boots; the foods, the draughts and the other 13 cosmetics have no drawing on either device, so they moved to it-cosmetics. The app's half has not been compiled yet: that needs the Mac.",
       "depends": [
         "sh-small-faults-dec"
       ],
-      "evidence": [],
+      "evidence": [
+        "Tests/IronroadCoreTests/CorrectionOutcomeTests.swift",
+        "Tests/IronroadCoreTests/DiaryJudgeLiftTests.swift",
+        "Tests/IronroadCoreTests/XPForecastSetEditTests.swift",
+        "Tests/IronroadPersistenceTests/HealthActivityDeletionTests.swift",
+        "docs/operations/2026-12-22-release-after-december.md"
+      ],
       "updated": "2026-12-23",
-      "session": "claude/keen-dirac-1qeos2 — The nine small faults, those testable on Linux first"
+      "branch": "claude/keen-dirac-1qeos2"
     },
     {
       "id": "it-lifting-outfits",
