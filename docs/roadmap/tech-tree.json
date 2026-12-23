@@ -11904,7 +11904,10 @@
         "pl-rehearsal-rollback"
       ],
       "evidence": [
-        "docs/operations/production-runbook.md (A release in 20 minutes)"
+        "docs/operations/production-runbook.md (A release in 20 minutes)",
+        "scripts/tests/test_snapshot_rehearsal_speed.py",
+        "scripts/tests/test_app_check.py",
+        "scripts/app_check.py: never run yet, needs the Mac; no release timed yet"
       ],
       "updated": "2026-12-23",
       "branch": "claude/compassionate-meitner-1sjk5z"
