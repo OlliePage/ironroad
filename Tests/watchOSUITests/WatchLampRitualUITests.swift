@@ -1,0 +1,54 @@
+import XCTest
+
+/// Presses a lamp on the Watch, whose hold has a gesture of its own. The app
+/// can be told to stop 0.3 seconds into every press.
+@MainActor
+final class WatchLampRitualUITests: XCTestCase {
+    override func setUp() { continueAfterFailure = false }
+
+    /// The review bag puts the Lesser Lamp in the first space.
+    private func openRitual(freezingEachPressFor freeze: TimeInterval? = nil) -> XCUIApplication {
+        let app = XCUIApplication(bundleIdentifier: "uk.co.ollie.ironroad.watch")
+        app.launchArguments = ["--watch-master-proof", "inventory", "--watch-lamp-ritual-review"]
+        if let freeze { app.launchEnvironment["IRONROAD_LAMP_REVIEW_FREEZE"] = String(freeze) }
+        app.launch()
+        let slot = app.descendants(matching: .any)["watch.inventory.slot.0"].firstMatch
+        XCTAssertTrue(slot.waitForExistence(timeout: 30))
+        slot.tap()
+        XCTAssertTrue(app.staticTexts["Lesser Lamp ×3"].waitForExistence(timeout: 10))
+        XCTAssertTrue(hold(app).waitForExistence(timeout: 10))
+        return app
+    }
+
+    private func hold(_ app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any)["watch.lamp.hold"].firstMatch
+    }
+
+    private func reward(_ app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any)["watch.lamp.reward"].firstMatch
+    }
+
+    func testAShortPressSpendsNothingAndAFullHoldSpendsTheLamp() {
+        let app = openRitual()
+        hold(app).press(forDuration: 0.3)
+        XCTAssertFalse(reward(app).waitForExistence(timeout: 3))
+        hold(app).press(forDuration: 3)
+        XCTAssertTrue(reward(app).waitForExistence(timeout: 10))
+    }
+
+    /// The finger stays down, so the lamp is still rubbed, only a little later.
+    func testAHoldThroughAFreezeStillSpendsTheLamp() {
+        let app = openRitual(freezingEachPressFor: 0.9)
+        hold(app).press(forDuration: 4)
+        XCTAssertTrue(reward(app).waitForExistence(timeout: 10))
+    }
+
+    /// The finger lifts while the app stands still, so the app hears of it only
+    /// after a second has gone by.
+    func testATapDuringAFreezeSpendsNothing() {
+        let app = openRitual(freezingEachPressFor: 1.2)
+        hold(app).press(forDuration: 0.6)
+        XCTAssertFalse(reward(app).waitForExistence(timeout: 4))
+        XCTAssertTrue(hold(app).exists, "The lamp was spent by a tap")
+    }
+}

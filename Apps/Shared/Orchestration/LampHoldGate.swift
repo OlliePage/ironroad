@@ -66,3 +66,15 @@ public struct LampHoldGate: Sendable, Equatable {
         return held + min(max(0, time - lastSeen), Self.longestFrame)
     }
 }
+
+#if DEBUG
+extension LampHoldGate {
+    /// For the tests that press a lamp: `IRONROAD_LAMP_REVIEW_FREEZE` stops the
+    /// app for that many seconds, 0.3 seconds into every press.
+    public static func freezeForReview() {
+        guard let seconds = ProcessInfo.processInfo.environment["IRONROAD_LAMP_REVIEW_FREEZE"]
+            .flatMap({ TimeInterval($0) }) else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { Thread.sleep(forTimeInterval: seconds) }
+    }
+}
+#endif

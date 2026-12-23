@@ -66,7 +66,7 @@ final class IronroadLampRitualTests: XCTestCase {
     /// The finger lifts while the app stands still, so the app hears of it only
     /// after a second has gone by.
     func testATapDuringAFreezeSpendsNothing() {
-        let app = launch(freezingEachPressFor: 0.9)
+        let app = launch(freezingEachPressFor: 1.2)
         openRitual(app)
         app.buttons["phone.lamp.ritual.skill.quads"].tap()
         let hold = app.descendants(matching: .any)["phone.lamp.ritual.hold"]

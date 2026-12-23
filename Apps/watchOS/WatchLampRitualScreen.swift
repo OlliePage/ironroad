@@ -205,6 +205,9 @@ struct WatchLampRitualScreen: View {
             if pressing {
                 heldSkill = option.skill
                 gate.begin(at: ProcessInfo.processInfo.systemUptime)
+                #if DEBUG
+                LampHoldGate.freezeForReview()
+                #endif
                 WKInterfaceDevice.current().play(.start)
             } else if gate.shouldSubmit(at: ProcessInfo.processInfo.systemUptime) {
                 // A full hold released before a frame tick saw it cross the line.
