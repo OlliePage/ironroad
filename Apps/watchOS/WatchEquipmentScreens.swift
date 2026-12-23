@@ -367,7 +367,7 @@ struct WatchBagItemArt: View {
     let entry: WatchBagArt.Entry
     var body: some View {
         if entry.isSystemImage {
-            Image(systemName: entry.assetName).resizable().scaledToFit().padding(4)
+            Image(systemName: entry.assetName).resizable().scaledToFit().scaleEffect(0.55)
         } else {
             ItemSlotArtwork(assetName: entry.assetName, interpolation: .none)
         }
@@ -396,15 +396,8 @@ struct WatchInventoryCell: View {
                 }
             } else if let unownedArt {
                 ZStack(alignment: .topLeading) {
-                    VStack(spacing: 2) {
-                        if unownedArt.isSystemImage {
-                            Image(systemName: unownedArt.assetName).resizable().scaledToFit()
-                                .frame(width: 25, height: 25)
-                        } else {
-                            ItemSlotArtwork(assetName: unownedArt.assetName, interpolation: .none)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    WatchBagItemArt(entry: unownedArt)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                     // Same top-leading placement and style the Kinetics pouch
                     // already uses for its own count (`KineticsInventoryIcon`),
                     // so a bag stack's count reads as the Watch's one existing
@@ -504,7 +497,7 @@ struct WatchWornPieces: View {
             }.accessibilityIdentifier("watch.equipment.selected-slot")
         }
         if !besideTheRails.isEmpty {
-            Text("Also worn").foregroundStyle(WatchMasterStyle.gold)
+            Text("Also worn").ironroadText(.body).foregroundStyle(WatchMasterStyle.gold)
             ForEach(besideTheRails, id: \.self) { slot in
                 if let occupant = worn[slot] { row(occupant, in: slot) }
             }
@@ -524,7 +517,7 @@ struct WatchWornPieces: View {
                     VStack(alignment: .leading, spacing: 3) {
                         IronroadStyle.numberText(occupant.name, size: 16)
                             .foregroundStyle(WatchMasterStyle.gold)
-                        Text("\(slot.rawValue.capitalized) · equipped").font(.caption2)
+                        Text("\(slot.rawValue.capitalized) · equipped").ironroadText(.body, size: 13)
                     }
                     Spacer(minLength: 0)
                     Image(systemName: "chevron.right").font(.caption2)
@@ -703,10 +696,16 @@ struct WatchEquipmentItemFacts: View {
                 Text(item.acquiredAt.formatted(date: .abbreviated, time: .shortened))
                 Text("Recorded with a completed workout.").foregroundStyle(WatchWorkoutStyle.muted)
             }
-            Text("Change equipment in Ironroad on iPhone.")
-                .font(.footnote).foregroundStyle(WatchWorkoutStyle.muted)
-                .fixedSize(horizontal: false, vertical: true)
+            WatchChangeOnPhoneNote()
         }
+    }
+}
+
+private struct WatchChangeOnPhoneNote: View {
+    var body: some View {
+        Text("Change equipment in Ironroad on iPhone.")
+            .font(.footnote).foregroundStyle(WatchWorkoutStyle.muted)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -770,9 +769,7 @@ struct WatchBagItemFacts: View {
                 WatchWorkoutPanel(title: "WHEN WORN", seed: 3_822) {
                     ForEach(facts, id: \.self) { Text($0) }
                 }
-                Text("Change equipment in Ironroad on iPhone.")
-                    .font(.footnote).foregroundStyle(WatchWorkoutStyle.muted)
-                    .fixedSize(horizontal: false, vertical: true)
+                WatchChangeOnPhoneNote()
             }
         }
     }
