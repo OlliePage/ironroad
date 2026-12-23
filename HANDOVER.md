@@ -2673,7 +2673,8 @@ cost money on a private repository and this hobby project must cost nothing
 (Ollie, 2026-09-06), so the push/pull_request triggers are off and the file is
 reference material, not a gate. `./scripts/test.sh` on the
 Dockerfile's pinned Swift 6.2.4 toolchain is the Linux gate a contributor
-actually runs.
+actually runs. On four cores its 5,483 tests take about two minutes
+(2026-12-23). If that creeps back to five, look at `Tests/QuietSQLite` first.
 
 A crash there ("Bad pointer dereference") just after adding a stored property to a
 shared struct is probably a stale build, not a bug: the incremental build can leave

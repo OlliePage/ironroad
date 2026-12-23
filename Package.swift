@@ -201,10 +201,13 @@ let package = Package(
             exclude: ["Fixtures"]
         ),
         .testTarget(name: "HevyKitTests", dependencies: ["HevyKit"]),
+        // Keeps the database tests quick on Linux. No product depends on it.
+        .target(name: "QuietSQLite", path: "Tests/QuietSQLite", linkerSettings: [.linkedLibrary("sqlite3")]),
         .testTarget(
             name: "IronroadPersistenceTests",
             dependencies: [
                 "IronroadPersistence",
+                "QuietSQLite",
                 .product(name: "HummingbirdTesting", package: "hummingbird"),
                 .product(name: "GRDB", package: "GRDB.swift"),
                 .product(name: "Logging", package: "swift-log")
