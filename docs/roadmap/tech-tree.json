@@ -12172,8 +12172,8 @@
       "title": "Faults the December test runs turned up",
       "status": "active",
       "size": "S",
-      "summary": "Rubbing a lamp asks for a one-second hold. If the app freezes for a moment during a short tap, that tap can spend the lamp, on the iPhone and the Watch. From now on only time the app has watched the finger counts.",
-      "session": "claude/december-test-finds — a lamp is only spent by a hold the app has watched",
+      "summary": "Two faults the tap-through tests found before the December upload. If the app froze for a moment, a short tap could spend a lamp, on the iPhone and the Watch: now only time the app has watched the finger counts. And nearly twenty buttons and boxes on the iPhone, the forge's bar and a planned set's weight and reps among them, reacted only on their words or icon: now everything drawn reacts.",
+      "session": "claude/december-test-finds — a lamp needs a watched hold, and buttons react wherever they are drawn",
       "depends": [
         "sh-small-faults-dec"
       ],
