@@ -44,6 +44,7 @@ struct PhoneEnergyCard: View {
                             .font(IronroadStyle.gameFont(size: 14))
                             .foregroundStyle(IronroadStyle.muted)
                     }
+                    // A zoomed display offers this column less than a full 100 takes.
                     .fixedSize()
 
                     SectionLabel(store.band.displayName, colour: store.band.colour)
