@@ -172,11 +172,10 @@ pinged Hevy would take the receiver out of rotation during a Hevy outage,
 which is the opposite of what should happen.
 
 The workout-only phone experience has **Stats, Workouts and Settings**, with
-one active refresh owner and scoped cached progress. The reviewed Fly config
-selects `immediateNeutral` and five-minute missed-workout discovery for the next
-deploy. It does not change the running server until that deploy. One recent
-workout may bootstrap a new connection; ordinary recovery then follows the
-persisted connection boundary. `GET /sync` distinguishes source contact,
+one active refresh owner and scoped cached progress. The Fly config selects
+`energyEvidence`, with cached Energy at ingest, and five-minute missed-workout
+discovery. One recent workout may bootstrap a new connection; ordinary recovery
+then follows the persisted connection boundary. `GET /sync` distinguishes source contact,
 completed discovery and successful scoring from the phone's last refresh.
 
 `GET /body-mass` reads the current dated average; app-write-authenticated
@@ -883,8 +882,7 @@ level-up sequence, then writes one monotonic seen receipt. Watch owns its own
 permission, token, topic and compact reveal. Neither client presents Phase 1
 loot, and neither starts or tracks an active workout.
 
-The implementation is code-complete but has not been deployed or proved on a
-physical iPhone/Watch pair. Follow
+It is live on the server and in the TestFlight builds. Follow
 [`docs/operations/push-notifications.md`](docs/operations/push-notifications.md)
 for App ID provisioning, secret-safe setup, simulator fixtures, redacted
 inspection, rollback and the remaining operator-only gates.
@@ -915,11 +913,8 @@ health check is passing, unauthenticated skill reads return 401, the authenticat
 ledger is live, and posting a real Hevy workout to the production webhook moved
 `totalLevel` from 15 to 96.
 
-The Energy migration, completed-outcome routes, notification outbox/APNs
-provider, and HealthKit-backed app changes are currently implemented and
-verified locally only. They have not been deployed to the Fly production
-server, so the production URL must not be assumed to expose the Energy or
-notification routes until a separate deployment is authorised and checked.
+The Energy, workout-result and notification routes are live there too. What each
+release changed is in `docs/operations/`.
 
 Before any authorised deployment, follow
 `docs/operations/production-runbook.md`. It covers snapshot-backed migration
