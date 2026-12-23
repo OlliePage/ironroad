@@ -90,9 +90,9 @@ struct PhoneBodyMassScreen: View {
                     .multilineTextAlignment(.trailing)
                     .focused($weightFocused)
                     .accessibilityIdentifier("phone.body-mass.kilograms")
-                    .phoneKeyboardField("phone.body-mass.kilograms")
                     .disabled(store.pending != nil)
             }
+            .phoneKeyboardField("phone.body-mass.kilograms")
             DatePicker("Measured at", selection: $measuredAt, in: ...Date(),
                        displayedComponents: [.date, .hourAndMinute])
                 .accessibilityIdentifier("phone.body-mass.measured-at")

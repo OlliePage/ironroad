@@ -867,7 +867,6 @@ struct SettingsCardioSection: View {
                         .keyboardType(.numberPad)
                         .foregroundStyle(IronroadStyle.cream)
                         .accessibilityIdentifier("phone.settings.cardio.maximum-entry")
-                        .phoneKeyboardField("phone.settings.cardio.maximum-entry")
                     Button("Use") {
                         Task { await store.setMaximumHeartRateOverride(Double(maximumEntry)) }
                     }
@@ -875,6 +874,7 @@ struct SettingsCardioSection: View {
                     .disabled(Double(maximumEntry) == nil)
                     .accessibilityIdentifier("phone.settings.cardio.maximum-use")
                 }
+                .phoneKeyboardField("phone.settings.cardio.maximum-entry")
                 if store.maximumHeartRateSource == .manual {
                     Button("Use Health's figure instead") {
                         maximumEntry = ""
@@ -893,7 +893,6 @@ struct SettingsCardioSection: View {
                         .keyboardType(.numberPad)
                         .foregroundStyle(IronroadStyle.cream)
                         .accessibilityIdentifier("phone.settings.cardio.resting-entry")
-                        .phoneKeyboardField("phone.settings.cardio.resting-entry")
                     Button("Use") {
                         Task { await store.setRestingHeartRateOverride(Double(restingEntry)) }
                     }
@@ -901,6 +900,7 @@ struct SettingsCardioSection: View {
                     .disabled(Double(restingEntry) == nil)
                     .accessibilityIdentifier("phone.settings.cardio.resting-use")
                 }
+                .phoneKeyboardField("phone.settings.cardio.resting-entry")
                 if store.restingHeartRateSource == .manual {
                     Button("Use Health's resting rate instead") {
                         restingEntry = ""
@@ -1063,10 +1063,10 @@ struct PhoneSettingsPage<Content: View>: View {
                     .onChange(of: focusedField) { _, field in
                         if let field { scroll.scrollTo(field, anchor: .top) }
                     }
-                    .onChange(of: keyboardOverlap) { _, overlap in
-                        if overlap > 0, let focusedField {
-                            scroll.scrollTo(focusedField, anchor: .top)
-                        }
+                    // The list can pass the page's old end only once it has the
+                    // keyboard's room below, and that comes before or after focus.
+                    .onScrollGeometryChange(for: CGFloat.self, of: \.contentInsets.bottom) { room, newRoom in
+                        if newRoom > room, let focusedField { scroll.scrollTo(focusedField, anchor: .top) }
                     }
             }
         }
@@ -1104,8 +1104,9 @@ private struct PhoneKeyboardField: ViewModifier {
 }
 
 extension View {
-    /// Scrolls the field to the top of its settings page while it is typed in,
-    /// clear of the keyboard and of a "Done" button floating above it.
+    /// Scrolls the row to the top of its settings page while it is typed in,
+    /// clear of the keyboard and of a "Done" button floating above it. It goes
+    /// on the whole row: a Form never finds an id that is only on part of one.
     func phoneKeyboardField(_ id: String) -> some View { modifier(PhoneKeyboardField(id: id)) }
 }
 

@@ -1019,6 +1019,28 @@ final class WorkoutViewHost {
         }
     }
 
+    /// Starts typing in a field, with the keyboard up to just under it as the
+    /// app's shell leaves it. Returns where the field ends up: 60 points clear
+    /// of the keyboard if the page scrolls, or where it still is after a wait.
+    func typing(in placeholder: String) async throws -> (field: CGRect, keyboard: CGRect) {
+        func find(in view: UIView) -> UITextField? {
+            if let field = view as? UITextField, field.placeholder == placeholder { return field }
+            return view.subviews.lazy.compactMap { find(in: $0) }.first
+        }
+        let input = try XCTUnwrap(find(in: window), "No field says \(placeholder)")
+        var field = input.convert(input.bounds, to: nil)
+        let top = field.maxY + 10
+        let keyboard = CGRect(x: 0, y: top, width: window.bounds.width, height: window.bounds.maxY - top)
+        XCTAssertTrue(input.becomeFirstResponder())
+        NotificationCenter.default.post(name: UIResponder.keyboardWillChangeFrameNotification, object: nil,
+                                        userInfo: [UIResponder.keyboardFrameEndUserInfoKey: keyboard])
+        for _ in 0..<80 where field.maxY >= top - 60 {
+            try await Task.sleep(for: .milliseconds(100))
+            field = input.convert(input.bounds, to: nil)
+        }
+        return (field, keyboard)
+    }
+
     private func recognizedText(coarseScale: CGFloat = 1) throws -> (image: UIImage, text: String) {
         let (image, lines) = try recognizedWindowLines(window, coarseScale: coarseScale)
         return (image, lines.map(\.text).joined(separator: " "))
