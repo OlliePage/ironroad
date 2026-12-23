@@ -244,6 +244,31 @@ and compare with `IronroadNativeReviewTests`, which walks every Settings page.
 Do not run `scripts/qa-teardown.sh` while the runner is up: it killed the
 runner's own server and the run with it.
 
+**23 December update.** It rotted again, and so had the notification, lost-fight and
+new-best checks, because nothing runs any of them between releases. After December's
+release each stopped on a change made to the app between 13 September and 15 October;
+none had found a fault in it. What they had missed:
+
+- Notifications has a page of its own in Settings (13 September).
+- A workout's finished diary tasks are celebrated on a page that covers the app
+  (28 September). XCTest only said "Not hittable" of a tile behind it.
+- A result whose workout won something leads to its chest with Continue, so the
+  stored action has no button there (4 October).
+- An identifier on a group reaches each of its parts, since the combined labels went
+  with the accessibility code (4 October). Ask for the part that says the sentence.
+- The comma in a figure is a picture, so a label reads "+36684" (5 October).
+- The Total level after the captured workout was typed into the test, and new exercise
+  shares moved it from 168 to 176 (12 October).
+- A level-up banner's rays belong to its button but take no touch (15 October). XCTest
+  aimed at them; touch the middle of the banner.
+- The connection page builds its rows as they come into view (15 October), and the
+  shell keeps a closed page in the element tree: wait for `phone.shell.overlay` to go.
+
+After a stopping failure, closing the app from an `async` tear-down hangs the runner.
+Keep the tear-down synchronous. If a run hangs all the same, interrupt your own
+`xcodebuild` with `kill -INT`, export the bundle's attachments and read "App UI
+hierarchy", which shows what was in front.
+
 ### A Simulator push shows nothing until the app has asked for permission
 *2026-09-14*
 

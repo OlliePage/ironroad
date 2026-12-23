@@ -107,7 +107,10 @@ final class IronroadPersonalBestAcceptanceTests: XCTestCase {
         let link = app.buttons["phone.workout.row." + row.id].firstMatch
         XCTAssertTrue(link.waitForExistence(timeout: 10))
         reveal(link, in: app)
-        XCTAssertTrue(link.label.contains(row.title) && link.label.contains(xp))
+        XCTAssertTrue(link.label.contains(row.title))
+        // The comma in a figure is a picture, so its label reads without one.
+        let figures = link.label.filter { !"\u{2060}\u{FFFC},".contains($0) }
+        XCTAssertTrue(figures.contains(xp.filter { $0 != "," }), link.label)
         XCTAssertTrue(link.descendants(matching: .any)["phone.personal-best.rosette"].firstMatch.exists,
                       "The canonical list flag must produce the approved badge")
         capture(name, in: app)

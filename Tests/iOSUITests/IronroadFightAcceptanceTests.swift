@@ -46,7 +46,9 @@ final class IronroadFightAcceptanceTests: XCTestCase {
         pointAppAtServer()
     }
 
-    override func tearDown() async throws {
+    /// Not `async`: after a stopping failure, capturing or closing the app from
+    /// an async tear-down hangs the runner on Xcode 27.
+    override func tearDownWithError() throws {
         app?.terminate()
         app = nil
     }
@@ -109,29 +111,23 @@ final class IronroadFightAcceptanceTests: XCTestCase {
         button("phone.navigation.settings").tap()
         assertVisible("phone.settings.screen")
         button("phone.settings.connection").tap()
-        button("phone.settings.developer-disclosure").tap()
-        button("phone.settings.keys-disclosure").tap()
-        replaceText(in: app.textFields["phone.settings.server-url"], with: serverURL)
-        replaceText(in: app.textFields["phone.settings.read-key"], with: readKey)
-        replaceText(in: app.textFields["phone.settings.app-write-key"], with: writeKey)
-        button("phone.settings.save").tap()
-        // Save dismisses the sheet when the profile is complete; close it
-        // ourselves only if it is still there.
-        let screen = element("phone.settings.screen")
-        if !screen.waitForNonExistence(timeout: 3), button("phone.settings.close").exists {
-            button("phone.settings.close").tap()
-        }
-        XCTAssertTrue(screen.waitForNonExistence(timeout: 5), "settings should be dismissed after saving")
+        assertVisible("phone.settings.connection.screen")
+        reveal("phone.settings.developer-disclosure").tap()
+        replaceText(in: reveal("phone.settings.server-url"), with: serverURL)
+        reveal("phone.settings.keys-disclosure").tap()
+        replaceText(in: reveal("phone.settings.read-key"), with: readKey)
+        replaceText(in: reveal("phone.settings.app-write-key"), with: writeKey)
+        reveal("phone.settings.save").tap()
+        // Save closes the panel when the profile is complete. The shell keeps a
+        // closed page in the element tree, so ask for the panel it stood in.
+        XCTAssertTrue(element("phone.shell.overlay").waitForNonExistence(timeout: 10), "settings should be dismissed after saving")
     }
 
     private func openTheDenAndFight() {
         clearAnyOutcomePresentation()
-        let close = button("phone.shell.close")
-        if close.exists { close.tap() }
         assertVisible("phone.map.screen")
         let den = element("phone.map.node.moor")
         XCTAssertTrue(den.waitForExistence(timeout: 10), "the moor den is on the avatar's leg")
-        XCTAssertTrue(den.isHittable, "the avatar stands on the den, so it is tappable")
         den.tap()
 
         let encounter = element("phone.fight.encounter")
@@ -201,6 +197,18 @@ final class IronroadFightAcceptanceTests: XCTestCase {
     }
 
     // MARK: Helpers
+
+    /// The connection page builds its rows as they come into view, so scroll
+    /// down to one. The drag keeps to the upper half, clear of a keyboard.
+    private func reveal(_ identifier: String) -> XCUIElement {
+        let target = element(identifier)
+        let page = element("phone.settings.connection.screen")
+        for _ in 0..<8 where !target.exists {
+            page.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5))
+                .press(forDuration: 0.1, thenDragTo: page.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.2)))
+        }
+        return target
+    }
 
     private func replaceText(in field: XCUIElement, with value: String) {
         XCTAssertTrue(field.waitForExistence(timeout: 5), "missing settings field \(field)")

@@ -958,15 +958,19 @@ share only inspected, credential-free captures. The temporary server/database ar
 removed on success, rejection and timeout.
 
 The selected UI case connects through real Settings, delivers the ordinary webhook,
-opens the canonical banner, taps parchment Continue then Skip, and follows the stored
-View levels action to current Stats in the existing eight-tab Ironroad shell.
-There is no experience selector or alternate app root. The captured fixture
-must reach total level 168 from 15 (scoring version 3; it was 151 under v2). It
-opens stored workout history and its known canonical result, closes back to the
-retained workout detail, records manual
-82.4 kg through Settings and checks the real server readback. It then deletes the
-fixture through the authenticated QA revision path, proves repeated deletion is a
-no-op, consumes the neutral correction and checks total level 15 and no unseen rows.
+opens the canonical banner, forges the workout's Kinetics, and goes on to current
+Stats in the existing eight-tab Ironroad shell: by the stored View levels action, or
+by the Stats tab when the workout won something, because its result then leads to
+the chest, which the case opens. The workout finishes diary tasks, so their
+celebration covers the app once the result is closed; the case closes it. There is
+no experience selector or alternate app root. The captured fixture must reach total
+level 176 from 15: `CapturedFixtureTotalLevelTests` pins that figure, which moves
+with the scoring (168 until the exercise shares of 12 October 2026, 151 under
+version 2). It opens stored workout history and its known canonical result, closes
+back to the retained workout detail, records manual 82.4 kg through Settings and
+checks the real server readback. It then deletes the fixture through the
+authenticated QA revision path, proves repeated deletion is a no-op, consumes the
+neutral correction and checks total level 15 and no unseen rows.
 
 Success requires exactly that one named case to pass, with zero skips, failures or
 expected failures in the actual result bundle. A zero-test filter, missing/wrong
