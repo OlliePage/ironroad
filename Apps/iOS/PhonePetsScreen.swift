@@ -114,11 +114,14 @@ struct PhonePetDetail: View {
             if let date = card.acquiredAt {
                 Text("Found \(PhonePetDate.text(date))").ironroadText(.body, size: 15).foregroundStyle(IronroadStyle.muted)
             }
-            Button(isActive ? "Stop showing on the Skills screen" : "Show on the Skills screen") {
+            Button {
                 if isActive { stopShowing() } else { makeActive() }
                 close()
+            } label: {
+                Text(isActive ? "Stop showing on the Skills screen" : "Show on the Skills screen")
+                    .frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
             }
-            .ironroadText(.link, size: 18).frame(maxWidth: .infinity, minHeight: 44)
+            .ironroadText(.link, size: 18)
             .foregroundStyle(IronroadStyle.darkLabel)
             .background(IronroadStyle.levelUp, in: RoundedRectangle(cornerRadius: 8))
             .accessibilityIdentifier("phone.pets.detail.toggle")

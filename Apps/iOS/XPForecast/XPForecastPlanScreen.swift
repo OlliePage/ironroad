@@ -137,7 +137,7 @@ struct XPForecastPlanScreen: View {
             Label("Add another", systemImage: "plus")
                 .font(IronroadStyle.gameFont(size: 19))
                 .foregroundStyle(IronroadStyle.figure)
-                .frame(maxWidth: .infinity, minHeight: 48)
+                .frame(maxWidth: .infinity, minHeight: 48).contentShape(Rectangle())
                 .overlay {
                     RoundedRectangle(cornerRadius: 8)
                         .strokeBorder(IronroadStyle.phoneBronze, style: StrokeStyle(lineWidth: 2, dash: [5, 3]))
@@ -205,7 +205,7 @@ struct XPForecastPlanScreen: View {
             HStack(spacing: 14) {
                 Button { detailPlanID = session.planID } label: {
                     Text("XP breakdown ›").font(IronroadStyle.gameFont(size: 14)).foregroundStyle(IronroadStyle.figure)
-                        .frame(minHeight: 40)
+                        .frame(minHeight: 40).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("phone.forecast.plan.breakdown")
@@ -213,7 +213,7 @@ struct XPForecastPlanScreen: View {
                 if tile.canPlan {
                     Button(role: .destructive) { Task { await store.remove(planID: session.planID) } } label: {
                         Text("Remove").font(IronroadStyle.gameFont(size: 14)).foregroundStyle(IronroadStyle.decayText)
-                            .frame(minHeight: 40)
+                            .frame(minHeight: 40).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("phone.forecast.plan.remove")

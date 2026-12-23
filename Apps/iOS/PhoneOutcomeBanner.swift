@@ -109,7 +109,7 @@ struct PhoneOutcomeBanner: View {
                 Image(systemName: "xmark")
                     .font(.system(size: 10, weight: .black))
                     .foregroundStyle(levelUpSubject == nil ? IronroadStyle.muted : LevelUpNotice.ink)
-                    .frame(width: 30, height: 30)
+                    .frame(width: 30, height: 30).contentShape(Rectangle())
             }
             .accessibilityIdentifier("phone.outcome.banner.dismiss")
         }

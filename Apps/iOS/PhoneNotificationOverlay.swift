@@ -30,7 +30,7 @@ struct PhoneNotificationOverlay: View {
                         Image(systemName: inbox.isShowingInbox ? "bell.fill" : "bell")
                             .font(.system(size: 23, weight: .regular))
                             .foregroundStyle(IronroadStyle.cream)
-                            .frame(width: 44, height: 44)
+                            .frame(width: 44, height: 44).contentShape(Rectangle())
                             .overlay(alignment: .topTrailing) {
                                 if inbox.unreadNotificationCount > 0 {
                                     PhoneOutcomeCountBadge(count: inbox.unreadNotificationCount)
@@ -59,13 +59,13 @@ struct PhoneNotificationOverlay: View {
                 }.padding(.top, 12)
                 HStack {
                     Button { inbox.markAllNotificationsRead() } label: {
-                        Text("Mark all as read").frame(minHeight: 44)
+                        Text("Mark all as read").frame(minHeight: 44).contentShape(Rectangle())
                     }
                         .disabled(inbox.unreadNotificationCount == 0)
                         .accessibilityIdentifier("phone.notifications.mark-all-read")
                     Spacer()
                     Button { inbox.clearNotifications() } label: {
-                        Text("Clear all").frame(minHeight: 44)
+                        Text("Clear all").frame(minHeight: 44).contentShape(Rectangle())
                     }
                         .disabled(inbox.notifications.isEmpty)
                         .accessibilityIdentifier("phone.notifications.clear-all")
