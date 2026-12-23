@@ -31,6 +31,24 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
         XCTAssertFalse(text.contains("reintro") || text.contains("4 to 6 weeks") || text.contains("0.25"), text)
     }
 
+    /// 238 points is the card's width on a 320-point phone. It broke 100 into 10
+    /// and 0 there, and WORKOUTS into WORKOUT and S.
+    func testEnergyCardBreaksNoFigureAndNoWordOnTheNarrowestPhone() async throws {
+        func card(_ balance: Int) -> some View {
+            PhoneEnergyCard(store: .preview(snapshot: .init(storeInstanceID: "energy-card-narrow", revision: 1,
+                balance: balance, band: .energized, entries: [], sleepState: .notEnabled,
+                refreshedAt: RecoveryEnergyPreviewFixtures.now)), latestPolicy: .energyEvidence)
+        }
+        let heights = [99, 100].map {
+            UIHostingController(rootView: card($0)).sizeThatFits(in: CGSize(width: 238, height: 1_000)).height
+        }
+        XCTAssertEqual(heights[1], heights[0], accuracy: 1, "100 takes more lines than 99")
+        let host = try WorkoutViewHost(NavigationStack { card(100).frame(width: 238) })
+        defer { host.close() }
+        let text = try await host.renderedText(test: self, name: "energy-card-238", until: { $0.contains("workouts") })
+        XCTAssertTrue(text.contains("workouts"), text)
+    }
+
     /// The Energy page names a workout as the Energy card on Home does.
     func testEnergyPageListsAWorkoutByItsShortTitle() async throws {
         let now = RecoveryEnergyPreviewFixtures.now
