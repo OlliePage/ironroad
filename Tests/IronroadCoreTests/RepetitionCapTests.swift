@@ -128,9 +128,10 @@ struct RepetitionCapTests {
 
     @Test("The rolling best records the hold that was done, so the next session is measured against it")
     func bestRecordsTheRealSet() throws {
+        let real: Double = 80 * (1 + 100.0 / 30)
         for version in [ScoringVersion.v7, .v8] {
             let after = try #require(try session([hold(300)], after: best(hold(30)), version).rollingBestsByExerciseID["plank"])
-            #expect(after == .init(peak: 80 * (1 + 100.0 / 30), referenceValue: 80 * (1 + 100.0 / 30), lastObservation: sessionDate))
+            #expect(after == .init(peak: real, referenceValue: real, lastObservation: sessionDate))
             close(try xp(hold(90), after: after, version), 271.3)
         }
     }
