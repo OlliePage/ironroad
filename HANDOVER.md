@@ -1,5 +1,20 @@
 # Ironroad — handover
 
+**A RELEASE TAKES 20 MINUTES AT MOST, 2026-12-23 (`pl-release-20-minutes`).**
+Ollie: "That's Insane that it takes 2hrs to release a hobby project with 1 user.
+That needs reducing to no more than 20 minutes". The path is "A release in 20
+minutes" in `docs/operations/production-runbook.md`: two commands side by side.
+- The full set of screen tests never stands in front of a release. Every app unit
+  test and four screen tests do (`scripts/app_check.py`); the rest is
+  `make app-check-full`, on the branch or afterwards.
+- The server's rehearsal compiles nothing. The release image migrates the copy of
+  the live data itself, and Fly builds that image while the copy is fetched.
+- `make update-after-server` builds and tests the app at the same time, and sends
+  it to Apple only once the server is live.
+- **Not yet proved:** no release has been timed this way, and `app_check.py` has
+  never run, because it was written without Xcode. Run `make app-check` once on
+  the Mac before relying on it, then time the next release.
+
 **VERSION 8'S RULES GO LIVE INSIDE VERSION 9, WITH THE OUTFITS, 2026-12-23
 (`pr-neglect-bonus-on`; built in `pr-hold-jump`, `in-custom-templates` and
 `pr-comeback-neglect`).** Version 8 is version 7 with three more rules, and version 9
@@ -942,9 +957,9 @@ rehearsal, now read `SQLiteTestRowSnapshot` values; and a synthetic v40
 upgrade to the latest migration, plus a closed-WAL repeat, passed. The `Row`
 fix is [PR #159](https://github.com/OlliePage/ironroad/pull/159)'s (node
 `qa-test-row-sendable`): this branch carries byte-identical copies of its two
-test files, so either PR can merge first and the other still merges cleanly. The laptop command is
+test files, so either PR can merge first and the other still merges cleanly. The laptop command was
 `python3 scripts/snapshot_rehearsal.py all --build-work-root "$PWD/.git/snapshot-rehearsal-build"`,
-run from `~/Developer/ironroad`. Its local checks refuse a missing SSD before
+run from `~/Developer/ironroad` (since 23 December the build needs `--local-build`). Its local checks refuse a missing SSD before
 anything is created on Fly.
 The 24 September SSD follow-up removes the snapshot caller’s obsolete space-in-path
 restriction and repairs its closed-WAL reads. It passes 35 Python checks and
