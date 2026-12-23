@@ -65,8 +65,8 @@ final class WatchLampRitualStore: ObservableObject {
     /// Check result is asking the iPhone about the waiting rub, as opposed to a new rub being sent.
     var isChecking: Bool { status == .sending && checking.contains(currentScope) }
 
-    init(settings: ConnectionSettings, defaults: UserDefaults = .standard, now: @escaping () -> Date = Date.init,
-         send: Send? = nil) {
+    init(settings: ConnectionSettings, defaults: UserDefaults = .standard, send: Send? = nil,
+         now: @escaping () -> Date = Date.init) {
         self.settings = settings
         self.defaults = defaults
         self.now = now

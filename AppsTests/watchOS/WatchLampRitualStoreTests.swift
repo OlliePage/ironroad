@@ -255,11 +255,11 @@ struct WatchLampRitualStoreTests {
             { _ in .pending }, { .confirmed(response(for: $0)) }]
         var holder: WatchLampRitualStore?
         var whileSending: [Date?] = []
-        let store = WatchLampRitualStore(settings: settings, defaults: defaults, now: { now }) { request in
+        let store = WatchLampRitualStore(settings: settings, defaults: defaults, send: { request in
             whileSending.append(holder?.settledAt)
             now += 1
             return try answers.removeFirst()(request)
-        }
+        }, now: { now })
         holder = store
         #expect(store.settledAt == nil)
         for second in 1...5 {
