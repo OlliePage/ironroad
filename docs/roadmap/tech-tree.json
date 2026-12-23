@@ -5362,12 +5362,13 @@
         "go-living-world",
         "go-friends",
         "pl-teardown-gate",
-        "pl-rehearsal-rollback"
+        "pl-rehearsal-rollback",
+        "pl-release-20-minutes"
       ],
       "evidence": [
         "docs/roadmap/2026-09-08-full-game-audit.md"
       ],
-      "updated": "2026-12-22",
+      "updated": "2026-12-23",
       "releaseRequired": true
     },
     {
@@ -11889,6 +11890,26 @@
         "scripts/tests/test_snapshot_rehearsal_bootcheck.py"
       ],
       "updated": "2026-12-22",
+      "branch": "claude/compassionate-meitner-1sjk5z"
+    },
+    {
+      "id": "pl-release-20-minutes",
+      "area": "platform",
+      "title": "A release takes 20 minutes at most",
+      "status": "branch",
+      "size": "M",
+      "summary": "Ollie's limit of 23 December 2026: from the go-ahead to the phone in 20 minutes at most. The server's rehearsal and the TestFlight build run side by side; the release image applies the migrations itself, with no second local build; the app's unit tests and a few screen tests gate a release, and the full set of screen tests runs afterwards.",
+      "depends": [
+        "release-speed",
+        "pl-rehearsal-rollback"
+      ],
+      "evidence": [
+        "docs/operations/production-runbook.md (A release in 20 minutes)",
+        "scripts/tests/test_snapshot_rehearsal_speed.py",
+        "scripts/tests/test_app_check.py",
+        "scripts/app_check.py: never run yet, needs the Mac; no release timed yet"
+      ],
+      "updated": "2026-12-23",
       "branch": "claude/compassionate-meitner-1sjk5z"
     },
     {
