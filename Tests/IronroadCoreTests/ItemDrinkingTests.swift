@@ -31,7 +31,8 @@ struct ItemDrinkingTests {
             "Couldn't confirm the drink. Trying again is safe: the same one is never drunk twice.",
             "Your earlier drink had landed.",
             "It has been used, and nothing was drunk this time.",
-            "1.1× lifting XP"
+            "1.1× lifting XP",
+            "Includes your shake, 1.1× lifting XP."
         ])
     }
 

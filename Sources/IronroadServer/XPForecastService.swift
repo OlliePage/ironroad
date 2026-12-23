@@ -22,12 +22,15 @@ public struct XPForecastInputs: Sendable {
     public let comebackGapStartedAt: Date?
     /// The gaps the comeback bonus has already paid for.
     public let paidComebackGaps: [Comeback.PaidGap]
+    /// A shake already drunk that no workout has used yet, while shakes are on.
+    public let waitingDrink: WorkoutDrinkPayload?
 
     public init(stream: [ProjectionEntry], rawDecayPauses: [SkillDecay.PauseInterval], kineticsWallet: KineticsWallet,
                 bodyMassKilograms: Double?, equippedItemIDs: [EquipmentItemID], wornItems: [WornSlot: ItemID] = [:],
                 titlesByEntryID: [String: String],
                 kineticsForgedByEntryID: [String: Int64] = [:], comebackGapStartedAt: Date? = nil,
-                paidComebackGaps: [Comeback.PaidGap] = []) {
+                paidComebackGaps: [Comeback.PaidGap] = [], waitingDrink: WorkoutDrinkPayload? = nil) {
+        self.waitingDrink = waitingDrink
         self.kineticsForgedByEntryID = kineticsForgedByEntryID
         self.comebackGapStartedAt = comebackGapStartedAt
         self.paidComebackGaps = paidComebackGaps
@@ -690,13 +693,14 @@ public struct XPForecastService: Sendable {
         /// The latest real sets per exercise id, for "previous".
         let previous: [String: XPForecastPreviousPayload]
 
-        /// `state` with no comeback bonus in it, for the picker. Any session it
-        /// offers could be the one that is doubled, and the app adds up all that
-        /// are ticked, so each is worth its own XP there and the saved plan is
-        /// what counts the double, once.
+        /// `state` with no comeback bonus or waiting shake in it, for the
+        /// picker. Any session it offers could be the one that uses them, and
+        /// the app adds up all that are ticked, so each is worth its own XP
+        /// there and the saved plan is what counts them, once.
         var pickerState: XPForecast.State {
             var state = state
             state.comebackGapStartedAt = nil
+            state.waitingDrink = nil
             return state
         }
 
@@ -740,6 +744,7 @@ public struct XPForecastService: Sendable {
         var state = folded.state
         state.comebackGapStartedAt = inputs.comebackGapStartedAt
         state.paidComebackGaps = inputs.paidComebackGaps
+        state.waitingDrink = inputs.waitingDrink
         var assumptions: [String] = []
         if folded.state.assumedPendingEnergy { assumptions.append(XPForecast.Assumption.pendingEnergyAtTodaysTier.copy) }
         if inputs.rawDecayPauses.contains(where: { $0.end == nil }) { assumptions.append(XPForecast.Assumption.pauseStaysOn.copy) }
@@ -939,7 +944,7 @@ public struct XPForecastService: Sendable {
                                           skills: XPForecastSkillAmountPayload.rows($0.baseXPBySkill))
             },
             scoringContext: planned.editableExerciseIDs.isEmpty ? nil : XPForecastScoringContextPayload(
-                session: planned, comebackMultiplier: result.comebackMultiplier,
+                session: planned, comebackMultiplier: result.comebackMultiplier, drinkMultiplier: result.drinkMultiplier,
                 totalsBefore: result.totalsBefore, rollingBests: result.rollingBestsBefore))
     }
 

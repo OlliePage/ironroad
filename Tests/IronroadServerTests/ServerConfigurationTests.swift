@@ -158,6 +158,18 @@ struct ServerConfigurationTests {
         #expect(source.components(separatedBy: "scoringVersion: configuration.scoringVersion").count == 3)
     }
 
+    /// Without it the plan would read a tenth low while a shake waits, or count
+    /// one that no workout will spend.
+    @Test("Production tells the XP Forecast whether shakes can be drunk")
+    func productionTellsTheForecastAboutShakes() throws {
+        let entrypoint = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Sources/ironroad-server/Entrypoint.swift")
+        let source = try String(contentsOf: entrypoint, encoding: .utf8)
+        let store = try #require(source.components(separatedBy: "SQLiteXPForecastStore(").dropFirst().first)
+        #expect(store.prefix(250).contains("mixingEnabled: configuration.mixingEnabled"))
+    }
+
     @Test("Roadwarden requires a valid explicit opt-in independent of lifting visitors")
     func roadwardenGate() throws {
         let defaults = try ServerConfiguration.fromEnvironment(environment())

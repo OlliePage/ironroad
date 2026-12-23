@@ -130,14 +130,15 @@ struct QAServerConfigurationTests {
         }
         expectSameErrorAsProduction(["IRONROAD_ITEM_MIXING": "yes"])
 
-        // The stores drop the ingredients and spend the boost; the composition serves the routes.
+        // The stores drop the ingredients and spend the boost, the plan counts one that waits, and the
+        // composition serves the routes.
         let entrypoint = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
             .deletingLastPathComponent()
             .deletingLastPathComponent()
             .appendingPathComponent("Sources/ironroad-qa-server/Entrypoint.swift")
         let source = try String(contentsOf: entrypoint, encoding: .utf8)
-        #expect(source.components(separatedBy: "mixingEnabled: configuration.mixingEnabled").count == 3)
+        #expect(source.components(separatedBy: "mixingEnabled: configuration.mixingEnabled").count == 4)
     }
 
     @Test("QA rejects ambiguous digest opt-in through production validation")
@@ -217,7 +218,7 @@ struct QAServerConfigurationTests {
     @Test("The QA forecast weighs the player as its own scorer does")
     func forecastReadsWeighIns() throws {
         #expect(try entrypointSource().contains(
-            "SQLiteXPForecastStore(database: database, bodyMassResolver: storeSet.bodyMassProvider.resolver)"))
+            "SQLiteXPForecastStore(database: database, bodyMassResolver: storeSet.bodyMassProvider.resolver,"))
     }
 
     private func entrypointSource() throws -> String {

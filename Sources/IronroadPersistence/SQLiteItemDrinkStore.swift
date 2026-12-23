@@ -82,11 +82,16 @@ private func waitingDrink(in db: Database, for user: UserID) throws -> Row? {
         """, arguments: [user.rawValue])
 }
 
+/// The waiting drink and the factor it will pay, which is what the XP Forecast plans with.
+func readWaitingDrink(in db: Database, for user: UserID) throws -> WorkoutDrinkPayload? {
+    // Migration suites still read bags on schemas older than v84.
+    guard try db.tableExists("item_drink_source"), let drink = try waitingDrink(in: db, for: user) else { return nil }
+    return WorkoutDrinkPayload(itemID: ItemID(rawValue: drink["item_id"]), multiplier: drink["factor"])
+}
+
 /// The waiting drink as every bag read shows it (`BagPayload.waitingDrinks`).
 func readWaitingDrinks(in db: Database, for user: UserID) throws -> [ItemID] {
-    // Migration suites still read bags on schemas older than v84.
-    guard try db.tableExists("item_drink_source"), let drink = try waitingDrink(in: db, for: user) else { return [] }
-    return [ItemID(rawValue: drink["item_id"])]
+    try readWaitingDrink(in: db, for: user).map { [$0.itemID] } ?? []
 }
 
 /// Pays the waiting drink, if there is one, into a workout being scored for

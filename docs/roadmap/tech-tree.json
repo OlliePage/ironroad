@@ -1424,7 +1424,7 @@
       "id": "it-potions",
       "area": "items",
       "title": "Potions",
-      "status": "paused",
+      "status": "active",
       "size": "S",
       "summary": "Potions are drunk from the bag and nowhere else. Preservation Potions no longer drop (Ollie, 22 Dec), because nothing pauses decay. A Creatine Shake can be drunk from the phone's bag, which says a boost is waiting until a workout uses it, and the Log names the shake on that workout. It raises that workout's lifting XP by 10%, behind IRONROAD_ITEM_MIXING. Left: the Bonus XP potion, which drops and does nothing yet; it will double the lifting XP of the next gym session. A waiting boost must also show in the XP forecast.",
       "depends": [
@@ -1438,9 +1438,9 @@
         "Tests/IronroadPersistenceTests/SQLiteItemDrinkStoreTests.swift",
         "ironroad-app-spec.md#what-drops"
       ],
-      "updated": "2026-12-22",
-      "branch": "claude/compassionate-meitner-1sjk5z",
-      "pauseReason": "The Drink button is built. The Bonus XP potion and the boost in the XP forecast are the next piece."
+      "updated": "2026-12-23",
+      "branch": "claude/keen-dirac-1qeos2",
+      "session": "claude/keen-dirac-1qeos2 — counting a waiting creatine shake in the XP plan, so the plan no longer reads a tenth low"
     },
     {
       "id": "it-charged-items",
@@ -12128,16 +12128,18 @@
       "id": "pr-comeback-shakes-on",
       "area": "progression",
       "title": "Comeback bonus and creatine shakes switched on",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "The last two bonuses that were built and left off go live in the release after December's, because its app build is what both were waiting for. The first session after a week or more away pays double, at most once every four weeks, so that training every eighth day isn't doubled every time. Whey and creatine drop from workouts, mix into shakes in the bag, and a creatine shake adds 10% to the next lifting XP. Claude's call, on Ollie's rule that what is built gets switched on; each keeps its own switch.",
-      "session": "claude/keen-dirac-1qeos2 — limiting the comeback bonus to once every four weeks, then switching both on",
       "depends": [
         "pr-comeback-neglect",
         "it-mixing"
       ],
-      "evidence": [],
-      "updated": "2026-12-23"
+      "evidence": [
+        "docs/operations/comeback-bonus.md"
+      ],
+      "updated": "2026-12-23",
+      "branch": "claude/keen-dirac-1qeos2"
     }
   ],
   "branches": [

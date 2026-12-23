@@ -191,7 +191,7 @@ public enum DisplayCopyRegistry {
             LiftRecordCopy.sampleStrings()
         }
         registerLocked(context: "drinks") {
-            ItemDrinking.sampleStrings()
+            ItemDrinking.sampleStrings() + [XPForecast.Assumption.waitingDrink.copy]
         }
         registerLocked(context: "itemDescriptions") {
             ItemCatalog.all.map { ItemExamine.text(for: $0.id) }

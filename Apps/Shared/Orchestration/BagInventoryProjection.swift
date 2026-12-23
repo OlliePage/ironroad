@@ -23,6 +23,16 @@ public enum BagInventoryProjection {
         return ItemID(rawValue: String(id.dropFirst(idPrefix.count)))
     }
 
+    /// Whether `payload` changes what the next workout pays: what is worn, what
+    /// the outfit multiplies lifting XP by, or which drink waits. The plan is
+    /// priced with all three, so it is read again when one moves. The first
+    /// bag changes nothing.
+    public static func changesPay(from held: BagPayload?, to payload: BagPayload) -> Bool {
+        guard let held else { return false }
+        return held.wornBySlot != payload.wornBySlot || held.liftingXPMultiplier != payload.liftingXPMultiplier
+            || held.waitingDrinks != payload.waitingDrinks
+    }
+
     public static func rows(_ payload: BagPayload) throws -> [Row] {
         guard payload.coins >= 0, Set(payload.stacks.map(\.itemID)).count == payload.stacks.count,
               payload.stacks.allSatisfy({ !$0.itemID.rawValue.isEmpty && $0.quantity > 0 })

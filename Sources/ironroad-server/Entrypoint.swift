@@ -555,7 +555,8 @@ struct Entrypoint {
                 diariesEnabled: configuration.diariesEnabled,
                 diaryPushEnabled: configuration.diaryPushEnabled,
                 xpForecast: XPForecastService(
-                    store: SQLiteXPForecastStore(database: database, bodyMassResolver: storeSet.bodyMassProvider.resolver),
+                    store: SQLiteXPForecastStore(database: database, bodyMassResolver: storeSet.bodyMassProvider.resolver,
+                                                 mixingEnabled: configuration.mixingEnabled),
                     templates: storeSet.stores.exerciseTemplates,
                     fetchLibrary: { try await hevy.routineLibrary(fetchedAt: $0) },
                     connection: XPForecastService.connectionTag(apiKey: configuration.hevyAPIKey),

@@ -790,6 +790,7 @@ struct PhoneRootScreen: View {
                 Task { await energyStore?.refresh() }
             }
             xpForecast.follow(workoutCoordinator)
+            bagStore.onPayChanged = { [weak xpForecast] in Task { await xpForecast?.refreshShown() } }
             workoutCoordinator.setActive(runsLiveRefreshes && scenePhase == .active)
             randomEvents.setActive(runsLiveRefreshes && scenePhase == .active)
             bagStore.setActive((runsLiveRefreshes || runsMixingReview) && scenePhase == .active)

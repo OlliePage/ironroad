@@ -14,16 +14,20 @@ import IronroadServer
 public struct SQLiteXPForecastStore: XPForecastStore {
     private let database: IronroadDatabase
     private let bodyMassResolver: ProjectionBodyMassResolver
+    private let mixingEnabled: Bool
 
     /// `bodyMassResolver` is the projection's own dated resolver, so a
     /// replayed workout reads the same body mass it was scored with.
-    public init(database: IronroadDatabase, bodyMassResolver: @escaping ProjectionBodyMassResolver) {
+    /// `mixingEnabled` is the scorer's own switch: without it no workout
+    /// spends a waiting shake, so no plan may count one.
+    public init(database: IronroadDatabase, bodyMassResolver: @escaping ProjectionBodyMassResolver, mixingEnabled: Bool = false) {
         self.database = database
         self.bodyMassResolver = bodyMassResolver
+        self.mixingEnabled = mixingEnabled
     }
 
     public func inputs(at date: Date, for user: UserID) async throws -> XPForecastInputs {
-        let resolver = bodyMassResolver
+        let resolver = bodyMassResolver, mixing = mixingEnabled
         return try await database.writer.read { db in
             let (stream, _) = try readProjectionStream(from: db, for: user, bodyMassResolver: resolver)
             let units = try bankedKineticsUnits(in: db, for: user)
@@ -49,7 +53,8 @@ public struct SQLiteXPForecastStore: XPForecastStore {
                 titlesByEntryID: titles,
                 kineticsForgedByEntryID: forged,
                 comebackGapStartedAt: comebackGap?.startedAt,
-                paidComebackGaps: comebackGap?.paidGaps ?? [])
+                paidComebackGaps: comebackGap?.paidGaps ?? [],
+                waitingDrink: mixing ? try readWaitingDrink(in: db, for: user) : nil)
         }
     }
 

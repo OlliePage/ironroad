@@ -37,6 +37,9 @@ final class PhoneBagStore: ObservableObject {
     @Published private(set) var errorMessage: String?
     @Published private(set) var lastSuccessfulReadStartedAt: Date?
     @Published private(set) var lastSmallCelebration: SmallCelebrationNotice?
+    /// Called when a bag from the server changes what the next workout pays:
+    /// something was put on or taken off, or a shake began or stopped waiting.
+    var onPayChanged: (() -> Void)?
 
     private let settings: ConnectionSettings
     private let cache: ReadSnapshotCache<BagPayload>
@@ -361,6 +364,7 @@ final class PhoneBagStore: ObservableObject {
     /// been accepted: shown, then saved for offline use.
     private func accept(_ payload: BagPayload, scope: String, startedAt: Date) throws {
         let rows = try BagInventoryProjection.rows(payload)
+        let changesPay = BagInventoryProjection.changesPay(from: storedSnapshot, to: payload)
         pendingDrinks.settle(waiting: payload.waitingDrinks)
         storedSnapshot = payload
         storedItems = rows.map(\.stack)
@@ -371,6 +375,7 @@ final class PhoneBagStore: ObservableObject {
         wearErrorMessage = nil
         do { try cache.save(payload, at: Date(), scope: scope) }
         catch { errorMessage = "Inventory updated, but couldn't be saved for offline use." }
+        if changesPay { onPayChanged?() }
     }
 
     private func endUpdating() {

@@ -2185,9 +2185,12 @@ The dev server reads the same switch. The phone's files are not compiled yet: ru
 `scripts/regenerate-project.sh` first, because `BagDrinkPresentation.swift` is a new
 shared file. The economy check found shakes add 0.3% to a player's
 lifting XP (`docs/analysis/2026-12-23-economy-rehearsal.md`). To go back to a server older than this, switch mixing off
-first: that server can drink a shake but never says one waits. Still to build: places
-in the item log for the shakes that mixing makes, and the waiting boost in the XP
-forecast. The rules are in `docs/superpowers/specs/2026-10-05-it-mixing.md`.
+first: that server can drink a shake but never says one waits. The XP plan gives a
+waiting shake to the first planned session with lifting in it
+(`XPForecast.drinkSessionID`), and the picker leaves it out, as it does a comeback
+bonus. The phone reads the plan again when what is worn or a waiting shake changes
+(`PhoneBagStore.onPayChanged`). Still to build: places in the item log for the shakes
+that mixing makes. The rules are in `docs/superpowers/specs/2026-10-05-it-mixing.md`.
 
 **A new item takes rows and a picture (`it-self-serve-catalogue`, 2026-12-22).**
 The content file is at version 4. `item` now also holds `damage_skills`,

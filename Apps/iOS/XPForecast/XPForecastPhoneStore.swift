@@ -342,9 +342,9 @@ final class XPForecastPhoneStore {
 
     /// Reads everything on show again. Each forecast replays the player's
     /// whole history on the server, so nothing asks for this on a timer:
-    /// only a change to the player's progress or Energy tier, coming back to
-    /// the app, a pull and a new day. Before Home's first read it does
-    /// nothing.
+    /// only a change to the player's progress, Energy tier, outfit or waiting
+    /// shake, coming back to the app, a pull and a new day. Before Home's
+    /// first read it does nothing.
     func refreshShown() async { await askForReread()?.value }
 
     /// Makes up for a re-read of this week that failed. Only this week: one

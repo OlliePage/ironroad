@@ -267,19 +267,21 @@ public struct XPForecastScoringContextPayload: Codable, Sendable, Equatable {
     public let energyMultiplier: Double
     public let trainingMultiplier: Double?
     public let comebackMultiplier: Double?
+    public let drinkMultiplier: Double?
     public let totalsBefore: [Totals]
     public let rollingBests: [Best]
     public let modifiers: [Modifier]
     public let exercises: [Exercise]
 
-    public init(session: XPForecast.PlannedSession, comebackMultiplier: Double = 1, totalsBefore: [Skill: SkillTotals],
-                rollingBests: [String: LiftingXP.RollingBest]) {
+    public init(session: XPForecast.PlannedSession, comebackMultiplier: Double = 1, drinkMultiplier: Double = 1,
+                totalsBefore: [Skill: SkillTotals], rollingBests: [String: LiftingXP.RollingBest]) {
         scoringVersion = session.scoringVersion
         occurredAt = session.plannedAt
         bodyMassKilograms = session.bodyMassKilograms
         energyMultiplier = session.energyMultiplier
         trainingMultiplier = session.trainingMultiplier == 1 ? nil : session.trainingMultiplier
         self.comebackMultiplier = comebackMultiplier == 1 ? nil : comebackMultiplier
+        self.drinkMultiplier = drinkMultiplier == 1 ? nil : drinkMultiplier
         self.totalsBefore = Skill.allCases.map { skill in
             let row = totalsBefore[skill] ?? SkillTotals(skill: skill, earned: 0, granted: 0)
             return Totals(skill: skill.rawValue, earned: row.earned, granted: row.granted,
@@ -366,14 +368,18 @@ public struct XPForecastScoringContextPayload: Codable, Sendable, Equatable {
                 },
                 rollingBest: bests[exercise.id])
         }
-        let factor = (trainingMultiplier ?? 1) * (comebackMultiplier ?? 1)
+        let factor = (trainingMultiplier ?? 1) * (comebackMultiplier ?? 1), drink = drinkMultiplier ?? 1
+        // As in a replay, a shake raises the lifting skills and no other.
+        func credited(_ xpBySkill: [Skill: Double]) -> Double {
+            xpBySkill.reduce(0) { $0 + $1.value * ($1.key.isLifting ? drink : 1) } * factor * energyMultiplier
+        }
         let result = try WorkoutScoring.calculate(
             exercises: lifting, at: occurredAt, version: version, totalsBefore: totals,
             bodyMassKilograms: bodyMassKilograms, modifiersByExerciseID: modifiersByExerciseID,
-            creditedMultiplier: factor * energyMultiplier)
+            creditedMultiplier: factor * drink * energyMultiplier)
         var scoredRows: [String: [Double]] = [:]
         for row in result.progressionBeforeEnergy.setResults {
-            scoredRows[row.exerciseID, default: []].append(row.xpBySkill.values.reduce(0, +) * factor * energyMultiplier)
+            scoredRows[row.exerciseID, default: []].append(credited(row.xpBySkill))
         }
         var bySet: [String: [Double]] = [:]
         for exercise in source {
@@ -382,9 +388,7 @@ public struct XPForecastScoringContextPayload: Codable, Sendable, Equatable {
                 set.weightKilograms > 0 ? (scored.popFirst() ?? 0) : 0
             }
         }
-        let progression = result.progressionBeforeEnergy.xpBySkill.values.reduce(0, +)
-        let memory = result.rawMuscleMemoryBonus.values.reduce(0, +)
-        return ((progression + memory) * factor * energyMultiplier, bySet)
+        return (credited(result.progressionBeforeEnergy.xpBySkill) + credited(result.rawMuscleMemoryBonus), bySet)
     }
 
     /// The live rolling best for an exercise at the session, in kilograms,
