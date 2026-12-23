@@ -179,8 +179,9 @@ struct GearLedScoringTests {
                 xpBySkill: [.endurance: 12_600, .calves: 4_158, .quads: 4_158], source: "health"
             ))], versions: ScoringVersion.registry, evaluateDecayThrough: date).movePointAwards.first?.movePoints
         }
-        #expect(try #require(points(.v7)) > 0)
-        #expect(try points(.v9) == points(.v7))
+        let today = try points(.v7), gearLed = try points(.v9)
+        #expect(try #require(today) > 0)
+        #expect(gearLed == today)
     }
 
     @Test("A find is judged on the best lifting level after the workout, never a cardio one")
