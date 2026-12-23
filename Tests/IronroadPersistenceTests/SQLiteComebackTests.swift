@@ -184,6 +184,16 @@ private func answer(_ recordID: String, _ answer: ActivityAnswer, _ database: Ir
         #expect(try #require(paid["back"]).totalXP == (try #require(normal["back"]).totalXP * 2))
     }
 
+    @Test func trainingEveryEighthDayIsDoubledAtMostOnceEveryFourWeeks() async throws {
+        let on = try await scored { database in
+            for number in 0...9 {
+                try await score(gym("workout-\(number)", ends: day(Double(number) * 8 - 100)), database)
+            }
+        }
+        let doubled = try await stamps(on).filter { $0.value.factor == 2 }.keys.sorted()
+        #expect(doubled == ["workout-1", "workout-5", "workout-9"])
+    }
+
     @Test func theGapRunsFromTheLastEndToTheNewStart() async throws {
         for (secondsShort, factor) in [(0.0, 2.0), (1.0, 1.0)] {
             let on = try await scored { database in
@@ -300,12 +310,12 @@ private func answer(_ recordID: String, _ answer: ActivityAnswer, _ database: Ir
 
     @Test func theSwitchChangesNothingAlreadyScored() async throws {
         let (off, on) = try await offAndOn { database in
-            try await score(gym("before", ends: day(-40)), database)
-            try await score(gym("back", ends: day(-30)), database)
+            try await score(gym("before", ends: day(-50)), database)
+            try await score(gym("back", ends: day(-40)), database)
         }
         let paid = try await xp("back", on), plain = try await xp("back", off)
-        try await bonus(on, enabled: false, at: day(-29))
-        try await bonus(off, enabled: true, at: day(-29))
+        try await bonus(on, enabled: false, at: day(-39))
+        try await bonus(off, enabled: true, at: day(-39))
         for database in [off, on] { try await replayAll(database) }
         #expect(try await xp("back", on) == paid)
         #expect(try await xp("back", off) == plain)
@@ -348,32 +358,32 @@ private func answer(_ recordID: String, _ answer: ActivityAnswer, _ database: Ir
 
     @Test func aLateSessionInsideAPaidGapChangesNothing() async throws {
         let (off, on) = try await offAndOn { database in
-            try await score(gym("before", ends: day(-40)), database)
-            try await score(gym("back", ends: day(-10)), database)
-            // Nineteen days after "before", and before "back": the gap it
-            // closes has already paid.
-            try await score(gym("late", ends: day(-21)), database, receivedAt: day(-2))
+            try await score(gym("before", ends: day(-80)), database)
+            try await score(gym("back", ends: day(-30)), database)
+            // Nineteen days after "before", and over four weeks before "back":
+            // the gap it closes has already paid.
+            try await score(gym("late", ends: day(-61)), database, receivedAt: day(-2))
         }
-        #expect(try await stamps(on) == ["before": Stamp(factor: 1, previousEnd: nil), "back": Stamp(factor: 2, previousEnd: day(-40)),
-                                         "late": Stamp(factor: 1, previousEnd: day(-40))])
+        #expect(try await stamps(on) == ["before": Stamp(factor: 1, previousEnd: nil), "back": Stamp(factor: 2, previousEnd: day(-80)),
+                                         "late": Stamp(factor: 1, previousEnd: day(-80))])
         #expect(try await xp("late", on) == xp("late", off))
         #expect(try await xp("back", on) == xp("back", off) * 2)
         // The next real gap pays.
         try await score(gym("again", ends: day(-1)), on)
-        #expect(try await stamps(on)["again"] == Stamp(factor: 2, previousEnd: day(-10)))
+        #expect(try await stamps(on)["again"] == Stamp(factor: 2, previousEnd: day(-30)))
     }
 
     @Test func aRemovedPredecessorLeavesTheStampAndDoesNotReopenTheGap() async throws {
         let (off, on) = try await offAndOn { database in
-            try await score(gym("oldest", ends: day(-60)), database)
-            try await score(gym("before", ends: day(-30)), database)
-            try await score(gym("back", ends: day(-10)), database)
+            try await score(gym("oldest", ends: day(-100)), database)
+            try await score(gym("before", ends: day(-70)), database)
+            try await score(gym("back", ends: day(-30)), database)
             try await remove("before", database)
         }
         #expect(try await xp("back", on) == xp("back", off) * 2)
-        #expect(try await stamps(on)["back"] == Stamp(factor: 2, previousEnd: day(-30)))
-        try await score(gym("late", ends: day(-20)), on, receivedAt: day(1))
-        #expect(try await stamps(on)["late"] == Stamp(factor: 1, previousEnd: day(-60)))
+        #expect(try await stamps(on)["back"] == Stamp(factor: 2, previousEnd: day(-70)))
+        try await score(gym("late", ends: day(-65)), on, receivedAt: day(1))
+        #expect(try await stamps(on)["late"] == Stamp(factor: 1, previousEnd: day(-100)))
     }
 
     @Test func aRemovedReturnNoLongerCountsAsASession() async throws {
@@ -400,14 +410,14 @@ private func answer(_ recordID: String, _ answer: ActivityAnswer, _ database: Ir
         // A cardio row keeps its XP when its workout is removed, doubled, so
         // that gap has paid.
         let kept = try await scored { database in
-            try await score(gym("before", ends: day(-30)), database)
-            try await score(gym("back", ends: day(-10), row: true), database)
+            try await score(gym("before", ends: day(-60)), database)
+            try await score(gym("back", ends: day(-40), row: true), database)
             let paid = try await xp("activity-hevy-back-1", database)
-            try await remove("back", database, at: day(-9.5))
+            try await remove("back", database, at: day(-39.5))
             #expect(try await xp("activity-hevy-back-1", database) == paid)
             try await score(gym("next", ends: day(-1)), database)
         }
-        #expect(try await stamps(kept)["next"] == Stamp(factor: 2, previousEnd: day(-10)))
+        #expect(try await stamps(kept)["next"] == Stamp(factor: 2, previousEnd: day(-40)))
     }
 
     /// A deleted recording did not happen. Its XP goes back, double and all,
@@ -511,9 +521,9 @@ private func answer(_ recordID: String, _ answer: ActivityAnswer, _ database: Ir
     @Test func theStepsRowsAndTotalOfADoubledActivityAgree() async throws {
         let on = try await scored { database in
             // Long enough ago to have faded, so there is muscle memory to double.
-            try await watch(9, from: day(-120), minutes: 180, metres: 36_000, database)
-            try await score(gym("before", ends: day(-20)), database)
-            try await score(gym("back", ends: day(-10), row: true), database)
+            try await watch(9, from: day(-160), minutes: 180, metres: 36_000, database)
+            try await score(gym("before", ends: day(-75)), database)
+            try await score(gym("back", ends: day(-40), row: true), database)
             try await watch(1, from: day(-2), database)
         }
         let run = watchActivity(1), log = SQLiteWorkoutHistoryStore(database: on)
@@ -554,33 +564,33 @@ private func answer(_ recordID: String, _ answer: ActivityAnswer, _ database: Ir
     /// A corrected date keeps the double already paid, for the gap already paid.
     @Test func movingADoubledWorkoutToAnEarlierDateDoesNotReopenItsGap() async throws {
         let on = try await scored { database in
-            try await score(gym("before", ends: day(-30)), database)
-            try await score(gym("back", ends: day(-10)), database)
-            _ = try await processor(gym("back", ends: day(-29)), database, receivedAt: day(-9.5))
-                .reingest(workoutID: "back", causeKey: "edit", at: day(-9.5))
-            try await score(gym("next", ends: day(-9)), database)
+            try await score(gym("before", ends: day(-60)), database)
+            try await score(gym("back", ends: day(-40)), database)
+            _ = try await processor(gym("back", ends: day(-59)), database, receivedAt: day(-39.5))
+                .reingest(workoutID: "back", causeKey: "edit", at: day(-39.5))
+            try await score(gym("next", ends: day(-39)), database)
             // The next real gap pays.
             try await score(gym("again", ends: day(-1)), database)
         }
         let stamped = try await stamps(on)
-        #expect(stamped["back"] == Stamp(factor: 2, previousEnd: day(-30)))
-        #expect(stamped["next"] == Stamp(factor: 1, previousEnd: day(-29)))
-        #expect(stamped["again"] == Stamp(factor: 2, previousEnd: day(-9)))
+        #expect(stamped["back"] == Stamp(factor: 2, previousEnd: day(-60)))
+        #expect(stamped["next"] == Stamp(factor: 1, previousEnd: day(-59)))
+        #expect(stamped["again"] == Stamp(factor: 2, previousEnd: day(-39)))
     }
 
     /// Nor does a small correction cost the next return, which is measured
     /// from where the paid gap ended.
     @Test func correctingADoubledWorkoutsTimeDoesNotCostTheNextReturn() async throws {
         let on = try await scored { database in
-            try await score(gym("before", ends: day(-40)), database)
-            try await score(gym("back", ends: day(-30)), database)
+            try await score(gym("before", ends: day(-60)), database)
+            try await score(gym("back", ends: day(-50)), database)
             // It ended an hour earlier than it first said.
-            _ = try await processor(gym("back", ends: day(-30).addingTimeInterval(-3600)), database, receivedAt: day(-29.5))
-                .reingest(workoutID: "back", causeKey: "edit", at: day(-29.5))
+            _ = try await processor(gym("back", ends: day(-50).addingTimeInterval(-3600)), database, receivedAt: day(-49.5))
+                .reingest(workoutID: "back", causeKey: "edit", at: day(-49.5))
             try await score(gym("next", ends: day(-9)), database)
         }
         // It started half an hour before its end when it was doubled.
-        #expect(try await stamps(on)["next"] == Stamp(factor: 2, previousEnd: day(-30).addingTimeInterval(-1800)))
+        #expect(try await stamps(on)["next"] == Stamp(factor: 2, previousEnd: day(-50).addingTimeInterval(-1800)))
     }
 
     // MARK: What is one session

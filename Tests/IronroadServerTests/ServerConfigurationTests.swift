@@ -49,6 +49,16 @@ struct ServerConfigurationTests {
         #expect(try ServerConfiguration.fromEnvironment(environment(extra: live)).bonusWeekendsEnabled)
     }
 
+    /// The last two that were built and left off. Both waited for the app build
+    /// that goes out with this server (`pr-comeback-shakes-on`).
+    @Test("The live server runs the comeback bonus and creatine shakes")
+    func productionRunsComebacksAndShakes() throws {
+        let live = try productionEnvironment().merging(["PUSH_ENABLED": "false"]) { _, new in new }
+        let configuration = try ServerConfiguration.fromEnvironment(environment(extra: live))
+        #expect(configuration.comebackBonusEnabled)
+        #expect(configuration.mixingEnabled)
+    }
+
     /// New workouts are scored under version 9, which outfits bring. Version 8
     /// is what they fall back to if outfits are ever turned off, so the neglect
     /// bonus, the custom lifts and the repetition limit stay.

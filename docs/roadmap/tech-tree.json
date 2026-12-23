@@ -603,7 +603,7 @@
       "title": "Comeback and neglect bonuses",
       "status": "branch",
       "size": "M",
-      "summary": "Both bonuses are built. Comeback: double XP for the first session after seven idle days, behind IRONROAD_COMEBACK_BONUS. The phone, the Watch, the receipt and the plan now say why a session paid double. Neglect: a muscle more than ten levels behind the lifting average earns at the average's rate until the gap closes, in scoring version 8; it goes live with the lifting outfits (pr-neglect-bonus-on). Ollie 22 Dec: gym sessions and recorded activities break the seven-day gap; mindful minutes don't. Before the comeback bonus goes on: the app build that carries these lines, and a decision from Ollie. The economy rehearsal (23 Dec) found that someone who trains every eighth day would be paid double every time; paying it at most once every four weeks would stop that.",
+      "summary": "Both bonuses are built. Comeback: double XP for the first session after seven idle days, behind IRONROAD_COMEBACK_BONUS. The phone, the Watch, the receipt and the plan now say why a session paid double. Neglect: a muscle more than ten levels behind the lifting average earns at the average's rate until the gap closes, in scoring version 8; it goes live with the lifting outfits (pr-neglect-bonus-on). Ollie 22 Dec: gym sessions and recorded activities break the seven-day gap; mindful minutes don't. The comeback bonus goes on with the release after December's, whose app build carries these lines, and pays at most once every four weeks (pr-comeback-shakes-on). Without that limit, someone who trains every eighth day would be paid double every time (economy rehearsal, 23 Dec).",
       "depends": [
         "pr-muscle-memory",
         "pr-bonus-events",
@@ -3838,6 +3838,7 @@
         "pr-level-multiplier",
         "pr-bonus-events",
         "pr-comeback-neglect",
+        "pr-comeback-shakes-on",
         "pr-pause",
         "pr-strength-standards",
         "pr-weigh-ins",
@@ -5192,7 +5193,7 @@
       "title": "Full-career progression and economy rehearsal",
       "status": "paused",
       "size": "M",
-      "summary": "A repeatable rehearsal of whole careers. The report half is done: what a beginner, a mid-game, a maxed, a lopsided and a returning player earn, find and could buy, with each bonus on and off, counted in workouts. With the release after December's on, a hard trainee's first level 99 comes after 317 workouts, inside the 260 to 365 Ollie asked for. It reports and never changes a number. Left: the same questions on a signed phone, once players can see fights, deaths and regions.",
+      "summary": "A repeatable rehearsal of whole careers. The report half is done: what a beginner, a mid-game, a maxed, a lopsided and a returning player earn, find and could buy, with each bonus on and off, counted in workouts. With the release after December's on, a hard trainee's first level 99 comes after 315 workouts, inside the 260 to 365 Ollie asked for. It reports and never changes a number. Left: the same questions on a signed phone, once players can see fights, deaths and regions.",
       "depends": [
         "pr-level-multiplier",
         "in-strength-term",
@@ -7663,7 +7664,7 @@
       "title": "Mixing: use one bag item on another",
       "status": "paused",
       "size": "M",
-      "summary": "Ollie's idea: use one bag item on another to make a third (Creatine Salts into a Whey Shake makes a Creatine Shake). Recipes are data rows, so new ones need no code. The server now drops the ingredients too (Whey Shake and Lump of Whey 1 in 15 each, Creatine Salts 1 in 40; Ollie, 22 Dec), all behind IRONROAD_ITEM_MIXING. Mixing on the phone is in the installed app, drinking is built for the next one, and the ingredients have their places in the item log. The economy rehearsal (23 Dec) found shakes add 0.3% to lifting XP. Left: a place in the log for the shakes that mixing makes. Keep the switch off until the app with the Drink button is out.",
+      "summary": "Ollie's idea: use one bag item on another to make a third (Creatine Salts into a Whey Shake makes a Creatine Shake). Recipes are data rows, so new ones need no code. The server now drops the ingredients too (Whey Shake and Lump of Whey 1 in 15 each, Creatine Salts 1 in 40; Ollie, 22 Dec), all behind IRONROAD_ITEM_MIXING. Mixing on the phone is in the installed app, drinking is built for the next one, and the ingredients have their places in the item log. The economy rehearsal (23 Dec) found shakes add 0.3% to lifting XP. The switch goes on with the release after December's, whose app build brings the Drink button (pr-comeback-shakes-on). Left: a place in the log for the shakes that mixing makes.",
       "depends": [
         "it-catalogue",
         "it-mixing-mechanics"
@@ -7677,7 +7678,7 @@
       ],
       "updated": "2026-12-23",
       "branch": "claude/compassionate-meitner-1sjk5z",
-      "pauseReason": "Waits for drinking on the phone (it-potions) and for the ingredients' places in the item log (it-self-serve-catalogue). Then the switch can go on."
+      "pauseReason": "Built, and switched on for the release after December's. What is left is a place in the item log for the shakes that mixing makes, which means counting what a player has made as well as what they have found."
     },
     {
       "id": "it-visitor-rework",
@@ -12122,6 +12123,21 @@
       ],
       "updated": "2026-12-23",
       "branch": "claude/keen-dirac-1qeos2"
+    },
+    {
+      "id": "pr-comeback-shakes-on",
+      "area": "progression",
+      "title": "Comeback bonus and creatine shakes switched on",
+      "status": "active",
+      "size": "S",
+      "summary": "The last two bonuses that were built and left off go live in the release after December's, because its app build is what both were waiting for. The first session after a week or more away pays double, at most once every four weeks, so that training every eighth day isn't doubled every time. Whey and creatine drop from workouts, mix into shakes in the bag, and a creatine shake adds 10% to the next lifting XP. Claude's call, on Ollie's rule that what is built gets switched on; each keeps its own switch.",
+      "session": "claude/keen-dirac-1qeos2 — limiting the comeback bonus to once every four weeks, then switching both on",
+      "depends": [
+        "pr-comeback-neglect",
+        "it-mixing"
+      ],
+      "evidence": [],
+      "updated": "2026-12-23"
     }
   ],
   "branches": [

@@ -15,7 +15,12 @@ kill_timeout = 300
   # a year at 1.5 times the XP. They need the December release underneath,
   # which keeps a bonus weekend out of results sent to apps that cannot read one.
   IRONROAD_BONUS_WEEKENDS = "true"
-  IRONROAD_COMEBACK_BONUS = "false"
+  # The last two that were built and left off, on from the same release. The
+  # first session after a week or more away pays double, at most once every four
+  # weeks. Whey and creatine drop from workouts, and a creatine shake adds 10% to
+  # the next lifting XP. "false" stops either; nothing already paid changes.
+  IRONROAD_COMEBACK_BONUS = "true"
+  IRONROAD_ITEM_MIXING = "true"
   # New workouts are scored under version 9 while the lifting outfits count, and
   # they do unless IRONROAD_GEAR_ENGINE is "false". This is the version they fall
   # back to then: 8 keeps the neglect bonus and XP for exercises made in Hevy,

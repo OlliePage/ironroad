@@ -22,7 +22,8 @@ approved. Anything listed as still open was not part of what he saw, so it is no
 3. **"Whey Shake and Lump of Whey each drop 1 in 15, and Creatine Salts 1 in 40."**
    The missing odds for `it-mixing`. They come from the "Workouts (full-size)" column of the concept table, so they
    are the odds for a full-size session.
-   *Still open:* when mixing is switched on. It stays off until then.
+   *Since settled by Claude (S3 on the [decisions page](2026-12-22-decisions-made-for-ollie.md)):* mixing goes on with
+   the release after December's, whose app build has the Drink button.
 
 4. **"Junk sells for 0.25, 0.5 or 1 Kinetics by rarity, and gear for 2, 4 or 8. The shop charges four times that."**
    The numbers of Assumption A8, now confirmed in Kinetics for `wd-move-point-economy`. Stored in thousandths: 250,

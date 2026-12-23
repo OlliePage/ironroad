@@ -329,13 +329,12 @@ struct XPForecastServiceTests {
         let forecast = service(database, source: source)
         _ = try await forecast.refreshLibrary(plannedAt: nil, weekStart: nil, weekEnd: nil, timeZone: london, energy: nil, for: .owner)
         // Three days after the session that took the double: a return only when
-        // that one is gone. The other plan follows in the same week when it is,
-        // and otherwise nine days later, which is a gap of its own. A plan's
-        // first return is the only one a forecast doubles.
-        let planned = [days(1), days(deleted ? 4 : 10)]
+        // that one is gone, and a forecast doubles no more than one. Otherwise
+        // the return waits for a gap of its own, four weeks after that double.
+        let planned = (deleted ? [1, 4] : [1, 10, 27]).map(days)
         for date in planned { _ = try await forecast.createPlan(.init(routineID: "push", plannedAt: date, timeZone: london), for: .owner) }
-        let sessions = try await forecast.forecast(from: days(-2), to: days(12), timeZone: london, energy: .normal, for: .owner).sessions
-        #expect(sessions.map(\.scoringContext?.comebackMultiplier) == (deleted ? [2, nil] : [nil, 2]))
+        let sessions = try await forecast.forecast(from: days(-2), to: days(28), timeZone: london, energy: .normal, for: .owner).sessions
+        #expect(sessions.map(\.scoringContext?.comebackMultiplier) == (deleted ? [2, nil] : [nil, nil, 2]))
 
         for (index, date) in planned.enumerated() {
             try await score(database, workout("real-\(index)", template: "BENCH", weight: 80, at: date, reps: 8), at: date)

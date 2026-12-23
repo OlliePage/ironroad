@@ -1,8 +1,9 @@
 import Foundation
 
 /// The comeback bonus: the first session back after seven days or more
-/// without one pays double (`ironroad-app-spec.md`, "Bonus XP events"). It
-/// multiplies with every other session bonus and has no cap (decision 2,
+/// without one pays double, at most once every four weeks
+/// (`ironroad-app-spec.md`, "Bonus XP events"). It multiplies with every
+/// other session bonus and has no cap (decision 2,
 /// `docs/product/2026-09-06-grill-session-decisions.md`).
 ///
 /// A value is the record of a bonus already earned: what it multiplied by,
@@ -10,6 +11,9 @@ import Foundation
 public struct Comeback: Codable, Sendable, Equatable {
     public static let multiplier = 2.0
     public static let minimumGap: TimeInterval = 7 * 86_400
+    /// The least time between two sessions it doubles. Without it, someone who
+    /// trains every eighth day would be paid double every time.
+    public static let minimumWait: TimeInterval = 28 * 86_400
 
     public let multiplier: Double
     /// When the last session before the gap ended.
@@ -40,11 +44,13 @@ public struct Comeback: Codable, Sendable, Equatable {
     /// No stretch of rest pays twice. A session that arrives late, or whose
     /// predecessor has since been edited or removed, can measure a paid gap
     /// again from another end, so only the rest since the last paid gap ended
-    /// counts.
+    /// counts. Nor do two doubled sessions start within `minimumWait` of each
+    /// other, whichever of them arrives first.
     public static func earned(start: Date, previousEnd: Date?, paidGaps: [PaidGap] = []) -> Comeback? {
         guard let previousEnd else { return nil }
         let unpaidFrom = paidGaps.filter { $0.startedAt < start }.map(\.endedAt).reduce(previousEnd, max)
-        guard start.timeIntervalSince(unpaidFrom) >= minimumGap else { return nil }
+        guard start.timeIntervalSince(unpaidFrom) >= minimumGap,
+              paidGaps.allSatisfy({ abs(start.timeIntervalSince($0.endedAt)) >= minimumWait }) else { return nil }
         return Comeback(gapStartedAt: unpaidFrom)
     }
 

@@ -2,16 +2,16 @@
 
 **Yes.** Measured on 23 December 2026 for `qa-economy-balance`. With everything in the
 release after December's switched on, a hard trainee reaches their first level 99 after
-317 workouts. The luckiest tenth take 303 and the unluckiest 332. The target is 260 to
+315 workouts. The luckiest tenth take 302 and the unluckiest 330. The target is 260 to
 365 (EP11), so no number needs to change before the release goes out.
 
-| A hard trainee, in workouts | Today | The release | With the comeback bonus and shakes as well |
-|---|---:|---:|---:|
-| First level 99 | 236 | 317 | 315 |
-| Every lifting skill at 99 | 1,791 | 1,842 | 1,842 |
+| A hard trainee, in workouts | Today | The release |
+|---|---:|---:|
+| First level 99 | 236 | 315 |
+| Every lifting skill at 99 | 1,791 | 1,842 |
 
 The target is written for that hard style. An hour three times a week takes 306 workouts
-(226 today), half an hour four times a week 522 (399), and a bench press specialist 166
+(226 today), half an hour four times a week 521 (399), and a bench press specialist 166
 (109).
 
 ## What each bonus is worth
@@ -21,11 +21,10 @@ The target is written for that hard style. An hour three times a week takes 306 
   a week.
 - **The neglect bonus** does its job. Someone with legs at 15 and the rest at 70 closes
   the gap in 120 workouts instead of 612.
-- **Creatine shakes** (still off) add 0.3%, because Creatine Salts drop once in 40
-  workouts.
-- **The comeback bonus** (still off) makes no measurable difference to someone who has
-  one break. For someone who only ever trains every eight days it doubles everything:
-  see below.
+- **Creatine shakes** add 0.3%, because Creatine Salts drop once in 40 workouts.
+- **The comeback bonus** makes no measurable difference to someone who has one break. For
+  someone who only ever trains every eight days it adds 22%, now that it pays at most once
+  every four weeks: see below.
 - **All at once**, the biggest jump of the four players tried is a leg day for someone
   with legs at 15 and the rest at 90, in full Blackiron, on a bonus weekend, back after
   a week, with a shake and fresh legs: from 15 to 55. The same session today takes them
@@ -57,12 +56,20 @@ come only from the grade just below the player's own. So Leather stopped droppin
 50 and Ironbound at 75, though the Log keeps a place for each. Now those finds, still 15%
 of the total, come from every lower grade evenly. In 1,000 workouts a maxed player finds
 about four of the five Leather pieces and four of the five Ironbound, where they found
-none. The first 99 still takes 317 workouts, and a level-70 player gets there after 269
-instead of 266. Claude made this call; Ollie can undo it before the release goes out.
+none. A beginner's first 99 comes no later for it, and a level-70 player gets there after
+269 workouts instead of 266.
+
+**The comeback bonus now pays at most once every four weeks.** It pays after seven days
+without a session, so someone who trains every eighth day would have been paid double
+every time: 75% more XP a month than training every seventh day. With the limit it is
+about 6% more. The two bonuses that were still off, this one and creatine shakes, then
+went on for the same release (`pr-comeback-shakes-on`).
+
+Claude made these calls; Ollie can undo them before the release goes out.
 
 ## What looks wrong
 
-None of these holds up the release. Each is written on its roadmap card, for Ollie to
+Neither of these holds up the release. Both are on the shop's roadmap card, for Ollie to
 decide.
 
 1. **Most finds are repeats, and a repeat does nothing.** By the first 99, 47 of a
@@ -72,13 +79,9 @@ decide.
 2. **The shop's prices look low for what workouts forge.** Gear is to cost 8, 16 or 32
    Kinetics. All seven outfit pieces on the merchant's list would cost 128 together. A
    level-70 player forges that in 13 workouts, and about 3,300 in their first 100. Buying
-   them brings the first 99 forward only from 317 workouts to 305, so the climb is safe,
+   them brings the first 99 forward only from 315 workouts to 305, so the climb is safe,
    but Kinetics would soon have nothing left to buy. *Suggestion:* look at the prices
    again before the shop opens (`wd-move-point-economy`).
-3. **The comeback bonus rewards training less often.** It pays after seven days without
-   a session, so someone who trains every eighth day is paid double every time. That is
-   75% more XP a month than training every seventh day. *Suggestion:* pay it at most
-   once every four weeks before it is switched on (`pr-comeback-neglect`).
 
 ## What was not measured
 
@@ -90,7 +93,7 @@ a signed phone once those are visible, so its card stays open.
 
 `ironroad-gear-calibrate --economy` runs the server's own rules over simulated players:
 the scoring versions, the outfits and their drops, the weekends as the server draws them,
-the seven-day gap, Kinetics and the merchant's stock. It counts in workouts, and each
+the comeback bonus's gap and its limit, Kinetics and the merchant's stock. It counts in workouts, and each
 figure is the middle of 50 players, or of ten for every skill at 99. With nothing switched
 on it gives exactly the careers the gear study measured. Every table and assumption is in
 [the report](../../qa/calibration/economy/report.md). A test checks the parts of it that are

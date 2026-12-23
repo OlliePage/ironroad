@@ -2,7 +2,8 @@
 
 It is one branch, [#428](https://github.com/OlliePage/ironroad/pull/428). That holds everything in
 [#426](https://github.com/OlliePage/ironroad/pull/426) after `a2e58c49`, the lifting outfits, bonus
-weekends, and the switch-on of the extra XP that #426 built.
+weekends, and the switch-on of the extra XP, the comeback bonus and the creatine shakes that #426
+built.
 Nothing here has been deployed. It goes out after the
 [December release](2026-12-22-joint-release.md) is live on the server and on TestFlight, and Ollie
 gives the go-ahead for it separately. Each piece adds its line below in the change that joins it.
@@ -23,14 +24,14 @@ gives the go-ahead for it separately. Each piece adds its line below in the chan
 | A muscle's page says when it is earning the neglect bonus, and an activity's working shows that bonus apart from the muscle's own level | `v88-activity-graded-levels`, one empty column | none |
 | Fight rules v6: five prayers played as cards. A phone that has not updated keeps today's five, and fights are hidden from players | none | none. A server put back closes a v6 fight left open, without a death |
 | Every player has an account, starting with the owner's, and keys of a player's own that nothing hands out yet. `list-users` shows only players with an account, and `grant-item` refuses any other id | `v86-accounts`, `v90-sign-in-keys` | `IRONROAD_SIGN_IN`, off; `IRONROAD_SHARED_KEYS`, on. `READ_API_KEY` must be set on the first start: the owner's account is made from it |
-| A doubled session says why, on the phone, the Watch, the receipt and the plan | none | `IRONROAD_COMEBACK_BONUS`, still off |
-| A creatine shake can be drunk from the phone's bag, and the Log names it | none | `IRONROAD_ITEM_MIXING`, still off |
+| The first session after a week or more away earns double XP, at most once every four weeks. The phone, the Watch, the receipt and the plan say why ([more](comeback-bonus.md)) | none | `IRONROAD_COMEBACK_BONUS = "true"`, in `fly.toml` |
+| Whey and creatine drop from workouts and mix into shakes in the bag. Drinking a creatine shake adds 10% to the next lifting XP, and the Log names it. Until a phone has the new build it can mix a shake but not drink it | none | `IRONROAD_ITEM_MIXING = "true"`, in `fly.toml` |
 
 ## Order
 
 1. The December release is live, and its checks have passed.
 2. The economy has been measured with every bonus on together (`qa-economy-balance`). Done on
-   23 December: a hard trainee's first level 99 comes after 317 workouts, inside the 260 to 365
+   23 December: a hard trainee's first level 99 comes after 315 workouts, inside the 260 to 365
    Ollie asked for, so no number changes.
    [What was found](../analysis/2026-12-23-economy-rehearsal.md) holds nothing up here.
 3. Merge #428 with a merge commit, not a squash, so that GitHub closes #426 with it. Then follow
@@ -43,17 +44,18 @@ gives the go-ahead for it separately. Each piece adds its line below in the chan
    the rehearsal says. Nor is it once a workout has been scored under version 9: no
    earlier server can replay that player's history. Turn the outfits off instead
    (runbook, section 7).
-5. Once the comeback bonus or mixing has been on, a server older than December's is no way back:
-   when it works XP out afresh, it takes the extra off again. Turn the switch off instead, which
-   changes nothing already paid.
+5. To stop the comeback bonus or the shakes, turn the switch off. That changes nothing already
+   paid. An older server is no way back from either: one from before December's takes the extra off
+   again when it works XP out afresh, and December's own has no four-week limit on the comeback
+   bonus (runbook, section 7).
 6. Publish the new diaries last. Open Achievements once on the new app, so that past rides are sent
    first. Then run `python3 tools/content/content.py publish`, test server first
    ([the order, and how to take the diaries away again](content.md#the-cycling-and-prayer-diaries-rollout-order)).
    Add this line to What's new that day: "Two new diaries, Cycling and Prayer, each with a lamp for
    every tier you finish."
-7. Ten lines for this release sit in `Apps/Shared/releases.json` under 22 and 23 December, the days
+7. Twelve lines for this release sit in `Apps/Shared/releases.json` under 22 and 23 December, the days
    they were written. Move them to an entry for the day it goes out, so that players who already
-   have December's notes see them as new. They are all three under 23 December, and seven of those
+   have December's notes see them as new. They are all five under 23 December, and seven of those
    under 22 December: the two about lifting outfits, the one about runs, rides and rows earning less
    leg, back and core XP, bonus weekends, the simpler reward names, the mobility goal that read as
    met, and the Armoury weapons' descriptions. The rest under 22 December are December's own.
@@ -64,8 +66,6 @@ The server half of each is built. The last column is what still keeps it from pl
 
 | What players get | Switch | Before it goes on |
 |---|---|---|
-| Double XP for the first session after a week or more away | `IRONROAD_COMEBACK_BONUS`, in `fly.toml` | This release on the server, the iPhone and the Watch, which gives the reason for the double; and Ollie's word on whether it should pay at most once every four weeks, because today someone who trains every eighth day would be paid double every time. [The steps](comeback-bonus.md) |
-| Whey and creatine drops, mixing them, and drinking a creatine shake | `IRONROAD_ITEM_MIXING` | This release on the server and the iPhone, which gains the Drink button. The economy check is done: shakes add 0.3% to a player's lifting XP |
 | An email when the server stops | `HEALTH_HEARTBEAT_URL`, a secret | A free account at a heartbeat service (runbook, section 9) |
 | Two more visitors, the Quarryman and the Ironbelly | `LIFTING_VISITORS_ENABLED` | Their final names and paintings, which Ollie approves (`it-random-events-ui`) |
 | The world, its fights and its shop | hidden by the app outside test builds | The journey screen, drawn creatures and a second region (`go-game-loop`) |

@@ -25,11 +25,11 @@ public enum EconomyRehearsal {
         public static let today = Switches(title: "Today")
         public static let outfits = Switches(title: "Outfits only", outfits: true)
         public static let neglect = Switches(title: "Outfits and neglect", outfits: true, neglect: true)
-        public static let release = Switches(title: "The release", outfits: true, neglect: true, weekends: true)
-        /// With the two that wait for this report: the comeback bonus, and mixing creatine shakes.
-        public static let everything = Switches(title: "Everything built", outfits: true, neglect: true, weekends: true, comeback: true, shakes: true)
+        public static let weekends = Switches(title: "And bonus weekends", outfits: true, neglect: true, weekends: true)
+        /// With the comeback bonus and creatine shakes too.
+        public static let release = Switches(title: "The release", outfits: true, neglect: true, weekends: true, comeback: true, shakes: true)
         /// `IRONROAD_GEAR_ENGINE=false`, the way back.
-        public static let outfitsOff = Switches(title: "The release, outfits off", neglect: true, weekends: true)
+        public static let outfitsOff = Switches(title: "The release, outfits off", neglect: true, weekends: true, comeback: true, shakes: true)
 
         /// The version new workouts are scored under. No server can switch the
         /// neglect bonus off alone, so without it this is the same version less
@@ -127,7 +127,7 @@ public enum EconomyRehearsal {
         }
         var diary = Diary(rhythm: player.style.daysBetween * 86_400, seed: seed, chasesWeekends: player.chasesWeekends)
         var fold = Projection.Accumulator(versions: [version.id: version])
-        var previousEnd: Date?
+        var previousEnd: Date?, paidGaps: [Comeback.PaidGap] = []
         if !player.levels.isEmpty {
             let last = diary.date(of: 0).addingTimeInterval(-max(player.daysAway, player.style.daysBetween) * 86_400)
             try fold.append(.workout(history(of: player, lifts: Array(sessions.joined()), at: last, version: version)))
@@ -165,9 +165,9 @@ public enum EconomyRehearsal {
                     draw: ladder.draw(findRoll: luck.nextUnit(), gradeRoll: luck.nextUnit(), pickRoll: luck.nextUnit()))
             }
             let exercises = sessions[index % sessions.count].map { $0.exercise(after: player.trained + index) }
-            let bonus = Bonus(weekend: switches.weekends && diary.isBonusWeekend(date),
-                              comeback: switches.comeback && Comeback.earned(start: date, previousEnd: previousEnd) != nil,
-                              shake: hasShake)
+            let comeback = switches.comeback ? Comeback.earned(start: date, previousEnd: previousEnd, paidGaps: paidGaps) : nil
+            if let comeback { paidGaps.append(.init(startedAt: comeback.gapStartedAt, endedAt: date)) }
+            let bonus = Bonus(weekend: switches.weekends && diary.isBonusWeekend(date), comeback: comeback != nil, shake: hasShake)
             try fold.append(.workout(entry("workout-\(workout)", at: date, exercises, worn: outfit?.worn ?? [], bonus, version: version)))
             previousEnd = date.addingTimeInterval(sessionLength)
 

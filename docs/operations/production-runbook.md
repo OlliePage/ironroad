@@ -1386,6 +1386,23 @@ and keeps them. A workout counts if it starts or ends inside the weekend.
   coming dates are only in the `bonus_weekend_schedule` table; reading it spoils
   the surprise.
 
+### Comeback bonus and creatine shakes: stop them with their switches
+
+Each has its own setting in `fly.toml` (`pr-comeback-shakes-on`). Set it to `"false"`
+and deploy the same image. Workouts already paid keep what they earned.
+
+- `IRONROAD_COMEBACK_BONUS`: no new session is doubled. One scored while it is off
+  keeps its normal XP for good, even once the switch is on again.
+- `IRONROAD_ITEM_MIXING`: whey and creatine stop dropping, and nothing can be mixed
+  or drunk. What is in the bag stays, and a shake already drunk waits until the
+  switch is on again.
+- After the first double or the first shake used, never run a server from before the
+  [December 2026 release](2026-12-22-joint-release.md). It does not know about the
+  extra, so the next time it works XP out it takes it off, and the player's total
+  goes down. December's own server keeps the extra, but has no four-week limit on
+  the comeback bonus. If you go back to it before any workout is stamped version 9
+  ("Gear engine", above), set `IRONROAD_COMEBACK_BONUS` to `"false"` first.
+
 ### Going back from scoring version 8
 
 This setting does nothing while the lifting outfits count, so switch those off first

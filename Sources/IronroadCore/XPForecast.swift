@@ -789,7 +789,8 @@ public enum XPForecast {
     static let plannedSessionAllowance: TimeInterval = 3_600
 
     /// The one planned session the comeback bonus doubles: the first after a
-    /// long enough gap that has not been paid for, measured from the last
+    /// long enough gap that has not been paid for, and long enough after the
+    /// last double (`Comeback.earned`). The gap is measured from the last
     /// recorded session and then from the plan before it. `sessions` must hold
     /// every planned session, not just some of them. One whose time has passed
     /// is measured as if it began now, so it comes before those still ahead,
@@ -802,6 +803,7 @@ public enum XPForecast {
         if Comeback.earned(start: start(first), previousEnd: gapStartedAt, paidGaps: paidGaps) != nil { return first.id }
         return zip(byStart, byStart.dropFirst()).first { previous, session in
             start(session).timeIntervalSince(start(previous)) > Comeback.minimumGap + plannedSessionAllowance
+                && Comeback.earned(start: start(session), previousEnd: start(previous), paidGaps: paidGaps) != nil
         }?.1.id
     }
 

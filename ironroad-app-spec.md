@@ -273,7 +273,7 @@ product pitch. Endurance itself and existing cardio scoring remain in scope.
 
 ## Bonus XP events
 
-- **Comeback bonus.** First session back after 7+ days of no training: 2× XP. Kills the "streak's broken, why bother" spiral. Gym sessions and recorded activities count as training; mindful minutes don't (Ollie, 22 December 2026). The gap runs from the end of the last session to the start of the new one, to the second, so exactly seven days is a gap. The first session ever is not a return, one gap pays once, and a gym workout and its cardio rows are one session. What a session earned is recorded when it is first scored and never changes. Built behind `IRONROAD_COMEBACK_BONUS`, off by default.
+- **Comeback bonus.** First session back after 7+ days of no training: 2× XP. Kills the "streak's broken, why bother" spiral. Gym sessions and recorded activities count as training; mindful minutes don't (Ollie, 22 December 2026). The gap runs from the end of the last session to the start of the new one, to the second, so exactly seven days is a gap. The first session ever is not a return, one gap pays once, and a gym workout and its cardio rows are one session. It pays at most once every four weeks, from the start of one doubled session to the start of the next, or training every eighth day would be doubled every time (Claude, 23 December 2026). What a session earned is recorded when it is first scored and never changes. On from the release after December's (`IRONROAD_COMEBACK_BONUS` in `fly.toml`).
 - **Neglect bonus.** Any muscle group more than 10 levels below your lifting
   average earns at the `P` of that average rather than its own, until it closes
   the gap.
@@ -834,7 +834,7 @@ Two consequences of that principle:
 
 The freedom is close to free, because the two mechanics that need honest numbers — the pet curve and the neglect bonus — both read earned XP, which lamps and potions never touch.
 
-**Decided (decision 2):** multipliers stack multiplicatively, uncapped. Bonus weekends are 1.5× and may never exceed 2×; the one live combination, comeback against a weekend at 3.3×, is shipped deliberately because the only exploit it creates is taking a rest week. A creatine shake multiplies lifting XP by a further 1.1×, which makes that 3.63× once mixing is switched on.
+**Decided (decision 2):** multipliers stack multiplicatively, uncapped. Bonus weekends are 1.5× and may never exceed 2×; the one live combination, comeback against a weekend at 3.3×, is shipped deliberately because the only exploit it creates is taking a rest week. A creatine shake multiplies lifting XP by a further 1.1×, which makes that 3.63×.
 
 ### The earned / granted ledger
 

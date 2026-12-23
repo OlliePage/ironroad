@@ -62,6 +62,18 @@ Ollie can overrule any of them by number. What Ollie decided in person is in
 | D53 | Version 8's rules go live inside version 9, with the lifting outfits. The server setting stays at 8, so that switching the outfits off loses none of them. While the neglect bonus would pay, a muscle's page says so, for example "+160% Quads XP until it is within 10 levels of your lifting average". | Ollie approved the neglect bonus and XP for lifts made in Hevy on 22 December, for the release after December's. Workouts already scored keep what they earned, whichever way the settings move. | `IRONROAD_GEAR_ENGINE`, then `IRONROAD_SCORING_VERSION`; the words are in `NeglectBonus` |
 | D54 | The 20 minutes is Ollie's limit; what a release waits for inside it is Claude's choice. It waits for every app unit test, four screen tests, the package tests, and the migrations and way back on a copy of the live data. The other screen tests, about 160, run on the branch or afterwards, and a failure there is fixed in the next build unless it shows lost data, a crash at launch or an app that cannot connect. | The screen tests run one at a time and took up most of a two-hour wait. What protects the data and a working app takes minutes. | `SCREENS` in `scripts/app_check.py`; "A release in 20 minutes" in the runbook |
 
+## From switching the last two bonuses on
+
+Made on 23 December by the session that joined the release after December's. Ollie had said the day
+before: "Building something and switching it off is a sure way for it to be forgotten forever. You
+should build it and turn it on."
+
+| # | Choice | Why | To undo it |
+|---|---|---|---|
+| S1 | The comeback bonus pays at most once every four weeks. | Without a limit, someone who trains every eighth day was paid double every time ([the economy check](../analysis/2026-12-23-economy-rehearsal.md)). | `Comeback.minimumWait`, until the first double is paid |
+| S2 | The comeback bonus goes live with the release after December's. | That release carries the app build that says why a session paid double, which is all it was waiting for. | `IRONROAD_COMEBACK_BONUS = "false"` in `fly.toml` |
+| S3 | Whey and creatine drops, mixing and creatine shakes go live with the same release. | The same build brings the Drink button. Shakes add 0.3% to a player's lifting XP. | `IRONROAD_ITEM_MIXING = "false"` in `fly.toml` |
+
 ## From the October TestFlight reports
 
 Made by the session that fixed the reports, under the same instruction.

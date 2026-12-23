@@ -44,7 +44,7 @@ struct EconomyRehearsalTests {
 
     @Test("A bonus weekend pays the workouts on it half again, and touches nothing else")
     func weekends() throws {
-        let without = try Self.career(Self.maxed, .neglect, workouts: 156), with = try Self.career(Self.maxed, .release, workouts: 156)
+        let without = try Self.career(Self.maxed, .neglect, workouts: 156), with = try Self.career(Self.maxed, .weekends, workouts: 156)
         #expect((2...12).contains(with.weekendWorkouts.count))
         #expect(without.weekendWorkouts.isEmpty && without.paid.count == 156)
         for (index, pay) in zip(without.paid, with.paid).enumerated() {
@@ -66,7 +66,7 @@ struct EconomyRehearsalTests {
     @Test("Only the first session back earns the comeback bonus")
     func comeback() throws {
         let weeksOff = Player(title: "Back", style: GearPacing.regular, levels: Self.level(60), trained: 150, daysAway: 56)
-        let single = try Self.career(weeksOff, .release), double = try Self.career(weeksOff, .everything)
+        let single = try Self.career(weeksOff, .weekends), double = try Self.career(weeksOff, .release)
         #expect(single.comebackWorkouts.isEmpty && double.comebackWorkouts == [0])
         #expect(try abs(#require(double.paid.first) / #require(single.paid.first) - 2) < 1e-9)
         #expect(try #require(double.workoutsToRegain) <= #require(single.workoutsToRegain))
@@ -74,20 +74,20 @@ struct EconomyRehearsalTests {
 
     /// The gap runs from the end of one session to the start of the next, so
     /// the same evening every week is an hour short of it.
-    @Test("Training every eighth day earns the comeback bonus every time, and weekly never")
+    @Test("Training every eighth day earns the comeback bonus once every four weeks, and weekly never")
     func everyEighthDay() throws {
         func every(_ days: Double) throws -> [Int] {
             let rhythm = GearPacing.PlayStyle(title: "Every \(days) days", sessions: GearPacing.regular.sessions, daysBetween: days)
-            return try Self.career(.init(title: "Rare", style: rhythm), .everything, workouts: 10).comebackWorkouts
+            return try Self.career(.init(title: "Rare", style: rhythm), .release, workouts: 10).comebackWorkouts
         }
-        #expect(try every(8) == Array(1..<10))
+        #expect(try every(8) == [1, 5, 9])
         #expect(try every(7).isEmpty)
-        #expect(try Self.career(.init(title: "Often", style: GearPacing.hard), .everything, workouts: 10).paid.count == 10)
+        #expect(try Self.career(.init(title: "Often", style: GearPacing.hard), .release, workouts: 10).paid.count == 10)
     }
 
     @Test("A creatine shake lifts the next workout by a tenth, about once in forty")
     func shakes() throws {
-        let without = try Self.career(Self.maxed, .release, workouts: 900), with = try Self.career(Self.maxed, .everything, workouts: 900)
+        let without = try Self.career(Self.maxed, .weekends, workouts: 900), with = try Self.career(Self.maxed, .release, workouts: 900)
         #expect(without.shakeWorkouts.isEmpty && (8...45).contains(with.shakeWorkouts.count), "\(with.shakeWorkouts.count)")
         for (index, pay) in zip(without.paid, with.paid).enumerated() {
             #expect(abs(pay.1 / pay.0 - (with.shakeWorkouts.contains(index) ? 1.1 : 1)) < 1e-9, "workout \(index)")
@@ -97,7 +97,7 @@ struct EconomyRehearsalTests {
     @Test("Everything on one session multiplies together")
     func stacking() throws {
         func paid(wearing grade: OutfitGrade?, stacked: Bool) throws -> [Skill: Double] {
-            try EconomyRehearsal.session(0, player: Self.maxed, switches: .everything, wearing: grade, stacked: stacked)
+            try EconomyRehearsal.session(0, player: Self.maxed, switches: .release, wearing: grade, stacked: stacked)
         }
         let plain = try paid(wearing: nil, stacked: false)
         let career = try Self.career(Self.maxed, .neglect, workouts: 1)
@@ -124,13 +124,13 @@ struct EconomyRehearsalTests {
     @Test("Move Points follow the work alone, whatever is switched on")
     func movePoints() throws {
         let beginner = Player(title: "New", style: GearPacing.regular)
-        let earned = try [Switches.today, .outfits, .neglect, .release, .everything, .outfitsOff].map { try Self.career(beginner, $0).movePoints }
+        let earned = try [Switches.today, .outfits, .neglect, .weekends, .release, .outfitsOff].map { try Self.career(beginner, $0).movePoints }
         #expect(Set(earned).count == 1 && earned[0] > 0, "\(earned)")
     }
 
     @Test("Every 4,000 XP paid forges one of the Kinetics, and what is left over carries on")
     func kinetics() throws {
-        let career = try Self.career(Self.maxed, .everything, workouts: 156)
+        let career = try Self.career(Self.maxed, .release, workouts: 156)
         #expect(career.kinetics == Int(career.paid.reduce(0, +) / 4_000) && career.kinetics > 0)
         // Regained levels forge too, as they do on the server.
         let weeksOff = Player(title: "Back", style: GearPacing.regular, levels: Self.level(60), trained: 150, daysAway: 56)
@@ -178,7 +178,7 @@ struct EconomyRehearsalTests {
             """
         for section in EconomyReport.fixedSections { #expect(report.contains(section), stale) }
         #expect(report.contains(try EconomyReport.repeatCheck()), stale)
-        for career in try EconomyRehearsal.careers(player: .init(title: "Hard", style: GearPacing.hard), switches: .everything, count: 8) {
+        for career in try EconomyRehearsal.careers(player: .init(title: "Hard", style: GearPacing.hard), switches: .release, count: 8) {
             #expect((260...365).contains(try #require(career.workoutsToBest[99])), "EP11")
         }
     }

@@ -229,15 +229,15 @@ and players see nothing.
   then. For a date before v83 ran, no row means that nobody knows. After the
   deploy, write here when v83 ran.
 
-**COMEBACK BONUS BUILT, OFF BY DEFAULT, 2026-12-22 (`pr-comeback-neglect`).**
-The first session back after seven days or more without one can now pay
+**COMEBACK BONUS BUILT, 2026-12-22 (`pr-comeback-neglect`); switched on the next day,
+below.** The first session back after seven days or more without one can now pay
 double. Gym sessions and recorded activities count as training; mindful
 minutes don't (Ollie's answer 5,
 `docs/product/2026-12-22-owner-answers.md`). `Comeback` in Core holds the
 rule. Migration `v82-comeback-source` records what each session earned once,
 when it is first scored, with both ends of the gap it was judged on, so
 neither the switch nor a later edit reprices anything or reopens a gap that
-has paid. `IRONROAD_COMEBACK_BONUS` defaults to false and `fly.toml` says so.
+has paid. `IRONROAD_COMEBACK_BONUS` defaults to false.
 The forecast counts the bonus when it is on, and the QA server reads the same
 switch.
 
@@ -291,6 +291,21 @@ and release the app build on the same day. To stop it, set
 workout, because that server refuses version 9. `ironroad-server rescore --to 9`
 is refused, because it would cut every older workout to a quarter. See
 [the design](docs/superpowers/specs/2026-12-22-gear-engine-design.md).
+
+**THE COMEBACK BONUS AND CREATINE SHAKES ARE ON, 2026-12-23 (`pr-comeback-shakes-on`).**
+Both go live in the same deploy as the outfits and bonus weekends, because the app
+build in that release is what they were waiting for. Claude made the call, on Ollie's
+rule that something built and switched off is forgotten; Ollie can overrule it before
+the merge. `fly.toml` holds both switches, `IRONROAD_COMEBACK_BONUS` and
+`IRONROAD_ITEM_MIXING`, and the code still defaults to off.
+- The comeback bonus pays at most once every four weeks (`Comeback.minimumWait`),
+  counted between the starts of two doubled sessions, either way round, so a late
+  arrival keeps its distance too. Change it before the first double or not at all:
+  scoring, the forecast and the economy check all ask `Comeback.earned`.
+- An app from before this release is safe with both. It ignores a waiting shake,
+  already knows the ingredients, and is sent the comeback line only if it asks
+  (`X-Ironroad-Outcome-Extras`). It can mix a shake but has no Drink button.
+- To stop either, set its switch to `"false"` (runbook, section 7).
 
 **BONUS WEEKENDS ON, 2026-12-22 (`pr-bonus-weekends-on`).** Ollie gave the word, so
 `fly.toml` runs the six surprise weekends a year built in October: 1.5 times the XP
@@ -2152,8 +2167,8 @@ is 1 on its row in the content file), so code that looks for a slot there must
 treat a missing one as not yet found.
 
 **Ingredient drops and drinking (`it-mixing`, `it-potions`, 2026-12-22).**
-Behind `IRONROAD_ITEM_MIXING`, which defaults to false and which no deploy
-file sets. With it on, Whey Shake and Lump of Whey drop 1 in 15 and Creatine
+Behind `IRONROAD_ITEM_MIXING`, which defaults to false and which `fly.toml` turns
+on from the release after December's (`pr-comeback-shakes-on`). With it on, Whey Shake and Lump of Whey drop 1 in 15 and Creatine
 Salts 1 in 40 for a full-size session, as `gear_drop` rows with stored rolls,
 so moving the switch changes no stored workout. `POST /bag/drink`
 (`SQLiteItemDrinkStore`) takes a Creatine Shake or Thick Creatine Shake and
@@ -2168,8 +2183,7 @@ row and page says which workout used it and at what factor. Never add it to
 `WorkoutOutcomePayload`: installed apps refuse that whole list over one unknown key.
 The dev server reads the same switch. The phone's files are not compiled yet: run
 `scripts/regenerate-project.sh` first, because `BagDrinkPresentation.swift` is a new
-shared file. Before the switch goes on in production, the build with the Drink row
-must be on players' phones. The economy check found shakes add 0.3% to a player's
+shared file. The economy check found shakes add 0.3% to a player's
 lifting XP (`docs/analysis/2026-12-23-economy-rehearsal.md`). To go back to a server older than this, switch mixing off
 first: that server can drink a shake but never says one waits. Still to build: places
 in the item log for the shakes that mixing makes, and the waiting boost in the XP
@@ -2938,7 +2952,7 @@ transient ledger fault never stops `FailedWorkoutRetryService` or
    same way the spec composes Energy with the level multiplier `P`.
    `docs/operations/qa-rig.md` ("Regaining it") has the proof recipe.
    *Deliberately absent, each for a reason:* the **comeback bonus** was
-   left out here and has since been built, off by default
+   left out here and has since been built and switched on
    (`IRONROAD_COMEBACK_BONUS`, migration `v82-comeback-source`); decision 2
    settled that it stacks with muscle memory; the **neglect bonus** was left
    out here too and has since been built in scoring version 8 (`NeglectBonus`,
@@ -2950,8 +2964,8 @@ transient ledger fault never stops `FailedWorkoutRetryService` or
    `InMemorySkillXPStore` the route tests use has no muscle memory; and there
    is no phone UI for it.
 3. **Comeback/neglect bonuses, bonus weekends** — decision 2 settled the
-   stacking. Bonus weekends are on in `fly.toml` (`IRONROAD_BONUS_WEEKENDS`).
-   The comeback bonus is built and off by default (`IRONROAD_COMEBACK_BONUS`).
+   stacking. Bonus weekends and the comeback bonus are on in `fly.toml`
+   (`IRONROAD_BONUS_WEEKENDS`, `IRONROAD_COMEBACK_BONUS`).
    The neglect bonus is built in scoring version 8 and goes live with version 9,
    the gear engine, which is built on it. Release the app the same day as the
    server: one that does not know version 9 shows 0 XP in the forecast's what-if

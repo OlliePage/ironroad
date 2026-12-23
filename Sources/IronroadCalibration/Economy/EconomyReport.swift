@@ -45,7 +45,7 @@ public enum EconomyReport: PacingReport {
         release arrived. Each figure is the middle of \(players) simulated players; brackets hold the luckiest and unluckiest tenth.
         """
 
-    private static let settings: [EconomyRehearsal.Switches] = [.today, .outfits, .neglect, .release, .everything, .outfitsOff]
+    private static let settings: [EconomyRehearsal.Switches] = [.today, .outfits, .neglect, .weekends, .release, .outfitsOff]
 
     private static let everyEighthDay = GearPacing.PlayStyle(title: "An hour, once every eight days", sessions: GearPacing.regular.sessions, daysBetween: 8)
 
@@ -104,7 +104,7 @@ public enum EconomyReport: PacingReport {
     }
 
     private static func returning() throws -> String {
-        let settings: [EconomyRehearsal.Switches] = [.today, .release, .everything]
+        let settings: [EconomyRehearsal.Switches] = [.today, .weekends, .release]
         let rows = try [4, 8, 26].map { weeks in
             let player = try even(70, "\(weeks) weeks", daysAway: Double(weeks) * 7)
             let careers = try settings.map { try run(player, $0, .regained) }
