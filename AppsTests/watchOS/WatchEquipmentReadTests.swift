@@ -317,6 +317,31 @@ struct WatchInventoryCapacityTests {
         #expect(inventory(model, fixture, bag: bag).overflow == copies.suffix(1).map(\.id) + ["bag:lamp_lesser"])
     }
 
+    @Test("A tap opens whatever a space holds, and nothing only where there is nothing")
+    func everythingHeldOpens() async throws {
+        let fixture = EquipmentReadFixture()
+        defer { fixture.clean() }
+        let copy = equipmentCopies(1)[0]
+        // Everything a bag can hold: not the retired coins, nor the Barbell, which has a record of its own.
+        let held = ItemCatalog.all.filter { $0.id != ItemCatalog.coins && $0.id.rawValue != EquipmentItemID.ironboundBarbell.rawValue }
+        let model = WatchEquipmentReadModel(settings: fixture.settings, rootURL: fixture.root,
+            request: { _, _ in .init(items: [copy]) })
+        let bag = WatchBagReadModel(settings: fixture.settings, rootURL: fixture.root,
+            request: { _, _ in .init(stacks: held.map { .init(itemID: $0.id, quantity: 1) }, worn: [], coins: 0) })
+        await model.refresh()
+        #expect(inventory(model, fixture, bag: bag).opening(for: "bag:lamp_lesser") == .stack("lamp_lesser"),
+                "There is nothing to rub until the Watch has read the stack.")
+        await bag.refresh()
+        let page = inventory(model, fixture, bag: bag)
+        #expect(page.opening(for: nil) == nil)
+        #expect(page.opening(for: InventoryArrangement.currencyID) == .kinetics)
+        #expect(page.opening(for: copy.id) == .equipment(copy.id))
+        for item in held {
+            let expected = LampGrade(itemID: item.id).map(WatchInventoryOpening.lamp) ?? .stack(item.id)
+            #expect(page.opening(for: BagInventoryProjection.Row.id(for: item.id)) == expected, "\(item.name)")
+        }
+    }
+
     private func inventory(_ model: WatchEquipmentReadModel, _ fixture: EquipmentReadFixture,
                            bag: WatchBagReadModel? = nil) -> WatchInventoryScreen {
         WatchInventoryScreen(model: model, skills: .preview(kineticsBalance: 250), settings: fixture.settings,
@@ -332,6 +357,72 @@ struct WatchInventoryCapacityTests {
                 sourceWorkoutID: "workout-\(10 + index)",
                 acquiredAt: Date(timeIntervalSince1970: 1_799_000_000 - Double(index)), isEquipped: false)
         }
+    }
+}
+
+/// The Equipment page (`sh-watch-inventory-grid`), asked of its real view over real
+/// reads. The Barbell has a record of its own; every other worn piece is the bag's.
+@MainActor
+@Suite("Watch equipment page", .serialized)
+struct WatchWornPiecesTests {
+    @Test("Each worn piece is in its own slot, and one the page has no slot for is listed beside them")
+    func wornPiecesShow() async throws {
+        let fixture = EquipmentReadFixture()
+        defer { fixture.clean() }
+        let page = wornPieces(fixture, worn: [("head", "leather_hood"), ("neck", "road_amulet"), ("ring", "lotus_band")])
+        await page.model.refresh()
+        await page.bag.refresh()
+        #expect(page.loadout.bySlot[.head] == .bagItem("leather_hood"))
+        #expect(page.loadout.bySlot[.weapon] == .barbell(equipmentFixture(equipped: true).items[0]))
+        #expect(page.loadout.bySlot[.body] == nil)
+        #expect(page.besideTheRails == [.neck, .ring])
+        #expect(page.portrait == .ironbound)
+    }
+
+    @Test("A slot is only called empty once both reads have come in")
+    func emptyNeedsBothReads() async throws {
+        let fixture = EquipmentReadFixture()
+        defer { fixture.clean() }
+        let page = wornPieces(fixture, worn: [])
+        #expect(!page.knowsEverySlot)
+        await page.model.refresh()
+        #expect(!page.knowsEverySlot)
+        await page.bag.refresh()
+        #expect(page.knowsEverySlot)
+    }
+
+    /// The server takes the Barbell off when a weapon from the bag goes on, so
+    /// a record that still says it is worn is an old one.
+    @Test("With a weapon from the bag in hand, the picture no longer holds the mace")
+    func bagWeaponReplacesTheMace() async throws {
+        let fixture = EquipmentReadFixture()
+        defer { fixture.clean() }
+        let page = wornPieces(fixture, worn: [("weapon", "moor_cudgel")])
+        await page.model.refresh()
+        #expect(page.portrait == .ironbound)
+        await page.bag.refresh()
+        #expect(page.loadout.bySlot[.weapon] == .bagItem("moor_cudgel"))
+        #expect(page.portrait == .unarmed)
+    }
+
+    @Test("Something from the bag says how many are held, whether it is worn and what wearing it does")
+    func bagItemFacts() {
+        #expect(WatchBagItemFacts(itemID: "bread", spare: 3, isWorn: false).state == "3 in inventory")
+        #expect(WatchBagItemFacts(itemID: "bread", spare: 3, isWorn: false).facts.isEmpty)
+        let hood = WatchBagItemFacts(itemID: "leather_hood", spare: 0, isWorn: true)
+        #expect(hood.state == "Equipped")
+        #expect(hood.facts.contains("+3 defence") && hood.facts.contains("Head slot"))
+        #expect(WatchBagItemFacts(itemID: "leather_hood", spare: 2, isWorn: true).state == "Equipped · 2 more in inventory")
+    }
+
+    private func wornPieces(_ fixture: EquipmentReadFixture, worn: [(slot: String, itemID: String)]) -> WatchWornPieces {
+        WatchWornPieces(
+            model: .init(settings: fixture.settings, rootURL: fixture.root,
+                request: { _, _ in equipmentFixture(equipped: true) }),
+            bag: .init(settings: fixture.settings, rootURL: fixture.root, request: { _, _ in
+                .init(stacks: worn.map { .init(itemID: ItemID(rawValue: $0.itemID), quantity: 1) },
+                      worn: worn.map { .init(slot: $0.slot, itemID: $0.itemID) }, coins: 0)
+            }), selected: .constant(.weapon), refresh: {})
     }
 }
 

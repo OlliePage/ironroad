@@ -72,6 +72,9 @@ final class WatchBagReadModel: ObservableObject {
         guard let payload = read.value, let rows = try? BagInventoryProjection.rows(payload) else { return [] }
         return rows.map(\.stack)
     }
+    /// What the server says is worn from the bag. The Barbell is not here: its
+    /// own record says whether it is (`WatchEquipmentReadModel`).
+    var worn: [WornSlot: ItemID] { [:] }
     var isLoading: Bool { read.isLoading }
     var failure: WatchReadFailure? { read.failure }
     var hasLoadedOnce: Bool { read.value != nil }

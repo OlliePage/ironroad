@@ -2,6 +2,14 @@ import IronroadCore
 import SwiftUI
 import UIKit
 
+/// What a tap on something in the inventory opens.
+enum WatchInventoryOpening: Hashable {
+    case equipment(String)
+    case lamp(LampGrade)
+    case stack(ItemID)
+    case kinetics
+}
+
 struct WatchInventoryScreen: View {
     @ObservedObject var model: WatchEquipmentReadModel
     @ObservedObject var skills: SkillGridViewModel
@@ -14,9 +22,8 @@ struct WatchInventoryScreen: View {
     @State private var drag: WatchInventoryDrag?
     @GestureState private var fingerIsDown = false
     @State private var targetedSlot: Int?
-    @State private var selectedItem: String?
+    @State private var opened: WatchInventoryOpening?
     @State private var movingID: String?
-    @State private var rubbingLamp: LampGrade?
 
     private var balance: Int64 { skills.kinetics?.balance ?? 0 }
     private var bagItems: [OwnedEquipmentItemPayload] { model.items.filter { !$0.isEquipped } }
@@ -94,8 +101,7 @@ struct WatchInventoryScreen: View {
                                 .contentShape(Rectangle())
                                 .onTapGesture {
                                     guard movingID == nil else { return }
-                                    if let grade = lampGrade(forBagID: id) { rubbingLamp = grade }
-                                    else { selectedItem = bagItems.first { $0.id == id }?.id }
+                                    opened = opening(for: id)
                                 }
                                 .accessibilityIdentifier("watch.inventory.overflow.\(index)")
                         }
@@ -117,16 +123,21 @@ struct WatchInventoryScreen: View {
             .accessibilityIdentifier("watch.inventory")
         }
         .onChange(of: fingerIsDown) { _, down in if !down { cancelDrag() } }
-        .onChange(of: scope) { _, _ in cancelMove(); selectedItem = nil }
+        .onChange(of: scope) { _, _ in
+            cancelMove()
+            // The lamp ritual handles a change of connection itself.
+            if case .lamp = opened {} else { opened = nil }
+        }
         .onChange(of: availableIDs) { _, _ in cancelMove() }
         .onChange(of: settings.inventoryArrangementRevision) { _, _ in cancelMove() }
         .onChange(of: scenePhase) { _, phase in if phase != .active { cancelMove() } }
         .onDisappear { cancelMove() }
-        .navigationDestination(item: $selectedItem) { id in
-            WatchEquipmentItemScreen(model: model, itemID: id, refresh: refresh)
-        }
-        .navigationDestination(item: $rubbingLamp) { grade in
-            WatchLampRitualScreen(grade: grade, skills: skills, bag: bag, store: lampRitual, refresh: refresh)
+        .navigationDestination(item: $opened) { opening in
+            switch opening {
+            case .equipment(let id): WatchEquipmentItemScreen(model: model, itemID: id, refresh: refresh)
+            case .lamp(let grade): WatchLampRitualScreen(grade: grade, skills: skills, bag: bag, store: lampRitual, refresh: refresh)
+            case .stack, .kinetics: EmptyView()
+            }
         }
     }
 
@@ -137,6 +148,13 @@ struct WatchInventoryScreen: View {
             reserved: id.map { !availableIDs.contains($0) } ?? false,
             unownedArt: id.flatMap(WatchBagArt.entry(forUnownedBagID:)),
             stackQuantity: id.flatMap(stackQuantity(forBagID:)))
+    }
+
+    /// What a tap on `id` opens; nil where it does nothing.
+    func opening(for id: String?) -> WatchInventoryOpening? {
+        guard let id else { return nil }
+        if let grade = lampGrade(forBagID: id) { return .lamp(grade) }
+        return bagItems.contains { $0.id == id } ? .equipment(id) : nil
     }
 
     /// A held lamp stack opens the lamp ritual; an empty or unread stack has nothing to rub.
@@ -156,11 +174,9 @@ struct WatchInventoryScreen: View {
 
     @ViewBuilder private func slot(_ index: Int) -> some View {
         let id = slots[index]
-        let item = bagItems.first { $0.id == id }
         // The clue scroll (and its casket) live in the bag without an owned
-        // equipment record (PR #149, `it-quests-ui`), so `item` above is
-        // always nil for them; `isClue` is what tells that apart from any
-        // other phone-only bag entry the Watch doesn't fully model yet. Those
+        // equipment record (PR #149, `it-quests-ui`); `isClue` is what tells
+        // that apart from any other bag entry the Watch has no record for. Those
         // other entries (the phone's `bag:`-prefixed stacks, e.g. lamps) draw
         // through `WatchBagArt` below and, once `WatchBagReadModel` has read
         // one, carry a real count — but they are still never draggable and
@@ -207,8 +223,7 @@ struct WatchInventoryScreen: View {
                 .contentShape(Rectangle())
                 .onTapGesture {
                     if let movingID { move(movingID, to: index); self.movingID = nil }
-                    else if let grade = lampGrade(forBagID: id) { rubbingLamp = grade }
-                    else { selectedItem = item?.id }
+                    else { opened = opening(for: id) }
                 }
                 .accessibilityIdentifier("watch.inventory.slot.\(index)")
             if let id, availableIDs.contains(id) {
@@ -237,7 +252,7 @@ struct WatchInventoryScreen: View {
                 )
                 .contextMenu {
                     Button("Move item") { cancelDrag(); movingID = id }
-                    if let item { Button("Inspect item") { selectedItem = item.id } }
+                    if let opening = opening(for: id) { Button("Inspect item") { opened = opening } }
                 }
             } else { content }
         }
@@ -400,51 +415,15 @@ struct WatchInventoryCell: View {
     }
 }
 
-enum WatchEquipmentPosition: String, CaseIterable, Identifiable {
-    case head, body, legs, feet, cape, hands, weapon, shield
-    var id: String { rawValue }
-    var title: String { rawValue.capitalized }
-    var asset: String { "Equipment" + title }
-}
-
 struct WatchEquipmentScreen: View {
     @ObservedObject var model: WatchEquipmentReadModel
+    @ObservedObject var bag: WatchBagReadModel
     let refresh: () async -> Void
-    @State private var selected: WatchEquipmentPosition = .weapon
+    @State private var selected: WornSlot = .weapon
 
     var body: some View {
         WatchMasterScreen(title: "Equipment") {
-            HStack(spacing: 0) {
-                rail([.head, .body, .legs, .feet])
-                WatchCharacterPortrait(artwork: WatchCharacterArtwork.resolve(model.state))
-                rail([.cape, .hands, .weapon, .shield])
-            }
-            if selected == .weapon, let item = model.state?.equippedItem(in: .weapon) {
-                NavigationLink {
-                    WatchEquipmentItemScreen(model: model, itemID: item.id, refresh: refresh)
-                } label: {
-                    WatchMasterPanel {
-                        HStack(spacing: 6) {
-                            WatchMasterIcon(name: item.item.assetName, size: 29)
-                            VStack(alignment: .leading, spacing: 3) {
-                                IronroadStyle.numberText(item.item.name, size: 16)
-                                    .foregroundStyle(WatchMasterStyle.gold)
-                                Text("Weapon · equipped").font(.caption2)
-                            }
-                            Spacer(minLength: 0)
-                            Image(systemName: "chevron.right").font(.caption2)
-                        }
-                    }
-                }.buttonStyle(.plain)
-                .accessibilityIdentifier("watch.equipment.item.\(item.id)")
-            } else {
-                WatchMasterPanel {
-                    IronroadStyle.numberText(selected.title, size: 17)
-                        .foregroundStyle(WatchMasterStyle.gold)
-                    Text(model.hasLoadedOnce ? "Nothing equipped" : "Equipment not received")
-                        .foregroundStyle(WatchMasterStyle.muted)
-                }.accessibilityIdentifier("watch.equipment.selected-slot")
-            }
+            WatchWornPieces(model: model, bag: bag, selected: $selected, refresh: refresh)
             NavigationLink(value: WatchOutcomeDestination.tab(.inventory)) {
                 WatchMasterRow(icon: "NavInventory", title: "Inventory",
                                value: "")
@@ -458,24 +437,77 @@ struct WatchEquipmentScreen: View {
         .task(id: model.requestIdentity) { await refresh() }
         .accessibilityIdentifier("watch.equipment")
     }
+}
 
-    private func rail(_ positions: [WatchEquipmentPosition]) -> some View {
+/// The character between its slots, and what the chosen slot holds.
+struct WatchWornPieces: View {
+    @ObservedObject var model: WatchEquipmentReadModel
+    @ObservedObject var bag: WatchBagReadModel
+    @Binding var selected: WornSlot
+    let refresh: () async -> Void
+
+    private static let leftRail: [WornSlot] = [.head, .body, .legs, .feet]
+    private static let rightRail: [WornSlot] = [.cape, .hands, .weapon, .shield]
+
+    /// Everything worn, from the two reads that each know part of it.
+    var loadout: WornLoadout { WornLoadout(equipment: model.state, bagWorn: [:]) }
+    /// Worn in a slot the rails have no space for, such as a ring.
+    var besideTheRails: [WornSlot] { [] }
+    /// Until both reads have come in, a slot with nothing in it may not be empty.
+    var knowsEverySlot: Bool { model.hasLoadedOnce }
+    var portrait: WatchCharacterArtwork? { WatchCharacterArtwork.resolve(model.state) }
+
+    var body: some View {
+        HStack(spacing: 0) {
+            rail(Self.leftRail)
+            WatchCharacterPortrait(artwork: portrait)
+            rail(Self.rightRail)
+        }
+        if selected == .weapon, let item = model.state?.equippedItem(in: .weapon) {
+            NavigationLink {
+                WatchEquipmentItemScreen(model: model, itemID: item.id, refresh: refresh)
+            } label: {
+                WatchMasterPanel {
+                    HStack(spacing: 6) {
+                        WatchMasterIcon(name: item.item.assetName, size: 29)
+                        VStack(alignment: .leading, spacing: 3) {
+                            IronroadStyle.numberText(item.item.name, size: 16)
+                                .foregroundStyle(WatchMasterStyle.gold)
+                            Text("Weapon · equipped").font(.caption2)
+                        }
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.right").font(.caption2)
+                    }
+                }
+            }.buttonStyle(.plain)
+            .accessibilityIdentifier("watch.equipment.item.\(item.id)")
+        } else {
+            WatchMasterPanel {
+                IronroadStyle.numberText(selected.rawValue.capitalized, size: 17)
+                    .foregroundStyle(WatchMasterStyle.gold)
+                Text(knowsEverySlot ? "Nothing equipped" : "Equipment not received")
+                    .foregroundStyle(WatchMasterStyle.muted)
+            }.accessibilityIdentifier("watch.equipment.selected-slot")
+        }
+    }
+
+    private func rail(_ slots: [WornSlot]) -> some View {
         VStack(spacing: 0) {
-            ForEach(positions) { position in
-                let item = position == .weapon ? model.state?.equippedItem(in: .weapon) : nil
-                Button { selected = position } label: {
-                    WatchMasterIcon(name: item?.item.assetName ?? position.asset, size: 25)
+            ForEach(slots, id: \.self) { slot in
+                let item = slot == .weapon ? model.state?.equippedItem(in: .weapon) : nil
+                Button { selected = slot } label: {
+                    WatchMasterIcon(name: item?.item.assetName ?? "Equipment" + slot.rawValue.capitalized, size: 25)
                         .opacity(item == nil ? 0.72 : 1)
                         .frame(width: 34, height: 34)
                         .background(RoundedRectangle(cornerRadius: 4).fill(WatchMasterStyle.panel))
                         .overlay(RoundedRectangle(cornerRadius: 4).stroke(
-                            selected == position || item != nil ? WatchMasterStyle.gold.opacity(0.7)
+                            selected == slot || item != nil ? WatchMasterStyle.gold.opacity(0.7)
                                 : WatchMasterStyle.bronze.opacity(0.7), lineWidth: 0.8))
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityIdentifier("watch.equipment.slot.\(position.rawValue)")
+                .accessibilityIdentifier("watch.equipment.slot.\(slot.rawValue)")
             }
         }.frame(width: 36)
     }
@@ -612,6 +644,18 @@ struct WatchEquipmentItemFacts: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
+}
+
+/// What is known about something from the iPhone's bag, worn or spare.
+struct WatchBagItemFacts: View {
+    let itemID: ItemID
+    let spare: Int
+    let isWorn: Bool
+
+    var state: String { "" }
+    var facts: [String] { [] }
+
+    var body: some View { EmptyView() }
 }
 
 enum WatchEquipmentPresentation {
