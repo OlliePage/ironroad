@@ -5187,7 +5187,7 @@
       "id": "qa-economy-balance",
       "area": "quality",
       "title": "Full-career progression and economy rehearsal",
-      "status": "open",
+      "status": "active",
       "size": "M",
       "summary": "A repeatable rehearsal of whole careers, first as a report: what a beginner, a mid-game, a maxed, a lopsided and a returning player earn, find and can buy, with each bonus on and off, counted in workouts. It reports and never changes a number. The gear half is already measured (pr-gear-grade-options). Afterwards the same questions on a signed phone, with fights, deaths and regions.",
       "depends": [
@@ -5200,8 +5200,9 @@
       "evidence": [
         "docs/roadmap/2026-09-08-full-game-audit.md"
       ],
-      "updated": "2026-12-22",
-      "releaseRequired": true
+      "updated": "2026-12-23",
+      "releaseRequired": true,
+      "session": "claude/keen-dirac-1qeos2 — being measured now, on the joined branch (pull request 428), because Ollie asked for it on 23 December; it was planned for 25 December on claude/compassionate-meitner-1sjk5z"
     },
     {
       "id": "qa-content-complete",
@@ -12051,7 +12052,7 @@
       "id": "pr-bonus-weekends-on",
       "area": "progression",
       "title": "Bonus weekends switched on",
-      "status": "branch",
+      "status": "active",
       "size": "S",
       "summary": "Ollie gave the word on 22 December: surprise bonus weekends go live in the release after December's, together with the lifting outfits. Six weekends a year, shared by everyone and never announced beforehand, pay one and a half times the XP for workouts and recorded activities, on top of any outfit worn. December's release has to come first, because it stops older apps failing to read a workout result that carries a bonus weekend.",
       "depends": [
@@ -12064,8 +12065,9 @@
         "docs/operations/production-runbook.md",
         "fly.toml"
       ],
-      "updated": "2026-12-22",
-      "branch": "claude/keen-dirac-1qeos2"
+      "updated": "2026-12-23",
+      "branch": "claude/keen-dirac-1qeos2",
+      "session": "claude/keen-dirac-1qeos2 — showing when a bonus weekend ends in the player's own time"
     },
     {
       "id": "pr-neglect-bonus-on",
