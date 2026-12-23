@@ -190,6 +190,49 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
         XCTAssertTrue(text.contains("+69") && text.contains("+700") && text.contains("14"), text)
     }
 
+    @Observable
+    final class Latest {
+        var workout: WorkoutSummaryPayload
+        init(_ workout: WorkoutSummaryPayload) { self.workout = workout }
+    }
+
+    private struct FromHome: View {
+        let latest: Latest
+        let settings: ConnectionSettings
+        let detail: @Sendable () async throws -> WorkoutDetailPayload
+        var body: some View {
+            VStack(spacing: 0) {
+                Text("Latest: \(latest.workout.title)")
+                NavigationStack {
+                    PhoneWorkoutDetailScreen(summary: latest.workout, settings: settings, xpFinalizationRevision: 0,
+                                             detailRequest: { [detail] _, _, _ in try await detail() })
+                }
+            }
+        }
+    }
+
+    /// Home passes whichever workout is latest. A page open when another lands
+    /// stays with its own, and so does its result button.
+    func testAnOpenPageStaysWithItsWorkoutWhenANewerOneLands() async throws {
+        let (opened, detail) = Self.adjustmentFixtures()
+        let newer = WorkoutSummaryPayload(id: "legs", title: "Leg day", startedAt: opened.endedAt,
+            endedAt: opened.endedAt.addingTimeInterval(3_600), exerciseCount: 1, attributions: opened.attributions,
+            detailsAvailable: true)
+        // Its header has only the summary to go by until the details are in.
+        let read = ControlledWorkoutRead(detail)
+        await read.holdNext()
+        let latest = Latest(opened)
+        let host = try WorkoutViewHost(FromHome(latest: latest, settings: Self.adjustmentSettings(),
+                                                detail: { try await read.read() }))
+        _ = try await host.renderedText(test: self, name: "log-detail-opened", until: { $0.contains("latest: pull day") })
+        latest.workout = newer
+        let after = try await host.renderedText(test: self, name: "log-detail-newer-landed", until: { $0.contains("latest: leg day") })
+        await read.releaseAll()
+        host.close()
+        XCTAssertEqual(after.components(separatedBy: "leg day").count - 1, 1, after)
+        XCTAssertTrue(after.contains("pull day"), after)
+    }
+
     /// An entry from Apple Health has no sets to show and is missing nothing, so while
     /// its page waits for the details it must not call itself an old record.
     func testAnAppleHealthPageStillWaitingIsNotCalledASummaryOnlyRecord() async throws {

@@ -135,7 +135,7 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                       -- 2026): a Hevy-touched activity's receipt sits
                       -- inside its parent Hevy workout's own row (owner
                       -- decision 6, folded in below by
-                      -- readHevyWorkoutActivityCredit) — its own synthetic
+                      -- readHevyWorkoutActivities) — its own synthetic
                       -- "activity-…" award must not also list separately,
                       -- or the same XP is shown, and counted into skill
                       -- totals, twice. A still-`pending` Hevy record counts
@@ -192,7 +192,7 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
             // raw workout attributions above exclude it — fold it back in
             // here, or the Adventure Log list row for that workout
             // contradicts its own detail screen.
-            let activityCredit = try readHevyWorkoutActivityCredit(
+            let activities = try readHevyWorkoutActivities(
                 workoutIDs: workoutIDs,
                 stored: stored,
                 for: user,
@@ -226,24 +226,21 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                     from: row,
                     workoutID: workoutID
                 )
-                let baseAttributions = attributions[workoutID] ?? []
-                let mergedAttributions = activityCredit[workoutID].map {
-                    mergeAttributions(baseAttributions, $0)
-                } ?? baseAttributions
+                let inside = activities[workoutID] ?? []
                 return WorkoutSummaryPayload(
                     id: workoutID,
                     title: title ?? "Workout",
                     startedAt: startedAt.map(Date.init(timeIntervalSince1970:)),
                     endedAt: Date(timeIntervalSince1970: endedAt ?? occurredAt),
                     exerciseCount: exerciseCount,
-                    attributions: mergedAttributions,
+                    attributions: mergeAttributions(attributions[workoutID] ?? [], inside.flatMap(\.credited)),
                     detailsAvailable: detailsAvailable == 1,
                     recoveryEnergyDebit: recoveryEnergyDebit,
                     recoveryEnergyXP: energyXP[workoutID],
                     bonusWeekend: try readBonusWeekend(workoutID: workoutID, in: db, for: user),
                     comeback: try readComeback(sourceID: workoutID, in: db, for: user),
                     drinks: try readUsedDrinks(workoutID: workoutID, in: db, for: user),
-                    bonusAttributions: try readHistoricalBonus(id: workoutID, stored: stored, in: db, for: user)
+                    bonusAttributions: try readWorkoutBonus(id: workoutID, activities: inside, stored: stored, in: db, for: user)
                 )
             }
         }
@@ -382,7 +379,7 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                 drinks: try readUsedDrinks(workoutID: workoutID, in: db, for: user),
                 activity: activity,
                 activities: activities,
-                bonusAttributions: try readHistoricalBonus(id: workoutID, stored: stored, in: db, for: user)
+                bonusAttributions: try readWorkoutBonus(id: workoutID, activities: activities ?? [], stored: stored, in: db, for: user)
             )
             if !isDerivedAward {
                 try validateReconciliation(detail, constants: constants)
@@ -654,25 +651,22 @@ private func readWorkoutAttributions(
     }
 }
 
-/// Review fix (finding 1, PR #187, 28 Sep 2026): the credited XP a Hevy
-/// workout's own settled activities carry, batched across a page of
-/// workouts for the Adventure Log list — the same ledger read
-/// `readActivityReceipt` does one activity at a time
-/// (`Sources/IronroadPersistence/SQLiteActivityReceipts.swift`), without
-/// building a full receipt per row. A Hevy-sourced touch — founding,
+/// Review fix (finding 1, PR #187, 28 Sep 2026): the settled activities a
+/// Hevy workout holds, for a page of workouts in the Adventure Log list,
+/// whose credited XP and muscle memory its row adds to the workout's own.
+/// A Hevy-sourced touch — founding,
 /// linked, still-`pending` (finding 6, PR #228) or separated — counts,
 /// matching `activityHasAHevyRecord` exactly; an activity founded and paid
 /// by Health with no Hevy record at all never reaches a Hevy workout's own
 /// list row.
-private func readHevyWorkoutActivityCredit(
+private func readHevyWorkoutActivities(
     workoutIDs: [String],
     stored: StoredEnergyHistory,
     for user: UserID,
     from db: Database
-) throws -> [String: [WorkoutXPAttributionPayload]] {
+) throws -> [String: [ActivityReceiptPayload]] {
     try Dictionary(uniqueKeysWithValues: workoutIDs.map { id in
-        let receipts = try readHistoricalActivityReceiptsForWorkout(id: id, stored: stored, in: db, for: user)
-        return (id, mergeAttributions([], receipts.flatMap(\.credited)))
+        (id, try readHistoricalActivityReceiptsForWorkout(id: id, stored: stored, in: db, for: user))
     })
 }
 
@@ -680,7 +674,7 @@ private func readHevyWorkoutActivityCredit(
 /// `WorkoutExercisePayload`'s own `summedAttributions` produces, kept
 /// separate here since this file merges two already-built attribution
 /// lists rather than raw set rows.
-private func mergeAttributions(
+func mergeAttributions(
     _ base: [WorkoutXPAttributionPayload], _ extra: [WorkoutXPAttributionPayload]
 ) -> [WorkoutXPAttributionPayload] {
     var totals: [Skill: Double] = [:]

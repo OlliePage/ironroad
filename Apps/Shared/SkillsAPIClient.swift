@@ -61,7 +61,8 @@ enum SkillsAPIError: Error, LocalizedError, Equatable {
 
 /// The one shape every diary route's error body can carry
 /// (`WebhookRouter.apiError`): `{"error":{"code": "…", …}}`. Decoded only to
-/// tell `diaries_unavailable` (the feature is off) apart from any other 503.
+/// tell `diaries_unavailable` (the feature is off) apart from any other 503,
+/// and the forecast's `too_many_plans` from any other 409.
 private struct DiaryAPIErrorEnvelope: Decodable {
     struct Body: Decodable { let code: String }
     let error: Body
@@ -113,6 +114,11 @@ struct FightNeedsNewerApp: Error, Equatable, LocalizedError {
 struct FightNotRecorded: Error, Equatable, LocalizedError {
     var errorDescription: String? { FightCopy.notRecorded }
 }
+
+/// `POST /forecast/plans` answers 409 for two reasons: the routines have never
+/// been read, which stays `SkillsAPIError.conflict`, and the plan holds as many
+/// sessions as it can, which is this.
+struct XPForecastPlanIsFull: Error {}
 
 struct SkillsAPIClient: Sendable {
     typealias Transport = @Sendable (URLRequest) async throws -> (Data, URLResponse)
@@ -688,6 +694,8 @@ struct SkillsAPIClient: Sendable {
         case 200..<300: break
         case 400: throw SkillsAPIError.invalidRequest
         case 401, 403: throw SkillsAPIError.unauthorised
+        case 409 where (try? JSONDecoder().decode(DiaryAPIErrorEnvelope.self, from: data))?.error.code == "too_many_plans":
+            throw XPForecastPlanIsFull()
         case 409: throw SkillsAPIError.conflict
         case 410: throw SkillsAPIError.fightRetired
         case 412: throw SkillsAPIError.stale

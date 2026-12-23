@@ -715,6 +715,28 @@ struct DiaryGuideTests {
         }
     }
 
+    @Test("What an open goal has left is never nothing, however little it is")
+    func leftIsNeverNothing() throws {
+        let bench = DiaryLibraryTemplate(id: "bench", title: "Bench Press (Barbell)", type: "weight_reps",
+                                         primaryMuscleGroup: "chest", isCustom: false)
+        let cases: [(DiaryRequirement, DiaryEvidence, String)] = [
+            (.totalDistance([.running], metres: 100_000),
+             Self.evidence(outings: [Self.outing("a", .running, daysAgo: 1, seconds: 36_000, metres: 99_999.7)]), "1 m"),
+            (.totalDistance([.running], metres: 100_000),
+             Self.evidence(outings: [Self.outing("a", .running, daysAgo: 1, seconds: 36_000, metres: 90_001)]), "10 km"),
+            (.totalAscent([.hiking], metres: 1_345),
+             Self.evidence(outings: [Self.outing("a", .hiking, daysAgo: 1, seconds: 36_000, ascent: 1_344.7)]), "1 m"),
+            // 62.4995 × 8 is 499.996 kg.
+            (.lifetimeVolume(TestMovements.barbellAny, kilograms: 500),
+             Self.evidence(sets: [Self.set(bench, workout: "a", daysAgo: 1, kilograms: 62.4995, repetitions: 8)]), "0.1 kg")
+        ]
+        for (requirement, evidence, left) in cases {
+            let task = DiaryTask("test.left", "road", .easy, "A test task.", requirement)
+            let note = try #require(Self.guides([task], evidence, library: [bench])[task.id]?.note)
+            #expect(note.hasPrefix("\(left) to go."), "\(note)")
+        }
+    }
+
     @Test("The words on and under every stepper are registered with the copy scan")
     func stepperWordsAreRegistered() {
         let registered = Set(DisplayCopyRegistry.allDisplayStrings().filter { $0.context == "diaries" }.map(\.text))

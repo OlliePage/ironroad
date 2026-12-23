@@ -327,6 +327,8 @@ enum WatchBagArt {
             // commissioning new Watch-only art.
             return Entry(assetName: "RoadwardenLamp\(grade.rawValue.capitalized)Icon", label: item.name)
         }
+        // The boots' own picture is iOS-only as well, and shared the same way.
+        if itemID == "roadwarden_boots" { return Entry(assetName: "RoadwardenBootsIcon", label: item.name) }
         if let name = ItemArtworkAsset.name(for: itemID, imageExists: { UIImage(named: $0) != nil }) {
             return Entry(assetName: name, label: item.name)
         }

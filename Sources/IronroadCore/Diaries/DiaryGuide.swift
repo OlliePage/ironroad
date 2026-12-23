@@ -169,9 +169,9 @@ private struct GuideBuilder {
         case .volumeInSitting:
             return DiaryCopy.anyMix
         case .lifetimeVolume(_, let target):
-            return "\(DiaryCopy.toGo(DiaryFormat.kilograms(left(of: target)))) \(DiaryCopy.anyMix)"
+            return "\(DiaryCopy.toGo(DiaryFormat.kilograms(DiaryFormat.unmet(left(of: target), goal: 0, step: 0.1)))) \(DiaryCopy.anyMix)"
         case .lifetimeRepetitions(_, let target):
-            return "\(DiaryCopy.toGo(DiaryCopy.repetitions(left(of: target)))) \(DiaryCopy.anyMix)"
+            return "\(DiaryCopy.toGo(DiaryCopy.repetitions(DiaryFormat.unmet(left(of: target), goal: 0)))) \(DiaryCopy.anyMix)"
         case .logOuting:
             return DiaryCopy.anyLength
         case .logEachOuting(let groups):
@@ -182,11 +182,12 @@ private struct GuideBuilder {
              .outingAscent(let kinds, _):
             return kinds.count > 1 ? DiaryCopy.allCount(ordered(kinds)) : nil
         case .totalDistance(let kinds, let target):
-            return total(left: DiaryFormat.distance(metres: left(of: target)), kinds)
+            let metres = left(of: target)
+            return total(left: DiaryFormat.distance(metres: DiaryFormat.unmet(metres, goal: 0, step: metres < 1_000 ? 1 : 10)), kinds)
         case .totalDuration(let kinds, let target):
             return total(left: hoursOrMinutes(left(of: target)), kinds)
         case .totalAscent(let kinds, let target):
-            return total(left: DiaryFormat.metres(left(of: target)), kinds)
+            return total(left: DiaryFormat.metres(DiaryFormat.unmet(left(of: target), goal: 0)), kinds)
         }
     }
 

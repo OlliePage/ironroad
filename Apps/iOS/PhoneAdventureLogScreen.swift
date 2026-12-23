@@ -535,7 +535,14 @@ struct PhoneWorkoutRow: View {
 }
 
 struct PhoneWorkoutDetailScreen: View {
-    let summary: WorkoutSummaryPayload
+    /// What the opener passes now. Home passes its latest workout, which can
+    /// become another one while this page is open.
+    private let passedSummary: WorkoutSummaryPayload
+    @State private var openedSummary: WorkoutSummaryPayload
+    /// The workout this page was opened for, as last read.
+    private var summary: WorkoutSummaryPayload {
+        passedSummary.id == openedSummary.id ? passedSummary : openedSummary
+    }
     @ObservedObject var settings: ConnectionSettings
     let xpFinalizationRevision: Int
     private let outcomeInbox: PhoneOutcomeInbox?
@@ -560,7 +567,8 @@ struct PhoneWorkoutDetailScreen: View {
     ) {
         _originScope = State(initialValue: ReadRequestIdentity.current(settings).scope)
         self.depth = depth
-        self.summary = summary
+        passedSummary = summary
+        _openedSummary = State(initialValue: summary)
         self.settings = settings
         self.xpFinalizationRevision = xpFinalizationRevision
         self.outcomeInbox = outcomeInbox
@@ -2147,7 +2155,7 @@ private struct PhoneWorkoutDropButton: View {
                 PhoneDropCasketIcon(isOpen: false)
                     .frame(width: 29, height: 29)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("SESSION DROP")
+                    Text("LOOT BOX")
                         .font(IronroadStyle.font(.label, size: 12))
                         .tracking(0.8)
                         .foregroundStyle(IronroadStyle.header)

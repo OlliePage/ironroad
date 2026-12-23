@@ -37,6 +37,15 @@ public enum DiaryFormat {
         return result
     }
 
+    /// `value` to the nearest `step` its text is printed in, for a goal that
+    /// is still open: one that rounds to the goal itself would read as having
+    /// met it, so it stays a step on its own side. What is left has a goal of 0.
+    public static func unmet(_ value: Double, goal: Double, step: Double = 1) -> Double {
+        let steps = value / step, nearest = steps.rounded()
+        guard nearest == (goal / step).rounded() else { return nearest * step }
+        return steps.rounded(value < goal ? .down : .up) * step
+    }
+
     public static func count(_ value: Double) -> String { trimmed(value, maximumDecimals: 0) }
 
     public static func kilograms(_ value: Double) -> String { trimmed(value, maximumDecimals: 1) + " kg" }

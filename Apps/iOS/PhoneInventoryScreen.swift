@@ -68,7 +68,7 @@ struct PhoneInventoryScreen: View {
     private var scope: String { "\(ReadRequestIdentity.current(settings).scope):\(settings.configurationVersion)" }
     /// The strip under the grid, when nothing is picked to mix.
     private var footerNotice: String? {
-        BagDrinkPresentation.footer(lastResult: bagNotice ?? mixErrorMessage.map { .other($0) }, waitingDrinks: waitingDrinks,
+        BagDrinkPresentation.footer(lastResult: bagNotice ?? mixErrorMessage.map { BagDrinkPresentation.Notice.other($0) }, waitingDrinks: waitingDrinks,
                                     bagIsLastKnown: bagIsLastKnown)
     }
 

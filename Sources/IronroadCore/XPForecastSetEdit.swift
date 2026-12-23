@@ -69,6 +69,29 @@ public struct XPForecastSetEdit: Sendable, Equatable {
             && abs(one.repetitions - other.repetitions) < 0.001
     }
 
+    /// The sets as the plan has them now, for a visit that starts before the
+    /// forecast has been worked out again: `sets` as last read, with the
+    /// plan's `changes` laid over them. It is `applied` the other way round.
+    public static func planned(_ exercise: XPForecastExercisePayload, sets: [SetInput],
+                               changes: [XPForecastOverridePayload]) -> [SetInput] {
+        let positions = exercise.sets.compactMap { set in set.exerciseIndex.map { ($0, set.setIndex) } }
+        guard let last = positions.max(by: { $0 < $1 }) else { return sets }
+        func change(at position: (Int, Int)) -> XPForecastOverridePayload? {
+            changes.first { ($0.exerciseIndex, $0.setIndex) == position }
+        }
+        // A bodyweight set's change names no weight.
+        func changed(_ set: SetInput, by change: XPForecastOverridePayload) -> SetInput {
+            .init(weightKilograms: change.weightKilograms ?? set.weightKilograms,
+                  repetitions: change.repetitions ?? set.repetitions, kind: change.kind ?? set.kind)
+        }
+        var planned = zip(sets, positions).map { set, position in change(at: position).map { changed(set, by: $0) } ?? set }
+        planned += sets.dropFirst(positions.count)
+        while let previous = planned.last, let added = change(at: (last.0, last.1 + 1 + planned.count - positions.count)) {
+            planned.append(changed(.init(weightKilograms: previous.weightKilograms, repetitions: previous.repetitions, kind: "normal"), by: added))
+        }
+        return planned
+    }
+
     private var wasReset: Bool { resets > savedResets }
 
     private func isChanged(_ index: Int) -> Bool {

@@ -15,8 +15,14 @@
         "Workouts can drop whey and creatine to mix into a shake that adds 10% to your next lifting XP.",
         "Bonus XP Potions now work: drink one from your bag to double your next lifting XP.",
         "The seven Elite diary rewards have simpler names, from Barbell Vest to Lotus Ring.",
-        "A mobility session just short of its goal no longer reads as if you had met it.",
-        "The four Armoury weapons you can find now have descriptions of their own."
+        "Achievement goals you haven't met yet no longer read as if you had, in lifts, runs or mobility.",
+        "The four Armoury weapons you can find now have descriptions of their own.",
+        "XP from muscle memory on a run inside a gym workout now shows in your Log.",
+        "Change a set in your XP forecast and go back to it, and it now opens on your new weight.",
+        "Adding to a full XP forecast now tells you to remove something first.",
+        "Your latest workout, opened from Home, stays open when a newer one arrives.",
+        "Deleting a workout now takes its unread result away too.",
+        "The Roadwarden's Boots now have their picture on your Watch."
       ]
     },
     {

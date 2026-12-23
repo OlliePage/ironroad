@@ -136,6 +136,19 @@ struct HealthActivityDeletionTests {
         #expect(try await totals(database).values.allSatisfy { $0 == 0 })
     }
 
+    @Test("Its unread result leaves the inbox, and the other's stays")
+    func theUnreadResultGoesToo() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await record(Self.first, .running, endingAt: Self.morning, in: database)
+        try await record(Self.second, .running, endingAt: Self.evening, in: database)
+        func unread() async throws -> [String] {
+            try await SQLiteGameEventStore(database: database).unseen(limit: 10, for: .owner).outcomes.map(\.sourceWorkoutID)
+        }
+        #expect(try await unread() == ["activity-health-\(Self.first)", "activity-health-\(Self.second)"])
+        try await delete("activity-health-\(Self.first)", from: database)
+        #expect(try await unread() == ["activity-health-\(Self.second)"])
+    }
+
     @Test("What is left is exactly what recording the others alone would have paid")
     func theRestIsPricedAsIfItNeverHappened() async throws {
         let both = try IronroadDatabase.inMemory(), alone = try IronroadDatabase.inMemory()

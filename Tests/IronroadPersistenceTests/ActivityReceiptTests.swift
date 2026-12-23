@@ -511,6 +511,31 @@ struct ActivityReceiptTests {
         }
     }
 
+    /// The same time off, with the next row inside a gym workout. The workout
+    /// shows that row's XP as its own, so its muscle memory belongs there too.
+    @Test func aRowInsideAGymWorkoutBringsItsMuscleMemoryToThatWorkout() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try arrive(healthRow("health-old", start: -90 * 86_400, active: 10_800, metres: 40_000, duration: 10_800), database)
+        try seedHevyWorkout("w", database)
+        try arrive(hevyRow(), database)
+        try freeze("activity-health-old", at: t0, database)
+        let store = SQLiteWorkoutHistoryStore(database: database)
+        // The workout and its row are saved one after the other.
+        for saved in [[], ["w"], ["w", "activity-hevy-w-4"]] {
+            if let id = saved.last { try freeze(id, at: t0.addingTimeInterval(5_400), database) }
+            let detail = try #require(try await store.workout(id: "w", for: .owner))
+            let row = try #require(detail.activities?.first, "saved: \(saved)")
+            let memory = Dictionary(uniqueKeysWithValues: try #require(row.basis).skills.map { ($0.skill, $0.muscleMemoryXP) })
+                .filter { $0.value > 0 }
+            #expect(!memory.isEmpty, "saved: \(saved): without muscle memory this proves nothing")
+            #expect(agree(bySkill(detail.bonusAttributions ?? []), memory), "saved: \(saved)")
+            let entry = try #require(try await store.recentWorkouts(limit: 5, for: .owner).first { $0.id == "w" })
+            #expect(agree(bySkill(entry.bonusAttributions ?? []), memory), "saved: \(saved)")
+            let paid = row.credited.reduce(0) { $0 + $1.xp } + memory.values.reduce(0, +)
+            #expect(abs(entry.totalXPIncludingMuscleMemory - paid) < 1e-6, "saved: \(saved)")
+        }
+    }
+
     @Test func theLevelsInTheSumAreTheOnesHeldJustBefore() async throws {
         let database = try IronroadDatabase.inMemory()
         try arrive(healthRow("health-first", activity: .cycling, start: -86_400, active: 7_200, metres: 50_000, duration: 7_200), database)

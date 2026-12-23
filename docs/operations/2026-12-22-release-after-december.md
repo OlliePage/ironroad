@@ -16,6 +16,7 @@ gives the go-ahead for it separately. Each piece adds its line below in the chan
 | Every player's route asks in one place who is calling. There is one player, so nothing changes for them | none | none |
 | Two diaries, Cycling and Prayer. Rides count, and mindful time is read from Prayer awards already held | none | none; players see neither diary until the list is published |
 | In every diary, minutes and hours round down, and one judging pass sends one notice at most | none | none; from the deploy |
+| A diary goal still unmet never prints as met. The Log counts muscle memory earned inside a gym workout, and deleting a workout takes its unread result out of the inbox | none | none; from the deploy |
 | The seven Elite diary rewards have simpler names. Rewards already claimed still count | none | none |
 | A new item takes rows and a picture, no Swift. The four Armoury weapons gain descriptions | none; the content file goes to version 4 | none |
 | Four lifting outfits multiply what sets earn, and a set by itself pays a quarter of today's XP. New workouts and activities are scored under version 9 ([the design](../superpowers/specs/2026-12-22-gear-engine-design.md)) | none | none; `IRONROAD_GEAR_ENGINE = "false"` is the emergency brake |
@@ -38,16 +39,17 @@ gives the go-ahead for it separately. Each piece adds its line below in the chan
      `HealthKitDiaryOutingClient`, `PhoneActivityReceiptView`, `PhoneAdventureLogScreen`,
      `PhoneBagItemDetail`, `PhoneBagStore`, `PhoneBonusWeekendBanner`, `PhoneBonusWeekendProof`,
      `PhoneDiaryCelebrationReviewScreen`, `PhoneDiaryCelebrationView`, `PhoneDiaryRewardChestScreen`,
-     `PhoneEquipmentDiscovery`, `PhoneEquipmentScreen`, `PhoneInventoryScreen`, `PhoneOutcomeInbox`,
-     `PhoneRootScreen`, `PhoneSealedRewardView`, `PhoneWikiScreen`, `PhoneWorkoutOutcomeScreen`,
-     `XPForecastPhoneStore`, `XPForecastSessionScreen`.
-   - Watch: `WatchActivityReceiptView`, `WatchEquipmentDiscovery`, `WatchSkillDetailScreen`,
-     `WatchSkillGridScreen`, `WatchWorkoutOutcomeScreen`.
+     `PhoneEnergyCard`, `PhoneEquipmentDiscovery`, `PhoneEquipmentScreen`, `PhoneInventoryScreen`,
+     `PhoneOutcomeInbox`, `PhoneRootScreen`, `PhoneSealedRewardView`, `PhoneWikiScreen`,
+     `PhoneWorkoutOutcomeScreen`, `XPForecastPhoneStore`, `XPForecastSessionScreen`.
+   - Watch: `WatchActivityReceiptView`, `WatchEquipmentDiscovery`, `WatchEquipmentScreens`,
+     `WatchSkillDetailScreen`, `WatchSkillGridScreen`, `WatchWorkoutOutcomeScreen`.
    - Both: `EquipmentDiscoveryPresentation`, `PreviewSkillState`, `SkillGridViewModel`,
      `SkillsAPIClient`.
 3. Run the iPhone and Watch tests that run inside the apps. Changed or new since December's run:
    `FightEncounterClientTests`, `CardioAwardStoreTests`, `HealthKitDiaryOutingClientTests`,
    `PhoneBagMixTests`, `PhoneBagStoreTests`, `PhoneFightCoordinatorTests`,
+   `PhoneWorkoutPresentationTests`, `XPForecastPhoneStoreTests`, `WatchBagArtTests`,
    `WatchEquipmentDiscoveryTests`.
 4. Look at these once, on a simulator: the Equipment screen's outfit total, a chest with an outfit
    piece in it, mixing and drinking in the bag, the bonus weekend banner on Home, and a new find on
@@ -83,7 +85,7 @@ The tests that tap through the iPhone app run on the branch or after the release
    ([the order, and how to take the diaries away again](content.md#the-cycling-and-prayer-diaries-rollout-order)).
    Add this line to What's new that day: "Two new diaries, Cycling and Prayer, each with a lamp for
    every tier you finish."
-7. What's new has an entry for this release at the top of `Apps/Shared/releases.json`: 13 lines, dated
+7. What's new has an entry for this release at the top of `Apps/Shared/releases.json`: 19 lines, dated
    24 December, the earliest day it can go out. On the day, set its date to that day's and its label
    to the server's number, as December's entry has. The date must be later than December's: a player
    who already has December's notes then sees these as new.

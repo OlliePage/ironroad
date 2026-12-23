@@ -25,7 +25,12 @@ public struct SQLiteGameEventStore: WorkoutOutcomeStore {
                 FROM game_event event
                 JOIN event_receipt receipt ON receipt.event_id = event.event_id
                     AND receipt.user_id = event.user_id
+                -- A deleted workout is off the Log, so its result opens on
+                -- nothing. What its going took away is a correction of its own.
+                LEFT JOIN workout_log workout ON workout.workout_id = event.workout_id
+                    AND workout.user_id = event.user_id
                 WHERE event.user_id = ? AND event.state = 'terminal' AND receipt.seen_at IS NULL
+                    AND workout.deleted_at IS NULL
                 UNION ALL
                 SELECT 'correction' AS kind, event_id, finalized_at, 0 AS is_old_news
                 FROM correction_event WHERE user_id = ? AND seen_at IS NULL

@@ -192,7 +192,7 @@ func readFrozenWorkout(id: String, stored: StoredEnergyHistory, in db: Database,
         comeback: try readComeback(sourceID: id, in: db, for: user),
         drinks: try readUsedDrinks(workoutID: id, in: db, for: user),
         activity: activity, activities: children.isEmpty ? nil : children,
-        bonusAttributions: source.attributions(component: "muscleMemory"),
+        bonusAttributions: try readWorkoutBonus(id: id, activities: children, stored: stored, in: db, for: user),
         historyAdjustments: try readHistoricalWorkoutAdjustments(id: id, stored: stored, in: db, for: user), frozenOriginal: !isCurrent, sourceRemoved: source.removed)
 }
 
@@ -247,7 +247,17 @@ func readHistoricalActivityReceiptsForWorkout(
     return children.sorted { ($0.hevyExerciseIndex ?? Int.max, $0.activityID) < ($1.hevyExerciseIndex ?? Int.max, $1.activityID) }
 }
 
-func readHistoricalBonus(id: String, stored: StoredEnergyHistory, in db: Database, for user: UserID) throws -> [WorkoutXPAttributionPayload]? {
+/// The muscle memory a workout's tiles add: its own, and that of each activity
+/// recorded inside it, whose XP they count as the workout's too.
+func readWorkoutBonus(id: String, activities: [ActivityReceiptPayload], stored: StoredEnergyHistory,
+                      in db: Database, for user: UserID) throws -> [WorkoutXPAttributionPayload]? {
+    guard let own = try readHistoricalBonus(id: id, stored: stored, in: db, for: user) else { return nil }
+    return try activities.reduce(own) {
+        mergeAttributions($0, try readHistoricalBonus(id: $1.activityID, stored: stored, in: db, for: user) ?? [])
+    }
+}
+
+private func readHistoricalBonus(id: String, stored: StoredEnergyHistory, in db: Database, for user: UserID) throws -> [WorkoutXPAttributionPayload]? {
     guard !stored.sources.isEmpty else { return nil }
     if let source = stored.award(id) { return source.attributions(component: "muscleMemory") }
     var bonus: [Skill: Double] = [:]

@@ -162,6 +162,39 @@ struct XPForecastSetEditTests {
         #expect(edit.sets == [set(0, found)])
     }
 
+    @Test("A forecast from before the plan's last changes has them laid over its sets")
+    func changesNotWorkedOut() {
+        let exercise = visit(from: [set(60), set(60)], to: []).exercise
+        func planned(_ changes: [XPForecastOverridePayload]) -> [SetInput] {
+            XPForecastSetEdit.planned(exercise, sets: [set(60), set(60)], changes: changes)
+        }
+        #expect(planned([]) == [set(60), set(60)])
+        #expect(planned([change(1, 62.5, 6)]) == [set(60), set(62.5, 6)])
+        // A bodyweight set's change names no weight. The other is another exercise's.
+        #expect(planned([change(0, nil, 10), change(1, 62.5, exercise: 0)]) == [set(60, 10), set(60)])
+        // Added sets, listed in any order. One past a gap has no place to go.
+        #expect(planned([change(3, 50, 12), change(2, 55)]) == [set(60), set(60), set(55), set(50, 12)])
+        #expect(planned([change(3, 50, 12)]) == [set(60), set(60)])
+        #expect(planned([change(2, nil, 12)]) == [set(60), set(60), set(60, 12)])
+    }
+
+    @Test("What one visit saves is what the next one opens with")
+    func nextVisitOpensOnWhatWasSaved() {
+        let edit = visit(from: [set(60), set(60), set(50, 12)], to: [set(62.5), set(60), set(50, 12), set(40, 15)])
+        let next = XPForecastSetEdit.planned(edit.exercise, sets: edit.opened, changes: edit.applied(to: []))
+        #expect(next == edit.sets)
+    }
+
+    @Test("A set stepped back to its first weight before the plan was worked out again is saved at that weight")
+    func steppedBackBeforeWorkedOut() {
+        // The last visit's 62.5 kg is in the plan, and the forecast still says 60.
+        let saved = [change(0, 62.5)]
+        let exercise = visit(from: [set(60)], to: []).exercise
+        var edit = XPForecastSetEdit(exercise, sets: XPForecastSetEdit.planned(exercise, sets: [set(60)], changes: saved))
+        edit.sets = [set(60)]
+        #expect(result(edit, on: saved) == [change(0, 60)])
+    }
+
     @Test("Figures that come in late are taken over by a visit that changed nothing, and by no other")
     func lateFigures() {
         let found = visit(from: [set(60)], to: [set(60)])
