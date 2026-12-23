@@ -761,6 +761,7 @@ struct WatchBagItemFacts: View {
         guard isWorn else { return "\(spare.formatted()) in inventory" }
         return spare == 0 ? "Equipped" : "Equipped · \(spare.formatted()) more in inventory"
     }
+    var examine: String? { ItemExamine.text(for: itemID) }
     /// What wearing it does and asks for. Food, lamps and the rest have none.
     var facts: [String] {
         guard let item = ItemCatalog.item(itemID), item.slot != nil else { return [] }
@@ -774,7 +775,7 @@ struct WatchBagItemFacts: View {
                     .frame(maxWidth: .infinity).frame(height: 76)
                 Text(holdingText).foregroundStyle(WatchWorkoutStyle.gold)
                     .accessibilityIdentifier("watch.bag-item.state")
-                Text(ItemExamine.text(for: itemID)).foregroundStyle(WatchWorkoutStyle.muted)
+                if let examine { Text(examine).foregroundStyle(WatchWorkoutStyle.muted) }
             }
             if !facts.isEmpty {
                 WatchWorkoutPanel(title: "WHEN WORN", seed: 3_822) {
