@@ -20,6 +20,8 @@ enum SwiftCallChain {
         /// The text between the call's own parentheses (empty if it has none).
         let arguments: String
         let modifiers: [Modifier]
+        /// The masked text of the call and its closures, before any modifier.
+        let content: String
         /// The masked text of the whole expression, for substring checks.
         let expression: String
 
@@ -68,6 +70,7 @@ enum SwiftCallChain {
                     j = closing(code, from: brace)
                 }
             }
+            let contentEnd = j
             var modifiers: [Modifier] = []
             while true {
                 let dot = skip(code, from: j, newlines: true)
@@ -86,7 +89,8 @@ enum SwiftCallChain {
                 if at(code, next, "{") { j = closing(code, from: next) }
                 modifiers.append(Modifier(name: modifierName, arguments: modifierArguments))
             }
-            calls.append(Call(line: line, arguments: arguments, modifiers: modifiers, expression: text(code, i, j)))
+            calls.append(Call(line: line, arguments: arguments, modifiers: modifiers,
+                              content: text(code, i, contentEnd), expression: text(code, i, j)))
             i += token.count
         }
         return calls

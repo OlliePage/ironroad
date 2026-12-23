@@ -356,8 +356,12 @@ final class IronroadNativeReviewTests: XCTestCase {
         capture("01-closed-world")
         XCTAssertFalse(app.buttons["phone.navigation.map"].isEnabled)
         let top = ["skills", "quests", "inventory", "worn-equipment", "wiki"].map { app.buttons["phone.navigation.\($0)"] }
-        XCTAssertTrue(top.allSatisfy(\.isHittable))
+        XCTAssertTrue(top.allSatisfy { app.frame.contains($0.frame) })
         for pair in zip(top, top.dropFirst()) { XCTAssertLessThan(pair.0.frame.minX, pair.1.frame.minX) }
+        // Each of the five is tapped on this tour and has to open its page.
+        // `isHittable` cannot stand in for that: since 4 October the system's
+        // hit test often finds nothing on the bar, while a tap there works.
+        open("wiki", screen: "phone.wiki.index")
 
         open("home", screen: "phone.home.screen")
         capture("02-home")
@@ -480,7 +484,8 @@ final class IronroadNativeReviewTests: XCTestCase {
         XCTAssertTrue(element("phone.skills.total-level").isHittable)
         XCTAssertTrue(element("phone.resources.island").exists)
         capture("compact-01-skills")
-        app.buttons["phone.skills.fitness"].tap()
+        // The heading is one button from edge to edge, not only its words.
+        app.buttons["phone.skills.fitness"].tap(at: CGVector(dx: 0.06, dy: 0.85))
         let guide = element("phone.fitness.guide")
         XCTAssertTrue(guide.waitForExistence(timeout: 5))
         XCTAssertTrue(app.frame.contains(guide.frame))

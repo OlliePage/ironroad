@@ -35,7 +35,7 @@ final class PhonePauseCurtainUITests: XCTestCase {
         settings.tap()
         XCTAssertTrue(app.staticTexts["Settings"].waitForExistence(timeout: 5))
         app.buttons["Close"].tap()
-        XCTAssertTrue(app.buttons["phone.pause-curtain.resume"].isHittable)
+        assertResumeOpensTheCurtain(app)
     }
 
     func testOpeningCanReverseWithoutRemovingTheClosedCurtain() {
@@ -44,16 +44,11 @@ final class PhonePauseCurtainUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["pause-curtain.proof.reversal-complete"].waitForExistence(timeout: 15))
         let curtain = app.otherElements["phone.pause-curtain"]
         XCTAssertTrue(curtain.exists)
-        let resume = app.buttons["phone.pause-curtain.resume"]
         // The placard arrives separately after the reversed closing finishes.
-        let placardReady = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "hittable == true"), object: resume)
-        XCTAssertEqual(XCTWaiter.wait(for: [placardReady], timeout: 5), .completed)
+        XCTAssertTrue(app.buttons["phone.pause-curtain.resume"].waitForExistence(timeout: 5))
         curtain.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)).tap()
         XCTAssertEqual(app.staticTexts["pause-curtain.proof.tap-count"].label, "World taps: 0")
-        resume.tap()
-        let removed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: curtain)
-        XCTAssertEqual(XCTWaiter.wait(for: [removed], timeout: 5), .completed)
+        assertResumeOpensTheCurtain(app)
         app.buttons["pause-curtain.proof.world"].tap()
         XCTAssertEqual(app.staticTexts["pause-curtain.proof.tap-count"].label, "World taps: 1")
     }
@@ -96,9 +91,7 @@ final class PhonePauseCurtainUITests: XCTestCase {
         XCTAssertFalse(app.otherElements["phone.pause-curtain"].exists)
         settings.tap()
         XCTAssertTrue(app.otherElements["phone.pause-curtain"].waitForExistence(timeout: 5))
-        let resume = app.buttons["phone.pause-curtain.resume"]
-        let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: resume)
-        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 6), .completed)
+        assertResumeOpensTheCurtain(app)
     }
 
     func testHiddenPauseThenUndoLeavesWorldImmediatelyUsable() {
@@ -123,10 +116,28 @@ final class PhonePauseCurtainUITests: XCTestCase {
         resume.tap()
         XCTAssertTrue(app.staticTexts["Couldn't reach the server. Try again."].waitForExistence(timeout: 5))
         XCTAssertTrue(app.otherElements["phone.pause-curtain"].exists)
-        XCTAssertTrue(resume.isHittable)
         attach(app, "shell-failed-resume")
         openPauseSettings(app)
         XCTAssertEqual(app.switches["phone.settings.decay.toggle"].value as? String, "1")
+        // Back in the world, "Try again" is a promise the same button keeps.
+        app.buttons["phone.navigation.settings"].tap()
+        assertGone(app.otherElements["phone.shell.overlay"], "The Settings panel should close.")
+        assertResumeOpensTheCurtain(app)
+    }
+
+    /// Presses Resume where it is drawn and waits for the curtain to go.
+    /// `isHittable` cannot stand in for that: since 4 October the system's hit
+    /// test often finds nothing on this button, while a touch there works.
+    private func assertResumeOpensTheCurtain(_ app: XCUIApplication, line: UInt = #line) {
+        let resume = app.buttons["phone.pause-curtain.resume"]
+        XCTAssertTrue(resume.waitForExistence(timeout: 6), "The placard should be up.", line: line)
+        resume.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        assertGone(app.otherElements["phone.pause-curtain"], "Resume should open the curtain.", line: line)
+    }
+
+    private func assertGone(_ element: XCUIElement, _ message: String, line: UInt = #line) {
+        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: element)
+        XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 6), .completed, message, line: line)
     }
 
     private func launchShell(_ flags: [String] = []) -> XCUIApplication {

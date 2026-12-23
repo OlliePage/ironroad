@@ -304,7 +304,7 @@ struct XPForecastDayPanel: View {
                         } label: {
                             Label("Add to day", systemImage: "plus")
                                 .font(IronroadStyle.gameFont(size: 15)).foregroundStyle(IronroadStyle.figure)
-                                .frame(minHeight: 44)
+                                .frame(minHeight: 44).contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                         .phoneLinkIndicatorHidden()

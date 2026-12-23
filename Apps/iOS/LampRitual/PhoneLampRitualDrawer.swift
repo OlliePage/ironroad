@@ -1,15 +1,22 @@
 import IronroadCore
 import SwiftUI
 
-/// Press and hold for one second. `onLongPressGesture` cancels on release or
-/// drag-off; `LampHoldGate` latches so the spend is requested once.
+/// Press and hold for one second. `onLongPressGesture` only reports the finger,
+/// and goes on reporting one that has slid off, so a drag watches for that.
+/// `LampHoldGate` counts the hold and latches, so the spend is requested once
+/// and a tap during a freeze is no hold.
 struct PhoneLampHoldButton: View {
+    /// How far outside the button a finger may slide before the hold is off.
+    private static let slack: CGFloat = 24
+
     let skillName: String
     let quantity: Int
     let onSubmit: () -> Void
     let onProgress: (Double) -> Void
     @State private var gate = LampHoldGate()
     @State private var pressing = false
+    @State private var looks = 0
+    @State private var size = CGSize.zero
     @State private var haptics: Task<Void, Never>?
     @State private var player = DiaryCelebrationHapticPlayer()
 
@@ -20,32 +27,39 @@ struct PhoneLampHoldButton: View {
     }
 
     var body: some View {
-        TimelineView(.animation(paused: !pressing)) { context in
-            let progress = gate.progress(at: ProcessInfo.processInfo.systemUptime)
-            ZStack(alignment: .leading) {
-                PhoneLampRitualHoldTrack(progress: progress)
-                GeometryReader { proxy in
-                    // Two copies of the label so each part reads against what is behind it:
-                    // cream over the dark track, dark over the gold fill.
-                    holdLabel(IronroadStyle.cream).accessibilityIdentifier("phone.lamp.ritual.hold")
-                    holdLabel(PhoneLampRitualPalette.primaryText)
-                        .mask(alignment: .leading) { Rectangle().frame(width: proxy.size.width * progress) }
-                }
-            }
-            .frame(height: 51)
-            .onChange(of: context.date) { _, _ in
-                let now = ProcessInfo.processInfo.systemUptime
-                onProgress(gate.progress(at: now))
-                if gate.shouldSubmit(at: now) { finish() }
+        #if DEBUG
+        let _ = LampHoldGate.drawSlowlyForReview(whileHeld: pressing)
+        #endif
+        let progress = gate.progress(at: ProcessInfo.processInfo.systemUptime)
+        ZStack(alignment: .leading) {
+            PhoneLampRitualHoldTrack(progress: progress)
+            GeometryReader { proxy in
+                // Two copies of the label so each part reads against what is behind it:
+                // cream over the dark track, dark over the gold fill.
+                holdLabel(IronroadStyle.cream).accessibilityIdentifier("phone.lamp.ritual.hold")
+                holdLabel(PhoneLampRitualPalette.primaryText)
+                    .mask(alignment: .leading) { Rectangle().frame(width: proxy.size.width * progress) }
             }
         }
+        .frame(height: 51)
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
+        .onChange(of: looks) { _, _ in
+            let now = ProcessInfo.processInfo.systemUptime
+            onProgress(gate.progress(at: now))
+            if gate.shouldSubmit(at: now) { finish() }
+        }
+        .task(id: pressing) { if pressing { await LampHoldGate.keepLooking { looks += 1 } } }
         .contentShape(Capsule())
-        .onLongPressGesture(minimumDuration: LampHoldGate.duration, maximumDistance: 24, perform: {
-            if gate.confirm() { finish() }
-        }, onPressingChanged: { isPressing in
+        .onLongPressGesture(minimumDuration: LampHoldGate.gestureDuration, maximumDistance: .infinity) {
+            // Nothing to do here: the gate says when the hold is full.
+        } onPressingChanged: { isPressing in
             pressing = isPressing
+            let now = ProcessInfo.processInfo.systemUptime
             if isPressing {
-                gate.begin(at: ProcessInfo.processInfo.systemUptime)
+                gate.begin(at: now)
+                #if DEBUG
+                LampHoldGate.freezeForReview()
+                #endif
                 player.start()
                 haptics = Task { @MainActor in
                     for step in 1...3 {
@@ -54,13 +68,25 @@ struct PhoneLampHoldButton: View {
                         player.playSingleTap(intensity: 0.3 + 0.2 * Float(step))
                     }
                 }
+            } else if gate.shouldSubmit(at: now) {
+                // The hold filled up between the last look and the release.
+                finish()
             } else {
-                haptics?.cancel()
-                gate.cancel()
-                onProgress(0)
+                letGo()
             }
+        }
+        .simultaneousGesture(DragGesture(minimumDistance: Self.slack).onChanged { drag in
+            if LampHoldGate.hasLeft(size, finger: drag.location, slack: Self.slack) { letGo() }
         })
-        .onDisappear { haptics?.cancel(); gate.cancel(); onProgress(0); player.shutdown() }
+        .onDisappear { letGo(); player.shutdown() }
+    }
+
+    /// Lifted too early, slid off or gone from the screen: nothing is spent.
+    private func letGo() {
+        haptics?.cancel()
+        pressing = false
+        gate.cancel()
+        onProgress(0)
     }
 
     private func finish() {
@@ -96,6 +122,7 @@ struct PhoneLampRitualDrawer: View {
             HStack(spacing: 18) {
                 SkillIcon(skill: option.skill).frame(width: 45, height: 45)
                 Text(option.skill.displayName).font(IronroadStyle.gameFont(size: 27)).foregroundStyle(IronroadStyle.figure)
+                    .accessibilityIdentifier("phone.lamp.ritual.drawer.skill")
             }
             .padding(.top, 19)
             if let preview = option.preview {
@@ -123,6 +150,8 @@ struct PhoneLampRitualDrawer: View {
         .padding(.horizontal, 21)
         .padding(.bottom, 16)
         .lampRitualPanel(cornerRadius: 19)
+        // On a short iPhone the chosen row lies behind the drawer, and the panel lets a touch through.
+        .background { Color.clear.contentShape(Rectangle()) }
         .identifiedBackdrop("phone.lamp.ritual.drawer")
     }
 }
