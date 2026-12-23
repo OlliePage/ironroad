@@ -5187,7 +5187,7 @@
       "id": "qa-economy-balance",
       "area": "quality",
       "title": "Full-career progression and economy rehearsal",
-      "status": "open",
+      "status": "active",
       "size": "M",
       "summary": "A repeatable rehearsal of whole careers, first as a report: what a beginner, a mid-game, a maxed, a lopsided and a returning player earn, find and can buy, with each bonus on and off, counted in workouts. It reports and never changes a number. The gear half is already measured (pr-gear-grade-options). Afterwards the same questions on a signed phone, with fights, deaths and regions.",
       "depends": [
@@ -5200,8 +5200,9 @@
       "evidence": [
         "docs/roadmap/2026-09-08-full-game-audit.md"
       ],
-      "updated": "2026-12-22",
-      "releaseRequired": true
+      "updated": "2026-12-23",
+      "releaseRequired": true,
+      "session": "claude/compassionate-meitner-1sjk5z — claude/compassionate-meitner-1sjk5z — the brief is ready; it is built on the joined branch (pull request 428) once the weekly usage limit resets on 25 December"
     },
     {
       "id": "qa-content-complete",
