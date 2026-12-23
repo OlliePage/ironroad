@@ -176,6 +176,8 @@ final class IronroadLampRitualTests: XCTestCase {
         hold.press(forDuration: Self.fullHold)
         XCTAssertTrue(app.descendants(matching: .any)["phone.lamp.ritual.result"].waitForExistence(timeout: 8))
         XCTAssertTrue(app.staticTexts["Chest level 99!"].exists)
+        XCTAssertTrue(app.staticTexts["Level 99"].waitForExistence(timeout: 8), "The bar with the new level never came")
+        XCTAssertFalse(app.staticTexts["Level 100"].exists, "There is no level 100")
     }
 
     /// On a short iPhone the chosen row lies behind the drawer, so its handle is
@@ -232,6 +234,23 @@ final class IronroadLampRitualTests: XCTestCase {
         let row = app.buttons["phone.lamp.ritual.skill.quads"]
         XCTAssertTrue(row.waitForExistence(timeout: 2))
         XCTAssertLessThan(row.frame.maxY, app.descendants(matching: .any)["phone.lamp.ritual.drawer"].frame.minY)
+    }
+
+    /// The same for the last row of the grid, which is not there yet when the
+    /// page comes back.
+    func testUseAnotherLampComesBackToARowFurtherDown() {
+        let app = launch()
+        openRitual(app)
+        let tile = app.buttons["phone.lamp.ritual.skill.prayer"]
+        tile.tap()
+        app.descendants(matching: .any)["phone.lamp.ritual.hold"].press(forDuration: Self.fullHold)
+        let again = app.buttons["phone.lamp.ritual.rub-another"]
+        XCTAssertTrue(again.waitForExistence(timeout: 12))
+        again.tap()
+        let drawer = app.descendants(matching: .any)["phone.lamp.ritual.drawer"]
+        XCTAssertTrue(drawer.waitForExistence(timeout: 4))
+        XCTAssertTrue(tile.waitForExistence(timeout: 2), "The grid came back without the chosen skill's row")
+        XCTAssertLessThan(tile.frame.maxY, drawer.frame.minY)
     }
 
     func testALostReplyKeepsCheckResultAcrossReopenAndCheckingShowsTheQuietDuplicateResult() {

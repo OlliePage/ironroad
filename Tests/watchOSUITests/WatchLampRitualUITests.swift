@@ -77,27 +77,66 @@ final class WatchLampRitualUITests: XCTestCase {
         XCTAssertTrue(check.waitForExistence(timeout: 10))
         check.tap()
         XCTAssertTrue(reward(app).waitForExistence(timeout: 10))
-        let another = app.descendants(matching: .any)["watch.lamp.rub-another"].firstMatch
-        XCTAssertTrue(another.waitForExistence(timeout: 10))
+        XCTAssertTrue(another(app).waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["Lesser Lamp ×2"].exists, "The lamp just used is still counted")
-        another.tap()
+        another(app).tap()
         XCTAssertTrue(hold(app).waitForExistence(timeout: 10))
         XCTAssertFalse(app.staticTexts["Quads 27"].exists, "The card promises a level that has been reached")
         turnCrown(to: "Quads 28", app)
     }
 
+    /// Goes back to the bag and opens a lamp from there: space 0 has the Lesser one, space 1 the Standard one.
+    private func goBackAndOpen(space: Int, _ app: XCUIApplication) {
+        app.navigationBars.buttons.firstMatch.tap()
+        let slot = app.descendants(matching: .any)["watch.inventory.slot.\(space)"].firstMatch
+        XCTAssertTrue(slot.waitForExistence(timeout: 10))
+        slot.tap()
+    }
+
+    private func another(_ app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any)["watch.lamp.rub-another"].firstMatch
+    }
+
     /// Back in the bag before the iPhone has answered, the player opens another
-    /// lamp. The page has to name the rub under way, not suggest a second one.
+    /// lamp. The page has to show the rub under way, not suggest a second one.
     func testALampOpenedDuringARubShowsTheRubUnderWay() {
         let app = openRitual(environment: ["IRONROAD_LAMP_REVIEW_REPLY_SECONDS": "600"])
         turnCrown(to: "Chest 30", app)
         hold(app).press(forDuration: 3)
-        app.navigationBars.buttons.firstMatch.tap()
-        let next = app.descendants(matching: .any)["watch.inventory.slot.1"].firstMatch
-        XCTAssertTrue(next.waitForExistence(timeout: 10))
-        next.tap()
+        goBackAndOpen(space: 1, app)
         XCTAssertTrue(app.staticTexts["Chest 30"].waitForExistence(timeout: 10), "The page names another skill")
         XCTAssertTrue(app.staticTexts["Lesser Lamp ×3"].exists, "The page names another lamp")
+        XCTAssertTrue(app.staticTexts["+30 XP"].exists, "The page counts another lamp's XP")
+    }
+
+    /// The same lamp opened again: its reward comes to the new page, which has
+    /// two more to offer as the first page would have.
+    func testALampOpenedAgainDuringItsRubOffersTheNextOne() {
+        let app = openRitual(environment: ["IRONROAD_LAMP_REVIEW_REPLY_SECONDS": "30"])
+        hold(app).press(forDuration: 3)
+        goBackAndOpen(space: 0, app)
+        XCTAssertTrue(app.staticTexts["Lesser Lamp ×3"].waitForExistence(timeout: 10), "The rub was over before the page opened")
+        XCTAssertTrue(reward(app).waitForExistence(timeout: 60))
+        XCTAssertTrue(another(app).waitForExistence(timeout: 15), "Two are left, and the page offers neither")
+        XCTAssertTrue(app.staticTexts["Lesser Lamp ×2"].exists)
+        another(app).tap()
+        XCTAssertTrue(hold(app).waitForExistence(timeout: 10))
+    }
+
+    /// On another lamp's page the button would lead to that lamp, a dearer one
+    /// than the title names.
+    func testARewardOnAnotherLampsPageDoesNotOfferThatLamp() {
+        let app = openRitual(environment: ["IRONROAD_LAMP_REVIEW_LOSE_FIRST_REPLY": "1"])
+        hold(app).press(forDuration: 3)
+        let check = app.descendants(matching: .any)["watch.lamp.check-result"].firstMatch
+        XCTAssertTrue(check.waitForExistence(timeout: 10))
+        goBackAndOpen(space: 1, app)
+        XCTAssertTrue(check.waitForExistence(timeout: 10))
+        check.tap()
+        XCTAssertTrue(reward(app).waitForExistence(timeout: 10))
+        // The offer would come with the new count.
+        XCTAssertTrue(app.staticTexts["Lesser Lamp ×2"].waitForExistence(timeout: 15))
+        XCTAssertFalse(another(app).waitForExistence(timeout: 3), "The button leads to the Standard Lamp")
     }
 
     /// Each step of the hold takes three frames to draw, as in an app that is hot

@@ -86,6 +86,12 @@ struct LampRitualCopyTests {
         #expect(LampRitualCopy.levelCaption(61) == "Level 61")
     }
 
+    @Test("A bar leads to the next level, and at 99 there is none")
+    func nextLevelCaption() {
+        #expect(LampRitualCopy.nextLevelCaption(after: 98) == "Level 99")
+        #expect(LampRitualCopy.nextLevelCaption(after: 99) == nil)
+    }
+
     @Test("The Watch names why the iPhone sent nothing")
     func notAcceptedReasons() {
         #expect(LampRitualCopy.watchNotAccepted(.busy)

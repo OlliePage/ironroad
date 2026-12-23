@@ -20,6 +20,9 @@ final class WatchLampRitualStore: ObservableObject {
     @Published private(set) var status: Status = .idle
     /// The last Check result could not reach the iPhone; the rub is still unknown.
     @Published private(set) var checkNeedsPhone = false
+    /// When this account's latest rub settled, whichever way it went. Levels and
+    /// stock read before then may be from before the rub.
+    private(set) var settledAt: Date?
     @Published private var saved: [String: LampRelayRequest]
     /// Saved bytes per account, kept as written so an unreadable entry is preserved rather than dropped.
     private var raw: [String: Data]
@@ -28,6 +31,7 @@ final class WatchLampRitualStore: ObservableObject {
     private var statusScope: String
     private let settings: ConnectionSettings
     private let defaults: UserDefaults
+    private let now: () -> Date
     private let send: Send
     private var observation: AnyCancellable?
     private static let key = "ironroad.lampRelay.outstandingByScope.v1"
@@ -61,9 +65,11 @@ final class WatchLampRitualStore: ObservableObject {
     /// Check result is asking the iPhone about the waiting rub, as opposed to a new rub being sent.
     var isChecking: Bool { status == .sending && checking.contains(currentScope) }
 
-    init(settings: ConnectionSettings, defaults: UserDefaults = .standard, send: Send? = nil) {
+    init(settings: ConnectionSettings, defaults: UserDefaults = .standard, now: @escaping () -> Date = Date.init,
+         send: Send? = nil) {
         self.settings = settings
         self.defaults = defaults
+        self.now = now
         self.send = send ?? { [weak settings] request in
             guard let settings else { throw LampRelayTransportError.phoneUnavailable }
             return try await settings.relayLampSpend(request)

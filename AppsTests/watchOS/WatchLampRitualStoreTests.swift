@@ -244,6 +244,39 @@ struct WatchLampRitualStoreTests {
         #expect(away.rubOnShow == nil)
     }
 
+    @Test("A rub settles when its answer comes, whichever it is, and another account has settled none")
+    func settledAt() async {
+        defer { cleanUp() }
+        let settings = makeSettings()
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        var now = start
+        var answers: [(LampRelayRequest) throws -> LampRelayReply] = [
+            { _ in throw LampRelayTransportError.phoneUnavailable }, { _ in .refused }, { _ in .notAccepted("busy") },
+            { _ in .pending }, { .confirmed(response(for: $0)) }]
+        var holder: WatchLampRitualStore?
+        var whileSending: [Date?] = []
+        let store = WatchLampRitualStore(settings: settings, defaults: defaults, now: { now }) { request in
+            whileSending.append(holder?.settledAt)
+            now += 1
+            return try answers.removeFirst()(request)
+        }
+        holder = store
+        #expect(store.settledAt == nil)
+        for second in 1...5 {
+            if store.status == .pending {
+                await store.checkResult()
+            } else {
+                store.acknowledgeAway()
+                await store.rub(grade: .lesser, skill: .quads)
+            }
+            #expect(store.settledAt == start.addingTimeInterval(Double(second)))
+        }
+        #expect(whileSending == [nil] + (1...4).map { start.addingTimeInterval(Double($0)) })
+        settings.readKey = "another-account"
+        store.refresh()
+        #expect(store.settledAt == nil)
+    }
+
     @Test("An earlier account's reply does not change the screen of the account now sending")
     func replyForAnotherAccountLeavesSendingAlone() async {
         defer { cleanUp() }

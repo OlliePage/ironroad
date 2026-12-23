@@ -535,6 +535,30 @@ struct WatchBagReadTests {
         #expect(away.hasLoadedOnce && !away.isCurrent)
     }
 
+    @Test("A bag read counts from the moment it was asked for, and one that is cut short does not count")
+    func saysWhenItsReadBegan() async throws {
+        let fixture = EquipmentReadFixture()
+        defer { fixture.clean() }
+        let held = HeldRead(BagPayload(stacks: [], worn: [], coins: 0))
+        let bag = WatchBagReadModel(settings: fixture.settings, rootURL: fixture.root, request: { _, _ in await held.get() })
+        #expect(bag.lastSuccessfulReadStartedAt == nil)
+        var began = Date.distantPast
+        for lowersTheWrist in [false, true, false] {
+            let reading = Task { await bag.refresh() }
+            try await held.waitUntilCalled()
+            let asked = Date()
+            if lowersTheWrist { bag.cancelRefresh() }
+            await held.release()
+            await reading.value
+            let latest = try #require(bag.lastSuccessfulReadStartedAt)
+            #expect(lowersTheWrist ? latest == began : latest > began && latest <= asked)
+            began = latest
+        }
+        let relaunched = WatchBagReadModel(settings: fixture.settings, rootURL: fixture.root,
+            request: { _, _ in throw SkillsAPIError.transport })
+        #expect(relaunched.hasLoadedOnce && relaunched.lastSuccessfulReadStartedAt == nil)
+    }
+
     @Test("A successful bag read survives offline reconstruction")
     func cacheSurvivesOfflineRelaunch() async throws {
         let fixture = EquipmentReadFixture()

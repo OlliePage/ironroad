@@ -10,6 +10,9 @@ final class WatchScopedRead<Value: Codable & Sendable>: ObservableObject {
     @Published private(set) var isLoading = false
     @Published private(set) var failure: WatchReadFailure?
     @Published private(set) var lastSuccessfulUpdate: Date?
+    /// When the server was asked for `value`, which tells how things stood then
+    /// and not when the answer came in. Nil for what an earlier launch saved.
+    @Published private(set) var lastSuccessfulReadStartedAt: Date?
     @Published private(set) var cacheError: String?
     /// The server has answered since this began or the connection changed.
     /// Until then `value` is what an earlier launch saved.

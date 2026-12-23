@@ -76,6 +76,7 @@ final class WatchBagReadModel: ObservableObject {
     /// own record says whether it is (`WatchEquipmentReadModel`).
     var worn: [WornSlot: ItemID] { read.value.map(BagInventoryProjection.worn) ?? [:] }
     var lastSuccessfulUpdate: Date? { read.lastSuccessfulUpdate }
+    var lastSuccessfulReadStartedAt: Date? { read.lastSuccessfulReadStartedAt }
     var isLoading: Bool { read.isLoading }
     var failure: WatchReadFailure? { read.failure }
     var hasLoadedOnce: Bool { read.value != nil }

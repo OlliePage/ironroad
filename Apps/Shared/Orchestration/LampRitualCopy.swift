@@ -49,6 +49,9 @@ public enum LampRitualCopy {
 
     public static func levelCaption(_ level: Int) -> String { "Level \(level)" }
 
+    /// The caption at a bar's far end, or nil where there is nothing further.
+    public static func nextLevelCaption(after level: Int) -> String? { levelCaption(level + 1) }
+
     public static func promptDetail(quantity: Int) -> String {
         quantity == 1 ? "Gold shows how far one lamp carries each skill"
             : "Gold shows how far \(quantity) lamps carry each skill"
