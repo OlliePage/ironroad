@@ -140,6 +140,10 @@ struct WatchInventoryScreen: View {
             if case .lamp = opened {} else { opened = nil }
         }
         .onChange(of: availableIDs) { _, _ in cancelMove() }
+        .onChange(of: bag.stacks) { _, _ in
+            // A lamp tapped before its count was in opened as any stack does. Now it can be rubbed.
+            if case .stack(let itemID)? = opened { opened = opening(for: BagInventoryProjection.Row.id(for: itemID)) }
+        }
         .onChange(of: settings.inventoryArrangementRevision) { _, _ in cancelMove() }
         .onChange(of: scenePhase) { _, phase in if phase != .active { cancelMove() } }
         .onDisappear { cancelMove() }
@@ -449,7 +453,7 @@ struct WatchEquipmentScreen: View {
 
     /// The bag knows every slot but the Barbell's, and the status below is the
     /// Barbell's alone. Nil when that says the same already.
-    var bagNote: String? { nil }
+    var bagNote: String? { model.failure == nil ? bag.failure?.message : nil }
 
     var body: some View {
         WatchMasterScreen(title: "Equipment") {
@@ -459,6 +463,7 @@ struct WatchEquipmentScreen: View {
                                value: "")
             }.buttonStyle(.plain)
             WatchEquipmentReadStatus(model: model)
+            if let bagNote { Text(bagNote).fixedSize(horizontal: false, vertical: true) }
             Button("Refresh") { Task { await refresh() } }
                 .buttonStyle(WatchWorkoutButtonStyle())
                 .accessibilityIdentifier("watch.equipment.refresh")
@@ -734,17 +739,18 @@ struct WatchBagItemScreen: View {
     var body: some View {
         let spare = bag.quantity(for: itemID) ?? 0
         let isWorn = bag.worn.values.contains(itemID)
+        let isHeld = spare > 0 || isWorn
         WatchMasterScreen(title: "Item") {
-            if spare > 0 || isWorn {
+            if isHeld {
                 WatchBagItemFacts(itemID: itemID, spare: spare, isWorn: isWorn)
-            } else if bag.hasLoadedOnce {
+            } else if bag.isCurrent {
                 WatchWorkoutPanel(title: "ITEM UNAVAILABLE", seed: 3_817) {
                     Text("This item is not in your current inventory.")
                 }
             }
             if let failure = bag.failure {
                 Text(failure.message)
-            } else if !bag.hasLoadedOnce {
+            } else if !isHeld, !bag.isCurrent {
                 ProgressView("Reading inventory…").frame(maxWidth: .infinity)
             }
             Button("Refresh") { Task { await refresh() } }

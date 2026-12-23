@@ -80,7 +80,7 @@ final class WatchBagReadModel: ObservableObject {
     var hasLoadedOnce: Bool { read.value != nil }
     /// What is not in the last answer is gone. Not so of an answer from before,
     /// kept on show while the next is on its way or has failed.
-    var isCurrent: Bool { hasLoadedOnce }
+    var isCurrent: Bool { hasLoadedOnce && !isLoading && failure == nil }
     var requestIdentity: ReadRequestIdentity { .current(settings) }
     private let settings: ConnectionSettings
     private let read: WatchScopedRead<BagPayload>
