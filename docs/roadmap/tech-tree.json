@@ -7178,7 +7178,7 @@
       "id": "it-achievements",
       "area": "items",
       "title": "Achievements",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "One permanent checklist answering 'which challenges have I beaten?', the counterpart of OSRS combat achievements: the diaries, which now hold the five strength standards, and, once fights are live, fight tasks, each tiered Easy to Elite. The checklist itself is live, and the Cycling and Prayer diaries are being built. Left: a tag on the list for a reward that is waiting, a total, the last few things finished, and fight tasks. Nothing on record says what points or unlocks would be (question 45). Lifetime-count milestones may appear here as tasks that read sh-skill-records' counts; the count itself stays a stat.",
       "depends": [
@@ -7192,7 +7192,8 @@
         "docs/product/2026-09-22-collections-achievements-and-quests.md",
         "docs/product/2026-09-28-diary-rebalance.md"
       ],
-      "updated": "2026-12-22"
+      "updated": "2026-12-23",
+      "session": "claude/watch-inventory-items — a tag for a waiting reward, a total, and the last few things finished on the Achievements list"
     },
     {
       "id": "it-item-concepts",
