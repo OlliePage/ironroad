@@ -24,7 +24,7 @@ struct PhoneSkillGridScreen: View {
                         Button(action: showFitnessGuide) {
                             Text("Power level \(viewModel.fitnessLevel)")
                                 .font(IronroadStyle.gameFont(size: 22)).foregroundStyle(IronroadStyle.figure)
-                                .frame(maxWidth: .infinity, minHeight: 32)
+                                .frame(maxWidth: .infinity, minHeight: 32).contentShape(Rectangle())
                         }.buttonStyle(.plain).fitnessAnchor("skills")
                             .accessibilityIdentifier("phone.skills.fitness")
                     }

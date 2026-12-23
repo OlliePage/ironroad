@@ -198,7 +198,7 @@ struct PhoneHomeScreen: View {
                         }
                         .font(IronroadStyle.gameFont(size: 15))
                     }
-                    .frame(minHeight: 40)
+                    .frame(minHeight: 40).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .phoneLinkIndicatorHidden()
@@ -237,7 +237,7 @@ struct PhoneHomeScreen: View {
                 Button(action: openFitnessWiki) {
                     Text("All routes & how it works")
                         .font(IronroadStyle.gameFont(size: 13))
-                        .frame(minHeight: 30, alignment: .leading)
+                        .frame(minHeight: 30, alignment: .leading).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain).foregroundStyle(IronroadStyle.header)
                 .accessibilityIdentifier("phone.home.fitness-wiki")

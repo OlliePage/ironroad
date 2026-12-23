@@ -48,7 +48,11 @@
         "Your body weight is no longer hidden behind the keyboard's Done button while you type it.",
         "The Sleep recovery switch shows your change at once, and tells you if it couldn't be saved.",
         "New workouts no longer win Preservation Potions; any you have already won are still yours.",
-        "Outings recorded in Apple Health no longer go missing, and the Roadwarden counts them."
+        "Outings recorded in Apple Health no longer go missing, and the Roadwarden counts them.",
+        "Rubbing a lamp now needs the full hold, even when the app is slow.",
+        "Sliding your finger off a lamp's hold button now cancels, so the lamp is kept.",
+        "Touching beside a lamp's hold button can no longer switch it to another skill.",
+        "The forge's bar and buttons like Add set now react all over, not only on their words."
       ]
     },
     {

@@ -184,9 +184,12 @@ struct PhoneKineticsForgeView: View {
             VStack(spacing: 12) {
                 Spacer()
                 walletSummary.opacity(reveal)
-                Button(displayedStage.actionTitle, action: advance)
+                // A button reacts only where its label is, so the label fills the bar.
+                Button(action: advance) {
+                    Text(displayedStage.actionTitle)
+                        .frame(maxWidth: .infinity, minHeight: 54).contentShape(Rectangle())
+                }
                     .font(IronroadStyle.gameFont(size: 24)).foregroundStyle(IronroadStyle.cream)
-                    .frame(maxWidth: .infinity, minHeight: 54)
                     .background(LinearGradient(colors: [IronroadStyle.phoneBronze, IronroadStyle.phoneBronze.opacity(0.72)],
                                                startPoint: .top, endPoint: .bottom), in: RoundedRectangle(cornerRadius: 6))
                     .overlay { RoundedRectangle(cornerRadius: 6).stroke(IronroadStyle.phoneBevelLight, lineWidth: 1) }
