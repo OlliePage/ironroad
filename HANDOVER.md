@@ -11,9 +11,9 @@ minutes" in `docs/operations/production-runbook.md`: two commands side by side.
   the live data itself, and Fly builds that image while the copy is fetched.
 - `make update-after-server` builds and tests the app at the same time, and sends
   it to Apple only once the server is live.
-- **Not yet proved:** no release has been timed this way, and `app_check.py` has
-  never run, because it was written without Xcode. Run `make app-check` once on
-  the Mac before relying on it, then time the next release.
+- **Not there yet:** timed twice on 23 December 2026, on a slow Mac, and over 20
+  minutes both times (the runbook has the figures). `app_check.py` has still never
+  run on a Mac: run `make app-check` once before relying on it.
 
 **VERSION 8'S RULES GO LIVE INSIDE VERSION 9, WITH THE OUTFITS, 2026-12-23
 (`pr-neglect-bonus-on`; built in `pr-hold-jump`, `in-custom-templates` and
