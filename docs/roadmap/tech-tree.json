@@ -12000,7 +12000,7 @@
         "Tests/IronroadCoreTests/HeartRateQueryScanTests.swift",
         "docs/operations/2026-12-23-outfits-release.md",
         "docs/operations/production-runbook.md (A release in 20 minutes)",
-        "scripts/app_check.py: never run yet, needs the Mac; the server half timed once, 23 December 2026: about 4 minutes of work, plus 13 lost to a fault since fixed",
+        "the server half timed twice on 23 December 2026, on a slow Mac: 16.8 minutes to the end of the boot check, 14 of them for Fly to build the image, then 27.5 for the whole half",
         "scripts/tests/test_app_check.py",
         "scripts/tests/test_snapshot_rehearsal_speed.py",
         "teardown 2026-12-23: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
@@ -12048,7 +12048,7 @@
       "id": "qa-native-suites-green-oct",
       "area": "quality",
       "title": "iPhone test suites green again after the October changes",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Eight iPhone tests fail on clean master since mid-October: two expect the old fight-rules number, three read banner and skill-history text that iOS 27 text recognition runs together, one diary celebration test asks isHittable of a working button, and two read the Total level line that now sits behind the floating bar. Root-cause each and repair it without weakening what it checks.",
       "depends": [
@@ -12056,11 +12056,11 @@
         "qa-ui-suite-green-sep28"
       ],
       "evidence": [
-        "docs/qa/2026-12-22-october-testflight-reports.md"
+        "docs/qa/2026-12-22-october-testflight-reports.md",
+        "docs/qa/2026-12-23-december-test-finds.md"
       ],
-      "updated": "2026-12-23",
-      "branch": "claude/release-2026-12-23",
-      "session": "claude/release-2026-12-23 — The tests that tap through the iPhone app, run again on the app of TestFlight build 3607"
+      "updated": "2026-12-24",
+      "branch": "claude/release-2026-12-23"
     },
     {
       "id": "qa-older-drafts-settled",
@@ -12391,16 +12391,22 @@
       "id": "pl-release-tool-faults",
       "area": "platform",
       "title": "Release scripts: faults two real releases found",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Two releases on 23 December 2026 were the first real runs of the new release path, and each showed faults in the scripts, none in a server or an app. A resumed upload forgot to wait for the server. A rehearsal label used twice could make an old check pass for a new server. The boot check went on waiting for a server that had already crashed. The checks after a deploy let the app go before the live reads. The app check had never been run and ignored the setting for a slow Mac.",
-      "session": "claude/release-tool-faults — Fix the faults the two December releases showed in the release scripts",
       "depends": [
         "pl-release-20-minutes",
         "pl-release-1224"
       ],
-      "evidence": [],
-      "updated": "2026-12-23"
+      "evidence": [
+        "docs/operations/production-runbook.md",
+        "scripts/tests/test_app_check.py",
+        "scripts/tests/test_snapshot_rehearsal_bootcheck.py",
+        "scripts/tests/test_testflight_upload.py",
+        "tools/roadmap/tests/test_storage.py"
+      ],
+      "updated": "2026-12-24",
+      "branch": "claude/release-tool-faults"
     },
     {
       "id": "pl-image-package-layer",
@@ -12508,15 +12514,19 @@
       "id": "sh-watch-opens-boxes",
       "area": "shell",
       "title": "The Watch opens a loot box",
-      "status": "active",
+      "status": "paused",
       "size": "M",
       "summary": "A workout's result on the Watch leads to its loot box or clue casket, and a tap opens it there and shows what was in it. The iPhone sends the request, as it does for a lamp rubbed on the Watch, so it has to be near. Putting gear on from the Watch, and a key of the Watch's own, stay with the Watch's reward and equipment card.",
-      "session": "claude/watch-opens-boxes — Opening a loot box or clue casket on the Watch, through the iPhone",
       "depends": [
         "sh-small-faults-releases"
       ],
-      "evidence": [],
-      "updated": "2026-12-24"
+      "evidence": [
+        "docs/superpowers/plans/2026-12-24-watch-opens-boxes.md",
+        "docs/superpowers/specs/2026-12-24-watch-opens-boxes-design.md"
+      ],
+      "updated": "2026-12-24",
+      "branch": "claude/watch-opens-boxes",
+      "pauseReason": "Stopped part-way on 24 December 2026 for the restart of the Mac. The iPhone's answer and the Watch's request are written and have not been built or tested; the page with the chest is not written. What is left is at the top of the plan."
     }
   ],
   "branches": [
