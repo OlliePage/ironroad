@@ -12508,15 +12508,19 @@
       "id": "sh-watch-opens-boxes",
       "area": "shell",
       "title": "The Watch opens a loot box",
-      "status": "active",
+      "status": "paused",
       "size": "M",
       "summary": "A workout's result on the Watch leads to its loot box or clue casket, and a tap opens it there and shows what was in it. The iPhone sends the request, as it does for a lamp rubbed on the Watch, so it has to be near. Putting gear on from the Watch, and a key of the Watch's own, stay with the Watch's reward and equipment card.",
-      "session": "claude/watch-opens-boxes — Opening a loot box or clue casket on the Watch, through the iPhone",
       "depends": [
         "sh-small-faults-releases"
       ],
-      "evidence": [],
-      "updated": "2026-12-24"
+      "evidence": [
+        "docs/superpowers/plans/2026-12-24-watch-opens-boxes.md",
+        "docs/superpowers/specs/2026-12-24-watch-opens-boxes-design.md"
+      ],
+      "updated": "2026-12-24",
+      "branch": "claude/watch-opens-boxes",
+      "pauseReason": "Stopped part-way on 24 December 2026 for the restart of the Mac. The iPhone's answer and the Watch's request are written and have not been built or tested; the page with the chest is not written. What is left is at the top of the plan."
     }
   ],
   "branches": [
