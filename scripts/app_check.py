@@ -32,6 +32,8 @@ PHONE_MODEL = 'iPhone 17 Pro'
 WATCH_NAME = 'Apple Watch Series 11 (46mm)'
 # What the operator can set. update_apps.command hands these on during a release.
 SETTINGS = ('IRONROAD_PHONE_SIMULATOR', 'IRONROAD_WATCH_SIMULATOR', 'IRONROAD_APP_CHECK_BUILD')
+# For one simulator to answer or start. A hot Mac runs at a fifth of its speed or less.
+SIMULATOR_SECONDS = 600
 SMOKE = 'IronroadUITests/IronroadUISmokeTests/'
 CLOSED_GATE = 'IronroadUITests/IronroadClosedGateTests/'
 # The app opens, connects, moves between its screens and starts a fight.
@@ -49,7 +51,7 @@ class AppCheckError(Exception):
 
 def simctl(*arguments):
     return subprocess.run(['xcrun', 'simctl', *arguments], check=True, text=True,
-                          capture_output=True, stdin=subprocess.DEVNULL, timeout=180).stdout
+                          capture_output=True, stdin=subprocess.DEVNULL, timeout=SIMULATOR_SECONDS).stdout
 
 
 def find_simulator(listing, name):
@@ -80,7 +82,8 @@ def simulators(simctl=simctl, environment=None):
 def test_command(scheme, platform, simulator, output, only, package_cache, build):
     command = ['xcodebuild', '-project', 'Ironroad.xcodeproj', '-scheme', scheme,
                '-configuration', 'Debug',
-               '-destination', f'platform={platform} Simulator,id={simulator}', '-destination-timeout', '120',
+               '-destination', f'platform={platform} Simulator,id={simulator}',
+               '-destination-timeout', str(SIMULATOR_SECONDS),
                '-derivedDataPath', str(build or output / 'DerivedData'),
                '-clonedSourcePackagesDirPath', str(output / 'packages'),
                '-resultBundlePath', str(output / f'{scheme}.xcresult'),

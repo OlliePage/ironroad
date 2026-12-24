@@ -426,6 +426,11 @@ def upload_run(run, tf, api, auth, *, resume=False, timeout=1800, execute=None, 
                      buildNumber=next_number(builds, local), groupIDs=group_ids,
                      uploadAttempted=False, phase='planned')
         atomic_json(path, state)
+    # Remembered, so a resumed run waits for its server even if nobody asks again.
+    if after_server and not state.get('afterServer'):
+        state['afterServer'] = True
+        atomic_json(path, state)
+    after_server = bool(state.get('afterServer'))
 
     def signed_execute(args, **kwargs):
         args = list(args)

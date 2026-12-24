@@ -63,6 +63,12 @@ class CommandTests(unittest.TestCase):
             self.assertEqual(command[command.index('-packageCachePath') + 1], '/cache')
             self.assertIn('-onlyUsePackageVersionsFromResolvedFile', command)
 
+    def test_a_slow_mac_has_time_to_start_a_simulator(self):
+        # A hot Mac runs at a fifth of its speed or less. A hang is still caught: the
+        # release has a limit of its own for the whole check.
+        for _, command in app_check.commands('P', 'W', Path('/out'), full=True):
+            self.assertGreaterEqual(int(command[command.index('-destination-timeout') + 1]), 600)
+
     def test_only_the_compiled_apps_move_to_a_folder_of_their_own(self):
         for _, command in app_check.commands('P', 'W', Path('/out'), build=Path('/internal/apps')):
             self.assertEqual(command[command.index('-derivedDataPath') + 1], '/internal/apps')

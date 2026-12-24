@@ -403,25 +403,29 @@ python3 scripts/snapshot_rehearsal.py all --preapprove-rehearsal
 |---|---|---|
 | 0 to 8 | Snapshot, restore and download, while Fly builds the release image | Package tests, script tests, `scripts/app_check.py` and the signed archive, side by side |
 | 8 to 11 | The image migrates a copy of the live data twice, then today's server opens the result | Audit and export |
-| 11 to 14 | Log Docker out and quit it, `predeploy`, the deploy command it prints, `predeploy` again, section 5's reads | Waits for that second `predeploy`, then uploads |
+| 11 to 14 | Log Docker out and quit it, `predeploy`, the deploy command it prints, then `predeploy` again, which also makes section 5's reads that need no key | Waits for that second `predeploy`, then uploads |
 | 14 to 20 | | Apple processes the build |
 
 Before starting, make sure that the Mac has Docker (the boot check needs it) and
 is running at full speed. On 23 December 2026 one ran at 0.79 GHz instead of
 about 4.4, and every build and test took roughly five times as long.
 
-**The server's half has been timed once**, on 23 December 2026, on a Mac running
-at about a fifth of its speed. From the inventory to the end of the boot check
-took 16.8 minutes. Thirteen of those were lost to a dead tunnel in Fly's shared
-background helper, so the work itself took about four. The script now gives each
-Fly command a helper of its own (`FLY_AGENT_ISOLATED=1`). The deploy took about
-10 seconds, and the server was down for about 4 of them.
+**The server's half has been timed twice**, on 23 December 2026, on a Mac running
+at about a fifth of its speed. The first time, from the inventory to the end of the
+boot check took 16.8 minutes. Thirteen of those were lost to a dead tunnel in Fly's
+shared background helper, so the work itself took about four. The script now gives
+each Fly command a helper of its own (`FLY_AGENT_ISOLATED=1`). The deploy took about
+10 seconds, and the server was down for about 4 of them. The second time the whole
+half took 27.5 minutes: 11 for Fly to build the release image, which is now its
+longest step, and about 4 for a boot check that the Mac's emulator crashed
+(section 3).
 
 **The app's half is not there yet.** `make update` took 59 minutes 52 seconds for
 build 3607 on 23 December 2026, on the same slow Mac: 45.5 of them for the
 archive and the package tests, side by side, with the package tests finishing
-last. On a Mac at full speed, build 3557 took 24.5 minutes. Neither run tested the
-app on simulators. The upload (6 minutes) and Apple's processing (3) come after
+last. Build 3608, later that day on the same Mac, took 41 minutes 12 seconds, 31 of
+them for the same two. On a Mac at full speed, build 3557 took 24.5 minutes. None of
+these runs tested the app on simulators. The upload (6 minutes) and Apple's processing (3) come after
 everything else, so all that goes before them must fit in about 11 minutes.
 `make update` prints how long each of its stages took, and `report` prints the server's half against the limit. If a release
 goes over, fix the slowest part before the next one.
@@ -874,6 +878,27 @@ Local database copies contain private workout history. Keep them only on
 encrypted storage with mode `0600`; never upload a plaintext copy to a ticket,
 chat, source control or generic cloud drive.
 
+### When a server crashes in the boot check ("Signal 4")
+
+`bootcheck` stops at once when a server's log reports a crash, and names it. On an
+Apple Silicon Mac look at the emulator first. The release image is an Intel one, and
+Colima's emulator (QEMU 7.0.0 in December 2026) refuses a Linux call that Swift's
+runtime makes when two threads want the same lock. The runtime then ends the program
+with "Signal 4", at random, and more often on a busy Mac. Fly runs the image without
+an emulator, so this never happens there.
+
+Give Docker one processor, as the live Machine has, and run the step again. It starts
+from a fresh copy of the download:
+
+```sh
+colima stop
+colima start --cpu 1
+python3 scripts/snapshot_rehearsal.py bootcheck --label <label>
+```
+
+It is the server's own fault if it crashes there as well, or if the log has a
+"Fatal error" line or names a place in Ironroad's code. Then do not deploy.
+
 ## 4. Energy, equipment and notification deployment order
 
 ### Workout XP policy (W1)
@@ -1149,8 +1174,13 @@ curl -sS -o /dev/null -w 'summary without key %{http_code}\n' \
   https://ironroad.fly.dev/operator/summary
 ```
 
-Expected: `200`, then `401` four times. `/health` is liveness only and
-deliberately does not call Hevy or inspect personal data.
+Expected: `200`, then `401` four times. The last is `503` while Fly holds no
+`OPERATOR_API_KEY`. `/health` is liveness only and deliberately does not call Hevy
+or inspect personal data.
+
+The `predeploy` run after a deploy makes these same reads itself, and checks that
+the Machine runs with every setting in `fly.toml`. It passes only if all of that is
+right, and an app upload started with `make update-after-server` waits for it.
 
 ### Authenticated read checks
 

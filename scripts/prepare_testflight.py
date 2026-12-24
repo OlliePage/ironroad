@@ -21,24 +21,12 @@ import sys
 import threading
 import uuid
 
+from approved_ssd import approved_volume
 from update_apps import UpdateError, RunOutput, atomic_json, command, raw_output, command_diagnostics, run_concurrently
 from release_progress import Progress
 from slow_mac import time_limit
 
 ROOT = Path(__file__).resolve().parents[1]
-# Each Mac has its own approved SSD (M5 Mac mini: 2 TB; Ollie's other Mac: 1 TB). The UUID
-# still pins the mount point to that exact drive, so a stray directory never qualifies.
-APPROVED_VOLUMES = (('/Volumes/2TB_SSD_Storage', '74D12A56-7E2E-3D69-8DC7-16D8FA0AA851'),
-                    ('/Volumes/1TB_SSD_Storage', 'F4A058E2-EB97-4268-A3B0-E4D8147C3AD2'))
-
-
-def approved_volume():
-    for path, volume_uuid in APPROVED_VOLUMES:
-        if Path(path).is_mount():
-            return Path(path), volume_uuid
-    return Path(APPROVED_VOLUMES[0][0]), APPROVED_VOLUMES[0][1]
-
-
 VOLUME, VOLUME_UUID = approved_volume()
 RUNS = VOLUME / 'MacOffload/Development/Scratch/ironroad/testflight/runs'
 # SwiftPM's download cache is the one thing a release keeps between runs. The release lock means

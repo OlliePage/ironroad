@@ -129,6 +129,18 @@ BUILD_INPUTS = (
 RELEASE_LIMIT_MINUTES = 20
 LISTENING = "Server started and listening"
 CLEAN_SHUTDOWN = "Shut down cleanly"
+# How the Swift runtime begins its report of a crash. Under an emulator the
+# process can then stay there for good.
+CRASH = re.compile(r"\*\*\* (Signal \d+|Program crashed)")
+# What the live server answers to someone without a key: section 5 of the
+# production runbook. The summary says 503 while Fly holds no operator's key.
+KEYLESS_READS = (
+    ("/health", ("200",)),
+    ("/skills", ("401",)),
+    ("/equipment", ("401",)),
+    ("/energy/workout-debits?after=0&limit=1", ("401",)),
+    ("/operator/summary", ("401", "503")),
+)
 
 
 class RehearsalError(Exception):
@@ -1939,6 +1951,13 @@ def pending_outcome_count(database):
         "SELECT COUNT(*) FROM recovery_energy_xp_outcome WHERE status = 'pending';").strip())
 
 
+def deployed_settings():
+    """What `fly deploy` gives the server from this checkout's fly.toml."""
+    with open(ROOT / "fly.toml", "rb") as handle:
+        settings = tomllib.load(handle).get("env", {})
+    return {key: str(value) for key, value in settings.items()}
+
+
 def boot_environment(path):
     """Disposable credentials, and every outbound or background path disabled.
 
@@ -1960,12 +1979,9 @@ def boot_environment(path):
     def token():
         return secrets.token_urlsafe(36)
 
-    with open(ROOT / "fly.toml", "rb") as handle:
-        deployed = tomllib.load(handle).get("env", {})
     # Preserve the deployed Workout XP policy, including the server default
     # when fly.toml omits it; rehearsal must never silently choose another.
-    values = {key: str(value) for key, value in deployed.items()}
-    values |= {
+    values = deployed_settings() | {
         "HEVY_API_KEY": token(),
         "HEVY_WEBHOOK_SECRET": "Bearer " + token(),
         "BODY_MASS_KG": "80",
@@ -2048,6 +2064,15 @@ def says_damaged(result):
     )
 
 
+def crash_words(crash):
+    """A crash here need not be the server's own: Docker on an Apple Silicon
+    Mac runs an Intel image through an emulator that has faults of its own."""
+    return (
+        f'The server crashed ("{crash}"); where Docker emulates Intel, section 3 of the production '
+        "runbook says how to tell the emulator's fault from the server's"
+    )
+
+
 def boot_on_copy(image, name, data, log_path, record, expected):
     """Start one server image on a copy of the snapshot, wait until it
     listens, stop it, then read what it left behind."""
@@ -2071,12 +2096,15 @@ def boot_on_copy(image, name, data, log_path, record, expected):
             image,
         ]
     )
-    listened = False
+    listened = crashed = False
     deadline = time.monotonic() + local_limit(900)
     while time.monotonic() < deadline:
         logs = run([DOCKER, "logs", name], echo=False, check=False)
         if LISTENING in logs.stdout + logs.stderr:
             listened = True
+            break
+        if CRASH.search(logs.stdout + logs.stderr):
+            crashed = True
             break
         running = run(
             [DOCKER, "inspect", "--format", "{{.State.Running}}", name],
@@ -2086,13 +2114,15 @@ def boot_on_copy(image, name, data, log_path, record, expected):
         if running.stdout.strip() != "true":
             break
         time.sleep(POLL_SECONDS)
-    grace = str(round(local_limit(120)))
+    # A crashed server no longer hears that it should stop.
+    grace = "1" if crashed else str(round(local_limit(120)))
     run([DOCKER, "stop", "--time", grace, name], timeout=300, check=False)
     exit_code = run(
         [DOCKER, "inspect", "--format", "{{.State.ExitCode}}", name], echo=False
     ).stdout.strip()
     logs = run([DOCKER, "logs", name], echo=False, check=False)
     private_file(log_path, logs.stdout + logs.stderr)
+    crash = CRASH.search(logs.stdout + logs.stderr)
     integrity = sqlite(data / DATABASE, "PRAGMA integrity_check;").strip()
     foreign = sqlite(data / DATABASE, "PRAGMA foreign_key_check;").strip()
     after_ledger = ledger(data / DATABASE)
@@ -2117,7 +2147,7 @@ def boot_on_copy(image, name, data, log_path, record, expected):
         },
         "changed_tables": changed,
         "ledger_last": after_ledger[-1:] or None,
-    }
+    } | ({"crash": crash.group(1)} if crash else {})
 
 
 def build_release_image(state, options, head, log=None):
@@ -2149,6 +2179,8 @@ def build_release_image(state, options, head, log=None):
         release_image_pushed_at=None,
         release_image_digest_ref=None,
         release_image_build_requested_at=now(),
+        # Said of the image before this one, and what the app's upload waits for.
+        post_deploy_verified_at=None,
     )
     before = production_marker(state)
     state.update(production_before_build=before)
@@ -2175,11 +2207,17 @@ def build_release_image(state, options, head, log=None):
     finally:
         # Checked even when the build fails: the question is whether
         # anything reached production, not whether the build worked. A
-        # listing that no longer matches inventory counts as a change.
-        try:
-            after = production_marker(state)
-        except RehearsalError as error:
-            after = {"unreadable": str(error)}
+        # listing that no longer matches inventory counts as a change, and
+        # so does one that Fly fails to give three times.
+        for tries_left in (2, 1, 0):
+            try:
+                after = production_marker(state)
+            except RehearsalError as error:
+                after = {"unreadable": str(error)}
+                if tries_left and isinstance(error, (CommandFailed, CommandTimedOut)):
+                    time.sleep(POLL_SECONDS)
+                    continue
+            break
         state.update(production_after_build=after)
         if after != before:
             state.update(build_changed_production=True)
@@ -2384,6 +2422,8 @@ def bootcheck(state, options):
             state.update(bootcheck=record)
             changed = result["changed_tables"]
             detail = f" Changed: {changed}." if changed else ""
+            if "crash" in result:
+                detail += f" {crash_words(result['crash'])}."
             raise RehearsalError(
                 f"Boot {boot} of the release image failed a check; do not deploy. Log: {log_path}.{detail}"
             )
@@ -2475,7 +2515,8 @@ def start_previous_image(state, options):
     if result["checks"]["listened"]:
         reason = "its image starts on the upgraded copy but fails " + ", ".join(failed)
     else:
-        reason = f"its image does not start on the upgraded copy (exit code {result['exit_code']})"
+        why = crash_words(result["crash"]) if "crash" in result else f"exit code {result['exit_code']}"
+        reason = f"its image does not start on the upgraded copy ({why})"
     return {"status": "failed", "reason": reason, **result}
 
 
@@ -2696,6 +2737,21 @@ def local_copy_of_release_image(state):
     return False
 
 
+def wrong_keyless_answers():
+    """READ-ONLY: which of KEYLESS_READS the live server answers otherwise."""
+    wrong = []
+    for path, expected in KEYLESS_READS:
+        answer = run(
+            ["curl", "-sS", "-m", "20", "-o", "/dev/null", "-w", "%{http_code}", f"https://{APP}.fly.dev{path}"],
+            check=False,
+            timeout=60,
+        ).stdout.strip()
+        if answer not in expected:
+            said = "nothing" if answer in ("", "000") else answer
+            wrong.append(f"{path} answers {said} without a key, not {' or '.join(expected)}")
+    return wrong
+
+
 def predeploy(state, options):
     """READ-ONLY: run before AND after `fly deploy`; it tells which from the
     release history. Before: the rehearsal Machine is stopped and unmanaged,
@@ -2871,6 +2927,17 @@ def predeploy(state, options):
                     f"({', '.join(failing) or 'none listed'}); the migration may still be running, so "
                     "wait a minute and run this again"
                 )
+        settings = deployed_settings()
+        running = (serving.get("config") or {}).get("env") or {}
+        differing = sorted(name for name in settings if running.get(name) != settings[name])
+        if differing:
+            problems.append(
+                f"the serving Machine's settings are not those of {ROOT / 'fly.toml'}: {', '.join(differing)}"
+            )
+        else:
+            print(f"The serving Machine runs with all {len(settings)} settings of fly.toml.")
+        if not problems:
+            problems += wrong_keyless_answers()
     record["problems"] = problems
     state.update(predeploy_checks=history + [record])
     print(
@@ -2921,7 +2988,8 @@ def predeploy(state, options):
         print(
             "Pre-deploy check passed.\n"
             f"Deploy before {deadline:%H:%M} local time ({deadline:%Z}), 30 minutes after snapshot "
-            f"{snapshot_id} was created. Deploy exactly the boot-checked image:\n  "
+            f"{snapshot_id} was created. Deploy exactly the boot-checked image, in {ROOT}, whose fly.toml "
+            "gives the server its settings:\n  "
             + deploy_command(state, only_machines=only is not False)
             + "\n`--strategy immediate` returns before the new server has finished migrating. After it "
             f"returns, run `{command(state, 'predeploy')}` until it passes; it does not wait itself, "

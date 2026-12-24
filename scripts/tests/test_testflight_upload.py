@@ -459,6 +459,16 @@ class PipelineTests(unittest.TestCase):
         self.assertNotIn('tests', self.calls); self.assertNotIn('archive', self.calls)
         self.assertEqual((result['phase'], result['serverSource']), ('available', 'b'*40))
 
+    def test_a_resumed_release_still_waits_for_its_server(self):
+        # The message says "resume this run", and whoever does may leave the option out.
+        self.tf.ROOT = self.root
+        with patch.object(up, 'wait_for_server', side_effect=up.UploadError('not live')) as wait:
+            for resume in (dict(after_server=True), dict(resume=True), dict(resume=True)):
+                with self.assertRaisesRegex(up.UploadError, 'not live'):
+                    up.upload_run(self.run,self.tf,self.api,self.auth,execute=self.execute,**resume)
+        self.assertEqual(wait.call_count, 3)
+        self.assertNotIn('upload', self.calls)
+
     def test_a_release_of_the_apps_alone_does_not_wait(self):
         with patch.object(up, 'wait_for_server') as wait:
             up.upload_run(self.run,self.tf,self.api,self.auth,execute=self.execute)

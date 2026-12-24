@@ -15,7 +15,8 @@ beside the server's rehearsal: it builds and tests at once, and uploads only whe
 the rehearsal's receipt says a server built from the same code is live. See "A
 release in 20 minutes" in the [runbook](production-runbook.md). If the server is
 not live after 40 minutes it stops, with the tested build kept; resume it with
-`python3 scripts/prepare_testflight.py upload --after-server --resume <run folder>`.
+`python3 scripts/prepare_testflight.py upload --resume <run folder>`, and it waits
+for the server again.
 
 Use `make help` for the command summary. Direct installation remains available as
 `make update-local` (also `make update-device`), `make update-phone`, and

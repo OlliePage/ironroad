@@ -6,6 +6,7 @@ Run: python3 -m unittest tools/content/test_content.py
 
 from __future__ import annotations
 
+import importlib
 import json
 import os
 import plistlib
@@ -17,15 +18,16 @@ from types import SimpleNamespace
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 import content  # noqa: E402
+import prepare_testflight  # noqa: E402
 
 
 class ScratchPathTests(unittest.TestCase):
     def setUp(self):
         self.enterContext(mock.patch("content._ssd_mounted", return_value=True))
         self.enterContext(mock.patch("content.subprocess.check_output", return_value=plistlib.dumps({
-            "VolumeUUID": "74D12A56-7E2E-3D69-8DC7-16D8FA0AA851",
-            "MountPoint": "/Volumes/2TB_SSD_Storage", "Writable": True,
+            "VolumeUUID": content.SSD_UUID, "MountPoint": str(content.SSD_VOLUME), "Writable": True,
         })))
         self.enterContext(mock.patch("content.os.access", return_value=True))
         self.enterContext(mock.patch("shutil.disk_usage", return_value=SimpleNamespace(free=20 * 1024**3)))
@@ -45,6 +47,15 @@ class ScratchPathTests(unittest.TestCase):
         self.assertEqual(path, content.SSD_ROOT / "Development/Scratch/ironroad/content-tool")
         self.assertEqual(source, "the external SSD")
 
+    def test_each_mac_uses_the_drive_its_releases_use(self):
+        # On Ollie's other Mac, publishing a diary list needed a setting nobody had written down.
+        self.addCleanup(importlib.reload, content)
+        for volume in ("/Volumes/2TB_SSD_Storage", "/Volumes/1TB_SSD_Storage"):
+            with self.subTest(volume=volume), mock.patch("pathlib.Path.is_mount", lambda path: str(path) == volume):
+                importlib.reload(content)
+                self.assertEqual((content.SSD_VOLUME, content.SSD_UUID), prepare_testflight.approved_volume())
+                self.assertEqual(content.SSD_VOLUME, Path(volume))
+
     @mock.patch("content._ssd_mounted", return_value=False)
     def test_absent_ssd_refuses_instead_of_repo_fallback(self, _mounted):
         with self.assertRaisesRegex(ValueError, "not mounted"):
@@ -52,7 +63,7 @@ class ScratchPathTests(unittest.TestCase):
 
     def test_wrong_uuid_mount_or_readonly_volume_is_refused(self):
         for update in [{"VolumeUUID": "other"}, {"MountPoint": "/Volumes/other"}, {"Writable": False}]:
-            info = {"VolumeUUID": "74D12A56-7E2E-3D69-8DC7-16D8FA0AA851", "MountPoint": "/Volumes/2TB_SSD_Storage", "Writable": True}
+            info = {"VolumeUUID": content.SSD_UUID, "MountPoint": str(content.SSD_VOLUME), "Writable": True}
             info.update(update)
             with self.subTest(update=update), mock.patch("content.subprocess.check_output", return_value=plistlib.dumps(info)):
                 with self.assertRaisesRegex(ValueError, "identity|permission"):

@@ -179,6 +179,8 @@ class EarlyImageBuildTests(SpeedCase):
         self.builds = []
         self.deployed_by_mistake = False
         self.fails = False
+        # How many listings Fly fails to give once the image is built.
+        self.unread = self.unread_after_build = 0
         original = self.host.fly
 
         def fly(arguments):
@@ -189,7 +191,11 @@ class EarlyImageBuildTests(SpeedCase):
                 if self.fails:
                     return 1, ""
                 self.host.registry[self.tag] = boot.NEW_DIGEST
+                self.unread = self.unread_after_build
                 return 0, f"image: {self.tag}\n"
+            if arguments[:2] == ["machine", "list"] and self.unread:
+                self.unread -= 1
+                return 1, ""
             return original(arguments)
 
         self.host.fly = fly
@@ -225,8 +231,32 @@ class EarlyImageBuildTests(SpeedCase):
         self.early()
         self.assertEqual(len(self.builds), 1)
 
+    def test_a_new_image_is_not_taken_for_the_one_seen_live(self):
+        # The app is uploaded once the newest image was seen live. A label used
+        # again named its new image beside the time its old one passed.
+        rehearsal.State("test").update(post_deploy_verified_at="2026-12-23T10:16:00+00:00")
+        self.early()
+        self.assertEqual(self.saved("release_image_source"), boot.HEAD)
+        self.assertIsNone(self.saved("post_deploy_verified_at"))
+
     def test_a_deploy_by_mistake_stops_the_very_next_step(self):
         self.deployed_by_mistake = True
+        _, build = self.early()
+        with self.assertRaises(rehearsal.RehearsalError) as stop:
+            build.check()
+        self.assertIn("A DEPLOY MAY HAVE HAPPENED", str(stop.exception))
+        self.assertTrue(self.saved("build_changed_production"))
+
+    def test_a_listing_that_fails_once_is_read_again(self):
+        # It used to count as a deploy, which no rehearsal under that label got past.
+        self.unread_after_build = 2
+        _, build = self.early()
+        build.check()
+        self.assertFalse(self.saved("build_changed_production"))
+        self.assertTrue(self.saved("release_image_pushed_at"))
+
+    def test_a_listing_that_keeps_failing_still_counts_as_a_deploy(self):
+        self.unread_after_build = 99
         _, build = self.early()
         with self.assertRaises(rehearsal.RehearsalError) as stop:
             build.check()
