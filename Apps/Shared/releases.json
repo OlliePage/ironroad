@@ -8,7 +8,16 @@
         "A workout's notification now counts the run, ride or row inside it.",
         "If Apple Health already sent that run, ride or row, it isn't counted or announced twice.",
         "A workout that forges no Kinetics no longer says it forged 0.",
-        "A workout's notification now rounds its XP the way its page does."
+        "A workout's notification now rounds its XP the way its page does.",
+        "Small buttons such as Reset, Skip and Cancel now take a touch beside the word too.",
+        "Once you've opened a workout's loot box, its result now shows it open, on your Watch too.",
+        "Reset on a planned exercise now brings back your routine's own sets straight away.",
+        "When a planned routine has changed in Hevy, you can now update the plan to match.",
+        "A run, ride or swim routine you planned is now ticked off when only your Watch recorded it.",
+        "An item your app doesn't know yet now shows its name in plain words.",
+        "Your Inventory no longer shows an empty square for an item that is still loading.",
+        "On your Watch, a creatine shake or Bonus XP Potion now says to drink it on your iPhone.",
+        "The app now takes up about a fifth less space on your iPhone."
       ]
     },
     {
