@@ -228,6 +228,10 @@ targets:
     sources:
       - path: AppsTests/Shared
       - path: AppsTests/iOS
+      # The items that have no picture yet. The package's own test reads the
+      # same list.
+      - path: Tests/Allowlists/catalogue-art-gaps.txt
+        buildPhase: resources
     dependencies:
       - target: Ironroad
       - package: IronroadPackage
