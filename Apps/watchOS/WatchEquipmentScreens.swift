@@ -693,8 +693,10 @@ struct WatchEquipmentItemFacts: View {
 }
 
 private struct WatchChangeOnPhoneNote: View {
+    var text = "Change equipment in Ironroad on iPhone."
+
     var body: some View {
-        Text("Change equipment in Ironroad on iPhone.")
+        Text(text)
             .ironroadText(.body, size: 13).foregroundStyle(WatchWorkoutStyle.muted)
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -760,7 +762,8 @@ struct WatchBagItemFacts: View {
     }
     /// What drinking it does.
     var drink: String? { mixingAvailable ? ItemDrinking.fact(for: itemID) : nil }
-    var drinkNote: String? { nil }
+    /// Said of a drink that does something: this page has no button for it.
+    var drinkNote: String? { drink == nil ? nil : "Drink it in Ironroad on iPhone." }
 
     var body: some View {
         VStack(spacing: 7) {
@@ -780,6 +783,7 @@ struct WatchBagItemFacts: View {
             if let drink {
                 WatchWorkoutPanel(title: "WHEN DRUNK", seed: 3_823) { Text(drink).ironroadText(.body, size: 13) }
             }
+            if let drinkNote { WatchChangeOnPhoneNote(text: drinkNote) }
         }
     }
 }

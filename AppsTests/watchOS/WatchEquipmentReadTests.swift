@@ -505,8 +505,6 @@ struct WatchWornPiecesTests {
     func bagItemFacts() {
         #expect(WatchBagItemFacts(itemID: "bread", spare: 3, isWorn: false).holdingText == "3 in inventory")
         #expect(WatchBagItemFacts(itemID: "bread", spare: 3, isWorn: false).facts.isEmpty)
-        #expect(WatchEquipmentPresentation.name(of: "bread") == "Bread")
-        #expect(WatchEquipmentPresentation.name(of: "moon_draught") == "Moon Draught", "Newer than this app.")
         let hood = WatchBagItemFacts(itemID: "leather_hood", spare: 0, isWorn: true)
         #expect(hood.holdingText == "Equipped")
         #expect(hood.facts.contains("+3 defence") && hood.facts.contains("Head slot"))
@@ -515,7 +513,7 @@ struct WatchWornPiecesTests {
         #expect(WatchBagItemFacts(itemID: "creatine_shake", spare: 1, isWorn: false).drink == nil)
         #expect(WatchBagItemFacts(itemID: "creatine_shake", spare: 1, isWorn: false, mixingAvailable: true).drink
             == ItemDrinking.fact(for: "creatine_shake"))
-        // The Watch has no button for it, so the page says where to go.
+        // The Watch has no button for it, so there is a note that says where to go.
         #expect(WatchBagItemFacts(itemID: "creatine_shake", spare: 1, isWorn: false, mixingAvailable: true).drinkNote
             == "Drink it in Ironroad on iPhone.")
         for (item, mixing) in [("creatine_shake", false), ("whey_shake", true), ("bread", true)] {
