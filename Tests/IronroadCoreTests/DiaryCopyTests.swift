@@ -40,11 +40,14 @@ struct DiaryCopyTests {
             .appendingPathComponent("Sources/IronroadCore/Diaries/DiaryCopy.swift")
         let parts = try String(contentsOf: file, encoding: .utf8).components(separatedBy: "// MARK: - Registration")
         try #require(parts.count == 2)
-        let lines = parts[0].matches(of: /public static (?:let|func) (\w+)/).map { String($0.output.1) }
-        #expect(lines.count > 60)
-        let registered = Set(parts[1].matches(of: /\w+/).map { String($0.output) })
-        // `noticeLines` only picks from lines that are registered themselves.
-        #expect(Set(lines).subtracting(registered).subtracting(["noticeLines"]).sorted() == [])
+        let lines = parts[0].matches(of: /(private )?static (?:let|func) (\w+)/).filter { $0.output.1 == nil }.map { String($0.output.2) }
+        #expect(lines.count > 80)
+        let register = String(decoding: SwiftLiteralMask.mask(parts[1]), as: UTF8.self)
+        // A word before a colon is an argument's name.
+        let registered = Set(register.matches(of: /\b\w+\b(?!:)/).map { String($0.output) })
+        // These only put lines together, or pick from them.
+        #expect(Set(lines).subtracting(registered).sorted()
+            == ["list", "noticeLines", "outings", "sentenceCase", "sets", "sittings", "totalLiftName"])
     }
 
     @Test("Push copy: tier title/body, whole-diary title/body, and Elite's two-reward grammar")

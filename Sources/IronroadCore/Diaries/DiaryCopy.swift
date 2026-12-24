@@ -334,7 +334,8 @@ public enum DiaryCopy {
         for definition in DiaryCatalogue.builtIn.diaries {
             strings += [definition.name, title(definition), definition.motto, diaryCompleteNotice(definition)]
             for tier in DiaryTier.allCases {
-                strings += [taskNotice(definition, tier), tierNotice(definition, tier)]
+                strings += [taskNotice(definition, tier), tierNotice(definition, tier),
+                            checklistRowLabel(diaryName: definition.name, tier: tier)]
                 let rewardNames = DiaryCatalogue.builtIn.rewards(diary: definition.id, tier: tier)
                     .compactMap { ItemCatalog.item($0.itemID)?.name }
                 strings += rewardNames
@@ -345,14 +346,17 @@ public enum DiaryCopy {
         strings += DiaryTier.allCases.map(tierName)
         strings += DiaryTier.allCases.map(tierCompleteHeadline)
         strings += DiaryTier.allCases.flatMap { [rewardSubLabel(tier: $0, isCosmetic: false), rewardSubLabel(tier: $0, isCosmetic: true)] }
-        strings += [collapsedNotice(count: 12), screenTitle, rewardWaitingTag, lastFinishedHeading,
+        strings += DiaryTier.allCases.flatMap { tier in
+            [4, 6].map { checklistRowProgress(tier: tier, completed: $0, total: 6, lampName: "Standard Lamp") }
+        }
+        strings += [collapsedNotice(count: 12), severalDiariesAdvanced, screenTitle, rewardWaitingTag, lastFinishedHeading,
                     boardTab, achievementsTab, claim, claimed,
                     rewardLabel, switchedOff, notConnected, refreshFailed, healthLine, doneLabel, notYetLabel,
                     taskCount(completed: 13, of: 21), untick, restore, struckHint, swipeOfflineMessage,
                     taskChangedMessage, countsTowardsHeading,
                     diaryCompleteHeadline, claimNow, claiming, openChest, openingChest, rewardChestLabel, rewardChestTitle(diaryName: "Hills"), claimedIntoInventory, rewardAwaits, inYourInventory,
                     inventoryLabel, claimOfflineMessage, continueAction, seeDiary, nextAction, skipAll,
-                    claimAll, celebrationSoundsSetting, taskCardHint, workoutHeader("Lower Body A"),
+                    claimAll, celebrationSoundsSetting, celebrationSoundsSettingSubtitle, taskCardHint, workoutHeader("Lower Body A"),
                     sessionSummary(count: 3), lastTaskLine("sample task"), rewardsLabel,
                     closeCelebration(isSession: false), closeCelebration(isSession: true)]
         return strings
