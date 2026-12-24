@@ -621,15 +621,23 @@ final class IronroadUISmokeTests: XCTestCase {
         reveal("phone.settings.read-key").tap()
         let lastKey = reveal("phone.settings.app-write-key")
         lastKey.tap()
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 5), "Without a keyboard the whole page is in sight, and this proves nothing.")
         lastKey.typeText("a")
 
+        // By their frames: `isHittable` can be false for a row in plain view here.
+        func assertInSight(_ row: XCUIElement, _ message: String, line: UInt = #line) {
+            let page = element("phone.settings.connection.screen").frame
+            XCTAssertTrue(row.waitForExistence(timeout: 5) && row.frame.height > 0
+                            && row.frame.minY >= page.minY && row.frame.maxY <= keyboard.frame.minY,
+                          "\(message) \(row.exists ? "\(row.frame)" : "Not on the page.")", line: line)
+        }
         let save = button("phone.settings.save")
-        XCTAssertTrue(save.isHittable, "Save shows above the keyboard.")
+        assertInSight(save, "Save shows above the keyboard.")
         save.tap()
         // The access key is still empty, so the press is refused.
-        let reason = element("phone.settings.error")
-        XCTAssertTrue(reason.waitForExistence(timeout: 5) && reason.isHittable, "The reason shows without scrolling.")
-        XCTAssertTrue(save.isHittable, "Save stays in reach for the next try.")
+        assertInSight(element("phone.settings.error"), "The reason shows without scrolling.")
+        assertInSight(save, "Save stays in reach for the next try.")
     }
 
     func testDemoFightShowsTheHandAndSwapsMapForBag() {

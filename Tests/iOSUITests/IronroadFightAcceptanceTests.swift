@@ -233,8 +233,10 @@ final class IronroadFightAcceptanceTests: XCTestCase {
             field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: existing.count))
         }
         field.typeText(value)
-        // Not XCTAssertEqual, which would write the key into the log.
-        XCTAssertTrue(field.value as? String == value, "\(field) holds what was typed and nothing else")
+        // Keys arrive one at a time, so on a busy Mac the field can still be half full when
+        // first read. The message must not show what it holds: that can be a key.
+        let typed = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in field.value as? String == value }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [typed], timeout: 30), .completed, "\(field) holds what was typed and nothing else")
     }
 
     private func assertVisible(_ identifier: String, file: StaticString = #filePath, line: UInt = #line) {

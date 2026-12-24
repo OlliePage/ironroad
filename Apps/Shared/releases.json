@@ -6,6 +6,8 @@
       "notes": [
         "If the Connection page can't save, it now says why right above the Save button.",
         "A workout's notification now counts the run, ride or row inside it.",
+        "If Apple Health already sent that run, ride or row, it isn't counted or announced twice.",
+        "A workout that forges no Kinetics no longer says it forged 0.",
         "A workout's notification now rounds its XP the way its page does."
       ]
     },

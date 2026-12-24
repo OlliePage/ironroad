@@ -263,6 +263,9 @@ none had found a fault in it. What they had missed:
   aimed at them; touch the middle of the banner.
 - The connection page builds its rows as they come into view (15 October), and the
   shell keeps a closed page in the element tree: wait for `phone.shell.overlay` to go.
+- Delete clears only what stands before the cursor, and a tap puts the cursor where it
+  lands. Part of the old address stayed, so Save refused the new one, and looked dead
+  because its reason was out of sight. Tap behind the text, and read the field back.
 
 After a stopping failure, closing the app from an `async` tear-down hangs the runner.
 Keep the tear-down synchronous. If a run hangs all the same, interrupt your own

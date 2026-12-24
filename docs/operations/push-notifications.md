@@ -39,6 +39,10 @@ The production boundary is deliberate:
   finished in full but never creates a delivery (`WorkoutOutcomeNotices`), so
   a missing push for an old one is not a fault. It waits unread in the inbox,
   and `GET /outcomes` hands it over after newer results.
+- A Hevy workout's sentence counts the runs, rides and rows that came with it, as
+  its row in the Log does. One that Apple Health sent first was paid and announced
+  then, so the sentence leaves it out. A workout of nothing else gets a result that
+  says so and no delivery: a missing push for that one is not a fault either.
 - Schema-2 workout receipts distinguish raw XP from signed current Stats
   changes. Corrections from edits, deletions, dated mass or named rescoring
   share the existing inbox and seen boundary, with neutral “Stats updated”
