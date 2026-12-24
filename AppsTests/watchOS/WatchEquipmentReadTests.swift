@@ -215,9 +215,6 @@ struct WatchEquipmentReadTests {
                        width: width, name: "watch-bag-item-\(name).png")
             try export(WatchEquipmentItemFacts(item: item),
                        width: width, name: "watch-equipment-detail-\(name).png")
-            try export(VStack(spacing: 7) {
-                WatchEquipmentCollectionContent(model: model, showsWorn: false, refresh: {})
-            }, width: width, name: "watch-inventory-\(name).png")
         }
     }
 

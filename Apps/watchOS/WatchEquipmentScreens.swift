@@ -603,48 +603,6 @@ private extension WornLoadout.Occupant {
     }
 }
 
-/// The same observed store drives both destinations and any open item detail.
-/// A navigation value is an item ID, never a retained account's item snapshot.
-struct WatchEquipmentCollectionContent: View {
-    @ObservedObject var model: WatchEquipmentReadModel
-    let showsWorn: Bool
-    let refresh: () async -> Void
-    private var visibleItems: [OwnedEquipmentItemPayload] { showsWorn ? model.equippedItems : model.items }
-
-    var body: some View {
-        WatchEquipmentReadStatus(model: model)
-        if model.hasLoadedOnce {
-            if visibleItems.isEmpty {
-                WatchWorkoutPanel(title: showsWorn ? "NOTHING EQUIPPED" : "NO ITEMS YET", seed: 3_814) {
-                    Text(showsWorn
-                         ? "No equipment effects are active. Choose what to wear on iPhone."
-                         : "Items you own will appear here after Ironroad records them.")
-                }
-                .accessibilityIdentifier(showsWorn ? "watch.equipment.empty" : "watch.inventory.empty")
-            } else {
-                ForEach(visibleItems) { item in
-                    NavigationLink {
-                        WatchEquipmentItemScreen(model: model, itemID: item.id, refresh: refresh)
-                    } label: {
-                        WatchWorkoutNavigationLabel(assetName: item.item.assetName,
-                                                     title: item.item.name) {
-                            Text(item.isEquipped ? "Equipped · Weapon" : "Owned · Not equipped")
-                            Text(item.item.rarity.rawValue.capitalized)
-                                .foregroundStyle(WatchWorkoutStyle.muted)
-                        }
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("watch.equipment.item.\(item.id)")
-                }
-                Text("Change equipment in Ironroad on iPhone.")
-                    .font(.footnote)
-                    .foregroundStyle(WatchWorkoutStyle.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-    }
-}
-
 struct WatchEquipmentReadStatus: View {
     @ObservedObject var model: WatchEquipmentReadModel
 
