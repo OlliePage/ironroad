@@ -16,7 +16,7 @@ them is new in builds 3607 or 3608.
   said "Open loot", and only the iPhone can do that.
 
 **On the iPhone**
-- The app takes up about 41 of its 198 MB less. Two folders that only developer builds use were in every
+- The app takes up 42 MB less than build 3608, which has 207. Two folders that only developer builds use were in every
   released app: the picture sheets of an old figure and the files of the planner's demo.
 - Reset, Skip, Cancel, Retry, "Try again", Done, Finish, "More items" and "Load older
   history" take a touch anywhere in their row. Only the word itself did.
@@ -146,6 +146,7 @@ It passes, and has not been seen failing yet.
 | Taps on the iPhone: Reset, Update, the XP a weight brings, and the casket in the bag | `f538ed22a` | 4 tests, all passed |
 | The Watch app's own tests | `f538ed22a` | 259 tests, all passed |
 | The Watch's page of a result with an opened box | `3d0938968` | Passed, and its picture was looked at |
+| A release build of the iPhone app | `f538ed22a` | Built, without the two folders |
 
 **Still to run, after the Mac's restart on 24 December:**
 
@@ -162,5 +163,6 @@ It passes, and has not been seen failing yet.
 - Update was pressed in the app's planner demo, and the server's part was tested in the
   package. The two have not met.
 - The faint picture of an item that has not been read yet was not looked at on the screen.
-- The size is what the two folders took up in the app sent to Apple as build 3608. The new app has
-  not been built for release and weighed yet, and what a phone downloads was not compared.
+- The size is what the two folders took up in the app sent to Apple as build 3608. A release build
+  of this branch, made on this Mac, has neither folder and lacks nothing else. What a phone
+  downloads was not compared.

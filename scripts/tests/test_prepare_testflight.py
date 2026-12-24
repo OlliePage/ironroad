@@ -87,7 +87,7 @@ class PreparationTests(unittest.TestCase):
             info['ITSAppUsesNonExemptEncryption'] = False; path.write_bytes(plistlib.dumps(info))
 
     def test_a_release_leaves_out_what_only_developer_builds_use(self):
-        # They were 41 of the 198 MB that every player downloaded.
+        # They took up 42 of the released app's 207 MB.
         excluded = re.search(r'EXCLUDED_SOURCE_FILE_NAMES: "(.*)"', (tf.ROOT / 'project.yml').read_text()).group(1).split()
         app = self.package()
         for folder in ('Bakes', 'DemoFixtures'):

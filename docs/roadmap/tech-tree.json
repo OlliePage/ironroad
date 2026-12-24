@@ -12432,7 +12432,7 @@
       "title": "The iPhone app is a fifth smaller",
       "status": "active",
       "size": "S",
-      "summary": "The released iPhone app carried 41 of its 198 MB for developer builds alone: the picture sheets of an old figure that no released app draws, and the files of the planner's demo. Release builds leave both folders out, and the upload refuses an app that still has them.",
+      "summary": "The released iPhone app carried 42 of its 207 MB for developer builds alone: the picture sheets of an old figure that no released app draws, and the files of the planner's demo. Release builds leave both folders out, and the upload refuses an app that still has them.",
       "session": "claude/small-faults-releases — the code is finished and in a draft pull request; the long test runs come after the Mac's restart",
       "depends": [
         "pl-release-20-minutes"
