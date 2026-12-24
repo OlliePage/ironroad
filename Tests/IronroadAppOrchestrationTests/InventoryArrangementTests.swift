@@ -1,4 +1,5 @@
 import Foundation
+import IronroadCore
 import Testing
 @testable import IronroadAppOrchestration
 
@@ -70,6 +71,26 @@ struct InventoryArrangementTests {
                             availableBagIDs: ["bag:creatine_shake"])
         #expect(bag.slots[26] == "bag:creatine_shake")
         #expect(bag.slots[27] == "weapon")
+    }
+
+    /// The line under the grid counts these squares, so none may look empty.
+    @Test("An item that has not been read yet is drawn in its square, and one that has gone is not")
+    func unreadItemsHaveAPicture() throws {
+        let clue = "clue:held", barbell = "ironbound_barbell@workout-1"
+        func art(_ id: String, _ clues: ClueScrollBag, equipmentWasRead: Bool) -> String? {
+            InventoryArrangement.unreadArt(for: id, clues: clues, equipmentWasRead: equipmentWasRead)
+        }
+        #expect(art(clue, .unavailable, equipmentWasRead: true) == "NavQuests")
+        for id in [barbell, "ironbound_barbell"] {
+            #expect(art(id, .unavailable, equipmentWasRead: false) == EquipmentCatalog.ironboundBarbell.assetName)
+        }
+        let nothingHeld = try ClueScrollBag(quests: .init(active: [], completed: []), drops: .init(bundles: [], fragmentSets: []))
+        #expect(art(clue, nothingHeld, equipmentWasRead: false) == nil)
+        #expect(art(barbell, .unavailable, equipmentWasRead: true) == nil)
+        // The bag is kept from the last time the app ran, and coins always have a picture.
+        for id in ["bag:bread", InventoryArrangement.currencyID] {
+            #expect(art(id, .unavailable, equipmentWasRead: false) == nil)
+        }
     }
 
     @Test func movesSwapWithoutChangingContentsAndSurviveReconstruction() throws {

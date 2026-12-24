@@ -101,6 +101,10 @@ public struct ClueScrollBag: Sendable, Equatable {
         ClueScrollBag(entries: entries, isAuthoritative: false)
     }
 
+    /// Whether a scroll placed in the bag may still be there although no
+    /// reading so far lists it.
+    public func mayHold(_ id: String) -> Bool { !isAuthoritative && Self.isClueID(id) }
+
     /// What the bag may reconcile against: every other item plus these
     /// entries, and, until both reads have succeeded, any scroll already
     /// placed, because a failed read cannot show that it has gone.

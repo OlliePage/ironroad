@@ -116,6 +116,24 @@ struct ClueScrollBagTests {
         }
     }
 
+    @Test("A scroll no reading has listed yet may still be held, and a casket opened since the last good reading is not")
+    func whatMayStillBeHeld() throws {
+        #expect(ClueScrollBag.unavailable.mayHold("clue:7"))
+        #expect(!ClueScrollBag.unavailable.mayHold("bag:lamp_lesser"))
+        #expect(try !Self.bag(active: [Self.scroll("8")]).mayHold("clue:7"))
+
+        var bag = try Self.bag(completed: [Self.scroll("7", progress: 5, completedIn: "w-done")],
+                               bundles: [Self.bundle("w-done", .unopened)]).losingAuthority()
+        #expect(!bag.mayHold("clue:7"), "It is listed, so there is nothing to wonder about.")
+        bag.markOpened("clue:7")
+        #expect(!bag.mayHold("clue:7"))
+        #expect(bag.mayHold("clue:9"))
+        // Its square is free at once, and stays so when the next reading fails too.
+        for bag in [bag, bag.losingAuthority()] {
+            #expect(bag.reconcilableIDs(["bag:bread"], placed: ["clue:7", "clue:9"]) == ["bag:bread", "clue:9"])
+        }
+    }
+
     @Test func openingRemovesOnlyThatCasket() throws {
         var bag = try Self.bag(
             active: [Self.scroll("8")],

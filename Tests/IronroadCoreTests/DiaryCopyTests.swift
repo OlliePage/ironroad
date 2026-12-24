@@ -33,6 +33,20 @@ struct DiaryCopyTests {
         #expect(DiaryCopy.taskNotice(Self.water, .elite) == "Well done! You have completed an elite task in the Water Diary.")
     }
 
+    /// Four of them had been left out, so the wording rules never saw them.
+    @Test("Every line the diaries can show is in the register of displayed copy")
+    func everyLineIsRegistered() throws {
+        let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Sources/IronroadCore/Diaries/DiaryCopy.swift")
+        let parts = try String(contentsOf: file, encoding: .utf8).components(separatedBy: "// MARK: - Registration")
+        try #require(parts.count == 2)
+        let lines = parts[0].matches(of: /public static (?:let|func) (\w+)/).map { String($0.output.1) }
+        #expect(lines.count > 60)
+        let registered = Set(parts[1].matches(of: /\w+/).map { String($0.output) })
+        // `noticeLines` only picks from lines that are registered themselves.
+        #expect(Set(lines).subtracting(registered).subtracting(["noticeLines"]).sorted() == [])
+    }
+
     @Test("Push copy: tier title/body, whole-diary title/body, and Elite's two-reward grammar")
     func pushCopy() {
         let barbell = DiaryDefinition(id: "barbell", name: "Barbell", motto: "Move real weight.", icon: "barbell")

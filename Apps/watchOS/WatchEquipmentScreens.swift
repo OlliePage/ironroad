@@ -801,8 +801,9 @@ struct WatchBagItemFacts: View {
         guard let item = ItemCatalog.item(itemID), item.slot != nil else { return [] }
         return EquipmentBoostSummary.facts(item, liftingXPMultiplier: outfitsCount ? OutfitLadder.live.multiplier(for: itemID) : nil)
     }
-    /// What drinking it does. Drinking is done on the iPhone.
+    /// What drinking it does.
     var drink: String? { mixingAvailable ? ItemDrinking.fact(for: itemID) : nil }
+    var drinkNote: String? { nil }
 
     var body: some View {
         VStack(spacing: 7) {

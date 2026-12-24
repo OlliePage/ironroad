@@ -74,6 +74,10 @@ struct InventoryArrangement: Codable, Equatable, Sendable {
         includeMissing(availableIDs: availableBagIDs)
     }
 
+    /// The picture that stands in for a placed item until the reading that
+    /// lists it arrives. Nil once it has: an item still missing then has gone.
+    static func unreadArt(for id: String, clues: ClueScrollBag, equipmentWasRead: Bool) -> String? { nil }
+
     @discardableResult
     mutating func move(_ id: String, to destination: Int) -> Bool {
         guard isValid, slots.indices.contains(destination),

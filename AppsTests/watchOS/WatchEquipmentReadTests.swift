@@ -518,6 +518,12 @@ struct WatchWornPiecesTests {
         #expect(WatchBagItemFacts(itemID: "creatine_shake", spare: 1, isWorn: false).drink == nil)
         #expect(WatchBagItemFacts(itemID: "creatine_shake", spare: 1, isWorn: false, mixingAvailable: true).drink
             == ItemDrinking.fact(for: "creatine_shake"))
+        // The Watch has no button for it, so the page says where to go.
+        #expect(WatchBagItemFacts(itemID: "creatine_shake", spare: 1, isWorn: false, mixingAvailable: true).drinkNote
+            == "Drink it in Ironroad on iPhone.")
+        for (item, mixing) in [("creatine_shake", false), ("whey_shake", true), ("bread", true)] {
+            #expect(WatchBagItemFacts(itemID: ItemID(rawValue: item), spare: 1, isWorn: false, mixingAvailable: mixing).drinkNote == nil, "\(item)")
+        }
         #expect(WatchBagItemFacts(itemID: "leather_hood", spare: 2, isWorn: true).holdingText == "Equipped · 2 more in inventory")
         // The words for an item with none of its own say where it is, which is wrong of one that is only worn.
         #expect(hood.examine == nil)
