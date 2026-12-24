@@ -293,7 +293,7 @@ struct WatchWorkoutOutcomeScreen: View {
                 }
                 finalSummary(outcome)
                 if let box = result.box { WatchResultBoxPlate(reveal: box) }
-                Button(result.actionTitle, action: result.leadsToInventory ? showInventory : storedAction)
+                Button(result.actionTitle) { if result.leadsToInventory { showInventory() } else { storedAction() } }
                     .buttonStyle(.borderedProminent)
                     .tint(IronroadStyle.phoneBronze)
                     .font(IronroadStyle.gameFont(size: 14))
