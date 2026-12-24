@@ -303,11 +303,16 @@ public struct XPForecastScoringContextPayload: Codable, Sendable, Equatable {
                 ?? session.unweightedExercises.first { $0.id == id }?.attribution ?? []
             return Exercise(
                 id: id, attribution: attribution.map { Share(skill: $0.skill.rawValue, share: $0.share) },
-                sets: session.editableSets(exerciseID: id).map {
-                    SetInput(weightKilograms: $0.weightKilograms, repetitions: $0.repetitions, kind: Self.kindName($0.kind))
-                })
+                sets: Self.sets(of: id, in: session))
         }
         exercises = editable
+    }
+
+    /// An exercise's sets as the phone changes them, those with no weight yet too.
+    public static func sets(of exerciseID: String, in session: XPForecast.PlannedSession) -> [SetInput] {
+        session.editableSets(exerciseID: exerciseID).map {
+            SetInput(weightKilograms: $0.weightKilograms, repetitions: $0.repetitions, kind: kindName($0.kind))
+        }
     }
 
     public static func kindName(_ kind: LiftingXP.SetKind) -> String {
@@ -829,7 +834,8 @@ public struct XPForecastPlanCreateRequest: Codable, Sendable, Equatable {
 
 /// Every field is required so a partial body cannot be misread; send the
 /// current value to keep it. `refreshSource` replaces the saved routine copy
-/// with the library's current version (the "Update" button).
+/// with the library's current version (the "Update" button) and moves the
+/// plan's own changes to it, whatever `overrides` says.
 public struct XPForecastPlanUpdateRequest: Codable, Sendable, Equatable {
     public let plannedAt: Date
     public let timeZone: String

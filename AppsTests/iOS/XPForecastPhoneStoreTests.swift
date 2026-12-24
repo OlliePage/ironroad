@@ -487,7 +487,8 @@ private actor DrivenServer {
         case ("PUT", _):
             let change = try APIJSONCoding.decode(XPForecastPlanUpdateRequest.self, from: request.httpBody ?? Data())
             savedChanges += 1
-            let changed = todaysPlan(change.overrides, updatedAt: fixedNow.addingTimeInterval(Double(savedChanges)))
+            let changed = todaysPlan(change.overrides, updatedAt: fixedNow.addingTimeInterval(Double(savedChanges)),
+                                     source: change.refreshSource ? .current : plan?.source ?? .current)
             plan = changed
             changedWith.append(request.value(forHTTPHeaderField: "Authorization"))
             if losesAnswer { losesAnswer = false; throw URLError(.timedOut) }
@@ -1135,6 +1136,73 @@ struct XPForecastPhoneStoreChangeTests {
         #expect(subject.changesNotWorkedOut(planID: "plan-today") == nil)
     }
 
+    /// The routine's new version can have the same sets in other places.
+    @Test("A plan that takes its routine's changes in is held until its session has been read again")
+    func updateUnderWay() async throws {
+        let server = DrivenServer()
+        let subject = store(server)
+        await subject.refreshWeek()
+        #expect(!subject.isUpdating(planID: "plan-today"))
+        await server.holdNext()
+        let updating = Task { await subject.refreshSource(planID: "plan-today") }
+        try await server.waitForReads(2)
+        #expect(subject.isUpdating(planID: "plan-today") && !subject.isUpdating(planID: "plan-2"))
+        await server.release(2)
+        await updating.value
+        #expect(!subject.isUpdating(planID: "plan-today"))
+    }
+
+    /// This week is then read behind the other one, and nobody waits for it.
+    @Test("It is held as long when the player pages to another week")
+    func updateBehindAnotherWeek() async throws {
+        let server = DrivenServer()
+        let subject = store(server)
+        await subject.refreshWeek()
+        await subject.showWeek(offset: 1)
+        await server.fail(thisWeek)
+        await subject.refreshSource(planID: "plan-today")
+        #expect(subject.isUpdating(planID: "plan-today"))
+        await server.recover()
+        await subject.refreshShown()
+        #expect(!subject.isUpdating(planID: "plan-today"))
+    }
+
+    /// The server may have the routine's new version, and the phone cannot tell.
+    @Test("An Update whose answer never came leaves nothing with the old places to change")
+    func updateWithNoAnswer() async throws {
+        let server = DrivenServer()
+        let subject = store(server)
+        await subject.refreshWeek()
+        await server.loseTheAnswer()
+        await server.fail(thisWeek)
+        await server.hold(.plans)
+        let updating = Task { await subject.refreshSource(planID: "plan-today") }
+        try await server.waitUntilHeld(.plans)
+        #expect(subject.plan(id: "plan-today") == nil)
+        #expect(subject.week == nil && subject.thisWeek == nil)
+        await server.letGo(.plans)
+        await updating.value
+        #expect(subject.isUpdating(planID: "plan-today"))
+        #expect(subject.weekLoad.failureMessage == "The week could not be read again.")
+        #expect(subject.actionMessage == "That change may not have been saved. Couldn't reach the server.")
+        await server.recover()
+        await subject.refreshWeek()
+        #expect(!subject.isUpdating(planID: "plan-today"))
+    }
+
+    @Test("An Update that was turned down changes nothing, and says that the routine has gone")
+    func updateTurnedDown() async throws {
+        let server = DrivenServer()
+        let subject = store(server)
+        await subject.refreshWeek()
+        await server.refuseChanges(with: 404, code: "routine_not_found")
+        await server.fail(thisWeek)
+        await subject.refreshSource(planID: "plan-today")
+        #expect(!subject.isUpdating(planID: "plan-today"))
+        #expect(subject.week != nil && subject.thisWeek != nil)
+        #expect(subject.actionMessage == "That change wasn't saved. That routine is no longer in your list.")
+    }
+
     @Test("A change whose answer never came may have been saved: it is not called lost, and all on show is read again")
     func answerLost() async {
         let server = DrivenServer()
@@ -1533,11 +1601,38 @@ final class XPForecastChangedRoutineTests: XCTestCase {
         XCTAssertTrue(before.contains("remove") && !before.contains("update"), before)
         await server.changeRoutine()
         await subject.refreshPlans()
-        let behind = try await host.renderedText(test: self, name: "forecast-plan-behind", until: { $0.contains("update") })
+        let behind = try await host.renderedText(test: self, name: "forecast-plan-behind",
+                                                 until: { $0.contains("has changed") && $0.contains("update") })
         XCTAssertTrue(behind.contains("has changed") && behind.contains("update"), behind)
         await subject.refreshSource(planID: "plan-today")
         let after = try await host.renderedText(test: self, name: "forecast-plan-updated", until: { !$0.contains("update") })
         XCTAssertTrue(after.contains("remove") && !after.contains("update") && !after.contains("has changed"), after)
+    }
+
+    /// Its sets may be about to have other places. Home and the month lead to
+    /// this page as well as the card.
+    func testItsPageOffersNoSetsWhileTheChangesAreTakenIn() async throws {
+        let server = DrivenServer()
+        let subject = store(server)
+        await subject.refreshWeek()
+        let session = try XCTUnwrap(subject.thisWeek?.sessions.first)
+        let host = try WorkoutViewHost(NavigationStack { XPForecastSessionScreen(store: subject, session: session) })
+        defer { host.close() }
+        func shown(_ name: String, _ words: String) async throws -> String {
+            let text = try await host.renderedText(test: self, name: name, until: { $0.contains(words) })
+            XCTAssertTrue(text.contains(words), text)
+            return text
+        }
+        _ = try await shown("forecast-session-to-update", "900")
+        await server.holdNext()
+        let updating = Task { await subject.refreshSource(planID: "plan-today") }
+        try await server.waitForReads(2)
+        let during = try await shown("forecast-session-updating", "working it out")
+        XCTAssertFalse(during.contains("900"), during)
+        await server.release(2)
+        await updating.value
+        let after = try await shown("forecast-session-updated", "900")
+        XCTAssertFalse(after.contains("working it out"), after)
     }
 }
 

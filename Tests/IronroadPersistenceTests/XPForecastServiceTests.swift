@@ -40,6 +40,15 @@ private struct FixedTemplates: ExerciseTemplateProviding {
     }
 }
 
+private actor CountedTemplates: ExerciseTemplateProviding {
+    private(set) var reads = 0
+
+    func templates(forIDs ids: [String]) async throws -> [String: HevyExerciseTemplate] {
+        reads += 1
+        return try await FixedTemplates().templates(forIDs: ids)
+    }
+}
+
 /// A clock the test sets. With a `step` it moves on after every reading, as
 /// a real one does between two readings in one request.
 private final class TestClock: @unchecked Sendable {
@@ -140,10 +149,10 @@ private struct OneBonusWeekend: BonusWeekendStore {
 private func service(_ database: IronroadDatabase, source: LibrarySource, connection: String = "conn-a",
                      user: UserID = .owner, clock: TestClock = TestClock(now), version: ScoringVersion = .current,
                      outfits: OutfitLadder? = nil, bonusWeekends: (any BonusWeekendStore)? = nil,
-                     mixing: Bool = false) -> XPForecastService {
+                     mixing: Bool = false, templates: any ExerciseTemplateProviding = FixedTemplates()) -> XPForecastService {
     XPForecastService(
         store: SQLiteXPForecastStore(database: database, bodyMassResolver: { _, _, _ in 80 }, mixingEnabled: mixing),
-        templates: FixedTemplates(),
+        templates: templates,
         fetchLibrary: { try await source.read(at: $0) },
         connection: connection, configuredBodyMassKilograms: 80, scoringVersion: version, outfits: outfits,
         now: { clock.read() }, bonusWeekends: bonusWeekends)
@@ -560,9 +569,16 @@ struct XPForecastServiceTests {
             }
             try await read(old, revision: "2026-10-01T18:00:00Z")
             let id = try await forecast.createPlan(.init(routineID: "upper", plannedAt: days(1), timeZone: london), for: .owner).id
+            // Both name the sets by the places the phone knows them by.
+            func send(refreshSource: Bool) async throws -> [XPForecastOverridePayload] {
+                try await forecast.updatePlan(id: id, .init(plannedAt: days(1), timeZone: london, overrides: changes,
+                                                            refreshSource: refreshSource), for: .owner).overrides
+            }
+            _ = try await send(refreshSource: false)
             try await read(new, revision: "2026-10-06T18:00:00Z")
-            return try await forecast.updatePlan(id: id, .init(plannedAt: days(1), timeZone: london, overrides: changes, refreshSource: true),
-                                                 for: .owner).overrides
+            let once = try await send(refreshSource: true)
+            #expect(try await send(refreshSource: true) == once, "Pressed again, as its answer was lost")
+            return once
         }
         let bench = exercise("BENCH"), squat = exercise("SQUAT")
 
@@ -581,6 +597,24 @@ struct XPForecastServiceTests {
         }
         let gone = try await updated([change(0, 1, 82.5), change(1, 1, 90)], from: [bench, squat], to: [squat])
         #expect(gone == [change(0, 1, 90)])
+    }
+
+    /// While a routine names an exercise that is no longer in Hevy's list, each
+    /// read fetches the whole list again.
+    @Test("A forecast reads its exercises once, changed or not")
+    func exercisesReadOnce() async throws {
+        let templates = CountedTemplates()
+        let forecast = service(try await seededDatabase(), source: LibrarySource(routines: [
+            routine("push", title: "Push A", template: "BENCH", weight: 80)]), templates: templates)
+        _ = try await forecast.refreshLibrary(plannedAt: nil, weekStart: nil, weekEnd: nil, timeZone: london, energy: nil, for: .owner)
+        let id = try await forecast.createPlan(.init(routineID: "push", plannedAt: days(1), timeZone: london), for: .owner).id
+        _ = try await forecast.updatePlan(id: id, .init(plannedAt: days(1), timeZone: london, overrides: [
+            .init(exerciseIndex: 0, setIndex: 0, weightKilograms: 82.5, repetitions: 8, kind: "normal")], refreshSource: false), for: .owner)
+        let before = await templates.reads
+        let bench = try #require(try await forecast.forecast(from: now, to: days(3), timeZone: london, energy: .normal, for: .owner)
+            .sessions.first?.exercises.first)
+        #expect(bench.sets.first?.weightKilograms == 82.5 && bench.routineSets?.first?.weightKilograms == 80)
+        #expect(await templates.reads - before == 1)
     }
 
     @Test("A forecast has the routine's own sets beside those of an exercise that the plan changes, and of no other")

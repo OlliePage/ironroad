@@ -22,12 +22,11 @@ struct XPForecastSessionScreen: View {
         XPForecastScreen(title: session.title, subtitle: dateLine, identifier: "phone.forecast.session") {
             // Once a change to it was saved, what the page opened with is out
             // of date, and stays so for as long as it cannot be read again.
-            if !store.holds(planID: opened.planID), let unread = store.unread {
-                if let failure = unread.load.failureMessage {
-                    XPForecastStateView(title: "FORECAST UNAVAILABLE", message: failure, retry: { Task { await unread.retry() } })
-                } else {
-                    XPForecastStateView(title: "WORKING IT OUT...", message: "Reading your plan.", showsProgress: true)
-                }
+            let unread = store.holds(planID: opened.planID) ? nil : store.unread
+            if let unread, let failure = unread.load.failureMessage {
+                XPForecastStateView(title: "FORECAST UNAVAILABLE", message: failure, retry: { Task { await unread.retry() } })
+            } else if unread != nil || store.isUpdating(planID: opened.planID) {
+                XPForecastStateView(title: "WORKING IT OUT...", message: "Reading your plan.", showsProgress: true)
             } else {
                 figures
             }
@@ -187,10 +186,11 @@ struct XPForecastSetScreen: View {
     private var current: XPForecastSessionPayload { store.session(planID: session.planID) ?? session }
     private var context: XPForecastScoringContextPayload? { current.whatIfContext }
     private var exercise: XPForecastExercisePayload? { current.exercises.first { $0.exerciseID == exerciseID } }
-    private var plannedSets: [XPForecastScoringContextPayload.SetInput] {
-        let sets = context?.exercises.first { $0.id == exerciseID }?.sets ?? []
-        let changes = store.changesNotWorkedOut(planID: session.planID) ?? []
-        return exercise.map { XPForecastSetEdit.planned($0, sets: sets, changes: changes) } ?? sets
+    private var opening: (sets: [XPForecastScoringContextPayload.SetInput], routine: [XPForecastScoringContextPayload.SetInput])? {
+        exercise.map { exercise in
+            XPForecastSetEdit.opening(exercise, lastRead: context?.exercises.first { $0.id == exerciseID }?.sets ?? [],
+                                      changes: store.changesNotWorkedOut(planID: session.planID))
+        }
     }
     private var sets: [XPForecastScoringContextPayload.SetInput] { edit?.sets ?? [] }
     /// A bodyweight exercise has no weight of the plan's to change.
@@ -252,23 +252,26 @@ struct XPForecastSetScreen: View {
             }
         }
         .onAppear {
-            if edit == nil, let exercise {
+            if edit == nil, let exercise, let opening {
                 owner = store.connection
-                edit = XPForecastSetEdit(exercise, sets: plannedSets)
+                edit = XPForecastSetEdit(exercise, sets: opening.sets, routine: opening.routine)
                 // A set with no weight yet opens its empty weight field first; nothing is pre-filled.
-                if !exercise.usesBodyMass, let empty = plannedSets.firstIndex(where: { $0.weightKilograms <= 0 }) {
+                if !exercise.usesBodyMass, let empty = opening.sets.firstIndex(where: { $0.weightKilograms <= 0 }) {
                     selected = empty
                     editingWeight = true
                 }
             }
         }
-        .onChange(of: plannedSets) {
-            // The last visit's change is saved by now, or the plan has been read again.
-            if let exercise { edit = edit?.readAgain(exercise, sets: plannedSets) }
-        }
+        // The last visit's change is saved by now, or the plan has been read again.
+        .onChange(of: opening?.sets) { readAgain() }
+        .onChange(of: exercise) { readAgain() }
         // The phone may be put away with the page open, and the app ended there.
         .onChange(of: scenePhase) { if scenePhase == .background { save() } }
         .onDisappear { save() }
+    }
+
+    private func readAgain() {
+        edit = edit?.readAgain(exercise, sets: opening?.sets ?? [], routine: opening?.routine)
     }
 
     private var header: some View {

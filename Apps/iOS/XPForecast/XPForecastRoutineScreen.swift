@@ -1,18 +1,16 @@
 import IronroadCore
 import SwiftUI
 
-/// One routine in full, from the picker's › or a saved plan: its order,
-/// sets, rest, supersets and notes, each exercise's estimate, and what is
-/// not estimated. A plan whose routine has changed offers Update.
+/// One routine in full, from the picker's ›: its order, sets, rest,
+/// supersets and notes, each exercise's estimate, and what is not estimated.
 struct XPForecastRoutineScreen: View {
     @Bindable var store: XPForecastPhoneStore
     let routineID: String?
-    let planID: String?
     /// A past workout from the picker's Past sessions, read-only.
     var pastSessionID: String? = nil
-    let day: Date?
-    /// "Add to Wednesday" from the picker; nil for a saved plan.
-    var add: (() -> Void)?
+    let day: Date
+    /// "Add to Wednesday".
+    let add: () -> Void
     @State private var detail: XPForecastRoutineDetailPayload?
     @State private var failure: String?
 
@@ -32,7 +30,7 @@ struct XPForecastRoutineScreen: View {
 
     private func load() async {
         do {
-            detail = try await store.routineDetail(routineID: routineID, planID: planID, pastSessionID: pastSessionID, day: day)
+            detail = try await store.routineDetail(routineID: routineID, pastSessionID: pastSessionID, day: day)
             failure = nil
         } catch {
             failure = XPForecastPhoneStore.message(error)
@@ -51,29 +49,6 @@ struct XPForecastRoutineScreen: View {
             }
             Spacer(minLength: 0)
         }
-        if detail.source == .newerAvailable, let planID {
-            HStack {
-                Text("Changed since you planned it").font(IronroadStyle.font(.body, size: 17)).foregroundStyle(IronroadStyle.lagging)
-                Spacer(minLength: 4)
-                Button {
-                    Task {
-                        await store.refreshSource(planID: planID)
-                        await load()
-                    }
-                } label: {
-                    Text("Update").font(IronroadStyle.gameFont(size: 15)).foregroundStyle(IronroadStyle.figure)
-                        .padding(.horizontal, 12).frame(minHeight: 36).contentShape(Rectangle())
-                        .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(IronroadStyle.phoneBronze, lineWidth: 1) }
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("phone.forecast.routine.update")
-            }
-            .padding(10)
-            .background(IronroadStyle.darkLabel, in: RoundedRectangle(cornerRadius: 8))
-        } else if detail.source == .deleted {
-            Text("This routine is no longer in your routines. The copy you planned still counts.")
-                .font(IronroadStyle.font(.body, size: 17)).foregroundStyle(IronroadStyle.lagging)
-        }
 
         ForEach(Array(detail.exercises.enumerated()), id: \.offset) { index, exercise in
             if let superset = exercise.supersetID,
@@ -83,10 +58,8 @@ struct XPForecastRoutineScreen: View {
             exerciseCard(exercise)
         }
 
-        if let add, let day {
-            XPForecastPrimaryButton(title: addTitle(day), action: add)
-                .accessibilityIdentifier("phone.forecast.routine.add")
-        }
+        XPForecastPrimaryButton(title: addTitle(day), action: add)
+            .accessibilityIdentifier("phone.forecast.routine.add")
     }
 
     /// "Add to Wednesday".

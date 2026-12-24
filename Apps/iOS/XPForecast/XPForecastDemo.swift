@@ -6,9 +6,9 @@ import IronroadCore
 /// serves the payloads in `DemoFixtures/<scenario>/`, which
 /// `XPForecastDemoFixtureTests` computes with the real engine and server
 /// service. Debug builds only; saving a plan answers as the server would but
-/// keeps nothing, except in `repeat`: once a plan is saved there it serves
-/// `repeat-planned`, the same history with the recorded swim planned for
-/// Wednesday evening, as the server would after Add.
+/// keeps nothing but an Update, except in `repeat`: once a plan is saved there
+/// it serves `repeat-planned`, the same history with the recorded swim planned
+/// for Wednesday evening, as the server would after Add.
 enum XPForecastDemo {
     static let launchArgument = "--ironroad-xp-forecast-demo"
     static let connection = XPForecastPhoneStore.Connection(

@@ -63,6 +63,31 @@ public enum RoutinePlanAdapter {
         }
     }
 
+    /// A plan's changes on a newer copy of its routine. Each is kept under the
+    /// place of its exercise, so it follows the exercise to a new one. If the
+    /// exercise is gone, or its sets are no longer the same in number and type,
+    /// its changes go: they would land on sets they were not made for.
+    public static func overrides(_ overrides: [RoutinePlanOverride], movedFrom old: HevyRoutine,
+                                 to new: HevyRoutine) -> [RoutinePlanOverride] {
+        /// Where a routine has each exercise, and the types of its sets there.
+        func places(in routine: HevyRoutine) -> [String: [(index: Int, sets: [HevySetType?])]] {
+            Dictionary(grouping: (routine.exercises ?? []).enumerated()) { $1.exerciseTemplateID ?? $1.title ?? "" }
+                .mapValues { $0.map { ($0.offset, ($0.element.sets ?? []).map(\.type)) } }
+        }
+        let after = places(in: new)
+        var moved: [Int: Int] = [:]
+        for (exercise, before) in places(in: old) {
+            guard let now = after[exercise], now.map(\.sets) == before.map(\.sets) else { continue }
+            for (from, to) in zip(before, now) { moved[from.index] = to.index }
+        }
+        return overrides.compactMap { change in
+            moved[change.exerciseIndex].map {
+                RoutinePlanOverride(exerciseIndex: $0, setIndex: change.setIndex, weightKilograms: change.weightKilograms,
+                                    repetitions: change.repetitions, kind: change.kind)
+            }
+        }
+    }
+
     public static func plannedSession(
         routine: HevyRoutine,
         templates: [String: HevyExerciseTemplate],

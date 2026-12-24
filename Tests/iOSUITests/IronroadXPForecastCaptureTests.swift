@@ -324,6 +324,8 @@ final class IronroadXPForecastCaptureTests: XCTestCase {
         tap("phone.home.forecast.toggle")
         tap("phone.home.forecast.edit")
         XCTAssertTrue(element("phone.forecast.plan").waitForExistence(timeout: 10))
+        // Friday's routine has not changed.
+        tap("phone.forecast.plan.day.9")
         XCTAssertTrue(element("phone.forecast.plan.remove").waitForExistence(timeout: 10))
         XCTAssertFalse(element("phone.forecast.plan.update").exists)
         tap("phone.forecast.plan.day.8")
