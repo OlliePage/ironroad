@@ -94,8 +94,8 @@ Steps 1 to 4 and 7 were done on 23 December. Step 6, the two diaries, is the one
    every tier you finish."
 7. What's new has an entry for this release at the top of `Apps/Shared/releases.json`: 31 lines, dated
    24 December, the earliest day it can go out. On the day, set its date to that day's and its label
-   to the server's number, as December's entry has. The date must be later than December's: a player
-   who already has December's notes then sees these as new.
+   to the server's number, as December's entry has. No two entries may share a date, and December's
+   went out on the 23rd.
 
 ## Built and switched off
 
