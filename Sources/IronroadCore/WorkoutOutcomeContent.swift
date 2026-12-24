@@ -106,8 +106,8 @@ public struct WorkoutOutcomePresentationFacts: Sendable, Equatable {
     public let activityXP: Double
     public let activityForged: Int64
     public let activities: [ActivityType]
-    /// Those inside the workout that Apple Health had sent before it. Each was paid and
-    /// announced then, and has a line of its own in the Log.
+    /// Filled only when the workout holds nothing but what Apple Health had sent before it.
+    /// Each was paid and announced then, and has a line of its own in the Log.
     public let sentBefore: [ActivityType]
 
     public init(

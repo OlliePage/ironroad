@@ -339,7 +339,8 @@ func readActivityReceiptsForHevyWorkout(workoutID: String, in db: Database, for 
 /// `brought` came with it: each is paid under an id of its own, and the Log's row for the
 /// workout adds its XP, muscle memory and Energy included. `sentBefore` had come from Apple
 /// Health, was paid and announced then, and keeps a line of its own in the Log
-/// (`logEntryHolding`). One still waiting on "Same activity?" is neither.
+/// (`logEntryHolding`); it is filled only when the workout holds nothing else. One still
+/// waiting on "Same activity?" is neither.
 func readActivitiesForNotice(ofHevyWorkout workoutID: String, in db: Database, for user: UserID) throws
     -> (xp: Double, forged: Int64, brought: [ActivityType], sentBefore: [ActivityType]) {
     var found = (xp: 0.0, forged: Int64(0), brought: [ActivityType](), sentBefore: [ActivityType]())
@@ -361,6 +362,10 @@ func readActivitiesForNotice(ofHevyWorkout workoutID: String, in db: Database, f
         found.forged += try readKineticsReceipt(workoutID: activityID, in: db, for: user)?.forged ?? 0
         found.brought.append(type)
     }
+    // Beside sets that earned nothing, the usual sentence must lead to the Log, which says why.
+    let held = try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM workout_exercise WHERE user_id = ? AND workout_id = ?",
+                                arguments: [user.rawValue, workoutID]) ?? 0
+    if found.sentBefore.count < held { found.sentBefore = [] }
     return found
 }
 
