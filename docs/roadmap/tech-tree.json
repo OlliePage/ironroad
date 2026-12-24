@@ -12427,11 +12427,11 @@
     {
       "id": "sh-connection-save-press",
       "area": "shell",
-      "title": "Save on the Connection page answers the first press",
+      "title": "The Connection page says why it refused a save",
       "status": "active",
       "size": "S",
-      "summary": "While a key is being typed under Settings, Connection, the page can stand a row past its own end. The first press on Save then only makes it jump back, so nothing is saved until Save is pressed again. In builds 3607 and 3608, since a Settings page began to follow the field being typed in. Body weight and the heart-rate rows use the same page.",
-      "session": "claude/watch-inventory-items — make Save answer the first press while a key is being typed",
+      "summary": "When Settings, Connection refuses a save, it says why: the access key is missing, or the address is not one it can use. The reason went in under the address, which is out of sight while a key is being typed, so the page only seemed to jump and the press looked lost. It now appears where Save was pressed. The wording and the rules for refusing are unchanged.",
+      "session": "claude/watch-inventory-items — show why the Connection page refused a save beside its button",
       "depends": [
         "sh-small-faults-dec"
       ],
@@ -12458,7 +12458,7 @@
       "title": "A workout's notification counts the run, ride or row inside it",
       "status": "active",
       "size": "S",
-      "summary": "A run, ride or row logged inside a Hevy workout is paid under an entry of its own. The Log adds that XP to the workout's row, but the sentence the server writes for the notification and the result counted only the lifts. A Hevy workout that is only a run was announced as 'No XP was awarded', and one with a run in it was announced with too little. The sentence now gives the total of the workout's row. New workouts only: a stored result never changes.",
+      "summary": "A run, ride or row logged inside a Hevy workout is paid under an entry of its own. The Log adds that XP to the workout's row, but the sentence the server writes for the notification and the result counted only the lifts. A Hevy workout that is only a run was announced as 'No XP was awarded', and one with a run in it was announced with too little. The sentence now gives the total of the workout's row and says how much of it the run earned. Apple Health may send the run first; a workout of nothing else then raises no second alert. New workouts only: a stored result never changes.",
       "session": "claude/watch-inventory-items — count the XP of a run, ride or row in the notice about its Hevy workout",
       "depends": [
         "nt-headline-whole-xp"
