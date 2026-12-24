@@ -254,8 +254,7 @@ struct WatchWorkoutOutcomeScreen: View {
                 IronroadStyle.numberText("+\(XPFormat.whole(workoutXP)) \(outcome.schemaVersion == 2 ? "workout XP" : "XP")", size: 21)
                     .foregroundStyle(IronroadStyle.levelUp)
             } else {
-                Text(outcome.presentation.body)
-                    .font(.system(size: 13, weight: .medium))
+                IronroadStyle.numberText(outcome.presentation.body, size: IronroadStyle.TypeStyle.body.size)
                     .foregroundStyle(IronroadStyle.cream)
                     .multilineTextAlignment(.center)
             }

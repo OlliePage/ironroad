@@ -1005,8 +1005,10 @@ struct WatchOutcomeFactsTests {
             coordinator: coordinator, onAction: { _ in }
         )
         let renderer = ImageRenderer(content: screen.finalSummary(outcome).frame(width: 198)
-            .environment(\.colorScheme, .dark))
+            .environment(\.colorScheme, .dark).background(.black))
+        renderer.scale = 2
         let image = try #require(renderer.cgImage)
+        Attachment.record(try #require(UIImage(cgImage: image).pngData()), named: "watch-result.png")
         return try #require(image.dataProvider?.data) as Data
     }
 
