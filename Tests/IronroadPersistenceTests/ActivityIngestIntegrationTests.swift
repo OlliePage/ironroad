@@ -147,6 +147,7 @@ struct ActivityIngestIntegrationTests {
         let end = HevyTimestamp.parse("2026-09-19T11:00:00Z")!
         for workout in [cardioWorkout(id: "row", start: "2026-09-19T10:30:00Z", end: "2026-09-19T11:00:00Z"), incidentWorkout()] {
             let database = try IronroadDatabase.inMemory()
+            try await database.writer.write { try $0.execute(sql: "UPDATE kinetics_policy SET enabled_at = 0") }
             if !levelsRise {
                 try await SQLiteSkillXPStore(database: database).append(workoutID: "prior",
                     xpBySkill: Dictionary(uniqueKeysWithValues: Skill.allCases.map { ($0, 5_000_000) }),
@@ -169,6 +170,10 @@ struct ActivityIngestIntegrationTests {
             #expect(body.contains("\(XPFormat.whole(row.totalXPIncludingMuscleMemory)) XP earned"), "\(title): \(body)")
             let namesLevels = title == "Level up!" || title.hasSuffix("levels gained!")
             #expect(namesLevels == levelsRise, "\(title): \(body)")
+            // The row forges Kinetics of its own, before the workout does.
+            let forged = try await database.writer.read { try Int.fetchOne($0, sql: "SELECT SUM(forged) FROM kinetics_forge") }
+            #expect(body.hasSuffix(" Forged \(forged ?? -1) Kinetics."), "\(body)")
+            if !levelsRise { #expect((forged ?? 0) > 0) }
         }
     }
 

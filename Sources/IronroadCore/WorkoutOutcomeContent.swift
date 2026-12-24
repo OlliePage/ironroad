@@ -89,19 +89,27 @@ public struct WorkoutOutcomePresentationFacts: Sendable, Equatable {
     public let skillAwards: [WorkoutOutcomeSkillAward]
     public let reward: WorkoutOutcomeReward?
     public let progression: WorkoutOutcomeProgressionSnapshot?
+    /// What the runs, rides and rows inside the workout earned. Each is paid under an id
+    /// of its own, so `totalXP` leaves it out; the Log's row for the workout adds it.
+    public let activityXP: Double
+    public let activities: [ActivityType]
 
     public init(
         workoutTitle: String,
         totalXP: Double,
         skillAwards: [WorkoutOutcomeSkillAward],
         reward: WorkoutOutcomeReward?,
-        progression: WorkoutOutcomeProgressionSnapshot? = nil
+        progression: WorkoutOutcomeProgressionSnapshot? = nil,
+        activityXP: Double = 0,
+        activities: [ActivityType] = []
     ) {
         self.workoutTitle = workoutTitle
         self.totalXP = totalXP
         self.skillAwards = skillAwards
         self.reward = reward
         self.progression = progression
+        self.activityXP = activityXP
+        self.activities = activities
     }
 }
 

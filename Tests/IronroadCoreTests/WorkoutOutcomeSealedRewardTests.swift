@@ -168,6 +168,7 @@ struct WorkoutOutcomeSealedRewardTests {
             #expect(entries.contains(expected), "\(expected) is missing from outcomeContentV3")
         }
         #expect(entries.contains { $0.hasSuffix("A clue casket is waiting.") })
+        #expect(entries.contains { $0.contains("from Rowing and Running)") })
         for text in entries {
             #expect(DisplayCopyPolicy.violations(in: text, context: "outcomeContentV3").isEmpty, "\(text)")
         }

@@ -139,6 +139,46 @@ struct WorkoutOutcomePresentationTests {
         }
     }
 
+    /// Each is paid under an id of its own, so the workout's own XP leaves it out. The
+    /// result's pages show the workout's own, so the sentence says where the rest came from.
+    @Test("A sentence about a workout counts the runs, rides and rows inside it")
+    func activitiesInside() throws {
+        func sentence(own: Double, inside: Double, _ activities: [ActivityType], levels: [Skill] = [],
+                      loot: Bool = false) throws -> WorkoutOutcomePresentationResult {
+            let awards = levels.map {
+                WorkoutOutcomeSkillAward(skill: $0, xpAwarded: own, totalXPBefore: 0, totalXPAfter: own, levelBefore: 1, levelAfter: 4)
+            }
+            return try WorkoutOutcomePresenter.make(
+                facts: .init(workoutTitle: "Evening session", totalXP: own, skillAwards: awards,
+                             reward: loot ? .sealed(dropID: "w1") : nil, activityXP: inside, activities: activities),
+                preferences: .defaults, content: EnglishWorkoutOutcomeContentV3())
+        }
+        let mixed = try sentence(own: 1_402.4, inside: 742.4, [.rowing])
+        #expect(mixed.presentation.title == "Scored")
+        #expect(mixed.presentation.body == "2,145 XP earned from Evening session (742 from Rowing). Current stats updated.")
+        #expect(try sentence(own: 1_402, inside: 743, [.rowing], loot: true).presentation.body
+                == "2,145 XP earned from Evening session (743 from Rowing). A loot box is waiting.")
+        #expect(try sentence(own: 1_402, inside: 743, [.rowing], levels: [.chest]).presentation.body
+                == "Chest is now level 4. 2,145 XP earned from Evening session (743 from Rowing).")
+        #expect(try sentence(own: 1_402, inside: 743, [.rowing], levels: [.chest, .triceps]).presentation.body
+                == "Chest 1 → 4 · Triceps 1 → 4 · 2,145 XP earned (743 from Rowing).")
+
+        // Named once each, and counted when there are too many to name.
+        #expect(try sentence(own: 1_402, inside: 1_243, [.rowing, .running, .rowing]).presentation.body
+                == "2,645 XP earned from Evening session (1,243 from Rowing and Running). Current stats updated.")
+        #expect(try sentence(own: 1_402, inside: 1_900, [.rowing, .running, .cycling]).presentation.body
+                == "3,302 XP earned from Evening session (1,900 from 3 activities). Current stats updated.")
+
+        // Nothing but a row: scored, never "No XP was awarded", and worth a notification.
+        let rowOnly = try sentence(own: 0, inside: 743, [.rowing])
+        #expect(rowOnly.presentation.title == "Scored" && rowOnly.isPushEligible)
+        #expect(rowOnly.presentation.body == "743 XP earned from Evening session. Current stats updated.")
+        // A row that paid nothing changes nothing.
+        #expect(try sentence(own: 1_402, inside: 0, [.rowing]).presentation.body
+                == "1,402 XP earned from Evening session. Current stats updated.")
+        #expect(try sentence(own: 0, inside: 0, [.rowing]).presentation.title == "Checked")
+    }
+
     @Test("Preferences control interruption without removing stored presentation")
     func preferences() throws {
         let disabled = NotificationPreferenceSet(
