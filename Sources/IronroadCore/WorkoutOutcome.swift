@@ -128,8 +128,6 @@ public struct WorkoutOutcomeProgressionSnapshot: Codable, Sendable, Equatable {
     }
 
     public var levelIncreases: [WorkoutOutcomeSkillProgression] { skills.filter { $0.levelChange > 0 } }
-    /// By a whole XP, so that a sum's last decimal place never counts.
-    public var raisesASkill: Bool { skills.contains { $0.xpChange > 0 && $0.isVisibleChange } }
 }
 
 /// A reference to the workout's unopened drop, never its contents: item,
@@ -600,7 +598,7 @@ extension WorkoutOutcomePayload {
     /// Whether the workout earned a whole XP. A run, ride or row inside it is paid under an
     /// id of its own: `totalXP` leaves that out, and only the skills it raised show it.
     public var earnedXP: Bool {
-        totalXP >= 1 || progression?.raisesASkill == true
+        totalXP >= 1 || progression?.skills.contains { $0.xpChange > 0 && $0.isVisibleChange } == true
     }
 
     public var isTooLateToAnnounce: Bool {

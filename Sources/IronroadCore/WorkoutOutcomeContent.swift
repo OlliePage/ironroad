@@ -29,6 +29,7 @@ public struct WorkoutOutcomeContentArguments: Sendable, Equatable {
     /// The part of `wholeXP` that `activities` earned, when the workout's sets earned some
     /// as well. Nil when one or the other earned all of it.
     public let wholeActivityXP: Int?
+    /// For `.zeroXP`, those that Apple Health had sent before the workout.
     public let activities: [ActivityType]
 
     public init(
@@ -176,18 +177,15 @@ public enum WorkoutOutcomePresenter {
             ? .singleLevel
             : .multiLevel
 
-        // Apple Health may have sent a row, and had it paid and announced, before the
-        // workout that holds it came. A workout of nothing else then has no news.
-        let isNews = facts.totalXP > 0 || facts.progression?.raisesASkill ?? true
         let selected: (key: WorkoutOutcomeContentKey, push: Bool)
         if !levelChanges.isEmpty, preferences.levelUps {
             selected = (defaultLevelKey, true)
         } else if facts.reward != nil, preferences.lootReady {
             selected = (.sealedReward, true)
         } else if totalXP > 0, preferences.workoutSummaries {
-            selected = (.summary, isNews)
+            selected = (.summary, true)
         } else if totalXP == 0, preferences.zeroXPDiagnostics {
-            selected = (.zeroXP, true)
+            selected = (.zeroXP, facts.sentBefore.isEmpty)   // what came before has had its alert
         } else if !levelChanges.isEmpty {
             selected = (defaultLevelKey, false)
         } else if facts.reward != nil {
@@ -207,7 +205,7 @@ public enum WorkoutOutcomePresenter {
             levelChanges: levelChanges,
             reward: facts.reward,
             wholeActivityXP: bothEarned ? whole(facts.activityXP) : nil,
-            activities: facts.activities
+            activities: totalXP > 0 ? facts.activities : facts.sentBefore
         )
         let rendered = try content.content(for: selected.key, arguments: arguments).validated()
         let category: WorkoutOutcomePresentationCategory
@@ -232,7 +230,7 @@ public enum WorkoutOutcomePresenter {
             category: category,
             categoryIdentifier: categoryIdentifier,
             title: rendered.title,
-            body: rendered.body,
+            body: rendered.body + kineticsPart(of: facts, bothEarned: bothEarned),
             iconToken: rendered.iconToken,
             actionIdentifier: rendered.actionIdentifier,
             actionTitle: rendered.actionTitle,
@@ -243,6 +241,15 @@ public enum WorkoutOutcomePresenter {
             presentation: presentation,
             isPushEligible: selected.push
         )
+    }
+
+    /// " Forged 21 Kinetics (7 from Rowing)." The iPhone's forge shows only what the sets
+    /// forged, so what came from a run, ride or row beside them is named.
+    private static func kineticsPart(of facts: WorkoutOutcomePresentationFacts, bothEarned: Bool) -> String {
+        guard let own = facts.forged, own + facts.activityForged > 0 else { return "" }
+        let part = bothEarned && facts.activityForged > 0
+            ? " (\(facts.activityForged) from \(EnglishWorkoutOutcomeContentV2.names(of: facts.activities)))" : ""
+        return " Forged \(own + facts.activityForged) Kinetics\(part)."
     }
 }
 
@@ -258,8 +265,9 @@ public struct EnglishWorkoutOutcomeContentV2: WorkoutOutcomeContentProviding {
         case .singleLevel:
             guard arguments.levelChanges.count == 1, let change = arguments.levelChanges.first,
                   change.levelChange > 0 else { throw WorkoutOutcomeContentError.invalidFacts }
+            let earned = arguments.wholeXP > 0 ? " \(xp) XP earned from \(arguments.workoutTitle)\(inside)." : ""
             return WorkoutOutcomeContent(title: "Level up!",
-                body: "\(change.skill.displayName) is now level \(change.levelAfter). \(xp) XP earned from \(arguments.workoutTitle)\(inside).",
+                body: "\(change.skill.displayName) is now level \(change.levelAfter)." + earned,
                 iconToken: .skill(change.skill), actionIdentifier: .viewLevels, actionTitle: "View levels")
         case .multiLevel:
             guard arguments.levelChanges.count > 1, arguments.levelChanges.allSatisfy({ $0.levelChange > 0 }) else {
@@ -271,12 +279,18 @@ public struct EnglishWorkoutOutcomeContentV2: WorkoutOutcomeContentProviding {
             }
             var facts = ranked.prefix(2).map { "\($0.skill.displayName) \($0.levelBefore) → \($0.levelAfter)" }
             if ranked.count > 2 { facts.append("+\(ranked.count - 2) more") }
+            if arguments.wholeXP > 0 { facts.append("\(xp) XP earned\(inside)") }
             return WorkoutOutcomeContent(title: "\(ranked.reduce(0) { $0 + $1.levelChange }) levels gained!",
-                body: facts.joined(separator: " · ") + " · \(xp) XP earned\(inside).",
+                body: facts.joined(separator: " · ") + ".",
                 iconToken: .skill(ranked[0].skill), actionIdentifier: .viewLevels, actionTitle: "View levels")
         case .summary:
             return WorkoutOutcomeContent(title: "Scored",
                 body: "\(xp) XP earned from \(arguments.workoutTitle)\(inside). Current stats updated.",
+                iconToken: .adventureLog, actionIdentifier: .viewWorkout, actionTitle: "View the log")
+        case .zeroXP where !arguments.activities.isEmpty:
+            let names = Self.names(of: arguments.activities).lowercased()
+            return WorkoutOutcomeContent(title: "Checked",
+                body: "Apple Health had already sent the \(names) in \(arguments.workoutTitle), so nothing is counted twice.",
                 iconToken: .adventureLog, actionIdentifier: .viewWorkout, actionTitle: "View the log")
         default:
             return try EnglishWorkoutOutcomeContentV1().content(for: key, arguments: arguments)
@@ -286,10 +300,14 @@ public struct EnglishWorkoutOutcomeContentV2: WorkoutOutcomeContentProviding {
     /// " (743 from Rowing)", or nothing when the workout's sets or its activities earned it all.
     static func activityPart(of arguments: WorkoutOutcomeContentArguments) -> String {
         guard let xp = arguments.wholeActivityXP, !arguments.activities.isEmpty else { return "" }
+        return " (\(EnglishWorkoutOutcomeContentV1.grouped(xp)) from \(names(of: arguments.activities)))"
+    }
+
+    /// "Rowing", "Rowing and Running", or "4 activities" when there are too many kinds to name.
+    static func names(of activities: [ActivityType]) -> String {
         var titles: [String] = []
-        for title in arguments.activities.map(ActivityDisplayCopy.title) where !titles.contains(title) { titles.append(title) }
-        let names = titles.count > 2 ? "\(titles.count) activities" : titles.joined(separator: " and ")
-        return " (\(EnglishWorkoutOutcomeContentV1.grouped(xp)) from \(names))"
+        for title in activities.map(ActivityDisplayCopy.title) where !titles.contains(title) { titles.append(title) }
+        return titles.count > 2 ? "\(activities.count) activities" : titles.joined(separator: " and ")
     }
 }
 

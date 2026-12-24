@@ -326,35 +326,42 @@ func logEntryHolding(activityID: String, in db: Database, for user: UserID) thro
 /// (`ActivityAwards.hevyRecordID`), so the index is read back out of the id
 /// rather than duplicated in a column.
 func readActivityReceiptsForHevyWorkout(workoutID: String, in db: Database, for user: UserID) throws -> [ActivityReceiptPayload] {
-    try activityIDsInsideHevyWorkout(workoutID, in: db, for: user)
-        .compactMap { try readActivityReceipt(activityID: $0, in: db, for: user) }
-}
-
-private func activityIDsInsideHevyWorkout(_ workoutID: String, in db: Database, for user: UserID) throws -> [String] {
-    try String.fetchAll(db, sql: """
+    let activityIDs = try String.fetchAll(db, sql: """
         SELECT activity_id FROM activity_record
         WHERE user_id = ? AND source = 'hevy' AND source_workout_id = ?
           AND link_state IN ('founding', 'linked', 'pending', 'separated')
         ORDER BY CAST(substr(record_id, length(source_workout_id) + 7) AS INTEGER)
         """, arguments: [user.rawValue, workoutID])
+    return try activityIDs.compactMap { try readActivityReceipt(activityID: $0, in: db, for: user) }
 }
 
-/// What the activities inside a Hevy workout have earned and forged, muscle memory and
-/// Energy included. The workout's own award holds none of it; the Log's row for the
-/// workout adds it, and so does the sentence that announces the workout.
-func readEarningsInsideHevyWorkout(_ workoutID: String, in db: Database, for user: UserID) throws
-    -> (xp: Double, activities: [ActivityType], forged: Int64) {
-    var inside = (xp: 0.0, activities: [ActivityType](), forged: Int64(0))
-    for activityID in try activityIDsInsideHevyWorkout(workoutID, in: db, for: user) {
+/// What the runs, rides and rows in a Hevy workout mean for the workout's own notice.
+/// `brought` came with it: each is paid under an id of its own, and the Log's row for the
+/// workout adds its XP, muscle memory and Energy included. `sentBefore` had come from Apple
+/// Health, was paid and announced then, and keeps a line of its own in the Log
+/// (`logEntryHolding`). One still waiting on "Same activity?" is neither.
+func readActivitiesForNotice(ofHevyWorkout workoutID: String, in db: Database, for user: UserID) throws
+    -> (xp: Double, forged: Int64, brought: [ActivityType], sentBefore: [ActivityType]) {
+    var found = (xp: 0.0, forged: Int64(0), brought: [ActivityType](), sentBefore: [ActivityType]())
+    for row in try Row.fetchAll(db, sql: """
+        SELECT activity.activity_id, activity.activity_type, record.link_state FROM activity_record record
+        JOIN activity ON activity.user_id = record.user_id AND activity.activity_id = record.activity_id
+        WHERE record.user_id = ? AND record.source = 'hevy' AND record.source_workout_id = ?
+          AND record.link_state IN ('founding', 'linked', 'separated')
+        ORDER BY CAST(substr(record.record_id, length(record.source_workout_id) + 7) AS INTEGER)
+        """, arguments: [user.rawValue, workoutID]) {
+        let activityID: String = row["activity_id"]
         let xp = try kineticsEligibleXP(workoutID: activityID, in: db, for: user)
-        guard xp > 0 else { continue }
-        inside.xp += xp
-        inside.forged += try readKineticsReceipt(workoutID: activityID, in: db, for: user)?.forged ?? 0
-        let type = try String.fetchOne(db, sql: "SELECT activity_type FROM activity WHERE user_id = ? AND activity_id = ?",
-                                       arguments: [user.rawValue, activityID])
-        if let activity = type.flatMap(ActivityType.init(rawValue:)) { inside.activities.append(activity) }
+        guard xp > 0, let type = ActivityType(rawValue: row["activity_type"]) else { continue }
+        guard row["link_state"] as String != ActivityLinkState.linked.rawValue else {
+            found.sentBefore.append(type)
+            continue
+        }
+        found.xp += xp
+        found.forged += try readKineticsReceipt(workoutID: activityID, in: db, for: user)?.forged ?? 0
+        found.brought.append(type)
     }
-    return inside
+    return found
 }
 
 /// The Hevy workout that holds this activity's receipt, and its title, for

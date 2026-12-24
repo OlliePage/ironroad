@@ -274,6 +274,7 @@ public enum DisplayCopyRegistry {
             (.multiLevel, .init(workoutTitle: "Sample", wholeXP: 150, skillAwards: [award, second])),
             (.summary, .init(workoutTitle: "Sample", wholeXP: 150, skillAwards: [], wholeActivityXP: 50,
                              activities: [.rowing, .running])),
+            (.zeroXP, .init(workoutTitle: "Sample", wholeXP: 0, skillAwards: [], activities: [.rowing, .running])),
             (.multiLevel, .init(workoutTitle: "Sample", wholeXP: 150, skillAwards: [award, second], wholeActivityXP: 50,
                                 activities: [.rowing, .running, .cycling]))
         ]
