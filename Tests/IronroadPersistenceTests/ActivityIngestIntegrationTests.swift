@@ -255,6 +255,16 @@ struct ActivityIngestIntegrationTests {
                                                              metres: 2_000, seconds: 600))
         #expect(inQuestion.logXP == 0 && inQuestion.alerts > 0, "\(inQuestion)")
         #expect(inQuestion.body == "No XP was awarded for Workout. Open the log to see why.")
+
+        // Beside sets that earned nothing, the Log is where to find out why.
+        let besideUnpaidSets = try await notice(for: HevyWorkout(
+            id: "row", startTime: "2026-09-19T10:45:00Z", endTime: "2026-09-19T11:00:00Z", exercises: [
+                HevyExercise(title: "Bench", exerciseTemplateID: "bench", sets: [HevySet(type: .normal, weightKg: 100)]),
+                HevyExercise(title: "Rowing Machine", exerciseTemplateID: "0222DB42",
+                             sets: [HevySet(type: .normal, distanceMeters: 1000, durationSeconds: 300)]),
+            ]))
+        #expect(besideUnpaidSets.logXP == 0 && besideUnpaidSets.alerts > 0, "\(besideUnpaidSets)")
+        #expect(besideUnpaidSets.body == inQuestion.body)
     }
 
     @Test func initialHistoryCapturesFinalNestedReplay() async throws {

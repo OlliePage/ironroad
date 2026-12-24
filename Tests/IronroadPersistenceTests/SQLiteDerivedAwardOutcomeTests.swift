@@ -236,7 +236,7 @@ struct SQLiteDerivedAwardOutcomeTests {
     func kineticsForgesOnceWhenPolicyIsActive() async throws {
         let database = try IronroadDatabase.inMemory()
         try await database.writer.write { db in try db.execute(sql: "UPDATE kinetics_policy SET enabled_at = 0") }
-        let req = request()
+        let req = request(xp: Double(Kinetics.xpPerCoin))
         let result = try await store(database).record(
             req, source: HealthSessionTestSupport.mindful, receivedAt: occurredAt, for: .owner
         )
@@ -246,7 +246,7 @@ struct SQLiteDerivedAwardOutcomeTests {
             try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM kinetics_forge WHERE workout_id = ?", arguments: [req.awardID]) ?? 0
         }
 
-        #expect(outcome.presentation.body.range(of: #"Forged \d+ Kinetics\.$"#, options: .regularExpression) != nil)
+        #expect(outcome.presentation.body.hasSuffix("XP earned from Mindful minutes. Forged 1 Kinetics."), "\(outcome.presentation.body)")
         #expect(forgeCountForAward == 1)
     }
 }
