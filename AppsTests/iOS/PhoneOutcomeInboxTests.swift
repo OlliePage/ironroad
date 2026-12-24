@@ -1625,7 +1625,8 @@ func phoneOutcomeFixture(
     seenAt: Date? = nil,
     kinetics: KineticsForgeReceipt? = nil,
     source: WorkoutOutcomeSource = .hevy,
-    workoutID: String = "workout-1"
+    workoutID: String = "workout-1",
+    reward: WorkoutOutcomeReward? = nil
 ) throws -> WorkoutOutcomePayload {
     try WorkoutOutcomePayload(
         id: id,
@@ -1662,7 +1663,7 @@ func phoneOutcomeFixture(
                 levelAfter: 2
             )
         ],
-        reward: nil,
+        reward: reward,
         presentation: presentation,
         seenAt: seenAt, kinetics: kinetics
     ).validated()

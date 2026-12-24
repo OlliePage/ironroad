@@ -726,11 +726,12 @@ final class XPForecastPhoneStore {
     func session(planID: String) -> XPForecastSessionPayload? { lastReads[planID]?.session }
 
     /// The set changes in a plan, when its session was last read before the
-    /// newest of them was saved. That forecast is still without them.
-    func changesNotWorkedOut(planID: String) -> [XPForecastOverridePayload] {
+    /// newest of them was saved: that forecast is still without them, or has
+    /// some that Reset took away. Nil once it has been worked out again.
+    func changesNotWorkedOut(planID: String) -> [XPForecastOverridePayload]? {
         // Read first, so that a page watching the session hears of a new plan.
-        let changes = plan(id: planID)?.overrides ?? []
-        return lastReads[planID]?.changes == planChanges ? [] : changes
+        let changes = plan(id: planID)?.overrides
+        return lastReads[planID]?.changes == planChanges ? nil : changes
     }
 
     /// Whether a forecast on hand has the planned session in it.

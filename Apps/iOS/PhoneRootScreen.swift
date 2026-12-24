@@ -543,6 +543,7 @@ struct PhoneRootScreen: View {
                 performStoredAction: routeStoredAction,
                 openAdventureLog: { openDestination(.adventureLog) },
                 openSealedReward: openSealedReward,
+                drops: workoutHistory.drops,
                 itemLog: itemLogStore,
                 settings: settings
             )

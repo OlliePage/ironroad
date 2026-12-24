@@ -19,12 +19,12 @@ final class IronroadXPForecastCaptureTests: XCTestCase {
         app = nil
     }
 
-    private func launch(_ scenario: String) {
+    private func launch(_ scenario: String, with extra: String...) {
         app = XCUIApplication()
         app.launchArguments = [
             "--ironroad-ui-smoke", "--ironroad-demo-world",
             "--ironroad-xp-forecast-demo=\(scenario)"
-        ]
+        ] + extra
         app.launch()
         tap("phone.navigation.home")
         XCTAssertTrue(element("phone.home.screen").waitForExistence(timeout: 10))
@@ -318,18 +318,59 @@ final class IronroadXPForecastCaptureTests: XCTestCase {
         capture("9 · Unweighed routine: Not estimated")
     }
 
+    /// The routine was changed in Hevy once the session had been planned.
+    func testUpdateTakesARoutinesChangesIn() {
+        launch("mid", with: "--ironroad-xp-forecast-changed-routine=plan-03")
+        tap("phone.home.forecast.toggle")
+        tap("phone.home.forecast.edit")
+        XCTAssertTrue(element("phone.forecast.plan").waitForExistence(timeout: 10))
+        XCTAssertTrue(element("phone.forecast.plan.remove").waitForExistence(timeout: 10))
+        XCTAssertFalse(element("phone.forecast.plan.update").exists)
+        tap("phone.forecast.plan.day.8")
+        XCTAssertTrue(element("phone.forecast.plan.update").waitForExistence(timeout: 10))
+        capture("2i · A routine that has changed since it was planned")
+        tap("phone.forecast.plan.update")
+        XCTAssertTrue(element("phone.forecast.plan.update").waitForNonExistence(timeout: 10))
+        XCTAssertTrue(element("phone.forecast.plan.remove").exists)
+    }
+
+    func testResetTakesATouchBesideItsWord() {
+        launchTapped("mid", nudge: "trainingDay:2026-10-08:plan-03")
+        XCTAssertTrue(element("phone.forecast.session").waitForExistence(timeout: 10))
+        tapFirst(prefix: "phone.forecast.session.exercise.")
+        XCTAssertTrue(element("phone.forecast.sets").waitForExistence(timeout: 10))
+        let repetitions = ready("phone.forecast.sets.reps.0")
+        let planned = repetitions.label
+        repetitions.tap()
+        tap("phone.forecast.sets.more")
+        XCTAssertNotEqual(repetitions.label, planned)
+        ready("phone.forecast.sets.reset").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .withOffset(CGVector(dx: 100, dy: 0)).tap()
+        XCTAssertTrue(repetitions.waitForExistence(timeout: 10))
+        XCTAssertEqual(repetitions.label, planned)
+    }
+
     /// Entering a weight on an empty editor raises the lift's XP at once. The server-free demo keeps
     /// nothing, so leaving the notice after a save is covered by the core tests, not here.
-    func testWeighingALiftRaisesItsXP() {
+    func testWeighingALiftRaisesItsXP() throws {
         launchTapped("mid", nudge: "trainingDay:2026-10-09:plan-18")
         XCTAssertTrue(element("phone.forecast.session.gaps").waitForExistence(timeout: 10))
         tap("phone.forecast.session.gaps.F1D60854")
         XCTAssertTrue(element("phone.forecast.sets").waitForExistence(timeout: 10))
         capture("9 · Seated Cable Row before any weight")
+        func xp() throws -> Int {
+            let label = element("phone.forecast.sets.xp").label
+            return try XCTUnwrap(Int(label.filter(\.isNumber)), "No XP in \(label)")
+        }
+        var before = try xp()
+        XCTAssertEqual(before, 0)
         for index in 0..<3 {
             tap("phone.forecast.sets.kg.\(index)")
             for _ in 0..<8 { tap("phone.forecast.sets.more") }
             XCTAssertEqual(element("phone.forecast.sets.kg.\(index)").label, "20")
+            let after = try xp()
+            XCTAssertGreaterThan(after, before, "Set \(index + 1)")
+            before = after
         }
         capture("9 · Seated Cable Row, 20 kg on every set: XP up")
         XCTAssertFalse(element("phone.forecast.sets.kg.3").exists)

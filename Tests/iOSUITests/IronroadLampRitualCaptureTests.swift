@@ -71,7 +71,7 @@ final class IronroadLampRitualCaptureTests: XCTestCase {
         let reveals = ["phone-reveal-at-3400ms", "phone-reveal-at-3700ms", "phone-reveal-at-3900ms",
                        "phone-settle-at-4100ms", "phone-settle-at-4300ms"]
         zip(reveals, [3.4, 3.7, 3.9, 4.1, 4.3]).forEach { shots.schedule($0, after: $1) }
-        hold.press(forDuration: 1.5)
+        hold.press(forDuration: 3)
         XCTAssertTrue(app.descendants(matching: .any)["phone.lamp.ritual.result"].waitForExistence(timeout: 8))
         sleep(1)
         attach("phone-result", XCUIScreen.main.screenshot())
@@ -84,7 +84,7 @@ final class IronroadLampRitualCaptureTests: XCTestCase {
     func testCaptureFailureWithCheckResultAndTheDuplicateResult() {
         let app = launch(loseFirstReply: true)
         app.buttons["phone.lamp.ritual.skill.quads"].tap()
-        app.descendants(matching: .any)["phone.lamp.ritual.hold"].press(forDuration: 1.5)
+        app.descendants(matching: .any)["phone.lamp.ritual.hold"].press(forDuration: 3)
         let check = app.buttons["phone.lamp.ritual.check-result"]
         XCTAssertTrue(check.waitForExistence(timeout: 8))
         sleep(1)

@@ -22,6 +22,8 @@ struct PhoneWorkoutOutcomeScreen: View {
     let performStoredAction: (ProgressionInboxItem) -> Void
     let openAdventureLog: () -> Void
     private let openSealedReward: SealedRewardOpener?
+    /// What became of each workout's box. The result itself only ever says "sealed".
+    private let drops: WorkoutLogDrops
     /// Feeds the sealed reward's new-item banner (`it-collection-log`). Nil
     /// in previews/tests, where the reveal simply shows no "NEW" badges. A
     /// plain reference: authoritative first-find IDs from the open response
@@ -52,6 +54,7 @@ struct PhoneWorkoutOutcomeScreen: View {
         performStoredAction: @escaping (ProgressionInboxItem) -> Void,
         openAdventureLog: @escaping () -> Void,
         openSealedReward: SealedRewardOpener? = nil,
+        drops: WorkoutLogDrops = .none,
         itemLog: PhoneItemLogStore? = nil,
         historyActionLabel: String = "Adventure Log",
         revealImmediately: Bool = false,
@@ -64,6 +67,7 @@ struct PhoneWorkoutOutcomeScreen: View {
         self.performStoredAction = performStoredAction
         self.openAdventureLog = openAdventureLog
         self.openSealedReward = openSealedReward
+        self.drops = drops
         self.itemLog = itemLog
         self.historyActionLabel = historyActionLabel
         // Capture when the presentation is constructed, before its task can
@@ -366,7 +370,13 @@ struct PhoneWorkoutOutcomeScreen: View {
     }
 
     private func rewardReveal(for outcome: WorkoutOutcomePayload) -> SealedRewardReveal? {
-        rewardOpening(for: outcome)?.reveal ?? SealedRewardReveal(reward: outcome.reward)
+        (rewardOpening(for: outcome)?.reveal ?? SealedRewardReveal(reward: outcome.reward))?.asListed(in: drops)
+    }
+
+    /// The stored words, but for those that say a box is waiting which is open.
+    private func words(for item: ProgressionInboxItem) -> WorkoutOutcomePresentationPayload {
+        guard case .outcome(let outcome) = item, case .opened? = rewardReveal(for: outcome)?.state else { return item.presentation }
+        return outcome.presentation.withRewardOpened
     }
 
     private func leadsToRewardScreen(_ item: ProgressionInboxItem) -> Bool {
@@ -386,7 +396,7 @@ struct PhoneWorkoutOutcomeScreen: View {
 
     private func outcomeActions(_ item: ProgressionInboxItem) -> some View {
         HStack(spacing: 10) {
-            Button(leadsToRewardScreen(item) ? SealedRewardRevealCopy.continueToReward : item.presentation.actionTitle) {
+            Button(leadsToRewardScreen(item) ? SealedRewardRevealCopy.continueToReward : words(for: item).actionTitle) {
                 if leadsToRewardScreen(item) {
                     rewardScreenEventID = detail.id
                     return
@@ -433,7 +443,7 @@ struct PhoneWorkoutOutcomeScreen: View {
                             : outcome.presentation.category == .correction ? IronroadStyle.cream : IronroadStyle.figure
                     )
                     .minimumScaleFactor(0.68)
-                Text(outcome.presentation.body)
+                Text(words(for: outcome).body)
                     .font(.system(size: 15, weight: .medium))
                     .foregroundStyle(IronroadStyle.cream)
             }

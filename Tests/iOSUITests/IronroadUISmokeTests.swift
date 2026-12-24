@@ -809,11 +809,15 @@ final class IronroadDetailScreenTests: XCTestCase {
         app = nil
     }
 
-    func testABagCasketOpensSealedInsideTheInventoryAndAsksOnlyWhenTapped() {
+    func testABagCasketOpensSealedInsideTheInventoryAndAsksOnlyWhenTapped() throws {
         launch("--ironroad-inventory-review", "--ironroad-review-art-slots", "--ironroad-demo-inventory")
         app.putThePillAtItsUsualPlace()
         let slot = casketInTheBag
         XCTAssertTrue(slot.waitForExistence(timeout: 10), "The review bag holds a finished scroll's casket.")
+        // `isHittable` is false for everything in the bag, so touch the screen where its items are.
+        let items = app.descendants(matching: .any).matching(NSPredicate(
+            format: "identifier BEGINSWITH 'phone.inventory.slot.' AND identifier CONTAINS '.content.bag:'"))
+            .allElementsBoundByIndex.map { CGPoint(x: $0.frame.midX, y: $0.frame.midY) }
         slot.tap()
 
         let page = element("phone.inventory.casket")
@@ -823,7 +827,14 @@ final class IronroadDetailScreenTests: XCTestCase {
         XCTAssertTrue(open.waitForExistence(timeout: 5), "It arrives sealed.")
         XCTAssertTrue(element("phone.shell.overlay").frame.insetBy(dx: -1, dy: -1).contains(page.frame),
                       "It must not leave the panel.")
-        XCTAssertFalse(slot.isHittable, "The bag under it takes no touches.")
+        let controls = [open, app.buttons["phone.outcome.sealed-reward"], app.buttons["phone.panel.back"],
+                        element("phone.resources.island")].map { $0.frame.insetBy(dx: -22, dy: -22) }
+        let place = try XCTUnwrap(items.first { item in !controls.contains { $0.contains(item) } },
+                                  "No item lies clear of the chest's own controls: \(items), \(controls)")
+        let item = app.windows.firstMatch.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: place.x, dy: place.y))
+        let menu = app.buttons["phone.inventory.menu.cancel"]
+        item.tap()
+        XCTAssertFalse(menu.waitForExistence(timeout: 1), "The bag under it takes no touches.")
         XCTAssertFalse(error.exists, "Nothing is asked for until the chest is tapped.")
         capture("bag-casket-sealed")
         assertClearOfThePill(open)
@@ -836,6 +847,8 @@ final class IronroadDetailScreenTests: XCTestCase {
         app.buttons["phone.panel.back"].tap()
         XCTAssertTrue(page.waitForNonExistence(timeout: 5))
         XCTAssertTrue(slot.waitForExistence(timeout: 5), "It was not opened, so the casket stays in the bag.")
+        item.tap()
+        XCTAssertTrue(menu.waitForExistence(timeout: 5), "With the chest gone the same touch reaches the item.")
     }
 
     func testAnOpenedBagCasketShowsItsItemAndTheWayOutAboveThePill() {

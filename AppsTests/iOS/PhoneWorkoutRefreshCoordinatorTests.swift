@@ -445,8 +445,8 @@ struct WorkoutRefreshFixture {
     let coordinator: PhoneWorkoutRefreshCoordinator
     var syncCache: ReadSnapshotCache<WorkoutSyncPayload> { .syncStatus(rootURL: reads.directory) }
 
-    init() throws {
-        let outcome = try phoneOutcomeFixture()
+    init(outcome: WorkoutOutcomePayload? = nil, drops: SessionDropsPayload? = nil) throws {
+        let outcome = try outcome ?? phoneOutcomeFixture()
         outcomesAPI = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0),
                                           outcomes: [outcome.id: outcome])
         let api = outcomesAPI
@@ -457,7 +457,7 @@ struct WorkoutRefreshFixture {
         let syncStatus = PhoneWorkoutSyncStatusViewModel(settings: reads.settings,
             cache: .syncStatus(rootURL: reads.directory), request: { _, _ in try await syncAPI.read() })
         coordinator = PhoneWorkoutRefreshCoordinator(settings: reads.settings, inbox: inbox,
-            skills: reads.skills(api: skillsAPI), history: reads.history(api: historyAPI),
+            skills: reads.skills(api: skillsAPI), history: reads.history(api: historyAPI, drops: drops.map(ControlledWorkoutRead.init)),
             syncStatus: syncStatus,
             bodyMass: PhoneBodyMassStore(settings: reads.settings, cache: .bodyMass(rootURL: reads.directory),
                 persistence: PhoneBodyMassIntentPersistence(directory: reads.directory.appendingPathComponent("mass-intents")),

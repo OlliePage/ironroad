@@ -189,7 +189,7 @@ struct XPForecastSetScreen: View {
     private var exercise: XPForecastExercisePayload? { current.exercises.first { $0.exerciseID == exerciseID } }
     private var plannedSets: [XPForecastScoringContextPayload.SetInput] {
         let sets = context?.exercises.first { $0.id == exerciseID }?.sets ?? []
-        let changes = store.changesNotWorkedOut(planID: session.planID)
+        let changes = store.changesNotWorkedOut(planID: session.planID) ?? []
         return exercise.map { XPForecastSetEdit.planned($0, sets: sets, changes: changes) } ?? sets
     }
     private var sets: [XPForecastScoringContextPayload.SetInput] { edit?.sets ?? [] }
@@ -207,6 +207,7 @@ struct XPForecastSetScreen: View {
                         Spacer(minLength: 4)
                         IronroadStyle.numberText(XPForecastText.whole(scored.exercise), size: 22)
                             .foregroundStyle(IronroadStyle.levelUp)
+                            .accessibilityIdentifier("phone.forecast.sets.xp")
                     }
                     HStack {
                         if let best = context.bestEstimate(exerciseID: exerciseID) {
