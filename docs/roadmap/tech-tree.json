@@ -12490,7 +12490,7 @@
       "title": "Small faults noted during the December releases",
       "status": "active",
       "size": "M",
-      "summary": "An opened loot box no longer looks sealed on its workout's result. Reset on a planned exercise brings the routine's own sets back at once. A planned run, ride or swim from Hevy is done when only the Watch recorded it. A plan whose routine changed can be updated. The Watch says that a shake is drunk on the iPhone. An item newer than the app shows its name in words. Each has a test that failed first.",
+      "summary": "An opened loot box no longer looks sealed on its workout's result, on the iPhone or the Watch. Reset on a planned exercise brings the routine's own sets back at once. A planned run, ride or swim from Hevy is done when only the Watch recorded it. A plan whose routine changed can be updated. 22 small buttons take a touch beside their word. An item newer than the app has a name in words, and one still being read no longer leaves its square empty. The Watch says that a creatine shake or a Bonus XP Potion is drunk on the iPhone. The server's log shows when a device registers. Each with a test that failed first.",
       "session": "claude/small-faults-releases — fixing the small faults noted while the two December releases went out",
       "depends": [
         "sh-small-faults-next"
