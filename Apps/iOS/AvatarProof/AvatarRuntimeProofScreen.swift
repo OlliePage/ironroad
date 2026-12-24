@@ -33,8 +33,10 @@ struct AvatarRuntimeProofScreen: View {
                         .font(.caption.monospaced()).foregroundStyle(renderer.failed ? .red : .secondary)
                         .accessibilityIdentifier(renderer.ready && !renderer.failed ? "avatar.proof.ready" : "avatar.proof.status")
                     Spacer()
-                    Button("Check") { Task { await renderer.verifyLiveState() } }
-                        .frame(minWidth: 44, minHeight: 44).disabled(!renderer.ready || renderer.checking)
+                    Button { Task { await renderer.verifyLiveState() } } label: {
+                        Text("Check").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                    }
+                        .disabled(!renderer.ready || renderer.checking)
                         .accessibilityIdentifier("avatar.proof.check")
                 }
                 if !renderer.verification.isEmpty {
@@ -47,11 +49,13 @@ struct AvatarRuntimeProofScreen: View {
                     }
                     .pickerStyle(.segmented)
                     .accessibilityIdentifier("avatar.proof.motion")
-                    Button(configuration.paused ? "Play" : "Pause") { configuration.paused.toggle() }
-                        .frame(minWidth: 52, minHeight: 44)
+                    Button { configuration.paused.toggle() } label: {
+                        Text(configuration.paused ? "Play" : "Pause").frame(minWidth: 52, minHeight: 44).contentShape(Rectangle())
+                    }
                         .accessibilityIdentifier("avatar.proof.pause")
-                    Button { configuration.turned.toggle() } label: { Image(systemName: "arrow.triangle.2.circlepath") }
-                        .frame(minWidth: 44, minHeight: 44)
+                    Button { configuration.turned.toggle() } label: {
+                        Image(systemName: "arrow.triangle.2.circlepath").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                    }
                         .accessibilityIdentifier("avatar.proof.turn")
                 }
                 HStack {
@@ -70,8 +74,10 @@ struct AvatarRuntimeProofScreen: View {
                     .font(.caption.monospaced()).accessibilityIdentifier("avatar.proof.appearance-key")
                 Text("Fixed height · five growth shapes · in-place walk\nMap: perspective + material lighting\nFight: orthographic + four-tone shading\nNo combat, route spending or production-art approval is implied.")
                     .font(.caption).foregroundStyle(.secondary)
-                Button("Reset lab") { configuration = AvatarProofConfiguration() }
-                    .frame(minHeight: 44).accessibilityIdentifier("avatar.proof.reset")
+                Button { configuration = AvatarProofConfiguration() } label: {
+                    Text("Reset lab").frame(minHeight: 44).contentShape(Rectangle())
+                }
+                    .accessibilityIdentifier("avatar.proof.reset")
             }
             .padding(18)
         }

@@ -262,7 +262,7 @@ struct PhoneRandomEventEncounter: View {
             HStack {
                 Text("IRONROAD").font(IronroadStyle.font(.label))
                 Spacer()
-                Button("Skip", action: skip).frame(minWidth: 44, minHeight: 44)
+                Button(action: skip) { Text("Skip").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()) }
                     .accessibilityIdentifier("event.skip")
             }.foregroundStyle(IronroadStyle.cream).padding(.horizontal, 20)
             if stage == .stamp || stage == .board || (!notice.verified && !isScene)

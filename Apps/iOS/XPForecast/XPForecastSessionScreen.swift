@@ -237,14 +237,15 @@ struct XPForecastSetScreen: View {
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("phone.forecast.sets.add")
 
-                Button("Reset") {
+                Button {
                     edit?.reset()
                     selected = nil
+                } label: {
+                    Text("Reset").frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
                 }
                 .font(IronroadStyle.gameFont(size: 15))
                 .foregroundStyle(IronroadStyle.muted)
                 .buttonStyle(.plain)
-                .frame(maxWidth: .infinity, minHeight: 44)
                 .accessibilityIdentifier("phone.forecast.sets.reset")
             } else {
                 XPForecastStateView(title: "NOT ESTIMATED", message: current.whatIfEmptyMessage)

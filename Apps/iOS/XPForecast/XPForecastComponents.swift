@@ -529,11 +529,10 @@ struct XPForecastStateView: View {
             }
             Text(message).font(IronroadStyle.font(.body, size: 16)).foregroundStyle(IronroadStyle.muted).fixedSize(horizontal: false, vertical: true)
             if let retry {
-                Button("Try again", action: retry)
+                Button(action: retry) { Text("Try again").frame(minHeight: 44).contentShape(Rectangle()) }
                     .font(IronroadStyle.gameFont(size: 14))
                     .foregroundStyle(IronroadStyle.figure)
                     .buttonStyle(.plain)
-                    .frame(minHeight: 44)
                     .accessibilityIdentifier("phone.forecast.retry")
             }
         }

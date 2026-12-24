@@ -707,14 +707,13 @@ private struct PhoneSkillXPLedgerScreen: View {
                 }
 
                 if payload.hasMore, payload.nextCursor != nil {
-                    Button(viewModel.isLoading ? "LOADING…" : "LOAD OLDER HISTORY") {
-                        Task { await viewModel.loadMore() }
+                    Button { Task { await viewModel.loadMore() } } label: {
+                        Text(viewModel.isLoading ? "LOADING…" : "LOAD OLDER HISTORY")
+                            .padding(.vertical, 12).frame(maxWidth: .infinity).contentShape(Rectangle())
                     }
                     .font(IronroadStyle.font(.label, size: 14))
                     .foregroundStyle(IronroadStyle.header)
                     .disabled(viewModel.isLoading)
-                    .padding(.vertical, 12)
-                    .frame(maxWidth: .infinity)
                 } else if payload.hasMore {
                     PhoneSkillLedgerMessagePanel(title: "OLDER ENTRIES REMAIN",
                         message: "Older XP remains included in your total balance.", colour: IronroadStyle.header,

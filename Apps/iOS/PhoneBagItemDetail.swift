@@ -33,7 +33,9 @@ struct PhoneBagItemDetail: View {
         else {
             NavigationStack {
                 content.navigationTitle("Inventory")
-                    .toolbar { Button("Done") { dismiss() }.frame(minWidth: 44, minHeight: 44) }
+                    .toolbar {
+                        Button { dismiss() } label: { Text("Done").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()) }
+                    }
             }
         }
     }

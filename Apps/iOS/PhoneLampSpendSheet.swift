@@ -15,9 +15,11 @@ struct PhoneLampRecoveryPanel: View {
                     .fixedSize(horizontal: false, vertical: true)
                 Text("Check the earlier result, even if no lamps remain in your inventory.")
                     .font(.subheadline).fixedSize(horizontal: false, vertical: true)
-                Button("Check result") {
+                Button {
                     Task { await book.retry(); await onRecovered() }
-                }.frame(minHeight: 44).disabled(book.isSpending || book.isStorageBlocked)
+                } label: {
+                    Text("Check result").frame(minHeight: 44).contentShape(Rectangle())
+                }.disabled(book.isSpending || book.isStorageBlocked)
                     .accessibilityIdentifier("phone.lamp.recovery.retry")
             }
             if let message = book.resultMessage {
@@ -28,8 +30,10 @@ struct PhoneLampRecoveryPanel: View {
                     .accessibilityIdentifier("phone.lamp.error")
             }
             if book.isStorageBlocked {
-                Button("Try loading recovery") { book.reload() }
-                    .frame(minHeight: 44).accessibilityIdentifier("phone.lamp.recovery.reload")
+                Button { book.reload() } label: {
+                    Text("Try loading recovery").frame(minHeight: 44).contentShape(Rectangle())
+                }
+                    .accessibilityIdentifier("phone.lamp.recovery.reload")
             }
             if book.isSpending { ProgressView("Checking lamp result…") }
         }

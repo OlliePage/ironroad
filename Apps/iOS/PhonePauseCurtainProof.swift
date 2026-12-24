@@ -67,8 +67,9 @@ struct PhonePauseCurtainProof: View {
                                 .font(IronroadStyle.gameFont(size: 28))
                             Text("Display fixture")
                                 .font(IronroadStyle.gameFont(size: 18))
-                            Button("Close") { self.selectedDestination = nil }
-                                .frame(minHeight: 44)
+                            Button { self.selectedDestination = nil } label: {
+                                Text("Close").frame(minHeight: 44).contentShape(Rectangle())
+                            }
                         }
                         .padding(30)
                         .foregroundStyle(IronroadStyle.cream)
@@ -161,9 +162,10 @@ struct PhonePauseCurtainProof: View {
                     .accessibilityIdentifier("pause-curtain.proof.reversal-complete")
             }
             Spacer(minLength: 0)
-            Button(isClosed ? "Open" : "Close") { setClosed(!isClosed) }
+            Button { setClosed(!isClosed) } label: {
+                Text(isClosed ? "Open" : "Close").frame(minHeight: 44).contentShape(Rectangle())
+            }
                 .disabled(isSaving)
-                .frame(minHeight: 44)
                 .accessibilityIdentifier("pause-curtain.proof.toggle")
         }
         .font(.system(size: 13))
