@@ -139,6 +139,39 @@ struct ActivityIngestIntegrationTests {
         ).process(workoutID: workout.id!)
     }
 
+    /// A run, ride or row inside a Hevy workout is paid under an id of its own, and the
+    /// Log adds that XP to the workout's row. The notice about the workout must agree.
+    @Test("A workout's notice counts the row inside it, as the Log does",
+          arguments: [false, true], [false, true])
+    func noticeCountsTheActivityInside(energyCounts: Bool, levelsRise: Bool) async throws {
+        let end = HevyTimestamp.parse("2026-09-19T11:00:00Z")!
+        for workout in [cardioWorkout(id: "row", start: "2026-09-19T10:30:00Z", end: "2026-09-19T11:00:00Z"), incidentWorkout()] {
+            let database = try IronroadDatabase.inMemory()
+            if !levelsRise {
+                try await SQLiteSkillXPStore(database: database).append(workoutID: "prior",
+                    xpBySkill: Dictionary(uniqueKeysWithValues: Skill.allCases.map { ($0, 5_000_000) }),
+                    kind: .granted, occurredAt: end.addingTimeInterval(-86_400), for: .owner)
+            }
+            try await processWithRealResolver(workout, database: database, resolver: { _, _, _ in 80 },
+                                              now: end.addingTimeInterval(60),
+                                              policy: energyCounts ? .energyEvidence : .immediateNeutral)
+            let notice = try await database.writer.read { db in
+                try SQLiteTestRowSnapshot.fetchOne(db, sql: """
+                    SELECT presentation.title, presentation.body FROM game_event_presentation presentation
+                    JOIN game_event event ON event.event_id = presentation.event_id AND event.user_id = presentation.user_id
+                    WHERE event.source_workout_id = ?
+                    """, arguments: [workout.id!])
+            }
+            let title: String = try #require(notice)["title"], body: String = try #require(notice)["body"]
+            let log = SQLiteWorkoutHistoryStore(database: database)
+            let row = try #require(try await log.recentWorkouts(limit: 5, for: .owner).first { $0.id == workout.id })
+            #expect(row.totalXPIncludingMuscleMemory > 1_000)
+            #expect(body.contains("\(XPFormat.whole(row.totalXPIncludingMuscleMemory)) XP earned"), "\(title): \(body)")
+            let namesLevels = title == "Level up!" || title.hasSuffix("levels gained!")
+            #expect(namesLevels == levelsRise, "\(title): \(body)")
+        }
+    }
+
     @Test func initialHistoryCapturesFinalNestedReplay() async throws {
         let database = try IronroadDatabase.inMemory()
         let now = HevyTimestamp.parse("2026-09-19T20:00:00Z")!
