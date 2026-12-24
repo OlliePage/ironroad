@@ -12432,8 +12432,8 @@
       "title": "The iPhone app is a fifth smaller",
       "status": "active",
       "size": "S",
-      "summary": "The released iPhone app carried 41 of its 198 MB for developer builds alone: the picture sheets of an old figure that no released app draws, and the files of the planner's demo. Release builds leave both folders out, and the upload refuses an app that still has them.",
-      "session": "claude/small-faults-releases — the code is finished and in a draft pull request; the long test runs come after the Mac's restart",
+      "summary": "The released iPhone app carried 42 of its 207 MB for developer builds alone: the picture sheets of an old figure that no released app draws, and the files of the planner's demo. Release builds leave both folders out, and the upload refuses an app that still has them.",
+      "session": "claude/small-faults-releases — the code is finished and in a draft pull request, and both apps' own tests and the package pass; the long run of screen tests comes after the Mac's restart",
       "depends": [
         "pl-release-20-minutes"
       ],
@@ -12461,7 +12461,7 @@
       "status": "active",
       "size": "S",
       "summary": "When Settings, Connection refuses a save, it says why: the access key is missing, or the address is not one it can use. The reason went in under the address, which is out of sight while a key is being typed, so the page only seemed to jump and the press looked lost. It now appears where Save was pressed. The wording and the rules for refusing are unchanged.",
-      "session": "claude/small-faults-releases — the code is finished and in a draft pull request; the long test runs come after the Mac's restart",
+      "session": "claude/small-faults-releases — the code is finished and in a draft pull request, and both apps' own tests and the package pass; the long run of screen tests comes after the Mac's restart",
       "depends": [
         "sh-small-faults-dec"
       ],
@@ -12475,7 +12475,7 @@
       "status": "active",
       "size": "S",
       "summary": "The server writes the sentence of a workout's notification and result once, and rounded its XP down. Every screen rounds to the nearest whole number, so the two could differ by one: 16,434 in the notification, 16,435 on the page. October's audit gave the screens one way to round and left out the sentences the server writes. New workouts only: a stored result never changes.",
-      "session": "claude/small-faults-releases — the code is finished and in a draft pull request; the long test runs come after the Mac's restart",
+      "session": "claude/small-faults-releases — the code is finished and in a draft pull request, and both apps' own tests and the package pass; the long run of screen tests comes after the Mac's restart",
       "depends": [
         "nt-level-up-push-siblings"
       ],
@@ -12489,7 +12489,7 @@
       "status": "active",
       "size": "S",
       "summary": "A run, ride or row logged inside a Hevy workout is paid under an entry of its own. The Log adds that XP to the workout's row, but the sentence the server writes for the notification and the result counted only the lifts. A Hevy workout that is only a run was announced as 'No XP was awarded', and one with a run in it was announced with too little. The sentence now gives the total of the workout's row and says how much of it the run earned. Apple Health may send the run first; a workout of nothing else then raises no second alert. New workouts only: a stored result never changes.",
-      "session": "claude/small-faults-releases — the code and its test pages are finished and in a draft pull request; the long test runs come after the Mac's restart",
+      "session": "claude/small-faults-releases — the code is finished and in a draft pull request, and both apps' own tests and the package pass; the long run of screen tests comes after the Mac's restart",
       "depends": [
         "nt-headline-whole-xp"
       ],
@@ -12503,7 +12503,7 @@
       "status": "active",
       "size": "M",
       "summary": "An opened loot box no longer looks sealed on its workout's result, on the iPhone or the Watch. Reset on a planned exercise brings the routine's own sets back at once. A planned run, ride or swim from Hevy is done when only the Watch recorded it. A plan whose routine changed can be updated. 22 small buttons take a touch beside their word. An item newer than the app has a name in words, and one still being read no longer leaves its square empty. The Watch says that a creatine shake or a Bonus XP Potion is drunk on the iPhone. The server's log shows when a device registers. Each with a test that failed first.",
-      "session": "claude/small-faults-releases — the code and its test pages are finished and in a draft pull request; the long test runs come after the Mac's restart",
+      "session": "claude/small-faults-releases — the code is finished and in a draft pull request, and both apps' own tests and the package pass; the long run of screen tests comes after the Mac's restart",
       "depends": [
         "sh-small-faults-next"
       ],
