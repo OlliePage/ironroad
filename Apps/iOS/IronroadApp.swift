@@ -15,6 +15,7 @@ struct IronroadApp: App {
     @StateObject private var bodyMassHealthSync: BodyMassHealthSyncStore
     @StateObject private var notifications: PhoneNotificationCoordinator
     @StateObject private var lampSpends: PhoneLampSpendBook
+    private let dropRelay: PhoneDropRelay
     private let runsLiveRefreshes: Bool
     #if DEBUG
     @State private var activityReceiptFixture = PhoneActivityReceiptDemoFixture()
@@ -173,11 +174,12 @@ struct IronroadApp: App {
         #endif
         _notifications = StateObject(wrappedValue: notifications)
 
-        // The Watch can wake Iron Road in the background to rub a lamp, with no
-        // scene and so no shell. The book that spends it, and the handler the
-        // Watch's message reaches, are therefore set up here at launch; until
-        // this line runs the iPhone answers "not ready" and nothing is spent.
-        // The handler holds the book strongly: both live as long as the app.
+        // The Watch can wake Iron Road in the background to rub a lamp or open a
+        // loot box, with no scene and so no shell. The book that spends the lamp,
+        // the relay that opens the box, and the handlers the Watch's messages
+        // reach, are therefore set up here at launch; until these lines run the
+        // iPhone answers "not ready" and nothing is spent or opened.
+        // The handlers hold both strongly: they live as long as the app.
         #if DEBUG
         let lampSpends: PhoneLampSpendBook
         if isUISmokeTest, ProcessInfo.processInfo.arguments.contains("--ironroad-lamp-ritual-review") {
@@ -193,6 +195,9 @@ struct IronroadApp: App {
         #endif
         settings.lampRelayHandler = { request in await lampSpends.relay(request) }
         _lampSpends = StateObject(wrappedValue: lampSpends)
+        let dropRelay = PhoneDropRelay(settings: settings)
+        settings.dropRelayHandler = { request in await dropRelay.open(request) }
+        self.dropRelay = dropRelay
     }
 
     var body: some Scene {
@@ -352,7 +357,7 @@ struct IronroadApp: App {
         PhoneRootScreen(viewModel: viewModel, settings: settings, energyStore: energyStore,
             notifications: notifications, lampSpends: lampSpends, runsLiveRefreshes: runsLiveRefreshes,
             cardioStore: cardioStore, prayerStore: prayerStore, bodyMassHealthSync: bodyMassHealthSync,
-            pauseStore: pauseReviewStore)
+            pauseStore: pauseReviewStore, dropRelay: dropRelay)
             .environmentObject(settings)
             .preferredColorScheme(.dark)
             #if DEBUG

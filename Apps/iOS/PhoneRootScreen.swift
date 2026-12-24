@@ -23,6 +23,8 @@ struct PhoneRootScreen: View {
     @StateObject private var itemLogStore: PhoneItemLogStore
     /// Owned by the app, which installs the Watch relay on it at launch.
     @ObservedObject private var lampSpends: PhoneLampSpendBook
+    /// Owned by the app too, for the boxes the Watch opens.
+    private let dropRelay: PhoneDropRelay
     @StateObject private var clueScrolls: PhoneClueScrollStore
     @StateObject private var diaries: PhoneDiaryStore
     /// Stage 5, Task 3: lets a `--ironroad-demo-activity-receipts` fixture
@@ -142,7 +144,8 @@ struct PhoneRootScreen: View {
         diaries: PhoneDiaryStore? = nil,
         randomEvents: PhoneRandomEventStore? = nil,
         pauseStore: (() -> PhoneDecayPauseStore)? = nil,
-        equipment: PhoneEquipmentViewModel? = nil
+        equipment: PhoneEquipmentViewModel? = nil,
+        dropRelay: PhoneDropRelay? = nil
     ) {
         self.viewModel = viewModel
         self.settings = settings
@@ -173,6 +176,7 @@ struct PhoneRootScreen: View {
         _petStore = StateObject(wrappedValue: PhonePetStore(settings: settings, skills: viewModel))
         _itemLogStore = StateObject(wrappedValue: PhoneItemLogStore(settings: settings))
         _lampSpends = ObservedObject(wrappedValue: lampSpends)
+        self.dropRelay = dropRelay ?? PhoneDropRelay(settings: settings)
         #if DEBUG
         let opensReviewCasket = !runsLiveRefreshes && CommandLine.arguments.contains("--ironroad-review-casket-opens")
         let clueStore = opensReviewCasket
@@ -557,6 +561,13 @@ struct PhoneRootScreen: View {
                 async let equipment: Void = equipmentModel.refresh()
                 async let bag: Void = bagStore.refresh()
                 _ = await (equipment, bag)
+            }
+        }
+        .onReceive(dropRelay.$lastOpened.compactMap { $0 }) { opened in
+            guard runsLiveRefreshes, opened.identity == .current(settings) else { return }
+            Task {
+                await dropWasOpened(opened.dropID)
+                await itemLogStore.refresh()
             }
         }
         .fullScreenCover(isPresented: $presentsRandomEvent,
@@ -1081,12 +1092,14 @@ struct PhoneRootScreen: View {
         let response = try await SkillsAPIClient(
             baseURL: configuration.url, readKey: configuration.key, appWriteKey: settings.appWriteKey
         ).openDrop(workoutID: dropID)
-        if response.workoutID == dropID, response.opened {
-            workoutHistory.dropWasOpened(workoutID: dropID)
-            await bagStore.refresh()
-            await clueScrolls.refresh()
-        }
+        if response.workoutID == dropID, response.opened { await dropWasOpened(dropID) }
         return response
+    }
+
+    private func dropWasOpened(_ dropID: String) async {
+        workoutHistory.dropWasOpened(workoutID: dropID)
+        await bagStore.refresh()
+        await clueScrolls.refresh()
     }
 
     private func routeStoredAction(_ outcome: ProgressionInboxItem) {

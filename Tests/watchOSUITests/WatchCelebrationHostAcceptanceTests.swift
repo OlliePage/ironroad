@@ -307,27 +307,90 @@ final class WatchCelebrationHostAcceptanceTests: XCTestCase {
     }
 }
 
-/// A loot box is opened on the iPhone, so the Watch learns of it from the server's list.
+/// A workout's loot box: opened on the iPhone, which the Watch learns from the server's list, or from the Watch itself.
 @MainActor
 final class WatchResultBoxUITests: XCTestCase {
+    private let app = XCUIApplication(bundleIdentifier: "uk.co.ollie.ironroad.watch")
+    private var action: XCUIElement { app.buttons["watch.outcome.action"] }
+    private var chest: XCUIElement { app.buttons["watch.box.chest"] }
+
     override func setUp() { continueAfterFailure = false }
 
-    func testAResultShowsWhatWasInItsOpenedBoxAndLeadsToTheInventory() {
-        let app = XCUIApplication(bundleIdentifier: "uk.co.ollie.ironroad.watch")
-        app.launchArguments = ["--watch-master-proof", "box-outcome"]
+    private func launch(_ screen: String) {
+        app.launchArguments = ["--watch-master-proof", screen]
         app.launch()
         XCTAssertTrue(app.descendants(matching: .any)["watch.outcome.detail"].waitForExistence(timeout: 30))
-        XCTAssertTrue(app.staticTexts["Lesser Lamp ×2"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["Leather Hood"].exists)
-        XCTAssertFalse(app.staticTexts["Sealed. Open it on your iPhone."].exists)
-        let action = app.buttons["watch.outcome.action"]
-        for _ in 0..<12 where !action.isHittable { app.swipeUp() }
+    }
+
+    private func scroll(to element: XCUIElement) {
+        for _ in 0..<12 where !element.isHittable { app.swipeUp() }
+        XCTAssertTrue(element.isHittable, "\(element) cannot be reached")
+    }
+
+    private func attachPicture(_ name: String) {
         let picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        picture.name = "watch-box-open"
+        picture.name = name
         picture.lifetime = .keepAlways
         add(picture)
+    }
+
+    /// From a result whose box waits to the page with the chest.
+    private func goToTheChest(_ screen: String) {
+        launch(screen)
+        scroll(to: action)
+        attachPicture("\(screen)-result")
+        XCTAssertEqual(action.label, "Open loot")
+        action.tap()
+        XCTAssertTrue(chest.waitForExistence(timeout: 10), "The button should lead to the chest")
+    }
+
+    func testAResultShowsWhatWasInItsOpenedBoxAndLeadsToTheInventory() {
+        launch("box-outcome")
+        XCTAssertTrue(app.staticTexts["Lesser Lamp ×2"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Leather Hood"].exists)
+        XCTAssertFalse(app.staticTexts["Sealed. Tap to open."].exists)
+        scroll(to: action)
+        attachPicture("watch-box-open")
         XCTAssertEqual(action.label, "View inventory")
         action.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["watch.inventory"].waitForExistence(timeout: 10))
+    }
+
+    func testABoxOpensOnTheWatchAndItsResultShowsWhatWasInIt() {
+        goToTheChest("box-shut")
+        attachPicture("watch-chest-shut")
+        XCTAssertFalse(app.staticTexts["Leather Hood"].exists, "A shut chest must not name what is in it")
+        chest.tap()
+        XCTAssertTrue(app.staticTexts["Lesser Lamp ×2"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Leather Hood"].exists)
+        XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "label == 'NEW'")).count, 1)
+        attachPicture("watch-chest-open")
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(action.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Lesser Lamp ×2"].exists)
+        scroll(to: action)
+        attachPicture("watch-result-afterwards")
+        XCTAssertEqual(action.label, "View inventory")
+    }
+
+    func testABoxStaysShutWhenTheIPhoneIsAway() {
+        goToTheChest("box-away")
+        chest.tap()
+        XCTAssertTrue(app.staticTexts["Bring your iPhone closer, then tap again."].waitForExistence(timeout: 10))
+        attachPicture("watch-chest-phone-away")
+        XCTAssertTrue(chest.isHittable)
+        XCTAssertFalse(app.staticTexts["Leather Hood"].exists)
+    }
+
+    func testTheButtonUnderALongListCanBeReached() {
+        goToTheChest("box-long")
+        chest.tap()
+        XCTAssertTrue(app.staticTexts["Stack-Pin Dirk"].waitForExistence(timeout: 10))
+        attachPicture("watch-items-found")
+        let inventory = app.buttons["watch.box.inventory"]
+        scroll(to: inventory)
+        attachPicture("watch-items-found-end")
+        inventory.tap()
         XCTAssertTrue(app.descendants(matching: .any)["watch.inventory"].waitForExistence(timeout: 10))
     }
 }

@@ -10,6 +10,22 @@
 
 **Spec:** [the design](../specs/2026-12-24-watch-opens-boxes-design.md)
 
+## Where this stands (24 December 2026, before the Mac's restart)
+
+Stopped part-way because Ollie is restarting the Mac to check its fan. Nothing here is in a release.
+
+- **Task 1:** done. Its 17 tests were seen failing on empty bodies and pass.
+- **Tasks 2 and 3:** the tests and the code are written, and each file compiles by itself. Neither
+  app has been built with them, and none of their tests has run, failing or passing. For the
+  failing run, commits `2afb2c128` (iPhone) and `3c446db48` (Watch) on the Mac have the tests on
+  empty bodies. Three of the Watch's tests pass on empty bodies too, so they prove nothing until
+  they are seen failing with the check they are about taken out: `openedOnTheIPhone` (without
+  `isShut`), `refusedOutOfSight` (without `isOnScreen`) and `noBox`.
+- **Task 4:** the pictures, the samples to look at and the tap tests are in. The page itself,
+  `WatchBoxScreen.swift`, does not exist yet, so those tap tests fail, and the button "Open loot" on
+  a result still leads where it led before.
+- **Task 5:** not begun.
+
 ## Global constraints
 
 - The app write key never reaches the Watch.
@@ -52,7 +68,7 @@
 - `@MainActor final class PhoneDropRelay: ObservableObject { init(settings:open:); func open(_ request: DropRelayRequest) async -> DropRelayReply; @Published private(set) var lastOpened: Opened? }`, `open: (URL, String, String, String) async throws -> OpenDropsResponse` (address, read key, write key, box).
 - `ConnectionSettings.dropRelayHandler: (@MainActor (DropRelayRequest) async -> DropRelayReply)?`.
 
-- [ ] Tests: `opensOnce` (one request, with the write key; the answer passed on; `lastOpened` set), `anotherAccount` and `noWriteKey` (nothing sent), `aRepeat` (same items, `duplicate`), `whyNot` (409, 404, 401, no connection), `anAnswerForAnotherBox` and `accountChangesMidway` (`unconfirmed`, `lastOpened` nil), `notReadyBeforeLaunch` (no handler: `phoneNotReady`).
+- [ ] Tests: `opensOnce` (one request, with the write key; the answer passed on; `lastOpened` set), `anotherAccount` and `noWriteKey` (nothing sent), `aRepeat` (same items, `duplicate`), `whyNot` (409, 404, 401, no connection), `anAnswerForAnotherBox` (`unconfirmed`) and `accountChangesMidway` (`connectionChanged`), both with `lastOpened` nil, `notReadyBeforeLaunch` (no handler: `phoneNotReady`), `messageReachesTheRelay`; in `PhoneWorkoutPresentationTests`, `testABoxOpenedFromTheWatchNoLongerWaitsInTheLog`.
 - [ ] Run on the iPhone simulator: fails. Implement. Run again: passes. Commit.
 
 ### Task 3: The Watch asks

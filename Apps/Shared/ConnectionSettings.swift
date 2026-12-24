@@ -1115,6 +1115,9 @@ final class ConnectionSettings: NSObject, ObservableObject {
         /// Installed by the phone shell. The handler lives with the spend book,
         /// not with this session delegate, so a Watch rub uses the same journal.
         var lampRelayHandler: (@MainActor (LampRelayRequest) async -> LampRelayReply)?
+
+        /// The same for a loot box or clue casket, which the Watch opens through this iPhone.
+        var dropRelayHandler: (@MainActor (DropRelayRequest) async -> DropRelayReply)?
     #endif
 
     /// A valid cache scope can exist even when the key has been removed, so a
@@ -1900,6 +1903,16 @@ extension ConnectionSettings: WCSessionDelegate {
                 }
                 return
             }
+            if let dropRequest = DropRelayRequest.decode(message: message) {
+                Task { @MainActor [weak self] in
+                    guard let handler = self?.dropRelayHandler else {
+                        reply.send(DropRelayReply.failed(.phoneNotReady).message)
+                        return
+                    }
+                    reply.send(await handler(dropRequest).message)
+                }
+                return
+            }
             if message.count == 1, let data = message["equipmentDiscoveryAction"] as? Data {
                 Task { @MainActor [weak self] in
                     guard let self,
@@ -2045,6 +2058,21 @@ extension ConnectionSettings {
                 continuation.resume(returning: .pending)
             })
         }
+    }
+
+    /// Asks the iPhone to open a loot box or clue casket. `phoneAway` means that nothing left the Watch;
+    /// once sent, an error handler means only that no answer came, because the box may have opened.
+    func relayOpenDrop(_ dropID: String) async throws -> OpenDropsResponse {
+        let session = WCSession.default
+        let message = DropRelayRequest(dropID: dropID, readScope: ReadRequestIdentity.current(self).scope).message
+        guard session.activationState == .activated, session.isReachable, configuration != nil, !message.isEmpty else {
+            throw DropRelayFailure.phoneAway
+        }
+        let reply = await withCheckedContinuation { continuation in
+            session.sendMessage(message, replyHandler: { continuation.resume(returning: DropRelayReply.decode(reply: $0)) },
+                                errorHandler: { _ in continuation.resume(returning: .failed(.unconfirmed)) })
+        }
+        return try reply.response()
     }
 }
 #endif

@@ -992,45 +992,50 @@ struct WatchOutcomeFactsTests {
         #expect(followsTheSentence)
     }
 
-    /// A result keeps the words it was stored with, which say that its box waits. The player opens
-    /// it on the iPhone, and only the server's list can tell the Watch.
+    /// A result keeps the words it was stored with, which say that its box waits. The player may
+    /// open it on the iPhone, and then only the server's list can tell the Watch.
     @Test("A result's box is open once the server lists it so", arguments: [false, true])
     func boxOpenedOnTheIPhone(clue: Bool) throws {
         let outcome = try watchBoxOutcome(clue: clue), container = clue ? "clue casket" : "loot box"
         for list in [WorkoutLogDrops.none, try watchBoxList(.unopened)] {
-            let result = WatchResultBox(outcome: outcome, drops: list)
-            #expect(result.box?.isShut == true)
-            #expect(result.words.body == "A \(container) from Evening row is waiting.")
-            // The Watch can't open it, so its button must not offer to.
-            #expect(result.actionTitle == "View the log")
-            #expect(!result.leadsToInventory)
+            let box = WatchResultBox(outcome: outcome, drops: list)
+            #expect(box.reveal?.isShut == true)
+            #expect(box.words.body == "A \(container) from Evening row is waiting.")
+            #expect(box.button == .openBox)
+            #expect(box.buttonTitle == (clue ? "Open casket" : "Open loot"))
         }
-        let result = WatchResultBox(outcome: outcome, drops: try watchBoxList(.opened))
-        #expect(result.box?.state == .opened(.init(workoutID: "evening-row", items: [.init(itemID: "lamp_lesser", quantity: 2)],
+        let box = WatchResultBox(outcome: outcome, drops: try watchBoxList(.opened))
+        #expect(box.reveal?.state == .opened(.init(workoutID: "evening-row", items: [.init(itemID: "lamp_lesser", quantity: 2)],
                                                    alreadyOpened: true)))
-        #expect(result.box?.casket == (clue ? .clue : .loot))
-        #expect(result.words.body == "The \(container) from Evening row is open.")
-        #expect(result.actionTitle == "View inventory")
-        #expect(result.leadsToInventory)
+        #expect(box.reveal?.casket == (clue ? .clue : .loot))
+        #expect(box.words.body == "The \(container) from Evening row is open.")
+        #expect(box.button == .inventory)
+        #expect(box.buttonTitle == "View inventory")
     }
 
-    @Test("A result that leads with a level keeps its button when its box is open")
-    func levelUpWithAnOpenBox() throws {
+    @Test("A result that leads with a level offers its box first, then its own button")
+    func levelUpWithABox() throws {
         let outcome = try watchBoxOutcome(levelsUp: true)
-        for list in [try watchBoxList(.unopened), try watchBoxList(.opened)] {
-            let result = WatchResultBox(outcome: outcome, drops: list)
-            #expect(result.words == outcome.presentation)
-            #expect(result.actionTitle == "View levels")
-            #expect(!result.leadsToInventory)
-        }
-        #expect(try WatchResultBox(outcome: outcome, drops: watchBoxList(.opened)).box?.isShut == false)
+        let shut = try WatchResultBox(outcome: outcome, drops: watchBoxList(.unopened))
+        #expect(shut.button == .openBox && shut.buttonTitle == "Open loot")
+        let open = try WatchResultBox(outcome: outcome, drops: watchBoxList(.opened))
+        #expect(open.button == .stored && open.buttonTitle == "View levels")
+        #expect(open.reveal?.isShut == false)
+        #expect([shut.words, open.words] == [outcome.presentation, outcome.presentation])
+    }
+
+    @Test("A result without a box keeps its button")
+    func noBox() throws {
+        let box = WatchResultBox(outcome: try watchRowOnlyOutcome(), drops: .none)
+        #expect(box.reveal == nil)
+        #expect(box.button == .stored && box.buttonTitle == "View the log")
     }
 
     @Test("An open box shows what was in it")
     @MainActor
     func openBoxShowsItsItems() throws {
         func picture(_ state: SessionDropBundleState, of itemID: String) throws -> Data {
-            let box = try #require(try WatchResultBox(outcome: watchBoxOutcome(), drops: watchBoxList(state, itemID: itemID)).box)
+            let box = try #require(try WatchResultBox(outcome: watchBoxOutcome(), drops: watchBoxList(state, itemID: itemID)).reveal)
             let renderer = ImageRenderer(content: WatchResultBoxPlate(reveal: box).frame(width: 198)
                 .environment(\.colorScheme, .dark).background(.black))
             renderer.scale = 2

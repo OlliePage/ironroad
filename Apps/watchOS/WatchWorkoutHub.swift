@@ -211,6 +211,7 @@ final class WatchWorkoutHub: ObservableObject {
     private let settings: ConnectionSettings
     private let notifications: WatchNotificationCoordinator
     private let readDrops: @Sendable (URL, String) async throws -> SessionDropsPayload
+    private let openDrop: @MainActor (String) async throws -> OpenDropsResponse
     private let sleep: @Sendable (Duration) async throws -> Void
     private var observations: Set<AnyCancellable> = []
     private var cycle: Task<Void, Never>?
@@ -232,6 +233,7 @@ final class WatchWorkoutHub: ObservableObject {
          drops: @escaping @Sendable (URL, String) async throws -> SessionDropsPayload = {
              try await SkillsAPIClient(baseURL: $0, readKey: $1).drops()
          },
+         openDrop: (@MainActor (String) async throws -> OpenDropsResponse)? = nil,
          publishesComplications: Bool = false,
          sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }) {
         self.settings = settings
@@ -269,6 +271,7 @@ final class WatchWorkoutHub: ObservableObject {
             validate: WatchResourceValidation.quests,
             request: { try await SkillsAPIClient(baseURL: $0, readKey: $1).watchQuests() })
         readDrops = drops
+        self.openDrop = openDrop ?? { [settings] in try await settings.relayOpenDrop($0) }
         self.sleep = sleep
         settings.$configurationVersion.dropFirst().sink { [weak self] version in
             self?.configurationDidChange(version)
@@ -345,11 +348,15 @@ final class WatchWorkoutHub: ObservableObject {
         await refresh()
     }
 
-    /// Which loot boxes and clue caskets are open. Asked while a result with one is on show, and not
-    /// kept: the iPhone opens them, so an answer from before may be out of date.
-    func drops() async throws -> WorkoutLogDrops {
-        guard let configuration = settings.configuration else { return .none }
-        return try await WorkoutLogDrops(readDrops(configuration.url, configuration.key))
+    /// Which loot boxes and clue caskets are open is asked while a result with one is on show, and not
+    /// kept: the iPhone opens them too, so an answer from before may be out of date.
+    var boxes: WatchBoxRequests {
+        .init(identity: { [settings] in .current(settings) },
+              list: { [settings, readDrops] in
+                  guard let configuration = settings.configuration else { return .none }
+                  return try await WorkoutLogDrops(readDrops(configuration.url, configuration.key))
+              },
+              open: openDrop, opened: { [self] in await refreshEquipment() })
     }
 
     private func refreshEquipmentIfRequested() async {

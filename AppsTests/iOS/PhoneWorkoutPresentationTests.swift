@@ -901,11 +901,36 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
         try await waitForWorkoutRefresh(fixture.coordinator)
     }
 
+    /// A box opened from the Watch goes through this iPhone but through none of its pages, so the shell has to hear of it.
+    func testABoxOpenedFromTheWatchNoLongerWaitsInTheLog() async throws {
+        let lamp = SessionDropItemPayload(itemID: "lamp_lesser", quantity: 1)
+        let fixture = try WorkoutRefreshFixture(drops: .init(bundles: [.init(workoutID: "workout-a",
+            occurredAt: Date(timeIntervalSince1970: 1_800_000_000), state: .unopened, items: [lamp])], fragmentSets: []))
+        defer { fixture.close() }
+        let settings = fixture.reads.settings, history = fixture.coordinator.history
+        settings.appWriteKey = "fixture-write"
+        let relay = PhoneDropRelay(settings: settings, open: { _, _, _, dropID in
+            .init(workoutID: dropID, items: [lamp], opened: true, duplicate: false)
+        })
+        let host = try WorkoutViewHost(root(fixture, dropRelay: relay).environment(\.scenePhase, .active))
+        defer { host.close() }
+        try await settle()
+        try await waitForWorkoutRefresh(fixture.coordinator)
+        XCTAssertTrue(history.drops.isUnopened("workout-a"), "The Log must offer the box before the Watch opens it.")
+
+        let reply = await relay.open(.init(dropID: "workout-a", readScope: ReadRequestIdentity.current(settings).scope))
+        XCTAssertNoThrow(try reply.response())
+        try await settle()
+        XCTAssertFalse(history.drops.isUnopened("workout-a"))
+        XCTAssertEqual(history.drops.reveal(for: "workout-a")?.isShut, false)
+    }
+
     private func root(
         _ fixture: WorkoutRefreshFixture,
         notifications: PhoneNotificationCoordinator? = nil,
         runsLiveRefreshes: Bool = true,
-        initialDestination: ShellDestination = .skills
+        initialDestination: ShellDestination = .skills,
+        dropRelay: PhoneDropRelay? = nil
     ) -> PhoneRootScreen {
         PhoneRootScreen(
             viewModel: fixture.coordinator.skills,
@@ -917,7 +942,8 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
             lampSpends: PhoneLampSpendBook(settings: fixture.reads.settings),
             runsLiveRefreshes: runsLiveRefreshes,
             workoutCoordinator: fixture.coordinator,
-            initialDestination: initialDestination
+            initialDestination: initialDestination,
+            dropRelay: dropRelay
         )
     }
 

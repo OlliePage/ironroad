@@ -219,7 +219,7 @@ struct IronroadWatchApp: App {
                             notifications.presentedOutcome = nil
                             outcomePath = []
                         },
-                        readDrops: { try await workouts.drops() }
+                        boxes: workouts.boxes
                     )
                 }
             }

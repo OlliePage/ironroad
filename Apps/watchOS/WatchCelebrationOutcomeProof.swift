@@ -7,12 +7,31 @@ import IronroadCore
 @MainActor
 enum WatchCelebrationOutcomeProof {
     static var isRequested: Bool { WatchMasterProof.screen == "celebration-outcome" || showsABox }
-    /// A workout whose loot box the player has opened on the iPhone since.
-    private static var showsABox: Bool { WatchMasterProof.screen == "box-outcome" }
     static let eventID = "evt_00000000000000000000000000000415"
-    nonisolated static let drops = SessionDropsPayload(bundles: [.init(workoutID: "box-proof-workout",
-        occurredAt: WatchMasterProof.date, state: .opened,
-        items: [.init(itemID: "lamp_lesser", quantity: 2), .init(itemID: "leather_hood", quantity: 1)])], fragmentSets: [])
+
+    /// A workout with a loot box, and its iPhone and server.
+    /// - `box-outcome`: the player has opened it on the iPhone since.
+    /// - `box-shut`: it waits, and the Watch opens it. `box-long`: seven kinds of everyday item come out.
+    /// - `box-away`: it waits, and the iPhone is out of reach.
+    private static var showsABox: Bool { ["box-outcome", "box-shut", "box-long", "box-away"].contains(WatchMasterProof.screen) }
+    private static var boxIsOpen = WatchMasterProof.screen == "box-outcome"
+    private static let boxItems: [SessionDropItemPayload] = WatchMasterProof.screen == "box-long"
+        ? ["lamp_lesser", "fragment_iron_frame", "fragment_ash_icons", "fragment_moor_palette", "stack_pin_dirk", "whey_shake",
+           "whey_lump"].map { .init(itemID: $0, quantity: 1) }
+        : [.init(itemID: "lamp_lesser", quantity: 2), .init(itemID: "leather_hood", quantity: 1)]
+
+    static var drops: SessionDropsPayload {
+        .init(bundles: [.init(workoutID: "box-proof-workout", occurredAt: WatchMasterProof.date,
+                              state: boxIsOpen ? .opened : .unopened, items: boxItems)], fragmentSets: [])
+    }
+
+    static func openBox(_ dropID: String) async throws -> OpenDropsResponse {
+        try await Task.sleep(for: .milliseconds(500))
+        if WatchMasterProof.screen == "box-away" { throw DropRelayFailure.phoneAway }
+        let isRepeat = boxIsOpen
+        boxIsOpen = true
+        return .init(workoutID: dropID, items: boxItems, opened: true, duplicate: isRepeat, newItemIDs: isRepeat ? [] : ["leather_hood"])
+    }
 
     static func coordinator() -> WatchNotificationCoordinator {
         precondition(isRequested)
