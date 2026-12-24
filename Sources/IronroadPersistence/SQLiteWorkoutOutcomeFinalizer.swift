@@ -265,13 +265,18 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
             reward: try readSealedDropReward(workoutID: workoutID, for: user, in: db)
         )
         let preferences = try readNotificationPreferences(for: user, from: db)
+        // Only the sentence counts them: the stored award is the workout's own, and must agree
+        // with its sets (`readEnergyHistorySnapshot`).
+        let inside = try readEarningsInsideHevyWorkout(workoutID, in: db, for: user)
         let presented = try WorkoutOutcomePresenter.make(
             facts: WorkoutOutcomePresentationFacts(
                 workoutTitle: facts.shell.workoutTitle,
                 totalXP: facts.totalXP,
                 skillAwards: facts.skillAwards,
                 reward: facts.reward,
-                progression: progression
+                progression: progression,
+                activityXP: inside.xp,
+                activities: inside.activities
             ),
             preferences: preferences,
             content: schemaVersion == 2 && content is EnglishWorkoutOutcomeContentV1
@@ -383,7 +388,7 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
                 presentation.category.rawValue,
                 presentation.categoryIdentifier.rawValue,
                 presentation.title,
-                presentation.body + (forged.map { " Forged \($0.forged) Kinetics." } ?? ""),
+                presentation.body + (forged.map { " Forged \($0.forged + inside.forged) Kinetics." } ?? ""),
                 presentation.iconToken.rawValue,
                 presentation.actionIdentifier.rawValue,
                 presentation.actionTitle,

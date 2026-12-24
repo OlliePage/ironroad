@@ -26,18 +26,26 @@ public struct WorkoutOutcomeContentArguments: Sendable, Equatable {
     public let skillAwards: [WorkoutOutcomeSkillAward]
     public let levelChanges: [WorkoutOutcomeSkillProgression]
     public let reward: WorkoutOutcomeReward?
+    /// The part of `wholeXP` that `activities` earned, when the workout's sets earned some
+    /// as well. Nil when one or the other earned all of it.
+    public let wholeActivityXP: Int?
+    public let activities: [ActivityType]
 
     public init(
         workoutTitle: String,
         wholeXP: Int,
         skillAwards: [WorkoutOutcomeSkillAward],
         levelChanges: [WorkoutOutcomeSkillProgression]? = nil,
-        reward: WorkoutOutcomeReward? = nil
+        reward: WorkoutOutcomeReward? = nil,
+        wholeActivityXP: Int? = nil,
+        activities: [ActivityType] = []
     ) {
         self.workoutTitle = workoutTitle
         self.wholeXP = wholeXP
         self.skillAwards = skillAwards
         self.reward = reward
+        self.wholeActivityXP = wholeActivityXP
+        self.activities = activities
         self.levelChanges = levelChanges ?? skillAwards.map {
             .init(skill: $0.skill, totalXPBefore: $0.totalXPBefore, totalXPAfter: $0.totalXPAfter,
                   levelBefore: $0.levelBefore, levelAfter: $0.levelAfter)
@@ -132,9 +140,11 @@ public enum WorkoutOutcomePresenter {
         preferences: NotificationPreferenceSet,
         content: any WorkoutOutcomeContentProviding
     ) throws -> WorkoutOutcomePresentationResult {
-        guard facts.totalXP.isFinite,
+        let totalXP = facts.totalXP + facts.activityXP
+        guard totalXP.isFinite,
               facts.totalXP >= 0,
-              facts.totalXP <= Double(Int.max),
+              facts.activityXP >= 0,
+              totalXP <= Double(Int.max),
               content.contentVersion > 0 else {
             throw WorkoutOutcomeContentError.invalidFacts
         }
@@ -158,26 +168,30 @@ public enum WorkoutOutcomePresenter {
             selected = (defaultLevelKey, true)
         } else if facts.reward != nil, preferences.lootReady {
             selected = (.sealedReward, true)
-        } else if facts.totalXP > 0, preferences.workoutSummaries {
+        } else if totalXP > 0, preferences.workoutSummaries {
             selected = (.summary, true)
-        } else if facts.totalXP == 0, preferences.zeroXPDiagnostics {
+        } else if totalXP == 0, preferences.zeroXPDiagnostics {
             selected = (.zeroXP, true)
         } else if !levelChanges.isEmpty {
             selected = (defaultLevelKey, false)
         } else if facts.reward != nil {
             selected = (.sealedReward, false)
-        } else if facts.totalXP == 0 {
+        } else if totalXP == 0 {
             selected = (.zeroXP, false)
         } else {
             selected = (.summary, false)
         }
 
+        func whole(_ xp: Double) -> Int { Int(xp.rounded(.toNearestOrEven)) }   // as `XPFormat` writes it on every page
+        let bothEarned = whole(facts.totalXP) > 0 && whole(facts.activityXP) > 0
         let arguments = WorkoutOutcomeContentArguments(
             workoutTitle: workoutTitle,
-            wholeXP: Int(facts.totalXP.rounded(.toNearestOrEven)),   // as `XPFormat` writes it on every page
+            wholeXP: whole(totalXP),
             skillAwards: levelAwards,
             levelChanges: levelChanges,
-            reward: facts.reward
+            reward: facts.reward,
+            wholeActivityXP: bothEarned ? whole(facts.activityXP) : nil,
+            activities: facts.activities
         )
         let rendered = try content.content(for: selected.key, arguments: arguments).validated()
         let category: WorkoutOutcomePresentationCategory
@@ -223,13 +237,13 @@ public struct EnglishWorkoutOutcomeContentV2: WorkoutOutcomeContentProviding {
     public init() {}
 
     public func content(for key: WorkoutOutcomeContentKey, arguments: WorkoutOutcomeContentArguments) throws -> WorkoutOutcomeContent {
-        let xp = EnglishWorkoutOutcomeContentV1.grouped(arguments.wholeXP)
+        let xp = EnglishWorkoutOutcomeContentV1.grouped(arguments.wholeXP), inside = Self.activityPart(of: arguments)
         switch key {
         case .singleLevel:
             guard arguments.levelChanges.count == 1, let change = arguments.levelChanges.first,
                   change.levelChange > 0 else { throw WorkoutOutcomeContentError.invalidFacts }
             return WorkoutOutcomeContent(title: "Level up!",
-                body: "\(change.skill.displayName) is now level \(change.levelAfter). \(xp) XP earned from \(arguments.workoutTitle).",
+                body: "\(change.skill.displayName) is now level \(change.levelAfter). \(xp) XP earned from \(arguments.workoutTitle)\(inside).",
                 iconToken: .skill(change.skill), actionIdentifier: .viewLevels, actionTitle: "View levels")
         case .multiLevel:
             guard arguments.levelChanges.count > 1, arguments.levelChanges.allSatisfy({ $0.levelChange > 0 }) else {
@@ -242,15 +256,24 @@ public struct EnglishWorkoutOutcomeContentV2: WorkoutOutcomeContentProviding {
             var facts = ranked.prefix(2).map { "\($0.skill.displayName) \($0.levelBefore) → \($0.levelAfter)" }
             if ranked.count > 2 { facts.append("+\(ranked.count - 2) more") }
             return WorkoutOutcomeContent(title: "\(ranked.reduce(0) { $0 + $1.levelChange }) levels gained!",
-                body: facts.joined(separator: " · ") + " · \(xp) XP earned.",
+                body: facts.joined(separator: " · ") + " · \(xp) XP earned\(inside).",
                 iconToken: .skill(ranked[0].skill), actionIdentifier: .viewLevels, actionTitle: "View levels")
         case .summary:
             return WorkoutOutcomeContent(title: "Scored",
-                body: "\(xp) XP earned from \(arguments.workoutTitle). Current stats updated.",
+                body: "\(xp) XP earned from \(arguments.workoutTitle)\(inside). Current stats updated.",
                 iconToken: .adventureLog, actionIdentifier: .viewWorkout, actionTitle: "View the log")
         default:
             return try EnglishWorkoutOutcomeContentV1().content(for: key, arguments: arguments)
         }
+    }
+
+    /// " (743 from Rowing)", or nothing when the workout's sets or its activities earned it all.
+    static func activityPart(of arguments: WorkoutOutcomeContentArguments) -> String {
+        guard let xp = arguments.wholeActivityXP, !arguments.activities.isEmpty else { return "" }
+        var titles: [String] = []
+        for title in arguments.activities.map(ActivityDisplayCopy.title) where !titles.contains(title) { titles.append(title) }
+        let names = titles.count > 2 ? "\(titles.count) activities" : titles.joined(separator: " and ")
+        return " (\(EnglishWorkoutOutcomeContentV1.grouped(xp)) from \(names))"
     }
 }
 
@@ -272,8 +295,10 @@ public struct EnglishWorkoutOutcomeContentV3: WorkoutOutcomeContentProviding {
         let container = clueCasket ? "clue casket" : "loot box"
         // A clue can complete on a sitting that earned no whole XP; "0 XP
         // earned" would be the unclear copy the design warns against.
+        let xp = EnglishWorkoutOutcomeContentV1.grouped(arguments.wholeXP)
+        let inside = EnglishWorkoutOutcomeContentV2.activityPart(of: arguments)
         let body = arguments.wholeXP > 0
-            ? "\(EnglishWorkoutOutcomeContentV1.grouped(arguments.wholeXP)) XP earned from \(arguments.workoutTitle). A \(container) is waiting."
+            ? "\(xp) XP earned from \(arguments.workoutTitle)\(inside). A \(container) is waiting."
             : "A \(container) from \(arguments.workoutTitle) is waiting."
         return WorkoutOutcomeContent(
             title: clueCasket ? "Clue scroll complete" : "Loot found",

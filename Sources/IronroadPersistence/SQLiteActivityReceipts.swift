@@ -326,13 +326,35 @@ func logEntryHolding(activityID: String, in db: Database, for user: UserID) thro
 /// (`ActivityAwards.hevyRecordID`), so the index is read back out of the id
 /// rather than duplicated in a column.
 func readActivityReceiptsForHevyWorkout(workoutID: String, in db: Database, for user: UserID) throws -> [ActivityReceiptPayload] {
-    let activityIDs = try String.fetchAll(db, sql: """
+    try activityIDsInsideHevyWorkout(workoutID, in: db, for: user)
+        .compactMap { try readActivityReceipt(activityID: $0, in: db, for: user) }
+}
+
+private func activityIDsInsideHevyWorkout(_ workoutID: String, in db: Database, for user: UserID) throws -> [String] {
+    try String.fetchAll(db, sql: """
         SELECT activity_id FROM activity_record
         WHERE user_id = ? AND source = 'hevy' AND source_workout_id = ?
           AND link_state IN ('founding', 'linked', 'pending', 'separated')
         ORDER BY CAST(substr(record_id, length(source_workout_id) + 7) AS INTEGER)
         """, arguments: [user.rawValue, workoutID])
-    return try activityIDs.compactMap { try readActivityReceipt(activityID: $0, in: db, for: user) }
+}
+
+/// What the activities inside a Hevy workout have earned and forged, muscle memory and
+/// Energy included. The workout's own award holds none of it; the Log's row for the
+/// workout adds it, and so does the sentence that announces the workout.
+func readEarningsInsideHevyWorkout(_ workoutID: String, in db: Database, for user: UserID) throws
+    -> (xp: Double, activities: [ActivityType], forged: Int64) {
+    var inside = (xp: 0.0, activities: [ActivityType](), forged: Int64(0))
+    for activityID in try activityIDsInsideHevyWorkout(workoutID, in: db, for: user) {
+        let xp = try kineticsEligibleXP(workoutID: activityID, in: db, for: user)
+        guard xp > 0 else { continue }
+        inside.xp += xp
+        inside.forged += try readKineticsReceipt(workoutID: activityID, in: db, for: user)?.forged ?? 0
+        let type = try String.fetchOne(db, sql: "SELECT activity_type FROM activity WHERE user_id = ? AND activity_id = ?",
+                                       arguments: [user.rawValue, activityID])
+        if let activity = type.flatMap(ActivityType.init(rawValue:)) { inside.activities.append(activity) }
+    }
+    return inside
 }
 
 /// The Hevy workout that holds this activity's receipt, and its title, for

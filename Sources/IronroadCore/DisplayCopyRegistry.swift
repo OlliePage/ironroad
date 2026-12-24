@@ -271,7 +271,11 @@ public enum DisplayCopyRegistry {
             (.summary, .init(workoutTitle: "Sample", wholeXP: 100, skillAwards: [])),
             (.zeroXP, .init(workoutTitle: "Sample", wholeXP: 0, skillAwards: [])),
             (.singleLevel, .init(workoutTitle: "Sample", wholeXP: 100, skillAwards: [award])),
-            (.multiLevel, .init(workoutTitle: "Sample", wholeXP: 150, skillAwards: [award, second]))
+            (.multiLevel, .init(workoutTitle: "Sample", wholeXP: 150, skillAwards: [award, second])),
+            (.summary, .init(workoutTitle: "Sample", wholeXP: 150, skillAwards: [], wholeActivityXP: 50,
+                             activities: [.rowing, .running])),
+            (.multiLevel, .init(workoutTitle: "Sample", wholeXP: 150, skillAwards: [award, second], wholeActivityXP: 50,
+                                activities: [.rowing, .running, .cycling]))
         ]
         for clueCasket in [false, true] {
             for wholeXP in [0, 100] {
