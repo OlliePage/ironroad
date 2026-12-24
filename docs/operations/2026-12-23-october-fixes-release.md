@@ -52,9 +52,9 @@ What went wrong on the way:
 | 07:53:41 | The health check passes |
 | 07:54 | `predeploy` again: "Post-deploy check passed", with the ledger ending in `v87-activity-chests` |
 
-From the inventory to live took 44 minutes, over the 20 the script now allows. Thirteen went on the dead tunnel
-and most of the rest on waiting for that last test run, on a Mac whose fan had stopped and which ran at under a
-fifth of its speed.
+From the inventory to live took 44 minutes, over the 20 the script now allows. Fourteen went on building the image,
+about one on the dead tunnel, and most of the rest on waiting for that last test run, on a Mac whose fan had stopped
+and which ran at under a fifth of its speed.
 
 ## Checks on the live server
 
