@@ -4233,7 +4233,10 @@
         "pl-privacy-extension-files",
         "sh-energy-card-narrow",
         "pl-release-tool-faults",
-        "pl-image-package-layer"
+        "pl-image-package-layer",
+        "nt-headline-whole-xp",
+        "nt-cardio-in-headline",
+        "sh-connection-save-press"
       ],
       "evidence": [],
       "updated": "2026-12-24"
@@ -12420,6 +12423,48 @@
       ],
       "evidence": [],
       "updated": "2026-12-23"
+    },
+    {
+      "id": "sh-connection-save-press",
+      "area": "shell",
+      "title": "Save on the Connection page answers the first press",
+      "status": "active",
+      "size": "S",
+      "summary": "While a key is being typed under Settings, Connection, the page can stand a row past its own end. The first press on Save then only makes it jump back, so nothing is saved until Save is pressed again. In builds 3607 and 3608, since a Settings page began to follow the field being typed in. Body weight and the heart-rate rows use the same page.",
+      "session": "claude/watch-inventory-items — make Save answer the first press while a key is being typed",
+      "depends": [
+        "sh-small-faults-dec"
+      ],
+      "evidence": [],
+      "updated": "2026-12-24"
+    },
+    {
+      "id": "nt-headline-whole-xp",
+      "area": "outcomes",
+      "title": "A workout's notification shows the same XP as its page",
+      "status": "active",
+      "size": "S",
+      "summary": "The server writes the sentence of a workout's notification and result once, and rounded its XP down. Every screen rounds to the nearest whole number, so the two could differ by one: 16,434 in the notification, 16,435 on the page. October's audit gave the screens one way to round and left out the sentences the server writes. New workouts only: a stored result never changes.",
+      "session": "claude/watch-inventory-items — write a workout's XP in its notification as its page does",
+      "depends": [
+        "nt-level-up-push-siblings"
+      ],
+      "evidence": [],
+      "updated": "2026-12-23"
+    },
+    {
+      "id": "nt-cardio-in-headline",
+      "area": "outcomes",
+      "title": "A workout's notification counts the run, ride or row inside it",
+      "status": "active",
+      "size": "S",
+      "summary": "A run, ride or row logged inside a Hevy workout is paid under an entry of its own. The Log adds that XP to the workout's row, but the sentence the server writes for the notification and the result counted only the lifts. A Hevy workout that is only a run was announced as 'No XP was awarded', and one with a run in it was announced with too little. The sentence now gives the total of the workout's row. New workouts only: a stored result never changes.",
+      "session": "claude/watch-inventory-items — count the XP of a run, ride or row in the notice about its Hevy workout",
+      "depends": [
+        "nt-headline-whole-xp"
+      ],
+      "evidence": [],
+      "updated": "2026-12-24"
     }
   ],
   "branches": [
