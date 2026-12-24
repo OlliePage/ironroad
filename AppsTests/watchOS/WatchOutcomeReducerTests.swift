@@ -1596,7 +1596,7 @@ func watchBoxOutcome(clue: Bool = false, levelsUp: Bool = false) throws -> Worko
         schemaVersion: row.schemaVersion, id: watchEventID(42), source: row.source, sourceWorkoutID: row.sourceWorkoutID,
         workoutID: row.workoutID, workoutTitle: row.workoutTitle, occurredAt: row.occurredAt, finalizedAt: row.finalizedAt,
         energyXP: row.energyXP, totalXP: row.totalXP, totalLevelBefore: row.totalLevelBefore, totalLevelAfter: row.totalLevelAfter,
-        skillAwards: row.skillAwards, reward: .sealed(dropID: row.workoutID, clueCasket: clue), presentation: presentation,
+        skillAwards: row.skillAwards, reward: .sealed(dropID: "evening-row", clueCasket: clue), presentation: presentation,
         seenAt: nil, progression: row.progression)
 }
 
