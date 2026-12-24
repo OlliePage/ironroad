@@ -56,7 +56,9 @@ still for another reason:
   counted the whole of it.
 - The long-press gesture outlasts every hold and only reports the finger. It used to
   end with the hold's own second, by a clock that runs on through a freeze, and then
-  a finger still down went unreported. A review found this by reading.
+  a finger still down went unreported. A review found this by reading, and it does not
+  show on iOS 27.2 or watchOS 27.0: with this fault put back on 24 December, a hold through
+  a freeze still rubbed the lamp in both apps. The longer time does no harm, so it stays.
 
 A normal hold still takes one second.
 
@@ -131,8 +133,8 @@ in the default style reacts as a whole. The scan names them.
 | `testSkipBypassesAnInFlightForge`, `testCompactPhoneLayout`, `testAFinishedTodayCanTakeAnotherSession`, `testWeighingALiftRaisesItsXP` | Tap the four controls beside their words | All four on the app as merged |
 | `testFullAppScreenTour` | Opens the Wiki tab instead of asking `isHittable` of all five; it already opened the other four | On a copy of the app with a clear layer over the bar that swallows taps: it stops at the first tab |
 | `IronroadLampRitualTests`, `WatchLampRitualUITests` | `testAShortPressInASlowAppSpendsNothingAndAFullHoldStillDoes`: a debug switch makes each step of the hold take 0.05 seconds to draw, on any Mac | On the first fix with only the switch added (`9bb7db33`), on the iPhone and on the Watch |
-| `IronroadLampRitualTests` | Two more stop the app during a press: a hold through 0.9 seconds still spends the lamp, a tap that ends inside 1.2 seconds does not | The tap: on the first fix (`92359d6c`), where the loop spent the lamp. The hold: not yet |
-| `WatchLampRitualUITests` | New, with the same two and a short press followed by a full hold. No test had pressed the Watch's lamp before | Not for the lamp's sake. At `92359d6c` they could not find the button, because the page's own test name covered it, and on the first fix they passed |
+| `IronroadLampRitualTests` | Two more stop the app during a press: a hold through 0.9 seconds still spends the lamp, a tap that ends inside 1.2 seconds does not | The tap: on the first fix (`92359d6c`), where the loop spent the lamp. The hold: no. It passed with its fault put back as well, on 24 December |
+| `WatchLampRitualUITests` | New, with the same two and a short press followed by a full hold. No test had pressed the Watch's lamp before | Not for the lamp's sake. At `92359d6c` they could not find the button, because the page's own test name covered it, and on the first fix they passed. With the faults put back on 24 December, the tap spent the lamp and the hold passed |
 | `testTouchesOnTheDrawerNeverChooseTheSkillHiddenBehindIt` | New: touches four clear places on the lamp's drawer, two of them just beside its button, and one under the home bar | Before their fixes: three of the four (`70e86b7f`), then the one under the home bar |
 | `testSlidingOffTheButtonSpendsNothing` | New, on both devices: a finger that slides off the hold after 0.3 seconds and stays down spends nothing, and the next full hold works | Before its fix, on the iPhone (`70e86b7f`) and on the Watch (`af6d3cbb`) |
 | `testRubbingAlongTheButtonIsStillAHold` | New, on both devices: a finger that slides along the button and stays down spends the lamp, and one that lifts at once does not | On the first version of the slide, on the iPhone and on the Watch |
@@ -147,7 +149,7 @@ works. The [bag's item menu](2026-10-14-item-menu-cancel-test.md) showed it firs
 
 | Test | What the app did when it failed | Now |
 |---|---|---|
-| Four of the seven in `PhonePauseCurtainUITests` | The curtain closed and its placard was up, in the video of each. One of the four went on after the failure, pressed Resume, and the curtain opened | Each presses Resume and waits for the curtain to go. The one whose first Resume fails presses it again, as the message asks, and then it opens |
+| Four of the seven in `PhonePauseCurtainUITests` | The curtain closed and its placard was up, in the video of each. One of the four went on after the failure, pressed Resume, and the curtain opened | Each presses Resume and waits for the curtain to go. The one whose first Resume fails presses it again, as the message asks, and then it opens. Six of the seven fail on an app whose Resume does nothing (24 December); the seventh does not press it |
 
 ## What ran
 
@@ -167,8 +169,9 @@ Commits after `0fdf4dbe` change only this page and the roadmap. Since `1751424d`
 app has changed in the lamp, its skill tiles, a debug page and the release log.
 
 Ollie let the TestFlight upload go ahead after these on 23 December 2026. The other
-tap-through tests, the four repaired curtain tests among them, run after it, and
-their results go on the [evidence page](2026-12-22-october-testflight-reports.md).
+tap-through tests ran after it, and none is left failing. All seven curtain tests
+passed, the four repaired ones among them. The totals are on the
+[evidence page](2026-12-22-october-testflight-reports.md).
 
 ## What was not checked
 

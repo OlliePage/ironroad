@@ -1,17 +1,21 @@
 # The October TestFlight reports — 22 December 2026
 
-The app and the server have not changed since `fd9a3b75`, apart from the day and
-the server number on the newest entry of the release log. What ran on this Mac:
+The server has not changed since `01aeab03`. The app has changed since the merge
+only by the release log and the faults that these tests turned up, which
+[have a page of their own](2026-12-23-december-test-finds.md). What ran on this Mac:
 
 | Suite | Result |
 |---|---|
-| Package tests, `./scripts/test.sh`, at `01aeab03`, the last commit that changes the server or the shared code, and again at `514d52a8`, as merged | All 5,032 passed both times |
-| iPhone tests inside the app, at `fd9a3b75` | 1,096 tests: 1,094 passed, one is skipped and one was checked by hand, both below |
-| iPhone tests that tap through the app: 66 at `fd9a3b75`, 96 at `36d638b0` | The 66 have passed, six of them on a second run (below). The 96 are running. All must pass before the TestFlight upload |
-| Watch tests, at `2e7488de`; the six files changed since belong to the iPhone app and its tests | All 238 passed |
+| Package tests, `./scripts/test.sh`, at `01aeab03`, the last commit that changes the server, and again at `514d52a8`, as merged | All 5,032 passed both times |
+| The same tests at `0fdf4dbe`, the app in the TestFlight build | All 5,035 passed |
+| iPhone tests inside the app, at `0fdf4dbe` | 1,096 tests: 1,094 passed, one is skipped and one was checked by hand, both below |
+| iPhone tests that tap through the app: 63 at `1751424d`, which differs from the build only in the lamp's pages, a debug page and the release log, and 105 at `0fdf4dbe` | All 168 ran: 155 passed, and 13 skipped themselves because they need a practice server or a switch |
+| Watch tests, at `0fdf4dbe` | All 238 inside the app passed, and the six that press its lamp |
 
-Later commits change the release scripts, three classes of iPhone tests that
-tap through the app, documents, pictures and the roadmap. The server went live as
+On 23 December Ollie decided the order: the tests inside both apps, the tap tests
+for those faults and four that open the app and move about in it ran before the
+TestFlight upload, the other tap-through tests and the practice-server runs after
+it. The server went live as
 v38 on 23 December; the [release record](../operations/2026-12-23-october-fixes-release.md)
 has the rehearsal, the deploy and the checks after it. Nothing here was tried on a
 real phone or Watch.
@@ -39,15 +43,30 @@ release is in the
   watchOS 27.0, all built with Xcode 27.3 in debug, in the early hours of
   23 December.
 - The skipped test inside the app is an upload to a practice server with its own
-  certificate. It runs on its own before the TestFlight upload. The one checked by hand reads the
+  certificate. It passed on its own, after the TestFlight upload. The one checked by hand reads the
   repository's source files, which a simulator on this Mac cannot (below). Its
   question, whether anything but `HealthKitWorkoutClient.swift` reads heart
   rates, was put to the same commit with `git grep`: nothing else does.
-- Six tests that tap through the app failed at first. None needed a change to the
-  app, and all six passed at `36d638b0`. Two read the screen before this slow Mac
-  had caught up, two timed out while SwiftUI prepared a page (see the end), one
-  counted on a simulator that no other test had used, and one had passed every
-  step when the Mac took over a minute to close the app.
+- Nineteen tests that tap through the app failed on the way here. Six, at `fd9a3b75`,
+  needed no change to the app: two read the screen before this slow Mac had caught
+  up, two timed out while SwiftUI prepared a page (see the end), one counted on a
+  simulator that no other test had used, and one had passed every step when the Mac
+  took over a minute to close the app. Six more failed at `36d638b0`: four showed
+  the faults, one asked a question that the system no longer answers, and one timed
+  out and passed when run again. Four curtain tests failed at `1751424d` over that
+  same question, which the [page about the faults](2026-12-23-december-test-finds.md)
+  explains. Three failed at `0fdf4dbe`, after the upload, and passed when run on their
+  own: a message that leaves after two seconds was gone before this Mac could tap it,
+  the bag's item menu was asked that question too, and a page took over two minutes to
+  open while SwiftUI prepared it.
+- Five more tests need a practice server or a helper on the Mac, and ran after the upload: a
+  workout sent, a workout removed, the notifications, a lost fight and a new best. Each
+  first stopped on something the app had changed in September or October, because
+  nothing had run them since. Corrected, the notifications, a workout removed and a new
+  best passed on the app as released. A workout sent passed on the app of the next build.
+  The lost fight has not passed yet: it stopped twice more, both times on the test's own
+  set-up, and the corrected test has not run since. The corrected tests come with the next
+  release.
 - This Mac was slowed throughout: macOS reported a heat emergency, the fan read
   0 rpm, and the processor ran at 0.8 GHz where an M4 reaches about 4.4. Times
   measured on it are long. Read them as comparisons.
@@ -68,7 +87,7 @@ release is in the
   before. That was at `93577c35`; no commit after it changes what the server does.
 - A cloud session ran the same server code on Linux on 23 December (`01aeab03`,
   Swift 6.2.4, SQLite 3.37.2). All nine test modules, the Release build and
-  `scripts/linux-migration-gate.sh` pass. The server that is live today also
+  `scripts/linux-migration-gate.sh` pass. The server it replaced also
   starts on a practice database the new one has upgraded, and gives later
   workouts the same XP.
 
@@ -95,11 +114,15 @@ picture was looked at. The
 records the run, the test, the simulator and the hash of each picture and of
 its original. They are scaled down and saved as JPEG; nothing else was edited.
 
+The tests inside the app drew their pictures again at `0fdf4dbe`. Of the 304 that this
+run and the one at `fd9a3b75` both drew, 280 are the same. The other 24 show
+another time of day, another moment of an animation or a list still loading.
+
 ## What was not checked
 
-- **Everything the tests that tap through the app cover**, until they have all run.
-- **A new best, a lost fight and the phone's own uploads against a practice
-  server.** Those runs come before the TestFlight upload.
+- **Eight tap-through tests that need yet another practice server or a switch**:
+  running from a fight, the warning before a skill fades, two of a skill's history,
+  two of Energy, and two that take pictures of the lamp.
 - **A real phone, a real Watch and Apple's push service.**
 - **The app on a player's own data.** The rehearsal ran the server on a copy of it,
   but no app was connected to that copy.
@@ -107,6 +130,10 @@ its original. They are scaled down and saved as JPEG; nothing else was edited.
   a phone. After either opens, SwiftUI redraws it until it has prepared the page's
   types in the background. On this busy, slowed Mac that took minutes; the app
   itself starts no redraw.
+
+The pictures show one small fault that this build has: the pop-up behind the Power
+level breaks "Conditioning" over two lines, as builds before it did. Its fix came with
+build 3608 (roadmap card `sh-energy-card-narrow`).
 
 ## Resources and retained evidence
 

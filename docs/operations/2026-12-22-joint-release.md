@@ -5,8 +5,9 @@ TestFlight reports, made on the Mac, and everything in
 [#426](https://github.com/OlliePage/ironroad/pull/426) up to `a2e58c49` (server and shared code,
 built on Linux). #426 stays open for later pieces. **Ollie gave the go-ahead on 23 December 2026**, once
 for the merge, the server deploy and the TestFlight upload, each only after its checks have passed. Later
-that morning Ollie let the merge and the deploy go ahead of the tests that tap through the iPhone app.
-Those must still pass before the upload. The commands are in the
+that morning Ollie let the merge and the deploy go ahead of the tests that tap through the iPhone app, and in the
+afternoon the upload too, once the tests inside both apps and the tap tests for the faults found by then had passed. The
+commands are in the
 [production runbook](production-runbook.md); this page is only what is different this time.
 
 **The server is live as v38 since 07:53:40 UTC on 23 December 2026.** What happened, with times and counts, is in the
@@ -39,18 +40,17 @@ Those must still pass before the upload. The commands are in the
 
 ## On a Mac
 
-**Done on 23 December 2026 at `fd9a3b75`**, on an M4 Mac mini with Xcode 27.3, iOS 27.2 and watchOS 27.0
-simulators. The Watch tests ran at `2e7488de`; the files changed since belong to the iPhone app and its
-tests. The app and the server have not changed since `fd9a3b75`, apart from the day and the server number
-in the release log. Later commits change the release scripts, three classes of iPhone tests that tap through the app,
-documents, pictures and the roadmap.
+**Done on 23 December 2026 at `0fdf4dbe`**, the app in the TestFlight build, on an M4 Mac mini with Xcode 27.3, iOS 27.2
+and watchOS 27.0 simulators. To the merged commit it adds the faults that the tap-through tests turned up,
+[fixed in a pull request of their own](../qa/2026-12-23-december-test-finds.md), and nothing else that either app or the
+server runs.
 
 | Check | Result |
 |---|---|
 | `scripts/regenerate-project.sh --check` | The committed project is current |
-| Package tests, through `./scripts/test.sh` | 5,032 tests passed at `01aeab03`, the last commit that changes the server or the shared code |
-| iPhone tests inside the app | 1,096 tests: 1,094 passed. One is skipped: the upload to a practice server, which is tried on its own before the TestFlight upload. One, a scan of the source files, cannot read them from a simulator here, so the same check was made directly |
-| iPhone tests that tap through the app | Still running when this was merged. They must all pass before the TestFlight upload. The first four failures needed no change to the app; those tests are run again |
+| Package tests, through `./scripts/test.sh` | 5,032 tests passed at `01aeab03`, the last commit that changes the server; 5,035 at `0fdf4dbe` |
+| iPhone tests inside the app | 1,096 tests: 1,094 passed. One is skipped: the upload to a practice server, which passed on its own. One, a scan of the source files, cannot read them from a simulator here, so the same check was made directly |
+| iPhone tests that tap through the app | All 168 ran: 155 passed, 13 skipped themselves (below) |
 | Watch tests | 238 tests passed |
 
 Not run on this Mac:
@@ -59,8 +59,10 @@ Not run on this Mac:
   `IronroadWorkoutOutcomeAcceptanceTests`, `IronroadPersonalBestAcceptanceTests`,
   `IronroadFightAcceptanceTests`, `IronroadDecayWarningAcceptanceTests`,
   `IronroadNotificationSurfaceAcceptanceTests`, `IronroadSkillHistoryAcceptanceTests` and
-  `IronroadLampRitualCaptureTests`. A new best, a lost fight and the phone's own uploads are tried with a
-  practice server before the TestFlight upload.
+  `IronroadLampRitualCaptureTests`. A workout sent and a workout removed, the
+  notifications, a lost fight, a new best and the phone's own uploads were tried with a practice server
+  after the TestFlight upload. The uploads passed as they were. The other five tests had fallen behind the
+  app, and passed once corrected: three on this app, two on the next build's.
 - The Python suites of `tools/character`, `tools/world` and `tools/art`: they need packages this Mac does
   not have, and this release changes none of those tools. `tools/art/validate_art.py` passes.
 

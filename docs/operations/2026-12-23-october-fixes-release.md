@@ -89,8 +89,15 @@ built from master `a44e2e9a`: the release above, the lamp and button fixes of
   1,096; one needs a practice server, and one reads the source files and was checked by hand) and inside the
   Watch app (238), 20 tap tests for the lamp and the buttons, four screen tests, and the 5,035 package tests on
   Linux. The upload then ran the package tests once more, on this Mac, where there are 5,039. All passed.
-- **After it**, as Ollie decided: the other tests that tap through the iPhone app. They were running when this was
-  written.
+- **After it**, as Ollie decided: the rest of the 168 tests that tap through the iPhone app. 155 passed, three of them
+  on a second run of their own, and 13 skipped themselves because they need a practice server or a switch.
+- Then five checks that need a practice server or a helper on the Mac, and one inside the app: a workout sent, a
+  workout removed, the notifications, a lost fight, a new best and the phone's own uploads. The uploads passed as they
+  were. Each of the other five first stopped on something the app had changed in September or October, because nothing
+  had run them since. Corrected, the notifications, a workout removed and a new best passed on the app as released.
+  A workout sent passed on the app of the next build. The lost fight has not passed yet: it stopped twice more, both
+  times on the test's own set-up, and the corrected test has not run since. The corrected tests come with the next
+  release.
 - Run from the main checkout as `IRONROAD_SLOW_MAC=12 make update`. The setting lengthens the time limits for a
   slow Mac and leaves out no check. This run would have kept within the usual limits.
 
