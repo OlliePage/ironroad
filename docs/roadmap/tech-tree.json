@@ -12406,17 +12406,19 @@
       "id": "pl-image-package-layer",
       "area": "platform",
       "title": "The server image stops recompiling its packages",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Building the image took 11 of the 27 minutes of the server's half of the v39 release, and about 7 of those compiled third-party packages that had not changed. The packages get a layer of their own that the builder keeps, so a release compiles only Ironroad's code.",
       "depends": [
         "pl-release-20-minutes"
       ],
       "evidence": [
-        "On Linux, 24 December 2026: the second build compiled only Ironroad's six modules; both servers link the same 2,539 files and have the same 234,589 symbols as one built the old way; the finished image passed the boot check, way back included; a changed source file reused the packages layer. Compile 463 s before, 324 to 366 s after. Not timed on Fly yet"
+        "On Linux, 24 December 2026: the second build compiled only Ironroad's six modules; both servers link the same 2,539 files and have the same 234,589 symbols as one built the old way; the finished image passed the boot check, way back included; a changed source file reused the packages layer. Compile 463 s before, 324 to 366 s after. Not timed on Fly yet",
+        "https://github.com/OlliePage/ironroad/pull/432 (merged 24 December 2026)",
+        "scripts/tests/test_image_stub_sources.py",
+        "teardown 2026-12-24: kept resources — Built in a cloud session whose one checkout is still in use; its test images are deleted"
       ],
-      "updated": "2026-12-24",
-      "branch": "claude/compassionate-meitner-1sjk5z"
+      "updated": "2026-12-24"
     },
     {
       "id": "pl-smaller-app",
