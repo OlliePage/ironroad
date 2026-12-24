@@ -42,7 +42,8 @@ The production boundary is deliberate:
 - A Hevy workout's sentence counts the runs, rides and rows that came with it, as
   its row in the Log does. One that Apple Health sent first was paid and announced
   then, so the sentence leaves it out. A workout of nothing else gets a result that
-  says so and no delivery: a missing push for that one is not a fault either.
+  says so and no delivery, so a missing push for it is not a fault either. A
+  level or a loot box that it brings is still announced.
 - Schema-2 workout receipts distinguish raw XP from signed current Stats
   changes. Corrections from edits, deletions, dated mass or named rescoring
   share the existing inbox and seen boundary, with neutral “Stats updated”
@@ -359,9 +360,10 @@ step. Simulator evidence does not replace the physical APNs proof below.
 `IronroadWorkoutOutcomeAcceptanceTests.testRealWorkoutSkipAndStoredLevelActionReachStats`
 exercises the real Settings setup-code flow, webhook, canonical outcome, the way
 from the result to Stats and the server seen receipt. A workout that wins something
-leads to its chest first, so only a run without one presses the stored View levels
-action. [The QA rig](qa-rig.md) describes the whole run; the test's name is older
-than the screens it drives.
+leads to its chest first, so only a run without one presses that result's stored View
+levels action. The correction's, after the workout is deleted, is pressed in every run.
+[The QA rig](qa-rig.md) describes the whole run; the test's name is older than the
+screens it drives.
 
 1. Use a **dedicated disposable iPhone Simulator with no personal Ironroad
    profile**, and build from a checkout without `Secrets/worlds.json` (the built

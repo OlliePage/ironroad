@@ -261,8 +261,10 @@ none had found a fault in it. What they had missed:
   shares moved it from 168 to 176 (12 October). The outfits have since moved it to 84.
 - A level-up banner's rays belong to its button but take no touch (15 October). XCTest
   aimed at them; touch the middle of the banner.
-- The connection page builds its rows as they come into view (15 October), and the
-  shell keeps a closed page in the element tree: wait for `phone.shell.overlay` to go.
+- The connection page builds its rows as they come into view, and on 15 October a status
+  row and Developer settings pushed "Access details" out of sight: a test must scroll to
+  it. The shell keeps a closed page in the element tree: wait for `phone.shell.overlay`
+  to go.
 - Delete clears only what stands before the cursor, and a tap puts the cursor where it
   lands. Part of the old address stayed, so Save refused the new one, and looked dead
   because its reason was out of sight. Tap behind the text, and read the field back.

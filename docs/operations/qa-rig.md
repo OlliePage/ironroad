@@ -971,11 +971,12 @@ removed on success, rejection and timeout.
 
 The selected UI case connects through real Settings, delivers the ordinary webhook,
 opens the canonical banner, forges the workout's Kinetics, and goes on to current
-Stats in the existing eight-tab Ironroad shell: by the stored View levels action, or
+Stats in the existing nine-tab Ironroad shell: by the stored View levels action, or
 by the Stats tab when the workout won something, because its result then leads to
-the chest, which the case opens. The picture of Stats says which way a run took. The workout finishes diary tasks, so their
-celebration covers the app once the result is closed; the case closes it. There is
-no experience selector or alternate app root. The captured fixture must reach total
+the chest, which the case opens. The picture of Stats says which way a run took. The
+workout finishes diary tasks, so their celebration covers the app once the result is
+closed; the case closes it. There is no experience selector or alternate app root.
+The captured fixture must reach total
 level 84 from 15 (scoring version 9 with nothing worn; 176 with
 `IRONROAD_GEAR_ENGINE=false`): `CapturedFixtureTotalLevelTests` pins both figures,
 which move with the scoring. It opens stored workout history and its known canonical
