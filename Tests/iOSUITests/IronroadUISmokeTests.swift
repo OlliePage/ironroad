@@ -607,6 +607,29 @@ final class IronroadUISmokeTests: XCTestCase {
         )
     }
 
+    func testSaveAnswersItsFirstPressWhileAKeyIsBeingTyped() {
+        // The page follows the field being typed in. It once passed its own
+        // end that way, and the first press on Save only brought it back.
+        button("phone.navigation.settings").tap()
+        assertVisible("phone.settings.screen")
+        button("phone.settings.connection").tap()
+        assertVisible("phone.settings.connection.screen")
+        button("phone.settings.developer-disclosure").tap()
+        reveal("phone.settings.server-url").tap()
+        reveal("phone.settings.keys-disclosure").tap()
+        reveal("phone.settings.read-key").tap()
+        let lastKey = reveal("phone.settings.app-write-key")
+        lastKey.tap()
+        lastKey.typeText("a")
+
+        let save = button("phone.settings.save")
+        XCTAssertTrue(save.isHittable, "Save shows above the keyboard.")
+        save.tap()
+        // The access key is still empty, so an answered press is refused.
+        let refusal = reveal("phone.settings.error", up: false)
+        XCTAssertTrue(refusal.waitForExistence(timeout: 5), "The first press on Save must be answered.")
+    }
+
     func testDemoFightShowsTheHandAndSwapsMapForBag() {
         // The fight demo is its own launch: a local fight against the bandit
         // that records nothing, in place of the skills overlay setUp opens.
