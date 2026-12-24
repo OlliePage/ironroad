@@ -1,4 +1,5 @@
 """Temporary roadmap copies must have a validated external destination on macOS."""
+import importlib
 import os
 from pathlib import Path
 import sys
@@ -53,6 +54,17 @@ class StoragePreflightTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "absolute path"):
                     storage.scratch_root()
                 mkdir.assert_not_called()
+
+    def test_each_mac_uses_the_drive_its_releases_use(self):
+        # Copied: this file also runs alone, in the few files a publication checks out.
+        with patch.object(sys, "path", [str(Path(__file__).resolve().parents[3] / "scripts"), *sys.path]):
+            import approved_ssd
+        self.addCleanup(importlib.reload, storage)
+        for mounted, uuid in approved_ssd.APPROVED_VOLUMES:
+            with self.subTest(mounted=mounted), patch.object(Path, "is_mount", lambda path: str(path) == mounted):
+                importlib.reload(storage)
+                self.assertEqual((storage.VOLUME, storage.VOLUME_UUID), (Path(mounted), uuid))
+                self.assertTrue(storage.SCRATCH.is_relative_to(mounted))
 
     def test_macos_refuses_missing_mount_before_writing(self):
         with patch.object(storage.sys, "platform", "darwin"), patch.object(Path, "is_mount", return_value=False), patch.object(Path, "mkdir") as mkdir:

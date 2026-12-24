@@ -10,8 +10,13 @@ import subprocess
 import sys
 import tempfile
 
-VOLUME = Path("/Volumes/2TB_SSD_Storage")
-VOLUME_UUID = "74D12A56-7E2E-3D69-8DC7-16D8FA0AA851"
+# Each Mac's approved drive: a copy of scripts/approved_ssd.py, because this file
+# also runs alone. test_storage.py keeps the two the same.
+APPROVED_VOLUMES = (("/Volumes/2TB_SSD_Storage", "74D12A56-7E2E-3D69-8DC7-16D8FA0AA851"),
+                    ("/Volumes/1TB_SSD_Storage", "F4A058E2-EB97-4268-A3B0-E4D8147C3AD2"))
+_drive, VOLUME_UUID = next(
+    (volume for volume in APPROVED_VOLUMES if Path(volume[0]).is_mount()), APPROVED_VOLUMES[0])
+VOLUME = Path(_drive)
 SCRATCH = VOLUME / "MacOffload/Development/Scratch/ironroad/roadmap"
 # Reserve 100 MiB for bounded copies, plus 1 GiB for concurrent work.
 MINIMUM_FREE = 1024**3 + 100 * 1024**2
