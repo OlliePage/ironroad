@@ -364,7 +364,8 @@ def release_tests(source, run, execute, *, package_cache, cancel=None, app_check
 
 # What the server's image is made from. A roadmap or app commit in between changes none of it.
 SERVER_INPUTS = ('Package.swift', 'Package.resolved', 'Sources', 'Apps/Shared/Orchestration',
-                 'Apps/Fixtures/Notifications', 'assets/world', 'content', 'Dockerfile', 'fly.toml')
+                 'Apps/Fixtures/Notifications', 'assets/world', 'content', 'Dockerfile', 'fly.toml',
+                 'scripts/image_stub_sources.py')
 
 
 def newest_live_server(root):
