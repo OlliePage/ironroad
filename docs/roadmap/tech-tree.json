@@ -12048,7 +12048,7 @@
       "id": "qa-native-suites-green-oct",
       "area": "quality",
       "title": "iPhone test suites green again after the October changes",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Eight iPhone tests fail on clean master since mid-October: two expect the old fight-rules number, three read banner and skill-history text that iOS 27 text recognition runs together, one diary celebration test asks isHittable of a working button, and two read the Total level line that now sits behind the floating bar. Root-cause each and repair it without weakening what it checks.",
       "depends": [
@@ -12056,11 +12056,11 @@
         "qa-ui-suite-green-sep28"
       ],
       "evidence": [
-        "docs/qa/2026-12-22-october-testflight-reports.md"
+        "docs/qa/2026-12-22-october-testflight-reports.md",
+        "docs/qa/2026-12-23-december-test-finds.md"
       ],
-      "updated": "2026-12-23",
-      "branch": "claude/release-2026-12-23",
-      "session": "claude/release-2026-12-23 — The tests that tap through the iPhone app, run again on the app of TestFlight build 3607"
+      "updated": "2026-12-24",
+      "branch": "claude/release-2026-12-23"
     },
     {
       "id": "qa-older-drafts-settled",
