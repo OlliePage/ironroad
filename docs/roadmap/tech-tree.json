@@ -2330,12 +2330,13 @@
       "summary": "The active pet with its own rig, following 0.9 m behind on the road and rising 0.4 s before the character at the camp.",
       "depends": [
         "ch-app-loader",
-        "it-pets"
+        "it-pets",
+        "wd-journey-view"
       ],
       "evidence": [
         "docs/product/2026-09-03-journey-view-and-living-world.md"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-12-24"
     },
     {
       "id": "ch-realitykit",
@@ -4233,7 +4234,12 @@
         "pl-privacy-extension-files",
         "sh-energy-card-narrow",
         "pl-release-tool-faults",
-        "pl-image-package-layer"
+        "pl-image-package-layer",
+        "nt-headline-whole-xp",
+        "nt-cardio-in-headline",
+        "sh-connection-save-press",
+        "sh-small-faults-releases",
+        "pl-smaller-app"
       ],
       "evidence": [],
       "updated": "2026-12-24"
@@ -5571,16 +5577,17 @@
       "title": "Current-character portrait export for Watch",
       "status": "open",
       "size": "M",
-      "summary": "Define appearance identity and export matching character/equipment stills for Watch Home and paper-doll equipment, including worn-item fingerprint. The HTML generated candidate is not a production player export.",
+      "summary": "Stills of the player's own traveller for the Watch's Home and Equipment pages and the Skills widget. Built already: the Watch shows one of two ready-made pictures, with the Barbell or without, by what the server says is worn. Approved: the body, how it grows, and six poses for a widget nobody has opened for a while (4 October 2026). It waits for the face, the clothes and a drawing tool good enough to make them.",
       "depends": [
-        "ch-style-anchor"
+        "ch-style-anchor",
+        "ch-pixel-traveller-proof"
       ],
       "evidence": [
         "docs/product/2026-09-09-watch-visual-contract.md",
         "docs/art/2026-09-09-watch-assets.md",
         "docs/superpowers/plans/2026-09-09-watch-visual-delivery.md"
       ],
-      "updated": "2026-09-09"
+      "updated": "2026-12-24"
     },
     {
       "id": "ch-kinetics-pouch-lore",
@@ -6257,12 +6264,13 @@
       "size": "L",
       "summary": "E4: automatic narrow-capability provisioning, direct Watch open/equip, scoped offline state and existing Ironroad honeycomb/visual system. Includes defining the Watch's own narrow write key, which E1 left for here.",
       "depends": [
-        "it-progression-contracts"
+        "it-progression-contracts",
+        "sh-watch-opens-boxes"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-09-10-equipment-led-progression.md"
       ],
-      "updated": "2026-09-10"
+      "updated": "2026-12-24"
     },
     {
       "id": "sh-kinetics-forge-concept",
@@ -12408,6 +12416,20 @@
       "branch": "claude/compassionate-meitner-1sjk5z"
     },
     {
+      "id": "pl-smaller-app",
+      "area": "platform",
+      "title": "The iPhone app is a fifth smaller",
+      "status": "active",
+      "size": "S",
+      "summary": "The released iPhone app carried 41 of its 198 MB for developer builds alone: the picture sheets of an old figure that no released app draws, and the files of the planner's demo. Release builds leave both folders out, and the upload refuses an app that still has them.",
+      "session": "claude/small-faults-releases — leaving out of a released app what only developer builds use",
+      "depends": [
+        "pl-release-20-minutes"
+      ],
+      "evidence": [],
+      "updated": "2026-12-24"
+    },
+    {
       "id": "sh-energy-card-narrow",
       "area": "shell",
       "title": "Figures and words that broke over two lines stay whole",
@@ -12420,6 +12442,76 @@
       ],
       "evidence": [],
       "updated": "2026-12-23"
+    },
+    {
+      "id": "sh-connection-save-press",
+      "area": "shell",
+      "title": "The Connection page says why it refused a save",
+      "status": "active",
+      "size": "S",
+      "summary": "When Settings, Connection refuses a save, it says why: the access key is missing, or the address is not one it can use. The reason went in under the address, which is out of sight while a key is being typed, so the page only seemed to jump and the press looked lost. It now appears where Save was pressed. The wording and the rules for refusing are unchanged.",
+      "session": "claude/watch-inventory-items — show why the Connection page refused a save beside its button",
+      "depends": [
+        "sh-small-faults-dec"
+      ],
+      "evidence": [],
+      "updated": "2026-12-24"
+    },
+    {
+      "id": "nt-headline-whole-xp",
+      "area": "outcomes",
+      "title": "A workout's notification shows the same XP as its page",
+      "status": "active",
+      "size": "S",
+      "summary": "The server writes the sentence of a workout's notification and result once, and rounded its XP down. Every screen rounds to the nearest whole number, so the two could differ by one: 16,434 in the notification, 16,435 on the page. October's audit gave the screens one way to round and left out the sentences the server writes. New workouts only: a stored result never changes.",
+      "session": "claude/watch-inventory-items — write a workout's XP in its notification as its page does",
+      "depends": [
+        "nt-level-up-push-siblings"
+      ],
+      "evidence": [],
+      "updated": "2026-12-23"
+    },
+    {
+      "id": "nt-cardio-in-headline",
+      "area": "outcomes",
+      "title": "A workout's notification counts the run, ride or row inside it",
+      "status": "active",
+      "size": "S",
+      "summary": "A run, ride or row logged inside a Hevy workout is paid under an entry of its own. The Log adds that XP to the workout's row, but the sentence the server writes for the notification and the result counted only the lifts. A Hevy workout that is only a run was announced as 'No XP was awarded', and one with a run in it was announced with too little. The sentence now gives the total of the workout's row and says how much of it the run earned. Apple Health may send the run first; a workout of nothing else then raises no second alert. New workouts only: a stored result never changes.",
+      "session": "claude/watch-inventory-items — count the XP of a run, ride or row in the notice about its Hevy workout",
+      "depends": [
+        "nt-headline-whole-xp"
+      ],
+      "evidence": [],
+      "updated": "2026-12-24"
+    },
+    {
+      "id": "sh-small-faults-releases",
+      "area": "shell",
+      "title": "Small faults noted during the December releases",
+      "status": "active",
+      "size": "M",
+      "summary": "An opened loot box no longer looks sealed on its workout's result, on the iPhone or the Watch. Reset on a planned exercise brings the routine's own sets back at once. A planned run, ride or swim from Hevy is done when only the Watch recorded it. A plan whose routine changed can be updated. 22 small buttons take a touch beside their word. An item newer than the app has a name in words, and one still being read no longer leaves its square empty. The Watch says that a creatine shake or a Bonus XP Potion is drunk on the iPhone. The server's log shows when a device registers. Each with a test that failed first.",
+      "session": "claude/small-faults-releases — fixing the small faults noted while the two December releases went out",
+      "depends": [
+        "sh-small-faults-next"
+      ],
+      "evidence": [],
+      "updated": "2026-12-24"
+    },
+    {
+      "id": "sh-watch-opens-boxes",
+      "area": "shell",
+      "title": "The Watch opens a loot box",
+      "status": "active",
+      "size": "M",
+      "summary": "A workout's result on the Watch leads to its loot box or clue casket, and a tap opens it there and shows what was in it. The iPhone sends the request, as it does for a lamp rubbed on the Watch, so it has to be near. Putting gear on from the Watch, and a key of the Watch's own, stay with the Watch's reward and equipment card.",
+      "session": "claude/watch-opens-boxes — Opening a loot box or clue casket on the Watch, through the iPhone",
+      "depends": [
+        "sh-small-faults-releases"
+      ],
+      "evidence": [],
+      "updated": "2026-12-24"
     }
   ],
   "branches": [
