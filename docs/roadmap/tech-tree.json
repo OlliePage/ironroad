@@ -3380,7 +3380,7 @@
       "id": "pl-auth",
       "area": "platform",
       "title": "Authentication and registration",
-      "status": "active",
+      "status": "paused",
       "size": "L",
       "summary": "Friends sign in with Apple, and only people Ollie has let in can play (Ollie, 22 December). The design is adopted, in 25 steps, and the first 5 are built: every player's route asks in one place who is calling, the release checks have a key of their own, the owner has an account, a player can have a key of their own, and Apple's signed note can be checked. Nothing hands out a key yet. Next: the sign-in routes (step 6). Nothing changes for the installed apps until step 15. Decision 26.",
       "depends": [
@@ -3393,8 +3393,9 @@
         "Tests/IronroadPersistenceTests/SQLiteAccountStoreTests.swift",
         "Tests/IronroadPersistenceTests/SignInServerTests.swift"
       ],
-      "updated": "2026-12-22",
-      "session": "claude/compassionate-meitner-1sjk5z — steps 1 to 5 of the design are built and switched off; the sign-in routes are next"
+      "updated": "2026-12-24",
+      "branch": "claude/compassionate-meitner-1sjk5z",
+      "pauseReason": "Steps 1 to 5 of the design are on master and switched off. Next: the sign-in routes (step 6)"
     },
     {
       "id": "pl-hevy-per-user",
@@ -5203,7 +5204,7 @@
       "id": "qa-session-recovery",
       "area": "quality",
       "title": "Interrupted and offline play recovery",
-      "status": "active",
+      "status": "paused",
       "size": "M",
       "summary": "Fault-inject timeout after server commit, duplicate taps, network loss, background kill and restart during spends, fights, drops and equipping. Restore authoritative state without rerolls, double awards/spends or lost gear; distinguish cached from confirmed state. Reinstall recovers server-owned progress.",
       "depends": [
@@ -5216,9 +5217,10 @@
       "evidence": [
         "docs/roadmap/2026-09-08-full-game-audit.md"
       ],
-      "updated": "2026-12-22",
+      "updated": "2026-12-24",
       "releaseRequired": true,
-      "session": "claude/compassionate-meitner-1sjk5z — a repeated fight submission returns its stored result"
+      "branch": "claude/compassionate-meitner-1sjk5z",
+      "pauseReason": "On master: a repeated fight submission returns its stored result. Next: the other interruptions the summary lists"
     },
     {
       "id": "qa-economy-balance",
@@ -10297,21 +10299,22 @@
       "id": "nt-watch-stat-complications",
       "area": "outcomes",
       "title": "Watch complications for whichever stat the player wants",
-      "status": "active",
+      "status": "live",
       "size": "M",
       "summary": "Ollie, 4 Oct: keep headlines consistent (Power leads), but let the player choose a Watch complication showing Total level or any other stat, so there can be many complications.",
       "depends": [
         "sh-headline-everywhere"
       ],
       "evidence": [
+        "AppsTests/watchOS/WatchStatComplicationTests.swift",
+        "TestFlight build 3607, 23 December 2026 (What's new: Put any stat on your Watch face)",
         "design/reviews/2026-10-15-watch-stat-complications/README.md",
-        "docs/superpowers/specs/2026-10-05-nt-watch-stat-complications.md",
         "docs/qa/2026-10-15-watch-draft-integration.json",
-        "https://github.com/OlliePage/ironroad/pull/326 (first version; contained in #426)"
+        "docs/superpowers/specs/2026-10-05-nt-watch-stat-complications.md",
+        "https://github.com/OlliePage/ironroad/pull/326 (first version; contained in #426)",
+        "teardown 2026-12-24: kept resources — Built in a cloud session whose one checkout is still in use; no roadmap build folder was made for it"
       ],
-      "updated": "2026-12-22",
-      "branch": "claude/compassionate-meitner-1sjk5z",
-      "session": "claude/compassionate-meitner-1sjk5z — code finished on PR 426; needs a Mac build, the native Watch tests and a look on Ollie's Watch"
+      "updated": "2026-12-24"
     },
     {
       "id": "nt-inbox-skill-tiles",
@@ -12403,17 +12406,19 @@
       "id": "pl-image-package-layer",
       "area": "platform",
       "title": "The server image stops recompiling its packages",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Building the image took 11 of the 27 minutes of the server's half of the v39 release, and about 7 of those compiled third-party packages that had not changed. The packages get a layer of their own that the builder keeps, so a release compiles only Ironroad's code.",
       "depends": [
         "pl-release-20-minutes"
       ],
       "evidence": [
-        "On Linux, 24 December 2026: the second build compiled only Ironroad's six modules; both servers link the same 2,539 files and have the same 234,589 symbols as one built the old way; the finished image passed the boot check, way back included; a changed source file reused the packages layer. Compile 463 s before, 324 to 366 s after. Not timed on Fly yet"
+        "On Linux, 24 December 2026: the second build compiled only Ironroad's six modules; both servers link the same 2,539 files and have the same 234,589 symbols as one built the old way; the finished image passed the boot check, way back included; a changed source file reused the packages layer. Compile 463 s before, 324 to 366 s after. Not timed on Fly yet",
+        "https://github.com/OlliePage/ironroad/pull/432 (merged 24 December 2026)",
+        "scripts/tests/test_image_stub_sources.py",
+        "teardown 2026-12-24: kept resources — Built in a cloud session whose one checkout is still in use; its test images are deleted"
       ],
-      "updated": "2026-12-24",
-      "branch": "claude/compassionate-meitner-1sjk5z"
+      "updated": "2026-12-24"
     },
     {
       "id": "pl-smaller-app",
