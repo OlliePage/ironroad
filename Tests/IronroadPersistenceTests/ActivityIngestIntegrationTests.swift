@@ -127,13 +127,14 @@ struct ActivityIngestIntegrationTests {
 
     private func processWithRealResolver(
         _ workout: HevyWorkout, database: IronroadDatabase, resolver: @escaping ProjectionBodyMassResolver, now: Date,
-        policy: WorkoutXPFinalizationPolicy = .immediateNeutral, version: ScoringVersion = .v6, user: UserID = .owner
+        policy: WorkoutXPFinalizationPolicy = .immediateNeutral, version: ScoringVersion = .v6, user: UserID = .owner,
+        alerts: Bool = false
     ) async throws {
         try await ScoringWorkoutProcessor(
             fetchWorkout: { _ in workout },
             templates: Templates(values: ["bench": bench, "0222DB42": rowing]),
             scoreStore: SQLiteWorkoutScoreStore(database: database, bodyMassResolver: resolver,
-                workoutXPFinalizationPolicy: policy, now: { now }, user: user, pilotDropRoll: { 0.999 }),
+                workoutXPFinalizationPolicy: policy, now: { now }, user: user, deliveryCreationEnabled: alerts, pilotDropRoll: { 0.999 }),
             configuration: BodyweightConfiguration(bodyMassKilograms: 80),
             scoringVersion: version, dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }
         ).process(workoutID: workout.id!)
@@ -175,6 +176,43 @@ struct ActivityIngestIntegrationTests {
             #expect(body.hasSuffix(" Forged \(forged ?? -1) Kinetics."), "\(body)")
             if !levelsRise { #expect((forged ?? 0) > 0) }
         }
+    }
+
+    /// Apple Health may send the row first, and its notice is out before the workout that
+    /// holds it is known. The workout's own still agrees with the Log. With nothing else in
+    /// it there is no news, so it stays in the app.
+    @Test("A row Apple Health sent first counts in its workout's notice, and is not alerted twice", arguments: [false, true])
+    func noticeCountsAnAnnouncedRow(rowOnly: Bool) async throws {
+        let now = HevyTimestamp.parse("2026-09-19T11:05:00Z")!
+        let workout = rowOnly ? cardioWorkout(id: "row", start: "2026-09-19T10:50:00Z", end: "2026-09-19T10:55:00Z") : incidentWorkout()
+        let database = try IronroadDatabase.inMemory()
+        // So that no level rises: those have alerts of their own.
+        try await SQLiteSkillXPStore(database: database).append(workoutID: "prior",
+            xpBySkill: Dictionary(uniqueKeysWithValues: Skill.allCases.map { ($0, 5_000_000) }),
+            kind: .granted, occurredAt: now.addingTimeInterval(-86_400), for: .owner)
+        _ = try await recordEnergyHistoryHealth(database, uuid: "8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2",
+                                                start: "2026-09-19T10:50:00Z", end: "2026-09-19T10:55:00Z")
+        try await database.writer.write { db in
+            try db.execute(sql: """
+                INSERT INTO device_push_registration
+                    (installation_id, platform, environment, topic, token, revision, app_version, enabled, updated_at)
+                VALUES ('11111111-1111-1111-1111-111111111111', 'ios', 'sandbox', 'uk.co.ollie.ironroad', x'0102', 1, 'test', 1, 1)
+                """)
+        }
+        try await processWithRealResolver(workout, database: database, resolver: { _, _, _ in 80 }, now: now, alerts: true)
+
+        let (body, alerts) = try await database.writer.read { db in
+            (try String.fetchOne(db, sql: """
+                SELECT presentation.body FROM game_event_presentation presentation
+                JOIN game_event event ON event.event_id = presentation.event_id WHERE event.source_workout_id = ?
+                """, arguments: [workout.id!]) ?? "",
+             try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM push_delivery"))
+        }
+        let row = try #require(try await SQLiteWorkoutHistoryStore(database: database).recentWorkouts(limit: 5, for: .owner)
+            .first { $0.id == workout.id })
+        #expect(row.totalXPIncludingMuscleMemory > 1_000)
+        #expect(body.contains("\(XPFormat.whole(row.totalXPIncludingMuscleMemory)) XP earned"), "\(body)")
+        #expect((alerts == 0) == rowOnly, "\(alerts ?? -1) alerts")
     }
 
     @Test func initialHistoryCapturesFinalNestedReplay() async throws {

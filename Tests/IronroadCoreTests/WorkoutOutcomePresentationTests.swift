@@ -173,6 +173,14 @@ struct WorkoutOutcomePresentationTests {
         let rowOnly = try sentence(own: 0, inside: 743, [.rowing])
         #expect(rowOnly.presentation.title == "Scored" && rowOnly.isPushEligible)
         #expect(rowOnly.presentation.body == "743 XP earned from Evening session. Current stats updated.")
+        // Unless the row was paid, and announced, before the workout came: then no skill has changed.
+        let known = try WorkoutOutcomePresenter.make(
+            facts: .init(workoutTitle: "Evening session", totalXP: 0, skillAwards: [], reward: nil,
+                         progression: .init(asOf: Date(timeIntervalSince1970: 0), skills: Skill.allCases.map {
+                             .init(skill: $0, totalXPBefore: 743, totalXPAfter: 743, levelBefore: 5, levelAfter: 5)
+                         }), activityXP: 743, activities: [.rowing]),
+            preferences: .defaults, content: EnglishWorkoutOutcomeContentV3())
+        #expect(known.presentation == rowOnly.presentation && !known.isPushEligible)
         // A row that paid nothing changes nothing.
         #expect(try sentence(own: 1_402, inside: 0, [.rowing]).presentation.body
                 == "1,402 XP earned from Evening session. Current stats updated.")
