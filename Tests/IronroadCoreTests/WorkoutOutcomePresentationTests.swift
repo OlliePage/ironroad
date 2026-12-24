@@ -166,25 +166,64 @@ struct WorkoutOutcomePresentationTests {
         // Named once each, and counted when there are too many to name.
         #expect(try sentence(own: 1_402, inside: 1_243, [.rowing, .running, .rowing]).presentation.body
                 == "2,645 XP earned from Evening session (1,243 from Rowing and Running). Current stats updated.")
-        #expect(try sentence(own: 1_402, inside: 1_900, [.rowing, .running, .cycling]).presentation.body
-                == "3,302 XP earned from Evening session (1,900 from 3 activities). Current stats updated.")
+        #expect(try sentence(own: 1_402, inside: 1_900, [.rowing, .running, .cycling, .running]).presentation.body
+                == "3,302 XP earned from Evening session (1,900 from 4 activities). Current stats updated.")
 
         // Nothing but a row: scored, never "No XP was awarded", and worth a notification.
         let rowOnly = try sentence(own: 0, inside: 743, [.rowing])
         #expect(rowOnly.presentation.title == "Scored" && rowOnly.isPushEligible)
         #expect(rowOnly.presentation.body == "743 XP earned from Evening session. Current stats updated.")
-        // Unless the row was paid, and announced, before the workout came: then no skill has changed.
-        let known = try WorkoutOutcomePresenter.make(
-            facts: .init(workoutTitle: "Evening session", totalXP: 0, skillAwards: [], reward: nil,
-                         progression: .init(asOf: Date(timeIntervalSince1970: 0), skills: Skill.allCases.map {
-                             .init(skill: $0, totalXPBefore: 743, totalXPAfter: 743, levelBefore: 5, levelAfter: 5)
-                         }), activityXP: 743, activities: [.rowing]),
-            preferences: .defaults, content: EnglishWorkoutOutcomeContentV3())
-        #expect(known.presentation == rowOnly.presentation && !known.isPushEligible)
         // A row that paid nothing changes nothing.
         #expect(try sentence(own: 1_402, inside: 0, [.rowing]).presentation.body
                 == "1,402 XP earned from Evening session. Current stats updated.")
         #expect(try sentence(own: 0, inside: 0, [.rowing]).presentation.title == "Checked")
+    }
+
+    /// Apple Health's copy was paid and announced on its own, and stands on its own in the Log.
+    @Test("A workout of nothing but a row Apple Health sent first says so, without an alert")
+    func activitiesSentBefore() throws {
+        func result(own: Double = 0, _ activities: [ActivityType], levels: [Skill] = []) throws -> WorkoutOutcomePresentationResult {
+            let progression = WorkoutOutcomeProgressionSnapshot(asOf: Date(timeIntervalSince1970: 0), skills: Skill.allCases.map {
+                .init(skill: $0, totalXPBefore: 100, totalXPAfter: levels.contains($0) ? 400 : 100,
+                      levelBefore: 1, levelAfter: levels.contains($0) ? 4 : 1)
+            })
+            return try WorkoutOutcomePresenter.make(
+                facts: .init(workoutTitle: "Evening session", totalXP: own, skillAwards: [], reward: nil,
+                             progression: progression, forged: 0, sentBefore: activities),
+                preferences: .defaults, content: EnglishWorkoutOutcomeContentV3())
+        }
+        let row = try result([.rowing])
+        #expect(row.presentation.title == "Checked" && !row.isPushEligible)
+        #expect(row.presentation.body == "Apple Health had already sent the rowing in Evening session, so nothing is counted twice.")
+        #expect(try result([.rowing, .running]).presentation.body
+                == "Apple Health had already sent the rowing and running in Evening session, so nothing is counted twice.")
+        #expect(try result([.rowing, .running, .cycling]).presentation.body
+                == "Apple Health had already sent the 3 activities in Evening session, so nothing is counted twice.")
+        // Beside sets, the sentence is about the sets.
+        #expect(try result(own: 1_402, [.rowing]).presentation.body
+                == "1,402 XP earned from Evening session. Current stats updated.")
+        // Hevy's copy can raise what the row pays. A level reached that way is news, but not "0 XP earned".
+        let level = try result([.rowing], levels: [.chest])
+        #expect(level.presentation.body == "Chest is now level 4." && level.isPushEligible)
+        #expect(try result([.rowing], levels: [.chest, .triceps]).presentation.body == "Chest 1 → 4 · Triceps 1 → 4.")
+    }
+
+    /// The iPhone's forge shows only what the sets forged, just before this sentence.
+    @Test("A sentence says how many of the Kinetics came from a run, ride or row")
+    func kineticsFromActivities() throws {
+        func ending(own: Int64?, inside: Int64, xp: Double = 1_402) throws -> String {
+            let body = try WorkoutOutcomePresenter.make(
+                facts: .init(workoutTitle: "Evening session", totalXP: xp, skillAwards: [], reward: nil, forged: own,
+                             activityXP: 743, activityForged: inside, activities: [.rowing]),
+                preferences: .defaults, content: EnglishWorkoutOutcomeContentV3()).presentation.body
+            return String(try #require(body.range(of: "Current stats updated.").map { body[$0.upperBound...] }))
+        }
+        #expect(try ending(own: 14, inside: 7) == " Forged 21 Kinetics (7 from Rowing).")
+        #expect(try ending(own: 0, inside: 1) == " Forged 1 Kinetics (1 from Rowing).")
+        #expect(try ending(own: 14, inside: 0) == " Forged 14 Kinetics.")
+        #expect(try ending(own: 0, inside: 1, xp: 0) == " Forged 1 Kinetics.")
+        #expect(try ending(own: 0, inside: 0) == "")
+        #expect(try ending(own: nil, inside: 0) == "")
     }
 
     @Test("Preferences control interruption without removing stored presentation")

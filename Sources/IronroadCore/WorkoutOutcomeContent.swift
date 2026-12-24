@@ -97,10 +97,17 @@ public struct WorkoutOutcomePresentationFacts: Sendable, Equatable {
     public let skillAwards: [WorkoutOutcomeSkillAward]
     public let reward: WorkoutOutcomeReward?
     public let progression: WorkoutOutcomeProgressionSnapshot?
-    /// What the runs, rides and rows inside the workout earned. Each is paid under an id
-    /// of its own, so `totalXP` leaves it out; the Log's row for the workout adds it.
+    /// Kinetics the workout itself forged. Nil before Kinetics began.
+    public let forged: Int64?
+    /// What the runs, rides and rows that came with the workout earned and forged. Each is
+    /// paid under an id of its own, so `totalXP` and `forged` leave it out; the Log's row for
+    /// the workout adds it.
     public let activityXP: Double
+    public let activityForged: Int64
     public let activities: [ActivityType]
+    /// Those inside the workout that Apple Health had sent before it. Each was paid and
+    /// announced then, and has a line of its own in the Log.
+    public let sentBefore: [ActivityType]
 
     public init(
         workoutTitle: String,
@@ -108,16 +115,22 @@ public struct WorkoutOutcomePresentationFacts: Sendable, Equatable {
         skillAwards: [WorkoutOutcomeSkillAward],
         reward: WorkoutOutcomeReward?,
         progression: WorkoutOutcomeProgressionSnapshot? = nil,
+        forged: Int64? = nil,
         activityXP: Double = 0,
-        activities: [ActivityType] = []
+        activityForged: Int64 = 0,
+        activities: [ActivityType] = [],
+        sentBefore: [ActivityType] = []
     ) {
         self.workoutTitle = workoutTitle
         self.totalXP = totalXP
         self.skillAwards = skillAwards
         self.reward = reward
         self.progression = progression
+        self.forged = forged
         self.activityXP = activityXP
+        self.activityForged = activityForged
         self.activities = activities
+        self.sentBefore = sentBefore
     }
 }
 
