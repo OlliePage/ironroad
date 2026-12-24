@@ -4232,6 +4232,8 @@
         "sh-lamp-small-faults",
         "pl-privacy-extension-files",
         "sh-energy-card-narrow",
+        "pl-release-tool-faults",
+        "pl-image-package-layer",
         "nt-headline-whole-xp",
         "nt-cardio-in-headline",
         "sh-connection-save-press"
@@ -12376,6 +12378,37 @@
         "teardown 2026-12-23: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
       ],
       "updated": "2026-12-23"
+    },
+    {
+      "id": "pl-release-tool-faults",
+      "area": "platform",
+      "title": "Release scripts: faults two real releases found",
+      "status": "active",
+      "size": "M",
+      "summary": "Two releases on 23 December 2026 were the first real runs of the new release path, and each showed faults in the scripts, none in a server or an app. A resumed upload forgot to wait for the server. A rehearsal label used twice could make an old check pass for a new server. The boot check went on waiting for a server that had already crashed. The checks after a deploy let the app go before the live reads. The app check had never been run and ignored the setting for a slow Mac.",
+      "session": "claude/release-tool-faults — Fix the faults the two December releases showed in the release scripts",
+      "depends": [
+        "pl-release-20-minutes",
+        "pl-release-1224"
+      ],
+      "evidence": [],
+      "updated": "2026-12-23"
+    },
+    {
+      "id": "pl-image-package-layer",
+      "area": "platform",
+      "title": "The server image stops recompiling its packages",
+      "status": "branch",
+      "size": "S",
+      "summary": "Building the image took 11 of the 27 minutes of the server's half of the v39 release, and about 7 of those compiled third-party packages that had not changed. The packages get a layer of their own that the builder keeps, so a release compiles only Ironroad's code.",
+      "depends": [
+        "pl-release-20-minutes"
+      ],
+      "evidence": [
+        "On Linux, 24 December 2026: the second build compiled only Ironroad's six modules; both servers link the same 2,539 files and have the same 234,589 symbols as one built the old way; the finished image passed the boot check, way back included; a changed source file reused the packages layer. Compile 463 s before, 324 to 366 s after. Not timed on Fly yet"
+      ],
+      "updated": "2026-12-24",
+      "branch": "claude/compassionate-meitner-1sjk5z"
     },
     {
       "id": "sh-energy-card-narrow",
