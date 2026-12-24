@@ -543,6 +543,13 @@ foreground, not in the background, and stop once the server has answered or has
 just accepted a registration. Retry in Settings asks again. They register again
 when the answer is not what they believe.
 
+The server's log shows both, so it tells whether the check has worked since an
+update. `A device asked about its push registration` gives the installation ID,
+the platform and what the server holds for it: `held` is `on`, `off` or `none`,
+with the revision, and the reason if the device was switched off. `Device push
+registration updated` follows when an app has registered. Neither line has a
+token in it.
+
 ## 7. Redacted delivery and dead-letter inspection
 
 Provider logs deliberately contain event/delivery IDs but no credentials,

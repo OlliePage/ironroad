@@ -306,6 +306,10 @@ player then deletes it in Health (`CardioAwardStore.swift:445-448`, `BodyMassHea
   `SQLiteRecoveryEnergyCheck.swift:244-249`, `PushDeliveryService.swift:248-272`,
   `WebhookRouter.swift:1890-1892`, `PushNotifications.swift:544-547`). A recorded workout's Health id
   appears if the phone and server score it differently (`SQLiteHealthActivityStore.swift:122-126`).
+- **Written when an app comes to the front (since 24 December 2026):** its installation id, whether it is an
+  iPhone's or a Watch's, and whether the server has its notifications as on or off, with the reason for off. An
+  app that registers adds its version (`WebhookRouter.swift:1714-1723,1775-1781`). So the log shows when the
+  apps were opened.
 - **Not written:** weight, sleep, heart rate, keys or push tokens. [Fault 9](#faults-found-for-other-work)
   is a gap: an error from Hevy is logged as it came.
 - **On the iPhone and Watch:** nothing about a person. The apps' only two log lines are an error about

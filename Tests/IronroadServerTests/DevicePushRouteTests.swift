@@ -255,7 +255,7 @@ struct DevicePushRouteTests {
 
     /// Without these lines nobody can tell from the server whether a phone's
     /// or a Watch's check has worked since an update.
-    @Test("The log says when a device asks about its registration and when it changes it, never with its token")
+    @Test("The log says when a device asks about its registration and when it registers, never with its token")
     func registrationsAreLogged() async throws {
         let log = SignInLog()
         try await makeApplication(registrations: InMemoryDevicePushRegistrationStore(), logger: log.logger).test(.router) { client in
