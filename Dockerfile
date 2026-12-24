@@ -14,6 +14,16 @@ RUN apt-get update \
 COPY Package.swift Package.resolved ./
 RUN swift package resolve
 
+# The third-party packages hardly ever change, so they are compiled in a layer of
+# their own, before any of our code is copied in. The builder keeps that layer
+# until Package.swift, Package.resolved, the script or the base image changes.
+# SwiftPM needs a source file for every target it loads, hence the empty
+# stand-ins; they and everything compiled from them are gone before the layer ends.
+COPY scripts/image_stub_sources.py ./scripts/
+RUN swift package dump-package | python3 scripts/image_stub_sources.py write \
+    && swift build -c release --product ironroad-server \
+    && python3 scripts/image_stub_sources.py remove
+
 COPY Sources ./Sources
 COPY Apps/Shared/Orchestration ./Apps/Shared/Orchestration
 
