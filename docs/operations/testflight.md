@@ -16,7 +16,9 @@ the rehearsal's receipt says a server built from the same code is live. See "A
 release in 20 minutes" in the [runbook](production-runbook.md). If the server is
 not live after 40 minutes it stops, with the tested build kept; resume it with
 `python3 scripts/prepare_testflight.py upload --resume <run folder>`, and it waits
-for the server again.
+for the server again. If the server's code changed after this app was built, it says
+so and stops: start again with `make update-after-server`. If the server's release is
+called off, start the app's again with `make update`; the old run goes on waiting.
 
 Use `make help` for the command summary. Direct installation remains available as
 `make update-local` (also `make update-device`), `make update-phone`, and
@@ -42,7 +44,8 @@ from Apple's paginated history and retained local runs. Do not supply
   SHA is recorded in the run receipt; the marketing version comes from that
   source. Another master merge before the fetch can therefore enter the release.
 - Keep the approved external SSD connected with at least **60 GiB free**. The
-  script verifies UUID `F4A058E2-EB97-4268-A3B0-E4D8147C3AD2`. Builds and tests that
+  script verifies that the drive has its own UUID, listed in
+  `scripts/approved_ssd.py`. Builds and tests that
   other sessions run, for Ironroad or any other project, do not stop or delay a
   release (owner standard, 12 October 2026): the release uses private build,
   scratch and module-cache paths. Only another Ironroad *release* is refused, by
@@ -88,9 +91,11 @@ Release archive. The app check makes two simulators the first time, "Ironroad
 release check" and "Ironroad release check Watch"; `IRONROAD_PHONE_SIMULATOR` and
 `IRONROAD_WATCH_SIMULATOR` name others. On a Mac whose simulators hang when an app
 opens a file on an external drive, as the 1 TB one's do, set
-`IRONROAD_APP_CHECK_BUILD` to a folder on the internal one, with 10 GiB free. If the
+`IRONROAD_APP_CHECK_BUILD` to a folder on the internal one, with 10 GiB free (15 the
+first time, for the two simulators, which always go on the Mac's own disk). If the
 simulators themselves are broken, `upload --skip-app-check "<reason>"` leaves it
-out and records why. Never use that for a failing test. The tests and the archive
+out and records why; give it again on a resume. Never use that for a failing test. The
+tests and the archive
 are joined before anything is audited or exported: if the tests fail the archive is
 discarded, so nothing is exported or uploaded unless the tests passed on that exact
 commit. The pinned packages (`Package.resolved` stays authoritative) are fetched
@@ -120,9 +125,10 @@ of the recorded automatic group. A successful upload command alone is not this
 success condition. Processing failures, missing compliance or timeout stop the
 flow; the default processing wait is 1,800 seconds.
 
-The tests and the archive may each take an hour, which fits a healthy Mac. On one
-that is running slowly, `IRONROAD_SLOW_MAC=6 make update` gives every local step
-six times as long (1 to 20). It skips no check and leaves the wait for Apple alone.
+The package tests, the app check and the archive may each take an hour, and the script
+tests ten minutes, which fits a healthy Mac. On one that is running slowly,
+`IRONROAD_SLOW_MAC=6 make update` gives every local step six times as long (1 to 20). It
+skips no check and leaves the wait for Apple alone.
 
 Once the build is available, the Mac sends the iPhone mapped in the updater's
 `push-config.json` an ordinary Ironroad push: “Ironroad update ready — Version …
