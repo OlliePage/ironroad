@@ -1142,7 +1142,10 @@ final class WorkoutViewHost {
         return (image, lines.map(\.text).joined(separator: " "))
     }
 
-    private func attach(_ image: UIImage, to test: XCTestCase, name: String) {
+    /// What the window shows now, without reading it.
+    func picture() -> UIImage { windowSnapshot(window, scale: window.traitCollection.displayScale) }
+
+    func attach(_ image: UIImage, to test: XCTestCase, name: String) {
         let attachment = XCTAttachment(image: image)
         attachment.name = name; attachment.lifetime = .keepAlways; test.add(attachment)
     }
