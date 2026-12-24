@@ -2330,12 +2330,13 @@
       "summary": "The active pet with its own rig, following 0.9 m behind on the road and rising 0.4 s before the character at the camp.",
       "depends": [
         "ch-app-loader",
-        "it-pets"
+        "it-pets",
+        "wd-journey-view"
       ],
       "evidence": [
         "docs/product/2026-09-03-journey-view-and-living-world.md"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-12-24"
     },
     {
       "id": "ch-realitykit",
@@ -4237,7 +4238,8 @@
         "nt-headline-whole-xp",
         "nt-cardio-in-headline",
         "sh-connection-save-press",
-        "sh-small-faults-releases"
+        "sh-small-faults-releases",
+        "pl-smaller-app"
       ],
       "evidence": [],
       "updated": "2026-12-24"
@@ -5575,16 +5577,17 @@
       "title": "Current-character portrait export for Watch",
       "status": "open",
       "size": "M",
-      "summary": "Define appearance identity and export matching character/equipment stills for Watch Home and paper-doll equipment, including worn-item fingerprint. The HTML generated candidate is not a production player export.",
+      "summary": "Stills of the player's own traveller for the Watch's Home and Equipment pages and the Skills widget. Built already: the Watch shows one of two ready-made pictures, with the Barbell or without, by what the server says is worn. Approved: the body, how it grows, and six poses for a widget nobody has opened for a while (4 October 2026). It waits for the face, the clothes and a drawing tool good enough to make them.",
       "depends": [
-        "ch-style-anchor"
+        "ch-style-anchor",
+        "ch-pixel-traveller-proof"
       ],
       "evidence": [
         "docs/product/2026-09-09-watch-visual-contract.md",
         "docs/art/2026-09-09-watch-assets.md",
         "docs/superpowers/plans/2026-09-09-watch-visual-delivery.md"
       ],
-      "updated": "2026-09-09"
+      "updated": "2026-12-24"
     },
     {
       "id": "ch-kinetics-pouch-lore",
@@ -12410,6 +12413,20 @@
       ],
       "updated": "2026-12-24",
       "branch": "claude/compassionate-meitner-1sjk5z"
+    },
+    {
+      "id": "pl-smaller-app",
+      "area": "platform",
+      "title": "The iPhone app is a fifth smaller",
+      "status": "active",
+      "size": "S",
+      "summary": "The released iPhone app carried 41 of its 198 MB for developer builds alone: the picture sheets of an old figure that no released app draws, and the files of the planner's demo. Release builds leave both folders out, and the upload refuses an app that still has them.",
+      "session": "claude/small-faults-releases — leaving out of a released app what only developer builds use",
+      "depends": [
+        "pl-release-20-minutes"
+      ],
+      "evidence": [],
+      "updated": "2026-12-24"
     },
     {
       "id": "sh-energy-card-narrow",
