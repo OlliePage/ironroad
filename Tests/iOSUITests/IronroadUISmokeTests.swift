@@ -607,9 +607,10 @@ final class IronroadUISmokeTests: XCTestCase {
         )
     }
 
-    func testSaveAnswersItsFirstPressWhileAKeyIsBeingTyped() {
-        // The page follows the field being typed in. It once passed its own
-        // end that way, and the first press on Save only brought it back.
+    func testARefusedSaveSaysWhyBesideTheButton() {
+        // With a key being typed, the address and the row beneath it are out
+        // of sight. The reason once went in there, so a refused press only
+        // made the page jump.
         button("phone.navigation.settings").tap()
         assertVisible("phone.settings.screen")
         button("phone.settings.connection").tap()
@@ -625,9 +626,10 @@ final class IronroadUISmokeTests: XCTestCase {
         let save = button("phone.settings.save")
         XCTAssertTrue(save.isHittable, "Save shows above the keyboard.")
         save.tap()
-        // The access key is still empty, so an answered press is refused.
-        let refusal = reveal("phone.settings.error", up: false)
-        XCTAssertTrue(refusal.waitForExistence(timeout: 5), "The first press on Save must be answered.")
+        // The access key is still empty, so the press is refused.
+        let reason = element("phone.settings.error")
+        XCTAssertTrue(reason.waitForExistence(timeout: 5) && reason.isHittable, "The reason shows without scrolling.")
+        XCTAssertTrue(save.isHittable, "Save stays in reach for the next try.")
     }
 
     func testDemoFightShowsTheHandAndSwapsMapForBag() {

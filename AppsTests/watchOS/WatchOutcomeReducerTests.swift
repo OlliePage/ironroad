@@ -969,31 +969,45 @@ struct WatchOutcomeFactsTests {
     @Test("A result is dated by its workout, not by when it was scored")
     @MainActor
     func resultIsDatedByItsWorkout() throws {
+        let outcome = try watchOrdinaryOutcome()
+        let nextDay = outcome.finalizedAt.addingTimeInterval(86_400)
+        let shown = try summaryPicture(outcome)
+        // Compared outside #expect, which on failure would work out the
+        // difference between two whole pictures.
+        let followsTheScoring = try summaryPicture(watchOutcomeCopy(outcome, seenAt: nil, finalizedAt: nextDay)) != shown
+        let followsTheWorkout = try summaryPicture(watchOutcomeCopy(outcome, seenAt: nil, occurredAt: nextDay)) != shown
+        #expect(!followsTheScoring)
+        #expect(followsTheWorkout)
+    }
+
+    /// A run, ride or row inside a Hevy workout is paid under an id of its own, so a workout
+    /// of nothing else has no XP to show itself. Its sentence says what was earned.
+    @Test("A workout of one row shows its sentence, never +0 workout XP")
+    @MainActor
+    func rowOnlyWorkout() throws {
+        let outcome = try watchRowOnlyOutcome()
+        #expect(WatchProgressionFacts(item: .outcome(outcome)).workoutXP == nil)
+        #expect(WatchOutcomeFeedback.haptic(for: outcome) == .success)
+        let followsTheSentence = try summaryPicture(watchRowOnlyOutcome(earned: "744")) != summaryPicture(outcome)
+        #expect(followsTheSentence)
+    }
+
+    @MainActor
+    private func summaryPicture(_ outcome: WorkoutOutcomePayload) throws -> Data {
         let coordinator = WatchNotificationCoordinator(
             center: WatchNotificationCenterFake(state: .denied), application: WatchRemoteApplicationFake(),
             haptics: WatchHapticFake(), installation: NotificationInstallation(
                 platform: .watchos, storage: WatchMemoryInstallationStorage()),
             environmentProvider: { nil }, appVersion: "test"
         )
-        func picture(_ outcome: WorkoutOutcomePayload) throws -> Data {
-            let screen = WatchWorkoutOutcomeScreen(
-                presentation: .canonical(.init(item: .outcome(outcome), generation: 0, id: UUID())),
-                coordinator: coordinator, onAction: { _ in }
-            )
-            let renderer = ImageRenderer(content: screen.finalSummary(outcome).frame(width: 198)
-                .environment(\.colorScheme, .dark))
-            let image = try #require(renderer.cgImage)
-            return try #require(image.dataProvider?.data) as Data
-        }
-        let outcome = try watchOrdinaryOutcome()
-        let nextDay = outcome.finalizedAt.addingTimeInterval(86_400)
-        let shown = try picture(outcome)
-        // Compared outside #expect, which on failure would work out the
-        // difference between two whole pictures.
-        let followsTheScoring = try picture(watchOutcomeCopy(outcome, seenAt: nil, finalizedAt: nextDay)) != shown
-        let followsTheWorkout = try picture(watchOutcomeCopy(outcome, seenAt: nil, occurredAt: nextDay)) != shown
-        #expect(!followsTheScoring)
-        #expect(followsTheWorkout)
+        let screen = WatchWorkoutOutcomeScreen(
+            presentation: .canonical(.init(item: .outcome(outcome), generation: 0, id: UUID())),
+            coordinator: coordinator, onAction: { _ in }
+        )
+        let renderer = ImageRenderer(content: screen.finalSummary(outcome).frame(width: 198)
+            .environment(\.colorScheme, .dark))
+        let image = try #require(renderer.cgImage)
+        return try #require(image.dataProvider?.data) as Data
     }
 
     @Test("Arbitrary valid stored presentation copy passes through unchanged")
@@ -1485,6 +1499,30 @@ func watchFlatRideOutcome(id: String = watchEventID(40)) throws -> WorkoutOutcom
                             categoryIdentifier: .workoutSummary, title: "Workout scored",
                             body: "16,544 XP earned from Cycling.", iconToken: .adventureLog,
                             actionIdentifier: .viewWorkout, actionTitle: "View workout",
+                            route: .workoutOutcome),
+        seenAt: nil, progression: .init(asOf: finalizedAt, skills: rows)
+    ).validated()
+}
+
+/// A Hevy workout of nothing but a row, as the server stores it: no XP or skill of its
+/// own, the row's in the sentence and in the stats.
+func watchRowOnlyOutcome(earned: String = "743") throws -> WorkoutOutcomePayload {
+    let finalizedAt = Date(timeIntervalSince1970: 109)
+    let rows = Skill.allCases.map { skill in
+        let before = skill == .conditioning ? 90_000 : 0, after = skill == .conditioning ? 90_743 : 0
+        return WorkoutOutcomeSkillProgression(skill: skill, totalXPBefore: Double(before), totalXPAfter: Double(after),
+                                              levelBefore: LevelCurve.level(forXP: before), levelAfter: LevelCurve.level(forXP: after))
+    }
+    let totalLevel = rows.reduce(0) { $0 + $1.levelAfter }
+    return try WorkoutOutcomePayload(
+        schemaVersion: 2, id: watchEventID(41), source: .hevy,
+        sourceWorkoutID: "evening-row", workoutID: "evening-row",
+        workoutTitle: "Evening row", occurredAt: Date(timeIntervalSince1970: 100), finalizedAt: finalizedAt,
+        energyXP: .init(status: .neutralUnavailable, tier: nil, multiplierNumerator: 1, multiplierDenominator: 1),
+        totalXP: 0, totalLevelBefore: totalLevel, totalLevelAfter: totalLevel, skillAwards: [], reward: nil,
+        presentation: .init(contentVersion: 3, category: .workoutSummary, categoryIdentifier: .workoutSummary,
+                            title: "Scored", body: "\(earned) XP earned from Evening row. Current stats updated.",
+                            iconToken: .adventureLog, actionIdentifier: .viewWorkout, actionTitle: "View the log",
                             route: .workoutOutcome),
         seenAt: nil, progression: .init(asOf: finalizedAt, skills: rows)
     ).validated()

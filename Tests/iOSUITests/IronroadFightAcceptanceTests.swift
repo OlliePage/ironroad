@@ -221,14 +221,20 @@ final class IronroadFightAcceptanceTests: XCTestCase {
         return target
     }
 
+    /// Delete only clears what stands before the cursor, and a tap leaves the
+    /// cursor where it lands, so this taps behind the text, and again while
+    /// anything of a long one is left.
     private func replaceText(in field: XCUIElement, with value: String) {
         XCTAssertTrue(field.waitForExistence(timeout: 5), "missing settings field \(field)")
-        field.tap()
-        let existing = (field.value as? String) ?? ""
-        if !existing.isEmpty {
-            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: existing.count + 8))
+        for _ in 0..<4 {
+            field.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap()
+            let existing = (field.value as? String) ?? ""
+            if existing.isEmpty || existing == field.placeholderValue { break }
+            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: existing.count))
         }
         field.typeText(value)
+        // Not XCTAssertEqual, which would write the key into the log.
+        XCTAssertTrue(field.value as? String == value, "\(field) holds what was typed and nothing else")
     }
 
     private func assertVisible(_ identifier: String, file: StaticString = #filePath, line: UInt = #line) {
