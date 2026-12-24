@@ -96,7 +96,7 @@ def check_storage(minimum_free=MINIMUM_FREE):
     if not RUNS.resolve().is_relative_to(VOLUME.resolve()):
         raise UpdateError('TestFlight output resolves outside the approved SSD.')
     if shutil.disk_usage('/').free < 30 * 1024**3:
-        print('Warning: internal disk has under 30 GiB free; all build outputs remain external.')
+        print("Warning: this Mac's own disk has under 30 GiB free. Only the app check may compile on it.")
     if shutil.disk_usage(VOLUME).free < minimum_free:
         raise UpdateError('Insufficient external space for TestFlight (60 GiB required for native preparation).')
 

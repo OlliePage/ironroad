@@ -33,7 +33,7 @@ never stops a deploy, and the command to go back is only ever printed.
     python3 scripts/snapshot_rehearsal.py predeploy      # before AND after `fly deploy`
     python3 scripts/snapshot_rehearsal.py freshsnapshot  # a new snapshot just before deploy
 
-With --local-build, the Swift builds default to the 2 TB SSD. On the laptop,
+With --local-build, the Swift builds default to this Mac's external SSD. On the laptop,
 name a local build/cache root once, from ~/Developer/ironroad; it is saved and
 reused:
 
@@ -57,12 +57,12 @@ import threading
 import time
 import tomllib
 
+from approved_ssd import approved_volume
 from slow_mac import time_limit
 
 
 ROOT = Path(__file__).resolve().parents[1]
-BUILD_SSD = Path("/Volumes/2TB_SSD_Storage")
-BUILD_SSD_UUID = "74D12A56-7E2E-3D69-8DC7-16D8FA0AA851"
+BUILD_SSD, BUILD_SSD_UUID = approved_volume()
 DEFAULT_BUILD_ROOT = (
     BUILD_SSD / "MacOffload/Development/Scratch/ironroad/snapshot-rehearsal"
 )
@@ -132,6 +132,7 @@ CLEAN_SHUTDOWN = "Shut down cleanly"
 # How the Swift runtime begins its report of a crash. Under an emulator the
 # process can then stay there for good.
 CRASH = re.compile(r"\*\*\* (Signal \d+|Program crashed)")
+GAVE_UP = " failed ***"
 # What the live server answers to someone without a key: section 5 of the
 # production runbook. The summary says 503 while Fly holds no operator's key.
 KEYLESS_READS = (
@@ -396,6 +397,15 @@ def unfinished_labels(base, verified_too=False):
         if verified_too or not values.get("post_deploy_verified_at"):
             found.append((receipt.stat().st_mtime, path.name))
     return [name for _, name in sorted(found, reverse=True)]
+
+
+def is_live(base, label):
+    """Whether the release rehearsed under this name went live and passed its check."""
+    try:
+        values = json.loads((base / label / "state.json").read_text())
+    except (OSError, json.JSONDecodeError):
+        return False
+    return bool(values.get("post_deploy_verified_at"))
 
 
 STALE_REHEARSAL = datetime.timedelta(hours=48)
@@ -753,6 +763,23 @@ def production_marker(state):
     }
 
 
+def require_unchanged_production(state):
+    """What production runs now, which must still be what the inventory saw:
+    after any deploy, this rehearsal's snapshot, copy and answers are out of date."""
+    found = production_marker(state)
+    recorded = {
+        "release_version": release_version_of({"version": state["release_version"]}),
+        "serving_digest": inventory_digest(state),
+    }
+    if found != recorded:
+        raise RehearsalError(
+            f"Production has changed since the inventory of rehearsal {state['label']} (release "
+            f"v{recorded['release_version']} then, v{found['release_version']} now), so this rehearsal is "
+            "over. Start a new one with --label <new name>."
+        )
+    return found
+
+
 # -------------------------------------------------------------------- steps
 
 
@@ -763,7 +790,7 @@ def inventory(state, options):
             f"Inventory recorded at {state['inventory_at']}: serving Machine "
             f"{state['serving_machine']}, volume {state['canonical_volume']}. Checking it still holds."
         )
-        read_topology(state)
+        require_unchanged_production(state)
         return
     machines, volumes, serving, canonical = read_topology()
     for machine in machines:
@@ -1608,7 +1635,7 @@ def check_docker(options):
     if location is None and how.startswith("Docker Desktop"):
         print(
             f"WARNING: Docker's disk is probably on the INTERNAL drive. This is {how}. Your storage "
-            "rule puts it on the 2 TB SSD. The pull and boot check add a few hundred MB there. "
+            f"rule puts it on {BUILD_SSD}. The pull and boot check add a few hundred MB there. "
             "Continuing."
         )
     elif location is None:
@@ -1620,7 +1647,7 @@ def check_docker(options):
     else:
         print(
             f"WARNING: Docker's disk appears to be on the INTERNAL drive: {location} ({how}). "
-            "Your storage rule puts it on the 2 TB SSD. The pull and boot check add a few hundred MB "
+            f"Your storage rule puts it on {BUILD_SSD}. The pull and boot check add a few hundred MB "
             "there. Continuing; move Docker's disk before the next release."
         )
 
@@ -1951,11 +1978,16 @@ def pending_outcome_count(database):
         "SELECT COUNT(*) FROM recovery_energy_xp_outcome WHERE status = 'pending';").strip())
 
 
-def deployed_settings():
-    """What `fly deploy` gives the server from this checkout's fly.toml."""
-    with open(ROOT / "fly.toml", "rb") as handle:
-        settings = tomllib.load(handle).get("env", {})
-    return {key: str(value) for key, value in settings.items()}
+def fly_settings(commit=None):
+    """fly.toml, which `fly deploy` reads: this checkout's, or that of a commit."""
+    if commit:
+        return tomllib.loads(git("show", f"{commit}:fly.toml", echo=False).stdout)
+    return tomllib.loads((ROOT / "fly.toml").read_text())
+
+
+def server_settings(commit=None):
+    """What the server itself gets from it."""
+    return {key: str(value) for key, value in fly_settings(commit).get("env", {}).items()}
 
 
 def boot_environment(path):
@@ -1981,7 +2013,7 @@ def boot_environment(path):
 
     # Preserve the deployed Workout XP policy, including the server default
     # when fly.toml omits it; rehearsal must never silently choose another.
-    values = deployed_settings() | {
+    values = server_settings() | {
         "HEVY_API_KEY": token(),
         "HEVY_WEBHOOK_SECRET": "Bearer " + token(),
         "BODY_MASS_KG": "80",
@@ -2096,33 +2128,47 @@ def boot_on_copy(image, name, data, log_path, record, expected):
             image,
         ]
     )
-    listened = crashed = False
-    deadline = time.monotonic() + local_limit(900)
-    while time.monotonic() < deadline:
-        logs = run([DOCKER, "logs", name], echo=False, check=False)
-        if LISTENING in logs.stdout + logs.stderr:
-            listened = True
-            break
-        if CRASH.search(logs.stdout + logs.stderr):
-            crashed = True
-            break
-        running = run(
-            [DOCKER, "inspect", "--format", "{{.State.Running}}", name],
-            echo=False,
-            check=False,
-        )
-        if running.stdout.strip() != "true":
-            break
-        time.sleep(POLL_SECONDS)
-    # A crashed server no longer hears that it should stop.
-    grace = "1" if crashed else str(round(local_limit(120)))
-    run([DOCKER, "stop", "--time", grace, name], timeout=300, check=False)
+
+    def watch(seconds, words=None, pause=POLL_SECONDS):
+        """Follow the server until it says `words`, has crashed, has ended or is
+        out of time, and return which of these it was."""
+        crashed = False
+        deadline = time.monotonic() + local_limit(seconds)
+        while time.monotonic() < deadline:
+            logs = run([DOCKER, "logs", name], echo=False, check=False)
+            said = logs.stdout + logs.stderr
+            # Asked first, because it can crash right after it has said them.
+            if CRASH.search(said):
+                if GAVE_UP in said:
+                    return "crashed"
+                # Swift now writes where it happened, and then the server ends.
+                crashed, deadline = True, min(deadline, time.monotonic() + local_limit(60))
+            elif words and words in said:
+                return "said"
+            running = run(
+                [DOCKER, "inspect", "--format", "{{.State.Running}}", name],
+                echo=False,
+                check=False,
+            )
+            if running.stdout.strip() != "true":
+                return "ended"
+            time.sleep(pause)
+        return "crashed" if crashed else "out of time"
+
+    started = watch(900, LISTENING)
+    if started in ("said", "out of time"):
+        run([DOCKER, "kill", "--signal", "TERM", name], check=False)
+        watch(120, pause=1)
+    # For one that is still there: a crashed server no longer hears that it
+    # should stop.
+    run([DOCKER, "stop", "--time", "1", name], timeout=300, check=False)
     exit_code = run(
         [DOCKER, "inspect", "--format", "{{.State.ExitCode}}", name], echo=False
     ).stdout.strip()
     logs = run([DOCKER, "logs", name], echo=False, check=False)
-    private_file(log_path, logs.stdout + logs.stderr)
-    crash = CRASH.search(logs.stdout + logs.stderr)
+    log = logs.stdout + logs.stderr
+    private_file(log_path, log)
+    crash = CRASH.search(log)
     integrity = sqlite(data / DATABASE, "PRAGMA integrity_check;").strip()
     foreign = sqlite(data / DATABASE, "PRAGMA foreign_key_check;").strip()
     after_ledger = ledger(data / DATABASE)
@@ -2137,9 +2183,9 @@ def boot_on_copy(image, name, data, log_path, record, expected):
         "log": str(log_path),
         "exit_code": exit_code,
         "checks": {
-            "listened": listened,
+            "listened": LISTENING in log and started != "out of time",
             "exit_code_0": exit_code == "0",
-            "shut_down_cleanly": CLEAN_SHUTDOWN in logs.stdout + logs.stderr,
+            "shut_down_cleanly": CLEAN_SHUTDOWN in log,
             "integrity_ok": integrity == "ok",
             "foreign_keys_ok": foreign == "",
             "ledger_matches_rehearsal": after_ledger == expected,
@@ -2173,17 +2219,15 @@ def build_release_image(state, options, head, log=None):
         raise RehearsalError(
             f"HEAD moved from {head[:12]} to {again[:12]} while the prompt waited; nothing was built."
         )
+    before = require_unchanged_production(state)
     state.update(
+        production_before_build=before,
         release_image_source=head,
         release_image_tag_ref=f"registry.fly.io/{APP}:{tag}",
         release_image_pushed_at=None,
         release_image_digest_ref=None,
         release_image_build_requested_at=now(),
-        # Said of the image before this one, and what the app's upload waits for.
-        post_deploy_verified_at=None,
     )
-    before = production_marker(state)
-    state.update(production_before_build=before)
     built = None
     try:
         built = run(
@@ -2208,7 +2252,7 @@ def build_release_image(state, options, head, log=None):
         # Checked even when the build fails: the question is whether
         # anything reached production, not whether the build worked. A
         # listing that no longer matches inventory counts as a change, and
-        # so does one that Fly fails to give three times.
+        # so does one that Fly fails to give three times, until it gives one.
         for tries_left in (2, 1, 0):
             try:
                 after = production_marker(state)
@@ -2220,7 +2264,7 @@ def build_release_image(state, options, head, log=None):
             break
         state.update(production_after_build=after)
         if after != before:
-            state.update(build_changed_production=True)
+            state.update(build_changed_production="unreadable" not in after)
             raise RehearsalError(
                 "STOP. A DEPLOY MAY HAVE HAPPENED. During `fly deploy --build-only` the newest "
                 f"release or the serving image changed: before {before}, after {after}. Do not run "
@@ -2369,18 +2413,27 @@ def bootcheck(state, options):
     }
     state.update(bootcheck=record)
     prefix = f"ironroad-bootcheck-{state['label']}-{number}"
-    printed = run(
-        [
-            DOCKER,
-            "run",
-            "--name",
-            f"{prefix}-ledger",
-            *ISOLATED,
-            image,
-            "./ironroad-server",
-            "--print-migrations",
-        ]
-    )
+    try:
+        printed = run(
+            [
+                DOCKER,
+                "run",
+                "--name",
+                f"{prefix}-ledger",
+                *ISOLATED,
+                image,
+                "./ironroad-server",
+                "--print-migrations",
+            ],
+            timeout=120,
+        )
+    except (CommandFailed, CommandTimedOut) as error:
+        # One that ran out of time is still there.
+        run([DOCKER, "stop", "--time", "1", f"{prefix}-ledger"], check=False)
+        crash = CRASH.search(error.result.stdout + error.result.stderr)
+        if crash:
+            raise RehearsalError(f"{error} {crash_words(crash.group(1))}.") from error
+        raise
     if [line for line in printed.stdout.splitlines() if line.strip()] != registered:
         record.update(
             status="failed",
@@ -2512,11 +2565,13 @@ def start_previous_image(state, options):
     failed = [check for check, ok in result["checks"].items() if not ok]
     if not failed:
         return {"status": "passed", **result}
+    if "crash" in result:
+        # No answer until it is known whose fault that was.
+        return {"status": "not run", "reason": f"{crash_words(result['crash'])} (log: {log_path})", **result}
     if result["checks"]["listened"]:
         reason = "its image starts on the upgraded copy but fails " + ", ".join(failed)
     else:
-        why = crash_words(result["crash"]) if "crash" in result else f"exit code {result['exit_code']}"
-        reason = f"its image does not start on the upgraded copy ({why})"
+        reason = f"its image does not start on the upgraded copy (exit code {result['exit_code']})"
     return {"status": "failed", "reason": reason, **result}
 
 
@@ -2642,14 +2697,19 @@ def way_back(state):
             for check in state["predeploy_checks"] or []
             if "flyctl_only_machines" in check
         ]
+        changed = production_has_changed(state)
+        waiting = (
+            "First stop `make update-after-server` if it is still running, because it uploads the app "
+            "once it has seen the new server. "
+        )
         return (
             f"Going back to {release} is PROVEN {tested}: its image starts on the upgraded copy "
-            f"and leaves workouts, XP and events as they were.{earlier} Only to undo the new server, "
-            f"quit Docker and run this "
+            f"and leaves workouts, XP and events as they were.{earlier} {waiting if changed else ''}"
+            f"Only to undo the new server, quit Docker and run this "
             f"from this checkout at {boot['source'][:12]}:"
             # A line to itself only once there is a deploy to undo. Until then
             # it is too easily taken for the command to deploy.
-            + ("\n  " if production_has_changed(state) else " ")
+            + ("\n  " if changed else " ")
             + deploy_command(
                 state,
                 only_machines=found[-1:] != [False],
@@ -2863,6 +2923,7 @@ def predeploy(state, options):
                     f"non-serving Machine {machine['id']} changed image since the previous check"
                 )
     checked = boot_checked_digest(state)
+    source = state["release_image_source"]
     boot = state["bootcheck"] or {}
     if not checked or boot.get("status") != "passed":
         problems.append(
@@ -2887,6 +2948,11 @@ def predeploy(state, options):
             problems.append(
                 "Docker is running and still holds the release image, which `fly deploy --image` could "
                 "find and push again under a different digest; quit Docker before deploying"
+            )
+        if source and fly_settings() != fly_settings(source):
+            problems.append(
+                f"{ROOT / 'fly.toml'}, which gives the server its settings, is no longer the one that was "
+                f"rehearsed; deploy from commit {source[:12]}, or rehearse the new one"
             )
         supported = flyctl_supports_only_machines()
         record["flyctl_only_machines"] = supported
@@ -2927,15 +2993,22 @@ def predeploy(state, options):
                     f"({', '.join(failing) or 'none listed'}); the migration may still be running, so "
                     "wait a minute and run this again"
                 )
-        settings = deployed_settings()
+        settings = server_settings(source)
         running = (serving.get("config") or {}).get("env") or {}
-        differing = sorted(name for name in settings if running.get(name) != settings[name])
+        # Fly adds a few of its own.
+        asked_for = {name for name in running if name != "PRIMARY_REGION" and not name.startswith("FLY_")}
+        differing = sorted(
+            name for name in settings.keys() | asked_for if running.get(name) != settings.get(name)
+        )
         if differing:
             problems.append(
-                f"the serving Machine's settings are not those of {ROOT / 'fly.toml'}: {', '.join(differing)}"
+                f"the serving Machine's settings are not those of the rehearsed fly.toml: {', '.join(differing)}"
             )
         else:
-            print(f"The serving Machine runs with all {len(settings)} settings of fly.toml.")
+            print(
+                f"The serving Machine's configuration has all {len(settings)} settings of fly.toml and no "
+                "others. A Fly secret of the same name would still win."
+            )
         if not problems:
             problems += wrong_keyless_answers()
     record["problems"] = problems
@@ -3133,7 +3206,7 @@ def parse_arguments(argv):
         metavar="ABSOLUTE_PATH",
         help="absolute build/cache root for the rehearse step's Swift builds, such as an explicit "
         "local path on the laptop; given without a path, it prompts for one. Saved for this "
-        "rehearsal. Otherwise reuse the saved root or the verified 2 TB SSD default",
+        "rehearsal. Otherwise reuse the saved root or the verified external SSD default",
     )
     parser.add_argument(
         "--local-build",
@@ -3219,7 +3292,12 @@ def main(argv):
                     )
                     return 1
         else:
-            options.label = datetime.date.today().isoformat()
+            today = datetime.date.today()
+            options.label = today.isoformat()
+            if options.step == "all" and is_live(base, options.label):
+                names = (f"{today:%m-%d}-{number}" for number in range(2, 100))
+                options.label = next(name for name in names if not is_live(base, name))
+                print(f"An earlier release today used the date, so this one is --label {options.label}.")
     if not re.fullmatch(LABEL_PATTERN, options.label):
         parser.error("--label must be 1-10 characters of a-z, 0-9 and '-'.")
     state = State(options.label)

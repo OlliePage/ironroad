@@ -6,6 +6,7 @@ test_snapshot_rehearsal_bootcheck."""
 
 import contextlib
 from contextlib import redirect_stderr, redirect_stdout
+import datetime
 import io
 import os
 from pathlib import Path
@@ -231,13 +232,17 @@ class EarlyImageBuildTests(SpeedCase):
         self.early()
         self.assertEqual(len(self.builds), 1)
 
-    def test_a_new_image_is_not_taken_for_the_one_seen_live(self):
-        # The app is uploaded once the newest image was seen live. A label used
-        # again named its new image beside the time its old one passed.
+    def test_a_rehearsal_whose_release_is_live_gets_no_new_image(self):
+        # The app is uploaded once the newest release was seen live. Used again, this
+        # label would take away the time that says which one that is.
         rehearsal.State("test").update(post_deploy_verified_at="2026-12-23T10:16:00+00:00")
-        self.early()
-        self.assertEqual(self.saved("release_image_source"), boot.HEAD)
-        self.assertIsNone(self.saved("post_deploy_verified_at"))
+        self.deploy()
+        _, build = self.early()
+        with self.assertRaises(rehearsal.RehearsalError) as stop:
+            build.check()
+        self.assertIn("--label <new name>", str(stop.exception))
+        self.assertEqual(self.builds, [])
+        self.assertTrue(self.saved("post_deploy_verified_at"))
 
     def test_a_deploy_by_mistake_stops_the_very_next_step(self):
         self.deployed_by_mistake = True
@@ -255,13 +260,27 @@ class EarlyImageBuildTests(SpeedCase):
         self.assertFalse(self.saved("build_changed_production"))
         self.assertTrue(self.saved("release_image_pushed_at"))
 
-    def test_a_listing_that_keeps_failing_still_counts_as_a_deploy(self):
+    def test_a_listing_that_keeps_failing_stops_the_release_until_there_is_one(self):
         self.unread_after_build = 99
         _, build = self.early()
         with self.assertRaises(rehearsal.RehearsalError) as stop:
             build.check()
         self.assertIn("A DEPLOY MAY HAVE HAPPENED", str(stop.exception))
-        self.assertTrue(self.saved("build_changed_production"))
+        self.assertFalse(self.saved("build_changed_production"))
+        self.unread = self.unread_after_build = 0
+        _, build = self.early()
+        build.check()
+        self.assertTrue(self.saved("release_image_pushed_at"))
+
+    def test_a_deploy_found_once_there_is_one_stops_it_for_good(self):
+        self.unread_after_build, self.deployed_by_mistake = 99, True
+        _, build = self.early()
+        self.unread = 0
+        _, build = self.early()
+        with self.assertRaises(rehearsal.RehearsalError) as stop:
+            build.check()
+        self.assertIn("release v37 then, v38 now", str(stop.exception))
+        self.assertEqual(len(self.builds), 1)
 
     def test_a_build_that_fails_stops_the_very_next_step(self):
         self.fails = True
@@ -270,9 +289,10 @@ class EarlyImageBuildTests(SpeedCase):
             build.check()
         self.assertIsNone(self.saved("release_image_pushed_at"))
 
-    def everything(self, *arguments):
+    def everything(self, *arguments, label=("--label", "test")):
         """`all`, with every step but the image build standing in."""
         order, release = [], threading.Event()
+        seen = {name: self.saved(name) for name in ("release_version", "image_digest_ref")}
         original = self.host.fly
 
         def fly(arguments):
@@ -284,6 +304,8 @@ class EarlyImageBuildTests(SpeedCase):
         def step(name):
             def stand_in(state, options):
                 order.append(name)
+                if name == "inventory":
+                    state.update(**seen)
                 if name == "stop":
                     release.set()
 
@@ -294,9 +316,9 @@ class EarlyImageBuildTests(SpeedCase):
             for name in ("preflight", *rehearsal.STEPS):
                 stand_in = (lambda *_, **__: None) if name == "preflight" else step(name)
                 stack.enter_context(patch.object(rehearsal, name, stand_in))
-            stack.enter_context(redirect_stdout(io.StringIO()))
             self.errors = stack.enter_context(redirect_stderr(io.StringIO()))
-            code = rehearsal.main(["all", "--label", "test", *arguments])
+            self.said = stack.enter_context(redirect_stdout(io.StringIO()))
+            code = rehearsal.main(["all", *label, *arguments])
         return code, order
 
     def test_the_other_steps_run_while_it_builds_and_the_boot_check_waits(self):
@@ -312,6 +334,17 @@ class EarlyImageBuildTests(SpeedCase):
         self.assertEqual(code, 1)
         self.assertNotIn("bootcheck", order)
         self.assertIn("The release image", self.errors.getvalue())
+
+    def test_a_second_release_on_one_day_rehearses_under_a_name_of_its_own(self):
+        # 23 December 2026 had two. The first one's rehearsal has its snapshot,
+        # copy and answers already, and none of them say anything about the second.
+        today = datetime.date.today()
+        for label in ("test", today.isoformat()):
+            rehearsal.State(label).update(post_deploy_verified_at="2026-12-23T07:54:02+00:00")
+        code, order = self.everything("--preapprove-rehearsal", label=())
+        self.assertEqual((code, order[0]), (0, "inventory"))
+        self.assertIn(f"--label {today:%m-%d}-2", self.said.getvalue())
+        self.assertTrue((rehearsal.rehearsal_base() / f"{today:%m-%d}-2" / "state.json").exists())
 
     def test_two_writers_never_lose_each_others_notes(self):
         state = rehearsal.State("test")

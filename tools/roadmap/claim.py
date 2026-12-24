@@ -278,6 +278,12 @@ def main(argv: list[str]) -> int:
                     + f". Run `python3 tools/roadmap/claim.py {nid} --teardown` first, or bypass "
                     f'with --keep-resources "<reason>".'
                 )
+            looked = [root / "ironroad" / nid for root in (teardown.SCRATCH_ROOT, teardown.WORKTREES_ROOT)]
+            if not any(path.exists() for path in looked):
+                print(
+                    f"Neither {looked[0]} nor {looked[1]} exists. A worktree under another name was not "
+                    "looked at: see `git worktree list`."
+                )
         previous_branch = (
             node.get("branch") or node.get("session", "").split(" — ", 1)[0] or br
         )

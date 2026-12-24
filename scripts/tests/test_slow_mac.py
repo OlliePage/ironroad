@@ -67,19 +67,25 @@ class SlowMacTests(unittest.TestCase):
         with quiet(), speed('fast'), self.assertRaisesRegex(rehearsal.RehearsalError, 'IRONROAD_SLOW_MAC'):
             rehearsal.run(WORK, timeout=LIMIT)
 
-    def boot(self, listens_after):
-        """Starts a stand-in container whose server is listening after so many seconds; returns the
-        checks and the seconds `docker stop` was told to wait."""
-        clock, stops = [0.0], []
+    def boot(self, listens_after, ends_after=0):
+        """Starts a stand-in container whose server is listening after so many seconds, and has ended
+        so many after it was asked to. Returns whether the checks saw it listen, and whether it could
+        end by itself before `docker stop` came for it."""
+        clock, asked, ended = [0.0], [], []
+
+        def running():
+            return not asked or clock[0] < asked[0] + ends_after
 
         def run(arguments, **_):
             words = [str(word) for word in arguments]
             if words[1] == 'logs':
                 return rehearsal.Result(0, rehearsal.LISTENING if clock[0] >= listens_after else '', '')
+            if words[1] == 'kill':
+                asked.append(clock[0])
             if words[1] == 'stop':
-                stops.append(words[words.index('--time') + 1])
+                ended.append(not running())
             if words[1] == 'inspect':
-                return rehearsal.Result(0, 'true\n' if 'Running' in words[3] else '0\n', '')
+                return rehearsal.Result(0, f'{running()}\n'.lower() if 'Running' in words[3] else '0\n', '')
             return rehearsal.Result(0, '', '')
 
         def sleep(seconds):
@@ -95,13 +101,19 @@ class SlowMacTests(unittest.TestCase):
             data = Path(folder) / 'data'; data.mkdir()
             result = rehearsal.boot_on_copy('image', 'name', data, Path(folder) / 'boot.log',
                                             {'directory': folder, 'protected_tables': [], 'fingerprints_before': {}}, ['v1'])
-        return result['checks']['listened'], stops
+        return result['checks']['listened'], ended == [True]
 
     def test_a_slow_start_is_not_a_bad_release_on_a_slow_mac(self):
-        self.assertEqual(self.boot(listens_after=600), (True, ['120']))
-        self.assertEqual(self.boot(listens_after=3000)[0], False)
+        self.assertTrue(self.boot(listens_after=600)[0])
+        self.assertFalse(self.boot(listens_after=3000)[0])
         with speed('6'):
-            self.assertEqual(self.boot(listens_after=3000), (True, ['720']))
+            self.assertTrue(self.boot(listens_after=3000)[0])
+
+    def test_a_slow_stop_is_not_cut_short_on_a_slow_mac(self):
+        self.assertTrue(self.boot(listens_after=600, ends_after=90)[1])
+        self.assertFalse(self.boot(listens_after=600, ends_after=500)[1])
+        with speed('6'):
+            self.assertTrue(self.boot(listens_after=600, ends_after=500)[1])
 
 
 if __name__ == '__main__':

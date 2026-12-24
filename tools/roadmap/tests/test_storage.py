@@ -59,6 +59,7 @@ class StoragePreflightTests(unittest.TestCase):
         # Copied: this file also runs alone, in the few files a publication checks out.
         with patch.object(sys, "path", [str(Path(__file__).resolve().parents[3] / "scripts"), *sys.path]):
             import approved_ssd
+        self.assertEqual(storage.APPROVED_VOLUMES, approved_ssd.APPROVED_VOLUMES)
         self.addCleanup(importlib.reload, storage)
         for mounted, uuid in approved_ssd.APPROVED_VOLUMES:
             with self.subTest(mounted=mounted), patch.object(Path, "is_mount", lambda path: str(path) == mounted):
