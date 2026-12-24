@@ -129,10 +129,10 @@ Once the build is available, the Mac sends the iPhone mapped in the updater's
 it gets no separate push. The notice follows the push environment the phone's
 installation is registered with on the server; a TestFlight build registers as
 production, a direct Xcode install as sandbox. It shares the direct updater's
-notice ledger, so the same build is not announced twice.
+notice ledger, so resuming an available run does not announce the same build
+twice, and a failed send is retried with the same APNs identity on the next resume.
 A notice failure prints “Notification failed”, is saved as `noticeError` in
-`upload-state.json`, and leaves the release successful. Do not resume the run for
-it (see “Resume a failed or interrupted run”). Sending needs `fly` access
+`upload-state.json`, and leaves the release successful. Sending needs `fly` access
 and, the first time the registration helper's source changes, Docker (Colima) to
 compile it; the helper is cached by source digest after that.
 
@@ -162,11 +162,6 @@ Keep its directory and use the entrypoint's `upload --resume` option with the ex
 before choosing recovery. Resume accepts only a direct run directory under the
 runs root of the SSD mounted on this Mac, so resume a run on the Mac that started
 it. Changing a path in a receipt does not prove the source or archive identity.
-
-**Never resume a run whose `upload-state.json` says `available`.** Its source went
-when the release tidied up, so the resume stops at the source check and writes
-`needs-attention` over `available`. The next release then takes the run for one that
-never shipped and deletes its archive, which holds the symbols for crash reports.
 
 | Failure point | Recovery |
 | --- | --- |
