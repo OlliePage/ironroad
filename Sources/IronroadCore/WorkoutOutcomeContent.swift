@@ -163,13 +163,16 @@ public enum WorkoutOutcomePresenter {
             ? .singleLevel
             : .multiLevel
 
+        // Apple Health may have sent a row, and had it paid and announced, before the
+        // workout that holds it came. A workout of nothing else then has no news.
+        let isNews = facts.totalXP > 0 || facts.progression?.raisesASkill ?? true
         let selected: (key: WorkoutOutcomeContentKey, push: Bool)
         if !levelChanges.isEmpty, preferences.levelUps {
             selected = (defaultLevelKey, true)
         } else if facts.reward != nil, preferences.lootReady {
             selected = (.sealedReward, true)
         } else if totalXP > 0, preferences.workoutSummaries {
-            selected = (.summary, true)
+            selected = (.summary, isNews)
         } else if totalXP == 0, preferences.zeroXPDiagnostics {
             selected = (.zeroXP, true)
         } else if !levelChanges.isEmpty {
