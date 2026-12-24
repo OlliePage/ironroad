@@ -117,6 +117,39 @@ struct WorkoutOutcomeSealedRewardTests {
         #expect(zeroLoot.body == "A loot box from Leg day is waiting.")
     }
 
+    /// The words are stored with the result, and go on saying that the box waits.
+    @Test("Once its box is open, a result says so, and its button leads to the inventory")
+    func wordsOnceOpened() throws {
+        func opened(_ reward: WorkoutOutcomeReward, totalXP: Double = 497,
+                    content: any WorkoutOutcomeContentProviding = EnglishWorkoutOutcomeContentV3()) throws -> WorkoutOutcomePresentationPayload {
+            let stored = try WorkoutOutcomePresenter.make(
+                facts: Self.facts(totalXP: totalXP, awards: totalXP > 0 ? [Self.noLevelAward] : [], reward: reward),
+                preferences: .defaults, content: content).presentation
+            #expect(stored.body.hasSuffix(" is waiting."))
+            return try stored.withRewardOpened.validated()
+        }
+        let loot = WorkoutOutcomeReward.sealed(dropID: "w1"), clue = WorkoutOutcomeReward.sealed(dropID: "w1", clueCasket: true)
+        #expect(try opened(loot).body == "497 XP earned from Leg day. Its loot box is open.")
+        #expect(try opened(clue).body == "497 XP earned from Leg day. Its clue casket is open.")
+        #expect(try opened(loot, totalXP: 0).body == "The loot box from Leg day is open.")
+        #expect(try opened(clue, totalXP: 0).body == "The clue casket from Leg day is open.")
+        #expect(try opened(loot, content: EnglishWorkoutOutcomeContentV1()).body == "+497 XP from Leg day. Its loot box is open.")
+        for words in [try opened(loot), try opened(clue)] {
+            #expect(words.actionTitle == "View inventory" && words.actionIdentifier == .openLoot)
+        }
+        #expect(try opened(loot).title == "Loot found")
+    }
+
+    @Test("A result that leads with something else has the same words once its box is open")
+    func otherWordsOnceOpened() throws {
+        let levelled = WorkoutOutcomeSkillAward(skill: .chest, xpAwarded: 100, totalXPBefore: 0, totalXPAfter: 100,
+                                                levelBefore: 1, levelAfter: 2)
+        let stored = try WorkoutOutcomePresenter.make(
+            facts: Self.facts(totalXP: 100, awards: [levelled], reward: .sealed(dropID: "w1")),
+            preferences: .defaults, content: EnglishWorkoutOutcomeContentV3()).presentation
+        #expect(stored.withRewardOpened == stored)
+    }
+
     @Test("Version three is version two for every key that is not a sealed reward")
     func otherKeysUnchanged() throws {
         let levelled = WorkoutOutcomeSkillAward(skill: .chest, xpAwarded: 100, totalXPBefore: 0, totalXPAfter: 100,
@@ -168,6 +201,7 @@ struct WorkoutOutcomeSealedRewardTests {
             #expect(entries.contains(expected), "\(expected) is missing from outcomeContentV3")
         }
         #expect(entries.contains { $0.hasSuffix("A clue casket is waiting.") })
+        #expect(entries.contains { $0.hasSuffix("Its clue casket is open.") } && entries.contains("View inventory"))
         #expect(entries.contains { $0.contains("from Rowing and Running)") })
         for text in entries {
             #expect(DisplayCopyPolicy.violations(in: text, context: "outcomeContentV3").isEmpty, "\(text)")

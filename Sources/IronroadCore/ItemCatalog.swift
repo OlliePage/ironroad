@@ -137,6 +137,8 @@ public enum ItemCatalog {
         byID[id]
     }
 
+    public static func name(of id: ItemID) -> String { item(id)?.name ?? id.rawValue }
+
     static func details(of id: ItemID) -> ItemDetails? {
         detailsByID[id]
     }

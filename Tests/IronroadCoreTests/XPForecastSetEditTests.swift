@@ -78,6 +78,29 @@ struct XPForecastSetEditTests {
         #expect(result(changed, on: saved) == [change(1, 65)])
     }
 
+    /// An earlier visit gave the first set 62.5 kg and added a third.
+    @Test("Reset shows the routine's own sets, whatever an earlier visit saved, and the next change is made to those")
+    func resetGoesBackToTheRoutine() {
+        let saved = [change(0, 62.5), change(2, 50, 12)]
+        let planned = [set(62.5), set(60), set(50, 12)]
+        var edit = XPForecastSetEdit(visit(from: planned, to: planned).exercise, sets: planned, routine: [set(60), set(60)])
+        edit.reset()
+        #expect(edit.sets == [set(60), set(60)])
+        #expect(result(edit, on: saved).isEmpty && !edit.isUntouched)
+        edit.sets[1] = set(65)
+        #expect(result(edit, on: saved) == [change(1, 65)])
+        edit.sets.append(set(50, 10))
+        #expect(result(edit, on: saved) == [change(1, 65), change(2, 50, 10)])
+    }
+
+    @Test("Figures that come in late bring the routine's own sets for Reset too")
+    func lateFiguresThenReset() {
+        let found = visit(from: [set(60)], to: [set(60)])
+        var edit = found.readAgain(found.exercise, sets: [set(62.5)], routine: [set(55)])
+        edit.reset()
+        #expect(edit.sets == [set(55)])
+    }
+
     @Test("A visit that changed nothing in the end has nothing to save")
     func untouched() {
         var visit = visit(from: [set(60), set(60)], to: [set(60), set(60)])

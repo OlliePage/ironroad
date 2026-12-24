@@ -24,12 +24,15 @@ private let squatTemplate = HevyExerciseTemplate(
 private let swimTemplate = HevyExerciseTemplate(
     id: "B60A678F", title: "Swimming", type: "distance_duration", primaryMuscleGroup: .cardio,
     secondaryMuscleGroups: [], isCustom: false)
+private let stretchTemplate = HevyExerciseTemplate(
+    id: "527DA061", title: "Stretching", type: "duration", primaryMuscleGroup: .fullBody,
+    secondaryMuscleGroups: [], isCustom: false)
 /// A player's own exercise, which the scorer never pays.
 private let customTemplate = HevyExerciseTemplate(
     id: "CUSTOM", title: "My Own Flow", type: "weight_reps", primaryMuscleGroup: .chest,
     secondaryMuscleGroups: [], isCustom: true)
 private let templateValues = ["BENCH": benchTemplate, "SQUAT": squatTemplate, "B60A678F": swimTemplate,
-                              "CUSTOM": customTemplate]
+                              "527DA061": stretchTemplate, "CUSTOM": customTemplate]
 
 private struct FixedTemplates: ExerciseTemplateProviding {
     func templates(forIDs ids: [String]) async throws -> [String: HevyExerciseTemplate] {
@@ -536,6 +539,72 @@ struct XPForecastServiceTests {
         #expect(try await planned().sets.map(\.repetitions) == [8, 8, 8, 8, 10])
     }
 
+    /// A change is saved under the numbers of its exercise and its set.
+    @Test("Update takes an exercise's changes along with it, and drops them when its sets no longer line up")
+    func updateKeepsChangesWithTheirSets() async throws {
+        let source = LibrarySource(routines: [])
+        let forecast = service(try await seededDatabase(), source: source)
+        func exercise(_ template: String, _ types: [HevySetType] = [.normal, .normal], weight: Double = 80) -> HevyRoutineExercise {
+            .init(title: templateValues[template]?.title, exerciseTemplateID: template,
+                  sets: types.enumerated().map { .init(index: Double($0), type: $1, weightKg: weight, reps: 8) })
+        }
+        func change(_ exercise: Int, _ set: Int, _ kilograms: Double) -> XPForecastOverridePayload {
+            .init(exerciseIndex: exercise, setIndex: set, weightKilograms: kilograms, repetitions: 8, kind: "normal")
+        }
+        func updated(_ changes: [XPForecastOverridePayload], from old: [HevyRoutineExercise],
+                     to new: [HevyRoutineExercise]) async throws -> [XPForecastOverridePayload] {
+            func read(_ exercises: [HevyRoutineExercise], revision: String) async throws {
+                await source.set([HevyRoutine(id: "upper", title: "Upper", folderID: 1, updatedAt: revision, exercises: exercises)])
+                _ = try await forecast.refreshLibrary(plannedAt: nil, weekStart: nil, weekEnd: nil, timeZone: london, energy: nil,
+                                                      for: .owner)
+            }
+            try await read(old, revision: "2026-10-01T18:00:00Z")
+            let id = try await forecast.createPlan(.init(routineID: "upper", plannedAt: days(1), timeZone: london), for: .owner).id
+            try await read(new, revision: "2026-10-06T18:00:00Z")
+            return try await forecast.updatePlan(id: id, .init(plannedAt: days(1), timeZone: london, overrides: changes, refreshSource: true),
+                                                 for: .owner).overrides
+        }
+        let bench = exercise("BENCH"), squat = exercise("SQUAT")
+
+        // The squat goes first and gets heavier. A set added to the plan goes along.
+        let moved = try await updated([change(0, 0, 82.5), change(0, 2, 60), change(1, 1, 90)], from: [bench, squat],
+                                      to: [exercise("SQUAT", weight: 85), bench])
+        #expect(moved == [change(1, 0, 82.5), change(1, 2, 60), change(0, 1, 90)])
+        // The second bench press is still the second.
+        let twice = try await updated([change(0, 0, 82.5), change(2, 1, 70)], from: [bench, squat, bench], to: [squat, bench, bench])
+        #expect(twice == [change(1, 0, 82.5), change(2, 1, 70)])
+
+        let others: [[HevySetType]] = [[.warmup, .normal, .normal], [.normal, .normal, .normal], [.normal], [.warmup, .normal]]
+        for types in others {
+            let left = try await updated([change(0, 1, 82.5), change(1, 1, 90)], from: [bench, squat], to: [exercise("BENCH", types), squat])
+            #expect(left == [change(1, 1, 90)], "\(types)")
+        }
+        let gone = try await updated([change(0, 1, 82.5), change(1, 1, 90)], from: [bench, squat], to: [squat])
+        #expect(gone == [change(0, 1, 90)])
+    }
+
+    @Test("A forecast has the routine's own sets beside those of an exercise that the plan changes, and of no other")
+    func routineSetsForReset() async throws {
+        let fixture = try await TodayFixture()
+        let id = try await fixture.plan("both", at: "2026-10-08T17:00:00Z")
+        func changed(_ set: Int, _ kilograms: Double, _ repetitions: Double = 8) -> XPForecastOverridePayload {
+            .init(exerciseIndex: 0, setIndex: set, weightKilograms: kilograms, repetitions: repetitions, kind: "normal")
+        }
+        func exercises() async throws -> [XPForecastExercisePayload] {
+            try #require(try await fixture.week(at: "2026-10-07T09:00:00Z").sessions.first).exercises
+        }
+        #expect(try await exercises().allSatisfy { $0.routineSets == nil })
+
+        _ = try await fixture.forecasts.updatePlan(id: id, .init(
+            plannedAt: instant("2026-10-08T17:00:00Z"), timeZone: london, overrides: [changed(0, 82.5), changed(4, 50, 12)],
+            refreshSource: false), for: .owner)
+        let after = try await exercises()
+        let bench = try #require(after.first { $0.exerciseID == "BENCH" })
+        #expect(bench.sets.map(\.weightKilograms) == [82.5, 80, 80, 80, 50])
+        #expect(bench.routineSets == Array(repeating: .init(weightKilograms: 80, repetitions: 8, kind: "normal"), count: 4))
+        #expect(after.first { $0.exerciseID == "SQUAT" }?.routineSets == nil)
+    }
+
     @Test("Past days cannot be planned; a plan keeps its instant and zone across the clocks changing")
     func scheduling() async throws {
         let database = try await seededDatabase()
@@ -829,7 +898,8 @@ private struct TodayFixture {
     let forecasts: XPForecastService
 
     /// Starts from three weeks of lifting, or from the history given.
-    init(_ history: IronroadDatabase? = nil, bonusWeekends: (any BonusWeekendStore)? = nil, mixing: Bool = false) async throws {
+    init(_ history: IronroadDatabase? = nil, routines others: [HevyRoutine] = [], bonusWeekends: (any BonusWeekendStore)? = nil,
+         mixing: Bool = false) async throws {
         if let history { database = history } else { database = try await seededDatabase() }
         let both = HevyRoutine(id: "both", title: "Bench and squat", folderID: 1, updatedAt: "r1", exercises:
             [("BENCH", 80.0), ("SQUAT", 115.0)].enumerated().map { index, exercise in
@@ -840,7 +910,7 @@ private struct TodayFixture {
             routine("push", title: "Push A", template: "BENCH", weight: 80),
             routine("heavy", title: "Heavy push", template: "BENCH", weight: 100),
             routine("legs", title: "Legs A", template: "SQUAT", weight: 115), both
-        ]), clock: clock, bonusWeekends: bonusWeekends, mixing: mixing)
+        ] + others), clock: clock, bonusWeekends: bonusWeekends, mixing: mixing)
         _ = try await forecasts.refreshLibrary(plannedAt: nil, weekStart: nil, weekEnd: nil, timeZone: london, energy: nil,
                                                for: .owner)
     }
@@ -1181,6 +1251,39 @@ struct XPForecastDayRuleTests {
         let evening = try await fixture.week(at: "2026-10-07T19:00:00Z")
         #expect(evening.sessions.map(\.planID) == [push])
         #expect(evening.actualDays.last?.day == "2026-10-07")
+    }
+
+    /// The Watch records the swim and nobody logs it in Hevy.
+    @Test("A routine of one activity is settled by that activity from Health, and a routine with a lift in it is not")
+    func healthSettlesARoutineOfItsActivity() async throws {
+        let swimming = HevyRoutineExercise(index: 0, title: swimTemplate.title, exerciseTemplateID: "B60A678F",
+                                           sets: [.init(index: 0, type: .normal, distanceMeters: 1_500, durationSeconds: 1_800)])
+        let bench = HevyRoutineExercise(index: 1, title: benchTemplate.title, exerciseTemplateID: "BENCH",
+                                        sets: [.init(index: 0, type: .normal, weightKg: 80, reps: 8)])
+        // Hevy's stretching scores as "mixed cardio", and so does a football match.
+        let stretching = HevyRoutineExercise(index: 0, title: stretchTemplate.title, exerciseTemplateID: "527DA061",
+                                             sets: [.init(index: 0, type: .normal, durationSeconds: 600)])
+        let fixture = try await TodayFixture(routines: [
+            HevyRoutine(id: "swim", title: "Swim", folderID: 1, updatedAt: "r1", exercises: [swimming]),
+            HevyRoutine(id: "swimAndBench", title: "Swim and bench", folderID: 1, updatedAt: "r1", exercises: [swimming, bench]),
+            HevyRoutine(id: "stretch", title: "Stretch", folderID: 1, updatedAt: "r1", exercises: [stretching])
+        ])
+        let swim = try await fixture.plan("swim", at: "2026-10-07T17:00:00Z")
+        let mixed = try await fixture.plan("swimAndBench", at: "2026-10-07T17:00:00Z")
+        let stretch = try await fixture.plan("stretch", at: "2026-10-07T17:00:00Z")
+        let push = try await fixture.plan(at: "2026-10-07T17:00:00Z")
+
+        try await recordHealthSwim(fixture.database, uuid: "81111111-2222-4333-8444-555555555555",
+                                   endingAt: instant("2026-10-07T11:00:00Z"), as: .running)
+        try await recordHealthSwim(fixture.database, uuid: "83333333-2222-4333-8444-555555555555",
+                                   endingAt: instant("2026-10-07T11:50:00Z"), distanceMetres: nil, heartRateBaseXP: 400, as: .mixedCardio)
+        let afternoon = try await fixture.week(at: "2026-10-07T12:00:00Z")
+        #expect(Set(afternoon.sessions.map(\.planID)) == [swim, mixed, stretch, push])
+
+        try await recordHealthSwim(fixture.database, uuid: "82222222-2222-4333-8444-555555555555",
+                                   endingAt: instant("2026-10-07T18:00:00Z"))
+        let evening = try await fixture.week(at: "2026-10-07T19:00:00Z")
+        #expect(Set(evening.sessions.map(\.planID)) == [mixed, stretch, push])
     }
 
     @Test("A workout that earned nothing still makes its day done, with its title and no XP")

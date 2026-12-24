@@ -38,6 +38,8 @@ public struct SealedRewardReveal: Sendable, Equatable {
         state = .opened(opened)
     }
 
+    public func asListed(in drops: WorkoutLogDrops) -> SealedRewardReveal { self }
+
     /// Still shut as far as this screen knows: a tap may open it.
     public var isShut: Bool {
         switch state {

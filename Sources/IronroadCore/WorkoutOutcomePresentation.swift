@@ -127,6 +127,8 @@ public struct WorkoutOutcomePresentationPayload: Codable, Sendable, Equatable {
         self.route = route
     }
 
+    public var withRewardOpened: Self { self }
+
     @discardableResult
     public func validated() throws -> Self {
         guard contentVersion > 0 else {

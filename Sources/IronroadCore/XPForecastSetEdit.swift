@@ -20,7 +20,7 @@ public struct XPForecastSetEdit: Sendable, Equatable {
     private var resets = 0
     private var savedResets = 0
 
-    public init(_ exercise: XPForecastExercisePayload, sets: [SetInput]) {
+    public init(_ exercise: XPForecastExercisePayload, sets: [SetInput], routine: [SetInput]? = nil) {
         self.exercise = exercise
         self.opened = sets
         self.sets = sets
@@ -59,7 +59,7 @@ public struct XPForecastSetEdit: Sendable, Equatable {
     /// The visit once the forecast has been read again: one that has nothing
     /// to save goes on from the sets as they are now. What it saved itself
     /// comes back too, and changes nothing.
-    public func readAgain(_ exercise: XPForecastExercisePayload, sets planned: [SetInput]) -> Self {
+    public func readAgain(_ exercise: XPForecastExercisePayload, sets planned: [SetInput], routine: [SetInput]? = nil) -> Self {
         isUntouched && !planned.elementsEqual(sets, by: Self.isSame) ? Self(exercise, sets: planned) : self
     }
 

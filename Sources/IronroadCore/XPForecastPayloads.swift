@@ -467,12 +467,16 @@ public struct XPForecastExercisePayload: Codable, Sendable, Equatable {
     /// How many of `sets` have no weight yet (they score nothing until the
     /// player gives them one); absent from older servers.
     public let unweightedSetCount: Int?
+    /// The routine's own sets, where this plan has changed them: what Reset
+    /// goes back to. Nil where it has not, and from older servers.
+    public let routineSets: [XPForecastScoringContextPayload.SetInput]?
 
     public init(exerciseID: String, title: String, xp: Double, skills: [XPForecastSkillAmountPayload],
                 sets: [XPForecastPlannedSetPayload], previous: XPForecastPreviousPayload?, usesBodyMass: Bool = false,
-                unweightedSetCount: Int? = nil) {
+                unweightedSetCount: Int? = nil, routineSets: [XPForecastScoringContextPayload.SetInput]? = nil) {
         self.usesBodyMass = usesBodyMass
         self.unweightedSetCount = unweightedSetCount
+        self.routineSets = routineSets
         self.exerciseID = exerciseID
         self.title = title
         self.xp = xp
