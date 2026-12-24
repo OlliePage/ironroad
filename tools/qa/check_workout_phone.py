@@ -173,14 +173,14 @@ with tempfile.TemporaryDirectory(prefix='ironroad-w7-phone-data-') as directory:
         if body is not None:
             headers['Content-Type'] = 'application/json'
         with urllib.request.urlopen(urllib.request.Request(url + path, data=body,
-                headers=headers, method=method), context=context, timeout=3) as response:
+                headers=headers, method=method), context=context, timeout=60) as response:
             data = response.read()
             return json.loads(data) if data else None
 
     with os.fdopen(os.open(root / 'server.log', os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), 'w') as server_log:
         server = subprocess.Popen([str(server_binary)], env=environment, stdout=server_log, stderr=server_log)
         try:
-            deadline = time.monotonic() + 15
+            deadline = time.monotonic() + 120
             while True:
                 require(server.poll() is None, 'Disposable QA server exited before readiness.')
                 try:
@@ -230,7 +230,8 @@ with tempfile.TemporaryDirectory(prefix='ironroad-w7-phone-data-') as directory:
             # report only evidence and artifact paths, never configuration values.
             with os.fdopen(os.open(test_log, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), 'w') as log:
                 result = subprocess.run(command, cwd=repository, env=test_environment,
-                    stdout=log, stderr=subprocess.STDOUT, timeout=300)
+                    # Over twelve minutes on a hot Mac, on 24 December 2026.
+                    stdout=log, stderr=subprocess.STDOUT, timeout=1800)
             if result.returncode != 0:
                 raise SystemExit(result.returncode)
             verification = verified_test_result(result_bundle)

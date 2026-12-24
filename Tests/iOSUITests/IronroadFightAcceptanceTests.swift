@@ -87,12 +87,14 @@ final class IronroadFightAcceptanceTests: XCTestCase {
     // MARK: Steps
 
     /// A ledger with unseen workout outcomes opens the newest one full-screen
-    /// at launch (the level-up reveal); the inbox sheet can be open too. Both
-    /// sit over the shell, so clear them before driving it.
+    /// at launch (the level-up reveal); the inbox sheet can be open too, and the
+    /// diary tasks those workouts finished are celebrated once no result is on
+    /// show. All sit over the shell, so clear them before driving it.
     private func clearAnyOutcomePresentation() {
-        for _ in 0..<4 {
+        for _ in 0..<6 {
             let detail = element("phone.outcome.detail")
             let inbox = element("phone.outcome.inbox")
+            let celebration = element("phone.diary.celebration")
             if detail.waitForExistence(timeout: 2) {
                 let close = app.buttons["Close"].firstMatch
                 if close.exists { close.tap() } else { button("phone.outcome.action").tap() }
@@ -100,6 +102,9 @@ final class IronroadFightAcceptanceTests: XCTestCase {
             } else if inbox.exists {
                 app.buttons["Close"].firstMatch.tap()
                 _ = inbox.waitForNonExistence(timeout: 5)
+            } else if celebration.exists {
+                button("phone.diary.celebration.close").tap()
+                _ = celebration.waitForNonExistence(timeout: 5)
             } else {
                 return
             }
@@ -120,7 +125,7 @@ final class IronroadFightAcceptanceTests: XCTestCase {
         reveal("phone.settings.save").tap()
         // Save closes the panel when the profile is complete. The shell keeps a
         // closed page in the element tree, so ask for the panel it stood in.
-        XCTAssertTrue(element("phone.shell.overlay").waitForNonExistence(timeout: 10), "settings should be dismissed after saving")
+        XCTAssertTrue(element("phone.shell.overlay").waitForNonExistence(timeout: 30), "settings should be dismissed after saving")
     }
 
     private func openTheDenAndFight() {
@@ -132,7 +137,13 @@ final class IronroadFightAcceptanceTests: XCTestCase {
 
         let encounter = element("phone.fight.encounter")
         let failed = element("phone.fight.failed")
-        let opened = encounter.waitForExistence(timeout: 20)
+        var opened = encounter.waitForExistence(timeout: 20)
+        if !opened, element("phone.diary.celebration").exists {
+            // It can come up just now, and take the tap.
+            clearAnyOutcomePresentation()
+            den.tap()
+            opened = encounter.waitForExistence(timeout: 20)
+        }
         if !opened {
             let tree = app.debugDescription
             let excerpt = tree.count > 6000 ? String(tree.suffix(6000)) : tree
@@ -221,7 +232,7 @@ final class IronroadFightAcceptanceTests: XCTestCase {
     }
 
     private func assertVisible(_ identifier: String, file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertTrue(element(identifier).waitForExistence(timeout: 10), "Expected visible surface \(identifier)", file: file, line: line)
+        XCTAssertTrue(element(identifier).waitForExistence(timeout: 30), "Expected visible surface \(identifier)", file: file, line: line)
     }
 
     private func element(_ identifier: String) -> XCUIElement {

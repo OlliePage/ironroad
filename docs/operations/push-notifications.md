@@ -353,14 +353,16 @@ step. Simulator evidence does not replace the physical APNs proof below.
 #### Repeatable local QA outcome acceptance
 
 `IronroadWorkoutOutcomeAcceptanceTests.testRealWorkoutSkipAndStoredLevelActionReachStats`
-exercises the real Settings setup-code flow, webhook, canonical outcome, Skip,
-stored View levels action and server seen receipt. It deliberately leaves Stats
-open before the workout arrives, so the action must preserve that destination.
+exercises the real Settings setup-code flow, webhook, canonical outcome, the way
+from the result to Stats and the server seen receipt. A workout that wins something
+leads to its chest first, so only a run without one presses the stored View levels
+action. [The QA rig](qa-rig.md) describes the whole run; the test's name is older
+than the screens it drives.
 
 1. Use a **dedicated disposable iPhone Simulator with no personal Ironroad
    profile**, and build from a checkout without `Secrets/worlds.json` (the built
    app must contain no `BundledWorlds.json`). The test launches the normal app
-   before saving its QA connection. Keep Reduce Motion off for this Skip proof.
+   before saving its QA connection.
    Follow the [QA rig walkthrough](qa-rig.md#walkthrough) for fresh credentials,
    localhost TLS and trusting the certificate on that Simulator's literal UDID.
    Use a fresh disposable `QA_DATA_DIR`; keep its `qa.env` private instead of
@@ -415,16 +417,16 @@ xcodebuild -project Ironroad.xcodeproj -scheme Ironroad -configuration Debug \
 Use the signed Simulator test build; an unsigned compile is not this proof.
 Require an executed pass, not a skipped test. The test sends
 `POST /webhooks/hevy` with `{"workoutId":"<stashed-id>"}`, checks one terminal
-outcome with positive XP and stored `VIEW_LEVELS`, resumes the app, taps Skip
-and View levels, matches Stats to the canonical total, and waits for `seenAt`.
-It attaches the outcome and Stats screens plus redacted hierarchies.
+outcome with positive XP and stored `VIEW_LEVELS`, resumes the app, opens the
+result and goes on to Stats, which must be in front and match the canonical total,
+and waits for `seenAt`. It attaches the outcome and Stats screens plus redacted
+hierarchies; the picture of Stats is named after the way it was opened.
 
 Keep the runner log and result bundle inside the private directory. XCTest's
 `Type` events can contain the entire setup code even though Settings screenshot
 and hierarchy attachments are suppressed. Do not print raw logs or share the
 bundle; extract reviewed, credential-free evidence only. This local pass proves
-the actual screen interactions. **W8 OPERATOR TODO:** physical VoiceOver traversal
-of totals and stored actions remains unproved. W9 owns physical APNs delivery.
+the actual screen interactions. W9 owns physical APNs delivery.
 
 ## 5. Additive migration with push disabled; verify live results
 

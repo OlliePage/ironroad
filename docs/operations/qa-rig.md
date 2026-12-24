@@ -962,7 +962,8 @@ python3 tools/qa/check_workout_phone.py \
   --output-prefix /tmp/ironroad-phone-acceptance-unique-run
 ```
 
-Use a new output prefix for each run. The runner creates private mode-0600 Xcode
+Use a new output prefix for each run. On a hot Mac it took over twelve minutes on
+24 December 2026; the runner stops it after thirty. The runner creates private mode-0600 Xcode
 and server logs, an `.xcresult` bundle and, only after full verification, a redacted JSON receipt.
 Xcode activity can contain the disposable setup code: keep logs/bundles local and
 share only inspected, credential-free captures. The temporary server/database are
@@ -972,7 +973,7 @@ The selected UI case connects through real Settings, delivers the ordinary webho
 opens the canonical banner, forges the workout's Kinetics, and goes on to current
 Stats in the existing eight-tab Ironroad shell: by the stored View levels action, or
 by the Stats tab when the workout won something, because its result then leads to
-the chest, which the case opens. The workout finishes diary tasks, so their
+the chest, which the case opens. The picture of Stats says which way a run took. The workout finishes diary tasks, so their
 celebration covers the app once the result is closed; the case closes it. There is
 no experience selector or alternate app root. The captured fixture must reach total
 level 84 from 15 (scoring version 9 with nothing worn; 176 with

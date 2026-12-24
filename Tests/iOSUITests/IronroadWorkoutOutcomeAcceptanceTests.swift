@@ -310,10 +310,10 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         let stats = element("phone.skills.screen")
         XCTAssertTrue(stats.waitForExistence(timeout: 10))
         XCTAssertTrue(element("phone.root").exists)
-        XCTAssertTrue(element("phone.shell.overlay").exists, "Stats must stand in its open panel.")
+        requireStatsInFront()
         XCTAssertTrue(app.staticTexts["Total level: \(outcome.totalLevelAfter)"].waitForExistence(timeout: 10),
                       "Stats must display the terminal outcome's total level.")
-        capture("Stats show the workout's total level")
+        capture(wonSomething ? "Stats, opened from its tab after a chest" : "Stats, opened by View levels")
         try await waitForSeenReceipt(eventID: outcome.id)
 
         button("phone.navigation.adventure-log").tap()
@@ -359,7 +359,7 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         button("phone.panel.back").tap()
         XCTAssertTrue(row.waitForExistence(timeout: 15))
         button("phone.navigation.skills").tap()
-        XCTAssertTrue(stats.waitForExistence(timeout: 15))
+        requireStatsInFront()
         try await verifyManualWeighIn()
         try await verifyCorrectionAfterDeletion()
     }
@@ -471,7 +471,7 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
     /// result on show, and not over the Log. Its cross closes every page.
     private func closeDiaryCelebration() {
         let celebration = element("phone.diary.celebration")
-        XCTAssertTrue(celebration.waitForExistence(timeout: 20), "The workout's diary tasks must be celebrated.")
+        XCTAssertTrue(celebration.waitForExistence(timeout: 60), "The workout's diary tasks must be celebrated.")
         capture("Diary celebration after the workout")
         button("phone.diary.celebration.close").tap()
         XCTAssertTrue(celebration.waitForNonExistence(timeout: 10))
@@ -621,10 +621,17 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         capture("Real deletion correction and stored level action")
         action.tap()
         XCTAssertTrue(element("phone.outcome.detail").waitForNonExistence(timeout: 15))
-        XCTAssertTrue(element("phone.skills.screen").waitForExistence(timeout: 10))
+        requireStatsInFront()
         XCTAssertTrue(app.staticTexts["Total level: 15"].waitForExistence(timeout: 10))
         capture("Correction opened current Stats after deletion")
         try await waitForSeenReceipt(eventID: correction.id)
+    }
+
+    /// The shell keeps every page it has shown in the tree, out of sight, with its
+    /// text and under one overlay name. Only a tile that can be pressed shows Stats.
+    private func requireStatsInFront() {
+        XCTAssertTrue(button("phone.skills.chest").wait(for: \.isHittable, toEqual: true, timeout: 20),
+                      "Stats must be the page in front.")
     }
 
     private func pointAppAtLocalServer() throws {

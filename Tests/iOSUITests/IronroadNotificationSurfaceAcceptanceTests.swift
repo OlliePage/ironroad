@@ -62,8 +62,10 @@ final class IronroadNotificationSurfaceAcceptanceTests: XCTestCase {
             let (_, response) = try await URLSession.shared.data(for: request)
             XCTAssertEqual((response as? HTTPURLResponse)?.statusCode, 200)
 
+            // iOS gives the app's service extension up to 30 seconds with the
+            // notice before it shows a banner, and a busy Mac needs some of them.
             let alert = system.staticTexts[body].firstMatch
-            guard alert.waitForExistence(timeout: 10) else {
+            guard alert.waitForExistence(timeout: 40) else {
                 capture(system, name: "Missing native skill " + String(index + 1) + " banner")
                 XCTFail("The system must display this skill's final-level alert while Ironroad is backgrounded.")
                 return

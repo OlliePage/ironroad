@@ -4,7 +4,7 @@
     {
       "date": "2026-12-25",
       "notes": [
-        "A workout's notification now shows exactly the XP its page shows."
+        "A workout's notification now rounds its XP the way its page does."
       ]
     },
     {
