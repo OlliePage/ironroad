@@ -4236,7 +4236,8 @@
         "pl-image-package-layer",
         "nt-headline-whole-xp",
         "nt-cardio-in-headline",
-        "sh-connection-save-press"
+        "sh-connection-save-press",
+        "sh-small-faults-releases"
       ],
       "evidence": [],
       "updated": "2026-12-24"
@@ -12434,6 +12435,20 @@
       "session": "claude/watch-inventory-items — show why the Connection page refused a save beside its button",
       "depends": [
         "sh-small-faults-dec"
+      ],
+      "evidence": [],
+      "updated": "2026-12-24"
+    },
+    {
+      "id": "sh-small-faults-releases",
+      "area": "shell",
+      "title": "Small faults noted during the December releases",
+      "status": "active",
+      "size": "M",
+      "summary": "An opened loot box no longer looks sealed on its workout's result. Reset on a planned exercise brings the routine's own sets back at once. A planned run, ride or swim from Hevy is done when only the Watch recorded it. A plan whose routine changed can be updated. The Watch says that a shake is drunk on the iPhone. An item newer than the app shows its name in words. Each has a test that failed first.",
+      "session": "claude/small-faults-releases — fixing the small faults noted while the two December releases went out",
+      "depends": [
+        "sh-small-faults-next"
       ],
       "evidence": [],
       "updated": "2026-12-24"
