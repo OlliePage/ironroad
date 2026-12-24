@@ -329,9 +329,9 @@ struct PhoneSealedRewardView: View {
                                             height: proxy.size.height)
             let chest = CGFloat(layout.chestSize)
             let chestY = CGFloat(layout.itemsHeight)
-            let waiting = reveal.state != .sealed && !(failedAt != nil && reveal.state != .opening)
-            let pressDip = CGFloat(ChestOpeningTimeline.press(at: waiting ? c.tapAge : 0)) * 8
-            let lid = waiting ? ChestOpeningTimeline.lid(at: c.tapAge) : 0
+            let isShut = reveal.isShut
+            let pressDip = CGFloat(ChestOpeningTimeline.press(at: isShut ? 0 : c.tapAge)) * 8
+            let lid = isShut ? 0 : ChestOpeningTimeline.lid(at: c.tapAge)
             let shake = CGFloat(c.failAge.map(ChestOpeningTimeline.shake(at:)) ?? 0)
             let from = CGPoint(x: width / 2 - chest * 0.02, y: chestY + chest * 0.5)
             ZStack(alignment: .topLeading) {

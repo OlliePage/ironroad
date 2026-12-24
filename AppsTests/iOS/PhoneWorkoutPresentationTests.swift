@@ -841,9 +841,9 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
         let box = WorkoutOutcomeReward.sealed(dropID: "workout-1")
         let found = try phoneOutcomeFixture(presentation: .init(
             contentVersion: 3, category: .rewardReady, categoryIdentifier: .rewardReady, title: "Loot found",
-            body: "497 XP earned from Bench Day. A loot box is waiting.", iconToken: .adventureLog, actionIdentifier: .openLoot,
+            body: "497 XP earned from Bench Day. A loot box is waiting. Forged 4 Kinetics.", iconToken: .adventureLog, actionIdentifier: .openLoot,
             actionTitle: "Open loot", route: .workoutOutcome), reward: box)
-        func result(_ outcome: WorkoutOutcomePayload, _ state: SessionDropBundleState, button: String) async throws -> String {
+        func result(_ outcome: WorkoutOutcomePayload, _ state: SessionDropBundleState, says words: [String]) async throws -> String {
             let drop = SessionDropBundlePayload(workoutID: "workout-1", occurredAt: outcome.occurredAt, state: state,
                                                 items: [.init(itemID: "lamp_lesser", quantity: 1)])
             let fixture = try WorkoutRefreshFixture(outcome: outcome, drops: .init(bundles: [drop], fragmentSets: []))
@@ -853,18 +853,18 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
             try await fixture.clock.waitForSleeps(1)
             await fixture.inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .response)
             // Vision reads this font's V as Y.
-            let text = try await host.renderedText(test: self, name: "result-\(outcome.presentation.category)-box-\(state)") {
-                $0.replacingOccurrences(of: "v", with: "y").contains(button)
-            }
-            return text.replacingOccurrences(of: "v", with: "y")
+            func read(_ text: String) -> String { text.replacingOccurrences(of: "v", with: "y") }
+            let text = read(try await host.renderedText(test: self, name: "result-\(outcome.presentation.category)-box-\(state)") { text in
+                words.allSatisfy { read(text).contains($0) }
+            })
+            for word in words { XCTAssertTrue(text.contains(word), "No \(word) in \(text)") }
+            return text
         }
-        let shut = try await result(found, .unopened, button: "continue")
-        XCTAssertTrue(shut.contains("a loot box is waiting") && shut.contains("continue"), shut)
-        let open = try await result(found, .opened, button: "yiew inyentory")
-        XCTAssertTrue(open.contains("its loot box is open") && open.contains("yiew inyentory"), open)
+        _ = try await result(found, .unopened, says: ["a loot box is waiting", "forged 4 kinetics", "continue"])
+        let open = try await result(found, .opened, says: ["its loot box is open", "forged 4 kinetics", "yiew inyentory"])
         XCTAssertFalse(open.contains("is waiting") || open.contains("continue"), open)
-        let raised = try await result(try phoneOutcomeFixture(reward: box), .opened, button: "yiew leyels")
-        XCTAssertTrue(raised.contains("yiew leyels") && !raised.contains("continue"), raised)
+        let raised = try await result(try phoneOutcomeFixture(reward: box), .opened, says: ["yiew leyels"])
+        XCTAssertFalse(raised.contains("continue"), raised)
     }
 
     func testSavedReadIdentityClearsRenderedStatsBeforeReplacementReturns() async throws {

@@ -349,6 +349,65 @@ final class CommonDropPresentationTests: XCTestCase {
         }
     }
 
+    /// The answer to the tap was lost, and then the Log's listing says that the chest is open.
+    func testAChestFoundOpenAfterAFailedTapIsDrawnOpen() async throws {
+        let drop = try Self.validatedDrop(items: Self.commonItems + [.init(itemID: "lamp_standard", quantity: 1)])
+        var tapped = try XCTUnwrap(SealedRewardReveal(reward: .sealed(dropID: Self.workoutID)))
+        XCTAssertTrue(tapped.beginOpening())
+        let chest = ShownChest(tapped)
+        let host = try WorkoutViewHost(ShownChest.Page(chest: chest))
+        defer { host.close() }
+        tapped.fail(message: "Couldn't open this drop. Please try again.")
+        chest.reveal = tapped
+        let failed = try await host.renderedText(test: self, name: "chest-after-a-failed-tap") { $0.contains("still sealed") }
+        XCTAssertTrue(failed.contains("still sealed"), failed)
+        chest.reveal = SealedRewardReveal(opened: drop)
+        let found = try await host.renderedText(test: self, name: "chest-found-open") { $0.contains("already opened") || $0.contains("added to your") }
+        XCTAssertFalse(found.contains("still sealed"), found)
+        let picture = try recognizedWindowLines(host.window).image
+        let arrived = try WorkoutViewHost(ShownChest.Page(chest: ShownChest(SealedRewardReveal(opened: drop))))
+        defer { arrived.close() }
+        _ = try await arrived.renderedText(test: self, name: "chest-open-on-arrival") { $0.contains("already opened") || $0.contains("added to your") }
+        let difference = try Self.differingShare(picture, recognizedWindowLines(arrived.window).image)
+        XCTAssertLessThan(difference, 0.002, "The same open chest looks different when a failed tap came before it.")
+    }
+
+    /// The share of points whose colour differs by more than the eye would miss.
+    private static func differingShare(_ one: UIImage, _ other: UIImage) throws -> Double {
+        func points(_ image: UIImage) throws -> [UInt8] {
+            let width = 200, height = 400, picture = try XCTUnwrap(image.cgImage)
+            var bytes = [UInt8](repeating: 0, count: width * height * 4)
+            try bytes.withUnsafeMutableBytes { bytes in
+                try XCTUnwrap(CGContext(data: bytes.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                                        space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+                    .draw(picture, in: CGRect(x: 0, y: 0, width: width, height: height))
+            }
+            return bytes
+        }
+        let first = try points(one), second = try points(other)
+        let differing = stride(from: 0, to: first.count, by: 4).count { start in
+            (start..<start + 3).contains { abs(Int(first[$0]) - Int(second[$0])) > 24 }
+        }
+        return Double(differing) / Double(first.count / 4)
+    }
+
+    @MainActor @Observable
+    fileprivate final class ShownChest {
+        var reveal: SealedRewardReveal
+        init(_ reveal: SealedRewardReveal) { self.reveal = reveal }
+
+        struct Page: View {
+            let chest: ShownChest
+            var body: some View {
+                ZStack {
+                    IronroadStyle.background.ignoresSafeArea()
+                    PhoneSealedRewardView(reveal: chest.reveal, canOpen: true, open: {}).padding(20)
+                }
+                .environment(\.scenePhase, .active)
+            }
+        }
+    }
+
     func testOriginalComponentPNGAttachmentsAtNarrowAndNormalWidths() throws {
         let common = try Self.validatedDrop(items: Self.commonItems)
         let notice = try XCTUnwrap(SmallCelebrationNotice.commonDrop(

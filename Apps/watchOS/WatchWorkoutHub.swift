@@ -210,6 +210,7 @@ final class WatchWorkoutHub: ObservableObject {
     @Published private(set) var isRefreshing = false
     private let settings: ConnectionSettings
     private let notifications: WatchNotificationCoordinator
+    private let readDrops: @Sendable (URL, String) async throws -> SessionDropsPayload
     private let sleep: @Sendable (Duration) async throws -> Void
     private var observations: Set<AnyCancellable> = []
     private var cycle: Task<Void, Never>?
@@ -228,6 +229,9 @@ final class WatchWorkoutHub: ObservableObject {
          character: WatchScopedRead<WatchCharacterPayload>? = nil,
          journey: WatchScopedRead<JourneyStatePayload>? = nil,
          quests: WatchScopedRead<QuestsPayload>? = nil,
+         drops: @escaping @Sendable (URL, String) async throws -> SessionDropsPayload = {
+             try await SkillsAPIClient(baseURL: $0, readKey: $1).drops()
+         },
          publishesComplications: Bool = false,
          sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }) {
         self.settings = settings
@@ -264,6 +268,7 @@ final class WatchWorkoutHub: ObservableObject {
             cache: .init(kind: "watch-quests", validate: WatchResourceValidation.quests),
             validate: WatchResourceValidation.quests,
             request: { try await SkillsAPIClient(baseURL: $0, readKey: $1).watchQuests() })
+        readDrops = drops
         self.sleep = sleep
         settings.$configurationVersion.dropFirst().sink { [weak self] version in
             self?.configurationDidChange(version)
@@ -338,6 +343,13 @@ final class WatchWorkoutHub: ObservableObject {
         equipmentRequested = true
         if cycle != nil { needsFollowUp = true }
         await refresh()
+    }
+
+    /// Which loot boxes and clue caskets are open. Asked while a result with one is on show, and not
+    /// kept: the iPhone opens them, so an answer from before may be out of date.
+    func drops() async throws -> WorkoutLogDrops {
+        guard let configuration = settings.configuration else { return .none }
+        return try await WorkoutLogDrops(readDrops(configuration.url, configuration.key))
     }
 
     private func refreshEquipmentIfRequested() async {

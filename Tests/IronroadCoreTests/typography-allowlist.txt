@@ -274,7 +274,6 @@ Apps/watchOS/WatchWorkoutOutcomeScreen.swift: .font(.system(size: 10, weight: .m
 Apps/watchOS/WatchWorkoutOutcomeScreen.swift: .font(.system(size: 11))
 Apps/watchOS/WatchWorkoutOutcomeScreen.swift: .font(.system(size: 11))
 Apps/watchOS/WatchWorkoutOutcomeScreen.swift: .font(.system(size: 11))
-Apps/watchOS/WatchWorkoutOutcomeScreen.swift: .font(.system(size: 11))
 Apps/watchOS/WatchWorkoutOutcomeScreen.swift: .font(.system(size: 11, weight: .semibold))
 Apps/watchOS/WatchWorkoutOutcomeScreen.swift: .font(.system(size: 9))
 Apps/watchOS/WatchWorkoutOutcomeScreen.swift: .font(.system(size: 9))

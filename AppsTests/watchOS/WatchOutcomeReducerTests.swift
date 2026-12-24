@@ -992,6 +992,59 @@ struct WatchOutcomeFactsTests {
         #expect(followsTheSentence)
     }
 
+    /// A result keeps the words it was stored with, which say that its box waits. The player opens
+    /// it on the iPhone, and only the server's list can tell the Watch.
+    @Test("A result's box is open once the server lists it so", arguments: [false, true])
+    func boxOpenedOnTheIPhone(clue: Bool) throws {
+        let outcome = try watchBoxOutcome(clue: clue), container = clue ? "clue casket" : "loot box"
+        for list in [WorkoutLogDrops.none, try watchBoxList(.unopened)] {
+            let result = WatchResultBox(outcome: outcome, drops: list)
+            #expect(result.box?.isShut == true)
+            #expect(result.words.body == "A \(container) from Evening row is waiting.")
+            // The Watch can't open it, so its button must not offer to.
+            #expect(result.actionTitle == "View the log")
+            #expect(!result.leadsToInventory)
+        }
+        let result = WatchResultBox(outcome: outcome, drops: try watchBoxList(.opened))
+        #expect(result.box?.state == .opened(.init(workoutID: "evening-row", items: [.init(itemID: "lamp_lesser", quantity: 2)],
+                                                   alreadyOpened: true)))
+        #expect(result.box?.casket == (clue ? .clue : .loot))
+        #expect(result.words.body == "The \(container) from Evening row is open.")
+        #expect(result.actionTitle == "View inventory")
+        #expect(result.leadsToInventory)
+    }
+
+    @Test("A result that leads with a level keeps its button when its box is open")
+    func levelUpWithAnOpenBox() throws {
+        let outcome = try watchBoxOutcome(levelsUp: true)
+        for list in [try watchBoxList(.unopened), try watchBoxList(.opened)] {
+            let result = WatchResultBox(outcome: outcome, drops: list)
+            #expect(result.words == outcome.presentation)
+            #expect(result.actionTitle == "View levels")
+            #expect(!result.leadsToInventory)
+        }
+        #expect(try WatchResultBox(outcome: outcome, drops: watchBoxList(.opened)).box?.isShut == false)
+    }
+
+    @Test("An open box shows what was in it")
+    @MainActor
+    func openBoxShowsItsItems() throws {
+        func picture(_ state: SessionDropBundleState, of itemID: String) throws -> Data {
+            let box = try #require(try WatchResultBox(outcome: watchBoxOutcome(), drops: watchBoxList(state, itemID: itemID)).box)
+            let renderer = ImageRenderer(content: WatchResultBoxPlate(reveal: box).frame(width: 198)
+                .environment(\.colorScheme, .dark).background(.black))
+            renderer.scale = 2
+            let image = try #require(renderer.cgImage)
+            Attachment.record(try #require(UIImage(cgImage: image).pngData()), named: "watch-box-\(state)-\(itemID).png")
+            return try #require(image.dataProvider?.data) as Data
+        }
+        let openWithALamp = try picture(.opened, of: "lamp_lesser") != picture(.opened, of: "leather_hood")
+        let shutWithALamp = try picture(.unopened, of: "lamp_lesser") != picture(.unopened, of: "leather_hood")
+        #expect(openWithALamp)
+        // The list already names what is in a shut box. The page must not.
+        #expect(!shutWithALamp)
+    }
+
     @MainActor
     private func summaryPicture(_ outcome: WorkoutOutcomePayload) throws -> Data {
         let coordinator = WatchNotificationCoordinator(
@@ -1528,6 +1581,29 @@ func watchRowOnlyOutcome(earned: String = "743") throws -> WorkoutOutcomePayload
                             route: .workoutOutcome),
         seenAt: nil, progression: .init(asOf: finalizedAt, skills: rows)
     ).validated()
+}
+
+/// A workout of one row that brought a loot box or clue casket, with or without a level.
+func watchBoxOutcome(clue: Bool = false, levelsUp: Bool = false) throws -> WorkoutOutcomePayload {
+    let row = try watchRowOnlyOutcome()
+    let presentation = WorkoutOutcomePresentationPayload(
+        contentVersion: 3, category: levelsUp ? .levelUp : .rewardReady, categoryIdentifier: levelsUp ? .levelUp : .rewardReady,
+        title: levelsUp ? "Level up!" : (clue ? "Clue scroll complete" : "Loot found"),
+        body: levelsUp ? "Endurance is now level 57." : "A \(clue ? "clue casket" : "loot box") from Evening row is waiting.",
+        iconToken: levelsUp ? .skill(.endurance) : .adventureLog, actionIdentifier: levelsUp ? .viewLevels : .openLoot,
+        actionTitle: levelsUp ? "View levels" : (clue ? "Open casket" : "Open loot"), route: .workoutOutcome)
+    return WorkoutOutcomePayload(
+        schemaVersion: row.schemaVersion, id: watchEventID(42), source: row.source, sourceWorkoutID: row.sourceWorkoutID,
+        workoutID: row.workoutID, workoutTitle: row.workoutTitle, occurredAt: row.occurredAt, finalizedAt: row.finalizedAt,
+        energyXP: row.energyXP, totalXP: row.totalXP, totalLevelBefore: row.totalLevelBefore, totalLevelAfter: row.totalLevelAfter,
+        skillAwards: row.skillAwards, reward: .sealed(dropID: row.workoutID, clueCasket: clue), presentation: presentation,
+        seenAt: nil, progression: row.progression)
+}
+
+/// The server's list with that workout's box in it.
+func watchBoxList(_ state: SessionDropBundleState, itemID: String = "lamp_lesser") throws -> WorkoutLogDrops {
+    try WorkoutLogDrops(.init(bundles: [.init(workoutID: "evening-row", occurredAt: Date(timeIntervalSince1970: 100), state: state,
+                                              items: [.init(itemID: itemID, quantity: 2)])], fragmentSets: []))
 }
 
 func watchCorrection(id: String = watchEventID(30), deleting workoutID: String? = nil) throws -> CorrectionOutcomePayload {

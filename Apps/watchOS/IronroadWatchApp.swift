@@ -202,6 +202,11 @@ struct IronroadWatchApp: App {
                                 outcomePath = [.forecastToday]
                             }
                         },
+                        onInventory: { captured in
+                            guard notifications.isCurrentPresentation(captured) else { return }
+                            notifications.presentedOutcome = nil
+                            outcomePath = [.tab(.inventory)]
+                        },
                         onConnection: { captured in
                             guard notifications.isCurrentRecovery(captured) else { return }
                             connectionRecovery = captured.presentation
@@ -213,7 +218,8 @@ struct IronroadWatchApp: App {
                             guard notifications.isCurrentRecovery(captured) else { return }
                             notifications.presentedOutcome = nil
                             outcomePath = []
-                        }
+                        },
+                        readDrops: { try await workouts.drops() }
                     )
                 }
             }

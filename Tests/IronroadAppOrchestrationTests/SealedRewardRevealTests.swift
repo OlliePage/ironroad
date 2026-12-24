@@ -111,7 +111,8 @@ struct SealedRewardRevealTests {
     @Test func theRevealCopyIsRegisteredAndPassesTheSpeechRule() {
         SealedRewardRevealCopy.registerDisplayStrings()
         let entries = DisplayCopyRegistry.allDisplayStrings().filter { $0.context == "sealedRewardReveal" }.map(\.text)
-        for expected in ["LOOT BOX", "CLUE CASKET", SealedRewardRevealCopy.openOnPhone, SealedRewardRevealCopy.unreadable] {
+        for expected in ["LOOT BOX", "CLUE CASKET", SealedRewardRevealCopy.openOnPhone, SealedRewardRevealCopy.viewLog,
+                         SealedRewardRevealCopy.unreadable] {
             #expect(entries.contains(expected), "\(expected) is not registered")
         }
         for text in entries {

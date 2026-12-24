@@ -38,7 +38,12 @@ public struct SealedRewardReveal: Sendable, Equatable {
         state = .opened(opened)
     }
 
-    public func asListed(in drops: WorkoutLogDrops) -> SealedRewardReveal { self }
+    /// The same reveal, open if the Log's listing says that the drop has been
+    /// opened: on another page, or before the app last started.
+    public func asListed(in drops: WorkoutLogDrops) -> SealedRewardReveal {
+        guard isShut, case .opened(let drop)? = drops.reveal(for: dropID)?.state else { return self }
+        return SealedRewardReveal(opened: drop, casket: casket)
+    }
 
     /// Still shut as far as this screen knows: a tap may open it.
     public var isShut: Bool {
@@ -122,6 +127,8 @@ public enum SealedRewardRevealCopy {
     public static let unreadable = "Couldn't show what was inside. Check your inventory."
     /// The Watch never holds the app write key, so it cannot open a drop.
     public static let openOnPhone = "Sealed. Open it on your iPhone."
+    /// Its result's button while the drop is sealed, which shows the workout.
+    public static let viewLog = "View the log"
 
     public static func heading(_ casket: SealedRewardReveal.Casket) -> String {
         switch casket {
@@ -138,7 +145,7 @@ public enum SealedRewardRevealCopy {
 
     static var all: [String] {
         let fixed = [sealed, sealedElsewhere, opening, opened, stillSealed, openAction, addedToBag, itemsFound, commonAdded, alreadyOpened,
-                     empty, unreadable, openOnPhone, continueToReward, done, takeAll]
+                     empty, unreadable, openOnPhone, viewLog, continueToReward, done, takeAll]
         let pieces = OutfitLadder.live.itemIDs.compactMap(EquipmentBoostSummary.chestLine)
         return fixed + pieces + [false, true].compactMap { clueCasket -> String? in
             SealedRewardReveal(reward: .sealed(dropID: "sample", clueCasket: clueCasket)).map { heading($0.casket) }

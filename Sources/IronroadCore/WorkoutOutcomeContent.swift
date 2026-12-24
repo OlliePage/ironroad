@@ -326,14 +326,14 @@ public struct EnglishWorkoutOutcomeContentV3: WorkoutOutcomeContentProviding {
         guard case .sealed(_, let clueCasket)? = arguments.reward else {
             throw WorkoutOutcomeContentError.invalidFacts
         }
-        let container = clueCasket ? "clue casket" : "loot box"
+        let container = clueCasket ? SealedRewardWords.clueCasket : SealedRewardWords.lootBox
         // A clue can complete on a sitting that earned no whole XP; "0 XP
         // earned" would be the unclear copy the design warns against.
         let xp = EnglishWorkoutOutcomeContentV1.grouped(arguments.wholeXP)
         let inside = EnglishWorkoutOutcomeContentV2.activityPart(of: arguments)
         let body = arguments.wholeXP > 0
-            ? "\(xp) XP earned from \(arguments.workoutTitle)\(inside). A \(container) is waiting."
-            : "A \(container) from \(arguments.workoutTitle) is waiting."
+            ? "\(xp) XP earned from \(arguments.workoutTitle)\(inside)." + SealedRewardWords.waits(container)
+            : SealedRewardWords.waits(container, from: arguments.workoutTitle)
         return WorkoutOutcomeContent(
             title: clueCasket ? "Clue scroll complete" : "Loot found",
             body: body,
@@ -341,6 +341,39 @@ public struct EnglishWorkoutOutcomeContentV3: WorkoutOutcomeContentProviding {
             actionIdentifier: .openLoot,
             actionTitle: clueCasket ? "Open casket" : "Open loot"
         )
+    }
+}
+
+/// How a result speaks of its box: as it is stored, while the box is sealed,
+/// and once it has been opened.
+enum SealedRewardWords {
+    static let lootBox = "loot box", clueCasket = "clue casket"
+    static let openedAction = "View inventory"
+
+    /// After the sentence about the XP.
+    static func waits(_ container: String) -> String { " A \(container) is waiting." }
+    /// Alone, when the workout earned no XP.
+    static func waits(_ container: String, from workoutTitle: String) -> String { "A \(container) from \(workoutTitle) is waiting." }
+
+    /// `body` with its box open, or nil if it does not speak of one that waits.
+    /// Only what the workout forged comes after the box. A workout's title may
+    /// say the same words, and has more after it.
+    static func opened(_ body: String) -> String? {
+        func last(_ words: String) -> Range<String.Index>? {
+            body.range(of: words, options: .backwards).flatMap { place in
+                let rest = body[place.upperBound...]
+                return rest.isEmpty || rest.hasPrefix(" Forged ") ? place : nil
+            }
+        }
+        for container in [lootBox, clueCasket] {
+            if let place = last(waits(container)) {
+                return body.replacingCharacters(in: place, with: " Its \(container) is open.")
+            }
+            if body.hasPrefix("A \(container) from "), let place = last(" is waiting.") {
+                return "The" + body.replacingCharacters(in: place, with: " is open.").dropFirst()
+            }
+        }
+        return nil
     }
 }
 
@@ -412,7 +445,7 @@ public struct EnglishWorkoutOutcomeContentV1: WorkoutOutcomeContentProviding {
         case .sealedReward:
             return WorkoutOutcomeContent(
                 title: "Loot found",
-                body: "+\(xp) XP from \(arguments.workoutTitle). A loot box is waiting.",
+                body: "+\(xp) XP from \(arguments.workoutTitle)." + SealedRewardWords.waits(SealedRewardWords.lootBox),
                 iconToken: .adventureLog,
                 actionIdentifier: .openLoot,
                 actionTitle: "Open loot"
