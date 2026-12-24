@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-12-23",
+    "asOf": "2026-12-24",
     "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -4232,10 +4232,11 @@
         "sh-lamp-small-faults",
         "pl-privacy-extension-files",
         "sh-energy-card-narrow",
-        "pl-release-tool-faults"
+        "pl-release-tool-faults",
+        "pl-image-package-layer"
       ],
       "evidence": [],
-      "updated": "2026-12-23"
+      "updated": "2026-12-24"
     },
     {
       "id": "go-update-progress",
@@ -11988,7 +11989,7 @@
         "Tests/IronroadCoreTests/HeartRateQueryScanTests.swift",
         "docs/operations/2026-12-23-outfits-release.md",
         "docs/operations/production-runbook.md (A release in 20 minutes)",
-        "scripts/app_check.py: never run yet, needs the Mac; the server half timed once, 23 December 2026: about 4 minutes of work, plus 13 lost to a fault since fixed",
+        "the server half timed twice on 23 December 2026, on a slow Mac: 16.8 minutes to the end of the boot check, 14 of them for Fly to build the image, then 27.5 for the whole half",
         "scripts/tests/test_app_check.py",
         "scripts/tests/test_snapshot_rehearsal_speed.py",
         "teardown 2026-12-23: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
@@ -12389,6 +12390,22 @@
       ],
       "evidence": [],
       "updated": "2026-12-23"
+    },
+    {
+      "id": "pl-image-package-layer",
+      "area": "platform",
+      "title": "The server image stops recompiling its packages",
+      "status": "branch",
+      "size": "S",
+      "summary": "Building the image took 11 of the 27 minutes of the server's half of the v39 release, and about 7 of those compiled third-party packages that had not changed. The packages get a layer of their own that the builder keeps, so a release compiles only Ironroad's code.",
+      "depends": [
+        "pl-release-20-minutes"
+      ],
+      "evidence": [
+        "On Linux, 24 December 2026: the second build compiled only Ironroad's six modules; both servers link the same 2,539 files and have the same 234,589 symbols as one built the old way; the finished image passed the boot check, way back included; a changed source file reused the packages layer. Compile 463 s before, 324 to 366 s after. Not timed on Fly yet"
+      ],
+      "updated": "2026-12-24",
+      "branch": "claude/compassionate-meitner-1sjk5z"
     },
     {
       "id": "sh-energy-card-narrow",
