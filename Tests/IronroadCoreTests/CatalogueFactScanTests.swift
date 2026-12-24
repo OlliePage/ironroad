@@ -3,15 +3,17 @@ import Testing
 
 /// A page that writes an item's name or a boost's figure itself goes out of step
 /// with the catalogue. An item newer than the app showed its raw id on the phone
-/// and a proper name on the Watch, and the Barbell's page had its boost typed in.
-/// `ItemCatalog.name(of:)` names every item, and `EquipmentBoostSummary` words
-/// every boost.
+/// and a proper name on the Watch. The Barbell's page had its boost typed in on
+/// the phone, and worked out in words of its own on the Watch.
+/// `ItemCatalog.name(of:)` names every item. `EquipmentBoostSummary` and
+/// `EquipmentCatalog.activeEffects` word the boosts.
 @Suite("Catalogue fact scan")
 struct CatalogueFactScanTests {
     /// A fallback for an unknown item, other than a word for that very place.
     private static let ownName = try! NSRegularExpression(
         pattern: #"ItemCatalog\.item\((?:[^()]|\([^()]*\))*\)\?\.name\s*\?\?\s*[^\s"]"#)
-    private static let typedBoost = try! NSRegularExpression(pattern: #""[^"\n]*\+\d+%[^"\n]*""#)
+    /// A boost's figure typed in, or worked out from its multiplier.
+    private static let ownBoost = try! NSRegularExpression(pattern: #""[^"\n]*\+\d+%[^"\n]*"|\.multiplier\s*-\s*1\b"#)
 
     /// The line each match starts on, with its number.
     private static func matches(of pattern: NSRegularExpression, in source: String) -> [String] {
@@ -46,12 +48,16 @@ struct CatalogueFactScanTests {
             // ItemCatalog.item(id)?.name ?? id.rawValue, and "+5% XP"
             Text("+5% CHEST XP")
             Text("+\(percent)% CHEST XP")
+            let percent = (boost.multiplier - 1) * 100
             """#
         #expect(Self.matches(of: Self.ownName, in: source) == [
             "1: let a = ItemCatalog.item(id)?.name ?? id.rawValue",
             "2: let b = ItemCatalog.item(ItemID(rawValue: raw))?.name",
         ])
-        #expect(Self.matches(of: Self.typedBoost, in: source) == [#"6: Text("+5% CHEST XP")"#])
+        #expect(Self.matches(of: Self.ownBoost, in: source) == [
+            #"6: Text("+5% CHEST XP")"#,
+            "8: let percent = (boost.multiplier - 1) * 100",
+        ])
     }
 
     @Test("Every page names an item it does not know through the catalogue")
@@ -60,9 +66,9 @@ struct CatalogueFactScanTests {
         #expect(found.isEmpty, "Use ItemCatalog.name(of:) instead:\n\(found.joined(separator: "\n"))")
     }
 
-    @Test("No page has a boost's figure typed in")
+    @Test("No page types in a boost's figure or works it out")
     func boosts() throws {
-        let found = try Self.found(Self.typedBoost)
+        let found = try Self.found(Self.ownBoost)
         #expect(found.isEmpty, "Use EquipmentBoostSummary instead:\n\(found.joined(separator: "\n"))")
     }
 }

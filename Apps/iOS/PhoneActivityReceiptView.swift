@@ -186,7 +186,7 @@ struct PhoneActivityReceiptView: View {
                     .foregroundStyle(IronroadStyle.muted)
             } else {
                 ForEach(receipt.finds, id: \.itemID) { find in
-                    Text("\(ItemCatalog.item(ItemID(rawValue: find.itemID))?.name ?? find.itemID) × \(find.quantity)")
+                    Text("\(ItemCatalog.name(of: ItemID(rawValue: find.itemID))) × \(find.quantity)")
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(IronroadStyle.levelUp)
                 }

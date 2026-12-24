@@ -2235,7 +2235,7 @@ struct PhoneDropItemRow: View {
     let stack: ItemStack
 
     private var name: String {
-        ItemCatalog.item(stack.itemID)?.name ?? stack.itemID.rawValue
+        ItemCatalog.name(of: stack.itemID)
     }
 
     var body: some View {

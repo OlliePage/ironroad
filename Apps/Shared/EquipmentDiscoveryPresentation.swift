@@ -19,8 +19,7 @@ enum EquipmentDiscoveryPresentation {
     static func replacementWarning(_ find: EquipmentDiscoveryPayload) -> String? {
         if find.isEquipped { return nil }
         if let current = find.currentSlotItemID, current != find.item.id {
-            let name = ItemCatalog.item(current)?.name ?? current.rawValue
-            return "Replaces \(name)."
+            return "Replaces \(ItemCatalog.name(of: current))."
         }
         if find.item.slot == .shield {
             return "Replaces a two-handed weapon."

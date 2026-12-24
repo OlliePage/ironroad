@@ -49,6 +49,6 @@ struct WatchQuestsScreen: View {
         }
     }
     private func rewardName(_ id: String) -> String {
-        ItemCatalog.item(ItemID(rawValue: id))?.name ?? id.replacingOccurrences(of: "_", with: " ")
+        ItemCatalog.name(of: ItemID(rawValue: id))
     }
 }

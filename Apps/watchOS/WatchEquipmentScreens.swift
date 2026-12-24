@@ -598,7 +598,7 @@ private extension WornLoadout.Occupant {
     var name: String {
         switch self {
         case .barbell(let owned): owned.item.name
-        case .bagItem(let itemID): WatchEquipmentPresentation.name(of: itemID)
+        case .bagItem(let itemID): ItemCatalog.name(of: itemID)
         }
     }
 }
@@ -677,9 +677,8 @@ struct WatchEquipmentItemFacts: View {
                 Text(item.item.lore).ironroadText(.body, size: 13).foregroundStyle(WatchWorkoutStyle.muted)
             }
             WatchWorkoutPanel(title: item.isEquipped ? "ACTIVE EFFECTS" : "EFFECTS WHEN WORN", seed: 3_819) {
-                ForEach(Array(item.item.xpBoosts.enumerated()), id: \.offset) { _, boost in
-                    IronroadStyle.numberText(WatchEquipmentPresentation.effect(boost), size: 13)
-                        .accessibilityIdentifier("watch.equipment.effect.\(boost.skill.rawValue)")
+                ForEach(EquipmentBoostSummary.rows(equippedItems: [item.item]), id: \.text) { boost in
+                    IronroadStyle.numberText(boost.text, size: 13)
                 }
                 if item.item.xpBoosts.isEmpty { Text("No XP effects.").ironroadText(.body, size: 13) }
             }
@@ -765,7 +764,7 @@ struct WatchBagItemFacts: View {
 
     var body: some View {
         VStack(spacing: 7) {
-            WatchWorkoutPanel(title: WatchEquipmentPresentation.name(of: itemID).uppercased(), seed: 3_821) {
+            WatchWorkoutPanel(title: ItemCatalog.name(of: itemID).uppercased(), seed: 3_821) {
                 WatchBagItemArt(entry: WatchBagArt.entry(for: itemID))
                     .frame(maxWidth: .infinity).frame(height: 76)
                 IronroadStyle.numberText(holdingText, size: 13).foregroundStyle(WatchWorkoutStyle.gold)
@@ -782,18 +781,5 @@ struct WatchBagItemFacts: View {
                 WatchWorkoutPanel(title: "WHEN DRUNK", seed: 3_823) { Text(drink).ironroadText(.body, size: 13) }
             }
         }
-    }
-}
-
-enum WatchEquipmentPresentation {
-    /// The server can give something that is newer than this app.
-    static func name(of itemID: ItemID) -> String {
-        ItemCatalog.item(itemID)?.name ?? itemID.rawValue.replacingOccurrences(of: "_", with: " ").capitalized
-    }
-
-    static func effect(_ boost: EquipmentXPBoost) -> String {
-        let percent = (boost.multiplier - 1) * 100
-        let amount = percent.formatted(.number.precision(.fractionLength(0...2)))
-        return "\(percent >= 0 ? "+" : "")\(amount)% \(boost.skill.displayName) XP on \(boost.exerciseTag) exercises."
     }
 }

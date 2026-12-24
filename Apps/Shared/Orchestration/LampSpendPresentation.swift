@@ -74,7 +74,7 @@ public enum LampSpendPresentation {
     }
 
     public static func lampName(_ grade: LampGrade) -> String {
-        ItemCatalog.item(grade.itemID)?.name ?? grade.itemID.rawValue
+        ItemCatalog.name(of: grade.itemID)
     }
 
     public static func confirmationTitle(grade: LampGrade, quantity: Int, skill: Skill) -> String {

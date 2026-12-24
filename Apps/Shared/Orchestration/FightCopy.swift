@@ -203,7 +203,7 @@ public enum FightCopy {
     }
 
     private static func itemName(_ id: ItemID) -> String {
-        (ItemCatalog.item(id)?.name ?? id.rawValue).lowercased()
+        ItemCatalog.name(of: id).lowercased()
     }
 
     private static func prayerName(_ id: PrayerID) -> String {

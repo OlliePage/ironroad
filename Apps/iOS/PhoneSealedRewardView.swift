@@ -374,7 +374,7 @@ struct PhoneSealedRewardView: View {
             let target = CGPoint(x: centre.x, y: centre.y)
             let x = from.x + (target.x - from.x) * t
             let y = from.y + (target.y - from.y) * t - CGFloat(sin(t * .pi)) * 28
-            let name = ItemCatalog.item(stack.itemID)?.name ?? stack.itemID.rawValue
+            let name = ItemCatalog.name(of: stack.itemID)
             VStack(spacing: 3) {
                 PhoneBagItemArt(stack: ItemStack(itemID: stack.itemID, quantity: 1))
                     .frame(width: max(1, min(70, layout.itemWidth - 10)),

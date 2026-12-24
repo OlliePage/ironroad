@@ -48,7 +48,7 @@ struct PhoneBagItemDetail: View {
     private var content: some View {
         ScrollView {
             VStack(spacing: 24) {
-                Text(ItemCatalog.item(stack.itemID)?.name ?? stack.itemID.rawValue)
+                Text(ItemCatalog.name(of: stack.itemID))
                     .font(.system(.title, design: .serif).bold())
                 PhoneBagItemArt(stack: stack).frame(height: 240)
                 Text("Quantity: \(stack.quantity)").font(.headline)

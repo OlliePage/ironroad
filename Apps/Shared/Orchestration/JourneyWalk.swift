@@ -395,8 +395,7 @@ public enum JourneyWalkCopy {
     }
 
     static func itemPhrase(_ item: JourneyArrivalItemPayload) -> String {
-        let name = ItemCatalog.item(ItemID(rawValue: item.itemID))?.name
-            ?? item.itemID.replacingOccurrences(of: "_", with: " ").capitalized
+        let name = ItemCatalog.name(of: ItemID(rawValue: item.itemID))
         return item.quantity == 1 ? name : "\(item.quantity) × \(name)"
     }
 }

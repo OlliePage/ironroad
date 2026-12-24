@@ -99,12 +99,12 @@ struct PhoneInventoryScreen: View {
         }
         if let stack = wearableStack(at: index),
            let rows = PhoneBagItemMenu.wearRows(for: stack.itemID, isUpdating: wearIsUpdating) {
-            return (ItemCatalog.item(stack.itemID)?.name ?? stack.itemID.rawValue, rows)
+            return (ItemCatalog.name(of: stack.itemID), rows)
         }
         if mixingAvailable, let id = arrangement.slots[index],
            let stack = bagItems.first(where: { "bag:\($0.itemID.rawValue)" == id }),
            let rows = PhoneBagItemMenu.mixRows(for: stack.itemID, isUpdating: wearIsUpdating || mixIsUpdating) {
-            return (ItemCatalog.item(stack.itemID)?.name ?? stack.itemID.rawValue, rows)
+            return (ItemCatalog.name(of: stack.itemID), rows)
         }
         if let stack = lampStack(at: index), let grade = LampGrade(itemID: stack.itemID) {
             let name = LampSpendPresentation.lampName(grade)
@@ -127,7 +127,7 @@ struct PhoneInventoryScreen: View {
                 .accessibilityIdentifier("phone.inventory.grid")
                 if let mixingFrom {
                     HStack {
-                        Text("Use \(ItemCatalog.item(mixingFrom)?.name ?? mixingFrom.rawValue) with…")
+                        Text("Use \(ItemCatalog.name(of: mixingFrom)) with…")
                             .ironroadText(.body, size: 14).foregroundStyle(IronroadStyle.cream)
                             .lineLimit(2).minimumScaleFactor(0.8)
                             .accessibilityIdentifier("phone.inventory.mix.selection")
@@ -274,7 +274,7 @@ struct PhoneInventoryScreen: View {
                         } label: {
                             HStack {
                                 PhoneBagItemArt(stack: stack, fit: .slot).frame(width: 48, height: 48)
-                                Text("\(ItemCatalog.item(stack.itemID)?.name ?? stack.itemID.rawValue) × \(stack.quantity)")
+                                Text("\(ItemCatalog.name(of: stack.itemID)) × \(stack.quantity)")
                                 Spacer(minLength: 8)
                                 PhoneLinkChevron().foregroundStyle(.secondary)
                             }.frame(minHeight: 44)
