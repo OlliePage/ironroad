@@ -90,3 +90,13 @@ Made by the session that fixed the reports, under the same instruction.
 | T6 | A page about an activity says a loot box is waiting and does not name what is in it. | Naming it would spoil the opening. | `ActivityReceiptPayload.findsSealed` |
 | T7 | A loot box in the inventory opens into a sealed chest that needs one more tap, and the chest is drawn smaller inside a panel. | Nobody opens one by accident, and its buttons stay clear of the floating bar. | `PhoneSealedRewardPanel` |
 | T8 | An exercise the player added in Hevy can win a rosette, and the page then names it. Barbell, dumbbell and machine versions of one lift share a record. | A rosette with nothing to explain it was the fault reported. | `LiftRecords` |
+
+## From the faults noted during December's releases
+
+Made on 24 December by the same session, under the same instruction.
+
+| # | Choice | Why | To undo it |
+|---|---|---|---|
+| T9 | A workout's notification counts the run, ride or row logged in it, and says how much of the XP and Kinetics is theirs. One that Apple Health had sent already is left out, and a workout of nothing else raises no second alert. | It said "No XP was awarded" about a row that had paid, and one Apple Health sends was announced then. | `readActivitiesForNotice` |
+| T10 | "Update", on a planned routine that has changed in Hevy, keeps your set changes only where the exercise still has as many sets of the same types. | A plan knows a set by its place, so a change could land on another exercise. | `RoutinePlanAdapter.overrides(_:movedFrom:to:)` |
+| T11 | Once its loot box is open, a workout's result says "Its loot box is open." and its button leads to the inventory. The Watch also shows what was in it. While the box is shut the Watch's button says "View the log", which is what it opens: only the iPhone opens a box. | The words are stored with the result and said for good that the box waits, and the Watch's button said "Open loot". | `SealedRewardWords`, `WatchResultBox` |
