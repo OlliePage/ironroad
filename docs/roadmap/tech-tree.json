@@ -12000,7 +12000,7 @@
         "Tests/IronroadCoreTests/HeartRateQueryScanTests.swift",
         "docs/operations/2026-12-23-outfits-release.md",
         "docs/operations/production-runbook.md (A release in 20 minutes)",
-        "scripts/app_check.py: never run yet, needs the Mac; the server half timed once, 23 December 2026: about 4 minutes of work, plus 13 lost to a fault since fixed",
+        "the server half timed twice on 23 December 2026, on a slow Mac: 16.8 minutes to the end of the boot check, 14 of them for Fly to build the image, then 27.5 for the whole half",
         "scripts/tests/test_app_check.py",
         "scripts/tests/test_snapshot_rehearsal_speed.py",
         "teardown 2026-12-23: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
@@ -12048,7 +12048,7 @@
       "id": "qa-native-suites-green-oct",
       "area": "quality",
       "title": "iPhone test suites green again after the October changes",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Eight iPhone tests fail on clean master since mid-October: two expect the old fight-rules number, three read banner and skill-history text that iOS 27 text recognition runs together, one diary celebration test asks isHittable of a working button, and two read the Total level line that now sits behind the floating bar. Root-cause each and repair it without weakening what it checks.",
       "depends": [
@@ -12056,11 +12056,11 @@
         "qa-ui-suite-green-sep28"
       ],
       "evidence": [
-        "docs/qa/2026-12-22-october-testflight-reports.md"
+        "docs/qa/2026-12-22-october-testflight-reports.md",
+        "docs/qa/2026-12-23-december-test-finds.md"
       ],
-      "updated": "2026-12-23",
-      "branch": "claude/release-2026-12-23",
-      "session": "claude/release-2026-12-23 — The tests that tap through the iPhone app, run again on the app of TestFlight build 3607"
+      "updated": "2026-12-24",
+      "branch": "claude/release-2026-12-23"
     },
     {
       "id": "qa-older-drafts-settled",
@@ -12391,16 +12391,22 @@
       "id": "pl-release-tool-faults",
       "area": "platform",
       "title": "Release scripts: faults two real releases found",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Two releases on 23 December 2026 were the first real runs of the new release path, and each showed faults in the scripts, none in a server or an app. A resumed upload forgot to wait for the server. A rehearsal label used twice could make an old check pass for a new server. The boot check went on waiting for a server that had already crashed. The checks after a deploy let the app go before the live reads. The app check had never been run and ignored the setting for a slow Mac.",
-      "session": "claude/release-tool-faults — Fix the faults the two December releases showed in the release scripts",
       "depends": [
         "pl-release-20-minutes",
         "pl-release-1224"
       ],
-      "evidence": [],
-      "updated": "2026-12-23"
+      "evidence": [
+        "docs/operations/production-runbook.md",
+        "scripts/tests/test_app_check.py",
+        "scripts/tests/test_snapshot_rehearsal_bootcheck.py",
+        "scripts/tests/test_testflight_upload.py",
+        "tools/roadmap/tests/test_storage.py"
+      ],
+      "updated": "2026-12-24",
+      "branch": "claude/release-tool-faults"
     },
     {
       "id": "pl-image-package-layer",
@@ -12426,7 +12432,7 @@
       "title": "The iPhone app is a fifth smaller",
       "status": "active",
       "size": "S",
-      "summary": "The released iPhone app carried 41 of its 198 MB for developer builds alone: the picture sheets of an old figure that no released app draws, and the files of the planner's demo. Release builds leave both folders out, and the upload refuses an app that still has them.",
+      "summary": "The released iPhone app carried 42 of its 207 MB for developer builds alone: the picture sheets of an old figure that no released app draws, and the files of the planner's demo. Release builds leave both folders out, and the upload refuses an app that still has them.",
       "session": "claude/small-faults-releases — the code is finished and in a draft pull request; the long test runs come after the Mac's restart",
       "depends": [
         "pl-release-20-minutes"
@@ -12483,7 +12489,7 @@
       "status": "active",
       "size": "S",
       "summary": "A run, ride or row logged inside a Hevy workout is paid under an entry of its own. The Log adds that XP to the workout's row, but the sentence the server writes for the notification and the result counted only the lifts. A Hevy workout that is only a run was announced as 'No XP was awarded', and one with a run in it was announced with too little. The sentence now gives the total of the workout's row and says how much of it the run earned. Apple Health may send the run first; a workout of nothing else then raises no second alert. New workouts only: a stored result never changes.",
-      "session": "claude/small-faults-releases — the code is finished and in a draft pull request; the long test runs come after the Mac's restart",
+      "session": "claude/small-faults-releases — the code and its test pages are finished and in a draft pull request; the long test runs come after the Mac's restart",
       "depends": [
         "nt-headline-whole-xp"
       ],
@@ -12497,7 +12503,7 @@
       "status": "active",
       "size": "M",
       "summary": "An opened loot box no longer looks sealed on its workout's result, on the iPhone or the Watch. Reset on a planned exercise brings the routine's own sets back at once. A planned run, ride or swim from Hevy is done when only the Watch recorded it. A plan whose routine changed can be updated. 22 small buttons take a touch beside their word. An item newer than the app has a name in words, and one still being read no longer leaves its square empty. The Watch says that a creatine shake or a Bonus XP Potion is drunk on the iPhone. The server's log shows when a device registers. Each with a test that failed first.",
-      "session": "claude/small-faults-releases — the code is finished and in a draft pull request; the long test runs come after the Mac's restart",
+      "session": "claude/small-faults-releases — the code and its test pages are finished and in a draft pull request; the long test runs come after the Mac's restart",
       "depends": [
         "sh-small-faults-next"
       ],
