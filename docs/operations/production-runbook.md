@@ -426,6 +426,15 @@ everything else, so all that goes before them must fit in about 11 minutes.
 `make update` prints how long each of its stages took, and `report` prints the server's half against the limit. If a release
 goes over, fix the slowest part before the next one.
 
+**The server image keeps its packages.** Building it took 11 minutes for v39, the
+longest step of the server's half. The Dockerfile now compiles the third-party
+packages in a layer of their own, which the builder reuses. On a four-core Linux
+machine that took the compile from 463 seconds to between 324 and 366
+(24 December 2026). On Fly it has not been timed yet. The first image after a
+change to `Package.swift`, `Package.resolved`, `scripts/image_stub_sources.py` or
+the base image compiles the packages again, and takes a few minutes longer than
+it used to. So does the first one on a new builder.
+
 **What a release waits for.** Whatever protects the data or stops a broken app:
 
 - the package tests, the script tests, and every iPhone and Watch unit test;
