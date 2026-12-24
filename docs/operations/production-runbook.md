@@ -408,7 +408,10 @@ python3 scripts/snapshot_rehearsal.py all --preapprove-rehearsal
 
 Before starting, make sure that the Mac has Docker (the boot check needs it) and
 is running at full speed. On 23 December 2026 one ran at 0.79 GHz instead of
-about 4.4, and every build and test took roughly five times as long.
+about 4.4, and every build and test took roughly five times as long. On the Mac
+with the 1 TB drive, first run `export IRONROAD_APP_CHECK_BUILD="$HOME/Library/Caches/ironroad-app-check"`
+in the terminal of `make update-after-server`: its simulators hang on an app that
+was built on that drive.
 
 **The server's half has been timed twice**, on 23 December 2026, on a Mac running
 at about a fifth of its speed. The first time, from the inventory to the end of the

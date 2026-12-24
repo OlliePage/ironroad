@@ -84,11 +84,11 @@ on the other Mac. Each is checked against its own volume UUID before anything is
 The exact clean source runs all script tests, the real Swift suite
 (`scripts/test.sh`) and the app check (`scripts/app_check.py`: every iPhone and
 Watch unit test and four screen tests, on simulators) beside a generic iOS
-Release archive. The app check makes an iPhone simulator called "Ironroad release
-check" the first time, and uses the Watch simulator `Apple Watch Series 11 (46mm)`;
-`IRONROAD_PHONE_SIMULATOR` and `IRONROAD_WATCH_SIMULATOR` name others. On a Mac
-whose simulators hang when an app opens a file on an external drive, set
-`IRONROAD_APP_CHECK_BUILD` to a folder on the internal one. If the
+Release archive. The app check makes two simulators the first time, "Ironroad
+release check" and "Ironroad release check Watch"; `IRONROAD_PHONE_SIMULATOR` and
+`IRONROAD_WATCH_SIMULATOR` name others. On a Mac whose simulators hang when an app
+opens a file on an external drive, as the 1 TB one's do, set
+`IRONROAD_APP_CHECK_BUILD` to a folder on the internal one, with 10 GiB free. If the
 simulators themselves are broken, `upload --skip-app-check "<reason>"` leaves it
 out and records why. Never use that for a failing test. The tests and the archive
 are joined before anything is audited or exported: if the tests fail the archive is

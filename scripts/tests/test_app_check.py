@@ -84,12 +84,15 @@ class SimulatorTests(unittest.TestCase):
             return text if arguments[0] == 'list' else 'MADE-1\n'
         return app_check.simulators(simctl, environment or {}), calls
 
-    def test_the_iphone_is_one_kept_for_this_and_made_the_first_time(self):
-        chosen, calls = self.choose(listing(('iPhone 17 Pro', 'IN-USE', True), WATCH))
-        self.assertEqual(chosen, ('MADE-1', 'WATCH-1'))
-        self.assertEqual(calls[-1], ('create', app_check.PHONE_NAME, app_check.PHONE_MODEL))
+    def test_both_are_kept_for_this_and_made_the_first_time(self):
+        # Not whatever Xcode brought along: the Mac of build 3608 had no Series 11 to find.
+        chosen, calls = self.choose(listing((app_check.PHONE_MODEL, 'IN-USE', True),
+                                            (app_check.WATCH_MODEL, 'IN-USE-2', True)))
+        self.assertEqual(chosen, ('MADE-1', 'MADE-1'))
+        self.assertEqual(calls[1:], [('create', app_check.PHONE_NAME, app_check.PHONE_MODEL),
+                                     ('create', app_check.WATCH_NAME, app_check.WATCH_MODEL)])
 
-    def test_it_is_found_again_the_next_time(self):
+    def test_they_are_found_again_the_next_time(self):
         chosen, calls = self.choose(listing((app_check.PHONE_NAME, 'KEPT-1', True), WATCH))
         self.assertEqual((chosen, len(calls)), (('KEPT-1', 'WATCH-1'), 1))
 
@@ -97,12 +100,13 @@ class SimulatorTests(unittest.TestCase):
         text = listing(('My phone', 'MINE', True), ('My watch', 'WRIST', True))
         chosen, _ = self.choose(text, {'IRONROAD_PHONE_SIMULATOR': 'My phone', 'IRONROAD_WATCH_SIMULATOR': 'WRIST'})
         self.assertEqual(chosen, ('MINE', 'WRIST'))
-        with self.assertRaisesRegex(app_check.AppCheckError, 'Nobody'):
-            self.choose(text, {'IRONROAD_PHONE_SIMULATOR': 'Nobody'})
+        for setting in ('IRONROAD_PHONE_SIMULATOR', 'IRONROAD_WATCH_SIMULATOR'):
+            with self.assertRaisesRegex(app_check.AppCheckError, f"'Nobody'.*{setting}"):
+                self.choose(text, {setting: 'Nobody'})
 
     def test_one_whose_system_is_missing_is_not_used(self):
-        with self.assertRaisesRegex(app_check.AppCheckError, 'IRONROAD_WATCH_SIMULATOR'):
-            self.choose(listing((app_check.WATCH_NAME, 'OLD', False)))
+        chosen, _ = self.choose(listing((app_check.PHONE_NAME, 'KEPT-1', True), (app_check.WATCH_NAME, 'OLD', False)))
+        self.assertEqual(chosen, ('KEPT-1', 'MADE-1'))
 
 
 class RunTests(unittest.TestCase):
@@ -131,6 +135,14 @@ class RunTests(unittest.TestCase):
             with patch.object(app_check, 'commands', commands), patch.dict(os.environ, environment):
                 self.run_check([])
         self.assertEqual(used, [None, Path('/internal/apps')])
+
+    def test_a_disk_without_room_for_the_apps_is_left_alone(self):
+        # The folder above may be on the Mac's own disk, which nothing else in a release watches.
+        for free, expected in ((9 * 1024**3, (1, 0)), (11 * 1024**3, (0, 2))):
+            with patch.object(app_check.shutil, 'disk_usage', return_value=SimpleNamespace(free=free)) as asked, \
+                    patch.dict(os.environ, {'IRONROAD_APP_CHECK_BUILD': str(ROOT / 'scripts/not/yet/made')}):
+                self.assertEqual(self.run_check([0, 0]), expected)
+            self.assertEqual(asked.call_args.args, (ROOT / 'scripts',))
 
     def test_an_earlier_result_is_kept(self):
         with tempfile.TemporaryDirectory() as folder:
