@@ -137,6 +137,28 @@ public enum SealedRewardRevealCopy {
         }
     }
 
+    /// The button that leads to the sealed drop, in the words of its notification.
+    public static func openTitle(_ casket: SealedRewardReveal.Casket) -> String {
+        switch casket {
+        case .loot: "Open loot"
+        case .clue: "Open casket"
+        }
+    }
+
+    /// Why a drop did not open from the Watch, which asks through the iPhone.
+    public static func watchFailure(_ error: any Error) -> String {
+        switch error as? DropRelayFailure ?? .unconfirmed {
+        case .phoneAway: "Bring your iPhone closer, then tap again."
+        case .phoneNotReady: "Open Iron Road on your iPhone, then tap again."
+        case .connectionChanged: "Your iPhone's account changed. Tap again."
+        case .writeNotConfigured: "To open loot, reconnect your iPhone with a full setup code in Settings → Connection."
+        case .notFinal: "This loot isn't ready yet. Try again in a moment."
+        case .missing: "This loot is no longer on the server, so it can't be opened."
+        case .unauthorised: "The server rejected the access key. Check it in Settings on your iPhone."
+        case .unconfirmed: "No answer yet. Tap to check."
+        }
+    }
+
     public static func result(for opened: OpenedWorkoutDrop) -> String {
         if opened.items.isEmpty { return empty }
         return ([opened.alreadyOpened ? alreadyOpened : addedToBag]
@@ -147,8 +169,8 @@ public enum SealedRewardRevealCopy {
         let fixed = [sealed, sealedElsewhere, opening, opened, stillSealed, openAction, addedToBag, itemsFound, commonAdded, alreadyOpened,
                      empty, unreadable, openOnPhone, viewLog, continueToReward, done, takeAll]
         let pieces = OutfitLadder.live.itemIDs.compactMap(EquipmentBoostSummary.chestLine)
-        return fixed + pieces + [false, true].compactMap { clueCasket -> String? in
-            SealedRewardReveal(reward: .sealed(dropID: "sample", clueCasket: clueCasket)).map { heading($0.casket) }
+        return fixed + pieces + DropRelayFailure.allCases.map(watchFailure) + [SealedRewardReveal.Casket.loot, .clue].flatMap {
+            [heading($0), openTitle($0)]
         }
     }
 

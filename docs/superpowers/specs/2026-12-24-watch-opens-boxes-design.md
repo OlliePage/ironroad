@@ -1,7 +1,7 @@
 # Opening a loot box on the Watch: design
 
-Status: built on `claude/watch-opens-boxes`. The choices are Claude's and can be overruled (T12 in
-[the list](../../product/2026-12-22-decisions-made-for-ollie.md)).
+Status: being built on `claude/watch-opens-boxes`. The choices are Claude's, not approved by Ollie, and
+can be overruled (T12 in [the list](../../product/2026-12-22-decisions-made-for-ollie.md)).
 Date: 24 December 2026. Roadmap node: `sh-watch-opens-boxes`.
 
 ## Why
@@ -32,8 +32,9 @@ If it does not open, the chest stays shut, the page says why, and another tap tr
 | Iron Road on the iPhone was not ready. | Open Iron Road on your iPhone, then tap again. |
 | The iPhone has moved to another account. | Your iPhone's account changed. Tap again. |
 | The iPhone may only read. | To open loot, reconnect your iPhone with a full setup code in Settings → Connection. |
-| The workout's Energy result is not final. | This workout's Energy result isn't final yet. Try again in a moment. |
-| The workout is gone. | This workout is no longer on the server, so its loot can't be opened. |
+| The workout's Energy result is not final. | This loot isn't ready yet. Try again in a moment. |
+| The workout is gone. | This loot is no longer on the server, so it can't be opened. |
+| The server refused the iPhone's key. | The server rejected the access key. Check it in Settings on your iPhone. |
 | The answer was lost. | No answer yet. Tap to check. |
 
 ## How it works

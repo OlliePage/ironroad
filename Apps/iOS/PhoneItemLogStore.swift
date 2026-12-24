@@ -51,18 +51,12 @@ final class PhoneItemLogStore: ObservableObject {
         return isLoading ? .loading : .failed(errorMessage)
     }
 
-    /// Only the server's transaction can prove this grant was a first find.
-    /// Old servers omit the metadata; a duplicate, malformed or stale-account
-    /// response never manufactures a NEW badge from an incomplete local log.
+    /// `WorkoutLogDrops.firstFinds`, for the account that is still connected. A
+    /// stale-account response never makes a NEW badge from an incomplete local log.
     func newEntries(in response: OpenDropsResponse, requestedWorkoutID: String,
                     identity: ReadRequestIdentity) -> Set<String> {
-        guard identity == ReadRequestIdentity.current(settings),
-              let opened = try? WorkoutLogDrops.opened(response, requestedWorkoutID: requestedWorkoutID),
-              !opened.alreadyOpened, let newItemIDs = response.newItemIDs else { return [] }
-        let granted = Set(opened.items.map(\.itemID.rawValue))
-        let fresh = Set(newItemIDs)
-        guard fresh.count == newItemIDs.count, fresh.isSubset(of: granted) else { return [] }
-        return fresh
+        guard identity == ReadRequestIdentity.current(settings) else { return [] }
+        return WorkoutLogDrops.firstFinds(in: response, requestedWorkoutID: requestedWorkoutID)
     }
 
     func setActive(_ value: Bool) {
