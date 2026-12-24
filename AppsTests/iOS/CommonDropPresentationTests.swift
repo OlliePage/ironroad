@@ -352,6 +352,10 @@ final class CommonDropPresentationTests: XCTestCase {
     /// The answer to the tap was lost, and then the Log's listing says that the chest is open.
     func testAChestFoundOpenAfterAFailedTapIsDrawnOpen() async throws {
         let drop = try Self.validatedDrop(items: Self.commonItems + [.init(itemID: "lamp_standard", quantity: 1)])
+        let arrived = try WorkoutViewHost(ShownChest.Page(chest: ShownChest(SealedRewardReveal(opened: drop))))
+        defer { arrived.close() }
+        _ = try await arrived.renderedText(test: self, name: "chest-open-on-arrival") { $0.contains("already opened") || $0.contains("added to your") }
+        let open = arrived.picture()
         var tapped = try XCTUnwrap(SealedRewardReveal(reward: .sealed(dropID: Self.workoutID)))
         XCTAssertTrue(tapped.beginOpening())
         let chest = ShownChest(tapped)
@@ -364,13 +368,15 @@ final class CommonDropPresentationTests: XCTestCase {
         chest.reveal = SealedRewardReveal(opened: drop)
         let found = try await host.renderedText(test: self, name: "chest-found-open") { $0.contains("already opened") || $0.contains("added to your") }
         XCTAssertFalse(found.contains("still sealed"), found)
-        let picture = try recognizedWindowLines(host.window).image
-        let arrived = try WorkoutViewHost(ShownChest.Page(chest: ShownChest(SealedRewardReveal(opened: drop))))
-        defer { arrived.close() }
-        _ = try await arrived.renderedText(test: self, name: "chest-open-on-arrival") { $0.contains("already opened") || $0.contains("added to your") }
-        let difference = try Self.differingShare(picture, recognizedWindowLines(arrived.window).image)
-        // The sparks in the chest's light drift with the clock, so two pictures of one
-        // open chest differ as well: by 0.5% of their points on 24 December 2026.
+        // The page fades from the shut chest to the open one, and its words can be read
+        // before that is over. The sparks in the chest's light drift with the clock, so two
+        // pictures of one open chest differ as well: by 0.5% of their points on 24 December 2026.
+        var difference = 1.0
+        for _ in 0..<50 where difference >= 0.02 {
+            try await Task.sleep(for: .milliseconds(100))
+            difference = try Self.differingShare(host.picture(), open)
+        }
+        host.attach(host.picture(), to: self, name: "chest-found-open-settled")
         XCTAssertLessThan(difference, 0.02, "The same open chest looks different when a failed tap came before it.")
     }
 

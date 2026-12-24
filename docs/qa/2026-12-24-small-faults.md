@@ -76,7 +76,7 @@ offers no set of the session to change until it has read the session again.
 ## The tests
 
 Each was seen failing before its fix, for the reason it was written, unless the last column says
-otherwise. "Not yet" means that a copy of the app with the old fault put back is waiting for its run.
+otherwise.
 
 | Test | What it holds | Seen failing |
 |---|---|---|
@@ -86,7 +86,7 @@ otherwise. "Not yet" means that a copy of the app with the old fault put back is
 | `WorkoutOutcomeSealedRewardTests`, `wordsOnceOpened` | The words for a box and a casket, with XP and without, in today's wording and the first one | Yes |
 | `earlierWordsOnceOpened`, `otherWordsOnceOpened` | Only the box's own sentence changes, also in a result of an earlier server and with Kinetics after it; a result that leads with a level keeps its words | The first: yes. The second holds what must stay |
 | `testAResultKnowsThatItsBoxWasOpenedElsewhere` | The page itself, opened again from the bell | Yes: "A loot box is waiting." and "Continue" |
-| `testAChestFoundOpenAfterAFailedTapIsDrawnOpen` | The drawing of a chest that turns out to be open after its opening failed | Not yet |
+| `testAChestFoundOpenAfterAFailedTapIsDrawnOpen` | The drawing of a chest that turns out to be open after its opening failed | Yes, with the old fault put back: 7.4% of the picture differed, where 2% is allowed |
 | `boxOpenedOnTheIPhone`, `levelUpWithAnOpenBox`, `openBoxShowsItsItems` | The Watch: its words, its button, what was in an open box, and nothing named while it is shut | Yes, with the old fault put back |
 | `testAResultShowsWhatWasInItsOpenedBoxAndLeadsToTheInventory` | The Watch's page itself, from the list to the Inventory | Yes, with the old fault put back: the page never listed what was in the box |
 | `test_a_release_leaves_out_what_only_developer_builds_use` | The project's setting, and that the upload refuses an app with either folder | Yes: both halves, one after the other |
@@ -95,8 +95,8 @@ otherwise. "Not yet" means that a copy of the app with the old fault put back is
 | `XPForecastSetEditTests`, `resetGoesBackToTheRoutine`, `lateFiguresThenReset`, `opensRightAfterASave` | What Reset goes back to: after an earlier visit, with figures that come in late, and on a page opened before a save has been worked out | The first two: yes. The third: yes, with the fault put back |
 | `testAPageOpenedRightAfterAResetShowsTheRoutinesSets` | The page itself | Yes: 85 kg where the routine has 60 |
 | `XPForecastServiceTests`, `updateKeepsChangesWithTheirSets` | Which changes stay when the routine has a warm-up more, another order, an exercise less or twice | Yes |
-| `testItsCardOffersToTakeTheChangesIn`, `testUpdateTakesARoutinesChangesIn` | The button: there when the routine has changed, gone once pressed | The first: yes. The second: not yet |
-| `updateUnderWay`, `updateBehindAnotherWeek`, `updateWithNoAnswer`, `updateTurnedDown`, `testItsPageOffersNoSetsWhileTheChangesAreTakenIn` | No set of the session can be changed until it has been read again, on whatever week the player is; the server's refusal says that the routine has gone | Not yet |
+| `testItsCardOffersToTakeTheChangesIn`, `testUpdateTakesARoutinesChangesIn` | The button: there when the routine has changed, gone once pressed | The first: yes. The second: yes, with the old fault put back |
+| `updateUnderWay`, `updateBehindAnotherWeek`, `updateWithNoAnswer`, `updateTurnedDown`, `testItsPageOffersNoSetsWhileTheChangesAreTakenIn` | No set of the session can be changed until it has been read again, on whatever week the player is; the server's refusal says that the routine has gone | Yes, with the old fault put back |
 | `exercisesReadOnce` | A forecast asks Hevy for its exercises once | Yes, with the second reading put back |
 | `refreshReadsThePlans` | After Refresh in the list of routines, a plan that is behind says so | Yes: the plans were not read again |
 | `XPForecastServiceTests`, `healthSettlesARoutineOfItsActivity` | A swim settles a routine of a swim; not one with a lift in it, another activity, or general cardio | Yes |
@@ -113,15 +113,15 @@ Three tests were mended rather than written:
 - `testABagCasketOpensSealedInsideTheInventoryAndAsksOnlyWhenTapped` asked whether the bag's
   square "can be touched". The answer has been no for everything in the bag since a layer was
   laid over it, chest or not. It now touches an item under the open chest, and touches it again
-  once the chest has gone. It passes, and has not been seen failing yet.
+  once the chest has gone. It fails, as it should, when the bag under the chest takes touches.
 - `testWeighingALiftRaisesItsXP` never looked at the XP. It does now.
-  It passes, and has not been seen failing yet.
+  It fails, as it should, when a weight brings no XP.
 - The lamp's two picture tests held the lamp for 1.5 seconds. A hold takes one second of
   watching, and a slow Mac needs more. They hold for three.
 
 The iPhone's test of items without a picture had a copy of the package's list, and the
 guide for new items said to change both. It now reads the list itself.
-It passes, and has not been seen failing yet.
+It fails, as it should, when an item without a picture is not on that list.
 
 ## Left as they are
 
@@ -139,19 +139,23 @@ It passes, and has not been seen failing yet.
 
 | What | Commit | Result |
 |---|---|---|
-| The package's tests for these faults | a copy of the work as it was before `3d0938968` | 266 tests, all passed |
-| The wording of a result with a box | the same | 17 tests, all passed |
-| All 60 scans of the sources | `ef0f8572e` | Passed |
-| The iPhone app's own tests for these faults | `f538ed22a` | 134 of 135 passed. The other was the new test of the chest, whose own limit was too strict: the light in an open chest moves, so two pictures of it differ a little. The limit has been raised, and the test has to run again |
+| The whole package, with every scan of the sources | `ef0f8572e` | 5,563 tests, all passed |
+| The iPhone app's own tests | `ef0f8572e`, `f53227404` | 1,124 tests, all passed |
 | Taps on the iPhone: Reset, Update, the XP a weight brings, and the casket in the bag | `f538ed22a` | 4 tests, all passed |
 | The Watch app's own tests | `f538ed22a` | 259 tests, all passed |
-| The Watch's page of a result with an opened box | `3d0938968` | Passed, and its picture was looked at |
+| Every test that taps through the Watch app | `3d0938968` | 15 of 20 passed. The other five refuse a Watch of this size |
 | A release build of the iPhone app | `f538ed22a` | Built, without the two folders |
+
+The new test of the chest failed twice before it was right, and the app was right both times. The
+light in an open chest moves, so two pictures of it differ a little. And the page fades from the shut
+chest to the open one: on a fast Mac the picture was taken halfway.
+
+The app's code is the same in all of these commits.
 
 **Still to run, after the Mac's restart on 24 December:**
 
-- every test that taps through the iPhone app, about 177 of them, on the last commit
-- the whole package and all of the iPhone app's own tests, on the last commit
+- every test that taps through the iPhone app, about 177 of them. Those for the changes in this
+  branch have passed; the rest are there to show that nothing else broke
 - with a practice server: a lost fight, which has never passed, and a workout removed and the
   notifications, which passed on December's app and have not on this branch
 - five of the Watch's tap-through tests. They accept only a 40 or 45 mm Watch, and the one here is
@@ -164,5 +168,6 @@ It passes, and has not been seen failing yet.
   package. The two have not met.
 - The faint picture of an item that has not been read yet was not looked at on the screen.
 - The size is what the two folders took up in the app sent to Apple as build 3608. A release build
-  of this branch, made on this Mac, has neither folder and lacks nothing else. What a phone
-  downloads was not compared.
+  of this branch, made on this Mac, has neither folder and lacks nothing else. It has
+  not been started: the code copes without both folders, and a test holds that for the
+  pictures. What a phone downloads was not compared.

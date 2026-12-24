@@ -194,16 +194,19 @@ tests that open a page during a rub now say themselves when the iPhone answers.
 
 | What | Commit | Result |
 |---|---|---|
-| The whole package | `080018c9b` | 5,542 tests, and one failed: a new sentence on the Watch was not in the house typeface. Put right in `61b5e67cb` |
-| All 60 scans of the sources, that one among them | `ef0f8572e` | Passed |
-| The iPhone app's own tests | `080018c9b` | 1,114 tests, all passed |
+| The whole package, with every scan of the sources | `ef0f8572e` | 5,563 tests, all passed |
+| The iPhone app's own tests | `ef0f8572e`, `f53227404` | 1,124 tests, all passed |
+| Taps on the iPhone: the lamp page five times, the Achievements list, a refused body weight, a routine without weights, and a field in Settings | `ef0f8572e` | 9 tests, all passed. Six of them had never run on a finished app before, though the pages they guard are in build 3608 |
 | The Watch app's own tests | `f538ed22a` | 259 tests, all passed |
+| Every test that taps through the Watch app | `3d0938968` | 15 of 20 passed. The other five refuse a Watch of this size |
 | With a practice server | `23a890c0f` | A workout sent to the phone, the upload of Energy readings and a new best passed |
+
+The app's code is the same in all of these commits but the last.
 
 **Still to run, after the Mac's restart on 24 December:**
 
-- every test that taps through the iPhone app, about 177 of them, on the last commit
-- the whole package and all of the iPhone app's own tests, on the last commit
+- every test that taps through the iPhone app, about 177 of them. Those for the changes in this
+  branch have passed; the rest are there to show that nothing else broke
 - with a practice server: a lost fight, which has never passed, and a workout removed and the
   notifications, which passed on December's app and have not on this branch
 - five of the Watch's tap-through tests. They accept only a 40 or 45 mm Watch, and the one here is
