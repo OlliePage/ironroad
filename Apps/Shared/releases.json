@@ -4,6 +4,7 @@
     {
       "date": "2026-12-25",
       "notes": [
+        "If the Connection page can't save, it now says why right above the Save button.",
         "A workout's notification now counts the run, ride or row inside it.",
         "A workout's notification now rounds its XP the way its page does."
       ]

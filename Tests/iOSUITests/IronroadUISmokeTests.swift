@@ -595,8 +595,8 @@ final class IronroadUISmokeTests: XCTestCase {
             "an empty server field must not display the real address as its placeholder: it reads as filled in"
         )
 
-        // And the refusal must be visible beside the fields, not buried in
-        // the footer's small print.
+        // And the refusal must be a row of its own, not buried in the
+        // footer's small print.
         reveal("phone.settings.save")
         button("phone.settings.save").tap()
         reveal("phone.settings.error")
