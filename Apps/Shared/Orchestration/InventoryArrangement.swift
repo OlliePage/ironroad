@@ -76,7 +76,12 @@ struct InventoryArrangement: Codable, Equatable, Sendable {
 
     /// The picture that stands in for a placed item until the reading that
     /// lists it arrives. Nil once it has: an item still missing then has gone.
-    static func unreadArt(for id: String, clues: ClueScrollBag, equipmentWasRead: Bool) -> String? { nil }
+    static func unreadArt(for id: String, clues: ClueScrollBag, equipmentWasRead: Bool) -> String? {
+        if clues.mayHold(id) { return "NavQuests" }
+        guard !equipmentWasRead else { return nil }
+        // A held copy is named by its item and the workout it came from.
+        return EquipmentCatalog.all.first { id == $0.id.rawValue || id.hasPrefix($0.id.rawValue + "@") }?.assetName
+    }
 
     @discardableResult
     mutating func move(_ id: String, to destination: Int) -> Bool {

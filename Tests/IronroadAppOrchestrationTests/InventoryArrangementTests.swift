@@ -74,7 +74,7 @@ struct InventoryArrangementTests {
     }
 
     /// The line under the grid counts these squares, so none may look empty.
-    @Test("An item that has not been read yet is drawn in its square, and one that has gone is not")
+    @Test("An item that has not been read yet has a picture for its square, and one that has gone has none")
     func unreadItemsHaveAPicture() throws {
         let clue = "clue:held", barbell = "ironbound_barbell@workout-1"
         func art(_ id: String, _ clues: ClueScrollBag, equipmentWasRead: Bool) -> String? {

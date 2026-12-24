@@ -374,6 +374,9 @@ struct PhoneInventoryScreen: View {
                 .opacity(clueScrolls.openingIDs.contains(id) ? 0.45 : 1)
         } else if let item = items.first(where: { $0.id == id }) {
             ItemSlotArtwork(assetName: item.item.assetName, interpolation: .none)
+        } else if let id, let art = InventoryArrangement.unreadArt(for: id, clues: clueScrolls.bag,
+                                                                   equipmentWasRead: viewModel.inventoryReady) {
+            ItemSlotArtwork(assetName: art, interpolation: .none).opacity(0.45)
         }
     }
 
