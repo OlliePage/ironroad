@@ -289,7 +289,8 @@ struct PhoneWorkoutOutcomeScreen: View {
                         .transition(.opacity)
                 }
 
-                if displayedPhase >= 2 {
+                // A workout of one row has no skills of its own to list.
+                if displayedPhase >= 2, !outcome.skillAwards.isEmpty {
                     xpBySkillFold(outcome)
                         .transition(.opacity)
                 }
@@ -460,34 +461,28 @@ struct PhoneWorkoutOutcomeScreen: View {
 
     private func skillAwards(_ awards: [WorkoutOutcomeSkillAward]) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            if awards.isEmpty {
-                Text("No skill XP was awarded.")
-                    .foregroundStyle(IronroadStyle.muted)
-                    .padding(.vertical, 10)
-            } else {
-                ForEach(awards, id: \.skill) { award in
-                    HStack(spacing: 10) {
-                        SkillIcon(skill: award.skill)
-                            .frame(width: 38, height: 38)
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(award.skill.displayName)
-                                .font(IronroadStyle.gameFont(size: 18))
-                                .foregroundStyle(IronroadStyle.cream)
-                        }
-                        Spacer()
-                        IronroadStyle.numberText("+\(XPFormat.whole(award.xpAwarded)) XP", size: 19)
-                            .foregroundStyle(IronroadStyle.figure)
+            ForEach(awards, id: \.skill) { award in
+                HStack(spacing: 10) {
+                    SkillIcon(skill: award.skill)
+                        .frame(width: 38, height: 38)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(award.skill.displayName)
+                            .font(IronroadStyle.gameFont(size: 18))
+                            .foregroundStyle(IronroadStyle.cream)
                     }
-                    .padding(10)
-                    .stoneSurface(
-                        IronroadStyle.well,
-                        border: IronroadStyle.phoneBronze.opacity(0.64),
-                        cornerRadius: 4,
-                        seed: UInt64(9_200 + (Skill.allCases.firstIndex(of: award.skill) ?? 0))
-                    )
-                    .muscleMemoryEdge(award.muscleMemoryBonusXP > 0, cornerCut: 4)
-                    .accessibilityIdentifier("phone.outcome.skill-award.\(award.skill.rawValue)")
+                    Spacer()
+                    IronroadStyle.numberText("+\(XPFormat.whole(award.xpAwarded)) XP", size: 19)
+                        .foregroundStyle(IronroadStyle.figure)
                 }
+                .padding(10)
+                .stoneSurface(
+                    IronroadStyle.well,
+                    border: IronroadStyle.phoneBronze.opacity(0.64),
+                    cornerRadius: 4,
+                    seed: UInt64(9_200 + (Skill.allCases.firstIndex(of: award.skill) ?? 0))
+                )
+                .muscleMemoryEdge(award.muscleMemoryBonusXP > 0, cornerCut: 4)
+                .accessibilityIdentifier("phone.outcome.skill-award.\(award.skill.rawValue)")
             }
         }
     }

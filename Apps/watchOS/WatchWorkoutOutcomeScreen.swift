@@ -92,7 +92,7 @@ enum WatchOutcomeFeedback {
         let hasIncrease = outcome.progression.map { !$0.levelIncreases.isEmpty }
             ?? outcome.skillAwards.contains { $0.levelAfter > $0.levelBefore }
         if hasIncrease { return .levelUp }
-        return outcome.totalXP > 0 ? .success : .none
+        return outcome.earnedXP ? .success : .none
     }
 
     static func haptic(for item: ProgressionInboxItem) -> WatchOutcomeHaptic {
@@ -108,7 +108,9 @@ enum WatchOutcomeFeedback {
 struct WatchProgressionFacts {
     let item: ProgressionInboxItem
 
-    var workoutXP: Double? { item.workoutOutcome?.totalXP }
+    /// The workout's own. Nil when it earned none itself, as with a workout of one row,
+    /// which is paid under an id of its own.
+    var workoutXP: Double? { item.workoutOutcome.flatMap { $0.skillAwards.isEmpty ? nil : $0.totalXP } }
     var revealsWorkout: Bool { item.workoutOutcome != nil }
     var snapshotAt: Date? {
         switch item {
@@ -232,20 +234,15 @@ struct WatchWorkoutOutcomeScreen: View {
             Text(outcome.schemaVersion == 2 ? "WORKOUT XP" : "SKILL XP")
                 .font(IronroadStyle.gameFont(size: 17))
                 .foregroundStyle(IronroadStyle.figure)
-            if outcome.skillAwards.isEmpty {
-                Text("No skill XP awarded")
-                    .font(.system(size: 11))
-                    .foregroundStyle(IronroadStyle.muted)
-            } else {
-                ForEach(outcome.skillAwards, id: \.skill) { award in
-                    WatchOutcomeSkillAwardRow(award: award)
-                }
+            ForEach(outcome.skillAwards, id: \.skill) { award in
+                WatchOutcomeSkillAwardRow(award: award)
             }
         }
     }
 
     func finalSummary(_ outcome: WorkoutOutcomePayload) -> some View {
-        VStack(spacing: 5) {
+        let workoutXP = WatchProgressionFacts(item: .outcome(outcome)).workoutXP
+        return VStack(spacing: 5) {
             WatchOutcomeIcon(token: outcome.presentation.iconToken)
                 .frame(width: 38, height: 38)
             Text(outcome.workoutTitle)
@@ -253,8 +250,15 @@ struct WatchWorkoutOutcomeScreen: View {
                 .foregroundStyle(IronroadStyle.figure)
                 .lineLimit(2)
                 .multilineTextAlignment(.center)
-            IronroadStyle.numberText("+\(XPFormat.whole(outcome.totalXP)) \(outcome.schemaVersion == 2 ? "workout XP" : "XP")", size: 21)
-                .foregroundStyle(IronroadStyle.levelUp)
+            if let workoutXP {
+                IronroadStyle.numberText("+\(XPFormat.whole(workoutXP)) \(outcome.schemaVersion == 2 ? "workout XP" : "XP")", size: 21)
+                    .foregroundStyle(IronroadStyle.levelUp)
+            } else {
+                Text(outcome.presentation.body)
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(IronroadStyle.cream)
+                    .multilineTextAlignment(.center)
+            }
             WatchSessionBonusLines(bonuses: outcome.bonuses)
             Text("Total level \(outcome.totalLevelAfter)")
                 .font(.system(size: 11, weight: .semibold))
@@ -262,7 +266,7 @@ struct WatchWorkoutOutcomeScreen: View {
             Text(outcome.occurredAt.formatted(date: .abbreviated, time: .shortened))
                 .font(.system(size: 9))
                 .foregroundStyle(IronroadStyle.muted)
-            skillSplit(outcome)
+            if workoutXP != nil { skillSplit(outcome) }
             if outcome.progression != nil {
                 currentStats(WatchProgressionFacts(item: .outcome(outcome)))
             }

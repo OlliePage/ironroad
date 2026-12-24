@@ -26,7 +26,7 @@ public struct SmallCelebrationNotice: Sendable, Equatable, Identifiable {
 
     /// Reuses the accepted terminal summary; current Stats deltas never rewrite its copy.
     public static func workoutXP(outcome: WorkoutOutcomePayload, configurationVersion: Int) -> Self? {
-        guard let outcome = try? outcome.validated(), outcome.seenAt == nil, outcome.totalXP >= 1,
+        guard let outcome = try? outcome.validated(), outcome.seenAt == nil, outcome.earnedXP,
               outcome.presentation.category == .workoutSummary,
               outcome.presentation.iconToken == .adventureLog,
               outcome.reward == nil, outcome.petWins.isEmpty,
