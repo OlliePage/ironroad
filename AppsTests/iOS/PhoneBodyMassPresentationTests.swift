@@ -13,7 +13,8 @@ final class PhoneBodyMassPresentationTests: XCTestCase {
         let host = try makeHost(fixture.model)
         defer { host.close() }
         let text = try await host.renderedText(test: self, name: "body-weight-current-average-and-latest",
-            until: { $0.contains("80 kg") && $0.contains("90 kg") })
+            until: { text in ["80 kg", "90 kg", "7-day average", "latest measurement", "last saved", "measured",
+                              "record weight"].allSatisfy(text.contains) })
         XCTAssertTrue(text.contains("80 kg") && text.contains("90 kg"), text)
         XCTAssertTrue(text.contains("7-day average") && text.contains("latest measurement"), text)
         XCTAssertTrue(text.contains("last saved") && text.contains("measured"), text)
@@ -29,7 +30,8 @@ final class PhoneBodyMassPresentationTests: XCTestCase {
         let host = try makeHost(fixture.model)
         defer { host.close() }
         try await settle()
-        let text = try host.renderedText(test: self, name: "body-weight-configured-default")
+        let text = try await host.renderedText(test: self, name: "body-weight-configured-default",
+            until: { text in ["30 kg", "server default", "no measurement used yet"].allSatisfy(text.contains) })
         XCTAssertTrue(text.contains("30 kg") && text.contains("server default"), text)
         XCTAssertTrue(text.contains("no measurement used yet"), text)
         XCTAssertFalse(text.contains("7-day average"), text)
@@ -49,7 +51,9 @@ final class PhoneBodyMassPresentationTests: XCTestCase {
         let host = try makeHost(restored)
         defer { host.close() }
         try await settle()
-        let text = try host.renderedText(test: self, name: "body-weight-offline-last-recorded")
+        let text = try await host.renderedText(test: self, name: "body-weight-offline-last-recorded",
+            until: { text in ["90 kg", "using your last recorded weight", "last updated", "reach the server"]
+                .allSatisfy(text.contains) })
         XCTAssertTrue(text.contains("90 kg") && text.contains("using your last recorded weight"), text)
         XCTAssertTrue(text.contains("last updated") && text.contains("reach the server"), text)
         XCTAssertFalse(text.contains("hevy synced") || text.contains("weight recorded."), text)

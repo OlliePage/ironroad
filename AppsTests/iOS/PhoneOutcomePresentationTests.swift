@@ -241,11 +241,10 @@ final class PhoneOutcomePresentationTests: XCTestCase {
         defer { host.close() }
         try await settle()
         try await settle()
-        func levels(_ text: String) -> String {
-            text.replacingOccurrences(of: "\\s*→\\s*", with: " → ", options: .regularExpression)
-        }
-        let text = levels(try await host.renderedText(test: self, name: "canonical-reduced-motion",
-            until: { levels($0).contains("1 → 4") && levels($0).contains("1 → 2") }))
+        // Read once, because the facts must be there by now, and at 1x, where both arrows are found.
+        let page = try PageReading(host.window, scale: 1)
+        host.attach(page.image, to: self, name: "canonical-reduced-motion")
+        let text = page.text.replacingOccurrences(of: "\\s*→\\s*", with: " → ", options: .regularExpression)
         XCTAssertFalse(text.contains("4 levels gained!"), "A raised-level receipt has no level-count card: \(text)")
         XCTAssertFalse(text.contains("fitness level"), "A legacy receipt has no snapshot for a Fitness tile: \(text)")
         // The stored aggregate body ("Chest 1 → 4 · Triceps 1 → 2") is no

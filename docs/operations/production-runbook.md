@@ -481,8 +481,8 @@ again at another size only while a word that the test waits for is missing
 (`PageReading` in `AppsTests/iOS/PhoneWorkoutPresentationTests.swift`). On the same Mac
 the 261 tests then took 7.5 minutes instead of 14. None was left out, and one reading
 finds more of the words than the two did. In a release the app check should now need
-about 22 minutes instead of 28.6, which is as long as the package tests take. Both have
-to get shorter before the app's half fits into 20 minutes.
+about 22 minutes instead of 28.6. The package tests take as long and the archive takes
+19, so all three have to get shorter before the app's half fits into 20 minutes.
 
 **The server image keeps its packages.** Building it took 11 minutes for v39, the
 longest step of the server's half. The Dockerfile now compiles the third-party

@@ -1172,17 +1172,17 @@ func pictureAttachment(_ image: UIImage, name: String) -> XCTAttachment {
 /// result, and its lines, lowercased, each with Vision's normalized box, whose
 /// origin is at the bottom left.
 ///
-/// Every size of picture makes Vision misread one word in fifty or so, and each
-/// size misreads others. Until 25 December 2026 a page was read at 1x and at 3x,
-/// and small print was taken from the second. On 87 pages of these tests that
-/// missed 45 of 1,664 words; one reading at 1.5x missed 33, and in the smallest
-/// print 3 of 83 against 10. It takes half as long. Where a word is lost or two
-/// run together ("80kg"), wait for it with `renderedText(test:name:until:)`:
-/// that reads the page again at another size.
+/// Every size of picture makes Vision misread one to three words in a hundred,
+/// and each size misreads others. Until 25 December 2026 a page was read at 1x
+/// and at 3x, and small print was taken from the second. On 87 pages of these
+/// tests that missed 45 of 1,664 words; one reading at 1.5x missed 33, in half
+/// the time. Where a word is lost or two run together ("80kg"), wait for it with
+/// `renderedText(test:name:until:)`: that reads the page again at another size.
 @MainActor
 struct PageReading {
-    /// The sizes to read a page at, the best one first.
-    static let scales: [CGFloat] = [1.5, 1, 2, 1.25, 3]
+    /// The sizes to read a page at, the best one first. It comes twice, so that a
+    /// page that changed just after the first reading is judged at that size too.
+    static let scales: [CGFloat] = [1.5, 1.5, 1, 2, 1.25, 3]
 
     let image: UIImage
     let lines: [(text: String, box: CGRect)]
@@ -1245,8 +1245,8 @@ private func latinLookalikes(_ text: String) -> String {
 }
 
 /// "That is not on the page" is worth only as much as the reading: words that are
-/// drawn and not read pass for absent ones. So one reading must find the smallest
-/// print that the app has, in the app's own type and colours.
+/// drawn and not read pass for absent ones. So one reading must find the app's
+/// small print, from 8 points up, in type and colours like the app's.
 @MainActor
 final class PageReadingTests: XCTestCase {
     func testOneReadingFindsTheSmallestPrint() throws {

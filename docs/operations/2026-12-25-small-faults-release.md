@@ -20,6 +20,8 @@ since 04:45:49.** Both are built from master `f9fbe5e0`, the server as the rehea
 
 - Production snapshot `vs_mk24mzJBVjjkFXqYgQYPP`, 04:10:03 UTC, restored to the isolated Machine `8e4520b7614d08` on
   volume `vol_rnmwkp3mkk8pp814`. Both are kept, stopped, until the drill is signed off.
+  Later that day Ollie had the Machines and volumes of the eight rehearsals before it deleted from Fly: `rel1010`,
+  `rel1011`, `rel1011b`, `rel1012`, `rel1014`, `e1014`, `rel1223` and `rel1224`.
 - The release image, `registry.fly.io/ironroad@sha256:e54c4da4445aaf8cb71aa3ddd472953b9030cc86731bcaa013cdeda9a3393b7f`,
   had no migration to append. It started twice on a copy of the snapshot, in Docker on this Mac, and passed every
   check at the first attempt. The emulator's "Signal 4" crash of 23 December did not come back: Docker's Linux machine

@@ -937,8 +937,8 @@ with that system may still run the test.
 **What happened.** Many tests inside the iPhone app draw a page and read its words back from the
 picture. Each page was read at two sizes, with the small print taken from the larger one, because
 one size had misread it in October. That was more than half of these tests' time, and they stand in
-front of every release. Measured on 87 of their pages, every size loses about one word in fifty, and
-each size loses different ones. The two readings together missed 45 of 1,664 words; a single one at
+front of every release. Measured on 87 of their pages, the three sizes tried lose between one word in
+35 and one in 70, and each loses different ones. The two readings together missed 45 of 1,664 words; a single one at
 one and a half times the size missed 33.
 
 **What to do.** Use `renderedText(test:name:until:)` and name in `until` every word that the test

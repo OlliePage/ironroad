@@ -87,7 +87,10 @@ struct WorkoutReadModelTests {
         try await timer.waitForCalls(1)
         #expect(model.snapshots.contains { $0.decayWarning != nil })
         await timer.release(1)
-        for _ in 0..<100 where model.snapshots.contains(where: { $0.decayWarning != nil }) { await Task.yield() }
+        let deadline = ContinuousClock.now + workoutTestWaitLimit
+        while model.snapshots.contains(where: { $0.decayWarning != nil }), ContinuousClock.now < deadline {
+            await Task.yield()
+        }
         #expect(model.snapshots.allSatisfy { $0.decayWarning == nil })
         #expect(await api.calls == 1)
     }
