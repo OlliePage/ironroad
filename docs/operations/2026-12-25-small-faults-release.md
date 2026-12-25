@@ -105,8 +105,8 @@ built from master `f9fbe5e0`, the same commit as the server.
 and waited for it. The archive was ready after 19 minutes and the package tests after 22 and a half. The app check
 needed 28.6 minutes: 26.5 for the iPhone, 10 of them to compile it beside everything else, and 2 for the Watch. What
 takes the time inside the app's tests is reading: they draw a page and read its words back from the picture. In a
-sample of one test that was 72% of the time, and each page is read twice. Shortening that, without leaving a test out,
-is the next step towards 20 minutes ([runbook](production-runbook.md#a-release-in-20-minutes)). The Mac plays a part
+sample of one test that was 72% of the time, and each page was read twice. Later that day the tests were changed to
+read it once, without leaving a test out ([runbook](production-runbook.md#a-release-in-20-minutes)). The Mac plays a part
 too: its own fan does not turn, and just after the release it ran at 2.3 GHz, about half its full speed.
 
 ## Afterwards, on the same code
@@ -122,9 +122,9 @@ On 25 December 2026, on this Mac's own simulators, with the app exactly as it wa
 | The five Watch tests that need a small Watch | All passed on a 40 mm Watch, with a build that differs from the released one only in the text of What's new |
 
 **None of them found a fault in the app.** Eight no longer fitted it, or tripped over the way they were written: the two
-that failed, five of the seven with a practice server, and one on the Watch. They are mended in branch
-`claude/screen-test-finds` (card `qa-screen-tests-dec25`), and the rows below the first are with the mended tests. The
-lessons page in that branch says how to avoid each.
+that failed, five of the seven with a practice server, and one on the Watch. They have been mended since (card
+`qa-screen-tests-dec25`), and the rows below the first are with the mended tests. The
+[lessons page](../lessons-learned.md) says how to avoid each.
 
 - **Running away from a fight passed for the first time.** The test had skipped itself since it was written on 6
   September, because no practice player could run. Since 28 September that takes Endurance 50; four long runs give it.

@@ -931,6 +931,23 @@ watchOS 26 had; watchOS 27 has a Close button and a second one there.
 its message. Find Apple's parts by what they are for, and keep the old form as long as a simulator
 with that system may still run the test.
 
+### Read a drawn page once, and wait for the words you need
+*2026-12-25*
+
+**What happened.** Many tests inside the iPhone app draw a page and read its words back from the
+picture. Each page was read at two sizes, with the small print taken from the larger one, because
+one size had misread it in October. That was more than half of these tests' time, and they stand in
+front of every release. Measured on 87 of their pages, every size loses about one word in fifty, and
+each size loses different ones. The two readings together missed 45 of 1,664 words; a single one at
+one and a half times the size missed 33.
+
+**What to do.** Use `renderedText(test:name:until:)` and name in `until` every word that the test
+looks for. It reads the page once, and again at another size only while one of them is missing.
+`renderedPage` also gives the picture and the place of each line, so no page needs a second reading
+for those. "80kg" for "80 kg" is a misreading: wait for the right words, never loosen the check. A
+check that something is *absent* gets no second chance, because a word that is lost passes for one
+that is not there. Draw the words once on purpose, and see that the test fails.
+
 ### A full Linux test run needs the source fixtures
 *2026-09-09*
 

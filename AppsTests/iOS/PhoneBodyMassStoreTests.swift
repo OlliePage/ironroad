@@ -318,11 +318,17 @@ actor ControlledMassAPI: BodyMassAPI {
         return massReceiptFixture(reading: reading, state: state, duplicate: duplicate)
     }
     func waitForReads(_ count: Int) async throws {
-        for _ in 0..<10_000 { if readCalls >= count { return }; await Task.yield() }
-        throw WorkoutReadTestError.timedOut
+        let deadline = ContinuousClock.now + workoutTestWaitLimit
+        while readCalls < count {
+            guard ContinuousClock.now < deadline else { throw WorkoutReadTestError.timedOut }
+            await Task.yield()
+        }
     }
     func waitForWrites(_ count: Int) async throws {
-        for _ in 0..<10_000 { if writes.count >= count { return }; await Task.yield() }
-        throw WorkoutReadTestError.timedOut
+        let deadline = ContinuousClock.now + workoutTestWaitLimit
+        while writes.count < count {
+            guard ContinuousClock.now < deadline else { throw WorkoutReadTestError.timedOut }
+            await Task.yield()
+        }
     }
 }

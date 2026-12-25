@@ -438,7 +438,8 @@ is over once production has changed, so its name is never used again.
 These minutes are the plan. The server's half kept to it for the first time on
 [25 December 2026](2026-12-25-small-faults-release.md); the app's half has not yet.
 Fly needs 11 to 14 minutes to build the image, the upload and Apple six to nine, and
-the app check took 28.6 minutes the first time it stood in a release.
+the app check took 28.6 minutes the first time it stood in a release. It has been made
+shorter since, as told below, and has not stood in a release again yet.
 
 **The server's half has been timed three times**, twice on 23 December 2026, on a Mac
 running at about a fifth of its speed. The first time, from the inventory to the end
@@ -468,13 +469,20 @@ all that goes before them must fit in 11 to 14 minutes. `make update` prints how
 each of its stages took, and `report` prints the server's half against the limit. If
 a release goes over, fix the slowest part before the next one.
 
-**That is now the check of the app.** On 25 December 2026 it took 28.6 minutes: 10 to
+**That was the check of the app.** On 25 December 2026 it took 28.6 minutes: 10 to
 compile the iPhone app while the archive and the package tests compiled too, 16 to run
-its tests, and 2 for the Watch. Fourteen of the 16 go on the 261 older tests, most of
-which draw a page and read its words back from the picture. The other 863 take 12
-seconds. In a sample of one test the reading was 72% of the time. Each page is read
-twice, because small print needs the sharper of two pictures. The card
-`pl-app-check-reads-once` is about reading less often. It leaves no test out.
+its tests, and 2 for the Watch. Fourteen of the 16 went on the 261 older tests, most of
+which draw a page and read its words back from the picture. The other 863 took 12
+seconds. Each page was read twice, at two sizes, and the reading was more than half of
+the time.
+
+**Since later that day a page is read once,** at one and a half times its size, and
+again at another size only while a word that the test waits for is missing
+(`PageReading` in `AppsTests/iOS/PhoneWorkoutPresentationTests.swift`). On the same Mac
+the 261 tests then took 7.5 minutes instead of 14. None was left out, and one reading
+finds more of the words than the two did. In a release the app check should now need
+about 22 minutes instead of 28.6, which is as long as the package tests take. Both have
+to get shorter before the app's half fits into 20 minutes.
 
 **The server image keeps its packages.** Building it took 11 minutes for v39, the
 longest step of the server's half. The Dockerfile now compiles the third-party

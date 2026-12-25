@@ -1,7 +1,6 @@
 import IronroadCore
 import SwiftUI
 import XCTest
-import Vision
 @testable import Ironroad
 
 /// Native fixtures exercise the actual views. They cannot register capability,
@@ -137,20 +136,13 @@ final class PhoneRoadwardenPresentationTests: XCTestCase {
         for stage in [RandomEventPresentationStage.lamp, .cosmetic] {
             let host = try WorkoutViewHost(PhoneRandomEventEncounter(notice: notice(verified: true),
                 stage: stage, advance: {}, skip: {}).environment(\.scenePhase, .active))
+            // A reading can omit a large bitmap heading entirely, so the wait asks for it too.
+            let reward = stage == .lamp ? "greater lamp" : "boots"
             let text = try await host.renderedText(test: self, name: "roadwarden-\(stage.rawValue)") {
-                $0.contains("added to your inventory")
+                $0.contains("added to your inventory") && $0.contains(reward)
             }
-            // The 1x pass can omit a large bitmap heading entirely. Keep the
-            // screen-scale reading as well; both come from the actual render.
-            let (image, _) = try recognizedWindowLines(host.window)
-            let request = VNRecognizeTextRequest()
-            request.recognitionLevel = .accurate
-            request.usesLanguageCorrection = false
-            try VNImageRequestHandler(cgImage: XCTUnwrap(image.cgImage)).perform([request])
-            let screenText = (request.results ?? []).compactMap { $0.topCandidates(1).first?.string.lowercased() }.joined(separator: " ")
             host.close()
-            let allReadings = text + " " + screenText
-            XCTAssertTrue(allReadings.contains(stage == .lamp ? "greater lamp" : "boots"), allReadings)
+            XCTAssertTrue(text.contains(reward), text)
             XCTAssertTrue(text.contains("added to your inventory"), text)
         }
     }

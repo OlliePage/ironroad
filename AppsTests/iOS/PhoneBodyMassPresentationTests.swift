@@ -12,8 +12,8 @@ final class PhoneBodyMassPresentationTests: XCTestCase {
         await fixture.model.refresh()
         let host = try makeHost(fixture.model)
         defer { host.close() }
-        try await settle()
-        let text = try host.renderedText(test: self, name: "body-weight-current-average-and-latest")
+        let text = try await host.renderedText(test: self, name: "body-weight-current-average-and-latest",
+            until: { $0.contains("80 kg") && $0.contains("90 kg") })
         XCTAssertTrue(text.contains("80 kg") && text.contains("90 kg"), text)
         XCTAssertTrue(text.contains("7-day average") && text.contains("latest measurement"), text)
         XCTAssertTrue(text.contains("last saved") && text.contains("measured"), text)

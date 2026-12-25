@@ -288,8 +288,7 @@ extension WorkoutLogDropPresentationTests {
                     .ignoresSafeArea())
                 defer { host.close() }
                 let name = "chest-\(button)-in-\(Int(size.width))-points"
-                _ = try await host.renderedText(test: self, name: name, until: { $0.contains(button) })
-                let lines = try recognizedWindowLines(host.window).lines
+                let lines = try await host.renderedPage(test: self, name: name, until: { $0.contains(button) }).lines
                 guard let label = lines.last(where: { $0.text.hasSuffix(button) && !$0.text.hasPrefix("tap") }) else {
                     XCTFail("\(name): the button is not on show. \(lines.map(\.text))")
                     continue

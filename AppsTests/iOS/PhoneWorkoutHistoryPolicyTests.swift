@@ -87,11 +87,11 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
     func testEquippedCatalogueBoostRendersBeforeFigureWithoutScrolling() async throws {
         let host = try WorkoutViewHost(PhoneEquipmentScreen(viewModel: .preview(equipped: true)))
         defer { host.close() }
-        let text = try await host.renderedText(test: self, name: "PC7-component-equipped-boost",
+        let page = try await host.renderedPage(test: self, name: "PC7-component-equipped-boost",
             until: { $0.contains("barbell lifts") })
+        let text = page.text
         XCTAssertTrue(text.contains("chest") && text.contains("+5%") && text.contains("barbell lifts"), text)
-        let (_, lines) = try recognizedWindowLines(host.window)
-        let boost = try XCTUnwrap(lines.first { $0.text.contains("+5%") })
+        let boost = try XCTUnwrap(page.lines.first { $0.text.contains("+5%") })
         XCTAssertGreaterThan(boost.box.midY, 0.5, "The actual boost row must be visible in the upper half before the figure")
     }
 
@@ -103,10 +103,10 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
         let defence = WornLoadout(equipment: nil, bagWorn: worn).totalDefence
         let host = try WorkoutViewHost(PhoneEquipmentScreen(viewModel: .preview(), bagWorn: worn))
         defer { host.close() }
-        let text = try await host.renderedText(test: self, name: "PC10-component-equipment-worn-from-bag",
+        let page = try await host.renderedPage(test: self, name: "PC10-component-equipment-worn-from-bag",
             until: { $0.contains("defence \(defence)") })
-        XCTAssertTrue(text.contains("defence \(defence)"), text)
-        let brown = try brownPixelsBelowHeadings(in: recognizedWindowLines(host.window).image)
+        XCTAssertTrue(page.text.contains("defence \(defence)"), page.text)
+        let brown = try brownPixelsBelowHeadings(in: page.image)
         XCTAssertEqual(brown[0], 0, "Nothing is worn on the left, so an empty slot must not count as art")
         XCTAssertGreaterThan(brown[1], 500, "The feet slot must show the boots")
         XCTAssertGreaterThan(brown[2], 500, "The shield slot must show the shield")
