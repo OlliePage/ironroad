@@ -5884,7 +5884,7 @@
       "id": "sh-watch-inventory-grid",
       "area": "shell",
       "title": "Watch 28-slot inventory and item inspection",
-      "status": "active",
+      "status": "live",
       "size": "M",
       "summary": "Scrollable 28-space inventory, four/three/two column layouts, stable stacks and worn state. Reconcile bag projection; never truncate API overflow; occupied cells open read-only item detail.",
       "depends": [
@@ -5894,13 +5894,14 @@
       "evidence": [
         "design/reviews/2026-09-09-watch-native-master/README.md",
         "docs/art/2026-09-09-watch-assets.md",
+        "docs/operations/2026-12-23-outfits-release.md",
+        "docs/qa/2026-12-24-watch-bag-lamps-and-notifications.md",
         "docs/product/2026-09-09-watch-native-implementation.md",
         "docs/product/2026-09-09-watch-visual-contract.md",
-        "docs/superpowers/plans/2026-09-09-watch-visual-delivery.md"
+        "docs/superpowers/plans/2026-09-09-watch-visual-delivery.md",
+        "teardown 2026-12-25: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
       ],
-      "updated": "2026-12-23",
-      "branch": "claude/watch-inventory-items",
-      "session": "claude/watch-inventory-items — every item in the Watch's Inventory opens its own page, and Equipment shows all eight worn pieces"
+      "updated": "2026-12-25"
     },
     {
       "id": "sh-watch-connection-settings",
@@ -7212,9 +7213,9 @@
       "id": "it-achievements",
       "area": "items",
       "title": "Achievements",
-      "status": "active",
+      "status": "paused",
       "size": "M",
-      "summary": "One permanent checklist answering 'which challenges have I beaten?', the counterpart of OSRS combat achievements: the diaries, which now hold the five strength standards, and, once fights are live, fight tasks, each tiered Easy to Elite. The checklist itself is live, and the Cycling and Prayer diaries are being built. Left: a tag on the list for a reward that is waiting, a total, the last few things finished, and fight tasks. Nothing on record says what points or unlocks would be (question 45). Lifetime-count milestones may appear here as tasks that read sh-skill-records' counts; the count itself stays a stat.",
+      "summary": "One permanent checklist answering 'which challenges have I beaten?', the counterpart of OSRS combat achievements: the diaries, which now hold the five strength standards, and, once fights are live, fight tasks, each tiered Easy to Elite. The checklist itself is live, with a total, a tag for a reward that is waiting and the last three tasks finished. The Cycling and Prayer diaries are built and wait to be published. Left: fight tasks. Nothing on record says what points or unlocks would be (question 45). Lifetime-count milestones may appear here as tasks that read sh-skill-records' counts; the count itself stays a stat.",
       "depends": [
         "it-diaries",
         "pr-strength-standards",
@@ -7224,10 +7225,12 @@
       ],
       "evidence": [
         "docs/product/2026-09-22-collections-achievements-and-quests.md",
-        "docs/product/2026-09-28-diary-rebalance.md"
+        "docs/product/2026-09-28-diary-rebalance.md",
+        "docs/qa/2026-12-24-watch-bag-lamps-and-notifications.md"
       ],
-      "updated": "2026-12-23",
-      "session": "claude/watch-inventory-items — a tag for a waiting reward, a total, and the last few things finished on the Achievements list"
+      "updated": "2026-12-25",
+      "branch": "claude/watch-inventory-items",
+      "pauseReason": "The list has its total, its tag for a waiting reward and the last three tasks finished since TestFlight build 3608 of 23 December 2026. Next: fight tasks, once players can see fights; then question 45, whether points are still wanted."
     },
     {
       "id": "it-item-concepts",
@@ -12383,29 +12386,35 @@
       "id": "sh-body-weight-retry",
       "area": "shell",
       "title": "Body weight: Retry and Discard each do their own job",
-      "status": "active",
+      "status": "live",
       "size": "S",
       "summary": "When the server refuses a weight, the Body weight page shows Retry and 'Discard pending attempt' in one row of its list. A list can press both on one touch, so Retry may also drop the reading it was meant to send. Each gets a touch of its own. Rare: the server refuses a weight only when the phone's clock runs over five minutes fast.",
-      "session": "claude/watch-inventory-items — Retry and Discard each react to their own touch",
       "depends": [
         "sh-small-faults-dec"
       ],
-      "evidence": [],
-      "updated": "2026-12-23"
+      "evidence": [
+        "docs/operations/2026-12-23-outfits-release.md",
+        "docs/qa/2026-12-24-watch-bag-lamps-and-notifications.md",
+        "teardown 2026-12-25: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
+      ],
+      "updated": "2026-12-25"
     },
     {
       "id": "sh-lamp-small-faults",
       "area": "shell",
       "title": "Small faults on the lamp pages",
-      "status": "active",
+      "status": "live",
       "size": "S",
       "summary": "Small faults two reviews of the lamp pages found. On the Watch new XP could put another skill on the card, and the next hold rubbed the lamp on that one, because the page remembered the crown's place and not the skill. On the iPhone a skill close to 99 that cannot take the chosen number of lamps left a full, dead button and no words, and after Use another lamp the row on show was not the chosen skill's. The drawer's handle did nothing, and on a short iPhone it is the only way back to the other skills.",
-      "session": "claude/watch-inventory-items — tests first, on the branch for the release after December's",
       "depends": [
         "sh-december-test-finds"
       ],
-      "evidence": [],
-      "updated": "2026-12-23"
+      "evidence": [
+        "docs/operations/2026-12-23-outfits-release.md",
+        "docs/qa/2026-12-24-watch-bag-lamps-and-notifications.md",
+        "teardown 2026-12-25: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
+      ],
+      "updated": "2026-12-25"
     },
     {
       "id": "pl-privacy-extension-files",
@@ -12538,15 +12547,18 @@
       "id": "sh-energy-card-narrow",
       "area": "shell",
       "title": "Figures and words that broke over two lines stay whole",
-      "status": "active",
+      "status": "live",
       "size": "S",
       "summary": "With Display Zoom on, an iPhone can be 320 points wide, and Home's Energy card there breaks 100 into 10 and 0, and WORKOUTS into WORKOUT and S. The release after December's cures the figure (sh-small-faults-next); this adds the room the words need, and a test that holds both. The pop-up behind the Power level breaks Conditioning in two on every iPhone; its three rows now share the largest size at which each stays on one line.",
-      "session": "claude/watch-inventory-items — keeping the figure on one line, test first",
       "depends": [
         "sh-energy-truth"
       ],
-      "evidence": [],
-      "updated": "2026-12-23"
+      "evidence": [
+        "docs/operations/2026-12-23-outfits-release.md",
+        "docs/qa/2026-12-24-watch-bag-lamps-and-notifications.md",
+        "teardown 2026-12-25: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
+      ],
+      "updated": "2026-12-25"
     },
     {
       "id": "sh-connection-save-press",
