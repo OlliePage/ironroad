@@ -385,8 +385,11 @@ final class IronroadUISmokeTests: XCTestCase {
         field.tap()
         // Stay on Connection after the first read-only code. The separate
         // one-paste test covers the full-code Home transition; native tests
-        // also cover downgrading full access to read-only access.
-        field.typeText(try code(writeKey: "") + "\n")
+        // also cover downgrading full access to read-only access. By its button:
+        // once Return has saved a code and this page stays, XCTest waits a minute
+        // at every step for an animation to end, on a page that stands still (iOS 27.2).
+        field.typeText(try code(writeKey: ""))
+        reveal("phone.settings.setup-code.apply").tap()
         assertVisible("phone.settings.connection.screen")
         let replacementField = app.textFields["phone.settings.setup-code"].firstMatch
         XCTAssertTrue(replacementField.waitForExistence(timeout: 5))
@@ -396,14 +399,15 @@ final class IronroadUISmokeTests: XCTestCase {
         XCTAssertTrue(confirm.waitForExistence(timeout: 5))
         reveal("phone.settings.setup-code.cancel-replacement")
         // The capture runbook excludes even fictional setup codes. Scroll the
-        // input offscreen and show both choices before preserving the frame.
-        for _ in 0..<3 where replacementField.exists
-            && replacementField.frame.maxY > element("phone.settings.connection.screen").frame.minY {
+        // input out of the list, which ends below the page's title, and show
+        // both choices before preserving the frame.
+        let list = app.collectionViews.firstMatch
+        for _ in 0..<3 where replacementField.exists && replacementField.frame.maxY > list.frame.minY {
             scrollSettingsStep(up: true)
         }
         // By its place: `isHittable` can be false for a field in plain view.
-        XCTAssertTrue(!replacementField.exists || replacementField.frame.maxY
-            <= element("phone.settings.connection.screen").frame.minY, "The setup code would be in the picture.")
+        XCTAssertTrue(!replacementField.exists || replacementField.frame.maxY <= list.frame.minY,
+                      "The setup code would be in the picture.")
         XCTAssertTrue(confirm.isHittable)
         XCTAssertTrue(button("phone.settings.setup-code.cancel-replacement").isHittable)
         let shot = XCTAttachment(screenshot: app.screenshot())
@@ -874,24 +878,38 @@ final class IronroadDetailScreenTests: XCTestCase {
 
     func testAnItemOpensInsideTheCollectionAndBackReturnsToIt() {
         launch("--ironroad-demo-item-log")
-        let barbell = app.buttons["phone.item-log.ironbound_barbell"], lamp = app.buttons["phone.item-log.lamp_lesser"]
-        XCTAssertTrue(barbell.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["phone.item-log.ironbound_barbell"].waitForExistence(timeout: 10))
         capture("collections-items-first")
-        // `isHittable` can be false for a card that a tap opens, so touch the screen where the lamp is.
-        let whereTheLampIs = app.windows.firstMatch.coordinate(withNormalizedOffset: .zero)
-            .withOffset(CGVector(dx: lamp.frame.midX, dy: lamp.frame.midY))
-        barbell.tap()
+        // Two found items in one row, so both are on the screen at once however long the collection gets.
+        let axe = app.buttons["phone.item-log.wood_axe"], cudgel = app.buttons["phone.item-log.moor_cudgel"]
+        let window = app.windows.firstMatch
+        // The lower half is clear of what the opened item's page shows.
+        let lowerHalf = window.frame.divided(atDistance: window.frame.height / 2, from: .minYEdge).remainder
+        let isInView = { (card: XCUIElement) in card.exists && lowerHalf.contains(card.frame) }
+        for _ in 0..<12 where !isInView(axe) || !isInView(cudgel) {
+            window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)).press(
+                forDuration: 0.1, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)),
+                withVelocity: .default, thenHoldForDuration: 0.2)
+        }
+        XCTAssertTrue(isInView(axe) && isInView(cudgel), "A touch beside the screen would prove nothing.")
+
+        // `isHittable` can be false for a card that a tap opens, so touch the screen where each card is.
+        let place = { (card: XCUIElement) in
+            window.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: card.frame.midX, dy: card.frame.midY))
+        }
+        let whereTheCudgelIs = place(cudgel)
+        place(axe).tap()
         let detail = element("phone.adventure-log.collection.detail")
         XCTAssertTrue(detail.waitForExistence(timeout: 5), "The item opens inside the panel, not in a sheet.")
         XCTAssertTrue(app.staticTexts["Found 1 time"].exists)
         capture("item-detail-in-panel")
-        whereTheLampIs.tap()
-        XCTAssertFalse(app.staticTexts["Found 4 times"].waitForExistence(timeout: 1),
+        whereTheCudgelIs.tap()
+        XCTAssertFalse(app.staticTexts["Found 2 times"].waitForExistence(timeout: 1),
                        "The collection under it takes no touches.")
         app.buttons["phone.panel.back"].tap()
         XCTAssertTrue(detail.waitForNonExistence(timeout: 5))
-        whereTheLampIs.tap()
-        XCTAssertTrue(app.staticTexts["Found 4 times"].waitForExistence(timeout: 5),
+        whereTheCudgelIs.tap()
+        XCTAssertTrue(app.staticTexts["Found 2 times"].waitForExistence(timeout: 5),
                       "Back returns to the collection, where it was left.")
     }
 

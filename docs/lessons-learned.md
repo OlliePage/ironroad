@@ -858,6 +858,24 @@ centre lies inside the app frame. Tap transient Skip using an immediate
 existence check before taking captures. Keep the already-open Stats regression
 in the real QA test; existence alone would have passed the broken navigation.
 
+### A touch by place needs that place on the screen
+*2026-12-25*
+
+**What happened.** Two screen tests failed after the release of 25 December 2026, and the app was
+right both times. One touched the screen where a lamp's card was. The item collection had grown two
+days before, the card now lay below the bottom edge, and the touch reached nothing. The other wanted
+a setup code to leave the whole page before it took a picture. The list ends below the page's title,
+so the code was already hidden, yet still inside the page.
+
+**What to do.** Before touching a place worked out from an element's frame, scroll the element into
+view and check that its frame lies inside the window, with a message that says why. To prove that
+something is out of a picture, compare it with the list that hides it, not with the page around it.
+
+The second test had also taken over ten minutes. Once Return had saved a code and the page stayed,
+XCTest waited a minute at every step for an animation to end (iOS 27.2), although the page stood
+still and the app was asleep. With the page's own button the test takes 41 seconds. When a test turns
+slow, look in its log for "App animations complete notification not received".
+
 ### A full Linux test run needs the source fixtures
 *2026-09-09*
 
