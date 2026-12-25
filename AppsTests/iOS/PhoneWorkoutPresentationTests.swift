@@ -836,6 +836,37 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
         try await settle()
     }
 
+    /// The player opened the box from the Log, and comes back to the result from the bell.
+    func testAResultKnowsThatItsBoxWasOpenedElsewhere() async throws {
+        let box = WorkoutOutcomeReward.sealed(dropID: "workout-1")
+        let found = try phoneOutcomeFixture(presentation: .init(
+            contentVersion: 3, category: .rewardReady, categoryIdentifier: .rewardReady, title: "Loot found",
+            body: "497 XP earned from Bench Day. A loot box is waiting. Forged 4 Kinetics.", iconToken: .adventureLog, actionIdentifier: .openLoot,
+            actionTitle: "Open loot", route: .workoutOutcome), reward: box)
+        func result(_ outcome: WorkoutOutcomePayload, _ state: SessionDropBundleState, says words: [String]) async throws -> String {
+            let drop = SessionDropBundlePayload(workoutID: "workout-1", occurredAt: outcome.occurredAt, state: state,
+                                                items: [.init(itemID: "lamp_lesser", quantity: 1)])
+            let fixture = try WorkoutRefreshFixture(outcome: outcome, drops: .init(bundles: [drop], fragmentSets: []))
+            defer { fixture.close() }
+            let host = try WorkoutViewHost(root(fixture, initialDestination: .adventureLog).environment(\.scenePhase, .active))
+            defer { fixture.inbox.presentedDetail = nil; host.close() }
+            try await fixture.clock.waitForSleeps(1)
+            await fixture.inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .response)
+            // Vision reads this font's V as Y.
+            func read(_ text: String) -> String { text.replacingOccurrences(of: "v", with: "y") }
+            let text = read(try await host.renderedText(test: self, name: "result-\(outcome.presentation.category)-box-\(state)") { text in
+                words.allSatisfy { read(text).contains($0) }
+            })
+            for word in words { XCTAssertTrue(text.contains(word), "No \(word) in \(text)") }
+            return text
+        }
+        _ = try await result(found, .unopened, says: ["a loot box is waiting", "forged 4 kinetics", "continue"])
+        let open = try await result(found, .opened, says: ["its loot box is open", "forged 4 kinetics", "yiew inyentory"])
+        XCTAssertFalse(open.contains("is waiting") || open.contains("continue"), open)
+        let raised = try await result(try phoneOutcomeFixture(reward: box), .opened, says: ["yiew leyels"])
+        XCTAssertFalse(raised.contains("continue"), raised)
+    }
+
     func testSavedReadIdentityClearsRenderedStatsBeforeReplacementReturns() async throws {
         let fixture = try WorkoutRefreshFixture()
         defer { fixture.close() }
@@ -1111,7 +1142,10 @@ final class WorkoutViewHost {
         return (image, lines.map(\.text).joined(separator: " "))
     }
 
-    private func attach(_ image: UIImage, to test: XCTestCase, name: String) {
+    /// What the window shows now, without reading it.
+    func picture() -> UIImage { windowSnapshot(window, scale: window.traitCollection.displayScale) }
+
+    func attach(_ image: UIImage, to test: XCTestCase, name: String) {
         let attachment = XCTAttachment(image: image)
         attachment.name = name; attachment.lifetime = .keepAlways; test.add(attachment)
     }

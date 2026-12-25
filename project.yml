@@ -42,15 +42,16 @@ targets:
           - XPForecast/DemoFixtures
       # The XP Forecast demo's computed payloads, one folder per scenario,
       # read only by the DEBUG `--ironroad-xp-forecast-demo` mode
-      # (`XPForecastDemo`). A folder reference for the same reason as Bakes:
-      # the scenarios share file names.
+      # (`XPForecastDemo`), so a Release build leaves it out. A folder
+      # reference for the same reason as Bakes: the scenarios share file names.
       - path: Apps/iOS/XPForecast/DemoFixtures
         type: folder
       # Folder reference (not a synchronized group), so Bakes/<bake_id>/...
       # keeps its directory structure in the app bundle -- BundledBakeStore
       # looks up "Bakes/index.json" and "Bakes/<bake_id>/atlas.json" by
-      # subdirectory. Real bake output is gitignored (assets/character/bakes/);
-      # until plan A's bake pipeline runs, this folder holds only index.json.
+      # subdirectory. Only a DEBUG build can show the figure in it, so a
+      # Release build leaves the folder out, 39 MB in all: pictures that
+      # players are meant to see go anywhere but here.
       - path: Apps/iOS/Resources/Bakes
         type: folder
     dependencies:
@@ -107,7 +108,7 @@ targets:
           APS_ENVIRONMENT: development
         Release:
           APS_ENVIRONMENT: production
-          EXCLUDED_SOURCE_FILE_NAMES: "AvatarProof*.usdz AvatarProofManifest.json AvatarProofShaders.metal"
+          EXCLUDED_SOURCE_FILE_NAMES: "AvatarProof*.usdz AvatarProofManifest.json AvatarProofShaders.metal Bakes DemoFixtures"
     postBuildScripts:
       # Embeds this Mac's Secrets/worlds.json so picking a world in Settings
       # fills in its address and keys. A machine without that file builds
@@ -228,6 +229,10 @@ targets:
     sources:
       - path: AppsTests/Shared
       - path: AppsTests/iOS
+      # The items that have no picture yet. The package's own test reads the
+      # same list.
+      - path: Tests/Allowlists/catalogue-art-gaps.txt
+        buildPhase: resources
     dependencies:
       - target: Ironroad
       - package: IronroadPackage

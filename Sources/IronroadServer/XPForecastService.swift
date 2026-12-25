@@ -515,10 +515,17 @@ public struct XPForecastService: Sendable {
         let library = try await currentLibrary(for: user)?.library
         var snapshot = plan.snapshot
         var folderTitle = plan.folderTitle
+        var overrides = request.overrides.map {
+            RoutinePlanOverride(exerciseIndex: $0.exerciseIndex, setIndex: $0.setIndex,
+                                weightKilograms: $0.weightKilograms, repetitions: $0.repetitions, kind: $0.kind)
+        }
         if request.refreshSource {
             guard let library else { throw XPForecastServiceError.libraryUnavailable(nil) }
             guard let fresh = library.routine(id: plan.routineID) else { throw XPForecastServiceError.routineNotFound }
             snapshot = fresh
+            // Those in the request may name places in an older copy: the phone
+            // sends this again when the answer to the first was lost.
+            overrides = RoutinePlanAdapter.overrides(plan.overrides, movedFrom: plan.snapshot, to: fresh)
             folderTitle = library.folders.first { $0.routines.contains { $0.id == plan.routineID } }.flatMap {
                 $0.id == nil ? nil : $0.title
             }
@@ -528,11 +535,7 @@ public struct XPForecastService: Sendable {
         let staysOnItsDay = Self.dayString(plan.plannedAt, zone: zone) == Self.dayString(request.plannedAt, zone: zone)
         let updated = plan.with(
             snapshot: snapshot, folderTitle: .some(folderTitle), plannedAt: request.plannedAt, timeZone: request.timeZone,
-            overrides: request.overrides.map {
-                RoutinePlanOverride(exerciseIndex: $0.exerciseIndex, setIndex: $0.setIndex,
-                                    weightKilograms: $0.weightKilograms, repetitions: $0.repetitions, kind: $0.kind)
-            },
-            updatedAt: staysOnItsDay ? plan.updatedAt : now())
+            overrides: overrides, updatedAt: staysOnItsDay ? plan.updatedAt : now())
         guard try await store.replacePlan(updated, for: user) else { throw XPForecastServiceError.planNotFound }
         return try planPayload(updated, library: library)
     }
@@ -583,12 +586,13 @@ public struct XPForecastService: Sendable {
         }.sorted { $0.plannedAt < $1.plannedAt }
         // Workouts are read before the credits: one that lands in between
         // then shows with its XP, never as a day that earned nothing.
-        let upcoming = try await forNudge ? plans.map { UpcomingPlan(plan: $0, doneAt: $0.plannedAt) }
-                                          : stillAhead(plans, at: asOf, calendar: calendar, for: user)
+        let upcoming = try await (forNudge ? plans.map { UpcomingPlan(plan: $0, doneAt: $0.plannedAt) }
+                                           : stillAhead(plans, at: asOf, calendar: calendar, for: user)).filter { $0.doneAt >= asOf }
         let workouts = try await forNudge ? [] : finishedWorkouts(from: from, to: min(to, asOf), for: user)
         let context = try await planningContext(asOf: asOf, energy: energy, for: user,
                                                 checkpoints: boundaries + [from, to], creditsFrom: from)
-        let sessions = try await plannedSessions(upcoming, context: context)
+        let templates = try await templatesFor(upcoming.map(\.plan.snapshot))
+        let sessions = plannedSessions(upcoming, templates: templates, context: context)
         let period = try XPForecast.forecast(state: context.state, sessions: sessions, horizon: max(to, asOf))
         let lastPlanned = sessions.map(\.plannedAt).max() ?? to
         let ahead = try XPForecast.forecast(state: context.state, sessions: sessions, horizon: max(to, lastPlanned, asOf))
@@ -602,9 +606,15 @@ public struct XPForecastService: Sendable {
 
         let byID = Dictionary(uniqueKeysWithValues: sessions.map { ($0.id, $0) })
         let plansByID = Dictionary(uniqueKeysWithValues: plans.map { ($0.id, $0) })
+        // What Reset goes back to, for the plans that have changes.
+        let changed = forNudge ? [] : upcoming.filter { !$0.plan.overrides.isEmpty }
+        let unchanged = plannedSessions(changed.map { UpcomingPlan(plan: $0.plan.with(overrides: []), doneAt: $0.doneAt) },
+                                        templates: templates, context: context)
+        let unchangedByID = Dictionary(uniqueKeysWithValues: unchanged.map { ($0.id, $0) })
         let sessionPayloads = period.sessions.filter { $0.plannedAt >= from && $0.plannedAt < to }.map {
             sessionPayload($0, planned: byID[$0.id]!, routineID: plansByID[$0.id]?.routineID, zone: zone,
-                           previous: context.previous, repeating: plansByID[$0.id]?.pastSession?.occurredAt)
+                           previous: context.previous, repeating: plansByID[$0.id]?.pastSession?.occurredAt,
+                           unchanged: unchangedByID[$0.id])
         }
 
         // Done days: what the history credited, grouped by local day, or the
@@ -795,14 +805,25 @@ public struct XPForecastService: Sendable {
     }
 
     /// A gym workout settles its day, whatever was planned. What only Health
-    /// recorded settles a plan to do the same activity again and no other: a
-    /// walk to work should not cancel an evening session.
+    /// recorded settles a plan for that activity and no other: a walk to work
+    /// should not cancel an evening session.
     private static func settles(_ session: XPForecastPastSession, _ plan: XPForecastPlanRecord) -> Bool {
         guard plan.updatedAt <= session.occurredAt else { return false }
         switch session.content {
         case .workout: return true
-        case .activity(let done): return plan.pastSession?.activity?.activity == done.activity
+        case .activity(let done): return (plan.pastSession?.activity?.activity ?? onlyActivity(of: plan.snapshot)) == done.activity
         }
+    }
+
+    /// What a routine of a run, a ride or a swim, and nothing else, plans.
+    /// Health cannot tell that a lift was done. Nor does it settle "general
+    /// cardio", which stands for fourteen of Hevy's exercises.
+    private static func onlyActivity(of routine: HevyRoutine) -> ActivityType? {
+        let planned = Set((routine.exercises ?? []).map { exercise in
+            exercise.exerciseTemplateID.flatMap { HevyActivityAdapter.activityByTemplateID[$0] }
+        })
+        guard planned.count == 1, let activity = planned.first ?? nil, activity != .mixedCardio else { return nil }
+        return activity
     }
 
     /// Gym workouts that ended in `[from, to]`, oldest first.
@@ -814,10 +835,14 @@ public struct XPForecastService: Sendable {
 
     /// Plans from now on. A plan whose day has passed is a plain past day:
     /// it is neither forecast nor counted.
-    func plannedSessions(_ plans: [UpcomingPlan], context: PlanningContext) async throws -> [XPForecast.PlannedSession] {
+    private func plannedSessions(_ plans: [UpcomingPlan], context: PlanningContext) async throws -> [XPForecast.PlannedSession] {
         let upcoming = plans.filter { $0.doneAt >= context.state.asOf }
-        let templates = try await templatesFor(upcoming.map(\.plan.snapshot))
-        return upcoming.map { next in
+        return plannedSessions(upcoming, templates: try await templatesFor(upcoming.map(\.plan.snapshot)), context: context)
+    }
+
+    private func plannedSessions(_ upcoming: [UpcomingPlan], templates: [String: HevyExerciseTemplate],
+                                 context: PlanningContext) -> [XPForecast.PlannedSession] {
+        upcoming.map { next in
             let plan = next.plan
             // A session whose time has passed would begin now, so it is in the
             // bonus weekend that is open now, not in one it was planned for.
@@ -891,10 +916,11 @@ public struct XPForecastService: Sendable {
     }
 
     /// `repeating` is when a repeated past session was done, so its
-    /// heart-rate assumption can name the day.
+    /// heart-rate assumption can name the day. `unchanged` is the same session
+    /// without the plan's changes, if it has any.
     func sessionPayload(_ result: XPForecast.SessionForecast, planned: XPForecast.PlannedSession, routineID: String?,
                         zone: TimeZone, previous: [String: XPForecastPreviousPayload],
-                        repeating: Date? = nil) -> XPForecastSessionPayload {
+                        repeating: Date? = nil, unchanged: XPForecast.PlannedSession? = nil) -> XPForecastSessionPayload {
         XPForecastSessionPayload(
             planID: result.id, routineID: routineID, title: result.title, plannedAt: result.plannedAt,
             day: Self.dayString(result.plannedAt, zone: zone),
@@ -932,12 +958,14 @@ public struct XPForecastService: Sendable {
                         weightKilograms: set.weightKilograms, repetitions: set.repetitions, kind: kind,
                         xp: row?.xpBySkill.values.reduce(0, +) ?? 0, isScored: row?.isScored ?? false, message: row?.message)
                 }
+                let routineSets = unchanged.map { XPForecastScoringContextPayload.sets(of: id, in: $0) }
                 return XPForecastExercisePayload(
                     exerciseID: id, title: forecast?.title ?? planned.exerciseTitles[id] ?? id, xp: forecast?.xp ?? 0,
                     skills: forecast.map { XPForecastSkillAmountPayload.rows($0.xpBySkill) } ?? [],
                     sets: sets, previous: previous[id],
                     usesBodyMass: planned.bodyMassExerciseIDs.contains(id),
-                    unweightedSetCount: planned.editableSets(exerciseID: id).filter(\.isUnweighted).count)
+                    unweightedSetCount: planned.editableSets(exerciseID: id).filter(\.isUnweighted).count,
+                    routineSets: routineSets == XPForecastScoringContextPayload.sets(of: id, in: planned) ? nil : routineSets)
             },
             activities: result.activities.map {
                 XPForecastActivityPayload(title: $0.title, xp: Self.credited($0.baseXPBySkill, from: result),

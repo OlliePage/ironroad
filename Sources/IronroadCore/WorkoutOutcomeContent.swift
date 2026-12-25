@@ -26,18 +26,27 @@ public struct WorkoutOutcomeContentArguments: Sendable, Equatable {
     public let skillAwards: [WorkoutOutcomeSkillAward]
     public let levelChanges: [WorkoutOutcomeSkillProgression]
     public let reward: WorkoutOutcomeReward?
+    /// The part of `wholeXP` that `activities` earned, when the workout's sets earned some
+    /// as well. Nil when one or the other earned all of it.
+    public let wholeActivityXP: Int?
+    /// For `.zeroXP`, those that Apple Health had sent before the workout.
+    public let activities: [ActivityType]
 
     public init(
         workoutTitle: String,
         wholeXP: Int,
         skillAwards: [WorkoutOutcomeSkillAward],
         levelChanges: [WorkoutOutcomeSkillProgression]? = nil,
-        reward: WorkoutOutcomeReward? = nil
+        reward: WorkoutOutcomeReward? = nil,
+        wholeActivityXP: Int? = nil,
+        activities: [ActivityType] = []
     ) {
         self.workoutTitle = workoutTitle
         self.wholeXP = wholeXP
         self.skillAwards = skillAwards
         self.reward = reward
+        self.wholeActivityXP = wholeActivityXP
+        self.activities = activities
         self.levelChanges = levelChanges ?? skillAwards.map {
             .init(skill: $0.skill, totalXPBefore: $0.totalXPBefore, totalXPAfter: $0.totalXPAfter,
                   levelBefore: $0.levelBefore, levelAfter: $0.levelAfter)
@@ -89,19 +98,40 @@ public struct WorkoutOutcomePresentationFacts: Sendable, Equatable {
     public let skillAwards: [WorkoutOutcomeSkillAward]
     public let reward: WorkoutOutcomeReward?
     public let progression: WorkoutOutcomeProgressionSnapshot?
+    /// Kinetics the workout itself forged. Nil before Kinetics began.
+    public let forged: Int64?
+    /// What the runs, rides and rows that came with the workout earned and forged. Each is
+    /// paid under an id of its own, so `totalXP` and `forged` leave it out; the Log's row for
+    /// the workout adds it.
+    public let activityXP: Double
+    public let activityForged: Int64
+    public let activities: [ActivityType]
+    /// Filled only when the workout holds nothing but what Apple Health had sent before it.
+    /// Each was paid and announced then, and has a line of its own in the Log.
+    public let sentBefore: [ActivityType]
 
     public init(
         workoutTitle: String,
         totalXP: Double,
         skillAwards: [WorkoutOutcomeSkillAward],
         reward: WorkoutOutcomeReward?,
-        progression: WorkoutOutcomeProgressionSnapshot? = nil
+        progression: WorkoutOutcomeProgressionSnapshot? = nil,
+        forged: Int64? = nil,
+        activityXP: Double = 0,
+        activityForged: Int64 = 0,
+        activities: [ActivityType] = [],
+        sentBefore: [ActivityType] = []
     ) {
         self.workoutTitle = workoutTitle
         self.totalXP = totalXP
         self.skillAwards = skillAwards
         self.reward = reward
         self.progression = progression
+        self.forged = forged
+        self.activityXP = activityXP
+        self.activityForged = activityForged
+        self.activities = activities
+        self.sentBefore = sentBefore
     }
 }
 
@@ -124,9 +154,11 @@ public enum WorkoutOutcomePresenter {
         preferences: NotificationPreferenceSet,
         content: any WorkoutOutcomeContentProviding
     ) throws -> WorkoutOutcomePresentationResult {
-        guard facts.totalXP.isFinite,
+        let totalXP = facts.totalXP + facts.activityXP
+        guard totalXP.isFinite,
               facts.totalXP >= 0,
-              facts.totalXP <= Double(Int.max),
+              facts.activityXP >= 0,
+              totalXP <= Double(Int.max),
               content.contentVersion > 0 else {
             throw WorkoutOutcomeContentError.invalidFacts
         }
@@ -150,26 +182,30 @@ public enum WorkoutOutcomePresenter {
             selected = (defaultLevelKey, true)
         } else if facts.reward != nil, preferences.lootReady {
             selected = (.sealedReward, true)
-        } else if facts.totalXP > 0, preferences.workoutSummaries {
+        } else if totalXP > 0, preferences.workoutSummaries {
             selected = (.summary, true)
-        } else if facts.totalXP == 0, preferences.zeroXPDiagnostics {
-            selected = (.zeroXP, true)
+        } else if totalXP == 0, preferences.zeroXPDiagnostics {
+            selected = (.zeroXP, facts.sentBefore.isEmpty)   // what came before has had its alert
         } else if !levelChanges.isEmpty {
             selected = (defaultLevelKey, false)
         } else if facts.reward != nil {
             selected = (.sealedReward, false)
-        } else if facts.totalXP == 0 {
+        } else if totalXP == 0 {
             selected = (.zeroXP, false)
         } else {
             selected = (.summary, false)
         }
 
+        func whole(_ xp: Double) -> Int { Int(xp.rounded(.toNearestOrEven)) }   // as `XPFormat` writes it on every page
+        let bothEarned = whole(facts.totalXP) > 0 && whole(facts.activityXP) > 0
         let arguments = WorkoutOutcomeContentArguments(
             workoutTitle: workoutTitle,
-            wholeXP: Int(facts.totalXP.rounded(.down)),
+            wholeXP: whole(totalXP),
             skillAwards: levelAwards,
             levelChanges: levelChanges,
-            reward: facts.reward
+            reward: facts.reward,
+            wholeActivityXP: bothEarned ? whole(facts.activityXP) : nil,
+            activities: totalXP > 0 ? facts.activities : facts.sentBefore
         )
         let rendered = try content.content(for: selected.key, arguments: arguments).validated()
         let category: WorkoutOutcomePresentationCategory
@@ -194,7 +230,7 @@ public enum WorkoutOutcomePresenter {
             category: category,
             categoryIdentifier: categoryIdentifier,
             title: rendered.title,
-            body: rendered.body,
+            body: rendered.body + kineticsPart(of: facts, bothEarned: bothEarned),
             iconToken: rendered.iconToken,
             actionIdentifier: rendered.actionIdentifier,
             actionTitle: rendered.actionTitle,
@@ -206,6 +242,15 @@ public enum WorkoutOutcomePresenter {
             isPushEligible: selected.push
         )
     }
+
+    /// " Forged 21 Kinetics (7 from Rowing)." The iPhone's forge shows only what the sets
+    /// forged, so what came from a run, ride or row beside them is named.
+    private static func kineticsPart(of facts: WorkoutOutcomePresentationFacts, bothEarned: Bool) -> String {
+        guard let own = facts.forged, own + facts.activityForged > 0 else { return "" }
+        let part = bothEarned && facts.activityForged > 0
+            ? " (\(facts.activityForged) from \(EnglishWorkoutOutcomeContentV2.names(of: facts.activities)))" : ""
+        return " Forged \(own + facts.activityForged) Kinetics\(part)."
+    }
 }
 
 /// Schema 2 describes the workout award and transaction-time current levels
@@ -215,13 +260,14 @@ public struct EnglishWorkoutOutcomeContentV2: WorkoutOutcomeContentProviding {
     public init() {}
 
     public func content(for key: WorkoutOutcomeContentKey, arguments: WorkoutOutcomeContentArguments) throws -> WorkoutOutcomeContent {
-        let xp = EnglishWorkoutOutcomeContentV1.grouped(arguments.wholeXP)
+        let xp = EnglishWorkoutOutcomeContentV1.grouped(arguments.wholeXP), inside = Self.activityPart(of: arguments)
         switch key {
         case .singleLevel:
             guard arguments.levelChanges.count == 1, let change = arguments.levelChanges.first,
                   change.levelChange > 0 else { throw WorkoutOutcomeContentError.invalidFacts }
+            let earned = arguments.wholeXP > 0 ? " \(xp) XP earned from \(arguments.workoutTitle)\(inside)." : ""
             return WorkoutOutcomeContent(title: "Level up!",
-                body: "\(change.skill.displayName) is now level \(change.levelAfter). \(xp) XP earned from \(arguments.workoutTitle).",
+                body: "\(change.skill.displayName) is now level \(change.levelAfter)." + earned,
                 iconToken: .skill(change.skill), actionIdentifier: .viewLevels, actionTitle: "View levels")
         case .multiLevel:
             guard arguments.levelChanges.count > 1, arguments.levelChanges.allSatisfy({ $0.levelChange > 0 }) else {
@@ -233,16 +279,35 @@ public struct EnglishWorkoutOutcomeContentV2: WorkoutOutcomeContentProviding {
             }
             var facts = ranked.prefix(2).map { "\($0.skill.displayName) \($0.levelBefore) → \($0.levelAfter)" }
             if ranked.count > 2 { facts.append("+\(ranked.count - 2) more") }
+            if arguments.wholeXP > 0 { facts.append("\(xp) XP earned\(inside)") }
             return WorkoutOutcomeContent(title: "\(ranked.reduce(0) { $0 + $1.levelChange }) levels gained!",
-                body: facts.joined(separator: " · ") + " · \(xp) XP earned.",
+                body: facts.joined(separator: " · ") + ".",
                 iconToken: .skill(ranked[0].skill), actionIdentifier: .viewLevels, actionTitle: "View levels")
         case .summary:
             return WorkoutOutcomeContent(title: "Scored",
-                body: "\(xp) XP earned from \(arguments.workoutTitle). Current stats updated.",
+                body: "\(xp) XP earned from \(arguments.workoutTitle)\(inside). Current stats updated.",
+                iconToken: .adventureLog, actionIdentifier: .viewWorkout, actionTitle: "View the log")
+        case .zeroXP where !arguments.activities.isEmpty:
+            let names = Self.names(of: arguments.activities).lowercased()
+            return WorkoutOutcomeContent(title: "Checked",
+                body: "Apple Health had already sent the \(names) in \(arguments.workoutTitle), so nothing is counted twice.",
                 iconToken: .adventureLog, actionIdentifier: .viewWorkout, actionTitle: "View the log")
         default:
             return try EnglishWorkoutOutcomeContentV1().content(for: key, arguments: arguments)
         }
+    }
+
+    /// " (743 from Rowing)", or nothing when the workout's sets or its activities earned it all.
+    static func activityPart(of arguments: WorkoutOutcomeContentArguments) -> String {
+        guard let xp = arguments.wholeActivityXP, !arguments.activities.isEmpty else { return "" }
+        return " (\(EnglishWorkoutOutcomeContentV1.grouped(xp)) from \(names(of: arguments.activities)))"
+    }
+
+    /// "Rowing", "Rowing and Running", or "4 activities" when there are too many kinds to name.
+    static func names(of activities: [ActivityType]) -> String {
+        var titles: [String] = []
+        for title in activities.map(ActivityDisplayCopy.title) where !titles.contains(title) { titles.append(title) }
+        return titles.count > 2 ? "\(activities.count) activities" : titles.joined(separator: " and ")
     }
 }
 
@@ -261,12 +326,14 @@ public struct EnglishWorkoutOutcomeContentV3: WorkoutOutcomeContentProviding {
         guard case .sealed(_, let clueCasket)? = arguments.reward else {
             throw WorkoutOutcomeContentError.invalidFacts
         }
-        let container = clueCasket ? "clue casket" : "loot box"
+        let container = clueCasket ? SealedRewardWords.clueCasket : SealedRewardWords.lootBox
         // A clue can complete on a sitting that earned no whole XP; "0 XP
         // earned" would be the unclear copy the design warns against.
+        let xp = EnglishWorkoutOutcomeContentV1.grouped(arguments.wholeXP)
+        let inside = EnglishWorkoutOutcomeContentV2.activityPart(of: arguments)
         let body = arguments.wholeXP > 0
-            ? "\(EnglishWorkoutOutcomeContentV1.grouped(arguments.wholeXP)) XP earned from \(arguments.workoutTitle). A \(container) is waiting."
-            : "A \(container) from \(arguments.workoutTitle) is waiting."
+            ? "\(xp) XP earned from \(arguments.workoutTitle)\(inside)." + SealedRewardWords.waits(container)
+            : SealedRewardWords.waits(container, from: arguments.workoutTitle)
         return WorkoutOutcomeContent(
             title: clueCasket ? "Clue scroll complete" : "Loot found",
             body: body,
@@ -274,6 +341,39 @@ public struct EnglishWorkoutOutcomeContentV3: WorkoutOutcomeContentProviding {
             actionIdentifier: .openLoot,
             actionTitle: clueCasket ? "Open casket" : "Open loot"
         )
+    }
+}
+
+/// How a result speaks of its box: as it is stored, while the box is sealed,
+/// and once it has been opened.
+enum SealedRewardWords {
+    static let lootBox = "loot box", clueCasket = "clue casket"
+    static let openedAction = "View inventory"
+
+    /// After the sentence about the XP.
+    static func waits(_ container: String) -> String { " A \(container) is waiting." }
+    /// Alone, when the workout earned no XP.
+    static func waits(_ container: String, from workoutTitle: String) -> String { "A \(container) from \(workoutTitle) is waiting." }
+
+    /// `body` with its box open, or nil if it does not speak of one that waits.
+    /// Only what the workout forged comes after the box. A workout's title may
+    /// say the same words, and has more after it.
+    static func opened(_ body: String) -> String? {
+        func last(_ words: String) -> Range<String.Index>? {
+            body.range(of: words, options: .backwards).flatMap { place in
+                let rest = body[place.upperBound...]
+                return rest.isEmpty || rest.hasPrefix(" Forged ") ? place : nil
+            }
+        }
+        for container in [lootBox, clueCasket] {
+            if let place = last(waits(container)) {
+                return body.replacingCharacters(in: place, with: " Its \(container) is open.")
+            }
+            if body.hasPrefix("A \(container) from "), let place = last(" is waiting.") {
+                return "The" + body.replacingCharacters(in: place, with: " is open.").dropFirst()
+            }
+        }
+        return nil
     }
 }
 
@@ -345,7 +445,7 @@ public struct EnglishWorkoutOutcomeContentV1: WorkoutOutcomeContentProviding {
         case .sealedReward:
             return WorkoutOutcomeContent(
                 title: "Loot found",
-                body: "+\(xp) XP from \(arguments.workoutTitle). A loot box is waiting.",
+                body: "+\(xp) XP from \(arguments.workoutTitle)." + SealedRewardWords.waits(SealedRewardWords.lootBox),
                 iconToken: .adventureLog,
                 actionIdentifier: .openLoot,
                 actionTitle: "Open loot"

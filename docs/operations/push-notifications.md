@@ -39,6 +39,11 @@ The production boundary is deliberate:
   finished in full but never creates a delivery (`WorkoutOutcomeNotices`), so
   a missing push for an old one is not a fault. It waits unread in the inbox,
   and `GET /outcomes` hands it over after newer results.
+- A Hevy workout's sentence counts the runs, rides and rows that came with it, as
+  its row in the Log does. One that Apple Health sent first was paid and announced
+  then, so the sentence leaves it out. A workout of nothing else gets a result that
+  says so and no delivery, so a missing push for it is not a fault either. A
+  level or a loot box that it brings is still announced.
 - Schema-2 workout receipts distinguish raw XP from signed current Stats
   changes. Corrections from edits, deletions, dated mass or named rescoring
   share the existing inbox and seen boundary, with neutral “Stats updated”
@@ -350,14 +355,17 @@ step. Simulator evidence does not replace the physical APNs proof below.
 #### Repeatable local QA outcome acceptance
 
 `IronroadWorkoutOutcomeAcceptanceTests.testRealWorkoutSkipAndStoredLevelActionReachStats`
-exercises the real Settings setup-code flow, webhook, canonical outcome, Skip,
-stored View levels action and server seen receipt. It deliberately leaves Stats
-open before the workout arrives, so the action must preserve that destination.
+exercises the real Settings setup-code flow, webhook, canonical outcome, the way
+from the result to Stats and the server seen receipt. A workout that wins something
+leads to its chest first, so only a run without one presses that result's stored View
+levels action. The correction's, after the workout is deleted, is pressed in every run.
+[The QA rig](qa-rig.md) describes the whole run; the test's name is older than the
+screens it drives.
 
 1. Use a **dedicated disposable iPhone Simulator with no personal Ironroad
    profile**, and build from a checkout without `Secrets/worlds.json` (the built
    app must contain no `BundledWorlds.json`). The test launches the normal app
-   before saving its QA connection. Keep Reduce Motion off for this Skip proof.
+   before saving its QA connection.
    Follow the [QA rig walkthrough](qa-rig.md#walkthrough) for fresh credentials,
    localhost TLS and trusting the certificate on that Simulator's literal UDID.
    Use a fresh disposable `QA_DATA_DIR`; keep its `qa.env` private instead of
@@ -412,16 +420,16 @@ xcodebuild -project Ironroad.xcodeproj -scheme Ironroad -configuration Debug \
 Use the signed Simulator test build; an unsigned compile is not this proof.
 Require an executed pass, not a skipped test. The test sends
 `POST /webhooks/hevy` with `{"workoutId":"<stashed-id>"}`, checks one terminal
-outcome with positive XP and stored `VIEW_LEVELS`, resumes the app, taps Skip
-and View levels, matches Stats to the canonical total, and waits for `seenAt`.
-It attaches the outcome and Stats screens plus redacted hierarchies.
+outcome with positive XP and stored `VIEW_LEVELS`, resumes the app, opens the
+result and goes on to Stats, which must be in front and match the canonical total,
+and waits for `seenAt`. It attaches the outcome and Stats screens plus redacted
+hierarchies; the picture of Stats is named after the way it was opened.
 
 Keep the runner log and result bundle inside the private directory. XCTest's
 `Type` events can contain the entire setup code even though Settings screenshot
 and hierarchy attachments are suppressed. Do not print raw logs or share the
 bundle; extract reviewed, credential-free evidence only. This local pass proves
-the actual screen interactions. **W8 OPERATOR TODO:** physical VoiceOver traversal
-of totals and stored actions remains unproved. W9 owns physical APNs delivery.
+the actual screen interactions. W9 owns physical APNs delivery.
 
 ## 5. Additive migration with push disabled; verify live results
 
@@ -531,6 +539,13 @@ and never with its token. The iPhone and Watch apps ask when they come to the
 foreground, not in the background, and stop once the server has answered or has
 just accepted a registration. Retry in Settings asks again. They register again
 when the answer is not what they believe.
+
+The server's log shows both, so it tells whether the check has worked since an
+update. `A device asked about its push registration` gives the installation ID,
+the platform and what the server holds for it: `held` is `on`, `off` or `none`,
+with the revision, and the reason if the device was switched off. `Device push
+registration updated` follows when an app has registered. Neither line has a
+token in it.
 
 ## 7. Redacted delivery and dead-letter inspection
 

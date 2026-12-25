@@ -116,6 +116,8 @@ struct PhoneEquipmentDiscoveryProof: View {
     var body: some View {
         PhoneEquipmentDiscoveryScreen(store: store, initialID: ProcessInfo.processInfo.environment["IRONROAD_FIND_ID"] ?? EquipmentDiscoveryProof.finds[0].id)
             .accessibilityIdentifier("equipment.discovery.proof")
+            // As in the app, where the root behind this page sets it.
+            .preferredColorScheme(.dark)
     }
 }
 #endif

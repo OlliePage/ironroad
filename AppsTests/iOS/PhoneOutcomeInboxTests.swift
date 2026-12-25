@@ -1625,7 +1625,8 @@ func phoneOutcomeFixture(
     seenAt: Date? = nil,
     kinetics: KineticsForgeReceipt? = nil,
     source: WorkoutOutcomeSource = .hevy,
-    workoutID: String = "workout-1"
+    workoutID: String = "workout-1",
+    reward: WorkoutOutcomeReward? = nil
 ) throws -> WorkoutOutcomePayload {
     try WorkoutOutcomePayload(
         id: id,
@@ -1662,7 +1663,7 @@ func phoneOutcomeFixture(
                 levelAfter: 2
             )
         ],
-        reward: nil,
+        reward: reward,
         presentation: presentation,
         seenAt: seenAt, kinetics: kinetics
     ).validated()
@@ -2033,8 +2034,9 @@ extension PhoneOutcomeInboxTests {
 }
 
 // Actual validated canonical payload; no production preview or mutable Stats
-// source participates. Its fractional award distinguishes frozen floor-copy
-// (1 XP) from XPFormat.whole(Double)'s half-even output (2 XP).
+// source participates. Its sentence is one stored before December, when the
+// provider rounded 1.75 XP down: the app shows what was stored (1 XP), not
+// what XPFormat.whole(Double) or today's provider makes of the award (2 XP).
 func smallXPOutcomeFixture(id: String = phoneEventID(40), workoutID: String = "workout-xp",
     source: WorkoutOutcomeSource = .hevy, schemaVersion: Int = 1,
     title: String = "A", seenAt: Date? = nil) throws -> WorkoutOutcomePayload {
@@ -2051,8 +2053,13 @@ func smallXPOutcomeFixture(id: String = phoneEventID(40), workoutID: String = "w
         skillAwards: [award], reward: nil, progression: progression)
     let content: any WorkoutOutcomeContentProviding = schemaVersion == 2
         ? EnglishWorkoutOutcomeContentV2() : EnglishWorkoutOutcomeContentV1()
-    let presentation = try WorkoutOutcomePresenter.make(facts: facts,
+    let today = try WorkoutOutcomePresenter.make(facts: facts,
         preferences: .defaults, content: content).presentation
+    #expect(today.body.contains("2 XP"))
+    let presentation = WorkoutOutcomePresentationPayload(contentVersion: today.contentVersion,
+        category: today.category, categoryIdentifier: today.categoryIdentifier, title: today.title,
+        body: today.body.replacingOccurrences(of: "2 XP", with: "1 XP"), iconToken: today.iconToken,
+        actionIdentifier: today.actionIdentifier, actionTitle: today.actionTitle, route: today.route)
     return try WorkoutOutcomePayload(schemaVersion: schemaVersion, id: id,
         source: source, sourceWorkoutID: workoutID, workoutID: workoutID,
         workoutTitle: title, occurredAt: Date(timeIntervalSince1970: 100), finalizedAt: finalized,

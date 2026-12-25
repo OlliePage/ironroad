@@ -320,7 +320,9 @@ struct PhoneLampRitualScreen: View {
         } else {
             VStack {
                 Text(LampSpendPresentation.levelsUnavailable)
-                Button(LampSpendPresentation.retryLevels) { Task { await skills.refresh() } }.frame(minHeight: 44)
+                Button { Task { await skills.refresh() } } label: {
+                    Text(LampSpendPresentation.retryLevels).frame(minHeight: 44).contentShape(Rectangle())
+                }
             }
             .padding(.top, 24)
             Spacer()

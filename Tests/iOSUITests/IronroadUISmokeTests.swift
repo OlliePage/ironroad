@@ -595,8 +595,8 @@ final class IronroadUISmokeTests: XCTestCase {
             "an empty server field must not display the real address as its placeholder: it reads as filled in"
         )
 
-        // And the refusal must be visible beside the fields, not buried in
-        // the footer's small print.
+        // And the refusal must be a row of its own, not buried in the
+        // footer's small print.
         reveal("phone.settings.save")
         button("phone.settings.save").tap()
         reveal("phone.settings.error")
@@ -605,6 +605,39 @@ final class IronroadUISmokeTests: XCTestCase {
             element("phone.settings.connection.screen").exists,
             "a refused save keeps Settings open, so the message can be read"
         )
+    }
+
+    func testARefusedSaveSaysWhyBesideTheButton() {
+        // With a key being typed, the address and the row beneath it are out
+        // of sight. The reason once went in there, so a refused press only
+        // made the page jump.
+        button("phone.navigation.settings").tap()
+        assertVisible("phone.settings.screen")
+        button("phone.settings.connection").tap()
+        assertVisible("phone.settings.connection.screen")
+        button("phone.settings.developer-disclosure").tap()
+        reveal("phone.settings.server-url").tap()
+        reveal("phone.settings.keys-disclosure").tap()
+        reveal("phone.settings.read-key").tap()
+        let lastKey = reveal("phone.settings.app-write-key")
+        lastKey.tap()
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 5), "Without a keyboard the whole page is in sight, and this proves nothing.")
+        lastKey.typeText("a")
+
+        // By their frames: `isHittable` can be false for a row in plain view here.
+        func assertInSight(_ row: XCUIElement, _ message: String, line: UInt = #line) {
+            let page = element("phone.settings.connection.screen").frame
+            XCTAssertTrue(row.waitForExistence(timeout: 5) && row.frame.height > 0
+                            && row.frame.minY >= page.minY && row.frame.maxY <= keyboard.frame.minY,
+                          "\(message) \(row.exists ? "\(row.frame)" : "Not on the page.")", line: line)
+        }
+        let save = button("phone.settings.save")
+        assertInSight(save, "Save shows above the keyboard.")
+        save.tap()
+        // The access key is still empty, so the press is refused.
+        assertInSight(element("phone.settings.error"), "The reason shows without scrolling.")
+        assertInSight(save, "Save stays in reach for the next try.")
     }
 
     func testDemoFightShowsTheHandAndSwapsMapForBag() {
@@ -776,11 +809,15 @@ final class IronroadDetailScreenTests: XCTestCase {
         app = nil
     }
 
-    func testABagCasketOpensSealedInsideTheInventoryAndAsksOnlyWhenTapped() {
+    func testABagCasketOpensSealedInsideTheInventoryAndAsksOnlyWhenTapped() throws {
         launch("--ironroad-inventory-review", "--ironroad-review-art-slots", "--ironroad-demo-inventory")
         app.putThePillAtItsUsualPlace()
         let slot = casketInTheBag
         XCTAssertTrue(slot.waitForExistence(timeout: 10), "The review bag holds a finished scroll's casket.")
+        // `isHittable` is false for everything in the bag, so touch the screen where its items are.
+        let items = app.descendants(matching: .any).matching(NSPredicate(
+            format: "identifier BEGINSWITH 'phone.inventory.slot.' AND identifier CONTAINS '.content.bag:'"))
+            .allElementsBoundByIndex.map { CGPoint(x: $0.frame.midX, y: $0.frame.midY) }
         slot.tap()
 
         let page = element("phone.inventory.casket")
@@ -790,7 +827,14 @@ final class IronroadDetailScreenTests: XCTestCase {
         XCTAssertTrue(open.waitForExistence(timeout: 5), "It arrives sealed.")
         XCTAssertTrue(element("phone.shell.overlay").frame.insetBy(dx: -1, dy: -1).contains(page.frame),
                       "It must not leave the panel.")
-        XCTAssertFalse(slot.isHittable, "The bag under it takes no touches.")
+        let controls = [open, app.buttons["phone.outcome.sealed-reward"], app.buttons["phone.panel.back"],
+                        element("phone.resources.island")].map { $0.frame.insetBy(dx: -22, dy: -22) }
+        let place = try XCTUnwrap(items.first { item in !controls.contains { $0.contains(item) } },
+                                  "No item lies clear of the chest's own controls: \(items), \(controls)")
+        let item = app.windows.firstMatch.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: place.x, dy: place.y))
+        let menu = app.buttons["phone.inventory.menu.cancel"]
+        item.tap()
+        XCTAssertFalse(menu.waitForExistence(timeout: 1), "The bag under it takes no touches.")
         XCTAssertFalse(error.exists, "Nothing is asked for until the chest is tapped.")
         capture("bag-casket-sealed")
         assertClearOfThePill(open)
@@ -803,6 +847,8 @@ final class IronroadDetailScreenTests: XCTestCase {
         app.buttons["phone.panel.back"].tap()
         XCTAssertTrue(page.waitForNonExistence(timeout: 5))
         XCTAssertTrue(slot.waitForExistence(timeout: 5), "It was not opened, so the casket stays in the bag.")
+        item.tap()
+        XCTAssertTrue(menu.waitForExistence(timeout: 5), "With the chest gone the same touch reaches the item.")
     }
 
     func testAnOpenedBagCasketShowsItsItemAndTheWayOutAboveThePill() {

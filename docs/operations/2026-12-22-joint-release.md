@@ -146,10 +146,11 @@ Ollie gave the go-ahead on 23 December after reading that the code pays it.
 2. Put a stat on the Watch face, including Hitpoints and Total level, and check it matches the app
    (six checks at the end of the
    [Watch stats spec](../superpowers/specs/2026-10-05-nt-watch-stat-complications.md)).
-3. Let a notification arrive, look at it, then open the app. The server logs nothing when the app
-   asks about its registration, only a failure (`Could not read device push registration`). Check
-   with `python3 scripts/update_push.py --list-installations` that the iPhone and the Watch are both
-   still listed as on.
+3. Let a notification arrive, look at it, then open the app. The server of this release logs nothing
+   when the app asks about its registration, only a failure (`Could not read device push
+   registration`); [later ones say so](push-notifications.md#allow-alerts-and-verify-registration).
+   Check with `python3 scripts/update_push.py --list-installations` that the iPhone and the Watch are
+   both still listed as on.
 4. Record an indoor bike ride and compare its XP with the minutes and effort, not the distance.
 5. Open the Log. Runs, rides and swims recorded since late September show a loot box if they won
    something; a run logged in Hevy shows it on its workout's row. One whose clue reward is already

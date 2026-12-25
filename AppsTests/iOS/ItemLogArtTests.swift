@@ -16,24 +16,21 @@ struct ItemLogArtTests {
     }
 
     /// Items with no picture anywhere in the app yet; they show the bronze box.
-    /// Shrink this list as art lands.
-    private static let noArtYet: Set<String> = [
-        "moor_cudgel", "rusted_dirk", "pitch_torch", "iron_maul", "ash_spear", "quarry_blade",
-        "ember_brand", "reeve_hammer", "hart_spear", "abbot_blade", "ash_king_brand",
-        "chain_hauberk", "chain_coif", "chain_leggings", "bread", "stew", "pie", "strength_draught",
-        "hawkeye_tonic", "stoneskin_draught", "tattered_cape",
-        "knurled_tabard", "twinbell_bracers",
-        "chalked_cape", "mile_eaters_leggings", "summit_hood", "tidewater_amulet", "lotus_band",
-        "llama_wool_scarf", "stoker_gauntlets", "quarryman_ring", "ironbelly_sash", "willow_wreath"
-    ]
+    /// Shrink the list as art lands. A copy of it comes with these tests.
+    private static let gapList = "Tests/Allowlists/catalogue-art-gaps.txt"
+    private static func noArtYet() throws -> Set<String> {
+        let file = try #require(Bundle(for: ItemLogArtTestBundle.self).url(forResource: "catalogue-art-gaps", withExtension: "txt"))
+        let lines = try String(contentsOf: file, encoding: .utf8).components(separatedBy: .newlines)
+        return Set(lines.map { $0.prefix { $0 != "#" }.trimmingCharacters(in: .whitespaces) }).subtracting([""])
+    }
 
     @Test("Every item slot draws from its item id, and has a real picture unless it is a known gap",
           arguments: itemSlots)
     func slotResolvesThroughItemArtwork(slot: ItemLogSlot) throws {
         let itemID = try #require(PhoneItemLogArt.artworkItemID(forSlotID: slot.id))
         let name = ItemArtworkAsset.name(for: itemID, imageExists: Self.imageExists(_:))
-        if Self.noArtYet.contains(slot.id) {
-            #expect(name == nil, "\(slot.id) now has art; remove it from noArtYet")
+        if try Self.noArtYet().contains(slot.id) {
+            #expect(name == nil, "\(slot.id) now has art; take it out of \(Self.gapList)")
         } else {
             #expect(name != nil, "no artwork for \(slot.id)")
         }
@@ -63,3 +60,6 @@ struct ItemLogArtTests {
         }
     }
 }
+
+/// Swift Testing has no class of its own for `Bundle(for:)` to find.
+private final class ItemLogArtTestBundle {}

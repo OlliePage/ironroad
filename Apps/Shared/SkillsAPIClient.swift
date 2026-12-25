@@ -120,6 +120,10 @@ struct FightNotRecorded: Error, Equatable, LocalizedError {
 /// sessions as it can, which is this.
 struct XPForecastPlanIsFull: Error {}
 
+/// The forecast answers 404 for a plan that has gone, which stays
+/// `.server(status: 404)`, and for a routine that has, which is this.
+struct XPForecastRoutineIsGone: Error {}
+
 struct SkillsAPIClient: Sendable {
     typealias Transport = @Sendable (URLRequest) async throws -> (Data, URLResponse)
     private let baseURL: URL
@@ -690,12 +694,13 @@ struct SkillsAPIClient: Sendable {
             throw WearRefusal(code: refusal.error.code, message: serverWords.isEmpty
                 ? Self.wearRefusalFallback(code: refusal.error.code) : serverWords)
         }
+        var code: String? { (try? JSONDecoder().decode(DiaryAPIErrorEnvelope.self, from: data))?.error.code }
         switch http.statusCode {
         case 200..<300: break
         case 400: throw SkillsAPIError.invalidRequest
         case 401, 403: throw SkillsAPIError.unauthorised
-        case 409 where (try? JSONDecoder().decode(DiaryAPIErrorEnvelope.self, from: data))?.error.code == "too_many_plans":
-            throw XPForecastPlanIsFull()
+        case 404 where code == "routine_not_found": throw XPForecastRoutineIsGone()
+        case 409 where code == "too_many_plans": throw XPForecastPlanIsFull()
         case 409: throw SkillsAPIError.conflict
         case 410: throw SkillsAPIError.fightRetired
         case 412: throw SkillsAPIError.stale

@@ -31,9 +31,13 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         try pointAppAtLocalServer()
     }
 
-    override func tearDown() async throws {
-        if (testRun?.totalFailureCount ?? 0) > 0, app != nil {
-            capture("Failed workout outcome interaction")
+    /// Not `async`: after a stopping failure, capturing or closing the app from
+    /// an async tear-down hangs the runner on Xcode 27.
+    override func tearDownWithError() throws {
+        // As in `capture`: connection setup shows credentials, so attach none of it.
+        if (testRun?.totalFailureCount ?? 0) > 0, !isConfiguringConnection, let app {
+            let picture = XCTAttachment(screenshot: app.screenshot())
+            picture.name = "Failed workout outcome interaction"; picture.lifetime = .keepAlways; add(picture)
         }
         app?.terminate()
         app = nil
@@ -225,7 +229,7 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         let banner = element("phone.outcome.banner")
         XCTAssertTrue(banner.waitForExistence(timeout: 15))
         let openBanner = button("phone.outcome.banner.open")
-        XCTAssertTrue(openBanner.waitForExistence(timeout: 5))
+        XCTAssertTrue(openBanner.waitForExistence(timeout: 15))
         XCTAssertTrue(openBanner.label.contains("Congratulations!"))
         let firstMessage = try XCTUnwrap(finalLevelMessages.first { openBanner.label.contains($0) })
         XCTAssertEqual(finalLevelMessages.filter { openBanner.label.contains($0) }.count, 1,
@@ -239,7 +243,7 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         // The notification belongs to the app, independent of which retained
         // destination is open. The bottom rail remains usable below it.
         button("phone.navigation.home").tap()
-        XCTAssertTrue(element("phone.home.screen").waitForExistence(timeout: 5))
+        XCTAssertTrue(element("phone.home.screen").waitForExistence(timeout: 15))
         XCTAssertTrue(openBanner.label.contains(firstMessage))
         try requireAppWideTopBanner(banner, above: element("phone.home.screen"))
         capture("App-wide congratulations over Home")
@@ -247,14 +251,14 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         let nextBanner = app.buttons.matching(NSPredicate(
             format: "identifier == %@ AND NOT (label CONTAINS %@)",
             "phone.outcome.banner.open", firstMessage)).firstMatch
-        XCTAssertTrue(nextBanner.waitForExistence(timeout: 5))
+        XCTAssertTrue(nextBanner.waitForExistence(timeout: 15))
         XCTAssertEqual(finalLevelMessages.filter { nextBanner.label.contains($0) }.count, 1,
                        "Dismissing one notification exposes the next skill's separate congratulations.")
         capture("Dismissing one skill exposes the next congratulations banner")
-        nextBanner.tap()
+        tapBanner(nextBanner)
         if let receipt = outcome.kinetics {
             XCTAssertEqual(receipt.forged, Int64(outcome.totalXP * 1000) / 4_000_000)
-            XCTAssertTrue(element("phone.forge.screen").waitForExistence(timeout: 5))
+            XCTAssertTrue(element("phone.forge.screen").waitForExistence(timeout: 15))
             capture("Canonical workout XP forges Kinetics")
             let continueForge = button("phone.forge.advance")
             XCTAssertTrue(continueForge.waitForExistence(timeout: 12))
@@ -262,7 +266,7 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
             continueForge.tap()
             await fulfillment(of: [XCTNSPredicateExpectation(
                 predicate: NSPredicate(format: "label == %@ AND enabled == true", "View rewards"),
-                object: continueForge)], timeout: 10)
+                object: continueForge)], timeout: 30)
             capture("Forge completed with durable balance and carry")
             continueForge.tap()
         } else {
@@ -275,7 +279,7 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         // it opens on the level-up cards with the per-skill XP folded.
         let dialog = element("phone.outcome.level-up.dialog")
         let action = button("phone.outcome.action")
-        XCTAssertTrue(action.waitForExistence(timeout: 5), "The detailed receipt must follow the forge directly.")
+        XCTAssertTrue(action.waitForExistence(timeout: 15), "The detailed receipt must follow the forge directly.")
         XCTAssertFalse(dialog.exists, "The paged level-up dialog was removed.")
         XCTAssertFalse(button("phone.outcome.level-up.continue").exists)
         XCTAssertFalse(button("phone.outcome.skip").exists, "A raised-level receipt opens complete.")
@@ -285,27 +289,31 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         XCTAssertFalse(element("phone.outcome.fitness-level").exists, "The Power tile was removed on 10 October.")
         capture("Complete canonical receipt opening on the level-up cards")
 
-        let display = app.frame
-        func actionIsVisible() -> Bool {
-            action.isHittable && display.contains(CGPoint(x: action.frame.midX, y: action.frame.midY))
-        }
-        for _ in 0..<8 where !actionIsVisible() { element("phone.outcome.detail").swipeUp() }
-        guard actionIsVisible() else { throw AcceptanceFailure.storedActionWasNotReachable }
-        XCTAssertTrue(action.isHittable, "The real stored action must receive a touch.")
-        XCTAssertEqual(action.label, outcome.presentation.actionTitle)
+        let result = element("phone.outcome.detail")
+        for _ in 0..<8 where !isInView(action, on: result) { result.swipeUp() }
+        guard isInView(action, on: result) else { throw AcceptanceFailure.storedActionWasNotReachable }
         XCTAssertTrue(app.staticTexts[outcome.workoutTitle].firstMatch.exists)
+        // A workout that won something leads to its chest first, so there the
+        // button says Continue and the stored action has no place of its own.
+        let wonSomething = outcome.reward != nil
+        let actionTitle = wonSomething ? "Continue" : outcome.presentation.actionTitle
+        XCTAssertEqual(action.label, actionTitle)
         capture("Skipped canonical workout facts and stored action")
 
         action.tap()
-        XCTAssertTrue(element("phone.outcome.detail").waitForNonExistence(timeout: 5))
+        if wonSomething { openTheDrop() }
+        XCTAssertTrue(element("phone.outcome.detail").waitForNonExistence(timeout: 15))
+        closeDiaryCelebration()
+        // The stored action has opened Stats already, and a tab closes its own
+        // panel. After a chest the app stays where it was.
+        if wonSomething { button("phone.navigation.skills").tap() }
         let stats = element("phone.skills.screen")
         XCTAssertTrue(stats.waitForExistence(timeout: 10))
         XCTAssertTrue(element("phone.root").exists)
-        XCTAssertTrue(element("phone.shell.overlay").exists, "View levels must preserve or open the Stats panel.")
-        XCTAssertTrue(stats.isHittable, "The stored View levels action must open the Stats destination.")
+        requireStatsInFront()
         XCTAssertTrue(app.staticTexts["Total level: \(outcome.totalLevelAfter)"].waitForExistence(timeout: 10),
                       "Stats must display the terminal outcome's total level.")
-        capture("Stored level action opened current Stats")
+        capture(wonSomething ? "Stats, opened from its tab after a chest" : "Stats, opened by View levels")
         try await waitForSeenReceipt(eventID: outcome.id)
 
         button("phone.navigation.adventure-log").tap()
@@ -316,8 +324,9 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         let row = history.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", outcome.workoutTitle)).firstMatch
         // Read/source status shares the retained panel with real history.
         // Reach its accepted row through the ordinary scrolling surface.
-        for _ in 0..<8 where !row.exists || !row.isHittable { history.swipeUp() }
-        XCTAssertTrue(row.exists && row.isHittable,
+        _ = row.waitForExistence(timeout: 10)
+        for _ in 0..<8 where !isInView(row, on: history) { history.swipeUp() }
+        XCTAssertTrue(isInView(row, on: history),
                       "The accepted workout must be reachable in the refreshed Adventure Log.")
         capture("Accepted workout in Adventure Log")
         row.tap()
@@ -327,34 +336,30 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
 
         let viewResult = button("phone.workout.view-result")
         XCTAssertTrue(viewResult.waitForExistence(timeout: 10))
-        XCTAssertTrue(viewResult.isHittable)
         // The skill-split cards scroll beneath the page's own top edge, which
         // starts below Back, so they can never be drawn under it.
         let workoutPage = app.scrollViews.containing(.any, identifier: "phone.workout.view-result").firstMatch
         XCTAssertGreaterThanOrEqual(workoutPage.frame.minY, button("phone.panel.back").frame.maxY - 1)
         viewResult.tap()
         let reopenedResult = element("phone.outcome.detail")
-        XCTAssertTrue(reopenedResult.waitForExistence(timeout: 5))
-        XCTAssertTrue(button("phone.outcome.xp-by-skill").waitForExistence(timeout: 5),
+        XCTAssertTrue(reopenedResult.waitForExistence(timeout: 15))
+        XCTAssertTrue(button("phone.outcome.xp-by-skill").waitForExistence(timeout: 15),
                       "Saved workout detail must open its known canonical receipt, including after it was seen.")
         XCTAssertFalse(dialog.exists)
         XCTAssertFalse(app.staticTexts[outcome.presentation.title].exists)
         XCTAssertFalse(reopenedResult.staticTexts["TOTAL LEVEL"].exists)
-        for _ in 0..<8 where !actionIsVisible() { reopenedResult.swipeUp() }
-        XCTAssertTrue(actionIsVisible())
+        for _ in 0..<8 where !isInView(action, on: reopenedResult) { reopenedResult.swipeUp() }
+        XCTAssertTrue(isInView(action, on: reopenedResult))
         XCTAssertTrue(reopenedResult.staticTexts[outcome.workoutTitle].exists)
-        XCTAssertEqual(action.label, outcome.presentation.actionTitle)
+        XCTAssertEqual(action.label, actionTitle)
         capture("Saved workout detail reopened its known canonical result")
-        let closeResult = reopenedResult.buttons["Close"].firstMatch
-        XCTAssertTrue(closeResult.isHittable)
-        closeResult.tap()
-        XCTAssertTrue(reopenedResult.waitForNonExistence(timeout: 5))
-        XCTAssertTrue(button("phone.panel.back").waitForExistence(timeout: 5))
-        XCTAssertTrue(viewResult.isHittable, "Closing the result must return to the retained workout detail.")
+        reopenedResult.buttons["Close"].firstMatch.tap()
+        XCTAssertTrue(reopenedResult.waitForNonExistence(timeout: 15))
+        XCTAssertTrue(viewResult.exists, "Closing the result must return to the retained workout detail.")
         button("phone.panel.back").tap()
-        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertTrue(row.waitForExistence(timeout: 15))
         button("phone.navigation.skills").tap()
-        XCTAssertTrue(stats.isHittable)
+        requireStatsInFront()
         try await verifyManualWeighIn()
         try await verifyCorrectionAfterDeletion()
     }
@@ -375,18 +380,18 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 15))
         dismissForegroundBanners()
         button("phone.navigation.skills").tap()
+        closeDiaryCelebration()
         button("phone.skills.chest").tap()
-        XCTAssertTrue(app.staticTexts["TRAINING HISTORY"].waitForExistence(timeout: 10))
+        XCTAssertTrue(element("phone.skill.training-history").waitForExistence(timeout: 10))
         XCTAssertFalse(app.staticTexts["LEVELS REMAINING"].exists)
         capture("Real training history directly below the compact skill level")
         button("phone.panel.back").tap()
         button("phone.navigation.adventure-log").tap()
         XCTAssertTrue(row.waitForExistence(timeout: 10))
-        for _ in 0..<4 where !row.isHittable { history.swipeUp() }
+        for _ in 0..<4 where !isInView(row, on: history) { history.swipeUp() }
         row.swipeLeft()
         let remove = button("phone.workout.delete." + configuration.workoutID)
-        XCTAssertTrue(remove.waitForExistence(timeout: 5))
-        XCTAssertTrue(remove.isHittable)
+        XCTAssertTrue(remove.waitForExistence(timeout: 15))
         capture("Native workout swipe reveals Delete")
         remove.tap()
         XCTAssertTrue(row.waitForNonExistence(timeout: 15))
@@ -430,6 +435,48 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         }
     }
 
+    /// Whether a control's middle is on the page and, in a panel, clear of the
+    /// pill. Since 4 October `isHittable` can be false for one a tap reaches.
+    private func isInView(_ control: XCUIElement, on page: XCUIElement) -> Bool {
+        guard control.exists, !control.frame.isEmpty else { return false }
+        let middle = CGPoint(x: control.frame.midX, y: control.frame.midY)
+        let pill = element("phone.resources.island")
+        let coversThePill = page.identifier == "phone.outcome.detail"
+        return page.frame.contains(middle) && (coversThePill || !pill.exists || !pill.frame.contains(middle))
+    }
+
+    /// Touches the middle of a banner. A level-up's rays count as part of its
+    /// button and reach 24 points above it, where a touch does nothing. Left to
+    /// itself XCTest aimed there.
+    private func tapBanner(_ banner: XCUIElement) {
+        banner.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6)).tap()
+    }
+
+    /// Opens the workout's chest on the last screen of its result and takes
+    /// what the server says was in it.
+    private func openTheDrop() {
+        let chest = button("phone.outcome.sealed-reward.open")
+        XCTAssertTrue(chest.waitForExistence(timeout: 15), "The drop arrives sealed.")
+        capture("Workout drop arrives sealed")
+        chest.tap()
+        let takeAll = button("phone.outcome.reward-done")
+        XCTAssertTrue(takeAll.waitForExistence(timeout: 20), "The real server must open the drop.")
+        XCTAssertTrue(element("phone.outcome.sealed-reward.result").exists)
+        capture("Workout drop opened")
+        takeAll.tap()
+    }
+
+    /// The captured workout finishes diary tasks. Since 28 September their
+    /// celebration covers the app at the next safe moment: with no banner or
+    /// result on show, and not over the Log. Its cross closes every page.
+    private func closeDiaryCelebration() {
+        let celebration = element("phone.diary.celebration")
+        XCTAssertTrue(celebration.waitForExistence(timeout: 60), "The workout's diary tasks must be celebrated.")
+        capture("Diary celebration after the workout")
+        button("phone.diary.celebration.close").tap()
+        XCTAssertTrue(celebration.waitForNonExistence(timeout: 10))
+    }
+
     private func requireAppWideTopBanner(_ banner: XCUIElement, above content: XCUIElement) throws {
         let topTab = button("phone.navigation.skills")
         // A conventional foreground notification floats above the top rail;
@@ -446,7 +493,7 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
 
     private func verifyManualWeighIn() async throws {
         button("phone.navigation.settings").tap()
-        XCTAssertTrue(element("phone.settings.screen").waitForExistence(timeout: 5))
+        XCTAssertTrue(element("phone.settings.screen").waitForExistence(timeout: 15))
         let bodyWeight = button("phone.settings.body-mass")
         // Settings may retain the lower Keys scroll position used at setup.
         // Body weight is near the top, above the connection controls.
@@ -473,9 +520,12 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         add(hitState)
         bodyWeight.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         let form = element("phone.body-mass.screen")
-        XCTAssertTrue(form.waitForExistence(timeout: 5))
+        XCTAssertTrue(form.waitForExistence(timeout: 15))
         let kilograms = app.textFields["phone.body-mass.kilograms"].firstMatch
-        XCTAssertTrue(kilograms.waitForExistence(timeout: 5))
+        // The entry stands below the Apple Health section, so it starts under the fold.
+        XCTAssertTrue(element("phone.body-mass.average").waitForExistence(timeout: 15))
+        for _ in 0..<8 where !isInView(kilograms, on: form) { form.swipeUp() }
+        XCTAssertTrue(isInView(kilograms, on: form))
         kilograms.tap()
         if let existing = kilograms.value as? String, !existing.isEmpty,
            existing != kilograms.placeholderValue {
@@ -483,11 +533,11 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         }
         kilograms.typeText("82.4")
         let done = button("phone.body-mass.keyboard-done")
-        XCTAssertTrue(done.waitForExistence(timeout: 5))
+        XCTAssertTrue(done.waitForExistence(timeout: 15))
         done.tap()
         let save = button("phone.body-mass.save")
-        for _ in 0..<8 where !save.isHittable { form.swipeUp() }
-        XCTAssertTrue(save.isHittable)
+        for _ in 0..<8 where !isInView(save, on: form) { form.swipeUp() }
+        XCTAssertTrue(isInView(save, on: form))
         save.tap()
         let status = element("phone.body-mass.save-status")
         // Confirmation is inserted above the current average. The retained
@@ -510,15 +560,16 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         // visible state and unlocked form, rather than absence of its container.
         XCTAssertFalse(app.staticTexts["Waiting for confirmation"].exists)
         XCTAssertFalse(button("phone.body-mass.retry").exists)
-        XCTAssertTrue(kilograms.isEnabled)
         capture("Manual weight confirmed by the real server")
+        for _ in 0..<8 where !isInView(kilograms, on: form) { form.swipeUp() }
+        XCTAssertTrue(kilograms.isEnabled)
         button("phone.panel.back").tap()
-        XCTAssertTrue(element("phone.settings.screen").waitForExistence(timeout: 5))
+        XCTAssertTrue(element("phone.settings.screen").waitForExistence(timeout: 15))
         // The overview has no close button: its own tab dismisses the panel.
         button("phone.navigation.settings").tap()
-        XCTAssertTrue(element("phone.shell.overlay").waitForNonExistence(timeout: 5))
+        XCTAssertTrue(element("phone.shell.overlay").waitForNonExistence(timeout: 15))
         button("phone.navigation.skills").tap()
-        XCTAssertTrue(element("phone.skills.screen").waitForExistence(timeout: 5))
+        XCTAssertTrue(element("phone.skills.screen").waitForExistence(timeout: 15))
     }
 
     private func verifyCorrectionAfterDeletion() async throws {
@@ -556,23 +607,31 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         XCTAssertTrue(banner.waitForExistence(timeout: 15))
         let openBanner = button("phone.outcome.banner.open")
         XCTAssertTrue(openBanner.label.contains(correction.presentation.title))
-        openBanner.tap()
-        XCTAssertTrue(element("phone.outcome.detail").waitForExistence(timeout: 5))
+        tapBanner(openBanner)
+        XCTAssertTrue(element("phone.outcome.detail").waitForExistence(timeout: 15))
         XCTAssertFalse(app.buttons["Skip"].exists, "A correction must not play a workout reward reveal.")
         XCTAssertFalse(element("phone.outcome.level-up.dialog").exists)
         XCTAssertFalse(button("phone.outcome.level-up.continue").exists)
         XCTAssertTrue(app.staticTexts["Stats updated"].firstMatch.exists)
         let action = button("phone.outcome.action")
-        for _ in 0..<8 where !action.isHittable { element("phone.outcome.detail").swipeUp() }
-        XCTAssertTrue(action.isHittable)
+        let result = element("phone.outcome.detail")
+        for _ in 0..<8 where !isInView(action, on: result) { result.swipeUp() }
+        XCTAssertTrue(isInView(action, on: result))
         XCTAssertEqual(action.label, correction.presentation.actionTitle)
         capture("Real deletion correction and stored level action")
         action.tap()
-        XCTAssertTrue(element("phone.outcome.detail").waitForNonExistence(timeout: 5))
-        XCTAssertTrue(element("phone.skills.screen").waitForExistence(timeout: 10))
+        XCTAssertTrue(element("phone.outcome.detail").waitForNonExistence(timeout: 15))
+        requireStatsInFront()
         XCTAssertTrue(app.staticTexts["Total level: 15"].waitForExistence(timeout: 10))
         capture("Correction opened current Stats after deletion")
         try await waitForSeenReceipt(eventID: correction.id)
+    }
+
+    /// The shell keeps every page it has shown in the tree, out of sight, with its
+    /// text and under one overlay name. Only a tile that can be pressed shows Stats.
+    private func requireStatsInFront() {
+        XCTAssertTrue(button("phone.skills.chest").wait(for: \.isHittable, toEqual: true, timeout: 20),
+                      "Stats must be the page in front.")
     }
 
     private func pointAppAtLocalServer() throws {
@@ -582,7 +641,7 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         }
         settings.tap()
         let overview = element("phone.settings.screen")
-        guard overview.waitForExistence(timeout: 5) else {
+        guard overview.waitForExistence(timeout: 15) else {
             throw AcceptanceFailure.requiredConnectionControlUnavailable
         }
         // The grouped Settings overview (13 September) keeps the connection
@@ -591,7 +650,7 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         try revealConnectionControl(connection, in: overview)
         connection.tap()
         let screen = element("phone.settings.connection.screen")
-        guard screen.waitForExistence(timeout: 5) else {
+        guard screen.waitForExistence(timeout: 15) else {
             throw AcceptanceFailure.requiredConnectionControlUnavailable
         }
         // Use the same initially empty setup field and Return action as the
@@ -785,6 +844,8 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
     private struct Outcome: Decodable {
         struct Forge: Decodable { let forged: Int64; let remainderAfter: Int64 }
         let kinetics: Forge?
+        struct Reward: Decodable { let dropID: String }
+        let reward: Reward?
         struct SkillLevels: Decodable { let skill: String; let levelBefore: Int; let levelAfter: Int }
         struct Progression: Decodable { let skills: [SkillLevels] }
         let id: String

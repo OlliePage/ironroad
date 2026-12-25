@@ -32,15 +32,21 @@ final class IronroadNotificationSurfaceAcceptanceTests: XCTestCase {
         XCTAssertTrue(settings.waitForExistence(timeout: 10))
         settings.tap()
         let form = app.descendants(matching: .any)["phone.settings.screen"].firstMatch
+        XCTAssertTrue(form.waitForExistence(timeout: 10))
+        // Notifications has a page of its own since the overview of 13 September.
+        let page = app.buttons["phone.settings.notifications"].firstMatch
+        for _ in 0..<8 where !page.isHittable { form.swipeUp() }
+        page.tap()
         let enable = app.buttons["phone.settings.notifications.enable"].firstMatch
-        for _ in 0..<14 where !enable.isHittable { form.swipeUp() }
-        XCTAssertTrue(enable.isHittable, "Use a fresh dedicated app installation with undecided notification permission.")
+        XCTAssertTrue(enable.waitForExistence(timeout: 10),
+                      "Use a fresh dedicated app installation with undecided notification permission.")
         enable.tap()
         let allow = system.buttons["Allow"].firstMatch
         XCTAssertTrue(allow.waitForExistence(timeout: 10))
         allow.tap()
         XCTAssertTrue(enable.waitForNonExistence(timeout: 5))
-        app.buttons["phone.settings.close"].firstMatch.tap()
+        app.buttons["phone.navigation.home"].firstMatch.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["phone.home.screen"].firstMatch.waitForExistence(timeout: 10))
 
         for (index, body) in bodies.enumerated() {
             XCUIDevice.shared.press(.home)
@@ -56,8 +62,10 @@ final class IronroadNotificationSurfaceAcceptanceTests: XCTestCase {
             let (_, response) = try await URLSession.shared.data(for: request)
             XCTAssertEqual((response as? HTTPURLResponse)?.statusCode, 200)
 
+            // iOS gives the app's service extension up to 30 seconds with the
+            // notice before it shows a banner, and a busy Mac needs some of them.
             let alert = system.staticTexts[body].firstMatch
-            guard alert.waitForExistence(timeout: 10) else {
+            guard alert.waitForExistence(timeout: 40) else {
                 capture(system, name: "Missing native skill " + String(index + 1) + " banner")
                 XCTFail("The system must display this skill's final-level alert while Ironroad is backgrounded.")
                 return
@@ -65,19 +73,20 @@ final class IronroadNotificationSurfaceAcceptanceTests: XCTestCase {
             XCTAssertTrue(system.staticTexts[title].firstMatch.exists)
             capture(system, name: "Native skill " + String(index + 1) + " congratulations banner")
             alert.press(forDuration: 1.2)
-            let content = system.descendants(matching: .any)["notification.level-up.content"].firstMatch
-            guard content.waitForExistence(timeout: 10) else {
+            // The parchment's name reaches each of its parts, the icon first,
+            // so ask for the part that says the sentence.
+            let content = system.descendants(matching: .any)
+                .matching(identifier: "notification.level-up.content")
+                .matching(NSPredicate(format: "label CONTAINS %@", body)).firstMatch
+            guard content.waitForExistence(timeout: 20) else {
                 capture(system, name: "Missing native skill " + String(index + 1) + " extension")
-                XCTFail("The installed notification content extension must render its custom parchment.")
+                XCTFail("The installed notification content extension must show this skill's final-level sentence.")
                 return
             }
-            XCTAssertTrue(content.label.contains(body) || content.descendants(matching: .any)
-                .matching(NSPredicate(format: "label CONTAINS %@", body)).firstMatch.exists,
-                "The custom content must show this skill's final-level sentence.")
             capture(system, name: "Expanded native skill " + String(index + 1) + " congratulations")
 
-            XCTAssertFalse(content.buttons["Continue"].exists)
-            XCTAssertFalse(content.buttons["Skip"].exists)
+            XCTAssertFalse(system.buttons["Continue"].exists)
+            XCTAssertFalse(system.buttons["Skip"].exists)
             // The extension's text is deliberately noninteractive. Its AX
             // element cannot synthesize a tap; touch the visible card at its
             // actual screen position and let the system handle the default.

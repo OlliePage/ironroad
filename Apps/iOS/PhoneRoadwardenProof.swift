@@ -129,19 +129,19 @@ struct RoadwardenProof<Shell: View>: View {
     private var controls: some View {
         VStack(spacing: 2) {
             HStack(spacing: 12) {
-                Button("Previous") { state.previous() }
-                    .frame(minHeight: 44).accessibilityIdentifier("roadwarden.proof.previous")
+                Button { state.previous() } label: { Text("Previous").frame(minHeight: 44).contentShape(Rectangle()) }
+                    .accessibilityIdentifier("roadwarden.proof.previous")
                 Spacer(minLength: 0)
                 Menu {
                     ForEach(RoadwardenProofBeat.allCases, id: \.rawValue) { beat in
                         Button(beat.rawValue.capitalized) { state.beat = beat }
                     }
                 } label: {
-                    Text("Preview").frame(minHeight: 44)
+                    Text("Preview").frame(minHeight: 44).contentShape(Rectangle())
                 }.accessibilityIdentifier("roadwarden.proof.beats")
                 Spacer(minLength: 0)
-                Button("Next") { state.advance() }
-                    .frame(minHeight: 44).accessibilityIdentifier("roadwarden.proof.next")
+                Button { state.advance() } label: { Text("Next").frame(minHeight: 44).contentShape(Rectangle()) }
+                    .accessibilityIdentifier("roadwarden.proof.next")
             }
             Text("Appearance only · \(state.beat.rawValue)").font(.caption2)
                 .foregroundStyle(IronroadStyle.muted)

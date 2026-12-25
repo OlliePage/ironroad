@@ -92,7 +92,7 @@ enum WatchOutcomeFeedback {
         let hasIncrease = outcome.progression.map { !$0.levelIncreases.isEmpty }
             ?? outcome.skillAwards.contains { $0.levelAfter > $0.levelBefore }
         if hasIncrease { return .levelUp }
-        return outcome.totalXP > 0 ? .success : .none
+        return outcome.earnedXP ? .success : .none
     }
 
     static func haptic(for item: ProgressionInboxItem) -> WatchOutcomeHaptic {
@@ -108,7 +108,9 @@ enum WatchOutcomeFeedback {
 struct WatchProgressionFacts {
     let item: ProgressionInboxItem
 
-    var workoutXP: Double? { item.workoutOutcome?.totalXP }
+    /// The workout's own. Nil when it earned none itself, as with a workout of one row,
+    /// which is paid under an id of its own.
+    var workoutXP: Double? { item.workoutOutcome.flatMap { $0.skillAwards.isEmpty ? nil : $0.totalXP } }
     var revealsWorkout: Bool { item.workoutOutcome != nil }
     var snapshotAt: Date? {
         switch item {
@@ -132,22 +134,92 @@ struct WatchProgressionFacts {
     }
 }
 
+/// A workout's result beside the server's list of boxes. The result keeps the words it was stored
+/// with, which say that its loot box or clue casket waits. Only the iPhone opens one: the Watch never
+/// holds the app write key (binding decision 7). So only the list can say that it has been opened.
+struct WatchResultBox {
+    let outcome: WorkoutOutcomePayload
+    let drops: WorkoutLogDrops
+
+    var box: SealedRewardReveal? { SealedRewardReveal(reward: outcome.reward)?.asListed(in: drops) }
+    var words: WorkoutOutcomePresentationPayload { isOpen ? outcome.presentation.withRewardOpened : outcome.presentation }
+    /// While the box is shut the button shows the workout, so it says that and not "Open loot".
+    var actionTitle: String { leadsWithIt && !isOpen ? SealedRewardRevealCopy.viewLog : words.actionTitle }
+    var leadsToInventory: Bool { leadsWithIt && isOpen }
+
+    private var leadsWithIt: Bool { outcome.presentation.actionIdentifier == .openLoot }
+    private var isOpen: Bool { if case .opened? = box?.state { true } else { false } }
+}
+
+/// The box on a result: shut, or open with what was in it.
+struct WatchResultBoxPlate: View {
+    let reveal: SealedRewardReveal
+
+    var body: some View {
+        VStack(spacing: 4) {
+            Image(reveal.casket == .clue ? "NavQuests" : "NavInventory")
+                .resizable()
+                .interpolation(.none)
+                .scaledToFit()
+                .frame(width: 34, height: 34)
+            Text(SealedRewardRevealCopy.heading(reveal.casket))
+                .font(IronroadStyle.gameFont(size: 16))
+                .foregroundStyle(IronroadStyle.levelUp)
+            if case .opened(let opened) = reveal.state {
+                ForEach(Array(opened.items.enumerated()), id: \.offset) { _, stack in row(stack) }
+                line(SealedRewardRevealCopy.result(for: opened))
+            } else {
+                line(SealedRewardRevealCopy.openOnPhone)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(7)
+        .background(IronroadStyle.well)
+        .clipShape(RoundedRectangle(cornerRadius: 4))
+        .accessibilityIdentifier("watch.outcome.sealed-reward")
+    }
+
+    private func row(_ stack: ItemStack) -> some View {
+        let name = ItemCatalog.name(of: stack.itemID)
+        return HStack(spacing: 6) {
+            WatchBagItemArt(entry: WatchBagArt.entry(for: stack.itemID)).frame(width: 22, height: 22)
+            line(stack.quantity > 1 ? "\(name) ×\(stack.quantity)" : name)
+        }
+    }
+
+    private func line(_ text: String) -> some View {
+        Text(text)
+            .ironroadText(.body, size: 13)
+            .foregroundStyle(IronroadStyle.cream)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
 struct WatchWorkoutOutcomeScreen: View {
     let presentation: WatchOutcomePresentation
     @ObservedObject var coordinator: WatchNotificationCoordinator
     let onAction: (WatchCanonicalPresentation) -> Void
+    let onInventory: (WatchCanonicalPresentation) -> Void
     let onConnection: (WatchRecoveryIdentity) -> Void
     let onWorkouts: (WatchRecoveryIdentity) -> Void
+    private let readDrops: () async throws -> WorkoutLogDrops
     private let recoveryIdentity: WatchRecoveryIdentity?
+    @State private var drops = WorkoutLogDrops.none
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
 
     init(presentation: WatchOutcomePresentation, coordinator: WatchNotificationCoordinator,
          onAction: @escaping (WatchCanonicalPresentation) -> Void,
+         onInventory: @escaping (WatchCanonicalPresentation) -> Void = { _ in },
          onConnection: @escaping (WatchRecoveryIdentity) -> Void = { _ in },
-         onWorkouts: @escaping (WatchRecoveryIdentity) -> Void = { _ in }) {
+         onWorkouts: @escaping (WatchRecoveryIdentity) -> Void = { _ in },
+         readDrops: @escaping () async throws -> WorkoutLogDrops = { .none }) {
         self.presentation = presentation
         self.coordinator = coordinator
         self.onAction = onAction
+        self.onInventory = onInventory
+        self.readDrops = readDrops
         self.onConnection = onConnection
         self.onWorkouts = onWorkouts
         recoveryIdentity = coordinator.recoveryIdentity(for: presentation)
@@ -202,21 +274,26 @@ struct WatchWorkoutOutcomeScreen: View {
             guard !Task.isCancelled else { return }
             await coordinator.didRenderCanonical(accepted)
         }
+        // The player may open the box on the iPhone with this page still open, so each raise of the wrist asks again.
+        .task(id: scenePhase) {
+            guard scenePhase == .active, presentation.canonical?.item.workoutOutcome?.reward != nil,
+                  let list = try? await readDrops(), !Task.isCancelled else { return }
+            drops = list
+        }
         .accessibilityIdentifier("watch.outcome.detail")
     }
 
     private func canonical(_ outcome: WorkoutOutcomePayload) -> some View {
-        ScrollView {
+        let result = WatchResultBox(outcome: outcome, drops: drops)
+        return ScrollView {
             VStack(spacing: 10) {
                 if let receipt = outcome.kinetics { KineticsRewardView(receipt: receipt, animate: outcome.seenAt == nil) }
                 ForEach(WatchLevelUpGain.gains(in: .outcome(outcome)), id: \.subject) { gain in
                     WatchLevelUpDialog(gain: gain)
                 }
                 finalSummary(outcome)
-                if let reveal = SealedRewardReveal(reward: outcome.reward) {
-                    sealedReward(reveal)
-                }
-                Button(outcome.presentation.actionTitle, action: storedAction)
+                if let box = result.box { WatchResultBoxPlate(reveal: box) }
+                Button(result.actionTitle) { if result.leadsToInventory { showInventory() } else { storedAction() } }
                     .buttonStyle(.borderedProminent)
                     .tint(IronroadStyle.phoneBronze)
                     .font(IronroadStyle.gameFont(size: 14))
@@ -232,20 +309,15 @@ struct WatchWorkoutOutcomeScreen: View {
             Text(outcome.schemaVersion == 2 ? "WORKOUT XP" : "SKILL XP")
                 .font(IronroadStyle.gameFont(size: 17))
                 .foregroundStyle(IronroadStyle.figure)
-            if outcome.skillAwards.isEmpty {
-                Text("No skill XP awarded")
-                    .font(.system(size: 11))
-                    .foregroundStyle(IronroadStyle.muted)
-            } else {
-                ForEach(outcome.skillAwards, id: \.skill) { award in
-                    WatchOutcomeSkillAwardRow(award: award)
-                }
+            ForEach(outcome.skillAwards, id: \.skill) { award in
+                WatchOutcomeSkillAwardRow(award: award)
             }
         }
     }
 
     func finalSummary(_ outcome: WorkoutOutcomePayload) -> some View {
-        VStack(spacing: 5) {
+        let workoutXP = WatchProgressionFacts(item: .outcome(outcome)).workoutXP
+        return VStack(spacing: 5) {
             WatchOutcomeIcon(token: outcome.presentation.iconToken)
                 .frame(width: 38, height: 38)
             Text(outcome.workoutTitle)
@@ -253,8 +325,14 @@ struct WatchWorkoutOutcomeScreen: View {
                 .foregroundStyle(IronroadStyle.figure)
                 .lineLimit(2)
                 .multilineTextAlignment(.center)
-            IronroadStyle.numberText("+\(XPFormat.whole(outcome.totalXP)) \(outcome.schemaVersion == 2 ? "workout XP" : "XP")", size: 21)
-                .foregroundStyle(IronroadStyle.levelUp)
+            if let workoutXP {
+                IronroadStyle.numberText("+\(XPFormat.whole(workoutXP)) \(outcome.schemaVersion == 2 ? "workout XP" : "XP")", size: 21)
+                    .foregroundStyle(IronroadStyle.levelUp)
+            } else {
+                IronroadStyle.numberText(WatchResultBox(outcome: outcome, drops: drops).words.body, size: IronroadStyle.TypeStyle.body.size)
+                    .foregroundStyle(IronroadStyle.cream)
+                    .multilineTextAlignment(.center)
+            }
             WatchSessionBonusLines(bonuses: outcome.bonuses)
             Text("Total level \(outcome.totalLevelAfter)")
                 .font(.system(size: 11, weight: .semibold))
@@ -262,37 +340,12 @@ struct WatchWorkoutOutcomeScreen: View {
             Text(outcome.occurredAt.formatted(date: .abbreviated, time: .shortened))
                 .font(.system(size: 9))
                 .foregroundStyle(IronroadStyle.muted)
-            skillSplit(outcome)
+            if workoutXP != nil { skillSplit(outcome) }
             if outcome.progression != nil {
                 currentStats(WatchProgressionFacts(item: .outcome(outcome)))
             }
             receiptStatus
         }
-    }
-
-    /// The sealed drop, one fact on its own screenful. The Watch never holds
-    /// the app write key (binding decision 7), so it cannot open the drop and
-    /// sends the player to the iPhone, where the same outcome opens it.
-    private func sealedReward(_ reveal: SealedRewardReveal) -> some View {
-        VStack(spacing: 4) {
-            Image(reveal.casket == .clue ? "NavQuests" : "NavInventory")
-                .resizable()
-                .interpolation(.none)
-                .scaledToFit()
-                .frame(width: 34, height: 34)
-            Text(SealedRewardRevealCopy.heading(reveal.casket))
-                .font(IronroadStyle.gameFont(size: 16))
-                .foregroundStyle(IronroadStyle.levelUp)
-            Text(SealedRewardRevealCopy.openOnPhone)
-                .font(.system(size: 11))
-                .foregroundStyle(IronroadStyle.cream)
-                .multilineTextAlignment(.center)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(7)
-        .background(IronroadStyle.well)
-        .clipShape(RoundedRectangle(cornerRadius: 4))
-        .accessibilityIdentifier("watch.outcome.sealed-reward")
     }
 
     private func correctionSummary(_ correction: CorrectionOutcomePayload) -> some View {
@@ -398,6 +451,11 @@ struct WatchWorkoutOutcomeScreen: View {
     private func storedAction() {
         guard case .canonical(let captured) = presentation else { return }
         onAction(captured)
+    }
+
+    private func showInventory() {
+        guard case .canonical(let captured) = presentation else { return }
+        onInventory(captured)
     }
 
     private func fallback(

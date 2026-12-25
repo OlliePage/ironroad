@@ -1,5 +1,6 @@
 import importlib.util
 import plistlib
+import re
 import sys
 import tempfile
 import unittest
@@ -84,6 +85,18 @@ class PreparationTests(unittest.TestCase):
             path.write_bytes(plistlib.dumps(info))
             with self.assertRaises(tf.UpdateError): tf.audit(app, SHA, '3000', signed=self.entitlements)
             info['ITSAppUsesNonExemptEncryption'] = False; path.write_bytes(plistlib.dumps(info))
+
+    def test_a_release_leaves_out_what_only_developer_builds_use(self):
+        # They took up 42 of the released app's 207 MB.
+        excluded = re.search(r'EXCLUDED_SOURCE_FILE_NAMES: "(.*)"', (tf.ROOT / 'project.yml').read_text()).group(1).split()
+        app = self.package()
+        for folder in ('Bakes', 'DemoFixtures'):
+            with self.subTest(folder=folder):
+                self.assertIn(folder, excluded)
+                (app / folder).mkdir()
+                with self.assertRaisesRegex(tf.UpdateError, folder):
+                    tf.audit(app, SHA, '3000', signed=self.entitlements)
+                (app / folder).rmdir()
 
     def test_failed_release_tests_prevent_archive(self):
         calls = []

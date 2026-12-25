@@ -439,13 +439,6 @@ struct SettingsScreen: View {
                             .accessibilityIdentifier("phone.settings.server-url")
                             .phoneKeyboardField("phone.settings.server-url")
 
-                        if let error = settings.persistenceErrorMessage {
-                            Label(error, systemImage: "exclamationmark.triangle.fill")
-                                .foregroundStyle(.red)
-                                .font(IronroadStyle.font(.body))
-                                .accessibilityIdentifier("phone.settings.error")
-                        }
-
                         // Folded away, not removed. A setup code above fills
                         // these in, and the only reasons to open this are
                         // rotating one key on its own and reading an error about
@@ -506,6 +499,14 @@ struct SettingsScreen: View {
                 .listRowBackground(IronroadStyle.inset)
             if showsDeveloperSettings {
                 Section {
+                    // Where Save was pressed. By the address, it went in out of
+                    // sight while a key was being typed.
+                    if let error = settings.persistenceErrorMessage {
+                        Label(error, systemImage: "exclamationmark.triangle.fill")
+                            .foregroundStyle(.red)
+                            .font(IronroadStyle.font(.body))
+                            .accessibilityIdentifier("phone.settings.error")
+                    }
                     Button("Save connection") { saveConnection() }
                         .font(IronroadStyle.gameFont(size: 20))
                         .frame(maxWidth: .infinity, minHeight: 32)

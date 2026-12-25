@@ -1706,11 +1706,22 @@ public enum WebhookRouter {
                     message: "The request does not match the schema-v1 contract.")
             }
             do {
-                guard let status = try await devicePushRegistrations.status(
+                let status = try await devicePushRegistrations.status(
                     installationID: installationID,
                     platform: platform,
                     for: caller.user
-                ) else {
+                )
+                // An app asks each time it comes to the front, and nothing else
+                // shows from here that its check works. Never the token.
+                var asked: Logger.Metadata = [
+                    "installationID": .string(installationID),
+                    "platform": .string(platform.rawValue),
+                    "held": .string(status.map { $0.enabled ? "on" : "off" } ?? "none")
+                ]
+                if let status { asked["revision"] = .stringConvertible(status.revision) }
+                if let reason = status?.disabledReason { asked["disabledReason"] = .string(reason.rawValue) }
+                logger.info("A device asked about its push registration", metadata: asked)
+                guard let status else {
                     return apiError(.notFound, code: "registration_not_found",
                         message: "The device registration was not found.")
                 }
@@ -1761,6 +1772,13 @@ public enum WebhookRouter {
                 )
                 switch result {
                 case .updated(let registration):
+                    logger.info("Device push registration updated", metadata: [
+                        "installationID": .string(installationID),
+                        "platform": .string(registration.platform.rawValue),
+                        "environment": .string(registration.environment.rawValue),
+                        "revision": .stringConvertible(registration.revision),
+                        "appVersion": .string(registration.appVersion)
+                    ])
                     return try apiJSONResponse(.ok, registration.redacted)
                 case .conflict(let current):
                     return try apiJSONResponse(.conflict, current.redacted)

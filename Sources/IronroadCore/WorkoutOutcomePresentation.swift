@@ -127,6 +127,16 @@ public struct WorkoutOutcomePresentationPayload: Codable, Sendable, Equatable {
         self.route = route
     }
 
+    /// The words for a result whose loot box or clue casket has been opened.
+    /// They are stored with the result while it is sealed, and say that it
+    /// waits. A result that leads with something else keeps its own.
+    public var withRewardOpened: Self {
+        guard category == .rewardReady, let body = SealedRewardWords.opened(body) else { return self }
+        return Self(contentVersion: contentVersion, category: category, categoryIdentifier: categoryIdentifier,
+                    title: title, body: body, iconToken: iconToken, actionIdentifier: actionIdentifier,
+                    actionTitle: SealedRewardWords.openedAction, route: route)
+    }
+
     @discardableResult
     public func validated() throws -> Self {
         guard contentVersion > 0 else {

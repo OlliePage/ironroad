@@ -969,31 +969,100 @@ struct WatchOutcomeFactsTests {
     @Test("A result is dated by its workout, not by when it was scored")
     @MainActor
     func resultIsDatedByItsWorkout() throws {
+        let outcome = try watchOrdinaryOutcome()
+        let nextDay = outcome.finalizedAt.addingTimeInterval(86_400)
+        let shown = try summaryPicture(outcome)
+        // Compared outside #expect, which on failure would work out the
+        // difference between two whole pictures.
+        let followsTheScoring = try summaryPicture(watchOutcomeCopy(outcome, seenAt: nil, finalizedAt: nextDay)) != shown
+        let followsTheWorkout = try summaryPicture(watchOutcomeCopy(outcome, seenAt: nil, occurredAt: nextDay)) != shown
+        #expect(!followsTheScoring)
+        #expect(followsTheWorkout)
+    }
+
+    /// A run, ride or row inside a Hevy workout is paid under an id of its own, so a workout
+    /// of nothing else has no XP to show itself. Its sentence says what was earned.
+    @Test("A workout of one row shows its sentence, never +0 workout XP")
+    @MainActor
+    func rowOnlyWorkout() throws {
+        let outcome = try watchRowOnlyOutcome()
+        #expect(WatchProgressionFacts(item: .outcome(outcome)).workoutXP == nil)
+        #expect(WatchOutcomeFeedback.haptic(for: outcome) == .success)
+        let followsTheSentence = try summaryPicture(watchRowOnlyOutcome(earned: "744")) != summaryPicture(outcome)
+        #expect(followsTheSentence)
+    }
+
+    /// A result keeps the words it was stored with, which say that its box waits. The player opens
+    /// it on the iPhone, and only the server's list can tell the Watch.
+    @Test("A result's box is open once the server lists it so", arguments: [false, true])
+    func boxOpenedOnTheIPhone(clue: Bool) throws {
+        let outcome = try watchBoxOutcome(clue: clue), container = clue ? "clue casket" : "loot box"
+        for list in [WorkoutLogDrops.none, try watchBoxList(.unopened)] {
+            let result = WatchResultBox(outcome: outcome, drops: list)
+            #expect(result.box?.isShut == true)
+            #expect(result.words.body == "A \(container) from Evening row is waiting.")
+            // The Watch can't open it, so its button must not offer to.
+            #expect(result.actionTitle == "View the log")
+            #expect(!result.leadsToInventory)
+        }
+        let result = WatchResultBox(outcome: outcome, drops: try watchBoxList(.opened))
+        #expect(result.box?.state == .opened(.init(workoutID: "evening-row", items: [.init(itemID: "lamp_lesser", quantity: 2)],
+                                                   alreadyOpened: true)))
+        #expect(result.box?.casket == (clue ? .clue : .loot))
+        #expect(result.words.body == "The \(container) from Evening row is open.")
+        #expect(result.actionTitle == "View inventory")
+        #expect(result.leadsToInventory)
+    }
+
+    @Test("A result that leads with a level keeps its button when its box is open")
+    func levelUpWithAnOpenBox() throws {
+        let outcome = try watchBoxOutcome(levelsUp: true)
+        for list in [try watchBoxList(.unopened), try watchBoxList(.opened)] {
+            let result = WatchResultBox(outcome: outcome, drops: list)
+            #expect(result.words == outcome.presentation)
+            #expect(result.actionTitle == "View levels")
+            #expect(!result.leadsToInventory)
+        }
+        #expect(try WatchResultBox(outcome: outcome, drops: watchBoxList(.opened)).box?.isShut == false)
+    }
+
+    @Test("An open box shows what was in it")
+    @MainActor
+    func openBoxShowsItsItems() throws {
+        func picture(_ state: SessionDropBundleState, of itemID: String) throws -> Data {
+            let box = try #require(try WatchResultBox(outcome: watchBoxOutcome(), drops: watchBoxList(state, itemID: itemID)).box)
+            let renderer = ImageRenderer(content: WatchResultBoxPlate(reveal: box).frame(width: 198)
+                .environment(\.colorScheme, .dark).background(.black))
+            renderer.scale = 2
+            let image = try #require(renderer.cgImage)
+            Attachment.record(try #require(UIImage(cgImage: image).pngData()), named: "watch-box-\(state)-\(itemID).png")
+            return try #require(image.dataProvider?.data) as Data
+        }
+        let openWithALamp = try picture(.opened, of: "lamp_lesser") != picture(.opened, of: "leather_hood")
+        let shutWithALamp = try picture(.unopened, of: "lamp_lesser") != picture(.unopened, of: "leather_hood")
+        #expect(openWithALamp)
+        // The list already names what is in a shut box. The page must not.
+        #expect(!shutWithALamp)
+    }
+
+    @MainActor
+    private func summaryPicture(_ outcome: WorkoutOutcomePayload) throws -> Data {
         let coordinator = WatchNotificationCoordinator(
             center: WatchNotificationCenterFake(state: .denied), application: WatchRemoteApplicationFake(),
             haptics: WatchHapticFake(), installation: NotificationInstallation(
                 platform: .watchos, storage: WatchMemoryInstallationStorage()),
             environmentProvider: { nil }, appVersion: "test"
         )
-        func picture(_ outcome: WorkoutOutcomePayload) throws -> Data {
-            let screen = WatchWorkoutOutcomeScreen(
-                presentation: .canonical(.init(item: .outcome(outcome), generation: 0, id: UUID())),
-                coordinator: coordinator, onAction: { _ in }
-            )
-            let renderer = ImageRenderer(content: screen.finalSummary(outcome).frame(width: 198)
-                .environment(\.colorScheme, .dark))
-            let image = try #require(renderer.cgImage)
-            return try #require(image.dataProvider?.data) as Data
-        }
-        let outcome = try watchOrdinaryOutcome()
-        let nextDay = outcome.finalizedAt.addingTimeInterval(86_400)
-        let shown = try picture(outcome)
-        // Compared outside #expect, which on failure would work out the
-        // difference between two whole pictures.
-        let followsTheScoring = try picture(watchOutcomeCopy(outcome, seenAt: nil, finalizedAt: nextDay)) != shown
-        let followsTheWorkout = try picture(watchOutcomeCopy(outcome, seenAt: nil, occurredAt: nextDay)) != shown
-        #expect(!followsTheScoring)
-        #expect(followsTheWorkout)
+        let screen = WatchWorkoutOutcomeScreen(
+            presentation: .canonical(.init(item: .outcome(outcome), generation: 0, id: UUID())),
+            coordinator: coordinator, onAction: { _ in }
+        )
+        let renderer = ImageRenderer(content: screen.finalSummary(outcome).frame(width: 198)
+            .environment(\.colorScheme, .dark).background(.black))
+        renderer.scale = 2
+        let image = try #require(renderer.cgImage)
+        Attachment.record(try #require(UIImage(cgImage: image).pngData()), named: "watch-result.png")
+        return try #require(image.dataProvider?.data) as Data
     }
 
     @Test("Arbitrary valid stored presentation copy passes through unchanged")
@@ -1488,6 +1557,53 @@ func watchFlatRideOutcome(id: String = watchEventID(40)) throws -> WorkoutOutcom
                             route: .workoutOutcome),
         seenAt: nil, progression: .init(asOf: finalizedAt, skills: rows)
     ).validated()
+}
+
+/// A Hevy workout of nothing but a row, as the server stores it: no XP or skill of its
+/// own, the row's in the sentence and in the stats.
+func watchRowOnlyOutcome(earned: String = "743") throws -> WorkoutOutcomePayload {
+    let finalizedAt = Date(timeIntervalSince1970: 109)
+    let rows = Skill.allCases.map { skill in
+        let before = skill == .conditioning ? 90_000 : 0, after = skill == .conditioning ? 90_743 : 0
+        return WorkoutOutcomeSkillProgression(skill: skill, totalXPBefore: Double(before), totalXPAfter: Double(after),
+                                              levelBefore: LevelCurve.level(forXP: before), levelAfter: LevelCurve.level(forXP: after))
+    }
+    let totalLevel = rows.reduce(0) { $0 + $1.levelAfter }
+    return try WorkoutOutcomePayload(
+        schemaVersion: 2, id: watchEventID(41), source: .hevy,
+        sourceWorkoutID: "evening-row", workoutID: "evening-row",
+        workoutTitle: "Evening row", occurredAt: Date(timeIntervalSince1970: 100), finalizedAt: finalizedAt,
+        energyXP: .init(status: .neutralUnavailable, tier: nil, multiplierNumerator: 1, multiplierDenominator: 1),
+        totalXP: 0, totalLevelBefore: totalLevel, totalLevelAfter: totalLevel, skillAwards: [], reward: nil,
+        presentation: .init(contentVersion: 3, category: .workoutSummary, categoryIdentifier: .workoutSummary,
+                            title: "Scored", body: "\(earned) XP earned from Evening row. Current stats updated.",
+                            iconToken: .adventureLog, actionIdentifier: .viewWorkout, actionTitle: "View the log",
+                            route: .workoutOutcome),
+        seenAt: nil, progression: .init(asOf: finalizedAt, skills: rows)
+    ).validated()
+}
+
+/// A workout of one row that brought a loot box or clue casket, with or without a level.
+func watchBoxOutcome(clue: Bool = false, levelsUp: Bool = false) throws -> WorkoutOutcomePayload {
+    let row = try watchRowOnlyOutcome()
+    let presentation = WorkoutOutcomePresentationPayload(
+        contentVersion: 3, category: levelsUp ? .levelUp : .rewardReady, categoryIdentifier: levelsUp ? .levelUp : .rewardReady,
+        title: levelsUp ? "Level up!" : (clue ? "Clue scroll complete" : "Loot found"),
+        body: levelsUp ? "Endurance is now level 57." : "A \(clue ? "clue casket" : "loot box") from Evening row is waiting.",
+        iconToken: levelsUp ? .skill(.endurance) : .adventureLog, actionIdentifier: levelsUp ? .viewLevels : .openLoot,
+        actionTitle: levelsUp ? "View levels" : (clue ? "Open casket" : "Open loot"), route: .workoutOutcome)
+    return WorkoutOutcomePayload(
+        schemaVersion: row.schemaVersion, id: watchEventID(42), source: row.source, sourceWorkoutID: row.sourceWorkoutID,
+        workoutID: row.workoutID, workoutTitle: row.workoutTitle, occurredAt: row.occurredAt, finalizedAt: row.finalizedAt,
+        energyXP: row.energyXP, totalXP: row.totalXP, totalLevelBefore: row.totalLevelBefore, totalLevelAfter: row.totalLevelAfter,
+        skillAwards: row.skillAwards, reward: .sealed(dropID: "evening-row", clueCasket: clue), presentation: presentation,
+        seenAt: nil, progression: row.progression)
+}
+
+/// The server's list with that workout's box in it.
+func watchBoxList(_ state: SessionDropBundleState, itemID: String = "lamp_lesser") throws -> WorkoutLogDrops {
+    try WorkoutLogDrops(.init(bundles: [.init(workoutID: "evening-row", occurredAt: Date(timeIntervalSince1970: 100), state: state,
+                                              items: [.init(itemID: itemID, quantity: 2)])], fragmentSets: []))
 }
 
 func watchCorrection(id: String = watchEventID(30), deleting workoutID: String? = nil) throws -> CorrectionOutcomePayload {

@@ -1,6 +1,6 @@
 # Ironroad privacy policy
 
-**Last changed:** 22 December 2026 · **Draft, not published yet**
+**Last changed:** 24 December 2026 · **Draft, not published yet**
 
 Ironroad is a game that turns your training into experience points (XP). I run it as a hobby, for myself and
 friends I invite. I decide how your information is used and I am responsible for it. The law calls that the
@@ -55,7 +55,8 @@ Apple Health or Hevy, or removed in the app.
 
 **From your iPhone and Watch:** what notifications need, which is the address Apple uses to reach your device,
 random numbers that stand for the app on it, and the app's version. Also your time zone, so that they stay quiet
-at night, and when you opened a result, so that it does not look new on your other device.
+at night, and when you opened a result, so that it does not look new on your other device. The server's logs
+also show when you opened the app, and whether your notifications were on.
 
 ## My legal reason
 

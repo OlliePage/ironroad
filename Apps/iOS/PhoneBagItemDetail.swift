@@ -33,7 +33,9 @@ struct PhoneBagItemDetail: View {
         else {
             NavigationStack {
                 content.navigationTitle("Inventory")
-                    .toolbar { Button("Done") { dismiss() }.frame(minWidth: 44, minHeight: 44) }
+                    .toolbar {
+                        Button { dismiss() } label: { Text("Done").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()) }
+                    }
             }
         }
     }
@@ -46,7 +48,7 @@ struct PhoneBagItemDetail: View {
     private var content: some View {
         ScrollView {
             VStack(spacing: 24) {
-                Text(ItemCatalog.item(stack.itemID)?.name ?? stack.itemID.rawValue)
+                Text(ItemCatalog.name(of: stack.itemID))
                     .font(.system(.title, design: .serif).bold())
                 PhoneBagItemArt(stack: stack).frame(height: 240)
                 Text("Quantity: \(stack.quantity)").font(.headline)

@@ -22,6 +22,8 @@ struct PhoneWorkoutOutcomeScreen: View {
     let performStoredAction: (ProgressionInboxItem) -> Void
     let openAdventureLog: () -> Void
     private let openSealedReward: SealedRewardOpener?
+    /// What became of each workout's box. The result itself only ever says "sealed".
+    private let drops: WorkoutLogDrops
     /// Feeds the sealed reward's new-item banner (`it-collection-log`). Nil
     /// in previews/tests, where the reveal simply shows no "NEW" badges. A
     /// plain reference: authoritative first-find IDs from the open response
@@ -52,6 +54,7 @@ struct PhoneWorkoutOutcomeScreen: View {
         performStoredAction: @escaping (ProgressionInboxItem) -> Void,
         openAdventureLog: @escaping () -> Void,
         openSealedReward: SealedRewardOpener? = nil,
+        drops: WorkoutLogDrops = .none,
         itemLog: PhoneItemLogStore? = nil,
         historyActionLabel: String = "Adventure Log",
         revealImmediately: Bool = false,
@@ -64,6 +67,7 @@ struct PhoneWorkoutOutcomeScreen: View {
         self.performStoredAction = performStoredAction
         self.openAdventureLog = openAdventureLog
         self.openSealedReward = openSealedReward
+        self.drops = drops
         self.itemLog = itemLog
         self.historyActionLabel = historyActionLabel
         // Capture when the presentation is constructed, before its task can
@@ -289,7 +293,8 @@ struct PhoneWorkoutOutcomeScreen: View {
                         .transition(.opacity)
                 }
 
-                if displayedPhase >= 2 {
+                // A workout of one row has no skills of its own to list.
+                if displayedPhase >= 2, !outcome.skillAwards.isEmpty {
                     xpBySkillFold(outcome)
                         .transition(.opacity)
                 }
@@ -365,7 +370,13 @@ struct PhoneWorkoutOutcomeScreen: View {
     }
 
     private func rewardReveal(for outcome: WorkoutOutcomePayload) -> SealedRewardReveal? {
-        rewardOpening(for: outcome)?.reveal ?? SealedRewardReveal(reward: outcome.reward)
+        (rewardOpening(for: outcome)?.reveal ?? SealedRewardReveal(reward: outcome.reward))?.asListed(in: drops)
+    }
+
+    /// The stored words, but for those that say a box is waiting which is open.
+    private func words(for item: ProgressionInboxItem) -> WorkoutOutcomePresentationPayload {
+        guard case .outcome(let outcome) = item, case .opened? = rewardReveal(for: outcome)?.state else { return item.presentation }
+        return outcome.presentation.withRewardOpened
     }
 
     private func leadsToRewardScreen(_ item: ProgressionInboxItem) -> Bool {
@@ -385,7 +396,7 @@ struct PhoneWorkoutOutcomeScreen: View {
 
     private func outcomeActions(_ item: ProgressionInboxItem) -> some View {
         HStack(spacing: 10) {
-            Button(leadsToRewardScreen(item) ? SealedRewardRevealCopy.continueToReward : item.presentation.actionTitle) {
+            Button(leadsToRewardScreen(item) ? SealedRewardRevealCopy.continueToReward : words(for: item).actionTitle) {
                 if leadsToRewardScreen(item) {
                     rewardScreenEventID = detail.id
                     return
@@ -432,7 +443,7 @@ struct PhoneWorkoutOutcomeScreen: View {
                             : outcome.presentation.category == .correction ? IronroadStyle.cream : IronroadStyle.figure
                     )
                     .minimumScaleFactor(0.68)
-                Text(outcome.presentation.body)
+                Text(words(for: outcome).body)
                     .font(.system(size: 15, weight: .medium))
                     .foregroundStyle(IronroadStyle.cream)
             }
@@ -460,34 +471,28 @@ struct PhoneWorkoutOutcomeScreen: View {
 
     private func skillAwards(_ awards: [WorkoutOutcomeSkillAward]) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            if awards.isEmpty {
-                Text("No skill XP was awarded.")
-                    .foregroundStyle(IronroadStyle.muted)
-                    .padding(.vertical, 10)
-            } else {
-                ForEach(awards, id: \.skill) { award in
-                    HStack(spacing: 10) {
-                        SkillIcon(skill: award.skill)
-                            .frame(width: 38, height: 38)
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(award.skill.displayName)
-                                .font(IronroadStyle.gameFont(size: 18))
-                                .foregroundStyle(IronroadStyle.cream)
-                        }
-                        Spacer()
-                        IronroadStyle.numberText("+\(XPFormat.whole(award.xpAwarded)) XP", size: 19)
-                            .foregroundStyle(IronroadStyle.figure)
+            ForEach(awards, id: \.skill) { award in
+                HStack(spacing: 10) {
+                    SkillIcon(skill: award.skill)
+                        .frame(width: 38, height: 38)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(award.skill.displayName)
+                            .font(IronroadStyle.gameFont(size: 18))
+                            .foregroundStyle(IronroadStyle.cream)
                     }
-                    .padding(10)
-                    .stoneSurface(
-                        IronroadStyle.well,
-                        border: IronroadStyle.phoneBronze.opacity(0.64),
-                        cornerRadius: 4,
-                        seed: UInt64(9_200 + (Skill.allCases.firstIndex(of: award.skill) ?? 0))
-                    )
-                    .muscleMemoryEdge(award.muscleMemoryBonusXP > 0, cornerCut: 4)
-                    .accessibilityIdentifier("phone.outcome.skill-award.\(award.skill.rawValue)")
+                    Spacer()
+                    IronroadStyle.numberText("+\(XPFormat.whole(award.xpAwarded)) XP", size: 19)
+                        .foregroundStyle(IronroadStyle.figure)
                 }
+                .padding(10)
+                .stoneSurface(
+                    IronroadStyle.well,
+                    border: IronroadStyle.phoneBronze.opacity(0.64),
+                    cornerRadius: 4,
+                    seed: UInt64(9_200 + (Skill.allCases.firstIndex(of: award.skill) ?? 0))
+                )
+                .muscleMemoryEdge(award.muscleMemoryBonusXP > 0, cornerCut: 4)
+                .accessibilityIdentifier("phone.outcome.skill-award.\(award.skill.rawValue)")
             }
         }
     }

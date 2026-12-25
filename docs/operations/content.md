@@ -158,8 +158,8 @@ you edit them the same way.
 
 1. Put the picture in `Apps/Shared/SkillAssets.xcassets/Items` as an image set, the way
    `Item_stack_pin_dirk.imageset` is. If there is none yet, add the item's id to
-   `Tests/Allowlists/catalogue-art-gaps.txt` instead, and to `noArtYet` in
-   `AppsTests/iOS/ItemLogArtTests.swift`, the phone's own copy of that list.
+   `Tests/Allowlists/catalogue-art-gaps.txt` instead. The package's tests and the iPhone's both read that
+   list.
 2. Add its `item` row. A weapon goes in slot `weapon` and needs a lifting skill in `requirement_skill`, a
    `requirement_level` (1 lets anybody use it), its `damage_skills` and its two `item_move` rows. Armour goes in
    any other slot, needs some `defence`, and may ask for a level in `endurance`, `flexibility` or `prayer`, or

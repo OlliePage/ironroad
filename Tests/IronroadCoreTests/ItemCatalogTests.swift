@@ -150,6 +150,14 @@ struct ItemCatalogTests {
         }
     }
 
+    /// The server can give something that a build in use has never heard of.
+    @Test("An item newer than the app is named by its id, in words")
+    func names() {
+        #expect(ItemCatalog.name(of: "bread") == "Bread")
+        #expect(ItemCatalog.name(of: "fragment_iron_frame") == "Iron Frame Fragment")
+        #expect(ItemCatalog.name(of: "moon_draught") == "Moon Draught")
+    }
+
     /// `ItemCatalogFixtureTests` holds every shipped weapon to its own grip:
     /// of those, only the Barbell fills both hands.
     @Test("The Ironbound Barbell is two-handed, and the lookup answers with each item's own row")

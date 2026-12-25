@@ -271,7 +271,12 @@ public enum DisplayCopyRegistry {
             (.summary, .init(workoutTitle: "Sample", wholeXP: 100, skillAwards: [])),
             (.zeroXP, .init(workoutTitle: "Sample", wholeXP: 0, skillAwards: [])),
             (.singleLevel, .init(workoutTitle: "Sample", wholeXP: 100, skillAwards: [award])),
-            (.multiLevel, .init(workoutTitle: "Sample", wholeXP: 150, skillAwards: [award, second]))
+            (.multiLevel, .init(workoutTitle: "Sample", wholeXP: 150, skillAwards: [award, second])),
+            (.summary, .init(workoutTitle: "Sample", wholeXP: 150, skillAwards: [], wholeActivityXP: 50,
+                             activities: [.rowing, .running])),
+            (.zeroXP, .init(workoutTitle: "Sample", wholeXP: 0, skillAwards: [], activities: [.rowing, .running])),
+            (.multiLevel, .init(workoutTitle: "Sample", wholeXP: 150, skillAwards: [award, second], wholeActivityXP: 50,
+                                activities: [.rowing, .running, .cycling]))
         ]
         for clueCasket in [false, true] {
             for wholeXP in [0, 100] {
@@ -279,9 +284,9 @@ public enum DisplayCopyRegistry {
                     reward: .sealed(dropID: "sample", clueCasket: clueCasket))))
             }
         }
-        return samples.flatMap { key, arguments -> [String] in
+        return [SealedRewardWords.openedAction] + samples.flatMap { key, arguments -> [String] in
             guard let content = try? provider.content(for: key, arguments: arguments) else { return [] }
-            return [content.title, content.body, content.actionTitle]
+            return [content.title, content.body, content.actionTitle] + [SealedRewardWords.opened(content.body)].compactMap { $0 }
         }
     }
 

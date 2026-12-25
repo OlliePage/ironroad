@@ -233,11 +233,11 @@ final class IronroadLampRitualTests: XCTestCase {
         app.buttons["phone.lamp.ritual.quantity.2"].tap()
         app.buttons["phone.lamp.ritual.skill.quads"].tap()
         // The reveal starts when the hold is full and plays for three seconds.
-        // A longer press would eat into it, and the tap below needs it on show.
+        // A longer press would eat into it, and a tap skips it only while it plays.
         app.descendants(matching: .any)["phone.lamp.ritual.hold"].press(forDuration: 1.6)
-        let reveal = app.descendants(matching: .any)["phone.lamp.ritual.reveal"]
-        XCTAssertTrue(reveal.waitForExistence(timeout: 8))
-        reveal.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["phone.lamp.ritual.reveal"].waitForExistence(timeout: 8))
+        // On a busy Mac it can be over before the finger lands, so the tap goes to the page, not to it.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)).tap()
         XCTAssertTrue(app.descendants(matching: .any)["phone.lamp.ritual.result"].waitForExistence(timeout: 4))
         XCTAssertTrue(app.staticTexts["Quads level 28!"].exists)
         let again = app.buttons["phone.lamp.ritual.rub-another"]

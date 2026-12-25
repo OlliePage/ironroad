@@ -99,12 +99,12 @@ struct PhoneInventoryScreen: View {
         }
         if let stack = wearableStack(at: index),
            let rows = PhoneBagItemMenu.wearRows(for: stack.itemID, isUpdating: wearIsUpdating) {
-            return (ItemCatalog.item(stack.itemID)?.name ?? stack.itemID.rawValue, rows)
+            return (ItemCatalog.name(of: stack.itemID), rows)
         }
         if mixingAvailable, let id = arrangement.slots[index],
            let stack = bagItems.first(where: { "bag:\($0.itemID.rawValue)" == id }),
            let rows = PhoneBagItemMenu.mixRows(for: stack.itemID, isUpdating: wearIsUpdating || mixIsUpdating) {
-            return (ItemCatalog.item(stack.itemID)?.name ?? stack.itemID.rawValue, rows)
+            return (ItemCatalog.name(of: stack.itemID), rows)
         }
         if let stack = lampStack(at: index), let grade = LampGrade(itemID: stack.itemID) {
             let name = LampSpendPresentation.lampName(grade)
@@ -127,14 +127,15 @@ struct PhoneInventoryScreen: View {
                 .accessibilityIdentifier("phone.inventory.grid")
                 if let mixingFrom {
                     HStack {
-                        Text("Use \(ItemCatalog.item(mixingFrom)?.name ?? mixingFrom.rawValue) with…")
+                        Text("Use \(ItemCatalog.name(of: mixingFrom)) with…")
                             .ironroadText(.body, size: 14).foregroundStyle(IronroadStyle.cream)
                             .lineLimit(2).minimumScaleFactor(0.8)
                             .accessibilityIdentifier("phone.inventory.mix.selection")
                         Spacer(minLength: 4)
-                        Button("Cancel") { self.mixingFrom = nil }
+                        Button { self.mixingFrom = nil } label: {
+                            Text("Cancel").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                        }
                             .ironroadText(.link, size: 15).foregroundStyle(IronroadStyle.figure)
-                            .frame(minWidth: 44, minHeight: 44)
                             .accessibilityIdentifier("phone.inventory.mix.cancel")
                     }.frame(height: 44)
                 } else if let notice = footerNotice {
@@ -207,21 +208,26 @@ struct PhoneInventoryScreen: View {
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 0) {
                 if mixNeedsRecovery {
-                    Button("Retry interrupted mix") { finishMix(first: nil, second: nil) }
+                    Button { finishMix(first: nil, second: nil) } label: {
+                        Text("Retry interrupted mix").frame(minHeight: 44).contentShape(Rectangle())
+                    }
                         .ironroadText(.link, size: 17).foregroundStyle(IronroadStyle.figure)
-                        .frame(minHeight: 44).disabled(mixIsUpdating || wearIsUpdating)
+                        .disabled(mixIsUpdating || wearIsUpdating)
                         .accessibilityIdentifier("phone.inventory.mix.retry")
                 }
                 if lampSpends.needsRecovery {
-                    Button("Finish an interrupted lamp rub") { showsLampRecovery = true }
-                        .ironroadText(.link, size: 17).frame(minHeight: 44).padding(.horizontal, 12)
-                        .foregroundStyle(IronroadStyle.figure)
+                    Button { showsLampRecovery = true } label: {
+                        Text("Finish an interrupted lamp rub").frame(minHeight: 44).padding(.horizontal, 12).contentShape(Rectangle())
+                    }
+                        .ironroadText(.link, size: 17).foregroundStyle(IronroadStyle.figure)
                         .accessibilityIdentifier("phone.inventory.lamp-recovery")
                 }
                 if availableIDs.count > InventoryArrangement.capacity {
-                    Button("More items (\(availableIDs.count - InventoryArrangement.capacity))") { menuIndex = nil; showsOverflow = true }
-                        .ironroadText(.link, size: 17).frame(minHeight: 44).padding(.horizontal, 12)
-                        .foregroundStyle(IronroadStyle.cream)
+                    Button { menuIndex = nil; showsOverflow = true } label: {
+                        Text("More items (\(availableIDs.count - InventoryArrangement.capacity))")
+                            .frame(minHeight: 44).padding(.horizontal, 12).contentShape(Rectangle())
+                    }
+                        .ironroadText(.link, size: 17).foregroundStyle(IronroadStyle.cream)
                 }
             }
         }
@@ -232,7 +238,9 @@ struct PhoneInventoryScreen: View {
             NavigationStack {
                 ScrollView { PhoneLampRecoveryPanel(book: lampSpends, onRecovered: onBagChanged).padding() }
                     .background(IronroadStyle.background).navigationTitle("Interrupted lamp")
-                    .toolbar { Button("Done") { showsLampRecovery = false }.frame(minWidth: 44, minHeight: 44) }
+                    .toolbar {
+                        Button { showsLampRecovery = false } label: { Text("Done").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()) }
+                    }
             }
         }
         .sheet(item: $selectedBagItem) { selection in PhoneBagItemDetail(stack: selection.stack, outfitsCount: outfitsCount, mixingAvailable: mixingAvailable) }
@@ -266,7 +274,7 @@ struct PhoneInventoryScreen: View {
                         } label: {
                             HStack {
                                 PhoneBagItemArt(stack: stack, fit: .slot).frame(width: 48, height: 48)
-                                Text("\(ItemCatalog.item(stack.itemID)?.name ?? stack.itemID.rawValue) × \(stack.quantity)")
+                                Text("\(ItemCatalog.name(of: stack.itemID)) × \(stack.quantity)")
                                 Spacer(minLength: 8)
                                 PhoneLinkChevron().foregroundStyle(.secondary)
                             }.frame(minHeight: 44)
@@ -281,7 +289,9 @@ struct PhoneInventoryScreen: View {
                         }.frame(minHeight: 44)
                     }
                 }.navigationTitle("Inventory")
-                    .toolbar { Button("Done") { showsOverflow = false }.frame(minWidth: 44, minHeight: 44) }
+                    .toolbar {
+                        Button { showsOverflow = false } label: { Text("Done").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()) }
+                    }
             }
         }
         .onChange(of: settings.inventoryArrangementRevision) { _, _ in
@@ -364,6 +374,9 @@ struct PhoneInventoryScreen: View {
                 .opacity(clueScrolls.openingIDs.contains(id) ? 0.45 : 1)
         } else if let item = items.first(where: { $0.id == id }) {
             ItemSlotArtwork(assetName: item.item.assetName, interpolation: .none)
+        } else if let id, let art = InventoryArrangement.unreadArt(for: id, clues: clueScrolls.bag,
+                                                                   equipmentWasRead: viewModel.inventoryReady) {
+            ItemSlotArtwork(assetName: art, interpolation: .none).opacity(0.45)
         }
     }
 

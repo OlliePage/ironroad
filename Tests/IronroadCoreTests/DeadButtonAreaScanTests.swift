@@ -9,7 +9,11 @@ import Testing
 /// `.contentShape(Rectangle())` on the label cures the first; the second has to
 /// move into the label.
 ///
-/// This reads the source for both. It cannot tell how far a finger would land
+/// 24 December 2026: "Reset", under a planned exercise, had its 44 points put
+/// round the button, not into the label. They kept the space and took no touch.
+/// So did the padding round "LOAD OLDER HISTORY".
+///
+/// This reads the source for all three. It cannot tell how far a finger would land
 /// from the words, so it also finds room too small to be missed in practice;
 /// the cure is the same line and does no harm there. A label that is a view of
 /// its own is not looked into. A button style other than `.plain` answers for
@@ -39,7 +43,8 @@ struct DeadButtonAreaScanTests {
                 let style = control.modifiers.first { $0.name == "buttonStyle" }?.arguments
                 return (style == ".plain" || (style == nil && !onWatch))
                     && !covers.contains(where: control.content.contains)
-                    && (hasClearRoom(control.content) || isPaintedFromOutside(control.modifiers))
+                    && (hasClearRoom(control.content) || isPaintedFromOutside(control.modifiers)
+                        || hasFingerRoomOutside(control.modifiers))
             }
             .sorted { $0.line < $1.line }
     }
@@ -56,6 +61,27 @@ struct DeadButtonAreaScanTests {
         guard let room = modifiers.firstIndex(where: { $0.name == "frame" || $0.name == "padding" }) else { return false }
         return modifiers[room...].contains {
             $0.name == "background" || $0.name == "overlay" || $0.name.hasSuffix("Surface")
+        }
+    }
+
+    /// The size of a finger (40 points or more), or padding of 10 or more
+    /// above and below, given to the button itself.
+    private static func hasFingerRoomOutside(_ modifiers: [SwiftCallChain.Modifier]) -> Bool {
+        modifiers.contains { modifier in
+            let sides = modifier.arguments.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
+            switch modifier.name {
+            case "frame":
+                return sides.contains { side in
+                    let parts = side.split(separator: ":").map { $0.trimmingCharacters(in: .whitespaces) }
+                    return parts.count == 2 && ["minWidth", "minHeight", "width", "height"].contains(parts[0])
+                        && Double(parts[1]).map { $0 >= 40 } == true
+                }
+            case "padding":
+                // Above or below alone, it is the gap to what stands there.
+                return (sides.count == 1 || sides.first == ".vertical") && sides.last.flatMap(Double.init).map { $0 >= 10 } == true
+            default:
+                return false
+            }
         }
     }
 
@@ -107,11 +133,17 @@ struct DeadButtonAreaScanTests {
                 Button { act() } label: { Image(systemName: "bell").frame(width: 44, height: 44) }
                 Button(action: act) { HStack { Text("A style of its own"); Spacer() } }
                     .buttonStyle(PanelButtonStyle())
+                Button("Room for a finger, outside", action: act)
+                    .buttonStyle(.plain).frame(maxWidth: .infinity, minHeight: 44)
+                Button(action: act) { Text("The same, and it reacts").frame(minHeight: 44).contentShape(Rectangle()) }
+                    .buttonStyle(.plain).frame(minHeight: 44)
+                Button("Room above and below, outside", action: act).buttonStyle(.plain).padding(.vertical, 12)
+                Button("A gap to what stands above", action: act).buttonStyle(.plain).padding(.top, 12)
             }
         }
         """#
-        #expect(Self.deadControls(in: source).map(\.line) == [4, 13, 15, 19])
-        #expect(Self.deadControls(in: source, onWatch: true).map(\.line) == [4, 15],
+        #expect(Self.deadControls(in: source).map(\.line) == [4, 13, 15, 19, 22, 26])
+        #expect(Self.deadControls(in: source, onWatch: true).map(\.line) == [4, 15, 22, 26],
                 "the Watch draws a button in the default style")
     }
 }

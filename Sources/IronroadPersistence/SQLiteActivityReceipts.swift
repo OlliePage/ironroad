@@ -335,6 +335,40 @@ func readActivityReceiptsForHevyWorkout(workoutID: String, in db: Database, for 
     return try activityIDs.compactMap { try readActivityReceipt(activityID: $0, in: db, for: user) }
 }
 
+/// What the runs, rides and rows in a Hevy workout mean for the workout's own notice.
+/// `brought` came with it: each is paid under an id of its own, and the Log's row for the
+/// workout adds its XP, muscle memory and Energy included. `sentBefore` had come from Apple
+/// Health, was paid and announced then, and keeps a line of its own in the Log
+/// (`logEntryHolding`); it is filled only when the workout holds nothing else. One still
+/// waiting on "Same activity?" is neither.
+func readActivitiesForNotice(ofHevyWorkout workoutID: String, in db: Database, for user: UserID) throws
+    -> (xp: Double, forged: Int64, brought: [ActivityType], sentBefore: [ActivityType]) {
+    var found = (xp: 0.0, forged: Int64(0), brought: [ActivityType](), sentBefore: [ActivityType]())
+    for row in try Row.fetchAll(db, sql: """
+        SELECT activity.activity_id, activity.activity_type, record.link_state FROM activity_record record
+        JOIN activity ON activity.user_id = record.user_id AND activity.activity_id = record.activity_id
+        WHERE record.user_id = ? AND record.source = 'hevy' AND record.source_workout_id = ?
+          AND record.link_state IN ('founding', 'linked', 'separated')
+        ORDER BY CAST(substr(record.record_id, length(record.source_workout_id) + 7) AS INTEGER)
+        """, arguments: [user.rawValue, workoutID]) {
+        let activityID: String = row["activity_id"]
+        let xp = try kineticsEligibleXP(workoutID: activityID, in: db, for: user)
+        guard xp > 0, let type = ActivityType(rawValue: row["activity_type"]) else { continue }
+        guard row["link_state"] as String != ActivityLinkState.linked.rawValue else {
+            found.sentBefore.append(type)
+            continue
+        }
+        found.xp += xp
+        found.forged += try readKineticsReceipt(workoutID: activityID, in: db, for: user)?.forged ?? 0
+        found.brought.append(type)
+    }
+    // Beside sets that earned nothing, the usual sentence must lead to the Log, which says why.
+    let held = try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM workout_exercise WHERE user_id = ? AND workout_id = ?",
+                                arguments: [user.rawValue, workoutID]) ?? 0
+    if found.sentBefore.count < held { found.sentBefore = [] }
+    return found
+}
+
 /// The Hevy workout that holds this activity's receipt, and its title, for
 /// `SQLiteSkillLedgerStore`'s `parentWorkoutID`/`parentWorkoutTitle` (owner
 /// decision 6): `nil` for an activity with no Hevy record. Falls back to

@@ -137,6 +137,12 @@ public enum ItemCatalog {
         byID[id]
     }
 
+    /// The name to show for any item the server can list. One that is newer
+    /// than this app is named by its id, in words.
+    public static func name(of id: ItemID) -> String {
+        item(id)?.name ?? id.rawValue.replacingOccurrences(of: "_", with: " ").capitalized
+    }
+
     static func details(of id: ItemID) -> ItemDetails? {
         detailsByID[id]
     }

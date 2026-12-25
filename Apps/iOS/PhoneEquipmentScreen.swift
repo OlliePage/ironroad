@@ -671,10 +671,13 @@ private struct PhoneEquipmentItemPanel: View {
                         .foregroundStyle(IronroadStyle.header)
                 }
 
-                Text("+5% CHEST XP · BARBELL EXERCISES")
-                    .font(IronroadStyle.font(.label, size: 12))
-                    .tracking(0.45)
-                    .foregroundStyle(IronroadStyle.progress)
+                ForEach(EquipmentBoostSummary.rows(equippedItems: [item.item]), id: \.text) { boost in
+                    Text(boost.text.uppercased())
+                        .font(IronroadStyle.font(.label, size: 12))
+                        .lineLimit(2)
+                        .tracking(0.45)
+                        .foregroundStyle(IronroadStyle.progress)
+                }
 
                 Text(item.item.lore)
                     .font(IronroadStyle.font(.body, size: 14))

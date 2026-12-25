@@ -42,10 +42,13 @@ public struct ClueScrollBag: Sendable, Equatable {
     /// Both reads behind `entries` succeeded, so a scroll or casket missing
     /// from them really has left the bag.
     public private(set) var isAuthoritative: Bool
+    /// The caskets opened since the last good reading, which are gone for certain.
+    private var openedIDs: Set<String> = []
 
-    private init(entries: [Entry], isAuthoritative: Bool) {
+    private init(entries: [Entry], isAuthoritative: Bool, openedIDs: Set<String> = []) {
         self.entries = entries
         self.isAuthoritative = isAuthoritative
+        self.openedIDs = openedIDs
     }
 
     /// A read that names one scroll or one bundle twice, or a completed scroll
@@ -92,21 +95,28 @@ public struct ClueScrollBag: Sendable, Equatable {
     /// A casket's bundle has been opened, so it leaves the bag. An active
     /// scroll has nothing to open and stays.
     public mutating func markOpened(_ id: String) {
-        entries.removeAll { $0.id == id && $0.kind != .scroll }
+        guard entry(for: id)?.kind != .scroll else { return }
+        entries.removeAll { $0.id == id }
+        openedIDs.insert(id)
     }
 
     /// The same entries after a read that failed: still shown, but no longer
     /// proof that anything else has gone.
     public func losingAuthority() -> ClueScrollBag {
-        ClueScrollBag(entries: entries, isAuthoritative: false)
+        ClueScrollBag(entries: entries, isAuthoritative: false, openedIDs: openedIDs)
+    }
+
+    /// Whether a scroll placed in the bag may still be there although no
+    /// reading so far lists it: until both reads have succeeded, nothing shows
+    /// that it has gone, unless it was a casket and has been opened.
+    public func mayHold(_ id: String) -> Bool {
+        !isAuthoritative && Self.isClueID(id) && entry(for: id) == nil && !openedIDs.contains(id)
     }
 
     /// What the bag may reconcile against: every other item plus these
-    /// entries, and, until both reads have succeeded, any scroll already
-    /// placed, because a failed read cannot show that it has gone.
+    /// entries, and any scroll already placed that may still be held.
     public func reconcilableIDs(_ others: [String], placed: [String?]) -> [String] {
-        var ids = others + entries.map(\.id)
-        if !isAuthoritative { ids += placed.compactMap { $0 }.filter(Self.isClueID) }
+        let ids = others + entries.map(\.id) + placed.compactMap { $0 }.filter(mayHold)
         var seen: Set<String> = []
         return ids.filter { seen.insert($0).inserted }
     }

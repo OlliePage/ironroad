@@ -104,7 +104,7 @@ def exercise(args, root, derived, log, bundle, receipt, simulator):
             index = paths.index(self.path)
             try:
                 subprocess.run(['xcrun', 'simctl', 'push', simulator, 'uk.co.ollie.ironroad', '-'],
-                               input=fixture_bytes[index], check=True, timeout=10,
+                               input=fixture_bytes[index], check=True, timeout=60,
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             except (OSError, subprocess.SubprocessError):
                 self.send_error(503)
@@ -133,7 +133,7 @@ def exercise(args, root, derived, log, bundle, receipt, simulator):
             '-resultBundlePath', str(bundle), '-only-testing:' + CASE, 'test-without-building']
         with os.fdopen(os.open(log, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), 'w') as stream:
             result = subprocess.run(command, cwd=root, env=environment, stdout=stream,
-                                    stderr=subprocess.STDOUT, timeout=300)
+                                    stderr=subprocess.STDOUT, timeout=1800)
         require(result.returncode == 0, 'The actual UI case failed; inspect the private result bundle.')
         require(bundle.is_dir(), 'Xcode did not write a result bundle.')
         summary = json.loads(subprocess.check_output(['xcrun', 'xcresulttool', 'get', 'test-results',

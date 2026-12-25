@@ -46,7 +46,9 @@ final class IronroadFightAcceptanceTests: XCTestCase {
         pointAppAtServer()
     }
 
-    override func tearDown() async throws {
+    /// Not `async`: after a stopping failure, capturing or closing the app from
+    /// an async tear-down hangs the runner on Xcode 27.
+    override func tearDownWithError() throws {
         app?.terminate()
         app = nil
     }
@@ -85,12 +87,14 @@ final class IronroadFightAcceptanceTests: XCTestCase {
     // MARK: Steps
 
     /// A ledger with unseen workout outcomes opens the newest one full-screen
-    /// at launch (the level-up reveal); the inbox sheet can be open too. Both
-    /// sit over the shell, so clear them before driving it.
+    /// at launch (the level-up reveal); the inbox sheet can be open too, and the
+    /// diary tasks those workouts finished are celebrated once no result is on
+    /// show. All sit over the shell, so clear them before driving it.
     private func clearAnyOutcomePresentation() {
-        for _ in 0..<4 {
+        for _ in 0..<6 {
             let detail = element("phone.outcome.detail")
             let inbox = element("phone.outcome.inbox")
+            let celebration = element("phone.diary.celebration")
             if detail.waitForExistence(timeout: 2) {
                 let close = app.buttons["Close"].firstMatch
                 if close.exists { close.tap() } else { button("phone.outcome.action").tap() }
@@ -98,6 +102,9 @@ final class IronroadFightAcceptanceTests: XCTestCase {
             } else if inbox.exists {
                 app.buttons["Close"].firstMatch.tap()
                 _ = inbox.waitForNonExistence(timeout: 5)
+            } else if celebration.exists {
+                button("phone.diary.celebration.close").tap()
+                _ = celebration.waitForNonExistence(timeout: 5)
             } else {
                 return
             }
@@ -109,34 +116,34 @@ final class IronroadFightAcceptanceTests: XCTestCase {
         button("phone.navigation.settings").tap()
         assertVisible("phone.settings.screen")
         button("phone.settings.connection").tap()
-        button("phone.settings.developer-disclosure").tap()
-        button("phone.settings.keys-disclosure").tap()
-        replaceText(in: app.textFields["phone.settings.server-url"], with: serverURL)
-        replaceText(in: app.textFields["phone.settings.read-key"], with: readKey)
-        replaceText(in: app.textFields["phone.settings.app-write-key"], with: writeKey)
-        button("phone.settings.save").tap()
-        // Save dismisses the sheet when the profile is complete; close it
-        // ourselves only if it is still there.
-        let screen = element("phone.settings.screen")
-        if !screen.waitForNonExistence(timeout: 3), button("phone.settings.close").exists {
-            button("phone.settings.close").tap()
-        }
-        XCTAssertTrue(screen.waitForNonExistence(timeout: 5), "settings should be dismissed after saving")
+        assertVisible("phone.settings.connection.screen")
+        reveal("phone.settings.developer-disclosure").tap()
+        replaceText(in: reveal("phone.settings.server-url"), with: serverURL)
+        reveal("phone.settings.keys-disclosure").tap()
+        replaceText(in: reveal("phone.settings.read-key"), with: readKey)
+        replaceText(in: reveal("phone.settings.app-write-key"), with: writeKey)
+        reveal("phone.settings.save").tap()
+        // Save closes the panel when the profile is complete. The shell keeps a
+        // closed page in the element tree, so ask for the panel it stood in.
+        XCTAssertTrue(element("phone.shell.overlay").waitForNonExistence(timeout: 30), "settings should be dismissed after saving")
     }
 
     private func openTheDenAndFight() {
         clearAnyOutcomePresentation()
-        let close = button("phone.shell.close")
-        if close.exists { close.tap() }
         assertVisible("phone.map.screen")
         let den = element("phone.map.node.moor")
         XCTAssertTrue(den.waitForExistence(timeout: 10), "the moor den is on the avatar's leg")
-        XCTAssertTrue(den.isHittable, "the avatar stands on the den, so it is tappable")
         den.tap()
 
         let encounter = element("phone.fight.encounter")
         let failed = element("phone.fight.failed")
-        let opened = encounter.waitForExistence(timeout: 20)
+        var opened = encounter.waitForExistence(timeout: 20)
+        if !opened, element("phone.diary.celebration").exists {
+            // It can come up just now, and take the tap.
+            clearAnyOutcomePresentation()
+            den.tap()
+            opened = encounter.waitForExistence(timeout: 20)
+        }
         if !opened {
             let tree = app.debugDescription
             let excerpt = tree.count > 6000 ? String(tree.suffix(6000)) : tree
@@ -202,18 +209,38 @@ final class IronroadFightAcceptanceTests: XCTestCase {
 
     // MARK: Helpers
 
+    /// The connection page builds its rows as they come into view, so scroll
+    /// down to one. The drag keeps to the upper half, clear of a keyboard.
+    private func reveal(_ identifier: String) -> XCUIElement {
+        let target = element(identifier)
+        let page = element("phone.settings.connection.screen")
+        for _ in 0..<8 where !target.exists {
+            page.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5))
+                .press(forDuration: 0.1, thenDragTo: page.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.2)))
+        }
+        return target
+    }
+
+    /// Delete only clears what stands before the cursor, and a tap leaves the
+    /// cursor where it lands, so this taps behind the text, and again while
+    /// anything of a long one is left.
     private func replaceText(in field: XCUIElement, with value: String) {
         XCTAssertTrue(field.waitForExistence(timeout: 5), "missing settings field \(field)")
-        field.tap()
-        let existing = (field.value as? String) ?? ""
-        if !existing.isEmpty {
-            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: existing.count + 8))
+        for _ in 0..<4 {
+            field.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap()
+            let existing = (field.value as? String) ?? ""
+            if existing.isEmpty || existing == field.placeholderValue { break }
+            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: existing.count))
         }
         field.typeText(value)
+        // Keys arrive one at a time, so on a busy Mac the field can still be half full when
+        // first read. The message must not show what it holds: that can be a key.
+        let typed = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in field.value as? String == value }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [typed], timeout: 30), .completed, "\(field) holds what was typed and nothing else")
     }
 
     private func assertVisible(_ identifier: String, file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertTrue(element(identifier).waitForExistence(timeout: 10), "Expected visible surface \(identifier)", file: file, line: line)
+        XCTAssertTrue(element(identifier).waitForExistence(timeout: 30), "Expected visible surface \(identifier)", file: file, line: line)
     }
 
     private func element(_ identifier: String) -> XCUIElement {

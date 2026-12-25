@@ -595,6 +595,12 @@ public enum WorkoutOutcomeNotices {
 }
 
 extension WorkoutOutcomePayload {
+    /// Whether the workout earned a whole XP. A run, ride or row inside it is paid under an
+    /// id of its own: `totalXP` leaves that out, and only the skills it raised show it.
+    public var earnedXP: Bool {
+        totalXP >= 1 || progression?.skills.contains { $0.xpChange > 0 && $0.isVisibleChange } == true
+    }
+
     public var isTooLateToAnnounce: Bool {
         WorkoutOutcomeNotices.isTooLate(source: source, occurredAt: occurredAt, finalizedAt: finalizedAt)
     }

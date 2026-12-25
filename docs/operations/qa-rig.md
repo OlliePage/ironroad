@@ -962,23 +962,28 @@ python3 tools/qa/check_workout_phone.py \
   --output-prefix /tmp/ironroad-phone-acceptance-unique-run
 ```
 
-Use a new output prefix for each run. The runner creates private mode-0600 Xcode
+Use a new output prefix for each run. On a hot Mac it took over twelve minutes on
+24 December 2026; the runner stops it after thirty. The runner creates private mode-0600 Xcode
 and server logs, an `.xcresult` bundle and, only after full verification, a redacted JSON receipt.
 Xcode activity can contain the disposable setup code: keep logs/bundles local and
 share only inspected, credential-free captures. The temporary server/database are
 removed on success, rejection and timeout.
 
 The selected UI case connects through real Settings, delivers the ordinary webhook,
-opens the canonical banner, taps parchment Continue then Skip, and follows the stored
-View levels action to current Stats in the existing eight-tab Ironroad shell.
-There is no experience selector or alternate app root. The captured fixture
-must reach total level 84 from 15 (scoring version 9 with nothing worn; 176 with
-`IRONROAD_GEAR_ENGINE=false`). It
-opens stored workout history and its known canonical result, closes back to the
-retained workout detail, records manual
-82.4 kg through Settings and checks the real server readback. It then deletes the
-fixture through the authenticated QA revision path, proves repeated deletion is a
-no-op, consumes the neutral correction and checks total level 15 and no unseen rows.
+opens the canonical banner, forges the workout's Kinetics, and goes on to current
+Stats in the existing nine-tab Ironroad shell: by the stored View levels action, or
+by the Stats tab when the workout won something, because its result then leads to
+the chest, which the case opens. The picture of Stats says which way a run took. The
+workout finishes diary tasks, so their celebration covers the app once the result is
+closed; the case closes it. There is no experience selector or alternate app root.
+The captured fixture must reach total
+level 84 from 15 (scoring version 9 with nothing worn; 176 with
+`IRONROAD_GEAR_ENGINE=false`): `CapturedFixtureTotalLevelTests` pins both figures,
+which move with the scoring. It opens stored workout history and its known canonical
+result, closes back to the retained workout detail, records manual 82.4 kg through
+Settings and checks the real server readback. It then deletes the fixture through the
+authenticated QA revision path, proves repeated deletion is a no-op, consumes the
+neutral correction and checks total level 15 and no unseen rows.
 
 Success requires exactly that one named case to pass, with zero skips, failures or
 expected failures in the actual result bundle. A zero-test filter, missing/wrong

@@ -51,6 +51,31 @@ struct SealedRewardRevealTests {
         #expect(reveal.state == .sealed)
     }
 
+    /// A result only ever says "sealed". What became of its box is in the Log's listing.
+    @Test func aBoxOpenedSomewhereElseIsOpenOnItsResultToo() throws {
+        func listing(_ state: SessionDropBundleState, _ dropID: String = "w1") throws -> WorkoutLogDrops {
+            try WorkoutLogDrops(SessionDropsPayload(bundles: [
+                .init(workoutID: dropID, occurredAt: Date(timeIntervalSince1970: 100), state: state, items: state == .pending ? [] : [lamp])
+            ], fragmentSets: []))
+        }
+        let clue = try #require(SealedRewardReveal(reward: .sealed(dropID: "w1", clueCasket: true)))
+        let opened = clue.asListed(in: try listing(.opened))
+        #expect(opened.state == .opened(.init(workoutID: "w1", items: [ItemStack(itemID: "lamp_lesser", quantity: 1)], alreadyOpened: true)))
+        #expect(opened.casket == .clue)
+        #expect(RewardScreenFlow.resultAction(for: opened) == .storedAction)
+        for elsewhere in [WorkoutLogDrops.none, try listing(.unopened), try listing(.pending), try listing(.opened, "w2")] {
+            #expect(clue.asListed(in: elsewhere) == clue)
+        }
+
+        var failed = clue
+        _ = failed.beginOpening()
+        let whileOpening = failed.asListed(in: try listing(.opened))
+        #expect(whileOpening == failed, "This page is opening it, and shows that itself")
+        failed.fail(message: "Couldn't open this drop. Please try again.")
+        #expect(failed.asListed(in: .none) == failed)
+        #expect(failed.asListed(in: try listing(.opened)) == opened)
+    }
+
     @Test func theResultLineSaysWhetherTheBagGainedAnything() throws {
         var fresh = try #require(SealedRewardReveal(reward: .sealed(dropID: "w1")))
         _ = fresh.beginOpening()
@@ -86,7 +111,8 @@ struct SealedRewardRevealTests {
     @Test func theRevealCopyIsRegisteredAndPassesTheSpeechRule() {
         SealedRewardRevealCopy.registerDisplayStrings()
         let entries = DisplayCopyRegistry.allDisplayStrings().filter { $0.context == "sealedRewardReveal" }.map(\.text)
-        for expected in ["LOOT BOX", "CLUE CASKET", SealedRewardRevealCopy.openOnPhone, SealedRewardRevealCopy.unreadable] {
+        for expected in ["LOOT BOX", "CLUE CASKET", SealedRewardRevealCopy.openOnPhone, SealedRewardRevealCopy.viewLog,
+                         SealedRewardRevealCopy.unreadable] {
             #expect(entries.contains(expected), "\(expected) is not registered")
         }
         for text in entries {

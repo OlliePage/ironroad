@@ -598,49 +598,7 @@ private extension WornLoadout.Occupant {
     var name: String {
         switch self {
         case .barbell(let owned): owned.item.name
-        case .bagItem(let itemID): WatchEquipmentPresentation.name(of: itemID)
-        }
-    }
-}
-
-/// The same observed store drives both destinations and any open item detail.
-/// A navigation value is an item ID, never a retained account's item snapshot.
-struct WatchEquipmentCollectionContent: View {
-    @ObservedObject var model: WatchEquipmentReadModel
-    let showsWorn: Bool
-    let refresh: () async -> Void
-    private var visibleItems: [OwnedEquipmentItemPayload] { showsWorn ? model.equippedItems : model.items }
-
-    var body: some View {
-        WatchEquipmentReadStatus(model: model)
-        if model.hasLoadedOnce {
-            if visibleItems.isEmpty {
-                WatchWorkoutPanel(title: showsWorn ? "NOTHING EQUIPPED" : "NO ITEMS YET", seed: 3_814) {
-                    Text(showsWorn
-                         ? "No equipment effects are active. Choose what to wear on iPhone."
-                         : "Items you own will appear here after Ironroad records them.")
-                }
-                .accessibilityIdentifier(showsWorn ? "watch.equipment.empty" : "watch.inventory.empty")
-            } else {
-                ForEach(visibleItems) { item in
-                    NavigationLink {
-                        WatchEquipmentItemScreen(model: model, itemID: item.id, refresh: refresh)
-                    } label: {
-                        WatchWorkoutNavigationLabel(assetName: item.item.assetName,
-                                                     title: item.item.name) {
-                            Text(item.isEquipped ? "Equipped · Weapon" : "Owned · Not equipped")
-                            Text(item.item.rarity.rawValue.capitalized)
-                                .foregroundStyle(WatchWorkoutStyle.muted)
-                        }
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("watch.equipment.item.\(item.id)")
-                }
-                Text("Change equipment in Ironroad on iPhone.")
-                    .font(.footnote)
-                    .foregroundStyle(WatchWorkoutStyle.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+        case .bagItem(let itemID): ItemCatalog.name(of: itemID)
         }
     }
 }
@@ -719,9 +677,8 @@ struct WatchEquipmentItemFacts: View {
                 Text(item.item.lore).ironroadText(.body, size: 13).foregroundStyle(WatchWorkoutStyle.muted)
             }
             WatchWorkoutPanel(title: item.isEquipped ? "ACTIVE EFFECTS" : "EFFECTS WHEN WORN", seed: 3_819) {
-                ForEach(Array(item.item.xpBoosts.enumerated()), id: \.offset) { _, boost in
-                    IronroadStyle.numberText(WatchEquipmentPresentation.effect(boost), size: 13)
-                        .accessibilityIdentifier("watch.equipment.effect.\(boost.skill.rawValue)")
+                ForEach(EquipmentBoostSummary.rows(equippedItems: [item.item]), id: \.text) { boost in
+                    IronroadStyle.numberText(boost.text, size: 13)
                 }
                 if item.item.xpBoosts.isEmpty { Text("No XP effects.").ironroadText(.body, size: 13) }
             }
@@ -736,8 +693,10 @@ struct WatchEquipmentItemFacts: View {
 }
 
 private struct WatchChangeOnPhoneNote: View {
+    var text = "Change equipment in Ironroad on iPhone."
+
     var body: some View {
-        Text("Change equipment in Ironroad on iPhone.")
+        Text(text)
             .ironroadText(.body, size: 13).foregroundStyle(WatchWorkoutStyle.muted)
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -801,12 +760,14 @@ struct WatchBagItemFacts: View {
         guard let item = ItemCatalog.item(itemID), item.slot != nil else { return [] }
         return EquipmentBoostSummary.facts(item, liftingXPMultiplier: outfitsCount ? OutfitLadder.live.multiplier(for: itemID) : nil)
     }
-    /// What drinking it does. Drinking is done on the iPhone.
+    /// What drinking it does.
     var drink: String? { mixingAvailable ? ItemDrinking.fact(for: itemID) : nil }
+    /// Said of a drink that does something: this page has no button for it.
+    var drinkNote: String? { drink == nil ? nil : "Drink it in Ironroad on iPhone." }
 
     var body: some View {
         VStack(spacing: 7) {
-            WatchWorkoutPanel(title: WatchEquipmentPresentation.name(of: itemID).uppercased(), seed: 3_821) {
+            WatchWorkoutPanel(title: ItemCatalog.name(of: itemID).uppercased(), seed: 3_821) {
                 WatchBagItemArt(entry: WatchBagArt.entry(for: itemID))
                     .frame(maxWidth: .infinity).frame(height: 76)
                 IronroadStyle.numberText(holdingText, size: 13).foregroundStyle(WatchWorkoutStyle.gold)
@@ -822,19 +783,7 @@ struct WatchBagItemFacts: View {
             if let drink {
                 WatchWorkoutPanel(title: "WHEN DRUNK", seed: 3_823) { Text(drink).ironroadText(.body, size: 13) }
             }
+            if let drinkNote { WatchChangeOnPhoneNote(text: drinkNote) }
         }
-    }
-}
-
-enum WatchEquipmentPresentation {
-    /// The server can give something that is newer than this app.
-    static func name(of itemID: ItemID) -> String {
-        ItemCatalog.item(itemID)?.name ?? itemID.rawValue.replacingOccurrences(of: "_", with: " ").capitalized
-    }
-
-    static func effect(_ boost: EquipmentXPBoost) -> String {
-        let percent = (boost.multiplier - 1) * 100
-        let amount = percent.formatted(.number.precision(.fractionLength(0...2)))
-        return "\(percent >= 0 ? "+" : "")\(amount)% \(boost.skill.displayName) XP on \(boost.exerciseTag) exercises."
     }
 }

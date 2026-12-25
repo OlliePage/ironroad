@@ -3,6 +3,7 @@ import Hummingbird
 import HummingbirdTesting
 import IronroadCore
 import IronroadPersistence
+import Logging
 import Testing
 
 @testable import IronroadServer
@@ -252,6 +253,49 @@ struct DevicePushRouteTests {
         }
     }
 
+    /// Without these lines nobody can tell from the server whether a phone's
+    /// or a Watch's check has worked since an update.
+    @Test("The log says when a device asks about its registration and when it registers, never with its token")
+    func registrationsAreLogged() async throws {
+        let log = SignInLog()
+        try await makeApplication(registrations: InMemoryDevicePushRegistrationStore(), logger: log.logger).test(.router) { client in
+            func ask(_ platform: String) async throws {
+                try await client.execute(uri: "/devices/\(Self.installationID)/push?platform=\(platform)", method: .get,
+                                         headers: [.authorization: Self.notificationKey]) { _ in }
+            }
+            func send(_ method: HTTPRequest.Method, _ body: String) async throws {
+                try await client.execute(uri: "/devices/\(Self.installationID)/push", method: method,
+                                         headers: [.authorization: Self.notificationKey, .contentType: "application/json"],
+                                         body: ByteBuffer(string: body)) { _ in }
+            }
+            try await ask("ios")
+            try await send(.put, #"{"schemaVersion":1,"platform":"ios","environment":"production","token":"01020304","expectedRevision":null,"appVersion":"1.0"}"#)
+            try await ask("ios")
+            try await send(.delete, #"{"schemaVersion":1,"platform":"ios","expectedRevision":1,"token":"01020304"}"#)
+            try await ask("ios")
+            try await ask("watchos")
+        }
+        func has(_ line: String, _ facts: [String: String]) -> Bool {
+            line.hasPrefix("info") && facts.allSatisfy { line.contains("\"\($0.key)\": \($0.value)") }
+        }
+        let asked = log.lines.filter { $0.contains("A device asked about its push registration") }
+        let answers: [[String: String]] = [
+            ["platform": "ios", "held": "none"],
+            ["platform": "ios", "held": "on", "revision": "1"],
+            ["platform": "ios", "held": "off", "revision": "2", "disabledReason": "app_request"],
+            ["platform": "watchos", "held": "none"]
+        ]
+        #expect(asked.count == answers.count)
+        for (line, facts) in zip(asked, answers) {
+            #expect(has(line, facts.merging(["installationID": Self.installationID]) { fact, _ in fact }), "\(line)")
+        }
+        let changed = log.lines.filter { $0.contains("Device push registration updated") }
+        #expect(changed.count == 1)
+        #expect(has(changed.first ?? "", ["installationID": Self.installationID, "platform": "ios", "environment": "production",
+                                          "revision": "1", "appVersion": "1.0"]), "\(changed)")
+        #expect(!log.lines.contains { $0.contains("01020304") })
+    }
+
     /// Over the real store. The apps take this exact reply to mean that the
     /// server holds nothing for them: they forget the revision they had saved
     /// and register as new.
@@ -466,7 +510,7 @@ struct DevicePushRouteTests {
     }
 
     private func makeApplication(
-        registrations: (any DevicePushRegistrationStore)?, user: UserID = .owner
+        registrations: (any DevicePushRegistrationStore)?, user: UserID = .owner, logger: Logger = Logger(label: "test")
     ) -> some ApplicationProtocol {
         let ingest = WebhookIngestService(
             authenticator: WebhookAuthenticator(expectedHeader: Self.webhookSecret),
@@ -486,7 +530,8 @@ struct DevicePushRouteTests {
                 readAPIKey: Self.readKey, appWriteAPIKey: Self.appWriteKey,
                 notificationWriteAPIKey: Self.notificationKey), user: user),
             devicePushRegistrations: registrations,
-            now: { Date(timeIntervalSince1970: 100) }
+            now: { Date(timeIntervalSince1970: 100) },
+            logger: logger
         ))
     }
 }

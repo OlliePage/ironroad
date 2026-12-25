@@ -74,9 +74,12 @@ click-through screen; the decisions below come from Ollie's comments on it.
   18:00 the app files it under, so today's plan stays ahead until the local
   day ends. A gym workout finished that day settles all of the day's plans,
   except one added or moved to that day after it. A later change to a plan's
-  sets does not put it ahead again. What only Health recorded settles a plan to do
-  the same activity again and no other: a swim settles a planned swim, and a
-  walk does not cancel an evening in the gym. A day
+  sets does not put it ahead again. What only Health recorded settles a plan for
+  that activity and no other, whether it repeats a past session or is a Hevy
+  routine of nothing else: a swim settles a planned swim, and a walk does not
+  cancel an evening in the gym. A Hevy routine of general cardio alone waits
+  for a gym workout or the end of the day: boxing, climbing, stretching and a
+  football match all count as that one kind here. A day
   with a session still ahead is not done: it shows what was earned first,
   then that session as planned. A workout that earned nothing still makes
   its day done, with its title and 0 XP. Plans are not matched to workouts:
@@ -103,7 +106,17 @@ click-through screen; the decisions below come from Ollie's comments on it.
   "+n" for levels gained in that workout, and "43 in 2 workouts" for the
   next level, counted in repeats of the same workout.
 - **Set-by-set screen** shows the exercise, its XP and the sets, with no
-  skill tiles. The reset control is labelled "Reset".
+  skill tiles. The reset control is labelled "Reset" and goes back to the
+  routine's own sets, whatever has been saved for that plan before.
+- **A routine that changed in Hevy (24 December 2026).** A plan keeps the copy
+  of the routine it was made from. Its card on the Plan your week page says so
+  when the routine has changed since, and "Update" takes the new version in.
+  The plan's set changes stay with an exercise that still has as many sets of
+  the same types, warm-ups included, wherever it now stands in the routine and
+  whatever the routine's weights and reps are now. An exercise that comes twice
+  has to match both times. The others are dropped, because they would land on
+  the wrong set. Until its forecast has been read again, the session's page
+  shows no sets to change.
 - **Rep ranges** are estimated from the bottom of the range, shown as one
   number.
 

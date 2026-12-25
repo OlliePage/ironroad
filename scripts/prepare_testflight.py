@@ -45,6 +45,8 @@ BUNDLES = {
     'Watch/Ironroad.app': MAIN_ID + '.watch',
     'Watch/Ironroad.app/PlugIns/IronroadComplications.appex': MAIN_ID + '.watch.complications',
 }
+# Only a developer build uses these; project.yml leaves them out of a Release build.
+DEVELOPER_FOLDERS = ('Bakes', 'DemoFixtures')
 
 
 def build_number(value):
@@ -134,6 +136,9 @@ def audit(app, revision, number, *, distribution=False, signed=signed_entitlemen
            or path.suffix.lower() in {'.p8', '.p12', '.pfx', '.key', '.xctest'}
            for path in app.rglob('*')):
         raise UpdateError('App contains bundled credentials or a test host.')
+    for folder in DEVELOPER_FOLDERS:
+        if (app / folder).exists():
+            raise UpdateError(f'App contains {folder}, which only a developer build uses.')
     actual = {str(path.relative_to(app)) for pattern in ('*.app', '*.appex') for path in app.rglob(pattern)}
     if actual != set(BUNDLES) - {''}:
         raise UpdateError('Embedded app/extension inventory differs from the six expected bundles.')

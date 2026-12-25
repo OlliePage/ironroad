@@ -127,16 +127,144 @@ struct ActivityIngestIntegrationTests {
 
     private func processWithRealResolver(
         _ workout: HevyWorkout, database: IronroadDatabase, resolver: @escaping ProjectionBodyMassResolver, now: Date,
-        policy: WorkoutXPFinalizationPolicy = .immediateNeutral, version: ScoringVersion = .v6, user: UserID = .owner
+        policy: WorkoutXPFinalizationPolicy = .immediateNeutral, version: ScoringVersion = .v6, user: UserID = .owner,
+        alerts: Bool = false
     ) async throws {
         try await ScoringWorkoutProcessor(
             fetchWorkout: { _ in workout },
             templates: Templates(values: ["bench": bench, "0222DB42": rowing]),
             scoreStore: SQLiteWorkoutScoreStore(database: database, bodyMassResolver: resolver,
-                workoutXPFinalizationPolicy: policy, now: { now }, user: user, pilotDropRoll: { 0.999 }),
+                workoutXPFinalizationPolicy: policy, now: { now }, user: user, deliveryCreationEnabled: alerts, pilotDropRoll: { 0.999 }),
             configuration: BodyweightConfiguration(bodyMassKilograms: 80),
             scoringVersion: version, dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }
         ).process(workoutID: workout.id!)
+    }
+
+    /// A run, ride or row inside a Hevy workout is paid under an id of its own, and the
+    /// Log adds that XP to the workout's row. The notice about the workout must agree.
+    @Test("A workout's notice counts the row inside it, as the Log does",
+          arguments: [false, true], [false, true])
+    func noticeCountsTheActivityInside(energyCounts: Bool, levelsRise: Bool) async throws {
+        let end = HevyTimestamp.parse("2026-09-19T11:00:00Z")!
+        for workout in [cardioWorkout(id: "row", start: "2026-09-19T10:30:00Z", end: "2026-09-19T11:00:00Z"), incidentWorkout()] {
+            let database = try IronroadDatabase.inMemory()
+            try await database.writer.write { try $0.execute(sql: "UPDATE kinetics_policy SET enabled_at = 0") }
+            if energyCounts {
+                // A row in the spring has faded, so muscle memory pays too, and a low reading takes a quarter off.
+                try await processWithRealResolver(cardioWorkout(id: "spring", start: "2026-04-19T10:30:00Z", end: "2026-04-19T11:00:00Z"),
+                                                  database: database, resolver: { _, _, _ in 80 },
+                                                  now: HevyTimestamp.parse("2026-04-19T11:01:00Z")!, policy: .energyEvidence)
+                _ = try await SQLiteSkillDecayStore(database: database, bodyMassResolver: { _, _, _ in 80 })
+                    .evaluate(at: end.addingTimeInterval(-86_400), for: .owner)
+                let start = try #require(workout.startDate)
+                let reading = RecoveryEnergySnapshotUploadPayload(snapshotID: UUID().uuidString.lowercased(),
+                    storeInstanceID: "phone", ledgerRevision: 1, balance: 22,
+                    asOf: start.addingTimeInterval(-1), workoutCursor: 0, passiveAnchor: start.addingTimeInterval(-100))
+                _ = try await SQLiteRecoveryEnergySnapshotStore(database: database).store(reading,
+                    body: JSONEncoder().encode(reading), receivedAt: start, for: .owner)
+            }
+            if !levelsRise {
+                try await SQLiteSkillXPStore(database: database).append(workoutID: "prior",
+                    xpBySkill: Dictionary(uniqueKeysWithValues: Skill.allCases.map { ($0, 5_000_000) }),
+                    kind: .granted, occurredAt: end.addingTimeInterval(-86_400), for: .owner)
+            }
+            try await processWithRealResolver(workout, database: database, resolver: { _, _, _ in 80 },
+                                              now: end.addingTimeInterval(60),
+                                              policy: energyCounts ? .energyEvidence : .immediateNeutral)
+            let notice = try await database.writer.read { db in
+                try SQLiteTestRowSnapshot.fetchOne(db, sql: """
+                    SELECT presentation.title, presentation.body FROM game_event_presentation presentation
+                    JOIN game_event event ON event.event_id = presentation.event_id AND event.user_id = presentation.user_id
+                    WHERE event.source_workout_id = ?
+                    """, arguments: [workout.id!])
+            }
+            let title: String = try #require(notice)["title"], body: String = try #require(notice)["body"]
+            let log = SQLiteWorkoutHistoryStore(database: database)
+            let row = try #require(try await log.recentWorkouts(limit: 5, for: .owner).first { $0.id == workout.id })
+            #expect(row.totalXPIncludingMuscleMemory > 1_000)
+            #expect(body.contains("\(XPFormat.whole(row.totalXPIncludingMuscleMemory)) XP earned"), "\(title): \(body)")
+            let (multiplier, memory) = try await database.writer.read { db in
+                (try Double.fetchOne(db, sql: "SELECT multiplier_numerator * 1.0 / multiplier_denominator FROM game_event WHERE source_workout_id = ?",
+                                     arguments: [workout.id!]),
+                 try Double.fetchOne(db, sql: "SELECT SUM(xp_bonus) FROM muscle_memory_event WHERE workout_id LIKE ?",
+                                     arguments: ["activity-hevy-\(workout.id!)-%"]) ?? 0)
+            }
+            #expect(multiplier == (energyCounts ? 0.75 : 1) && (memory > 0) == energyCounts, "\(memory)")
+            let namesLevels = title == "Level up!" || title.hasSuffix("levels gained!")
+            #expect(namesLevels == levelsRise, "\(title): \(body)")
+            // The row forges Kinetics of its own, before the workout does.
+            let (own, inside) = try await database.writer.read { db in
+                (try Int.fetchOne(db, sql: "SELECT forged FROM kinetics_forge WHERE workout_id = ?", arguments: [workout.id!]) ?? 0,
+                 try Int.fetchOne(db, sql: "SELECT SUM(forged) FROM kinetics_forge WHERE workout_id LIKE ?",
+                                  arguments: ["activity-hevy-\(workout.id!)-%"]) ?? 0)
+            }
+            let share = inside > 0 && workout.id == "incident" ? " (\(inside) from Rowing)" : ""
+            #expect(own + inside == 0 ? !body.contains("Forged") : body.hasSuffix(" Forged \(own + inside) Kinetics\(share)."), "\(body)")
+            if !levelsRise { #expect(inside > 0) }
+        }
+    }
+
+    /// Apple Health may send the row before the workout that holds it. The row was paid and
+    /// announced then, and on the live policy it keeps a line of its own in the Log, so the
+    /// workout's notice is about the rest.
+    @Test("A row Apple Health sent first is not counted again in its workout's notice")
+    func noticeLeavesOutAnAnnouncedRow() async throws {
+        func notice(for workout: HevyWorkout) async throws -> (body: String, alerts: Int, logXP: Double) {
+            let database = try IronroadDatabase.inMemory()
+            // From the first scored workout on, each outing is saved as it comes.
+            try await processWithRealResolver(cardioWorkout(id: "past", start: "2026-09-12T10:00:00Z", end: "2026-09-12T10:05:00Z"),
+                                              database: database, resolver: { _, _, _ in 80 },
+                                              now: HevyTimestamp.parse("2026-09-12T10:06:00Z")!, policy: .energyEvidence)
+            let now = HevyTimestamp.parse("2026-09-19T11:05:00Z")!
+            // So that no level rises: those have alerts of their own.
+            try await SQLiteSkillXPStore(database: database).append(workoutID: "prior",
+                xpBySkill: Dictionary(uniqueKeysWithValues: Skill.allCases.map { ($0, 5_000_000) }),
+                kind: .granted, occurredAt: now.addingTimeInterval(-86_400), for: .owner)
+            let row = try await recordEnergyHistoryHealth(database, uuid: "8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2",
+                                                          start: "2026-09-19T10:50:00Z", end: "2026-09-19T10:55:00Z")
+            try await database.writer.write { db in
+                try db.execute(sql: """
+                    INSERT INTO device_push_registration
+                        (installation_id, platform, environment, topic, token, revision, app_version, enabled, updated_at)
+                    VALUES ('11111111-1111-1111-1111-111111111111', 'ios', 'sandbox', 'uk.co.ollie.ironroad', x'0102', 1, 'test', 1, 1)
+                    """)
+            }
+            try await processWithRealResolver(workout, database: database, resolver: { _, _, _ in 80 }, now: now,
+                                              policy: .energyEvidence, alerts: true)
+            let log = try await SQLiteWorkoutHistoryStore(database: database).recentWorkouts(limit: 5, for: .owner)
+            #expect(try #require(log.first { $0.id == row }).totalXPIncludingMuscleMemory > 1_000)
+            return try await database.writer.read { db in
+                (try String.fetchOne(db, sql: """
+                    SELECT presentation.body FROM game_event_presentation presentation
+                    JOIN game_event event ON event.event_id = presentation.event_id WHERE event.source_workout_id = ?
+                    """, arguments: [workout.id!]) ?? "",
+                 try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM push_delivery") ?? -1,
+                 try #require(log.first { $0.id == workout.id }).totalXPIncludingMuscleMemory)
+            }
+        }
+        let besideSets = try await notice(for: incidentWorkout())
+        #expect(besideSets.logXP > 0 && besideSets.alerts > 0)
+        #expect(besideSets.body.hasPrefix("\(XPFormat.whole(besideSets.logXP)) XP earned from Workout. "), "\(besideSets.body)")
+
+        let alone = try await notice(for: cardioWorkout(id: "row", start: "2026-09-19T10:50:00Z", end: "2026-09-19T10:55:00Z"))
+        #expect(alone.logXP == 0 && alone.alerts == 0, "\(alone)")
+        #expect(alone.body == "Apple Health had already sent the rowing in Workout, so nothing is counted twice.")
+
+        // Twice as far: the Log asks whether it is the same row, and pays Hevy's nothing until then.
+        let inQuestion = try await notice(for: cardioWorkout(id: "row", start: "2026-09-19T10:30:00Z", end: "2026-09-19T11:00:00Z",
+                                                             metres: 2_000, seconds: 600))
+        #expect(inQuestion.logXP == 0 && inQuestion.alerts > 0, "\(inQuestion)")
+        #expect(inQuestion.body == "No XP was awarded for Workout. Open the log to see why.")
+
+        // Beside sets that earned nothing, the Log is where to find out why.
+        let besideUnpaidSets = try await notice(for: HevyWorkout(
+            id: "row", startTime: "2026-09-19T10:45:00Z", endTime: "2026-09-19T11:00:00Z", exercises: [
+                HevyExercise(title: "Bench", exerciseTemplateID: "bench", sets: [HevySet(type: .normal, weightKg: 100)]),
+                HevyExercise(title: "Rowing Machine", exerciseTemplateID: "0222DB42",
+                             sets: [HevySet(type: .normal, distanceMeters: 1000, durationSeconds: 300)]),
+            ]))
+        #expect(besideUnpaidSets.logXP == 0 && besideUnpaidSets.alerts > 0, "\(besideUnpaidSets)")
+        #expect(besideUnpaidSets.body == inQuestion.body)
     }
 
     @Test func initialHistoryCapturesFinalNestedReplay() async throws {

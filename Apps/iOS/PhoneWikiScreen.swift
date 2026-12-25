@@ -164,8 +164,8 @@ struct PhoneWikiScreen: View {
                     heading("Mixing")
                     paragraph("Choose Use on an ingredient, then tap another item in your inventory. Each recipe uses one of each ingredient. Mixing gives no XP or Kinetics, and shakes never pause decay.")
                     ForEach(ItemRecipeBook.builtIn.recipes) { recipe in
-                        paragraph(recipe.inputs.map { ItemCatalog.item($0.itemID)?.name ?? $0.itemID.rawValue }.joined(separator: " + ")
-                            + " → " + (ItemCatalog.item(recipe.outputID)?.name ?? recipe.outputID.rawValue))
+                        paragraph(recipe.inputs.map { ItemCatalog.name(of: $0.itemID) }.joined(separator: " + ")
+                            + " → " + ItemCatalog.name(of: recipe.outputID))
                     }
                     .accessibilityIdentifier("phone.wiki.mixing.recipes")
                     heading("Drinks")

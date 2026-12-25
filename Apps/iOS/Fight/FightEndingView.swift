@@ -125,7 +125,7 @@ struct FightEndingView: View {
             }
             ForEach(stacks, id: \.self) { stack in
                 HStack {
-                    Text(ItemCatalog.item(stack.itemID)?.name ?? stack.itemID.rawValue)
+                    Text(ItemCatalog.name(of: stack.itemID))
                         .font(IronroadStyle.gameFont(size: 13))
                         .foregroundStyle(IronroadStyle.cream)
                     Spacer()

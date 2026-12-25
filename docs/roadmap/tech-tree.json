@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-12-24",
+    "asOf": "2026-12-25",
     "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -12430,15 +12430,17 @@
       "id": "pl-smaller-app",
       "area": "platform",
       "title": "The iPhone app is a fifth smaller",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "The released iPhone app carried 42 of its 207 MB for developer builds alone: the picture sheets of an old figure that no released app draws, and the files of the planner's demo. Release builds leave both folders out, and the upload refuses an app that still has them.",
-      "session": "claude/small-faults-releases — the code is finished and in a draft pull request, and both apps' own tests and the package pass; the long run of screen tests comes after the Mac's restart",
       "depends": [
         "pl-release-20-minutes"
       ],
-      "evidence": [],
-      "updated": "2026-12-24"
+      "evidence": [
+        "docs/qa/2026-12-24-small-faults.md"
+      ],
+      "updated": "2026-12-25",
+      "branch": "claude/small-faults-releases"
     },
     {
       "id": "sh-energy-card-narrow",
@@ -12458,57 +12460,65 @@
       "id": "sh-connection-save-press",
       "area": "shell",
       "title": "The Connection page says why it refused a save",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "When Settings, Connection refuses a save, it says why: the access key is missing, or the address is not one it can use. The reason went in under the address, which is out of sight while a key is being typed, so the page only seemed to jump and the press looked lost. It now appears where Save was pressed. The wording and the rules for refusing are unchanged.",
-      "session": "claude/small-faults-releases — the code is finished and in a draft pull request, and both apps' own tests and the package pass; the long run of screen tests comes after the Mac's restart",
       "depends": [
         "sh-small-faults-dec"
       ],
-      "evidence": [],
-      "updated": "2026-12-24"
+      "evidence": [
+        "docs/qa/2026-12-24-watch-bag-lamps-and-notifications.md"
+      ],
+      "updated": "2026-12-25",
+      "branch": "claude/small-faults-releases"
     },
     {
       "id": "nt-headline-whole-xp",
       "area": "outcomes",
       "title": "A workout's notification shows the same XP as its page",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "The server writes the sentence of a workout's notification and result once, and rounded its XP down. Every screen rounds to the nearest whole number, so the two could differ by one: 16,434 in the notification, 16,435 on the page. October's audit gave the screens one way to round and left out the sentences the server writes. New workouts only: a stored result never changes.",
-      "session": "claude/small-faults-releases — the code is finished and in a draft pull request, and both apps' own tests and the package pass; the long run of screen tests comes after the Mac's restart",
       "depends": [
         "nt-level-up-push-siblings"
       ],
-      "evidence": [],
-      "updated": "2026-12-24"
+      "evidence": [
+        "docs/qa/2026-12-24-watch-bag-lamps-and-notifications.md"
+      ],
+      "updated": "2026-12-25",
+      "branch": "claude/small-faults-releases"
     },
     {
       "id": "nt-cardio-in-headline",
       "area": "outcomes",
       "title": "A workout's notification counts the run, ride or row inside it",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "A run, ride or row logged inside a Hevy workout is paid under an entry of its own. The Log adds that XP to the workout's row, but the sentence the server writes for the notification and the result counted only the lifts. A Hevy workout that is only a run was announced as 'No XP was awarded', and one with a run in it was announced with too little. The sentence now gives the total of the workout's row and says how much of it the run earned. Apple Health may send the run first; a workout of nothing else then raises no second alert. New workouts only: a stored result never changes.",
-      "session": "claude/small-faults-releases — the code is finished and in a draft pull request, and both apps' own tests and the package pass; the long run of screen tests comes after the Mac's restart",
       "depends": [
         "nt-headline-whole-xp"
       ],
-      "evidence": [],
-      "updated": "2026-12-24"
+      "evidence": [
+        "docs/qa/2026-12-24-watch-bag-lamps-and-notifications.md"
+      ],
+      "updated": "2026-12-25",
+      "branch": "claude/small-faults-releases"
     },
     {
       "id": "sh-small-faults-releases",
       "area": "shell",
       "title": "Small faults noted during the December releases",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "An opened loot box no longer looks sealed on its workout's result, on the iPhone or the Watch. Reset on a planned exercise brings the routine's own sets back at once. A planned run, ride or swim from Hevy is done when only the Watch recorded it. A plan whose routine changed can be updated. 22 small buttons take a touch beside their word. An item newer than the app has a name in words, and one still being read no longer leaves its square empty. The Watch says that a creatine shake or a Bonus XP Potion is drunk on the iPhone. The server's log shows when a device registers. Each with a test that failed first.",
-      "session": "claude/small-faults-releases — the code is finished and in a draft pull request, and both apps' own tests and the package pass; the long run of screen tests comes after the Mac's restart",
       "depends": [
         "sh-small-faults-next"
       ],
-      "evidence": [],
-      "updated": "2026-12-24"
+      "evidence": [
+        "docs/qa/2026-12-24-small-faults.md"
+      ],
+      "updated": "2026-12-25",
+      "branch": "claude/small-faults-releases"
     },
     {
       "id": "sh-watch-opens-boxes",

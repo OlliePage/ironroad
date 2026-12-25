@@ -224,9 +224,22 @@ struct XPForecastPlanScreen: View {
                     .font(IronroadStyle.font(.body, size: 15)).foregroundStyle(IronroadStyle.muted)
                     .accessibilityIdentifier("phone.forecast.plan.repeats")
             } else if let plan = store.plan(id: session.planID), plan.source != .current {
-                Text(plan.source == .deleted ? "This routine was deleted; the saved copy still counts."
-                                              : "This routine has changed since you planned it.")
-                    .font(IronroadStyle.font(.body, size: 15)).foregroundStyle(IronroadStyle.lagging)
+                HStack(spacing: 10) {
+                    Text(plan.source == .deleted ? "This routine was deleted; the saved copy still counts."
+                                                  : "This routine has changed since you planned it.")
+                        .font(IronroadStyle.font(.body, size: 15)).foregroundStyle(IronroadStyle.lagging)
+                    if plan.source == .newerAvailable, tile.canPlan {
+                        Spacer(minLength: 0)
+                        Button { Task { await store.refreshSource(planID: session.planID) } } label: {
+                            Text("Update").font(IronroadStyle.gameFont(size: 14)).foregroundStyle(IronroadStyle.figure)
+                                .padding(.horizontal, 12).frame(minHeight: 40).contentShape(Rectangle())
+                                .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(IronroadStyle.phoneBronze, lineWidth: 1) }
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(store.isUpdating(planID: session.planID))
+                        .accessibilityIdentifier("phone.forecast.plan.update")
+                    }
+                }
             }
         }
         .padding(10)
@@ -328,13 +341,13 @@ struct XPForecastRoutinePicker: View {
             .background(IronroadStyle.well)
             .accessibilityIdentifier("phone.forecast.picker")
             .navigationDestination(item: $detailRoutineID) { id in
-                XPForecastRoutineScreen(store: store, routineID: id, planID: nil, day: day) {
+                XPForecastRoutineScreen(store: store, routineID: id, day: day) {
                     store.pickedRoutineIDs.insert(id)
                     detailRoutineID = nil
                 }
             }
             .navigationDestination(item: $detailPastSessionID) { id in
-                XPForecastRoutineScreen(store: store, routineID: nil, planID: nil, pastSessionID: id, day: day) {
+                XPForecastRoutineScreen(store: store, routineID: nil, pastSessionID: id, day: day) {
                     store.pickedPastSessionIDs.insert(id)
                     detailPastSessionID = nil
                 }

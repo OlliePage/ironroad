@@ -105,6 +105,20 @@ final class PhoneOutcomePresentationTests: XCTestCase {
         XCTAssertFalse(bottom.contains("856") || bottom.contains("236"), bottom)
     }
 
+    /// A run, ride or row inside a Hevy workout is paid under an id of its own, so a workout
+    /// of nothing else has no skills to list. Its sentence says what was earned.
+    func testAWorkoutOfOneRowIsNotSaidToHaveEarnedNothing() async throws {
+        let host = try WorkoutViewHost(PhoneWorkoutOutcomeScreen(detail: .canonical(try phoneRowOnlyOutcomeFixture()),
+            inbox: PhoneOutcomeInbox(clientProvider: { nil }),
+            performStoredAction: { _ in }, openAdventureLog: {}, revealImmediately: true, detailsExpandedInitially: true))
+        defer { host.close() }
+        let text = try await host.renderedText(test: self, name: "row-only-result") {
+            $0.contains("743 xp earned") && $0.contains("workout details")
+        }
+        XCTAssertTrue(text.contains("743 xp earned") && text.contains("workout details"), text)
+        XCTAssertFalse(text.contains("no skill xp") || text.contains("xp by skill"), text)
+    }
+
     func testOpeningTheFoldShowsEverySkillsXP() async throws {
         let outcome = try powerRewardReviewFixture()
         let host = try PhoneOutcomeTestHost(PhoneWorkoutOutcomeScreen(detail: .canonical(outcome),
@@ -652,6 +666,27 @@ private final class PhoneOutcomeTestHost {
         test.add(attachment)
         return lines
     }
+}
+
+/// As the server stores it: no XP or skill of the workout's own, the row's in the
+/// sentence and in the stats.
+private func phoneRowOnlyOutcomeFixture() throws -> WorkoutOutcomePayload {
+    let finalizedAt = Date(timeIntervalSince1970: 1_100)
+    let rows = Skill.allCases.map { skill in
+        let before = skill == .conditioning ? 90_000 : 0, after = skill == .conditioning ? 90_743 : 0
+        return WorkoutOutcomeSkillProgression(skill: skill, totalXPBefore: Double(before), totalXPAfter: Double(after),
+            levelBefore: LevelCurve.level(forXP: before), levelAfter: LevelCurve.level(forXP: after))
+    }
+    let totalLevel = rows.reduce(0) { $0 + $1.levelAfter }
+    return try WorkoutOutcomePayload(schemaVersion: 2, id: phoneEventID(92), source: .hevy,
+        sourceWorkoutID: "evening-row", workoutID: "evening-row", workoutTitle: "Evening row",
+        occurredAt: finalizedAt.addingTimeInterval(-100), finalizedAt: finalizedAt,
+        energyXP: .init(status: .neutralUnavailable, tier: nil, multiplierNumerator: 1, multiplierDenominator: 1),
+        totalXP: 0, totalLevelBefore: totalLevel, totalLevelAfter: totalLevel, skillAwards: [], reward: nil,
+        presentation: .init(contentVersion: 3, category: .workoutSummary, categoryIdentifier: .workoutSummary,
+            title: "Scored", body: "743 XP earned from Evening row. Current stats updated.", iconToken: .adventureLog,
+            actionIdentifier: .viewWorkout, actionTitle: "View the log", route: .workoutOutcome),
+        seenAt: nil, progression: .init(asOf: finalizedAt, skills: rows)).validated()
 }
 
 /// Chest carries a muscle-memory bonus this session; triceps, scored in the

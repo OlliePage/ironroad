@@ -132,7 +132,7 @@ extension CelebrationPresentationTests {
                     skillAwards: base.skillAwards, reward: base.reward, progression: base.progression),
                 preferences: .defaults, content: EnglishWorkoutOutcomeContentV2()).presentation
             #expect(presentation.contentVersion == 2)
-            #expect(presentation.body == "1 XP earned from A. Current stats updated.")
+            #expect(presentation.body == "2 XP earned from A. Current stats updated.")
             let outcome = try WorkoutOutcomePayload(schemaVersion: base.schemaVersion,
                 id: base.id, source: base.source, sourceWorkoutID: base.sourceWorkoutID,
                 workoutID: base.workoutID, workoutTitle: base.workoutTitle,
@@ -145,6 +145,29 @@ extension CelebrationPresentationTests {
             #expect(notice.text == presentation.body)
             #expect(notice.icon == .asset("NavLog"))
         }
+    }
+
+    /// A run, ride or row inside a Hevy workout is paid under an id of its own, so `totalXP`
+    /// is nought when there was nothing else. The skills it raised say it earned something.
+    @Test("A workout of one row gets a notice; a workout that raised nothing gets none")
+    func workoutXPCountsAnActivityInside() throws {
+        func result(raisedBy xp: Double) throws -> WorkoutOutcomePayload {
+            let base = try celebrationXPFixture(schema: 2, awardXP: 0)
+            let rows = Skill.allCases.map { skill in
+                WorkoutOutcomeSkillProgression(skill: skill, totalXPBefore: 0,
+                    totalXPAfter: skill == .conditioning ? xp : 0, levelBefore: 1, levelAfter: 1)
+            }
+            return try WorkoutOutcomePayload(schemaVersion: 2, id: base.id, source: base.source,
+                sourceWorkoutID: base.sourceWorkoutID, workoutID: base.workoutID, workoutTitle: base.workoutTitle,
+                occurredAt: base.occurredAt, finalizedAt: base.finalizedAt, energyXP: base.energyXP, totalXP: 0,
+                totalLevelBefore: base.totalLevelBefore, totalLevelAfter: base.totalLevelAfter,
+                skillAwards: [], reward: nil, presentation: base.presentation, seenAt: nil,
+                progression: .init(asOf: base.finalizedAt, skills: rows)).validated()
+        }
+        let row = try result(raisedBy: 74)
+        #expect(SmallCelebrationNotice.workoutXP(outcome: row, configurationVersion: 7)?.text == row.presentation.body)
+        #expect(SmallCelebrationNotice.workoutXP(outcome: try result(raisedBy: 0), configurationVersion: 7) == nil)
+        #expect(SmallCelebrationNotice.workoutXP(outcome: try result(raisedBy: 0.4), configurationVersion: 7) == nil)
     }
 
     @Test("An unawarded skill gain cannot hide behind unchanged total level")
@@ -226,8 +249,9 @@ private func celebrationXPFixture(source: WorkoutOutcomeSource = .hevy, schema: 
             .init(skill: skill, totalXPBefore: skill == .chest ? 50 : 0,
                 totalXPAfter: skill == .chest ? 25 : 0, levelBefore: 1, levelAfter: 1)
         }) : nil
-    // The saved summary provider floored accepted 1.75 XP before freezing this
-    // exact copy. This literal is independent of the notice factory under test.
+    // Until December the provider rounded 1.75 XP down before freezing this
+    // copy, and results stored then keep it. This literal is independent of the
+    // notice factory under test.
     let presentation = WorkoutOutcomePresentationPayload(contentVersion: 1, category: .workoutSummary,
         categoryIdentifier: .workoutSummary, title: "Scored",
         body: awardXP == 100 ? "+100 XP from A." : (awardXP < 1 ? "+0 XP from A." : "+1 XP from A."),

@@ -1,15 +1,19 @@
 /// One visit to an exercise's sets in a planned session. It holds the sets
 /// as the page found them, so figures that arrive meanwhile are never taken
-/// for the player's own changes. The plan saves only what differs from its
-/// routine, one change for each set.
+/// for the player's own changes, and the routine's own sets, which Reset goes
+/// back to. The plan saves only what differs from its routine, one change for
+/// each set.
 public struct XPForecastSetEdit: Sendable, Equatable {
     public typealias SetInput = XPForecastScoringContextPayload.SetInput
 
-    public let exercise: XPForecastExercisePayload
+    /// As last read, with the places that the plan knows its sets by.
+    public private(set) var exercise: XPForecastExercisePayload
     /// The sets as the page found them, with the changes already in the plan.
     public let opened: [SetInput]
     /// The same sets as the player has them now, then any that were added.
     public var sets: [SetInput]
+    /// The routine's own sets, which Reset goes back to.
+    private let routine: [SetInput]
     /// The sets as the plan has them now: as found, until a change is saved.
     private var saved: [SetInput]
     /// The sets whose change has gone out and got no answer, by the save that
@@ -20,17 +24,20 @@ public struct XPForecastSetEdit: Sendable, Equatable {
     private var resets = 0
     private var savedResets = 0
 
-    public init(_ exercise: XPForecastExercisePayload, sets: [SetInput]) {
+    /// `routine` is nil where the plan has the routine's own sets.
+    public init(_ exercise: XPForecastExercisePayload, sets: [SetInput], routine: [SetInput]? = nil) {
         self.exercise = exercise
         self.opened = sets
         self.sets = sets
         self.saved = sets
+        self.routine = routine ?? sets
     }
 
-    /// Takes away every change to the exercise, those of this visit too.
+    /// Takes away every change to the exercise, those of this visit and those
+    /// of earlier ones.
     public mutating func reset() {
-        sets = opened
-        saved = opened
+        sets = routine
+        saved = routine
         unanswered = [:]
         resets += 1
     }
@@ -57,16 +64,35 @@ public struct XPForecastSetEdit: Sendable, Equatable {
     public mutating func wasRefused(_ sent: Self) { unanswered[sent.saves] = nil }
 
     /// The visit once the forecast has been read again: one that has nothing
-    /// to save goes on from the sets as they are now. What it saved itself
-    /// comes back too, and changes nothing.
-    public func readAgain(_ exercise: XPForecastExercisePayload, sets planned: [SetInput]) -> Self {
-        isUntouched && !planned.elementsEqual(sets, by: Self.isSame) ? Self(exercise, sets: planned) : self
+    /// to save goes on from the sets as they are now. Any other keeps its own,
+    /// at the places they have now: the routine may have been updated meanwhile.
+    /// What the visit saved itself comes back too, and changes nothing. It is
+    /// over when the routine no longer has the exercise: what it still had to
+    /// save would go to whatever stands there now.
+    public func readAgain(_ exercise: XPForecastExercisePayload?, sets planned: [SetInput], routine: [SetInput]? = nil) -> Self? {
+        guard let exercise else { return nil }
+        if isUntouched, !planned.elementsEqual(sets, by: Self.isSame) { return Self(exercise, sets: planned, routine: routine) }
+        var visit = self
+        visit.exercise = exercise
+        return visit
     }
 
     /// A hold's reps are its seconds over the tempo, and come back a hair off.
     private static func isSame(_ one: SetInput, _ other: SetInput) -> Bool {
         one.kind == other.kind && abs(one.weightKilograms - other.weightKilograms) < 0.001
             && abs(one.repetitions - other.repetitions) < 0.001
+    }
+
+    /// What a visit opens with: the sets as the plan has them, and the
+    /// routine's own. `lastRead` is how the forecast last had the sets, and
+    /// `changes` are all the plan's, while it has not been worked out with
+    /// the newest of them.
+    public static func opening(_ exercise: XPForecastExercisePayload, lastRead: [SetInput],
+                               changes: [XPForecastOverridePayload]?) -> (sets: [SetInput], routine: [SetInput]) {
+        // Sets the plan has not changed are the routine's own already.
+        let routine = exercise.routineSets ?? lastRead
+        // A change that was in them when last read may have been taken away.
+        return (changes.map { planned(exercise, sets: routine, changes: $0) } ?? lastRead, routine)
     }
 
     /// The sets as the plan has them now, for a visit that starts before the
