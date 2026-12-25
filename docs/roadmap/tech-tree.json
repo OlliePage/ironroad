@@ -12554,7 +12554,7 @@
       "id": "pl-app-check-reads-once",
       "area": "platform",
       "title": "The app check reads each page once",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "The tests inside the iPhone app draw a page and read its words back from the picture, and each page was read twice, at two sizes. Since 25 December 2026 it is read once, at one and a half times its size, and at another size only while a word that the test waits for is missing (PageReading in PhoneWorkoutPresentationTests.swift). In two full runs the 261 older tests took 7.5 and 5.7 minutes instead of 14, with none left out, and the single reading caught all 120 mistakes that were put into the tests on purpose. The app's half of a release is still over 20 minutes: the archive takes 19, the package tests 22, and this check should need 20 to 22. Whether the tests can share two simulators is untested.",
       "depends": [
@@ -12563,10 +12563,10 @@
       "evidence": [
         "AppsTests/iOS/PhoneWorkoutPresentationTests.swift",
         "docs/lessons-learned.md",
-        "docs/operations/production-runbook.md"
+        "docs/operations/production-runbook.md",
+        "teardown 2026-12-25: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; the worktree and build output are removed by hand right after this"
       ],
-      "updated": "2026-12-25",
-      "branch": "claude/app-check-reads-once"
+      "updated": "2026-12-25"
     },
     {
       "id": "sh-energy-card-narrow",
