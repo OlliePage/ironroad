@@ -10,28 +10,42 @@ takes 20 minutes at most. The other screen tests drive the app by hand one after
 another, so they run after a change or a release, never in front of one. A
 failure there is fixed in the next build. No test is switched off.
 
-The iPhone tests use a simulator of their own, made here the first time, so they
-never open one that is signed in to the live server.
+The tests use an iPhone and a Watch simulator of their own, made here the first
+time, so they never open one that is signed in to the live server.
 
-IRONROAD_APP_CHECK_BUILD names another folder for the compiled apps. On one Mac
-(23 December 2026) an app that a test had started hung when it opened a file on
-an external drive, so the apps had to be on the internal one.
+IRONROAD_APP_CHECK_BUILD names another folder for the compiled apps. The Mac with
+the 1 TB drive needs one on its internal disk (see TESTS_HANG_ON). The folder may
+be deleted between releases; the next one then compiles everything again.
 """
 
 import argparse
+import contextlib
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import time
 
+from slow_mac import time_limit
+
 ROOT = Path(__file__).resolve().parents[1]
 PHONE_NAME = 'Ironroad release check'
 PHONE_MODEL = 'iPhone 17 Pro'
-WATCH_NAME = 'Apple Watch Series 11 (46mm)'
-# What the operator can set. update_apps.command hands these on during a release.
-SETTINGS = ('IRONROAD_PHONE_SIMULATOR', 'IRONROAD_WATCH_SIMULATOR', 'IRONROAD_APP_CHECK_BUILD')
+WATCH_NAME = 'Ironroad release check Watch'
+WATCH_MODEL = 'Apple Watch Series 11 (46mm)'
+# What the operator can set. A release hands these on to this check alone.
+SETTINGS = ('IRONROAD_PHONE_SIMULATOR', 'IRONROAD_WATCH_SIMULATOR', 'IRONROAD_APP_CHECK_BUILD', 'IRONROAD_SLOW_MAC')
+# For one simulator to start or answer. A hot Mac runs at a fifth of its speed or less.
+SIMULATOR_SECONDS = 600
+# On the Mac with this drive, an app that a test starts hangs when it opens a file on it.
+TESTS_HANG_ON = Path('/Volumes/1TB_SSD_Storage')
+# Both compiled apps come to about 4 GiB, and a Mac's own disk must not fill up.
+# Less is asked for once they are there, because the next build writes over them.
+MINIMUM_FREE, MINIMUM_FREE_AGAIN = 10, 6
+# The two simulators come to 5 to 8 GiB, on the Mac's own disk wherever the apps are.
+MINIMUM_FREE_FOR_SIMULATORS = 15
 SMOKE = 'IronroadUITests/IronroadUISmokeTests/'
 CLOSED_GATE = 'IronroadUITests/IronroadClosedGateTests/'
 # The app opens, connects, moves between its screens and starts a fight.
@@ -48,8 +62,13 @@ class AppCheckError(Exception):
 
 
 def simctl(*arguments):
-    return subprocess.run(['xcrun', 'simctl', *arguments], check=True, text=True,
-                          capture_output=True, stdin=subprocess.DEVNULL, timeout=180).stdout
+    try:
+        return subprocess.run(['xcrun', 'simctl', *arguments], check=True, text=True, capture_output=True,
+                              stdin=subprocess.DEVNULL, timeout=time_limit(SIMULATOR_SECONDS)).stdout
+    except subprocess.CalledProcessError as error:
+        raise AppCheckError(f'simctl {arguments[0]} failed: {error.stderr.strip()}') from error
+    except subprocess.TimeoutExpired as error:
+        raise AppCheckError(f'simctl {arguments[0]} gave no answer in {error.timeout / 60:.0f} minutes.') from error
 
 
 def find_simulator(listing, name):
@@ -61,20 +80,47 @@ def find_simulator(listing, name):
 
 
 def simulators(simctl=simctl, environment=None):
-    """The iPhone and Watch to test on: named in the environment, or found, or (the iPhone) made."""
+    """The iPhone and Watch to test on: named in the environment, or found, or made."""
     environment = os.environ if environment is None else environment
     listing = simctl('list', 'devices', 'available', '--json')
-    wanted = environment.get('IRONROAD_PHONE_SIMULATOR')
-    phone = find_simulator(listing, wanted or PHONE_NAME)
-    if phone is None:
-        if wanted:
-            raise AppCheckError(f'There is no iPhone simulator called {wanted!r}.')
-        phone = simctl('create', PHONE_NAME, PHONE_MODEL).strip()
-    wanted = environment.get('IRONROAD_WATCH_SIMULATOR') or WATCH_NAME
-    watch = find_simulator(listing, wanted)
-    if watch is None:
-        raise AppCheckError(f'There is no Watch simulator called {wanted!r}. Name one in IRONROAD_WATCH_SIMULATOR.')
-    return phone, watch
+    chosen = []
+    for setting, name, model in (('IRONROAD_PHONE_SIMULATOR', PHONE_NAME, PHONE_MODEL),
+                                 ('IRONROAD_WATCH_SIMULATOR', WATCH_NAME, WATCH_MODEL)):
+        wanted = environment.get(setting)
+        found = find_simulator(listing, wanted or name)
+        if wanted and not found:
+            raise AppCheckError(f'There is no simulator called {wanted!r}, which {setting} names.')
+        try:
+            if not found:
+                check_room(Path.home(), MINIMUM_FREE_FOR_SIMULATORS, 'a new simulator')
+                found = simctl('create', name, model).strip()
+            chosen.append(found)
+        except AppCheckError as error:
+            raise AppCheckError(f'{error} {setting} can name another one.') from error
+    return tuple(chosen)
+
+
+@contextlib.contextmanager
+def running(simulator, simctl=simctl):
+    """Starts a simulator for its tests, and stops it afterwards unless it was on before.
+    Xcode would start it too, but gives it 60 seconds and no more, too few on a hot Mac."""
+    was_on = find_simulator(simctl('list', 'devices', 'booted', '--json'), simulator)
+    simctl('bootstatus', simulator, '-b')
+    try:
+        yield
+    finally:
+        if not was_on:
+            with contextlib.suppress(AppCheckError):
+                simctl('shutdown', simulator)
+
+
+def check_room(folder, needed, what):
+    """Stops before `what` could fill the disk that `folder` is, or will be, on."""
+    while not folder.exists():
+        folder = folder.parent
+    tenths = shutil.disk_usage(folder).free * 10 // 1024**3
+    if tenths < needed * 10:
+        raise AppCheckError(f'Only {tenths / 10} GiB free at {folder} for {what}; {needed} are needed.')
 
 
 def test_command(scheme, platform, simulator, output, only, package_cache, build):
@@ -85,7 +131,8 @@ def test_command(scheme, platform, simulator, output, only, package_cache, build
                '-clonedSourcePackagesDirPath', str(output / 'packages'),
                '-resultBundlePath', str(output / f'{scheme}.xcresult'),
                '-disableAutomaticPackageResolution', '-onlyUsePackageVersionsFromResolvedFile',
-               '-parallel-testing-enabled', 'NO', 'COMPILER_INDEX_STORE_ENABLE=NO']
+               '-parallel-testing-enabled', 'NO', '-collect-test-diagnostics', 'never',
+               'COMPILER_INDEX_STORE_ENABLE=NO']
     if package_cache:
         command += ['-packageCachePath', str(package_cache)]
     return command + [f'-only-testing:{name}' for name in only] + ['test']
@@ -132,13 +179,19 @@ def main(argv=None):
     if build and not Path(build).is_absolute():
         parser.error('IRONROAD_APP_CHECK_BUILD takes an absolute path.')
     try:
+        apps = Path(build) if build else options.output / 'DerivedData'
+        if apps.is_relative_to(TESTS_HANG_ON):
+            raise AppCheckError(f'The tests would hang with the compiled apps on {TESTS_HANG_ON}. First run '
+                                'export IRONROAD_APP_CHECK_BUILD="$HOME/Library/Caches/ironroad-app-check"')
+        check_room(apps, MINIMUM_FREE_AGAIN if (apps / 'Build').exists() else MINIMUM_FREE, 'the compiled apps')
         phone, watch = simulators()
         output = fresh_output(options.output)
         failed = []
         for name, command in commands(phone, watch, output, full=options.full, package_cache=options.package_cache,
                                       build=Path(build) if build else None):
             started = time.monotonic()
-            code = subprocess.run(command, cwd=ROOT, stdin=subprocess.DEVNULL).returncode
+            with running(phone if name == 'iPhone' else watch):
+                code = subprocess.run(command, cwd=ROOT, stdin=subprocess.DEVNULL).returncode
             minutes = (time.monotonic() - started) / 60
             print(f'App check, {name}: {"passed" if code == 0 else "FAILED"} in {minutes:.1f} minutes.', flush=True)
             if code:

@@ -233,10 +233,7 @@ deployment:
 swift test
 xcodegen generate
 git diff --exit-code -- Ironroad.xcodeproj
-xcodebuild -project Ironroad.xcodeproj -scheme Ironroad \
-  -destination 'platform=iOS Simulator,name=iPhone 17 Pro' test
-xcodebuild -project Ironroad.xcodeproj -scheme IronroadWatch \
-  -destination 'platform=watchOS Simulator,name=Apple Watch Series 11 (46mm)' test
+make app-check-full
 xcodebuild -project Ironroad.xcodeproj -scheme Ironroad \
   -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
 xcodebuild -project Ironroad.xcodeproj -scheme IronroadWatch \

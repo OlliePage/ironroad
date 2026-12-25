@@ -18,6 +18,7 @@ import urllib.parse
 import urllib.request
 
 import update_push
+from app_check import SETTINGS
 from release_progress import Progress
 from update_apps import UpdateError, atomic_json, now, run_concurrently, state_directory
 
@@ -356,7 +357,7 @@ def release_tests(source, run, execute, *, package_cache, cancel=None, app_check
         # and never stand in front of a release (Ollie's 20 minutes, 23 December 2026).
         execute([sys.executable, '-B', source / 'scripts/app_check.py',
                  '--output', run / 'app-check', '--package-cache', package_cache],
-                cwd=source, timeout=1800, build=True, stdin=subprocess.DEVNULL, cancel=cancel)
+                cwd=source, timeout=3600, build=True, keep=SETTINGS, stdin=subprocess.DEVNULL, cancel=cancel)
     lanes = [python_tests, swift_tests] + ([app_tests] if app_check else [])
     run_concurrently(cancel or threading.Event(), lanes)
 
@@ -367,25 +368,32 @@ SERVER_INPUTS = ('Package.swift', 'Package.resolved', 'Sources', 'Apps/Shared/Or
                  'scripts/image_stub_sources.py')
 
 
-def live_server(root, revision):
-    """The commit of a server that passed its check after going live and is built from the same
-    server code as `revision`, or None. The rehearsal's own receipts say so."""
+def newest_live_server(root):
+    """The commit of the server that went live last, or None when its latest check failed: then
+    nothing here knows what is running. The rehearsal's own receipts say so."""
     common = subprocess.run(['git', 'rev-parse', '--path-format=absolute', '--git-common-dir'], cwd=root,
                             check=True, capture_output=True, text=True).stdout.strip()
-    verified = []
+    seen = []
     for path in Path(common).glob('ironroad-rehearsals/*/state.json'):
         try:
             state = json.loads(path.read_text())
         except (OSError, ValueError):
             continue
         if state.get('post_deploy_verified_at') and state.get('release_image_source'):
-            verified.append((state['post_deploy_verified_at'], state['release_image_source']))
-    if not verified:
+            latest = (state.get('predeploy_checks') or [{}])[-1]
+            seen.append((state['post_deploy_verified_at'], state['release_image_source'], latest.get('problems')))
+    if not seen:
         return None
     # Only the newest one: an older server that matched is no longer running.
-    source = max(verified)[1]
-    same = subprocess.run(['git', 'diff', '--quiet', source, revision, '--', *SERVER_INPUTS], cwd=root,
-                          capture_output=True).returncode == 0
+    _, source, problems = max(seen, key=lambda one: one[0])
+    return None if problems else source
+
+
+def live_server(root, revision):
+    """The commit of the live server if it is built from the same server code as `revision`, or None."""
+    source = newest_live_server(root)
+    same = source and subprocess.run(['git', 'diff', '--quiet', source, revision, '--', *SERVER_INPUTS], cwd=root,
+                                     capture_output=True).returncode == 0
     return source if same else None
 
 
@@ -397,6 +405,11 @@ def wait_for_server(root, revision, *, timeout=2400, clock=time.monotonic, sleep
         if source:
             print(f'The server for this release is live ({source[:12]}).', flush=True)
             return source
+        newer = newest_live_server(root)
+        if newer and subprocess.run(['git', 'merge-base', '--is-ancestor', revision, newer], cwd=root,
+                                    capture_output=True).returncode == 0:
+            raise UploadError('The live server is built from later code than this app, so the two will never match. '
+                              'Nothing was uploaded. Start again with `make update-after-server`.')
         if clock() >= deadline:
             raise UploadError('The server for this release is not live yet, so the app was not uploaded. It is built '
                               'and tested: once `predeploy` passes after the deploy, resume this run.')
@@ -427,6 +440,11 @@ def upload_run(run, tf, api, auth, *, resume=False, timeout=1800, execute=None, 
                      buildNumber=next_number(builds, local), groupIDs=group_ids,
                      uploadAttempted=False, phase='planned')
         atomic_json(path, state)
+    # Remembered, so a resumed run waits for its server even if nobody asks again.
+    if after_server and not state.get('afterServer'):
+        state['afterServer'] = True
+        atomic_json(path, state)
+    after_server = bool(state.get('afterServer'))
 
     def signed_execute(args, **kwargs):
         args = list(args)
@@ -442,6 +460,9 @@ def upload_run(run, tf, api, auth, *, resume=False, timeout=1800, execute=None, 
             if skip_app_check:
                 state['appCheckSkipped'] = skip_app_check
                 print('App check SKIPPED:', skip_app_check, flush=True)
+            else:
+                # An earlier try may have left it out.
+                state.pop('appCheckSkipped', None)
             release_tests(source, run, execute, package_cache=tf.PACKAGE_CACHE, cancel=cancel,
                           app_check=not skip_app_check)
             state['testedRevision'] = revision

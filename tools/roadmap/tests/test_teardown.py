@@ -1,6 +1,8 @@
 """Build output and a claimed worktree must be gone before an item counts as merged/live."""
 
+import contextlib
 from datetime import datetime, timedelta
+import io
 import os
 from pathlib import Path
 import plistlib
@@ -1007,6 +1009,26 @@ class ClaimTeardownWiringTests(unittest.TestCase):
             gate.assert_called_once_with("pl-demo")
             save.assert_called_once()
         self.assertEqual(tree["nodes"][0]["status"], "merged")
+
+    def test_a_release_says_where_it_looked_when_it_found_nothing(self):
+        # A worktree may have a name of its own, or be on the other Mac's drive.
+        with (
+            tempfile.TemporaryDirectory() as folder,
+            patch.object(claim, "load", side_effect=self.make_tree),
+            patch.object(claim, "branch", return_value="claude/pl-demo"),
+            patch.object(claim, "save"),
+            patch.object(claim, "rebuild", return_value=0),
+            patch.object(teardown, "gate_status", return_value=[]),
+            patch.object(teardown, "SCRATCH_ROOT", Path(folder) / "Scratch"),
+            patch.object(teardown, "WORKTREES_ROOT", Path(folder) / "Worktrees"),
+        ):
+            for looked_at_something in (False, True):
+                with contextlib.redirect_stdout(io.StringIO()) as output:
+                    claim.main(["pl-demo", "--release", "merged", "--evidence", "tests"])
+                said = output.getvalue()
+                self.assertEqual("git worktree list" in said, not looked_at_something)
+                self.assertEqual(f"{folder}/Worktrees/ironroad/pl-demo" in said, not looked_at_something)
+                (Path(folder) / "Scratch/ironroad/pl-demo").mkdir(parents=True, exist_ok=True)
 
     def test_live_release_is_gated_too(self):
         tree = self.make_tree()

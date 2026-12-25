@@ -17,6 +17,7 @@ import shutil
 import sqlite3
 import sys
 import tempfile
+import tomllib
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
@@ -67,6 +68,22 @@ def server_that_exits(database):
 
 def server_that_never_listens(database):
     return "Still starting", None
+
+
+# What the release of 23 December 2026 printed. Its process never ended.
+CRASH_LOG = (
+    "swift-runtime: failed to suspend thread 7 while processing a crash; "
+    "backtraces will be missing information\n\n"
+    "*** Signal 4: Backtracing from 0x4005a32ce0... failed ***\n"
+)
+
+
+def server_that_crashes_and_hangs(database):
+    return CRASH_LOG, None
+
+
+def server_that_listens_and_then_crashes(database):
+    return f"{rehearsal.LISTENING}\n{CRASH_LOG}", None
 
 
 def server_that_changes_a_protected_table(database):
@@ -125,12 +142,21 @@ class Host:
         self.containers = {}
         self.booted = []
         self.interrupt_on = None
+        self.crashes_when_stopped = None
+        self.ledger = 0, "\n".join(MIGRATIONS) + "\n"
+        # What a crash report goes on to say when its log is read a second time.
+        self.rest_of_report = None
         # For each read after the old server has run: None, an exit code, or a
         # function that makes the exception to raise.
         self.read_faults = []
         self.snapshots = []
         self.seconds = 0.0
         self.serving = {"digest": OLD_DIGEST, "version": 37, "tag": OLD_TAG}
+        # What the live server answers to someone without a key. None: nothing.
+        self.answers = {"/health": 200, "/operator/summary": 503}
+        self.asked = []
+        self.rehearsed = (rehearsal.ROOT / "fly.toml").read_text()
+        self.settings = {k: str(v) for k, v in tomllib.loads(self.rehearsed)["env"].items()}
 
     # The script's clock, so a server that never listens costs no real time.
     def monotonic(self):
@@ -150,11 +176,12 @@ class Host:
                     return self.finish(arguments, fault, "", check)
             return REAL_RUN(arguments, echo=False, check=check, timeout=timeout)
         self.commands.append(arguments)
+        self.timeout = timeout
         if self.interrupt_on and arguments[: len(self.interrupt_on)] == self.interrupt_on:
             self.interrupt_on = None
             raise KeyboardInterrupt
-        answer = self.docker if arguments[0] == rehearsal.DOCKER else self.fly
-        code, output = answer(arguments[1:])
+        programs = {rehearsal.DOCKER: self.docker, "curl": self.curl, "git": self.git}
+        code, output = programs.get(arguments[0], self.fly)(arguments[1:])
         return self.finish(arguments, code, output, check)
 
     def finish(self, arguments, code, output, check):
@@ -188,17 +215,28 @@ class Host:
         if verb == "run" and "-d" in arguments:
             return self.start(arguments)
         if verb == "run":
-            return 0, "\n".join(MIGRATIONS) + "\n"
+            if callable(self.ledger):
+                raise self.ledger(arguments)
+            return self.ledger
         container = self.containers.get(last)
         if container is None:
             return 1, ""
         if verb == "logs":
+            container["reads"] += 1
+            if self.rest_of_report and container["running"] and container["reads"] == 2:
+                container["log"] += self.rest_of_report
+                container.update(running=False, exit_code=132)
             return 0, container["log"]
+        if arguments[:3] == ["kill", "--signal", "TERM"]:
+            if self.crashes_when_stopped == container["digest"]:
+                container["log"] += "\n" + CRASH_LOG
+            elif rehearsal.LISTENING in container["log"] and CRASH_LOG not in container["log"]:
+                container.update(running=False, exit_code=0)
+                container["log"] += rehearsal.CLEAN_SHUTDOWN
+            return 0, ""
         if verb == "stop":
             if container["running"]:
-                listened = rehearsal.LISTENING in container["log"]
-                container.update(running=False, exit_code=0 if listened else 137)
-                container["log"] += rehearsal.CLEAN_SHUTDOWN if listened else ""
+                container.update(running=False, exit_code=137)
             return 0, ""
         if arguments[:3] == ["inspect", "--format", "{{.State.Running}}"]:
             return 0, f"{container['running']}\n".lower()
@@ -227,11 +265,24 @@ class Host:
         log, exit_code = outcome
         self.containers[name] = {
             "data": data,
+            "digest": digest,
+            "reads": 0,
             "log": log,
             "running": exit_code is None,
             "exit_code": exit_code,
         }
         return 0, name
+
+    def git(self, arguments):
+        # The settings the release image was rehearsed with.
+        assert arguments[2:] == ["show", f"{HEAD}:fly.toml"], arguments
+        return 0, self.rehearsed
+
+    def curl(self, arguments):
+        path = arguments[-1].removeprefix("https://ironroad.fly.dev")
+        self.asked.append(path)
+        answer = self.answers.get(path, 401)
+        return (0, str(answer)) if answer else (7, "000")
 
     def fly(self, arguments):
         if arguments == ["auth", "docker"]:
@@ -252,7 +303,10 @@ class Host:
                         "id": "serving01",
                         "state": "started",
                         "image_ref": {"digest": self.serving["digest"]},
-                        "config": {"mounts": [{"volume": "vol_canonical"}]},
+                        "config": {
+                            "mounts": [{"volume": "vol_canonical"}],
+                            "env": self.settings,
+                        },
                         "checks": [{"name": "health", "status": "passing"}],
                     },
                     {
@@ -294,6 +348,9 @@ class BootCheckCase(unittest.TestCase):
         self.host = Host()
         self.answers = []
         self.options = SimpleNamespace(skip_bootcheck=False, preapprove_rehearsal=False)
+        # Whatever the person running these tests has set must not decide them.
+        self.enterContext(patch.dict(os.environ))
+        os.environ.pop("IRONROAD_SLOW_MAC", None)
         self.prompted = 0
         for name, stand_in in {
             "run": self.host.run,
@@ -409,7 +466,10 @@ class ReleaseImageBootTests(BootCheckCase):
                 + ["--mount", f"type=bind,source={folder}/data,target=/data"]
                 + [NEW_IMAGE],
                 ["docker", "logs", name],
-                ["docker", "stop", "--time", "120", name],
+                ["docker", "kill", "--signal", "TERM", name],
+                ["docker", "logs", name],
+                ["docker", "inspect", "--format", "{{.State.Running}}", name],
+                ["docker", "stop", "--time", "1", name],
                 exit_code,
                 ["docker", "logs", name],
             ]
@@ -508,6 +568,60 @@ class ReleaseImageBootTests(BootCheckCase):
         self.assertEqual(len(self.host.started()), 1)
 
 
+    def test_a_crashed_server_is_not_waited_for(self):
+        # On a slow Mac the wait would have been three hours, and then as long
+        # again for a server that could not hear that it should stop.
+        self.host.servers[NEW_DIGEST] = server_that_crashes_and_hangs
+        with patch.dict(os.environ, {"IRONROAD_SLOW_MAC": "12"}):
+            with self.assertRaises(rehearsal.RehearsalError) as stop:
+                self.step("bootcheck")
+        self.assertLess(self.host.seconds, 60)
+        [stopped] = [c for c in self.host.commands if c[1] == "stop"]
+        self.assertEqual(stopped[2:4], ["--time", "1"])
+        self.assertIn("The server crashed", str(stop.exception))
+        self.assertIn("\"Signal 4\"", str(stop.exception))
+        self.assertFalse(self.saved()["boots"][0]["checks"]["listened"])
+
+    def test_a_crash_before_the_first_boot_is_named_as_well(self):
+        self.host.ledger = 132, CRASH_LOG
+        with self.assertRaises(rehearsal.RehearsalError) as stop:
+            self.step("bootcheck")
+        self.assertIn("The server crashed (\"Signal 4\"); where Docker emulates Intel", str(stop.exception))
+        self.host.ledger = 1, "no such command"
+        with self.assertRaises(rehearsal.CommandFailed):
+            self.step("bootcheck")
+
+    def test_one_that_hangs_there_is_put_away(self):
+        limits = []
+        def hangs(arguments):
+            limits.append(self.host.timeout)
+            return rehearsal.CommandTimedOut(arguments, 0, rehearsal.Result(-9, "", CRASH_LOG))
+        self.host.ledger = hangs
+        with self.assertRaises(rehearsal.RehearsalError) as stop:
+            self.step("bootcheck")
+        self.assertIn("The server crashed", str(stop.exception))
+        self.assertLessEqual(limits[0], 120)
+        self.assertEqual(self.host.commands[-1][1:], ["stop", "--time", "1", "ironroad-bootcheck-test-1-ledger"])
+
+    def test_a_crash_is_given_time_to_say_where_it_was(self):
+        self.host.servers[NEW_DIGEST] = lambda database: ("*** Signal 4: Backtracing from 0x4005a32ce0...", None)
+        self.host.rest_of_report = " done ***\n\nThread 7 crashed:\n0 migrate() at Database.swift:18\n"
+        with self.assertRaises(rehearsal.RehearsalError) as stop:
+            self.step("bootcheck")
+        self.assertIn("The server crashed", str(stop.exception))
+        self.assertIn("Database.swift:18", Path(self.saved()["boots"][0]["log"]).read_text())
+
+    def test_nor_is_one_that_crashes_later(self):
+        # It can happen at any moment, and the time to stop is as long on a slow Mac.
+        for change in ({"servers": {NEW_DIGEST: server_that_listens_and_then_crashes}}, {"crashes_when_stopped": NEW_DIGEST}):
+            with self.subTest(change=change), patch.multiple(self.host, seconds=0.0, **change):
+                with patch.dict(os.environ, {"IRONROAD_SLOW_MAC": "12"}):
+                    with self.assertRaises(rehearsal.RehearsalError) as stop:
+                        self.step("bootcheck")
+                self.assertLess(self.host.seconds, 60)
+                self.assertIn("The server crashed", str(stop.exception))
+
+
 class PreviousImageTests(BootCheckCase):
     def test_todays_server_starts_third_on_its_own_copy_of_the_upgraded_database(self):
         before = hashlib.sha256(self.download.read_bytes()).hexdigest()
@@ -588,6 +702,15 @@ class PreviousImageTests(BootCheckCase):
         self.assert_recorded_as_failed(
             server_that_never_listens, "listened", "exit_code_0", "shut_down_cleanly"
         )
+
+    def test_a_crash_of_the_emulator_is_not_taken_for_a_dead_way_back(self):
+        for server in (server_that_crashes_and_hangs, server_that_listens_and_then_crashes):
+            self.host.servers[OLD_DIGEST] = server
+            output = self.step("bootcheck")
+            self.assertIn("was NOT TESTED: The server crashed", output)
+            self.assertIn('("Signal 4"); where Docker emulates Intel, section 3', output)
+            self.assertIn(self.way_back()["log"], output)
+            self.assertIn("To test it, start Docker and run", output)
 
     def test_a_server_that_changes_a_protected_table_is_recorded_as_failed(self):
         self.assert_recorded_as_failed(
@@ -938,6 +1061,96 @@ class WayBackAnswerTests(BootCheckCase):
         self.assertIn("was NOT TESTED", answer)
         self.assertIn("To test it, start Docker and run", answer)
         self.assertNotIn("None", output.getvalue())
+
+
+class AfterTheDeployTests(BootCheckCase):
+    """The app is uploaded as soon as this check passes. So it asks first what
+    section 5 of the runbook asks without a key."""
+
+    def setUp(self):
+        super().setUp()
+        self.step("bootcheck")
+
+    def assert_not_called_live(self, *words):
+        with self.assertRaises(rehearsal.RehearsalError) as stop:
+            self.predeploy()
+        for word in words:
+            self.assertIn(word, str(stop.exception))
+        self.assertIsNone(self.saved("post_deploy_verified_at"))
+
+    def test_the_live_server_is_asked_what_the_runbook_asks(self):
+        self.step("freshsnapshot")
+        self.predeploy()
+        self.assertEqual(self.host.asked, [])
+        self.deploy()
+        output = self.predeploy()
+        section = RunbookTests.runbook.split("### Public and negative checks")[1].split("\n### ")[0]
+        reads = re.findall(r"https://ironroad\.fly\.dev(/[^\s']+)", section)
+        self.assertGreaterEqual(len(reads), 5)
+        self.assertEqual(self.host.asked, reads)
+        self.assertIn(f"has all {len(self.host.settings)} settings of fly.toml", output)
+        self.assertIn("Post-deploy check passed", output)
+        self.assertTrue(self.saved("post_deploy_verified_at"))
+
+    def test_a_server_that_answers_anyone_is_not_called_live(self):
+        self.deploy()
+        self.host.answers["/skills"] = 200
+        self.assert_not_called_live("/skills answers 200 without a key, not 401")
+
+    def test_a_server_nobody_can_reach_is_not_called_live(self):
+        self.deploy()
+        self.host.answers["/health"] = None
+        self.assert_not_called_live("/health answers nothing without a key, not 200")
+
+    def test_a_server_with_other_settings_is_not_called_live(self):
+        # `fly deploy` takes them from the fly.toml of the folder it is run in.
+        self.deploy()
+        self.host.settings.update(IRONROAD_SCORING_VERSION="7")
+        del self.host.settings["DIARIES_ENABLED"]
+        self.assert_not_called_live("DIARIES_ENABLED", "IRONROAD_SCORING_VERSION")
+
+    def test_a_setting_nobody_rehearsed_is_not_called_live(self):
+        # A newer folder's fly.toml usually differs by a line more. Fly adds some of its own.
+        self.deploy()
+        self.host.settings.update(FLY_PROCESS_GROUP="app", FLY_LATER="1", PRIMARY_REGION="lhr", IRONROAD_NEW_SWITCH="true")
+        with self.assertRaises(rehearsal.RehearsalError) as stop:
+            self.predeploy()
+        self.assertIn(": IRONROAD_NEW_SWITCH.", str(stop.exception))
+        self.assertIsNone(self.saved("post_deploy_verified_at"))
+
+    def test_a_folder_that_has_moved_on_is_not_deployed_from(self):
+        self.step("freshsnapshot")
+        self.host.rehearsed = self.host.rehearsed.replace("[env]", '[env]\n  IRONROAD_OLD_SWITCH = "true"')
+        with self.assertRaises(rehearsal.RehearsalError) as stop:
+            self.predeploy()
+        self.assertIn(f"commit {HEAD[:12]}", str(stop.exception))
+        self.assertIn("fly.toml", str(stop.exception))
+
+    def test_a_folder_that_moves_on_later_says_nothing_about_the_live_server(self):
+        self.host.rehearsed = self.host.rehearsed.replace("[env]", '[env]\n  IRONROAD_OLD_SWITCH = "true"')
+        self.host.settings["IRONROAD_OLD_SWITCH"] = "true"
+        self.deploy()
+        self.assertIn("Post-deploy check passed", self.predeploy())
+
+    def test_the_rehearsal_is_over_once_production_has_changed(self):
+        # Another release, or this one: its snapshot and answers no longer hold.
+        rehearsal.State("test").update(inventory_at="2026-12-23T22:58:36+00:00")
+        self.assertIn("Checking it still holds", self.step("inventory"))
+        self.deploy()
+        with self.assertRaises(rehearsal.RehearsalError) as stop:
+            self.step("inventory")
+        self.assertIn("release v37 then, v38 now", str(stop.exception))
+        self.assertIn("--label <new name>", str(stop.exception))
+
+    def test_undoing_the_deploy_starts_with_the_waiting_app(self):
+        self.step("freshsnapshot")
+        self.assertNotIn("make update-after-server", self.answer_in(self.predeploy()))
+        self.deploy()
+        self.assertIn("First stop `make update-after-server`", self.answer_in(self.predeploy()))
+
+    def test_the_deploy_command_says_where_to_run_it(self):
+        self.step("freshsnapshot")
+        self.assertIn(f"in {rehearsal.ROOT}", self.predeploy().split("TO DEPLOY NOW")[1])
 
 
 class WhichRehearsalTests(BootCheckCase):

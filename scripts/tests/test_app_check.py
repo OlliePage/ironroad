@@ -1,8 +1,11 @@
 """Which app tests a release waits for. No Xcode: the commands are read, not run."""
+import contextlib
+import io
 import json
 import os
 from pathlib import Path
 import re
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -63,6 +66,11 @@ class CommandTests(unittest.TestCase):
             self.assertEqual(command[command.index('-packageCachePath') + 1], '/cache')
             self.assertIn('-onlyUsePackageVersionsFromResolvedFile', command)
 
+    def test_a_failed_test_is_reported_at_once(self):
+        # Xcode otherwise spends up to ten minutes on a report about the Mac first.
+        for _, command in app_check.commands('P', 'W', Path('/out'), full=True):
+            self.assertEqual(command[command.index('-collect-test-diagnostics') + 1], 'never')
+
     def test_only_the_compiled_apps_move_to_a_folder_of_their_own(self):
         for _, command in app_check.commands('P', 'W', Path('/out'), build=Path('/internal/apps')):
             self.assertEqual(command[command.index('-derivedDataPath') + 1], '/internal/apps')
@@ -70,6 +78,10 @@ class CommandTests(unittest.TestCase):
 
 
 class SimulatorTests(unittest.TestCase):
+    def setUp(self):
+        self.disk = self.enterContext(patch.object(app_check.shutil, 'disk_usage',
+                                                   return_value=SimpleNamespace(free=15 * 1024**3)))
+
     def choose(self, text, environment=None):
         calls = []
 
@@ -78,12 +90,15 @@ class SimulatorTests(unittest.TestCase):
             return text if arguments[0] == 'list' else 'MADE-1\n'
         return app_check.simulators(simctl, environment or {}), calls
 
-    def test_the_iphone_is_one_kept_for_this_and_made_the_first_time(self):
-        chosen, calls = self.choose(listing(('iPhone 17 Pro', 'IN-USE', True), WATCH))
-        self.assertEqual(chosen, ('MADE-1', 'WATCH-1'))
-        self.assertEqual(calls[-1], ('create', app_check.PHONE_NAME, app_check.PHONE_MODEL))
+    def test_both_are_kept_for_this_and_made_the_first_time(self):
+        # Not whatever Xcode brought along: the Mac of build 3608 had no Series 11 to find.
+        chosen, calls = self.choose(listing((app_check.PHONE_MODEL, 'IN-USE', True),
+                                            (app_check.WATCH_MODEL, 'IN-USE-2', True)))
+        self.assertEqual(chosen, ('MADE-1', 'MADE-1'))
+        self.assertEqual(calls[1:], [('create', app_check.PHONE_NAME, app_check.PHONE_MODEL),
+                                     ('create', app_check.WATCH_NAME, app_check.WATCH_MODEL)])
 
-    def test_it_is_found_again_the_next_time(self):
+    def test_they_are_found_again_the_next_time(self):
         chosen, calls = self.choose(listing((app_check.PHONE_NAME, 'KEPT-1', True), WATCH))
         self.assertEqual((chosen, len(calls)), (('KEPT-1', 'WATCH-1'), 1))
 
@@ -91,15 +106,73 @@ class SimulatorTests(unittest.TestCase):
         text = listing(('My phone', 'MINE', True), ('My watch', 'WRIST', True))
         chosen, _ = self.choose(text, {'IRONROAD_PHONE_SIMULATOR': 'My phone', 'IRONROAD_WATCH_SIMULATOR': 'WRIST'})
         self.assertEqual(chosen, ('MINE', 'WRIST'))
-        with self.assertRaisesRegex(app_check.AppCheckError, 'Nobody'):
-            self.choose(text, {'IRONROAD_PHONE_SIMULATOR': 'Nobody'})
+        for setting in ('IRONROAD_PHONE_SIMULATOR', 'IRONROAD_WATCH_SIMULATOR'):
+            with self.assertRaisesRegex(app_check.AppCheckError, f"'Nobody'.*{setting}"):
+                self.choose(text, {setting: 'Nobody'})
+
+    def test_one_that_cannot_be_made_says_why_and_what_can_be_done(self):
+        def refuse(command, **_):
+            raise subprocess.CalledProcessError(161, command, stderr='Invalid device type: Apple Watch Series 11\n')
+        def simctl(*arguments):
+            return listing() if arguments[0] == 'list' else app_check.simctl(*arguments)
+        with patch.object(app_check.subprocess, 'run', refuse), \
+                self.assertRaisesRegex(app_check.AppCheckError, 'Invalid device type.*IRONROAD_PHONE_SIMULATOR'):
+            app_check.simulators(simctl, {})
+
+    def test_they_are_not_made_on_a_disk_without_room(self):
+        # They go on the Mac's own disk, wherever the apps are compiled.
+        self.disk.return_value = SimpleNamespace(free=14 * 1024**3)
+        with self.assertRaisesRegex(app_check.AppCheckError, 'Only 14.0 GiB free .*simulator.* 15 are needed'):
+            self.choose(listing())
+        self.assertEqual(self.disk.call_args.args, (Path.home(),))
+        self.choose(listing((app_check.PHONE_NAME, 'KEPT-1', True), WATCH))
+
+    def test_each_is_started_for_its_tests_and_stopped_after_them(self):
+        # Xcode gives one 60 seconds to start, whatever it is told. On 22 December 2026 that
+        # was too short for a hot Mac, and the tests failed before the first one ran.
+        for on, expected in (([], ['bootstatus P -b', 'tests', 'shutdown P']),
+                             ([('Mine', 'P', True)], ['bootstatus P -b', 'tests'])):
+            order = []
+
+            def simctl(*arguments):
+                if arguments[0] == 'list':
+                    return listing(*on)
+                order.append(' '.join(arguments))
+                return ''
+            with app_check.running('P', simctl):
+                order.append('tests')
+            self.assertEqual(order, expected)
+
+    def test_one_that_will_not_stop_does_not_fail_its_tests(self):
+        def simctl(*arguments):
+            if arguments[0] == 'shutdown':
+                raise app_check.AppCheckError('Unable to shutdown device in current state: Shutdown')
+            return listing()
+        with app_check.running('P', simctl):
+            pass
 
     def test_one_whose_system_is_missing_is_not_used(self):
-        with self.assertRaisesRegex(app_check.AppCheckError, 'IRONROAD_WATCH_SIMULATOR'):
-            self.choose(listing((app_check.WATCH_NAME, 'OLD', False)))
+        chosen, _ = self.choose(listing((app_check.PHONE_NAME, 'KEPT-1', True), (app_check.WATCH_NAME, 'OLD', False)))
+        self.assertEqual(chosen, ('KEPT-1', 'MADE-1'))
 
 
 class RunTests(unittest.TestCase):
+    def setUp(self):
+        # Whatever this Mac has set, or has left on its disk, must not decide these.
+        self.enterContext(patch.dict(os.environ))
+        for name in app_check.SETTINGS:
+            os.environ.pop(name, None)
+        self.disk = self.enterContext(patch.object(app_check.shutil, 'disk_usage',
+                                                   return_value=SimpleNamespace(free=11 * 1024**3)))
+        self.enterContext(patch.object(app_check, 'TESTS_HANG_ON', Path('/no/such/drive')))
+        self.started = []
+
+        @contextlib.contextmanager
+        def running(simulator):
+            self.started.append(simulator)
+            yield
+        self.enterContext(patch.object(app_check, 'running', running))
+
     def run_check(self, codes, *arguments):
         codes, ran = list(codes), []
         with tempfile.TemporaryDirectory() as folder, \
@@ -111,6 +184,7 @@ class RunTests(unittest.TestCase):
     def test_both_devices_must_pass(self):
         self.assertEqual(self.run_check([0, 0]), (0, 2))
         self.assertEqual(self.run_check([0, 65]), (1, 2))
+        self.assertEqual(self.started, ['P', 'W', 'P', 'W'])
 
     def test_a_release_stops_at_the_first_failure_and_the_full_run_carries_on(self):
         self.assertEqual(self.run_check([65]), (1, 1))
@@ -126,6 +200,40 @@ class RunTests(unittest.TestCase):
                 self.run_check([])
         self.assertEqual(used, [None, Path('/internal/apps')])
 
+    def test_apps_are_never_compiled_where_their_tests_would_hang(self):
+        # Such a test waits until the release gives up on the whole check, an hour later.
+        with tempfile.TemporaryDirectory() as drive, patch.object(app_check, 'TESTS_HANG_ON', Path(drive)), \
+                contextlib.redirect_stderr(io.StringIO()) as said:
+            output = ['--output', f'{drive}/run/app-check']
+            self.assertEqual(self.run_check([0, 0], *output), (1, 0))
+            self.assertIn('export IRONROAD_APP_CHECK_BUILD=', said.getvalue())
+            os.environ['IRONROAD_APP_CHECK_BUILD'] = '/internal/apps'
+            self.assertEqual(self.run_check([0, 0], *output), (0, 2))
+
+    def test_a_disk_without_room_for_the_apps_is_left_alone(self):
+        # The folder above may be on the Mac's own disk, which nothing else in a release watches.
+        os.environ['IRONROAD_APP_CHECK_BUILD'] = str(ROOT / 'scripts/not/yet/made')
+        for free, expected in ((9 * 1024**3, (1, 0)), (11 * 1024**3, (0, 2))):
+            self.disk.return_value = SimpleNamespace(free=free)
+            self.assertEqual(self.run_check([0, 0]), expected)
+            self.assertEqual(self.disk.call_args.args, (ROOT / 'scripts',))
+
+    def test_apps_that_are_there_already_need_less_room(self):
+        # They stay for the next release, which compiles over them.
+        with tempfile.TemporaryDirectory() as folder:
+            os.environ['IRONROAD_APP_CHECK_BUILD'] = folder
+            self.disk.return_value = SimpleNamespace(free=7 * 1024**3)
+            self.assertEqual(self.run_check([0, 0]), (1, 0))
+            (Path(folder) / 'Build').mkdir()
+            self.assertEqual(self.run_check([0, 0]), (0, 2))
+            self.disk.return_value = SimpleNamespace(free=5 * 1024**3)
+            self.assertEqual(self.run_check([0, 0]), (1, 0))
+
+    def test_the_refusal_never_contradicts_itself(self):
+        self.disk.return_value = SimpleNamespace(free=int(9.97 * 1024**3))
+        with self.assertRaisesRegex(app_check.AppCheckError, r'Only 9\.9 GiB free .* 10 are needed'):
+            app_check.check_room(Path('/out'), 10, 'the compiled apps')
+
     def test_an_earlier_result_is_kept(self):
         with tempfile.TemporaryDirectory() as folder:
             output = Path(folder) / 'app-check'
@@ -134,19 +242,28 @@ class RunTests(unittest.TestCase):
                 (output / 'Ironroad.xcresult').mkdir()
             self.assertEqual(len(list(output.glob('Ironroad*.xcresult'))), 3)
 
+    def seen_by(self, **options):
+        """What a program that a release starts finds in its environment."""
+        write = 'import json, os, sys; json.dump(dict(os.environ), open(sys.argv[1], "w"))'
+        with tempfile.TemporaryDirectory() as folder:
+            output = Path(folder) / 'seen.json'
+            update_apps.command([sys.executable, '-c', write, output], build=True, **options)
+            return json.loads(output.read_text())
+
     def test_a_release_hands_its_settings_over_and_no_secret(self):
         # A release runs this through update_apps.command, which passes on only a short list.
-        settings = {name: name.lower() for name in app_check.SETTINGS}
-        write = 'import json, os, sys; json.dump(dict(os.environ), open(sys.argv[1], "w"))'
-        with tempfile.TemporaryDirectory() as folder, \
-                patch.dict(os.environ, {**settings, 'HEVY_API_KEY': 'secret'}):
-            output = Path(folder) / 'seen.json'
-            update_apps.command([sys.executable, '-c', write, output], build=True)
-            seen = json.loads(output.read_text())
+        settings = {name: '2' for name in app_check.SETTINGS}
+        os.environ.update(settings, HEVY_API_KEY='secret')
+        seen = self.seen_by(keep=app_check.SETTINGS)
         self.assertEqual({name: seen.get(name) for name in settings}, settings)
         self.assertNotIn('HEVY_API_KEY', seen)
         source = (ROOT / 'scripts/app_check.py').read_text()
         self.assertEqual(set(re.findall(r'IRONROAD_[A-Z_]+', source)), set(app_check.SETTINGS))
+
+    def test_no_other_part_of_a_release_is_told_them(self):
+        # The script tests run beside it, and one of them failed on a Mac that had set the folder.
+        os.environ.update({name: '2' for name in app_check.SETTINGS})
+        self.assertEqual(set(self.seen_by()) & set(app_check.SETTINGS), set())
 
 
 if __name__ == '__main__':

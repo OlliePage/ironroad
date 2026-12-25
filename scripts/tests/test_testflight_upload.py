@@ -12,6 +12,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).parents[1]))
+import app_check
 import testflight_upload as up
 import update_apps
 
@@ -249,6 +250,15 @@ class UploadTests(unittest.TestCase):
         self.assertIs(kwargs.get('stdin'), subprocess.DEVNULL)
         self.assertIn('app-check', up.REBUILDABLE)
 
+    def test_only_the_app_check_is_told_its_settings_and_it_has_an_hour(self):
+        # Its iPhone tests alone took 35 minutes on a hot Mac, and the old limit was 30.
+        calls = []
+        self.gate(lambda args, **kwargs: calls.append((args, kwargs)))
+        for args, kwargs in calls:
+            expected = app_check.SETTINGS if self.is_app_check(args) else ()
+            self.assertEqual(kwargs.get('keep', ()), expected, args[0])
+        self.assertEqual([kwargs['timeout'] for args, kwargs in calls if self.is_app_check(args)], [3600])
+
     def test_the_app_check_can_be_left_out(self):
         calls = []
         self.gate(lambda args, **kwargs: calls.append(args), app_check=False)
@@ -459,6 +469,16 @@ class PipelineTests(unittest.TestCase):
         self.assertNotIn('tests', self.calls); self.assertNotIn('archive', self.calls)
         self.assertEqual((result['phase'], result['serverSource']), ('available', 'b'*40))
 
+    def test_a_resumed_release_still_waits_for_its_server(self):
+        # The message says "resume this run", and whoever does may leave the option out.
+        self.tf.ROOT = self.root
+        with patch.object(up, 'wait_for_server', side_effect=up.UploadError('not live')) as wait:
+            for resume in (dict(after_server=True), dict(resume=True), dict(resume=True)):
+                with self.assertRaisesRegex(up.UploadError, 'not live'):
+                    up.upload_run(self.run,self.tf,self.api,self.auth,execute=self.execute,**resume)
+        self.assertEqual(wait.call_count, 3)
+        self.assertNotIn('upload', self.calls)
+
     def test_a_release_of_the_apps_alone_does_not_wait(self):
         with patch.object(up, 'wait_for_server') as wait:
             up.upload_run(self.run,self.tf,self.api,self.auth,execute=self.execute)
@@ -467,6 +487,14 @@ class PipelineTests(unittest.TestCase):
     def test_leaving_the_app_check_out_is_written_down(self):
         result = up.upload_run(self.run,self.tf,self.api,self.auth,execute=self.execute,skip_app_check='simulators broken')
         self.assertEqual(result['appCheckSkipped'], 'simulators broken')
+
+    def test_an_app_check_that_did_run_after_all_is_not_called_skipped(self):
+        # A resume runs it unless it is told again to leave it out.
+        with patch.object(up, 'release_tests', side_effect=[RuntimeError('another lane failed'), None]):
+            with self.assertRaisesRegex(RuntimeError, 'another lane'):
+                up.upload_run(self.run,self.tf,self.api,self.auth,execute=self.execute,skip_app_check='simulators broken')
+            result = up.upload_run(self.run,self.tf,self.api,self.auth,execute=self.execute,resume=True)
+        self.assertNotIn('appCheckSkipped', result)
 
 
 class LiveServerTests(unittest.TestCase):
@@ -486,9 +514,11 @@ class LiveServerTests(unittest.TestCase):
         self.git('add', '-A'); self.git('commit', '-qm', name)
         return self.git('rev-parse', 'HEAD')
 
-    def receipt(self, label, source, verified):
+    def receipt(self, label, source, verified, checks=([],)):
         folder = self.root/'.git/ironroad-rehearsals'/label; folder.mkdir(parents=True, exist_ok=True)
-        (folder/'state.json').write_text(json.dumps({'release_image_source': source, 'post_deploy_verified_at': verified}))
+        (folder/'state.json').write_text(json.dumps({
+            'release_image_source': source, 'post_deploy_verified_at': verified,
+            'predeploy_checks': [{'problems': problems} for problems in checks]}))
 
     def test_an_app_or_roadmap_commit_on_top_of_the_live_server_is_fine(self):
         self.receipt('one', self.server, '2026-12-23T10:00:00+00:00')
@@ -509,6 +539,14 @@ class LiveServerTests(unittest.TestCase):
         self.receipt('two', newer, '2026-12-23T11:00:00+00:00')
         self.assertIsNone(up.live_server(self.root, self.app))
 
+    def test_a_server_whose_latest_check_failed_does_not_count(self):
+        # Someone went back to the server before it while the app was still building.
+        self.receipt('zero', self.server, '2026-12-22T10:00:00+00:00')
+        self.receipt('one', self.server, '2026-12-23T10:00:00+00:00', [[], ['the serving Machine runs another image']])
+        self.assertIsNone(up.live_server(self.root, self.app))
+        self.receipt('one', self.server, '2026-12-23T10:20:00+00:00', [['another image'], []])
+        self.assertEqual(up.live_server(self.root, self.app), self.server)
+
     def test_it_waits_for_the_check_after_the_deploy_and_gives_up_in_the_end(self):
         def go_live(seconds):
             self.receipt('one', self.server, '2026-12-23T10:00:00+00:00')
@@ -517,6 +555,13 @@ class LiveServerTests(unittest.TestCase):
         newer = self.commit('Dockerfile', 'FROM x')
         with self.assertRaisesRegex(up.UploadError, 'resume this run'):
             up.wait_for_server(self.root, newer, timeout=10, clock=lambda: next(times), sleep=lambda seconds: None)
+
+    def test_an_app_from_before_the_live_server_is_told_to_start_again(self):
+        # The rehearsal found a fault, and the server went live from the commit that mended it.
+        mended = self.commit('Sources/server.swift', 'two')
+        self.receipt('one', mended, '2026-12-23T10:00:00+00:00')
+        with self.assertRaisesRegex(up.UploadError, 'make update-after-server'):
+            up.wait_for_server(self.root, self.app, clock=lambda: 0, sleep=lambda seconds: self.fail('it waited'))
 
     def test_everything_the_image_is_built_from_counts_as_the_server(self):
         docker = (Path(__file__).parents[2]/'Dockerfile').read_text()

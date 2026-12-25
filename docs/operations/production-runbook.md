@@ -391,40 +391,75 @@ stop first and what neither command reaches.
 
 Ollie, 23 December 2026: a release of this project must take no more than 20
 minutes. That is from their go-ahead on finished, merged code to the server
-live and the build on the phone. Start both halves together, in two terminals
-on the Mac, from the same up-to-date `master`:
+live and the build on the phone.
+
+**Before starting,** make sure that the Mac is running at full speed and that Docker
+is on, which the boot check needs. On the Mac with the 1 TB drive, first run these in
+both terminals. They say where Docker keeps its files, and name a folder on the Mac's
+own disk for the apps that are tested on simulators, which hang on an app that was
+built on that drive. That folder may be deleted after a release; the next one then
+compiles the apps from nothing:
+
+```sh
+export COLIMA_HOME=/Volumes/1TB_SSD_Storage/MacOffload/Development/Tools/colima
+export COLIMA_CACHE_HOME=/Volumes/1TB_SSD_Storage/MacOffload/Development/Cache/colima
+export IRONROAD_APP_CHECK_BUILD="$HOME/Library/Caches/ironroad-app-check"
+```
+
+Then start Docker in one of them, with one processor ("Signal 4" in section 3 says why):
+
+```sh
+colima start --cpu 1
+```
+
+If the Mac is slow, put `IRONROAD_SLOW_MAC=6` before both commands below: every local
+step then gets six times as long before it is given up. On 23 December 2026 the Mac
+with the 1 TB drive ran at 0.79 GHz instead of about 4.4, and the tests inside the
+iPhone app alone took 29 to 36 minutes.
+
+Start both halves together, in two terminals on the Mac, from the same up-to-date
+`master`:
 
 ```sh
 make update-after-server
 python3 scripts/snapshot_rehearsal.py all --preapprove-rehearsal
 ```
 
+A second release on the same day gets a rehearsal of its own by itself. A rehearsal
+is over once production has changed, so its name is never used again.
+
 | Minute (planned) | Server | iPhone and Watch |
 |---|---|---|
 | 0 to 8 | Snapshot, restore and download, while Fly builds the release image | Package tests, script tests, `scripts/app_check.py` and the signed archive, side by side |
 | 8 to 11 | The image migrates a copy of the live data twice, then today's server opens the result | Audit and export |
-| 11 to 14 | Log Docker out and quit it, `predeploy`, the deploy command it prints, `predeploy` again, section 5's reads | Waits for that second `predeploy`, then uploads |
+| 11 to 14 | Log Docker out and quit it, `predeploy`, the deploy command it prints, then `predeploy` again, which also makes section 5's reads that need no key. Then section 5's reads with a key (`READ_API_KEY` until Fly holds an operator's key) | Waits for that second `predeploy`, then uploads |
 | 14 to 20 | | Apple processes the build |
 
-Before starting, make sure that the Mac has Docker (the boot check needs it) and
-is running at full speed. On 23 December 2026 one ran at 0.79 GHz instead of
-about 4.4, and every build and test took roughly five times as long.
+These minutes are the plan, and no release has kept to it yet. Fly needs 11 to 14
+minutes to build the image, the upload and Apple nine, and the app check has never
+been timed in a release.
 
-**The server's half has been timed once**, on 23 December 2026, on a Mac running
-at about a fifth of its speed. From the inventory to the end of the boot check
-took 16.8 minutes. Thirteen of those were lost to a dead tunnel in Fly's shared
-background helper, so the work itself took about four. The script now gives each
-Fly command a helper of its own (`FLY_AGENT_ISOLATED=1`). The deploy took about
-10 seconds, and the server was down for about 4 of them.
+**The server's half has been timed twice**, on 23 December 2026, on a Mac running
+at about a fifth of its speed. The first time, from the inventory to the end of the
+boot check took 16.8 minutes: 14 for Fly to build the release image, and about one
+lost to a dead tunnel in Fly's shared background helper. The script now gives each
+Fly command a helper of its own (`FLY_AGENT_ISOLATED=1`). The deploy took about 10
+seconds, and the server was down for about 4 of them. The second time the whole half
+took 27.5 minutes: 11 for the image, again the longest step, 7 for a boot check that
+the Mac's emulator crashed and its repeat (section 3), 7 for comparing copies by
+hand, which a release does not need, and 2 for the fresh snapshot, the deploy and
+the check after it.
 
 **The app's half is not there yet.** `make update` took 59 minutes 52 seconds for
 build 3607 on 23 December 2026, on the same slow Mac: 45.5 of them for the
 archive and the package tests, side by side, with the package tests finishing
-last. On a Mac at full speed, build 3557 took 24.5 minutes. Neither run tested the
-app on simulators. The upload (6 minutes) and Apple's processing (3) come after
-everything else, so all that goes before them must fit in about 11 minutes.
-`make update` prints how long each of its stages took, and `report` prints the server's half against the limit. If a release
-goes over, fix the slowest part before the next one.
+last. Build 3608, later that day on the same Mac, took 41 minutes 12 seconds, 31 of
+them for the same two. On a Mac at full speed, build 3557 took 24.5 minutes. None of
+these runs tested the app on simulators. The upload (6 minutes) and Apple's
+processing (3) come after everything else, so all that goes before them must fit in
+about 11 minutes. `make update` prints how long each of its stages took, and `report`
+prints the server's half against the limit. If a release goes over, fix the slowest
+part before the next one.
 
 **The server image keeps its packages.** Building it took 11 minutes for v39, the
 longest step of the server's half. The Dockerfile now compiles the third-party
@@ -708,7 +743,7 @@ release does not repeat it: the boot check runs the same SQLite on a copy of the
 live data. It needs Docker
 (`DOCKER_CONTEXT=colima` on the Mac mini), reads the checkout read-only, and
 writes only under the work directory (about 4 GiB; reuse it so later runs only
-recompile what changed):
+recompile what changed). Name the drive that this Mac has:
 
 ```sh
 DOCKER_CONTEXT=colima ./scripts/linux-migration-gate.sh \
@@ -744,7 +779,7 @@ python3 scripts/rehearse_sqlite.py
 It asks for the absolute disposable database path, an absolute build/cache work
 directory, and confirmation. Paths containing spaces are passed directly to the
 helper without shell interpolation. On the SSD machine, use a task directory
-under `/Volumes/2TB SSD_Storage/MacOffload/Development/Scratch/ironroad` after
+under `/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad` after
 checking its mount, UUID and capacity; the documented laptop exception still
 applies. The helper verifies the designated SSD is mounted with the expected
 UUID before creating any directory there. Allow about 6 GiB for a fresh build
@@ -775,8 +810,8 @@ The script gives up on a command that takes too long: an hour for the compile, 1
 minutes for a server to start listening. Those limits fit a healthy Mac. On one
 that is running slowly, put `IRONROAD_SLOW_MAC=6` before the command to give
 everything six times as long (1 to 20). It skips no check.
-Its default build root is on the designated SSD. On the laptop, name an absolute
-local directory; from `~/Developer/ironroad`:
+Its default build root is on whichever approved SSD this Mac has. On the laptop, name
+an absolute local directory; from `~/Developer/ironroad`:
 
 ```sh
 python3 scripts/snapshot_rehearsal.py all --local-build --build-work-root "$PWD/.git/snapshot-rehearsal-build"
@@ -882,6 +917,36 @@ below are what it does.
 Local database copies contain private workout history. Keep them only on
 encrypted storage with mode `0600`; never upload a plaintext copy to a ticket,
 chat, source control or generic cloud drive.
+
+### When a server crashes in the boot check ("Signal 4")
+
+`bootcheck` stops at once when a server's log reports a crash, and names it. On an
+Apple Silicon Mac look at the emulator first. The release image is an Intel one, and
+Colima's emulator (QEMU 7.0.0 in December 2026) refuses a Linux call that Swift's
+runtime makes when two threads want the same lock. The runtime then ends the program
+with "Signal 4", at random, and more often on a busy Mac. Fly runs the image without
+an emulator, so this never happens there.
+
+Give Docker one processor, as the live Machine has, and run the step again. It starts
+from a fresh copy of the download. On the Mac with the 1 TB drive, first repeat the two
+`COLIMA_` exports of "A release in 20 minutes", or Colima starts an empty Docker on the
+Mac's own disk:
+
+```sh
+colima stop
+colima start --cpu 1
+docker info --format '{{.NCPU}}'   # must print 1
+python3 scripts/snapshot_rehearsal.py bootcheck --label <label> --preapprove-rehearsal
+```
+
+One processor suits every boot check, so leave it at that. Only the Linux migration gate
+above needs more: before that, give Docker back the number that `colima list` showed.
+
+It is the server's own fault if the log has a "Fatal error" line about anything but
+acquiring a Mutex, or names a place in Ironroad's code. It probably is if it crashes
+twice with one processor: try once more with nothing else running on the Mac. Then do
+not deploy, unless it is the old server that crashes. That only means that there is no
+way back by image (section 7); trying it again starts from a copy of the upgraded data.
 
 ## 4. Energy, equipment and notification deployment order
 
@@ -1121,8 +1186,10 @@ server schema/read compatibility first, then the iPhone writer, then Watch.
    Then run `predeploy` again until it passes. Only then is production known to
    run that image.
 
-5. Run all server checks in the next section. If any fail, execute the rollback
-   decision tree before installing a new client.
+5. Run all server checks in the next section. If any fail, stop `make update-after-server`
+   (Ctrl-C) if it is still running: it uploads the app once `predeploy` has passed, whatever
+   you do to the server afterwards. Then execute the rollback decision tree before installing
+   a new client.
 6. On a normally signed physical iPhone, save the canonical server URL and
    existing read, app-write and notification-write keys in normal Settings.
    Only URL/read/notification-write transfer automatically to Watch; app-write
@@ -1158,8 +1225,15 @@ curl -sS -o /dev/null -w 'summary without key %{http_code}\n' \
   https://ironroad.fly.dev/operator/summary
 ```
 
-Expected: `200`, then `401` four times. `/health` is liveness only and
-deliberately does not call Hevy or inspect personal data.
+Expected: `200`, then `401` four times. The last is `503` while Fly holds no
+`OPERATOR_API_KEY`. `/health` is liveness only and deliberately does not call Hevy
+or inspect personal data.
+
+The `predeploy` run after a deploy makes these same reads itself, and checks that the
+Machine's configuration has the settings of the rehearsed `fly.toml` and no others. A Fly
+secret with the name of a setting would still win, and it cannot see that. It passes only
+if all of this is right, and an app upload started with `make update-after-server` waits
+for it.
 
 ### Authenticated read checks
 
@@ -1279,6 +1353,10 @@ manually appending XP.
 
 ### Going back to the previous server image
 
+**First stop `make update-after-server`** (Ctrl-C) if it is still running, or it uploads
+the new app for a server that is gone. Do not resume that run until the release image is
+live again.
+
 The rehearsal tries this before every deploy. Once the release image has
 upgraded a copy of the snapshot, the boot check starts the image production was
 running on a copy of the result, offline and with the same settings, then stops
@@ -1296,16 +1374,18 @@ answer never stops a deploy: a release may rightly be one-way.
 - **PROVEN:** the old server starts on the upgraded database, stops cleanly, and
   leaves the migration ledger and the protected tables as they were. The exact
   command is printed. It is a **PRODUCTION MUTATION**: run it from the rehearsed
-  checkout, whose `fly.toml` it uses, with Docker quit. Then repeat section 5.
-  `predeploy` fails from then on, because production no longer runs the
-  boot-checked image; that is expected.
+  checkout, whose `fly.toml` it uses, with Docker quit. Then repeat section 5, and
+  run `predeploy` once more. It refuses, because production no longer runs the
+  boot-checked image. That is expected, and it also holds back an app upload that is
+  still waiting.
 - **does NOT WORK:** the old server does not start, or it harms the copy. Deploy
   a forward fix. The only way back is the snapshot the line names ("Bad data or
   SQLite corruption is proven" below), which loses everything recorded after it.
   The fault can also be the Mac's, such as Docker running short of memory:
   `bootcheck` with the same label tests it again, on a fresh copy.
 - **NOT TESTED:** treat it as not working. The line says why, how to test it,
-  and which snapshot to count on until then.
+  and which snapshot to count on until then. An old server that crashed in the
+  emulator ("Signal 4", section 3) counts as not tested.
 
 PROVEN and does NOT WORK first name the snapshot the old server was tried on.
 The one to go back to is the newest that `predeploy` saw before the deploy. A

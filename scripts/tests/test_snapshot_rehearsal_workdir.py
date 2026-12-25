@@ -14,6 +14,7 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).parents[1]))
+import approved_ssd
 import snapshot_rehearsal as rehearsal
 
 
@@ -226,6 +227,10 @@ class SnapshotRehearsalWorkdirTests(unittest.TestCase):
         self.assertEqual(self.state["build_work_root"], str(local))
         answer.assert_not_called()
         run.assert_not_called()
+
+    def test_the_builds_go_to_the_drive_this_mac_has(self):
+        self.assertEqual((rehearsal.BUILD_SSD, rehearsal.BUILD_SSD_UUID), approved_ssd.approved_volume())
+        self.assertTrue(rehearsal.DEFAULT_BUILD_ROOT.is_relative_to(rehearsal.BUILD_SSD))
 
     def test_path_value_gets_the_same_ssd_and_space_checks(self):
         on_ssd = SimpleNamespace(

@@ -38,9 +38,11 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SSD_ROOT = Path("/Volumes/2TB_SSD_Storage/MacOffload")
-SSD_VOLUME = SSD_ROOT.parent
-SSD_UUID = "74D12A56-7E2E-3D69-8DC7-16D8FA0AA851"
+sys.path.insert(0, str(ROOT / "scripts"))
+from approved_ssd import approved_volume  # noqa: E402
+
+SSD_VOLUME, SSD_UUID = approved_volume()
+SSD_ROOT = SSD_VOLUME / "MacOffload"
 # A fresh content-tool build previously used about 1 GiB; reserve capacity
 # for dependencies, caches and concurrent workers before starting Swift.
 MINIMUM_FREE = 5 * 1024**3
