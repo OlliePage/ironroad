@@ -12004,10 +12004,12 @@
         "Tests/IronroadCoreTests/HeartRateQueryScanTests.swift",
         "docs/operations/2026-12-23-outfits-release.md",
         "docs/operations/2026-12-25-small-faults-release.md",
+        "docs/operations/2026-12-25-small-faults-release.md (the times of both halves, stage by stage)",
         "docs/operations/production-runbook.md (A release in 20 minutes)",
         "scripts/tests/test_app_check.py",
         "scripts/tests/test_snapshot_rehearsal_speed.py",
         "teardown 2026-12-23: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release",
+        "teardown 2026-12-25: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release",
         "the server half timed twice on 23 December 2026, on a slow Mac: 16.8 minutes to the end of the boot check, 14 of them for Fly to build the image, then 27.5 for the whole half",
         "teardown 2026-12-25: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
       ],
