@@ -659,7 +659,10 @@ the ending is the fingerprint proof; the script then prints the `fight` rows,
 `/fights/records`, `/bag` and `/pile` so the spoils and the pile can be read
 against what the screen showed. A fresh rig's level-1 ledger is knocked out
 (`knockout`); after the replays under "Reaching a level" it wins (`win`).
-Flight is skipped when Run is locked for the ledger, and says so.
+Flight is skipped while Run is locked for the ledger, and says so. Since 28 September
+2026 it unlocks at Endurance 50, which no gym session trains: four Apple Health runs of
+20 km in 100 minutes, sent to `POST /activities/health` for days in the past, took a
+fresh ledger there (59) on 25 December 2026.
 
 ## Letting a level fall
 

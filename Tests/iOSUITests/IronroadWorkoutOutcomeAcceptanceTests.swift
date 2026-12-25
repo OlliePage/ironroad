@@ -351,7 +351,8 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         for _ in 0..<8 where !isInView(action, on: reopenedResult) { reopenedResult.swipeUp() }
         XCTAssertTrue(isInView(action, on: reopenedResult))
         XCTAssertTrue(reopenedResult.staticTexts[outcome.workoutTitle].exists)
-        XCTAssertEqual(action.label, actionTitle)
+        // Its chest is open by now, so the button is the stored one again.
+        XCTAssertEqual(action.label, outcome.presentation.actionTitle)
         capture("Saved workout detail reopened its known canonical result")
         reopenedResult.buttons["Close"].firstMatch.tap()
         XCTAssertTrue(reopenedResult.waitForNonExistence(timeout: 15))
@@ -666,15 +667,24 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
             throw AcceptanceFailure.connectionProfileDidNotSave
         }
         isConfiguringConnection = false
+        // Begin from a fresh start with the saved connection, on Home as before.
+        // Once Return has connected, XCTest sometimes waits a minute at every
+        // further step for an animation that has ended (iOS 27.2).
+        app.terminate()
+        app.launchArguments = ["--ironroad-home-first"]
+        app.launch()
+        guard element("phone.home.screen").waitForExistence(timeout: 15) else {
+            throw AcceptanceFailure.connectionProfileDidNotSave
+        }
     }
 
     private func revealConnectionControl(_ control: XCUIElement, in form: XCUIElement, scrollUp: Bool = true) throws {
-        for _ in 0..<10 where !control.exists || !control.isHittable {
+        for _ in 0..<10 where !isInView(control, on: form) || !control.isHittable {
             let start = form.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: scrollUp ? 0.80 : 0.45))
             let end = form.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: scrollUp ? 0.45 : 0.80))
             start.press(forDuration: 0.1, thenDragTo: end)
         }
-        guard control.exists && control.isHittable else {
+        guard isInView(control, on: form) && control.isHittable else {
             throw AcceptanceFailure.requiredConnectionControlUnavailable
         }
     }

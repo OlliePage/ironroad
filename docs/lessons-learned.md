@@ -268,6 +268,10 @@ none had found a fault in it. What they had missed:
 - Delete clears only what stands before the cursor, and a tap puts the cursor where it
   lands. Part of the old address stayed, so Save refused the new one, and looked dead
   because its reason was out of sight. Tap behind the text, and read the field back.
+- A result opened again after its chest was opened shows its stored button, no longer
+  Continue (24 December). The check had passed the evening before, and that change was
+  then made on the same branch: run it again after the last change to a result's page.
+- The pill lay over the server's address: see "A touch by place" below (25 December).
 
 After a stopping failure, closing the app from an `async` tear-down hangs the runner.
 Keep the tear-down synchronous. If a run hangs all the same, interrupt your own
@@ -861,20 +865,52 @@ in the real QA test; existence alone would have passed the broken navigation.
 ### A touch by place needs that place on the screen
 *2026-12-25*
 
-**What happened.** Two screen tests failed after the release of 25 December 2026, and the app was
-right both times. One touched the screen where a lamp's card was. The item collection had grown two
-days before, the card now lay below the bottom edge, and the touch reached nothing. The other wanted
-a setup code to leave the whole page before it took a picture. The list ends below the page's title,
-so the code was already hidden, yet still inside the page.
+**What happened.** Four screen tests failed after the release of 25 December 2026, and the app was
+right each time.
 
-**What to do.** Before touching a place worked out from an element's frame, scroll the element into
-view and check that its frame lies inside the window, with a message that says why. To prove that
-something is out of a picture, compare it with the list that hides it, not with the page around it.
+- One touched the screen where a lamp's card was. The item collection had grown two days before, the
+  card now lay below the bottom edge, and the touch reached nothing.
+- One wanted a setup code to leave the whole page before it took a picture. The list ends below the
+  page's title, so the code was already hidden, yet still inside the page.
+- The fight test tapped a row that had just come into view at the foot of the page. The pill floats
+  there, so it pressed the pill, and that opened the page afresh. The fade warning's test did the
+  same with the switch that pauses decay, although `isHittable` said yes, and landed in the Inventory.
+- The fade warning's test tapped the Skills tab under a page that covers the app: a single waiting
+  result opens by itself when the app starts. XCTest wrote "Computed hit point {-1, -1}" in its log,
+  touched nothing, and carried on.
 
-The second test had also taken over ten minutes. Once Return had saved a code and the page stayed,
-XCTest waited a minute at every step for an animation to end (iOS 27.2), although the page stood
-still and the app was asleep. With the page's own button the test takes 41 seconds. When a test turns
-slow, look in its log for "App animations complete notification not received".
+**What to do.** Before touching something by its place, scroll it into view, and check that its frame
+lies inside the window and clear of the pill (`phone.resources.island`) and of a keyboard, with a
+message that says why. Close what covers the tabs before using them: a banner
+(`phone.outcome.banner.dismiss`), a result (`phone.outcome.detail`) or a finished diary task
+(`phone.diary.celebration.close`). To prove that something is out of a picture, compare it with the
+list that hides it, not with the page around it.
+
+### After connecting with Return, start the app again
+*2026-12-25*
+
+**What happened.** Screen tests that connect by typing a setup code and Return sometimes took over
+ten minutes. XCTest waited a minute at every step for an animation to end (iOS 27.2), although the
+page stood still and the app was asleep. With a read-only code, where the page stays open, the wait
+came every time. With a full code, which moves on to Home, it came in two of three runs of the tests
+with a real workout, on a busy and on a quiet Mac, and lasted for the rest of the run.
+
+**What to do.** When a test turns slow, look in its log for "App animations complete notification not
+received". Use the page's own Connect button, or start the app again once it has connected, with
+`--ironroad-home-first`: a new start does not take the wait along, and it shows that the connection
+was saved. Do not start it again with `--ironroad-demo-skills`: the app then opens on Skills, and a
+touch on that tab closes it.
+
+### A screen test's clean-up must not be `async`
+*2026-12-25*
+
+**What happened.** The fade warning's test failed, and then stood still until it was stopped by hand.
+A failure that ends a test runs the clean-up at once, on the main thread, inside the failed test. The
+clean-up was `async` and its class is `@MainActor`, so it waited for the very thread that it was
+holding up.
+
+**What to do.** Write `override func tearDownWithError() throws` in a screen test, never
+`tearDown() async`. It may close the app and take pictures as usual.
 
 ### A full Linux test run needs the source fixtures
 *2026-09-09*

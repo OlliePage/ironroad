@@ -12171,7 +12171,7 @@
       "title": "The iPhone screen tests fit today's pages",
       "status": "branch",
       "size": "S",
-      "summary": "The 164 screen tests that ran after the release of 25 December 2026 found no fault in the app. Two of them no longer fitted it: one touched a place below the bottom of the screen, because the item collection has grown, and one wanted the setup code to leave the whole page when it only goes under the page's title.",
+      "summary": "The screen tests that ran after the release of 25 December 2026 found no fault in the app. Seven of them no longer fitted it, or tripped over how they were written. One touched a place below the bottom of the screen, because the item collection has grown. One wanted the setup code to leave the whole page when it only goes under the page's title. The fight tests and the fade warning's test pressed the floating pill instead of the row under it, and the last one also a tab under a page that covers the app. The sent-workout test still asked for Continue on a result whose chest had been opened, and three tests could wait a minute at every step after connecting. With that mended the lost fight passes for the first time, and running away is tried again: Run has needed Endurance 50 since 28 September.",
       "depends": [
         "qa-native-suites-green-oct",
         "pl-release-1225"
@@ -12181,6 +12181,19 @@
       ],
       "updated": "2026-12-25",
       "branch": "claude/screen-test-finds"
+    },
+    {
+      "id": "qa-practice-server-command",
+      "area": "quality",
+      "title": "One command runs the tests that need a practice server",
+      "status": "open",
+      "size": "S",
+      "summary": "Eleven screen tests need a practice server on the Mac, and nothing runs them between releases. So they go stale unseen: in September, in December, and again on 25 December 2026, when five of the seven that were run no longer fitted the app. One command should start the server, set up each player (a beginner, a strong one, one that has been out running, one whose Prayer is about to fade), run the tests one after the other on one simulator and say what passed. The two of the skill history need their fixture in the repository first.",
+      "depends": [
+        "qa-screen-tests-dec25"
+      ],
+      "evidence": [],
+      "updated": "2026-12-25"
     },
     {
       "id": "in-activity-loot",

@@ -11,7 +11,8 @@ import XCTest
 ///
 /// The QA rig is the intended server (docs/operations/qa-rig.md, "Proving a
 /// fight"): a fresh rig's level-1 ledger is knocked out; sixty replays of a
-/// real session make it win. The test plays the simplest honest strategy,
+/// real session make it win; and only one that has been out running can flee.
+/// The test plays the simplest honest strategy,
 /// attack when it can and catch its breath when it cannot, so the outcome is
 /// the ledger's, not the test's. Every submit goes through the server's own
 /// replay, which rejects a fingerprint that does not match, so an ending on
@@ -76,9 +77,15 @@ final class IronroadFightAcceptanceTests: XCTestCase {
         let flee = element("phone.fight.flee")
         XCTAssertTrue(flee.waitForExistence(timeout: 5), "the FLEE control is on the fight screen")
         guard flee.isEnabled else {
-            throw XCTSkip("Run is locked for this ledger (below the escape threshold); flight is proven with a stronger one")
+            throw XCTSkip("Run is locked for this ledger (Endurance below 50); flight is proven with one that has run")
         }
-        flee.tap()
+        // Each try is a roll, nine in ten at best, and costs Stamina. After a
+        // failed one the bandit has its turn, and the player may try again.
+        let ending = element("phone.fight.ending")
+        for _ in 0..<8 where !ending.exists {
+            (flee.isEnabled ? flee : element("phone.fight.end-turn")).tap()
+            _ = ending.waitForExistence(timeout: 5)
+        }
         let outcome = waitForTheEnding()
         XCTAssertEqual(outcome, "YOU GET AWAY")
         leaveTheEndingAndFindTheDenAgain()
@@ -209,15 +216,23 @@ final class IronroadFightAcceptanceTests: XCTestCase {
 
     // MARK: Helpers
 
-    /// The connection page builds its rows as they come into view, so scroll
-    /// down to one. The drag keeps to the upper half, clear of a keyboard.
+    /// The connection page builds its rows as they come into view, and the pill
+    /// floats over its foot: a touch meant for a row down there lands on the
+    /// pill, which opens the page afresh. So scroll until the row is clear of
+    /// the pill and of a keyboard. The drag keeps to the upper half.
     private func reveal(_ identifier: String) -> XCUIElement {
         let target = element(identifier)
         let page = element("phone.settings.connection.screen")
-        for _ in 0..<8 where !target.exists {
+        let covers = [element("phone.resources.island"), app.keyboards.firstMatch]
+        func isClear() -> Bool {
+            let foot = covers.filter(\.exists).map(\.frame.minY).min() ?? page.frame.maxY
+            return target.exists && !target.frame.isEmpty && target.frame.maxY <= foot
+        }
+        for _ in 0..<8 where !isClear() {
             page.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5))
                 .press(forDuration: 0.1, thenDragTo: page.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.2)))
         }
+        XCTAssertTrue(isClear(), "\(identifier) does not come clear of the pill or the keyboard.")
         return target
     }
 
