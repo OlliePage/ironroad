@@ -5,9 +5,9 @@ It is one branch, [#428](https://github.com/OlliePage/ironroad/pull/428). That h
 weekends, and the switch-on of the extra XP, the comeback bonus and the creatine shakes that #426
 built. It also holds `claude/watch-inventory-items`, the Mac's own work for this release: a page for
 each item in the Watch's Inventory, totals on Achievements, and small faults in both apps.
-Nothing here has been deployed. The [December release](2026-12-22-joint-release.md) is out, on the
-server and on TestFlight (23 December), so this is next, once Ollie gives the go-ahead for it. Each
-piece adds its line below in the change that joins it.
+**It is out**, on 23 December 2026: server v39 and TestFlight build 3608
+([the record](2026-12-23-outfits-release.md)). Only the list of the two new diaries still waits to be
+published. Each piece added its line below in the change that joined it.
 
 ## What is new for the server
 
@@ -65,6 +65,8 @@ The tests that tap through the iPhone app run on the branch or after the release
 
 ## Order
 
+Steps 1 to 4 and 7 were done on 23 December. Step 6, the two diaries, is the one left.
+
 1. The December release is live: server v38 and TestFlight build 3607. Done on 23 December.
 2. The economy has been measured with every bonus on together (`qa-economy-balance`). Done on
    23 December: a hard trainee's first level 99 comes after 293 workouts, inside the 260 to 365
@@ -92,8 +94,8 @@ The tests that tap through the iPhone app run on the branch or after the release
    every tier you finish."
 7. What's new has an entry for this release at the top of `Apps/Shared/releases.json`: 31 lines, dated
    24 December, the earliest day it can go out. On the day, set its date to that day's and its label
-   to the server's number, as December's entry has. The date must be later than December's: a player
-   who already has December's notes then sees these as new.
+   to the server's number, as December's entry has. No two entries may share a date, and December's
+   went out on the 23rd.
 
 ## Built and switched off
 

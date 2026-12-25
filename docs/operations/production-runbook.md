@@ -858,6 +858,12 @@ runs the boot-checked image. The release note
 each step and what the first real run has and has not been tested against. The steps
 below are what it does.
 
+If a skill is a level lower on the boot check's copy, the release need not be at
+fault. The copy's servers get a stand-in body weight, and atrophy is worked out again
+from the workouts whenever a server starts. To tell the two apart, start the image
+production runs now on another copy of the same download, with the same `boot.env`,
+and compare them.
+
 1. **PRODUCTION MUTATION:** restore the snapshot into a *new*, explicitly named
    volume. Never overwrite or detach the canonical volume for a rehearsal.
 

@@ -150,7 +150,7 @@ phone than does.
 1. **Correcting or deleting one kind of information** (weight, Health workouts, mindful XP, Energy or Hevy) has
    no command yet. Only the whole record can be deleted. Build one, or write down how it will be done by hand.
 2. **Copying or deleting a whole record** is a command the owner runs (`docs/operations/account-data.md`). Both
-   commands are written, but not yet released or tried on real data.
+   have been on the server since v38 and were tried on a copy of the real data, the erase as a dry run only.
 3. **The welcome for new players** starts with all four Health switches off (D32). Its screen is not built yet, so
    check that it does.
 

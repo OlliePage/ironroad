@@ -53,4 +53,5 @@ It needs the rest-day game reachable on a release build: walking, fights and at 
 XP ledger and the 7-day body-mass average (decision 35) already make the levels and the body mass
 possible. Worn gear is overwritten in place, so the server keeps a row for every change to it from
 migration v83 on (`fi-worn-gear-record`). Nothing earlier can be recovered, so the first former
-self that can wear the right gear comes 90 days after that release.
+self that can wear the right gear comes 90 days after that release: v83 ran on 23 December 2026
+(Server v38), so not before 23 March 2027.

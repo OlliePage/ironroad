@@ -56,12 +56,12 @@ from Apple's paginated history and retained local runs. Do not supply
   existing Ironroad app (`uk.co.ollie.ironroad`, team `4YXXQUP56L`) configured with
   its private automatic internal group. The uploader validates that group; it
   does not create testers or change access.
-- Use the shared Developer API key configuration described below. For this
-  account's verified CLI route, a local **Apple Distribution** identity with its
-  private key must be accessible in Keychain, and current distribution profiles
-  for all six bundles must include that certificate. Approve a legitimate
-  Keychain signing prompt if macOS presents one. Xcode account sign-in alone did
-  not make CLI export work; this Developer API key could not use cloud signing.
+- Use the shared Developer API key configuration described below. The key signs in
+  Apple's cloud, so the Mac needs no **Apple Distribution** certificate and no
+  distribution profiles: build 3607 went out that way on 23 December 2026, from a
+  Mac whose Keychain holds a development certificate only. If the export stops with
+  `Cloud signing permission error`, Apple has refused the key. Repair the key's
+  access and resume; do not make a certificate for it.
 
 Credentials live outside Git. The shared file
 `~/.config/appstoreconnect/testflight.json` contains `key_id`, `issuer_id` and

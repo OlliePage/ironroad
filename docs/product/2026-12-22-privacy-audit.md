@@ -52,10 +52,10 @@ legal advice.
 **Unless an entry below says otherwise,** what reaches the server stays there until erased, Fly.io is the
 only other company that holds it, and `account-erase` removes it.
 
-`account-erase` deletes every row of one account at once, and `account-export` copies them to a file. Both are
-written, with a guide in `docs/operations/account-data.md`, but not yet deployed or tried
-on real data. Neither reaches the copies and logs above, files on an operator's computer or the test servers.
-The guide says what to do about each.
+`account-erase` deletes every row of one account at once, and `account-export` copies them to a file. Both have
+been on the server since v38, with a guide in `docs/operations/account-data.md`, and both were tried on a copy
+of the real data on 23 December 2026, the erase as a dry run only. Neither reaches the copies and logs above,
+files on an operator's computer or the test servers. The guide says what to do about each.
 
 ## From Apple Health
 
@@ -429,14 +429,17 @@ only. The Watch has no Health or Fitness entry because it only shows results the
 here reads a location. User ID is left out until sign-in exists. Add it in the first build that contains
 the sign-in button, even if the server's switch is still off, because that switch needs no new build.
 
-**Checked on a Mac** (23 December 2026, `fd9a3b75`):
+**Checked on a Mac** (23 December 2026):
 
-- `scripts/regenerate-project.sh --check` passes: the project holds the new files.
-- The widget and the notification content extension need no file. `nm -u` on their simulator programs finds
-  no `NSUserDefaults` and none of the other interfaces Apple lists.
-
-**Still to check, at the release:** in Xcode's Organizer, choose Generate Privacy Report for the archive and
-compare it with the table.
+- `scripts/regenerate-project.sh --check` passes at `fd9a3b75`: the project holds the new files.
+- The files inside the archive of TestFlight build 3607 say what the table says. They were read from the archive
+  itself, in place of Xcode's Generate Privacy Report.
+- **The widget and the notification content extension need a file too, and do not have one yet.** Their simulator
+  programs hold no `NSUserDefaults`, but a Release build links all of `IronroadCore` into them, and two of its
+  types keep a setting (`ScreenReaderPointer`, `XPForecastFolderFolding`): `nm -u` finds `NSUserDefaults` in both
+  programs of the archive. TestFlight does not object. It took builds 3598 to 3604 in October, when both types were
+  there and none of the four extensions had a file. An App Store review may object, so the card
+  `pl-privacy-extension-files` adds both files and widens the test below to the linked package.
 
 `PrivacyManifestScanTests` fails when an app or extension's own code starts to use one of Apple's five kinds
 of listed interface without giving a reason. It looks for the names Swift code would use, not for the C calls

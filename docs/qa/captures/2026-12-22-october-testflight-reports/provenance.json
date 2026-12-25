@@ -2,7 +2,8 @@
   "kind": "Attachments of native XCTest runs in iOS simulators, scaled to 1748 pixels high and saved as JPEG at quality 80. No other edit.",
   "owner": "claude/tf-october-reports",
   "date": "2026-12-23",
-  "commit": "fd9a3b75ccf5d91c761c8877806d2f49328939b0",
+  "commit": "36d638b01408d70061de1602d5561a0735e04427",
+  "commitNote": "The apps are the same in both commits, apart from the date and the server number on the newest entry of the release log.",
   "runs": {
     "hosted": {
       "rawResult": "/Volumes/1TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/tf-october-reports/results/043349-final7-hosted.xcresult",
@@ -19,12 +20,48 @@
           "IronroadTests/HealthKitWorkoutClientTests/noUnscopedHeartRateQueryExists()",
           "IronroadTests/PhoneBodyMassStoreTests/savesBeforePostAndRejectsConcurrentNewReading()"
         ]
-      }
+      },
+      "commit": "fd9a3b75ccf5d91c761c8877806d2f49328939b0"
+    },
+    "uiA": {
+      "rawResult": "/Volumes/1TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/tf-october-reports/results/054115-final7-core.xcresult",
+      "device": "Ironroad TF October iPhone 2",
+      "deviceUDID": "A3120C4B-4DFD-4C5B-A77D-FA4DE0346812",
+      "runtime": "iOS Simulator 27.2",
+      "runStatus": {
+        "total": 66,
+        "passed": 60,
+        "failed": 6,
+        "skipped": 0,
+        "failures": [
+          "IronroadUITests/IronroadAchievementsTabTests/testAllFiveStrengthStandardsRenderAsOrdinaryDiaryTasks()",
+          "IronroadUITests/IronroadFloatingResourceTests/testKeyboardLeavesRailsAndPanelFixedAndFocusedFieldVisible()",
+          "IronroadUITests/IronroadFloatingResourceTests/testLowerDeveloperFieldScrollsAboveTheKeyboard()",
+          "IronroadUITests/IronroadXPForecastCaptureTests/testPagingKeepsThePlanScreenThatADayOpened()",
+          "IronroadUITests/IronroadWorkoutDropTests/testTappingTheDropOpensItAndTheRowStillNavigates()",
+          "IronroadUITests/IronroadInventoryNotificationTests/testZeroBalanceLeavesNoFakeCurrencySlots()"
+        ]
+      },
+      "commit": "fd9a3b75ccf5d91c761c8877806d2f49328939b0"
+    },
+    "uiA2": {
+      "rawResult": "/Volumes/1TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/tf-october-reports/results/080222-final9-only.xcresult",
+      "device": "Ironroad TF October iPhone 2",
+      "deviceUDID": "A3120C4B-4DFD-4C5B-A77D-FA4DE0346812",
+      "runtime": "iOS Simulator 27.2",
+      "runStatus": {
+        "total": 6,
+        "passed": 6,
+        "failed": 0,
+        "skipped": 0,
+        "failures": []
+      },
+      "commit": "36d638b01408d70061de1602d5561a0735e04427"
     }
   },
   "visualCaveats": "Practice data. The ride repeats the figures the October report asked about.",
   "copyBudgetBytes": 4194304,
-  "copiedBytes": 891441,
+  "copiedBytes": 1940097,
   "files": [
     {
       "file": "result-levels-per-skill.jpg",
@@ -67,6 +104,36 @@
       "originalSHA256": "d9ed9c8069d6e7fba5f13eab1f57b6afc540f2f60298f24e37f7ab48f26ce3d5"
     },
     {
+      "file": "forecast-today-finished.jpg",
+      "run": "uiA",
+      "test": "IronroadXPForecastCaptureTests/testAFinishedTodayCanTakeAnotherSession()",
+      "attachment": "4e · Home, today's workout finished",
+      "bytes": 225136,
+      "sha256": "31e91528af7dd2a4ba7397efca7c93a1b5e2310193238a590f36d4432b2623ff",
+      "original": "/Volumes/1TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/tf-october-reports/results/054115-final7-core-att/3B4DE48E-6633-4268-8537-D791BAA361FC.png",
+      "originalSHA256": "9d2e781f3014dbdc6435b2219c9c2383cbca9519807a9977364a0437d3052a6e"
+    },
+    {
+      "file": "plan-today-finished.jpg",
+      "run": "uiA",
+      "test": "IronroadXPForecastCaptureTests/testAFinishedTodayCanTakeAnotherSession()",
+      "attachment": "2f · Plan: today is done, with room for more",
+      "bytes": 272629,
+      "sha256": "c8d29523fc10bb2a3351de7e55238326c229dc81739310cf61b3974f435dd36d",
+      "original": "/Volumes/1TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/tf-october-reports/results/054115-final7-core-att/140986FE-4F65-4DF6-8538-481B8E50A053.png",
+      "originalSHA256": "c012588eca4a3810a00105721c3b42d66cfc881d0fbe0646f7bce536e74bfa0b"
+    },
+    {
+      "file": "set-change-not-saved.jpg",
+      "run": "uiA",
+      "test": "IronroadXPForecastCaptureTests/testAChangeTheServerRefusesIsSaidAtOnce()",
+      "attachment": "5a · A set change that was not saved",
+      "bytes": 210496,
+      "sha256": "9b357285381bc56a7400cf84875fde63321cec0fadf411d9bb00929251bb6028",
+      "original": "/Volumes/1TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/tf-october-reports/results/054115-final7-core-att/2BAF228D-E452-4DBC-BFC9-6B868E0BFB5B.png",
+      "originalSHA256": "ccb8ac0aa18f1d0cac1fcfa5b014e277b03cb4f89ba46240cf2b8f958c0de421"
+    },
+    {
       "file": "health-ride-and-its-sum.jpg",
       "run": "hosted",
       "test": "PhoneActivityReceiptPresentationTests/testHowTheXPWasWorkedOutOpensOnRequest()",
@@ -95,6 +162,26 @@
       "sha256": "8240f5586ca3412a64d9a32b0358450dd57ce8085aab7979f5039db56010cf45",
       "original": "/Volumes/1TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/tf-october-reports/results/043349-final7-hosted-att/8EECA4B4-F01B-42E9-9D4F-8314FA53948C.png",
       "originalSHA256": "8ef1fcd68b4e328865f87a7c101686f8abe23b1d9551a69df3b0f6027a22823d"
+    },
+    {
+      "file": "achievement-sheet.jpg",
+      "run": "uiA",
+      "test": "IronroadDiariesPolishTests/testAWeightTaskShowsASetThatWouldEarnItAndStepsIt()",
+      "attachment": "diary-sheet-weight-task",
+      "bytes": 170181,
+      "sha256": "5c5ec3a317cc3a246c2641b71558ace2820c291becf1210568334a13bbae5a24",
+      "original": "/Volumes/1TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/tf-october-reports/results/054115-final7-core-att/410CDA40-4AA2-4E33-85C8-6FFF63093B59.png",
+      "originalSHA256": "b68bc987536fe1f0c76e042dbe9587a7d7143ecbc0e1c08dcfbe325ab9704770"
+    },
+    {
+      "file": "achievement-sheet-stepped.jpg",
+      "run": "uiA",
+      "test": "IronroadDiariesPolishTests/testAWeightTaskShowsASetThatWouldEarnItAndStepsIt()",
+      "attachment": "diary-sheet-weight-task-stepped",
+      "bytes": 170214,
+      "sha256": "4c6355c555de2f4605ae8a337998553e0748e414a3c74819b28106fc4b378a26",
+      "original": "/Volumes/1TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/tf-october-reports/results/054115-final7-core-att/18E49F7A-24C8-460D-80D4-7F990074F590.png",
+      "originalSHA256": "ecfd5cece8c9555c1a2c7f43970616048f69c156bf5c1807538cb79a8a07d8aa"
     }
   ]
 }
