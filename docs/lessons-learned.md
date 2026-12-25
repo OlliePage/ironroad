@@ -269,8 +269,16 @@ none had found a fault in it. What they had missed:
   lands. Part of the old address stayed, so Save refused the new one, and looked dead
   because its reason was out of sight. Tap behind the text, and read the field back.
 
-After a stopping failure, closing the app from an `async` tear-down hangs the runner.
-Keep the tear-down synchronous. If a run hangs all the same, interrupt your own
+**25 December update.** Two more:
+
+- A result opened again after its chest was opened no longer says Continue (24 December).
+  It shows its stored button, or View inventory if the result leads with its loot. The
+  check had passed the evening before, and that change was then made on the same branch:
+  run it again after the last change to a result's page.
+- The pill lay over the server's address: see "A touch by place" below.
+
+After a stopping failure an `async` tear-down hangs the runner, whatever it does: see "A
+screen test's clean-up must not be `async`" below. If a run hangs all the same, interrupt your own
 `xcodebuild` with `kill -INT`, export the bundle's attachments and read "App UI
 hierarchy", which shows what was in front.
 
@@ -857,6 +865,71 @@ Scroll the owning Settings form or outcome detail, and check that the action's
 centre lies inside the app frame. Tap transient Skip using an immediate
 existence check before taking captures. Keep the already-open Stats regression
 in the real QA test; existence alone would have passed the broken navigation.
+
+### A touch by place needs that place on the screen
+*2026-12-25*
+
+**What happened.** Four screen tests failed after the release of 25 December 2026, and the app was
+right each time.
+
+- One touched the screen where a lamp's card was. The item collection had grown two days before, the
+  card now lay below the bottom edge, and the touch reached nothing.
+- One wanted a setup code to leave the whole page before it took a picture. The list ends below the
+  page's title, so the code was already hidden, yet still inside the page.
+- The fight test tapped a row that had just come into view at the foot of the page. The pill floats
+  there, so it pressed the pill, and that opened the page afresh. The fade warning's test did the
+  same with the switch that pauses decay, although `isHittable` said yes, and landed in the Inventory.
+- The fade warning's test tapped the Skills tab under a page that covers the app: a single waiting
+  result opens by itself when the app starts. XCTest wrote "Computed hit point {-1, -1}" in its log,
+  touched nothing, and carried on.
+
+**What to do.** Before touching something by its place, scroll it into view, and check that its frame
+lies inside the window and clear of the pill (`phone.resources.island`) and of a keyboard, with a
+message that says why. Leave the loop at the first yes: `for … where` asks again in every round that
+is left, about a second each time, and that had doubled the time of three tests.
+
+Close what covers the tabs before using them: a banner (`phone.outcome.banner.dismiss`), a result
+(`phone.outcome.detail`) or a finished diary task (`phone.diary.celebration.close`). To prove that
+something is out of a picture, compare it with the list that hides it, not with the page around it.
+
+### After connecting with Return, start the app again
+*2026-12-25*
+
+**What happened.** Screen tests that connect by typing a setup code and Return sometimes took over
+ten minutes. XCTest waited a minute at every step for an animation to end (iOS 27.2), although the
+page stood still and the app was asleep. With a read-only code, where the page stays open, the wait
+came every time. With a full code, which moves on to Home, it came in two of three runs of the tests
+with a real workout, on a busy and on a quiet Mac, and lasted for the rest of the run.
+
+**What to do.** When a test turns slow, look in its log for "App animations complete notification not
+received". Use the page's own Connect button, or start the app again once it has connected, with
+`--ironroad-home-first`: a new start does not take the wait along. Home opens without a connection
+too, so ask as well that the pill offers none (`phone.resources.connect`), in a build without bundled
+keys, which would connect by itself. Send a workout only after that start: one that arrives meanwhile
+opens its result by itself, over the tabs. Do not start the app again with `--ironroad-demo-skills`:
+it then opens on Skills, and a touch on that tab closes it.
+
+### A screen test's clean-up must not be `async`
+*2026-12-25*
+
+**What happened.** The fade warning's test failed, and then stood still until it was stopped by hand.
+A failure that ends a test runs the clean-up at once, on the main thread, inside the failed test. The
+clean-up was `async` and its class is `@MainActor`, so it waited for the very thread that it was
+holding up.
+
+**What to do.** Write `override func tearDownWithError() throws` in a screen test, never
+`tearDown() async`. It may close the app and take pictures as usual.
+
+### Apple's own part of a screen changes with the system
+*2026-12-25*
+
+**What happened.** The Watch's notification test said that no notification had come. It was on the
+screen, with the right picture and words. The test waited for Apple's Dismiss row at its foot, which
+watchOS 26 had; watchOS 27 has a Close button and a second one there.
+
+**What to do.** After a new system, read a failed test's own picture and its list of elements before
+its message. Find Apple's parts by what they are for, and keep the old form as long as a simulator
+with that system may still run the test.
 
 ### A full Linux test run needs the source fixtures
 *2026-09-09*

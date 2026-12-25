@@ -33,10 +33,11 @@ final class IronroadDecayWarningAcceptanceTests: XCTestCase {
         try pointAppAtLocalServer()
     }
 
-    override func tearDown() async throws {
-        // No XCUI calls here: after a stopping failure, terminating or capturing
-        // the app from this async teardown hung the runner on Xcode 27. XCTest
-        // attaches its own failure snapshot and ends the app with the run.
+    /// Not `async`: a stopping failure runs this at once, on the main thread
+    /// that the failed test still holds. An `async` one waits for that same
+    /// thread, for ever. XCTest keeps its own picture of the failure.
+    override func tearDownWithError() throws {
+        app?.terminate()
         app = nil
         // The test ends its own pause through Settings. A run that fails while
         // paused leaves the rig paused, and the next setUp refuses it loudly.
@@ -139,17 +140,42 @@ final class IronroadDecayWarningAcceptanceTests: XCTestCase {
             throw AcceptanceFailure.connectionProfileDidNotSave
         }
         isConfiguringConnection = false
+        // Begin from a fresh start with the saved connection, on Home as before.
+        // Once Return has connected, XCTest sometimes waits a minute at every
+        // further step for an animation that has ended (iOS 27.2).
+        app.terminate()
+        app.launchArguments = ["--ironroad-home-first"]
+        app.launch()
+        // Home opens without a connection as well; the pill then offers one.
+        guard element("phone.home.screen").waitForExistence(timeout: 15),
+              !button("phone.resources.connect").exists else {
+            throw AcceptanceFailure.connectionProfileDidNotSave
+        }
+        // The award that sets this rig up is news. The app opens its result by
+        // itself, and after that the diary task it finished, over every tab.
+        let result = element("phone.outcome.detail")
+        if result.waitForExistence(timeout: 10) {
+            result.buttons["Close"].firstMatch.tap()
+            XCTAssertTrue(result.waitForNonExistence(timeout: 10))
+        }
+        let task = button("phone.diary.celebration.close")
+        if task.waitForExistence(timeout: 10) {
+            task.tap()
+            XCTAssertTrue(task.waitForNonExistence(timeout: 10))
+        }
     }
 
+    /// Scrolls until a touch reaches the control. The pill floats over the foot
+    /// of the page and takes the touch there; `isHittable` does not say so.
     private func reveal(_ control: XCUIElement, in form: XCUIElement, scrollUp: Bool = true) throws {
-        for _ in 0..<10 where !control.exists || !control.isHittable {
+        let pill = element("phone.resources.island")
+        for _ in 0..<10 {
+            if control.exists, control.isHittable, !pill.exists || !control.frame.intersects(pill.frame) { return }
             let start = form.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: scrollUp ? 0.80 : 0.45))
             let end = form.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: scrollUp ? 0.45 : 0.80))
             start.press(forDuration: 0.1, thenDragTo: end)
         }
-        guard control.exists && control.isHittable else {
-            throw AcceptanceFailure.requiredConnectionControlUnavailable
-        }
+        throw AcceptanceFailure.requiredConnectionControlUnavailable
     }
 
     // MARK: Server reads

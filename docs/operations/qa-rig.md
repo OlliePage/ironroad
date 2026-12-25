@@ -659,7 +659,10 @@ the ending is the fingerprint proof; the script then prints the `fight` rows,
 `/fights/records`, `/bag` and `/pile` so the spoils and the pile can be read
 against what the screen showed. A fresh rig's level-1 ledger is knocked out
 (`knockout`); after the replays under "Reaching a level" it wins (`win`).
-Flight is skipped when Run is locked for the ledger, and says so.
+Flight is skipped while Run is locked for the ledger, and says so. Since 28 September
+2026 it unlocks at Endurance 50, which neither captured session trains: four Apple Health runs of
+20 km in 100 minutes, sent to `POST /activities/health` for days in the past, took a
+fresh ledger there (59) on 25 December 2026.
 
 ## Letting a level fall
 
@@ -774,10 +777,13 @@ and the simulator's Health store empty. Run the QA server with
 delivery off. Do not change production `fly.toml` for this rehearsal.
 
 Wait for `recovery_energy_snapshot` to contain the phone's actual upload for
-`owner`; retain its `id`, `as_of`, balance and cursor. A cached estimate requires
-`as_of < started_at`. The normal `ironroad-qa send` rewrites a captured fixture
-to end at current QA time, preserving its duration. Therefore advance only the
-QA clock by that duration plus a small rounding margin before sending. This
+`owner`, and for the test's log to say `CACHED_ENERGY_READY`: the app starts a second
+time once it has connected, and a workout that arrives meanwhile opens its result by
+itself and spoils the measured time. Retain the snapshot's `id`, `as_of`, balance and
+cursor. A cached estimate requires `as_of < started_at`. The normal `ironroad-qa send`
+rewrites a captured fixture to end at current QA time, preserving its duration.
+Therefore advance only the QA clock by that duration plus a small rounding margin
+before sending. This
 makes the replay start after the uploaded snapshot without changing the
 snapshot, scoring inputs or phone's wall clock. This proof exercises the
 cached estimate; the future-dated replay cannot qualify a phone confirmation.
@@ -818,6 +824,11 @@ The task-owned simulator was removed after preserving those outputs; shared
 QA/devices were untouched. QA replays do not count towards the later five real
 production workouts / four recent snapshots shadow gate. Cached/provisional
 and neutral shadow logs carry `user_id` and `workout_id` for that attribution.
+
+The phone's own upload has a test of its own, inside the app: run
+`IronroadTests/PhoneEnergyLifecycleTests` with `TEST_RUNNER_IRONROAD_TASK6_QA_URL`,
+`TEST_RUNNER_IRONROAD_TASK6_QA_READ_KEY` and `TEST_RUNNER_IRONROAD_TASK6_QA_WRITE_KEY`
+set to this server and its keys. Without them that test skips itself, in a release too.
 
 ## Sleep, by hand
 
@@ -962,9 +973,10 @@ python3 tools/qa/check_workout_phone.py \
   --output-prefix /tmp/ironroad-phone-acceptance-unique-run
 ```
 
-Use a new output prefix for each run. On a hot Mac it took over twelve minutes on
-24 December 2026; the runner stops it after thirty. The runner creates private mode-0600 Xcode
-and server logs, an `.xcresult` bundle and, only after full verification, a redacted JSON receipt.
+Use a new output prefix for each run. It took four to five minutes on 25 December 2026,
+and over twelve on a hot Mac the day before; the runner stops it after thirty. The
+runner creates private mode-0600 Xcode and server logs, an `.xcresult` bundle and, only
+after full verification, a redacted JSON receipt.
 Xcode activity can contain the disposable setup code: keep logs/bundles local and
 share only inspected, credential-free captures. The temporary server/database are
 removed on success, rejection and timeout.

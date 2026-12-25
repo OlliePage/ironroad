@@ -11,12 +11,12 @@ import XCTest
 ///
 /// The QA rig is the intended server (docs/operations/qa-rig.md, "Proving a
 /// fight"): a fresh rig's level-1 ledger is knocked out; sixty replays of a
-/// real session make it win. The test plays the simplest honest strategy,
-/// attack when it can and catch its breath when it cannot, so the outcome is
-/// the ledger's, not the test's. Every submit goes through the server's own
-/// replay, which rejects a fingerprint that does not match, so an ending on
-/// screen is the fingerprint proof; the bag and pile are read back over HTTP
-/// by the shell script that runs this test.
+/// real session make it win; and only one with Endurance 50 can flee. The test
+/// plays the simplest honest strategy, attack when it can and catch its breath
+/// when it cannot, so the outcome is the ledger's, not the test's. Every submit
+/// goes through the server's own replay, which rejects a fingerprint that does
+/// not match, so an ending on screen is the fingerprint proof; the bag and pile
+/// are read back over HTTP by the shell script that runs this test.
 @MainActor
 final class IronroadFightAcceptanceTests: XCTestCase {
     private var app: XCUIApplication!
@@ -46,8 +46,8 @@ final class IronroadFightAcceptanceTests: XCTestCase {
         pointAppAtServer()
     }
 
-    /// Not `async`: after a stopping failure, capturing or closing the app from
-    /// an async tear-down hangs the runner on Xcode 27.
+    /// Not `async`: after a stopping failure an async tear-down waits for ever,
+    /// whatever it does. docs/lessons-learned.md says why.
     override func tearDownWithError() throws {
         app?.terminate()
         app = nil
@@ -76,9 +76,19 @@ final class IronroadFightAcceptanceTests: XCTestCase {
         let flee = element("phone.fight.flee")
         XCTAssertTrue(flee.waitForExistence(timeout: 5), "the FLEE control is on the fight screen")
         guard flee.isEnabled else {
-            throw XCTSkip("Run is locked for this ledger (below the escape threshold); flight is proven with a stronger one")
+            throw XCTSkip("Run is locked for this ledger (Endurance below 50); flight is proven with one that has it")
         }
-        flee.tap()
+        // Each try is a roll, nine in ten at best, and costs Stamina. After a
+        // failed one the bandit has its turn and a new turn begins, so a press
+        // that did nothing does not pass for bad luck.
+        let ending = element("phone.fight.ending"), turn = element("phone.fight.turn")
+        for _ in 0..<8 where !ending.exists {
+            let before = turn.label
+            (flee.isEnabled ? flee : element("phone.fight.end-turn")).tap()
+            let answered = XCTNSPredicateExpectation(
+                predicate: NSPredicate { _, _ in ending.exists || turn.label != before }, object: nil)
+            XCTAssertEqual(XCTWaiter.wait(for: [answered], timeout: 30), .completed, "the press did nothing in \(before)")
+        }
         let outcome = waitForTheEnding()
         XCTAssertEqual(outcome, "YOU GET AWAY")
         leaveTheEndingAndFindTheDenAgain()
@@ -209,15 +219,24 @@ final class IronroadFightAcceptanceTests: XCTestCase {
 
     // MARK: Helpers
 
-    /// The connection page builds its rows as they come into view, so scroll
-    /// down to one. The drag keeps to the upper half, clear of a keyboard.
+    /// The connection page builds its rows as they come into view, and the pill
+    /// floats over its foot: a touch meant for a row down there lands on the
+    /// pill, which opens the page afresh. So scroll until the row is clear of
+    /// the pill and of a keyboard. The drag keeps to the upper half.
     private func reveal(_ identifier: String) -> XCUIElement {
         let target = element(identifier)
         let page = element("phone.settings.connection.screen")
-        for _ in 0..<8 where !target.exists {
+        let covers = [element("phone.resources.island"), app.keyboards.firstMatch]
+        func isClear() -> Bool {
+            let foot = covers.filter(\.exists).map(\.frame.minY).min() ?? page.frame.maxY
+            return target.exists && !target.frame.isEmpty && target.frame.maxY <= foot
+        }
+        for _ in 0..<8 {
+            if isClear() { return target }
             page.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5))
                 .press(forDuration: 0.1, thenDragTo: page.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.2)))
         }
+        XCTFail("\(identifier) does not come clear of the pill or the keyboard.")
         return target
     }
 

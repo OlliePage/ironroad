@@ -63,6 +63,7 @@ final class WatchCelebrationHostAcceptanceTests: XCTestCase {
 
     /// The external scoped driver sends the real simulated push only after this
     /// test has put our owned Watch on its Home screen. No live APNs account.
+    /// Which message, and when: docs/operations/push-notifications.md, section 4.
     func testNativeNotificationHostRetainsItsFrozenCopyWhileScrolling() {
         let app = launch("celebration-notification")
         let system = XCUIApplication(bundleIdentifier: "com.apple.Carousel")
@@ -111,7 +112,10 @@ final class WatchCelebrationHostAcceptanceTests: XCTestCase {
         let alert = alerts.firstMatch
         let scrolls = alert.scrollViews
         let scroll = scrolls.firstMatch
-        let dismissCells = scroll.descendants(matching: .cell).matching(NSPredicate(format: "label == %@", "Dismiss"))
+        // Apple's own way out at the foot: a Dismiss row up to watchOS 26, a Close button since 27.
+        let dismissCells = alert.descendants(matching: .any).matching(NSPredicate(
+            format: "(elementType == %lu AND label == 'Dismiss') OR (elementType == %lu AND label == 'Close')",
+            XCUIElement.ElementType.cell.rawValue, XCUIElement.ElementType.button.rawValue))
         // The native sash exists during the short look; its long-look footer must arrive first.
         guard requireNative(dismissCells.firstMatch.waitForExistence(timeout: 45), "NATIVE_IRONROAD_LONG_LOOK_MISSING") else { return }
         guard requireNative(alerts.count == 1, "NATIVE_IRONROAD_ALERT_AMBIGUOUS") else { return }
