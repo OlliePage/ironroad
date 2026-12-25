@@ -152,9 +152,10 @@ chest to the open one: on a fast Mac the picture was taken halfway.
 
 The app's code is the same in all of these commits.
 
-**Still to run, after the Mac's restart on 24 December:**
+**Still to run, after the release.** Ollie asked on 25 December 2026 for the merge and the release first, and the
+runbook keeps the long screen-test run out of a release's way:
 
-- every test that taps through the iPhone app, about 177 of them. Those for the changes in this
+- every test that taps through the iPhone app, 168 of them. Those for the changes in this
   branch have passed; the rest are there to show that nothing else broke
 - with a practice server: a lost fight, which has never passed, and a workout removed and the
   notifications, which passed on December's app and have not on this branch
