@@ -105,7 +105,8 @@ and waited for it. The archive was ready after 19 minutes and the package tests 
 needed 28.6 minutes: 26.5 for the iPhone, 10 of them to compile it beside everything else, and 2 for the Watch. What
 takes the time inside the app's tests is reading: they draw a page and read its words back from the picture. In a
 sample of one test that was 72% of the time, and each page is read twice. Shortening that, without leaving a test out,
-is the next step towards 20 minutes ([runbook](production-runbook.md#a-release-in-20-minutes)).
+is the next step towards 20 minutes ([runbook](production-runbook.md#a-release-in-20-minutes)). The Mac plays a part
+too: its own fan does not turn, and just after the release it ran at 2.3 GHz, about half its full speed.
 
 ## Still to run, or to do
 

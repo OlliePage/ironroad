@@ -449,10 +449,10 @@ each Fly command a helper of its own (`FLY_AGENT_ISOLATED=1`). The deploy took a
 half took 27.5 minutes: 11 for the image, again the longest step, 7 for a boot check
 that the Mac's emulator crashed and its repeat (section 3), 7 for comparing copies by
 hand, which a release does not need, and 2 for the fresh snapshot, the deploy and the
-check after it. The third time, on 25 December 2026 with the Mac at nearly its full
-speed, it took 16.5 minutes from the inventory to live: 14 for the image, less than
-one for a boot check that passed at the first attempt, and one for quitting Docker,
-`predeploy` and the deploy.
+check after it. The third time, on 25 December 2026, with the Mac at about half its
+full speed, it took 16.5 minutes from the inventory to live: 14 for the image, less
+than one for a boot check that passed at the first attempt, and one for quitting
+Docker, `predeploy` and the deploy.
 
 **The app's half is not there yet.** `make update` took 59 minutes 52 seconds for
 build 3607 on 23 December 2026, on the same slow Mac: 45.5 of them for the archive
@@ -460,13 +460,13 @@ and the package tests, side by side, with the package tests finishing last. Buil
 3608, later that day on the same Mac, took 41 minutes 12 seconds, 31 of them for the
 same two. On a Mac at full speed, build 3557 took 24.5 minutes. None of these runs
 tested the app on simulators. Build 3609, on 25 December 2026, was the first whose
-app check stood in the release: 36 minutes 9 seconds on the same Mac at nearly its
-full speed. The archive was ready after 19 minutes, the package tests after 22.5 and
-the app check after 28.6. The upload (3 to 6 minutes) and Apple's processing (3) come
-after everything else, so all that goes before them must fit in 11 to 14 minutes.
-`make update` prints how long each of its stages took, and `report` prints the
-server's half against the limit. If a release goes over, fix the slowest part before
-the next one.
+app check stood in the release: 36 minutes 9 seconds on the same Mac, which ran at
+2.3 GHz when measured just afterwards, about half its full speed. The archive was
+ready after 19 minutes, the package tests after 22.5 and the app check after 28.6.
+The upload (3 to 6 minutes) and Apple's processing (3) come after everything else, so
+all that goes before them must fit in 11 to 14 minutes. `make update` prints how long
+each of its stages took, and `report` prints the server's half against the limit. If
+a release goes over, fix the slowest part before the next one.
 
 **That is now the check of the app.** On 25 December 2026 it took 28.6 minutes: 10 to
 compile the iPhone app while the archive and the package tests compiled too, 16 to run
