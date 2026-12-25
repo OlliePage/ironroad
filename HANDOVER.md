@@ -1,5 +1,11 @@
 # Ironroad — handover
 
+**BUILD PLANS FOR WHAT COMES NEXT, 2026-12-25.** Eighteen plans, none built yet, are in
+`docs/superpowers/plans/2026-12-22-next-features/`: sign-in, friends, each player's
+own Hevy key, the shop, won pets, the Whetstone, later regions, wild creatures,
+visitors and copying workouts to the dev server. Its README gives the order and
+what to check first. Each plan is linked from its roadmap card.
+
 **A RELEASE TAKES 20 MINUTES AT MOST, 2026-12-23 (`pl-release-20-minutes`).**
 Ollie: "That's Insane that it takes 2hrs to release a hobby project with 1 user.
 That needs reducing to no more than 20 minutes". The path is "A release in 20
