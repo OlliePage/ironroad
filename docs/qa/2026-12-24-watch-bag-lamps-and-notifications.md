@@ -3,7 +3,7 @@
 | Out since | Roadmap cards |
 |---|---|
 | TestFlight build 3608, 23 December 2026 | `sh-watch-inventory-grid`, `it-achievements`, `sh-body-weight-retry`, `sh-lamp-small-faults`, `sh-energy-card-narrow`, `pl-privacy-extension-files` |
-| Not yet: they come with the next release, and the first two need its server | `nt-headline-whole-xp`, `nt-cardio-in-headline`, `sh-connection-save-press` |
+| Server v40 and TestFlight build 3609, 25 December 2026. The first two came with the server | `nt-headline-whole-xp`, `nt-cardio-in-headline`, `sh-connection-save-press` |
 
 ## What a player notices
 
@@ -56,7 +56,7 @@
 - The pop-up behind your Power level keeps each skill's name on one line. On every iPhone
   it broke Conditioning into Conditionin and g beside a figure of five digits.
 
-**With the next release**
+**Since the release of 25 December 2026**
 - A workout's notification, and the sentence at the top of its result, count the run, ride or
   row that came with it: "56,719 XP earned from Evening session (11,525 from Rowing). Current
   stats updated. Forged 14 Kinetics (2 from Rowing)." They left it out, though the Log's line

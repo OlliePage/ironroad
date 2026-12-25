@@ -3752,10 +3752,12 @@
         "pl-release-trim",
         "pl-linux-server-build",
         "pl-release-1223",
-        "pl-release-1224"
+        "pl-release-1224",
+        "pl-release-1225",
+        "pl-app-check-reads-once"
       ],
       "evidence": [],
-      "updated": "2026-12-23"
+      "updated": "2026-12-25"
     },
     {
       "id": "go-devices",
@@ -3897,10 +3899,11 @@
         "pr-hold-jump",
         "in-activity-loot",
         "pr-bonus-weekends-on",
-        "pr-neglect-bonus-on"
+        "pr-neglect-bonus-on",
+        "pr-xp-forecast-wait-ends"
       ],
       "evidence": [],
-      "updated": "2026-12-23"
+      "updated": "2026-12-25"
     },
     {
       "id": "go-game-loop",
@@ -11997,15 +12000,18 @@
         "pl-rehearsal-rollback"
       ],
       "evidence": [
+        "25 December 2026: the server half inside the limit for the first time, 16.5 minutes to live; the app half 36 minutes 9 seconds with the app check in it, which took 28.6",
         "Tests/IronroadCoreTests/HeartRateQueryScanTests.swift",
         "docs/operations/2026-12-23-outfits-release.md",
+        "docs/operations/2026-12-25-small-faults-release.md",
         "docs/operations/production-runbook.md (A release in 20 minutes)",
-        "the server half timed twice on 23 December 2026, on a slow Mac: 16.8 minutes to the end of the boot check, 14 of them for Fly to build the image, then 27.5 for the whole half",
         "scripts/tests/test_app_check.py",
         "scripts/tests/test_snapshot_rehearsal_speed.py",
-        "teardown 2026-12-23: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
+        "teardown 2026-12-23: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release",
+        "the server half timed twice on 23 December 2026, on a slow Mac: 16.8 minutes to the end of the boot check, 14 of them for Fly to build the image, then 27.5 for the whole half",
+        "teardown 2026-12-25: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
       ],
-      "updated": "2026-12-23"
+      "updated": "2026-12-25"
     },
     {
       "id": "pl-release-1223",
@@ -12048,7 +12054,7 @@
       "id": "qa-native-suites-green-oct",
       "area": "quality",
       "title": "iPhone test suites green again after the October changes",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Eight iPhone tests fail on clean master since mid-October: two expect the old fight-rules number, three read banner and skill-history text that iOS 27 text recognition runs together, one diary celebration test asks isHittable of a working button, and two read the Total level line that now sits behind the floating bar. Root-cause each and repair it without weakening what it checks.",
       "depends": [
@@ -12056,11 +12062,12 @@
         "qa-ui-suite-green-sep28"
       ],
       "evidence": [
+        "docs/operations/2026-12-25-small-faults-release.md",
         "docs/qa/2026-12-22-october-testflight-reports.md",
-        "docs/qa/2026-12-23-december-test-finds.md"
+        "docs/qa/2026-12-23-december-test-finds.md",
+        "teardown 2026-12-25: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
       ],
-      "updated": "2026-12-24",
-      "branch": "claude/release-2026-12-23"
+      "updated": "2026-12-25"
     },
     {
       "id": "qa-older-drafts-settled",
@@ -12326,6 +12333,19 @@
       "updated": "2026-12-23"
     },
     {
+      "id": "pr-xp-forecast-wait-ends",
+      "area": "progression",
+      "title": "A planned session's page stops waiting once the session is gone",
+      "status": "open",
+      "size": "S",
+      "summary": "A small fault the review of the release of 25 December 2026 found. When a planned session leaves the forecast (done, removed, or its day over) in the moment after Update was pressed on it, its page goes on saying WORKING IT OUT... until the player goes back. Nothing is lost. The page should stop waiting once the periods on show have been read since the change and none holds the session, and show the last figures.",
+      "depends": [
+        "pr-xp-forecast-screens"
+      ],
+      "evidence": [],
+      "updated": "2026-12-25"
+    },
+    {
       "id": "sh-body-weight-retry",
       "area": "shell",
       "title": "Body weight: Retry and Discard each do their own job",
@@ -12391,7 +12411,7 @@
       "id": "pl-release-tool-faults",
       "area": "platform",
       "title": "Release scripts: faults two real releases found",
-      "status": "branch",
+      "status": "live",
       "size": "M",
       "summary": "Two releases on 23 December 2026 were the first real runs of the new release path, and each showed faults in the scripts, none in a server or an app. A resumed upload forgot to wait for the server. A rehearsal label used twice could make an old check pass for a new server. The boot check went on waiting for a server that had already crashed. The checks after a deploy let the app go before the live reads. The app check had never been run and ignored the setting for a slow Mac.",
       "depends": [
@@ -12399,48 +12419,85 @@
         "pl-release-1224"
       ],
       "evidence": [
+        "docs/operations/2026-12-25-small-faults-release.md",
         "docs/operations/production-runbook.md",
         "scripts/tests/test_app_check.py",
         "scripts/tests/test_snapshot_rehearsal_bootcheck.py",
         "scripts/tests/test_testflight_upload.py",
-        "tools/roadmap/tests/test_storage.py"
+        "tools/roadmap/tests/test_storage.py",
+        "teardown 2026-12-25: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
       ],
-      "updated": "2026-12-24",
-      "branch": "claude/release-tool-faults"
+      "updated": "2026-12-25"
     },
     {
       "id": "pl-image-package-layer",
       "area": "platform",
       "title": "The server image stops recompiling its packages",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "Building the image took 11 of the 27 minutes of the server's half of the v39 release, and about 7 of those compiled third-party packages that had not changed. The packages get a layer of their own that the builder keeps, so a release compiles only Ironroad's code.",
       "depends": [
         "pl-release-20-minutes"
       ],
       "evidence": [
+        "On Fly, 25 December 2026, the first image with the layer: 14 minutes, of which 296 seconds for the packages and 355 for Ironroad's own code; one step for both took 567 on 23 December. The next image should need only the 355",
         "On Linux, 24 December 2026: the second build compiled only Ironroad's six modules; both servers link the same 2,539 files and have the same 234,589 symbols as one built the old way; the finished image passed the boot check, way back included; a changed source file reused the packages layer. Compile 463 s before, 324 to 366 s after. Not timed on Fly yet",
+        "docs/operations/2026-12-25-small-faults-release.md",
         "https://github.com/OlliePage/ironroad/pull/432 (merged 24 December 2026)",
         "scripts/tests/test_image_stub_sources.py",
-        "teardown 2026-12-24: kept resources — Built in a cloud session whose one checkout is still in use; its test images are deleted"
+        "teardown 2026-12-24: kept resources — Built in a cloud session whose one checkout is still in use; its test images are deleted",
+        "teardown 2026-12-25: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
       ],
-      "updated": "2026-12-24"
+      "updated": "2026-12-25"
     },
     {
       "id": "pl-smaller-app",
       "area": "platform",
       "title": "The iPhone app is a fifth smaller",
-      "status": "branch",
+      "status": "live",
       "size": "S",
       "summary": "The released iPhone app carried 42 of its 207 MB for developer builds alone: the picture sheets of an old figure that no released app draws, and the files of the planner's demo. Release builds leave both folders out, and the upload refuses an app that still has them.",
       "depends": [
         "pl-release-20-minutes"
       ],
       "evidence": [
-        "docs/qa/2026-12-24-small-faults.md"
+        "docs/operations/2026-12-25-small-faults-release.md",
+        "docs/qa/2026-12-24-small-faults.md",
+        "teardown 2026-12-25: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
       ],
-      "updated": "2026-12-25",
-      "branch": "claude/small-faults-releases"
+      "updated": "2026-12-25"
+    },
+    {
+      "id": "pl-release-1225",
+      "area": "platform",
+      "title": "Christmas Day release: server v40 and the smaller iPhone app",
+      "status": "live",
+      "size": "S",
+      "summary": "The four open pull requests, merged on Ollie's word on 25 December 2026, then the server and the TestFlight build of the same commit, with the rehearsal, the way back and the live checks. The first release after the script fixes and the server image's packages layer.",
+      "depends": [
+        "pl-release-1224",
+        "sh-small-faults-releases",
+        "pl-smaller-app",
+        "pl-release-tool-faults"
+      ],
+      "evidence": [
+        "docs/operations/2026-12-25-small-faults-release.md",
+        "teardown 2026-12-25: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
+      ],
+      "updated": "2026-12-25"
+    },
+    {
+      "id": "pl-app-check-reads-once",
+      "area": "platform",
+      "title": "The app check reads each page once",
+      "status": "open",
+      "size": "S",
+      "summary": "The check of the app on simulators is the longest step of a release: 28.6 minutes on 25 December 2026. Fourteen of them go on the 261 older tests inside the iPhone app, most of which draw a page and read its words back from the picture, twice for each page because small print needs the sharper picture; in a sample of one test the reading was 72% of the time. Read the sharp picture only when a test needs it (recognizedWindowLines in PhoneWorkoutPresentationTests.swift). Then see whether the tests can share two simulators. No test is left out.",
+      "depends": [
+        "pl-release-20-minutes"
+      ],
+      "evidence": [],
+      "updated": "2026-12-25"
     },
     {
       "id": "sh-energy-card-narrow",
@@ -12460,65 +12517,69 @@
       "id": "sh-connection-save-press",
       "area": "shell",
       "title": "The Connection page says why it refused a save",
-      "status": "branch",
+      "status": "live",
       "size": "S",
       "summary": "When Settings, Connection refuses a save, it says why: the access key is missing, or the address is not one it can use. The reason went in under the address, which is out of sight while a key is being typed, so the page only seemed to jump and the press looked lost. It now appears where Save was pressed. The wording and the rules for refusing are unchanged.",
       "depends": [
         "sh-small-faults-dec"
       ],
       "evidence": [
-        "docs/qa/2026-12-24-watch-bag-lamps-and-notifications.md"
+        "docs/operations/2026-12-25-small-faults-release.md",
+        "docs/qa/2026-12-24-watch-bag-lamps-and-notifications.md",
+        "teardown 2026-12-25: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
       ],
-      "updated": "2026-12-25",
-      "branch": "claude/small-faults-releases"
+      "updated": "2026-12-25"
     },
     {
       "id": "nt-headline-whole-xp",
       "area": "outcomes",
       "title": "A workout's notification shows the same XP as its page",
-      "status": "branch",
+      "status": "live",
       "size": "S",
       "summary": "The server writes the sentence of a workout's notification and result once, and rounded its XP down. Every screen rounds to the nearest whole number, so the two could differ by one: 16,434 in the notification, 16,435 on the page. October's audit gave the screens one way to round and left out the sentences the server writes. New workouts only: a stored result never changes.",
       "depends": [
         "nt-level-up-push-siblings"
       ],
       "evidence": [
-        "docs/qa/2026-12-24-watch-bag-lamps-and-notifications.md"
+        "docs/operations/2026-12-25-small-faults-release.md",
+        "docs/qa/2026-12-24-watch-bag-lamps-and-notifications.md",
+        "teardown 2026-12-25: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
       ],
-      "updated": "2026-12-25",
-      "branch": "claude/small-faults-releases"
+      "updated": "2026-12-25"
     },
     {
       "id": "nt-cardio-in-headline",
       "area": "outcomes",
       "title": "A workout's notification counts the run, ride or row inside it",
-      "status": "branch",
+      "status": "live",
       "size": "S",
       "summary": "A run, ride or row logged inside a Hevy workout is paid under an entry of its own. The Log adds that XP to the workout's row, but the sentence the server writes for the notification and the result counted only the lifts. A Hevy workout that is only a run was announced as 'No XP was awarded', and one with a run in it was announced with too little. The sentence now gives the total of the workout's row and says how much of it the run earned. Apple Health may send the run first; a workout of nothing else then raises no second alert. New workouts only: a stored result never changes.",
       "depends": [
         "nt-headline-whole-xp"
       ],
       "evidence": [
-        "docs/qa/2026-12-24-watch-bag-lamps-and-notifications.md"
+        "docs/operations/2026-12-25-small-faults-release.md",
+        "docs/qa/2026-12-24-watch-bag-lamps-and-notifications.md",
+        "teardown 2026-12-25: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
       ],
-      "updated": "2026-12-25",
-      "branch": "claude/small-faults-releases"
+      "updated": "2026-12-25"
     },
     {
       "id": "sh-small-faults-releases",
       "area": "shell",
       "title": "Small faults noted during the December releases",
-      "status": "branch",
+      "status": "live",
       "size": "M",
       "summary": "An opened loot box no longer looks sealed on its workout's result, on the iPhone or the Watch. Reset on a planned exercise brings the routine's own sets back at once. A planned run, ride or swim from Hevy is done when only the Watch recorded it. A plan whose routine changed can be updated. 22 small buttons take a touch beside their word. An item newer than the app has a name in words, and one still being read no longer leaves its square empty. The Watch says that a creatine shake or a Bonus XP Potion is drunk on the iPhone. The server's log shows when a device registers. Each with a test that failed first.",
       "depends": [
         "sh-small-faults-next"
       ],
       "evidence": [
-        "docs/qa/2026-12-24-small-faults.md"
+        "docs/operations/2026-12-25-small-faults-release.md",
+        "docs/qa/2026-12-24-small-faults.md",
+        "teardown 2026-12-25: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
       ],
-      "updated": "2026-12-25",
-      "branch": "claude/small-faults-releases"
+      "updated": "2026-12-25"
     },
     {
       "id": "sh-watch-opens-boxes",

@@ -1,8 +1,9 @@
 # The October TestFlight reports — 22 December 2026
 
-The server has not changed since `01aeab03`. The app has changed since the merge
-only by the release log and the faults that these tests turned up, which
-[have a page of their own](2026-12-23-december-test-finds.md). What ran on this Mac:
+As released on 23 December (Server v38, build 3607), the server was the one at `01aeab03`,
+and the app differed from the merge only by the release log and the faults that these
+tests turned up, which [have a page of their own](2026-12-23-december-test-finds.md).
+Later releases have changed both. What ran on this Mac:
 
 | Suite | Result |
 |---|---|
@@ -65,8 +66,8 @@ release is in the
   nothing had run them since. Corrected, the notifications, a workout removed and a new
   best passed on the app as released. A workout sent passed on the app of the next build.
   The lost fight has not passed yet: it stopped twice more, both times on the test's own
-  set-up, and the corrected test has not run since. The corrected tests come with the next
-  release.
+  set-up, and the corrected test has not run since. The corrected tests came with the
+  release of 25 December 2026.
 - This Mac was slowed throughout: macOS reported a heat emergency, the fan read
   0 rpm, and the processor ran at 0.8 GHz where an M4 reaches about 4.4. Times
   measured on it are long. Read them as comparisons.
@@ -140,4 +141,5 @@ build 3608 (roadmap card `sh-energy-card-narrow`).
 Results, logs and the runs that had to fail are in
 `/Volumes/1TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/tf-october-reports/`
 on the Mac that ran them, in `results/`, `logs/` and `evidence/`. They are not
-in Git.
+in Git. Most of `results/` was cleared on 24 December 2026, with Ollie's yes, to free the
+drive: `results/README.md` says what went, and the logs, evidence and pictures stayed.

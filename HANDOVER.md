@@ -11,9 +11,10 @@ minutes" in `docs/operations/production-runbook.md`: two commands side by side.
   the live data itself, and Fly builds that image while the copy is fetched.
 - `make update-after-server` builds and tests the app at the same time, and sends
   it to Apple only once the server is live.
-- **Not there yet:** timed twice on 23 December 2026, on a slow Mac, and over 20
-  minutes both times (the runbook has the figures). `app_check.py` has still never
-  run on a Mac: run `make app-check` once before relying on it.
+- **Half way there:** on 25 December 2026 the server's half took 16.5 minutes. The
+  app's half took 36 minutes 9 seconds, because `app_check.py`, in a release for the
+  first time, needed 28.6 minutes of them. The runbook has the figures and says what
+  to shorten next.
 
 **VERSION 8'S RULES GO LIVE INSIDE VERSION 9, WITH THE OUTFITS, 2026-12-23
 (`pr-neglect-bonus-on`; built in `pr-hold-jump`, `in-custom-templates` and
@@ -282,7 +283,7 @@ Before switching it on (`docs/operations/comeback-bonus.md` has the steps):
   it would pay that session once.
 
 **GEAR ENGINE ON BY DEFAULT, 2026-12-22 (`it-lifting-outfits`).** Option B
-(decision 40, EP15, EP16) goes live with the next server deploy: lifting sets pay
+(decision 40, EP15, EP16) has been live since Server v39, 23 December 2026: lifting sets pay
 a quarter of today's XP with a smaller level bonus, four real outfits (Leather,
 Ironbound, Plate, Blackiron) multiply it by up to 7, and each workout rolls once
 for a piece. Ollie chose both that it ships switched on and that existing players
@@ -295,10 +296,10 @@ is refused, because it would cut every older workout to a quarter. See
 [the design](docs/superpowers/specs/2026-12-22-gear-engine-design.md).
 
 **THE COMEBACK BONUS AND CREATINE SHAKES ARE ON, 2026-12-23 (`pr-comeback-shakes-on`).**
-Both go live in the same deploy as the outfits and bonus weekends, because the app
-build in that release is what they were waiting for. Claude made the call, on Ollie's
-rule that something built and switched off is forgotten; Ollie can overrule it before
-the merge. `fly.toml` holds both switches, `IRONROAD_COMEBACK_BONUS` and
+Both went live in Server v39 with the outfits and bonus weekends, because the app
+build in that release was what they were waiting for. Claude made the call, on Ollie's
+rule that something built and switched off is forgotten.
+`fly.toml` holds both switches, `IRONROAD_COMEBACK_BONUS` and
 `IRONROAD_ITEM_MIXING`, and the code still defaults to off.
 - The comeback bonus pays at most once every four weeks (`Comeback.minimumWait`),
   counted between the starts of two doubled sessions, either way round, so a late
@@ -311,8 +312,8 @@ the merge. `fly.toml` holds both switches, `IRONROAD_COMEBACK_BONUS` and
 
 **BONUS WEEKENDS ON, 2026-12-22 (`pr-bonus-weekends-on`).** Ollie gave the word, so
 `fly.toml` runs the six surprise weekends a year built in October: 1.5 times the XP
-for workouts and activities, on top of a worn outfit. They go live in the same
-deploy as the gear engine, after the December release, which keeps a bonus weekend
+for workouts and activities, on top of a worn outfit. They went live in Server v39
+with the gear engine, after the December release, which keeps a bonus weekend
 out of results sent to apps that cannot read one. To stop them, set
 `IRONROAD_BONUS_WEEKENDS=false`.
 

@@ -1,6 +1,7 @@
 # Outfits and extra XP release — 23 December 2026
 
-**Server v39 is live since 23:25:09 UTC on 23 December 2026**, from the rehearsed image
+**Server v39 went live at 23:25:09 UTC on 23 December 2026**, and [v40](2026-12-25-small-faults-release.md)
+replaced it on 25 December. It ran from the rehearsed image
 `registry.fly.io/ironroad:rehearsed-c098bfca47a1`, built from master `c098bfca`
 ([#428](https://github.com/OlliePage/ironroad/pull/428), merged at 22:56:50 UTC). Three migrations ran.
 On a copy of the same data they change no XP.
@@ -99,7 +100,8 @@ built from master `c098bfca`, the same commit as the server.
 - **In the upload run**: the package tests and the release scripts' tests again, beside the archive. The run's own
   check of the app was left out, because the same tests had just passed on the same app code and two more simulators
   would not fit in this Mac's 16 GB. The receipt holds that reason.
-- **After it**: the tests that tap through the iPhone app. They had not run when this was written.
+- **After it**: the tests that tap through the iPhone app. They did not run on this build. They are for the app of
+  [25 December](2026-12-25-small-faults-release.md) instead.
 - Run from the main checkout as
   `IRONROAD_SLOW_MAC=12 python3 scripts/prepare_testflight.py upload --after-server --skip-app-check "<reason>"`.
 

@@ -3,14 +3,14 @@
 One release, on one branch: `claude/tf-october-reports`. It holds the fixes for the October
 TestFlight reports, made on the Mac, and everything in
 [#426](https://github.com/OlliePage/ironroad/pull/426) up to `a2e58c49` (server and shared code,
-built on Linux). #426 stays open for later pieces. **Ollie gave the go-ahead on 23 December 2026**, once
+built on Linux). #426 stayed open for later pieces, which went out as Server v39. **Ollie gave the go-ahead on 23 December 2026**, once
 for the merge, the server deploy and the TestFlight upload, each only after its checks have passed. Later
 that morning Ollie let the merge and the deploy go ahead of the tests that tap through the iPhone app, and in the
 afternoon the upload too, once the tests inside both apps and the tap tests for the faults found by then had passed. The
 commands are in the
 [production runbook](production-runbook.md); this page is only what is different this time.
 
-**The server is live as v38 since 07:53:40 UTC on 23 December 2026.** What happened, with times and counts, is in the
+**The server went live as v38 at 07:53:40 UTC on 23 December 2026**, and v39 replaced it that night. What happened, with times and counts, is in the
 [release record](2026-12-23-october-fixes-release.md).
 
 ## What is new for the server
@@ -62,7 +62,8 @@ Not run on this Mac:
   `IronroadLampRitualCaptureTests`. A workout sent and a workout removed, the
   notifications, a lost fight, a new best and the phone's own uploads were tried with a practice server
   after the TestFlight upload. The uploads passed as they were. The other five tests had fallen behind the
-  app, and passed once corrected: three on this app, two on the next build's.
+  app. Once corrected, three passed on this app and one, a workout sent, on the next build's. The lost
+  fight has not passed yet.
 - The Python suites of `tools/character`, `tools/world` and `tools/art`: they need packages this Mac does
   not have, and this release changes none of those tools. `tools/art/validate_art.py` passes.
 
@@ -170,8 +171,8 @@ one more of the same item. So the previous server should be able to open the dat
 on 22 December on practice data (19 gym sessions and 9 runs, both servers' own code on Linux), with
 every migration of this release:
 
-- The server that is live today starts on a database the new one has upgraded, leaves workouts, XP
-  and events as they were, and stops cleanly. (Tried as `c58f89f`. The live build is `10e661b5`, which
+- The server that was live then, v37, starts on a database the new one has upgraded, leaves workouts, XP
+  and events as they were, and stops cleanly. (Tried as `c58f89f`. The build that was live is `10e661b5`, which
   differs from it only in the wording of one Energy receipt.)
 - It gives later workouts and outings exactly the XP it gives on a database that was never upgraded,
   also when the new server has scored sessions of its own first.

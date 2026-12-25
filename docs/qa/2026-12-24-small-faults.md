@@ -134,6 +134,7 @@ It fails, as it should, when an item without a picture is not on that list.
 | A chest opened through a server older than the app | Nothing to do now: there is one server |
 | A page scrolls a little to bring "Continue" into view; the keyboard is measured while no field is open | Both looked up, and neither is a fault |
 | One command that runs the thirteen tests which need a practice server | A piece of work of its own |
+| A planned session's page can go on saying "WORKING IT OUT..." when the session leaves the forecast (done, removed, or its day over) in the moment after Update was pressed on it | Found by the review of the release, on 25 December. Going back clears it and nothing is lost. To be fixed in the next build: `XPForecastPhoneStore.isUpdating` waits for a session that no forecast holds any more |
 
 ## What ran
 
@@ -168,7 +169,7 @@ runbook keeps the long screen-test run out of a release's way:
 - Update was pressed in the app's planner demo, and the server's part was tested in the
   package. The two have not met.
 - The faint picture of an item that has not been read yet was not looked at on the screen.
-- The size is what the two folders took up in the app sent to Apple as build 3608. A release build
-  of this branch, made on this Mac, has neither folder and lacks nothing else. It has
-  not been started: the code copes without both folders, and a test holds that for the
+- The size is that of the app sent to Apple: 206.7 MB as build 3608 and 164.9 MB as build 3609, which
+  has neither folder and lacks nothing else. The build was not started here before it
+  went out: the code copes without both folders, and a test holds that for the
   pictures. What a phone downloads was not compared.
