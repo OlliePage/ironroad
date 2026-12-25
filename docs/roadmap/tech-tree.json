@@ -12171,7 +12171,7 @@
       "id": "qa-screen-tests-dec25",
       "area": "quality",
       "title": "The screen tests fit today's app",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "The screen tests that ran after the release of 25 December 2026 found no fault in the app. Eight of them no longer fitted it, or tripped over how they were written. One touched a place below the bottom of the screen, because the item collection has grown. One wanted the setup code to leave the whole page when it only goes under the page's title. The fight tests and the fade warning's test pressed the floating pill instead of the row under it, and the last one also a tab under a page that covers the app. The sent-workout test still asked for Continue on a result whose chest had been opened, and three tests could wait a minute at every step after connecting. On the Watch, one looked for a Dismiss row that watchOS 27 no longer has. The lost fight passes again, for the first time since 6 September, and running away from one passes for the first time: no practice player had the Endurance for it.",
       "depends": [
@@ -12179,10 +12179,11 @@
         "pl-release-1225"
       ],
       "evidence": [
-        "docs/lessons-learned.md"
+        "docs/lessons-learned.md",
+        "docs/operations/2026-12-25-small-faults-release.md",
+        "teardown 2026-12-25: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
       ],
-      "updated": "2026-12-25",
-      "branch": "claude/screen-test-finds"
+      "updated": "2026-12-25"
     },
     {
       "id": "qa-practice-server-command",
