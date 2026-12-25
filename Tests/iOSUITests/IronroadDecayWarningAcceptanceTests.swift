@@ -146,7 +146,9 @@ final class IronroadDecayWarningAcceptanceTests: XCTestCase {
         app.terminate()
         app.launchArguments = ["--ironroad-home-first"]
         app.launch()
-        guard element("phone.home.screen").waitForExistence(timeout: 15) else {
+        // Home opens without a connection as well; the pill then offers one.
+        guard element("phone.home.screen").waitForExistence(timeout: 15),
+              !button("phone.resources.connect").exists else {
             throw AcceptanceFailure.connectionProfileDidNotSave
         }
         // The award that sets this rig up is news. The app opens its result by
@@ -167,15 +169,13 @@ final class IronroadDecayWarningAcceptanceTests: XCTestCase {
     /// of the page and takes the touch there; `isHittable` does not say so.
     private func reveal(_ control: XCUIElement, in form: XCUIElement, scrollUp: Bool = true) throws {
         let pill = element("phone.resources.island")
-        func isClear() -> Bool {
-            control.exists && control.isHittable && !(pill.exists && control.frame.intersects(pill.frame))
-        }
-        for _ in 0..<10 where !isClear() {
+        for _ in 0..<10 {
+            if control.exists, control.isHittable, !pill.exists || !control.frame.intersects(pill.frame) { return }
             let start = form.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: scrollUp ? 0.80 : 0.45))
             let end = form.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: scrollUp ? 0.45 : 0.80))
             start.press(forDuration: 0.1, thenDragTo: end)
         }
-        guard isClear() else { throw AcceptanceFailure.requiredConnectionControlUnavailable }
+        throw AcceptanceFailure.requiredConnectionControlUnavailable
     }
 
     // MARK: Server reads

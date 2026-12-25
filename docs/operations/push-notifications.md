@@ -301,6 +301,17 @@ xcrun simctl push '<watch-udid>' uk.co.ollie.ironroad.watch \
   Apps/Fixtures/Notifications/malformed-metadata.apns
 ```
 
+One screen test of the Watch waits for such a message:
+`WatchCelebrationHostAcceptanceTests/testNativeNotificationHostRetainsItsFrozenCopyWhileScrolling`,
+on a 40 or 45 mm Watch. When its log says `WATCH_CELEBRATION_NATIVE_PUSH_READY`, send it
+within 45 seconds a copy of `chest-level-30-watch.apns` with event
+`evt_00000000000000000000000000000051`, icon `skill.conditioning`, notification
+`evt_00000000000000000000000000000051.level.conditioning`, level 61 and the text "Your
+Conditioning level is now 61." Without it the test fails with
+`NATIVE_IRONROAD_LONG_LOOK_MISSING`. It keeps a picture of the notification's foot: look
+at that for the text. Do not save the copy in `Apps/Fixtures/Notifications`: the server's
+image is made from that folder too, and the next upload would ask for a new server first.
+
 Capture Chest and Triceps as separate messages. Both route to the same canonical
 workout event, while their notification/collapse identities differ. The old
 `multi-level-bench` fixtures remain legacy plain-text fallback controls. Malformed

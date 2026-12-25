@@ -31,8 +31,8 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         try pointAppAtLocalServer()
     }
 
-    /// Not `async`: after a stopping failure, capturing or closing the app from
-    /// an async tear-down hangs the runner on Xcode 27.
+    /// Not `async`: after a stopping failure an async tear-down waits for ever,
+    /// whatever it does. docs/lessons-learned.md says why.
     override func tearDownWithError() throws {
         // As in `capture`: connection setup shows credentials, so attach none of it.
         if (testRun?.totalFailureCount ?? 0) > 0, !isConfiguringConnection, let app {
@@ -44,13 +44,15 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         configuration = nil
     }
 
-    /// The external disposable runner waits for this app's real snapshot,
-    /// advances only QA time, then invokes ironroad-qa send. Its receipt
-    /// compares send wall time with the observedAt attachment below.
+    /// The external disposable runner waits for this app's real snapshot and
+    /// for the ready line below, advances only QA time, then invokes
+    /// ironroad-qa send. Its receipt compares send wall time with the
+    /// observedAt attachment below.
     func testCachedEnergyReceiptAppearsAfterNormalQASend() async throws {
         guard let title = ProcessInfo.processInfo.environment["IRONROAD_OUTCOME_ACCEPTANCE_CACHED_TITLE"] else {
             throw XCTSkip("Requires the disposable cached-Energy QA runner.")
         }
+        print("CACHED_ENERGY_READY")
         let deadline = Date().addingTimeInterval(90)
         var accepted: CachedWorkout?
         while Date() < deadline {
@@ -68,10 +70,7 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         XCTAssertEqual(detail.recoveryEnergyXP?.tier, "freshLegs")
         // The app remains open, so receipt discovery rides its ordinary
         // refresh cadence rather than a terminal-only scoring assertion.
-        dismissForegroundBanners()
-        button("phone.navigation.adventure-log").tap()
-        let history = element("phone.adventure-log.screen")
-        XCTAssertTrue(history.waitForExistence(timeout: 10))
+        let history = openAdventureLog()
         let row = history.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 15))
         for _ in 0..<8 where !row.isHittable { history.swipeUp() }
@@ -162,18 +161,25 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         throw AcceptanceFailure.terminalOutcomeTimedOut
     }
 
-    private func slice4Visible(_ workout: CachedWorkout, comparison: String, phase: String) throws {
-        // A newly discovered receipt can arrive between a rail lookup and
-        // its tap. Close that ordinary presentation and retry navigation.
+    /// A workout that arrives as the app starts opens its result by itself, and
+    /// after that the diary tasks it finished. A newly discovered receipt can
+    /// also arrive between a rail lookup and its tap. Close that ordinary
+    /// presentation and retry navigation.
+    private func openAdventureLog() -> XCUIElement {
         let history = element("phone.adventure-log.screen")
         for _ in 0..<5 where !history.exists {
-            let close = app.buttons["Close"].firstMatch
-            if close.exists && close.isHittable { close.tap() }
+            for close in [app.buttons["Close"].firstMatch, button("phone.diary.celebration.close")]
+            where close.exists && close.isHittable { close.tap() }
             dismissForegroundBanners()
             button("phone.navigation.adventure-log").tap()
             _ = history.waitForExistence(timeout: 3)
         }
         XCTAssertTrue(history.exists)
+        return history
+    }
+
+    private func slice4Visible(_ workout: CachedWorkout, comparison: String, phase: String) throws {
+        let history = openAdventureLog()
         let row = history.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", workout.title)).firstMatch
         for _ in 0..<8 where !row.exists || !row.isHittable { history.swipeUp() }
         XCTAssertTrue(row.waitForExistence(timeout: 10) && row.isHittable)
@@ -673,20 +679,21 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         app.terminate()
         app.launchArguments = ["--ironroad-home-first"]
         app.launch()
-        guard element("phone.home.screen").waitForExistence(timeout: 15) else {
+        // Home opens without a connection as well; the pill then offers one.
+        guard element("phone.home.screen").waitForExistence(timeout: 15),
+              !button("phone.resources.connect").exists else {
             throw AcceptanceFailure.connectionProfileDidNotSave
         }
     }
 
     private func revealConnectionControl(_ control: XCUIElement, in form: XCUIElement, scrollUp: Bool = true) throws {
-        for _ in 0..<10 where !isInView(control, on: form) || !control.isHittable {
+        for _ in 0..<10 {
+            if isInView(control, on: form), control.isHittable { return }
             let start = form.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: scrollUp ? 0.80 : 0.45))
             let end = form.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: scrollUp ? 0.45 : 0.80))
             start.press(forDuration: 0.1, thenDragTo: end)
         }
-        guard isInView(control, on: form) && control.isHittable else {
-            throw AcceptanceFailure.requiredConnectionControlUnavailable
-        }
+        throw AcceptanceFailure.requiredConnectionControlUnavailable
     }
 
     private func fireStashedWorkoutWebhook() async throws {

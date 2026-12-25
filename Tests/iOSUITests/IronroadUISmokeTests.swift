@@ -346,7 +346,7 @@ final class IronroadUISmokeTests: XCTestCase {
         button("phone.navigation.settings").tap()
         button("phone.settings.connection").tap()
         assertVisible("phone.settings.connection.screen")
-        reveal("phone.settings.bundled-connect").tap()
+        press("phone.settings.bundled-connect")
         reveal("phone.settings.connection.status", up: false)
         let waiting = element("phone.outcome.waiting")
         XCTAssertTrue(waiting.waitForExistence(timeout: 10))
@@ -389,7 +389,7 @@ final class IronroadUISmokeTests: XCTestCase {
         // once Return has saved a code and this page stays, XCTest waits a minute
         // at every step for an animation to end, on a page that stands still (iOS 27.2).
         field.typeText(try code(writeKey: ""))
-        reveal("phone.settings.setup-code.apply").tap()
+        press("phone.settings.setup-code.apply")
         assertVisible("phone.settings.connection.screen")
         let replacementField = app.textFields["phone.settings.setup-code"].firstMatch
         XCTAssertTrue(replacementField.waitForExistence(timeout: 5))
@@ -418,8 +418,8 @@ final class IronroadUISmokeTests: XCTestCase {
         XCTAssertFalse(confirm.exists)
         XCTAssertTrue(element("phone.settings.connection.screen").exists)
 
-        reveal("phone.settings.setup-code.apply").tap()
-        reveal("phone.settings.setup-code.confirm-replacement").tap()
+        press("phone.settings.setup-code.apply")
+        press("phone.settings.setup-code.confirm-replacement")
         assertVisible("phone.home.screen")
         XCTAssertFalse(confirm.exists)
     }
@@ -437,7 +437,7 @@ final class IronroadUISmokeTests: XCTestCase {
         XCTAssertEqual(status.label, "Not connected yet.", "A picker change must not save credentials.")
         XCTAssertFalse(app.textFields["phone.settings.server-url"].firstMatch.exists)
         XCTAssertTrue(button("phone.settings.bundled-connect").waitForExistence(timeout: 5))
-        reveal("phone.settings.bundled-connect").tap()
+        press("phone.settings.bundled-connect")
         reveal("phone.settings.connection.status", up: false)
         XCTAssertEqual(status.label, "Connected to the test world.")
         XCTAssertFalse(app.textFields["phone.settings.server-url"].firstMatch.exists)
@@ -450,12 +450,12 @@ final class IronroadUISmokeTests: XCTestCase {
         picker.buttons["Ironroad"].tap()
         reveal("phone.settings.connection.status", up: false)
         XCTAssertEqual(status.label, "Connected to the test world.")
-        reveal("phone.settings.bundled-connect").tap()
-        reveal("phone.settings.setup-code.cancel-replacement").tap()
+        press("phone.settings.bundled-connect")
+        press("phone.settings.setup-code.cancel-replacement")
         reveal("phone.settings.connection.status", up: false)
         XCTAssertEqual(status.label, "Connected to the test world.")
-        reveal("phone.settings.bundled-connect").tap()
-        reveal("phone.settings.setup-code.confirm-replacement").tap()
+        press("phone.settings.bundled-connect")
+        press("phone.settings.setup-code.confirm-replacement")
         reveal("phone.settings.connection.status", up: false)
         XCTAssertEqual(status.label, "Connected to Ironroad.")
         XCTAssertFalse(app.textFields["phone.settings.server-url"].firstMatch.exists)
@@ -469,7 +469,7 @@ final class IronroadUISmokeTests: XCTestCase {
         button("phone.settings.connection").tap()
         XCTAssertFalse(app.segmentedControls["phone.settings.bundled-world"].firstMatch.exists)
         XCTAssertTrue(button("phone.settings.bundled-connect").waitForExistence(timeout: 5))
-        reveal("phone.settings.bundled-connect").tap()
+        press("phone.settings.bundled-connect")
         reveal("phone.settings.connection.status", up: false)
         XCTAssertEqual(app.staticTexts["phone.settings.connection.status"].firstMatch.label,
                        "Connected to the test world.")
@@ -480,8 +480,8 @@ final class IronroadUISmokeTests: XCTestCase {
         button("phone.navigation.settings").tap()
         button("phone.settings.connection").tap()
         button("phone.settings.developer-disclosure").tap()
-        reveal("phone.settings.keys-disclosure").tap()
-        reveal("phone.settings.read-key").tap()
+        press("phone.settings.keys-disclosure")
+        press("phone.settings.read-key")
         XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "Strong Password"))
             .firstMatch.waitForExistence(timeout: 2))
         let shot = XCTAttachment(screenshot: app.screenshot())
@@ -620,9 +620,9 @@ final class IronroadUISmokeTests: XCTestCase {
         button("phone.settings.connection").tap()
         assertVisible("phone.settings.connection.screen")
         button("phone.settings.developer-disclosure").tap()
-        reveal("phone.settings.server-url").tap()
-        reveal("phone.settings.keys-disclosure").tap()
-        reveal("phone.settings.read-key").tap()
+        press("phone.settings.server-url")
+        press("phone.settings.keys-disclosure")
+        press("phone.settings.read-key")
         let lastKey = reveal("phone.settings.app-write-key")
         lastKey.tap()
         let keyboard = app.keyboards.firstMatch
@@ -761,6 +761,24 @@ final class IronroadUISmokeTests: XCTestCase {
             scrollSettingsStep(up: up)
         }
         return target
+    }
+
+    /// Touches a row of the connection page once it is clear of the pill and of
+    /// a keyboard: they lie over the foot of the page and take a touch meant for
+    /// a row there. The drag keeps to the upper half, above a keyboard.
+    private func press(_ identifier: String, file: StaticString = #filePath, line: UInt = #line) {
+        let row = element(identifier), form = element("phone.settings.connection.screen")
+        let covers = [element("phone.resources.island"), app.keyboards.firstMatch]
+        func isClear() -> Bool {
+            let foot = covers.filter(\.exists).map(\.frame.minY).min() ?? form.frame.maxY
+            return row.exists && !row.frame.isEmpty && row.frame.maxY <= foot
+        }
+        for _ in 0..<8 {
+            if isClear() { return row.tap() }
+            form.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5))
+                .press(forDuration: 0.1, thenDragTo: form.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.2)))
+        }
+        XCTFail("\(identifier) does not come clear of the pill or the keyboard.", file: file, line: line)
     }
 
     private func scrollSettingsStep(up: Bool) {
