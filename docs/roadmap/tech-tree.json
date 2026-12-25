@@ -12534,14 +12534,15 @@
       "id": "pl-app-check-reads-once",
       "area": "platform",
       "title": "The app check reads each page once",
-      "status": "open",
+      "status": "active",
       "size": "S",
       "summary": "The check of the app on simulators is the longest step of a release: 28.6 minutes on 25 December 2026, on a Mac at about half its full speed. Fourteen of them go on the 261 older tests inside the iPhone app, most of which draw a page and read its words back from the picture, twice for each page because small print needs the sharper picture; in a sample of one test the reading was 72% of the time. Read the sharp picture only when a test needs it (recognizedWindowLines in PhoneWorkoutPresentationTests.swift). Then see whether the tests can share two simulators. No test is left out.",
       "depends": [
         "pl-release-20-minutes"
       ],
       "evidence": [],
-      "updated": "2026-12-25"
+      "updated": "2026-12-25",
+      "session": "claude/app-check-reads-once — the release's iPhone check reads each page once; every test stays"
     },
     {
       "id": "sh-energy-card-narrow",
