@@ -1,4 +1,8 @@
-# Seven open TestFlight reports, builds 3604 and 3605
+# Seven TestFlight reports, builds 3604 and 3605
+
+> **All seven have been fixed since**, in Server v38 and TestFlight build 3607 on 23 December 2026:
+> [what was done about each](2026-12-22-october-testflight-reports.md). The rest of this page is as it was
+> written on 22 December. What it says about drafts, work left and the live server was true that day.
 
 Written 22 December 2026 for sessions that cannot reach App Store Connect. Node:
 `qa-testflight-reports-20261222`. Nothing here is fixed, and nobody has replied to a tester.

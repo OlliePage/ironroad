@@ -306,7 +306,7 @@ player then deletes it in Health (`CardioAwardStore.swift:445-448`, `BodyMassHea
   `SQLiteRecoveryEnergyCheck.swift:244-249`, `PushDeliveryService.swift:248-272`,
   `WebhookRouter.swift:1890-1892`, `PushNotifications.swift:544-547`). A recorded workout's Health id
   appears if the phone and server score it differently (`SQLiteHealthActivityStore.swift:122-126`).
-- **Written when an app comes to the front (since 24 December 2026):** its installation id, whether it is an
+- **Written when an app comes to the front (since Server v40, 25 December 2026):** its installation id, whether it is an
   iPhone's or a Watch's, and whether the server has its notifications as on or off, with the reason for off. An
   app that registers adds its version (`WebhookRouter.swift:1714-1723,1775-1781`). So the log shows when the
   apps were opened.
@@ -421,6 +421,8 @@ values. The first three files pass. The fourth is a copy of the third.
 | | Kept User Defaults `CA92.1` and "no tracking" | Still right |
 | `Apps/WatchComplications/PrivacyInfo.xcprivacy` | New: User Defaults `CA92.1`, nothing collected | Apple wants the file in each bundle whose code uses the API. This extension compiles `AppSoundPreference.swift:38-44`. It only asks the server for numbers to show. |
 | `Apps/NotificationService/PrivacyInfo.xcprivacy` | New: User Defaults `CA92.1`, nothing collected | The extension keeps a list of the level-up notices it has shown (`LevelUpNotificationService.swift:230-238`). |
+| `Apps/SkillsWidgets/PrivacyInfo.xcprivacy` | New: User Defaults `CA92.1`, nothing collected | It links the shared package, two of whose types keep a setting (below). |
+| `Apps/NotificationContent/PrivacyInfo.xcprivacy` | New: User Defaults `CA92.1`, nothing collected | The same. |
 
 Every collected type is marked linked to the person, not used for tracking, and for app functionality
 only. The Watch has no Health or Fitness entry because it only shows results the server worked out.
@@ -434,15 +436,16 @@ the sign-in button, even if the server's switch is still off, because that switc
 - `scripts/regenerate-project.sh --check` passes at `fd9a3b75`: the project holds the new files.
 - The files inside the archive of TestFlight build 3607 say what the table says. They were read from the archive
   itself, in place of Xcode's Generate Privacy Report.
-- **The widget and the notification content extension need a file too, and do not have one yet.** Their simulator
-  programs hold no `NSUserDefaults`, but a Release build links all of `IronroadCore` into them, and two of its
-  types keep a setting (`ScreenReaderPointer`, `XPForecastFolderFolding`): `nm -u` finds `NSUserDefaults` in both
-  programs of the archive. TestFlight does not object. It took builds 3598 to 3604 in October, when both types were
-  there and none of the four extensions had a file. An App Store review may object, so the card
-  `pl-privacy-extension-files` adds both files and widens the test below to the linked package.
+- **The widget and the notification content extension needed a file too, and have had one since build 3608.** Their
+  simulator programs hold no `NSUserDefaults`, but a Release build links all of `IronroadCore` into them, and two of
+  its types keep a setting (`ScreenReaderPointer`, `XPForecastFolderFolding`): `nm -u` finds `NSUserDefaults` in both
+  programs of build 3607's archive. TestFlight does not object. It took builds 3598 to 3604 in October, when both
+  types were there and none of the four extensions had a file. An App Store review may object, so the card
+  `pl-privacy-extension-files` added both files and widened the test below to the linked package. Build 3608's
+  archive holds all six files.
 
-`PrivacyManifestScanTests` fails when an app or extension's own code starts to use one of Apple's five kinds
-of listed interface without giving a reason. It looks for the names Swift code would use, not for the C calls
+`PrivacyManifestScanTests` fails when an app or extension, or the shared package it links, starts to use one of
+Apple's five kinds of listed interface without giving a reason. It looks for the names Swift code would use, not for the C calls
 `stat`, `fstat` and `lstat`.
 
 No warning from Apple about this is recorded in the repository. One would be an email mentioning

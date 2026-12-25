@@ -92,10 +92,9 @@ Steps 1 to 4 and 7 were done on 23 December. Step 6, the two diaries, is the one
    ([the order, and how to take the diaries away again](content.md#the-cycling-and-prayer-diaries-rollout-order)).
    Add this line to What's new that day: "Two new diaries, Cycling and Prayer, each with a lamp for
    every tier you finish."
-7. What's new has an entry for this release at the top of `Apps/Shared/releases.json`: 31 lines, dated
-   24 December, the earliest day it can go out. On the day, set its date to that day's and its label
-   to the server's number, as December's entry has. No two entries may share a date, and December's
-   went out on the 23rd.
+7. Done: What's new has an entry for this release in `Apps/Shared/releases.json`: 31 lines, dated
+   24 December and labelled Server v39. No two entries may share a date, and December's went out on
+   the 23rd.
 
 ## Built and switched off
 

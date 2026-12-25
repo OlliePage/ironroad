@@ -435,40 +435,57 @@ is over once production has changed, so its name is never used again.
 | 11 to 14 | Log Docker out and quit it, `predeploy`, the deploy command it prints, then `predeploy` again, which also makes section 5's reads that need no key. Then section 5's reads with a key (`READ_API_KEY` until Fly holds an operator's key) | Waits for that second `predeploy`, then uploads |
 | 14 to 20 | | Apple processes the build |
 
-These minutes are the plan, and no release has kept to it yet. Fly needs 11 to 14
-minutes to build the image, the upload and Apple nine, and the app check has never
-been timed in a release.
+These minutes are the plan. The server's half kept to it for the first time on
+[25 December 2026](2026-12-25-small-faults-release.md); the app's half has not yet.
+Fly needs 11 to 14 minutes to build the image, the upload and Apple six to nine, and
+the app check took 28.6 minutes the first time it stood in a release.
 
-**The server's half has been timed twice**, on 23 December 2026, on a Mac running
-at about a fifth of its speed. The first time, from the inventory to the end of the
-boot check took 16.8 minutes: 14 for Fly to build the release image, and about one
-lost to a dead tunnel in Fly's shared background helper. The script now gives each
-Fly command a helper of its own (`FLY_AGENT_ISOLATED=1`). The deploy took about 10
-seconds, and the server was down for about 4 of them. The second time the whole half
-took 27.5 minutes: 11 for the image, again the longest step, 7 for a boot check that
-the Mac's emulator crashed and its repeat (section 3), 7 for comparing copies by
-hand, which a release does not need, and 2 for the fresh snapshot, the deploy and
-the check after it.
+**The server's half has been timed three times**, twice on 23 December 2026, on a Mac
+running at about a fifth of its speed. The first time, from the inventory to the end
+of the boot check took 16.8 minutes: 14 for Fly to build the release image, and about
+one lost to a dead tunnel in Fly's shared background helper. The script now gives
+each Fly command a helper of its own (`FLY_AGENT_ISOLATED=1`). The deploy took about
+10 seconds, and the server was down for about 4 of them. The second time the whole
+half took 27.5 minutes: 11 for the image, again the longest step, 7 for a boot check
+that the Mac's emulator crashed and its repeat (section 3), 7 for comparing copies by
+hand, which a release does not need, and 2 for the fresh snapshot, the deploy and the
+check after it. The third time, on 25 December 2026, with the Mac at about half its
+full speed, it took 16.5 minutes from the inventory to live: 14 for the image, less
+than one for a boot check that passed at the first attempt, and one for quitting
+Docker, `predeploy` and the deploy.
 
 **The app's half is not there yet.** `make update` took 59 minutes 52 seconds for
-build 3607 on 23 December 2026, on the same slow Mac: 45.5 of them for the
-archive and the package tests, side by side, with the package tests finishing
-last. Build 3608, later that day on the same Mac, took 41 minutes 12 seconds, 31 of
-them for the same two. On a Mac at full speed, build 3557 took 24.5 minutes. None of
-these runs tested the app on simulators. The upload (6 minutes) and Apple's
-processing (3) come after everything else, so all that goes before them must fit in
-about 11 minutes. `make update` prints how long each of its stages took, and `report`
-prints the server's half against the limit. If a release goes over, fix the slowest
-part before the next one.
+build 3607 on 23 December 2026, on the same slow Mac: 45.5 of them for the archive
+and the package tests, side by side, with the package tests finishing last. Build
+3608, later that day on the same Mac, took 41 minutes 12 seconds, 31 of them for the
+same two. On a Mac at full speed, build 3557 took 24.5 minutes. None of these runs
+tested the app on simulators. Build 3609, on 25 December 2026, was the first whose
+app check stood in the release: 36 minutes 9 seconds on the same Mac, which ran at
+2.3 GHz when measured just afterwards, about half its full speed. The archive was
+ready after 19 minutes, the package tests after 22.5 and the app check after 28.6.
+The upload (3 to 6 minutes) and Apple's processing (3) come after everything else, so
+all that goes before them must fit in 11 to 14 minutes. `make update` prints how long
+each of its stages took, and `report` prints the server's half against the limit. If
+a release goes over, fix the slowest part before the next one.
+
+**That is now the check of the app.** On 25 December 2026 it took 28.6 minutes: 10 to
+compile the iPhone app while the archive and the package tests compiled too, 16 to run
+its tests, and 2 for the Watch. Fourteen of the 16 go on the 261 older tests, most of
+which draw a page and read its words back from the picture. The other 863 take 12
+seconds. In a sample of one test the reading was 72% of the time. Each page is read
+twice, because small print needs the sharper of two pictures. The card
+`pl-app-check-reads-once` is about reading less often. It leaves no test out.
 
 **The server image keeps its packages.** Building it took 11 minutes for v39, the
 longest step of the server's half. The Dockerfile now compiles the third-party
 packages in a layer of their own, which the builder reuses. On a four-core Linux
-machine that took the compile from 463 seconds to between 324 and 366
-(24 December 2026). On Fly it has not been timed yet. The first image after a
-change to `Package.swift`, `Package.resolved`, `scripts/image_stub_sources.py` or
-the base image compiles the packages again, and takes a few minutes longer than
-it used to. So does the first one on a new builder.
+machine that took the compile from 463 seconds to between 324 and 366 (24 December
+2026). On Fly the first image with that layer took 14 minutes, on 25 December 2026: 5
+for the packages, 6 for Ironroad's own code and 3 for fetching and storing. The next
+one should be about 5 minutes shorter. The first image after a change to
+`Package.swift`, `Package.resolved`, `scripts/image_stub_sources.py` or the base
+image compiles the packages again, and takes a few minutes longer than it used to. So
+does the first one on a new builder.
 
 **What a release waits for.** Whatever protects the data or stops a broken app:
 

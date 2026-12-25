@@ -1,6 +1,7 @@
 # October fixes release — 23 December 2026
 
-**Server v38 is live since 07:53:40 UTC on 23 December 2026**, from the rehearsed image
+**Server v38 went live at 07:53:40 UTC on 23 December 2026**, and
+[v39](2026-12-23-outfits-release.md) replaced it at 23:25:09 UTC the same day. It ran from the rehearsed image
 `registry.fly.io/ironroad:rehearsed-36d638b01408`, built from master `36d638b0`
 ([#429](https://github.com/OlliePage/ironroad/pull/429)). Six migrations ran. On a copy of the same data they move no
 level and add four unopened loot boxes, which past runs, rides and swims had won.
@@ -11,7 +12,7 @@ level and add four unopened loot boxes, which past runs, rides and swims had won
 - What changed, and why, is in the [joint-release page](2026-12-22-joint-release.md). The tests are in the [evidence page](../qa/2026-12-22-october-testflight-reports.md).
 - Server v37 was built from `10e661b5`. Everything on master since then goes out with this one, including five commits of October that were waiting for a deploy: `87470f32`, `810e5ba7`, `815b229d`, `b42f5bec` and `48dc7f8b`.
 - Migrations: `v80-push-disabled-reason`, `v81-fight-submission-result`, `v82-comeback-source`, `v83-worn-gear-record`, `v84-drop-table-version-and-drinking`, `v87-activity-chests`. There is no v85 or v86 in this release.
-- Switches left off: `IRONROAD_COMEBACK_BONUS`, `IRONROAD_ITEM_MIXING` and `IRONROAD_BONUS_WEEKENDS`. The heartbeat (`HEALTH_HEARTBEAT_URL`) is not set. Scoring version 7 stays current.
+- Switches left off in v38: `IRONROAD_COMEBACK_BONUS`, `IRONROAD_ITEM_MIXING` and `IRONROAD_BONUS_WEEKENDS`. v39 switched all three on. The heartbeat (`HEALTH_HEARTBEAT_URL`) is not set. Scoring version 7 stayed current until v39.
 
 ## Rehearsal (`rel1223`)
 
@@ -70,6 +71,10 @@ out 6 from before the Hevy connection", and `scripts/verify-notifications.sh`.
 
 ## Rollback
 
+**This was the way back while v38 was live. Do not use it now.** Once v39 has scored a workout, no server from
+before v39 may run on the live data. What can be done today is in the [latest record](2026-12-25-small-faults-release.md) and in section 7
+of the [runbook](production-runbook.md).
+
 - Going back needs no restore. With Docker quit, from a checkout at `36d638b01408`: `fly deploy -a ironroad --image registry.fly.io/ironroad:deployment-01M501RRQD3J8JXEH0VN4H302R --only-machines 7811d23eb2e278 --ha=false --strategy immediate`. The old server ignores the new tables and columns.
 - Data, only if something had damaged it: restore `vs_1G0mNKMBRAAGsZZDD0j4Q` (07:47:03 UTC) (runbook section 7), which loses everything recorded after it.
 - The new phone build, 3607, sends two things that server v37 refuses. Now that it is out, a rollback of the server also needs the phone put back on the build before.
@@ -95,9 +100,10 @@ built from master `a44e2e9a`: the release above, the lamp and button fixes of
   workout removed, the notifications, a lost fight, a new best and the phone's own uploads. The uploads passed as they
   were. Each of the other five first stopped on something the app had changed in September or October, because nothing
   had run them since. Corrected, the notifications, a workout removed and a new best passed on the app as released.
-  A workout sent passed on the app of the next build. The lost fight has not passed yet: it stopped twice more, both
-  times on the test's own set-up, and the corrected test has not run since. The corrected tests come with the next
-  release.
+  A workout sent passed on the app of the next build. The lost fight stopped twice more, both times on the test's own
+  set-up, and passed on 25 December, corrected once more, on the app of
+  [that day's release](2026-12-25-small-faults-release.md#afterwards-on-the-same-code). The other corrected tests came
+  with that release.
 - Run from the main checkout as `IRONROAD_SLOW_MAC=12 make update`. The setting lengthens the time limits for a
   slow Mac and leaves out no check. This run would have kept within the usual limits.
 
@@ -114,8 +120,8 @@ built from master `a44e2e9a`: the release above, the lamp and button fixes of
   signed in Apple's cloud. [testflight.md](testflight.md) said that it could not, and no longer does.
 - Privacy, read off the archive that was uploaded: what the iPhone app, the Watch app, the Watch face and the
   notification service declare is what the [audit](../product/2026-12-22-privacy-audit.md) lists. Two extensions
-  lack a file they need, the skills widget and the level-up notification's own page. TestFlight takes such a build,
-  and took them in October. The next release adds both files.
+  lacked a file they needed, the skills widget and the level-up notification's own page. TestFlight takes such a
+  build, and took them in October. Build 3608, later the same day, has both files.
 - After a successful upload the script tidies up. It removed the rebuildable output of builds 3556, 3557 and this
   one (17.3 GiB). Archives, receipts and logs stay.
 - The script's own notice to the iPhone was not sent: this Mac has no push setup for it
