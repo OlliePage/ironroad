@@ -19,8 +19,9 @@ minutes" in `docs/operations/production-runbook.md`: two commands side by side.
   it to Apple only once the server is live.
 - **Half way there:** on 25 December 2026 the server's half took 16.5 minutes. The
   app's half took 36 minutes 9 seconds, because `app_check.py`, in a release for the
-  first time, needed 28.6 minutes of them. The runbook has the figures and says what
-  to shorten next.
+  first time, needed 28.6 minutes of them. Since then the iPhone's tests read each
+  page once, which takes 6 to 8 minutes off. The runbook has the figures and says
+  what to shorten next.
 
 **VERSION 8'S RULES GO LIVE INSIDE VERSION 9, WITH THE OUTFITS, 2026-12-23
 (`pr-neglect-bonus-on`; built in `pr-hold-jump`, `in-custom-templates` and

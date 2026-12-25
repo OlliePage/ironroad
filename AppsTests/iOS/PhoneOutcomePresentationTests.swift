@@ -171,10 +171,9 @@ final class PhoneOutcomePresentationTests: XCTestCase {
             performStoredAction: { _ in }, openAdventureLog: {}, revealImmediately: true))
         defer { host.close() }
         try await settle()
-        let (boostedImage, boostedLines) = try recognizedWindowLines(host.window)
-        XCTAssertFalse(boostedLines.contains { $0.text.lowercased().contains("muscle memory") },
-            "The text tag is gone: \(boostedLines.map(\.text))")
-        let boosted = try edgeGreenPixels(in: boostedImage)
+        let page = try PageReading(host.window)
+        XCTAssertFalse(page.text.contains("muscle memory"), "The text tag is gone: \(page.text)")
+        let boosted = try edgeGreenPixels(in: page.image)
         XCTAssertGreaterThan(boosted.left, 200, "Chest's card should carry the green edge")
         XCTAssertEqual(boosted.right, 0, "Triceps' card carries no bonus, so no green edge")
 
@@ -183,7 +182,7 @@ final class PhoneOutcomePresentationTests: XCTestCase {
             performStoredAction: { _ in }, openAdventureLog: {}, revealImmediately: true))
         defer { plainHost.close() }
         try await settle()
-        let plain = try edgeGreenPixels(in: recognizedWindowLines(plainHost.window).image)
+        let plain = try edgeGreenPixels(in: windowPicture(plainHost.window))
         XCTAssertEqual(plain.left + plain.right, 0, "No skill carries a bonus, so no edge is drawn")
     }
 
@@ -238,12 +237,14 @@ final class PhoneOutcomePresentationTests: XCTestCase {
                                      outcomes: [outcome.id: outcome])
         let inbox = PhoneOutcomeInbox(clientProvider: { api })
         await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .response)
-        let host = try PhoneOutcomeTestHost(PhoneTestOutcomeDetail(inbox: inbox, revealImmediately: true))
+        let host = try WorkoutViewHost(PhoneTestOutcomeDetail(inbox: inbox, revealImmediately: true))
         defer { host.close() }
         try await settle()
         try await settle()
-        let text = try host.renderedText(test: self, name: "canonical-reduced-motion")
-            .replacingOccurrences(of: "\\s*→\\s*", with: " → ", options: .regularExpression)
+        // Read once, because the facts must be there by now, and at 1x, where both arrows are found.
+        let page = try PageReading(host.window, scale: 1)
+        host.attach(page.image, to: self, name: "canonical-reduced-motion")
+        let text = page.text.replacingOccurrences(of: "\\s*→\\s*", with: " → ", options: .regularExpression)
         XCTAssertFalse(text.contains("4 levels gained!"), "A raised-level receipt has no level-count card: \(text)")
         XCTAssertFalse(text.contains("fitness level"), "A legacy receipt has no snapshot for a Fitness tile: \(text)")
         // The stored aggregate body ("Chest 1 → 4 · Triceps 1 → 2") is no
@@ -651,12 +652,9 @@ private final class PhoneOutcomeTestHost {
     /// alongside its lowercased text, so a check can tell not just *whether*
     /// a string is visible but *where* — e.g. which row it renders under.
     func recognizedLines(test: XCTestCase, name: String) throws -> [(text: String, box: CGRect)] {
-        let (image, recognized) = try recognizedWindowLines(window)
-        let screenshot = XCTAttachment(image: image)
-        screenshot.name = name
-        screenshot.lifetime = .keepAlways
-        test.add(screenshot)
-        let lines: [(text: String, box: CGRect)] = recognized.map { line in
+        let page = try PageReading(window)
+        test.add(pictureAttachment(page.image, name: name))
+        let lines: [(text: String, box: CGRect)] = page.lines.map { line in
             (line.text.replacingOccurrences(of: "w'orkout", with: "workout")
                 .trimmingCharacters(in: .whitespaces), line.box)
         }

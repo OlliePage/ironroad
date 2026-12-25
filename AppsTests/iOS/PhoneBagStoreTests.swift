@@ -110,7 +110,8 @@ struct PhoneBagStoreTests {
     }
 
     private func settle(_ gate: Gate) async {
-        for _ in 0..<10_000 {
+        let deadline = ContinuousClock.now + workoutTestWaitLimit
+        while ContinuousClock.now < deadline {
             if await gate.entered { return }
             await Task.yield()
         }

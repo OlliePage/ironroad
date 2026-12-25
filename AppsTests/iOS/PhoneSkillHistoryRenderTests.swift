@@ -33,13 +33,11 @@ final class PhoneSkillHistoryRenderTests: XCTestCase {
                 renderer.scale = 3
                 let image = try XCTUnwrap(renderer.uiImage)
                 XCTAssertEqual(image.size.width, width)
-                let attachment = XCTAttachment(image: image)
-                attachment.name = "PC8-skill-history-\(state)-\(Int(width))"
-                attachment.lifetime = .keepAlways
-                add(attachment)
+                add(pictureAttachment(image, name: "PC8-skill-history-\(state)-\(Int(width))"))
+                // Read at 1x: from a larger picture Vision reads "Active" as "fctive", and can
+                // lose the pixel comma in "1,320".
                 renderer.scale = 1
-                let text = try recognizedLines(fine: image, coarse: XCTUnwrap(renderer.uiImage), height: image.size.height)
-                    .map(\.text).joined(separator: " ")
+                let text = try PageReading.lines(in: XCTUnwrap(renderer.uiImage)).map(\.text).joined(separator: " ")
                 XCTAssertTrue(text.contains("training xp"), text)
                 let expected = state == "paused" ? "paused" : state == "decaying" ? "decaying" : "safe"
                 XCTAssertTrue(text.contains(expected), text)

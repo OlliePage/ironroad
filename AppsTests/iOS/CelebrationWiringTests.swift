@@ -91,7 +91,8 @@ struct CelebrationWiringTests {
             feedback: feedback)
         await model.refresh()
         let write = Task { await model.equip(copyID: initial.copyID) }
-        for _ in 0..<10_000 { if await gate.entered { break }; await Task.yield() }
+        let deadline = ContinuousClock.now + workoutTestWaitLimit
+        while await !gate.entered, ContinuousClock.now < deadline { await Task.yield() }
         let entered = await gate.entered
         #expect(entered)
         settings.readKey = "different-account"

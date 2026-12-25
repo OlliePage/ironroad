@@ -1,3 +1,4 @@
+import CryptoKit
 import IronroadCore
 import SwiftUI
 import Vision
@@ -699,7 +700,7 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
         try await settle()
 
         func views(_ root: UIView) -> [UIView] { [root] + root.subviews.flatMap(views) }
-        let (_, lines) = try recognizedWindowLines(host.window)
+        let lines = try PageReading(host.window).lines
         let tabs = lines.filter { $0.text.contains("workouts") || $0.text.contains("collections") }
         XCTAssertFalse(tabs.isEmpty, "Three tabs (with Collections) must be readable: \(lines.map(\.text))")
         // Vision's boxes are normalised with the origin at the bottom left.
@@ -1066,9 +1067,9 @@ final class WorkoutViewHost {
     }
 
     func renderedText(test: XCTestCase, name: String) throws -> String {
-        let (image, text) = try recognizedText()
-        attach(image, to: test, name: name)
-        return text
+        let page = try PageReading(window)
+        attach(page.image, to: test, name: name)
+        return page.text
     }
 
     /// Reads the window until `condition` accepts its text and returns that text.
@@ -1083,16 +1084,23 @@ final class WorkoutViewHost {
     /// Mac a single read can outlast the wait.
     func renderedText(test: XCTestCase, name: String, timeout: Duration = .seconds(10),
                       until condition: (String) -> Bool) async throws -> String {
+        try await renderedPage(test: test, name: name, timeout: timeout, until: condition).text
+    }
+
+    /// The same wait, for a test that also asks where a line is or what is drawn
+    /// beside it. It gets the picture and the places of the reading that was
+    /// accepted, so the page need not be read again.
+    func renderedPage(test: XCTestCase, name: String, timeout: Duration = .seconds(10),
+                      until condition: (String) -> Bool) async throws -> PageReading {
         let clock = ContinuousClock()
         let deadline = clock.now.advanced(by: timeout)
-        let scales: [CGFloat] = [1, 1.25, 1.5, 2]
         var tries = 0
         while true {
-            let isLast = tries >= scales.count - 1 && clock.now >= deadline
-            let (image, text) = try recognizedText(coarseScale: scales[tries % scales.count])
-            if condition(text) || isLast {
-                attach(image, to: test, name: name)
-                return text
+            let isLast = tries >= PageReading.scales.count - 1 && clock.now >= deadline
+            let page = try PageReading(window, scale: PageReading.scales[tries % PageReading.scales.count])
+            if condition(page.text) || isLast {
+                attach(page.image, to: test, name: name)
+                return page
             }
             tries += 1
             try await Task.sleep(for: .milliseconds(50))
@@ -1137,58 +1145,84 @@ final class WorkoutViewHost {
         return (field, keyboard)
     }
 
-    private func recognizedText(coarseScale: CGFloat = 1) throws -> (image: UIImage, text: String) {
-        let (image, lines) = try recognizedWindowLines(window, coarseScale: coarseScale)
-        return (image, lines.map(\.text).joined(separator: " "))
-    }
-
     /// What the window shows now, without reading it.
-    func picture() -> UIImage { windowSnapshot(window, scale: window.traitCollection.displayScale) }
+    func picture() -> UIImage { windowPicture(window) }
 
     func attach(_ image: UIImage, to test: XCTestCase, name: String) {
-        let attachment = XCTAttachment(image: image)
-        attachment.name = name; attachment.lifetime = .keepAlways; test.add(attachment)
+        test.add(pictureAttachment(image, name: name))
     }
 }
 
-/// Reads `window`'s text a line at a time, lowercased, with each line's
-/// normalized bottom-left-origin box, and returns the screen-scale image for
-/// attaching. Both pictures are taken before either is read, so a running
-/// animation is caught at one moment rather than two.
+/// A picture to keep with the test's result. The window is drawn in 16 bits a
+/// colour, and XCTest needs 0.2 to 0.4 seconds to pack such a picture. In the 8
+/// bits that a screen shows it takes less than 0.1.
 @MainActor
-func recognizedWindowLines(
-    _ window: UIWindow, coarseScale: CGFloat = 1
-) throws -> (image: UIImage, lines: [(text: String, box: CGRect)]) {
-    let screen = windowSnapshot(window, scale: window.traitCollection.displayScale)
-    let coarse = windowSnapshot(window, scale: coarseScale)
-    return (screen, try recognizedLines(fine: screen, coarse: coarse, height: window.bounds.height))
+func pictureAttachment(_ image: UIImage, name: String) -> XCTAttachment {
+    let format = UIGraphicsImageRendererFormat()
+    format.scale = image.scale
+    format.preferredRange = .standard
+    let png = UIGraphicsImageRenderer(size: image.size, format: format).pngData { _ in image.draw(at: .zero) }
+    let attachment = XCTAttachment(data: png, uniformTypeIdentifier: "public.png")
+    attachment.name = name
+    attachment.lifetime = .keepAlways
+    return attachment
 }
 
-/// Reads one picture drawn at two scales. On the iOS 27 simulator (Xcode
-/// 27.0, 4 Oct 2026) Vision misreads a correct render differently by image
-/// size. From 1.5x up it runs words together ("levelis now 30") and reads the
-/// pixel-font stat tiles as upside-down text ("52+ 8i <li"); at 1x those read
-/// word for word, but print under about 15 points is too few pixels tall
-/// ("visiton"). So each line comes from the 1x reading unless it is that
-/// small, when the screen-scale reading of the same place replaces it. Each
-/// line on screen is still read once.
-func recognizedLines(fine: UIImage, coarse: UIImage, height: CGFloat) throws -> [(text: String, box: CGRect)] {
-    let sharp = try textLines(in: fine)
-    return try textLines(in: coarse).map { line in
-        guard line.box.height * height < 15 else { return line }
-        // Only lines that fit inside this one, so a screen-scale line spanning
-        // several 1x lines (a row of tab labels) never repeats its neighbours.
-        let inside = sharp.filter { line.box.insetBy(dx: -0.01, dy: -0.01).contains($0.box) }
-            .sorted { $0.box.minX < $1.box.minX }
-        guard !inside.isEmpty else { return line }
-        return (spaced(line.text, sharper: inside.map(\.text).joined(separator: " ")), line.box)
+/// A page that was read once: its picture at the screen's size, for the test's
+/// result, and its lines, lowercased, each with Vision's normalized box, whose
+/// origin is at the bottom left.
+///
+/// Every size of picture makes Vision misread one to three words in a hundred,
+/// and each size misreads others. Until 25 December 2026 a page was read at 1x
+/// and at 3x, and small print was taken from the second. On 87 pages of these
+/// tests that missed 45 of 1,664 words; one reading at 1.5x missed 33, in half
+/// the time. Where a word is lost or two run together ("80kg"), wait for it with
+/// `renderedText(test:name:until:)`: that reads the page again at another size.
+@MainActor
+struct PageReading {
+    /// The sizes to read a page at, the best one first. It comes twice, so that a
+    /// page that changed just after the first reading is judged at that size too.
+    static let scales: [CGFloat] = [1.5, 1.5, 1, 2, 1.25, 3]
+
+    let image: UIImage
+    let lines: [(text: String, box: CGRect)]
+    var text: String { lines.map(\.text).joined(separator: " ") }
+
+    /// Both pictures are taken before either is used, so a running animation is
+    /// caught at one moment rather than two.
+    init(_ window: UIWindow, scale: CGFloat = scales[0]) throws {
+        image = windowPicture(window)
+        lines = try Self.lines(in: windowSnapshot(window, scale: scale))
+    }
+
+    /// Vision reads the same picture the same way every time, so a page that has
+    /// not changed is not read again.
+    private static var read: [CryptoKit.SHA256.Digest: [(text: String, box: CGRect)]] = [:]
+
+    static func lines(in image: UIImage) throws -> [(text: String, box: CGRect)] {
+        let picture = try XCTUnwrap(image.cgImage)
+        var pixels = CryptoKit.SHA256()
+        pixels.update(data: Data("\(picture.width) by \(picture.height)".utf8))
+        pixels.update(data: try XCTUnwrap(picture.dataProvider?.data as Data?))
+        let key = pixels.finalize()
+        if let lines = read[key] { return lines }
+        let request = VNRecognizeTextRequest()
+        request.recognitionLevel = .accurate
+        request.usesLanguageCorrection = false
+        request.recognitionLanguages = ["en-GB"]
+        try VNImageRequestHandler(cgImage: picture).perform([request])
+        let lines = (request.results ?? []).compactMap { observation in
+            observation.topCandidates(1).first.map { (latinLookalikes($0.string.lowercased()), observation.boundingBox) }
+        }
+        read[key] = lines
+        return lines
     }
 }
 
-/// The sharper reading, unless the two differ only in their spaces: then the
-/// 1x one, which keeps the words apart.
-func spaced(_ coarse: String, sharper: String) -> String {
-    coarse.filter { !$0.isWhitespace } == sharper.filter { !$0.isWhitespace } ? coarse : sharper
+/// What a window shows now, at the screen's own size.
+@MainActor
+func windowPicture(_ window: UIWindow) -> UIImage {
+    windowSnapshot(window, scale: window.traitCollection.displayScale)
 }
 
 @MainActor
@@ -1201,17 +1235,6 @@ private func windowSnapshot(_ window: UIWindow, scale: CGFloat) -> UIImage {
     }
 }
 
-private func textLines(in image: UIImage) throws -> [(text: String, box: CGRect)] {
-    let request = VNRecognizeTextRequest()
-    request.recognitionLevel = .accurate
-    request.usesLanguageCorrection = false
-    request.recognitionLanguages = ["en-GB"]
-    try VNImageRequestHandler(cgImage: XCTUnwrap(image.cgImage)).perform([request])
-    return (request.results ?? []).compactMap { observation in
-        observation.topCandidates(1).first.map { (latinLookalikes($0.string.lowercased()), observation.boundingBox) }
-    }
-}
-
 /// Vision sometimes returns Cyrillic lookalikes for the pixel font's Latin
 /// letters ("+83 хр" for "+83 xp"). The app draws only English, so each is a
 /// misread of the Latin letter it resembles.
@@ -1219,4 +1242,35 @@ private func latinLookalikes(_ text: String) -> String {
     let latin: [Character: Character] = ["а": "a", "е": "e", "о": "o", "р": "p", "с": "c", "у": "y",
                                          "х": "x", "к": "k", "м": "m", "т": "t", "н": "h", "і": "i"]
     return String(text.map { latin[$0] ?? $0 })
+}
+
+/// "That is not on the page" is worth only as much as the reading: words that are
+/// drawn and not read pass for absent ones. So one reading must find the app's
+/// small print, from 8 points up, in type and colours like the app's.
+@MainActor
+final class PageReadingTests: XCTestCase {
+    func testOneReadingFindsTheSmallestPrint() throws {
+        let prints: [(words: String, font: Font, tracking: CGFloat, colour: Color)] = [
+            ("SHOULDERS XP", .system(size: 8, weight: .heavy), 0.45, IronroadStyle.header),
+            ("LAST SETS", .system(size: 8, weight: .heavy), 0.4, IronroadStyle.header),
+            ("POWER LEVEL", .system(size: 9, weight: .bold), 1, IronroadStyle.muted),
+            ("REVISION HISTORY", .system(size: 9, weight: .heavy), 0.5, IronroadStyle.header),
+            ("RECENT CHANGES", .system(size: 9, weight: .bold), 1.1, IronroadStyle.header),
+            ("Estimated from working sets", .system(size: 9, weight: .medium), 0, IronroadStyle.muted),
+            ("RECORDED SKILL CHANGES", .system(size: 10, weight: .bold), 1.2, IronroadStyle.header),
+            ("WARMING UP", .system(size: 10, weight: .heavy), 1.1, IronroadStyle.figure),
+            ("Manage this optional connection in Settings.", .system(size: 10), 0, IronroadStyle.subdued),
+            ("NONE ACTIVE", IronroadStyle.gameFont(size: 10), 0.8, IronroadStyle.muted),
+            ("Until Sunday evening", IronroadStyle.font(.label, size: 10), 0, IronroadStyle.muted),
+            ("Triceps", IronroadStyle.gameFont(size: 13), 0, IronroadStyle.cream),
+        ]
+        let host = try WorkoutViewHost(VStack(alignment: .leading, spacing: 16) {
+            ForEach(prints, id: \.words) { print in
+                Text(print.words).font(print.font).tracking(print.tracking).foregroundStyle(print.colour)
+            }
+        }.frame(maxWidth: .infinity, maxHeight: .infinity).background(IronroadStyle.well))
+        defer { host.close() }
+        let text = try host.renderedText(test: self, name: "smallest-print")
+        for print in prints { XCTAssertTrue(text.contains(print.words.lowercased()), "\(print.words): \(text)") }
+    }
 }

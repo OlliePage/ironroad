@@ -273,9 +273,9 @@ final class PhonePersonalBestPresentationTests: XCTestCase {
         let exercise = try XCTUnwrap(detail.exercises.first { $0.index == 5 })
         let host = try WorkoutViewHost(NavigationStack { PhoneExerciseDetailScreen(exercise: exercise, workout: detail) })
         defer { host.close() }
-        _ = try await host.renderedText(test: self, name: "personal-best-exercise-page",
+        let page = try await host.renderedPage(test: self, name: "personal-best-exercise-page",
             until: { $0.contains("xp gained") && $0.contains("105") })
-        let (image, lines) = try recognizedWindowLines(host.window)
+        let image = page.image, lines = page.lines
         let text = lines.map(\.text).joined(separator: " | ")
         // Vision's boxes start at the bottom left: lower on screen is a smaller midY.
         func row(_ weight: String) throws -> CGRect {
@@ -313,9 +313,9 @@ final class PhonePersonalBestPresentationTests: XCTestCase {
             PhoneWorkoutSkillSourcesScreen(detail: Self.longWorkout(), skill: .chest, depth: PhoneShellNavigationDepth.secondPush)
         })
         defer { host.close() }
-        let text = try await host.renderedText(test: self, name: "personal-best-skill-page",
+        let page = try await host.renderedPage(test: self, name: "personal-best-skill-page",
             until: { $0.contains("bench press") && $0.contains("cable fly") })
-        let (image, lines) = try recognizedWindowLines(host.window)
+        let image = page.image, lines = page.lines, text = page.text
         let best = try XCTUnwrap(lines.first { $0.text.contains("bench press") }, text).box
         let other = try XCTUnwrap(lines.first { $0.text.contains("cable fly") }, text).box
         XCTAssertGreaterThan(try rosettePixels(in: image, beside: best), 60, text)
@@ -334,9 +334,9 @@ final class PhonePersonalBestPresentationTests: XCTestCase {
                 ]))
         }.environmentObject(fixture.settings))
         defer { host.close() }
-        let text = try await host.renderedText(test: self, name: "personal-best-lift-record",
+        let page = try await host.renderedPage(test: self, name: "personal-best-lift-record",
             until: { $0.contains("2026") && $0.contains("2023") })
-        let (_, lines) = try recognizedWindowLines(host.window)
+        let lines = page.lines, text = page.text
         let marks = lines.filter { $0.text.contains("new best") }
         XCTAssertEqual(marks.count, 1, text)
         XCTAssertTrue(text.contains("110") && text.contains("116"), text)
@@ -463,15 +463,8 @@ final class PhonePersonalBestPresentationTests: XCTestCase {
     }
 
     private func captureRowFrame(_ host: WorkoutViewHost, name: String) throws -> Data {
-        let window = host.window
-        window.layoutIfNeeded()
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = window.traitCollection.displayScale
-        let image = UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
-            window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
-        }
-        let attachment = XCTAttachment(image: image)
-        attachment.name = name; attachment.lifetime = .keepAlways; add(attachment)
+        let image = host.picture()
+        host.attach(image, to: self, name: name)
         return try XCTUnwrap(image.pngData())
     }
 
