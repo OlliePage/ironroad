@@ -65,9 +65,9 @@ release is in the
   first stopped on something the app had changed in September or October, because
   nothing had run them since. Corrected, the notifications, a workout removed and a new
   best passed on the app as released. A workout sent passed on the app of the next build.
-  The lost fight has not passed yet: it stopped twice more, both times on the test's own
-  set-up, and the corrected test has not run since. The corrected tests came with the
-  release of 25 December 2026.
+  The lost fight stopped twice more, both times on the test's own set-up, and passed on
+  25 December 2026, corrected once more. The other corrected tests came with the release
+  of that day.
 - This Mac was slowed throughout: macOS reported a heat emergency, the fan read
   0 rpm, and the processor ran at 0.8 GHz where an M4 reaches about 4.4. Times
   measured on it are long. Read them as comparisons.

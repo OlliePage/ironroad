@@ -153,15 +153,8 @@ chest to the open one: on a fast Mac the picture was taken halfway.
 
 The app's code is the same in all of these commits.
 
-**Still to run, after the release.** Ollie asked on 25 December 2026 for the merge and the release first, and the
-runbook keeps the long screen-test run out of a release's way:
-
-- every test that taps through the iPhone app, 168 of them. Those for the changes in this
-  branch have passed; the rest are there to show that nothing else broke
-- with a practice server: a lost fight, which has never passed, and a workout removed and the
-  notifications, which passed on December's app and have not on this branch
-- five of the Watch's tap-through tests. They accept only a 40 or 45 mm Watch, and the one here is
-  larger
+**Run after the release**, on the same code: [the release's record](../operations/2026-12-25-small-faults-release.md#afterwards-on-the-same-code) has the results. They found no
+fault in the app; eight tests no longer fitted it and have been mended.
 
 ## What was not checked
 

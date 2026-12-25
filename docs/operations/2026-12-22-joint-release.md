@@ -63,7 +63,7 @@ Not run on this Mac:
   notifications, a lost fight, a new best and the phone's own uploads were tried with a practice server
   after the TestFlight upload. The uploads passed as they were. The other five tests had fallen behind the
   app. Once corrected, three passed on this app and one, a workout sent, on the next build's. The lost
-  fight has not passed yet.
+  fight passed on 25 December 2026.
 - The Python suites of `tools/character`, `tools/world` and `tools/art`: they need packages this Mac does
   not have, and this release changes none of those tools. `tools/art/validate_art.py` passes.
 

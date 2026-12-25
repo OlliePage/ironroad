@@ -82,8 +82,9 @@ built from master `f9fbe5e0`, the same commit as the server.
 
 - **In the upload run**: 5,563 package tests, the 443 tests of the release scripts, and, for the first time in a
   release, the check of the app on simulators (`scripts/app_check.py`): all 1,124 tests inside the iPhone app, the four
-  screen tests, and all 259 tests inside the Watch app. None failed, and nothing was left out. The scripts' tests
-  skipped two of their own.
+  screen tests, and all 259 tests inside the Watch app. None failed, and no part was left out. Three skipped
+  themselves: two of the scripts', and the phone's own upload, which needs a practice server and
+  [ran afterwards](#afterwards-on-the-same-code).
 - **Before the merges**, on this Mac and on the same code: the package tests and the tests inside both apps, nine more
   tests that tap through the iPhone app, and 15 of the 20 that tap through the Watch app. The other five refuse the
   size of this Mac's Watch simulator.
@@ -108,13 +109,34 @@ sample of one test that was 72% of the time, and each page is read twice. Shorte
 is the next step towards 20 minutes ([runbook](production-runbook.md#a-release-in-20-minutes)). The Mac plays a part
 too: its own fan does not turn, and just after the release it ran at 2.3 GHz, about half its full speed.
 
-## Still to run, or to do
+## Afterwards, on the same code
 
-- **Tests that tap through the iPhone app**: 164 had not run on this code when this page was written. They never stand
-  in front of a release. What they find is fixed in the next build.
-- **Tests against a practice server**: taking a workout away, and its notifications, passed on December's app and not
-  again on this one. The one for a lost fight has never passed.
-- **Five Watch tests** need a 40 or 45 mm Watch simulator.
+On 25 December 2026, on this Mac's own simulators, with the app exactly as it was tested for the upload.
+
+| Tests | Result |
+|---|---|
+| The 164 tests that tap through the iPhone app and had not run on this code (four stood in front of the release) | 149 passed, 2 failed, 13 were skipped: 11 of these need a practice server or a helper, and 2 only take pictures |
+| Seven of those 11, against a practice server with the same code | All passed: a fight to its end (once won, once lost), running away, a workout sent, a workout taken away, a new best, the fade warning and the cached Energy receipt |
+| One more of the 11, with a helper of its own | Passed: the notifications of two level-ups, opened up and tapped |
+| The phone's own upload, against the practice server | Passed: a test inside the app, which the release run had skipped |
+| The five Watch tests that need a small Watch | All passed on a 40 mm Watch, with a build that differs from the released one only in the text of What's new |
+
+**None of them found a fault in the app.** Eight no longer fitted it, or tripped over the way they were written: the two
+that failed, five of the seven with a practice server, and one on the Watch. They are mended in branch
+`claude/screen-test-finds` (card `qa-screen-tests-dec25`), and the rows below the first are with the mended tests. The
+lessons page in that branch says how to avoid each.
+
+- **Running away from a fight passed for the first time.** The test had skipped itself since it was written on 6
+  September, because no practice player could run. Since 28 September that takes Endurance 50; four long runs give it.
+- **A lost fight passed again**, for the first time since 6 September. In December the test had always stopped before
+  the fight began.
+- **A notification on the Watch** scrolls, says what it should and opens the right result. That test needs the message
+  sent to it while it waits, and looked for a Dismiss row that watchOS 27 no longer has.
+- **Three of the eleven stay untried**: the Energy cycle needs a runner, and the two of the skill history a fixture,
+  that are not in the repository.
+
+## Still to do
+
 - **Not looked at by eye**: the first start of this build from TestFlight, an outfit's total, a loot box with an
   outfit piece in it, drinking a shake, the banner of a bonus weekend, and a new find on the Watch.
 - **For Ollie, because they need a key**: `/health/report`, `/diaries` and `scripts/verify-notifications.sh`; and

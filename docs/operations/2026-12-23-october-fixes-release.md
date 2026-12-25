@@ -100,9 +100,10 @@ built from master `a44e2e9a`: the release above, the lamp and button fixes of
   workout removed, the notifications, a lost fight, a new best and the phone's own uploads. The uploads passed as they
   were. Each of the other five first stopped on something the app had changed in September or October, because nothing
   had run them since. Corrected, the notifications, a workout removed and a new best passed on the app as released.
-  A workout sent passed on the app of the next build. The lost fight has not passed yet: it stopped twice more, both
-  times on the test's own set-up, and the corrected test has not run since. The corrected tests came with the
-  [release of 25 December](2026-12-25-small-faults-release.md).
+  A workout sent passed on the app of the next build. The lost fight stopped twice more, both times on the test's own
+  set-up, and passed on 25 December, corrected once more, on the app of
+  [that day's release](2026-12-25-small-faults-release.md#afterwards-on-the-same-code). The other corrected tests came
+  with that release.
 - Run from the main checkout as `IRONROAD_SLOW_MAC=12 make update`. The setting lengthens the time limits for a
   slow Mac and leaves out no check. This run would have kept within the usual limits.
 

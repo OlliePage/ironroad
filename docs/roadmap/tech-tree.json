@@ -12514,6 +12514,7 @@
         "pl-release-tool-faults"
       ],
       "evidence": [
+        "After the release, on the same code: 164 more tests that tap through the iPhone app, nine that need a practice server or a helper, and five on a small Watch found no fault in it",
         "docs/operations/2026-12-25-small-faults-release.md",
         "teardown 2026-12-25: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
       ],

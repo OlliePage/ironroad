@@ -178,8 +178,9 @@ Thirteen tap-through tests need a practice server, a helper on the Mac or a swit
 runs them between releases. Five of them were run after December's release: a workout sent, a
 workout removed, the notifications, a lost fight and a new best. Each stopped on something the app
 had changed between 13 September and 15 October, and none of those stops was a fault in it. They
-have been brought up to date with the app, and a failure in one no longer hangs the run. The other
-eight have not been tried. [The lessons page](../lessons-learned.md#the-phone-acceptance-runner-rots-whenever-settings-moves)
+have been brought up to date with the app, and a failure in one no longer hangs the run. On 25
+December the fade warning, running away from a fight and the cached Energy receipt were run as well.
+Of the last five, two only take pictures and three remain untried. [The lessons page](../lessons-learned.md#the-phone-acceptance-runner-rots-whenever-settings-moves)
 lists what they had missed.
 
 The lost fight stopped again after that, and for a while looked like a fault of its own. The
@@ -203,15 +204,8 @@ tests that open a page during a rub now say themselves when the iPhone answers.
 
 The app's code is the same in all of these commits but the last.
 
-**Still to run, after the release.** Ollie asked on 25 December 2026 for the merge and the release first, and the
-runbook keeps the long screen-test run out of a release's way:
-
-- every test that taps through the iPhone app, 168 of them. Those for the changes in this
-  branch have passed; the rest are there to show that nothing else broke
-- with a practice server: a lost fight, which has never passed, and a workout removed and the
-  notifications, which passed on December's app and have not on this branch
-- five of the Watch's tap-through tests. They accept only a 40 or 45 mm Watch, and the one here is
-  larger
+**Run after the release**, on the same code: [the release's record](../operations/2026-12-25-small-faults-release.md#afterwards-on-the-same-code) has the results. They found no
+fault in the app; eight tests no longer fitted it and have been mended.
 
 ## What was not checked
 
