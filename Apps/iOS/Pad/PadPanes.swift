@@ -1,0 +1,117 @@
+import IronroadCore
+import SwiftUI
+
+/// The pieces every iPad page is put together from: a pane, the bronze outline
+/// of what is chosen, and the line that joins it to what it opened.
+enum PadPanes {
+    static let gap: CGFloat = 14
+    static let cornerRadius: CGFloat = 12
+    static let neckHeight: CGFloat = 30
+    static let outline = PhoneShellOverlayLayout.outlineColour
+    static let outlineWidth: CGFloat = 1.5
+    /// Reading text and buttons stop growing here, however wide the pane.
+    static let readingWidth: CGFloat = 620
+    static let buttonWidth: CGFloat = 360
+
+    /// A page's own measured width decides how many panes stand side by side.
+    static let twoPanes: CGFloat = 640
+    static let threePanes: CGFloat = 960
+}
+
+private struct ShellPaneDepthKey: EnvironmentKey {
+    static let defaultValue = 0
+}
+
+extension EnvironmentValues {
+    /// How many pages lie under this one in the iPhone's stack that, on iPad,
+    /// stand beside it instead. Back is drawn only for what is really covered.
+    var shellPaneDepth: Int {
+        get { self[ShellPaneDepthKey.self] }
+        set { self[ShellPaneDepthKey.self] = newValue }
+    }
+}
+
+/// A pane that pages push inside. Its first page has no Back, because what it
+/// was opened from is still in view beside it.
+///
+/// `depth` is the iPhone depth of that first page: `PhoneShellNavigationDepth.firstPush`
+/// for a page the iPhone pushes over a tab's own.
+struct PadDetailStack<Route: Hashable, Root: View, Destination: View>: View {
+    @Binding var path: [Route]
+    var depth = PhoneShellNavigationDepth.firstPush
+    @ViewBuilder let root: () -> Root
+    @ViewBuilder let destination: (Route) -> Destination
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            root()
+                .containerBackground(.clear, for: .navigation)
+                .toolbar(.hidden, for: .navigationBar)
+                .navigationDestination(for: Route.self) { route in
+                    destination(route)
+                        .containerBackground(.clear, for: .navigation)
+                        .environment(\.shellPaneDepth, depth - PhoneShellNavigationDepth.root)
+                }
+        }
+        .environment(\.shellPaneDepth, depth - PhoneShellNavigationDepth.root)
+    }
+}
+
+extension View {
+    /// The pane that holds what was opened: darker than the page, in the same
+    /// bronze as the page's own edge.
+    func padWorkPane(padding: CGFloat = 16) -> some View {
+        self.padding(padding)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(RoundedRectangle(cornerRadius: PadPanes.cornerRadius)
+                .fill(Color(red: 0.063, green: 0.071, blue: 0.051).opacity(0.72)))
+            .overlay(RoundedRectangle(cornerRadius: PadPanes.cornerRadius)
+                .strokeBorder(PadPanes.outline, lineWidth: PadPanes.outlineWidth).allowsHitTesting(false))
+    }
+
+    /// The bronze outline of the row or card whose contents are open.
+    /// `joins` draws the short neck to the pane beside or below it, across
+    /// `gap`. Only a neighbour is joined: a line run through other things on
+    /// the way reads as a mistake.
+    func padChosen(_ isChosen: Bool, joins edge: Edge? = nil, gap: CGFloat = PadPanes.gap,
+                   cornerRadius: CGFloat = 7) -> some View {
+        overlay {
+            if isChosen {
+                RoundedRectangle(cornerRadius: cornerRadius)
+                    .strokeBorder(PadPanes.outline, lineWidth: PadPanes.outlineWidth)
+                    .allowsHitTesting(false)
+            }
+        }
+        .overlay(alignment: edge == .bottom ? .bottom : .trailing) {
+            if isChosen, let edge { PadNeck(edge: edge, gap: gap) }
+        }
+    }
+
+    /// The pointer lights only what a tap would act on. A finger sees nothing.
+    func padHover(cornerRadius: CGFloat = 7) -> some View {
+        contentShape(.hoverEffect, RoundedRectangle(cornerRadius: cornerRadius))
+            .hoverEffect(.highlight)
+    }
+}
+
+private struct PadNeck: View {
+    let edge: Edge
+    let gap: CGFloat
+
+    var body: some View {
+        let sideways = edge == .trailing
+        // It overlaps both outlines by their own width, so neither shows through it.
+        let length = gap + 2 * PadPanes.outlineWidth
+        Rectangle().fill(Color(red: 0.14, green: 0.16, blue: 0.12))
+            .overlay(alignment: sideways ? .top : .leading) { line(sideways) }
+            .overlay(alignment: sideways ? .bottom : .trailing) { line(sideways) }
+            .frame(width: sideways ? length : PadPanes.neckHeight, height: sideways ? PadPanes.neckHeight : length)
+            .offset(x: sideways ? gap + PadPanes.outlineWidth : 0, y: sideways ? 0 : gap + PadPanes.outlineWidth)
+            .allowsHitTesting(false)
+    }
+
+    private func line(_ sideways: Bool) -> some View {
+        Rectangle().fill(PadPanes.outline)
+            .frame(width: sideways ? nil : PadPanes.outlineWidth, height: sideways ? PadPanes.outlineWidth : nil)
+    }
+}

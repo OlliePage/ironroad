@@ -124,6 +124,8 @@ enum PhoneWorkoutXPToastLayout {
 struct PhoneWorkoutOutcomeBanner: View {
     @ObservedObject var inbox: PhoneOutcomeInbox
     let inFight: Bool
+    /// Below the iPhone's top bar of tabs, which the small one must not cover.
+    var smallTopInset = PhoneShellOverlayLayout.topRailHeight
     @Environment(\.celebrationFeedback) private var feedback
     @State private var smallLifetime: SmallLifetime?
 
@@ -151,7 +153,7 @@ struct PhoneWorkoutOutcomeBanner: View {
                    PhoneWorkoutXPToastLayout.fits(text: notice.text, availableWidth: geometry.size.width - 34) {
                     smallBanner(content: content, notice: notice, identity: identity)
                         .padding(.horizontal, 17)
-                        .padding(.top, PhoneShellOverlayLayout.topRailHeight)
+                        .padding(.top, smallTopInset)
                 } else {
                     PhoneOutcomeBanner(content: content, renderIdentity: identity,
                         open: { inbox.selectBanner() },

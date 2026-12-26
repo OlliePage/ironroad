@@ -41,12 +41,30 @@ struct PhoneShellLayoutTests {
         let size = CGSize(width: 390, height: 740)
         let tab = CGRect(x: 104, y: top ? 6 : 660, width: 88, height: 68)
         let panel = CGRect(x: 18, y: 87, width: 354, height: 560)
-        let shape = PhoneConnectedPanelShape(source: tab, panel: panel, fromTop: top)
+        let shape = PhoneConnectedPanelShape(source: tab, panel: panel, edge: top ? .top : .bottom)
         let path = shape.path(in: CGRect(origin: .zero, size: size))
         #expect(path.contains(CGPoint(x: tab.midX, y: tab.midY)))
         #expect(path.contains(CGPoint(x: panel.midX, y: panel.midY)))
         #expect(path.contains(CGPoint(x: tab.midX, y: top ? 80 : 652)))
         #expect(!path.contains(CGPoint(x: 2, y: panel.midY)))
+    }
+
+    @Test("On iPad the outline leaves its tab sideways, and stays inside that tab's own tile",
+          arguments: [CGSize(width: 1362, height: 985), CGSize(width: 1196, height: 787), CGSize(width: 730, height: 1086)])
+    func railOutline(_ size: CGSize) throws {
+        let layout = ShellLayout.make(size: size, inFight: false)
+        let rail = try #require(layout.rail)
+        for index in 0..<9 {
+            let tab = CGRect(x: 0, y: CGFloat(index) * layout.railTabHeight, width: rail.width, height: layout.railTabHeight)
+            let path = PhoneConnectedPanelShape(source: tab, panel: layout.panel, edge: .leading)
+                .path(in: CGRect(origin: .zero, size: size))
+            #expect(path.contains(CGPoint(x: tab.midX, y: tab.midY)))
+            #expect(path.contains(CGPoint(x: layout.panel.midX, y: layout.panel.midY)))
+            let gap = (rail.maxX + layout.panel.minX) / 2
+            #expect(path.contains(CGPoint(x: gap, y: tab.midY)))
+            #expect(!path.contains(CGPoint(x: gap, y: tab.minY + 2)))
+            #expect(!path.contains(CGPoint(x: gap, y: tab.maxY - 2)))
+        }
     }
 
     @Test("The well preserves both rails on different phones and expands for a fight", arguments: [CGSize(width: 375, height: 650), CGSize(width: 402, height: 756)])

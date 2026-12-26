@@ -92,6 +92,11 @@ struct PhoneRootScreen: View {
             totalXPBySkill: Dictionary(uniqueKeysWithValues: viewModel.snapshots.map { ($0.skill, $0.totalXP) }))
     }
     @State private var tabFrames: [ShellDestination: CGRect] = [:]
+    /// The frame last drawn. It remembers which side of the iPad's width the
+    /// window was on, and places what floats above the shell.
+    @State private var shellLayout = ShellLayout.make(size: .zero, inFight: false)
+    /// What is open on each page, kept above anything a turn or a resize rearranges.
+    @State private var place = ShellPlace()
     @State private var settingsPresentationID = UUID()
     /// Set for one presentation of Settings: the one a CONNECT button opens,
     /// which arrives at Connection rather than the overview.
@@ -297,12 +302,17 @@ struct PhoneRootScreen: View {
     private var shellPresentation: some View {
         ZStack {
             IronroadStyle.background.ignoresSafeArea()
+            if shellLayout.style == .pad, !Self.previewsWorld {
+                PadGateBackdrop(isDimmed: !shell.isShowingJourney).ignoresSafeArea()
+            }
 
             GeometryReader { proxy in
-                let well = PhoneShellOverlayLayout.wellFrame(in: proxy.size, inFight: fight.isInFight)
+                let layout = ShellLayout.make(size: proxy.size, inFight: fight.isInFight, previous: shellLayout.style)
+                let well = layout.well
+                let pillarWidth = layout.style == .pad ? 0 : PhoneShellOverlayLayout.sideRailWidth
                 ZStack(alignment: .topLeading) {
                     HStack(spacing: 0) {
-                        PhoneShellPillar().frame(width: PhoneShellOverlayLayout.sideRailWidth)
+                        PhoneShellPillar().frame(width: pillarWidth)
                         TimelineView(.explicit(pauseTimelineDates)) { context in
                             let presentation = decayPause.presentation(at: context.date)
                             ZStack {
@@ -313,6 +323,8 @@ struct PhoneRootScreen: View {
                                                 Color.black.opacity(shell.isShowingJourney ? 0 : 0.55)
                                                     .allowsHitTesting(false)
                                             }
+                                            // The iPad's stands behind the whole window instead.
+                                            .opacity(layout.style == .pad ? 0 : 1)
                                     } else if let session = fight.session {
                                         FightScreen(
                                             session: session,
@@ -356,7 +368,7 @@ struct PhoneRootScreen: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .clipped()
                         .allowsHitTesting(shell.isShowingJourney && !shellOverlayVisible)
-                        PhoneShellPillar(isTrailing: true).frame(width: PhoneShellOverlayLayout.sideRailWidth)
+                        PhoneShellPillar(isTrailing: true).frame(width: pillarWidth)
                     }
                     .frame(width: proxy.size.width, height: well.height)
                     .position(x: proxy.size.width / 2, y: well.midY)
@@ -364,7 +376,7 @@ struct PhoneRootScreen: View {
                     PhoneShellOverlay(
                         destination: shell.openDestination,
                         tabFrames: tabFrames,
-                        wellFrame: well,
+                        layout: layout,
                         onDismiss: { shell.dismiss() },
                         didDismiss: {
                             shellOverlayVisible = false
@@ -372,11 +384,13 @@ struct PhoneRootScreen: View {
                                 settingsOpensConnection = false
                                 settingsPresentationID = UUID()
                             }
-                        }
+                        },
+                        accessory: { titleAccessory(for: $0) }
                     ) { displayed in
                         ZStack {
-                            ForEach(shell.retainedDestinations) { destination in
-                                retainedOverlayContent(for: destination, displayed: displayed)
+                            ForEach(retainedPages(in: layout)) { destination in
+                                retainedOverlayContent(for: destination, displayed: displayed.map { page(for: $0, in: layout) },
+                                                       open: shell.openDestination.map { page(for: $0, in: layout) })
                             }
                         }
                     }
@@ -387,17 +401,30 @@ struct PhoneRootScreen: View {
                         .allowsHitTesting(false)
                         .accessibilityIdentifier("phone.shell.resource-boundary")
                     if chrome.capsule != .hidden {
-                        floatingResources(in: well)
+                        floatingResources(in: layout)
                     }
 
-                    VStack(spacing: 0) {
+                    if let rail = layout.rail {
+                        PhoneShellRail(
+                            groups: ShellDestination.railGroups(inFight: fight.isInFight), layout: layout,
+                            selected: shell.selectedButton, select: { selectTab($0) },
+                            mapLocked: !Self.previewsWorld, hasActiveVisitor: randomEvents.currentEvent != nil)
+                            .frame(height: rail.height)
+                            .position(x: rail.midX, y: rail.midY)
+                        if let open = shell.openDestination, let tab = tabFrames[open] {
+                            // The page's outline runs round its tab too, above the stone.
+                            PhoneConnectedPanelShape(source: tab, panel: layout.panel, edge: .leading)
+                                .stroke(PhoneShellOverlayLayout.outlineColour, lineWidth: 1.5)
+                                .mask(alignment: .leading) { Rectangle().frame(width: rail.maxX) }
+                                .allowsHitTesting(false)
+                        }
+                    } else { VStack(spacing: 0) {
                         if !fight.isInFight {
                             PhoneFrameNavigationBar(
                                 items: ShellDestination.topRow,
                                 selected: shell.selectedButton,
                                 select: { selectTab($0) },
                                 edge: .top,
-                                connectionState: nil,
                                 unseenOutcomeCount: 0,
                                 mapLocked: !Self.previewsWorld,
                                 hasActiveVisitor: randomEvents.currentEvent != nil
@@ -409,12 +436,13 @@ struct PhoneRootScreen: View {
                             selected: shell.selectedButton,
                             select: { selectTab($0) },
                             edge: .bottom,
-                            connectionState: connectionState,
                             unseenOutcomeCount: 0,
                                 mapLocked: !Self.previewsWorld
                         )
-                    }
+                    } }
                 }
+                .environment(\.shellLayout, layout)
+                .onChange(of: layout, initial: true) { _, new in shellLayout = new }
                 .overlay(alignment: .topLeading) {
                     if let source = fitnessGuideSource {
                         Button { fitnessGuideSource = nil } label: { Color.clear.contentShape(Rectangle()) }
@@ -446,17 +474,17 @@ struct PhoneRootScreen: View {
                 .overlay(alignment: .topTrailing) {
                     PhoneNotificationOverlay(inbox: outcomeInbox,
                         showsBell: !fight.isInFight && (shell.openDestination == .home || shell.openDestination == .adventureLog),
-                        topInset: well.minY + 16, availableHeight: max(240, well.height - 76))
+                        topInset: layout.bell.y - 22, trailingInset: proxy.size.width - layout.bell.x - 22,
+                        availableHeight: max(240, well.height - 76))
                 }
                 .overlay(alignment: .top) {
                     PhoneEquipmentToastOverlay(equipment: equipmentModel, bag: bagStore, settings: settings,
                         mayPresent: outcomeInbox.banner == nil && !diaryCelebration.isPresenting && !fight.isInFight)
-                        .padding(.horizontal, 25)
-                        .padding(.top, well.minY + 8)
+                        .shellNotice(layout, sides: 25)
+                        .padding(.top, layout.style == .pad ? layout.panel.minY + 72 : well.minY + 8)
                 }
                 .overlay {
-                    PhoneShellBoundary()
-                        .allowsHitTesting(false)
+                    if layout.style == .phone { PhoneShellBoundary().allowsHitTesting(false) }
                 }
                 // Retained panel outlines must not protrude beyond either rail.
                 .clipped()
@@ -471,8 +499,9 @@ struct PhoneRootScreen: View {
         // the root safe area without taking space from any destination.
         .overlay(alignment: .top) {
             if outcomeInbox.banner != nil {
-                PhoneWorkoutOutcomeBanner(inbox: outcomeInbox, inFight: fight.isInFight)
-                .padding(.horizontal, 15)
+                PhoneWorkoutOutcomeBanner(inbox: outcomeInbox, inFight: fight.isInFight,
+                    smallTopInset: shellLayout.style == .pad ? 0 : PhoneShellOverlayLayout.topRailHeight)
+                .shellNotice(shellLayout, sides: 15)
                 .padding(.top, 8)
                 // Its frame fills the screen, so a move from the edge would start a whole screen away.
                 .transition(.offset(y: -160).combined(with: .opacity))
@@ -483,7 +512,7 @@ struct PhoneRootScreen: View {
                 } openInbox: {
                     outcomeInbox.openInbox()
                 }
-                .padding(.horizontal, 15)
+                .shellNotice(shellLayout, sides: 15)
                 .padding(.top, 8)
                 .transition(.move(edge: .top).combined(with: .opacity))
                 .zIndex(5)
@@ -506,8 +535,9 @@ struct PhoneRootScreen: View {
         .onChange(of: shell.openDestination) { old, destination in
             if destination != .skills { widgetDefersRandomEvent = false }
             // The strip under the bag drops its last result on leaving; a refused mix's is kept here.
-            if old == .inventory { bagStore.forgetMixRefusal() }
-            if destination == .inventory, runsLiveRefreshes {
+            if old.map({ page(for: $0, in: shellLayout) }) == .inventory,
+               destination.map({ page(for: $0, in: shellLayout) }) != .inventory { bagStore.forgetMixRefusal() }
+            if destination.map({ page(for: $0, in: shellLayout) }) == .inventory, runsLiveRefreshes {
                 Task {
                     async let bag: Void = bagStore.refresh()
                     async let clues: Void = clueScrolls.refresh()
@@ -639,6 +669,7 @@ struct PhoneRootScreen: View {
         .overlay(alignment: .top) {
             if announcesRandomEvent {
                 PhoneRandomEventArrivalBanner(visitorName: randomEventNotice?.title ?? RandomEventPresentationCopy.visitor)
+                    .shellNotice(shellLayout, sides: 0)
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
@@ -701,11 +732,15 @@ struct PhoneRootScreen: View {
         }
     }
 
-    private func floatingResources(in well: CGRect) -> some View {
-        let size = CGSize(width: min(370, max(0, well.width - 44)), height: PhoneShellOverlayLayout.resourceHeight)
+    /// On iPhone the player drags the figures to where they like them. On iPad
+    /// they have a place of their own in the page's title strip, and the saved
+    /// place is left alone for a window too narrow for it.
+    private func floatingResources(in layout: ShellLayout) -> some View {
+        let well = layout.well
+        let size = CGSize(width: min(ShellLayout.resourceMaxWidth, max(0, well.width - 44)), height: ShellLayout.resourceHeight)
         let saved = FloatingResourcePosition(horizontal: resourceHorizontal, vertical: resourceVertical)
         let origin = saved.frame(in: well, size: size)
-        let moved = FloatingResourcePosition(
+        let moved = layout.resources ?? FloatingResourcePosition(
             center: CGPoint(x: origin.midX + resourceDrag.width, y: origin.midY + resourceDrag.height),
             in: well, size: size).frame(in: well, size: size)
         return PhoneResourceIsland(settings: settings, skills: viewModel,
@@ -728,7 +763,7 @@ struct PhoneRootScreen: View {
                     resourceHorizontal = dropped.horizontal
                     resourceVertical = dropped.vertical
                     resourceDrag = .zero
-                })
+                }, including: layout.resources == nil ? .all : .subviews)
     }
 
     private func firstRunServices() -> FirstRunServices {
@@ -740,7 +775,9 @@ struct PhoneRootScreen: View {
     // remains tractable for the SwiftUI type checker as services are added.
     var body: some View {
         shellPresentation
+        .environment(place)
         .environment(\.openConnection, { openConnection() })
+        .onChange(of: settings.configurationVersion) { place.clear() }
         .modifier(PhoneFirstRunHost(settings: settings, services: firstRunServices))
         // Pause restoration owns its own task: slow energy, Health or bag
         // requests must never delay protection status on launch/foreground.
@@ -1057,7 +1094,8 @@ struct PhoneRootScreen: View {
         if destination == .map, !Self.previewsWorld {
             return
         } else {
-            if destination == .skills, shell.openDestination != .skills {
+            // On iPad all fifteen are always in view, so the one being read stays open.
+            if destination == .skills, shell.openDestination != .skills, shellLayout.style == .phone {
                 skillsPresentationID = UUID()
                 shell.setDepth(PhoneShellNavigationDepth.root, for: .skills)
             }
@@ -1120,9 +1158,24 @@ struct PhoneRootScreen: View {
         openDestination(destination)
     }
 
+    /// On iPad the bag and the body are one page, which both tabs open.
+    private func page(for destination: ShellDestination, in layout: ShellLayout) -> ShellDestination {
+        layout.style == .pad && destination == .wornEquipment ? .inventory : destination
+    }
+
+    private func retainedPages(in layout: ShellLayout) -> [ShellDestination] {
+        let visited = Set(shell.retainedDestinations.map { page(for: $0, in: layout) })
+        return ShellDestination.allCases.filter(visited.contains)
+    }
+
+    @ViewBuilder
+    private func titleAccessory(for destination: ShellDestination) -> some View {
+        EmptyView()
+    }
+
     @ViewBuilder
     private func retainedOverlayContent(
-        for destination: ShellDestination, displayed: ShellDestination?
+        for destination: ShellDestination, displayed: ShellDestination?, open: ShellDestination?
     ) -> some View {
         overlayContent(for: destination)
             .onPreferenceChange(
@@ -1134,7 +1187,7 @@ struct PhoneRootScreen: View {
             .containerBackground(.clear, for: .navigation)
             .opacity(displayed == destination ? 1 : 0)
             .animation(nil, value: displayed)
-            .allowsHitTesting(shell.openDestination == destination)
+            .allowsHitTesting(open == destination)
             .zIndex(displayed == destination ? 1 : 0)
     }
 
@@ -1199,6 +1252,7 @@ struct PhoneRootScreen: View {
                     openFitnessWiki: { wikiTopic = .fitness; openDestination(.wiki) },
                     forecast: XPForecastFeature.isEnabled() || XPForecastDemo.isEnabled ? xpForecast : nil
                 )
+                    .containerBackground(.clear, for: .navigation)
                     .toolbar(.hidden, for: .navigationBar)
             }
             // The plan is changed on pages above Home, where an alert of Home's own would not show.
@@ -1277,7 +1331,7 @@ struct PhoneRootScreen: View {
             NavigationStack {
                 PhoneInventoryScreen(viewModel: equipmentModel, skills: viewModel, settings: settings,
                     lampSpends: lampSpends, clueScrolls: clueScrolls, itemLog: itemLogStore,
-                    isActive: shell.openDestination == .inventory, bagItems: bagStore.items,
+                    isActive: shell.openDestination.map { page(for: $0, in: shellLayout) } == .inventory, bagItems: bagStore.items,
                     bagReady: bagStore.ready, bagReadStartedAt: bagStore.lastSuccessfulReadStartedAt,
                     bagIsLoading: bagStore.isLoading,
                     // Rubbing a lamp or opening a clue casket changes the bag
@@ -1462,13 +1516,6 @@ struct PhoneRootScreen: View {
         .accessibilityIdentifier(id)
     }
 
-    private var connectionState: PhoneConnectionState {
-        if viewModel.isLoading && !viewModel.hasLoadedOnce { return .syncing }
-        if viewModel.errorMessage != nil, viewModel.hasLoadedOnce { return .cached }
-        if viewModel.errorMessage != nil || !viewModel.hasLoadedOnce { return .offline }
-        return .live
-    }
-
     // MARK: - Avatar (Task 4: S1, S4)
 
     /// The baked-sprite presentation is switchable, OFF by default: this is
@@ -1644,104 +1691,6 @@ private struct PhoneJourneyWalkBridge: ViewModifier {
     }
 }
 
-private enum PhoneConnectionState {
-    case live
-    case syncing
-    case cached
-    case offline
-
-    var label: String {
-        switch self {
-        case .live: "LIVE"
-        case .syncing: "SYNC"
-        case .cached: "CACHED"
-        case .offline: "OFFLINE"
-        }
-    }
-
-    var colour: Color {
-        switch self {
-        case .live: IronroadStyle.progress
-        case .syncing, .cached: IronroadStyle.levelUp
-        case .offline: IronroadStyle.decay
-        }
-    }
-}
-
-private struct PhoneFrameNavigationBar: View {
-    enum Edge { case top, bottom }
-    let items: [ShellDestination]
-    let selected: ShellDestination?
-    let select: (ShellDestination) -> Void
-    let edge: Edge
-    let connectionState: PhoneConnectionState?
-    let unseenOutcomeCount: Int
-    var mapLocked = false
-    var hasActiveVisitor = false
-
-    var body: some View {
-        HStack(spacing: 0) {
-            ForEach(items) { item in
-                Button { select(item) } label: {
-                    VStack(spacing: 0) {
-                        PhoneNavigationIcon(assetName: item.navigationAssetName, size: edge == .top ? 38 : 50)
-                            .overlay(alignment: .topTrailing) {
-                                if unseenOutcomeCount > 0, item == .home || item == .adventureLog {
-                                    PhoneOutcomeCountBadge(count: unseenOutcomeCount).offset(x: 7, y: -2)
-                                } else if item == .quests && hasActiveVisitor {
-                                    Circle().fill(IronroadStyle.header)
-                                        .frame(width: 9, height: 9)
-                                        .overlay(Circle().stroke(IronroadStyle.background, lineWidth: 2))
-                                        .offset(x: 4, y: -2)
-                                        .accessibilityIdentifier("phone.navigation.quests.visitor-dot")
-                                }
-                            }
-                        Text(item.compactTitle)
-                            .font(IronroadStyle.gameFont(size: edge == .top ? 12 : 13))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.75)
-                    }
-                    .foregroundStyle(selected == item ? IronroadStyle.figure : IronroadStyle.muted)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: edge == .top ? PhoneShellOverlayLayout.topRailHeight : PhoneShellOverlayLayout.bottomRailHeight)
-                    .contentShape(Rectangle())
-                    .background {
-                        Rectangle().fill(selected == item
-                            ? IronroadStyle.phoneBronze.opacity(0.22) : Color.clear)
-                    }
-                    .overlay(alignment: .leading) {
-                        if item != items.first {
-                            Rectangle().fill(IronroadStyle.phoneBronze.opacity(0.65))
-                                .frame(width: 1)
-                        }
-                    }
-                }
-                .buttonStyle(.plain)
-                .disabled(mapLocked && item == .map)
-                .saturation(mapLocked && item == .map ? 0 : 1)
-                .opacity(mapLocked && item == .map ? 0.4 : 1)
-                .frame(maxWidth: .infinity)
-                .background {
-                    GeometryReader { proxy in
-                        Color.clear.preference(key: PhoneShellTabFrames.self,
-                            value: [item: proxy.frame(in: .named("phone.shell"))])
-                    }
-                }
-                .accessibilityIdentifier("phone.navigation.\(item.accessibilityIDComponent)")
-            }
-        }
-        .padding(.horizontal, PhoneShellOverlayLayout.sideRailWidth)
-        .stoneSurface(IronroadStyle.frame, border: .clear, cornerRadius: 0,
-                      seed: edge == .top ? 9_801 : 9_802)
-        .overlay(alignment: .top) {
-            Rectangle().fill(IronroadStyle.phoneBronze.opacity(0.8)).frame(height: 1)
-        }
-        .overlay(alignment: .bottom) {
-            Rectangle().fill(IronroadStyle.phoneBronze.opacity(0.8)).frame(height: 1)
-        }
-    }
-}
-
 struct PhoneOutcomeCountBadge: View {
     let count: Int
 
@@ -1836,27 +1785,6 @@ private struct PhoneClosedWorldView: View {
                 .clipped()
         }
         .accessibilityIdentifier("phone.world.closed-gate")
-    }
-}
-
-private struct PhoneNavigationIcon: View {
-    let assetName: String
-    let size: CGFloat
-
-    var body: some View {
-        Group {
-        if assetName == "NavWiki" {
-            PhoneWikiIcon()
-        } else {
-            Image(assetName)
-            .resizable()
-            .renderingMode(.original)
-            .interpolation(.none)
-            .antialiased(false)
-            .scaledToFit()
-        }
-        }
-            .frame(width: size, height: size)
     }
 }
 

@@ -1,6 +1,6 @@
 # Ironroad on iPad: design
 
-**Date:** 2026-12-26 · **Status:** proposed, waiting for Ollie's go-ahead. No app code is written ·
+**Date:** 2026-12-26 · **Status:** direction settled by Ollie on 26 December 2026; being built ·
 **Roadmap node:** `sh-ipad-native` ·
 **Drawings:** [Ironroad on iPad](https://claude.ai/artifact/YPBx41tFjRGRr81hDqJduX), 117 pages, private to Ollie ·
 **Drawing sources:** [`design/concepts/ipad/`](../../../design/concepts/ipad/README.md)
@@ -16,8 +16,18 @@ are for whoever builds it. Everything about today's app was read from the code a
 > you to actually make the app completely feel like it was made for the iPad so that when the
 > user opens the iPad or their iPhone, it is a best use of that surface.
 
+Then, after the first version of this design made the iPad a second screen to the iPhone:
+
+> iPad can do everything the iPhone can, and in actuality the iPhone never does the recording
+> anyway. [...] if you're in the gym, sometimes you bring an iPad with you to see design, to follow a
+> class along, and you shouldn't have to bring an iPhone as well, when it has all the ability to be
+> its own complete isolated thing. So it should work in complementary as well as substitution. And
+> to all your questions, the answer should be, the most empowering option, the least frustrating,
+> the most native. And then once you have all that down, then you can build it.
+
 So success is this: open Ironroad on an iPad and nothing looks like a phone. Lists stay in view
-while you read what you tapped, there is no empty middle, and it is still plainly the same game.
+while you read what you tapped, there is no empty middle, and it is still plainly the same game. Leave
+the iPhone at home and nothing is missing. Bring both and neither gets in the other's way.
 
 ## The design in short
 
@@ -31,19 +41,21 @@ while you read what you tapped, there is no empty middle, and it is still plainl
 4. **It answers to the size of the window,** not the model of iPad. Landscape gets two or three
    panes, portrait stacks them, and a narrow window beside another app gets today's iPhone
    layout. Turning the iPad or resizing never loses your place.
-5. **The iPhone records. The iPad shows and takes taps.** More on this below: it protects your XP.
+5. **An iPad is enough on its own, and works alongside an iPhone.** Everything the iPhone does, the iPad
+   does: Energy, Apple Health, sleep, prayer, weigh-ins, visitors and Hevy. More on this below.
 
-The art, the lettering, the words, the colours and the rules of the game do not change. Nothing on
-the iPhone changes.
+The art, the lettering, the words, the colours and the rules of the game do not change. Nothing about how
+the iPhone looks changes.
 
-## What is decided, suggested and open
+## What is decided
 
-- **Already decided, and kept.** Tab order; Map locked and greyed; tapping the open tab folds the
+- **Decided before, and kept.** Tab order; Map locked and greyed; tapping the open tab folds the
   page away to the gate; the bell on Home and the Log only; 15 skills in one fixed order with no
   group headings; one row per lift; XP adjustments closed by default; dashed gold for an estimate
   and a gold border for today; no new pop-up sheets; no accessibility work.
-- **Suggested.** Everything else here, until Ollie approves it.
-- **Open.** The questions at the end.
+- **Decided by Ollie on 26 December.** The iPad is a complete Ironroad, alone or alongside. Every open
+  question takes the most empowering, least frustrating, most native answer. The answers are listed near the end.
+- **My calls.** Everything else here. Any of them can be changed.
 
 ## Approaches
 
@@ -75,7 +87,7 @@ page "Other sizes" shows the 11-inch, the mini and portrait. The names, levels a
 | **Inventory and Equipment** | One page: the bag, the worn figure and the chosen item. Drag a piece onto the body to wear it, or use its buttons. Both tabs open this page |
 | **Settings and Wiki** | The list on the left, the page on the right, at a width that is comfortable to read |
 | **Rewards** | The workout result, chests, celebrations, the lamp and the Forge fill the window: picture on one side, words and choices on the other |
-| **First run** | The approved words, with the picture large on the left and the words and buttons on the right. An iPad skips the Apple Health page, because the iPhone does the recording. Today only the four-page welcome in Settings can be reached, so only that is in this build; the rest waits for sign-in |
+| **First run** | The approved words, with the picture large on the left and the words and buttons on the right. The Apple Health page is there, as on iPhone. Today only the four-page welcome in Settings can be reached, so only that is in this build; the rest waits for sign-in |
 | **Fight** | Drawn so the direction is known. Players cannot reach it yet, so it is not in this build |
 
 **On an 11-inch iPad** in landscape the same panes fit, drawn for that size rather than shrunk. Three
@@ -84,32 +96,35 @@ things give way: Challenges drops "Last finished", some routine folders start cl
 **Portrait** keeps the rail and stacks the panes: the list or summary on top, details below.
 **A window under about 700 points wide** shows today's iPhone layout.
 
-## The iPhone records, the iPad shows
+## An iPad on its own, or beside an iPhone
 
-Reading the code turned up a real danger. If today's app were switched on for iPad and connected,
-then with nobody tapping anything:
+**On its own.** Workouts come from Hevy and from Apple Health, and neither needs an iPhone in the room. Apple
+Health is on the iPad, and iCloud carries across what an Apple Watch or another fitness app saved. So the iPad
+has every switch the iPhone has: Energy, workouts, sleep, prayer, weigh-ins, visitors and alerts.
 
-- The iPad would start its own Energy at 100 and send it to the server. The server scores a workout
-  from the newest Energy it was sent, by any device, so a tired player could be paid as if fresh.
-- The iPad would tell the server that Roadwarden visits are off, for the iPhone as well.
+**Beside an iPhone.** Open either one, in any order. Both show the same Energy, a workout pays once, and
+nobody is asked which device is the main one.
 
-So on an iPad, whatever the window size, the app never records Energy, never reads Apple Health and
-never sends either setting. Everything done by tapping still works: planning, chests, lamps, the shop,
-equipment and challenges.
+Today's app was written for one device per player, so four things have to be made safe first:
 
-The iPad still has to show the right Energy. The server holds the iPhone's latest figure but has no
-way to hand it over, so this needs **one small addition to the server**: "what was the last Energy
-figure, and when?" The iPad then shows, for example, "62, as of 14:20". If the iPhone has not
-reported yet, it shows a dash, never a made-up 100.
+| Today, with two devices | After |
+|---|---|
+| A second device starts its own Energy at 100 and sends it. A tired player could then be paid as if fresh | It carries on from the account's Energy. Only a brand new player starts at 100 |
+| A device with workouts from Apple Health switched off tells the server that visits are off, for the other device too | A device only says "off" if the player turned it off there |
+| One session read from Apple Health by two devices might pay twice | It pays once |
+| A new device plays back every old visitor reward, one after another | Old rewards count as already seen |
 
-The iPad's Energy page also lists what each workout cost, which the server already knows. It does not
-list gains from rest and sleep: those stay on the iPhone, so no sleep details leave the phone.
+These help more than the iPad. A new iPhone, or the app deleted and put back, also keeps its Energy instead of
+starting again at 100.
+
+One promise stays: **sleep details never leave the device that read them.** Only the Energy figure travels.
+So if last night's sleep has reached the iPhone but not the iPad, the iPad shows the last known figure with its
+time, for example "62, as of 07:10", and never a guess.
 
 ## Not in this design
 
 - Two Ironroad windows at once on one iPad. One resizable window first.
 - The first-run pages after the welcome, and one sign-in for each kind of device. Both belong to the sign-in work.
-- Playing with only an iPad and no iPhone.
 - A larger iPad widget, wide versions of the painted art, or a new map or fight.
 - Anything new to earn, or any change to XP, levels, drops or prices.
 - Accessibility work, which belongs to the separate app.
@@ -118,44 +133,39 @@ list gains from rest and sleep: those stay on the iPhone, so no sleep details le
 
 - A page that is a phone column with empty space either side, or a phone page stretched.
 - Losing your place, or a half-typed setup code, when the iPad is turned or the window resized.
-- XP, Energy or a visit changing because an iPad was opened.
-- Any visible change on the iPhone that was not asked for.
+- XP, Energy or a visit changing because a second device was opened.
+- Anything that sends a player back to their iPhone to finish.
+- Any visible change on the iPhone that was not asked for, or any change to the Energy of a player with one device.
 
 ## Building it
 
-Each step is its own pull request, and the iPhone stays as it is throughout.
+Each step is its own pull request. iPad is switched on last, so master can be released at any time.
 
-| Step | What | Size |
-|---|---|---|
-| 1 | The recording rule, with tests that prove an iPad sends nothing, and no made-up 100 on Home or in the forecast | A few days |
-| 2 | The server's one Energy read, and the dash when there is none | Under a day each |
-| 3 | Old visitor rewards no longer replay on a new device | Under a day |
-| 4 | The rail, page frame, figures and banners | A few days |
-| 5 | Skills, then Home and planning, Log, Inventory and Equipment, Challenges, Settings and Wiki | The bulk: each page a few days to a week for a person |
-| 6 | Rewards, celebrations and the four-page welcome | A few days |
-| 7 | Pointer, keyboard shortcuts, and the iPad's own screen tests | A few days |
-| 8 | Switch iPad on, add the What's new line, and send it to TestFlight | Under a day, on Ollie's word |
+| Step | What |
+|---|---|
+| 1 | One Energy per player: the server's rule and its one new read, then the app following it |
+| 2 | Visits, mindful minutes, weigh-ins and outings made safe with two devices |
+| 3 | The rail, page frame, figures and banners |
+| 4 | Skills, then Home and planning, Log, Inventory and Equipment, Challenges, Settings and Wiki |
+| 5 | Rewards, celebrations and the welcome |
+| 6 | Drag, pointer and keyboard shortcuts, and the iPad's own screen tests |
+| 7 | Switch iPad on and add the What's new line. TestFlight, on Ollie's word |
 
-The switch comes last, so master can be released at any time while this is under way.
-Before "sign in with Apple" is opened to players, it must allow one iPhone and one iPad together.
+Before "sign in with Apple" is opened to players, it must allow an iPhone and an iPad together.
 As designed today, signing in on the iPad would sign the iPhone out.
 
-## Questions for Ollie
+## The questions, and the answers
 
-1. **Is the iPad a second screen, with the iPhone recording?** Suggested: yes, including the one small
-   server addition for Energy.
-2. **Inventory and Equipment as one page?** Suggested: yes, both tabs kept, each lighting up as
-   today. Tapping a worn piece would then select it, instead of taking it off at once, and a button
-   takes it off. That button needs a word the app does not have there yet. Suggested: "Remove".
-3. **May a routine or a planned session be dragged onto a day?** The iPhone cannot do this today.
-   Tapping still works as it does now. Suggested: yes.
-4. **Skills in portrait: five across and three down?** Same skills, same order, no headings. Asked
-   because an earlier rearrangement was turned down. Suggested: yes.
-5. **Two earlier decisions, changed on iPad only?** On 14 September a clue scroll was to open over the
-   bag, and on 4 October a workout's loot was given its own page because a tester missed it at the foot
-   of a long result. On iPad both fit beside what they belong to, always in view. Suggested: yes to both.
-6. **Has Ironroad ever been connected on an iPad?** If so, that iPad's Energy readings are on the server
-   and must be left out when the iPad asks for the latest figure.
+Ollie's rule for all of them: the most empowering, the least frustrating, the most native.
+
+1. **Second screen, or complete?** Complete, alone or alongside.
+2. **Inventory and Equipment** are one page, with both tabs kept. Tapping a worn piece selects it. A "Remove"
+   button takes it off.
+3. **A routine or a planned session can be dragged onto a day.** Tapping still works as it does now.
+4. **Skills in portrait** are five across and three down: same skills, same order, no headings.
+5. **A clue scroll opens beside the bag, and loot sits beside the workout it came from,** always in view. This
+   changes two earlier decisions (14 September and 4 October) on iPad only.
+6. **Whether Ironroad has ever been connected on an iPad** no longer matters. The Energy rule is safe either way.
 
 **Settled unless Ollie says otherwise:**
 
@@ -164,10 +174,9 @@ As designed today, signing in on the iPad would sign the iPhone out.
 - Visitor rewards are shown as large pictures instead of small rows.
 - The gate keeps its painting, with side walls built from the same stones, rather than a new wide painting.
 - The pets group stays in the item collection even though Pets is now in view beside it.
-- An iPad never asks for alerts by itself. They can be turned on in Settings, and the six choices are shared
-  with the iPhone.
+- Alerts work on iPad as on iPhone: asked for at the same moments, with the six choices shared.
+- Where the app says "this iPhone", an iPad says "this iPad".
 - The More items list opens each item beside the bag, so it can be worn or used from there.
-- In the first run, "USE APPLE HEALTH" becomes "CONTINUE" on iPad, because the iPhone does the recording.
 - The fight is drawn now and built later.
 
 ---
@@ -283,7 +292,6 @@ Where a drawing and the app's code disagree on a word or a rule, the code wins, 
   the bronze outline alone; a line running through other items looked like a mistake.
 - **"+ Add to day" shows only on an empty day**, as on iPhone.
 - **Not connected** looks the same everywhere: the padlock card, and CONNECT opening Settings at Connection.
-- **The Wiki's Energy article** says "Tap the Energy card to see your balance", without "and recovery history", on iPad.
 - **Dates.** The app labels a workout with its end time; the drawings show start times. Keep the app's.
 - **A small fault found on the way:** the first-forecast card would print "+0" for a day that is mostly not estimated,
   where the week view shows "?". It should show "?" too.

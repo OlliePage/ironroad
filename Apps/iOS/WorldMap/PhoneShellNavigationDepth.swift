@@ -61,11 +61,12 @@ extension View {
 private struct PhonePanelNavigation: ViewModifier {
     let depth: Int
     @Environment(\.isPhoneShellOverlay) private var isOverlay
+    @Environment(\.shellPaneDepth) private var paneDepth
     @Environment(\.dismiss) private var dismiss
 
     @ViewBuilder
     func body(content: Content) -> some View {
-        if isOverlay && depth > PhoneShellNavigationDepth.root {
+        if isOverlay && depth - paneDepth > PhoneShellNavigationDepth.root {
             VStack(spacing: 0) {
                 PhonePanelBackRow { dismiss() }
                 // A page that does not fill the height stays centred below

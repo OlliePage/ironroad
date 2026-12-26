@@ -5,6 +5,7 @@ struct PhoneNotificationOverlay: View {
     @ObservedObject var inbox: PhoneOutcomeInbox
     let showsBell: Bool
     let topInset: CGFloat
+    var trailingInset: CGFloat = 16
     let availableHeight: CGFloat
 
     @State private var contentHeight: CGFloat = 155
@@ -39,7 +40,7 @@ struct PhoneNotificationOverlay: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("phone.notifications.bell")
-                    .padding(.top, topInset).padding(.trailing, 16)
+                    .padding(.top, topInset).padding(.trailing, trailingInset)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)

@@ -109,6 +109,7 @@ private struct PhoneSealedRewardPage: View {
     let configurationVersion: Int
     let open: () -> Void
     let takeAll: () -> Void
+    @Environment(\.shellLayout) private var layout
 
     /// Everyday items are listed without a chest.
     private var showsChest: Bool {
@@ -138,8 +139,8 @@ private struct PhoneSealedRewardPage: View {
             .scrollBounceBehavior(.basedOnSize)
             .scrollIndicators(.hidden)
         }
-        // Clear of the bar of levels, which floats over the foot of every panel.
-        .padding(.bottom, PhoneShellOverlayLayout.resourceOverlap + 8)
+        // Clear of the bar of levels, which floats over the foot of every panel on iPhone.
+        .padding(.bottom, layout.style == .pad ? 8 : PhoneShellOverlayLayout.resourceOverlap + 8)
         .modifier(PhoneRewardToastRail())
     }
 }

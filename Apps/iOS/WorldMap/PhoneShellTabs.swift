@@ -1,0 +1,204 @@
+import SwiftUI
+
+/// One tab, drawn the same on the iPhone's two bars and the iPad's rail.
+private struct PhoneShellTabButton: View {
+    let item: ShellDestination
+    let isSelected: Bool
+    let iconSize: CGFloat
+    let titleSize: CGFloat
+    let height: CGFloat
+    /// The bronze line that parts this tab from the one before it, or none on the first.
+    let divider: Alignment?
+    let isLocked: Bool
+    let showsVisitor: Bool
+    let unseenOutcomeCount: Int
+    let select: (ShellDestination) -> Void
+
+    var body: some View {
+        Button { select(item) } label: {
+            VStack(spacing: 0) {
+                PhoneNavigationIcon(assetName: item.navigationAssetName, size: iconSize)
+                    .overlay(alignment: .topTrailing) {
+                        if unseenOutcomeCount > 0, item == .home || item == .adventureLog {
+                            PhoneOutcomeCountBadge(count: unseenOutcomeCount).offset(x: 7, y: -2)
+                        } else if item == .quests && showsVisitor {
+                            Circle().fill(IronroadStyle.header)
+                                .frame(width: 9, height: 9)
+                                .overlay(Circle().stroke(IronroadStyle.background, lineWidth: 2))
+                                .offset(x: 4, y: -2)
+                                .accessibilityIdentifier("phone.navigation.quests.visitor-dot")
+                        }
+                    }
+                Text(item.compactTitle)
+                    .font(IronroadStyle.gameFont(size: titleSize))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+            }
+            .foregroundStyle(isSelected ? IronroadStyle.figure : IronroadStyle.muted)
+            .frame(maxWidth: .infinity)
+            .frame(height: height)
+            .contentShape(Rectangle())
+            .background {
+                Rectangle().fill(isSelected ? IronroadStyle.phoneBronze.opacity(0.22) : Color.clear)
+            }
+            .overlay(alignment: divider ?? .leading) {
+                if let divider {
+                    let bronze = Rectangle().fill(IronroadStyle.phoneBronze.opacity(0.65))
+                    if divider == .leading { bronze.frame(width: 1) } else { bronze.frame(height: 1) }
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .disabled(isLocked)
+        .saturation(isLocked ? 0 : 1)
+        .opacity(isLocked ? 0.4 : 1)
+        .frame(maxWidth: .infinity)
+        .background {
+            GeometryReader { proxy in
+                Color.clear.preference(key: PhoneShellTabFrames.self,
+                    value: [item: proxy.frame(in: .named("phone.shell"))])
+            }
+        }
+        .accessibilityIdentifier("phone.navigation.\(item.accessibilityIDComponent)")
+    }
+}
+
+struct PhoneFrameNavigationBar: View {
+    enum Edge { case top, bottom }
+    let items: [ShellDestination]
+    let selected: ShellDestination?
+    let select: (ShellDestination) -> Void
+    let edge: Edge
+    let unseenOutcomeCount: Int
+    var mapLocked = false
+    var hasActiveVisitor = false
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(items) { item in
+                PhoneShellTabButton(
+                    item: item, isSelected: selected == item,
+                    iconSize: edge == .top ? 38 : 50, titleSize: edge == .top ? 12 : 13,
+                    height: edge == .top ? PhoneShellOverlayLayout.topRailHeight : PhoneShellOverlayLayout.bottomRailHeight,
+                    divider: item == items.first ? nil : .leading,
+                    isLocked: mapLocked && item == .map, showsVisitor: hasActiveVisitor,
+                    unseenOutcomeCount: unseenOutcomeCount, select: select)
+            }
+        }
+        .padding(.horizontal, PhoneShellOverlayLayout.sideRailWidth)
+        .stoneSurface(IronroadStyle.frame, border: .clear, cornerRadius: 0,
+                      seed: edge == .top ? 9_801 : 9_802)
+        .overlay(alignment: .top) {
+            Rectangle().fill(IronroadStyle.phoneBronze.opacity(0.8)).frame(height: 1)
+        }
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(IronroadStyle.phoneBronze.opacity(0.8)).frame(height: 1)
+        }
+    }
+}
+
+/// The iPad's tabs: one stone column, the iPhone's top row at the head of it
+/// and its bottom row at the foot, with plain stone between the two.
+struct PhoneShellRail: View {
+    let groups: [[ShellDestination]]
+    let layout: ShellLayout
+    let selected: ShellDestination?
+    let select: (ShellDestination) -> Void
+    var mapLocked = false
+    var hasActiveVisitor = false
+
+    var body: some View {
+        Group {
+            if layout.railScrolls {
+                ScrollView { tabs }.scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize)
+            } else {
+                tabs
+            }
+        }
+        .frame(width: ShellLayout.railWidth)
+        .frame(maxHeight: .infinity)
+        .stoneSurface(IronroadStyle.frame, border: .clear, cornerRadius: 0, seed: 9_801)
+        .overlay {
+            Rectangle().strokeBorder(IronroadStyle.phoneBronze.opacity(0.8), lineWidth: 1)
+                .allowsHitTesting(false)
+        }
+        .containerIdentifier("phone.navigation.rail")
+    }
+
+    private var tabs: some View {
+        VStack(spacing: 0) {
+            ForEach(groups.indices, id: \.self) { index in
+                if index > 0 { gap }
+                ForEach(groups[index]) { item in
+                    PhoneShellTabButton(
+                        item: item, isSelected: selected == item, iconSize: 46, titleSize: 13,
+                        height: layout.railTabHeight, divider: item == groups[index].first ? nil : .top,
+                        isLocked: mapLocked && item == .map, showsVisitor: hasActiveVisitor,
+                        unseenOutcomeCount: 0, select: select)
+                }
+            }
+            if groups.count == 1 { Spacer(minLength: 0) }
+        }
+    }
+
+    private var gap: some View {
+        let line = Rectangle().fill(IronroadStyle.phoneBronze.opacity(0.65)).frame(height: 1)
+        return Rectangle().fill(IronroadStyle.inset.opacity(0.22))
+            .frame(minHeight: 0, maxHeight: .infinity)
+            .overlay(alignment: .top) { line }
+            .overlay(alignment: .bottom) { line }
+    }
+}
+
+private struct PhoneNavigationIcon: View {
+    let assetName: String
+    let size: CGFloat
+
+    var body: some View {
+        Group {
+        if assetName == "NavWiki" {
+            PhoneWikiIcon()
+        } else {
+            Image(assetName)
+            .resizable()
+            .renderingMode(.original)
+            .interpolation(.none)
+            .antialiased(false)
+            .scaledToFit()
+        }
+        }
+            .frame(width: size, height: size)
+    }
+}
+
+/// The shut gate across the whole of an iPad's window, under the status bar and
+/// behind the rail. A wide window has the painting with its own stones carried
+/// on either side; an upright one has the painting itself.
+struct PadGateBackdrop: View {
+    let isDimmed: Bool
+
+    var body: some View {
+        GeometryReader { proxy in
+            Image(proxy.size.width > proxy.size.height ? "WorldClosedGateWide" : "WorldClosedGate")
+                .resizable()
+                .interpolation(.none)
+                .scaledToFill()
+                .frame(width: proxy.size.width, height: proxy.size.height, alignment: .top)
+                .clipped()
+        }
+        .overlay { Color.black.opacity(isDimmed ? 0.3 : 0) }
+        .allowsHitTesting(false)
+    }
+}
+
+extension View {
+    /// A banner or toast laid over the shell: the iPhone's width less `sides`,
+    /// or on iPad a readable width in the middle of the page, clear of the rail.
+    func shellNotice(_ layout: ShellLayout, sides: CGFloat) -> some View {
+        let isPad = layout.style == .pad
+        return frame(maxWidth: isPad ? layout.notice.width : nil)
+            .frame(maxWidth: isPad ? .infinity : nil)
+            .padding(.leading, isPad ? layout.panel.minX : sides)
+            .padding(.trailing, isPad ? 0 : sides)
+    }
+}
