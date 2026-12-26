@@ -35,7 +35,7 @@ INCLUDE = (
     "ironroad-app-spec.md",
     "scripts/test.sh", "scripts/check_brand.py", "scripts/regenerate-project.sh",
     "scripts/image_stub_sources.py", "scripts/make-qa-certificate.sh", "scripts/qa-teardown.sh",
-    "scripts/verify-hevy.sh", "scripts/linux-migration-gate.sh", "scripts/verify-sqlite-backup.sh",
+    "scripts/approved_ssd.py", "scripts/verify-hevy.sh", "scripts/linux-migration-gate.sh", "scripts/verify-sqlite-backup.sh",
     "scripts/tests/test_regenerate_project.py", "scripts/tests/test_image_stub_sources.py",
     "docs/operations/qa-rig.md", "docs/operations/content.md", "docs/operations/account-data.md",
     "docs/character/character-contract.md", "docs/world/world-contract.md",

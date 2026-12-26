@@ -21,6 +21,9 @@ you is probably one of those friends, setting it up for themselves.
   `libsqlite3-dev` and `git` installed.
 - `./scripts/test.sh --filter SomeTests` runs one suite.
 - `--python` on that script does not work here: its helper is not in this copy.
+- Paths under `/Volumes/…_SSD_Storage` are Ollie's own drives. Use a folder of your own
+  instead. `tools/content/content.py` takes one from `IRONROAD_CONTENT_SCRATCH`, as an
+  absolute path.
 - Change app files or settings in `project.yml`, then run
   `scripts/regenerate-project.sh` (XcodeGen 2.46.0). Don't edit the Xcode project by hand.
 
