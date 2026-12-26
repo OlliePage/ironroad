@@ -1,0 +1,54 @@
+<!--{"tab": "settings", "title": "Settings", "dot": true, "badge": "3", "label": "Settings: Workouts from Health"}-->
+<style>
+.s-list{gap:0}
+.s-h{font-size:18px;line-height:24px;color:#8F8468;padding:0 4px;margin-bottom:8px}
+.s-card{padding:0;margin-bottom:14px}
+.s-row{display:flex;align-items:center;gap:13px;min-height:66px;padding:0 14px;border-top:1px solid rgba(139,106,53,.3);position:relative}
+.s-row:first-child{border-top:0}
+.s-row.pick{background:#24291f;border-radius:7px;margin:-1px;padding:0 13.5px;min-height:68px;z-index:2}
+.s-row.pick.join:after{right:-20px;width:20px}
+.s-name{font-size:20px;line-height:24px;color:#F2E6C9}.s-row.pick .s-name{color:#FFE93F}
+.s-det{font-size:15px;line-height:20px;color:#A89E7E}
+.s-kept{width:82px;font-size:15px;line-height:18px;color:#A89E7E;text-align:right;flex:none}
+.s-foot{padding:0 4px;color:#A89E7E;font-size:16px;line-height:21px}
+.s-sw{width:54px;height:32px;border-radius:16px;background:#0A0906;border:1px solid #7E6951;position:relative;flex:none;display:block}
+.s-sw i{position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#8F8468}
+.s-swon{background:#8B6A35;border-color:#C4AD69}.s-swon i{left:25px;background:#F2E6C9}
+.s-title{font-size:26px;line-height:34px;color:#FFE93F;text-transform:uppercase}
+.s-p{line-height:1.42;margin:0}
+.s-field{height:50px;border:1px solid #8B6A35;border-radius:5px;background:#0A0906;display:flex;align-items:center;padding:0 14px;font-size:20px;color:#A89E7E}
+.s-plain{text-transform:none!important;font-size:20px!important;letter-spacing:0!important}
+.s-kv{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:13px 0;border-top:1px solid rgba(139,106,53,.35)}
+</style>
+<div class="body">
+ <section class="col s-list" style="width:420px;flex:none">
+  <div class="s-h">YOUR PREFERENCES</div>
+  <div class="card s-card">
+   <a class="s-row" href="Settings.dc.html"><span style="width:29px;display:grid;place-items:center;flex:none"><img src="img/SetWeight.png" alt="" style="width:26px;height:26px;flex:none"></span><span class="f1"><span class="s-name" style="display:block">Body weight</span><span class="s-det" style="display:block">Measurements used for your training</span></span></a>
+   <a class="s-row" href="SettingsSleep.dc.html"><span style="width:29px;display:grid;place-items:center;flex:none"><img src="img/SetSleep.png" alt="" style="width:26px;height:26px;flex:none"></span><span class="f1"><span class="s-name" style="display:block">Sleep recovery</span><span class="s-det" style="display:block">Apple Health &amp; Energy</span></span><span class="s-kept">Your iPhone records this</span></a>
+   <a class="s-row pick join" href="SettingsHealth.dc.html"><span style="width:29px;display:grid;place-items:center;flex:none"><img src="img/SetHeart.png" alt="" style="width:26px;height:26px;flex:none"></span><span class="f1"><span class="s-name" style="display:block">Workouts from Health</span><span class="s-det" style="display:block">Apple Health &amp; cardio XP</span></span><span class="s-kept">Your iPhone records this</span></a>
+   <a class="s-row" href="SettingsMindfulness.dc.html"><span style="width:29px;display:grid;place-items:center;flex:none"><img src="img/SetSparkles.png" alt="" style="width:26px;height:26px;flex:none"></span><span class="f1"><span class="s-name" style="display:block">Mindfulness from Health</span><span class="s-det" style="display:block">Apple Health &amp; Prayer XP</span></span><span class="s-kept">Your iPhone records this</span></a>
+   <a class="s-row" href="SettingsDecay.dc.html"><span style="width:29px;display:grid;place-items:center;flex:none"><img src="img/SetPause.png" alt="" style="width:26px;height:26px;flex:none"></span><span class="f1"><span class="s-name" style="display:block">Pause decay</span><span class="s-det" style="display:block">28 days left this year</span></span><span class="s-sw"><i></i></span></a>
+   <a class="s-row" href="SettingsNotices.dc.html"><span style="width:29px;display:grid;place-items:center;flex:none"><img src="img/SetBell.png" alt="" style="width:26px;height:26px;flex:none"></span><span class="f1"><span class="s-name" style="display:block">Notifications</span><span class="s-det" style="display:block">Choose your workout alerts</span></span></a>
+   <div class="s-row"><span style="width:29px;display:grid;place-items:center;flex:none"><img src="img/SetSparkles.png" alt="" style="width:26px;height:26px;flex:none"></span><span class="f1"><span class="s-name" style="display:block">Sound</span><span class="s-det" style="display:block">App sounds, including celebrations</span></span><span class="s-sw s-swon"><i></i></span></div>
+  </div>
+  <div class="s-h">CONNECTION &amp; SUPPORT</div>
+  <div class="card s-card">
+   <a class="s-row" href="SettingsConnect.dc.html"><span style="width:29px;display:grid;place-items:center;flex:none"><img src="img/SetLink.png" alt="" style="width:26px;height:26px;flex:none"></span><span class="f1"><span class="s-name" style="display:block">Connection</span><span class="s-det" style="display:block">Connected</span></span></a>
+   <a class="s-row" href="SettingsDiagnostics.dc.html"><span style="width:29px;display:grid;place-items:center;flex:none"><img src="img/SetWave.png" alt="" style="width:26px;height:26px;flex:none"></span><span class="f1"><span class="s-name" style="display:block">Workout diagnostics</span><span class="s-det" style="display:block">Sync status &amp; last update</span></span></a>
+   <a class="s-row" href="WhatsNew.dc.html"><span style="width:29px;display:grid;place-items:center;flex:none"><img src="img/SetNews.png" alt="" style="width:26px;height:26px;flex:none"></span><span class="f1"><span class="s-name" style="display:block">What's new</span><span class="s-det" style="display:block">7 October 2026</span></span></a>
+   <a class="s-row" href="FirstRun01.dc.html"><span style="width:29px;display:grid;place-items:center;flex:none"><img src="img/SetPlay.png" alt="" style="width:26px;height:26px;flex:none"></span><span class="f1"><span class="s-name" style="display:block">See the welcome</span><span class="s-det" style="display:block">What the game is about</span></span></a>
+  </div>
+  <div class="s-foot"><div style="font-size:17px">IRONROAD</div><div>0.1.0 (1)</div><div class="xs">Build 0a1b2c3d4e5f</div></div>
+ </section>
+ <section class="work col f1" style="gap:14px;align-self:flex-start">
+  <span class="s-title">Workouts from Health</span>
+  <div class="card stack" style="gap:12px"><span class="lab">Cardio</span>
+   <div class="row"><img class="px" src="img/WatchHitPoints.png" alt="" style="width:40px;height:40px;mix-blend-mode:screen"><span class="f1" style="font-size:20px">Recorded workouts</span><span class="m">Your iPhone records this</span></div></div>
+  <div class="card stack" style="gap:16px">
+   <p class="s-p">Heart-rate readings stay on your iPhone. Your server gets the type, times, distance, climb and power, plus one XP figure if heart rate is used.</p>
+   <p class="s-p">A workout recorded in Apple Health earns XP from its distance, power, heart rate or time, depending on the workout. Its page in your Log shows which.</p>
+   <p class="s-p">When heart rate is used, effort is measured on heart-rate reserve, as Fitness measures its zones: how far each reading sits between your resting and maximum heart rate. Bands two to five match the Apple Fitness app's zones two to five.</p>
+  </div>
+ </section>
+</div>

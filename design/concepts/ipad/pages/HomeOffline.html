@@ -1,0 +1,36 @@
+<!--{"tab": "home", "title": "Home", "label": "Home: not connected", "headExtra": "<a class=\"offp\" href=\"SettingsConnect.dc.html\">NOT CONNECTED</a>"}-->
+<style>
+.day{flex:1;height:var(--dh,112px);border:1px solid rgba(139,106,53,.75);border-radius:6px;background:rgba(51,41,28,.85);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:8px 4px;position:relative}
+.day.done{background:#1E3A27;border-color:#2F7A4D}.day.today{border:2px solid #FFE93F;background:#3A2F1A}.day.sel2{background:#5A4A2A;border:1.5px solid #C4AD69}
+.day.sel2:after{content:"";position:absolute;left:50%;margin-left:-14px;bottom:-15.5px;width:28px;height:15.5px;background:#5A4A2A;border-left:1.5px solid #C4AD69;border-right:1.5px solid #C4AD69}
+.day .pw{position:absolute;right:4px;top:4px}
+.up{display:flex;align-items:center;gap:10px}.ex{display:flex;align-items:center;gap:12px;border-top:1px solid rgba(139,106,53,.35)}
+.tile3{flex:1;position:relative;height:var(--th,128px)}.tile3 .pic{bottom:auto;top:28px}.tile3 .lv{bottom:auto;top:40px}.tile3 .gain{position:absolute;right:9px;bottom:10px;font-size:15px}
+.cap{display:flex;align-items:center;gap:7px;height:28px;padding:0 11px;border-radius:14px;background:#0A0906;border:1px solid rgba(76,232,135,.55);font-size:15px;letter-spacing:.5px;color:#F2E6C9}.cap i{width:8px;height:8px;border-radius:50%;background:#4CE887}
+.nv{display:flex;align-items:center}.nv > .nb{width:36px;height:36px;margin:4px;display:grid;place-items:center;flex:none;border:1px solid #4A3D2A;border-radius:7px;background:#241F16;color:#FFE93F}.nv > .nb .chev{margin:0 4px 0 0}.nv > .nb .chev.l{margin:0 0 0 4px}.nv > .hs{border-radius:50%;border-color:#8B6A35;background:none}.nv > .dim{opacity:.35}
+.gold{color:#F2C94C}.hr{flex:none}
+.head .res{display:none}.head .sp{order:1}.offp{order:2;display:flex;align-items:center;height:44px;border:1px solid rgba(139,106,53,.85);border-radius:22px;background:rgba(44,44,44,.96);padding:0 26px;color:#FFE93F;font-size:20px}.gatep{position:relative;border:1px solid rgba(139,106,53,.85);border-radius:12px;overflow:hidden;background:url("img/WorldClosedGate.jpg") center 24%/cover}.gatep:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 58%,rgba(10,9,6,.62),rgba(10,9,6,.18) 60%,rgba(10,9,6,.42))}.askc{position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);width:320px;padding:26px 28px 28px;border-radius:9px;background:rgba(10,9,6,.93);border:1px solid rgba(139,106,53,.7);display:flex;flex-direction:column;align-items:center;gap:14px}.head .bell{order:3}.tile3 .lv{width:1.3em;right:12px}
+</style>
+<div class="body">
+ <section class="col" style="width:418px;gap:14px">
+  <a class="card stack" style="gap:10px" href="SkillPower.dc.html">
+   <div class="row sb"><span class="lab">Your progress</span><span class="cap" style="border-color:rgba(216,67,59,.6)"><i style="background:#D8433B"></i>SETUP</span></div>
+   <div class="row" style="gap:16px;align-items:stretch">
+    <div class="stack" style="width:104px;gap:6px;border-right:1px solid rgba(139,106,53,.5)"><span class="lab">Power level</span><div class="row" style="gap:8px">[[i EquipmentWeapon 44]]<span class="n" style="font-size:40px">1</span></div></div>
+    <div class="f1 stack" style="gap:6px"><span class="lab">Next level: 2</span><span class="xs m">Suggested routes · any one</span>
+     <div class="row" style="gap:9px;height:30px">[[i SkillChest 26]]<span class="f1">Chest</span><span class="xs m">512 XP</span><span class="n" style="width:26px;text-align:right">+5</span></div><div class="row" style="gap:9px;height:30px">[[i SkillBack 26]]<span class="f1">Back</span><span class="xs m">512 XP</span><span class="n" style="width:26px;text-align:right">+5</span></div><div class="row" style="gap:9px;height:30px">[[i SkillQuads 26]]<span class="f1">Quads</span><span class="xs m">512 XP</span><span class="n" style="width:26px;text-align:right">+5</span></div>
+     <span class="sm m" style="padding-top:6px">All routes &amp; how it works</span></div>
+   </div>
+  </a>
+  <div class="card row" style="gap:14px">
+   <div style="width:72px;height:72px;border-radius:50%;background:conic-gradient(#F2C94C 0%,#0A0906 0);display:grid;place-items:center;flex:none"><div style="width:58px;height:58px;border-radius:50%;background:#23201A;display:grid;place-items:center">[[i RecoveryEnergyBoot 44]]</div></div>
+   <div class="f1 stack" style="gap:3px"><span class="lab">Energy</span><span class="m" style="font-size:31px">–</span><span class="xs">Shown on your iPhone</span></div>
+   
+  </div>
+  <div class="stack" style="gap:8px"><div class="row sb"><span class="lab">Strongest skills</span><span class="lab">Current levels</span></div>
+   <div class="row" style="gap:8px"><a class="sk tile3" href="Skills.dc.html"><span class="nm" style="font-size:17px">Back</span><img class="px pic" src="img/SkillBack.png" alt="" style="width:64px;height:64px"><span class="lv" style="font-size:22px"><b>1</b><i></i><b>1</b></span><span class="gain m">0% TO NEXT</span><span class="ln"><i style="width:0%"></i></span></a><a class="sk tile3" href="Skills.dc.html"><span class="nm" style="font-size:17px">Biceps</span><img class="px pic" src="img/SkillBiceps.png" alt="" style="width:64px;height:64px"><span class="lv" style="font-size:22px"><b>1</b><i></i><b>1</b></span><span class="gain m">0% TO NEXT</span><span class="ln"><i style="width:0%"></i></span></a><a class="sk tile3" href="Skills.dc.html"><span class="nm" style="font-size:17px">Calves</span><img class="px pic" src="img/SkillCalves.png" alt="" style="width:64px;height:64px"><span class="lv" style="font-size:22px"><b>1</b><i></i><b>1</b></span><span class="gain m">0% TO NEXT</span><span class="ln"><i style="width:0%"></i></span></a></div></div>
+  <div class="stack f1" style="gap:8px;min-height:0"><div class="row sb"><span class="lab">Latest workout</span><span class="lab">Adventure log</span></div>
+   <a class="card f1 stack" style="gap:12px;align-items:center;justify-content:center;text-align:center" href="Log.dc.html">[[i NavLog 88]]<span style="font-size:20px">NO WORKOUTS YET</span><span class="m" style="max-width:300px;line-height:1.4">Once Ironroad is connected, your latest workout appears here.</span></a></div>
+ </section>
+ <section class="gatep f1"><div class="askc">[[i SkillsPadlock 64]]<span style="font-size:24px">NOT CONNECTED</span><a class="btn" style="width:200px;min-height:50px" href="SettingsConnect.dc.html">CONNECT</a></div></section>
+</div>

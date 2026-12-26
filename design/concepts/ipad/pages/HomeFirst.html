@@ -1,0 +1,61 @@
+<!--{"tab": "home", "title": "Home", "dot": true, "badge": "3", "label": "Home before a plan, on a bonus weekend"}-->
+<style>
+.day{flex:1;height:var(--dh,112px);border:1px solid rgba(139,106,53,.75);border-radius:6px;background:rgba(51,41,28,.85);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:8px 4px;position:relative}
+.day.done{background:#1E3A27;border-color:#2F7A4D}.day.today{border:2px solid #FFE93F;background:#3A2F1A}.day.sel2{background:#5A4A2A;border:1.5px solid #C4AD69}
+.day.sel2:after{content:"";position:absolute;left:50%;margin-left:-14px;bottom:-15.5px;width:28px;height:15.5px;background:#5A4A2A;border-left:1.5px solid #C4AD69;border-right:1.5px solid #C4AD69}
+.day .pw{position:absolute;right:4px;top:4px}
+.up{display:flex;align-items:center;gap:10px}.ex{display:flex;align-items:center;gap:12px;border-top:1px solid rgba(139,106,53,.35)}
+.tile3{flex:1;position:relative;height:var(--th,128px)}.tile3 .pic{bottom:auto;top:28px}.tile3 .lv{bottom:auto;top:40px}.tile3 .gain{position:absolute;right:9px;bottom:10px;font-size:15px}
+.cap{display:flex;align-items:center;gap:7px;height:28px;padding:0 11px;border-radius:14px;background:#0A0906;border:1px solid rgba(76,232,135,.55);font-size:15px;letter-spacing:.5px;color:#F2E6C9}.cap i{width:8px;height:8px;border-radius:50%;background:#4CE887}
+.nv{display:flex;align-items:center}.nv > .nb{width:36px;height:36px;margin:4px;display:grid;place-items:center;flex:none;border:1px solid #4A3D2A;border-radius:7px;background:#241F16;color:#FFE93F}.nv > .nb .chev{margin:0 4px 0 0}.nv > .nb .chev.l{margin:0 0 0 4px}.nv > .hs{border-radius:50%;border-color:#8B6A35;background:none}.nv > .dim{opacity:.35}
+.gold{color:#F2C94C}.hr{flex:none}
+.tile3{height:120px}.tile3 .pic{top:26px;}.tile3 .lv{top:36px}
+
+.bnr{position:relative;height:158px;flex:none;border:3px solid #8B6A35;border-radius:6px;overflow:hidden;display:flex;align-items:center;gap:14px;padding:0 18px;background:#33291C}
+.bnr > img{position:absolute;left:0;bottom:0;width:100%;height:auto}.bnr > i{position:absolute;inset:0;background:rgba(0,0,0,.66)}.bnr > u{position:absolute;inset:4px;border:1px solid rgba(139,106,53,.5);border-radius:3px;background:linear-gradient(108deg,transparent 34%,rgba(255,255,255,.10) 47%,transparent 60%)}
+.pen{position:relative;width:66px;height:94px;flex:none;color:#D9CDA6}.bw{color:#D9CDA6}
+
+.q{flex:1;height:176px;border:1px solid #7E6951;border-radius:6px;background:url("img/grain.png"),#4E4E4C;box-shadow:0 0 0 1px #171109,inset 0 0 0 1px #444441;display:flex;flex-direction:column;align-items:center;padding:22px 0 0;gap:30px}
+.med{width:204px;height:204px;border-radius:50%;background:#1B160E;border:2px solid #8B6A35;display:grid;place-items:center;box-shadow:0 0 26px rgba(255,233,63,.28)}
+</style>
+<div class="body">
+ <section class="col" style="width:418px;gap:12px">
+  <div class="bnr"><img src="img/WorldClosedGate.jpg" alt=""><i></i><u></u><div class="stack f1" style="gap:6px;position:relative"><span class="xs m">IT'S HERE</span><span style="font-size:27px;line-height:1.1" class="bw">BONUS WEEKEND</span><span class="sm n">Every workout earns half again</span><span class="xs m">Until the end of Sunday</span></div>
+  <div class="pen"><svg width="66" height="94" viewBox="0 0 66 94" aria-hidden="true"><path d="M1 1H65V92.500L33 80.500L1 92.500Z" fill="#1F3D54" stroke="#8B6A35" stroke-width="1.500"/></svg><div class="stack" style="gap:0;align-items:center;position:absolute;inset:14px 0 auto"><span style="font-size:25px;line-height:1.1">1.5×</span><span class="sm">XP</span></div></div></div>
+  <div class="card stack" style="gap:8px">
+   <div class="row sb"><span class="lab">Your progress</span><span class="cap"><i></i>UPDATED</span></div>
+   <div class="row" style="gap:16px;align-items:stretch">
+    <div class="stack" style="width:104px;gap:6px;border-right:1px solid rgba(139,106,53,.5)"><span class="lab">Power level</span><div class="row" style="gap:8px">[[i EquipmentWeapon 44]]<span class="n" style="font-size:40px">49</span></div></div>
+    <div class="f1 stack" style="gap:4px"><span class="n" style="margin-bottom:1px">NEXT LEVEL: 50</span><div class="row" style="gap:7px;height:24px">[[i SkillCore 22]]<span class="f1 sm">Core</span><span class="xs m">8,740 XP</span><span class="n sm" style="width:30px;text-align:right">+25</span></div><div class="row" style="gap:7px;height:24px">[[i SkillFlexibility 22]]<span class="f1 sm">Flexibility</span><span class="xs m">8,740 XP</span><span class="n sm" style="width:30px;text-align:right">+25</span></div><div class="row" style="gap:7px;height:24px">[[i SkillPrayer 22]]<span class="f1 sm">Prayer</span><span class="xs m">8,740 XP</span><span class="n sm" style="width:30px;text-align:right">+25</span></div></div>
+   </div>
+  </div>
+  <div class="card pick join row" style="background:#24291f;justify-content:center;gap:12px;padding:0 16px;height:52px;flex:none"><svg width="15" height="15" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 0c1 6 4 9 10 10c-6 1-9 4-10 10c-1-6-4-9-10-10c6-1 9-4 10-10z" fill="#FFE93F"/></svg><span class="n" style="font-size:20px">XP FORECAST</span><svg width="15" height="15" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 0c1 6 4 9 10 10c-6 1-9 4-10 10c-1-6-4-9-10-10c6-1 9-4 10-10z" fill="#FFE93F"/></svg></div>
+  <a class="card row" style="gap:14px" href="Energy.dc.html">
+   <div style="width:72px;height:72px;border-radius:50%;background:conic-gradient(#F2C94C 62%,#0A0906 0);display:grid;place-items:center;flex:none"><div style="width:58px;height:58px;border-radius:50%;background:#23201A;display:grid;place-items:center">[[i RecoveryEnergyBoot 44]]</div></div>
+   <div class="f1 stack" style="gap:3px"><span class="lab">Energy</span><div><span class="gold" style="font-size:31px">62</span><span class="m">/100</span> <span class="gold xs" style="margin-left:6px">READY</span></div><span class="xs">NEXT WORKOUT · FULL XP</span></div>
+   <span class="xs m" style="text-align:right">As of 14:20</span>[[chev]]
+  </a>
+  <div class="stack" style="gap:8px"><div class="row sb"><span class="lab">Recent progress</span><span class="lab">Current levels</span></div>
+   <div class="row" style="gap:8px">
+    <a class="sk tile3" href="Skills.dc.html"><span class="nm" style="font-size:17px">Back</span><img class="px pic" src="img/SkillBack.png" alt="" style="width:64px;height:64px"><span class="lv" style="font-size:22px"><b>63</b><i></i><b>63</b></span><span class="gain g">+78,240 XP</span><span class="ln"><i style="width:71%"></i></span></a><a class="sk tile3" href="Skills.dc.html"><span class="nm" style="font-size:17px">Biceps</span><img class="px pic" src="img/SkillBiceps.png" alt="" style="width:64px;height:64px"><span class="lv" style="font-size:22px"><b>56</b><i></i><b>56</b></span><span class="gain g">+36,115 XP</span><span class="ln"><i style="width:52%"></i></span></a><a class="sk tile3" href="Skills.dc.html"><span class="nm" style="font-size:17px">Forearms</span><img class="px pic" src="img/SkillForearms.png" alt="" style="width:64px;height:64px"><span class="lv" style="font-size:22px"><b>51</b><i></i><b>51</b></span><span class="gain g">+21,246 XP</span><span class="ln"><i style="width:63%"></i></span></a>
+   </div></div>
+  <div class="f1" style="min-height:0;overflow:hidden" data-scroll><div class="stack " style="gap:8px;min-height:0"><div class="row sb"><span class="lab">Latest workout</span><span class="lab">Adventure log</span></div>
+   <a class="card  stack" style="gap:13px" href="Log.dc.html">
+    <div class="row" style="gap:12px"><div class="ico" style="width:56px;height:56px">[[i SkillBack 46]]</div><div class="f1 stack" style="gap:4px"><span style="font-size:20px">Pull A</span><span class="xs m">Tue 6 Oct, 18:00 | 5 exercises | 1h 5m</span></div><div style="text-align:right"><div class="g" style="font-size:22px">+135,601</div><div class="xs m">XP</div></div></div>
+    <div class="row sb xs"><span class="row gold" style="gap:7px">[[i RecoveryEnergyBoot 22]]<span>34 ENERGY COST</span></span><span class="row" style="gap:7px"><span class="m">WORKOUT XP</span><span class="sm">×1.00</span></span></div>
+    <hr class="hr">
+    <div class="row" style="gap:12px">[[i SkillBack 36]]<div class="f1 stack" style="gap:7px"><div class="row sb sm"><span>BACK</span><span class="g">+78,240 XP</span></div><div class="bar" style="height:4px"><i style="width:58%"></i></div></div></div>
+   </a></div></div>
+ </section>
+ <section class="work col f1" style="padding:18px">
+  <div class="f1 col" style="gap:0;border:2px solid #C8A060;border-radius:9px;overflow:hidden;background:#241F16;box-shadow:0 0 18px rgba(255,233,63,.16)">
+   <div class="row" style="justify-content:center;gap:16px;height:72px;flex:none;background:#4B3C27;border-top:1px solid #77502B;border-bottom:2px solid #8B6A35"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 0c1 6 4 9 10 10c-6 1-9 4-10 10c-1-6-4-9-10-10c6-1 9-4 10-10z" fill="#FFE93F"/></svg><span class="n" style="font-size:28px">XP FORECAST</span><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 0c1 6 4 9 10 10c-6 1-9 4-10 10c-1-6-4-9-10-10c6-1 9-4 10-10z" fill="#FFE93F"/></svg></div>
+   <div class="stack f1" style="padding:64px 28px 28px;justify-content:space-between">
+    <div class="row" style="justify-content:center;gap:34px"><span class="med">[[i EquipmentWeapon 110]]</span><span style="font-size:88px;line-height:1">49</span><span class="chev" style="width:18px;height:18px;border-width:4px;color:#8B6A35;margin:0 6px 0 -8px"></span><span class="n" style="font-size:104px;line-height:1;text-shadow:0 0 14px rgba(255,233,63,.55)">?</span></div>
+    <div class="row" style="gap:8px"><div class="q"><span style="color:#C9BFA0">MON</span><span class="n" style="font-size:40px;line-height:1">?</span></div><div class="q"><span style="color:#C9BFA0">TUE</span><span class="n" style="font-size:40px;line-height:1">?</span></div><div class="q"><span style="color:#C9BFA0">WED</span><span class="n" style="font-size:40px;line-height:1">?</span></div><div class="q"><span style="color:#C9BFA0">THU</span><span class="n" style="font-size:40px;line-height:1">?</span></div><div class="q"><span style="color:#C9BFA0">FRI</span><span class="n" style="font-size:40px;line-height:1">?</span></div><div class="q"><span style="color:#C9BFA0">SAT</span><span class="n" style="font-size:40px;line-height:1">?</span></div><div class="q"><span style="color:#C9BFA0">SUN</span><span class="n" style="font-size:40px;line-height:1">?</span></div></div>
+    <div class="stack" style="gap:24px;align-items:center"><span style="font-size:26px">See what your week will earn</span>
+    <a class="btn" style="align-self:stretch;min-height:62px;font-size:25px;border:2px solid #FFE93F" href="PlanWeek.dc.html">Set up [[chev]]</a></div>
+   </div>
+  </div>
+ </section>
+</div>
