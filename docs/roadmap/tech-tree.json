@@ -12620,7 +12620,8 @@
         "sh-iphone"
       ],
       "evidence": [],
-      "updated": "2026-12-26"
+      "updated": "2026-12-26",
+      "releaseExemption": "Needed by the iPad, which Ollie asked for on 26 December 2026; the one-device game does not wait for it."
     },
     {
       "id": "sh-energy-card-narrow",
@@ -12733,7 +12734,8 @@
       "size": "L",
       "summary": "The same game laid out for an iPad: one stone rail of tabs down the left, lists that stay in view beside what they open, and the four figures at the top of every page. It follows the size of the window, so turning the iPad or sharing the screen never loses your place. It is a complete Ironroad on its own, with no iPhone needed, and works alongside one just as well.",
       "depends": [
-        "sh-iphone"
+        "sh-iphone",
+        "pl-two-devices"
       ],
       "evidence": [
         "design/concepts/ipad/README.md",
