@@ -275,6 +275,8 @@ targets:
     dependencies:
       - package: IronroadPackage
         product: IronroadCore
+      # Outings recorded on the Watch (`WatchOutingReader`).
+      - sdk: HealthKit.framework
       - sdk: Security.framework
       - sdk: WatchConnectivity.framework
       - sdk: WidgetKit.framework
@@ -364,6 +366,8 @@ targets:
     platform: watchOS
     sources:
       - path: AppsTests/watchOS
+      # Both apps must turn one recorded outing into the same bytes.
+      - path: AppsTests/Shared/HealthWorkoutMappingTests.swift
     dependencies:
       - target: IronroadWatch
       - package: IronroadPackage
