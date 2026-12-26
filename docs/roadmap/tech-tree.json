@@ -12586,6 +12586,23 @@
       "branch": "claude/festive-babbage-29houx"
     },
     {
+      "id": "pl-account-usage",
+      "area": "platform",
+      "title": "What each player costs to host",
+      "status": "paused",
+      "size": "S",
+      "summary": "The server notes each day how much processor time, how many requests and how much sent data belong to each account, and one command prints a month of it beside what each account has stored, with a hosting bill split in proportion if it is given one. Fly.io's own bill stops at the whole server.",
+      "depends": [
+        "pl-user-seams",
+        "pl-fly"
+      ],
+      "evidence": [],
+      "updated": "2026-12-26",
+      "releaseExemption": "Hosting cost report for the owner; nothing a player sees depends on it.",
+      "branch": "claude/festive-babbage-29houx",
+      "pauseReason": "Meter and table are drafted, not compiled, tested or connected. Waiting for Ollie to choose between TestFlight and a copy of the repository."
+    },
+    {
       "id": "sh-energy-card-narrow",
       "area": "shell",
       "title": "Figures and words that broke over two lines stay whole",
