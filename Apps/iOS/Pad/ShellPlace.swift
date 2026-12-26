@@ -1,4 +1,4 @@
-import IronroadCore
+import Foundation
 import Observation
 import SwiftUI
 
@@ -22,6 +22,14 @@ final class ShellPlace {
     let settings = SettingsPlace()
     let wiki = WikiPlace()
 
+    init() {
+        #if DEBUG
+        for argument in ProcessInfo.processInfo.arguments where argument.hasPrefix("--ironroad-open=") {
+            open(argument.dropFirst("--ironroad-open=".count).split(separator: "/").map(String.init))
+        }
+        #endif
+    }
+
     func clear() {
         home.clear()
         skills.clear()
@@ -31,39 +39,21 @@ final class ShellPlace {
         settings.clear()
         wiki.clear()
     }
-}
 
-@MainActor @Observable
-final class HomePlace {
-    func clear() {}
-}
-
-@MainActor @Observable
-final class SkillsPlace {
-    func clear() {}
-}
-
-@MainActor @Observable
-final class LogPlace {
-    func clear() {}
-}
-
-@MainActor @Observable
-final class ChallengesPlace {
-    func clear() {}
-}
-
-@MainActor @Observable
-final class KitPlace {
-    func clear() {}
-}
-
-@MainActor @Observable
-final class SettingsPlace {
-    func clear() {}
-}
-
-@MainActor @Observable
-final class WikiPlace {
-    func clear() {}
+    #if DEBUG
+    private func open(_ words: [String]) {
+        guard let page = words.first else { return }
+        let rest = Array(words.dropFirst())
+        switch page {
+        case "home": home.open(rest)
+        case "skills": skills.open(rest)
+        case "log": log.open(rest)
+        case "challenges": challenges.open(rest)
+        case "kit": kit.open(rest)
+        case "settings": settings.open(rest)
+        case "wiki": wiki.open(rest)
+        default: break
+        }
+    }
+    #endif
 }

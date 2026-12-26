@@ -16,6 +16,16 @@ enum PadPanes {
     /// A page's own measured width decides how many panes stand side by side.
     static let twoPanes: CGFloat = 640
     static let threePanes: CGFloat = 960
+
+    /// The house font's sizes at an iPad's distance from the eye.
+    enum Size {
+        static let caption: CGFloat = 15
+        static let small: CGFloat = 16
+        static let body: CGFloat = 18
+        static let button: CGFloat = 20
+        static let cardTitle: CGFloat = 26
+        static let pageTitle: CGFloat = 32
+    }
 }
 
 private struct ShellPaneDepthKey: EnvironmentKey {
