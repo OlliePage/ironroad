@@ -117,26 +117,12 @@ use Fly.io. Any host works if it runs a Docker image all the time, keeps one dis
    server refuses to start with it on. You can also change `primary_region` to one
    near you.
 
-3. Get your key from <https://hevy.com/settings?developer>. Run this in your own
-   terminal, not through the agent. It asks for the key without showing it, makes the
-   others up, and writes `.env`, which Git ignores:
+3. Get your key from <https://hevy.com/settings?developer>. Then run this in your own
+   terminal, not through the agent. It asks for the key, makes up the others and writes
+   `.env`, which Git ignores:
 
    ```sh
-   python3 - <<'PY'
-   import getpass, os, secrets
-   new = lambda: secrets.token_hex(32)
-   lines = {
-       "HEVY_API_KEY": getpass.getpass("Hevy API key (hidden): ").strip(),
-       "BODY_MASS_KG": input("Your weight in kg: ").strip(),
-       "HEVY_WEBHOOK_SECRET": "Bearer " + new(),
-       "READ_API_KEY": new(),
-       "APP_WRITE_API_KEY": new(),
-       "NOTIFICATION_WRITE_API_KEY": new(),
-   }
-   with os.fdopen(os.open(".env", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as f:
-       f.writelines(f"{k}={v}\n" for k, v in lines.items())
-   print("Wrote .env")
-   PY
+   python3 scripts/make-env.py
    ```
 
 4. Create the server and send it the keys:

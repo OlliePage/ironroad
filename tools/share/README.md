@@ -10,7 +10,7 @@ python3 tools/share/export_friends_copy.py /path/to/new-folder
 
 `export_friends_copy.py` lists what goes in; anything not listed stays here.
 `overlay/` holds the files written for friends: their README, `SETUP.md`, agent
-instructions (`CLAUDE.md`, copied to `AGENTS.md`) and two scripts.
+instructions (`CLAUDE.md`, copied to `AGENTS.md`) and three scripts.
 
 To refresh the friends' repository, export again and replace the contents of a
 checkout of it, keeping its `.git` folder, then commit and push.
