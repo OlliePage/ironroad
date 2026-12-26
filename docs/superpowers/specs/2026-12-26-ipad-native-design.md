@@ -119,7 +119,7 @@ starting again at 100.
 
 One promise stays: **sleep details never leave the device that read them.** Only the Energy figure travels.
 So if last night's sleep has reached the iPhone but not the iPad, the iPad shows the last known figure with its
-time, for example "62, as of 07:10", and never a guess.
+time, for example "27, as of Tue 22:40", and never a guess.
 
 ## Not in this design
 
@@ -189,37 +189,19 @@ rules that cut across them. Where a note and this document differ, this document
 
 ## A1. The device rule
 
-- One value, `recordsOnThisDevice`, read once, false on iPad. **Never decide it from width:** an iPad in a narrow
-  window draws the iPhone layout and still must not record.
-- **Do not rely on the interface idiom alone.** Until the device family changes, Ironroad on an iPad is an iPhone
-  app in a small window, and such an app is reported to be given the phone idiom (to confirm). Use the hardware
-  model, so step 1 protects those installs from the day it ships.
-- `permitsRefresh` false covers the four stores (`Apps/iOS/IronroadApp.swift:132-142`): every start, refresh, Settings
-  switch and Health callback in them checks it. **It is not a complete lock.** These go around it and each needs its
-  own guard:
-  - `PhoneRandomEventStore.swift:195-200`: a blocked cardio store reads as "off", so this would send "off" for the
-    whole account. No capability call on iPad.
-  - `HealthKitFirstRunAuthorizer` asks Apple Health directly. The iPad skips that page.
-  - `IronroadAppDelegate.swift:21-24` restarts the Health observers. Not on iPad.
-  - `PhoneMindfulAwardDetailScreen.swift:159` reads Health directly from a saved preference.
-  - `PhoneDiaryStore.swift:360` sends outings (nothing while cardio is off; guard it anyway).
-  - `PhoneRootScreen.swift:166-169` makes ungated stores if none are passed in. Only a debug screen does so today.
-- Health, sleep, prayer and weigh-in rows in Settings say the iPhone records them, and show no switch. Typing in a
-  weight by hand still works.
-- The guard test, at any width: no Energy upload, Energy answer, Health request, outing upload or Roadwarden call.
+**An iPad does everything an iPhone does.** It reads Apple Health, keeps Energy, scores workouts, answers visitors and asks
+for alerts, with every switch the iPhone has, in the same place. Nothing in the app may be hidden, switched off or
+refused because the device is an iPad.
 
-**Energy on screen.** The new read returns the newest stored figure, its time and whether sleep is counted
-(`recovery_energy_snapshot`: `balance`, `as_of`, `sleep_source`).
-
-- Show the stored figure with its time. For the forecast, use the server's own rolled-forward estimate
-  (`shadowEstimate`, `SQLiteRecoveryEnergyXPStore.swift:812`), so it agrees with the XP a workout would really be paid.
-- No reading, or none for three days: a dash on the strip and card, and the forecast uses the neutral rate and says so.
-  Three days is my call; it is easy to change.
-- Workout costs come from `GET /energy/workout-debits`, which exists. The upload refuses extra health fields on purpose
-  (`WebhookRouter.swift:1392`); leave that as it is.
-- Readings carry `store_instance_id`. Before relying on "newest", check whether the live data holds more than one.
-- `PhoneEnergyCard.swift:36, 48` and the forecast (`PhoneHomeScreen.swift:96, 114`) draw the store's starting 100 when
-  it is blocked, so their fix belongs in step 1.
+- **Never decide what a device may do from its kind or its window.** Width decides layout, and only layout.
+- Where the app names the device, it names the one in the player's hands ("This iPad"), taken from the hardware
+  model, not from the interface idiom: an iPhone-only build on an iPad is told it is a phone.
+- Where another device may have done the work, the words name no device at all.
+- What keeps two devices from harming each other is in
+  [two-devices.md](2026-12-26-ipad-native-notes/two-devices.md): one Energy per player, one payment per outing, a reward
+  shown once. Those rules hold for two iPhones as well.
+- On Home, the Energy card shows what an iPhone shows. "As of Tue 22:40" appears only when another device keeps the
+  player's Energy and last night has not arrived.
 
 ## A2. The shell
 

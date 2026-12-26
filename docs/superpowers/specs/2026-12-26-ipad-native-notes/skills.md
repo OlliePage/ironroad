@@ -1,5 +1,8 @@
 # Skills family: iPhone today, iPad proposal
 
+> Withdrawn on 26 December 2026: "the iPhone records, the iPad shows". An iPad does everything an iPhone does.
+> Where this note says otherwise, the design document wins.
+
 Repo read: `/Users/olliepage/Developer/ironroad`, commit `cb8044f44` (26 Dec 2026). Read-only study: nothing was built, run or tested. Paths below are relative to the repo unless absolute. "pt" is SwiftUI points.
 
 Contents

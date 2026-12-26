@@ -1,5 +1,8 @@
 # Ironroad on iPad: Settings, Wiki and the first run
 
+> Withdrawn on 26 December 2026: "the iPhone records, the iPad shows". An iPad does everything an iPhone does.
+> Where this note says otherwise, the design document wins.
+
 Repo `/Users/olliepage/Developer/ironroad`, master `cb8044f44`, read 26 Dec 2026. Read-only study: no build, test or simulator run was done, so layout figures are worked out from the code, not measured on a device. All paths below are relative to the repo.
 
 ## 0. Things true of every screen here

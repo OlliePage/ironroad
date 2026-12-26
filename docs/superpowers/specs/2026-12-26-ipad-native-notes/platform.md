@@ -1,5 +1,8 @@
 # Platform: everything underneath that an iPad build touches
 
+> Withdrawn on 26 December 2026: "the iPhone records, the iPad shows". An iPad does everything an iPhone does.
+> Where this note says otherwise, the design document wins.
+
 Repo read at `cb8044f44` (26 December 2026), master, clean. This is a reading of the code. Nothing was built, run or changed for it. Line numbers are from that commit.
 
 What was seen rather than read: another job in this session had already built the unchanged app as an iPhone and iPad app. I read that product's Info.plist and looked at one screenshot of it. Nothing below was tried on a real iPad.

@@ -59,7 +59,7 @@
      [
       "HomeFirst",
       "HomeOffline",
-      "EnergyNone"
+      "EnergyWaiting"
      ]
     ]
    ]
@@ -278,6 +278,8 @@
      [
       "FirstRun09",
       "FirstRun10",
+      "FirstRun11",
+      "FirstRun11Chosen",
       "FirstRun12",
       "FirstRun13"
      ]

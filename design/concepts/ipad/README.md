@@ -1,11 +1,11 @@
 # Ironroad on iPad: the drawings
 
-**Proposed on 26 December 2026. Not approved yet.** Roadmap: `sh-ipad-native`. The design they belong to is
+**Direction settled by Ollie on 26 December 2026: an iPad is a complete Ironroad, alone or beside an iPhone.** Roadmap: `sh-ipad-native`. The design they belong to is
 [2026-12-26-ipad-native-design.md](../../../docs/superpowers/specs/2026-12-26-ipad-native-design.md).
 
 ![The main pages](main-pages.jpg)
 
-The finished drawings, 117 pages with working links between them, are on a private canvas:
+The finished drawings, 119 pages with working links between them, are on a private canvas:
 [Ironroad on iPad](https://claude.ai/artifact/YPBx41tFjRGRr81hDqJduX). This folder holds what they were drawn from, so one can be changed
 and drawn again.
 
@@ -19,7 +19,7 @@ and drawn again.
 | `GateWide.jpg` | The gate with side walls built from its own stones, for a wide screen. The only new picture |
 
 The other pictures are the app's own art, resized, so they are not copied here. `build.py` looks for them in
-`canvas/project/img/`, named after the app's asset.
+`canvas/project/img/`, named after the app's asset. `build.py` and `publish.py` read the pages from a folder called `frag/`: copy `pages/` there first.
 
 - **The game's font only shows properly in WebKit**, so the canvas holds pictures of the pages, not live text.
 - **Levels, XP, dates and names are samples.** They agree with each other, but not always with the real level table.
