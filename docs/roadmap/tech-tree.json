@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-12-25",
+    "asOf": "2026-12-26",
     "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -12567,6 +12567,21 @@
         "teardown 2026-12-25: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; the worktree and build output are removed by hand right after this"
       ],
       "updated": "2026-12-25"
+    },
+    {
+      "id": "pl-friends-copy",
+      "area": "platform",
+      "title": "A clean copy of Ironroad for friends",
+      "status": "active",
+      "size": "S",
+      "summary": "One command writes a snapshot of the repository that friends can be given: the code, its tests and the design records, with a front-page README, a setup guide an agent can follow and one script that swaps in their own names. It leaves out the working history, release receipts, reviews and anything tied to one person's machine.",
+      "session": "claude/festive-babbage-29houx — Building the friends' copy: export command, README, setup guide",
+      "depends": [
+        "pl-fly"
+      ],
+      "evidence": [],
+      "updated": "2026-12-26",
+      "releaseExemption": "A copy of the source for friends to run themselves; the installable friend build is pl-friend-build."
     },
     {
       "id": "sh-energy-card-narrow",
