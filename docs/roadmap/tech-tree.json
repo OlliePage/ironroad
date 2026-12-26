@@ -3389,9 +3389,9 @@
       "id": "pl-auth",
       "area": "platform",
       "title": "Authentication and registration",
-      "status": "paused",
+      "status": "active",
       "size": "L",
-      "summary": "Friends sign in with Apple, and only people Ollie has let in can play (Ollie, 22 December). The design is adopted, in 25 steps, and the first 7 are built: every player's route asks in one place who is calling, the release checks have a key of their own, the owner has an account, a player can have a key of their own, Apple's signed note can be checked, the server can sign people in and out, and a script lets them in. Sign-in is still switched off. Next: the test server (step 8), then the app's side, which needs a Mac. Nothing changes for the installed apps until step 15. Decision 26.",
+      "summary": "Friends sign in with Apple, and only people Ollie has let in can play (Ollie, 22 December). The design is adopted, in 25 steps, and the first 7 and step 9 are built: every player's route asks in one place who is calling, the release checks have a key of their own, the owner has an account, a player can have a key of their own, Apple's signed note can be checked, the server can sign people in and out, a script lets them in, and the app keeps each player's files under a name that survives a change of keys (step 9, still to be tested on a Mac). Sign-in is still switched off. Next: the test server (step 8), then the sign-in screen, which needs a Mac and Ollie's Apple developer account. Nothing changes for the installed apps until step 15. Decision 26.",
       "depends": [
         "pl-user-seams",
         "pl-notification-scoping"
@@ -3403,6 +3403,7 @@
         "Tests/IronroadPersistenceTests/SignInServerTests.swift",
         "Tests/IronroadServerTests/SignInRoutesTests.swift",
         "docs/operations/player-accounts.md",
+        "AppsTests/Shared/StoredWorldCredentialsTests.swift",
         "docs/superpowers/plans/2026-12-22-next-features/signinroutes.md",
         "docs/superpowers/plans/2026-12-22-next-features/qasignin.md",
         "docs/superpowers/plans/2026-12-22-next-features/pushsignin.md",
@@ -3410,7 +3411,7 @@
       ],
       "updated": "2026-12-26",
       "branch": "claude/festive-babbage-29houx",
-      "pauseReason": "Steps 6 and 7 of 25 are built on the branch. Step 8, the test server, is next; steps 9 to 11 need Ollie's Mac."
+      "session": "claude/festive-babbage-29houx — giving each player's files on the phone a name that survives a change of key (step 9)"
     },
     {
       "id": "pl-hevy-per-user",
