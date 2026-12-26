@@ -6,12 +6,13 @@ import HummingbirdTesting
 import IronroadCore
 import IronroadServer
 import Logging
+import ServiceLifecycle
 import Testing
 
 @testable import IronroadPersistence
 
 /// The whole server over its own database, with players who have signed in.
-/// Nothing hands a key out yet, so these take theirs from the store.
+/// These take their keys from the store. `SignInRoutesTests` gets them by signing in.
 ///
 /// A key is only ever handed to `#expect` as a yes or no.
 @Suite("Players' own keys, through the whole server")
@@ -49,6 +50,8 @@ struct SignInServerTests {
         let runner: DetachedBackgroundRunner
         let dailyPass: AccountUpkeepService?
         let playerRoutes: [Route]
+        /// In the order they start, so the first is the last to stop.
+        let services: [any Service]
 
         /// Every use of a key has been written down by the time this returns.
         func status(_ client: some TestClientProtocol, _ route: Route, _ key: String?) async throws -> HTTPResponse.Status {
@@ -90,7 +93,8 @@ struct SignInServerTests {
                     templates: set.exerciseTemplates, fetchLibrary: { _ in throw CancellationError() },
                     connection: "test", configuredBodyMassKilograms: 80, now: { clock.now }),
                 xpForecastEnabled: true, mixingEnabled: true, logger: log.logger)
-            let notPlayers = ["health", "webhooks/hevy", "content", "health/report", "reconciliation", "operator/summary"]
+            let notPlayers = ["health", "webhooks/hevy", "content", "health/report", "reconciliation", "operator/summary",
+                              "auth/apple/challenge", "auth/apple/sign-in"]
             let routes = composition.router.routes
                 .map { (method: $0.method, parts: $0.path.components.map(\.description)) }
                 .filter { !notPlayers.contains($0.parts.joined(separator: "/")) }
@@ -98,7 +102,7 @@ struct SignInServerTests {
             #expect(routes.count > 80)
             let server = Server(clock: clock, log: log, database: database, signIns: set.signIns, path: path,
                                 runner: composition.runner, dailyPass: composition.services.compactMap { $0 as? AccountUpkeepService }.first,
-                                playerRoutes: routes)
+                                playerRoutes: routes, services: composition.services)
             try await Application(router: composition.router).test(.router) { try await body(server, $0) }
         }
     }
@@ -217,6 +221,27 @@ struct SignInServerTests {
                 let shared = try await server.status(client, route, Self.sharedKeys[0].key)
                 #expect((shared != .unauthorized) == (sharedKeys && uri != "/operator/summary"), "\(uri) with the shared read key")
             }
+        }
+    }
+
+    /// The count is saved as the server stops, which the first service does last.
+    @Test("What a request costs the server is counted as the player's who made it")
+    func usageIsEachPlayersOwn() async throws {
+        try await withServer(.friends, sharedKeys: false) { server, client in
+            let route = Route(method: .get, uri: "/bag")
+            for (user, requests) in [(UserID.owner, 3), (AccountDataFixture.friend, 1)] {
+                let keys = try await server.signIns.begin(for: user, at: server.clock.now)
+                for _ in 0..<requests { #expect(try await server.status(client, route, keys.read.text) == .ok) }
+            }
+            #expect(try await server.status(client, route, SignInKeys().read.text) == .unauthorized)
+            let recording = Task { try await server.services[0].run() }
+            recording.cancel()
+            try await recording.value
+            let rows = try await server.database.writer.read { db in
+                try Row.fetchAll(db, sql: "SELECT user_id, requests, sent_bytes > 0 AND cpu_seconds > 0 AS used, day FROM account_usage_day ORDER BY requests")
+                    .map { "\($0["user_id"] as String) \($0["requests"] as Int) \($0["used"] as Bool) \($0["day"] as String)" }
+            }
+            #expect(rows == ["friend 1 true 2026-12-22", "owner 3 true 2026-12-22"])
         }
     }
 

@@ -30,7 +30,8 @@ public struct SQLiteAccountStore: Sendable {
     ///
     /// The tag is what the owner's iPhone calls their files, which it works out
     /// from its read key. So the tag follows that key until an Apple Account is
-    /// linked, and from then on it never changes.
+    /// first linked, and from then on it never changes, even if the link has
+    /// been taken away since (`SQLiteAccountCommands`).
     public func prepareOwner(readKey: String?, at date: Date) async throws {
         let tag = readKey.flatMap(Self.tag(forReadKey:))
         try await database.writer.write { db in
@@ -41,7 +42,7 @@ public struct SQLiteAccountStore: Sendable {
             }
             try db.execute(sql: """
                 INSERT INTO account (user_id, local_tag, joined_at) VALUES (?, ?, ?)
-                ON CONFLICT(user_id) DO UPDATE SET local_tag = excluded.local_tag WHERE apple_subject IS NULL
+                ON CONFLICT(user_id) DO UPDATE SET local_tag = excluded.local_tag WHERE apple_subject IS NULL AND apple_linked_at IS NULL
                 """, arguments: [UserID.owner.rawValue, tag, date.timeIntervalSince1970])
         }
     }

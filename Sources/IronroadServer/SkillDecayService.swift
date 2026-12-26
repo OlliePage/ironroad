@@ -60,14 +60,17 @@ public struct SkillDecayService: Service {
         user: UserID,
         policy: SkillDecayPolicy = .default,
         now: @escaping @Sendable () -> Date = Date.init,
+        meter: UsageMeter? = nil,
         logger: Logger = Logger(label: "ironroad.skill-decay")
     ) {
         self.init(
             interval: policy.scanInterval,
             evaluationHourUTC: policy.evaluationHourUTC,
-            evaluate: { instant in try await store.evaluate(at: instant, for: user) },
+            evaluate: { instant in
+                try await meter.job(for: user) { try await store.evaluate(at: instant, for: user) }
+            },
             evaluateDigest: { instant in
-                _ = try await digest?.evaluate(at: instant, for: user)
+                _ = try await meter.job(for: user) { try await digest?.evaluate(at: instant, for: user) }
             },
             now: now,
             sleep: { try await Task.sleep(for: $0) },

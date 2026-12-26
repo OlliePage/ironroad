@@ -230,7 +230,7 @@ struct SignInDesk: Sendable {
     let apple = AppleWire(keys: [StandInApple.shared.entry])
     let tickets: SignInTickets
     let keys: ApplePublicKeys
-    private let noteCheck: AppleNoteCheck
+    let noteCheck: AppleNoteCheck
 
     init(address: String = "https://ironroad.fly.dev") {
         self.address = address
@@ -251,19 +251,24 @@ struct SignInDesk: Sendable {
 
     /// A new ticket from this server and a good note to go with it, asked for
     /// by a phone that thinks it is talking to `address`.
-    func attempt(address: String? = nil) -> SignInAttempt {
+    func attempt(address: String? = nil, subject: String = Self.subject) -> SignInAttempt {
         let issued = tickets.issue()
+        return attempt(ticket: issued.ticket, nonce: issued.nonce, address: address, subject: subject)
+    }
+
+    /// A good note to go with a ticket that has been handed out.
+    func attempt(ticket: String, nonce: String, address: String? = nil, subject: String = Self.subject) -> SignInAttempt {
         let now = Int(realClock.now.timeIntervalSince1970)
         return SignInAttempt(
-            ticket: issued.ticket,
+            ticket: ticket,
             header: ["kid": "\"\(StandInApple.shared.keyID)\"", "alg": #""RS256""#],
             claims: [
                 "iss": #""https://appleid.apple.com""#,
                 "aud": #""uk.co.ollie.ironroad""#,
                 "exp": "\(now + 600)",
                 "iat": "\(now)",
-                "sub": "\"\(Self.subject)\"",
-                "nonce": "\"\(Self.nonce(for: address ?? self.address, issued.nonce))\"",
+                "sub": "\"\(subject)\"",
+                "nonce": "\"\(Self.nonce(for: address ?? self.address, nonce))\"",
                 "nonce_supported": "true",
                 "email": "\"\(Self.email)\"",
                 "email_verified": "true",

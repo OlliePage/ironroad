@@ -83,6 +83,7 @@ public actor LiftHistoryImportService: Service {
     private let constants: LiftHistoryImportConstants
     private let now: @Sendable () -> Date
     private let sleep: Sleep
+    private let meter: UsageMeter?
     private let logger: Logger
 
     public init(
@@ -92,11 +93,12 @@ public actor LiftHistoryImportService: Service {
         fetchWorkout: @escaping WorkoutImportService.FetchWorkout,
         constants: LiftHistoryImportConstants = .default,
         now: @escaping @Sendable () -> Date = Date.init,
+        meter: UsageMeter? = nil,
         logger: Logger = Logger(label: "ironroad.lift-history")
     ) {
         self.init(
             store: store, user: user, fetchPage: fetchPage, fetchWorkout: fetchWorkout,
-            constants: constants, now: now, sleep: { try await Task.sleep(for: $0) }, logger: logger
+            constants: constants, now: now, sleep: { try await Task.sleep(for: $0) }, meter: meter, logger: logger
         )
     }
 
@@ -108,6 +110,7 @@ public actor LiftHistoryImportService: Service {
         constants: LiftHistoryImportConstants = .default,
         now: @escaping @Sendable () -> Date = Date.init,
         sleep: @escaping Sleep,
+        meter: UsageMeter? = nil,
         logger: Logger = Logger(label: "ironroad.lift-history")
     ) {
         self.store = store
@@ -117,6 +120,7 @@ public actor LiftHistoryImportService: Service {
         self.constants = constants
         self.now = now
         self.sleep = sleep
+        self.meter = meter
         self.logger = logger
     }
 
@@ -176,6 +180,10 @@ public actor LiftHistoryImportService: Service {
     }
 
     private func performPass() async throws -> (state: LiftHistoryImportState, end: PassEnd) {
+        try await meter.job(for: user) { try await readPages() }
+    }
+
+    private func readPages() async throws -> (state: LiftHistoryImportState, end: PassEnd) {
         var state = try await store.state(for: user)
         guard let cutoff = try await store.cutoff(for: user) else { return (state, .waitingForCutoff) }
 
@@ -253,7 +261,7 @@ public actor LiftHistoryImportService: Service {
 
             if requestedPage >= response.pageCount { break pages }
 
-            try await sleep(constants.pagePause)
+            try await meter.rest(for: user) { try await sleep(constants.pagePause) }
         }
 
         return try await confirmUnseen(cutoff: cutoff, budget: budget)
@@ -297,7 +305,7 @@ public actor LiftHistoryImportService: Service {
                 case .refreshed: refreshed += 1
                 case .keptUnchanged: break
                 }
-                try await sleep(constants.pagePause)
+                try await meter.rest(for: user) { try await sleep(constants.pagePause) }
             }
         }
 

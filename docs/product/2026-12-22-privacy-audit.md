@@ -284,6 +284,11 @@ player then deletes it in Health (`CardioAwardStore.swift:445-448`, `BodyMassHea
   with `account-erase`, lists every table that belongs to an account.
 - **What the traveller wears** is kept with its history: from migration v83 on, every change, with its date
   and time (`worn_gear_record`, `SQLiteWornGearRecord.swift`).
+- **What each player costs to host,** from the release that carries migration v91 on: for each day, how many
+  requests they made, how many jobs the server did for them, the processor time both took and how much was sent
+  (`account_usage_day`, `SQLiteUsageStore.swift`). It shows which days somebody used Ironroad, and not what they
+  did. Kept until the account is erased. The export has it. Product Interaction, which both apps already declare,
+  covers it.
 
 ### 18. Notifications
 
@@ -398,7 +403,7 @@ item here is collected.
 - **On the iPhone:** Apple's identifier for the person and a tag for the account (lines 596-601).
 - **Never kept:** a name, an email or internet address, or the signed note Apple gives the phone (lines
   266-277). The app does not ask Apple for a name or email.
-- **In the logs:** the account id and whether each attempt worked (lines 271-277).
+- **In the logs:** the account id and whether each attempt worked (lines 271-277, `SignInRoutes.swift`).
 - **To Apple:** a request to end the link when an account is deleted.
 
 Other planned work adds more: each friend's own Hevy key on the server (`pl-hevy-per-user`), and friends

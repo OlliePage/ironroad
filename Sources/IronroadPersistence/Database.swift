@@ -2687,6 +2687,11 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v90-sign-in-keys") { db in
             try migrateSignInKeys(in: db)
         }
+        // `pl-account-usage`: what each account makes the server do
+        // (`SQLiteUsageStore`).
+        migrator.registerMigration("v91-account-usage") { db in
+            try migrateAccountUsage(in: db)
+        }
         return migrator
     }
 }

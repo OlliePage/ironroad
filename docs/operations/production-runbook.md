@@ -380,6 +380,14 @@ transaction. Repeating a grant adds again, by owner direction on 4 October
 2026, so stacking can be tested; the operation name labels the audit row and
 never blocks a repeat. Grant only to the owner's own account.
 
+## Players' accounts
+
+`python3 scripts/player_accounts.py` lets people in, signs them out, closes their
+accounts and shows what each one costs. It works like the script above.
+[player-accounts.md](player-accounts.md) says when to use which. Every choice but
+`list` and `costs` is a **PRODUCTION MUTATION**, and says so by asking for a
+typed `yes`.
+
 ## Exporting or erasing one account
 
 `account-export` copies one account's data into a file and is **READ-ONLY** for
@@ -1643,10 +1651,28 @@ selected snapshot.
 6. **PRODUCTION MUTATION:** the snapshot has brought back every account erased
    since it was taken. Before anything else, run `account-erase` on the recovery
    Machine again for each of them ([how](account-data.md#after-restoring-a-backup)).
+   It has also brought back sign-ins that had ended and players who had been
+   closed. Sign everyone out, take every Apple Account's link away and empty the
+   waiting list, so that no old key or old player opens anything:
+
+   ```sh
+   fly ssh console -a ironroad --machine <literal-recovery-machine-id> \
+     --command 'setpriv --reuid=10001 --regid=10001 --clear-groups /app/ironroad-server account-sign-out --all --unlink'
+   ```
+
+   This is safe to run while sign-in is off, when it finds nothing to do. Do not
+   promote the Machine if it fails. A server older than the sign-in commands does
+   not have it, and has no routes to sign in with either.
+
    Then validate Machine status, logs and local health through Fly's private
    access. After sign-off, promote that same replacement by updating it with
    `--skip-dns-registration=false`; do not start the stopped old writer.
-7. Verify all endpoints, Hevy delivery and the physical phone before declaring
+7. If sign-in is on, everyone signs in again, Ollie first, and is matched to
+   their own record with `let-in` in
+   [`scripts/player_accounts.py`](player-accounts.md#you-or-somebody-who-already-plays),
+   answering that they already play. Ask each friend. A record that nobody claims
+   may belong to somebody who had it erased after the backup was taken, so erase it.
+8. Verify all endpoints, Hevy delivery and the physical phone before declaring
    recovery. Keep the stopped old Machine/volume and forensic snapshot until
    the incident review closes.
 

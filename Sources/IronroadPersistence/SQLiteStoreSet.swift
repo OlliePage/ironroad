@@ -79,6 +79,7 @@ public struct SQLiteStoreSet: Sendable {
     public let contentFallback: (version: Int, problems: [ContentProblem])?
     public let lamps: SQLiteLampStore
     public let signIns: SQLiteSignInStore
+    public let usage: SQLiteUsageStore
 
     public init(
         database: IronroadDatabase,
@@ -156,6 +157,7 @@ public struct SQLiteStoreSet: Sendable {
             deliveryCreationEnabled: deliveryCreationEnabled)
         self.decayPause = SQLiteDecayPauseStore(database: database)
         self.signIns = SQLiteSignInStore(database: database)
+        self.usage = SQLiteUsageStore(database: database)
         self.mixing = SQLiteItemMixStore(database: database)
         self.drinking = SQLiteItemDrinkStore(database: database)
         self.lamps = SQLiteLampStore(database: database, rules: lampRules, liveDecay: decayDigestEnabled,
@@ -393,7 +395,8 @@ public struct SQLiteStoreSet: Sendable {
             lamps: lamps,
             mixing: mixing,
             drinking: drinking,
-            signIns: signIns
+            signIns: signIns,
+            usage: usage
         )
     }
 }

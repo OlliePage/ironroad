@@ -1,4 +1,5 @@
 import APNsKit
+import AppleSignInKit
 import AsyncHTTPClient
 import IronroadCore
 import IronroadPersistence
@@ -43,6 +44,26 @@ struct Entrypoint {
                 timeout: .seconds(healthHeartbeatTimeLimitSeconds)
             )
             return Int(response.status.code)
+        }
+    }
+
+    /// What a command about an account does, or nil for any other command.
+    private static func accountChange(_ command: ServerCommand) throws -> ((SQLiteAccountCommands) throws -> String)? {
+        let now = Date()
+        switch command {
+        case .accountAdmit(let words, let label): return { try $0.admit(words: words, label: label, at: now) }
+        case .accountLink(let words, let userID, let replacing):
+            let user = try UserID(userID)
+            return { try $0.link(words: words, to: user, replacing: replacing, at: now) }
+        case .accountRefuse(let words): return { try $0.refuse(words: words) }
+        case .accountSignOut(let userID):
+            let user = try UserID(userID)
+            return { try $0.signOut(user, at: now) }
+        case .accountSignOutEveryone(let unlinking): return { try $0.signOutEveryone(unlinking: unlinking, at: now) }
+        case .accountClose(let userID):
+            let user = try UserID(userID)
+            return { try $0.close(user, at: now) }
+        default: return nil
         }
     }
 
@@ -140,6 +161,30 @@ struct Entrypoint {
                 return
             } catch {
                 FileHandle.standardError.write(Data("account-list failed: \(error)\n".utf8))
+                exit(74)
+            }
+        }
+        if let change = try accountChange(command) {
+            do {
+                print(try change(SQLiteAccountCommands(
+                    database: try IronroadDatabase.existing(path: operatorDatabasePath(), readOnly: false))))
+                return
+            } catch let refusal as SQLiteAccountCommands.Refusal {
+                FileHandle.standardError.write(Data("\(refusal)\n".utf8))
+                exit(65)
+            } catch {
+                FileHandle.standardError.write(Data("The command did not complete; nothing was changed: \(error)\n".utf8))
+                exit(74)
+            }
+        }
+        if case let .accountUsage(month, bill) = command {
+            do {
+                let report = try AccountUsageReport.read(
+                    databasePath: operatorDatabasePath(), month: month ?? AccountUsageReport.month(of: Date()))
+                print(report.text(bill: bill))
+                return
+            } catch {
+                FileHandle.standardError.write(Data("account-usage failed: \(error)\n".utf8))
                 exit(74)
             }
         }
@@ -471,6 +516,7 @@ struct Entrypoint {
             contentPublishAPIKey: configuration.contentPublishAPIKey,
             operatorAPIKey: configuration.operatorAPIKey,
             signIn: configuration.signIn,
+            publicURL: configuration.publicURL,
             bodyMassKilograms: configuration.bodyMassKilograms(for: user),
             failedIngestRetryInterval: .seconds(configuration.failedIngestRetryIntervalSeconds),
             energyXPDeadlinePolicy: energyXPDeadlinePolicy,
@@ -540,6 +586,7 @@ struct Entrypoint {
         // is not merely logged: a server that starts in a broken state is
         // worse than one that refuses to start, so this exits rather than
         // continuing on a warning.
+        let appleKeys = AppleKeyClient()
         let composition: ServerComposition
         do {
             composition = try await ServerComposition.build(
@@ -568,6 +615,7 @@ struct Entrypoint {
                 outfits: configuration.outfits,
                 xpForecastNudges: configuration.xpForecastNudgesEnabled
                     ? SQLiteXPForecastNudgeStore(database: database, pushEnabled: configuration.pushEnabled) : nil,
+                fetchAppleKeys: { try await appleKeys.fetch($0) },
                 sendHealthHeartbeat: ServerConfiguration.healthHeartbeatURL(logger: logger)
                     .map(healthHeartbeat(to:)),
                 logger: logger
@@ -602,6 +650,7 @@ struct Entrypoint {
             // throws, so no new producer can enqueue work while this drains.
             await composition.runner.drain()
             if let apnsProviderPool { await apnsProviderPool.shutdown() }
+            try? await appleKeys.shutdown()
             throw error
         }
 
@@ -610,6 +659,7 @@ struct Entrypoint {
         // boot; the store's own startup recovery is the crash-safe fallback.
         await composition.runner.drain()
         if let apnsProviderPool { await apnsProviderPool.shutdown() }
+        try? await appleKeys.shutdown()
         logger.info("Shut down cleanly")
     }
 }

@@ -9,6 +9,9 @@ kill_timeout = 300
   dockerfile = "Dockerfile.dev"
 
 [env]
+  # This server's own address, exactly as `Apps/Shared/ServerWorld.swift` has it.
+  # Every sign-in is tied to it.
+  IRONROAD_PUBLIC_URL = "https://ironroad-dev.fly.dev"
   PORT = "8080"
   FAILED_INGEST_RETRY_INTERVAL_SECONDS = "300"
   PUSH_ENABLED = "false"

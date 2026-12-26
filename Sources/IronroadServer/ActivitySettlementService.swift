@@ -32,11 +32,14 @@ public struct ActivitySettlementService: Service {
         user: UserID,
         interval: Duration,
         now: @escaping @Sendable () -> Date = Date.init,
+        meter: UsageMeter? = nil,
         logger: Logger = Logger(label: "ironroad.activity-settlement")
     ) {
         self.init(
             interval: interval,
-            settleDue: { instant in try await store.settleDue(now: instant, for: user) },
+            settleDue: { instant in
+                try await meter.job(for: user) { try await store.settleDue(now: instant, for: user) }
+            },
             now: now,
             sleep: { try await Task.sleep(for: $0) },
             logger: logger

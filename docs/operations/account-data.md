@@ -28,6 +28,14 @@ signed in, when that sign-in was last used, and how the last one ended. For
 to be let in. A last use can be a day behind, because the server writes one down
 once a day at most.
 
+`account-usage`, also run the same way, says what each account made the server do
+in a month: processor time, requests, jobs the server did for them by itself, data
+sent, and what they have stored now. `--month 2027-01` picks a month (this one if
+left out) and `--bill 3.42` shares that amount out by processor time. The machine
+costs the same whoever plays until it needs to be bigger, so a share is a way to
+divide the bill and not what a player adds to it. Counting starts the day a server
+with this build is deployed.
+
 Today the server gives every request to one account, `owner`, so erasing it
 empties the game.
 

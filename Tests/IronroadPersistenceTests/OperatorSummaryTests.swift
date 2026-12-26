@@ -201,7 +201,9 @@ struct OperatorSummaryTests {
     private static func writes(of router: Router<BasicRequestContext>) -> [Write] {
         router.routes.compactMap { route in
             let parts = route.path.components.map(\.description)
-            guard route.method != .get, parts.first != "webhooks" else { return nil }
+            // Signing in and out answers 503 while it is switched off, whatever
+            // stores there are. `SignInRoutesTests` covers those three.
+            guard route.method != .get, parts.first != "webhooks", parts.first != "auth" else { return nil }
             let key = switch parts.first {
             case "content": publishKey
             case "devices", "outcomes": notificationKey

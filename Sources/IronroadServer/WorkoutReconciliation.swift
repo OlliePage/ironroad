@@ -344,6 +344,7 @@ public struct WorkoutReconciliationService: Service {
     private let constants: ReconciliationConstants
     private let now: Clock
     private let sleep: Sleep
+    private let meter: UsageMeter?
     private let logger: Logger
 
     public init(
@@ -354,6 +355,7 @@ public struct WorkoutReconciliationService: Service {
         interval: Duration,
         constants: ReconciliationConstants = .default,
         now: @escaping @Sendable () -> Date = Date.init,
+        meter: UsageMeter? = nil,
         logger: Logger = Logger(label: "ironroad.reconciliation")
     ) {
         self.init(
@@ -365,6 +367,7 @@ public struct WorkoutReconciliationService: Service {
             constants: constants,
             now: now,
             sleep: { try await Task.sleep(for: $0) },
+            meter: meter,
             logger: logger
         )
     }
@@ -381,6 +384,7 @@ public struct WorkoutReconciliationService: Service {
         constants: ReconciliationConstants = .default,
         now: @escaping Clock,
         sleep: @escaping Sleep,
+        meter: UsageMeter? = nil,
         logger: Logger = Logger(label: "ironroad.reconciliation")
     ) {
         precondition(interval > .zero, "Workout reconciliation interval must be positive.")
@@ -392,6 +396,7 @@ public struct WorkoutReconciliationService: Service {
         self.constants = constants
         self.now = now
         self.sleep = sleep
+        self.meter = meter
         self.logger = logger
     }
 
@@ -404,7 +409,7 @@ public struct WorkoutReconciliationService: Service {
             try await cancelWhenGracefulShutdown {
                 while true {
                     try Task.checkCancellation()
-                    await runOnePass()
+                    await meter.job(for: user) { await runOnePass() }
                     try await sleep(interval)
                 }
             }

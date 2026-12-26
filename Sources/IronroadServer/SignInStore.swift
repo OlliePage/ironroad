@@ -44,12 +44,31 @@ public struct AccountUpkeep: Sendable, Equatable {
     }
 }
 
-/// As much of the sign-ins as answering a request needs. Beginning and ending
-/// one is for the sign-in routes and the commands.
+/// What comes of a good note from Apple.
+public enum SignInOutcome: Sendable {
+    /// Any sign-in the player had open has ended. The tag names their files on
+    /// their own phone.
+    case signedIn(UserID, accountTag: String, keys: SignInKeys)
+    /// Nobody plays with this Apple Account. These words say which request is
+    /// theirs, and are the same each time they ask.
+    case waiting(words: [String])
+    /// They have been let in, but only the owner can sign in so far.
+    case notOpenYet(UserID)
+    case waitingListFull
+}
+
+/// As much of the sign-ins as the server's routes need. The commands that let
+/// people in are in `SQLiteAccountCommands`.
 public protocol SignInStore: Sendable {
     /// The open sign-in whose key has this fingerprint and opens this scope.
     /// Nil if there is none, whatever the reason.
     func signIn(fingerprint: Data, scope: AppAuthenticator.Scope, at date: Date) async throws -> OpenSignIn?
+    /// Signs in the player who has this Apple Account, or puts it on the waiting
+    /// list, in one step.
+    func signIn(with subject: AppleSubject, onlyOwner: Bool, at date: Date) async throws -> SignInOutcome
+    /// Ends the player's open sign-in if it is this one, and with it its keys.
+    /// Answers whether it did.
+    func end(_ signInID: String?, for user: UserID, because reason: SignInEnd, at date: Date) async throws -> Bool
     func noteUse(of signIn: OpenSignIn, at date: Date) async throws
     /// Notes on `user`'s account that a shared key worked, at most once a day.
     func noteSharedKeyUse(for user: UserID, at date: Date) async throws

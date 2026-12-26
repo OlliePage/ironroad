@@ -133,6 +133,8 @@ public struct ServerStores: Sendable {
     /// built without it serves the route as 503.
     public let lamps: (any LampStore)?
     public let signIns: (any SignInStore)?
+    /// Where what each account costs is kept. Without it nothing is measured.
+    public let usage: (any UsageStore)?
 
     public init(
         ingestLedger: any IngestLedger,
@@ -186,7 +188,8 @@ public struct ServerStores: Sendable {
         lamps: (any LampStore)? = nil,
         mixing: (any ItemMixStore)? = nil,
         drinking: (any ItemDrinkStore)? = nil,
-        signIns: (any SignInStore)? = nil
+        signIns: (any SignInStore)? = nil,
+        usage: (any UsageStore)? = nil
     ) {
         self.projection = projection
         self.bodyMass = bodyMass
@@ -196,6 +199,7 @@ public struct ServerStores: Sendable {
         self.content = content
         self.lamps = lamps
         self.signIns = signIns
+        self.usage = usage
         self.collectionLog = collectionLog
         self.liftRecords = liftRecords
         self.liftHistoryImport = liftHistoryImport

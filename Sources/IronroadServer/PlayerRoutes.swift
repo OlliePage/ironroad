@@ -28,6 +28,8 @@ struct PlayerRoutes {
 
     let router: Router<BasicRequestContext>
     let callers: any CallerIdentifying
+    /// Counts what each player's requests cost the server. Nil measures nothing.
+    var meter: UsageMeter?
 
     func get(_ path: RouterPath, _ scope: AppAuthenticator.Scope, refusal: Refusal = .standard, _ handler: @escaping Handler) {
         add(.get, path, scope, .ordinary, refusal, handler)
@@ -52,11 +54,17 @@ struct PlayerRoutes {
         _ method: HTTPRequest.Method, _ path: RouterPath, _ scope: AppAuthenticator.Scope, _ cost: RequestCost,
         _ refusal: Refusal, _ handler: @escaping Handler
     ) {
-        router.on(path, method: method) { [callers] request, context -> Response in
+        router.on(path, method: method) { [callers, meter] request, context -> Response in
             var response: Response
             switch await callers.identify(scope: scope, cost: cost, header: request.headers[.authorization]) {
             case .caller(let caller):
-                response = await handler(request, context, caller)
+                if let meter {
+                    response = await meter.request(from: caller.user, sentBytes: { $0.body.contentLength ?? 0 }) {
+                        await handler(request, context, caller)
+                    }
+                } else {
+                    response = await handler(request, context, caller)
+                }
             case .missing, .mismatch:
                 response = refusal.answer(.unauthorized, code: "unauthorized")
             case .unavailable:

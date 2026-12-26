@@ -1533,12 +1533,13 @@ workout IDs; this does not add authentication or a composite-key migration.
 See [the account-isolation evidence](docs/operations/2026-09-15-workout-history-scoping.md).
 
 **Accounts are decided (decision 26) and designed** in
-`docs/superpowers/specs/2026-12-22-sign-in-design.md`. Its steps 1 and 2 are built: `PlayerRoutes` asks who is calling on every
+`docs/superpowers/specs/2026-12-22-sign-in-design.md`. Its steps 1 to 7 are built, and sign-in is
+still off: `PlayerRoutes` asks who is calling on every
 player's route, and `OPERATOR_API_KEY` opens the health report, the
 reconciliation list and `GET /operator/summary`, which the release checks use.
 So is step 5, checking Apple's signed note, in `SignInTickets.swift`,
-`ApplePublicKeys.swift` and `AppleNoteCheck.swift` in `Sources/IronroadServer`;
-no route calls that yet. So are steps 3 and 4, with nothing for a player to see.
+`ApplePublicKeys.swift` and `AppleNoteCheck.swift` in `Sources/IronroadServer`.
+Steps 3 and 4 came with nothing for a player to see.
 Migration `v86-accounts` adds `account` and `join_request`. The running server
 makes the `owner` row as it starts, from `READ_API_KEY`, and refuses to start if
 it has neither (section 7 of the production runbook). `ironroad-server
@@ -1547,8 +1548,12 @@ who have an account, and `grant-item` refuses any other id. `v90-sign-in-keys`
 adds `sign_in` and `access_key`, for keys of a player's own (`SQLiteSignInStore`),
 with limits for each player (`PlayerRequestLimiter`) and a daily pass that ends
 what has run out (`AccountUpkeepService`). `IRONROAD_SIGN_IN` is `off` and
-`IRONROAD_SHARED_KEYS` is `true` by default, and nothing hands out a key until
-step 6. Step 12 switches off a player's notification registrations in the place
+`IRONROAD_SHARED_KEYS` is `true` by default, so nothing hands out a key.
+Step 6 is the routes, in `SignInRoutes.swift`, with the call to Apple in
+`Sources/AppleSignInKit`; they answer 503 until sign-in is on. Step 7 is the
+commands that let people in (`SQLiteAccountCommands`), Ollie's script for them,
+`scripts/player_accounts.py`, and [how to use
+it](docs/operations/player-accounts.md). Step 8, the test server, is next. Step 12 switches off a player's notification registrations in the place
 marked in `SQLiteSignInStore.end`.
 
 Friends see the grid and are ranked on total level. Authentication, per-user
@@ -1570,6 +1575,11 @@ Ollie](docs/product/2026-12-22-decisions-made-for-ollie.md). What disconnecting
 Hevy does without an erase is still Ollie's to decide. After restoring a
 backup, every erase made since has to be repeated. See [the
 runbook](docs/operations/account-data.md).
+
+**Each account's use of the server is counted** (`pl-account-usage`): `UsageMeter` shares the process's own
+processor time out between the accounts it is working for. Every player's route is counted by `PlayerRoutes`. **A
+new background job for a player must run inside `meter.job(for:)`**, or its cost falls to the server itself.
+`account-usage` prints a month.
 
 **The privacy audit and draft policy are written** (`pl-privacy-policy`):
 `docs/product/2026-12-22-privacy-audit.md` and

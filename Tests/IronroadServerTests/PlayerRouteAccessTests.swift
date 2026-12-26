@@ -105,7 +105,9 @@ struct PlayerRouteAccessTests {
     private static let otherRoutes: [String: Set<Key>] = [
         "GET /health": Set(Key.allCases), "POST /webhooks/hevy": [.webhook], "POST /content": [.contentPublish],
         "GET /health/report": [.operator, .read], "GET /reconciliation": [.operator, .read],
-        "GET /operator/summary": [.operator]
+        "GET /operator/summary": [.operator],
+        // How a player gets their keys, so they answer without one.
+        "POST /auth/apple/challenge": Set(Key.allCases), "POST /auth/apple/sign-in": Set(Key.allCases)
     ]
 
     private static func playerRoutes(of router: Router<BasicRequestContext>) -> [Route] {
@@ -128,7 +130,7 @@ struct PlayerRouteAccessTests {
         let router = Self.router()
         let routes = Self.playerRoutes(of: router)
         // The design takes the number of player routes from here.
-        #expect(routes.count == 82, "check the new route's key, then change this number")
+        #expect(routes.count == 83, "check the new route's key, then change this number")
         try await Application(router: router).test(.router) { client in
             for route in routes {
                 func answer(to key: Key?) async throws -> Answer {

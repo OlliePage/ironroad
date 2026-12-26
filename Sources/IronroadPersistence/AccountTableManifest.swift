@@ -51,6 +51,7 @@ enum AccountTableManifest {
     static let tables: [Table] = [
         .account("access_key"),
         .account("account"),
+        .account("account_usage_day"),
         .account("activity"),
         .account("activity_award_skill"),
         .account("activity_correction_operation"),
@@ -153,6 +154,8 @@ enum AccountTableManifest {
         .account("recovery_energy_xp_outcome"),
         .account("rolling_best"),
         .account("scoring_rescore_operation"),
+        .shared("server_usage_day", "How long the server ran each day, and the processor time that was nobody's in particular.",
+                columns: ["day", "cpu_seconds", "running_seconds"]),
         .account("session_drop"),
         .account("session_drop_roll"),
         .account("shop_transaction"),

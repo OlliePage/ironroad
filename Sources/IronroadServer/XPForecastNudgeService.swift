@@ -115,9 +115,10 @@ public struct XPForecastNudgeService: Service {
 
     public init(planner: XPForecastNudgePlanner, store: any XPForecastNudgeStore, user: UserID,
                 interval: Duration = Self.defaultInterval, now: @escaping @Sendable () -> Date = Date.init,
+                meter: UsageMeter? = nil,
                 logger: Logger = Logger(label: "ironroad.xp-forecast-nudges")) {
         self.init(interval: interval, tick: { instant in
-            try await Self.tick(at: instant, planner: planner, store: store, user: user)
+            try await meter.job(for: user) { try await Self.tick(at: instant, planner: planner, store: store, user: user) }
         }, now: now, sleep: { try await Task.sleep(for: $0) }, logger: logger)
     }
 
