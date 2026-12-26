@@ -28,7 +28,7 @@ OVERLAY = ROOT / "tools" / "share" / "overlay"
 # A trailing slash keeps a whole folder; anything else is one exact file.
 INCLUDE = (
     "Apps/", "AppsTests/", "Sources/", "Tests/", "Ironroad.xcodeproj/",
-    "assets/", "content/", "qa/",
+    "assets/", "content/", "qa/", "design/items/approved/armoury-v1/balance-draft/catalogue.json",
     "tools/calibration/", "tools/character/", "tools/connection/", "tools/content/", "tools/world/",
     "Package.swift", "Package.resolved", "project.yml", "Dockerfile", "Dockerfile.dev",
     ".dockerignore", ".gitignore", ".gitattributes", "fly.toml", "fly.dev.toml",
