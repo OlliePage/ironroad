@@ -12709,6 +12709,21 @@
       "updated": "2026-12-24",
       "branch": "claude/watch-opens-boxes",
       "pauseReason": "Stopped part-way on 24 December 2026 for the restart of the Mac. The iPhone's answer and the Watch's request are written and have not been built or tested; the page with the chest is not written. What is left is at the top of the plan."
+    },
+    {
+      "id": "sh-ipad-native",
+      "area": "shell",
+      "title": "Ironroad made for iPad",
+      "status": "active",
+      "size": "L",
+      "summary": "The same game laid out for an iPad: one stone rail of tabs down the left, lists that stay in view beside what they open, and the four figures at the top of every page. It follows the size of the window, so turning the iPad or sharing the screen never loses your place. The iPhone does the recording; the iPad shows and takes taps, so opening one can never change your XP. Every screen is being drawn first, for Ollie to approve before any of it is built.",
+      "session": "claude/sh-ipad-native — drawing every screen and writing the design",
+      "depends": [
+        "sh-iphone"
+      ],
+      "evidence": [],
+      "updated": "2026-12-26",
+      "releaseExemption": "An addition Ollie asked for on 26 December 2026; the iPhone game does not wait for it."
     }
   ],
   "branches": [
