@@ -166,7 +166,8 @@ def main() -> int:
                 path.write_bytes(data)
         if name not in KNOWN_SAFE and (hit := PRIVATE.search(data)):
             private.append(f"  {name}: {hit.group().decode(errors='replace')[:24]}")
-        if path.suffix == ".md":
+        # Tests compare the generated reports under qa/ with their generators, letter for letter.
+        if path.suffix == ".md" and not name.startswith("qa/"):
             unlink_missing(path, Path("README.md") if name == REFERENCE else None)
     (OUT / REFERENCE).write_text(REFERENCE_INTRO + (OUT / REFERENCE).read_text(encoding="utf-8"), encoding="utf-8")
     if private:
