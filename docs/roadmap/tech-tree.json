@@ -10634,7 +10634,7 @@
       "title": "A welcome that shows rather than tells",
       "status": "active",
       "size": "M",
-      "summary": "The first run a new player taps through, in few words and the game's own art: lift and level up, loot, rest, sign in with Apple, weight, Hevy, Apple Health, alerts and the first session. Ollie approved every screen on 26 December and they are written. Settings can replay the first four. Switched off for new installs until friends can sign in, and the Hevy key screen stays off until Apple has said whether Hevy counts as a social network. It compiles on the Mac, and its walk-through passes on an ordinary iPhone. Still to do: check the fixes for the smallest iPhone and the replay from Settings.",
+      "summary": "The first run a new player taps through, in few words and the game's own art: lift and level up, loot, rest, sign in with Apple, weight, Hevy, Apple Health, alerts and the first session. Ollie approved every screen on 26 December and they are written. Settings can replay the first four. Switched off for new installs until friends can sign in, and the Hevy key screen stays off until Apple has said whether Hevy counts as a social network. It compiles on the Mac, and its walk-through passes on an ordinary iPhone. The replay from Settings failed because the menu behind it was still active; that is fixed but not yet retested. Still to do: test the replay, and the walk-through on the smallest iPhone.",
       "depends": [
         "sh-iphone"
       ],
