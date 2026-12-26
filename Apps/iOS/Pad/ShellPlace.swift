@@ -16,6 +16,7 @@ import SwiftUI
 @MainActor @Observable
 final class ShellPlace {
     let home = HomePlace()
+    let plan = PlanPlace()
     let skills = SkillsPlace()
     let log = LogPlace()
     let challenges = ChallengesPlace()
@@ -33,6 +34,7 @@ final class ShellPlace {
 
     func clear() {
         home.clear()
+        plan.clear()
         skills.clear()
         log.clear()
         challenges.clear()
@@ -47,7 +49,7 @@ final class ShellPlace {
         let prefix = "--ironroad-open="
         return ProcessInfo.processInfo.arguments.first { $0.hasPrefix(prefix) }
             .flatMap { $0.dropFirst(prefix.count).split(separator: "/").first }
-            .flatMap { ["home": .home, "skills": .skills, "log": .adventureLog, "challenges": .quests,
+            .flatMap { ["home": .home, "plan": .home, "skills": .skills, "log": .adventureLog, "challenges": .quests,
                         "kit": .inventory, "settings": .settings, "wiki": .wiki][String($0)] }
     }
 
@@ -56,6 +58,7 @@ final class ShellPlace {
         let rest = Array(words.dropFirst())
         switch page {
         case "home": home.open(rest)
+        case "plan": plan.open(rest)
         case "skills": skills.open(rest)
         case "log": log.open(rest)
         case "challenges": challenges.open(rest)
