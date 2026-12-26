@@ -304,6 +304,11 @@ and end each differ by at most 2 s. It is used in three places.
 - **Achievements** (`SQLiteDiaryStore.readStoredOutings`), so a deleted run still unticks. That file belongs
   to the iPad work just now; agreed with that session who adds it.
 
+**Not here: a better copy that arrives second.** A session known only by its length is paid half, and stays
+so if its heart rate comes later from another device. The Watch cannot cause that: it sends only outings
+with a distance, which the server scores by first. An iPad can. The iPad work adds the rule on top of this
+one, in the branch that answers a repeat, so keep that branch easy to find.
+
 Log one line for every repeat, saying which it was (same ID and figures, same ID with other figures, or
 matched by times) and the differences, with no player data. The test evening reads that line.
 
