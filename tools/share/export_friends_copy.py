@@ -59,9 +59,20 @@ EXCLUDE = {
     "Tests/Allowlists/armoury-v1-deferred.txt",
 }
 
+# The working README is mostly server reference; friends get that part of it.
+REFERENCE = "docs/server-reference.md"
+REFERENCE_STARTS = "### Running the webhook receiver\n"
+REFERENCE_INTRO = """# Server reference
+
+Every setting and address the server has, with the reasons behind them. It comes from
+the owner's working notes, so it names their server and some files that are not in
+this copy. To set up your own, start with [SETUP.md](../SETUP.md).
+
+"""
+
 # source -> destination, for files that move.
 COPIES = {
-    "README.md": "docs/server-reference.md",
+    "README.md": REFERENCE,
     "design/branding/exports/iron-road-icon-256.png": "docs/images/icon.png",
     "design/reviews/2026-10-14-live-proof/home/home-routes.jpg": "docs/images/home.jpg",
     "design/reviews/2026-10-14-live-proof/skills/skills-grid.jpg": "docs/images/skills.jpg",
@@ -130,6 +141,10 @@ def main() -> int:
         place(ROOT / path, OUT / path)
     for source, destination in COPIES.items():
         place(ROOT / source, OUT / destination)
+    _, found, reference = (OUT / REFERENCE).read_text(encoding="utf-8").partition(REFERENCE_STARTS)
+    if not found:
+        sys.exit(f"README.md no longer has the heading {REFERENCE_STARTS.strip()!r}")
+    (OUT / REFERENCE).write_text(REFERENCE_STARTS[1:] + reference, encoding="utf-8")
     for source in (p for p in OVERLAY.rglob("*") if p.is_file()):
         place(source, OUT / source.relative_to(OVERLAY))
     shutil.copyfile(OUT / "CLAUDE.md", OUT / "AGENTS.md")
@@ -151,7 +166,8 @@ def main() -> int:
         if name not in KNOWN_SAFE and (hit := PRIVATE.search(data)):
             private.append(f"  {name}: {hit.group().decode(errors='replace')[:24]}")
         if path.suffix == ".md":
-            unlink_missing(path, Path("README.md") if name == "docs/server-reference.md" else None)
+            unlink_missing(path, Path("README.md") if name == REFERENCE else None)
+    (OUT / REFERENCE).write_text(REFERENCE_INTRO + (OUT / REFERENCE).read_text(encoding="utf-8"), encoding="utf-8")
     if private:
         shutil.rmtree(OUT)
         sys.exit("nothing exported; these files look private:\n" + "\n".join(private))
