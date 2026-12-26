@@ -8,7 +8,8 @@ import IronroadServer
 /// `docs/superpowers/specs/2026-12-22-sign-in-design.md`, sections 2 and 3.
 ///
 /// A player has one open sign-in at most. When it ends its keys are deleted,
-/// so there is no such thing here as a key that no longer works.
+/// so there is no such thing here as a key that no longer works. Their Watch's
+/// key goes the same way (`SQLiteWatchKeyStore`).
 public struct SQLiteSignInStore: SignInStore {
     public enum BeginError: Error, Sendable, Equatable {
         case noOpenAccount
@@ -24,7 +25,9 @@ public struct SQLiteSignInStore: SignInStore {
     /// it from here, so a key and the daily pass cannot disagree. A sign-in
     /// from a clock that was fast is not due.
     private static let hasRunOut = "(last_used_at <= :unusedSince OR created_at <= :begunBy)"
-    private static func limits(at date: Date) -> StatementArguments {
+    /// True of a sign-in whose keys work, a Watch's included (`SQLiteWatchKeyStore`).
+    static let isOpen = "ended_at IS NULL AND NOT \(hasRunOut)"
+    static func limits(at date: Date) -> StatementArguments {
         ["unusedSince": date.timeIntervalSince1970 - longestUnused, "begunBy": date.timeIntervalSince1970 - longestLife]
     }
 
@@ -77,6 +80,7 @@ public struct SQLiteSignInStore: SignInStore {
         let open = try String.fetchOne(db, sql: "SELECT sign_in_id FROM sign_in WHERE user_id = ? AND ended_at IS NULL",
                                        arguments: [user.rawValue])
         if let signInID, signInID != open { return false }
+        try endWatchKey(for: user, with: open, because: reason, in: db)
         // `pl-auth` step 12 goes here: every way a sign-in begins or ends also
         // switches off all of the player's notification registrations, even
         // when no sign-in was open.
@@ -85,6 +89,20 @@ public struct SQLiteSignInStore: SignInStore {
         try db.execute(sql: "UPDATE sign_in SET ended_at = ?, ended_reason = ? WHERE sign_in_id = ? AND user_id = ?",
             arguments: [date.timeIntervalSince1970, reason.rawValue, open, user.rawValue])
         return true
+    }
+
+    /// A Watch's key ends with the sign-in that made it. One made with a shared
+    /// key goes with no sign-in, so it ends when the player is signed in or out
+    /// as a whole, open sign-in or not. One old sign-in ending is not that: the
+    /// iPhone may have gone back to a setup code since.
+    private static func endWatchKey(for user: UserID, with signInID: String?, because reason: SignInEnd, in db: Database) throws {
+        let ending = switch reason {
+        case .operator, .closed: "TRUE"
+        case .replaced: "(sign_in_id IS NULL OR sign_in_id IS :signIn)"
+        case .signedOut, .apple, .unused, .expired: "sign_in_id IS :signIn"
+        }
+        try db.execute(sql: "DELETE FROM watch_key WHERE user_id = :user AND \(ending)",
+            arguments: ["user": user.rawValue, "signIn": signInID])
     }
 
     // MARK: SignInStore
@@ -124,7 +142,7 @@ public struct SQLiteSignInStore: SignInStore {
                 SELECT sign_in_id, user_id, last_used_at
                 FROM access_key JOIN sign_in USING (sign_in_id, user_id) JOIN account USING (user_id)
                 WHERE key_hash = :fingerprint AND scope = :scope
-                  AND ended_at IS NULL AND closed_at IS NULL AND NOT \(Self.hasRunOut)
+                  AND closed_at IS NULL AND \(Self.isOpen)
                 """, arguments: arguments &+ Self.limits(at: date)).map { row in
                 OpenSignIn(id: row["sign_in_id"], user: try UserID(row["user_id"]),
                            lastUsedAt: Date(timeIntervalSince1970: row["last_used_at"]))

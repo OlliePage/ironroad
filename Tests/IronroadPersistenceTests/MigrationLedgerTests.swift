@@ -105,7 +105,8 @@ struct MigrationLedgerTests {
         "v87-activity-chests",
         "v88-activity-graded-levels",
         "v90-sign-in-keys",
-        "v91-account-usage"
+        "v91-account-usage",
+        "v92-watch-key"
     ]
 
     @Test func energyChecksMigrationPreservesPopulatedV70() throws {

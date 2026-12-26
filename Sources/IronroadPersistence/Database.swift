@@ -2692,6 +2692,11 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v91-account-usage") { db in
             try migrateAccountUsage(in: db)
         }
+        // `sh-watch-first`: the fingerprint of the key each player's Watch makes
+        // changes with (`SQLiteWatchKeyStore`).
+        migrator.registerMigration("v92-watch-key") { db in
+            try migrateWatchKey(in: db)
+        }
         return migrator
     }
 }
