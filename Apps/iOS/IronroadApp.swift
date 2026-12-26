@@ -198,7 +198,9 @@ struct IronroadApp: App {
     var body: some Scene {
         WindowGroup {
             #if DEBUG
-                if PhoneCommonDropProof.isRequested {
+                if PhoneFirstRunReviewScreen.isRequested {
+                    PhoneFirstRunReviewScreen().preferredColorScheme(.dark)
+                } else if PhoneCommonDropProof.isRequested {
                     PhoneCommonDropProof()
                 } else if PhoneBonusWeekendProof.isRequested {
                     PhoneBonusWeekendProof()

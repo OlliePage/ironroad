@@ -19,6 +19,7 @@ struct SettingsScreen: View {
     private let onConnected: (() -> Void)?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
+    @Environment(\.openWelcome) private var openWelcome
     @State private var serverURLString: String
     @State private var readKey: String
     @State private var appWriteKey: String
@@ -229,6 +230,12 @@ struct SettingsScreen: View {
                         settingsLink("What's new", detail: whatsNewDetail, icon: "newspaper", id: "whats-new") {
                             whatsNewPage
                         }
+                        settingsDivider
+                        Button { openWelcome() } label: {
+                            settingsRow("See the welcome", detail: "What the game is about", icon: "play")
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("phone.settings.welcome")
                     }
                     .settingsSurface()
 
@@ -278,16 +285,20 @@ struct SettingsScreen: View {
     private func settingsLink<Destination: View>(_ title: String, detail: String,
         icon: String, id: String, @ViewBuilder destination: () -> Destination) -> some View {
         NavigationLink(destination: destination) {
-            HStack(spacing: 13) {
-                SettingsPreferenceLabel(title: title, detail: detail, icon: icon)
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, 14).padding(.vertical, 15)
-            .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+            settingsRow(title, detail: detail, icon: icon)
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("phone.settings.\(id)")
         .phoneLinkIndicatorHidden()
+    }
+
+    private func settingsRow(_ title: String, detail: String, icon: String) -> some View {
+        HStack(spacing: 13) {
+            SettingsPreferenceLabel(title: title, detail: detail, icon: icon)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 14).padding(.vertical, 15)
+        .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
     }
 
     private var connectionPage: some View {

@@ -1,28 +1,130 @@
 import Foundation
 
-/// The connection and permission sequence, separate from the deferred artwork.
-/// Alerts and Health are useless
-/// without a connection, so leaving Connect unconnected goes straight to
-/// Ready; Alerts is skipped once iOS has already recorded a decision.
-public enum FirstRunStep: CaseIterable, Sendable {
-    case welcome, connect, alerts, health, ready
+/// The screens of the first run, as Ollie approved them on 26 December 2026
+/// (`design/concepts/welcome/`). The first four show the game and ask for
+/// nothing; the rest set the player up.
+public enum FirstRunStep: String, CaseIterable, Sendable {
+    case gate, levelUp, loot, rest
+    case signIn, waiting, weight
+    case hevy, hevyRefused, noHevyPro
+    case health, alerts, firstSession
+
+    /// The four that show the game, which Settings can play again.
+    public static let tour: [FirstRunStep] = [.gate, .levelUp, .loot, .rest]
 }
 
+/// What is true of this phone and player at the moment a screen is left. Read
+/// afresh each time, because signing in or an Apple sheet can change it.
+public struct FirstRunFacts: Sendable, Equatable {
+    /// This phone has a player's keys.
+    public var isConnected: Bool
+    /// The server is taking sign-ins and this build can ask Apple.
+    public var offersSignIn: Bool
+    /// No weight is recorded yet. Lifts are scored against it, so a first
+    /// session waits for one.
+    public var needsWeight: Bool
+    /// A player may give Ironroad a Hevy key. Held until Apple has said whether
+    /// Hevy counts as a social network (review guideline 5.1.1(v)).
+    public var offersHevy: Bool
+    /// Lifts reach Ironroad for this player, so a level-up alert has something
+    /// to say.
+    public var liftsCount: Bool
+    /// iOS has not recorded a yes or a no to notifications.
+    public var alertsUndecided: Bool
+    /// A scored session is ready to show.
+    public var hasSession: Bool
+
+    public init(isConnected: Bool = false, offersSignIn: Bool = false, needsWeight: Bool = false,
+                offersHevy: Bool = false, liftsCount: Bool = false, alertsUndecided: Bool = false,
+                hasSession: Bool = false) {
+        self.isConnected = isConnected
+        self.offersSignIn = offersSignIn
+        self.needsWeight = needsWeight
+        self.offersHevy = offersHevy
+        self.liftsCount = liftsCount
+        self.alertsUndecided = alertsUndecided
+        self.hasSession = hasSession
+    }
+}
+
+/// Which screen comes next. A step that has nothing to ask is passed over, so
+/// nobody meets a screen they cannot use.
 public struct FirstRunFlow: Sendable, Equatable {
     public private(set) var step: FirstRunStep
+    public private(set) var isFinished = false
+    /// Settings plays only the four screens that show the game.
+    public let isTourOnly: Bool
 
-    public init(startingAt step: FirstRunStep = .welcome) { self.step = step }
+    public init(startingAt step: FirstRunStep = .gate, isTourOnly: Bool = false) {
+        self.step = step
+        self.isTourOnly = isTourOnly
+    }
 
-    public var pipIndex: Int { FirstRunStep.allCases.firstIndex(of: step) ?? 0 }
-
-    public mutating func advance(connected: Bool, alertsUndecided: Bool) {
+    /// The current screen is done with.
+    public mutating func next(_ facts: FirstRunFacts) {
         switch step {
-        case .welcome: step = .connect
-        case .connect: step = !connected ? .ready : (alertsUndecided ? .alerts : .health)
-        case .alerts: step = .health
-        case .health, .ready: step = .ready
+        case .gate: step = .levelUp
+        case .levelUp: step = .loot
+        case .loot: step = .rest
+        case .rest: isTourOnly ? finish() : leaveTour(facts)
+        // Neither is ever passed without the player's own keys.
+        case .signIn, .waiting: if facts.isConnected { leaveSignIn(facts) }
+        case .weight: leaveWeight(facts)
+        case .hevy, .noHevyPro: step = .health
+        case .hevyRefused: step = .hevy
+        case .health: leaveHealth(facts)
+        case .alerts: leaveAlerts(facts)
+        case .firstSession: finish()
         }
     }
+
+    /// Apple knows the player and Ollie has not let them in yet.
+    public mutating func wait() {
+        if step == .signIn { step = .waiting }
+    }
+
+    /// Hevy turned the key down.
+    public mutating func refuseHevyKey() {
+        if step == .hevy { step = .hevyRefused }
+    }
+
+    /// "I don't have Hevy Pro", from either Hevy screen.
+    public mutating func lacksHevyPro() {
+        if step == .hevy || step == .hevyRefused { step = .noHevyPro }
+    }
+
+    /// "I have Pro after all".
+    public mutating func returnToHevy() {
+        if step == .noHevyPro { step = .hevy }
+    }
+
+    private mutating func leaveTour(_ facts: FirstRunFacts) {
+        if facts.isConnected {
+            leaveSignIn(facts)
+        } else if facts.offersSignIn {
+            step = .signIn
+        } else {
+            finish()
+        }
+    }
+
+    private mutating func leaveSignIn(_ facts: FirstRunFacts) {
+        if facts.needsWeight { step = .weight } else { leaveWeight(facts) }
+    }
+
+    private mutating func leaveWeight(_ facts: FirstRunFacts) {
+        step = facts.offersHevy ? .hevy : .health
+    }
+
+    private mutating func leaveHealth(_ facts: FirstRunFacts) {
+        if facts.liftsCount, facts.alertsUndecided { step = .alerts } else { leaveAlerts(facts) }
+    }
+
+    private mutating func leaveAlerts(_ facts: FirstRunFacts) {
+        if facts.hasSession { step = .firstSession } else { finish() }
+    }
+
+    private mutating func finish() { isFinished = true }
 }
 
 public enum FirstRunLaunchPolicy {
@@ -31,14 +133,21 @@ public enum FirstRunLaunchPolicy {
     public static let forceArgument = "--ironroad-first-run"
     private static let developmentPrefixes = ["--ironroad-", "--roadwarden-", "--pause-curtain"]
 
+    /// Whether a new install opens on the first run. Off until a friend can
+    /// sign in: before that it would lead to a door that does not open
+    /// (`sh-onboarding`; step 16 of the sign-in design turns it on).
+    public static let isOpen = false
+
     public enum Decision: Equatable { case present, skip, markCompletedAndSkip }
 
-    public static func shouldPresent(completedVersion: Int, isConnected: Bool, arguments: [String]) -> Decision {
+    public static func shouldPresent(completedVersion: Int, isConnected: Bool, arguments: [String],
+                                     isOpen: Bool = FirstRunLaunchPolicy.isOpen) -> Decision {
         if arguments.contains(forceArgument) { return .present }
         if arguments.contains(where: { argument in developmentPrefixes.contains { argument.hasPrefix($0) } }) { return .skip }
         if completedVersion >= currentVersion { return .skip }
         // Someone already playing when this version arrives never needed a
         // welcome; recording it keeps a later disconnect from springing one.
-        return isConnected ? .markCompletedAndSkip : .present
+        if isConnected { return .markCompletedAndSkip }
+        return isOpen ? .present : .skip
     }
 }

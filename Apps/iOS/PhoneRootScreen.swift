@@ -731,11 +731,17 @@ struct PhoneRootScreen: View {
                 })
     }
 
+    private func firstRunServices() -> FirstRunServices {
+        .live(settings: settings, bodyMass: bodyMass, notifications: notifications, cardio: cardioStore,
+              prayer: prayerStore, energy: energyStore, bodyMassSync: bodyMassHealthSync)
+    }
+
     // Keep layout and lifecycle as separate expressions so the complete shell
     // remains tractable for the SwiftUI type checker as services are added.
     var body: some View {
         shellPresentation
         .environment(\.openConnection, { openConnection() })
+        .modifier(PhoneFirstRunHost(settings: settings, services: firstRunServices))
         // Pause restoration owns its own task: slow energy, Health or bag
         // requests must never delay protection status on launch/foreground.
         .task(id: "\(settings.configurationVersion)-\(scenePhase)") {

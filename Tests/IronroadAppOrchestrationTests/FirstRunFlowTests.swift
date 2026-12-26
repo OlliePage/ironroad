@@ -3,54 +3,140 @@ import Testing
 
 @Suite("First-run flow")
 struct FirstRunFlowTests {
-    @Test("Connected with undecided alerts walks every step")
+    /// A friend who has just been let in, with everything on offer.
+    private static let everything = FirstRunFacts(
+        isConnected: true, offersSignIn: true, needsWeight: true, offersHevy: true,
+        liftsCount: true, alertsUndecided: true, hasSession: true)
+
+    private func walk(from step: FirstRunStep = .gate, tourOnly: Bool = false,
+                      _ facts: FirstRunFacts) -> [FirstRunStep] {
+        var flow = FirstRunFlow(startingAt: step, isTourOnly: tourOnly)
+        var seen = [flow.step]
+        for _ in 0..<20 {
+            let before = flow
+            flow.next(facts)
+            if flow.isFinished || flow == before { break }
+            seen.append(flow.step)
+        }
+        return seen
+    }
+
+    @Test("Signing in takes a friend through every screen in the approved order")
     func fullPath() {
-        var flow = FirstRunFlow()
-        var seen: [FirstRunStep] = [flow.step]
-        for _ in 0..<4 { flow.advance(connected: true, alertsUndecided: true); seen.append(flow.step) }
-        #expect(seen == [.welcome, .connect, .alerts, .health, .ready])
+        var signedOut = Self.everything
+        signedOut.isConnected = false
+        #expect(walk(signedOut) == [.gate, .levelUp, .loot, .rest, .signIn])
+        #expect(walk(from: .signIn, Self.everything)
+            == [.signIn, .weight, .hevy, .health, .alerts, .firstSession])
     }
 
-    @Test("Leaving Connect unconnected skips Alerts and Health")
-    func noCode() {
-        var flow = FirstRunFlow(startingAt: .connect)
-        flow.advance(connected: false, alertsUndecided: true)
-        #expect(flow.step == .ready)
+    @Test("Nobody passes sign-in or the waiting screen without their own keys", arguments: [FirstRunStep.signIn, .waiting])
+    func signInHolds(step: FirstRunStep) {
+        var flow = FirstRunFlow(startingAt: step)
+        flow.next(FirstRunFacts(offersSignIn: true))
+        #expect(flow.step == step)
+        #expect(!flow.isFinished)
     }
 
-    @Test("Alerts already decided are skipped")
-    func alertsDecided() {
-        var flow = FirstRunFlow(startingAt: .connect)
-        flow.advance(connected: true, alertsUndecided: false)
+    @Test("Being let in opens the weight screen from the waiting one")
+    func letIn() {
+        var flow = FirstRunFlow(startingAt: .signIn)
+        flow.wait()
+        #expect(flow.step == .waiting)
+        flow.next(Self.everything)
+        #expect(flow.step == .weight)
+    }
+
+    @Test("With no sign-in on offer the run ends after showing the game")
+    func signInClosed() {
+        #expect(walk(FirstRunFacts()) == FirstRunStep.tour)
+    }
+
+    @Test("Hevy is never offered while it is held, nor alerts that could say nothing")
+    func hevyHeld() {
+        var held = Self.everything
+        held.offersHevy = false
+        held.liftsCount = false
+        held.hasSession = false
+        #expect(walk(from: .weight, held) == [.weight, .health])
+    }
+
+    @Test("Without Hevy Pro the player goes on to Apple Health, and can change their mind")
+    func noPro() {
+        var flow = FirstRunFlow(startingAt: .hevy)
+        flow.lacksHevyPro()
+        #expect(flow.step == .noHevyPro)
+        flow.returnToHevy()
+        #expect(flow.step == .hevy)
+        flow.lacksHevyPro()
+        flow.next(Self.everything)
         #expect(flow.step == .health)
     }
 
-    @Test("Ready is the last step and stays put")
-    func readyIsTerminal() {
-        var flow = FirstRunFlow(startingAt: .ready)
-        flow.advance(connected: true, alertsUndecided: true)
-        #expect(flow.step == .ready)
-        #expect(flow.pipIndex == 4)
+    @Test("A refused key leads back to the key box, or to the way on without Hevy")
+    func refusedKey() {
+        var flow = FirstRunFlow(startingAt: .hevy)
+        flow.refuseHevyKey()
+        #expect(flow.step == .hevyRefused)
+        flow.next(Self.everything)
+        #expect(flow.step == .hevy)
+        flow.refuseHevyKey()
+        flow.lacksHevyPro()
+        #expect(flow.step == .noHevyPro)
     }
 
-    @Test("A fresh, unconnected install sees the welcome")
+    @Test("The side turnings do nothing from any other screen", arguments: FirstRunStep.allCases)
+    func sideTurnings(step: FirstRunStep) {
+        var flow = FirstRunFlow(startingAt: step)
+        if step != .signIn { flow.wait() }
+        if step != .hevy { flow.refuseHevyKey() }
+        if step != .hevy, step != .hevyRefused { flow.lacksHevyPro() }
+        if step != .noHevyPro { flow.returnToHevy() }
+        #expect(flow.step == step)
+    }
+
+    @Test("A known weight, decided alerts and no session are each passed over")
+    func passedOver() {
+        var facts = Self.everything
+        facts.needsWeight = false
+        #expect(walk(from: .signIn, facts) == [.signIn, .hevy, .health, .alerts, .firstSession])
+        facts.alertsUndecided = false
+        #expect(walk(from: .health, facts) == [.health, .firstSession])
+        facts.hasSession = false
+        #expect(walk(from: .health, facts) == [.health])
+    }
+
+    @Test("Settings plays the four screens that show the game and stops, connected or not", arguments: [true, false])
+    func replay(connected: Bool) {
+        var facts = Self.everything
+        facts.isConnected = connected
+        #expect(walk(tourOnly: true, facts) == FirstRunStep.tour)
+    }
+
+    @Test("A fresh, unconnected install sees it only once it is open")
     func freshInstall() {
-        #expect(FirstRunLaunchPolicy.shouldPresent(completedVersion: 0, isConnected: false, arguments: ["Ironroad"]) == .present)
+        #expect(FirstRunLaunchPolicy.shouldPresent(completedVersion: 0, isConnected: false, arguments: ["Ironroad"], isOpen: true) == .present)
+        #expect(FirstRunLaunchPolicy.shouldPresent(completedVersion: 0, isConnected: false, arguments: ["Ironroad"], isOpen: false) == .skip)
     }
 
-    @Test("An install already connected when this version arrives is never interrupted")
-    func upgradingInstall() {
-        #expect(FirstRunLaunchPolicy.shouldPresent(completedVersion: 0, isConnected: true, arguments: ["Ironroad"]) == .markCompletedAndSkip)
+    @Test("It is not open yet: a friend cannot sign in")
+    func shutForNow() {
+        #expect(!FirstRunLaunchPolicy.isOpen)
+    }
+
+    @Test("An install already connected when this version arrives is never interrupted", arguments: [true, false])
+    func upgradingInstall(isOpen: Bool) {
+        #expect(FirstRunLaunchPolicy.shouldPresent(completedVersion: 0, isConnected: true, arguments: ["Ironroad"], isOpen: isOpen) == .markCompletedAndSkip)
     }
 
     @Test("A completed welcome is not shown again on launch")
     func completed() {
-        #expect(FirstRunLaunchPolicy.shouldPresent(completedVersion: 1, isConnected: false, arguments: ["Ironroad"]) == .skip)
+        #expect(FirstRunLaunchPolicy.shouldPresent(completedVersion: 1, isConnected: false, arguments: ["Ironroad"], isOpen: true) == .skip)
     }
 
     @Test("Development and UI-test launches skip it", arguments: ["--ironroad-ui-smoke", "--ironroad-demo-skills", "--roadwarden-reduce-motion", "--pause-curtain-proof"])
     func developmentLaunch(argument: String) {
-        #expect(FirstRunLaunchPolicy.shouldPresent(completedVersion: 0, isConnected: false, arguments: ["Ironroad", argument]) == .skip)
+        #expect(FirstRunLaunchPolicy.shouldPresent(completedVersion: 0, isConnected: false, arguments: ["Ironroad", argument], isOpen: true) == .skip)
     }
 
     @Test("Its own UI test forces it, even beside other arguments")

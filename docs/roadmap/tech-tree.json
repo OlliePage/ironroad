@@ -2993,7 +2993,7 @@
       "title": "Onboarding",
       "status": "designed",
       "size": "M",
-      "summary": "Everyone starts at level 1: sign in with Apple, capture body mass, connect Hevy, backfill one recent session, run the prologue; a first session lands near level 17 under decision 27. Asks once for alerts, once for Apple Health (four switches that start off, one sheet), and says whether Hevy is linked. Total level leads Home and the widget; fitness level sits on the character and fight screens as a headline that reads nothing. Decisions 7, 14, 19 and 27.",
+      "summary": "Everyone starts at level 1: sign in with Apple, capture body mass, connect Hevy, backfill one recent session, run the prologue; a first session lands near level 17 under decision 27. Asks once for alerts, once for Apple Health (four switches that start off, one sheet), and says whether Hevy is linked. The screens are written (sh-welcome-frames) and switched off by FirstRunLaunchPolicy.isOpen until sign-in works end to end. Total level leads Home and the widget; fitness level sits on the character and fight screens as a headline that reads nothing. Decisions 7, 14, 19 and 27.",
       "depends": [
         "sh-iphone",
         "pl-auth",
@@ -10632,19 +10632,19 @@
       "id": "sh-welcome-frames",
       "area": "shell",
       "title": "A welcome that shows rather than tells",
-      "status": "paused",
+      "status": "branch",
       "size": "M",
-      "summary": "The first-run welcome as illustrated frames the player taps through, with few words: a weedy level 1 traveller lifts, levels up, earns loot and rests, then the player signs in with Apple, allows alerts and Apple Health.",
+      "summary": "The first run a new player taps through, in few words and the game's own art: lift and level up, loot, rest, sign in with Apple, weight, Hevy, Apple Health, alerts and the first session. Ollie approved every screen on 26 December and they are written. Settings can replay the first four. Switched off for new installs until friends can sign in, and the Hevy key screen stays off until Apple has said whether Hevy counts as a social network. Its walk-through, both Hevy detours and the replay from Settings pass on a simulated iPhone 17 Pro and iPhone SE, and the photographs show nothing cut off.",
       "depends": [
-        "sh-iphone",
-        "ch-pixel-traveller-proof"
+        "sh-iphone"
       ],
       "evidence": [
+        "Tests/iOSUITests/IronroadFirstRunTests.swift",
+        "design/concepts/welcome/README.md",
         "docs/superpowers/specs/2026-10-04-welcome-frames-design.md"
       ],
-      "updated": "2026-12-22",
-      "branch": "claude/ch-pixel-traveller-proof",
-      "pauseReason": "Ollie rejected the fourth set of pictures on 19 October 2026, and that record says no more drawing, integration or reminders. Waits for Ollie to raise it. The traveller's face also waits for photos Ollie said they would provide."
+      "updated": "2026-12-26",
+      "branch": "claude/festive-babbage-29houx"
     },
     {
       "id": "sh-first-run-truth-core",
@@ -12592,7 +12592,7 @@
       "id": "pl-account-usage",
       "area": "platform",
       "title": "What each player costs to host",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "The server notes each day how much processor time, how many requests and how much sent data belong to each account, and one command prints a month of it beside what each account has stored, with a hosting bill split in proportion if it is given one. Fly.io's own bill stops at the whole server.",
       "depends": [
@@ -12600,11 +12600,12 @@
         "pl-fly"
       ],
       "evidence": [
-        "Tests/IronroadPersistenceTests/SQLiteUsageStoreTests.swift"
+        "Tests/IronroadPersistenceTests/SQLiteUsageStoreTests.swift",
+        "docs/operations/production-runbook.md",
+        "teardown 2026-12-26: kept resources — Built in a cloud container; no Scratch folder or worktree was ever made on the SSD"
       ],
       "updated": "2026-12-26",
-      "releaseExemption": "Hosting cost report for the owner; nothing a player sees depends on it.",
-      "branch": "claude/festive-babbage-29houx"
+      "releaseExemption": "Hosting cost report for the owner; nothing a player sees depends on it."
     },
     {
       "id": "sh-energy-card-narrow",

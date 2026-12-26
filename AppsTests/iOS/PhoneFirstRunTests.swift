@@ -1,0 +1,67 @@
+import Foundation
+import IronroadCore
+import Testing
+@testable import Ironroad
+
+@Suite("First run on the phone", .serialized)
+@MainActor
+struct PhoneFirstRunTests {
+    private func withDefaults(_ body: (UserDefaults) -> Void) throws {
+        let name = "FirstRunTests-" + UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        body(defaults)
+    }
+
+    @Test("Nobody is shown it at launch while it is closed")
+    func closedAtLaunch() throws {
+        try withDefaults { defaults in
+            #expect(!FirstRunLaunchPolicy.isOpen)
+            #expect(!PhoneFirstRunHost.opensOnLaunch(defaults: defaults, isConnected: false, arguments: ["Ironroad"]))
+            #expect(defaults.integer(forKey: FirstRunLaunchPolicy.completedKey) == 0)
+        }
+    }
+
+    @Test("Once open, a new install sees it until it has been finished")
+    func openOnce() throws {
+        try withDefaults { defaults in
+            #expect(PhoneFirstRunHost.opensOnLaunch(defaults: defaults, isConnected: false, arguments: ["Ironroad"], isOpen: true))
+            PhoneFirstRunHost.markCompleted(defaults)
+            #expect(!PhoneFirstRunHost.opensOnLaunch(defaults: defaults, isConnected: false, arguments: ["Ironroad"], isOpen: true))
+        }
+    }
+
+    @Test("Someone already playing never sees it, even if they disconnect later")
+    func alreadyPlaying() throws {
+        try withDefaults { defaults in
+            #expect(!PhoneFirstRunHost.opensOnLaunch(defaults: defaults, isConnected: true, arguments: ["Ironroad"], isOpen: true))
+            #expect(!PhoneFirstRunHost.opensOnLaunch(defaults: defaults, isConnected: false, arguments: ["Ironroad"], isOpen: true))
+        }
+    }
+
+    @Test("A weight the server takes moves on")
+    func weightSaved() async {
+        let fixture = MassModelFixture()
+        defer { fixture.close() }
+        #expect(await FirstRunServices.saveWeight(82.5, in: fixture.model, measuredAt: fixture.measurementDate) == nil)
+        #expect(await fixture.api.writes.count == 1)
+    }
+
+    @Test("A weight that cannot reach the server is kept for later and moves on")
+    func weightQueued() async {
+        let fixture = MassModelFixture()
+        defer { fixture.close() }
+        await fixture.api.failWrite(.transport)
+        #expect(await FirstRunServices.saveWeight(82.5, in: fixture.model, measuredAt: fixture.measurementDate) == nil)
+        #expect(fixture.model.pending != nil)
+    }
+
+    @Test("A weight the server refuses is said and not kept")
+    func weightRefused() async {
+        let fixture = MassModelFixture()
+        defer { fixture.close() }
+        await fixture.api.failWrite(.rejected)
+        #expect(await FirstRunServices.saveWeight(82.5, in: fixture.model, measuredAt: fixture.measurementDate) != nil)
+        #expect(fixture.model.pending == nil)
+    }
+}
