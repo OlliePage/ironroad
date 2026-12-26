@@ -24,8 +24,10 @@ struct PhoneFirstRunHost: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            // Nothing under the first run can be touched through its pictures.
-            .allowsHitTesting(showing == nil)
+            // The game waits out of sight, so nothing of it can be touched or
+            // found behind the first run, and is as it was afterwards.
+            .opacity(showing == nil ? 1 : 0)
+            .background(IronroadStyle.background.ignoresSafeArea())
             .environment(\.openWelcome, { showing = .tour })
             .overlay {
                 if let showing {
