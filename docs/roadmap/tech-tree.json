@@ -12714,7 +12714,7 @@
       "id": "sh-ipad-native",
       "area": "shell",
       "title": "Ironroad made for iPad",
-      "status": "blocked",
+      "status": "active",
       "size": "L",
       "summary": "The same game laid out for an iPad: one stone rail of tabs down the left, lists that stay in view beside what they open, and the four figures at the top of every page. It follows the size of the window, so turning the iPad or sharing the screen never loses your place. The iPhone does the recording; the iPad shows and takes taps, so opening one can never change your XP. Every screen is being drawn first, for Ollie to approve before any of it is built.",
       "depends": [
@@ -12726,7 +12726,7 @@
       ],
       "updated": "2026-12-26",
       "releaseExemption": "An addition Ollie asked for on 26 December 2026; the iPhone game does not wait for it.",
-      "blocker": "Ollie's go-ahead on the drawings and the design"
+      "session": "claude/sh-ipad-native — Building Ironroad for iPad: complete on its own, and in step with the iPhone"
     },
     {
       "id": "sh-watch-first",
