@@ -1,4 +1,5 @@
 import Foundation
+import IronroadCore
 import Observation
 import SwiftUI
 
@@ -41,6 +42,15 @@ final class ShellPlace {
     }
 
     #if DEBUG
+    /// The page named by `--ironroad-open=`, such as `log/lifts`.
+    static var openingPage: ShellDestination? {
+        let prefix = "--ironroad-open="
+        return ProcessInfo.processInfo.arguments.first { $0.hasPrefix(prefix) }
+            .flatMap { $0.dropFirst(prefix.count).split(separator: "/").first }
+            .flatMap { ["home": .home, "skills": .skills, "log": .adventureLog, "challenges": .quests,
+                        "kit": .inventory, "settings": .settings, "wiki": .wiki][String($0)] }
+    }
+
     private func open(_ words: [String]) {
         guard let page = words.first else { return }
         let rest = Array(words.dropFirst())

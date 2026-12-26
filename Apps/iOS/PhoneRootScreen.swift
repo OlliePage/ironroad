@@ -267,6 +267,7 @@ struct PhoneRootScreen: View {
             } else if arguments.contains("--ironroad-demo-log") {
                 initialShell.select(.adventureLog)
             }
+            if let page = ShellPlace.openingPage, page != initialShell.openDestination { initialShell.select(page) }
         #endif
         _shell = State(initialValue: initialShell)
         _shellOverlayVisible = State(initialValue: initialShell.openDestination != nil)
