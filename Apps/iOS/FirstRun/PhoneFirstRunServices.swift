@@ -95,8 +95,9 @@ extension FirstRunServices {
     /// A reading the server has not had yet is kept and sent again by the
     /// store, so only one it refused, or one that could not be kept, stops the
     /// player here.
-    static func saveWeight(_ kilograms: Double, in store: PhoneBodyMassStore) async -> String? {
-        await store.save(kilograms: kilograms, measuredAt: Date())
+    static func saveWeight(_ kilograms: Double, in store: PhoneBodyMassStore,
+                           measuredAt: Date = Date()) async -> String? {
+        await store.save(kilograms: kilograms, measuredAt: measuredAt)
         if let message = store.storageErrorMessage { return message }
         guard let error = store.writeError else { return nil }
         if store.canDiscardRejectedReading { store.discardRejectedReading() }

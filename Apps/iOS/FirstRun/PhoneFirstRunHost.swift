@@ -24,6 +24,8 @@ struct PhoneFirstRunHost: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            // Nothing under the first run can be touched through its pictures.
+            .allowsHitTesting(showing == nil)
             .environment(\.openWelcome, { showing = .tour })
             .overlay {
                 if let showing {

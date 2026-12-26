@@ -130,15 +130,16 @@ struct FirstRunWeightPage: View {
     let save: (Double) async -> String?
     let next: () -> Void
     @State private var weight = FirstRunWeight()
+    @Environment(\.firstRunIsShort) private var isShort
     @State private var isSaving = false
     @State private var problem: String?
 
     var body: some View {
-        FirstRunPage(spacing: 18) {
+        FirstRunPage(spacing: isShort ? 12 : 18) {
             FirstRunHeading(FirstRunCopy.weightTitle, size: 53)
             FirstRunLine(FirstRunCopy.weightLine, size: 30)
             Spacer(minLength: 0)
-            VStack(spacing: 26) {
+            VStack(spacing: isShort ? 16 : 26) {
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
                     Text(weight.figure).font(IronroadStyle.gameFont(size: 88))
                         .accessibilityIdentifier("phone.firstRun.kilograms")
@@ -159,9 +160,9 @@ struct FirstRunWeightPage: View {
                         .disabled(!weight.canGoHeavier)
                         .accessibilityIdentifier("phone.firstRun.weight.heavier")
                 }
-                .buttonStyle(FirstRunButtonStyle(kind: .stone, size: 44, height: 76))
+                .buttonStyle(FirstRunButtonStyle(kind: .stone, size: 44, height: isShort ? 64 : 76))
             }
-            .padding(.horizontal, 18).padding(.vertical, 30)
+            .padding(.horizontal, 18).padding(.vertical, isShort ? 18 : 30)
             .firstRunCard()
             FirstRunLine(FirstRunCopy.weightWhy, size: 23, colour: FirstRunPalette.line)
             Spacer(minLength: 0)
@@ -447,10 +448,11 @@ struct FirstRunAlertsPage: View {
     let turnOn: () async -> Void
     let next: () -> Void
     @State private var hasArrived = false
+    @Environment(\.firstRunIsShort) private var isShort
     @State private var isAsking = false
 
     var body: some View {
-        FirstRunPage(spacing: 18) {
+        FirstRunPage(spacing: isShort ? 12 : 18) {
             FirstRunHeading(FirstRunCopy.alertsTitle)
             Spacer(minLength: 0)
             phone
@@ -492,7 +494,7 @@ struct FirstRunAlertsPage: View {
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 22).padding(.top, 44)
-        .frame(maxWidth: 316, minHeight: 330, maxHeight: 400)
+        .frame(maxWidth: 316, minHeight: isShort ? 270 : 330, maxHeight: 400)
         .background {
             UnevenRoundedRectangle(topLeadingRadius: 44, topTrailingRadius: 44)
                 .fill(IronroadStyle.inset)

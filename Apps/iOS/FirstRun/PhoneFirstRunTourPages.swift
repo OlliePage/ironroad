@@ -20,15 +20,16 @@ struct FirstRunGatePage: View {
 struct FirstRunLiftPage: View {
     let next: () -> Void
     @State private var lift = FirstRunLift()
+    @Environment(\.firstRunIsShort) private var isShort
 
     var body: some View {
-        FirstRunPage {
+        FirstRunPage(spacing: isShort ? 12 : 20) {
             FirstRunHeading(FirstRunCopy.liftTitle)
             Button {
                 withAnimation(.easeOut(duration: 0.35)) { lift.lift() }
             } label: {
-                FirstRunBenchPress(size: 214)
-                    .frame(width: 230, height: 230)
+                FirstRunBenchPress(size: isShort ? 164 : 214)
+                    .frame(width: isShort ? 180 : 230, height: isShort ? 180 : 230)
                     .firstRunFrame()
             }
             .buttonStyle(FirstRunBarPress())
@@ -97,9 +98,10 @@ private struct FirstRunBarPress: ButtonStyle {
 struct FirstRunLootPage: View {
     let next: () -> Void
     @State private var isOut = false
+    @Environment(\.firstRunIsShort) private var isShort
 
     var body: some View {
-        FirstRunPage {
+        FirstRunPage(spacing: isShort ? 14 : 20) {
             FirstRunHeading(FirstRunCopy.lootTitle)
             Spacer(minLength: 0)
             HStack(alignment: .bottom, spacing: 10) {
@@ -107,7 +109,7 @@ struct FirstRunLootPage: View {
                 loot("Item_bonus_xp_potion", FirstRunCopy.lootPotion, after: 0.3)
                 loot("Item_fragment_iron_frame", FirstRunCopy.lootFragment, after: 0.5)
             }
-            Image(LootCasketArt.open).resizable().scaledToFit().frame(maxWidth: 310)
+            Image(LootCasketArt.open).resizable().scaledToFit().frame(maxWidth: isShort ? 250 : 310)
             Spacer(minLength: 0)
             FirstRunPips(current: 1)
             FirstRunPrimaryButton(FirstRunCopy.next, action: next)
@@ -132,12 +134,13 @@ struct FirstRunLootPage: View {
 struct FirstRunRestPage: View {
     let next: () -> Void
     @State private var hasSlept = false
+    @Environment(\.firstRunIsShort) private var isShort
 
     private var energy: Int { hasSlept ? 100 : 18 }
     private var colour: Color { hasSlept ? IronroadStyle.progress : IronroadStyle.decayText }
 
     var body: some View {
-        FirstRunPage(spacing: 22) {
+        FirstRunPage(spacing: isShort ? 10 : 22) {
             FirstRunHeading(FirstRunCopy.restTitle)
             Spacer(minLength: 0)
             ZStack {
@@ -146,10 +149,10 @@ struct FirstRunRestPage: View {
                 Circle().trim(from: 0, to: Double(energy) / 100)
                     .stroke(colour, lineWidth: 18)
                     .rotationEffect(.degrees(-90))
-                RecoveryEnergyBootIcon().frame(width: 112, height: 112)
+                RecoveryEnergyBootIcon().frame(width: isShort ? 84 : 112, height: isShort ? 84 : 112)
             }
-            .frame(width: 208, height: 208)
-            .padding(14)
+            .frame(width: isShort ? 156 : 208, height: isShort ? 156 : 208)
+            .padding(isShort ? 10 : 14)
             Text("\(energy)")
                 .font(IronroadStyle.gameFont(size: 54)).foregroundStyle(colour)
                 .contentTransition(.numericText())

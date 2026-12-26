@@ -15,6 +15,19 @@ enum FirstRunPalette {
     static let switchOn = Color(hex: 0x1F7A43)
 }
 
+private struct FirstRunIsShortKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    /// The iPhone is as short as an iPhone SE, so pictures shrink to keep the
+    /// button on the screen.
+    var firstRunIsShort: Bool {
+        get { self[FirstRunIsShortKey.self] }
+        set { self[FirstRunIsShortKey.self] = newValue }
+    }
+}
+
 /// One screen of the first run: its content fills the height, and scrolls only
 /// where a small iPhone cannot hold it.
 struct FirstRunPage<Content: View>: View {
@@ -226,10 +239,11 @@ struct FirstRunLevelUp: View {
 /// A skill and the levels it went up by.
 struct FirstRunSkillTile: View {
     let gain: FirstRunSession.SkillGain
+    @Environment(\.firstRunIsShort) private var isShort
 
     var body: some View {
         ZStack {
-            SkillIcon(skill: gain.skill).frame(width: 48, height: 48)
+            SkillIcon(skill: gain.skill).frame(width: isShort ? 40 : 48, height: isShort ? 40 : 48)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
                 .padding(.leading, 6).padding(.bottom, 12)
             Text(gain.skill.displayName)
@@ -249,7 +263,7 @@ struct FirstRunSkillTile: View {
                 .frame(maxHeight: .infinity, alignment: .bottom)
                 .padding(5)
         }
-        .frame(height: 92)
+        .frame(height: isShort ? 76 : 92)
         .background(IronroadStyle.skillStone)
         .overlay { RoundedRectangle(cornerRadius: 5).strokeBorder(IronroadStyle.skillBevel, lineWidth: 2) }
         .clipShape(RoundedRectangle(cornerRadius: 5))

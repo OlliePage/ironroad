@@ -26,6 +26,7 @@ Weigh-ins line is one draft old: the approved words are "Updates your weight".
 - **The weight stops at 40 kg**, the lowest the server accepts. The mock-up went to 30.
 - **The clock and alert on the drawn iPhone are in the game's font**, as the house rule on type
   requires. Only Sign in with Apple keeps Apple's own lettering, because it is Apple's button.
+- **On an iPhone as short as an SE** the pictures are smaller, so the button always stays on the screen.
 
 ## See it
 

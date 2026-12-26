@@ -43,7 +43,7 @@ struct PhoneFirstRunTests {
     func weightSaved() async {
         let fixture = MassModelFixture()
         defer { fixture.close() }
-        #expect(await FirstRunServices.saveWeight(82.5, in: fixture.model) == nil)
+        #expect(await FirstRunServices.saveWeight(82.5, in: fixture.model, measuredAt: fixture.measurementDate) == nil)
         #expect(await fixture.api.writes.count == 1)
     }
 
@@ -52,7 +52,7 @@ struct PhoneFirstRunTests {
         let fixture = MassModelFixture()
         defer { fixture.close() }
         await fixture.api.failWrite(.transport)
-        #expect(await FirstRunServices.saveWeight(82.5, in: fixture.model) == nil)
+        #expect(await FirstRunServices.saveWeight(82.5, in: fixture.model, measuredAt: fixture.measurementDate) == nil)
         #expect(fixture.model.pending != nil)
     }
 
@@ -61,7 +61,7 @@ struct PhoneFirstRunTests {
         let fixture = MassModelFixture()
         defer { fixture.close() }
         await fixture.api.failWrite(.rejected)
-        #expect(await FirstRunServices.saveWeight(82.5, in: fixture.model) != nil)
+        #expect(await FirstRunServices.saveWeight(82.5, in: fixture.model, measuredAt: fixture.measurementDate) != nil)
         #expect(fixture.model.pending == nil)
     }
 }

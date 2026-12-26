@@ -21,10 +21,13 @@ struct PhoneFirstRunScreen: View {
     }
 
     var body: some View {
-        ZStack {
-            page.id(flow.step).transition(.opacity)
+        GeometryReader { proxy in
+            ZStack {
+                page.id(flow.step).transition(.opacity)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .environment(\.firstRunIsShort, proxy.size.height < 700)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background { backdrop }
         .containerIdentifier("phone.firstRun.\(flow.step.rawValue)")
         .animation(.easeOut(duration: 0.2), value: flow.step)

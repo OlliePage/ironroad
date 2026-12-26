@@ -134,10 +134,14 @@ final class IronroadFirstRunTests: XCTestCase {
         XCTAssertTrue(element("phone.firstRun.\(step)").waitForExistence(timeout: 8), "No \(step) screen", line: line)
         if step != "hevy" {
             XCTAssertTrue(primary.waitForExistence(timeout: 5) || step == "signIn", "\(step) has no button", line: line)
-            if step != "signIn" { XCTAssertTrue(primary.isHittable, "\(step)'s button is off screen", line: line) }
         }
         Thread.sleep(forTimeInterval: 1.2)
         capture(step)
+        if step != "hevy" && step != "signIn" {
+            XCTAssertTrue(primary.isHittable, "\(step)'s button cannot be tapped", line: line)
+            // A sliver at the bottom edge can be tapped, and is still wrong.
+            XCTAssertLessThanOrEqual(primary.frame.maxY, app.frame.maxY, "\(step)'s button is cut off", line: line)
+        }
     }
 
     private func expectLabel(_ label: String, of identifier: String, line: UInt = #line) {
