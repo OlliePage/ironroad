@@ -1,0 +1,67 @@
+import AppleSignInKit
+import Foundation
+import Hummingbird
+import HummingbirdTesting
+import IronroadServer
+import Testing
+
+/// Against a server on this machine. Nothing here goes near Apple.
+@Suite("The call for Apple's public keys")
+struct AppleKeyClientTests {
+    private typealias MakeRequest = @Sendable (_ path: String, _ limit: Int) -> ApplePublicKeys.Request
+
+    private func withServer(_ body: @escaping @Sendable (AppleKeyClient, @escaping MakeRequest) async throws -> Void) async throws {
+        let router = Router()
+        router.get("/keys") { _, _ in "the keys" }
+        router.get("/moved") { _, _ in Response(status: .found, headers: [.location: "/keys"]) }
+        router.get("/slow") { _, _ in
+            try await Task.sleep(for: .seconds(30))
+            return "too late"
+        }
+        try await Application(router: router, configuration: .init(address: .hostname("127.0.0.1", port: 0))).test(.live) { server in
+            let port = try #require(server.port)
+            let client = AppleKeyClient()
+            do {
+                try await body(client) { path, limit in
+                    ApplePublicKeys.Request(url: URL(string: "http://127.0.0.1:\(port)\(path)")!, followsRedirects: false,
+                                            timeLimit: .seconds(5), maximumBodyBytes: limit)
+                }
+            } catch {
+                try? await client.shutdown()
+                throw error
+            }
+            try await client.shutdown()
+        }
+    }
+
+    @Test("It brings back the answer, up to the size allowed")
+    func answer() async throws {
+        try await withServer { client, request in
+            let answer = try await client.fetch(request("/keys", 8))
+            #expect(answer.status == 200)
+            #expect(answer.body == Data("the keys".utf8))
+            await #expect(throws: (any Error).self) { try await client.fetch(request("/keys", 7)) }
+        }
+    }
+
+    @Test("It does not follow a redirect")
+    func redirect() async throws {
+        try await withServer { client, request in
+            let answer = try await client.fetch(request("/moved", 1_024))
+            #expect(answer.status == 302)
+            #expect(answer.body.isEmpty)
+        }
+    }
+
+    @Test("It stops when it is cancelled")
+    func cancelled() async throws {
+        try await withServer { client, request in
+            let started = ContinuousClock.now
+            let call = Task { try await client.fetch(request("/slow", 1_024)) }
+            try await Task.sleep(for: .milliseconds(200))
+            call.cancel()
+            await #expect(throws: (any Error).self) { try await call.value }
+            #expect(ContinuousClock.now - started < .seconds(4))
+        }
+    }
+}

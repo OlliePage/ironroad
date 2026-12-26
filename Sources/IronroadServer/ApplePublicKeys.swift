@@ -22,6 +22,13 @@ public actor ApplePublicKeys {
         public let followsRedirects: Bool
         public let timeLimit: Duration
         public let maximumBodyBytes: Int
+
+        public init(url: URL, followsRedirects: Bool, timeLimit: Duration, maximumBodyBytes: Int) {
+            self.url = url
+            self.followsRedirects = followsRedirects
+            self.timeLimit = timeLimit
+            self.maximumBodyBytes = maximumBodyBytes
+        }
     }
 
     public struct Response: Sendable {

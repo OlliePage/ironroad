@@ -56,7 +56,9 @@ Apple Health or Hevy, or removed in the app.
 **From your iPhone and Watch:** what notifications need, which is the address Apple uses to reach your device,
 random numbers that stand for the app on it, and the app's version. Also your time zone, so that they stay quiet
 at night, and when you opened a result, so that it does not look new on your other device. The server's logs
-also show when you opened the app, and whether your notifications were on.
+also show when you opened the app, and whether your notifications were on. For each day I keep a count of how
+much work you gave the server, so that I know what it costs to run: how many requests, how long they took and how
+much was sent. It does not say what you did.
 
 ## My legal reason
 

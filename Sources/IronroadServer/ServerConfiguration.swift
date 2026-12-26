@@ -193,8 +193,7 @@ public struct ServerConfiguration: Sendable, Equatable {
     public let signIn: SignInMode
 
     /// `IRONROAD_PUBLIC_URL`: this server's address, letter for letter as the
-    /// app has it (`ServerWorld`). Never nil when sign-in is on. Nothing reads
-    /// it until there is a route to sign in with.
+    /// app has it (`ServerWorld`). Never nil when sign-in is on.
     public let publicURL: String?
 
     /// `POST /content` (Task 7). Optional and off by default: publishing

@@ -3,7 +3,7 @@ import Testing
 
 /// The address is part of the nonce Apple signs, so a phone and a server that
 /// spell it differently could never agree. The app carries its own copy; the
-/// server will be told its own in `IRONROAD_PUBLIC_URL`, in the same Fly file.
+/// server is told its own in `IRONROAD_PUBLIC_URL`, in its Fly file.
 @Suite("Sign-in addresses")
 struct SignInAddressTests {
     private static let root = URL(fileURLWithPath: #filePath)
@@ -39,9 +39,6 @@ struct SignInAddressTests {
         let name = try #require(try first(#"^app = "([^"]*)""#, in: fly))
         #expect(inApp == "https://\(name).fly.dev")
 
-        // Not set yet: it arrives with the sign-in routes.
-        if let setting = try first(#"^\s*IRONROAD_PUBLIC_URL = "([^"]*)""#, in: fly) {
-            #expect(setting == inApp)
-        }
+        #expect(try first(#"^\s*IRONROAD_PUBLIC_URL = "([^"]*)""#, in: fly) == inApp)
     }
 }

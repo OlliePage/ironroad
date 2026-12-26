@@ -33,6 +33,8 @@ public struct ServerSettings: Sendable, Equatable {
     public let operatorAPIKey: String?
     /// Whose own keys work, beside the shared keys or without them.
     public let signIn: SignInMode
+    /// This server's own address, which every sign-in is tied to.
+    public let publicURL: String?
     /// Already resolved for the account being served.
     public let bodyMassKilograms: Double
     public let failedIngestRetryInterval: Duration
@@ -102,6 +104,7 @@ public struct ServerSettings: Sendable, Equatable {
         contentPublishAPIKey: String? = nil,
         operatorAPIKey: String? = nil,
         signIn: SignInMode = .off,
+        publicURL: String? = nil,
         bodyMassKilograms: Double,
         failedIngestRetryInterval: Duration,
         energyXPDeadlinePolicy: WorkoutEnergyXPDeadlinePolicy,
@@ -133,6 +136,7 @@ public struct ServerSettings: Sendable, Equatable {
         self.contentPublishAPIKey = contentPublishAPIKey
         self.operatorAPIKey = operatorAPIKey
         self.signIn = signIn
+        self.publicURL = publicURL
         self.bodyMassKilograms = bodyMassKilograms
         self.failedIngestRetryInterval = failedIngestRetryInterval
         self.workoutXPFinalizationPolicy = workoutXPFinalizationPolicy
@@ -237,6 +241,8 @@ public struct ServerComposition {
         // `pr-xp-forecast-nudges`: where planner nudges are recorded; nil
         // (the default, and the flag off) runs no nudge service.
         xpForecastNudges: (any XPForecastNudgeStore)? = nil,
+        // The one call to Apple that signing in needs. Without it nobody can.
+        fetchAppleKeys: ApplePublicKeys.Transport? = nil,
         // The outside check's one GET, built by the entrypoint because this
         // library has no HTTP client. Nil (no `HEALTH_HEARTBEAT_URL`, and
         // always the QA server) runs no heartbeat.
@@ -273,6 +279,9 @@ public struct ServerComposition {
         try settings.validateActivityScoringGate()
 
         let runner = DetachedBackgroundRunner()
+        // `pl-account-usage`. The one player's background work is counted as
+        // theirs; what is done for everyone at once is the server's own.
+        let meter = stores.usage.map { _ in UsageMeter() }
 
         // `nt-diary-notices` review (PR #240): built only when both flags
         // are on. Diaries already record their own announced-at state on
@@ -345,7 +354,8 @@ public struct ServerComposition {
         let ingest = WebhookIngestService(
             authenticator: WebhookAuthenticator(expectedHeader: settings.webhookSecret),
             ledger: stores.ingestLedger,
-            processor: processor,
+            processor: MeteredWorkoutProcessor(
+                processor: processor, meter: meter, user: try currentUser.user(origin: .webhookDelivery)),
             archive: FileRawBodyArchive(directory: settings.archiveDirectory, now: now),
             runner: runner,
             logger: logger,
@@ -412,7 +422,7 @@ public struct ServerComposition {
                     settings.workoutImportIntervalSeconds > 0
                         ? TimeInterval(settings.workoutImportIntervalSeconds)
                         : WorkoutImportConstants.default.intervalSeconds),
-                now: now, logger: logger
+                now: now, meter: meter, logger: logger
             )
         } else {
             workoutImport = nil
@@ -429,7 +439,7 @@ public struct ServerComposition {
             let user = try currentUser.user(origin: .backgroundService)
             liftHistoryImport = LiftHistoryImportService(
                 store: liftHistoryImportStore, user: user, fetchPage: fetchWorkouts,
-                fetchWorkout: fetchWorkout, now: now, logger: logger
+                fetchWorkout: fetchWorkout, now: now, meter: meter, logger: logger
             )
         } else {
             liftHistoryImport = nil
@@ -471,6 +481,9 @@ public struct ServerComposition {
             skillPets: stores.skillPets,
             sessionDrops: stores.sessionDrops,
             callers: callers,
+            meter: meter,
+            signIn: SignInRoutes(mode: settings.signIn, publicURL: settings.publicURL, transport: fetchAppleKeys,
+                                 store: stores.signIns, now: now, logger: logger),
             workoutEnergyDebits: stores.workoutEnergyDebits,
             workoutEnergyCostRevisions: stores.workoutEnergyCostRevisions,
             workoutEnergyXP: stores.workoutEnergyXP,
@@ -510,7 +523,13 @@ public struct ServerComposition {
         // ServiceLifecycle shuts services down in reverse order. Keep the
         // delivery consumer before the Energy producer so terminalisation
         // stops first and the outbox can drain its last durable intents.
-        var services: [any Service] = [failedRetryService]
+        // The first in the list is the last to stop, so the last count to be
+        // saved has everything in it.
+        var services: [any Service] = []
+        if let meter, let usage = stores.usage {
+            services.append(UsageRecordingService(meter: meter, store: usage, now: now, logger: logger))
+        }
+        services.append(failedRetryService)
         if let pushDelivery {
             services.append(pushDelivery)
         }
@@ -540,6 +559,7 @@ public struct ServerComposition {
                 user: try currentUser.user(origin: .backgroundService),
                 policy: settings.skillDecayPolicy,
                 now: now,
+                meter: meter,
                 logger: logger
             )
             services.append(skillDecayService)
@@ -553,14 +573,14 @@ public struct ServerComposition {
 
         if let bonusWeekends = stores.bonusWeekends {
             services.append(BonusWeekendService(store: bonusWeekends,
-                user: try currentUser.user(origin: .backgroundService), now: now, logger: logger))
+                user: try currentUser.user(origin: .backgroundService), now: now, meter: meter, logger: logger))
         }
 
         // Planner nudges need the forecast itself to be on.
         if xpForecastEnabled, let xpForecast, let xpForecastNudges {
             services.append(XPForecastNudgeService(
                 planner: XPForecastNudgePlanner(forecasts: xpForecast), store: xpForecastNudges,
-                user: try currentUser.user(origin: .backgroundService), now: now, logger: logger))
+                user: try currentUser.user(origin: .backgroundService), now: now, meter: meter, logger: logger))
         }
 
         // Both a store and a fetch closure are required, and the interval
@@ -590,6 +610,7 @@ public struct ServerComposition {
                 },
                 interval: settings.workoutReconciliationInterval,
                 now: now,
+                meter: meter,
                 logger: logger
             )
             services.append(reconciliationService)
@@ -611,6 +632,7 @@ public struct ServerComposition {
                 user: try currentUser.user(origin: .backgroundService),
                 interval: settings.activitySettlementInterval,
                 now: now,
+                meter: meter,
                 logger: logger
             )
             services.append(activitySettlementService)

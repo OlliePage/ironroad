@@ -11,6 +11,9 @@ kill_timeout = 300
   dockerfile = "Dockerfile"
 
 [env]
+  # This server's own address, exactly as `Apps/Shared/ServerWorld.swift` has it.
+  # Every sign-in is tied to it.
+  IRONROAD_PUBLIC_URL = "https://ironroad.fly.dev"
   # Ollie switched bonus weekends on on 22 December 2026: six surprise weekends
   # a year at 1.5 times the XP. They need the December release underneath,
   # which keeps a bonus weekend out of results sent to apps that cannot read one.

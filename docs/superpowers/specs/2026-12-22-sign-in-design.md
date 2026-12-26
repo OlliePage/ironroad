@@ -351,8 +351,9 @@ CREATE TABLE access_key (
   bytes in hex.
 - **The `owner` row** is written by the running server at start-up, not by the
   migration, because only the running server is sure to see `READ_API_KEY`.
-  Until an Apple Account is linked, start-up also keeps the tag in step with
-  that key. After that the tag never changes. With no `owner` row and no key to
+  Until an Apple Account is first linked, start-up also keeps the tag in step with
+  that key. After that the tag never changes, so `apple_linked_at` stays when a
+  link is taken away. With no `owner` row and no key to
   make one from, the server refuses to start and says why. That can only happen
   with a backup from before step 3, so keep the old read key in the password
   manager.
@@ -899,8 +900,8 @@ the three shared ones are deleted. Section 7 of the
 | 3 | Accounts | `account` and `join_request`, the `owner` row at start-up, `account-list`, the grant tool's list of players, manifest lines | v86 | No |
 | 4 | Personal keys | Make, look up and end keys; limits per player; the last use of a shared key; the daily pass; two settings. Nothing hands a key out yet. Built as `ServerCallers`, `PlayerRequestLimiter` and `AccountUpkeepService` in `Sources/IronroadServer`, over `SQLiteSignInStore`. Switching off notification registrations waits for step 12, and `SQLiteSignInStore.end` marks the one place for it. | v90, `IRONROAD_SIGN_IN` (off), `IRONROAD_SHARED_KEYS` (on); `IRONROAD_PUBLIC_URL` is checked from here on, because sign-in may not be on without it | No |
 | 5 | Checking Apple's note | Tickets, the checks and the key set, with a local key pair. Not connected to a route. Built as `SignInTickets`, `ApplePublicKeys` and `AppleNoteCheck` in `Sources/IronroadServer`. | – | No |
-| 6 | Sign-in routes | The ticket route, sign-in, sign-out, waiting list. The sign-in route checks the request body (413 or 400), writes the log line for a good note, and takes the ticket's mark back if it then answers 503. The call to Apple has an HTTP client of its own with redirects turned off, shut down with the server: the shared client follows redirects, and that is a setting of the client, not of one call. The call reads at most 64 KB and stops when cancelled. `ApplePublicKeys` enforces the five seconds. | `IRONROAD_PUBLIC_URL`; behind `IRONROAD_SIGN_IN` | No |
-| 7 | Letting people in | The other commands, the guided script, `docs/operations/player-accounts.md` and the restore steps in the runbook | – | No |
+| 6 | Sign-in routes | The ticket route, sign-in, sign-out, waiting list. The sign-in route checks the request body (413 or 400), writes the log line for a good note, and takes the ticket's mark back if it then answers 503. The call to Apple has an HTTP client of its own with redirects turned off, shut down with the server: the shared client follows redirects, and that is a setting of the client, not of one call. The call reads at most 64 KB and stops when cancelled. `ApplePublicKeys` enforces the five seconds. Built as `SignInRoutes` in `Sources/IronroadServer`, with the call to Apple as `AppleKeyClient` in `Sources/AppleSignInKit`, which names no other address and so can go in the test server too (step 8). | `IRONROAD_PUBLIC_URL`; behind `IRONROAD_SIGN_IN` | No |
+| 7 | Letting people in | The other commands, the guided script, `docs/operations/player-accounts.md` and the restore steps in the runbook. Built as `SQLiteAccountCommands` in `Sources/IronroadPersistence`, offered so far by the live server's program only. The script turns the test server down until step 8 | – | No |
 | 8 | Test server ready | The four things in section 11, and the two-player run | – | No |
 | 9 | Stable file names | `accountTag` everywhere in section 7, unused until there are personal keys | – | Yes |
 | 10 | Apple set-up | Capability, entitlement, profile, build check; the Watch mark tested with the phone off | – | Yes |

@@ -18,6 +18,7 @@ public struct SQLiteSignInStore: SignInStore {
     private static let longestUnused = 180 * day
     private static let longestLife = 365 * day
     private static let longestWaitToJoin = 14 * day
+    private static let mostWaiting = 20
 
     /// True of an open sign-in that is due to end. Every query that asks takes
     /// it from here, so a key and the daily pass cannot disagree. A sign-in
@@ -88,6 +89,34 @@ public struct SQLiteSignInStore: SignInStore {
 
     // MARK: SignInStore
 
+    public func signIn(with subject: AppleSubject, onlyOwner: Bool, at date: Date) async throws -> SignInOutcome {
+        try await database.writer.write { db in
+            if let account = try Row.fetchOne(db, sql: """
+                SELECT user_id, local_tag FROM account WHERE apple_subject = ? AND closed_at IS NULL
+                """, arguments: [subject.value]) {
+                let user = try UserID(account["user_id"])
+                guard user == .owner || !onlyOwner else { return .notOpenYet(user) }
+                return .signedIn(user, accountTag: account["local_tag"], keys: try Self.begin(for: user, at: date, in: db))
+            }
+            try Self.forgetOldRequests(at: date, in: db)
+            if let words = try String.fetchOne(db, sql: "SELECT words FROM join_request WHERE apple_subject = ?",
+                                               arguments: [subject.value]) {
+                return .waiting(words: words.components(separatedBy: "-"))
+            }
+            let taken = try String.fetchSet(db, sql: "SELECT words FROM join_request")
+            guard taken.count < Self.mostWaiting else { return .waitingListFull }
+            let words = JoinWords.pick(besides: taken)
+            try db.execute(sql: "INSERT INTO join_request (words, apple_subject, requested_at) VALUES (?, ?, ?)",
+                arguments: [words, subject.value, date.timeIntervalSince1970])
+            return .waiting(words: words.components(separatedBy: "-"))
+        }
+    }
+
+    private static func forgetOldRequests(at date: Date, in db: Database) throws {
+        try db.execute(sql: "DELETE FROM join_request WHERE requested_at < ?",
+            arguments: [date.timeIntervalSince1970 - longestWaitToJoin])
+    }
+
     public func signIn(fingerprint: Data, scope: AppAuthenticator.Scope, at date: Date) async throws -> OpenSignIn? {
         try await database.writer.read { db in
             let arguments: StatementArguments = ["fingerprint": fingerprint, "scope": scope.stored]
@@ -128,8 +157,7 @@ public struct SQLiteSignInStore: SignInStore {
             for row in due {
                 try Self.end(for: UserID(row["user_id"]), because: row["is_year_old"] ? .expired : .unused, at: date, in: db)
             }
-            try db.execute(sql: "DELETE FROM join_request WHERE requested_at < ?",
-                arguments: [date.timeIntervalSince1970 - Self.longestWaitToJoin])
+            try Self.forgetOldRequests(at: date, in: db)
             return AccountUpkeep(signInsEnded: due.count, requestsForgotten: db.changesCount)
         }
     }

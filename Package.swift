@@ -103,6 +103,16 @@ let package = Package(
             ]
         ),
 
+        // Server only. The one call to Apple that signing in needs, apart from
+        // `HevyKit` because the test server may not name Hevy's address.
+        .target(
+            name: "AppleSignInKit",
+            dependencies: [
+                "IronroadServer",
+                .product(name: "AsyncHTTPClient", package: "async-http-client")
+            ]
+        ),
+
         // The deployable artifact. Deliberately thin: everything worth testing
         // lives in `IronroadServer`, so this only reads configuration from the
         // environment and starts the service.
@@ -110,6 +120,7 @@ let package = Package(
             name: "ironroad-server",
             dependencies: [
                 "APNsKit",
+                "AppleSignInKit",
                 "IronroadCore",
                 "IronroadServer",
                 "IronroadPersistence",
@@ -246,6 +257,13 @@ let package = Package(
             // recognised as intentional content rather than warned about as
             // "unhandled" on every build.
             resources: [.copy("Fixtures")]
+        ),
+        .testTarget(
+            name: "AppleSignInKitTests",
+            dependencies: [
+                "AppleSignInKit",
+                .product(name: "HummingbirdTesting", package: "hummingbird")
+            ]
         ),
         .testTarget(
             name: "APNsKitTests",

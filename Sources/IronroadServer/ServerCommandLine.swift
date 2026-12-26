@@ -25,6 +25,17 @@ public enum ServerCommand: Sendable, Equatable {
     case listExercisesWithoutArt
     // `pl-auth`: who plays here, and who is waiting to be let in.
     case accountList
+    // Letting people in and out again. `words` are what the person waiting
+    // reads out.
+    case accountAdmit(words: String, label: String)
+    case accountLink(words: String, userID: String, replacing: Bool)
+    case accountRefuse(words: String)
+    case accountSignOut(userID: String)
+    case accountSignOutEveryone(unlinking: Bool)
+    case accountClose(userID: String)
+    // `pl-account-usage`: what each player made the server do in a month,
+    // with a bill shared out by it if there is one.
+    case accountUsage(month: String?, bill: Double?)
     // `pl-data-deletion`: one account's data, copied out or deleted. An erase
     // only looks unless it is told to apply, with the id given twice.
     case accountExport(userID: String, path: String)
@@ -47,6 +58,13 @@ public enum ServerCommandLine {
       ironroad-server list-items [filter]
       ironroad-server list-exercises-without-art
       ironroad-server account-list
+      ironroad-server account-admit --words <word-word> --label <name>
+      ironroad-server account-link --words <word-word> --user <user-id> [--replace]
+      ironroad-server account-refuse --words <word-word>
+      ironroad-server account-sign-out --user <user-id>
+      ironroad-server account-sign-out --all [--unlink]
+      ironroad-server account-close --user <user-id>
+      ironroad-server account-usage [--month <yyyy-mm>] [--bill <amount>]
       ironroad-server account-export --user <user-id> --to <new-file>
       ironroad-server account-erase --user <user-id> [--apply --confirm <same-user-id> [--erase-owner-account]]
       ironroad-server --help
@@ -74,6 +92,14 @@ public enum ServerCommandLine {
             return try parseGrantItem(Array(arguments.dropFirst()))
         }
         if arguments == ["account-list"] { return .accountList }
+        if let command = try parseAccountChange(arguments) { return command }
+        if arguments.first == "account-usage" {
+            let values = try parseFlags(Array(arguments.dropFirst()), withValue: ["--month", "--bill"])
+            guard values["--month"]?.wholeMatch(of: #/20[0-9]{2}-(0[1-9]|1[0-2])/#) != nil || values["--month"] == nil,
+                  values["--bill"]?.wholeMatch(of: #/[0-9]{1,6}(\.[0-9]{1,2})?/#) != nil || values["--bill"] == nil
+            else { throw ParseError.invalidArguments }
+            return .accountUsage(month: values["--month"], bill: values["--bill"].flatMap(Double.init))
+        }
         if arguments.first == "account-export" {
             let values = try parseFlags(Array(arguments.dropFirst()), withValue: ["--user", "--to"])
             guard let user = values["--user"], isAccountID(user), let path = values["--to"], !path.isEmpty, !path.hasPrefix("-")
@@ -210,6 +236,44 @@ public enum ServerCommandLine {
             }
         }
         return values
+    }
+
+    /// The commands that let a player in, sign one out or close an account. Nil
+    /// for any other command.
+    private static func parseAccountChange(_ arguments: [String]) throws -> ServerCommand? {
+        let flags = Array(arguments.dropFirst())
+        func words(_ values: [String: String]) throws -> String {
+            guard let words = values["--words"], words.wholeMatch(of: #/[a-z]{1,20}-[a-z]{1,20}/#) != nil
+            else { throw ParseError.invalidArguments }
+            return words
+        }
+        func user(_ values: [String: String]) throws -> String {
+            guard let user = values["--user"], isAccountID(user) else { throw ParseError.invalidArguments }
+            return user
+        }
+        switch arguments.first {
+        case "account-admit":
+            let values = try parseFlags(flags, withValue: ["--words", "--label"])
+            guard let label = values["--label"], !label.isEmpty, !label.hasPrefix("-") else { throw ParseError.invalidArguments }
+            return .accountAdmit(words: try words(values), label: label)
+        case "account-link":
+            let values = try parseFlags(flags, withValue: ["--words", "--user"], alone: ["--replace"])
+            return .accountLink(words: try words(values), userID: try user(values), replacing: values["--replace"] != nil)
+        case "account-refuse":
+            return .accountRefuse(words: try words(parseFlags(flags, withValue: ["--words"])))
+        case "account-sign-out":
+            let values = try parseFlags(flags, withValue: ["--user"], alone: ["--all", "--unlink"])
+            if values["--all"] != nil {
+                guard values["--user"] == nil else { throw ParseError.invalidArguments }
+                return .accountSignOutEveryone(unlinking: values["--unlink"] != nil)
+            }
+            guard values["--unlink"] == nil else { throw ParseError.invalidArguments }
+            return .accountSignOut(userID: try user(values))
+        case "account-close":
+            return .accountClose(userID: try user(parseFlags(flags, withValue: ["--user"])))
+        default:
+            return nil
+        }
     }
 
     /// `--apply` is a valid user id, so a flag whose value was forgotten would

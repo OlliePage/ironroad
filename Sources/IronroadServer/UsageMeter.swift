@@ -108,6 +108,20 @@ public final class UsageMeter: Sendable {
         return try await work()
     }
 
+    /// Stops counting a job while it rests on purpose, as a long import does
+    /// between pages.
+    func rest<Value>(
+        for user: UserID, isolation: isolated (any Actor)? = #isolation, _ sleep: () async throws -> Value
+    ) async rethrows -> Value {
+        let wasWorking = change { state in
+            guard let open = state.working[user] else { return false }
+            state.working[user] = open > 1 ? open - 1 : nil
+            return true
+        }
+        defer { if wasWorking { change { $0.working[user, default: 0] += 1 } } }
+        return try await sleep()
+    }
+
     /// Answers an account's request. `sentBytes` reads the size of the answer.
     func request<Value>(
         from user: UserID, sentBytes: (Value) -> Int, _ answer: () async -> Value
@@ -170,6 +184,24 @@ extension Optional where Wrapped == UsageMeter {
     ) async rethrows -> Value {
         guard let self else { return try await work() }
         return try await self.job(for: user, isolation: isolation, work)
+    }
+
+    func rest<Value>(
+        for user: UserID, isolation: isolated (any Actor)? = #isolation, _ sleep: () async throws -> Value
+    ) async rethrows -> Value {
+        guard let self else { return try await sleep() }
+        return try await self.rest(for: user, isolation: isolation, sleep)
+    }
+}
+
+/// Scores workouts as before, and counts the work as `user`'s.
+struct MeteredWorkoutProcessor: WorkoutProcessor {
+    let processor: any WorkoutProcessor
+    let meter: UsageMeter?
+    let user: UserID
+
+    func process(workoutID: String) async throws {
+        try await meter.job(for: user) { try await processor.process(workoutID: workoutID) }
     }
 }
 

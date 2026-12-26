@@ -95,6 +95,9 @@ public enum WebhookRouter {
         // Who is asking, for every player route. Nil means the shared keys
         // above answer, and whoever holds one is `owner`.
         callers: (any CallerIdentifying)? = nil,
+        // Counts what each player's requests cost. Nil measures nothing.
+        meter: UsageMeter? = nil,
+        signIn: SignInRoutes = SignInRoutes(),
         workoutEnergyDebits: (any WorkoutEnergyDebitStore)? = nil,
         workoutEnergyDebitConstants: WorkoutEnergyDebitConstants = .default,
         // `GET /energy/workout-cost-revisions` (rules v3). A router built
@@ -223,7 +226,8 @@ public enum WebhookRouter {
             operatorAPIKey: operatorAPIKey
         )
         let callers = callers ?? SharedKeyCallers(authenticator: appAuthenticator)
-        let players = PlayerRoutes(router: router, callers: callers)
+        let players = PlayerRoutes(router: router, callers: callers, meter: meter)
+        signIn.mount(on: router, players: players)
         registerXPForecastRoutes(on: players, service: xpForecast, enabled: xpForecastEnabled, logger: logger)
 
         // What `GET /sync` says, which the operator's summary repeats.

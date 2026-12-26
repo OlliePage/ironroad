@@ -159,6 +159,50 @@ struct ServerCommandLineTests {
         #expect(throws: ServerCommandLine.ParseError.self) { try ServerCommandLine.parse(arguments) }
     }
 
+    @Test("The commands that let players in and out take their flags in any order")
+    func accountChanges() throws {
+        let commands: [([String], ServerCommand)] = [
+            (["account-admit", "--label", "Sam H", "--words", "amber-otter"], .accountAdmit(words: "amber-otter", label: "Sam H")),
+            (["account-link", "--words", "amber-otter", "--user", "owner"],
+             .accountLink(words: "amber-otter", userID: "owner", replacing: false)),
+            (["account-link", "--replace", "--user", "owner", "--words", "amber-otter"],
+             .accountLink(words: "amber-otter", userID: "owner", replacing: true)),
+            (["account-refuse", "--words", "amber-otter"], .accountRefuse(words: "amber-otter")),
+            (["account-sign-out", "--user", "owner"], .accountSignOut(userID: "owner")),
+            (["account-sign-out", "--all"], .accountSignOutEveryone(unlinking: false)),
+            (["account-sign-out", "--unlink", "--all"], .accountSignOutEveryone(unlinking: true)),
+            (["account-close", "--user", "a-friend"], .accountClose(userID: "a-friend"))
+        ]
+        for (arguments, command) in commands { #expect(try ServerCommandLine.parse(arguments) == command) }
+    }
+
+    @Test("The commands that let players in and out refuse anything but their exact grammar", arguments: [
+        ["account-admit"], ["account-admit", "--words", "amber-otter"], ["account-admit", "--label", "Sam"],
+        ["account-admit", "--words", "amber otter", "--label", "Sam"], ["account-admit", "--words", "Amber-Otter", "--label", "Sam"],
+        ["account-admit", "--words", "amber-otter", "--label", "--words"], ["account-admit", "--words", "amber-otter", "--label", ""],
+        ["account-link", "--words", "amber-otter"], ["account-link", "--user", "owner"],
+        ["account-link", "--words", "amber-otter", "--user", "--replace"], ["account-link", "--words", "amber-otter", "--user", "own er"],
+        ["account-refuse"], ["account-refuse", "amber-otter"],
+        ["account-sign-out"], ["account-sign-out", "--unlink"], ["account-sign-out", "--user", "owner", "--all"],
+        ["account-sign-out", "--user", "owner", "--unlink"], ["account-close"], ["account-close", "--all"]
+    ])
+    func accountChangesRefused(arguments: [String]) {
+        #expect(throws: ServerCommandLine.ParseError.self) { try ServerCommandLine.parse(arguments) }
+    }
+
+    @Test("account-usage takes a month and a bill, or neither")
+    func accountUsage() throws {
+        #expect(try ServerCommandLine.parse(["account-usage"]) == .accountUsage(month: nil, bill: nil))
+        #expect(try ServerCommandLine.parse(["account-usage", "--bill", "3.42", "--month", "2027-01"]) ==
+            .accountUsage(month: "2027-01", bill: 3.42))
+        for arguments in [["--month"], ["--month", "2027-13"], ["--month", "january"], ["--bill", "-1"], ["--bill", "1e9"],
+                          ["--bill", "nan"], ["2027-01"], ["--month", "2027-01", "--month", "2027-02"]] {
+            #expect(throws: ServerCommandLine.ParseError.self, "\(arguments)") {
+                try ServerCommandLine.parse(["account-usage"] + arguments)
+            }
+        }
+    }
+
     @Test("account-export takes one account and one file, in either order")
     func parsesAccountExport() throws {
         #expect(try ServerCommandLine.parse(["account-export", "--user", "owner", "--to", "/tmp/owner.json"]) ==

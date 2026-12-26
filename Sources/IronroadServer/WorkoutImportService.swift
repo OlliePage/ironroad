@@ -21,6 +21,7 @@ public actor WorkoutImportService: Service {
     private let constants: WorkoutImportConstants
     private let now: @Sendable () -> Date
     private let sleep: Sleep
+    private let meter: UsageMeter?
     private let logger: Logger
     private var ownedPass: (id: UUID, task: Task<Void, Error>)?
     private var stopped = false
@@ -33,12 +34,13 @@ public actor WorkoutImportService: Service {
         submit: @escaping Submit,
         constants: WorkoutImportConstants = .default,
         now: @escaping @Sendable () -> Date = Date.init,
+        meter: UsageMeter? = nil,
         logger: Logger = Logger(label: "ironroad.workout-import")
     ) {
         self.init(
             store: store, user: user, fetchPage: fetchPage,
             fetchWorkout: fetchWorkout, submit: submit, constants: constants,
-            now: now, sleep: { try await Task.sleep(for: $0) }, logger: logger
+            now: now, sleep: { try await Task.sleep(for: $0) }, meter: meter, logger: logger
         )
     }
 
@@ -46,7 +48,7 @@ public actor WorkoutImportService: Service {
         store: any WorkoutImportStore, user: UserID,
         fetchPage: @escaping FetchPage, fetchWorkout: @escaping FetchWorkout,
         submit: @escaping Submit, constants: WorkoutImportConstants,
-        now: @escaping @Sendable () -> Date, sleep: @escaping Sleep,
+        now: @escaping @Sendable () -> Date, sleep: @escaping Sleep, meter: UsageMeter? = nil,
         logger: Logger = Logger(label: "ironroad.workout-import")
     ) {
         self.store = store
@@ -57,6 +59,7 @@ public actor WorkoutImportService: Service {
         self.constants = constants
         self.now = now
         self.sleep = sleep
+        self.meter = meter
         self.logger = logger
     }
 
@@ -66,7 +69,7 @@ public actor WorkoutImportService: Service {
             return try await ownedPass.task.value
         }
         let id = UUID()
-        let task = Task { try await self.performPass() }
+        let task = Task { try await meter.job(for: user) { try await self.performPass() } }
         ownedPass = (id, task)
         do {
             try await task.value
