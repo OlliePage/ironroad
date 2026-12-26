@@ -135,8 +135,14 @@ def main() -> int:
     shutil.copyfile(OUT / "CLAUDE.md", OUT / "AGENTS.md")
 
     private = []
-    for path in sorted(p for p in OUT.rglob("*") if p.is_file()):
+    for path in sorted(OUT.rglob("*")):
         name = path.relative_to(OUT).as_posix()
+        if path.is_symlink():
+            if not path.exists():
+                sys.exit(f"{name} links to {path.readlink()}, which is not in the copy")
+            continue
+        if not path.is_file():
+            continue
         data = path.read_bytes()
         for old, new in REWRITES:
             if old.encode() in data:
@@ -157,7 +163,7 @@ def main() -> int:
 
 def place(source: Path, destination: Path) -> None:
     destination.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(source, destination)
+    shutil.copy2(source, destination, follow_symlinks=False)
 
 
 if __name__ == "__main__":
