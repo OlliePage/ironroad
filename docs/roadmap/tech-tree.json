@@ -10632,7 +10632,7 @@
       "id": "sh-welcome-frames",
       "area": "shell",
       "title": "A welcome that shows rather than tells",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "The first run a new player taps through, in few words and the game's own art: lift and level up, loot, rest, sign in with Apple, weight, Hevy, Apple Health, alerts and the first session. Ollie approved every screen on 26 December and they are written. Settings can replay the first four. Switched off for new installs until friends can sign in, and the Hevy key screen stays off until Apple has said whether Hevy counts as a social network. Its walk-through, both Hevy detours and the replay from Settings pass on a simulated iPhone 17 Pro and iPhone SE, and the photographs show nothing cut off.",
       "depends": [
@@ -10641,10 +10641,10 @@
       "evidence": [
         "Tests/iOSUITests/IronroadFirstRunTests.swift",
         "design/concepts/welcome/README.md",
-        "docs/superpowers/specs/2026-10-04-welcome-frames-design.md"
+        "docs/superpowers/specs/2026-10-04-welcome-frames-design.md",
+        "teardown 2026-12-26: kept resources — Nothing is kept: the worktree and scratch were removed on the Mac mini on 26 December 2026 and checked gone. This cloud session cannot see that drive to confirm it itself."
       ],
-      "updated": "2026-12-26",
-      "branch": "claude/festive-babbage-29houx"
+      "updated": "2026-12-26"
     },
     {
       "id": "sh-first-run-truth-core",
