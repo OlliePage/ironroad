@@ -334,8 +334,8 @@ struct PhoneHomeScreen: View {
                 )
             } else {
                 PhoneHomeStatePanel(
-                    title: "NO WORKOUTS YET",
-                    message: "Complete a workout and it will appear here.",
+                    title: "TRAIN, THEN COME BACK",
+                    message: "Your next session shows up here by itself.",
                     showsProgress: false
                 )
             }

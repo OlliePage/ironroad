@@ -2,6 +2,13 @@
   "version": 1,
   "releases": [
     {
+      "date": "2026-12-26",
+      "label": "Welcome",
+      "notes": [
+        "Settings now has See the welcome, four short screens that show what the game is about."
+      ]
+    },
+    {
       "date": "2026-12-25",
       "label": "Server v40",
       "notes": [

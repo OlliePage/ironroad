@@ -1,6 +1,8 @@
 # A welcome that shows rather than tells
 
-**Date:** 4 October 2026, corrected 22 December 2026. **Status:** paused; no picture is approved.
+**Date:** 4 October 2026, corrected 22 December 2026. **Status:** approved by Ollie on 26 December 2026
+and built, but closed at launch until friends can sign in. The approved screens and words are in
+[`design/concepts/welcome/`](../../../design/concepts/welcome/README.md); where this page differs, they win.
 **Roadmap:** `sh-welcome-frames`.
 
 This is the one page about the welcome. It comes from draft PR #314, with the useful parts of PR
@@ -19,7 +21,8 @@ specified five stone plates of text, and they were built. On 4 October Ollie rej
 
 Illustrated rounds followed. Ollie on the second: "This needs more work. We can have it as a separate
 item." The fourth was rejected on 19 October (AD-046, item W01), and that record adds: no further
-drawing, no integration and no reminders. So nothing here starts again until Ollie raises it.
+drawing, no integration and no reminders. Ollie raised it again on 26 December 2026, asking for an
+onboarding that "showcases the app", and approved the screens now being built.
 
 ## Rules the frames must follow
 

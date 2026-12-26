@@ -1,0 +1,4 @@
+origin: capture
+source: design/concepts/welcome/README.md
+A sheet of 17 screens from the tappable mock-up Ollie approved on 26 December 2026, composed from
+artwork the app already ships. No image generator was used. The README lists the screens and artwork.
