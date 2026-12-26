@@ -40,20 +40,24 @@ where.add_argument("--fly-app", type=matching(r"[a-z0-9][a-z0-9-]{1,40}"))
 where.add_argument("--server", type=matching(r"[a-z0-9-]+(\.[a-z0-9-]+)+"))
 args = parser.parse_args()
 
-changes = []
+changes = {}
 if args.bundle_id:
-    changes += [("uk.co.ollie.ironroad", args.bundle_id),
-                ("bundleIdPrefix: uk.co.ollie", "bundleIdPrefix: " + args.bundle_id.rpartition(".")[0])]
+    changes["uk.co.ollie.ironroad"] = args.bundle_id
+    changes["bundleIdPrefix: uk.co.ollie"] = "bundleIdPrefix: " + args.bundle_id.rpartition(".")[0]
 if args.team_id:
-    changes += [("4YXXQUP56L", args.team_id)]
+    changes["4YXXQUP56L"] = args.team_id
 if args.fly_app or args.server:
     host = args.server or f"{args.fly_app}.fly.dev"
-    changes += [("ironroad-dev.fly.dev", "dev-" + host), ("ironroad.fly.dev", host)]
+    changes["ironroad-dev.fly.dev"] = "dev-" + host
+    changes["ironroad.fly.dev"] = host
 if args.fly_app:
-    changes += [('app = "ironroad"', f'app = "{args.fly_app}"'),
-                ('app = "ironroad-dev"', f'app = "dev-{args.fly_app}"')]
+    changes['app = "ironroad"'] = f'app = "{args.fly_app}"'
+    changes['app = "ironroad-dev"'] = f'app = "dev-{args.fly_app}"'
 if not changes:
     parser.error("nothing to change; see --help")
+# One pass, and never inside a longer name: a new name may contain an old one,
+# as jo-ironroad.fly.dev does.
+old_names = re.compile(r"(?<![\w-])(?:" + "|".join(map(re.escape, changes)) + ")")
 
 changed = 0
 for path in ROOT.rglob("*"):
@@ -64,9 +68,7 @@ for path in ROOT.rglob("*"):
             before = file.read()
     except UnicodeDecodeError:
         continue
-    after = before
-    for old, new in changes:
-        after = after.replace(old, new)
+    after = old_names.sub(lambda found: changes[found.group()], before)
     if after != before:
         with path.open("w", encoding="utf-8", newline="") as file:
             file.write(after)
