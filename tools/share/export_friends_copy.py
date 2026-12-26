@@ -52,11 +52,12 @@ INCLUDE = (
     "docs/product/2026-09-22-diaries.md",
 )
 
-# These two check the owner's design archive and audit records, which stay behind.
+# These check the owner's design archive, audit records and TestFlight tool, which stay behind.
 EXCLUDE = {
     "Tests/IronroadCoreTests/AppAuditRegisterTests.swift",
     "Tests/IronroadCoreTests/ApprovedArmouryRegisterTests.swift",
     "Tests/Allowlists/armoury-v1-deferred.txt",
+    "tools/content/test_content.py",
 }
 
 # The working README is mostly server reference; friends get that part of it.
