@@ -12572,16 +12572,18 @@
       "id": "pl-friends-copy",
       "area": "platform",
       "title": "A clean copy of Ironroad for friends",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "One command writes a snapshot of the repository that friends can be given: the code, its tests and the design records, with a front-page README, a setup guide an agent can follow and one script that swaps in their own names. It leaves out the working history, release receipts, reviews and anything tied to one person's machine.",
-      "session": "claude/festive-babbage-29houx — Building the friends' copy: export command, README, setup guide",
       "depends": [
         "pl-fly"
       ],
-      "evidence": [],
+      "evidence": [
+        "tools/share/README.md"
+      ],
       "updated": "2026-12-26",
-      "releaseExemption": "A copy of the source for friends to run themselves; the installable friend build is pl-friend-build."
+      "releaseExemption": "A copy of the source for friends to run themselves; the installable friend build is pl-friend-build.",
+      "branch": "claude/festive-babbage-29houx"
     },
     {
       "id": "sh-energy-card-narrow",
