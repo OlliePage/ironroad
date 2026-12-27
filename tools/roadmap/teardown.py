@@ -8,6 +8,18 @@ name only: DerivedData, dd, derived, derived-data, .build, spm, spm-packages,
 SourcePackages, build, cache. Logs, reports, receipts, screenshots, database
 copies and anything else are never touched.
 
+Apps that run on simulators cannot be opened from the 1 TB drive, so an item
+compiles those on the Mac's own disk. There its name is what ties them to it:
+
+    ~/Library/Caches/ironroad-<node-id>    Xcode's build folder, or a folder of them
+    "<node-id>" or "<node-id> <anything>"  the names of its simulators
+
+--teardown clears both and --release merged|live is refused while either
+remains. In the folder only what Xcode made is deleted: test results and
+anything else beside it stay, and are named. A simulator goes only while it is
+shut down with none of its files open. Both stay while the item's worktree is
+held for any of the reasons below.
+
     python3 tools/roadmap/claim.py <node-id> --teardown
         deletes build output under the node's Scratch directory (at any depth
         up to 3, all ten names) and, in its worktree, only a top-level
@@ -44,6 +56,7 @@ lsof.
 
 from __future__ import annotations
 
+import json
 import os
 import plistlib
 import re
@@ -68,6 +81,13 @@ WORKTREES_ROOT = VOLUME / "MacOffload" / "Development" / "Worktrees"
 PRIMARY_CHECKOUT = Path("/Users/olliepage/Developer/ironroad")
 MIN_AGE_HOURS = 48
 SCRATCH_SWEEP_DEPTH = 4
+MAC_CACHES_ROOT = Path.home() / "Library" / "Caches"
+MAC_FOLDER_PREFIX = "ironroad-"
+# The release check's own folder (IRONROAD_APP_CHECK_BUILD). No item owns it.
+MAC_SHARED_FOLDERS = frozenset({"ironroad-app-check"})
+MAC_SHARED_SIMULATORS = "Ironroad release check"
+MAC_FOLDER_DEPTH = 3
+SIMCTL_TIMEOUT = 120.0
 LAUNCH_AGENT_LABEL = "com.clonway.scratch-sweep"
 LAUNCH_AGENT_PATH = (
     Path.home() / "Library" / "LaunchAgents" / f"{LAUNCH_AGENT_LABEL}.plist"
@@ -95,6 +115,23 @@ BUILD_OUTPUT_NAMES = frozenset(
 # when git itself confirms they are ignored there: a worktree is real tracked
 # source, and `build` or `cache` could legitimately be a checked-in directory.
 WORKTREE_TEARDOWN_NAMES = frozenset({".build", "DerivedData"})
+
+# What `xcodebuild -derivedDataPath` writes straight into the folder it is given.
+# These names mean build output only beside the info.plist that Xcode puts there.
+DERIVED_DATA_NAMES = frozenset(
+    {
+        "Build",
+        "CompilationCache.noindex",
+        "Index.noindex",
+        "Logs",
+        "ModuleCache.noindex",
+        "SDKExplicitPrecompiledModules",
+        "SDKStatCaches.noindex",
+        "SourcePackages",
+        "TestResults",
+        "info.plist",
+    }
+)
 
 # Directories under Scratch the sweep never enters: Fleet's own QA retention
 # has its own lifecycle and is not this contract's to manage.
@@ -389,7 +426,12 @@ def evidence_line(result: dict, today: str) -> str:
         worktree = "removed"
     else:
         worktree = f"kept ({result['worktree_reason']})"
-    return f"teardown {today}: freed {freed_gb:.1f} GB; worktree {worktree}"
+    line = f"teardown {today}: freed {freed_gb:.1f} GB; worktree {worktree}"
+    removed = len(result.get("simulators_deleted", []))
+    kept = len(result.get("simulators_kept", []))
+    if removed or kept:
+        line += f"; simulators: {removed} removed, {kept} kept"
+    return line
 
 
 # --------------------------------------------------------------- worktrees
@@ -579,6 +621,216 @@ def _worktree_top_level_candidates(
     return candidates
 
 
+# ----------------------------------------------------- the Mac's own disk
+
+
+def mac_build_folder(node_id: str) -> Path:
+    folder = MAC_CACHES_ROOT / f"{MAC_FOLDER_PREFIX}{node_id}"
+    require_canonical_path(folder, MAC_CACHES_ROOT)
+    return folder
+
+
+def _test_results_in(directory: Path) -> list[Path]:
+    found: list[Path] = []
+    for parent, names, _ in os.walk(directory):
+        results = [name for name in names if name.endswith(".xcresult")]
+        found += [Path(parent) / name for name in results]
+        names[:] = [name for name in names if name not in results]
+    return sorted(found)
+
+
+def _sort_mac_folder(folder: Path) -> tuple[list[Path], list[Path]]:
+    """What is in the folder, as (made by Xcode or SwiftPM, anything else). Build
+    output that holds test results is not in the first: the results are in the
+    second, and it can go once they are moved."""
+    made: list[Path] = []
+    other: list[Path] = []
+
+    def walk(directory: Path, depth: int) -> None:
+        entries = sorted(directory.iterdir())
+        derived_data = any(e.name == "info.plist" for e in entries)
+        for entry in entries:
+            if entry.is_symlink():
+                other.append(entry)
+            elif derived_data and entry.name in DERIVED_DATA_NAMES:
+                made.append(entry)
+            elif entry.is_dir() and entry.name in BUILD_OUTPUT_NAMES:
+                made.append(entry)
+            elif (
+                entry.is_dir()
+                and depth < MAC_FOLDER_DEPTH
+                and entry.suffix != ".xcresult"
+                and entry.name not in DERIVED_DATA_NAMES
+                and any(entry.iterdir())
+            ):
+                walk(entry, depth + 1)
+            elif entry.name != ".DS_Store":
+                other.append(entry)
+
+    if folder.is_dir():
+        walk(folder, 1)
+    deletable = []
+    for path in made:
+        results = _test_results_in(path)
+        other += results
+        if not results:
+            deletable.append(path)
+    return deletable, other
+
+
+def _remove_emptied(directory: Path) -> None:
+    """Remove a directory in which only Xcode's info.plist or Finder's .DS_Store
+    is left. Beside anything else the info.plist stays, because it is what tells
+    the next teardown that the rest is Xcode's."""
+    left = list(directory.iterdir())
+    if all(p.name in ("info.plist", ".DS_Store") and p.is_file() for p in left):
+        for p in left:
+            p.unlink()
+        directory.rmdir()
+
+
+def delete_mac_build(
+    folder: Path, *, lsof=default_lsof, recheck_lsof=None
+) -> tuple[list[tuple[Path, int]], list[Path], list[tuple[Path, str]], list[Path]]:
+    """delete_build_output for the item's folder on the Mac's own disk, plus what
+    was left there because no tool made it. A folder in use is kept whole."""
+    if not folder.exists():
+        return [], [], [], []
+    if lsof(folder):
+        return [], [folder], [], []
+    recheck = recheck_lsof or fresh_lsof
+    made, other = _sort_mac_folder(folder)
+    deleted: list[tuple[Path, int]] = []
+    for path in made:
+        if path.name == "info.plist":
+            continue
+        # The whole folder again each time: a build that has just started may have
+        # opened only one part of it, and needs the others.
+        gone, skipped, errors = delete_build_output(
+            [path], lsof=lsof, recheck_lsof=lambda _: recheck(folder)
+        )
+        deleted += gone
+        if skipped or errors:
+            return deleted, skipped, errors, other
+    try:
+        # Deepest first, and only the directories that held build output.
+        emptied = {d for p in made for d in p.parents if d.is_relative_to(folder)}
+        for directory in sorted(emptied | {folder}, key=lambda d: -len(d.parts)):
+            _remove_emptied(directory)
+    except OSError as exc:
+        return deleted, [], [(folder, str(exc))], other
+    return deleted, [], [], other
+
+
+def unowned_mac_folders(node_ids: set[str]) -> list[Path]:
+    """Ironroad build folders that no teardown clears: named after no item."""
+    return sorted(
+        p
+        for p in MAC_CACHES_ROOT.glob(f"{MAC_FOLDER_PREFIX}*")
+        if p.is_dir()
+        and p.name not in MAC_SHARED_FOLDERS
+        and p.name.removeprefix(MAC_FOLDER_PREFIX) not in node_ids
+    )
+
+
+class SimulatorError(Exception):
+    pass
+
+
+def run_simctl(*arguments: str) -> str:
+    try:
+        result = subprocess.run(
+            ["xcrun", "simctl", *arguments],
+            capture_output=True,
+            text=True,
+            timeout=SIMCTL_TIMEOUT,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise SimulatorError(f"simctl {arguments[0]} gave no answer") from exc
+    if result.returncode != 0:
+        raise SimulatorError(f"simctl {arguments[0]} failed: {result.stderr.strip()}")
+    return result.stdout
+
+
+_simctl = run_simctl  # the tests put another in its place
+
+
+def _simulators() -> list[dict]:
+    """Every simulator. A computer without Xcode has none; a simctl that fails
+    raises, because no answer does not mean there are none."""
+    try:
+        listing = json.loads(_simctl("list", "devices", "--json"))
+    except FileNotFoundError:
+        return []
+    except ValueError as exc:
+        raise SimulatorError("simctl list gave an answer that is not JSON") from exc
+    return [d for devices in listing.get("devices", {}).values() for d in devices]
+
+
+def node_simulators(node_id: str) -> list[dict]:
+    """The item's simulators, by name."""
+    return [d for d in _simulators() if d["name"].split(" ")[0] == node_id]
+
+
+def unowned_simulators(node_ids: set[str]) -> list[str]:
+    """Simulators that someone named, but after no item. Those that Xcode made
+    carry their model's name, and the release check's are shared."""
+    names = []
+    for device in _simulators():
+        name = device["name"]
+        model = device.get("deviceTypeIdentifier", "").rpartition(".")[2]
+        if (
+            name.split(" ")[0] not in node_ids
+            and not name.startswith(MAC_SHARED_SIMULATORS)
+            and not model.startswith(re.sub(r"[^A-Za-z0-9]+", "-", name).strip("-"))
+        ):
+            names.append(name)
+    return sorted(names)
+
+
+def _simulator_hold(device: dict, check_open) -> str | None:
+    if device.get("state") != "Shutdown":
+        return (
+            "it is running; if nothing uses it, "
+            f"`xcrun simctl shutdown {device['udid']}` and tear down again"
+        )
+    data = device.get("dataPath")
+    if not data or check_open(Path(data).parent):
+        return "its files are in use, or that could not be checked"
+    return None
+
+
+def delete_simulators(
+    node_id: str, *, lsof=default_lsof, recheck_lsof=None
+) -> tuple[list[tuple[str, int]], list[tuple[str, str]]]:
+    """Returns (deleted as (name, bytes), kept as (name, reason)). Each is looked
+    up again just before it goes, in case it was started since."""
+    recheck = recheck_lsof or fresh_lsof
+    deleted: list[tuple[str, int]] = []
+    kept: list[tuple[str, str]] = []
+    try:
+        devices = node_simulators(node_id)
+    except SimulatorError as exc:
+        return [], [("simulators", str(exc))]
+    for device in devices:
+        name, udid = device["name"], device["udid"]
+        try:
+            hold = _simulator_hold(device, lsof)
+            if hold is None:
+                now = [d for d in node_simulators(node_id) if d["udid"] == udid]
+                if not now:
+                    continue  # someone else deleted it
+                hold = _simulator_hold(now[0], recheck)
+            if hold is None:
+                _simctl("delete", udid)
+                deleted.append((name, device.get("dataPathSize") or 0))
+            else:
+                kept.append((name, hold))
+        except SimulatorError as exc:
+            kept.append((name, str(exc)))
+    return deleted, kept
+
+
 # -------------------------------------------------------------------- SSD
 
 
@@ -662,6 +914,7 @@ def run_teardown(
     worktree_dir = worktrees_root / "ironroad" / node_id
     require_canonical_path(scratch_dir, scratch_root / "ironroad")
     require_canonical_path(worktree_dir, worktrees_root / "ironroad")
+    mac_folder = mac_build_folder(node_id)
 
     worktree_hold = None
     if worktree_dir.exists():
@@ -681,7 +934,30 @@ def run_teardown(
     deleted, skipped, errors = delete_build_output(
         candidates, lsof=lsof, recheck_lsof=recheck_lsof
     )
-    freed_bytes = sum(size for _, size in deleted)
+    mac_folder_left: list[Path] = []
+    simulators: list[tuple[str, int]] = []
+    if worktree_hold is None:
+        mac_deleted, mac_skipped, mac_errors, mac_folder_left = delete_mac_build(
+            mac_folder, lsof=lsof, recheck_lsof=recheck_lsof
+        )
+        deleted += mac_deleted
+        skipped += mac_skipped
+        errors += mac_errors
+    simulators_hold = worktree_hold
+    if skipped or errors:
+        simulators_hold = "build output is in use or could not be deleted"
+    if simulators_hold is None:
+        simulators, simulators_kept = delete_simulators(
+            node_id, lsof=lsof, recheck_lsof=recheck_lsof
+        )
+    else:
+        try:
+            simulators_kept = [
+                (d["name"], simulators_hold) for d in node_simulators(node_id)
+            ]
+        except SimulatorError as exc:
+            simulators_kept = [("simulators", str(exc))]
+    freed_bytes = sum(size for _, size in [*deleted, *simulators])
 
     if worktree_hold:
         worktree_removed, worktree_reason = False, worktree_hold
@@ -707,6 +983,9 @@ def run_teardown(
         "freed_bytes": freed_bytes,
         "worktree_removed": worktree_removed,
         "worktree_reason": worktree_reason,
+        "mac_folder_left": mac_folder_left,
+        "simulators_deleted": [name for name, _ in simulators],
+        "simulators_kept": simulators_kept,
     }
 
 
@@ -741,6 +1020,16 @@ def gate_status(
         target = worktree_dir.resolve()
         if not (here == target or target in here.parents):
             reasons.append(f"worktree still exists at {worktree_dir}")
+    mac_folder = mac_build_folder(node_id)
+    if mac_folder.exists():
+        reasons.append(f"a build folder remains on the Mac's own disk: {mac_folder}")
+    try:
+        names = [device["name"] for device in node_simulators(node_id)]
+    except SimulatorError as exc:
+        reasons.append(f"its simulators could not be listed: {exc}")
+    else:
+        if names:
+            reasons.append(f"simulators remain: {', '.join(names)}")
     return reasons
 
 
