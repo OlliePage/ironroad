@@ -3,4 +3,4 @@ tool: composed in code from existing app art; no image model
 date: 2026-12-27
 subject: sh-train-in-ironroad concept
 status: proposed
-prompt: Where do you log, Home with a workout riding along, Train tab, swap exercise with short and long names, Lock Screen.
+prompt: One log for every app, Home with a workout riding along, Train tab, swap exercise with short and long names, Lock Screen.

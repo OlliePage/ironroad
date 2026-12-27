@@ -21,20 +21,24 @@ cannot offer today.
 Not goals: paying more for logging here; nagging, streaks or pressure to add weight; the open
 world; accessibility work (separate app); rep counting in the first version.
 
-## Two ways to log
+## One log, every source
 
-First run and Settings ask **Where do you log?**
+**Ollie:** logging here and logging elsewhere is an "and", not an "or". Someone may lift in Ironroad,
+swim with Apple's Workout app and use Hevy now and then. Accept all of it.
 
-| | In Ironroad | In my own app |
-|---|---|---|
-| Tabs | Adds TRAIN in the middle of the bottom rail | Unchanged |
-| XP and loot odds | The same | The same |
-| When XP appears | As each set is logged | After the workout arrives |
+- **Log here:** Ironroad, which pays as you go. Everyone gets the TRAIN tab, in the middle.
+- **Bring in the rest:** two separate switches, Apple Health and Hevy. Both can be on. Apple Health
+  is where other apps leave their workouts, not a place to log.
+- Every workout lands in the same Log with a badge for where it came from, and pays the same XP and
+  loot odds. One from another app is paid when it arrives.
+- First run and Settings show the same screen, "Every workout counts". There is no mode to choose.
 
 The same reward whatever recorded the workout is an existing ruling
 ([source-neutral outcomes](2026-09-22-source-neutral-outcomes-design.md)). Logging in Ironroad is
-one more source under `nt-source-plugins`, not a second scoring path. Duplicate matching
-(`in-activity-identity`) handles a workout that also arrives from Hevy or Apple Health.
+one more source under `nt-source-plugins`, not a second scoring path. A workout seen in two places
+pays once. The app already imports swims, rides and rows from Apple Health, leaves Health's strength
+sessions out so Hevy's are not paid twice, and matches Hevy outings with Health's. Workouts logged
+in Ironroad need the same matching (`in-activity-identity`).
 
 A workout fills the screen, so the tabs step aside. Shrunk, it rides above the tabs on every
 page. XP Forecast stays on Home, and finished workouts land in Log.
@@ -75,11 +79,23 @@ page. XP Forecast stays on Home, and finished workouts land in Log.
   beside it. The light rises as the rest runs down; full daylight means ready. A tap on the chevron
   brings the table back, and the choice is remembered.
 - The panel for the next set stays in the same place, so logging is still one tap.
-- The next set's bar waits on the road, and the panel says what to add to each side.
-- Heart rate falls beside the clock and turns green once it is back where your last set began. Only
-  with a Watch or another live source; otherwise it is absent.
-- One line from your own history each rest, never repeated in a workout, and none when there is
-  nothing true to say.
+- **What is on the road** follows one rule on iPhone and iPad, read from the exercise's type and kit and
+  never from a list of names (**Ollie** asked how it scales): a barbell shows a loaded bar; dumbbells
+  show a pair; a machine, cable, bodyweight or unknown exercise shows a clear road; between runs,
+  rows and rides the figure stands and stretches. The panel says what to add to each side.
+- Heart rate falls beside the clock on both and turns green once it is back where your last set
+  began. Only with a Watch or another live source; otherwise it is absent.
+- **"Did you know?" (Ollie):** one line each rest, the first of these that applies, never repeated in
+  a workout, and nothing when nothing true fits:
+  1. Your own note for this exercise or routine, headed "Your note".
+  2. A sentence filled in from your history. About eight sentences serve every exercise.
+  3. A fact about the muscle group, about three each, forty in all.
+
+  Facts live in the existing `content/ironroad-content.sqlite`, are checked by the existing
+  `ironroad-content check`, and match on the main muscle group. No text per exercise, no AI, no new
+  database. The facts still have to be sourced and checked; the ones drawn are examples.
+- On the iPhone it is a see-through box under the clock (**Ollie**). On the iPad it is a see-through
+  strip across the bottom, like a news ticker (**Ollie**); it slides in and then stays still to be read.
 
 ### Names
 
@@ -91,7 +107,7 @@ smaller size, and is never cut off.
 
 | Moment | Response | Length |
 |---|---|---|
-| Set logged | The row flashes and "+1,747" floats up to the total on a small bronze plate (**Ollie**) | About 1 s |
+| Set logged | The row flashes and "+1,747" rises straight up to the total above it on a small bronze plate (**Ollie**). The total waits for it, then counts up | About 1 s |
 | Record beaten | A rosette in the row and one line at the top | About 2.6 s |
 | Level reached | The marker on the road is ringed. Nothing else | Still |
 | Workout saved | XP pours out, bars fill, levels land one at a time | About 8 s |
@@ -99,8 +115,8 @@ smaller size, and is never cut off.
 **Record pop-up.** One line, three things: a rosette, which record, the figure. "Best one-rep max,
 104 kg". **Ollie** asked that it say which record it is, and then that it be far simpler than a card
 with a picture, name, figure and gain. The lift's name is already on the screen beneath; anywhere
-else, such as the Lock Screen, the name replaces the rosette. A gold light runs twice round the
-pill's edge and fades (**Ollie**). The gain, and the fact that a one-rep
+else, such as the Lock Screen, the name replaces the rosette. A gold light leaves the rosette,
+draws the pill's edge once, meets its own tail in a spark, and fades (**Ollie**). About 2.5 s. The gain, and the fact that a one-rep
 max is an estimate, belong in the lift's record. One pop-up per set: the most meaningful record
 wins, in the order estimated one-rep max, heaviest weight, most reps at a weight, set volume. The
 rest are listed at the finish. Easter eggs, such as a lift passing your body weight, use the same
@@ -161,6 +177,14 @@ The running scene is a workout screen, not the game world, which stays closed.
 No push notifications. The runner does not animate there. Only an overtake may light the screen,
 and the whole panel can be turned off. Lifting gets the same panel with rest and Log set.
 
+**Paused (Ollie).** Dusk falls, the runner stops and stretches, and the ghost waits too, so the gap
+freezes. "Paused 0:48" counts. Resume takes Pause's place in gold and Finish turns plain. The same
+in all three views.
+
+**Finished (Ollie).** Finish opens a screen, not an ending: the whole route on the map, distance,
+time, pace, the gap and "XP waiting". Save run fills the bars and lands the levels, then the chest.
+Keep running undoes a mistaken press. Discard asks once.
+
 ## Timed holds and stretches
 
 A ring fills round the exercise picture with the XP so far, a mark for last time, and Hold longer.
@@ -169,8 +193,11 @@ A ring fills round the exercise picture with the XP so far, a mark for last time
 
 Built from the workout screens **Ollie** supplied: routines, exercise list, a set, actions, finish,
 discard. Weight and reps are two crown wheels; a plain tick confirms the set, with no number on it (**Ollie**),
-and the XP arrives afterwards; a rosette sits beside the rep that would be a record. Rest is one ring. Long names take two lines. A run shows distance,
-heart rate, gap and strip. A tap on the wrist marks the end of rest, a record and an overtake.
+and the XP arrives afterwards; a rosette sits beside the rep that would be a record. Long names take two lines.
+**Ollie** found the first version basic, so every workout screen now sits on dark forged stone with
+bronze-edged cards. Weight and reps are drums with the sets done as pips above; a record lights the
+screen edge; rest is the same road, heart rate and clock, with the time left drawn round the edge.
+A run keeps the road on top and, below it, distance, heart rate, pace, the next level and the strip. A tap on the wrist marks the end of rest, a record and an overtake.
 
 This revises decision 25, under which live cardio on the Watch has no haptics.
 
@@ -178,7 +205,11 @@ This revises decision 25, under which live cardio on the Watch has no haptics.
 
 Exercise list on the left, the same table and an eight-cell ladder on the right. Rest is a sunrise:
 the road starts dark and full daylight means lift, so it reads across a gym without the number.
-The next set's bar waits on the road, and a milestone stone carries the next level.
+What waits on the road follows the same rule as the iPhone. The −15 and +15 buttons are large (**Ollie**).
+
+A run has the same three-way switch as the iPhone (**Ollie**), at the top centre. In the road view a
+square corner map follows you; pressing it swaps the map to full size and the road to the corner
+(**Ollie**). The iPad needs a sharper drawing of the map than the concept uses.
 
 The iPad and Watch branches in progress elsewhere were not available to read; these boards follow
 their roadmap entries and must be checked against them before building.
@@ -213,5 +244,8 @@ Version 2: the Watch counting reps. It is drawn on one board and unproven.
 ## Figures on the boards
 
 Lifting XP was worked out with the scoring rules for an 82 kg player at Chest 55, Triceps 50 and
-Shoulders 54; running pays 6,071 Endurance XP a kilometre in the same example. "Last time 11,571",
+Shoulders 54; a run pays 6,071 XP a
+kilometre in all in the same example, split by the app's own rule: Endurance in full, and a third each
+to Conditioning, Calves, Quads and Hamstrings. XP for the swim, the Hevy workout and
+the other exercises, "Last time 11,571",
 paces, heart rates, dates and Kinetics are illustrative.
