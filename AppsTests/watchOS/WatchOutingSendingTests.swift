@@ -89,11 +89,77 @@ struct WatchOutingSendingTests {
         #expect(store.rows.map(\.id) == [found[2].id] && reasons == [.serverBusy])
         #expect(bench.server.bodies.count == 3)
 
+        // The minute that the failure costs.
+        bench.now += 60
         bench.server.answers = Array(repeating: down, count: 3)
         let more = (3..<7).map { OutingBench.outing(endedAt: OutingBench.noon.addingTimeInterval(Double(-$0) * 3_600)) }
         try await bench.hand(more[0], more[1], more[2], more[3])
         #expect(bench.server.bodies.count == 6)
         #expect(reasons == Array(repeating: .serverBusy, count: 5))
+    }
+
+    @Test("After a round the server fails in, outings are held for 1, 2, 4, 8, then 15 minutes, whatever is opened")
+    func heldLongerEachTime() async throws {
+        await bench.startLooking()
+        bench.server.answers = Array(repeating: { _ in .wait(.serverBusy) }, count: 6)
+        try await bench.hand(OutingBench.outing())
+        for (round, minutes) in [1.0, 2, 4, 8, 15, 15].enumerated() {
+            #expect(bench.server.bodies.count == round + 1)
+            bench.now += minutes * 60 - 1
+            await store.refresh()
+            await store.setActive(false)
+            await store.setActive(true)
+            #expect(bench.server.bodies.count == round + 1 && reasons == [.serverBusy], "Held for \(minutes) minutes")
+            bench.now += 1
+            await store.refresh()
+        }
+        #expect(bench.server.bodies.count == 7 && store.rows.isEmpty)
+    }
+
+    @Test("One found while outings are held waits with them, and says why")
+    func foundWhileHeld() async throws {
+        await bench.startLooking()
+        bench.server.answers = [{ _ in .wait(.serverBusy) }]
+        try await bench.hand(OutingBench.outing())
+        try await bench.hand(OutingBench.outing(.walking, metres: 4_000))
+        #expect(bench.server.bodies.count == 1 && reasons == [.serverBusy, .serverBusy])
+        bench.now += 60
+        await store.refresh()
+        #expect(bench.server.bodies.count == 3 && store.rows.isEmpty)
+    }
+
+    @Test("The first answer that settles an outing makes the next wait a minute again",
+          arguments: [nil, WatchOutingSendResult.alreadyHeld, .rejected])
+    func anAnswerEndsTheHold(_ answer: WatchOutingSendResult?) async throws {
+        await bench.startLooking()
+        let down: (HealthActivitySubmission) -> WatchOutingSendResult = { _ in .wait(.serverBusy) }
+        bench.server.answers = [down, down, { answer ?? StandInServer.answer()($0) }, down]
+        try await bench.hand(OutingBench.outing())
+        for minutes in [1.0, 2] {
+            bench.now += minutes * 60
+            await store.refresh()
+        }
+        #expect(bench.server.bodies.count == 3 && store.rows.isEmpty)
+        try await bench.hand(OutingBench.outing())
+        #expect(bench.server.bodies.count == 4 && reasons == [.serverBusy])
+        bench.now += 60
+        await store.refresh()
+        #expect(bench.server.bodies.count == 5 && store.rows.isEmpty)
+    }
+
+    @Test("A clock put back before the hold began ends it, and the next wait is a minute again")
+    func clockPutBackWhileHeld() async throws {
+        await bench.startLooking()
+        bench.server.answers = Array(repeating: { _ in .wait(.serverBusy) }, count: 3)
+        try await bench.hand(OutingBench.outing(endedAt: OutingBench.startOfDay.addingTimeInterval(60)))
+        bench.now += 60
+        await store.refresh()
+        bench.now -= 3_600
+        await store.refresh()
+        #expect(bench.server.bodies.count == 3 && reasons == [.serverBusy])
+        bench.now += 60
+        await store.refresh()
+        #expect(bench.server.bodies.count == 4 && store.rows.isEmpty)
     }
 
     @Test("Oldest first, and at most twenty in a round")
@@ -431,6 +497,21 @@ struct WatchOutingSendingTests {
         #expect(bench.server.bodies.isEmpty && bench.server.proofs.isEmpty)
         await store.questionAnswered(recordID: "health-" + run.id)
         #expect(bench.server.proofs.map(\.eventID) == [7])
+    }
+
+    @Test("The visitor's answer is sent while the server fails on outings, and while they are held")
+    func visitorWhileOutingsFail() async throws {
+        await bench.startLooking()
+        try await bench.hand(OutingBench.outing())
+        bench.server.visit = .init(enabled: true, active: OutingBench.roadwarden(), completed: [])
+        bench.server.answers = Array(repeating: { _ in .wait(.serverBusy) }, count: 3)
+        bench.server.proofAnswers = [.wait(.serverBusy)]
+        let found = three()
+        try await bench.hand(found[0], found[1], found[2])
+        #expect(bench.server.bodies.count == 4 && bench.server.proofs.count == 1)
+        await store.refresh()
+        #expect(bench.server.bodies.count == 4 && bench.server.proofs.count == 2)
+        #expect(reasons == [.serverBusy, .serverBusy, .serverBusy] && bench.news.last?.settledVisitor == true)
     }
 
     @Test("The visitor's answer waits when an outing finds no signal, no key, a refusal or too many requests",

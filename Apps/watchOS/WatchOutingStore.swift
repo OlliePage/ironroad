@@ -62,6 +62,10 @@ final class WatchOutingStore: ObservableObject {
     private var isSending = false
     private var sendsAgain = false
     private var visitorPause: WatchOutingProgress.Pause?
+    /// After a round the server failed in, outings wait 1, 2, 4, 8, then 15
+    /// minutes: each one sent counts towards the day, whatever the answer. The
+    /// saved pause is not used, because it holds up the visitor too.
+    private var hold: (since: Date, minutes: Double)?
 
     init(reader: any WatchOutingReading, sender: any WatchOutingSending,
          permission: @escaping () -> WatchOutingPermission?, rootURL: URL? = nil,
@@ -284,16 +288,21 @@ final class WatchOutingStore: ObservableObject {
 
     /// Oldest first, unchanged. Then, the same way, the ones that wait under
     /// "Same activity?": the server has them and pays nothing for a repeat, but
-    /// its answer says whether they still wait. False when nothing more should
-    /// be sent now.
+    /// its answer says whether they still wait. False when the visitor's answer
+    /// should not be sent now either.
     private func sendOutings(
         _ scope: String, onNew: (WatchKeptOuting, HealthActivityReceiptPayload) -> Void
     ) async -> Bool {
+        guard !isHeld() else {
+            wait(for: .serverBusy, in: account?.kept ?? [])
+            return true
+        }
         // The server refuses for good an outing that ends in its future, so one
         // that a put-back clock has left there waits for the clock.
         let waiting = (account?.kept ?? []).filter { $0.end <= now() }.sorted { $0.end < $1.end }
         let questions = account?.visitor.questions(at: now()) ?? []
         var failures = 0
+        defer { if failures > 0 { hold = (now(), hold.map { min($0.minutes * 2, 15) } ?? 1) } }
         for (index, outing) in (waiting.prefix(Self.sendsInOneRound) + questions).enumerated() {
             let result = await sender.send(outing.body)
             guard isAllowed(scope) else {
@@ -306,22 +315,22 @@ final class WatchOutingStore: ObservableObject {
             switch result {
             case .taken(let receipt) where receipt.submissionID == outing.submissionID:
                 changeVisitor { $0.note(outing, receipt, now: now()) }
-                remove(outing)
+                finish(outing)
                 if receipt.linkState != .pending, !receipt.duplicate { onNew(outing, receipt) }
             case .alreadyHeld:
                 changeVisitor { $0.drop(outing.id) }
-                remove(outing)
+                finish(outing)
             case .rejected:
                 Self.log.error("The server refused an outing for good.")
                 changeVisitor { $0.drop(outing.id) }
-                remove(outing)
+                finish(outing)
             case .taken, .wait(.serverBusy):
                 // It counted towards the day all the same, so a question waits its hour.
                 changeVisitor { $0.asked(outing.id, at: now()) }
                 failures += 1
                 guard failures < Self.failuresInOneRound else {
                     wait(for: .serverBusy, in: rest)
-                    return false
+                    return true
                 }
                 wait(for: .serverBusy, in: [outing])
             case .busy:
@@ -340,6 +349,15 @@ final class WatchOutingStore: ObservableObject {
         return true
     }
 
+    /// A clock put back to before the hold began ends it, or a wrong clock could
+    /// hold outings for as long as it was wrong.
+    private func isHeld() -> Bool {
+        guard let hold else { return false }
+        let waited = now().timeIntervalSince(hold.since)
+        if waited < 0 { self.hold = nil }
+        return (0..<hold.minutes * 60).contains(waited)
+    }
+
     private func wait(for reason: WatchOutingWait, in outings: [WatchKeptOuting]) {
         for outing in outings { reasons[outing.id] = reason }
         show()
@@ -353,7 +371,9 @@ final class WatchOutingStore: ObservableObject {
         wait(for: reason, in: outings)
     }
 
-    private func remove(_ outing: WatchKeptOuting) {
+    /// The server has answered for good: the outing goes, and so does any hold.
+    private func finish(_ outing: WatchKeptOuting) {
+        hold = nil
         guard let account else { return }
         do {
             try files.remove(outing, scope: account.scope)
