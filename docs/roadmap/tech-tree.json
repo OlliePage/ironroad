@@ -3435,7 +3435,7 @@
       "id": "pl-auth",
       "area": "platform",
       "title": "Authentication and registration",
-      "status": "active",
+      "status": "paused",
       "size": "L",
       "summary": "Friends sign in with Apple, and only people Ollie has let in can play (Ollie, 22 December). The design is adopted, in 25 steps, and 17 are built, the first 14 and three more of the server's: every player's route asks in one place who is calling, the release checks have a key of their own, the owner has an account, a player can have a key of their own, Apple's signed note can be checked, the server can sign people in and out, a script lets them in, and the app keeps each player's files under a name that survives a change of keys. Two made-up people have each sent a run, an Energy reading, an item and a phone through the whole test server, and nothing of one reached the other; that has worked on the real test server since 27 December. Notifications follow whoever is signed in on a phone, the owner's weight, made-up exercises and Hevy routines stay the owner's, and the server's timed work, its health report and its repair commands reach everyone. Sign-in is still switched off on the live server. The iPhone and the iPad have Apple's button in Developer settings, signing out, and what they and the Watch do when the server ends a sign-in; that passed its app, screen and Watch tests on the Mac on 27 December and still waits for a real Apple Account on a real iPhone. Next: a different person on the same iPhone (step 21). Nothing changes for the installed apps until step 15. Decision 26.",
       "depends": [
@@ -3461,7 +3461,7 @@
       ],
       "updated": "2026-12-27",
       "branch": "claude/festive-babbage-29houx",
-      "session": "claude/festive-babbage-29houx — Play as a new player, from the welcome to level 1 on the test server; two faults found on the Mac are fixed, checking again"
+      "pauseReason": "The welcome is joined to signing in on the test server (Settings, Dev, Play as a new player). Next: a TestFlight build so Ollie can go through it on a phone; then a clean start when a different person signs in on the same iPhone, and turning sign-in on for the live server."
     },
     {
       "id": "pl-hevy-per-user",
@@ -13024,7 +13024,7 @@
       "id": "pl-train-capabilities",
       "area": "platform",
       "title": "Permissions for Train proved with Apple",
-      "status": "designed",
+      "status": "active",
       "size": "S",
       "summary": "A throwaway build that shows Apple accepts what Train will need: the Lock Screen panel, location, Bluetooth and saving workouts.",
       "depends": [],
@@ -13032,7 +13032,8 @@
         "docs/superpowers/plans/2026-12-27-train-00-clear-the-road.md"
       ],
       "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/pl-train-capabilities — A throwaway archive that shows Apple accepts Train's permissions; never merged"
     },
     {
       "id": "pl-train-release-route",
