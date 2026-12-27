@@ -3,7 +3,7 @@
   "releases": [
     {
       "date": "2026-12-27",
-      "label": "Server v42",
+      "label": "Server v43",
       "notes": [
         "Ironroad now fills an iPad, with every page made for the larger screen.",
         "On iPad, drag a planned workout or a routine onto the day you want.",
@@ -25,6 +25,7 @@
         "A new switch in your iPhone's Settings, Watch can make changes, lets you turn this off.",
         "On your Watch, every entry in History that has a result now leads to it.",
         "Your Watch can now drink a creatine shake or Bonus XP Potion, and answer Same activity? too.",
+        "A skill about to drop a level is now marked, with one notice a week at most to warn you.",
         "If Apple Health records no sleep for about 36 hours, standard nights count until it does again."
       ]
     },

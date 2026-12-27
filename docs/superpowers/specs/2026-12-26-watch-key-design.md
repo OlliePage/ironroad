@@ -1,7 +1,8 @@
 # The Watch's own key: design
 
 Date: 26 December 2026 · Roadmap node: `sh-watch-first`
-Status: going straight to building, as Ollie asked on 26 December ("When design is done move straight
+Status: **live since 27 December 2026** ([the release](../../operations/2026-12-27-watch-by-itself-release.md)). Ollie had
+asked on the 26th to go straight to building ("When design is done move straight
 onto implementing"). The choices marked *mine* are Claude's and can be overruled.
 Read with: [the first release](2026-12-26-watch-first-release-design.md) and
 [the phone-off test evening](../plans/2026-12-26-watch-phone-off-test-evening.md).

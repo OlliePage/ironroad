@@ -16,7 +16,7 @@
       "report": "docs/roadmap/2026-09-09-active-work-audit.md"
     },
     "release": {
-      "label": "Server v42, TestFlight build 3611",
+      "label": "Server v43, TestFlight build 3611",
       "commit": "7714396f8 / aaac3c57e",
       "date": "2026-12-27"
     }
@@ -1101,7 +1101,7 @@
       "id": "nt-decay-warnings",
       "area": "outcomes",
       "title": "Decay warnings",
-      "status": "dark",
+      "status": "live",
       "size": "M",
       "summary": "One push a week at most during a layoff, counting rather than naming (three skills drop a level in the next few days); tapping it shows which; tile markers and the inbox carry the detail. Decision 23.",
       "depends": [
@@ -1111,10 +1111,10 @@
       "evidence": [
         "docs/operations/2026-09-16-weekly-decay-digest.md",
         "docs/roadmap/2026-09-09-active-work-audit.md",
-        "ironroad-app-spec.md#notifications"
+        "ironroad-app-spec.md#notifications",
+        "docs/operations/2026-12-27-decay-warnings-on.md"
       ],
-      "updated": "2026-12-27",
-      "switchedOffBy": "The live server's decay warnings are off (DECAY_DIGEST_ENABLED), so no skill is marked as about to drop and no weekly notice is sent."
+      "updated": "2026-12-27"
     },
     {
       "id": "nt-rollback",
@@ -5820,7 +5820,7 @@
       "id": "nt-decay-warning-ux",
       "area": "outcomes",
       "title": "Decay warnings: named, definite, explained",
-      "status": "dark",
+      "status": "live",
       "size": "M",
       "summary": "Ollie's 22 Sep design review of the built decay warnings, closed out by his 24 Sep answers (qa-owner-answers-0924): no hedged copy (it will drop unless you practise), pushes name the skill(s) with the skill's own pixel art via the shared notification-thumbnail path (reverses decision 23), XP history shows a row for every nightly decay, gated behind a capability header (excluding a paused night's 0-XP rows), and the tile arrow and push appear within the hour of each other, after that day's 03:00 UTC decay run, subject to the at-most-weekly push limit (answer g). Declined: a rich press-and-hold view with a Pause action (answer d); a notice when a level actually drops (answer e) — a drop stays silent, its only trace is the atrophy XP-history row. Muscle memory on the workout result is tracked separately (sh-muscle-memory-tag). Known, documented gap: the ledger's row sum excludes muscle-memory bonus XP. Deadline copy (push, receipt, both on-device headings) is anchored to Europe/London, not the device's own zone. Spec: docs/superpowers/specs/2026-09-23-decay-warning-ux-design.md; canvas: https://claude.ai/artifact/E5kE6R7p4uVpmRszsd7GZc.",
       "depends": [
@@ -5847,10 +5847,10 @@
         "docs/operations/2026-09-16-weekly-decay-digest.md",
         "docs/superpowers/specs/2026-09-23-decay-warning-ux-design.md",
         "https://github.com/OlliePage/ironroad/pull/127",
-        "ironroad-app-spec.md"
+        "ironroad-app-spec.md",
+        "docs/operations/2026-12-27-decay-warnings-on.md"
       ],
-      "updated": "2026-12-27",
-      "switchedOffBy": "The live server's decay warnings are off (DECAY_DIGEST_ENABLED), so no skill is marked as about to drop and no weekly notice is sent."
+      "updated": "2026-12-27"
     },
     {
       "id": "nt-quiet-hours",
@@ -12819,6 +12819,23 @@
       "updated": "2026-12-25"
     },
     {
+      "id": "nt-decay-warnings-on",
+      "area": "outcomes",
+      "title": "Decay warnings switched on",
+      "status": "live",
+      "size": "S",
+      "summary": "The live server marks a skill that will drop a level within 48 hours, and sends at most one notice a week naming it. Ollie, 27 December 2026: \"Switch them on\".",
+      "depends": [
+        "nt-decay-warnings",
+        "nt-decay-warning-ux"
+      ],
+      "evidence": [
+        "docs/operations/2026-12-27-decay-warnings-on.md"
+      ],
+      "updated": "2026-12-27",
+      "releaseExemption": "A switch on work already finished; the gates follow the two cards it depends on."
+    },
+    {
       "id": "sh-small-faults-releases",
       "area": "shell",
       "title": "Small faults noted during the December releases",
@@ -12887,6 +12904,7 @@
       ],
       "evidence": [
         "docs/operations/2026-12-27-watch-by-itself-release.md",
+        "design/concepts/watch-first/README.md",
         "docs/superpowers/specs/2026-12-26-watch-first-release-design.md",
         "teardown 2026-12-27: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; the build output and side worktrees were removed by hand after the release, and the session's own worktree stays while the way back from Server v42 may be needed",
         "docs/superpowers/plans/2026-12-26-watch-phone-off-test-evening.md"
