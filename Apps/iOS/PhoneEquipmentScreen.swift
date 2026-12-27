@@ -548,7 +548,7 @@ struct PhoneWornSlotCard: View {
             guard let occupant, !isUpdating, let onTakeOff else { return }
             onTakeOff(occupant)
         }
-        .accessibilityIdentifier("phone.equipment.slot.\(slot.rawValue)")
+        .containerIdentifier("phone.equipment.slot.\(slot.rawValue)")
     }
 }
 

@@ -48,6 +48,8 @@ struct PhoneRootScreen: View {
     /// The XP Forecast (`pr-xp-forecast-screens`); shown only while
     /// `XPForecastFeature` is on.
     @State private var xpForecast = XPForecastDemo.makeStore() ?? XPForecastPhoneStore()
+    @State private var presentsFind = false
+    @State private var waitingBannerHeight: CGFloat = 0
     @State private var presentsRandomEvent = false
     @State private var challengesPresentation = ChallengesPresentation()
     @State private var widgetDefersRandomEvent = false
@@ -490,7 +492,7 @@ struct PhoneRootScreen: View {
                         mayPresent: outcomeInbox.banner == nil && !diaryCelebration.isPresenting && !fight.isInFight)
                         .shellNoticePlace(layout, isToast: true)
                         .shellNotice(layout, sides: 25)
-                        .padding(.top, layout.style == .pad ? layout.notice.minY : well.minY + 8)
+                        .padding(.top, toastTop(in: layout, well: well))
                         .environment(\.shellLayout, layout)
                 }
                 .overlay {
@@ -522,12 +524,13 @@ struct PhoneRootScreen: View {
                 // Its frame fills the screen, so a move from the edge would start a whole screen away.
                 .transition(.offset(y: -160).combined(with: .opacity))
                 .zIndex(5)
-            } else if case .waiting(let count) = outcomeInbox.launchRule {
+            } else if let count = resultsWaiting {
                 PhoneOutcomeWaitingBanner(count: count) {
                     outcomeInbox.openOldest()
                 } openInbox: {
                     outcomeInbox.openInbox()
                 }
+                .onGeometryChange(for: CGFloat.self, of: \.size.height) { waitingBannerHeight = $0 }
                 .shellNoticePlace(shellLayout, isToast: false)
                 .shellNotice(shellLayout, sides: 15, outside: ShellLayout.outerMargin)
                 .padding(.top, shellLayout.style == .pad ? shellLayout.notice.minY : 8)
@@ -601,7 +604,8 @@ struct PhoneRootScreen: View {
             )
             .onAppear { lastWorkoutName = Self.workoutName(for: detail) }
         }
-        .modifier(PhoneDiscoveryNoticeModifier(settings: settings, dismissRevision: widgetPresentationRevision, layout: shellLayout))
+        .modifier(PhoneDiscoveryNoticeModifier(settings: settings, dismissRevision: widgetPresentationRevision, layout: shellLayout,
+                                               presents: $presentsFind))
         .onReceive(EquipmentDiscoveryChangeSignal.shared.$latest.compactMap { $0 }) { action in
             guard runsLiveRefreshes, action.matches(settings) else { return }
             Task {
@@ -1158,7 +1162,8 @@ struct PhoneRootScreen: View {
 
     /// On iPad the rail is still in view while a lamp's light plays, and rests until its result shows.
     private var lampIsAlight: Bool {
-        place.kit.isRubbing && (shell.openDestination == .inventory || shell.openDestination == .wornEquipment)
+        shellLayout.style == .pad && place.kit.isRubbing
+            && (shell.openDestination == .inventory || shell.openDestination == .wornEquipment)
     }
 
     private func selectTab(_ destination: ShellDestination) {
@@ -1257,6 +1262,21 @@ struct PhoneRootScreen: View {
     private var pageTakesKeys: Bool {
         !firstRunHidesGame && fitnessGuideSource == nil && !outcomeInbox.isShowingInbox
             && outcomeInbox.presentedDetail == nil && !presentsRandomEvent && !diaryCelebration.isPresenting
+            && !presentsFind
+    }
+
+    /// How far down the page a toast hangs. On iPad it shares its place with
+    /// the banner that says how many results are waiting, and goes below it.
+    private func toastTop(in layout: ShellLayout, well: CGRect) -> CGFloat {
+        guard layout.style == .pad else { return well.minY + 8 }
+        return resultsWaiting == nil ? layout.notice.minY : layout.notice.minY + waitingBannerHeight + 8
+    }
+
+    /// How many results the banner says are waiting. On iPad the bell's panel
+    /// and the cards of the title strip open where it hangs, so it makes way.
+    private var resultsWaiting: Int? {
+        guard case .waiting(let count) = outcomeInbox.launchRule else { return nil }
+        return shellLayout.style == .phone || (fitnessGuideSource == nil && !outcomeInbox.isShowingInbox) ? count : nil
     }
 
     @ViewBuilder

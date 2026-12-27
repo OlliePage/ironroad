@@ -53,6 +53,7 @@ struct PadItemFound: View {
                         .padding(.horizontal, 14).frame(minWidth: 64, minHeight: 44).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .keyboardShortcut(.cancelAction)
                 .padHover()
                 .accessibilityIdentifier("pad.found.done")
             }

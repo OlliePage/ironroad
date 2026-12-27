@@ -160,8 +160,8 @@ struct PhoneDiscoveryNoticeModifier: ViewModifier {
     var dismissRevision: Int = 0
     /// The shell's frame, which says whether this is an iPad's window.
     let layout: ShellLayout
+    @Binding var presents: Bool
     @ObservedObject private var selection = EquipmentDiscoveryNotificationSelection.shared
-    @State private var presents = false
     @State private var findID: String?
 
     func body(content: Content) -> some View {

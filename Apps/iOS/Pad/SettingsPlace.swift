@@ -87,8 +87,6 @@ final class SettingsForm {
         let canWrite: Bool
     }
     var pendingReplacement: PendingReplacement?
-    /// The connection whose alert switches this showing of Settings has read.
-    @ObservationIgnored var alertsRead: Int?
 
     let weight: WeightEntry
     let cardio: HeartRateEntry
@@ -152,10 +150,10 @@ final class SettingsForm {
             != (settings.serverURLString, settings.readKey, settings.appWriteKey, settings.notificationWriteKey)
     }
 
-    fileprivate func putAway() {
+    /// Settings is no longer in front: folded away, or on iPad left by the rail.
+    func putAway() {
         showsDeveloperSettings = false
         showsIndividualKeys = false
-        alertsRead = nil
         forgetAnswer()
         weight.dropUnusedPick()
         if differsFromSaved { readSavedConnection() }

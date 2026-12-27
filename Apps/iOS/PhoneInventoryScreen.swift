@@ -13,7 +13,7 @@ struct PhoneInventoryScreen: View {
     private let isActive: Bool
     @KitKept(\.mixingFrom) private var mixingFrom
     @KitKept(sheet: \.selectedBagItem) private var selectedBagItem
-    @KitKept(\.rubbingLamp) private var rubbingLamp
+    @KitKept(sheet: \.rubbingLamp) private var rubbingLamp
     @KitKept(sheet: \.showsOverflow) private var showsOverflow
     @KitKept(sheet: \.showsLampRecovery) private var showsLampRecovery
     @KitKept(\.examinedCopyID) private var examinedCopyID
@@ -176,9 +176,7 @@ struct PhoneInventoryScreen: View {
             }
         }
         .sheet(item: $selectedBagItem) { selection in PhoneBagItemDetail(stack: selection.stack, outfitsCount: outfitsCount, mixingAvailable: mixingAvailable) }
-        // An iPad window can be made narrow on another page with a lamp still under way here.
-        .fullScreenCover(item: Binding(get: { isActive ? rubbingLamp : nil },
-                                       set: { if isActive { rubbingLamp = $0 } })) { selection in
+        .fullScreenCover(item: $rubbingLamp) { selection in
             if let grade = LampGrade(itemID: selection.stack.itemID) {
                 PhoneLampRitualScreen(grade: grade,
                                       held: bagItems.first { $0.itemID == grade.itemID }?.quantity ?? 0,

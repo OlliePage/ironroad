@@ -38,7 +38,7 @@ struct PadSettingsPage: View {
                 screen
             }
         }
-        // Again whenever Notifications is chosen: what was once read is not read twice.
+        // Again whenever Notifications comes to the front, for the iPhone may have changed them.
         .task(id: "\(presentation)-\(settings.configurationVersion)-\(isActive && form.chosen == .notifications)") {
             #if DEBUG
             await form.samples?.start()
@@ -51,7 +51,7 @@ struct PadSettingsPage: View {
             await screen.readAlerts()
             await screen.decayPauseStore?.refresh()
         }
-        .onChange(of: isActive) { if !isActive { form.weight.dropUnusedPick() } }
+        .onChange(of: isActive) { if !isActive { form.putAway() } }
         .transaction { $0.animation = nil }
     }
 }

@@ -23,7 +23,7 @@ Apps/iOS/PhoneRootScreen.swift: .fullScreenCover(isPresented: Binding(
 ## the inventory's lamp, item and overflow presentations, outside the detail-screens work
 Apps/iOS/PhoneInventoryScreen.swift: .sheet(isPresented: $showsLampRecovery) {
 Apps/iOS/PhoneInventoryScreen.swift: .sheet(item: $selectedBagItem) { selection in PhoneBagItemDetail(stack: selection.stack, outfitsCount: outfitsCount, mixingAvailable: mixingAvailable) }
-Apps/iOS/PhoneInventoryScreen.swift: .fullScreenCover(item: Binding(get: { isActive ? rubbingLamp : nil },
+Apps/iOS/PhoneInventoryScreen.swift: .fullScreenCover(item: $rubbingLamp) { selection in
 Apps/iOS/PhoneInventoryScreen.swift: .sheet(isPresented: $showsOverflow) {
 
 ## an equipment find opened from a notification, over whichever screen is showing

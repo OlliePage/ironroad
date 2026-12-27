@@ -361,7 +361,8 @@ struct InventoryBag {
     func left() {
         place.menuIndex = nil; place.pendingDrop = nil; place.readingClueID = nil
         place.mixingFrom = nil; place.bagNotice = nil
-        place.showsOverflow = false; place.showsLampRecovery = false
+        // Part of the iPad's page, and sheets of their own over the iPhone's.
+        if place.shown == .pad { place.showsOverflow = false; place.showsLampRecovery = false }
         // An opening one stays, so its items are there to come back to.
         if place.casket?.chest.reveal.isShut == true { place.casket = nil }
     }

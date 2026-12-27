@@ -91,6 +91,8 @@ private struct PhoneSealedRewardPanel: ViewModifier {
             .onChange(of: isActive) { _, active in if active { look() } else { detail?.chest.leave() } }
             .onChange(of: scenePhase) { _, phase in if phase == .active { look() } else { detail?.chest.leave() } }
             .onChange(of: detail.map { ObjectIdentifier($0.chest) }) { look() }
+            // It may open after the player glanced away and came back.
+            .onChange(of: detail?.chest.isUnseen) { _, isUnseen in if isUnseen == true { look() } }
             .onChange(of: detail == nil) { _, isClosed in
                 if isClosed, !unseen.isEmpty { detail = unseen.removeFirst() }
             }

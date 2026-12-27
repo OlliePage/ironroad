@@ -107,11 +107,10 @@ struct PadPlacesTests {
         form.showsDeveloperSettings = true
         form.showsIndividualKeys = true
         form.serverURLString = "https://elsewhere.invalid"
-        form.alertsRead = 0
         place.wasFoldedAway()
         let next = place.form(for: UUID(), on: .pad, opensConnection: false, settings: settings)
         #expect(next === form && next.chosen == .connection && next.setupCode == "half")
-        #expect(!next.showsDeveloperSettings && !next.showsIndividualKeys && next.alertsRead == nil)
+        #expect(!next.showsDeveloperSettings && !next.showsIndividualKeys)
         #expect(next.serverURLString == address)
     }
 
