@@ -3,9 +3,11 @@
 import contextlib
 from datetime import datetime, timedelta
 import io
+import json
 import os
 from pathlib import Path
 import plistlib
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -15,6 +17,45 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import claim
 import teardown
+
+
+def setUpModule():
+    """No test here may look in the real ~/Library/Caches or ask the real simctl."""
+    folder = tempfile.TemporaryDirectory(prefix="teardown-caches-")
+    unittest.addModuleCleanup(folder.cleanup)
+    for name, value in (
+        ("MAC_CACHES_ROOT", Path(folder.name)),
+        ("_simctl", FakeSimctl()),
+    ):
+        replaced = patch.object(teardown, name, value)
+        replaced.start()
+        unittest.addModuleCleanup(replaced.stop)
+
+
+class FakeSimctl:
+    """Answers `simctl list` and `simctl delete` from a list held in memory."""
+
+    def __init__(self, *devices):
+        self.devices = [
+            {
+                "name": name,
+                "udid": f"UDID-{number}",
+                "state": state,
+                "dataPath": f"/fake-simulators/UDID-{number}/data",
+                "dataPathSize": 1_000_000_000,
+            }
+            for number, (name, state) in enumerate(devices)
+        ]
+
+    def __call__(self, *arguments):
+        if arguments[0] == "delete":
+            self.devices = [d for d in self.devices if d["udid"] != arguments[1]]
+            return ""
+        assert arguments == ("list", "devices", "--json"), arguments
+        return json.dumps({"devices": {"iOS-27-2": self.devices}})
+
+    def names(self):
+        return [device["name"] for device in self.devices]
 
 
 def make_dir_with_file(path: Path, size: int = 1024) -> Path:
@@ -539,6 +580,283 @@ class RunTeardownTests(unittest.TestCase):
         self.assertTrue(build.exists())
 
 
+class MacDiskTests(unittest.TestCase):
+    """The compiled apps and the simulators that an item keeps on the Mac's own disk."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(prefix="teardown-mac-disk-test-")
+        self.addCleanup(self.tmp.cleanup)
+        self.folder = Path(self.tmp.name)
+        self.caches = self.folder / "Caches"
+        self.caches.mkdir()
+        self.use("MAC_CACHES_ROOT", self.caches)
+        self.simctl = self.use("_simctl", FakeSimctl())
+
+    def use(self, name, value):
+        replaced = patch.object(teardown, name, value)
+        replaced.start()
+        self.addCleanup(replaced.stop)
+        return value
+
+    def roots(self):
+        return dict(
+            scratch_root=self.folder / "Scratch",
+            worktrees_root=self.folder / "Worktrees",
+            **FAKE_SSD_KWARGS,
+        )
+
+    def teardown(self, node_id="sh-x", lsof=lambda p: False, recheck_lsof=None):
+        return teardown.run_teardown(
+            node_id, lsof=lsof, recheck_lsof=recheck_lsof or lsof, **self.roots()
+        )
+
+    def gate(self, node_id="sh-x"):
+        return teardown.gate_status(node_id, **self.roots())
+
+    def derived_data(self, path):
+        """What `xcodebuild -derivedDataPath` leaves behind."""
+        for name in ("Build", "Logs", "ModuleCache.noindex", "TestResults"):
+            make_dir_with_file(path / name)
+        (path / "info.plist").write_text("made by Xcode")
+        return path
+
+    # The folder
+
+    def test_the_build_folder_is_deleted(self):
+        build = self.derived_data(self.caches / "ironroad-sh-x")
+        result = self.teardown()
+        self.assertFalse(build.exists())
+        self.assertGreaterEqual(result["freed_bytes"], 4 * 1024)
+        self.assertEqual(self.gate(), [])
+
+    def test_a_build_one_folder_down_is_deleted(self):
+        self.derived_data(self.caches / "ironroad-sh-x" / "join")
+        make_dir_with_file(self.caches / "ironroad-sh-x" / "SourcePackages")
+        self.teardown()
+        self.assertFalse((self.caches / "ironroad-sh-x").exists())
+
+    def test_test_results_beside_a_build_are_kept_and_named(self):
+        join = self.derived_data(self.caches / "ironroad-sh-x" / "join")
+        results = make_dir_with_file(join / "result-phone.xcresult")
+        result = self.teardown()
+        self.assertTrue((results / "object.o").exists())
+        self.assertFalse((join / "Build").exists())
+        self.assertEqual(result["mac_folder_left"], [results])
+        self.assertTrue(any(str(results.parents[1]) in r for r in self.gate()))
+
+    def test_test_results_inside_build_output_are_kept_and_named(self):
+        # In a build folder with a generic name, and where Xcode puts them unasked.
+        for inside in ("dd/result.xcresult", "Logs/Test/run.xcresult"):
+            with self.subTest(inside):
+                build = self.derived_data(self.caches / "ironroad-sh-x")
+                results = make_dir_with_file(build / inside)
+                result = self.teardown()
+                self.assertTrue((results / "object.o").exists())
+                self.assertEqual(result["mac_folder_left"], [results])
+                self.assertFalse((build / "Build").exists())
+                shutil.rmtree(build)
+
+    def test_an_empty_folder_that_holds_the_gate_is_named(self):
+        empty = self.caches / "ironroad-sh-x" / "notes"
+        empty.mkdir(parents=True)
+        self.assertEqual(self.teardown()["mac_folder_left"], [empty])
+
+    def test_what_is_kept_is_not_tidied(self):
+        folder = self.caches / "ironroad-sh-x"
+        (folder / "r.xcresult" / "Data").mkdir(parents=True)
+        (folder / "empty.xcresult").mkdir()
+        self.teardown()
+        self.assertTrue((folder / "r.xcresult" / "Data").is_dir())
+        self.assertTrue((folder / "empty.xcresult").is_dir())
+
+    def test_a_build_that_starts_during_the_teardown_stops_it(self):
+        build = self.derived_data(self.caches / "ironroad-sh-x")
+
+        def a_build_opens_one_file(path):
+            return (build / "Logs").is_relative_to(path)
+
+        result = self.teardown(recheck_lsof=a_build_opens_one_file)
+        self.assertTrue(result["skipped"])
+        self.assertEqual(len(list(build.iterdir())), 5)
+
+    def test_a_folder_with_an_xcode_name_outside_a_build_is_kept(self):
+        logs = make_dir_with_file(self.caches / "ironroad-sh-x" / "Logs")
+        self.assertEqual(self.teardown()["mac_folder_left"], [logs])
+        self.assertTrue(logs.exists())
+
+    def test_a_folder_in_use_is_kept_whole(self):
+        build = self.derived_data(self.caches / "ironroad-sh-x")
+        result = self.teardown(lsof=lambda p: p == build)
+        self.assertEqual(result["skipped"], [build])
+        self.assertTrue((build / "Build").exists())
+
+    def test_a_folder_opened_after_the_first_look_is_kept(self):
+        build = self.derived_data(self.caches / "ironroad-sh-x")
+        result = self.teardown(recheck_lsof=lambda p: True)
+        self.assertTrue((build / "Build").exists())
+        self.assertTrue(result["skipped"])
+
+    def test_another_items_folder_is_left_alone(self):
+        for name in ("ironroad-sh-x-two", "ironroad-app-check", "sh-x"):
+            self.derived_data(self.caches / name)
+        self.teardown()
+        self.assertEqual(len(list(self.caches.iterdir())), 3)
+        self.assertEqual(self.gate(), [])
+
+    def test_a_link_is_refused_and_its_target_kept(self):
+        target = self.derived_data(self.folder / "elsewhere")
+        (self.caches / "ironroad-sh-x").symlink_to(target)
+        for look in (self.teardown, self.gate):
+            with self.assertRaises(SystemExit):
+                look()
+        self.assertTrue((target / "Build").exists())
+
+    def test_the_gate_names_a_folder_that_remains(self):
+        build = self.derived_data(self.caches / "ironroad-sh-x")
+        self.assertTrue(any(str(build) in reason for reason in self.gate()))
+
+    def test_folders_named_after_no_item_are_listed(self):
+        for name in ("ironroad-sh-x", "ironroad-app-check", "ironroad-x", "other"):
+            (self.caches / name).mkdir()
+        self.assertEqual(
+            teardown.unowned_mac_folders({"sh-x"}), [self.caches / "ironroad-x"]
+        )
+
+    # The simulators
+
+    def test_only_the_items_own_simulators_are_deleted(self):
+        others = ["sh-x-two iPhone", "sh-xy", "my sh-x iPhone", "Ironroad release check"]
+        self.simctl.devices = FakeSimctl(
+            *[(n, "Shutdown") for n in ["sh-x", "sh-x iPhone", *others]]
+        ).devices
+        result = self.teardown()
+        self.assertEqual(self.simctl.names(), others)
+        self.assertEqual(result["simulators_deleted"], ["sh-x", "sh-x iPhone"])
+        self.assertEqual(result["freed_bytes"], 2_000_000_000)
+
+    def test_simulators_named_after_no_item_are_listed(self):
+        self.simctl.devices = FakeSimctl(
+            ("sh-x iPhone", "Shutdown"),
+            ("x iPhone", "Shutdown"),
+            ("Ironroad release check Watch", "Shutdown"),
+            ("iPad Pro 11-inch (M5)", "Shutdown"),
+        ).devices
+        self.simctl.devices[3]["deviceTypeIdentifier"] = (
+            "com.apple.CoreSimulator.SimDeviceType.iPad-Pro-11-inch-M5-12GB"
+        )
+        self.assertEqual(teardown.unowned_simulators({"sh-x"}), ["x iPhone"])
+
+    def test_a_running_simulator_is_kept(self):
+        self.simctl.devices = FakeSimctl(("sh-x iPhone", "Booted")).devices
+        result = self.teardown()
+        self.assertEqual(self.simctl.names(), ["sh-x iPhone"])
+        self.assertEqual([n for n, _ in result["simulators_kept"]], ["sh-x iPhone"])
+        self.assertIn("simctl shutdown UDID-0", result["simulators_kept"][0][1])
+
+    def test_a_simulator_that_starts_after_the_first_look_is_kept(self):
+        self.simctl.devices = FakeSimctl(("sh-x iPhone", "Shutdown")).devices
+
+        def starts_while_being_checked(path):
+            self.simctl.devices[0]["state"] = "Booted"
+            return False
+
+        result = self.teardown(lsof=starts_while_being_checked)
+        self.assertEqual(self.simctl.names(), ["sh-x iPhone"])
+        self.assertEqual(result["simulators_deleted"], [])
+
+    def test_a_simulator_with_open_files_is_kept(self):
+        self.simctl.devices = FakeSimctl(("sh-x iPhone", "Shutdown")).devices
+        result = self.teardown(lsof=lambda p: p == Path("/fake-simulators/UDID-0"))
+        self.assertEqual(self.simctl.names(), ["sh-x iPhone"])
+        self.assertIn("in use", result["simulators_kept"][0][1])
+
+    def test_simulators_stay_while_the_build_folder_is_in_use(self):
+        build = self.derived_data(self.caches / "ironroad-sh-x")
+        self.simctl.devices = FakeSimctl(("sh-x iPhone", "Shutdown")).devices
+        self.teardown(lsof=lambda p: p == build)
+        self.assertEqual(self.simctl.names(), ["sh-x iPhone"])
+
+    def test_one_failed_delete_does_not_stop_the_next(self):
+        self.simctl.devices = FakeSimctl(
+            ("sh-x iPhone", "Shutdown"), ("sh-x Watch", "Shutdown")
+        ).devices
+
+        def refuses_the_first(*arguments):
+            if arguments == ("delete", "UDID-0"):
+                raise teardown.SimulatorError("simctl delete failed")
+            return self.simctl(*arguments)
+
+        self.use("_simctl", refuses_the_first)
+        result = self.teardown()
+        self.assertEqual(result["simulators_deleted"], ["sh-x Watch"])
+        self.assertEqual(
+            result["simulators_kept"], [("sh-x iPhone", "simctl delete failed")]
+        )
+
+    def test_the_gate_names_a_simulator_that_remains(self):
+        self.simctl.devices = FakeSimctl(("sh-x iPhone", "Shutdown")).devices
+        self.assertTrue(any("sh-x iPhone" in reason for reason in self.gate()))
+
+    def test_simulators_that_cannot_be_listed_hold_the_gate(self):
+        def broken(*arguments):
+            raise teardown.SimulatorError("simctl list gave no answer")
+
+        self.use("_simctl", broken)
+        self.assertTrue(any("gave no answer" in reason for reason in self.gate()))
+        self.assertIn("gave no answer", self.teardown()["simulators_kept"][0][1])
+
+    # Both, when the work is not safely merged
+
+    def test_a_protected_worktree_keeps_the_folder_and_the_simulators(self):
+        build = self.derived_data(self.caches / "ironroad-sh-x")
+        self.simctl.devices = FakeSimctl(("sh-x iPhone", "Shutdown")).devices
+        (self.folder / "Worktrees" / "ironroad" / "sh-x").mkdir(parents=True)
+        with patch.object(teardown, "_worktree_hold_reason", return_value="not merged"):
+            result = self.teardown()
+        self.assertTrue((build / "Build").exists())
+        self.assertEqual(self.simctl.names(), ["sh-x iPhone"])
+        self.assertIn("not merged", result["simulators_kept"][0][1])
+
+    def test_the_evidence_line_counts_simulators(self):
+        line = teardown.evidence_line(
+            {
+                "freed_bytes": 0,
+                "worktree_removed": True,
+                "simulators_deleted": ["sh-x", "sh-x iPhone"],
+                "simulators_kept": [("sh-x Watch", "it is running")],
+            },
+            "2026-12-27",
+        )
+        self.assertTrue(line.endswith("worktree removed; simulators: 2 removed, 1 kept"))
+
+
+class SimctlTests(unittest.TestCase):
+    """The real call, with the program itself replaced."""
+
+    def setUp(self):
+        # setUpModule put a fake in its place; this is the one that runs.
+        self.simctl = teardown.run_simctl
+
+    def test_a_failure_is_reported_in_its_own_words(self):
+        failed = subprocess.CompletedProcess([], 1, "", "Invalid device\n")
+        with patch.object(teardown.subprocess, "run", return_value=failed):
+            with self.assertRaisesRegex(teardown.SimulatorError, "Invalid device"):
+                self.simctl("delete", "UDID")
+
+    def test_no_answer_is_a_failure(self):
+        late = subprocess.TimeoutExpired("xcrun", 1)
+        with patch.object(teardown.subprocess, "run", side_effect=late):
+            with self.assertRaises(teardown.SimulatorError):
+                self.simctl("list", "devices", "--json")
+
+    def test_a_computer_without_xcode_has_no_simulators(self):
+        with (
+            patch.object(teardown, "_simctl", teardown.run_simctl),
+            patch.object(teardown.subprocess, "run", side_effect=FileNotFoundError),
+        ):
+            self.assertEqual(teardown.node_simulators("sh-x"), [])
+
+
 class SymlinkEscapeTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(prefix="teardown-symlink-test-")
@@ -916,6 +1234,8 @@ class ClaimTeardownWiringTests(unittest.TestCase):
                     "branch",
                     "merged",
                     "live",
+                    "done",
+                    "dark",
                     "paused",
                     "designed",
                     "open",
@@ -961,6 +1281,50 @@ class ClaimTeardownWiringTests(unittest.TestCase):
         self.assertIn("freed 5.0 GB", evidence[0])
         self.assertIn("worktree removed", evidence[0])
         save.assert_called_once()
+
+    def test_teardown_says_what_it_kept_on_the_macs_disk_and_why(self):
+        result = {
+            "deleted": [],
+            "skipped": [],
+            "errors": [],
+            "freed_bytes": 0,
+            "worktree_removed": True,
+            "worktree_reason": "",
+            "mac_folder_left": [Path("/caches/ironroad-pl-demo/a.xcresult")],
+            "simulators_deleted": ["pl-demo iPhone"],
+            "simulators_kept": [("pl-demo Watch", "it is running")],
+        }
+        with (
+            patch.object(claim, "load", side_effect=self.make_tree),
+            patch.object(claim, "save"),
+            patch.object(claim, "rebuild", return_value=0),
+            patch.object(teardown, "run_teardown", return_value=result),
+            contextlib.redirect_stdout(io.StringIO()) as output,
+        ):
+            claim.main(["pl-demo", "--teardown"])
+        for words in (
+            "/caches/ironroad-pl-demo/a.xcresult",
+            "deleted simulator: pl-demo iPhone",
+            "pl-demo Watch: it is running",
+        ):
+            self.assertIn(words, output.getvalue())
+
+    def test_a_release_names_what_no_teardown_will_find(self):
+        with (
+            tempfile.TemporaryDirectory() as folder,
+            patch.object(claim, "load", side_effect=self.make_tree),
+            patch.object(claim, "branch", return_value="claude/pl-demo"),
+            patch.object(claim, "save"),
+            patch.object(claim, "rebuild", return_value=0),
+            patch.object(teardown, "gate_status", return_value=[]),
+            patch.object(teardown, "MAC_CACHES_ROOT", Path(folder)),
+            patch.object(teardown, "_simctl", FakeSimctl(("demo Watch", "Shutdown"))),
+            contextlib.redirect_stdout(io.StringIO()) as output,
+        ):
+            (Path(folder) / "ironroad-demo").mkdir()
+            claim.main(["pl-demo", "--release", "merged", "--evidence", "tests"])
+        self.assertIn(f"{folder}/ironroad-demo", output.getvalue())
+        self.assertIn("demo Watch", output.getvalue())
 
     def test_teardown_and_release_together_is_refused(self):
         with (
@@ -1029,6 +1393,20 @@ class ClaimTeardownWiringTests(unittest.TestCase):
                 self.assertEqual("git worktree list" in said, not looked_at_something)
                 self.assertEqual(f"{folder}/Worktrees/ironroad/pl-demo" in said, not looked_at_something)
                 (Path(folder) / "Scratch/ironroad/pl-demo").mkdir(parents=True, exist_ok=True)
+
+    def test_every_finished_status_is_gated(self):
+        for status in ("merged", "live", "done", "dark"):
+            with (
+                self.subTest(status),
+                patch.object(claim, "load", side_effect=self.make_tree),
+                patch.object(claim, "branch", return_value="claude/pl-demo"),
+                patch.object(claim, "save") as save,
+                patch.object(claim, "rebuild", return_value=0),
+                patch.object(teardown, "gate_status", return_value=["simulators remain"]),
+            ):
+                with self.assertRaisesRegex(SystemExit, "simulators remain"):
+                    claim.main(["pl-demo", "--release", status, "--switched-off-by", "x"])
+                save.assert_not_called()
 
     def test_live_release_is_gated_too(self):
         tree = self.make_tree()

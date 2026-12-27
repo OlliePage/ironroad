@@ -95,6 +95,12 @@ full contract is §4 of `docs/roadmap/production-schematic.md`. In practice:
     ignored `.build/` or `DerivedData/` directories; other ignored paths keep the worktree.
     Before deleting any worktree build output, the same preflight holds active/unverified,
     dirty, locked, unmerged, nested or otherwise protected worktrees and their node Scratch.
+    **On the Mac's own disk,** where apps that run on simulators must be compiled, the name says
+    whose they are: compile into `~/Library/Caches/ironroad-<node-id>` and call each simulator you
+    make `<node-id> iPhone`, `<node-id> Watch` and so on, with the whole node id. The same teardown
+    clears both, and `--release merged|live|done|dark` refuses while either remains. Save test results
+    (`-resultBundlePath`) in the node's Scratch folder: teardown keeps anything in the build folder that
+    Xcode or SwiftPM did not make. It keeps a running simulator too, so shut yours down first.
 3. **Commit the graph and both built pages with the work.** The claim and release commands run
    the build script; never hand-edit `docs/roadmap/index.html` or `tech-tree.html`.
 4. **Republish the live preview after every claim or release.** The page Ollie watches during a
