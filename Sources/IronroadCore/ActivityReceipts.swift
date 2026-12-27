@@ -36,7 +36,7 @@ public enum ActivityReceiptCopy: String, Sendable, CaseIterable {
         case .questionDetail: "Hevy and Apple Health both recorded something like this. It counts once until you choose."
         case .answerSame: "Same"
         case .answerSeparate: "Separate"
-        case .questionWaitingOnWatch: "Counted once. Answer Same activity? on your iPhone."
+        case .questionWaitingOnWatch: "Counted once. Answer Same activity? on your iPhone or iPad."
         case .findsPending: "Finds for this activity are still being decided."
         case .findsSealed: "A loot box is waiting to be opened."
         case .noFinds: "No finds this time."
@@ -49,7 +49,7 @@ public enum ActivityReceiptCopy: String, Sendable, CaseIterable {
         case .workingTitle: "How this XP was worked out"
         case .workingTotal: "Total"
         case .energyMultiplier: "Energy multiplier"
-        case .fromHeartRate: "Scored from heart rate on your iPhone"
+        case .fromHeartRate: "Scored from heart rate in Apple Health"
         case .flexibilityCurve: "Minutes practised, on the Flexibility curve"
         case .levelsHeldBefore: "Levels are the ones you held just before this activity."
         case .neglectBonus:
