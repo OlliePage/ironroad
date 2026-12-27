@@ -6,9 +6,6 @@ import IronroadServer
 /// `in-train-log`: the lifting workouts made in Ironroad, as sent, and Hevy's
 /// own copies of them. What they are worth is in the ordinary scoring tables.
 public struct SQLiteLoggedWorkoutStore: LoggedWorkoutStore {
-    /// How long a lift with no start time is taken to have been.
-    private static let assumedLength: TimeInterval = 3_600
-
     private let database: IronroadDatabase
 
     public init(database: IronroadDatabase) {
@@ -58,7 +55,7 @@ public struct SQLiteLoggedWorkoutStore: LoggedWorkoutStore {
             // calls workouts, then those still to be scored, which no player can
             // have deleted yet.
             let rows = try Row.fetchAll(db, sql: """
-                SELECT workout_id, title, NULL AS body, COALESCE(started_at, ended_at - \(Self.assumedLength)) AS began_at, ended_at
+                SELECT workout_id, title, NULL AS body, COALESCE(started_at, ended_at - \(LoggedWorkouts.assumedLength)) AS began_at, ended_at
                 FROM workout_log w
                 WHERE w.user_id = :user AND w.workout_id <> :except AND w.deleted_at IS NULL
                   AND w.workout_id NOT LIKE 'activity-%' AND w.workout_id NOT LIKE 'derived-%'

@@ -29,3 +29,11 @@ public enum LoggedWorkoutAdapter {
         return formatter.string(from: date)
     }
 }
+
+extension HevyWorkout {
+    /// When the workout was. One with no start is taken to have lasted an hour,
+    /// and an end before the start, which Hevy has been known to send, no time.
+    public func timeTaken(endingAt end: Date) -> DateInterval {
+        DateInterval(start: min(startDate ?? end.addingTimeInterval(-LoggedWorkouts.assumedLength), end), end: end)
+    }
+}

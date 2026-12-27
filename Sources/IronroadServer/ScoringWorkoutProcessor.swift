@@ -588,6 +588,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
     /// B, 2026-09-06).
     private let scoringVersion: ScoringVersion
     private let bodyMassKilogramsAt: (@Sendable (Date) async throws -> Double)?
+    private let isRepeat: (@Sendable (_ workoutID: String, _ interval: DateInterval) async throws -> Bool)?
     private let dropRoll: @Sendable () -> Double
     private let gearRoll: @Sendable (ItemID) -> Double
     /// `it-quests`'s odds (fixer pass M2+M3): the one source of truth is
@@ -613,6 +614,8 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
     private let diaryMaterialise: (@Sendable (Date) async throws -> Void)?
 
     /// Production initializer. Its store commits XP and rolling bests together.
+    /// `isRepeat` says whether a workout from Hevy is its copy of one logged in
+    /// Ironroad, which has been paid already and is never paid again.
     public init(
         fetchWorkout: @escaping @Sendable (String) async throws -> HevyWorkout,
         templates: any ExerciseTemplateProviding,
@@ -620,6 +623,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         configuration: BodyweightConfiguration,
         scoringVersion: ScoringVersion = .current,
         bodyMassKilogramsAt: (@Sendable (Date) async throws -> Double)? = nil,
+        isRepeat: (@Sendable (_ workoutID: String, _ interval: DateInterval) async throws -> Bool)? = nil,
         dropRoll: @escaping @Sendable () -> Double = {
             Double.random(in: 0..<1)
         },
@@ -640,6 +644,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         self.configuration = configuration
         self.scoringVersion = outfits == nil ? scoringVersion : .v9
         self.bodyMassKilogramsAt = bodyMassKilogramsAt
+        self.isRepeat = isRepeat
         self.dropRoll = dropRoll
         self.gearRoll = gearRoll
         self.clueScrollRules = clueScrollRules
@@ -739,6 +744,14 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
             throw ScoringWorkoutProcessorError.missingOrInvalidTimestamp(
                 workoutID: workoutID
             )
+        }
+
+        // Asked inside the scoring gate, so a lift logged here and Hevy's copy of
+        // it cannot both be on their way through. The claim still completes.
+        if revision == nil, let isRepeat, !LoggedWorkouts.isLoggedHere(workoutID: workoutID),
+           try await isRepeat(workoutID, workout.timeTaken(endingAt: occurredAt)) {
+            logger.info("Hevy's copy of a workout logged here, not scored", metadata: ["workoutID": .string(workoutID)])
+            return nil
         }
 
         let templateIDs = Array(Set(

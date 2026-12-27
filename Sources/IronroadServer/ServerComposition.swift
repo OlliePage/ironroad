@@ -162,6 +162,11 @@ public struct ServerSettings: Sendable, Equatable {
     }
 }
 
+/// Scoring was asked for a lift logged in Ironroad that this player never sent.
+public struct LoggedWorkoutNotStored: Error, Equatable {
+    public let workoutID: String
+}
+
 /// Wires stores and settings into a running server's dependency graph.
 ///
 /// This reproduces every line of `Entrypoint.swift`'s wiring, extracted here
@@ -332,9 +337,18 @@ public struct ServerComposition {
             mindfulAwardMaterialise = nil
         }
 
+        let player = try currentUser.user(origin: .webhookDelivery)
+        // Scoring alone reads both. The importers below ask Hevy what Hevy has.
+        let fetchToScore: @Sendable (String) async throws -> HevyWorkout = { workoutID in
+            guard LoggedWorkouts.isLoggedHere(workoutID: workoutID) else { return try await fetchWorkout(workoutID) }
+            guard let kept = try await stores.loggedWorkouts?.stored(workoutID: workoutID, for: player) else {
+                throw LoggedWorkoutNotStored(workoutID: workoutID)
+            }
+            return LoggedWorkoutAdapter.workout(kept.submission, startedAt: kept.startedAt, endedAt: kept.endedAt)
+        }
         let processor = ScoringWorkoutProcessor(
-            fetchWorkout: fetchWorkout,
-            templates: stores.playerTemplates.provider(for: try currentUser.user(origin: .webhookDelivery)),
+            fetchWorkout: fetchToScore,
+            templates: stores.playerTemplates.provider(for: player),
             scoreStore: stores.workoutScores,
             configuration: BodyweightConfiguration(
                 bodyMassKilograms: settings.bodyMassKilograms
@@ -348,6 +362,9 @@ public struct ServerComposition {
                 }
                 return reading.kilograms
             },
+            isRepeat: { workoutID, interval in
+                try await stores.loggedWorkouts?.markRepeat(workoutID: workoutID, sharing: interval, at: now(), for: player) ?? false
+            },
             clueScrollRules: settings.clueScrollRules,
             mixingEnabled: mixingEnabled,
             outfits: outfits,
@@ -359,7 +376,7 @@ public struct ServerComposition {
             authenticator: WebhookAuthenticator(expectedHeader: settings.webhookSecret),
             ledger: stores.ingestLedger,
             processor: MeteredWorkoutProcessor(
-                processor: processor, meter: meter, user: try currentUser.user(origin: .webhookDelivery)),
+                processor: processor, meter: meter, user: player),
             archive: FileRawBodyArchive(directory: settings.archiveDirectory, now: now),
             runner: runner,
             logger: logger,
@@ -385,6 +402,13 @@ public struct ServerComposition {
             logger.warning("Scheduled interrupted workout ingests", metadata: [
                 "count": .stringConvertible(recoveredWorkoutIDs.count)
             ])
+        }
+
+        // A lift logged here is stored and then claimed, so one that was stored
+        // as the server stopped has no ledger row for the recovery to find.
+        if let unclaimed = try await stores.loggedWorkouts?.unclaimed(for: player), !unclaimed.isEmpty {
+            logger.warning("Scoring logged workouts left unclaimed", metadata: ["count": .stringConvertible(unclaimed.count)])
+            await runner.run { for workoutID in unclaimed { _ = await ingest.submitLogged(workoutID: workoutID) } }
         }
 
         // Named once here (fixer pass M3) rather than re-derived at the

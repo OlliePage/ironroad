@@ -88,6 +88,8 @@ public enum LoggedWorkouts {
     public static let schemaVersion = 1
     public static let idPrefix = "ironroad-"
     public static let kinds: Set<String> = ["normal", "warmup", "failure", "dropset"]
+    /// How long a workout with no start time is taken to have been, in seconds.
+    public static let assumedLength: Double = 3_600
 
     public static func workoutID(for submissionID: String) -> String { idPrefix + submissionID }
 
