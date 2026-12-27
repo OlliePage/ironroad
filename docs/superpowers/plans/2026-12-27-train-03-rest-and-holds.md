@@ -21,8 +21,8 @@ stretches", "iPad"; [programme](2026-12-27-train-0-programme.md) slice 3; boards
 `sh-train-rest-road` (new; area `shell`, M), `sh-train-holds` (new; `shell`, S) and `sh-train-rest-facts` (new; `shell`, S). The
 first depends on slice 1's `sh-train-log-iphone`, the others on the first. `releaseExemption` as on the other Train nodes.
 
-**Pull requests:** 3a the road (Tasks 1 to 6). 3b the ring (Tasks 7 and 8). 3c the facts (Tasks 9 and 10). One release, once 3a
-and 3b are in. **3c never holds it:** the road works with notes alone, and whatever facts are checked by then go with it.
+**Pull requests:** 3a the road (Tasks 1 to 6). 3b the ring (Tasks 7 and 8). 3c the facts (Tasks 9 and 10). **Two releases:** the
+road when 3a is in, with notes alone; then the ring, with whatever facts are checked by then. Task 11 is done for each.
 
 ## Constraints
 

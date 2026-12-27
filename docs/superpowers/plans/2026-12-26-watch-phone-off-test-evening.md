@@ -77,3 +77,9 @@ learn whether Apple keeps the ID.
 A simulator has no real Health store, no mobile signal and no Hevy. The tests in the code cover everything
 else. The release went out before this evening, on Ollie's word. Until steps 1, 9, 10, 11, 12 and 14 pass, the
 roadmap card says that nobody has tried it on a real Watch.
+
+## The Watch's key, read from copies of the live data
+
+| Read | Key made | Last used | Meaning |
+|---|---|---|---|
+| 27 December 2026, copy taken 18:09 UTC | 15:00:56 UTC the same day | Never | The iPhone has asked for the key. Nothing from the Watch has used it in the three hours since. Read again at the next release |
