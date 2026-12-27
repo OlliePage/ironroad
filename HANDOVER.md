@@ -19,7 +19,7 @@ Health. Rules a later change must keep
 
 **ONE PLAYER, TWO DEVICES, 2026-12-27 (`pl-two-devices`).** Ollie: an iPad "should work in
 complementary as well as substitution". No device is the main one, and nobody is asked
-to choose. Rules a later change must keep:
+to choose. Live since Server v41 and build 3610, that day. Rules a later change must keep:
 - **Energy has one keeper**, the device whose reading the server stored last
   (`RecoveryEnergyKeeping`). The others show its figure and send nothing. One takes over
   at once if Apple Health has shown it a night the keeper lacks, or after 8 quiet hours.
@@ -31,8 +31,8 @@ to choose. Rules a later change must keep:
 - **Two copies of one outing pay once, and the fuller one decides the pay**
   (`raiseToFullerReading`). Pay a player has seen never goes down.
 - **Only a tap sends the Roadwarden away.** A device that was never asked says nothing.
-- The server goes out before the app, after the "which device keeps Energy" check in the
-  runbook. `POST /activities/health` answers 409, not 503, for an outing another account
+- The server goes out before the app. After a rollback to v40 or older, first make the
+  "which device keeps a player's Energy" check in the runbook. `POST /activities/health` answers 409, not 503, for an outing another account
   has, or the app would send it for ever.
 - Signing in on an iPad would still sign the iPhone out. That is its own card, and must
   come before sign-in opens to players.
@@ -54,11 +54,10 @@ minutes" in `docs/operations/production-runbook.md`: two commands side by side.
   the live data itself, and Fly builds that image while the copy is fetched.
 - `make update-after-server` builds and tests the app at the same time, and sends
   it to Apple only once the server is live.
-- **Half way there:** on 25 December 2026 the server's half took 16.5 minutes. The
-  app's half took 36 minutes 9 seconds, because `app_check.py`, in a release for the
-  first time, needed 28.6 minutes of them. Since then the iPhone's tests read each
-  page once, which takes 6 to 8 minutes off. The runbook has the figures and says
-  what to shorten next.
+- **Reached on 27 December 2026:** 19 minutes 18 seconds from the start to the phone,
+  with every test run and the server live after 13
+  (`docs/operations/2026-12-27-ipad-and-two-devices-release.md`). Two days earlier it
+  took 36. Less than a minute is to spare, and the runbook has the figures.
 
 **VERSION 8'S RULES GO LIVE INSIDE VERSION 9, WITH THE OUTFITS, 2026-12-23
 (`pr-neglect-bonus-on`; built in `pr-hold-jump`, `in-custom-templates` and
@@ -2645,7 +2644,8 @@ native integration separately from the accepted concept artefact.
 
 The design is `docs/superpowers/specs/2026-12-26-ipad-native-design.md`, with the drawings beside it in
 `design/concepts/ipad/` and the research in `2026-12-26-ipad-native-notes/`. An iPad does everything an iPhone
-does and needs no iPhone (Ollie, 26 December 2026). It is one app and one target.
+does and needs no iPhone (Ollie, 26 December 2026). It is one app and one target. Build 3610, 27 December 2026, was
+the first made for it.
 
 - **The width decides the layout, not the device.** From 700 points wide the shell is an iPad's: a rail of tabs, and
   each page in panes side by side. Below 690 it is the iPhone's. `ShellLayout` holds the rule, `PhoneRootScreen` picks

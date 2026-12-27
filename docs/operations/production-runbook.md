@@ -425,11 +425,10 @@ step then gets six times as long before it is given up. On 23 December 2026 the 
 with the 1 TB drive ran at 0.79 GHz instead of about 4.4, and the tests inside the
 iPhone app alone took 29 to 36 minutes.
 
-Before the first release where one device keeps a player's Energy, and before going
-forward again after a rollback, ask a copy of the live data which device that will be
-("Before the first release where one device keeps a player's Energy" in section 3). Do
-it ahead of the go-ahead, on a copy fetched for it: if an iPad comes first, putting that
-right takes an hour, which the 20 minutes have no room for.
+Before going forward again after a rollback to Server v40 or older, ask a copy of the live
+data which device will keep each player's Energy ("Which device keeps a player's Energy"
+in section 3). Do it ahead of the go-ahead, on a copy fetched for it: if an iPad comes
+first, putting that right takes an hour, which the 20 minutes have no room for.
 
 Start both halves together, in two terminals on the Mac, from the same up-to-date
 `master`:
@@ -446,16 +445,16 @@ is over once production has changed, so its name is never used again.
 |---|---|---|
 | 0 to 8 | Snapshot, restore and download, while Fly builds the release image | Package tests, script tests, `scripts/app_check.py` and the signed archive, side by side |
 | 8 to 11 | The image migrates a copy of the live data twice, then today's server opens the result | Audit and export |
-| 11 to 14 | Log Docker out and quit it, `predeploy`, the deploy command it prints, then `predeploy` again, which also makes section 5's reads that need no key. Then section 5's reads with a key (`READ_API_KEY` until Fly holds an operator's key). In the first release where one device keeps the Energy, `GET /energy/reading` comes between the deploy and the second `predeploy`, because that one starts the upload | Waits for that second `predeploy`, then uploads |
+| 11 to 14 | Log Docker out and quit it, `predeploy`, the deploy command it prints, then `predeploy` again, which also makes section 5's reads that need no key. Then section 5's reads with a key (`READ_API_KEY` until Fly holds an operator's key). When going forward again after a rollback to v40 or older, `GET /energy/reading` comes between the deploy and the second `predeploy`, because that one starts the upload | Waits for that second `predeploy`, then uploads |
 | 14 to 20 | | Apple processes the build |
 
-These minutes are the plan. The server's half kept to it for the first time on
-[25 December 2026](2026-12-25-small-faults-release.md); the app's half has not yet.
-Fly needs 11 to 14 minutes to build the image, the upload and Apple six to nine, and
-the app check took 28.6 minutes the first time it stood in a release. It has been made
-shorter since, as told below, and has not stood in a release again yet.
+These minutes are the plan. Both halves kept to the 20 for the first time on
+[27 December 2026](2026-12-27-ipad-and-two-devices-release.md): 19 minutes 18 seconds
+from the start to the phone, with the server live after 13. Two things take the time:
+Fly needs 11 to 14 minutes to build the image, and the app's tests 12.5. The upload and
+Apple then take six more. There is less than a minute to spare, so watch these.
 
-**The server's half has been timed three times**, twice on 23 December 2026, on a Mac
+**The server's half has been timed four times**, twice on 23 December 2026, on a Mac
 running at about a fifth of its speed. The first time, from the inventory to the end
 of the boot check took 16.8 minutes: 14 for Fly to build the release image, and about
 one lost to a dead tunnel in Fly's shared background helper. The script now gives
@@ -467,9 +466,10 @@ hand, which a release does not need, and 2 for the fresh snapshot, the deploy an
 check after it. The third time, on 25 December 2026, with the Mac at about half its
 full speed, it took 16.5 minutes from the inventory to live: 14 for the image, less
 than one for a boot check that passed at the first attempt, and one for quitting
-Docker, `predeploy` and the deploy.
+Docker, `predeploy` and the deploy. The fourth time, on 27 December 2026, it took 13:
+11 for the image, half of one for the boot check, and one for the rest.
 
-**The app's half is not there yet.** `make update` took 59 minutes 52 seconds for
+**The app's half took longer to get there.** `make update` took 59 minutes 52 seconds for
 build 3607 on 23 December 2026, on the same slow Mac: 45.5 of them for the archive
 and the package tests, side by side, with the package tests finishing last. Build
 3608, later that day on the same Mac, took 41 minutes 12 seconds, 31 of them for the
@@ -478,6 +478,8 @@ tested the app on simulators. Build 3609, on 25 December 2026, was the first who
 app check stood in the release: 36 minutes 9 seconds on the same Mac, which ran at
 2.3 GHz when measured just afterwards, about half its full speed. The archive was
 ready after 19 minutes, the package tests after 22.5 and the app check after 28.6.
+Build 3610, on 27 December 2026, took 19 minutes 18 seconds on the same Mac: 12.5 for
+the archive and all the tests, side by side, 2.5 for the upload and 3.5 for Apple.
 The upload (3 to 6 minutes) and Apple's processing (3) come after everything else, so
 all that goes before them must fit in 11 to 14 minutes. `make update` prints how long
 each of its stages took, and `report` prints the server's half against the limit. If
@@ -494,17 +496,18 @@ the time.
 again at another size only while a word that the test waits for is missing
 (`PageReading` in `AppsTests/iOS/PhoneWorkoutPresentationTests.swift`). On the same Mac
 the 261 tests then took 7.5 and 5.7 minutes instead of 14. None was left out, and one reading
-finds more of the words than the two did. In a release the app check should now need
-20 to 22 minutes instead of 28.6. The package tests take as long and the archive takes
-19, so all three have to get shorter before the app's half fits into 20 minutes.
+finds more of the words than the two did. In the release of 27 December 2026 the app
+check took 12.5 minutes instead of 28.6: 11.3 for the iPhone and 1.2 for the Watch. The
+archive and the package tests, beside it, were done by then too.
 
 **The server image keeps its packages.** Building it took 11 minutes for v39, the
 longest step of the server's half. The Dockerfile now compiles the third-party
 packages in a layer of their own, which the builder reuses. On a four-core Linux
 machine that took the compile from 463 seconds to between 324 and 366 (24 December
 2026). On Fly the first image with that layer took 14 minutes, on 25 December 2026: 5
-for the packages, 6 for Ironroad's own code and 3 for fetching and storing. The next
-one should be about 5 minutes shorter. The first image after a change to
+for the packages, 6 for Ironroad's own code and 3 for fetching and storing. The second,
+on 27 December, took 11, and compiled the packages again because `Package.swift` had
+changed. One that can reuse them should be about 5 minutes shorter. The first image after a change to
 `Package.swift`, `Package.resolved`, `scripts/image_stub_sources.py` or the base
 image compiles the packages again, and takes a few minutes longer than it used to. So
 does the first one on a new builder.
@@ -903,11 +906,12 @@ from the workouts whenever a server starts. To tell the two apart, start the ima
 production runs now on another copy of the same download, with the same `boot.env`,
 and compare them.
 
-**Before the first release where one device keeps a player's Energy, and again before going
-forward after a rollback** (the older server takes a reading from any device): ask the
-downloaded copy which device that will be. The newest reading decides, so an iPad opened
-last would keep the Energy, and the iPhone's installed build would be refused until the
-iPad had been quiet for 36 hours.
+**Which device keeps a player's Energy.** Since Server v41, 27 December 2026, one device
+does. Before that release the live data named the owner's iPhone and no other. Ask again
+before going forward after a rollback to v40 or older, which takes a reading from any
+device: ask the downloaded copy which device it will be. The newest reading decides, so an
+iPad opened last would keep the Energy, and an iPhone on build 3609 or older would be
+refused until the iPad had been quiet for 36 hours.
 
 Use the consolidated `.rehearsal.sqlite` copy: SQLite will not open the raw download
 read-only when its `-wal` and `-shm` files are missing.
