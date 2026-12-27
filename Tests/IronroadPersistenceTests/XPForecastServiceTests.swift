@@ -1587,6 +1587,66 @@ struct XPForecastRouteTests {
         }
     }
 
+    @Test("A plan with two changed sets is saved")
+    func twoChangedSets() async throws {
+        let database = try await seededDatabase()
+        try await Application(router: router(database, enabled: true)).test(.router) { client in
+            let planID = try await makePlan(client)
+            let body = #"{"plannedAt":"2026-10-08T17:00:00Z","timeZone":"Europe/London","refreshSource":false,"overrides":[{"exerciseIndex":0,"setIndex":0,"weightKilograms":82.5,"repetitions":8,"kind":"normal"},{"exerciseIndex":0,"setIndex":1,"weightKilograms":85,"repetitions":6,"kind":"normal"}]}"#
+            try await client.execute(uri: "/forecast/plans/\(planID)", method: .put,
+                                     headers: [.authorization: "write", .contentType: "application/json"],
+                                     body: ByteBuffer(string: body)) { response in
+                #expect(response.status == .ok)
+                guard response.status == .ok else { return }
+                let plan = try APIJSONCoding.decode(XPForecastPlanPayload.self, from: Data(response.body.readableBytesView))
+                #expect(plan.overrides.map(\.weightKilograms) == [82.5, 85])
+            }
+            try await client.execute(uri: "/forecast/plans", method: .get, headers: [.authorization: "read"]) { response in
+                let list = try APIJSONCoding.decode(XPForecastPlanListPayload.self, from: Data(response.body.readableBytesView))
+                #expect(list.plans.first?.overrides.map(\.weightKilograms) == [82.5, 85])
+            }
+        }
+    }
+
+    @Test("A plan change with a key twice in one place is still refused")
+    func stillRefused() async throws {
+        let database = try await seededDatabase()
+        try await Application(router: router(database, enabled: true)).test(.router) { client in
+            let planID = try await makePlan(client)
+            let head = #""plannedAt":"2026-10-08T17:00:00Z","timeZone":"Europe/London","refreshSource":false"#
+            let rest = #""exerciseIndex":0,"weightKilograms":82.5,"repetitions":8,"kind":"normal""#
+            let bodies = [
+                #"{\#(head),"overrides":[{"setIndex":0,"setIndex":1,\#(rest)}]}"#,
+                #"{\#(head),"overrides":[],"overrides":[]}"#,
+                // The same key spelled a second way.
+                #"{\#(head),"overrides":[{"setIndex":0,"\u0073etIndex":1,\#(rest)}]}"#,
+                #"{\#(head),"overrides":[],"extra":1}"#,
+                #"{\#(head),"overrides":[[[[[[[[1]]]]]]]]}"#,
+            ]
+            for body in bodies {
+                try await client.execute(uri: "/forecast/plans/\(planID)", method: .put,
+                                         headers: [.authorization: "write", .contentType: "application/json"],
+                                         body: ByteBuffer(string: body)) { response in
+                    #expect(response.status == .badRequest, "body: \(body)")
+                }
+            }
+        }
+    }
+
+    /// Reads the routines in and plans Push A, as `roundTrip` does.
+    private func makePlan(_ client: any TestClientProtocol) async throws -> String {
+        try await client.execute(uri: "/forecast/routines/refresh?timeZone=Europe/London", method: .post,
+                                 headers: [.authorization: "write"]) { response in
+            #expect(response.status == .ok)
+        }
+        return try await client.execute(uri: "/forecast/plans", method: .post,
+            headers: [.authorization: "write", .contentType: "application/json"],
+            body: ByteBuffer(string: #"{"routineID":"push","plannedAt":"2026-10-08T17:00:00Z","timeZone":"Europe/London"}"#)) { response in
+            #expect(response.status == .created)
+            return try APIJSONCoding.decode(XPForecastPlanPayload.self, from: Data(response.body.readableBytesView)).id
+        }
+    }
+
     @Test("Refresh, plan, forecast and delete over HTTP")
     func roundTrip() async throws {
         let database = try await seededDatabase()

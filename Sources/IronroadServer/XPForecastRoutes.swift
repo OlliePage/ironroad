@@ -190,7 +190,8 @@ extension WebhookRouter {
             do {
                 let data = try await collectXPForecastBody(request)
                 let body = try decodeExactJSON(XPForecastPlanUpdateRequest.self, from: data,
-                                               keys: ["plannedAt", "timeZone", "overrides", "refreshSource"])
+                                               keys: ["plannedAt", "timeZone", "overrides", "refreshSource"],
+                                               repeatedKeys: .betweenObjects)
                 let user = caller.user
                 return try apiJSONResponse(.ok, try await service.updatePlan(id: planID, body, for: user))
             } catch { return failure(error, "plan update") }
