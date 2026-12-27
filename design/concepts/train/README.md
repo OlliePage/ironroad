@@ -6,7 +6,7 @@ playable boards are at <https://claude.ai/artifact/SVHzxQ8PJ5HyLCqJKuoeh9>.
 
 | Sheet | Shows | Verdict |
 |---|---|---|
-| `01-lifting` | Set table, rep ladder, record card, rest, plate bar, rep counting (later) | Table: "a good base" (Ollie). Ladder and card proposed |
+| `01-lifting` | Set table, rep ladder, record pop-up, rest, plate bar, rep counting (later) | Table: "a good base" (Ollie). Ladder and pop-up proposed |
 | `02-run-and-timed-hold` | Pacer, road, map, numbers, overtake, off screen, locked phone, stretch | Ghost runner liked (Ollie). Redesign proposed |
 | `03-before-and-after` | Where do you log, Home, Train tab, swap, Lock Screen | Proposed |
 | `03b-finish-and-level-up` | Save, XP pouring in, level landing, everything collected | Asked for by Ollie; look proposed |
@@ -16,10 +16,12 @@ playable boards are at <https://claude.ai/artifact/SVHzxQ8PJ5HyLCqJKuoeh9>.
 | `06-where-it-fits` | Where the new tab and screens sit | Proposed |
 
 **Rejected by Ollie, 27 December 2026; do not bring back:** the forge scene and struck coin during
-a set, the red head splat, the full-screen medal, level-ups during a workout, "Bench taken?", and a
-record card that does not say which record.
+a set, the red head splat, the full-screen medal, level-ups during a workout, "Bench taken?", a record
+pop-up that does not say which record, a record card crammed with five things, a bare XP number as
+the Watch's confirm button, and a blank parchment run map.
 
 These are not screenshots of a working app. They use the app's own font, icons, exercise pictures
 and painted scenes. No new painted art could be made in that session. The small pieces in `art/`
 were made in code: `dawn0` to `dawn8` (the road relit from night to day), `pl-*` (bar and plates),
-and `runner`, `stone`, `far` and `ground` (the run scene). Final painted art should replace them.
+`runner`, `stone`, `far` and `ground` (the run scene), and `runmap` (the run map, cut from the
+app's painted world map and faded to ink, without its castle or road). Final painted art should replace them.

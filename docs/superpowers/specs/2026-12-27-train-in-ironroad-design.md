@@ -71,15 +71,18 @@ smaller size, and is never cut off.
 | Moment | Response | Length |
 |---|---|---|
 | Set logged | The row flashes and "+1,747" floats up to the total | About 1 s |
-| Record beaten | A rosette in the row and a card at the top | About 2.6 s |
+| Record beaten | A rosette in the row and one line at the top | About 2.6 s |
 | Level reached | The marker on the road is ringed. Nothing else | Still |
 | Workout saved | XP pours out, bars fill, levels land one at a time | About 8 s |
 
-**Record card (Ollie: it must say what the record is).** Exercise picture and name, which record,
-the new figure, and by how much: Bench Press, best estimated one-rep max, 104.0 kg, +2.7 kg. One
-card per set: the most meaningful record wins, in the order estimated one-rep max, heaviest
-weight, most reps at a weight, set volume. The rest are listed at the finish. Easter eggs, such as
-a lift passing your body weight, use the same card and stay rare.
+**Record pop-up.** One line, three things: a rosette, which record, the figure. "Best one-rep max,
+104 kg". **Ollie** asked that it say which record it is, and then that it be far simpler than a card
+with a picture, name, figure and gain. The lift's name is already on the screen beneath; anywhere
+else, such as the Lock Screen, the name replaces the rosette. The gain, and the fact that a one-rep
+max is an estimate, belong in the lift's record. One pop-up per set: the most meaningful record
+wins, in the order estimated one-rep max, heaviest weight, most reps at a weight, set volume. The
+rest are listed at the finish. Easter eggs, such as a lift passing your body weight, use the same
+line and stay rare.
 
 **Quiet rules.** One thing at a time. Nothing covers the current set. No response to a warm-up
 beyond its XP. After a set that falls short, only its XP. Never urge a heavy single. Sound follows
@@ -113,9 +116,13 @@ run strip, a map, a view without animation, and larger heart rate and splits.
 - **Gap chart:** metres in front of or behind the pacer. It climbs when you are faster, falls when
   you slow, and crossing the dotted line is the overtake. It replaces an XP line because XP
   follows distance, so that line barely bends.
-- **Off screen:** a marker holds the edge with an arrow and the metres. The pacer also stays on
+- **Name badge (Ollie):** the ghost wears its name overhead: Last run, Your usual, Best 5 km, or the
+  pace you set. It steps aside for the overtake message.
+- **Off screen:** a marker holds the edge with an arrow, the name and the metres. The pacer also stays on
   the strip and the map.
-- **Map:** the line you have run, on parchment. Levels stand on the road ahead only when following
+- **Map:** the line you have run, over a tea-stained drawing of mountains, a river and a lake
+  (**Ollie** asked for drawn scenery). The scenery is decoration and does not match real streets.
+  Levels stand on the road ahead only when following
   a route you have run before. On a new route only the strip shows them, because we cannot know
   where you will turn.
 
@@ -132,8 +139,8 @@ A ring fills round the exercise picture with the XP so far, a mark for last time
 ## Watch
 
 Built from the workout screens **Ollie** supplied: routines, exercise list, a set, actions, finish,
-discard. Weight and reps are two crown wheels; the tick carries the XP; a rosette sits beside the
-rep that would be a record. Rest is one ring. Long names take two lines. A run shows distance,
+discard. Weight and reps are two crown wheels; a plain tick confirms the set, with no number on it (**Ollie**),
+and the XP arrives afterwards; a rosette sits beside the rep that would be a record. Rest is one ring. Long names take two lines. A run shows distance,
 heart rate, gap and strip. A tap on the wrist marks the end of rest, a record and an overtake.
 
 This revises decision 25, under which live cardio on the Watch has no haptics.
