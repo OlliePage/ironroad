@@ -118,6 +118,21 @@ final class IronroadPadTests: XCTestCase {
         XCTAssertTrue(routine("r-hills").exists)
     }
 
+    func testAnArrowPressedWhileTypingStaysInItsField() {
+        launch("--ironroad-open=settings/body-mass")
+        let page = element("pad.settings.page.body-mass")
+        XCTAssertTrue(page.waitForExistence(timeout: 20))
+        let weight = app.textFields["phone.body-mass.kilograms"]
+        XCTAssertTrue(weight.waitForExistence(timeout: 5))
+        weight.tap()
+        weight.typeText("82")
+        app.typeKey(.downArrow, modifierFlags: [])
+        app.typeKey(.upArrow, modifierFlags: [])
+        app.typeKey(.downArrow, modifierFlags: [])
+        XCTAssertTrue(page.exists, "The arrow changed the page under the field")
+        XCTAssertEqual(weight.value as? String, "82")
+    }
+
     // MARK: Dragging
 
     // The sample server is told to refuse every change. Its refusal is how a
