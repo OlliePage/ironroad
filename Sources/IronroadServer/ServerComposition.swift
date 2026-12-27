@@ -516,6 +516,7 @@ public struct ServerComposition {
             strengthStandards: stores.strengthStandards,
             bodyMass: stores.bodyMass,
             decayPause: stores.decayPause,
+            decaySpeed: stores.decaySpeed,
             derivedAwards: stores.derivedAwards,
             healthActivities: stores.healthActivities,
             activityScoringEnabled: settings.activityScoringEnabled,

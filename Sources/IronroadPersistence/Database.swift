@@ -2718,6 +2718,11 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v95-logged-workout") { db in
             try migrateLoggedWorkouts(in: db)
         }
+        // `pr-fading-speed`: how fast each player's skills fade, and since when
+        // (`SQLiteDecaySpeedStore`).
+        migrator.registerMigration("v96-decay-speed") { db in
+            try migrateDecaySpeeds(in: db)
+        }
         return migrator
     }
 }

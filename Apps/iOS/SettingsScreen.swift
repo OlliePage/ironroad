@@ -8,6 +8,7 @@ struct SettingsScreen: View {
     let cardioStore: CardioAwardStore?
     let prayerStore: PrayerAwardStore?
     let decayPauseStore: PhoneDecayPauseStore?
+    let fadingSpeedStore: PhoneFadingSpeedStore?
     let bodyMassStore: PhoneBodyMassStore?
     let bodyMassHealthSyncStore: BodyMassHealthSyncStore?
     let skillModel: SkillGridViewModel?
@@ -43,13 +44,15 @@ struct SettingsScreen: View {
         form: SettingsForm? = nil,
         cardioStore: CardioAwardStore? = nil,
         prayerStore: PrayerAwardStore? = nil,
-        decayPauseStore: PhoneDecayPauseStore? = nil
+        decayPauseStore: PhoneDecayPauseStore? = nil,
+        fadingSpeedStore: PhoneFadingSpeedStore? = nil
     ) {
         self.settings = settings
         self.energyStore = energyStore
         self.cardioStore = cardioStore
         self.prayerStore = prayerStore
         self.decayPauseStore = decayPauseStore
+        self.fadingSpeedStore = fadingSpeedStore
         self.bodyMassStore = bodyMassStore
         self.bodyMassHealthSyncStore = bodyMassHealthSyncStore
         self.skillModel = skillModel
@@ -90,6 +93,7 @@ struct SettingsScreen: View {
         if cardioStore == nil { missing.insert(.workoutsFromHealth) }
         if prayerStore == nil { missing.insert(.mindfulness) }
         if decayPauseStore == nil { missing.insert(.decay) }
+        if fadingSpeedStore == nil || skillModel == nil { missing.insert(.fadingSpeed) }
         if skillModel == nil || syncStatus == nil { missing.insert(.diagnostics) }
         return SettingsList(missing: missing)
     }
@@ -152,6 +156,11 @@ struct SettingsScreen: View {
                 SettingsDecayPauseSection(store: decayPauseStore)
                     .task { await decayPauseStore.refresh() }
             }
+        case .page(.fadingSpeed):
+            if let fadingSpeedStore {
+                SettingsFadingSpeedRow(store: fadingSpeedStore) { settingsLink(.fadingSpeed, detail: $0) }
+                    .task { await fadingSpeedStore.refresh() }
+            }
         case .page(let page): settingsLink(page, detail: detail(of: page))
         case .sound:
             CelebrationSoundsRow(settings: settings)
@@ -196,6 +205,8 @@ struct SettingsScreen: View {
                     SettingsCardioSection(store: cardioStore, entry: form.cardio)
                 }
             }
+        case .fadingSpeed:
+            if let fadingSpeedStore, let skillModel { PhoneFadingSpeedScreen(store: fadingSpeedStore, skills: skillModel) }
         case .notifications: notificationPage
         case .connection: connectionPage
         case .diagnostics:

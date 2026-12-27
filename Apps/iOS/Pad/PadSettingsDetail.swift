@@ -29,6 +29,10 @@ struct PadSettingsDetail: View {
             }
         case .mindfulness:
             if let store = screen.prayerStore { pane { PadSettingsMindfulness(store: store) } }
+        case .fadingSpeed:
+            if let store = screen.fadingSpeedStore, let skills = screen.skillModel {
+                pane { FadingSpeedChoices(store: store, skills: skills) }
+            }
         case .decay:
             if let store = screen.decayPauseStore { pane { PadSettingsDecay(store: store) } }
         case .notifications:

@@ -17,6 +17,7 @@ struct PhoneRootScreen: View {
     @StateObject private var prayerStore: PrayerAwardStore
     @StateObject private var bodyMassHealthSync: BodyMassHealthSyncStore
     @StateObject private var decayPause: PhoneDecayPauseStore
+    @StateObject private var fadingSpeed: PhoneFadingSpeedStore
     @StateObject private var randomEvents: PhoneRandomEventStore
     @StateObject private var bagStore: PhoneBagStore
     @StateObject private var petStore: PhonePetStore
@@ -200,6 +201,7 @@ struct PhoneRootScreen: View {
         _prayerStore = StateObject(wrappedValue: prayerStore ?? PrayerAwardStore(settings: settings))
         _bodyMassHealthSync = StateObject(wrappedValue: bodyMassHealthSync ?? BodyMassHealthSyncStore(settings: settings))
         _decayPause = StateObject(wrappedValue: pauseStore?() ?? PhoneDecayPauseStore(settings: settings))
+        _fadingSpeed = StateObject(wrappedValue: PhoneFadingSpeedStore(settings: settings))
         _randomEvents = StateObject(wrappedValue: randomEvents ?? PhoneRandomEventStore(
             settings: settings, cardioAwards: sharedCardioStore))
         _petStore = StateObject(wrappedValue: PhonePetStore(settings: settings, skills: viewModel))
@@ -1508,7 +1510,8 @@ struct PhoneRootScreen: View {
                 form: form,
                 cardioStore: cardioStore,
                 prayerStore: prayerStore,
-                decayPauseStore: decayPause
+                decayPauseStore: decayPause,
+                fadingSpeedStore: fadingSpeed
             )
             if shellLayout.style == .pad {
                 PadSettingsPage(screen: screen, form: form, presentation: settingsPresentationID,
