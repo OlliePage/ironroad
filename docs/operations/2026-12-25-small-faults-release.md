@@ -1,7 +1,7 @@
 # Small faults and a smaller app — release of 25 December 2026
 
-**Server v40 has been live since 04:25:54 UTC on 25 December 2026, and TestFlight build 3609 with the testing group
-since 04:45:49.** Both are built from master `f9fbe5e0`, the server as the rehearsed image
+**Server v40 went live at 04:25:54 UTC on 25 December 2026, and TestFlight build 3609 reached the testing group at
+04:45:49.** [v41 and build 3610](2026-12-27-ipad-and-two-devices-release.md) replaced them on 27 December. Both are built from master `f9fbe5e0`, the server as the rehearsed image
 `registry.fly.io/ironroad:rehearsed-f9fbe5e0b1dc`. No migration ran, and nothing already stored changes.
 
 ## Source, authority and scope
@@ -70,6 +70,7 @@ Not checked by the agent, because it needs Ollie's keys: `/health/report`, `/dia
 
 ## Rollback
 
+- **Superseded on 27 December 2026**: from v41 the way back is v40, as [its record](2026-12-27-ipad-and-two-devices-release.md#rollback) says.
 - **v39 is a way back, and nothing older is.** This release changes neither the scoring nor what is stored, so v39 can
   go on from here. With Docker quit, from a checkout at `f9fbe5e0b1dc`: `fly deploy -a ironroad --image registry.fly.io/ironroad:rehearsed-c098bfca47a1 --only-machines 7811d23eb2e278 --ha=false --strategy immediate`.
 - While v39 runs with the new app installed, leave **Update** alone on a planned session whose sets you have changed:
