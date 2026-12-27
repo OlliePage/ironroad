@@ -33,8 +33,35 @@ struct TrainServiceTests {
         func recordStart(at date: Date, for user: UserID) async throws {}
     }
 
+    /// How often the page went to Hevy, and how often to the whole of the history.
+    private final class Reads: @unchecked Sendable {
+        private let lock = NSLock()
+        private var counted: [String: Int] = [:]
+        func note(_ what: String) { lock.withLock { counted[what, default: 0] += 1 } }
+        func take() -> [String: Int] { lock.withLock { defer { counted = [:] }; return counted } }
+    }
+
+    private struct CountedStore: XPForecastStore {
+        let store: SQLiteXPForecastStore
+        let reads: Reads
+        func inputs(at date: Date, for user: UserID) async throws -> XPForecastInputs {
+            reads.note("history")
+            return try await store.inputs(at: date, for: user)
+        }
+        func plans(for user: UserID) async throws -> [XPForecastPlanRecord] { try await store.plans(for: user) }
+        func insertPlan(_ plan: XPForecastPlanRecord, for user: UserID) async throws { try await store.insertPlan(plan, for: user) }
+        func replacePlan(_ plan: XPForecastPlanRecord, for user: UserID) async throws -> Bool { try await store.replacePlan(plan, for: user) }
+        func deletePlan(id: String, for user: UserID) async throws -> Bool { try await store.deletePlan(id: id, for: user) }
+        func cachedLibrary(for user: UserID) async throws -> XPForecastCachedLibrary? { try await store.cachedLibrary(for: user) }
+        func storeLibrary(_ library: XPForecastCachedLibrary, for user: UserID) async throws { try await store.storeLibrary(library, for: user) }
+        func pastSessions(from: Date, to: Date, for user: UserID) async throws -> [XPForecastPastSession] {
+            try await store.pastSessions(from: from, to: to, for: user)
+        }
+    }
+
     /// One player's server, as both entrypoints put it together.
     private struct World {
+        let reads = Reads()
         let database: IronroadDatabase
         let stores: SQLiteStoreSet
         let forecasts: XPForecastService
@@ -42,15 +69,20 @@ struct TrainServiceTests {
 
         init(_ routines: [HevyRoutine]? = [], parts: Set<TrainPart> = [.lift], weekend: BonusWeekend? = nil,
              outfits: OutfitLadder? = nil, now: Date = TrainServiceTests.now) async throws {
+            let reads = reads
             database = try IronroadDatabase.inMemory()
             stores = SQLiteStoreSet(
                 database: database, user: .owner, energyXPDeadlinePolicy: .default, workoutXPFinalizationPolicy: .immediateNeutral,
                 now: { now }, projectionBodyMassResolver: { _, _, _ in 80 }, mixingEnabled: true,
-                refreshExerciseTemplates: { TrainServiceTests.templates })
+                refreshExerciseTemplates: { reads.note("exercises"); return TrainServiceTests.templates })
             forecasts = XPForecastService(
-                store: SQLiteXPForecastStore(database: database, bodyMassResolver: { _, _, _ in 80 }, mixingEnabled: true),
+                store: CountedStore(
+                    store: SQLiteXPForecastStore(database: database, bodyMassResolver: { _, _, _ in 80 }, mixingEnabled: true), reads: reads),
                 templates: stores.exerciseTemplates,
-                fetchLibrary: { HevyRoutineLibrary(routines: routines ?? [], folders: [.init(id: 1, index: 0, title: "Split")], fetchedAt: $0) },
+                fetchLibrary: {
+                    reads.note("routines")
+                    return HevyRoutineLibrary(routines: routines ?? [], folders: [.init(id: 1, index: 0, title: "Split")], fetchedAt: $0)
+                },
                 connection: "test", configuredBodyMassKilograms: 80, outfits: outfits, now: { now },
                 bonusWeekends: weekend.map { Weekend(weekend: $0) }, playerTemplates: stores.stores.playerTemplates)
             train = TrainService(forecasts: forecasts, workouts: stores.loggedWorkouts, history: stores.workoutHistory,
@@ -125,11 +157,11 @@ struct TrainServiceTests {
         #expect(!levels.isEmpty && levels.count <= 2)
         // The same routine with those weights typed in Hevy.
         let templates = Dictionary(uniqueKeysWithValues: Self.templates.map { ($0.id!, $0) })
-        let typed = try await world.forecasts.levelsInReach(
-            Self.routine("push", [last]), templates: templates, overrides: [], at: Self.now, energy: nil, for: .owner)
-        let written = try await world.forecasts.levelsInReach(
-            Self.routine("push", [Self.exercise("BENCH", [Self.set(60, 10, .warmup), Self.set(20, 8)])]),
-            templates: templates, overrides: [], at: Self.now, energy: nil, for: .owner)
+        let typedAndWritten = try await world.forecasts.levelsInReach(
+            [(routine: Self.routine("push", [last]), overrides: []),
+             (routine: Self.routine("push", [Self.exercise("BENCH", [Self.set(60, 10, .warmup), Self.set(20, 8)])]), overrides: [])],
+            templates: templates, at: Self.now, energy: nil, for: .owner)
+        let typed = typedAndWritten[0], written = typedAndWritten[1]
         #expect(levels == Array(typed.prefix(2)) && levels != Array(written.prefix(2)))
     }
 
@@ -297,11 +329,32 @@ struct TrainServiceTests {
         try await world.done("c", [Self.bench(80)], at: Self.days(-2))
         let home = try await world.home()
         #expect(home.suggested?.routineID == "b" && home.routines.map(\.routineID) == ["c", "b", "a"])
-        #expect(home.routines.allSatisfy { $0.inReach.isEmpty && $0.source == "hevy" && $0.folderTitle == "Split" })
+        #expect(home.routines.allSatisfy { $0.source == "hevy" && $0.folderTitle == "Split" })
         _ = try await world.forecasts.store.insertPlan(XPForecastPlanRecord(
             id: "p", routineID: "a", folderTitle: nil, snapshot: Self.routine("a", [Self.bench(80)]), plannedAt: Self.now.addingTimeInterval(3_600),
             timeZone: "Europe/London", overrides: [], createdAt: Self.now, updatedAt: Self.now), for: .owner)
         #expect(try await world.home().suggested?.routineID == "a")
+    }
+
+    @Test("Each routine says what it could reach, and all of them cost one look at Hevy and at the history")
+    func everyRoutineInReach() async throws {
+        // One of them asks for an exercise Hevy does not know, which is when it is asked again.
+        let world = try await World([
+            Self.routine("push", [Self.bench(80)]), Self.routine("dips", [Self.exercise("DIP", [Self.set(nil, 8)])]),
+            Self.routine("run", [Self.exercise("AC1BB830", [Self.set(seconds: 1_800, metres: 5_000)])]),
+            Self.routine("gone", [Self.exercise("nobody", [Self.set(20, 8)])]),
+        ])
+        // What the dip was done with is offered again, whichever routine is the suggested one.
+        try await world.done("Elsewhere", [Self.exercise("DIP", [Self.set(10, 8)])], at: Self.days(-2))
+        _ = world.reads.take()
+        let home = try await world.home(), reads = world.reads.take()
+        #expect(reads["exercises", default: 0] <= 1 && reads["routines"] == nil && reads["history"] == 1)
+        let reach = Dictionary(uniqueKeysWithValues: home.routines.map { ($0.routineID, $0.inReach) })
+        #expect(reach["push"]?.map(\.skill).contains(Skill.chest.rawValue) == true)
+        #expect(reach["dips"]?.map(\.skill) == [Skill.triceps.rawValue])
+        #expect(reach["run"]?.isEmpty == false && reach["gone"] == [])
+        #expect(reach.values.allSatisfy { $0.count <= 2 })
+        #expect(home.suggested == home.routines.first { $0.routineID == home.suggested?.routineID })
     }
 
     @Test("Before the routines have been read there is a problem and no list")

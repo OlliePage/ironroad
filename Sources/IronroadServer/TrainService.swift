@@ -61,9 +61,9 @@ public struct TrainService: Sendable {
            let routine = routines.first(where: { $0.routine.id == card.routineID })?.routine {
             let last = try await workouts.lastSets(templateIDs: card.templateIDs, for: user)
             let levels = try await forecasts.levelsInReach(
-                routine, templates: templates, overrides: Self.overrides(routine, templates: templates, last: last),
+                [(routine: routine, overrides: Self.overrides(routine, templates: templates, last: last))], templates: templates,
                 at: instant, energy: energy, for: user)
-            suggested = card.with(inReach: Array(levels.prefix(2)))
+            suggested = card.with(inReach: Array(levels[0].prefix(2)))
         }
         // Those never done keep the library's order, after the rest.
         let order = cards.enumerated().sorted {

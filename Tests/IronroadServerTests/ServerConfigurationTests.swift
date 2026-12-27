@@ -59,6 +59,14 @@ struct ServerConfigurationTests {
         #expect(configuration.mixingEnabled)
     }
 
+    /// Ollie, 27 December 2026: "Let's try and deliver a slice at a time". An
+    /// unknown name here would stop the live server starting.
+    @Test("The live server has Train's lifts on and none of its later parts")
+    func productionRunsTrainsFirstPart() throws {
+        let live = try productionEnvironment().merging(["PUSH_ENABLED": "false"]) { _, new in new }
+        #expect(try ServerConfiguration.fromEnvironment(environment(extra: live)).trainParts == [.lift])
+    }
+
     /// New workouts are scored under version 9, which outfits bring. Version 8
     /// is what they fall back to if outfits are ever turned off, so the neglect
     /// bonus, the custom lifts and the repetition limit stay.

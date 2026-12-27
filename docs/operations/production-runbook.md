@@ -1659,6 +1659,20 @@ and deploy the same image. Workouts already paid keep what they earned.
   the comeback bonus. If you go back to it before any workout is stamped version 9
   ("Gear engine", above), set `IRONROAD_COMEBACK_BONUS` to `"false"` first.
 
+### Train: take the tab away with its switch
+
+`IRONROAD_TRAIN_PARTS` in `fly.toml` names the parts of Train that are on, with commas
+between: `lift`, `run`, `watch`, `lockScreen`, `watchRun`, `machines`. A name the server
+does not know stops it starting. It has been `"lift"` since the first look
+(`sh-train-first-look`, 27 December 2026). Whatever it says, only the owner has any of it.
+
+- To take the TRAIN tab away, set it to `""` and deploy the same image. The app asks
+  `GET /train` each time it opens, so the tab goes at the next answer. It stays while a
+  workout is open, and on a phone with no signal, which goes by the last answer it had.
+- App 0.2.0 only shows routines and cannot log a set, so nothing is lost by it. Later,
+  a lift already in the Log stays there and keeps its XP.
+- Apps before 0.2.0 never ask, and have no such tab.
+
 ### Going back from scoring version 8
 
 This setting does nothing while the lifting outfits count, so switch those off first

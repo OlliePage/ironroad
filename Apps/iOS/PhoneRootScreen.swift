@@ -570,7 +570,8 @@ struct PhoneRootScreen: View {
             }
         }
         .animation(.snappy(duration: 0.3), value: outcomeInbox.banner?.id)
-        .modifier(LiveWorkoutHost(store: liveWorkout, place: place.train, layout: shellLayout, isInFront: workoutIsInFront))
+        .modifier(LiveWorkoutHost(store: liveWorkout, place: place.train, layout: shellLayout, isInFront: workoutIsInFront,
+                                  openTrain: openTrain))
         .task { widgetPublisher.synchronize() }
         .onOpenURL { url in
             PhoneSkillsWidgetRoute.open(url, shell: &shell) {
@@ -1055,9 +1056,15 @@ struct PhoneRootScreen: View {
                        isPad: shellLayout.style == .pad, isOnTrain: shell.openDestination == .train,
                        configurationVersion: settings.configurationVersion,
                        // A workout is paid from the newest Energy reading taken before
-                       // it started, so it is read as the page opens.
-                       readEnergy: { [runsLiveRefreshes, energyStore] in if runsLiveRefreshes { await energyStore.refresh() } },
-                       openTrain: { if shell.openDestination != .train { shell.select(.train) } })
+                       // it started, so it is read as the page opens. A look is not paid.
+                       readEnergy: { [runsLiveRefreshes, energyStore, liveWorkout] in
+                           if runsLiveRefreshes, liveWorkout.canLog { await energyStore.refresh() }
+                       },
+                       openTrain: openTrain)
+    }
+
+    private func openTrain() {
+        if shell.openDestination != .train { shell.select(.train) }
     }
 
     private var randomEventNotice: RandomEventNotice? {

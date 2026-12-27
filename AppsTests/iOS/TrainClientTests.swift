@@ -98,9 +98,9 @@ struct TrainClientTests {
         let defaults = UserDefaults(suiteName: "train-\(UUID().uuidString)")!
     }
 
-    private func store(_ account: Account, isReady: Bool = true) -> LiveWorkoutStore {
+    private func store(_ account: Account, isReady: Bool = true, canLog: Bool = true) -> LiveWorkoutStore {
         LiveWorkoutStore(.init(client: { account.client }, scope: { account.scope }, energy: { nil },
-                               now: { Date(timeIntervalSince1970: 1_798_394_400) }, isReady: isReady,
+                               now: { Date(timeIntervalSince1970: 1_798_394_400) }, isReady: isReady, canLog: canLog,
                                defaults: account.defaults))
     }
 
@@ -195,5 +195,52 @@ struct TrainClientTests {
         #expect(going.title == TrainFixture.start.title)
         try await store.start(routineID: "push-a")
         #expect(store.workout == going)
+    }
+
+    // MARK: - The first look
+
+    /// Every file the app has kept, wherever that is, inside a folder named Train.
+    private static func keptFiles() -> [String] {
+        let home = URL(fileURLWithPath: NSHomeDirectory())
+        return (FileManager.default.enumerator(at: home, includingPropertiesForKeys: nil)?.allObjects as? [URL] ?? [])
+            .map(\.path).filter { $0.split(separator: "/").contains("Train") }
+    }
+
+    @Test("Until a set can be logged a workout is looked at and left, and nothing is sent or kept")
+    func firstLook() async throws {
+        let account = Account(), store = store(account, canLog: false), sent = Sent()
+        let home = try home([.lift]), start = try APIJSONCoding.encode(TrainFixture.start)
+        account.client = SkillsAPIClient(baseURL: URL(string: "https://example.invalid")!, readKey: "read", appWriteKey: "write",
+                                         transport: { request in
+            sent.add(request)
+            if request.httpMethod != "GET" { Issue.record("The look sent \(request.httpMethod ?? "") \(request.url?.path ?? "")") }
+            return (request.url!.path == "/train" ? home : start,
+                    HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+        })
+        await store.refreshHome()
+        await store.read(routineID: "push-a")
+        try await store.start(routineID: "push-a")
+        #expect(store.workout?.title == TrainFixture.start.title)
+        // The app is closed in the middle of it: the look has simply ended.
+        #expect(self.store(account, canLog: false).workout == nil)
+        store.leave()
+        #expect(store.workout == nil && store.home != nil && store.showsTrain)
+        // It can be opened again, and another player finds none of it.
+        try await store.start(routineID: "push-a")
+        #expect(store.workout != nil)
+        account.scope = "two"
+        store.accountChanged()
+        #expect(store.workout == nil)
+        #expect(sent.count == 4)
+        #expect(Self.keptFiles() == [])
+    }
+
+    @Test("Leave never throws away a workout whose sets can be logged")
+    func leaveKeepsALoggedWorkout() async throws {
+        let account = Account(), store = store(account)
+        account.client = client(200, try APIJSONCoding.encode(TrainFixture.start))
+        try await store.start(routineID: "push-a")
+        store.leave()
+        #expect(store.workout != nil)
     }
 }
