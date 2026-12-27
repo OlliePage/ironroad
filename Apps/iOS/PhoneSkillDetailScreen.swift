@@ -17,6 +17,8 @@ struct PhoneSkillDetailScreen: View {
     @StateObject private var ledgerModel: PhoneSkillLedgerViewModel
     @StateObject private var liftsModel: PhoneSkillLiftsViewModel
     @StateObject private var decayPause: PhoneDecayPauseStore
+    /// The tab's own record of what is open, or nil where this page stands alone.
+    private let place: SkillsPlace?
 
     init(
         snapshot: SkillSnapshot,
@@ -26,8 +28,10 @@ struct PhoneSkillDetailScreen: View {
         refreshSkills: (@MainActor () async -> Void)? = nil,
         ledgerRequest: PhoneSkillLedgerRequest? = nil,
         liftsRequest: (@Sendable (URL, String, Skill) async throws -> SkillLiftsPayload)? = nil,
-        decayPauseStore: PhoneDecayPauseStore? = nil
+        decayPauseStore: PhoneDecayPauseStore? = nil,
+        place: SkillsPlace? = nil
     ) {
+        self.place = place
         _decayPause = StateObject(wrappedValue: decayPauseStore ?? PhoneDecayPauseStore(settings: settings))
         initialSnapshot = snapshot
         self.skillGridViewModel = skillGridViewModel
@@ -35,14 +39,14 @@ struct PhoneSkillDetailScreen: View {
         self.xpFinalizationRevision = xpFinalizationRevision
         self.refreshSkills = refreshSkills ?? { await skillGridViewModel.refresh() }
         _ledgerModel = StateObject(
-            wrappedValue: PhoneSkillLedgerViewModel(
+            wrappedValue: place?.ledger(for: snapshot.skill, settings: settings) ?? PhoneSkillLedgerViewModel(
                 skill: snapshot.skill,
                 settings: settings,
                 request: ledgerRequest
             )
         )
         _liftsModel = StateObject(
-            wrappedValue: PhoneSkillLiftsViewModel(
+            wrappedValue: place?.liftList(for: snapshot.skill, settings: settings) ?? PhoneSkillLiftsViewModel(
                 skill: snapshot.skill,
                 settings: settings,
                 request: liftsRequest
@@ -61,7 +65,7 @@ struct PhoneSkillDetailScreen: View {
                         PhoneSkillStandingRow(snapshot: snapshot,
                             isPaused: decayPause.presentation(at: context.date).isClosed, now: context.date)
                     }
-                    PhoneSkillTrainingHistory(weeklyXP: ledgerModel.payload?.weeklyXP)
+                    PhoneSkillTrainingHistory(weeklyXP: ledgerModel.payload?.weeklyXP, chosenWeek: chosenWeek)
                     // A lifting skill's lifts replace the inline XP ledger
                     // (D9, plan 2026-09-27): the ledger moves one level down,
                     // behind its own row. Every other skill is unchanged.
@@ -121,8 +125,12 @@ struct PhoneSkillDetailScreen: View {
         )
     }
 
+    private var chosenWeek: Binding<Date?>? {
+        place.map { place in Binding(get: { place.week }, set: { place.week = $0 }) }
+    }
+
     private var xpLedgerRow: some View {
-        NavigationLink {
+        SkillsLink(route: .xpHistory(snapshot.skill)) {
             PhoneSkillXPLedgerScreen(snapshot: snapshot, settings: settings, viewModel: ledgerModel)
                 .phoneShellNavigationDepth(PhoneShellNavigationDepth.secondPush)
         } label: {
@@ -145,7 +153,6 @@ struct PhoneSkillDetailScreen: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("phone.skill.\(snapshot.skill.rawValue).xp-ledger")
-        .phoneLinkIndicatorHidden()
     }
 
     private var snapshot: SkillSnapshot {
@@ -174,14 +181,13 @@ struct PhoneSkillDetailScreen: View {
                     .minimumScaleFactor(0.7)
                     .lineLimit(1)
 
-                Text(snapshot.isAtMaximumLevel ? "MASTERED" : "CURRENT LEVEL")
+                Text(snapshot.levelCaption)
                     .font(IronroadStyle.font(.label, size: 14))
                     .tracking(1)
                     .foregroundStyle(IronroadStyle.header)
 
                 StackedLevel(current: snapshot.displayedCurrentLevel, base: snapshot.level, size: 28,
-                    currentColourOverride: snapshot.displayedCurrentLevel == snapshot.level
-                        && (snapshot.peakLevel.map { snapshot.level < $0 } ?? false) ? IronroadStyle.decayText : nil)
+                    currentColourOverride: snapshot.belowPeakColour)
                     .frame(width: 76, height: 56, alignment: .leading)
 
                 progressBlock
@@ -205,10 +211,10 @@ struct PhoneSkillDetailScreen: View {
 
     @ViewBuilder
     private var progressBlock: some View {
-        if let remaining = snapshot.xpToNextLevel, !snapshot.isAtMaximumLevel {
+        if let nextLevel = snapshot.nextLevelText {
             VStack(alignment: .leading, spacing: 4) {
                 SkillProgressBar(progress: snapshot.progress, isDecaying: snapshot.isDecaying, height: 6, showsTrack: true)
-                Text("\(XPFormat.whole(remaining)) XP to level \(snapshot.level + 1)")
+                Text(nextLevel)
                     .font(.system(size: 11, weight: .heavy))
                     .foregroundStyle(IronroadStyle.header)
                     .lineLimit(1)
@@ -234,10 +240,25 @@ struct PhoneSkillDetailScreen: View {
     }
 
     private var xpLedger: some View {
-        PhoneSkillXPLedgerScreen(snapshot: snapshot, settings: settings, viewModel: ledgerModel)
+        PhoneSkillXPLedgerScreen(snapshot: snapshot, settings: settings, viewModel: ledgerModel, place: place)
             .ledgerContent
     }
 
+}
+
+extension SkillSnapshot {
+    var levelCaption: String { isAtMaximumLevel ? "MASTERED" : "CURRENT LEVEL" }
+
+    /// Nil at the last level, which has nothing after it.
+    var nextLevelText: String? {
+        guard let remaining = xpToNextLevel, !isAtMaximumLevel else { return nil }
+        return "\(XPFormat.whole(remaining)) XP to level \(level + 1)"
+    }
+
+    /// Red while training has yet to win back what decay took.
+    var belowPeakColour: Color? {
+        displayedCurrentLevel == level && (peakLevel.map { level < $0 } ?? false) ? IronroadStyle.decayText : nil
+    }
 }
 
 /// Tests and previews hand the skill page a fixed first page of history
@@ -367,12 +388,15 @@ final class PhoneSkillLedgerViewModel: ObservableObject {
     }
 }
 
-private struct PhoneSkillActiveEffectsPanel: View {
+struct PhoneSkillActiveEffectsPanel: View {
     let skill: Skill
     let effects: [SkillActiveEffectPayload]
     let isLoading: Bool
     let errorMessage: String?
     let retry: () -> Void
+    @Environment(\.shellLayout) private var shellLayout
+    /// Read from further away on iPad.
+    private var small: CGFloat { shellLayout.style == .pad ? 15 : 12 }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -384,7 +408,7 @@ private struct PhoneSkillActiveEffectsPanel: View {
                 Spacer(minLength: 8)
 
                 Text(statusLabel)
-                    .font(IronroadStyle.font(.label, size: 12))
+                    .font(IronroadStyle.font(.label, size: small))
                     .tracking(0.55)
                     .foregroundStyle(statusColour)
             }
@@ -458,13 +482,15 @@ private struct PhoneSkillActiveEffectsPanel: View {
             }
         }
         .padding(14)
-        .stoneSurface(
+        .skillsPanel(
             IronroadStyle.phoneWell,
             border: effects.isEmpty
                 ? IronroadStyle.phoneBronze.opacity(0.76)
                 : IronroadStyle.progress.opacity(0.8),
             cornerRadius: 4,
-            seed: skill.designSeed &+ 2_500
+            seed: skill.designSeed &+ 2_500,
+            padFill: IronroadStyle.phoneRail.opacity(0.93),
+            padBorder: IronroadStyle.progress.opacity(0.7)
         )
     }
 
@@ -482,6 +508,9 @@ private struct PhoneSkillActiveEffectsPanel: View {
 
 private struct PhoneSkillActiveEffectRow: View {
     let effect: SkillActiveEffectPayload
+    @Environment(\.shellLayout) private var shellLayout
+    /// Read from further away on iPad.
+    private var small: CGFloat { shellLayout.style == .pad ? 15 : 12 }
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
@@ -505,7 +534,7 @@ private struct PhoneSkillActiveEffectRow: View {
                     .foregroundStyle(IronroadStyle.muted)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(effectMetadata)
-                    .font(IronroadStyle.font(.label, size: 12))
+                    .font(IronroadStyle.font(.label, size: small))
                     .tracking(0.45)
                     .foregroundStyle(IronroadStyle.progress)
             }
@@ -532,10 +561,16 @@ private struct PhoneSkillActiveEffectRow: View {
     }
 }
 
-private struct PhoneSkillXPLedgerScreen: View {
+struct PhoneSkillXPLedgerScreen: View {
     let snapshot: SkillSnapshot
     @ObservedObject var settings: ConnectionSettings
     @ObservedObject var viewModel: PhoneSkillLedgerViewModel
+    var place: SkillsPlace?
+    /// The size of an iPad row's picture; nil draws the iPhone's rows. On iPad
+    /// the list's heading stands still above it, so it is not drawn here.
+    var padPicture: CGFloat?
+    /// The mindful award an iPad has unfolded under its row.
+    var award: Binding<SkillsRoute?>?
 
     var body: some View {
         ZStack {
@@ -603,8 +638,9 @@ private struct PhoneSkillXPLedgerScreen: View {
         )
     }
 
+    /// Nothing but the list, for the iPhone's skill page and the iPad's column.
     @ViewBuilder
-    fileprivate var ledgerContent: some View {
+    var ledgerContent: some View {
         if viewModel.isLoading, viewModel.payload == nil {
             PhoneSkillLedgerMessagePanel(
                 title: "LOADING TRAINING...",
@@ -632,88 +668,56 @@ private struct PhoneSkillXPLedgerScreen: View {
                     seed: snapshot.skill.designSeed &+ 2_612
                 )
             } else {
-                HStack(alignment: .firstTextBaseline) {
-                    Text("TRAINING HISTORY")
-                        .font(IronroadStyle.gameFont(size: 18))
-                        .foregroundStyle(IronroadStyle.figure)
-                    Spacer()
-                    Text("NEWEST FIRST")
-                        .font(IronroadStyle.font(.label, size: 12))
-                        .tracking(0.55)
-                        .foregroundStyle(IronroadStyle.header)
+                if padPicture == nil {
+                    heading
+                        .padding(.horizontal, 3)
+                        .padding(.top, 4)
                 }
-                .padding(.horizontal, 3)
-                .padding(.top, 4)
 
                 ForEach(payload.entries.filter { !SkillLedgerAdjustmentFold.folds($0) }) { entry in
-                    if canOpenSetLedger(entry),
-                       let sourceConfigurationVersion = viewModel.payloadConfigurationVersion
-                    {
-                        NavigationLink {
-                            PhoneSkillSetLedgerScreen(
-                                entry: entry,
-                                skill: snapshot.skill,
-                                settings: settings,
-                                sourceConfigurationVersion: sourceConfigurationVersion
-                            )
-                            .phoneShellNavigationDepth(
-                                PhoneShellNavigationDepth.secondPush
-                            )
+                    let route = SkillsRoute.opened(by: entry, of: snapshot.skill,
+                                                   version: viewModel.payloadConfigurationVersion)
+                    if let padPicture, let award, let route, case .mindful(_, _, let version) = route {
+                        PadSkillsAward(
+                            entry: entry, version: version,
+                            words: PhoneSkillLedgerEntryRow(entry: entry, skill: snapshot.skill, opens: route),
+                            picture: padPicture, settings: settings, isOpen: award.wrappedValue == route,
+                            toggle: { award.wrappedValue = award.wrappedValue == route ? nil : route })
+                    } else if let route {
+                        SkillsLink(route: route) {
+                            SkillsDestination(route: route, place: place, settings: settings)
                         } label: {
-                            PhoneSkillLedgerEntryRow(
-                                entry: entry,
-                                skill: snapshot.skill,
-                                showsSetDisclosure: true
-                            )
+                            row(entry, opens: route)
                         }
                         .buttonStyle(.plain)
-                        .phoneLinkIndicatorHidden()
-                    } else if let destination = SkillLedgerWorkoutDestination(entry: entry) {
-                        NavigationLink {
-                            PhoneWorkoutDetailScreen(
-                                summary: WorkoutSummaryPayload(id: destination.workoutID,
-                                    title: destination.title, startedAt: nil, endedAt: entry.occurredAt,
-                                    exerciseCount: 0, attributions: [], detailsAvailable: true),
-                                settings: settings, xpFinalizationRevision: 0,
-                                detailRequest: { url, key, _ in
-                                    let client = SkillsAPIClient(baseURL: url, readKey: key)
-                                    let detail = try await destination.load { id, original in
-                                        do { return try await client.workout(id: id, frozenOriginal: original) }
-                                        catch SkillsAPIError.server(status: 404) { return nil }
-                                    }
-                                    guard let detail else { throw SkillsAPIError.server(status: 404) }
-                                    return detail
-                                }, depth: PhoneShellNavigationDepth.secondPush)
-                                .phoneShellNavigationDepth(PhoneShellNavigationDepth.secondPush)
-                        } label: { PhoneSkillLedgerEntryRow(entry: entry, skill: snapshot.skill) }
-                        .buttonStyle(.plain).phoneLinkIndicatorHidden()
-                    } else if entry.kind.lowercased() == "earned",
-                              entry.exerciseIndex == nil,
-                              DerivedAwards.healthAwardKind(awardID: entry.workoutID, skills: [snapshot.skill]) == .mindfulSession,
-                              let version = viewModel.payloadConfigurationVersion {
-                        PhoneMindfulLedgerLink(entry: entry, settings: settings,
-                                               sourceConfigurationVersion: version)
+                        .accessibilityIdentifier(route.linkIdentifier)
                     } else {
-                        PhoneSkillLedgerEntryRow(
-                            entry: entry,
-                            skill: snapshot.skill
-                        )
+                        row(entry, opens: nil)
                     }
                 }
 
                 let adjustments = payload.entries.filter(SkillLedgerAdjustmentFold.folds)
                 if !adjustments.isEmpty {
-                    SkillLedgerAdjustmentFold(entries: adjustments, skill: snapshot.skill)
+                    SkillLedgerAdjustmentFold(entries: adjustments, skill: snapshot.skill,
+                                              isExpanded: showsAdjustments, padPicture: padPicture)
                 }
 
                 if payload.hasMore, payload.nextCursor != nil {
-                    Button { Task { await viewModel.loadMore() } } label: {
-                        Text(viewModel.isLoading ? "LOADING…" : "LOAD OLDER HISTORY")
-                            .padding(.vertical, 12).frame(maxWidth: .infinity).contentShape(Rectangle())
+                    if padPicture == nil {
+                        Button { Task { await viewModel.loadMore() } } label: {
+                            Text(olderTitle)
+                                .padding(.vertical, 12).frame(maxWidth: .infinity).contentShape(Rectangle())
+                        }
+                        .font(IronroadStyle.font(.label, size: 14))
+                        .foregroundStyle(IronroadStyle.header)
+                        .disabled(viewModel.isLoading)
+                    } else {
+                        Button { Task { await viewModel.loadMore() } } label: {
+                            PadSkillsQuietButtonLabel(title: olderTitle)
+                        }
+                        .buttonStyle(.plain).padHover().disabled(viewModel.isLoading)
+                        .accessibilityIdentifier("pad.skills.older-history")
                     }
-                    .font(IronroadStyle.font(.label, size: 14))
-                    .foregroundStyle(IronroadStyle.header)
-                    .disabled(viewModel.isLoading)
                 } else if payload.hasMore {
                     PhoneSkillLedgerMessagePanel(title: "OLDER ENTRIES REMAIN",
                         message: "Older XP remains included in your total balance.", colour: IronroadStyle.header,
@@ -731,8 +735,49 @@ private struct PhoneSkillXPLedgerScreen: View {
         }
     }
 
-    private func canOpenSetLedger(_ entry: SkillLedgerEntryPayload) -> Bool {
-        SkillSetLedgerResolver.isEligible(entry)
+    private var olderTitle: String { viewModel.isLoading ? "LOADING…" : "LOAD OLDER HISTORY" }
+
+    var heading: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text("TRAINING HISTORY")
+                .font(IronroadStyle.gameFont(size: 18))
+                .foregroundStyle(IronroadStyle.figure)
+            Spacer()
+            Text("NEWEST FIRST")
+                .font(IronroadStyle.font(.label, size: padPicture == nil ? 12 : 15))
+                .tracking(0.55)
+                .foregroundStyle(IronroadStyle.header)
+        }
+    }
+
+    /// For an iPad's skill column, which holds the list itself.
+    @ViewBuilder
+    var listWithHeading: some View {
+        if let entries = viewModel.payload?.entries, !entries.isEmpty { heading.padding(.top, 4) }
+        ledgerContent
+    }
+
+    private var showsAdjustments: Binding<Bool>? {
+        place.map { place in Binding(get: { place.showsAdjustments }, set: { place.showsAdjustments = $0 }) }
+    }
+
+    @ViewBuilder
+    private func row(_ entry: SkillLedgerEntryPayload, opens route: SkillsRoute?) -> some View {
+        let words = PhoneSkillLedgerEntryRow(entry: entry, skill: snapshot.skill, opens: route)
+        if let padPicture {
+            PadSkillsHistoryRow(words: words, picture: padPicture, opensWorkout: route?.isWorkout == true)
+        } else { words }
+    }
+}
+
+extension PhoneSkillLedgerEntryRow {
+    init(entry: SkillLedgerEntryPayload, skill: Skill, opens route: SkillsRoute?) {
+        self.init(entry: entry, skill: skill)
+        switch route {
+        case .sets: showsSetDisclosure = true
+        case .mindful: showsHealthDisclosure = true
+        default: break
+        }
     }
 }
 
@@ -741,7 +786,10 @@ private struct PhoneSkillXPLedgerScreen: View {
 private struct SkillLedgerAdjustmentFold: View {
     let entries: [SkillLedgerEntryPayload]
     let skill: Skill
-    @State private var isExpanded = false
+    /// Kept by the tab where there is one, so the fold outlives its column.
+    var isExpanded: Binding<Bool>?
+    var padPicture: CGFloat?
+    @State private var isExpandedHere = false
 
     static func folds(_ entry: SkillLedgerEntryPayload) -> Bool {
         [SkillLedgerEntryKind.projectionAdjustment, SkillLedgerEntryKind.awardAdjustment,
@@ -749,9 +797,12 @@ private struct SkillLedgerAdjustmentFold: View {
     }
 
     var body: some View {
-        PhoneFoldSection(title: "XP ADJUSTMENTS", isExpanded: $isExpanded, seed: skill.designSeed &+ 2_620,
+        PhoneFoldSection(title: "XP ADJUSTMENTS", isExpanded: isExpanded ?? $isExpandedHere, seed: skill.designSeed &+ 2_620,
                          toggleIdentifier: "phone.skill.\(skill.rawValue).adjustments") {
-            ForEach(entries) { PhoneSkillLedgerEntryRow(entry: $0, skill: skill) }
+            ForEach(entries) { entry in
+                let words = PhoneSkillLedgerEntryRow(entry: entry, skill: skill)
+                if let padPicture { PadSkillsHistoryRow(words: words, picture: padPicture) } else { words }
+            }
         }
     }
 }
@@ -824,20 +875,14 @@ struct PhoneSkillLedgerEntryRow: View {
 
                 Spacer(minLength: 0)
 
-                if let statusLabel, awardKind == "earned" || awardKind == "granted" {
-                    Text(statusLabel)
+                if let shownStatus {
+                    Text(shownStatus)
                         .font(IronroadStyle.font(.label, size: 12))
                         .lineLimit(1)
                         .tracking(0.45)
-                        .foregroundStyle(
-                            (showsSetDisclosure || showsHealthDisclosure)
-                                ? IronroadStyle.figure
-                                : awardKind == "granted"
-                                    ? IronroadStyle.levelUp
-                                    : IronroadStyle.lagging
-                        )
+                        .foregroundStyle(statusColour)
 
-                    if showsSetDisclosure || showsHealthDisclosure {
+                    if opensDetail {
                         PhoneLinkChevron()
                             .foregroundStyle(IronroadStyle.figure)
                     }
@@ -883,9 +928,13 @@ struct PhoneSkillLedgerEntryRow: View {
 
     /// With the time where no page behind the row can say it: two walks on one
     /// day would otherwise read the same.
+    var dayText: String {
+        showsSetDisclosure || showsHealthDisclosure ? PhoneSkillDetailFormat.ledgerDay(entry.occurredAt)
+            : PhoneSkillDetailFormat.ledgerDayAndTime(entry.occurredAt)
+    }
+
     private var dayLabel: some View {
-        Text(showsSetDisclosure || showsHealthDisclosure ? PhoneSkillDetailFormat.ledgerDay(entry.occurredAt)
-             : PhoneSkillDetailFormat.ledgerDayAndTime(entry.occurredAt))
+        Text(dayText)
             .font(IronroadStyle.font(.body, size: 12))
             .lineLimit(1)
             .foregroundStyle(IronroadStyle.muted)
@@ -894,11 +943,11 @@ struct PhoneSkillLedgerEntryRow: View {
     /// The subtitle line under the headline: the Hevy workout that holds a
     /// parented activity's receipt, or the entry's own workout title for
     /// everything else (unchanged behaviour).
-    private var entrySubtitle: String {
+    var entrySubtitle: String {
         entry.energyCheck?.historyComparison ?? entry.parentWorkoutTitle ?? entry.workoutTitle
     }
 
-    private var entryDetail: String {
+    var entryDetail: String {
         // Not "a night without practice": decay only starts once a skill's
         // own grace (7 to 21 days, per group) has fully elapsed, so a single
         // missed night is never the cause (third review, nit). Distinct from
@@ -938,7 +987,7 @@ struct PhoneSkillLedgerEntryRow: View {
         isActivity && entry.parentWorkoutID == nil
     }
 
-    private var awardKind: String {
+    var awardKind: String {
         entry.kind.lowercased()
     }
 
@@ -950,9 +999,9 @@ struct PhoneSkillLedgerEntryRow: View {
         awardKind == SkillLedgerEntryKind.decay
     }
 
-    private var signedAmountText: String { EnergyHistoryPresentation.signedXP(entry.xp) }
+    var signedAmountText: String { EnergyHistoryPresentation.signedXP(entry.xp) }
 
-    private var kindLabel: String {
+    var kindLabel: String {
         switch awardKind {
         case "earned": "EARNED"
         case "granted": "GRANTED"
@@ -967,7 +1016,7 @@ struct PhoneSkillLedgerEntryRow: View {
         }
     }
 
-    private var entryColour: Color {
+    var entryColour: Color {
         if entry.energyCheck != nil || awardKind.hasSuffix("_adjustment") {
             return EnergyHistoryPresentation.colour(entry.xp)
         }
@@ -982,7 +1031,7 @@ struct PhoneSkillLedgerEntryRow: View {
     private var healthAwardKind: HealthAwardKind? { entry.healthAwardKind(for: skill) }
 
     @ViewBuilder
-    private var entryMarkerView: some View {
+    var entryMarkerView: some View {
         if let picture = ExercisePicture.assetName(templateID: entry.exerciseTemplateID) {
             ExercisePictureImage(assetName: picture)
                 .padding(3)
@@ -1018,6 +1067,17 @@ struct PhoneSkillLedgerEntryRow: View {
         }
     }
 
+    var opensDetail: Bool { showsSetDisclosure || showsHealthDisclosure }
+
+    /// Only what training or a grant brought says more about itself.
+    var shownStatus: String? {
+        awardKind == "earned" || awardKind == "granted" ? statusLabel : nil
+    }
+
+    var statusColour: Color {
+        opensDetail ? IronroadStyle.figure : awardKind == "granted" ? IronroadStyle.levelUp : IronroadStyle.lagging
+    }
+
     private var statusLabel: String? {
         if showsSetDisclosure { return "VIEW SETS" }
         if showsHealthDisclosure { return "VIEW DETAILS" }
@@ -1036,13 +1096,17 @@ struct PhoneSkillLedgerEntryRow: View {
 
 /// The final drill-down from one skill-ledger exercise to the immutable set
 /// evidence saved when that workout was scored.
-private struct PhoneSkillSetLedgerScreen: View {
+struct PhoneSkillSetLedgerScreen: View {
     let entry: SkillLedgerEntryPayload
     let skill: Skill
     @ObservedObject var settings: ConnectionSettings
     let sourceConfigurationVersion: Int
     let preloadedWorkout: WorkoutDetailPayload?
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.shellLayout) private var shellLayout
+    private var isPad: Bool { shellLayout.style == .pad }
+    /// Read from further away on iPad.
+    private var small: CGFloat { isPad ? 15 : 12 }
     @StateObject private var viewModel: PhoneSkillSetLedgerViewModel
 
     init(
@@ -1050,7 +1114,8 @@ private struct PhoneSkillSetLedgerScreen: View {
         skill: Skill,
         settings: ConnectionSettings,
         sourceConfigurationVersion: Int,
-        preloadedWorkout: WorkoutDetailPayload? = nil
+        preloadedWorkout: WorkoutDetailPayload? = nil,
+        viewModel: PhoneSkillSetLedgerViewModel? = nil
     ) {
         self.entry = entry
         self.skill = skill
@@ -1058,7 +1123,7 @@ private struct PhoneSkillSetLedgerScreen: View {
         self.sourceConfigurationVersion = sourceConfigurationVersion
         self.preloadedWorkout = preloadedWorkout
         _viewModel = StateObject(
-            wrappedValue: PhoneSkillSetLedgerViewModel(
+            wrappedValue: viewModel ?? PhoneSkillSetLedgerViewModel(
                 entry: entry,
                 skill: skill,
                 settings: settings,
@@ -1077,7 +1142,8 @@ private struct PhoneSkillSetLedgerScreen: View {
                     content
                 }
                 .frame(maxWidth: 560)
-                .padding(.horizontal, 14)
+                // On iPad the column it opens in has its own margin.
+                .padding(.horizontal, isPad ? 0 : 14)
                 .padding(.vertical, 12)
             }
             .scrollIndicators(.hidden)
@@ -1146,7 +1212,45 @@ private struct PhoneSkillSetLedgerScreen: View {
         }
     }
 
+    @ViewBuilder
     private func exerciseHero(_ exercise: WorkoutExercisePayload) -> some View {
+        if isPad {
+            stackedHero(exercise)
+            rule
+        } else {
+            phoneHero(exercise)
+        }
+    }
+
+    /// Parts an iPad's column, which is outlined already, where the iPhone has stone.
+    private var rule: some View {
+        Rectangle().fill(IronroadStyle.muted.opacity(0.28)).frame(height: 1)
+    }
+
+    private func stackedHero(_ exercise: WorkoutExercisePayload) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: isPad ? 13 : 10) {
+                exerciseIcon(exercise)
+                exerciseIdentity(exercise)
+                Spacer(minLength: 0)
+            }
+
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text("\(skill.displayName.uppercased()) XP")
+                    .font(IronroadStyle.font(.label, size: small))
+                    .lineLimit(1)
+                    .tracking(0.45)
+                    .foregroundStyle(IronroadStyle.header)
+                Spacer(minLength: 8)
+                IronroadStyle.numberText("+\(XPFormat.whole(entry.xp))", size: 24)
+                    .foregroundStyle(IronroadStyle.progress)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+        }
+    }
+
+    private func phoneHero(_ exercise: WorkoutExercisePayload) -> some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 12) {
                 exerciseIcon(exercise)
@@ -1156,26 +1260,7 @@ private struct PhoneSkillSetLedgerScreen: View {
             }
             .fixedSize(horizontal: true, vertical: false)
 
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 10) {
-                    exerciseIcon(exercise)
-                    exerciseIdentity(exercise)
-                    Spacer(minLength: 0)
-                }
-
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text("\(skill.displayName.uppercased()) XP")
-                        .font(IronroadStyle.font(.label, size: 12))
-                        .lineLimit(1)
-                        .tracking(0.45)
-                        .foregroundStyle(IronroadStyle.header)
-                    Spacer(minLength: 8)
-                    IronroadStyle.numberText("+\(XPFormat.whole(entry.xp))", size: 24)
-                        .foregroundStyle(IronroadStyle.progress)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                }
-            }
+            stackedHero(exercise)
         }
         .padding(13)
         .stoneSurface(
@@ -1187,7 +1272,18 @@ private struct PhoneSkillSetLedgerScreen: View {
         )
     }
 
+    @ViewBuilder
     private func exerciseIcon(_ exercise: WorkoutExercisePayload) -> some View {
+        if isPad {
+            PadSkillsPicture(templateIDs: [exercise.templateID ?? entry.exerciseTemplateID].compactMap { $0 }, size: 64) {
+                SkillIcon(skill: skill).padding(5)
+            }
+        } else {
+            phoneIcon(exercise)
+        }
+    }
+
+    private func phoneIcon(_ exercise: WorkoutExercisePayload) -> some View {
         Group {
             if let picture = ExercisePicture.assetName(
                 templateID: exercise.templateID ?? entry.exerciseTemplateID
@@ -1210,7 +1306,7 @@ private struct PhoneSkillSetLedgerScreen: View {
     private func exerciseIdentity(_ exercise: WorkoutExercisePayload) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text("EXERCISE \((entry.exerciseIndex ?? 0) + 1)")
-                .font(IronroadStyle.font(.label, size: 12))
+                .font(IronroadStyle.font(.label, size: small))
                 .tracking(0.6)
                 .foregroundStyle(IronroadStyle.header)
 
@@ -1221,13 +1317,13 @@ private struct PhoneSkillSetLedgerScreen: View {
                 .minimumScaleFactor(0.75)
 
             Text(entry.workoutTitle)
-                .font(IronroadStyle.font(.label, size: 12))
+                .font(IronroadStyle.font(.label, size: small))
                 .tracking(0.35)
                 .foregroundStyle(IronroadStyle.muted)
                 .lineLimit(1)
 
             Text(PhoneSkillDetailFormat.ledgerDate(entry.occurredAt))
-                .font(IronroadStyle.font(.body, size: 12))
+                .font(IronroadStyle.font(.body, size: small))
                 .foregroundStyle(IronroadStyle.muted)
         }
     }
@@ -1239,17 +1335,35 @@ private struct PhoneSkillSetLedgerScreen: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
             Text("\(skill.displayName.uppercased()) XP")
-                .font(IronroadStyle.font(.label, size: 12))
+                .font(IronroadStyle.font(.label, size: small))
                 .lineLimit(1)
                 .tracking(0.45)
                 .foregroundStyle(IronroadStyle.header)
         }
     }
 
+    @ViewBuilder
     private var sourceExplanation: some View {
-        VStack(alignment: .leading, spacing: 7) {
+        if isPad {
+            setKey.frame(maxWidth: .infinity, alignment: .leading)
+            rule
+        } else {
+            setKey
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(12)
+                .stoneSurface(
+                    IronroadStyle.phoneWell,
+                    border: IronroadStyle.phoneBronze.opacity(0.72),
+                    cornerRadius: 4,
+                    seed: PhoneSkillDetailFormat.seed(for: entry.id) &+ 107
+                )
+        }
+    }
+
+    private var setKey: some View {
+        VStack(alignment: .leading, spacing: isPad ? 10 : 7) {
             Text("SET KEY")
-                .font(IronroadStyle.gameFont(size: 15))
+                .font(IronroadStyle.gameFont(size: isPad ? 16 : 15))
                 .foregroundStyle(IronroadStyle.figure)
 
             ViewThatFits(in: .horizontal) {
@@ -1267,14 +1381,6 @@ private struct PhoneSkillSetLedgerScreen: View {
                 }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .stoneSurface(
-            IronroadStyle.phoneWell,
-            border: IronroadStyle.phoneBronze.opacity(0.72),
-            cornerRadius: 4,
-            seed: PhoneSkillDetailFormat.seed(for: entry.id) &+ 107
-        )
     }
 
     private func setLegend(colour: Color, title: String) -> some View {
@@ -1283,7 +1389,7 @@ private struct PhoneSkillSetLedgerScreen: View {
                 .fill(colour)
                 .frame(width: 6, height: 6)
             Text(title)
-                .font(IronroadStyle.font(.label, size: 12))
+                .font(IronroadStyle.font(.label, size: small))
                 .tracking(0.45)
                 .foregroundStyle(colour)
         }
@@ -1296,11 +1402,11 @@ private struct PhoneSkillSetLedgerScreen: View {
                 .foregroundStyle(IronroadStyle.figure)
             Spacer()
             Text(setCountLabel(exercise))
-                .font(IronroadStyle.font(.label, size: 12))
+                .font(IronroadStyle.font(.label, size: small))
                 .tracking(0.5)
                 .foregroundStyle(IronroadStyle.header)
         }
-        .padding(.horizontal, 3)
+        .padding(.horizontal, isPad ? 0 : 3)
         .padding(.top, 4)
     }
 
@@ -1312,7 +1418,7 @@ private struct PhoneSkillSetLedgerScreen: View {
                     .lineLimit(1)
                     .foregroundStyle(IronroadStyle.cream)
                 Label("CHECKED AGAINST HISTORY", systemImage: "checkmark.seal.fill")
-                    .font(IronroadStyle.font(.label, size: 12))
+                    .font(IronroadStyle.font(.label, size: small))
                     .tracking(0.45)
                     .foregroundStyle(IronroadStyle.progress)
             }
@@ -1323,11 +1429,12 @@ private struct PhoneSkillSetLedgerScreen: View {
                 .minimumScaleFactor(0.65)
         }
         .padding(12)
-        .stoneSurface(
+        .skillsPanel(
             IronroadStyle.phoneWell,
             border: IronroadStyle.progress.opacity(0.7),
             cornerRadius: 4,
-            seed: PhoneSkillDetailFormat.seed(for: entry.id) &+ 108
+            seed: PhoneSkillDetailFormat.seed(for: entry.id) &+ 108,
+            padBorder: IronroadStyle.progress.opacity(0.7)
         )
     }
 
@@ -1344,7 +1451,7 @@ private struct PhoneSkillSetLedgerScreen: View {
 }
 
 @MainActor
-private final class PhoneSkillSetLedgerViewModel: ObservableObject {
+final class PhoneSkillSetLedgerViewModel: ObservableObject {
     @Published private(set) var exercise: WorkoutExercisePayload?
     @Published private(set) var isLoading = false
     @Published private(set) var errorMessage: String?
@@ -1438,38 +1545,22 @@ private final class PhoneSkillSetLedgerViewModel: ObservableObject {
 private struct PhoneSkillLedgerSetRow: View {
     let set: WorkoutSetPayload
     let skill: Skill
+    @Environment(\.shellLayout) private var shellLayout
+    private var isPad: Bool { shellLayout.style == .pad }
+    /// Read from further away on iPad.
+    private var small: CGFloat { isPad ? 15 : 12 }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            ViewThatFits(in: .horizontal) {
+            if isPad {
                 HStack(spacing: 11) {
                     setMarker
                     setIdentity
                     Spacer(minLength: 6)
-                    setXPColumn
+                    setXPColumn.layoutPriority(1)
                 }
-                .fixedSize(horizontal: true, vertical: false)
-
-                VStack(alignment: .leading, spacing: 7) {
-                    HStack(spacing: 10) {
-                        setMarker
-                        setIdentity
-                        Spacer(minLength: 0)
-                    }
-
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Text("\(skill.displayName.uppercased()) XP")
-                            .font(IronroadStyle.font(.label, size: 12))
-                            .lineLimit(1)
-                            .tracking(0.4)
-                            .foregroundStyle(IronroadStyle.header)
-                        Spacer(minLength: 8)
-                        IronroadStyle.numberText(xpValueText, size: 22)
-                            .foregroundStyle(statusColour)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
-                    }
-                }
+            } else {
+                measures
             }
 
             HStack(spacing: 7) {
@@ -1477,14 +1568,14 @@ private struct PhoneSkillLedgerSetRow: View {
                     .fill(statusColour)
                     .frame(width: 6, height: 6)
                 Text(statusLabel)
-                    .font(IronroadStyle.font(.label, size: 12))
+                    .font(IronroadStyle.font(.label, size: small))
                     .tracking(0.5)
                     .foregroundStyle(statusColour)
 
                 Spacer(minLength: 4)
 
                 if let rpe = set.rpe {
-                    IronroadStyle.numberText("RPE \(PhoneSkillDetailFormat.number(rpe))", size: 12)
+                    IronroadStyle.numberText("RPE \(PhoneSkillDetailFormat.number(rpe))", size: small)
                         .tracking(0.35)
                         .foregroundStyle(IronroadStyle.muted)
                 }
@@ -1492,14 +1583,14 @@ private struct PhoneSkillLedgerSetRow: View {
 
             if !set.isScored, let message = set.message {
                 Text(message)
-                    .font(IronroadStyle.font(.body, size: 14))
+                    .font(IronroadStyle.font(.body, size: isPad ? 15 : 14))
                     .foregroundStyle(IronroadStyle.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .stoneSurface(
+        .skillsPanel(
             set.isScored ? IronroadStyle.phoneRail : IronroadStyle.well,
             border: set.isScored
                 ? IronroadStyle.phoneBronze.opacity(0.82)
@@ -1507,6 +1598,39 @@ private struct PhoneSkillLedgerSetRow: View {
             cornerRadius: 4,
             seed: UInt64(4_000 + max(0, set.index))
         )
+    }
+
+    private var measures: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 11) {
+                setMarker
+                setIdentity
+                Spacer(minLength: 6)
+                setXPColumn
+            }
+            .fixedSize(horizontal: true, vertical: false)
+
+            VStack(alignment: .leading, spacing: 7) {
+                HStack(spacing: 10) {
+                    setMarker
+                    setIdentity
+                    Spacer(minLength: 0)
+                }
+
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text("\(skill.displayName.uppercased()) XP")
+                        .font(IronroadStyle.font(.label, size: small))
+                        .lineLimit(1)
+                        .tracking(0.4)
+                        .foregroundStyle(IronroadStyle.header)
+                    Spacer(minLength: 8)
+                    IronroadStyle.numberText(xpValueText, size: 22)
+                        .foregroundStyle(statusColour)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                }
+            }
+        }
     }
 
     private var setMarker: some View {
@@ -1532,7 +1656,7 @@ private struct PhoneSkillLedgerSetRow: View {
                 .minimumScaleFactor(0.75)
 
             Text(PhoneSkillDetailFormat.setType(set.type))
-                .font(IronroadStyle.font(.label, size: 12))
+                .font(IronroadStyle.font(.label, size: small))
                 .tracking(0.45)
                 .foregroundStyle(IronroadStyle.header)
         }
@@ -1545,7 +1669,7 @@ private struct PhoneSkillLedgerSetRow: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
             Text("\(skill.displayName.uppercased()) XP")
-                .font(IronroadStyle.font(.label, size: 12))
+                .font(IronroadStyle.font(.label, size: small))
                 .lineLimit(1)
                 .tracking(0.4)
                 .foregroundStyle(IronroadStyle.header)
@@ -1592,7 +1716,7 @@ private enum PhoneSkillSetLedgerError: LocalizedError {
     }
 }
 
-private struct PhoneSkillLedgerMessagePanel: View {
+struct PhoneSkillLedgerMessagePanel: View {
     let title: String
     let message: String
     var colour: Color = IronroadStyle.cream
@@ -1638,11 +1762,12 @@ private struct PhoneSkillLedgerMessagePanel: View {
         }
         .frame(maxWidth: .infinity)
         .padding(16)
-        .stoneSurface(
+        .skillsPanel(
             IronroadStyle.phoneWell,
             border: colour.opacity(0.65),
             cornerRadius: 4,
-            seed: seed
+            seed: seed,
+            padBorder: colour.opacity(0.5)
         )
     }
 }
@@ -1981,28 +2106,6 @@ private enum PhoneSkillDetailFormat {
     }
 }
 
-/// Shared by training history and the isolated native navigation proof.
-private struct PhoneMindfulLedgerLink: View {
-    let entry: SkillLedgerEntryPayload
-    @ObservedObject var settings: ConnectionSettings
-    let sourceConfigurationVersion: Int
-    var healthPreferences: UserDefaults = .standard
-
-    var body: some View {
-        NavigationLink {
-            PhoneMindfulAwardDetailScreen(entry: entry, settings: settings,
-                sourceConfigurationVersion: sourceConfigurationVersion,
-                healthPreferences: healthPreferences)
-                .phoneShellNavigationDepth(PhoneShellNavigationDepth.secondPush)
-        } label: {
-            PhoneSkillLedgerEntryRow(entry: entry, skill: .prayer, showsHealthDisclosure: true)
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("phone.mindful.award.open")
-        .phoneLinkIndicatorHidden()
-    }
-}
-
 #if DEBUG
 struct PhoneMindfulDetailProofScreen: View {
     @MainActor static func makeSettings() -> ConnectionSettings {
@@ -2030,9 +2133,14 @@ struct PhoneMindfulDetailProofScreen: View {
                 VStack(alignment: .leading, spacing: 16) {
                     Text("ISOLATED DEMO · NO HEALTH READS")
                         .font(IronroadStyle.font(.body)).foregroundStyle(IronroadStyle.header)
-                    PhoneMindfulLedgerLink(entry: entry, settings: settings,
-                        sourceConfigurationVersion: settings.configurationVersion,
-                        healthPreferences: healthPreferences)
+                    let route = SkillsRoute.mindful(.prayer, entry, version: settings.configurationVersion)
+                    SkillsLink(route: route) {
+                        SkillsDestination(route: route, place: nil, settings: settings, healthPreferences: healthPreferences)
+                    } label: {
+                        PhoneSkillLedgerEntryRow(entry: entry, skill: .prayer, opens: route)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier(route.linkIdentifier)
                     Spacer()
                 }.padding(14)
             }

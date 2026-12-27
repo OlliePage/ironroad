@@ -6,57 +6,80 @@ struct PhoneSkillStandingRow: View {
     let snapshot: SkillSnapshot
     let isPaused: Bool
     let now: Date
+    @Environment(\.shellLayout) private var shellLayout
+    private var isPad: Bool { shellLayout.style == .pad }
 
     var body: some View {
         let standing = SkillStandingPresentation(level: snapshot.level, peakLevel: snapshot.peakLevel,
             decayedXP: snapshot.decayedXP, decayStartsAt: snapshot.decayStartsAt,
             decayClockIsKnown: snapshot.decayClockIsKnown, isPaused: isPaused, now: now)
-        HStack(alignment: .top, spacing: 6) {
+        HStack(alignment: .top, spacing: isPad ? 8 : 6) {
             box("PEAK", standing.peak)
             box("DECAY", standing.decay)
             box("MEMORY", standing.memory)
         }
+        .fixedSize(horizontal: false, vertical: isPad)
         .accessibilityIdentifier("phone.skill.\(snapshot.skill.rawValue).standing")
     }
 
     private func box(_ title: String, _ item: SkillStandingPresentation.Box) -> some View {
         VStack(spacing: 5) {
-            Text(title).font(IronroadStyle.font(.label, size: 12)).tracking(1)
+            Text(title).font(IronroadStyle.font(.label, size: isPad ? 15 : 12)).tracking(1)
                 .foregroundStyle(IronroadStyle.header)
-            IronroadStyle.numberText(item.value, size: 20)
+            IronroadStyle.numberText(item.value, size: isPad ? 22 : 20)
                 .foregroundStyle(IronroadStyle.figure)
                 .lineLimit(1).minimumScaleFactor(0.65)
-            IronroadStyle.numberText(item.caption, size: 12)
+            IronroadStyle.numberText(item.caption, size: isPad ? 15 : 12)
                 .foregroundStyle(IronroadStyle.muted)
-                .multilineTextAlignment(.center).frame(minHeight: 30, alignment: .top)
+                .multilineTextAlignment(.center).frame(minHeight: isPad ? nil : 30, alignment: .top)
         }
         .frame(maxWidth: .infinity).padding(.horizontal, 5).padding(.vertical, 10)
-        .stoneSurface(IronroadStyle.phoneRail, border: IronroadStyle.phoneBronze,
-            cornerRadius: 4, seed: snapshot.skill.designSeed &+ 2_400 &+ UInt64(title.count))
+        // Side by side on iPad, so one caption on two lines makes all three taller.
+        .frame(maxHeight: isPad ? .infinity : nil, alignment: .top)
+        .skillsCard(isPad: isPad, border: IronroadStyle.phoneBronze, cornerRadius: 4,
+                    seed: snapshot.skill.designSeed &+ 2_400 &+ UInt64(title.count))
     }
 }
 
 /// Server buckets only: the paged ledger never supplies chart points.
 struct PhoneSkillTrainingHistory: View {
     let weeklyXP: [WeeklyXPPayload]?
-    @State private var selectedWeek: Date?
+    /// Kept by the tab where there is one, so the week outlives this card.
+    var chosenWeek: Binding<Date?>?
+    /// The iPad's least height for the drawing, which grows into the room its
+    /// column has to spare. Nil is the iPhone's one height.
+    var padHeight: CGFloat?
+    /// A read is under way, so nothing is known to be missing yet.
+    var isReading = false
+    @State private var pickedWeek: Date?
+    @State private var hoveredWeek: Date?
+
+    private var isPad: Bool { padHeight != nil }
+    /// A short page keeps the drawing and gives up the room around it.
+    private var isTight: Bool { padHeight.map { $0 < 50 } ?? false }
+    private var selectedWeek: Date? {
+        get { chosenWeek?.wrappedValue ?? pickedWeek }
+        nonmutating set { if let chosenWeek { chosenWeek.wrappedValue = newValue } else { pickedWeek = newValue } }
+    }
 
     private var selected: WeeklyXPPayload? {
-        weeklyXP?.first { $0.weekStart == selectedWeek } ?? weeklyXP?.last
+        let week = hoveredWeek ?? selectedWeek
+        return weeklyXP?.first { $0.weekStart == week } ?? weeklyXP?.last
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: isTight ? 7 : 10) {
             HStack {
-                Text("LAST 12 WEEKS").font(IronroadStyle.font(.label, size: 13)).tracking(1)
+                Text("LAST 12 WEEKS").font(IronroadStyle.font(.label, size: isPad ? 15 : 13)).tracking(1)
                     .accessibilityIdentifier("phone.skill.training-history")
                 Spacer()
-                Text("TRAINING XP").font(IronroadStyle.font(.label, size: 12))
+                Text("TRAINING XP").font(IronroadStyle.font(.label, size: isPad ? 15 : 12))
             }.foregroundStyle(IronroadStyle.header)
             if let weeklyXP, weeklyXP.count == 12 {
                 HStack(alignment: .firstTextBaseline) {
                     Text(selected.map { "Week of \(dateLabel($0.weekStart))" } ?? "")
-                        .font(IronroadStyle.font(.label, size: 12)).foregroundStyle(IronroadStyle.muted)
+                        .font(IronroadStyle.font(.label, size: isPad ? 16 : 12))
+                        .foregroundStyle(isPad ? IronroadStyle.cream : IronroadStyle.muted)
                         .accessibilityIdentifier("phone.skill.training-week-label")
                     Spacer()
                     if let selected {
@@ -72,19 +95,27 @@ struct PhoneSkillTrainingHistory: View {
                     Text("This week")
                         .accessibilityIdentifier("phone.skill.training-week-current")
                 }
-                .font(IronroadStyle.font(.label, size: 12)).foregroundStyle(IronroadStyle.muted)
+                .font(IronroadStyle.font(.label, size: isPad ? 15 : 12)).foregroundStyle(IronroadStyle.muted)
+            } else if let padHeight {
+                Group {
+                    if isReading { ProgressView().tint(IronroadStyle.figure) } else { unavailable(size: 16) }
+                }
+                .frame(maxWidth: .infinity, minHeight: padHeight + 50, maxHeight: .infinity)
             } else {
-                Text("Training history unavailable")
-                    .font(IronroadStyle.font(.label, size: 14))
-                    .foregroundStyle(IronroadStyle.muted).frame(height: 110)
+                unavailable(size: 14).frame(height: 110)
             }
         }
-        .padding(14)
-        .stoneSurface(IronroadStyle.phoneRail, border: IronroadStyle.phoneBronze,
-            cornerRadius: 4, seed: 18_327)
+        .padding(isTight ? 10 : 14)
+        .skillsCard(isPad: isPad, border: IronroadStyle.phoneBronze, cornerRadius: 4, seed: 18_327)
         .onChange(of: weeklyXP) { _, weeks in
             if !((weeks ?? []).contains { $0.weekStart == selectedWeek }) { selectedWeek = nil }
         }
+    }
+
+    private func unavailable(size: CGFloat) -> some View {
+        Text("Training history unavailable")
+            .font(IronroadStyle.font(.label, size: size))
+            .foregroundStyle(IronroadStyle.muted)
     }
 
     private func chart(_ weeks: [WeeklyXPPayload]) -> some View {
@@ -105,7 +136,9 @@ struct PhoneSkillTrainingHistory: View {
                 Path { path in
                     guard let first = points.first, let last = points.last else { return }
                     path.move(to: CGPoint(x: first.x, y: inset + height))
-                    path.addLines(points)
+                    // `addLines` starts afresh at its first point, which leaves the
+                    // foot of the shading aslant. It shows on a chart this tall.
+                    if isPad { points.forEach { path.addLine(to: $0) } } else { path.addLines(points) }
                     path.addLine(to: CGPoint(x: last.x, y: inset + height))
                     path.closeSubpath()
                 }.fill(IronroadStyle.figure.opacity(0.08))
@@ -123,10 +156,15 @@ struct PhoneSkillTrainingHistory: View {
                             Color.clear.contentShape(Rectangle())
                         }.buttonStyle(.plain)
                         .accessibilityIdentifier("phone.skill.training-week.\(Int(week.weekStart.timeIntervalSince1970))")
+                        // A pointer over a week shows its figure until it moves away.
+                        .onHover { isOver in
+                            if isOver { hoveredWeek = week.weekStart }
+                            else if hoveredWeek == week.weekStart { hoveredWeek = nil }
+                        }
                     }
                 }
             }
-        }.frame(height: 112)
+        }.frame(minHeight: padHeight ?? 112, maxHeight: isPad ? .infinity : 112)
     }
 
     private func dateLabel(_ date: Date) -> String {

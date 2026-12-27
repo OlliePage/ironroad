@@ -43,10 +43,11 @@ struct PhoneNewBestEvidenceLine: View {
 struct PhoneNewBestSentence: View {
     let text: String
     var image: Image?
+    var size: CGFloat = 14
     var body: some View {
         HStack(spacing: 5) {
             PhoneNewBestRosette(image: image)
-            IronroadStyle.numberText(text, size: 14)
+            IronroadStyle.numberText(text, size: size)
                 .foregroundStyle(IronroadStyle.cream)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("phone.personal-best.evidence")

@@ -1299,20 +1299,38 @@ struct PhoneRootScreen: View {
             )) { Button("OK", role: .cancel) {} }
             .id(settings.configurationVersion)
         case .skills:
-            NavigationStack {
-                PhoneSkillGridScreen(
-                    viewModel: viewModel,
-                    settings: settings,
-                    xpFinalizationRevision: workoutProgressRevision,
-                    showFitnessGuide: { fitnessGuideSource = "skills" },
-                    refreshAction: { await workoutCoordinator.refresh() }
+            if shellLayout.style == .pad {
+                PadSkillsPage(
+                    grid: viewModel, settings: settings, decayPause: decayPause, place: place.skills,
+                    opening: skillsPresentationID, xpFinalizationRevision: workoutProgressRevision,
+                    isOpen: shell.openDestination == .skills, isPowerCardOpen: fitnessGuideSource == "skills",
+                    showPowerCard: { fitnessGuideSource = "skills" },
+                    refreshSkills: { await workoutCoordinator.refresh() }
                 )
-                    .toolbar(.hidden, for: .navigationBar)
+                .id(settings.configurationVersion)
+            } else {
+                NavigationStack(path: place.skills.phonePath(in: skillsPresentationID)) {
+                    PhoneSkillGridScreen(
+                        viewModel: viewModel,
+                        settings: settings,
+                        xpFinalizationRevision: workoutProgressRevision,
+                        showFitnessGuide: { fitnessGuideSource = "skills" },
+                        refreshAction: { await workoutCoordinator.refresh() }
+                    )
+                        .toolbar(.hidden, for: .navigationBar)
+                        .navigationDestination(for: SkillsRoute.self) { route in
+                            PhoneSkillsDestination(
+                                route: route, place: place.skills, grid: viewModel, settings: settings,
+                                xpFinalizationRevision: workoutProgressRevision,
+                                refreshSkills: { await workoutCoordinator.refresh() })
+                        }
+                }
+                .environment(\.skillsKeepsPlace, true)
+                // Ledger destinations contain immutable rows from one account.
+                // Changing the server or read key must discard that navigation
+                // stack rather than resolving an old workout ID in a new account.
+                .id("\(settings.configurationVersion):\(skillsPresentationID)")
             }
-            // Ledger destinations contain immutable rows from one account.
-            // Changing the server or read key must discard that navigation
-            // stack rather than resolving an old workout ID in a new account.
-            .id("\(settings.configurationVersion):\(skillsPresentationID)")
         case .adventureLog:
             PhoneAdventureLogScreen(
                 settings: settings,

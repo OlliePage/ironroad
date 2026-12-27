@@ -25,8 +25,14 @@ extension View {
 }
 
 struct PhoneFitnessGuide: View {
+    static let padWidth: CGFloat = 300
     let guide: FitnessLevelGuide
     let openWiki: () -> Void
+    // The shell draws this over its pages, outside what tells them their
+    // layout. No iPhone is regular both ways, and every window with the rail is.
+    @Environment(\.horizontalSizeClass) private var across
+    @Environment(\.verticalSizeClass) private var down
+    private var isPad: Bool { across == .regular && down == .regular }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
@@ -35,7 +41,7 @@ struct PhoneFitnessGuide: View {
                     .frame(width: 30, height: 37)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(guide.nextLevel == nil ? "POWER LEVEL" : "NEXT POWER LEVEL")
-                        .font(IronroadStyle.gameFont(size: 12)).foregroundStyle(IronroadStyle.header)
+                        .font(IronroadStyle.gameFont(size: isPad ? 15 : 12)).foregroundStyle(IronroadStyle.header)
                     HStack(spacing: 10) {
                         Text("\(guide.currentLevel)").foregroundStyle(IronroadStyle.muted)
                         if let next = guide.nextLevel {
@@ -49,26 +55,27 @@ struct PhoneFitnessGuide: View {
             Divider().overlay(IronroadStyle.phoneBronze.opacity(0.5))
             if guide.nextLevel == nil {
                 Text("You have reached the highest Power level.")
-                    .font(IronroadStyle.gameFont(size: 15))
+                    .font(IronroadStyle.gameFont(size: isPad ? 17 : 15))
             } else if guide.routes.isEmpty {
                 Text("Train several skills together to reach your next Power level.")
-                    .font(IronroadStyle.gameFont(size: 15))
+                    .font(IronroadStyle.gameFont(size: isPad ? 17 : 15))
             } else {
                 Text("Suggested routes · choose any one")
-                    .font(IronroadStyle.gameFont(size: 13)).foregroundStyle(IronroadStyle.muted)
+                    .font(IronroadStyle.gameFont(size: isPad ? 15 : 13)).foregroundStyle(IronroadStyle.muted)
                 ViewThatFits(in: .horizontal) { routes(size: 18); routes(size: 16); routes(size: 14) }
             }
+            if isPad { Rectangle().fill(IronroadStyle.phoneBronze.opacity(0.4)).frame(height: 1) }
             Button(action: openWiki) {
                 HStack(spacing: 7) {
                     PhoneWikiIcon().frame(width: 22, height: 20)
-                    Text("All routes & how it works").font(IronroadStyle.gameFont(size: 14))
-                }.frame(maxWidth: .infinity, minHeight: 34).contentShape(Rectangle())
+                    Text("All routes & how it works").font(IronroadStyle.gameFont(size: isPad ? 16 : 14))
+                }.frame(maxWidth: .infinity, minHeight: isPad ? 44 : 34).contentShape(Rectangle())
             }
             .buttonStyle(.plain).foregroundStyle(IronroadStyle.header)
             .accessibilityIdentifier("phone.fitness.read-guide")
         }
         .padding(.horizontal, 16).padding(.top, 13).padding(.bottom, 6)
-        .frame(width: 264)
+        .frame(width: isPad ? Self.padWidth : 264)
         .background {
             Rectangle().fill(LinearGradient(colors: [Color(red: 0.235, green: 0.25, blue: 0.19),
                 Color(red: 0.145, green: 0.17, blue: 0.13)], startPoint: .topLeading, endPoint: .bottomTrailing))
@@ -94,10 +101,10 @@ struct PhoneFitnessGuide: View {
                     SkillIcon(skill: route.skill).frame(width: 25, height: 25)
                     Text(route.skill.displayName).foregroundStyle(IronroadStyle.cream)
                     Spacer(minLength: 3)
-                    IronroadStyle.numberText("\(XPFormat.whole(route.xpNeeded)) XP", size: 12).foregroundStyle(IronroadStyle.muted)
+                    IronroadStyle.numberText("\(XPFormat.whole(route.xpNeeded)) XP", size: isPad ? 15 : 12).foregroundStyle(IronroadStyle.muted)
                     Text("+\(route.gain)").foregroundStyle(IronroadStyle.figure)
                     Text(route.gain == 1 ? "level" : "levels")
-                        .font(IronroadStyle.gameFont(size: 12)).foregroundStyle(IronroadStyle.muted)
+                        .font(IronroadStyle.gameFont(size: isPad ? 15 : 12)).foregroundStyle(IronroadStyle.muted)
                 }
                 .lineLimit(1)
                 .font(IronroadStyle.gameFont(size: size)).frame(minHeight: 27)
