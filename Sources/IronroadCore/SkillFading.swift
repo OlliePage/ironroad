@@ -43,3 +43,26 @@ extension SkillPayload {
                     dropsAt: dropsAt, now: now)
     }
 }
+
+/// How a day of fading is said in a sentence.
+public enum FadingDay {
+    /// "today", "tomorrow", "Tuesday" within the week, and "9 Jan" after it.
+    public static func name(of date: Date, now: Date, calendar: Calendar = .current) -> String {
+        let days = days(from: now, to: date, calendar)
+        if days <= 0 { return "today" }
+        if days == 1 { return "tomorrow" }
+        var style = Date.FormatStyle(locale: Locale(identifier: "en_GB"), calendar: calendar, timeZone: calendar.timeZone)
+        style = days < 7 ? style.weekday(.wide) : style.day().month(.abbreviated)
+        return date.formatted(style)
+    }
+
+    /// "today", "tomorrow", or "in 5 days".
+    public static func wait(until date: Date, now: Date, calendar: Calendar = .current) -> String {
+        let days = days(from: now, to: date, calendar)
+        return days < 2 ? name(of: date, now: now, calendar: calendar) : "in \(days) days"
+    }
+
+    private static func days(from now: Date, to date: Date, _ calendar: Calendar) -> Int {
+        calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: date)).day ?? 0
+    }
+}
