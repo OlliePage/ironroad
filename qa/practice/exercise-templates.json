@@ -1,0 +1,186 @@
+[
+  {
+    "id" : "79D0BB3A",
+    "is_custom" : false,
+    "primary_muscle_group" : "chest",
+    "secondary_muscle_groups" : [
+      "triceps",
+      "shoulders"
+    ],
+    "title" : "Bench Press (Barbell)",
+    "type" : "weight_reps"
+  },
+  {
+    "id" : "07B38369",
+    "is_custom" : false,
+    "primary_muscle_group" : "chest",
+    "secondary_muscle_groups" : [
+      "triceps",
+      "shoulders"
+    ],
+    "title" : "Incline Bench Press (Dumbbell)",
+    "type" : "weight_reps"
+  },
+  {
+    "id" : "7B8D84E8",
+    "is_custom" : false,
+    "primary_muscle_group" : "shoulders",
+    "secondary_muscle_groups" : [
+      "triceps"
+    ],
+    "title" : "Overhead Press (Barbell)",
+    "type" : "weight_reps"
+  },
+  {
+    "id" : "422B08F1",
+    "is_custom" : false,
+    "primary_muscle_group" : "shoulders",
+    "secondary_muscle_groups" : [
+
+    ],
+    "title" : "Lateral Raise (Dumbbell)",
+    "type" : "weight_reps"
+  },
+  {
+    "id" : "94B7239B",
+    "is_custom" : false,
+    "primary_muscle_group" : "triceps",
+    "secondary_muscle_groups" : [
+
+    ],
+    "title" : "Triceps Pushdown",
+    "type" : "weight_reps"
+  },
+  {
+    "id" : "55E6546F",
+    "is_custom" : false,
+    "primary_muscle_group" : "upper_back",
+    "secondary_muscle_groups" : [
+      "biceps"
+    ],
+    "title" : "Bent Over Row (Barbell)",
+    "type" : "weight_reps"
+  },
+  {
+    "id" : "6A6C31A5",
+    "is_custom" : false,
+    "primary_muscle_group" : "lats",
+    "secondary_muscle_groups" : [
+      "biceps"
+    ],
+    "title" : "Lat Pulldown (Cable)",
+    "type" : "weight_reps"
+  },
+  {
+    "id" : "F1D60854",
+    "is_custom" : false,
+    "primary_muscle_group" : "upper_back",
+    "secondary_muscle_groups" : [
+      "biceps"
+    ],
+    "title" : "Seated Cable Row",
+    "type" : "weight_reps"
+  },
+  {
+    "id" : "A5AC6449",
+    "is_custom" : false,
+    "primary_muscle_group" : "biceps",
+    "secondary_muscle_groups" : [
+      "forearms"
+    ],
+    "title" : "Bicep Curl (Barbell)",
+    "type" : "weight_reps"
+  },
+  {
+    "id" : "7E3BC8B6",
+    "is_custom" : false,
+    "primary_muscle_group" : "biceps",
+    "secondary_muscle_groups" : [
+      "forearms"
+    ],
+    "title" : "Hammer Curl (Dumbbell)",
+    "type" : "weight_reps"
+  },
+  {
+    "id" : "D04AC940",
+    "is_custom" : false,
+    "primary_muscle_group" : "quadriceps",
+    "secondary_muscle_groups" : [
+      "glutes",
+      "hamstrings"
+    ],
+    "title" : "Squat (Barbell)",
+    "type" : "weight_reps"
+  },
+  {
+    "id" : "2B4B7310",
+    "is_custom" : false,
+    "primary_muscle_group" : "hamstrings",
+    "secondary_muscle_groups" : [
+      "glutes",
+      "lower_back"
+    ],
+    "title" : "Romanian Deadlift (Barbell)",
+    "type" : "weight_reps"
+  },
+  {
+    "id" : "C7973E0E",
+    "is_custom" : false,
+    "primary_muscle_group" : "quadriceps",
+    "secondary_muscle_groups" : [
+      "glutes"
+    ],
+    "title" : "Leg Press (Machine)",
+    "type" : "weight_reps"
+  },
+  {
+    "id" : "B8127AD1",
+    "is_custom" : false,
+    "primary_muscle_group" : "hamstrings",
+    "secondary_muscle_groups" : [
+
+    ],
+    "title" : "Lying Leg Curl (Machine)",
+    "type" : "weight_reps"
+  },
+  {
+    "id" : "06745E58",
+    "is_custom" : false,
+    "primary_muscle_group" : "calves",
+    "secondary_muscle_groups" : [
+
+    ],
+    "title" : "Standing Calf Raise",
+    "type" : "weight_reps"
+  },
+  {
+    "id" : "NORDIC01",
+    "is_custom" : true,
+    "primary_muscle_group" : "hamstrings",
+    "secondary_muscle_groups" : [
+
+    ],
+    "title" : "Nordic Curl",
+    "type" : "reps_only"
+  },
+  {
+    "id" : "AC1BB830",
+    "is_custom" : false,
+    "primary_muscle_group" : "cardio",
+    "secondary_muscle_groups" : [
+
+    ],
+    "title" : "Running",
+    "type" : "distance_duration"
+  },
+  {
+    "id" : "MOBILE01",
+    "is_custom" : true,
+    "primary_muscle_group" : "other",
+    "secondary_muscle_groups" : [
+
+    ],
+    "title" : "Mobility Flow",
+    "type" : "duration"
+  }
+]

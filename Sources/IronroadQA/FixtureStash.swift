@@ -5,7 +5,8 @@ import HevyKit
 ///
 /// `ironroad-qa capture` writes fixtures here via `FixtureCodec`; the QA
 /// server's `POST /dev/hevy/workouts` and `/dev/hevy/exercise-templates`
-/// routes write here directly; and `fetchWorkout` / `refreshExerciseTemplates`
+/// routes write here directly, as does `PUT /dev/hevy/routines`; and
+/// `fetchWorkout` / `refreshExerciseTemplates` / `routineLibrary`
 /// below are handed straight to `SQLiteStoreSet` and `ScoringWorkoutProcessor`
 /// so the entire scoring pipeline runs unmodified against stashed data — no
 /// code downstream of this type is aware it is not talking to Hevy.
@@ -196,10 +197,24 @@ public struct FixtureStash: Sendable {
         return try FixtureCodec.decodeWorkout(data)
     }
 
-    /// The stash holds workouts, never Hevy routines, so the forecast here can
-    /// only plan a past session again.
+    /// Stashes the routines and their folders, replacing any already stashed.
+    @discardableResult
+    public func storeRoutines(_ routines: RoutineFixture) throws -> URL {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let url = FixtureCodec.routinesURL(in: directory)
+        try FixtureCodec.encode(routines).write(to: url, options: .atomic)
+        return url
+    }
+
+    /// The stashed routines. Until some are stashed there are none, and the
+    /// forecast can only plan a past session again.
     @Sendable public func routineLibrary(fetchedAt date: Date) async throws -> HevyRoutineLibrary {
-        HevyRoutineLibrary(routines: [], folders: [], fetchedAt: date)
+        let url = FixtureCodec.routinesURL(in: directory)
+        guard FileManager.default.fileExists(atPath: url.path) else {
+            return HevyRoutineLibrary(routines: [], folders: [], fetchedAt: date)
+        }
+        let stashed = try FixtureCodec.decodeRoutines(Data(contentsOf: url))
+        return HevyRoutineLibrary(routines: stashed.routines, folders: stashed.folders, fetchedAt: date)
     }
 
     /// The discovery source used by the QA composition. ID ordering is

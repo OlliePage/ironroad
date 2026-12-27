@@ -1,0 +1,180 @@
+"""The practice workout program's own rules; no server, Simulator or network is started."""
+import base64
+from copy import deepcopy
+from datetime import datetime, timedelta, timezone
+import json
+import os
+from pathlib import Path
+import signal
+import tempfile
+import unittest
+from unittest.mock import MagicMock, Mock, patch
+
+import practice_world
+import check_train
+
+REPOSITORY = Path(__file__).resolve().parents[2]
+NOW = datetime(2026, 12, 27, 18, 0, tzinfo=timezone.utc)
+TEST = 'IronroadPracticeRoutinesTests/testPracticeRoutinesReachThePlanner'
+SUMMARY = dict(result='Passed', totalTestCount=1, passedTests=1, failedTests=0, skippedTests=0, expectedFailures=0)
+CASE = dict(nodeType='Test Case', result='Passed', nodeIdentifier=TEST + '()',
+            nodeIdentifierURL='test://com.apple.xcode/Ironroad/IronroadUITests/' + TEST)
+TREE = dict(testNodes=[dict(nodeType='Test Plan', children=[CASE])])
+
+
+def parse(text):
+    return datetime.fromisoformat(text.replace('Z', '+00:00'))
+
+
+class PerformTests(unittest.TestCase):
+    templates = {'lift': dict(id='lift', is_custom=False), 'own': dict(id='own', is_custom=True),
+                 'far': dict(id='far', is_custom=False)}
+
+    def perform(self, *exercises, strength=1.0):
+        routine = dict(id='r-one', title='One', exercises=list(exercises))
+        return practice_world.perform(routine, self.templates, 'Done-ONE', NOW, strength)
+
+    @staticmethod
+    def exercise(template, **values):
+        return dict(index=0, title=template, exercise_template_id=template, rest_seconds=90,
+                    sets=[dict(index=0, type='normal', **values)])
+
+    def test_performs_a_routine_as_planned(self):
+        done = self.perform(self.exercise('lift', weight_kg=80, reps=8), self.exercise('own', reps=6), strength=0.82)
+        self.assertEqual([e['exercise_template_id'] for e in done['exercises']], ['lift'])
+        self.assertEqual(done['exercises'][0]['sets'][0]['weight_kg'], 65.0)
+        self.assertEqual((done['id'], done['routine_id'], done['title']), ('done-one', 'r-one', 'One'))
+        self.assertEqual(parse(done['end_time']), NOW)
+        self.assertEqual(parse(done['end_time']) - parse(done['start_time']), timedelta(hours=1))
+
+        half = self.perform(self.exercise('lift', weight_kg=122.5, reps=5), strength=0.5)
+        self.assertEqual(half['exercises'][0]['sets'][0]['weight_kg'], 62.5, 'halves go up, as they do in Swift')
+
+        ranged = self.perform(self.exercise('lift', weight_kg=90, rep_range=dict(start=8, end=10)))
+        self.assertEqual(ranged['exercises'][0]['sets'][0]['reps'], 8)
+
+        run = self.perform(self.exercise('far', distance_meters=5000, duration_seconds=1620), strength=0.82)
+        self.assertEqual(run['exercises'][0]['sets'][0],
+                         dict(index=0, type='normal', distance_meters=5000, duration_seconds=1620))
+
+    def test_history_is_in_order_and_past(self):
+        library, templates = practice_world.practice_library()
+        workouts = practice_world.history(library, templates, NOW)
+        self.assertEqual(len(workouts), 32)
+        ends = [parse(workout['end_time']) for workout in workouts]
+        self.assertEqual(ends, sorted(set(ends)))
+        self.assertLess(ends[-1], NOW)
+        self.assertEqual({workout['routine_id'] for workout in workouts},
+                         {routine['id'] for routine in library['routines'][:4]})
+        ids = [workout['id'] for workout in workouts]
+        self.assertEqual(len(set(ids)), 32)
+        for value in ids:
+            self.assertEqual(value, value.lower())
+            self.assertNotIn('/', value)
+
+    def test_setup_code_carries_what_the_app_reads(self):
+        keys = dict(read='read-key', write='write-key', notify='notify-key', webhook='webhook-secret')
+        code = practice_world.setup_code('https://localhost:8443', keys)
+        prefix, _, body = code.partition('.')
+        self.assertEqual(prefix, 'IRONROAD1')
+        plain = base64.urlsafe_b64decode(body + '=' * (-len(body) % 4)).decode()
+        self.assertEqual(json.loads(plain), dict(v=1, u='https://localhost:8443', r='read-key', a='write-key', n='notify-key'))
+        self.assertNotIn('webhook-secret', plain)
+
+
+class WorldTests(unittest.TestCase):
+    def test_the_world_is_removed_after_a_failure(self):
+        ended = Mock()
+        ended.poll.return_value = 1
+        ended.wait.return_value = 1
+        with tempfile.TemporaryDirectory() as directory:
+            files = [Path(directory) / name for name in ('server', 'crt', 'key')]
+            for file in files:
+                file.touch()
+            with patch('ssl.create_default_context'), patch('subprocess.Popen', return_value=ended) as popen:
+                with self.assertRaises(SystemExit):
+                    with practice_world.PracticeWorld(*files):
+                        self.fail('A server that ended must not be used.')
+            folder = Path(popen.call_args.kwargs['env']['QA_DATA_DIR']).parent
+            self.assertFalse(folder.exists())
+
+    def test_a_server_that_dies_says_so(self):
+        """Its log goes with its folder, so the refusal must carry the last of it."""
+        process = Mock()
+        process.poll.return_value = None
+
+        def started(*_, stdout, **__):
+            stdout.write('Fatal error: the last words\n')
+            return process
+
+        with tempfile.TemporaryDirectory() as directory:
+            files = [Path(directory) / name for name in ('server', 'crt', 'key')]
+            for file in files:
+                file.touch()
+            with patch('ssl.create_default_context'), patch('subprocess.Popen', side_effect=started), \
+                    patch.object(practice_world.PracticeWorld, 'request', return_value=(200, None)) as request, \
+                    practice_world.PracticeWorld(*files) as world:
+                request.side_effect = ConnectionRefusedError()
+                with self.assertRaises(SystemExit) as refusal:
+                    world.expect('/skills')
+        self.assertIn('/skills', str(refusal.exception))
+        self.assertIn('the last words', str(refusal.exception))
+
+
+class PhoneTests(unittest.TestCase):
+    def test_one_passing_case_is_required(self):
+        check_train.require_one_pass(SUMMARY, TREE, TEST)
+        other = deepcopy(TREE)
+        other['testNodes'][0]['children'][0]['nodeIdentifier'] = 'IronroadPracticeRoutinesTests/testAnother()'
+        for summary, tree in [
+            (dict(SUMMARY, totalTestCount=0, passedTests=0), dict(testNodes=[])),
+            (dict(SUMMARY, totalTestCount=2, passedTests=2), dict(testNodes=[CASE, CASE])),
+            (dict(SUMMARY, passedTests=0, skippedTests=1), TREE),
+            (dict(SUMMARY, passedTests=0, expectedFailures=1), TREE),
+            (SUMMARY, other),
+        ]:
+            with self.subTest(summary=summary, tree=tree), self.assertRaises(SystemExit):
+                check_train.require_one_pass(summary, tree, TEST)
+
+    def test_only_a_train_simulator_is_used(self):
+        """The app on it is removed and its keychain emptied, so it must be one a slice made for itself."""
+        for name in ('qa-train-routines iPhone', 'sh-train-run iPad', 'nt-train-lock-screen iPhone'):
+            check_train.require_train_simulator(name)
+        for name in ('iPhone 17 Pro', 'Ironroad sign-in iPhone', 'my qa-train-routines iPhone'):
+            with self.subTest(name=name), self.assertRaises(SystemExit) as refusal:
+                check_train.require_train_simulator(name)
+            for prefix in ('qa-train-', 'sh-train-', 'nt-train-'):
+                self.assertIn(prefix, str(refusal.exception))
+
+    def test_the_control_needs_its_key(self):
+        world = Mock()
+        for offered in (None, '', 'wrong'):
+            self.assertEqual(check_train.control_status(world, 'right', offered, '/server/stop'), 401)
+        world.stop.assert_not_called()
+        self.assertEqual(check_train.control_status(world, 'right', 'right', '/elsewhere'), 404)
+        self.assertEqual(check_train.control_status(world, 'right', 'right', '/server/stop'), 204)
+        world.stop.assert_called_once_with()
+
+
+class StoppedTests(unittest.TestCase):
+    def test_being_stopped_from_outside_still_clears_up(self):
+        """Closing the terminal sends SIGHUP, which by itself ends Python with no clearing-up at all."""
+        arguments = ['check_train.py', 'play', '--server', 's', '--certificate', 'c', '--key', 'k']
+        for number in (signal.SIGTERM, signal.SIGHUP):
+            before = {value: signal.getsignal(value) for value in (signal.SIGTERM, signal.SIGHUP)}
+            world = MagicMock()
+            signal.signal(signal.SIGHUP, signal.SIG_DFL)   # As in a terminal, however these tests were started.
+            try:
+                with self.subTest(signal=number.name), patch('sys.argv', arguments), \
+                        patch('check_train.PracticeWorld', return_value=world), \
+                        patch('check_train.play', side_effect=lambda *_: os.kill(os.getpid(), number)):
+                    with self.assertRaises(SystemExit):
+                        check_train.main()
+                    world.__exit__.assert_called_once()
+            finally:
+                for value, handler in before.items():
+                    signal.signal(value, handler)
+
+
+if __name__ == '__main__':
+    unittest.main()
