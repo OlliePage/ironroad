@@ -270,6 +270,8 @@ protocol WatchNotificationCenterClient: AnyObject {
     func registerPhaseOneCategories()
     func authorizationState() async -> WatchNotificationAuthorizationState
     func requestAuthorization() async throws -> Bool
+    /// Takes this app's notices off the Watch.
+    func removeDelivered()
 }
 
 @MainActor
@@ -278,6 +280,8 @@ protocol WatchRemoteNotificationApplication: AnyObject {
     /// work in the background.
     var isInBackground: Bool { get }
     func registerForRemoteNotifications()
+    /// Has Apple stop delivering here, whatever a server still sends.
+    func unregisterForRemoteNotifications()
 }
 
 @MainActor
@@ -343,6 +347,8 @@ final class SystemWatchNotificationCenter: WatchNotificationCenterClient {
     func requestAuthorization() async throws -> Bool {
         try await center.requestAuthorization(options: [.alert, .sound])
     }
+
+    func removeDelivered() { center.removeAllDeliveredNotifications() }
 }
 
 @MainActor
@@ -353,6 +359,10 @@ final class SystemWatchRemoteNotificationApplication:
 
     func registerForRemoteNotifications() {
         WKApplication.shared().registerForRemoteNotifications()
+    }
+
+    func unregisterForRemoteNotifications() {
+        WKApplication.shared().unregisterForRemoteNotifications()
     }
 }
 
@@ -436,6 +446,8 @@ final class WatchNotificationCoordinator: ObservableObject {
     private let receiptStorage: WatchSeenReceiptStorage
     private var clientProvider: ClientProvider = { nil }
     private var configurationObservation: AnyCancellable?
+    /// Nobody plays on the paired iPhone, so nothing should be delivered here.
+    private var isSignedOut: @MainActor () -> Bool = { false }
     private var connection = WatchOutcomeConnectionIdentity.isolated
     private var generation = 0
     private var fetch: (id: UUID, eventID: String, task: Task<Void, Never>, cancellation: WatchOutcomeRequestCancellation)?
@@ -495,12 +507,14 @@ final class WatchNotificationCoordinator: ObservableObject {
                   let read = settings.configuration else { return nil }
             return clientFactory(read.url, read.key, settings.notificationWriteConfiguration?.key)
         }, retryImmediately: retryImmediately, connection: .current(settings))
+        isSignedOut = { [weak settings] in settings?.isSignedOut ?? false }
         configurationObservation = settings.$configurationVersion.dropFirst().sink {
             [weak self, weak settings] version in
             guard let self, let settings else { return }
             // @Published emits before storing its new value. Saved fields are
             // already coherent; use the emitted version at this boundary.
             self.retireConnection(.current(settings, version: version))
+            self.followSignIn(settings)
             Task { @MainActor [weak self] in await self?.retryPendingReceipts() }
         }
     }
@@ -530,6 +544,17 @@ final class WatchNotificationCoordinator: ObservableObject {
                     isForeground: delivery.isForeground
                 )
             }
+        }
+    }
+
+    /// The server switches a player's old registrations off when they sign in,
+    /// and all of them when they sign out.
+    private func followSignIn(_ settings: ConnectionSettings) {
+        if settings.isSignedOut { application.unregisterForRemoteNotifications() }
+        if settings.isSignedOut || settings.signInHasEnded {
+            center.removeDelivered()
+        } else if settings.isSignedIn {
+            Task { await retryRegistration() }
         }
     }
 
@@ -563,7 +588,7 @@ final class WatchNotificationCoordinator: ObservableObject {
             _ = try await installation.setNotificationsDesired(
                 authorizationState.permitsDelivery
             )
-            if authorizationState.permitsDelivery {
+            if authorizationState.permitsDelivery, !isSignedOut() {
                 application.registerForRemoteNotifications()
             }
             await synchronizeInstallation()
@@ -606,7 +631,7 @@ final class WatchNotificationCoordinator: ObservableObject {
     }
 
     func retryRegistration() async {
-        guard authorizationState.permitsDelivery else {
+        guard authorizationState.permitsDelivery, !isSignedOut() else {
             await refreshAuthorizationAndRegistration()
             return
         }

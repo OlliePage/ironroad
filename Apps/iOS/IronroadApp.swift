@@ -372,6 +372,7 @@ struct IronroadApp: App {
             pauseStore: pauseReviewStore)
             .environment(keyboard)
             .environmentObject(settings)
+            .modifier(PhoneSignInUpkeep(settings: settings, isOn: runsLiveRefreshes))
             .preferredColorScheme(.dark)
             #if DEBUG
             .task(id: settings.configurationVersion) {

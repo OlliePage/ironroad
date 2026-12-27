@@ -814,6 +814,7 @@ struct PhoneRootScreen: View {
         shellPresentation
         .environment(place)
         .environment(\.openConnection, { openConnection() })
+        .environment(\.signInHasEnded, settings.signInHasEnded)
         .onChange(of: settings.configurationVersion) { place.clear() }
         .modifier(PhoneFirstRunHost(settings: settings, services: firstRunServices, hidesGame: $firstRunHidesGame))
         .onChange(of: keyboardTabs, initial: true) { _, tabs in keyboard?.available = tabs }

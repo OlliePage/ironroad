@@ -2,6 +2,7 @@ import Foundation
 import GRDB
 import Hummingbird
 import HummingbirdTesting
+import IronroadAppOrchestration
 import IronroadCore
 import IronroadServer
 import Logging
@@ -144,6 +145,35 @@ struct TwoPlayersTests {
             #expect(try await server.ask(.get, "/bag", key: again.readKey).status == .ok)
             #expect(try server.operate("account-sign-out", "--all").exitCode == 0)
             #expect(try await server.ask(.get, "/bag", key: again.readKey).status == .unauthorized)
+        }
+    }
+
+    /// The phone's own code (`SignInExchange`), so that the two ends cannot
+    /// come to disagree about what is sent and what comes back.
+    @Test("The phone's own code waits, is let in, and signs out")
+    func phoneSignsIn() async throws {
+        try await withServer { server in
+            let phone = SignInExchange(address: Self.address) { path, body, key in
+                let answer = try await server.ask(.post, path, key: key, body: body)
+                return (answer.status.code, answer.body)
+            }
+            func signIn() async throws -> SignInAnswer {
+                let challenge = try await phone.challenge()
+                let asked = try JSONEncoder().encode(QAAppleNoteRequest(subject: "test.sam", nonce: phone.appleNonce(for: challenge)))
+                let note = try JSONDecoder().decode(QAAppleNotePayload.self,
+                    from: await server.ask(.post, "/dev/apple/note", key: Self.secret, body: asked).body)
+                return try await phone.signIn(challenge, identityToken: note.identityToken)
+            }
+            guard case .waiting(let words) = try await signIn() else { Issue.record("Not asked to wait"); return }
+            #expect(words.count == 2)
+            #expect(try server.operate("account-admit", "--words", words.joined(separator: "-"), "--label", "Sam").exitCode == 0)
+            guard case .signedIn(let keys) = try await signIn() else { Issue.record("Not let in"); return }
+            #expect(try await server.ask(.get, "/bag", key: keys.readKey).status == .ok)
+
+            let owed = OwedSignOut(address: Self.address, appWriteKey: keys.appWriteKey, reason: .player)
+            #expect(await phone.signOut(owed))
+            #expect(try await server.ask(.get, "/bag", key: keys.readKey).status == .unauthorized)
+            #expect(await phone.signOut(owed), "a second try is over too")
         }
     }
 

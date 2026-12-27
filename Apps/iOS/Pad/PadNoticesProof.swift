@@ -267,11 +267,13 @@ private final class SilentCentre: PhoneNotificationCenterClient {
     func registerPhaseOneCategories() {}
     func authorizationState() async -> PhoneNotificationAuthorizationState { .denied }
     func requestAuthorization() async throws -> Bool { false }
+    func removeDelivered() {}
 }
 
 @MainActor
 private final class SilentApplication: PhoneRemoteNotificationApplication {
     var isInBackground: Bool { false }
     func registerForRemoteNotifications() {}
+    func unregisterForRemoteNotifications() {}
 }
 #endif

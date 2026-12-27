@@ -88,8 +88,13 @@ final class SettingsForm {
     }
     var pendingReplacement: PendingReplacement?
 
+    /// The fields were filled with a signed-in player's own keys, so neither
+    /// they nor the address may be seen or changed.
+    private(set) var hidesFields = false
+
     let weight: WeightEntry
     let cardio: HeartRateEntry
+    @ObservationIgnored let signIn: PhoneSignIn
 
     @ObservationIgnored private let settings: ConnectionSettings
 
@@ -97,6 +102,7 @@ final class SettingsForm {
         self.settings = settings
         weight = WeightEntry()
         cardio = HeartRateEntry()
+        signIn = PhoneSignIn(settings: settings, services: .forThisLaunch)
         chosen = page
         readSavedConnection()
     }
@@ -108,6 +114,8 @@ final class SettingsForm {
         readKey = old.readKey
         appWriteKey = old.appWriteKey
         notificationWriteKey = old.notificationWriteKey
+        hidesFields = old.hidesFields
+        signIn = old.signIn
         selectedWorldID = old.selectedWorldID
         setupCode = old.setupCode
         weight = old.weight
@@ -134,6 +142,7 @@ final class SettingsForm {
         readKey = settings.readKey
         appWriteKey = settings.appWriteKey
         notificationWriteKey = settings.notificationWriteKey
+        hidesFields = AccountTag.isPersonal(readKey)
     }
 
     /// The fields as remembered for `world`, or its address with the keys blank.
@@ -143,6 +152,7 @@ final class SettingsForm {
         readKey = fields.readKey
         appWriteKey = fields.appWriteKey
         notificationWriteKey = fields.notificationWriteKey
+        hidesFields = AccountTag.isPersonal(readKey)
     }
 
     private var differsFromSaved: Bool {
@@ -155,6 +165,7 @@ final class SettingsForm {
         showsDeveloperSettings = false
         showsIndividualKeys = false
         forgetAnswer()
+        signIn.putAway()
         weight.dropUnusedPick()
         if differsFromSaved { readSavedConnection() }
     }
@@ -209,8 +220,30 @@ final class SettingsForm {
         selectedWorldID = id
         guard let world = ServerWorld.world(withID: id) else { return }
         pendingReplacement = nil
+        signIn.putAway()
         fill(from: world)
     }
+
+    // MARK: Signing in with Apple
+
+    /// The page's first line.
+    var status: String {
+        endedWorld == nil
+            ? ConnectionPageLayout.statusLine(connectedURLString: settings.configuration?.url.absoluteString)
+            : ConnectionCopy.signInEnded(on: DeviceWords.kind)
+    }
+
+    private var signedInWorld: ServerWorld? {
+        settings.isSignedIn ? ServerWorld.world(matching: settings.serverURLString) ?? .production : nil
+    }
+
+    /// The server ended the sign-in to this world, so the way back in stands
+    /// first on the page.
+    var endedWorld: ServerWorld? { settings.configuration == nil ? signedInWorld : nil }
+
+    /// Developer settings offers the world in its picker, unless the player is
+    /// signed in there already.
+    var worldToSignInTo: ServerWorld? { selectedWorld == signedInWorld ? nil : selectedWorld }
 
     enum Answer: Equatable { case connected(canWrite: Bool), refused, asksToReplace }
 

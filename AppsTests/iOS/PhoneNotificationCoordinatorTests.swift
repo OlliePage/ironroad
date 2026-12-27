@@ -988,6 +988,53 @@ struct PhoneNotificationCoordinatorTests {
         #expect(!coordinator.preferences.levelUps)
     }
 
+    @Test("Notices stop and are cleared when the player signs out, and start again for the next one")
+    func followsSignIn() async throws {
+        final class Keychain: @unchecked Sendable { var profile: Data?; var items: [String: Data] = [:] }
+        let keychain = Keychain()
+        let suite = "phone-sign-in-notices-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let settings = ConnectionSettings(defaults: defaults, activatesConnectivity: false, loadsStoredValues: true,
+            bundledCredentials: { _ in nil },
+            phoneProfileLoader: { keychain.profile.map { .found($0) } ?? .missing },
+            phoneProfileWriter: { keychain.profile = $0; return errSecSuccess },
+            keychainItems: .init(load: { keychain.items[$0] }, store: { keychain.items[$1] = $0; return errSecSuccess }))
+        let center = PhoneNotificationCenterFake(state: .authorized), application = PhoneRemoteApplicationFake()
+        let coordinator = makeCoordinator(center: center, application: application)
+        coordinator.configure(settings: settings)
+        await coordinator.refreshAuthorizationAndRegistration()
+        func keys(_ name: String) -> SignInKeys {
+            SignInKeys(accountTag: String(repeating: "ab", count: 32), readKey: "irk1_\(name)-read",
+                       appWriteKey: "irk1_\(name)-app", notificationWriteKey: "irk1_\(name)-notice")
+        }
+        // A new sign-in switches the old registration off at the server.
+        var before = application.registrationCount
+        #expect(settings.signIn(keys("first"), appleUserID: "apple-user", to: .dev))
+        await expectSoon { application.registrationCount > before }
+        #expect(center.removalCount == 0 && application.unregistrationCount == 0)
+
+        #expect(settings.signOut(because: .player))
+        #expect(application.unregistrationCount == 1)
+        #expect(center.removalCount == 1)
+        before = application.registrationCount
+        await coordinator.refreshAuthorizationAndRegistration()
+        await coordinator.retryRegistration()
+        #expect(application.registrationCount == before)
+
+        #expect(settings.signIn(keys("second"), appleUserID: "apple-user", to: .dev))
+        await expectSoon { application.registrationCount > before }
+        // The server ends it: what is on the lock screen may not be theirs to see.
+        NotificationCenter.default.post(name: .serverRefusedKey, object: "irk1_second-read")
+        await expectSoon { center.removalCount == 2 }
+        #expect(application.unregistrationCount == 1)
+    }
+
+    private func expectSoon(_ isTrue: () -> Bool) async {
+        for _ in 0..<500 where !isTrue() { try? await Task.sleep(for: .milliseconds(10)) }
+        #expect(isTrue())
+    }
+
     @Test("One account's switches are never shown or saved as another's")
     func preferencesOfTheLastAccount() async throws {
         let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0))
@@ -1065,6 +1112,7 @@ final class PhoneNotificationCenterFake: PhoneNotificationCenterClient {
     var stateAfterRequest: PhoneNotificationAuthorizationState
     private(set) var categoryRegistrationCount = 0
     private(set) var permissionRequestCount = 0
+    private(set) var removalCount = 0
 
     init(
         state: PhoneNotificationAuthorizationState,
@@ -1087,6 +1135,8 @@ final class PhoneNotificationCenterFake: PhoneNotificationCenterClient {
         state = stateAfterRequest
         return state.permitsDelivery
     }
+
+    func removeDelivered() { removalCount += 1 }
 }
 
 @MainActor
@@ -1097,6 +1147,9 @@ final class PhoneRemoteApplicationFake: PhoneRemoteNotificationApplication {
     func registerForRemoteNotifications() {
         registrationCount += 1
     }
+
+    private(set) var unregistrationCount = 0
+    func unregisterForRemoteNotifications() { unregistrationCount += 1 }
 }
 
 actor CoordinatorMemoryInstallationStorage: NotificationInstallationStorage {

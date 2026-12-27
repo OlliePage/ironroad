@@ -129,6 +129,8 @@ protocol PhoneNotificationCenterClient: AnyObject {
     func registerPhaseOneCategories()
     func authorizationState() async -> PhoneNotificationAuthorizationState
     func requestAuthorization() async throws -> Bool
+    /// Takes this app's notices off the lock screen and Notification Centre.
+    func removeDelivered()
 }
 
 @MainActor
@@ -137,6 +139,8 @@ protocol PhoneRemoteNotificationApplication: AnyObject {
     /// work in the background.
     var isInBackground: Bool { get }
     func registerForRemoteNotifications()
+    /// Has Apple stop delivering here, whatever a server still sends.
+    func unregisterForRemoteNotifications()
 }
 
 @MainActor
@@ -182,6 +186,8 @@ final class SystemPhoneNotificationCenter: PhoneNotificationCenterClient {
     func requestAuthorization() async throws -> Bool {
         try await center.requestAuthorization(options: [.alert, .sound, .badge])
     }
+
+    func removeDelivered() { center.removeAllDeliveredNotifications() }
 }
 
 @MainActor
@@ -192,6 +198,10 @@ final class SystemPhoneRemoteNotificationApplication:
 
     func registerForRemoteNotifications() {
         UIApplication.shared.registerForRemoteNotifications()
+    }
+
+    func unregisterForRemoteNotifications() {
+        UIApplication.shared.unregisterForRemoteNotifications()
     }
 }
 
@@ -237,6 +247,8 @@ final class PhoneNotificationCoordinator: ObservableObject {
     private var registrationIdentityProvider: PhoneOutcomeInbox.IdentityProvider = { .isolated }
     private var isConfigured = false
     private var configurationObservation: AnyCancellable?
+    /// Nobody plays on this iPhone, so nothing should be delivered to it.
+    private var isSignedOut: @MainActor () -> Bool = { false }
     private var pendingDeliveries: [PendingDelivery] = []
     private var isSynchronizing = false
     private var synchronizationRequested = false
@@ -291,12 +303,14 @@ final class PhoneNotificationCoordinator: ObservableObject {
                 settings.map { .current($0) } ?? .isolated
             }
         )
+        isSignedOut = { [weak settings] in settings?.isSignedOut ?? false }
         configurationObservation = settings.$configurationVersion.dropFirst().sink {
             [weak self, weak settings] version in
-            guard let settings else { return }
+            guard let self, let settings else { return }
             // @Published emits before assigning its stored value. The fields
             // are already saved, so use the emitted version synchronously.
-            self?.connectionDidChange(.current(settings, version: version))
+            self.connectionDidChange(.current(settings, version: version))
+            self.followSignIn(settings)
         }
     }
 
@@ -340,6 +354,17 @@ final class PhoneNotificationCoordinator: ObservableObject {
         }
     }
 
+    /// The server switches a player's old registrations off when they sign in,
+    /// and all of them when they sign out.
+    private func followSignIn(_ settings: ConnectionSettings) {
+        if settings.isSignedOut { application.unregisterForRemoteNotifications() }
+        if settings.isSignedOut || settings.signInHasEnded {
+            center.removeDelivered()
+        } else if settings.isSignedIn {
+            Task { await retryRegistration() }
+        }
+    }
+
     func prepareForLaunch() {
         center.registerPhaseOneCategories()
     }
@@ -352,7 +377,7 @@ final class PhoneNotificationCoordinator: ObservableObject {
             _ = try await installation.setNotificationsDesired(
                 authorizationState.permitsDelivery
             )
-            if authorizationState.permitsDelivery {
+            if authorizationState.permitsDelivery, !isSignedOut() {
                 application.registerForRemoteNotifications()
             }
             await synchronizeInstallation()
@@ -394,7 +419,7 @@ final class PhoneNotificationCoordinator: ObservableObject {
     }
 
     func retryRegistration() async {
-        guard authorizationState.permitsDelivery else {
+        guard authorizationState.permitsDelivery, !isSignedOut() else {
             await refreshAuthorizationAndRegistration()
             return
         }
