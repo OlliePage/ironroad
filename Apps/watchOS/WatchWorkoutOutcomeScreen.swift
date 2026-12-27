@@ -260,8 +260,8 @@ struct WatchWorkoutOutcomeScreen: View {
             guard scenePhase == .active, sealedBox != nil else { return }
             await hub?.boxes.refresh()
         }
-        // By value, not `isPresented`: on this sheet that can lay the bar and the page out for ever at 40 mm, and
-        // the Watch stands still.
+        // By value, not `isPresented`: from a sheet, on a busy Watch, that lays out the bar and the new page over
+        // and over, and the app stands still (seen at 40 mm, 27 December 2026).
         .navigationDestination(for: Page.self) { _ in
             if let hub, let sealedBox { WatchBoxScreen(hub: hub, box: sealedBox, onInventory: showInventory) }
         }
