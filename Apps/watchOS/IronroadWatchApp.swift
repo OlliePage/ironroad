@@ -97,6 +97,9 @@ struct IronroadWatchApp: App {
                         } else if screen == "receipt" {
                             WatchWorkoutDetailScreen(workoutID: "proof-push", settings: settings,
                                 readModel: WatchMasterProof.detail(settings: settings))
+                        } else if WatchBoxProof.isEntry {
+                            WatchWorkoutDetailScreen(workoutID: WatchBoxProof.entryID, settings: settings,
+                                readModel: WatchBoxProof.entry(settings: settings), hub: workouts)
                         } else if screen == "item" {
                             // Matches the copy id `WatchMasterProof`'s fixture equipment read
                             // actually returns ("\(item)@proof-push"), so the demo route still

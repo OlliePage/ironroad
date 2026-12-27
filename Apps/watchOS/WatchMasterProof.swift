@@ -137,14 +137,15 @@ enum WatchMasterProof {
         })
         return WatchWorkoutHub(settings: settings, notifications: notifications, skills: skills, history: history,
             source: source, results: results, equipment: equipment, bag: bag, character: character, journey: journey, quests: quests,
-            drops: { _, _ in WatchCelebrationOutcomeProof.drops },
+            actions: WatchBoxProof.actions(settings: settings), drops: { _, _ in await WatchBoxProof.drops },
             // The hub reads everything again every half minute, which would hide a lamp page that forgets to.
             sleep: { try await Task.sleep(for: review ? .seconds(3_600) : $0) })
     }
     /// Three of each lamp, less those the lamp review has rubbed.
     private static var bagPayload: BagPayload {
         let lamps: [ItemID] = ["lamp_lesser", "lamp_standard", "lamp_greater", "lamp_radiant"]
-        return .init(stacks: lamps.compactMap { LampRitualReviewServer.shared.remaining(ItemStack(itemID: $0, quantity: 3)) },
+        return .init(stacks: lamps.compactMap { LampRitualReviewServer.shared.remaining(ItemStack(itemID: $0, quantity: 3)) }
+                         + WatchBoxProof.gearFound,
                      worn: [], coins: 0)
     }
     static func detail(settings: ConnectionSettings) -> WatchWorkoutDetailViewModel {
@@ -200,7 +201,7 @@ enum WatchMasterProof {
         case "resources": [.resources]
         case "move", "kinetics": [.journey]
         case "history": [.tab(.adventureLog)]
-        case "skill", "levelup", "item", "receipt", "notification", "forge": [.proof(screen!)]
+        case "skill", "levelup", "item", "receipt", "notification", "forge", "entry-boxes", "question", "question-offline": [.proof(screen!)]
         default: []
         }
     }

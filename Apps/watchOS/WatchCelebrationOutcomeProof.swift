@@ -6,18 +6,13 @@ import IronroadCore
 /// This fixture owns only memory; the native notification proof stays separate.
 @MainActor
 enum WatchCelebrationOutcomeProof {
-    static var isRequested: Bool { WatchMasterProof.screen == "celebration-outcome" || showsABox }
-    /// A workout whose loot box the player has opened on the iPhone since.
-    private static var showsABox: Bool { WatchMasterProof.screen == "box-outcome" }
+    static var isRequested: Bool { WatchMasterProof.screen == "celebration-outcome" || WatchBoxProof.isResult }
     static let eventID = "evt_00000000000000000000000000000415"
-    nonisolated static let drops = SessionDropsPayload(bundles: [.init(workoutID: "box-proof-workout",
-        occurredAt: WatchMasterProof.date, state: .opened,
-        items: [.init(itemID: "lamp_lesser", quantity: 2), .init(itemID: "leather_hood", quantity: 1)])], fragmentSets: [])
 
     static func coordinator() -> WatchNotificationCoordinator {
         precondition(isRequested)
         let services = WatchCelebrationOutcomeServices()
-        let result = showsABox ? boxOutcome : outcome
+        let result = WatchBoxProof.isResult ? boxOutcome : outcome
         let api = WatchCelebrationOutcomeAPI(
             unseen: try! result(nil),
             seen: try! result(WatchMasterProof.date.addingTimeInterval(1))
@@ -61,15 +56,15 @@ enum WatchCelebrationOutcomeProof {
     private static func boxOutcome(seenAt: Date?) throws -> WorkoutOutcomePayload {
         let before = Double(LevelCurve.xp(forLevel: 29)), totalLevel = Skill.allCases.count + 28
         return try WorkoutOutcomePayload(
-            id: eventID, source: .hevy, sourceWorkoutID: "box-proof-workout",
-            workoutID: "box-proof-workout", workoutTitle: "Push workout",
+            id: eventID, source: .hevy, sourceWorkoutID: WatchBoxProof.resultID,
+            workoutID: WatchBoxProof.resultID, workoutTitle: "Push workout",
             occurredAt: WatchMasterProof.date.addingTimeInterval(-300), finalizedAt: WatchMasterProof.date,
             energyXP: .init(status: .neutralUnavailable, tier: nil,
                 multiplierNumerator: 1, multiplierDenominator: 1),
             totalXP: 831, totalLevelBefore: totalLevel, totalLevelAfter: totalLevel,
             skillAwards: [.init(skill: .chest, xpAwarded: 831, totalXPBefore: before, totalXPAfter: before + 831,
                 levelBefore: 29, levelAfter: 29)],
-            reward: .sealed(dropID: "box-proof-workout"),
+            reward: .sealed(dropID: WatchBoxProof.resultID),
             presentation: .init(contentVersion: 3, category: .rewardReady, categoryIdentifier: .rewardReady,
                 title: "Loot found", body: "831 XP earned from Push workout. A loot box is waiting.",
                 iconToken: .adventureLog, actionIdentifier: .openLoot, actionTitle: "Open loot",
