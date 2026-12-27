@@ -77,6 +77,22 @@ struct RoutineTitleCaseScanTests {
             path: "Apps/iOS/PhoneHomeScreen.swift",
             line: "Text(workout.title)",
             reason: "Home shows the latest workout's whole title beside its XP, on as many lines as it needs (audit F17)"),
+        Allowed(
+            path: "Apps/iOS/Pad/PadHomeCards.swift",
+            line: "Text(workout.title).font(IronroadStyle.gameFont(size: 20))",
+            reason: "as on the iPhone's Home: the latest workout's whole title (audit F17)"),
+        Allowed(
+            path: "Apps/iOS/Pad/PadLogParts.swift",
+            line: "Text(workout.title)",
+            reason: "a long name wraps in the Log's row and is never cut (design/contract/train, LogRowIronroad)"),
+        Allowed(
+            path: "Apps/iOS/PhoneAdventureLogScreen.swift",
+            line: "Text(workout.title)",
+            reason: "a long name wraps beside the XP and the badge and is never cut (design/contract/train, LogRowIronroad)"),
+        Allowed(
+            path: "Apps/iOS/PhoneAdventureLogScreen.swift",
+            line: "Text(title.uppercased())",
+            reason: "no line of the workout page's heading is cut (design/contract/train, LogDetailIronroad)"),
     ]
 
     /// Named game-face markers; the house styles (PC1) are `gameFont` underneath.

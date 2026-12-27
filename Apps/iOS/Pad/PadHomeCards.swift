@@ -502,11 +502,11 @@ struct PadHomeWorkoutCard: View {
                 .background(IronroadStyle.inset.opacity(0.35), in: RoundedRectangle(cornerRadius: 5))
                 .overlay { RoundedRectangle(cornerRadius: 5).strokeBorder(PadHomeStone.brownEdge, lineWidth: 1) }
                 VStack(alignment: .leading, spacing: 5) {
-                    Text(workout.title).font(IronroadStyle.gameFont(size: 20)).lineLimit(3)
+                    Text(workout.title).font(IronroadStyle.gameFont(size: 20))
                         .foregroundStyle(IronroadStyle.cream).multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
                     IronroadStyle.numberText(card.metadata, size: PadPanes.Size.caption).foregroundStyle(IronroadStyle.muted)
-                        .lineLimit(1).minimumScaleFactor(0.8)
+                        .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 4)
                 if columns > 1 { cost(workout, isAcross: true) }
@@ -520,6 +520,7 @@ struct PadHomeWorkoutCard: View {
                 }
                 .foregroundStyle(workout.recoveryEnergyXP?.colour ?? IronroadStyle.progress)
                 .fixedSize()
+                if let badge = workout.logBadge { LogBadgeMark(badge: badge) }
             }
             if columns == 1 { cost(workout, isAcross: false) }
             if let note = workout.recoveryEnergyXP?.receiptCopy.explanation {

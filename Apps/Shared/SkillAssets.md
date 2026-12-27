@@ -174,3 +174,11 @@ complication's skill art, and `ComplicationAssets.xcassets` holds a copy of
 `NavSkills` for its Total level choice (2026-09-23), the same art as the Watch
 STATS card. The extension does not bundle `SkillAssets.xcassets`, so keep the
 copy in step if the navigation art changes.
+
+## Workout badge
+
+`SkillAssets.xcassets/IronroadMark.imageset` is the app icon above, scaled to
+56 and 84 pixels for the 28-point badge on a workout that was logged or
+recorded in Ironroad. When the icon changes, make these again from
+`design/branding/exports/iron-road-icon-1024.png` with `sips -Z`. Hevy's and
+Apple Health's badges are drawn in code (`LogBadgeMark`).
