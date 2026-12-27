@@ -12878,7 +12878,8 @@
       "evidence": [
         "docs/operations/2026-12-27-fading-notices-release.md",
         "docs/superpowers/specs/2026-12-27-fading-redesign-design.md",
-        "teardown 2026-12-27: kept resources — cleared right after the release is recorded"
+        "teardown 2026-12-27: kept resources — cleared right after the release is recorded",
+        "teardown 2026-12-27: freed 2.3 GB; worktree removed"
       ],
       "updated": "2026-12-27",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
