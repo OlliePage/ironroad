@@ -172,22 +172,32 @@ private struct PhoneNavigationIcon: View {
 }
 
 /// The shut gate across the whole of an iPad's window, under the status bar and
-/// behind the rail. A wide window has the painting with its own stones carried
-/// on either side; an upright one has the painting itself.
+/// behind the rail: the painting, with its own stones carried on either side.
+/// The gate stands in the middle of what the rail leaves, so an upright window
+/// hides neither a banner nor a torch behind the tabs.
 struct PadGateBackdrop: View {
+    private static let painting = CGSize(width: 1_598, height: 1_200)
+    /// The keyhole's place across the painting, whose left wall is the wider.
+    private static let keyhole: CGFloat = 0.541
     let isDimmed: Bool
 
     var body: some View {
         GeometryReader { proxy in
-            Image(proxy.size.width > proxy.size.height ? "WorldClosedGateWide" : "WorldClosedGate")
+            let window = proxy.size
+            let scale = max(window.width / Self.painting.width, window.height / Self.painting.height)
+            let width = Self.painting.width * scale
+            let middle = (ShellLayout.outerMargin + ShellLayout.railWidth + window.width) / 2
+            Image("WorldClosedGateWide")
                 .resizable()
                 .interpolation(.none)
-                .scaledToFill()
-                .frame(width: proxy.size.width, height: proxy.size.height, alignment: .top)
+                .frame(width: width, height: Self.painting.height * scale)
+                .offset(x: min(0, max(window.width - width, middle - width * Self.keyhole)))
+                .frame(width: window.width, height: window.height, alignment: .topLeading)
                 .clipped()
         }
         .overlay { Color.black.opacity(isDimmed ? 0.3 : 0) }
         .allowsHitTesting(false)
+        .accessibilityIdentifier("phone.world.closed-gate")
     }
 }
 
