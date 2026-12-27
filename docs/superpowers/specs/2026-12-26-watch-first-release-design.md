@@ -287,6 +287,11 @@ signal: say so and leave it open.
 - **Showing it.** After a new 200 that is not `pending` or a repeat, refresh results and open the newest new
   one once, through the coordinator's foreground path so that a notice for the same event does not open it
   twice. Never over another open page.
+  *Added 27 December 2026 after review:* the server lists unread results oldest first and the Watch reads
+  twenty, so a player who leaves results unopened would never see today's. `GET /workouts/<id>` therefore names
+  the entry's own result (`resultID`, an optional field that older apps ignore). The Watch asks for that one
+  alone when its page has left it out, and the entry in History leads to it for good. The result also opens
+  before the visitor is answered, who can take a minute.
 - No background promise. Background delivery is hourly at best on watchOS and reported unreliable.
 - **Visitor.** Before removing an accepted outing, save its facts by account (ID, activity, start, end,
   distance, award ID). Judge them with `RandomEventHealthProof` against the visit he is on and any he has

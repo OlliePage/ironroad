@@ -68,15 +68,18 @@ enum WatchOutingProof {
         }
     }
 
-    static func coordinator() -> WatchNotificationCoordinator {
+    static let resultID = "evt_00000000000000000000000000000416"
+
+    static func coordinator(_ settings: ConnectionSettings) -> WatchNotificationCoordinator {
         WatchCelebrationOutcomeProof.coordinator(unseen: try! result(seenAt: nil),
-                                                 seen: try! result(seenAt: WatchMasterProof.date.addingTimeInterval(1)))
+                                                 seen: try! result(seenAt: WatchMasterProof.date.addingTimeInterval(1)),
+                                                 settings: settings)
     }
 
     private static func result(seenAt: Date?) throws -> WorkoutOutcomePayload {
         let before = Double(LevelCurve.xp(forLevel: 14)), totalLevel = Skill.allCases.count + 13
         return try WorkoutOutcomePayload(
-            id: "evt_00000000000000000000000000000416", source: .healthKit, sourceWorkoutID: walk.id,
+            id: resultID, source: .healthKit, sourceWorkoutID: walk.id,
             workoutID: "activity-" + walk.id, workoutTitle: "Walking",
             occurredAt: walk.end, finalizedAt: WatchMasterProof.date,
             energyXP: .init(status: .neutralUnavailable, tier: nil, multiplierNumerator: 1, multiplierDenominator: 1),

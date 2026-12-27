@@ -76,6 +76,17 @@ public struct SQLiteGameEventStore: WorkoutOutcomeStore {
         }
     }
 
+    public func resultID(ofWorkout workoutID: String, for user: UserID) async throws -> String? {
+        try await database.writer.read { db in
+            // The source is there for the index. Each files its results under the workout's own ID.
+            try String.fetchOne(db, sql: """
+                SELECT event_id FROM game_event
+                WHERE source IN ('hevy', 'healthKit') AND source_workout_id = ? AND user_id = ? AND state = 'terminal'
+                ORDER BY finalized_at DESC LIMIT 1
+                """, arguments: [workoutID, user.rawValue])
+        }
+    }
+
     public func markSeen(
         eventID: String,
         at: Date,

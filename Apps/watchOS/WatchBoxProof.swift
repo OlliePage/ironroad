@@ -14,10 +14,11 @@ import IronroadCore
 /// On an entry of History:
 /// - `entry-boxes`: its own box waits, and then one from a row kept inside it.
 /// - `question`: a walk that Hevy may hold too. `question-offline`: there is no signal.
+/// - `entry-result`, with `--watch-outings`: a walk whose result is on no page of the unread ones.
 @MainActor
 enum WatchBoxProof {
     static let isResult = ["box-outcome", "box-shut", "box-long", "box-slow", "box-offline", "box-unlisted"].contains(WatchMasterProof.screen)
-    static let isEntry = ["entry-boxes", "question", "question-offline"].contains(WatchMasterProof.screen)
+    static let isEntry = ["entry-boxes", "question", "question-offline", "entry-result"].contains(WatchMasterProof.screen)
     static let resultID = "box-proof-workout", entryID = "proof-push", rowID = "activity-hevy-proof-push-0"
     private static var openIDs: Set<String> = WatchMasterProof.screen == "box-outcome" ? [resultID] : []
     private static var isAnswered = false
@@ -87,10 +88,10 @@ enum WatchBoxProof {
     private static let walkID = "activity-health-proof-walk"
 
     static func entry(settings: ConnectionSettings) -> WatchWorkoutDetailViewModel {
-        let asksAQuestion = WatchMasterProof.screen != "entry-boxes"
-        return WatchWorkoutDetailViewModel(workoutID: asksAQuestion ? walkID : entryID, settings: settings,
+        let isWalk = WatchMasterProof.screen != "entry-boxes"
+        return WatchWorkoutDetailViewModel(workoutID: isWalk ? walkID : entryID, settings: settings,
             rootURL: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString),
-            request: { _, _, _ in await asksAQuestion ? walk : lift })
+            request: { _, _, _ in await isWalk ? walk : lift })
     }
 
     private static var lift: WorkoutDetailPayload {
@@ -101,17 +102,20 @@ enum WatchBoxProof {
 
     private static var walk: WorkoutDetailPayload {
         let credited = [WorkoutXPAttributionPayload(skill: .endurance, xp: 420)]
+        let hasResult = WatchMasterProof.screen == "entry-result"
         let question = ActivityQuestionPayload(recordID: "health-proof-walk", source: .health,
             prompt: ActivityReceiptCopy.questionPrompt.message, detail: ActivityReceiptCopy.questionDetail.message,
             sameLabel: ActivityReceiptCopy.answerSame.message, separateLabel: ActivityReceiptCopy.answerSeparate.message)
-        return .init(id: walkID, title: "Walking", startedAt: WatchMasterProof.date.addingTimeInterval(-1_800), endedAt: WatchMasterProof.date,
+        var walk = WorkoutDetailPayload(id: walkID, title: "Walking", startedAt: WatchMasterProof.date.addingTimeInterval(-1_800), endedAt: WatchMasterProof.date,
             attributions: credited, exercises: [], detailsAvailable: false, detailMessage: nil,
             activity: .init(activityID: walkID, activity: .walking, title: "Walking", method: .performanceDistance,
                 explanation: ActivityScoreCopy.scoredFromDistance.message,
                 evidenceLabel: ActivityReceipts.evidenceLabel(for: .performanceDistance), speedFactor: 1, credited: credited,
                 sources: [.init(source: .health, state: .founding, isPaying: true)],
-                sourcesLine: ActivityReceiptCopy.recordedInHealth.message, revisions: [], question: isAnswered ? nil : question,
-                settled: isAnswered, finds: []))
+                sourcesLine: ActivityReceiptCopy.recordedInHealth.message, revisions: [], question: isAnswered || hasResult ? nil : question,
+                settled: isAnswered || hasResult, finds: []))
+        walk.resultID = hasResult ? WatchOutingProof.resultID : nil
+        return walk
     }
 }
 #endif

@@ -54,7 +54,8 @@ extension WatchWorkoutHub {
         await reread([.history, .skills, .results])
         guard isActive else { return }
         outingsTaken += 1
-        outingResult = results.result(for: newest.activityID)
+        // Another account's is not found, and the app may have been closed while this was asked for.
+        if let result = await results.find(newest.activityID), isActive { outingResult = result }
     }
 
     /// For the answer to "Same activity?" given on this Watch, once the server

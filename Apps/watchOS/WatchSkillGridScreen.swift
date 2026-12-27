@@ -394,7 +394,8 @@ struct WatchWorkoutDetailScreen: View {
                     }
 
                     detailContent
-                    if let resultID {
+                    // The server names it when the page of unread results does not hold it.
+                    if let resultID = resultID ?? viewModel.detail?.resultID {
                         Button("View result") {
                             guard readScope == ReadRequestIdentity.current(settings).scope else { return }
                             onResult(resultID)

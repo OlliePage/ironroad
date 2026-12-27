@@ -90,6 +90,21 @@ final class WatchOutingUITests: XCTestCase {
         XCTAssertFalse(result(app).waitForExistence(timeout: 5))
     }
 
+    /// The Watch reads the oldest unread results, so a new one may be on no page it has.
+    func testAnEntryLeadsToAResultThatIsNotAmongTheUnreadOnes() {
+        let app = open("entry-result")
+        let view = app.buttons["watch.workout.view-result"].firstMatch
+        XCTAssertTrue(view.waitForExistence(timeout: 30))
+        reach(view, app)
+        picture("entry-view-result")
+        XCTAssertEqual(view.label, "View result")
+        view.tap()
+        XCTAssertTrue(result(app).waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["+212 XP"].exists)
+        app.buttons["Close"].firstMatch.tap()
+        XCTAssertTrue(view.waitForExistence(timeout: 10), "It is there for good, read or not.")
+    }
+
     func testAResultOpensOverNoOtherPageAndNotLaterEither() {
         let app = open("settings")
         let look = app.buttons["watch.outings.look"].firstMatch

@@ -93,6 +93,8 @@ struct HealthOutcomeCompositionTests {
                 // branch). A derived award's detail is therefore
                 // `exercises.isEmpty && !detailsAvailable`.
                 #expect(workout.detailsAvailable == false)
+                // An app that has only the workout can open its result.
+                #expect(workout.resultID == outcome.id)
             }
 
             let deliveryCount = try await db.writer.read { db in

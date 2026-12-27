@@ -15,8 +15,9 @@ enum WatchCelebrationOutcomeProof {
         return coordinator(unseen: try! result(nil), seen: try! result(WatchMasterProof.date.addingTimeInterval(1)))
     }
 
-    /// One result, with no server or Apple behind it.
-    static func coordinator(unseen: WorkoutOutcomePayload, seen: WorkoutOutcomePayload) -> WatchNotificationCoordinator {
+    /// One result, with no server or Apple behind it. With `settings` it opens from a page of theirs too.
+    static func coordinator(unseen: WorkoutOutcomePayload, seen: WorkoutOutcomePayload,
+                            settings: ConnectionSettings? = nil) -> WatchNotificationCoordinator {
         let services = WatchCelebrationOutcomeServices()
         let api = WatchCelebrationOutcomeAPI(unseen: unseen, seen: seen)
         let coordinator = WatchNotificationCoordinator(
@@ -25,7 +26,11 @@ enum WatchCelebrationOutcomeProof {
                 storage: WatchCelebrationInstallationStorage()),
             environmentProvider: { nil }, appVersion: "1.0", receiptStorage: .memory()
         )
-        coordinator.configure(clientProvider: { api }, retryImmediately: false)
+        if let settings {
+            coordinator.configure(settings: settings, clientFactory: { _, _, _ in api }, retryImmediately: false)
+        } else {
+            coordinator.configure(clientProvider: { api }, retryImmediately: false)
+        }
         return coordinator
     }
 
