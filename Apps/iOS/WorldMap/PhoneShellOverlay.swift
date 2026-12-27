@@ -28,11 +28,13 @@ enum PhoneShellOverlayLayout {
 /// A short pixel-stepped edge lets a partially scrolled heading disappear
 /// into the panel, rather than being sawn off by its final pixel row.
 struct PhonePanelViewportFade: View {
+    @Environment(\.shellPageFades) private var fades
+
     var body: some View {
         VStack(spacing: 0) {
             Color.black
             ForEach(ShellChrome.fadeBandOpacities.indices, id: \.self) { index in
-                Color.black.opacity(ShellChrome.fadeBandOpacities[index])
+                Color.black.opacity(fades ? ShellChrome.fadeBandOpacities[index] : 1)
                     .frame(height: ShellChrome.fadeBandHeight)
             }
         }
@@ -49,11 +51,32 @@ struct PhoneShellTabFrames: PreferenceKey {
     }
 }
 
+private struct ShellOpenDestinationKey: EnvironmentKey {
+    static let defaultValue: ShellDestination? = nil
+}
+
+private struct ShellPageFadesKey: EnvironmentKey {
+    static let defaultValue = true
+}
+
 private struct ShellLayoutEnvironmentKey: EnvironmentKey {
     static let defaultValue = ShellLayout.make(size: CGSize(width: 388, height: 756), inFight: false)
 }
 
 extension EnvironmentValues {
+    /// The page in front. The others stay loaded behind it, and must not hear
+    /// the keyboard from there.
+    var shellOpenDestination: ShellDestination? {
+        get { self[ShellOpenDestinationKey.self] }
+        set { self[ShellOpenDestinationKey.self] = newValue }
+    }
+
+    /// Off for a page that has a foot of its own, where nothing runs on under it.
+    fileprivate var shellPageFades: Bool {
+        get { self[ShellPageFadesKey.self] }
+        set { self[ShellPageFadesKey.self] = newValue }
+    }
+
     /// The frame the shell is drawn in, for a page that has to know whether it
     /// stands beside the iPad's rail. How many panes a page shows is its own
     /// measured width's business, not this value's.
@@ -189,10 +212,13 @@ struct PhoneShellOverlay<Content: View, Accessory: View>: View {
     @ViewBuilder let accessory: (ShellDestination) -> Accessory
     @ViewBuilder let content: (ShellDestination?) -> Content
 
+    @Environment(ShellPlace.self) private var place: ShellPlace?
     @State private var displayed: ShellDestination?
     @State private var reveal: CGFloat = 0
     @State private var transitionID = 0
 
+    /// On iPad planning the week is a page of its own over Home, with its own name.
+    private var plansWeek: Bool { layout.style == .pad && displayed == .home && place?.plan.isOpen == true }
     private var wellFrame: CGRect { layout.well }
     private var panelFrame: CGRect { layout.panel }
     private var surfaceOpacity: Double {
@@ -228,12 +254,18 @@ struct PhoneShellOverlay<Content: View, Accessory: View>: View {
 
                 VStack(spacing: 8) {
                     HStack {
-                        Text(displayed?.title.uppercased() ?? "")
-                            .font(IronroadStyle.gameFont(size: layout.titleSize))
-                            .foregroundStyle(IronroadStyle.figure)
-                            .lineLimit(1)
-                            .minimumScaleFactor(layout.style == .pad ? 0.7 : 1)
-                            .layoutPriority(1)
+                        Group {
+                            if plansWeek {
+                                Text("PLAN YOUR WEEK")
+                            } else {
+                                Text(displayed?.title.uppercased() ?? "")
+                            }
+                        }
+                        .font(IronroadStyle.gameFont(size: layout.titleSize))
+                        .foregroundStyle(IronroadStyle.figure)
+                        .lineLimit(1)
+                        .minimumScaleFactor(layout.style == .pad ? 0.7 : 1)
+                        .layoutPriority(1)
                         if layout.titleHoldsSwitch, let displayed {
                             accessory(displayed).padding(.leading, 14)
                         }
@@ -245,12 +277,14 @@ struct PhoneShellOverlay<Content: View, Accessory: View>: View {
                     content(displayed)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .environment(\.isPhoneShellOverlay, true)
+                        .environment(\.shellOpenDestination, destination)
                         .contentMargins(.bottom, displayed == .bag ? 0 : layout.pageBottomMargin,
                                         for: .scrollContent)
                         .mask {
                             if displayed == .bag { Rectangle() }
                             else { PhonePanelViewportFade() }
                         }
+                        .environment(\.shellPageFades, !plansWeek)
                 }
                 .padding(.top, layout.titleTopPadding)
                 .padding([.horizontal, .bottom], layout.contentPadding)

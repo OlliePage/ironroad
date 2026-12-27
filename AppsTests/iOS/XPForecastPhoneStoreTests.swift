@@ -1595,7 +1595,8 @@ final class XPForecastChangedRoutineTests: XCTestCase {
     func testItsCardOffersToTakeTheChangesIn() async throws {
         let server = DrivenServer()
         let subject = store(server)
-        let host = try WorkoutViewHost(NavigationStack { XPForecastPlanScreen(store: subject, initialDay: fixedNow) })
+        let host = try WorkoutViewHost(NavigationStack { XPForecastPlanScreen(store: subject, initialDay: fixedNow) }
+            .environment(ShellPlace()))
         defer { host.close() }
         let before = try await host.renderedText(test: self, name: "forecast-plan-current", until: { $0.contains("remove") })
         XCTAssertTrue(before.contains("remove") && !before.contains("update"), before)
@@ -1657,7 +1658,8 @@ final class XPForecastOtherPeriodTests: XCTestCase {
     func testThePlanScreenKeepsTheNameOfAWeekItCannotRead() async throws {
         let server = DrivenServer()
         await server.fail(nextWeek)
-        try await assertUnavailable(XPForecastPlanScreen(store: store(server), initialDay: nextWednesday), "next week")
+        try await assertUnavailable(XPForecastPlanScreen(store: store(server), initialDay: nextWednesday)
+            .environment(ShellPlace()), "next week")
     }
 
     func testTheMonthScreenKeepsTheNameOfAMonthItCannotRead() async throws {
@@ -1734,7 +1736,7 @@ final class XPForecastOtherPeriodTests: XCTestCase {
         for (day, heading) in [(fixedNow, "this week"), (nextWednesday, "that week")] {
             let subject = planningStore(PlanningServer(knowsPastSessions: true))
             subject.configure(connection("player-a"))
-            let host = try WorkoutViewHost(XPForecastRoutinePicker(store: subject, day: day) { _ in })
+            let host = try WorkoutViewHost(XPForecastRoutinePicker(store: subject, plan: PlanPlace(), day: day) { _ in })
             defer { host.close() }
             let text = try await host.renderedText(test: self, name: "forecast-picker-\(heading)", until: { $0.contains(heading) })
             XCTAssertTrue(text.contains(heading), text)
@@ -1760,7 +1762,7 @@ final class XPForecastOtherPeriodTests: XCTestCase {
             plan: scenario(standing(37, 509)), sessions: [pull], actualDays: [],
             nextPower: .init(power: 36, reachedAt: date("2026-10-08T17:00:00Z"), planID: "plan-thursday"),
             nextLevellingPlanID: nil, milestone: nil, assumptions: [], kineticsBalance: 0, kineticsRemainderXP: 0)
-        let host = try WorkoutViewHost(XPForecastRevealScreen(payload: payload, calendar: .init(timeZone: london), finish: {}))
+        let host = try WorkoutViewHost(PlayedReveal(payload: payload))
         defer { host.close() }
         // Its steps take a little over two seconds, and each picture that is read
         // holds them up.
@@ -1771,5 +1773,15 @@ final class XPForecastOtherPeriodTests: XCTestCase {
         XCTAssertNotNil(text.range(of: "power[,.]?\\s*next wednesday", options: .regularExpression), text)
         XCTAssertTrue(text.contains("36") && text.contains("37"), text)
         XCTAssertFalse(text.contains("35"), text)
+    }
+
+    /// The page it covers keeps how far it has played.
+    private struct PlayedReveal: View {
+        let payload: XPForecastPayload
+        @State private var step = 0
+
+        var body: some View {
+            XPForecastRevealScreen(payload: payload, calendar: .init(timeZone: london), step: $step, finish: {})
+        }
     }
 }

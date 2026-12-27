@@ -107,7 +107,9 @@ final class XPForecastPhoneStore {
     var pickedPastSessionIDs: Set<String> = []
     /// Which routine folders the player has opened; remembered per player.
     private(set) var folderFolding: XPForecastFolderFolding
-    private(set) var isSaving = false
+    /// How many adds are out. The iPad can start one while another is.
+    private var adds = 0
+    var isSaving: Bool { adds > 0 }
     var actionMessage: String?
 
     private var generation = 0
@@ -558,21 +560,41 @@ final class XPForecastPhoneStore {
     /// saved, for once the picker has gone: an alert does not show behind it.
     @discardableResult
     func addPicked(to day: Date) async -> String? {
-        guard let connection, hasPicked else { return nil }
+        await add(routineIDs: pickedRoutineIDs, pastSessionIDs: pickedPastSessionIDs, to: day) { _ in
+            pickedRoutineIDs = []
+            pickedPastSessionIDs = []
+            selectedDay = day
+        }
+    }
+
+    /// The same for these alone, on a page where the list stays in view. What
+    /// was not added stays ticked, to try again, and so does anything else;
+    /// the player may be on another day by the time these are in.
+    @discardableResult
+    func add(routineIDs: Set<String>, pastSessionIDs: Set<String>, to day: Date) async -> String? {
+        await add(routineIDs: routineIDs, pastSessionIDs: pastSessionIDs, to: day) { added in
+            pickedRoutineIDs.subtract(added.compactMap(\.routineID))
+            pickedPastSessionIDs.subtract(added.compactMap(\.pastSessionID))
+        }
+    }
+
+    private func add(routineIDs: Set<String>, pastSessionIDs: Set<String>, to day: Date,
+                     whenAnswered: (_ added: [XPForecastPlanCreateRequest]) -> Void) async -> String? {
+        guard let connection, !routineIDs.isEmpty || !pastSessionIDs.isEmpty else { return nil }
         let stamp = generation, plannedAt = plannedInstant(for: day), timeZone = timeZone.identifier
-        let requests = pickedRoutineIDs.sorted().map {
+        let requests = routineIDs.sorted().map {
             XPForecastPlanCreateRequest(routineID: $0, plannedAt: plannedAt, timeZone: timeZone)
-        } + pickedPastSessionIDs.sorted().map {
+        } + pastSessionIDs.sorted().map {
             XPForecastPlanCreateRequest(pastSessionID: $0, plannedAt: plannedAt, timeZone: timeZone)
         }
-        isSaving = true
-        defer { isSaving = false }
+        adds += 1
+        defer { adds -= 1 }
         let client = makeClient(connection)
-        var isAdded = false, isCertain = true, reason: String?
+        var added: [XPForecastPlanCreateRequest] = [], isCertain = true, reason: String?
         for request in requests {
             do {
                 _ = try await client.createXPForecastPlan(request)
-                isAdded = true
+                added.append(request)
             } catch {
                 isCertain = isCertain && Self.isRefusal(error)
                 reason = if case SkillsAPIError.server(status: 404) = error {
@@ -583,10 +605,8 @@ final class XPForecastPhoneStore {
             }
         }
         guard stamp == generation else { return nil }
-        pickedRoutineIDs = []
-        pickedPastSessionIDs = []
-        selectedDay = day
-        if isAdded {
+        whenAnswered(added)
+        if !added.isEmpty {
             noteChange()
             let change = planChanges
             await readWeekOnShow()
@@ -596,7 +616,7 @@ final class XPForecastPhoneStore {
             askForReread()
         }
         guard let reason, stamp == generation else { return nil }
-        let result = switch (isAdded, isCertain) {
+        let result = switch (!added.isEmpty, isCertain) {
         case (true, true): "Not everything was added."
         case (true, false): "Some of it may not have been added."
         case (false, true): "Nothing was added."

@@ -329,40 +329,29 @@ struct XPForecastScreen<Content: View>: View {
     @ViewBuilder let content: () -> Content
     @Environment(\.dismiss) private var dismiss
     @Environment(\.isPhoneShellOverlay) private var isOverlay
+    /// On iPad it opens inside a pane, which has a ground and a width of its own.
+    @Environment(\.shellPaneDepth) private var paneDepth
 
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 10) {
                 if !isOverlay { backButton }
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(title.uppercased())
-                        .font(IronroadStyle.gameFont(size: 26))
-                        .foregroundStyle(IronroadStyle.figure)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                    if let subtitle {
-                        Text(subtitle.uppercased())
-                            .font(IronroadStyle.font(.body, size: 15))
-                            .tracking(1.4)
-                            .lineLimit(1)
-                            .foregroundStyle(IronroadStyle.muted)
-                    }
-                }
+                XPForecastScreenTitle(title: title, subtitle: subtitle)
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 14)
+            .padding(.horizontal, isPane ? 12 : 14)
             .padding(.top, 8)
             .padding(.bottom, 10)
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) { content() }
                     .padding(.horizontal, 12)
-                    .padding(.vertical, 14)
-                    .frame(maxWidth: 520)
+                    .padding(.vertical, isPane ? 4 : 14)
+                    .frame(maxWidth: isPane ? .infinity : 520)
                     .frame(maxWidth: .infinity)
             }
             .scrollIndicators(.hidden)
-            .background(IronroadStyle.inset)
+            .background(isPane ? .clear : IronroadStyle.inset)
         }
         .background(isOverlay ? Color.clear : IronroadStyle.well)
         .preferredColorScheme(.dark)
@@ -370,6 +359,8 @@ struct XPForecastScreen<Content: View>: View {
         .toolbar(.hidden, for: .navigationBar)
         .accessibilityIdentifier(identifier)
     }
+
+    private var isPane: Bool { paneDepth > 0 }
 
     private var backButton: some View {
         Button { dismiss() } label: {
@@ -384,6 +375,29 @@ struct XPForecastScreen<Content: View>: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("phone.forecast.back")
+    }
+}
+
+/// The title of a pushed XP Forecast screen, and the line under it.
+struct XPForecastScreenTitle: View {
+    let title: String
+    let subtitle: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(title.uppercased())
+                .font(IronroadStyle.gameFont(size: 26))
+                .foregroundStyle(IronroadStyle.figure)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            if let subtitle {
+                Text(subtitle.uppercased())
+                    .font(IronroadStyle.font(.body, size: 15))
+                    .tracking(1.4)
+                    .lineLimit(1)
+                    .foregroundStyle(IronroadStyle.muted)
+            }
+        }
     }
 }
 
@@ -562,16 +576,17 @@ extension Skill {
 /// The gold "✦ XP FORECAST ✦" band that heads the block on first use and the
 /// reveal card.
 struct XPForecastBand<Trailing: View>: View {
+    var isLarge = false
     @ViewBuilder var trailing: () -> Trailing
 
     var body: some View {
         HStack(spacing: 8) {
             Color.clear.frame(width: 14, height: 1)
-            XPForecastBandTitle().frame(maxWidth: .infinity)
+            XPForecastBandTitle(size: isLarge ? 25 : 18).frame(maxWidth: .infinity)
             trailing().frame(width: 14)
         }
         .padding(.horizontal, 12)
-        .frame(minHeight: 44)
+        .frame(minHeight: isLarge ? 56 : 44)
         .background(Color(hex: 0x4B3C27))
         .overlay(alignment: .top) { Rectangle().fill(Color(hex: 0x77502B)).frame(height: 1) }
     }
@@ -591,11 +606,12 @@ struct XPForecastBandTitle: View {
 
     private var sparkle: some View {
         Image(systemName: "sparkle").font(.system(size: 11, weight: .bold)).foregroundStyle(IronroadStyle.figure)
+            .scaleEffect(size / 18)
     }
 }
 
 extension XPForecastBand where Trailing == EmptyView {
-    init() { self.init(trailing: { EmptyView() }) }
+    init(isLarge: Bool = false) { self.init(isLarge: isLarge, trailing: { EmptyView() }) }
 }
 
 /// The card the band sits on: bronze-gold rim with a faint glow.
@@ -615,32 +631,42 @@ struct XPForecastPowerMedallion: View {
     let from: Int
     let to: Int?
     var caption: String?
+    /// iPad's, with the caption under the whole of it.
+    var isLarge = false
 
     var body: some View {
-        HStack(spacing: 14) {
-            Image("EquipmentWeapon").resizable().interpolation(.none).scaledToFit()
-                .frame(width: 30, height: 38)
-                .frame(width: 64, height: 64)
-                .background(Color(hex: 0x1B160E), in: Circle())
-                .overlay { Circle().strokeBorder(to == nil ? IronroadStyle.phoneBronze : IronroadStyle.figure, lineWidth: 2) }
-                .shadow(color: IronroadStyle.figure.opacity(0.35), radius: 8)
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text("\(from)").font(IronroadStyle.gameFont(size: 44)).foregroundStyle(IronroadStyle.cream)
-                    Text("›").font(IronroadStyle.gameFont(size: 26)).foregroundStyle(IronroadStyle.phoneBronze)
-                    if let to {
-                        Text("\(to)").font(IronroadStyle.gameFont(size: 52))
-                            .foregroundStyle(to > from ? IronroadStyle.progress : IronroadStyle.cream)
-                    } else {
-                        Text("?").font(IronroadStyle.gameFont(size: 52)).foregroundStyle(IronroadStyle.figure)
-                            .shadow(color: IronroadStyle.figure.opacity(0.6), radius: 6)
+        VStack(spacing: 16) {
+            HStack(spacing: isLarge ? 24 : 14) {
+                Image("EquipmentWeapon").resizable().interpolation(.none).scaledToFit()
+                    .frame(width: isLarge ? 64 : 30, height: isLarge ? 64 : 38)
+                    .frame(width: isLarge ? 104 : 64, height: isLarge ? 104 : 64)
+                    .background(Color(hex: 0x1B160E), in: Circle())
+                    .overlay { Circle().strokeBorder(to == nil ? IronroadStyle.phoneBronze : IronroadStyle.figure, lineWidth: 2) }
+                    .shadow(color: IronroadStyle.figure.opacity(0.35), radius: 8)
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(alignment: .firstTextBaseline, spacing: isLarge ? 20 : 8) {
+                        Text("\(from)").font(IronroadStyle.gameFont(size: isLarge ? 62 : 44)).foregroundStyle(IronroadStyle.cream)
+                        Text("›").font(IronroadStyle.gameFont(size: isLarge ? 38 : 26)).foregroundStyle(IronroadStyle.phoneBronze)
+                        if let to {
+                            Text("\(to)").font(IronroadStyle.gameFont(size: after))
+                                .foregroundStyle(to > from ? IronroadStyle.progress : IronroadStyle.cream)
+                        } else {
+                            Text("?").font(IronroadStyle.gameFont(size: after)).foregroundStyle(IronroadStyle.figure)
+                                .shadow(color: IronroadStyle.figure.opacity(0.6), radius: 6)
+                        }
                     }
-                }
-                if let caption {
-                    Text(caption).font(IronroadStyle.font(.body, size: 17)).foregroundStyle(IronroadStyle.cream)
+                    if let caption, !isLarge { words(caption) }
                 }
             }
+            .frame(maxWidth: .infinity)
+            // Its line is kept while there is nothing to say yet, so that the card never jumps.
+            if isLarge { words(caption ?? " ") }
         }
-        .frame(maxWidth: .infinity)
+    }
+
+    private var after: CGFloat { isLarge ? 78 : 52 }
+
+    private func words(_ caption: String) -> some View {
+        Text(caption).font(IronroadStyle.font(.body, size: isLarge ? 18 : 17)).foregroundStyle(IronroadStyle.cream)
     }
 }

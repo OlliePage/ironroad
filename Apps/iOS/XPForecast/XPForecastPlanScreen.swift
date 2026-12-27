@@ -6,17 +6,16 @@ import SwiftUI
 struct XPForecastPlanScreen: View {
     @Bindable var store: XPForecastPhoneStore
     let initialDay: Date
-    @State private var pickerDay: PickerDay?
-    /// What the picker could not add, told once it has gone.
-    @State private var notAdded: String?
-    @State private var showsReveal = false
-    @State private var detailPlanID: String?
+    /// Until then `PlanPlace` may still hold what an earlier page left open.
     @State private var hasOpened = false
+    @Environment(ShellPlace.self) private var place
     @Environment(\.dismiss) private var dismiss
 
-    private struct PickerDay: Identifiable {
-        let start: Date
-        var id: Date { start }
+    private var plan: PlanPlace { place.plan }
+
+    /// What is open on this page, from the place it shares with the iPad's.
+    private func opened<Value>(_ value: ReferenceWritableKeyPath<PlanPlace, Value?>) -> Binding<Value?> {
+        Binding(get: { hasOpened ? plan[keyPath: value] : nil }, set: { plan[keyPath: value] = $0 })
     }
 
     var body: some View {
@@ -44,58 +43,17 @@ struct XPForecastPlanScreen: View {
         .task {
             // Back from a page it opened, the strip stays where it was left.
             guard !hasOpened else { return }
+            let isNew = plan.arriveOnPhone(on: store.selectedTile.flatMap { $0.canPlan ? $0.day.start : nil },
+                                           hasPicked: store.hasPicked)
             hasOpened = true
-            // A week that is over cannot be planned, so this week opens instead.
-            let offset = store.calendar.weekOffset(of: initialDay, from: store.today)
-            let day = offset < 0 ? store.today : initialDay
-            if max(0, offset) != store.weekOffset || store.week == nil {
-                await store.showWeek(offset: max(0, offset), selecting: day)
-            } else {
-                store.selectedDay = day
-            }
+            if isNew { await store.showPlan(on: initialDay) }
         }
-        .sheet(item: $pickerDay, onDismiss: tellWhatWasNotAdded) { day in
-            XPForecastRoutinePicker(store: store, day: day.start) {
-                notAdded = $0
-                pickerDay = nil
-            }
-                // The sheet is outside the shell panel, so its pushed routine
-                // needs its own back button.
-                .environment(\.isPhoneShellOverlay, false)
-                .presentationDetents([.large])
-                .presentationDragIndicator(.visible)
+        .modifier(XPForecastPickerSheet(store: store, plan: plan, pickerDay: opened(\.pickerDay)))
+        .xpForecastReveal(store: store, plan: plan, isReady: hasOpened) { dismiss() }
+        .navigationDestination(item: opened(\.dayPage)) { page in
+            XPForecastPlanDayPage(store: store, page: page)
         }
-        .fullScreenCover(isPresented: $showsReveal) {
-            if let week = store.week {
-                XPForecastRevealScreen(payload: week, calendar: store.calendar) {
-                    store.hasSeenReveal = true
-                    showsReveal = false
-                    dismiss()
-                }
-            } else {
-                XPForecastPrimaryButton(title: "Continue") {
-                    showsReveal = false
-                    dismiss()
-                }
-                .padding(20)
-            }
-        }
-        .navigationDestination(item: $detailPlanID) { planID in
-            if let session = store.week?.sessions.first(where: { $0.planID == planID }) {
-                XPForecastSessionScreen(store: store, session: session)
-                    .phoneShellNavigationDepth(PhoneShellNavigationDepth.secondPush)
-            }
-        }
-        // A session the week no longer holds would leave its screen blank.
-        .onChange(of: store.week?.asOf) {
-            let planned = store.week?.sessions.map(\.planID) ?? []
-            if let shown = detailPlanID, !planned.contains(shown) { detailPlanID = nil }
-        }
-    }
-
-    private func tellWhatWasNotAdded() {
-        if let notAdded { store.actionMessage = notAdded }
-        notAdded = nil
+        .onChange(of: store.week?.asOf) { plan.forgetMissingSession(in: store.week) }
     }
 
     @ViewBuilder
@@ -105,21 +63,13 @@ struct XPForecastPlanScreen: View {
                 .font(IronroadStyle.gameFont(size: 22)).foregroundStyle(IronroadStyle.figure)
                 .lineLimit(1)
             Spacer(minLength: 4)
-            if tile.sessions.isEmpty && tile.actual == nil {
-                Text(tile.canPlan ? "NOTHING PLANNED" : "REST DAY")
-                    .font(IronroadStyle.font(.body, size: 13)).tracking(1.6).foregroundStyle(IronroadStyle.muted)
-            } else if tile.state == .done {
-                XPForecastEarnedBadge(xp: tile.xp)
-            } else if tile.actual != nil || tile.sessions.contains(where: { $0.coverage.estimatedExerciseCount > 0 }) {
-                XPForecastEstimateBadge(xp: tile.xp)
-            }
+            XPForecastDayFigure(tile: tile)
         }
 
         if tile.state == .done, let actual = tile.actual {
-            XPForecastStateView(title: actual.titles.joined(separator: " · "),
-                                message: "Done. This day shows what was earned.")
+            XPForecastStateView(title: actual.titles.joined(separator: " · "), message: XPForecastPlanText.done)
         } else if tile.sessions.isEmpty {
-            emptyDay(tile)
+            XPForecastEmptyDay(canPlan: tile.canPlan) { plan.pick(for: tile.day.start) }
         } else {
             if let actual = tile.actual {
                 XPForecastEarnedRow(actual: actual)
@@ -133,7 +83,7 @@ struct XPForecastPlanScreen: View {
     }
 
     private func addAnother(to tile: XPForecastWeekModel.Tile) -> some View {
-        Button { pickerDay = PickerDay(start: tile.day.start) } label: {
+        Button { plan.pick(for: tile.day.start) } label: {
             Label("Add another", systemImage: "plus")
                 .font(IronroadStyle.gameFont(size: 19))
                 .foregroundStyle(IronroadStyle.figure)
@@ -145,33 +95,6 @@ struct XPForecastPlanScreen: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("phone.forecast.plan.add-another")
-    }
-
-    private func emptyDay(_ tile: XPForecastWeekModel.Tile) -> some View {
-        VStack(spacing: 14) {
-            SkillIcon(skill: .flexibility)
-                .frame(width: 40, height: 40)
-                .opacity(0.6)
-                .frame(width: 72, height: 72)
-                .background(IronroadStyle.well, in: Circle())
-                .overlay { Circle().stroke(IronroadStyle.frame, lineWidth: 2) }
-            Text(tile.canPlan ? "A rest day, for now" : "A rest day")
-                .font(IronroadStyle.gameFont(size: 20)).foregroundStyle(Color(hex: 0xC9BFA0))
-            if tile.canPlan {
-                XPForecastPrimaryButton(title: "Add to day", systemImage: "plus") {
-                    pickerDay = PickerDay(start: tile.day.start)
-                }
-                .accessibilityIdentifier("phone.forecast.plan.add")
-            }
-        }
-        .padding(.horizontal, 16)
-        .padding(.top, 26)
-        .padding(.bottom, 18)
-        .frame(maxWidth: .infinity)
-        .background(Color(hex: 0x1B160E), in: RoundedRectangle(cornerRadius: 10))
-        .overlay {
-            RoundedRectangle(cornerRadius: 10).strokeBorder(Color(hex: 0x55524A), style: StrokeStyle(lineWidth: 2, dash: [6, 4]))
-        }
     }
 
     private func sessionCard(_ session: XPForecastSessionPayload, tile: XPForecastWeekModel.Tile) -> some View {
@@ -186,7 +109,7 @@ struct XPForecastPlanScreen: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(session.title).font(IronroadStyle.font(.body, size: 23)).foregroundStyle(IronroadStyle.cream)
                         .lineLimit(1).truncationMode(.tail)
-                    Text(meta(session))
+                    Text(XPForecastPlanText.meta(session.coverage))
                         .font(IronroadStyle.font(.body, size: 16))
                         .foregroundStyle(session.coverage.isComplete ? IronroadStyle.muted : IronroadStyle.lagging)
                         .lineLimit(1)
@@ -194,16 +117,9 @@ struct XPForecastPlanScreen: View {
                 Spacer(minLength: 4)
                 XPForecastSessionEstimate(session: session, size: 15)
             }
-            if let top = topSkillProgress(session) {
-                HStack(spacing: 6) {
-                    Text(top.name).font(IronroadStyle.font(.body, size: 16)).foregroundStyle(IronroadStyle.cream)
-                    Spacer(minLength: 2)
-                    Text("to \(top.nextLevel)").font(IronroadStyle.font(.body, size: 15)).foregroundStyle(IronroadStyle.muted)
-                }
-                XPForecastProgressBar(earned: top.from, planned: max(0, top.to - top.from))
-            }
+            XPForecastTopSkillBar(session: session)
             HStack(spacing: 14) {
-                Button { detailPlanID = session.planID } label: {
+                Button { plan.dayPage = .session(planID: session.planID) } label: {
                     Text("XP breakdown ›").font(IronroadStyle.gameFont(size: 14)).foregroundStyle(IronroadStyle.figure)
                         .frame(minHeight: 40).contentShape(Rectangle())
                 }
@@ -219,28 +135,7 @@ struct XPForecastPlanScreen: View {
                     .accessibilityIdentifier("phone.forecast.plan.remove")
                 }
             }
-            if let plan = store.plan(id: session.planID), plan.kind == .pastSession, let date = plan.sourceDate {
-                Text(XPForecastText.repeatsSession(from: date, calendar: store.calendar))
-                    .font(IronroadStyle.font(.body, size: 15)).foregroundStyle(IronroadStyle.muted)
-                    .accessibilityIdentifier("phone.forecast.plan.repeats")
-            } else if let plan = store.plan(id: session.planID), plan.source != .current {
-                HStack(spacing: 10) {
-                    Text(plan.source == .deleted ? "This routine was deleted; the saved copy still counts."
-                                                  : "This routine has changed since you planned it.")
-                        .font(IronroadStyle.font(.body, size: 15)).foregroundStyle(IronroadStyle.lagging)
-                    if plan.source == .newerAvailable, tile.canPlan {
-                        Spacer(minLength: 0)
-                        Button { Task { await store.refreshSource(planID: session.planID) } } label: {
-                            Text("Update").font(IronroadStyle.gameFont(size: 14)).foregroundStyle(IronroadStyle.figure)
-                                .padding(.horizontal, 12).frame(minHeight: 40).contentShape(Rectangle())
-                                .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(IronroadStyle.phoneBronze, lineWidth: 1) }
-                        }
-                        .buttonStyle(.plain)
-                        .disabled(store.isUpdating(planID: session.planID))
-                        .accessibilityIdentifier("phone.forecast.plan.update")
-                    }
-                }
-            }
+            XPForecastPlanSourceLine(store: store, planID: session.planID, canPlan: tile.canPlan)
         }
         .padding(10)
         .background(IronroadStyle.darkLabel, in: RoundedRectangle(cornerRadius: 8))
@@ -249,19 +144,179 @@ struct XPForecastPlanScreen: View {
         }
     }
 
-    private func meta(_ session: XPForecastSessionPayload) -> String {
-        let count = session.coverage.exerciseCount
+    private var footer: some View {
+        VStack(spacing: 10) {
+            if let week = store.week {
+                Button { plan.dayPage = .compare } label: {
+                    XPForecastPlanTotals(week: week, isThisWeek: store.weekOffset == 0)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("phone.forecast.plan.compare")
+            }
+            XPForecastSecondaryButton(title: "Save") {
+                if store.showsRevealOnSave { plan.showReveal() } else { dismiss() }
+            }
+            .accessibilityIdentifier("phone.forecast.plan.save")
+        }
+    }
+}
+
+/// The iPhone's list of routines, over the plan.
+private struct XPForecastPickerSheet: ViewModifier {
+    let store: XPForecastPhoneStore
+    let plan: PlanPlace
+    @Binding var pickerDay: PlanPlace.PickerDay?
+
+    func body(content: Content) -> some View {
+        content
+        .sheet(item: $pickerDay, onDismiss: tellWhatWasNotAdded) { day in
+            XPForecastRoutinePicker(store: store, plan: plan, day: day.start) { plan.closePicker(notAdded: $0) }
+                // The sheet is outside the shell panel, so its pushed routine
+                // needs its own back button.
+                .environment(\.isPhoneShellOverlay, false)
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+        }
+    }
+
+    private func tellWhatWasNotAdded() {
+        if let notAdded = plan.notAdded { store.actionMessage = notAdded }
+        plan.notAdded = nil
+    }
+}
+
+/// What Plan your week opens over the chosen day: a session's XP, or the plan
+/// beside a week of rest.
+struct XPForecastPlanDayPage: View {
+    @Bindable var store: XPForecastPhoneStore
+    let page: PlanPlace.DayPage
+
+    var body: some View {
+        switch page {
+        case .session(let planID):
+            if let session = store.week?.sessions.first(where: { $0.planID == planID }) {
+                XPForecastSessionScreen(store: store, session: session)
+                    .phoneShellNavigationDepth(PhoneShellNavigationDepth.secondPush)
+            }
+        case .compare:
+            if let week = store.week {
+                XPForecastCompareScreen(payload: week, calendar: store.calendar)
+                    .phoneShellNavigationDepth(PhoneShellNavigationDepth.secondPush)
+            }
+        }
+    }
+}
+
+extension XPForecastPhoneStore {
+    /// Turns the week to the day planning opens on. A week that is over cannot
+    /// be planned, so this week opens instead.
+    func showPlan(on initialDay: Date) async {
+        let offset = calendar.weekOffset(of: initialDay, from: today)
+        let day = offset < 0 ? today : initialDay
+        if max(0, offset) != weekOffset || week == nil {
+            await showWeek(offset: max(0, offset), selecting: day)
+        } else {
+            selectedDay = day
+        }
+    }
+
+    /// The first Save with a plan plays the forecast out; every other closes.
+    var showsRevealOnSave: Bool { !hasSeenReveal && !plans.isEmpty }
+}
+
+enum XPForecastPlanText {
+    static let done = "Done. This day shows what was earned."
+
+    /// "ADD TO WEDNESDAY 7".
+    static func addTo(_ day: Date, in calendar: XPForecastCalendar) -> String {
+        "ADD TO \(calendar.dayTitle(calendar.day(containing: day)).uppercased())"
+    }
+
+    /// "6 exercises · 1 not estimated".
+    static func meta(_ coverage: XPForecastCoveragePayload) -> String {
+        meta(exerciseCount: coverage.exerciseCount, coverage: coverage)
+    }
+
+    static func meta(exerciseCount count: Int, coverage: XPForecastCoveragePayload?) -> String {
         var parts = ["\(count) exercise\(count == 1 ? "" : "s")"]
-        if !session.coverage.isComplete {
-            parts.append(session.coverage.estimatedExerciseCount == 0 ? "not estimated"
-                         : "\(session.coverage.notEstimatedExerciseCount) not estimated")
+        if let coverage, !coverage.isComplete {
+            parts.append(coverage.estimatedExerciseCount == 0 ? "not estimated"
+                         : "\(coverage.notEstimatedExerciseCount) not estimated")
         }
         return parts.joined(separator: " · ")
+    }
+}
+
+/// What a day is worth, beside its name: earned, estimated, or nothing yet.
+struct XPForecastDayFigure: View {
+    let tile: XPForecastWeekModel.Tile
+
+    var body: some View {
+        if tile.sessions.isEmpty && tile.actual == nil {
+            Text(tile.canPlan ? "NOTHING PLANNED" : "REST DAY")
+                .font(IronroadStyle.font(.body, size: 13)).tracking(1.6).foregroundStyle(IronroadStyle.muted)
+        } else if tile.state == .done {
+            XPForecastEarnedBadge(xp: tile.xp)
+        } else if tile.actual != nil || tile.sessions.contains(where: { $0.coverage.estimatedExerciseCount > 0 }) {
+            XPForecastEstimateBadge(xp: tile.xp)
+        }
+    }
+}
+
+/// A day with nothing on it. On iPad it fills the day's pane, and its button
+/// stops at a button's width.
+struct XPForecastEmptyDay: View {
+    let canPlan: Bool
+    var fills = false
+    let add: () -> Void
+
+    var body: some View {
+        VStack(spacing: 14) {
+            SkillIcon(skill: .flexibility)
+                .frame(width: 40, height: 40)
+                .opacity(0.6)
+                .frame(width: 72, height: 72)
+                .background(IronroadStyle.well, in: Circle())
+                .overlay { Circle().stroke(IronroadStyle.frame, lineWidth: 2) }
+            Text(canPlan ? "A rest day, for now" : "A rest day")
+                .font(IronroadStyle.gameFont(size: 20)).foregroundStyle(Color(hex: 0xC9BFA0))
+            if canPlan {
+                XPForecastPrimaryButton(title: "Add to day", systemImage: "plus") {
+                    add()
+                }
+                .frame(maxWidth: fills ? PadPanes.buttonWidth : nil)
+                .accessibilityIdentifier("phone.forecast.plan.add")
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 26)
+        .padding(.bottom, 18)
+        .frame(maxWidth: .infinity, maxHeight: fills ? .infinity : nil)
+        .background(Color(hex: 0x1B160E).opacity(fills ? 0.7 : 1), in: RoundedRectangle(cornerRadius: 10))
+        .overlay {
+            RoundedRectangle(cornerRadius: 10).strokeBorder(Color(hex: 0x55524A), style: StrokeStyle(lineWidth: 2, dash: [6, 4]))
+        }
+    }
+}
+
+/// A session's leading skill: its progress now, and after the session ("to 64").
+struct XPForecastTopSkillBar: View {
+    let session: XPForecastSessionPayload
+
+    var body: some View {
+        if let top = progress {
+            HStack(spacing: 6) {
+                Text(top.name).font(IronroadStyle.font(.body, size: 16)).foregroundStyle(IronroadStyle.cream)
+                Spacer(minLength: 2)
+                Text("to \(top.nextLevel)").font(IronroadStyle.font(.body, size: 15)).foregroundStyle(IronroadStyle.muted)
+            }
+            XPForecastProgressBar(earned: top.from, planned: max(0, top.to - top.from))
+        }
     }
 
     /// The top skill's bar: progress through its level now, and after the
     /// session ("13% › 69% to 34").
-    private func topSkillProgress(_ session: XPForecastSessionPayload) -> (name: String, from: Double, to: Double, nextLevel: Int)? {
+    private var progress: (name: String, from: Double, to: Double, nextLevel: Int)? {
         guard let skill = Skill(forecastRaw: session.topSkill),
               let next = session.nextLevels.first(where: { $0.skill == skill.rawValue }),
               let gained = session.skills.first(where: { $0.skill == skill.rawValue })?.xp else { return nil }
@@ -271,43 +326,123 @@ struct XPForecastPlanScreen: View {
         let before = session.levelUps.contains { $0.skill == skill.rawValue } ? 0 : max(0, after - gained / levelSpan)
         return (skill.displayName, before, after, next.level)
     }
+}
 
-    private var footer: some View {
-        VStack(spacing: 10) {
-            if let week = store.week {
-                NavigationLink {
-                    XPForecastCompareScreen(payload: week, calendar: store.calendar)
-                        .phoneShellNavigationDepth(PhoneShellNavigationDepth.secondPush)
-                } label: {
-                    HStack(spacing: 10) {
-                        Image("EquipmentWeapon").resizable().interpolation(.none).scaledToFit().frame(width: 24, height: 30)
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text(store.weekOffset == 0 ? "THIS WEEK" : "THAT WEEK")
-                                .font(IronroadStyle.font(.body, size: 13)).tracking(1.6).foregroundStyle(IronroadStyle.muted)
-                            HStack(spacing: 4) {
-                                Text("Power \(week.powerBeforePlan) ›").font(IronroadStyle.gameFont(size: 18)).foregroundStyle(IronroadStyle.cream)
-                                Text("\(week.plan.end.power)").font(IronroadStyle.gameFont(size: 18))
-                                    .foregroundStyle(week.plan.end.power > week.powerBeforePlan ? IronroadStyle.progress : IronroadStyle.cream)
-                            }
-                        }
-                        Spacer(minLength: 4)
-                        XPForecastEstimate(xp: week.plannedXP)
-                        if week.plannedXP != nil { XPForecastKinetics(text: "+\(week.plannedKinetics)", size: 16) }
-                        PhoneLinkChevron().foregroundStyle(IronroadStyle.header)
+/// Where a planned session came from, when there is something to say of it: it
+/// repeats a past one, or its routine has changed or gone since.
+struct XPForecastPlanSourceLine: View {
+    @Bindable var store: XPForecastPhoneStore
+    let planID: String
+    let canPlan: Bool
+
+    var body: some View {
+        if let plan = store.plan(id: planID), plan.kind == .pastSession, let date = plan.sourceDate {
+            Text(XPForecastText.repeatsSession(from: date, calendar: store.calendar))
+                .font(IronroadStyle.font(.body, size: 15)).foregroundStyle(IronroadStyle.muted)
+                .accessibilityIdentifier("phone.forecast.plan.repeats")
+        } else if let plan = store.plan(id: planID), plan.source != .current {
+            HStack(spacing: 10) {
+                Text(plan.source == .deleted ? "This routine was deleted; the saved copy still counts."
+                                              : "This routine has changed since you planned it.")
+                    .font(IronroadStyle.font(.body, size: 15)).foregroundStyle(IronroadStyle.lagging)
+                if plan.source == .newerAvailable, canPlan {
+                    Spacer(minLength: 0)
+                    Button { Task { await store.refreshSource(planID: planID) } } label: {
+                        Text("Update").font(IronroadStyle.gameFont(size: 14)).foregroundStyle(IronroadStyle.figure)
+                            .padding(.horizontal, 12).frame(minHeight: 40).contentShape(Rectangle())
+                            .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(IronroadStyle.phoneBronze, lineWidth: 1) }
                     }
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 10)
+                    .buttonStyle(.plain)
+                    .disabled(store.isUpdating(planID: planID))
+                    .accessibilityIdentifier("phone.forecast.plan.update")
+                }
+            }
+        }
+    }
+}
+
+/// "THIS WEEK", what the plan does to Power, and what it should earn. It opens
+/// the plan beside a week of rest.
+struct XPForecastPlanTotals: View {
+    let week: XPForecastPayload
+    let isThisWeek: Bool
+    /// iPad's foot of the page: the height is the page's, and the sword is at its own size.
+    var isLarge = false
+
+    var body: some View {
+        HStack(spacing: isLarge ? 14 : 10) {
+            Image("EquipmentWeapon").resizable().interpolation(.none).scaledToFit()
+                .frame(width: isLarge ? 44 : 24, height: isLarge ? 44 : 30)
+            VStack(alignment: .leading, spacing: isLarge ? 2 : 0) {
+                Text(isThisWeek ? "THIS WEEK" : "THAT WEEK")
+                    .font(IronroadStyle.font(.body, size: isLarge ? 15 : 13)).tracking(isLarge ? 1 : 1.6)
+                    .foregroundStyle(IronroadStyle.muted)
+                HStack(spacing: 4) {
+                    Text("Power \(week.powerBeforePlan) ›").font(IronroadStyle.gameFont(size: figureSize)).foregroundStyle(IronroadStyle.cream)
+                    Text("\(week.plan.end.power)").font(IronroadStyle.gameFont(size: figureSize))
+                        .foregroundStyle(week.plan.end.power > week.powerBeforePlan ? IronroadStyle.progress : IronroadStyle.cream)
+                }
+            }
+            Spacer(minLength: 4)
+            XPForecastEstimate(xp: week.plannedXP, size: isLarge ? 20 : 17)
+            if week.plannedXP != nil { XPForecastKinetics(text: "+\(week.plannedKinetics)", size: isLarge ? 20 : 16) }
+            PhoneLinkChevron().foregroundStyle(isLarge ? IronroadStyle.cream : IronroadStyle.header)
+        }
+        .padding(.horizontal, isLarge ? 16 : 12)
+        .padding(.vertical, isLarge ? 0 : 10)
+        .frame(maxHeight: isLarge ? .infinity : nil)
+        .modifier(Ground(isStone: isLarge))
+    }
+
+    private struct Ground: ViewModifier {
+        let isStone: Bool
+
+        func body(content: Content) -> some View {
+            if isStone {
+                content.stoneSurface(IronroadStyle.phoneRail, border: IronroadStyle.phoneBevelDark, cornerRadius: 7, seed: 9_310)
+                    .contentShape(Rectangle())
+            } else {
+                content
                     .background(IronroadStyle.darkLabel, in: RoundedRectangle(cornerRadius: 8))
                     .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Color(hex: 0x4A3D2A), lineWidth: 2) }
+            }
+        }
+    }
+
+    private var figureSize: CGFloat { isLarge ? 20 : 18 }
+}
+
+extension View {
+    /// The first forecast, played over everything after the first Save.
+    func xpForecastReveal(store: XPForecastPhoneStore, plan: PlanPlace, isReady: Bool,
+                          finish: @escaping () -> Void) -> some View {
+        modifier(XPForecastRevealCover(store: store, plan: plan, showsReveal: Binding(
+            get: { isReady && plan.showsReveal }, set: { plan.showsReveal = $0 }), finish: finish))
+    }
+}
+
+private struct XPForecastRevealCover: ViewModifier {
+    let store: XPForecastPhoneStore
+    @Bindable var plan: PlanPlace
+    @Binding var showsReveal: Bool
+    let finish: () -> Void
+
+    func body(content: Content) -> some View {
+        content
+        .fullScreenCover(isPresented: $showsReveal) {
+            if let week = store.week {
+                XPForecastRevealScreen(payload: week, calendar: store.calendar, step: $plan.revealStep) {
+                    store.hasSeenReveal = true
+                    showsReveal = false
+                    finish()
                 }
-                .buttonStyle(.plain)
-                .phoneLinkIndicatorHidden()
-                .accessibilityIdentifier("phone.forecast.plan.compare")
+            } else {
+                XPForecastPrimaryButton(title: "Continue") {
+                    showsReveal = false
+                    finish()
+                }
+                .padding(20)
             }
-            XPForecastSecondaryButton(title: "Save") {
-                if store.hasSeenReveal || store.plans.isEmpty { dismiss() } else { showsReveal = true }
-            }
-            .accessibilityIdentifier("phone.forecast.plan.save")
         }
     }
 }
@@ -317,19 +452,17 @@ struct XPForecastPlanScreen: View {
 /// ticked ones add, search and refresh, then Add.
 struct XPForecastRoutinePicker: View {
     @Bindable var store: XPForecastPhoneStore
+    @Bindable var plan: PlanPlace
     let day: Date
     /// Closes the picker, with what to say if something was not added.
     let close: (String?) -> Void
-    @State private var search = ""
-    @State private var detailRoutineID: String?
-    @State private var detailPastSessionID: String?
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 10) {
                 header
-                tally
-                searchRow
+                XPForecastPickerTally(store: store, day: day).padding(.horizontal, 14)
+                XPForecastPickerSearch(store: store, search: $plan.search, day: day).padding(.horizontal, 14)
                 content
                 XPForecastPrimaryButton(title: "Add", enabled: store.hasPicked && !store.isSaving) {
                     Task { close(await store.addPicked(to: day)) }
@@ -340,17 +473,8 @@ struct XPForecastRoutinePicker: View {
             }
             .background(IronroadStyle.well)
             .accessibilityIdentifier("phone.forecast.picker")
-            .navigationDestination(item: $detailRoutineID) { id in
-                XPForecastRoutineScreen(store: store, routineID: id, day: day) {
-                    store.pickedRoutineIDs.insert(id)
-                    detailRoutineID = nil
-                }
-            }
-            .navigationDestination(item: $detailPastSessionID) { id in
-                XPForecastRoutineScreen(store: store, routineID: nil, pastSessionID: id, day: day) {
-                    store.pickedPastSessionIDs.insert(id)
-                    detailPastSessionID = nil
-                }
+            .navigationDestination(item: $plan.routinePage) { page in
+                XPForecastRoutineScreen(store: store, page: page, day: day) { plan.take(page, in: store) }
             }
             .toolbar(.hidden, for: .navigationBar)
         }
@@ -363,7 +487,7 @@ struct XPForecastRoutinePicker: View {
     private var header: some View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("ADD TO \(store.calendar.dayTitle(store.calendar.day(containing: day)).uppercased())")
+                Text(XPForecastPlanText.addTo(day, in: store.calendar))
                     .font(IronroadStyle.font(.body, size: 15)).tracking(1.4).foregroundStyle(IronroadStyle.muted)
                     .lineLimit(1)
                 Text("Your routines").font(IronroadStyle.gameFont(size: 26)).foregroundStyle(IronroadStyle.figure)
@@ -385,9 +509,43 @@ struct XPForecastRoutinePicker: View {
         .padding(.top, 14)
     }
 
-    private var tally: some View {
+    @ViewBuilder
+    private var content: some View {
+        if let library = store.library {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    XPForecastLibraryNotice(library: library)
+                    ForEach(store.pickGroups(matching: plan.search)) { group in
+                        let open = store.folderFolding.showsRoutines(forKey: group.key, searching: !plan.search.isEmpty)
+                        VStack(alignment: .leading, spacing: 6) {
+                            XPForecastPickHeading(group: group, isOpen: open) { store.toggleFolder(group.key) }
+                            if let empty = group.empty {
+                                XPForecastNoPastSessions(message: empty)
+                            } else if open {
+                                ForEach(group.rows) { XPForecastPickRow(store: store, plan: plan, pick: $0) }
+                            }
+                        }
+                    }
+                }
+                .padding(.horizontal, 14)
+                .padding(.bottom, 12)
+            }
+        } else {
+            XPForecastLibraryWait(store: store, day: day)
+                .padding(.horizontal, 14)
+            Spacer()
+        }
+    }
+}
+
+/// What the ticked routines add, to the day and to its week.
+struct XPForecastPickerTally: View {
+    let store: XPForecastPhoneStore
+    let day: Date
+
+    var body: some View {
         let estimate = store.pickedEstimate(for: day)
-        return HStack(spacing: 12) {
+        HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("SELECTED").font(IronroadStyle.font(.label, size: 13)).tracking(1.6).foregroundStyle(IronroadStyle.muted)
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
@@ -420,21 +578,29 @@ struct XPForecastRoutinePicker: View {
             RoundedRectangle(cornerRadius: 10)
                 .strokeBorder(store.hasPicked ? IronroadStyle.figure : IronroadStyle.phoneBronze, lineWidth: 2)
         }
-        .padding(.horizontal, 14)
     }
+}
 
-    private var searchRow: some View {
+/// The search over routines and past sessions, and the button that reads them again.
+struct XPForecastPickerSearch: View {
+    let store: XPForecastPhoneStore
+    @Binding var search: String
+    let day: Date
+    var height: CGFloat = 40
+    var focus: FocusState<Bool>.Binding?
+
+    var body: some View {
         HStack(spacing: 8) {
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass").foregroundStyle(IronroadStyle.header)
-                TextField(store.pastSessions == nil ? "Search routines" : "Search routines and past sessions", text: $search)
+                field
                     .font(IronroadStyle.font(.body, size: 20))
                     .foregroundStyle(IronroadStyle.cream)
                     .textInputAutocapitalization(.never)
                     .accessibilityIdentifier("phone.forecast.picker.search")
             }
             .padding(.horizontal, 10)
-            .frame(minHeight: 40)
+            .frame(minHeight: height)
             .background(Color(hex: 0x1B160E), in: RoundedRectangle(cornerRadius: 8))
             .overlay { RoundedRectangle(cornerRadius: 8).stroke(Color(hex: 0x4A3D2A), lineWidth: 1) }
             Button { Task { await store.loadLibrary(for: day, refresh: true) } } label: {
@@ -446,146 +612,226 @@ struct XPForecastRoutinePicker: View {
                 }
                 .foregroundStyle(IronroadStyle.muted)
                 .padding(.horizontal, 10)
-                .frame(minHeight: 40)
+                .frame(minHeight: height)
                 .background(IronroadStyle.darkLabel, in: RoundedRectangle(cornerRadius: 8))
                 .overlay { RoundedRectangle(cornerRadius: 8).stroke(Color(hex: 0x4A3D2A), lineWidth: 1) }
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("phone.forecast.picker.refresh")
         }
-        .padding(.horizontal, 14)
     }
 
     @ViewBuilder
-    private var content: some View {
-        if let library = store.library {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
-                    if let problem = library.problem {
-                        XPForecastStateView(title: library.fetchedAt == nil ? "ROUTINES UNAVAILABLE" : "SHOWING THE LAST COPY",
-                                            message: XPForecastText.problem(problem))
-                    }
-                    if library.fetchedAt != nil && library.isEmpty {
-                        XPForecastStateView(title: "NO ROUTINES YET",
-                                            message: "Save a routine in your workout app and refresh to see it here.")
-                    }
-                    ForEach(Array(library.folders.enumerated()), id: \.offset) { _, folder in
-                        let routines = folder.routines.filter {
-                            search.isEmpty || $0.title.localizedCaseInsensitiveContains(search)
-                        }
-                        if !routines.isEmpty {
-                            let key = XPForecastFolderFolding.key(forFolderID: folder.folderID)
-                            let open = store.folderFolding.showsRoutines(forKey: key, searching: !search.isEmpty)
-                            VStack(alignment: .leading, spacing: 6) {
-                                folderHeading(folder, key: key, open: open)
-                                if open {
-                                    ForEach(routines) { routine in row(routine) }
-                                }
-                            }
-                        }
-                    }
-                    pastSessionsGroup
-                }
-                .padding(.horizontal, 14)
-                .padding(.bottom, 12)
-            }
-        } else if let message = store.libraryLoad.failureMessage {
+    private var field: some View {
+        let words = store.pastSessions == nil ? "Search routines" : "Search routines and past sessions"
+        if let focus {
+            TextField(words, text: $search).focused(focus)
+        } else {
+            TextField(words, text: $search)
+        }
+    }
+}
+
+/// What the list says of itself above the folders: that it is only the last
+/// copy, or that there are no routines in it yet.
+struct XPForecastLibraryNotice: View {
+    let library: XPForecastRoutineLibraryPayload
+
+    var body: some View {
+        if let problem = library.problem {
+            XPForecastStateView(title: library.fetchedAt == nil ? "ROUTINES UNAVAILABLE" : "SHOWING THE LAST COPY",
+                                message: XPForecastText.problem(problem))
+        }
+        if library.fetchedAt != nil && library.isEmpty {
+            XPForecastStateView(title: "NO ROUTINES YET",
+                                message: "Save a routine in your workout app and refresh to see it here.")
+        }
+    }
+}
+
+/// In the list's place until the routines have been read.
+struct XPForecastLibraryWait: View {
+    let store: XPForecastPhoneStore
+    let day: Date
+
+    var body: some View {
+        if let message = store.libraryLoad.failureMessage {
             XPForecastStateView(title: "ROUTINES UNAVAILABLE", message: message,
                                 retry: { Task { await store.loadLibrary(for: day, refresh: true) } })
-                .padding(.horizontal, 14)
-            Spacer()
         } else {
             XPForecastStateView(title: "READING YOUR ROUTINES...", message: "This can take a moment the first time.",
                                 showsProgress: true)
-                .padding(.horizontal, 14)
-            Spacer()
         }
     }
+}
 
-    private func folderHeading(_ folder: XPForecastRoutineFolderPayload, key: String, open: Bool) -> some View {
-        heading(title: folder.title, key: key, open: open,
-                summary: XPForecastFolderFolding.summary(routineCount: folder.routines.count,
-                                                         tickedCount: folder.routines.filter { store.pickedRoutineIDs.contains($0.id) }.count),
-                ticked: folder.routines.contains { store.pickedRoutineIDs.contains($0.id) })
+struct XPForecastNoPastSessions: View {
+    let message: String
+
+    var body: some View {
+        Text(message)
+            .font(IronroadStyle.font(.body, size: 17)).foregroundStyle(IronroadStyle.muted)
+            .padding(.vertical, 6)
+            .accessibilityIdentifier("phone.forecast.picker.past.empty")
     }
+}
 
-    /// "Past sessions", below the folders: the latest of each session from
-    /// the last 90 days, found by the same search and folded like a folder,
-    /// under the same folder glyph (no new system symbol; pixel art pending).
-    /// Left out entirely when the server does not offer past sessions.
-    @ViewBuilder
-    private var pastSessionsGroup: some View {
-        if let past = store.pastSessions {
-            let matches = past.sessions.filter { search.isEmpty || $0.title.localizedCaseInsensitiveContains(search) }
+/// A folder of routines, or the past sessions below the folders.
+struct XPForecastPickGroup: Identifiable {
+    /// Its place in the list; the past sessions are last.
+    let id: Int
+    let key: String
+    let title: String
+    let summary: String
+    let isTicked: Bool
+    /// What a search left of it.
+    let rows: [XPForecastPick]
+    /// Said in place of the rows when there have never been any.
+    var empty: String?
+}
+
+/// One thing that can be ticked: a routine, or a past session to do again.
+struct XPForecastPick: Identifiable {
+    /// The end of its row's identifier, and of its ›'s.
+    let id: String
+    let detailID: String
+    let page: PlanPlace.RoutinePage
+    let title: String
+    let meta: String
+    let estimate: XPForecastRoutineEstimatePayload?
+    /// A Health activity has nothing more to show than its row, so it has no ›.
+    let hasDetail: Bool
+}
+
+extension XPForecastPhoneStore {
+    /// The routines in their folders and then "Past sessions": the latest of
+    /// each session from the last 90 days, found by the same search and folded
+    /// like a folder, under the same folder glyph (no new system symbol; pixel
+    /// art pending). Left out entirely when the server does not offer them.
+    func pickGroups(matching search: String) -> [XPForecastPickGroup] {
+        func isFound(_ title: String) -> Bool { search.isEmpty || title.localizedCaseInsensitiveContains(search) }
+        let folders = library?.folders ?? []
+        var groups: [XPForecastPickGroup] = folders.enumerated().compactMap { offset, folder in
+            let routines = folder.routines.filter { isFound($0.title) }
+            guard !routines.isEmpty else { return nil }
+            let ticked = folder.routines.filter { pickedRoutineIDs.contains($0.id) }.count
+            return XPForecastPickGroup(
+                id: offset, key: XPForecastFolderFolding.key(forFolderID: folder.folderID), title: folder.title,
+                summary: XPForecastFolderFolding.summary(routineCount: folder.routines.count, tickedCount: ticked),
+                isTicked: ticked > 0, rows: routines.map(pick))
+        }
+        if let past = pastSessions {
+            let matches = past.sessions.filter { isFound($0.title) }
             if !matches.isEmpty || search.isEmpty {
-                let key = XPForecastFolderFolding.pastSessionsKey
-                let open = store.folderFolding.showsRoutines(forKey: key, searching: !search.isEmpty)
-                let ticked = past.sessions.filter { store.pickedPastSessionIDs.contains($0.id) }.count
-                VStack(alignment: .leading, spacing: 6) {
-                    heading(title: "Past sessions", key: key, open: open,
-                            summary: XPForecastFolderFolding.summary(sessionCount: past.sessions.count, tickedCount: ticked),
-                            ticked: ticked > 0)
-                    if past.sessions.isEmpty {
-                        Text("No past sessions in the last \(past.days) days")
-                            .font(IronroadStyle.font(.body, size: 17)).foregroundStyle(IronroadStyle.muted)
-                            .padding(.vertical, 6)
-                            .accessibilityIdentifier("phone.forecast.picker.past.empty")
-                    } else if open {
-                        ForEach(matches) { session in pastRow(session) }
-                    }
-                }
+                let ticked = past.sessions.filter { pickedPastSessionIDs.contains($0.id) }.count
+                groups.append(XPForecastPickGroup(
+                    id: folders.count, key: XPForecastFolderFolding.pastSessionsKey, title: "Past sessions",
+                    summary: XPForecastFolderFolding.summary(sessionCount: past.sessions.count, tickedCount: ticked),
+                    isTicked: ticked > 0, rows: matches.map(pick),
+                    empty: past.sessions.isEmpty ? "No past sessions in the last \(past.days) days" : nil))
             }
         }
+        return groups
     }
 
-    private func heading(title: String, key: String, open: Bool, summary: String, ticked: Bool) -> some View {
+    private func pick(_ routine: XPForecastRoutineSummaryPayload) -> XPForecastPick {
+        XPForecastPick(id: "routine.\(routine.id)", detailID: "detail.\(routine.id)", page: .routine(routine.id), title: routine.title,
+                       meta: XPForecastPlanText.meta(exerciseCount: routine.exerciseCount, coverage: routine.estimate?.coverage),
+                       estimate: routine.estimate, hasDetail: true)
+    }
+
+    private func pick(_ session: XPForecastPastSessionPayload) -> XPForecastPick {
+        XPForecastPick(id: "past.\(session.id)", detailID: "past-detail.\(session.id)", page: .pastSession(session.id),
+                       title: session.title, meta: XPForecastText.pastSessionMeta(session, calendar: calendar),
+                       estimate: session.estimate, hasDetail: session.source == .workout)
+    }
+
+    func isPicked(_ page: PlanPlace.RoutinePage) -> Bool {
+        switch page {
+        case .routine(let id): pickedRoutineIDs.contains(id)
+        case .pastSession(let id): pickedPastSessionIDs.contains(id)
+        }
+    }
+
+    func togglePick(_ page: PlanPlace.RoutinePage) {
+        switch page {
+        case .routine(let id):
+            if pickedRoutineIDs.contains(id) { pickedRoutineIDs.remove(id) } else { pickedRoutineIDs.insert(id) }
+        case .pastSession(let id): togglePastSession(id)
+        }
+    }
+}
+
+struct XPForecastPickHeading: View {
+    let group: XPForecastPickGroup
+    let isOpen: Bool
+    let toggle: () -> Void
+
+    var body: some View {
         Button {
-            withAnimation(.easeOut(duration: 0.18)) { store.toggleFolder(key) }
+            withAnimation(.easeOut(duration: 0.18)) { toggle() }
         } label: {
             HStack(spacing: 8) {
                 PhoneLinkChevron().foregroundStyle(IronroadStyle.header)
-                    .rotationEffect(.degrees(open ? 90 : 0))
+                    .rotationEffect(.degrees(isOpen ? 90 : 0))
                     .frame(width: 14)
                 Image(systemName: "folder").font(.system(size: 13)).foregroundStyle(Color(hex: 0xC8A060))
-                Text(title).font(IronroadStyle.gameFont(size: 18)).foregroundStyle(IronroadStyle.cream).lineLimit(1)
+                Text(group.title).font(IronroadStyle.gameFont(size: 18)).foregroundStyle(IronroadStyle.cream).lineLimit(1)
                 Spacer(minLength: 4)
-                Text(summary)
+                Text(group.summary)
                     .font(IronroadStyle.font(.body, size: 16))
-                    .foregroundStyle(ticked ? IronroadStyle.figure : IronroadStyle.muted)
+                    .foregroundStyle(group.isTicked ? IronroadStyle.figure : IronroadStyle.muted)
                     .lineLimit(1)
             }
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityIdentifier("phone.forecast.picker.folder.\(key)")
+        .accessibilityIdentifier("phone.forecast.picker.folder.\(group.key)")
+    }
+}
+
+/// The picture on a routine's row: the skill it trains most.
+struct XPForecastPickIcon: View {
+    let topSkill: String?
+    let box: CGFloat
+
+    var body: some View {
+        Group {
+            if let skill = Skill(forecastRaw: topSkill) {
+                SkillIcon(skill: skill).frame(width: 34, height: 34)
+            } else {
+                Image(systemName: "list.bullet").foregroundStyle(IronroadStyle.muted)
+            }
+        }
+        .frame(width: box, height: box)
+        .background(Color(hex: 0x1B160E))
+        .overlay { Rectangle().stroke(Color(hex: 0x4A3D2A), lineWidth: 1) }
+    }
+}
+
+/// A row that ticks, with a › that opens it in full.
+struct XPForecastPickRow: View {
+    /// The iPhone's row, and the closer one of iPad's list.
+    struct Measures {
+        var height: CGFloat = 62, box: CGFloat = 42, title: CGFloat = 23, meta: CGFloat = 16, line: CGFloat = 2, border: CGFloat = 2
+        /// The estimate stands on the title's line, so that the line under it has the whole width.
+        var isTight = false
+        static func pane(width: CGFloat) -> Measures {
+            Measures(height: 46, box: 38, title: 20, meta: 15, line: 0, border: 1, isTight: width < 380)
+        }
     }
 
-    private func row(_ routine: XPForecastRoutineSummaryPayload) -> some View {
-        pickRow(id: "routine.\(routine.id)", detailID: "detail.\(routine.id)", title: routine.title, meta: meta(routine),
-                estimate: routine.estimate, picked: store.pickedRoutineIDs.contains(routine.id),
-                toggle: {
-                    if store.pickedRoutineIDs.contains(routine.id) { store.pickedRoutineIDs.remove(routine.id) }
-                    else { store.pickedRoutineIDs.insert(routine.id) }
-                },
-                detail: { detailRoutineID = routine.id })
-    }
+    let store: XPForecastPhoneStore
+    let plan: PlanPlace
+    let pick: XPForecastPick
+    var measures = Measures()
 
-    /// A past session ticks like a routine. Its › opens a past workout in
-    /// full; a Health activity has nothing more to show, so it has none.
-    private func pastRow(_ session: XPForecastPastSessionPayload) -> some View {
-        pickRow(id: "past.\(session.id)", detailID: "past-detail.\(session.id)", title: session.title,
-                meta: XPForecastText.pastSessionMeta(session, calendar: store.calendar),
-                estimate: session.estimate, picked: store.pickedPastSessionIDs.contains(session.id),
-                toggle: { store.togglePastSession(session.id) },
-                detail: session.source == .workout ? { detailPastSessionID = session.id } : nil)
-    }
-
-    private func pickRow(id: String, detailID: String, title: String, meta: String, estimate: XPForecastRoutineEstimatePayload?,
-                         picked: Bool, toggle: @escaping () -> Void, detail: (() -> Void)?) -> some View {
-        let complete = estimate?.coverage.isComplete ?? false
-        return HStack(spacing: 0) {
-            Button(action: toggle) {
+    var body: some View {
+        let picked = store.isPicked(pick.page)
+        let complete = pick.estimate?.coverage.isComplete ?? false
+        HStack(spacing: 0) {
+            Button { store.togglePick(pick.page) } label: {
                 HStack(spacing: 10) {
                     ZStack {
                         RoundedRectangle(cornerRadius: 5).fill(picked ? IronroadStyle.figure : Color(hex: 0x1B160E))
@@ -595,36 +841,33 @@ struct XPForecastRoutinePicker: View {
                         }
                     }
                     .frame(width: 26, height: 26)
-                    Group {
-                        if let skill = Skill(forecastRaw: estimate?.topSkill) {
-                            SkillIcon(skill: skill).frame(width: 34, height: 34)
-                        } else {
-                            Image(systemName: "list.bullet").foregroundStyle(IronroadStyle.muted)
+                    XPForecastPickIcon(topSkill: pick.estimate?.topSkill, box: measures.box)
+                    VStack(alignment: .leading, spacing: measures.line) {
+                        HStack(spacing: 4) {
+                            Text(pick.title).font(IronroadStyle.font(.body, size: measures.title)).foregroundStyle(IronroadStyle.cream).lineLimit(1)
+                            if measures.isTight {
+                                Spacer(minLength: 0)
+                                estimate
+                            }
                         }
-                    }
-                    .frame(width: 42, height: 42)
-                    .background(Color(hex: 0x1B160E))
-                    .overlay { Rectangle().stroke(Color(hex: 0x4A3D2A), lineWidth: 1) }
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(title).font(IronroadStyle.font(.body, size: 23)).foregroundStyle(IronroadStyle.cream).lineLimit(1)
-                        Text(meta).font(IronroadStyle.font(.body, size: 16))
-                            .foregroundStyle(complete || estimate == nil ? IronroadStyle.muted : IronroadStyle.lagging)
+                        Text(pick.meta).font(IronroadStyle.font(.body, size: measures.meta))
+                            .foregroundStyle(complete || pick.estimate == nil ? IronroadStyle.muted : IronroadStyle.lagging)
                             .lineLimit(1)
                     }
-                    Spacer(minLength: 4)
-                    if let estimate {
-                        IronroadStyle.numberText(estimate.coverage.estimatedExerciseCount == 0 ? "?" : XPForecastText.estimate(estimate.xp), size: 16).foregroundStyle(IronroadStyle.levelUp)
+                    if !measures.isTight {
+                        Spacer(minLength: 4)
+                        estimate
                     }
                 }
                 .padding(.horizontal, 10)
-                .padding(.trailing, detail == nil ? 4 : 0)
-                .frame(minHeight: 62)
+                .padding(.trailing, pick.hasDetail ? 0 : 4)
+                .frame(minHeight: measures.height)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityIdentifier("phone.forecast.picker.\(id)")
-            if let detail {
-                Button(action: detail) {
+            .accessibilityIdentifier("phone.forecast.picker.\(pick.id)")
+            if pick.hasDetail {
+                Button { plan.routinePage = pick.page } label: {
                     PhoneLinkChevron().foregroundStyle(IronroadStyle.header)
                         .frame(width: 44)
                         .frame(maxHeight: .infinity)
@@ -632,19 +875,18 @@ struct XPForecastRoutinePicker: View {
                         .overlay(alignment: .leading) { Rectangle().fill(IronroadStyle.frame).frame(width: 1) }
                 }
                 .buttonStyle(.plain)
-                .accessibilityIdentifier("phone.forecast.picker.\(detailID)")
+                .accessibilityIdentifier("phone.forecast.picker.\(pick.detailID)")
             }
         }
         .fixedSize(horizontal: false, vertical: true)
         .background(picked ? Color(hex: 0x3A2F1A) : IronroadStyle.darkLabel, in: RoundedRectangle(cornerRadius: 8))
-        .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(picked ? IronroadStyle.figure : Color(hex: 0x4A3D2A), lineWidth: 2) }
+        .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(picked ? IronroadStyle.figure : Color(hex: 0x4A3D2A), lineWidth: measures.border) }
     }
 
-    private func meta(_ routine: XPForecastRoutineSummaryPayload) -> String {
-        var parts = ["\(routine.exerciseCount) exercise\(routine.exerciseCount == 1 ? "" : "s")"]
-        if let coverage = routine.estimate?.coverage, !coverage.isComplete {
-            parts.append(coverage.estimatedExerciseCount == 0 ? "not estimated" : "\(coverage.notEstimatedExerciseCount) not estimated")
+    @ViewBuilder
+    private var estimate: some View {
+        if let estimate = pick.estimate {
+            IronroadStyle.numberText(estimate.coverage.estimatedExerciseCount == 0 ? "?" : XPForecastText.estimate(estimate.xp), size: 16).foregroundStyle(IronroadStyle.levelUp)
         }
-        return parts.joined(separator: " · ")
     }
 }
