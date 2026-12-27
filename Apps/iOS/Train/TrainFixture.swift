@@ -3,7 +3,8 @@ import Foundation
 import IronroadCore
 
 /// TRAIN without a server. `--ironroad-train-fixture` answers its reads for the
-/// UI tests, with one exercise of each sort. `--ironroad-train-state <board>`
+/// UI tests, with one exercise of each sort, and `--ironroad-train-first-look`
+/// beside it is the app before a set can be logged. `--ironroad-train-state <board>`
 /// opens the real screen with that board's figures and its clocks standing, for
 /// the contract's photographs. Neither exists in a release build.
 enum TrainFixture {
@@ -54,7 +55,7 @@ enum TrainFixture {
         let defaults = UserDefaults(suiteName: "ironroad-train-fixture")!
         defaults.removePersistentDomain(forName: "ironroad-train-fixture")
         let store = LiveWorkoutStore(.init(client: { client }, scope: { "fixture" }, energy: { nil }, isReady: true,
-                                           defaults: defaults))
+                                           canLog: !arguments.contains("--ironroad-train-first-look"), defaults: defaults))
         guard let board else { return store }
         let opened = board == .padPlan ? pushA : nil
         store.adopt(home: home, opened: opened, workout: workout(for: board), problem: isOffline ? .noSignal : nil)

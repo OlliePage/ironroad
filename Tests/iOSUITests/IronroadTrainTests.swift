@@ -18,9 +18,9 @@ final class IronroadTrainTests: XCTestCase {
         if UIDevice.current.userInterfaceIdiom == .pad { XCUIDevice.shared.orientation = .portrait }
     }
 
-    private func launch() {
+    private func launch(_ more: String...) {
         app = XCUIApplication()
-        app.launchArguments = ["--ironroad-ui-smoke", "--ironroad-demo-world", "--ironroad-train-fixture"]
+        app.launchArguments = ["--ironroad-ui-smoke", "--ironroad-demo-world", "--ironroad-train-fixture"] + more
         app.launch()
     }
 
@@ -74,5 +74,82 @@ final class IronroadTrainTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(app.buttons["train.bar"].frame.minX, rail.frame.maxX - 1)
         tap("train.bar")
         XCTAssertTrue(element("train.workout").waitForExistence(timeout: 10))
+    }
+
+    // MARK: - Before a set can be logged
+
+    private func photograph(_ name: String) {
+        // The whole screen: the app's own picture of itself is cropped on an iPad on its side.
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = name; shot.lifetime = .keepAlways; add(shot)
+    }
+
+    /// Everything the look holds, that it asks nothing, and that Leave is its end.
+    private func lookRound() {
+        XCTAssertEqual(app.staticTexts["train.first-look"].label, "You can log your sets here in the next update. Nothing is saved yet.")
+        XCTAssertEqual(app.staticTexts.matching(identifier: "train.first-look").count, 1)
+        XCTAssertTrue(app.staticTexts["4 sets, 80 kg × 8"].exists, "The planned sets are missing")
+        XCTAssertFalse(app.alerts.firstMatch.exists)
+        XCTAssertFalse(XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch.exists, "The look asked for a permission")
+    }
+
+    private func leaveFor(_ page: String = "train.page") {
+        tap("train.leave")
+        XCTAssertTrue(element("train.workout").waitForNonExistence(timeout: 10), "Leave did not close the workout")
+        XCTAssertFalse(app.alerts.firstMatch.exists, "Leave asked a question")
+        XCTAssertTrue(element(page).waitForExistence(timeout: 10), "Leave did not return to TRAIN")
+        XCTAssertFalse(app.buttons["train.bar"].exists, "The bar outlived its workout")
+    }
+
+    func testAFirstLookIsShrunkOpenedAndLeft() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "The iPad has its own test")
+        launch("--ironroad-train-first-look")
+        startWorkout()
+        lookRound()
+        photograph("first-look-iphone")
+        tap("train.shrink")
+        tap("phone.navigation.home")
+        XCTAssertTrue(element("phone.home.screen").waitForExistence(timeout: 10))
+        photograph("first-look-iphone-home")
+        tap("train.bar")
+        XCTAssertTrue(element("train.workout").waitForExistence(timeout: 10))
+        // Opened over Home, it still ends on TRAIN.
+        leaveFor()
+        photograph("first-look-iphone-left")
+        // The page underneath is not left dead: START opens it again.
+        tap("train.start")
+        XCTAssertTrue(element("train.workout").waitForExistence(timeout: 10))
+        // Closing the app ends it, and it is not there on coming back.
+        app.terminate()
+        app.launch()
+        tap("phone.navigation.train")
+        XCTAssertTrue(app.buttons["train.start"].waitForExistence(timeout: 20))
+        XCTAssertFalse(app.buttons["train.bar"].exists)
+        XCTAssertFalse(element("train.workout").exists)
+    }
+
+    func testAFirstLookOnIPadIsShrunkOpenedAndLeft() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "These need an iPad")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        launch("--ironroad-train-first-look")
+        startWorkout()
+        lookRound()
+        photograph("first-look-ipad")
+        tap("phone.navigation.home")
+        XCTAssertTrue(app.buttons["train.bar"].waitForExistence(timeout: 10), "Home opened without the workout's bar")
+        photograph("first-look-ipad-home")
+        tap("train.bar")
+        XCTAssertTrue(element("train.workout").waitForExistence(timeout: 10))
+        XCUIDevice.shared.orientation = .portrait
+        XCTAssertTrue(app.buttons["train.leave"].waitForExistence(timeout: 10))
+        photograph("first-look-ipad-upright")
+        leaveFor()
+        photograph("first-look-ipad-left")
+        // And from a routine's own page.
+        app.staticTexts["train.card.title"].tap()
+        XCTAssertTrue(element("train.routine-page").waitForExistence(timeout: 10))
+        tap("train.start")
+        XCTAssertTrue(element("train.workout").waitForExistence(timeout: 10))
+        leaveFor("train.routine-page")
     }
 }

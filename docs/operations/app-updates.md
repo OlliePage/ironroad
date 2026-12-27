@@ -126,7 +126,7 @@ display and cannot guarantee exactly-once delivery. A receipt says “accepted b
 Apple”, not “seen by the user”. Existing notification permissions and Focus apply.
 
 The app version appears at the bottom of Settings on both devices. For example,
-`0.1.0 (700)` is the marketing version and build number. The following line is
+`0.2.0 (3700)` is the marketing version and build number. The following line is
 the first twelve characters of the exact source commit. The numeric build is
 the full Git history's commit count for that revision, so repeated attempts at
 the same merged revision use the same number. `make update-local-check` compares that

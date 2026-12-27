@@ -25,9 +25,16 @@ it is ready, on for the owner, with a short note of what to try. What they find 
 building carries on meanwhile. The list of releases and the seven rules are under "Releases" in
 [the programme](docs/superpowers/plans/2026-12-27-train-0-programme.md). Testing no longer waits for slice 17.
 
+**A FIRST LOOK AT TRAIN, 2026-12-27 (`sh-train-first-look`).** App 0.2.0 shows the TRAIN tab on
+iPhone and iPad, to the owner only. START opens a workout to look round; no set can be logged. The app has two
+switches of its own in `LiveWorkoutStore.swift`: `TrainBuild.isReady` (the tab, now true) and `TrainBuild.canLog`
+(logging, false until Save is built). While `canLog` is false nothing may be kept, sent or paid, and no
+permission asked for: `TrainClientTests` and `IronroadTrainTests` hold that. Whatever adds one of those asks
+`LiveWorkoutStore.canLog` first. The release that makes it true takes out `WorkoutFirstLook` and its sentence.
+
 **A LIFT LOGGED IN IRONROAD, 2026-12-27 (`in-train-log`).** The server can take a lifting
-workout made in the app. **All of it is off** until `IRONROAD_TRAIN_PARTS` names `lift`
-(`fly.toml` carries it empty; the practice server has `lift` on), and then it is for the
+workout made in the app. `IRONROAD_TRAIN_PARTS` in `fly.toml` says which parts of Train are on. It has
+named `lift` since the first look, and no app sends a workout yet. Every part is for the
 owner alone until `sh-train-friends`. Rules a later change must keep:
 - **The bytes are kept as they were sent** (`logged_workout`), and the ID is the app's own,
   so sending a workout again is the same workout. A changed one under the same ID is refused.

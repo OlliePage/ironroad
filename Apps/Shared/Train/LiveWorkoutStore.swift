@@ -3,9 +3,12 @@ import IronroadCore
 import Observation
 
 enum TrainBuild {
-    /// A build made before Save is finished never shows Train, whatever the
-    /// server has switched on.
-    static let isReady = false
+    /// Whether this build has a TRAIN tab at all, whatever the server has
+    /// switched on. True since the first look (`sh-train-first-look`).
+    static let isReady = true
+    /// Whether a set can be logged. Until Save is finished START only shows the
+    /// workout: nothing is kept, sent or paid, and no permission is asked for.
+    static let canLog = false
 }
 
 /// The workout in progress and what the TRAIN page shows. It has no screen:
@@ -20,6 +23,7 @@ final class LiveWorkoutStore {
         var energy: () -> RecoveryEnergyXPTier?
         var now: () -> Date = Date.init
         var isReady = TrainBuild.isReady
+        var canLog = TrainBuild.canLog
         var defaults = UserDefaults.standard
     }
 
@@ -48,6 +52,10 @@ final class LiveWorkoutStore {
     var showsTrain: Bool {
         services.isReady && (workout != nil || TrainPart.allCases.contains { parts[$0] })
     }
+
+    /// Everything that keeps, sends or prices a set, or asks for a permission
+    /// on the way, asks this first.
+    var canLog: Bool { services.canLog }
 
     func refreshHome() async {
         guard services.isReady else { return }
@@ -115,6 +123,13 @@ final class LiveWorkoutStore {
     func start(routineID: String) async throws {
         guard workout == nil, let payload = try await payload(routineID: routineID), workout == nil else { return }
         workout = LiveWorkout(payload, id: UUID(), at: services.now())
+    }
+
+    /// Closes a workout that was only looked at. One whose sets can be logged is
+    /// never dropped this way: that is Finish's to do, or Discard's.
+    func leave() {
+        guard !canLog else { return }
+        workout = nil
     }
 
     #if DEBUG
