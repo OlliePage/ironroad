@@ -29,7 +29,8 @@
         "If Apple Health records no sleep for about 36 hours, standard nights count until it does again.",
         "On iPhone, the buttons in Settings now look like buttons.",
         "Workouts are still scored and forecast on a day when Hevy's exercise list cannot be read.",
-        "You can now save a plan after changing more than one of its sets."
+        "You can now save a plan after changing more than one of its sets.",
+        "Scoring and forecasts now carry on after a few seconds when Hevy is slow to answer."
       ]
     },
     {
