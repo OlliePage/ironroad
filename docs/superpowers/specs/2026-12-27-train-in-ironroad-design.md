@@ -151,7 +151,7 @@ This holds for lifts, runs, timed holds, iPhone, Watch, iPad and the Lock Screen
 **Ollie** asked for a pacer, an overtake, a clear answer when a runner leaves the screen, a whole
 run strip, a map, a view without animation, and larger heart rate and splits.
 
-- **Before:** how far, and who with: last run, your usual, your best, a pace you set, or nobody.
+- **Before:** how far, and who with: last time, your usual, your best, a pace you set, or nobody.
 - **Whole-run strip:** you, the pacer, kilometre marks, levels ahead and the finish. With no
   distance set it runs to the next level, then redraws.
 - **Three views** by one switch: the road (animated), the map, and numbers only. The choice is
@@ -159,7 +159,7 @@ run strip, a map, a view without animation, and larger heart rate and splits.
 - **Gap chart:** metres in front of or behind the pacer. It climbs when you are faster, falls when
   you slow, and crossing the dotted line is the overtake. It replaces an XP line because XP
   follows distance, so that line barely bends.
-- **Name badge (Ollie):** the ghost wears its name and the live gap overhead, "Last run +14 m", green
+- **Name badge (Ollie):** the ghost wears its name and the live gap overhead, "Last time +14 m", green
   in front and amber behind, on iPhone, Watch and iPad. It steps aside for the overtake message. The
   gap is not repeated on the chart (**Ollie**).
 - **Heart zones (Ollie):** five bars, each growing with the time spent in that zone, the current one lit.
@@ -183,9 +183,19 @@ and the whole panel can be turned off. Lifting gets the same panel with rest and
 freezes. "Paused 0:48" counts. Resume takes Pause's place in gold and Finish turns plain. The same
 in all three views.
 
-**Finished (Ollie).** Finish opens a screen, not an ending: the whole route on the map, distance,
-time, pace, the gap and "XP waiting". Save run fills the bars and lands the levels, then the chest.
-Keep running undoes a mistaken press. Discard asks once.
+**Finished (Ollie).** Finish opens a screen, not an ending. Save workout fills the bars and lands the
+levels, then the chest. Keep going undoes a mistaken press. Discard asks once.
+
+It is one screen for every timed workout: a run, a walk, a row, a ride, a swim (**Ollie**: no hard-coded
+values). No activity has its own screen or its own wording. Four slots are filled from the workout:
+
+- Picture: the route on the map when there is one, otherwise the exercise's own picture on the road.
+- Name: the exercise's name.
+- Figures, four at most: distance, time, pace, and the difference from last time. The unit of pace
+  comes from the kind of workout (/km, /500 m, /100 m). A figure that was not measured is left out.
+- Skills: whichever skills this workout pays, from the server.
+
+The buttons are the ones a lifting workout has. The ghost is "Last time" on every screen, not "Last run".
 
 ## Timed holds and stretches
 
