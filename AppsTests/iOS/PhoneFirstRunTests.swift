@@ -39,6 +39,12 @@ struct PhoneFirstRunTests {
         }
     }
 
+    @Test("Somebody already waiting comes back to their words, not to the opening screens")
+    func waitingComesBack() {
+        #expect(PhoneFirstRunHost.start(waitingWords: nil) == .gate)
+        #expect(PhoneFirstRunHost.start(waitingWords: ["amber", "otter"]) == .waiting)
+    }
+
     @Test("A weight the server takes moves on")
     func weightSaved() async {
         let fixture = MassModelFixture()
