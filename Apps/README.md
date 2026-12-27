@@ -33,7 +33,10 @@ iPhone-only `APP_WRITE_API_KEY`, and the scoped `NOTIFICATION_WRITE_API_KEY`.
 The logically distinct values are stored atomically in one device-only iPhone
 Keychain record. Only the read and notification-write keys are included in the
 versioned context transferred to the paired Watch; the app-write key and APNs
-tokens are explicitly excluded. Both grids retain a
+tokens are explicitly excluded. Beside it travels one more record, `WatchGrant`:
+the Watch's own narrow key, which the iPhone asks the server for. With it the Watch
+opens boxes, rubs lamps, changes gear and sends finished outings by itself. See
+[the design](../docs/superpowers/specs/2026-12-26-watch-key-design.md). Both grids retain a
 URL-scoped cache of the last successful response; `PreviewSkillState.swift` is
 used only by Xcode previews.
 
@@ -111,8 +114,9 @@ raw sample, stage, source, UUID, or HealthKit cursor crosses that boundary, and
 the last accepted Watch snapshot remains available offline.
 
 Sleep recovery is off by default. Enabling it in Settings asks for read access
-only to Apple Health `sleepAnalysis`. The app does not request write access and
-the Watch target has no HealthKit capability. Its observer/background delivery
+only to Apple Health `sleepAnalysis`. The app does not request write access. The
+Watch app reads finished outings and cycling power from Health, and never sleep or
+heart rate. The iPhone's observer/background delivery
 is best-effort, so launch and foreground refresh also run an anchored
 reconciliation. Duplicate and overlapping samples are unioned, tracker sources
 are selected deterministically, and explicit additions/deletions correct the
@@ -139,8 +143,8 @@ app's Settings. iPhone and Watch register independent APNs tokens and topics,
 persist failed registration/disable work in their own Keychains, and rotate by
 revision. Denial causes no repeat prompt and does not hide unseen outcomes.
 The iPhone also exposes six server-backed content preferences with optimistic
-revision conflict handling; Watch does not hold the app-write key required to
-change them.
+revision conflict handling. The Watch has no screen for them, though its own key
+may change them.
 
 In the foreground, iPhone suppresses the duplicate system banner and queues
 one OSRS-style stone banner. The Home and Adventure Log badges lead to a

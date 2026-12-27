@@ -2692,6 +2692,11 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v91-account-usage") { db in
             try migrateAccountUsage(in: db)
         }
+        // `sh-watch-first`: the fingerprint of the key each player's Watch makes
+        // changes with (`SQLiteWatchKeyStore`).
+        migrator.registerMigration("v92-watch-key") { db in
+            try migrateWatchKey(in: db)
+        }
         // When a mindful sitting began, the minutes of it that earned and the
         // player's own day it counts towards, so that two devices share one
         // daily limit and neither is paid for the other's sitting. Awards from

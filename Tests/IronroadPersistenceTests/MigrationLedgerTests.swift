@@ -106,6 +106,7 @@ struct MigrationLedgerTests {
         "v88-activity-graded-levels",
         "v90-sign-in-keys",
         "v91-account-usage",
+        "v92-watch-key",
         "v93-mindful-sitting",
         "v94-random-event-seen"
     ]

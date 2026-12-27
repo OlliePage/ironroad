@@ -531,7 +531,7 @@ private actor TwoDeviceEnergyServer {
             guard acceptsAnswers else { return answer(Data(), 503) }
             questions.removeAll { $0.workoutID == body.workoutID }
             let rules = try #require(RecoveryEnergyXPRules.supported(formulaVersion: body.formulaVersion))
-            let tier = RecoveryEnergyXPCalculator.tier(for: body.preWorkoutBalance, rules: rules)
+            let tier = RecoveryEnergyXPCalculator.tier(for: try #require(body.preWorkoutBalance), rules: rules)
             let multiplier = RecoveryEnergyXPCalculator.multiplier(for: tier, rules: rules)
             return answer(try JSONEncoder().encode(RecoveryEnergyXPOutcomePayload(
                 status: .applied, preWorkoutBalance: body.preWorkoutBalance, tier: tier, multiplier: multiplier,

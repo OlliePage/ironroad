@@ -33,6 +33,8 @@ public struct ServerSettings: Sendable, Equatable {
     public let operatorAPIKey: String?
     /// Whose own keys work, beside the shared keys or without them.
     public let signIn: SignInMode
+    /// `WATCH_KEYS_ENABLED`. Off, no Watch can get a key and none works.
+    public let watchKeysEnabled: Bool
     /// This server's own address, which every sign-in is tied to.
     public let publicURL: String?
     /// Already resolved for the account being served.
@@ -104,6 +106,7 @@ public struct ServerSettings: Sendable, Equatable {
         contentPublishAPIKey: String? = nil,
         operatorAPIKey: String? = nil,
         signIn: SignInMode = .off,
+        watchKeysEnabled: Bool = true,
         publicURL: String? = nil,
         bodyMassKilograms: Double,
         failedIngestRetryInterval: Duration,
@@ -136,6 +139,7 @@ public struct ServerSettings: Sendable, Equatable {
         self.contentPublishAPIKey = contentPublishAPIKey
         self.operatorAPIKey = operatorAPIKey
         self.signIn = signIn
+        self.watchKeysEnabled = watchKeysEnabled
         self.publicURL = publicURL
         self.bodyMassKilograms = bodyMassKilograms
         self.failedIngestRetryInterval = failedIngestRetryInterval
@@ -445,13 +449,15 @@ public struct ServerComposition {
             liftHistoryImport = nil
         }
 
+        // Switched off is the same to both as having nowhere to keep a key.
+        let watchKeys = settings.watchKeysEnabled ? stores.watchKeys : nil
         let callers = ServerCallers(
             shared: settings.readAPIKey.map {
                 SharedKeyCallers(authenticator: AppAuthenticator(
                     readAPIKey: $0, appWriteAPIKey: settings.appWriteAPIKey,
                     notificationWriteAPIKey: settings.notificationWriteAPIKey))
             },
-            signIn: settings.signIn, store: stores.signIns, runner: runner, now: now, logger: logger
+            signIn: settings.signIn, store: stores.signIns, watchKeys: watchKeys, runner: runner, now: now, logger: logger
         )
 
         let router = WebhookRouter.build(
@@ -484,6 +490,7 @@ public struct ServerComposition {
             meter: meter,
             signIn: SignInRoutes(mode: settings.signIn, publicURL: settings.publicURL, transport: fetchAppleKeys,
                                  store: stores.signIns, now: now, logger: logger),
+            watchKeys: WatchKeyRoutes(store: watchKeys, now: now, logger: logger),
             workoutEnergyDebits: stores.workoutEnergyDebits,
             workoutEnergyCostRevisions: stores.workoutEnergyCostRevisions,
             workoutEnergyXP: stores.workoutEnergyXP,

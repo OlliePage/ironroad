@@ -126,8 +126,10 @@ func readActivityReceipt(
             throw SQLiteActivityAwardError.unknownStoredActivity(activityID)
         }
         let recordedAt = Date(timeIntervalSince1970: row["recorded_at"] as Double)
-        let reason = (row["cause_key"] as String).hasPrefix(earlierDeletionCauseKeyPrefix)
-            ? ActivityReceiptCopy.revisedAfterDeletion.message : ActivityReceipts.reason(for: cause)
+        let causeKey: String = row["cause_key"]
+        let reason = causeKey.hasPrefix(earlierDeletionCauseKeyPrefix) ? ActivityReceiptCopy.revisedAfterDeletion.message
+            : causeKey.hasPrefix(fullerReadingCauseKeyPrefix) ? ActivityReceiptCopy.revisedFullerReading.message
+            : ActivityReceipts.reason(for: cause)
         revisions.append(ActivityRevisionPayload(
             revision: row["revision"], cause: cause, reason: reason, recordedAt: recordedAt
         ))
