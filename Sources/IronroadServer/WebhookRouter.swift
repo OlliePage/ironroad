@@ -274,7 +274,7 @@ public enum WebhookRouter {
                 else { totals = try await xpStore.totals(for: user) }
                 let wallet = try await kinetics?.wallet(for: user)
                 let payload = SkillsPayload(totals: totals, kinetics: wallet, decayForecast: snapshot?.forecast, bonusWeekend: try await bonusWeekends?.live(at: now()), decayStartsAt: snapshot?.decayStartsAt,
-                                            nextDropAt: snapshot?.nextDropAt)
+                                            dropDates: snapshot?.dropDates)
                 try payload.validateDecayForecast()
                 var buffer = ByteBuffer()
                 try buffer.writeJSONEncodable(payload)

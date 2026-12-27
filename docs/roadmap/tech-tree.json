@@ -16,8 +16,8 @@
       "report": "docs/roadmap/2026-09-09-active-work-audit.md"
     },
     "release": {
-      "label": "Server v44, TestFlight build 3614",
-      "commit": "faa0b37a7 / 6c7530092",
+      "label": "Server v45, TestFlight build 3615",
+      "commit": "dd3f5f017 / e4f72091d",
       "date": "2026-12-27"
     }
   },
@@ -12810,7 +12810,7 @@
       "id": "pr-fading-speed",
       "area": "progression",
       "title": "Choose how fast skills fade",
-      "status": "branch",
+      "status": "live",
       "size": "M",
       "summary": "Easy fades after two weeks, Normal after one, Hard after one and twice as fast.",
       "depends": [
@@ -12819,17 +12819,18 @@
         "nt-decay-warnings-on"
       ],
       "evidence": [
-        "Tests/IronroadServerTests/DecaySpeedRouteTests.swift"
+        "Tests/IronroadServerTests/DecaySpeedRouteTests.swift",
+        "docs/operations/2026-12-27-fading-release.md",
+        "teardown 2026-12-27: kept resources — Its simulators, practice server and caches are in use for the rest of the fading work"
       ],
       "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/fading-speed"
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "sh-fading-look",
       "area": "shell",
       "title": "Fading skills turn to rust",
-      "status": "branch",
+      "status": "live",
       "size": "M",
       "summary": "A fading skill rusts and cracks on iPhone, iPad, Watch and widgets.",
       "depends": [
@@ -12837,17 +12838,18 @@
       ],
       "evidence": [
         "Tests/IronroadCoreTests/SkillFadingTests.swift",
-        "docs/superpowers/specs/2026-12-27-fading-redesign-design.md"
+        "docs/operations/2026-12-27-fading-release.md",
+        "docs/superpowers/specs/2026-12-27-fading-redesign-design.md",
+        "teardown 2026-12-27: kept resources — Its simulators, practice server and caches are in use for the rest of the fading work"
       ],
       "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/fading-look"
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "sh-fading-home",
       "area": "shell",
       "title": "Home shows what is fading",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Home names the fading skills and the workout that holds each one.",
       "depends": [
@@ -12858,7 +12860,7 @@
       ],
       "updated": "2026-12-27",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "session": "claude/fading-home — The Home panel that shows what is fading and which workout holds it"
+      "branch": "claude/fading-home"
     },
     {
       "id": "nt-fading-notices",
@@ -13852,6 +13854,7 @@
         "in-train-log"
       ],
       "evidence": [
+        "AppsTests/iOS/TrainShellTests.swift",
         "Tests/iOSUITests/IronroadTrainTests.swift",
         "docs/superpowers/plans/2026-12-27-train-01-log-a-lift.md"
       ],

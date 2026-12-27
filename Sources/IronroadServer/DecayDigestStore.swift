@@ -18,14 +18,14 @@ public struct DecaySkillSnapshot: Sendable {
     public let totals: [SkillTotals]
     public let forecast: SkillDecayForecastPayload
     public let decayStartsAt: [Skill: Date]?
-    /// When each skill next loses a level. Empty while fading is paused.
-    public let nextDropAt: [Skill: Date]
+    /// When each skill loses each level still to go, soonest first. Empty while fading is paused.
+    public let dropDates: [Skill: [Date]]
     public init(totals: [SkillTotals], forecast: SkillDecayForecastPayload, decayStartsAt: [Skill: Date]? = nil,
-                nextDropAt: [Skill: Date] = [:]) {
+                dropDates: [Skill: [Date]] = [:]) {
         self.totals = totals
         self.forecast = forecast
         self.decayStartsAt = decayStartsAt
-        self.nextDropAt = nextDropAt
+        self.dropDates = dropDates
     }
 }
 

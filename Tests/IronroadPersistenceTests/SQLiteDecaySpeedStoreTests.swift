@@ -61,7 +61,7 @@ struct SQLiteDecaySpeedStoreTests {
         let shown = try #require(try await digest.skillsSnapshot(at: at(20), for: user))
         let shownXP = try #require(shown.totals.first { $0.skill == .chest }).total
         #expect(shownXP < 200_000)
-        #expect(try #require(shown.nextDropAt[.chest]) > at(20))
+        #expect(try #require(shown.dropDates[.chest]?.first) > at(20))
         _ = try await SQLiteSkillDecayStore(database: database).evaluate(at: at(17.4), for: user)
         _ = try await SQLiteSkillDecayStore(database: database).evaluate(at: at(20), for: user)
         let stored = try #require(try await SQLiteSkillDecayStore(database: database).decayedBySkill(for: user)[.chest])
@@ -75,6 +75,6 @@ struct SQLiteDecaySpeedStoreTests {
         _ = try await SQLiteDecaySpeedStore(database: database).choose(.normal, at: at(1), for: user)
         _ = try await SQLiteDecayPauseStore(database: database).start(at: at(10), for: user)
         let shown = try await SQLiteDecayDigestStore(database: database, enabled: true).skillsSnapshot(at: at(12), for: user)
-        #expect(try #require(shown).nextDropAt.isEmpty)
+        #expect(try #require(shown).dropDates.isEmpty)
     }
 }

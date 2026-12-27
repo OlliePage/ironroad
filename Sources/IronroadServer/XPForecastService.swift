@@ -455,7 +455,7 @@ public struct XPForecastService: Sendable {
     public func pastSessions(plannedAt: Date?, weekStart: Date?, weekEnd: Date?, timeZone: String,
                              energy: RecoveryEnergyXPTier?, for user: UserID) async throws -> XPForecastPastSessionListPayload {
         let asOf = now()
-        let sessions = XPForecastPastSession.latestOfEach(try await recentPastSessions(at: asOf, for: user))
+        let sessions = try await latestPastSessions(for: user)
         var estimates: [String: XPForecastRoutineEstimatePayload] = [:]
         if let plannedAt, plannedAt >= asOf {
             let calendar = XPForecastCalendar(timeZone: try Self.zone(timeZone))
@@ -489,6 +489,10 @@ public struct XPForecastService: Sendable {
                 exerciseCount: exerciseCount, activeSeconds: activity.flatMap { $0.activeSeconds ?? $0.elapsedSeconds },
                 distanceMetres: activity?.distanceMetres, estimate: estimates[past.id])
         }, days: Self.pastSessionDays)
+    }
+
+    func latestPastSessions(for user: UserID) async throws -> [XPForecastPastSession] {
+        XPForecastPastSession.latestOfEach(try await recentPastSessions(at: now(), for: user))
     }
 
     private func recentPastSessions(at asOf: Date, for user: UserID) async throws -> [XPForecastPastSession] {
@@ -874,7 +878,7 @@ public struct XPForecastService: Sendable {
         }
     }
 
-    private func templatesFor(_ routines: [HevyRoutine], for user: UserID) async throws -> [String: HevyExerciseTemplate] {
+    func templatesFor(_ routines: [HevyRoutine], for user: UserID) async throws -> [String: HevyExerciseTemplate] {
         let ids = Set(routines.flatMap { ($0.exercises ?? []).compactMap(\.exerciseTemplateID) })
         guard !ids.isEmpty else { return [:] }
         return try await templates.templates(forIDs: ids.sorted(), for: user)

@@ -82,7 +82,7 @@ public struct TrainService: Sendable {
         var weights: [Skill: Double] = [:]
         for exercise in exercises {
             guard let template = exercise.exerciseTemplateID.flatMap({ templates[$0] }) else { continue }
-            for (skill, share) in skillShares(of: template) { weights[skill, default: 0] += share * Double(exercise.sets?.count ?? 0) }
+            for (skill, share) in forecasts.skillShares(of: template) { weights[skill, default: 0] += share * Double(exercise.sets?.count ?? 0) }
         }
         return TrainRoutineCard(
             routineID: id, title: title, folderTitle: folderTitle, source: source, exerciseCount: exercises.count,
@@ -100,17 +100,6 @@ public struct TrainService: Sendable {
     private func xp(of run: RoutineRun?, for user: UserID) async throws -> Double? {
         guard let run else { return nil }
         return try await history.workout(id: run.workoutID, for: user)?.totalXPIncludingMuscleMemory
-    }
-
-    private func skillShares(of template: HevyExerciseTemplate) -> [Skill: Double] {
-        if let activity = HevyActivityAdapter.activity(of: template) {
-            let shares = (try? ActivityScoring.score(ActivityEvidence(activity: activity.type, source: .hevy, activeSeconds: 600),
-                                                     version: forecasts.scoringVersion).skillShares) ?? [:]
-            let whole = shares.values.reduce(0, +)
-            return whole > 0 ? shares.mapValues { $0 / whole } : [:]
-        }
-        if case .nothing = template.scoring(under: forecasts.scoringVersion.lifting) { return [:] }
-        return Dictionary(uniqueKeysWithValues: MuscleGroupAttribution.attribution(for: template).shares.map { ($0.skill, $0.share) })
     }
 
     // MARK: Starting
