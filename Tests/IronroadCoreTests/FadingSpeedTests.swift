@@ -106,13 +106,20 @@ struct FadingSpeedTests {
     func nextDropIsRight() throws {
         for (speed, days) in [(SkillDecay.Speed.easy, 3.0), (.normal, 3), (.normal, 20), (.hard, 33.3)] {
             let state = try replay([award("a", best56 + 5_000, on: fed)], to: at(days), [(-1, speed)])
-            let drop = try #require(state.nextDropAt[.chest])
+            let drops = try #require(state.dropDates[.chest])
+            let drop = try #require(drops.first)
             let level = try #require(state.totals[.chest]).level
             func levelAt(_ date: Date) throws -> Int {
                 try #require(try replay([award("a", best56 + 5_000, on: fed)], to: date, [(-1, speed)]).totals[.chest]).level
             }
             #expect(try levelAt(drop.addingTimeInterval(-60)) == level)
             #expect(try levelAt(drop.addingTimeInterval(60)) == level - 1)
+            // And so is every one after it, down to the lowest it can fall.
+            #expect(drops.count == level - (speed == .hard ? 41 : 44))
+            for (lost, date) in drops.enumerated() {
+                #expect(try levelAt(date.addingTimeInterval(-60)) == level - lost)
+                #expect(try levelAt(date.addingTimeInterval(60)) == level - lost - 1)
+            }
         }
     }
 
@@ -120,6 +127,6 @@ struct FadingSpeedTests {
     func noDropAtTheFloor() throws {
         let state = try replay([award("a", best56, on: fed)], to: at(2_000), [(-1, .normal)])
         #expect(state.totals[.chest]?.level == 44)
-        #expect(state.nextDropAt[.chest] == nil)
+        #expect(state.dropDates[.chest] == [])
     }
 }

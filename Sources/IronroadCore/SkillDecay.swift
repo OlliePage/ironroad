@@ -431,19 +431,21 @@ public enum SkillDecay {
         return older
     }
 
-    /// When the skill next loses a level if it goes untrained and `rules` stay
-    /// in force. Nil when it is as low as it can fall.
-    public static func nextDrop(
+    /// When the skill loses each level still to go if it goes untrained and
+    /// `rules` stay in force, soonest first, down to the lowest it can fall.
+    public static func drops(
         currentTotal: Double, peakXP: Double, lastFedAt: Date, now: Date, rules: GroupRules, pausedIntervals: [PauseInterval]
-    ) -> Date? {
-        guard currentTotal.isFinite, peakXP.isFinite, currentTotal > 0 else { return nil }
+    ) -> [Date] {
+        guard currentTotal.isFinite, peakXP.isFinite, currentTotal > 0 else { return [] }
         let level = level(forXP: currentTotal)
         let floor = floorLevel(peakXP: peakXP, rules: rules)
-        guard level > floor else { return nil }
+        guard level > floor else { return [] }
         let floorXP = Double(LevelCurve.xp(forLevel: floor))
-        let days = rules.halfLifeDays * log2((currentTotal - floorXP) / (Double(LevelCurve.xp(forLevel: level)) - floorXP))
         let starts = max(now, graceEndInstant(lastFedAt: lastFedAt, graceDays: rules.graceDays, pausedIntervals: pausedIntervals))
-        return days.isFinite ? starts.addingTimeInterval(max(0, days) * secondsPerDay) : nil
+        return stride(from: level, to: floor, by: -1).compactMap { lost in
+            let days = rules.halfLifeDays * log2((currentTotal - floorXP) / (Double(LevelCurve.xp(forLevel: lost)) - floorXP))
+            return days.isFinite ? starts.addingTimeInterval(max(0, days) * secondsPerDay) : nil
+        }
     }
 
     private static func floorLevel(peakXP: Double, rules: GroupRules) -> Int {
